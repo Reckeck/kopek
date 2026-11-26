@@ -7,7 +7,7 @@ import { ChevronDown } from 'lucide-vue-next'
 import { ActionSheet } from '@/shared/ui/action-menu'
 import { DropdownMenu } from '@/shared/ui/dropdown-menu'
 import { MENU_ITEM_CLASS } from '@/shared/ui/context-menu'
-import { TAB_CLASS as TAB, TAB_LIST_CLASS } from '@/shared/ui/tabs'
+import { SEGMENT_CLASS, SEGMENT_LIST_CLASS, TAB_CLASS, TAB_LIST_CLASS } from '@/shared/ui/tabs'
 import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
 
@@ -18,7 +18,9 @@ import type { RouteTabsProps } from './route-tabs.types'
  * previous tab. On a narrow screen the strip scrolls sideways and keeps the
  * active tab in view. Rare tabs wait behind «More ▾».
  */
-const props = withDefaults(defineProps<RouteTabsProps>(), { keepQuery: false, more: () => [], moreLabel: '' })
+const props = withDefaults(defineProps<RouteTabsProps>(), { keepQuery: false, more: () => [], moreLabel: '', look: 'pill' })
+const TAB = computed(() => (props.look === 'segmented' ? SEGMENT_CLASS : TAB_CLASS))
+const LIST = computed(() => (props.look === 'segmented' ? SEGMENT_LIST_CLASS : TAB_LIST_CLASS))
 
 const route = useRoute()
 const router = useRouter()
@@ -58,7 +60,7 @@ watch(
 
 <template>
   <TabsRoot :model-value="current" activation-mode="manual" @update:model-value="(value) => open(String(value))">
-    <TabsList ref="list" :class="TAB_LIST_CLASS">
+    <TabsList ref="list" :class="LIST">
       <TabsTrigger v-for="tab in props.tabs" :key="tab.name" :value="tab.name" :class="TAB" :aria-current="tab.name === current ? 'page' : undefined">
         {{ tab.label }}
       </TabsTrigger>

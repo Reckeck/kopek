@@ -1,3 +1,5 @@
+import type { PeriodPreset } from '@/shared/lib/period'
+
 export const FILTER_KINDS: TxKind[] = [
   'payment',
   'topup',
@@ -10,14 +12,34 @@ export const FILTER_KINDS: TxKind[] = [
   'adjustment',
 ]
 
-type SwitchField = 'auto_only' | 'debt_only' | 'with_attachments' | 'hide_internal' | 'unpriced' | 'with_fee'
+/** The period chips at the top of the filter (board 06 «Фильтр») and their label keys. */
+export const FILTER_PERIODS: { preset: PeriodPreset; label: string }[] = [
+  { preset: 'thisMonth', label: 'filter.chip.thisMonth' },
+  { preset: 'lastMonth', label: 'filter.chip.lastMonth' },
+  { preset: 'last3', label: 'filter.chip.last3' },
+  { preset: 'thisYear', label: 'filter.chip.thisYear' },
+  { preset: 'all', label: 'period.preset.all' },
+]
 
-/** The on/off filters of the sheet: the field and its label key. */
+type SwitchField =
+  | 'auto_only'
+  | 'debt_only'
+  | 'with_attachments'
+  | 'hide_internal'
+  | 'unpriced'
+  | 'with_fee'
+  | 'no_category'
+
+/**
+ * The on/off lines of the filter: the board's four first, then the ones the board has no line for.
+ * `no_category` is not a field: it is `category: ""` (see `filter-switches.ts`).
+ */
 export const FILTER_SWITCHES: { field: SwitchField; label: string }[] = [
-  { field: 'auto_only', label: 'filter.autoOnly' },
+  { field: 'hide_internal', label: 'filter.hideInternalLong' },
+  { field: 'no_category', label: 'filter.noCategory' },
+  { field: 'with_attachments', label: 'filter.withFiles' },
+  { field: 'auto_only', label: 'filter.autoWritten' },
   { field: 'debt_only', label: 'filter.debtOnly' },
-  { field: 'with_attachments', label: 'filter.withAttachments' },
-  { field: 'hide_internal', label: 'filter.hideInternal' },
   { field: 'unpriced', label: 'filter.unpriced' },
   { field: 'with_fee', label: 'filter.withFee' },
 ]

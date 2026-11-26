@@ -1,7 +1,7 @@
 {
   "ambiguous-slice-names src/entities/store": 1,
   "forbidden-imports src/entities/asset/ui/asset-input/AssetInput.vue": 1,
-  "forbidden-imports src/entities/transaction/ui/transaction-row/TransactionRow.vue": 1,
+  "forbidden-imports src/entities/transaction/ui/transaction-row/TransactionRowAmounts.vue": 1,
   "no-reserved-folder-names src/entities/asset/ui/asset-input/model": 1,
   "no-segmentless-slices src/features/enrichment-consent": 1,
   "no-segmentless-slices src/features/vault-save": 1,

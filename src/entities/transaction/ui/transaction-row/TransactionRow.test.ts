@@ -41,11 +41,11 @@ const payment = (comment: string) =>
   }) as unknown as Transaction
 
 describe('TransactionRow', () => {
-  it('shows the notes in the second line on desktop', () => {
+  it('keeps the line to the wallet: no note tail (board 438602)', () => {
     const wrapper = mount(TransactionRow, {
-      props: { tx: payment('paid in cash') },
+      props: { tx: payment('paid in cash'), dated: false },
       global: { stubs: { Money: true } },
     })
-    expect(wrapper.find('[data-tx-notes]').text()).toContain('paid in cash')
+    expect(wrapper.find('[data-tx-line]').text()).toBe('cash')
   })
 })

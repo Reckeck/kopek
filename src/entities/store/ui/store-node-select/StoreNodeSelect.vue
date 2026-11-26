@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, CreditCard } from 'lucide-vue-next'
 
 import { decimalAdd } from '@/shared/lib/decimal'
 import { formatMoney } from '@/shared/lib/format'
@@ -21,14 +21,23 @@ type StoreCaption = string | ((balance: string) => string)
  * what the money is for, each group with its total, each row an icon circle, the name, the bound
  * asset under it and the balance on the right. The trigger is an outline field (`field`), the muted
  * wallet plate of the quick form (`plate`, board 533927), or the bare wallet line inside an exchange
- * box with a caption under the name (`inline`, board 534325). `id`,
+ * box with a caption under the name (`inline`, board 534325), or a round filter chip with a card mark
+ * (`chip`, «Все счета» of the Operations list, board 438602), or a line of the filter with `placeholder`
+ * on the left and the choice with «›» on the right (`row`, board 06 «Фильтр»). `id`,
  * `aria-*` and `class` go to the trigger.
  * `nodes` is a flat list: a sub-account is listed only when the caller passes it.
  * `emptyLabel` makes the pick optional: a first row with that label clears it.
  */
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
-  defineProps<{ nodes: StoreTreeNode[]; invalid?: boolean; placeholder?: string; variant?: 'field' | 'plate' | 'inline'; caption?: StoreCaption; emptyLabel?: string }>(),
+  defineProps<{
+    nodes: StoreTreeNode[]
+    invalid?: boolean
+    placeholder?: string
+    variant?: 'field' | 'plate' | 'inline' | 'chip' | 'row'
+    caption?: StoreCaption
+    emptyLabel?: string
+  }>(),
   { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined },
 )
 const model = defineModel<string>({ default: '' })
@@ -68,20 +77,22 @@ const captionText = computed(() =>
   typeof props.caption === 'function' ? (current.value ? props.caption(current.value.balance) : '') : (props.caption ?? ''),
 )
 const label = computed(() => {
-  const name = props.variant === 'field' ? current.value?.title : current.value?.fullName
+  const name = props.variant === 'plate' || props.variant === 'inline' ? current.value?.fullName : current.value?.title
   return name ?? props.emptyLabel ?? props.placeholder ?? t('quickAdd.pickStore')
 })
 /** One trigger for every look, so the field is never swapped for another control (rule 17). */
-const TRIGGER_CLASS: Record<'field' | 'plate' | 'inline', string> = {
+const TRIGGER_CLASS: Record<'field' | 'plate' | 'inline' | 'chip' | 'row', string> = {
   field: 'w-full justify-between gap-2 px-3 font-normal',
   plate: 'h-13 w-full justify-start gap-3 rounded-xl bg-muted px-3.5 text-left font-normal hover:bg-muted/80',
   inline: 'h-auto min-w-0 justify-start gap-3 px-1 py-1 text-left font-normal',
+  chip: 'h-9 min-w-0 gap-1.5 rounded-full border border-border bg-card px-3 font-medium text-foreground hover:bg-muted',
+  row: 'h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-left font-normal hover:bg-transparent',
 }
-const INVALID_CLASS = { field: 'border-destructive', plate: 'ring-1 ring-destructive', inline: 'text-destructive' }
+const INVALID_CLASS = { field: 'border-destructive', plate: 'ring-1 ring-destructive', inline: 'text-destructive', chip: 'border-destructive', row: 'text-destructive' }
 const triggerClass = computed(() =>
   cn(
     TRIGGER_CLASS[props.variant],
-    !current.value && 'text-muted-foreground',
+    !current.value && props.variant !== 'chip' && props.variant !== 'row' && 'text-muted-foreground',
     props.invalid && INVALID_CLASS[props.variant],
     attrs.class as string,
   ),
@@ -112,18 +123,26 @@ function pick(id: string) {
         :aria-invalid="props.invalid || undefined"
         :class="triggerClass"
       >
-        <component :is="current.icon" v-if="current && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
+        <template v-if="props.variant === 'row'">
+          <span class="shrink-0 text-sm text-muted-foreground">{{ props.placeholder }}</span>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate text-sm font-medium" data-store-row-value>{{ label }}</span>
+            <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+          </span>
+        </template>
+        <component :is="current.icon" v-else-if="current && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
+        <CreditCard v-else-if="props.variant === 'chip'" class="size-5 shrink-0 text-muted-foreground" />
         <span v-if="props.variant === 'inline'" class="grid min-w-0">
           <span class="truncate text-sm font-medium">{{ label }}</span>
           <span v-if="captionText" class="truncate text-xs text-muted-foreground">{{ captionText }}</span>
         </span>
-        <span v-else class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && current && 'text-base font-medium'">
+        <span v-else-if="props.variant !== 'row'" class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && current && 'text-base font-medium'">
           {{ label }}
         </span>
         <span v-if="current && props.variant === 'plate'" class="shrink-0 text-sm text-muted-foreground tabular-nums">
           {{ current.balance }}
         </span>
-        <ChevronDown v-if="props.variant !== 'inline'" class="size-4 shrink-0 text-muted-foreground" />
+        <ChevronDown v-if="props.variant === 'field' || props.variant === 'plate'" class="size-4 shrink-0 text-muted-foreground" />
       </Button>
     </template>
     <Button

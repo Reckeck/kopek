@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+import { useTxContext } from '@/shared/lib/tx-context'
+import { txForMonthLabel, txIsMove, txKind, txLegForStore, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { IconBadge } from '@/shared/ui/icon-badge'
+
+import { shortDay } from '../../lib/day-heading'
+import { txRowIcon } from '../../lib/row-icon'
+import { rowLine } from '../../lib/row-line'
+import { useTxTitle } from '../../lib/tx-title'
+import TransactionRowAmounts from './TransactionRowAmounts.vue'
+import { TX_TAG_CLASS } from './transaction-row.constants'
+import type { TransactionRowProps } from './transaction-row.types'
+
+/**
+ * The short operation row of a card (Home «Recent» 459404, a wallet's «Operations» 386151): the category
+ * circle, the title with its period chip, one short line under it and the signed sum. No time, no menu column.
+ */
+const props = defineProps<Pick<TransactionRowProps, 'tx' | 'storeId' | 'openable'>>()
+const emit = defineEmits<{ open: [tx: Transaction] }>()
+
+const { t } = useI18n()
+const context = useTxContext()
+const titleOf = useTxTitle()
+
+const ownMove = computed(() => txIsMove(props.tx))
+const kind = computed(() => (ownMove.value ? 'transfer' : txKind(props.tx)))
+const title = computed(() => titleOf(props.tx))
+const meta = computed(() => txMeta(props.tx))
+const forMonth = computed(() => txForMonthLabel(props.tx))
+const icon = computed(() => txRowIcon(kind.value, title.value.category ?? meta.value.categories[0] ?? null))
+const legs = computed(() => {
+  if (props.storeId) return [txLegForStore(props.tx, props.storeId)].filter(Boolean)
+  const all = txPrincipalLegs(props.tx)
+  return ownMove.value ? all.filter((leg) => Number(leg.amount) > 0).slice(0, 1) : all.slice(0, 1)
+})
+
+/**
+ * Under the title: in a wallet's card the day and the other side (`сегодня · Пятёрочка`, `17 ноября · → Наличные`),
+ * on Home the wallet and the other side (`Тинькофф · Пятёрочка`, `Тинькофф → Наличные`): boards 386151, 459404.
+ */
+const line = computed(() => {
+  const lead = props.storeId
+    ? shortDay(meta.value.timestamp, { today: t('ui.today'), yesterday: t('ui.yesterday') })
+    : context.storeName(legs.value[0]?.store_id ?? '')
+  return rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: props.storeId ?? null, lead }, context)
+})
+</script>
+
+<template>
+  <!-- 52 px: a 36 px circle, a 14 px title over a 12 px line, the sum at the right edge (boards 386151, 459404). -->
+  <div class="relative flex min-h-13 items-center gap-3 py-2 text-sm" data-tx-compact>
+    <Button
+      v-if="props.openable"
+      variant="ghost"
+      size="block"
+      class="absolute inset-0 rounded-sm p-0 hover:bg-transparent"
+      :aria-label="t('txDetails.open')"
+      data-tx-open
+      @click="emit('open', props.tx)"
+    />
+    <span class="pointer-events-none relative shrink-0" data-tx-kind>
+      <IconBadge :icon="icon" size="row" :tone="kind === 'topup' ? 'positive' : 'neutral'" />
+      <span class="sr-only">{{ t(`tx.kindNoun.${kind}`) }}</span>
+    </span>
+    <div class="pointer-events-none relative min-w-0 flex-1">
+      <div class="flex min-w-0 items-center gap-2">
+        <span class="min-w-0 truncate font-medium" data-tx-title>{{ title.text }}</span>
+        <Badge v-if="forMonth" variant="secondary" :class="TX_TAG_CLASS" data-tx-for-month>
+          {{ t('tx.forMonth', { month: forMonth }) }}
+        </Badge>
+      </div>
+      <p class="truncate text-xs text-muted-foreground">{{ line }}</p>
+    </div>
+    <TransactionRowAmounts
+      class="pointer-events-none relative"
+      :legs="legs"
+      :kind="kind"
+      :own-move="ownMove"
+      :in-wallet="Boolean(props.storeId)"
+      :at="meta.timestamp"
+    />
+  </div>
+</template>

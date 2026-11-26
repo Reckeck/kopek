@@ -1,11 +1,12 @@
-import { HEAT_LEVELS } from './spending-calendar.constants'
+import { numberFormat } from '@/shared/lib/format'
 
 /**
- * Heat step of a day's spending against the month's heaviest day: 0 for a quiet day, 1…4 in
- * equal shares of the maximum. A day that spent anything is never step 0.
+ * A day's money in a calendar cell (board 375046): signed, thousands shortened with one decimal
+ * (`−1,2к`, `+30к`, `−800`); `thousands` wraps the number in the language's mark.
  */
-export function heatLevel(spent: number, max: number): number {
-  if (!(spent > 0) || !(max > 0)) return 0
-  const top = HEAT_LEVELS - 1
-  return Math.min(top, Math.max(1, Math.ceil((spent / max) * top)))
+export function shortSum(value: number, thousands: (value: string) => string): string {
+  const sign = value < 0 ? '−' : '+'
+  const size = Math.abs(value)
+  if (size < 1000) return `${sign}${numberFormat({ maximumFractionDigits: 0 }).format(size)}`
+  return `${sign}${thousands(numberFormat({ maximumFractionDigits: 1 }).format(Math.round(size / 100) / 10))}`
 }

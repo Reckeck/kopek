@@ -116,6 +116,9 @@
   /* 13px: the canvas's `.sm` — subtitles under a sum, phone buttons. */
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.125rem;
+  /* 15px: a card's head over its own list (Operations «18 ноября», «Впереди»; board 375046). */
+  --text-lead: 0.9375rem;
+  --text-lead--line-height: 1.375rem;
   --container-mid: 44rem;
   --container-wide: 52rem;
   /* A page's widest: on a 4K screen rows stretched to 3000px and the eye lost the line. */

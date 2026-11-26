@@ -1,13 +1,20 @@
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { presetRange, rangeDays } from '@/shared/lib/period'
 import { TX_FILTER_QUERY_KEYS, emptyTxFilter, txFilterFromQuery, txFilterToQuery } from '@/shared/lib/tx-filter'
+
+/** What the list opens on: this month, every wallet (the board's chips «Ноябрь · Все счета»). */
+export function defaultTxFilter(now = new Date()): TxFilter {
+  const { first, last } = rangeDays(presetRange('thisMonth', now))
+  return emptyTxFilter({ from: first, to: last })
+}
 
 /**
  * The list's filter survives switching tabs: module state, alive as long
  * as the app is.
  */
-export const sharedTxFilter = ref<TxFilter>(emptyTxFilter())
+export const sharedTxFilter = ref<TxFilter>(defaultTxFilter())
 
 /**
  * The shared filter mirrored in the address: a link or Back brings the same
@@ -23,7 +30,7 @@ export function useTxFilterInUrl() {
   // card (`?open=`) on top of the list must not reset it.
   const filterKeys = () => JSON.stringify(TX_FILTER_QUERY_KEYS.map((key) => route.query[key] ?? null))
   watch(filterKeys, () => {
-    const next = txFilterFromQuery(route.query) ?? emptyTxFilter()
+    const next = txFilterFromQuery(route.query) ?? defaultTxFilter()
     if (JSON.stringify(txFilterToQuery(next)) !== JSON.stringify(txFilterToQuery(sharedTxFilter.value))) {
       sharedTxFilter.value = next
     }

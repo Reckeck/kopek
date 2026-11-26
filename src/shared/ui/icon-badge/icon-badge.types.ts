@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 
-export type IconBadgeSize = 'sm' | 'md' | 'lg'
+/** `row` is the 36 px circle of an operations row (board 438602). */
+export type IconBadgeSize = 'sm' | 'row' | 'md' | 'lg'
 export type IconBadgeTone = 'neutral' | 'positive'
 
 export interface IconBadgeProps {

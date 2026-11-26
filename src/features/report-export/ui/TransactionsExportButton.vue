@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation } from '@tanstack/vue-query'
-import { ChevronDown, Download } from 'lucide-vue-next'
+import { Download } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
 import { DropdownMenu } from '@/shared/ui/dropdown-menu'
@@ -45,10 +45,9 @@ const exportCsv = useMutation({
 <template>
   <DropdownMenu align="end">
     <template #trigger>
-      <Button variant="outline" class="shrink-0" :disabled="exportCsv.isPending.value">
+      <Button variant="ghost" class="h-9 shrink-0 gap-1.5 px-3 font-medium" :disabled="exportCsv.isPending.value">
         <Download class="size-4" />
         {{ t('report.export') }}
-        <ChevronDown class="size-4" />
       </Button>
     </template>
     <DropdownMenuItem value="operations" :disabled="!isTauri" @select="exportCsv.mutate('operations')">

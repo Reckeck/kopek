@@ -13,4 +13,9 @@ export interface TransactionRowProps {
    * `true` filled. `null` — not picking.
    */
   selected?: boolean | null
+  /**
+   * `compact` — the short row of a card (Home «Recent», a wallet's «Operations»; boards 459404, 386151):
+   * `today · Pyaterochka` under the title, no route, no time, no menu column. `default` — the journal's row.
+   */
+  density?: 'default' | 'compact'
 }

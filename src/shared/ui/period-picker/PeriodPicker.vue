@@ -24,7 +24,8 @@ import type { PeriodPickerProps } from './period-picker.types'
  * `Done` applies it; a quick period applies at once. On a phone the chip
  * alone, 40px tall with a calendar mark (Money 1 · 1): the sheet picks the period.
  */
-const props = defineProps<PeriodPickerProps>()
+const props = withDefaults(defineProps<PeriodPickerProps>(), { triggerClass: undefined, look: 'field' })
+const chip = computed(() => props.look === 'chip')
 const range = defineModel<MonthRange>({ required: true })
 
 const { t } = useI18n()
@@ -39,6 +40,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const short = (key: string) => formatMonthKey(key, { month: 'short', year: 'numeric' })
 /** `October 2026`, a quick period's name, or `Nov 2025 — Oct 2026`. */
 function label(value: MonthRange): string {
+  if (value.from === value.to && chip.value && value.from.startsWith(currentMonth().slice(0, 4))) return capital(formatMonthKey(value.from, { month: 'long' }))
   if (value.from === value.to) return capital(formatMonthKey(value.from, { month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''))
   const preset = presetOf(value)
   if (preset) return t(`period.preset.${preset}`)
@@ -62,20 +64,23 @@ function reset() {
 }
 const TRIGGER =
   'flex h-9 min-w-0 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm data-[state=open]:ring-2 data-[state=open]:ring-ring/40'
+const CHIP_TRIGGER =
+  'flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium hover:bg-muted data-[state=open]:ring-2 data-[state=open]:ring-ring/40'
 </script>
 
 <template>
   <div class="flex min-w-0 items-center gap-2" data-period-picker>
-    <Button v-if="!phone" variant="outline" size="icon-sm" :aria-label="t('period.prev')" :disabled="atStart" @click="range = stepRange(range, -1)">‹</Button>
+    <Button v-if="!phone && !chip" variant="outline" size="icon-sm" :aria-label="t('period.prev')" :disabled="atStart" @click="range = stepRange(range, -1)">‹</Button>
     <Popover v-if="!phone" v-model:open="open">
       <PopoverTrigger as-child>
         <button
           type="button"
-          :class="cn(TRIGGER, props.triggerClass ?? 'w-[170px]')"
+          :class="chip ? cn(CHIP_TRIGGER, props.triggerClass) : cn(TRIGGER, props.triggerClass ?? 'w-[170px]')"
           data-period-trigger
         >
+          <CalendarDays v-if="chip" class="size-5 shrink-0 text-muted-foreground" />
           <span class="min-w-0 flex-1 truncate text-left">{{ label(range) }}</span>
-          <ChevronDown class="size-4 shrink-0 opacity-60" />
+          <ChevronDown v-if="!chip" class="size-4 shrink-0 opacity-60" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" :collision-padding="16" class="flex w-[520px] max-w-(--reka-popover-content-available-width) rounded-[10px] p-0" data-period-popover>
@@ -102,8 +107,8 @@ const TRIGGER =
       </PopoverContent>
     </Popover>
     <template v-else>
-      <button type="button" :class="cn(TRIGGER, 'h-10')" data-period-trigger @click="open = true">
-        <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
+      <button type="button" :class="chip ? cn(CHIP_TRIGGER, 'h-10', props.triggerClass) : cn(TRIGGER, 'h-10')" data-period-trigger @click="open = true">
+        <CalendarDays :class="chip ? 'size-5' : 'size-4'" class="shrink-0 text-muted-foreground" />
         <span class="truncate">{{ label(range) }}</span>
       </button>
       <Drawer v-model:open="open">
@@ -129,6 +134,6 @@ const TRIGGER =
         </DrawerContent>
       </Drawer>
     </template>
-    <Button v-if="!phone" variant="outline" size="icon-sm" :aria-label="t('period.next')" :disabled="atEnd" @click="range = stepRange(range, 1)">›</Button>
+    <Button v-if="!phone && !chip" variant="outline" size="icon-sm" :aria-label="t('period.next')" :disabled="atEnd" @click="range = stepRange(range, 1)">›</Button>
   </div>
 </template>
