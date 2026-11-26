@@ -59,3 +59,35 @@ describe('ThemePicker', () => {
     expect(document.activeElement).toBe(radios[0].element)
   })
 })
+
+describe('ThemePicker custom themes', () => {
+  const base = builtinThemes[2]
+  const custom = (id: string, mode: 'light' | 'dark', contrastWarning = false) => ({
+    theme: { ...base, id, name: id, mode },
+    contrastWarning,
+  })
+
+  it('lists custom themes by mode with a label and a badge only when warned', () => {
+    const wrapper = mount(ThemePicker, {
+      props: {
+        modes: 'dark',
+        selectedId: 'dracula',
+        customThemes: [custom('mine-dark', 'dark', true), custom('plain-dark', 'dark'), custom('mine-light', 'light')],
+      },
+    })
+    const ids = wrapper.findAll('[role="radio"]').map((radio) => radio.attributes('data-theme-id'))
+    expect(ids).toContain('mine-dark')
+    expect(ids).not.toContain('mine-light')
+    expect(wrapper.findAll('[data-custom-label]')).toHaveLength(2)
+    expect(wrapper.findAll('[data-contrast-badge]')).toHaveLength(1)
+  })
+
+  it('emits delete for a custom theme only', async () => {
+    const wrapper = mount(ThemePicker, {
+      props: { modes: 'dark', selectedId: 'dracula', customThemes: [custom('mine-dark', 'dark')] },
+    })
+    expect(wrapper.findAll('[data-theme-delete]')).toHaveLength(1)
+    await wrapper.find('[data-theme-delete]').trigger('click')
+    expect(wrapper.emitted('delete')).toEqual([['mine-dark']])
+  })
+})

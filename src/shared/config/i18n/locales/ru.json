@@ -7005,5 +7005,14 @@
   "themeImport.diffSource": "Загружено с {url}",
   "themeImport.diffNone": "Цвета не изменились.",
   "themeImport.diffChanged": "Изменилось значений: {count}",
-  "themeImport.diffToken": "{token}: {before} -> {after}"
+  "themeImport.diffToken": "{token}: {before} -> {after}",
+  "themePicker.custom": "своя",
+  "themePicker.contrastWarning": "низкий контраст",
+  "themePicker.import": "Импортировать тему",
+  "themePicker.limit": "Достигнут предел: {max} своих тем. Удалите одну, чтобы импортировать другую.",
+  "themePicker.delete": "Удалить тему {name}",
+  "themePicker.deleteTitle": "Удалить тему {name}?",
+  "themePicker.deleteBody": "Файл темы будет удалён с этого устройства. Если она выбрана, слот вернётся к теме по умолчанию.",
+  "themePicker.deleted": "Тема удалена",
+  "themePicker.deleteFailed": "Не удалось удалить тему"
 }

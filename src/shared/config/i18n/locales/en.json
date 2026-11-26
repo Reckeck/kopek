@@ -7005,5 +7005,14 @@
   "themeImport.diffSource": "Fetched from {url}",
   "themeImport.diffNone": "No colours changed.",
   "themeImport.diffChanged": "{count} values changed:",
-  "themeImport.diffToken": "{token}: {before} -> {after}"
+  "themeImport.diffToken": "{token}: {before} -> {after}",
+  "themePicker.custom": "custom",
+  "themePicker.contrastWarning": "low contrast",
+  "themePicker.import": "Import a theme",
+  "themePicker.limit": "You have reached the limit of {max} custom themes. Delete one to import another.",
+  "themePicker.delete": "Delete theme {name}",
+  "themePicker.deleteTitle": "Delete theme {name}?",
+  "themePicker.deleteBody": "The theme file is removed from this device. If it is selected, the slot returns to Default.",
+  "themePicker.deleted": "Theme deleted",
+  "themePicker.deleteFailed": "Couldn't delete the theme"
 }
