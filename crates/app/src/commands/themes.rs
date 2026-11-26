@@ -18,6 +18,7 @@ use tauri::AppHandle;
 use crate::commands::app_settings::config_dir;
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
+use kopek_usecases::ipc_contract::{ThemeEntry, ThemeFetchResult, ThemeSaveInput};
 
 /// Largest theme text, in bytes.
 pub const MAX_THEME_BYTES: u64 = 64 * 1024;
@@ -30,48 +31,6 @@ const ID_PREFIX: &str = "theme-";
 
 /// One store at a time: list/save/delete rewrite the index.
 static STORE_LOCK: Mutex<()> = Mutex::new(());
-
-/// A theme as the index keeps it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ThemeEntry {
-    pub id: String,
-    pub name: String,
-    /// `light` or `dark`.
-    pub mode: String,
-    /// `file`, `url` or `editor`.
-    pub source: String,
-    #[serde(default)]
-    pub url: Option<String>,
-    #[serde(default)]
-    pub fetched_at: Option<String>,
-    #[serde(default)]
-    pub contrast_warning: bool,
-}
-
-/// What the front end sends to save a theme.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ThemeSaveInput {
-    pub text: String,
-    pub name: String,
-    pub mode: String,
-    pub source: String,
-    #[serde(default)]
-    pub url: Option<String>,
-    #[serde(default)]
-    pub fetched_at: Option<String>,
-    #[serde(default)]
-    pub contrast_warning: bool,
-}
-
-/// A fetched theme: the text and whether the server named another type.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ThemeFetchResult {
-    pub text: String,
-    pub content_type_warning: bool,
-}
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Index {
