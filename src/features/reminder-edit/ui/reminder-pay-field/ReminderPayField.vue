@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { FormField } from '@/shared/ui/form-field'
-import { Combobox, type ComboboxOption } from '@/shared/ui/combobox'
+import { OptionPicker, type PickerOption } from '@/shared/ui/option-picker'
 import { StoreNodeSelect } from '@/entities/store'
 import { useCategories, useStoreTree } from '@/shared/api/queries'
 import { categoryLabel } from '@/shared/lib/categories'
@@ -30,7 +30,7 @@ const storeName = computed(() => {
   return id ? flattenStoreTree(nodes.value).find((node) => node.store.id === id)?.store.name : undefined
 })
 
-const options = computed<ComboboxOption[]>(() => [
+const options = computed<PickerOption[]>(() => [
   { value: '', label: t('reminder.payNone') },
   ...PAY_GROUPS.flatMap((group) =>
     (categories.data.value ?? [])
@@ -40,8 +40,7 @@ const options = computed<ComboboxOption[]>(() => [
         return {
           value: category.key,
           label: t('reminder.payCategory', { name: storeName.value ? `${storeName.value} › ${name}` : name }),
-          group,
-          groupLabel: t(`categoryGroup.${group}`),
+          hint: t(`categoryGroup.${group}`),
         }
       }),
   ),
@@ -63,7 +62,7 @@ const storeId = computed({
 
 <template>
   <FormField for="reminder-pay" :label="t('reminder.payButton')" :hint="t('reminder.payHint')" data-tour="reminder-pay">
-    <Combobox id="reminder-pay" v-model="category" :options="options" :placeholder="t('reminder.payNone')" />
+    <OptionPicker id="reminder-pay" v-model="category" :title="t('reminder.payButton')" :options="options" :placeholder="t('reminder.payNone')" />
   </FormField>
   <FormField v-if="pay" for="reminder-pay-store" :label="t('reminder.payStore')">
     <StoreNodeSelect id="reminder-pay-store" v-model="storeId" :nodes="pickable" :empty-label="t('reminder.payStoreAny')" />

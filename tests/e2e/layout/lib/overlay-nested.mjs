@@ -21,9 +21,9 @@ export const NESTED = [
     route: '/automations/alerts',
     open: [{ query: { new: 'alert' } }],
     parent: overlay('price-alert'),
-    child: '[role="listbox"]',
-    openChild: [{ click: `${overlay('price-alert')} [data-slot="select-trigger"]` }],
-    inside: '[role="option"]',
+    child: overlay('option-picker'),
+    openChild: [{ click: `${overlay('price-alert')} [data-slot="option-picker"]` }],
+    inside: `${overlay('option-picker')} [aria-pressed]`,
     insideCloses: true,
   },
   {

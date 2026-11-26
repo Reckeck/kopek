@@ -12,7 +12,7 @@ import { useSettingsStore } from '@/shared/store/settings'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import type { WizardDraft } from '../../automation-edit.types'
@@ -113,9 +113,7 @@ defineExpose({ valid, input, draft: wizardDraft, showErrors: () => (shown.value 
         <StoreNodeSelect id="automation-template-to" v-model="draft.to" :nodes="nodes.filter((node) => node.store.id !== props.storeId)" class="w-full" />
       </FormField>
       <FormField v-else for="automation-template-category" :label="t('automation.template.category')" required :error="errors.category">
-        <Select id="automation-template-category" v-model="draft.category">
-          <SelectItem v-for="choice in choices" :key="choice.value" :value="choice.value">{{ choice.label }}</SelectItem>
-        </Select>
+        <OptionPicker id="automation-template-category" v-model="draft.category" :title="t('automation.template.category')" :options="choices" />
       </FormField>
       <FormField for="automation-template-comment" :label="t('automation.template.comment')">
         <Input id="automation-template-comment" v-model="draft.comment" @keydown.enter.prevent="emit('submit')" />

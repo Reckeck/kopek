@@ -82,8 +82,8 @@ export const OVERLAYS = [
   { id: 'reminder', route: '/automations/reminders', phone: true, open: [{ query: { new: 'reminder' } }], layer: overlay('reminder'), keys: ['new'] },
   { id: 'price-alert', route: '/automations/alerts', phone: true, open: [{ query: { new: 'alert' } }], layer: overlay('price-alert'), keys: ['new'] },
   { id: 'automation-edit', route: '/automations?edit={automation}', phone: true, fresh: true, open: [{ wait: 900 }], layer: overlay('automation-edit'), keys: ['edit'] },
-  { id: 'confirm', route: '/automations/reminders', phone: true, open: [{ click: '[data-slot="confirm-button"]' }], layer: overlay('confirm') },
-  { id: 'workflow-import', route: '/automations', open: [{ click: '[data-tour="automations-import"]' }], layer: overlay('workflow-import') },
-  { id: 'workflow-vars', route: '/automations', phone: true, open: [{ click: '[data-tour="workflow-vars-open"]' }], phoneOpen: [{ click: '[aria-label="Действия раздела"]', wait: 700 }, { click: MENU_ITEM, text: 'Переменные' }], layer: overlay('workflow-vars') },
+  { id: 'confirm', route: '/automations/alerts', phone: true, open: [{ click: '[data-slot="confirm-button"]' }], layer: overlay('confirm') },
+  { id: 'workflow-import', route: '/automations', open: [{ query: { import: '1' } }], layer: overlay('workflow-import'), keys: ['import'] },
+  { id: 'workflow-vars', route: '/automations/workflows', phone: true, open: [{ query: { vars: '1' } }], layer: overlay('workflow-vars'), keys: ['vars'] },
   { id: 'sync-plan', route: '/', phone: 'only', open: [{ eval: SYNC_SESSION('awaiting_confirm'), wait: 600 }], layer: overlay('sync-plan'), cleanup: SYNC_RESET },
 ]

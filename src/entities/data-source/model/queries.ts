@@ -3,6 +3,7 @@ import type { MaybeRefOrGetter } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
+import { formatQuantity } from '@/shared/lib/format'
 import { useVaultStore } from '@/shared/store/vault'
 
 export const DATA_SOURCES_KEY = ['data-sources'] as const
@@ -18,11 +19,14 @@ export function useDataSources(enabled: MaybeRefOrGetter<boolean> = true) {
   })
 }
 
-/** The value a source holds now, as text: a number, the last point of a series or the text. */
+/**
+ * The value a source holds now, as text: a number or the last point of a series in the locale's
+ * digits (`6,35` in ru), or the text. A source carries no unit, so none is added.
+ */
 export function sourceValueText(value: SourceValue | null): string | null {
   if (!value) return null
-  if (value.number !== null) return value.number
+  if (value.number !== null) return formatQuantity(value.number)
   const last = value.series.at(-1)
-  if (last) return last.value
+  if (last) return formatQuantity(last.value)
   return value.text
 }

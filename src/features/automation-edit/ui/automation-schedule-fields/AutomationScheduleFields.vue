@@ -5,7 +5,7 @@ import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { WEEKDAYS } from '@/shared/lib/planning'
 
 import { SCHEDULE_KINDS, type ScheduleKind, WORKDAY_SHIFTS } from '../../automation-edit.constants'
@@ -28,9 +28,12 @@ const { t } = useI18n()
   <div class="grid items-start gap-3 @xl:grid-cols-3">
     <div class="grid gap-1.5">
       <Label for="automation-schedule">{{ t('automation.schedule') }}</Label>
-      <Select id="automation-schedule" v-model="kind">
-        <SelectItem v-for="entry in SCHEDULE_KINDS" :key="entry" :value="entry">{{ t(`schedule.kind.${entry}`) }}</SelectItem>
-      </Select>
+      <OptionPicker
+        id="automation-schedule"
+        v-model="kind"
+        :title="t('automation.schedule')"
+        :options="SCHEDULE_KINDS.map((entry) => ({ value: entry, label: t(`schedule.kind.${entry}`) }))"
+      />
     </div>
     <FormField
       v-if="kind === 'monthly'"
@@ -43,9 +46,12 @@ const { t } = useI18n()
       <Input id="automation-day" v-model="day" type="text" inputmode="numeric" min="1" max="31" />
     </FormField>
     <FormField v-else-if="kind === 'weekly'" for="automation-weekday" :label="t('schedule.weekdayLabel')">
-      <Select id="automation-weekday" v-model="weekday">
-        <SelectItem v-for="entry in WEEKDAYS" :key="entry" :value="String(entry)">{{ t(`schedule.weekday.${entry}`) }}</SelectItem>
-      </Select>
+      <OptionPicker
+        id="automation-weekday"
+        v-model="weekday"
+        :title="t('schedule.weekdayLabel')"
+        :options="WEEKDAYS.map((entry) => ({ value: String(entry), label: t(`schedule.weekday.${entry}`) }))"
+      />
     </FormField>
     <FormField v-else for="automation-days" :label="t('schedule.days')" required :error="props.errors.everyDays ?? undefined">
       <Input id="automation-days" v-model="everyDays" type="text" inputmode="numeric" min="1" />
@@ -61,9 +67,12 @@ const { t } = useI18n()
       :label="t('automation.workday.label')"
       :hint="t('automation.workday.hint')"
     >
-      <Select id="automation-workday" v-model="workdayShift">
-        <SelectItem v-for="entry in WORKDAY_SHIFTS" :key="entry" :value="entry">{{ t(`automation.workday.${entry}`) }}</SelectItem>
-      </Select>
+      <OptionPicker
+        id="automation-workday"
+        v-model="workdayShift"
+        :title="t('automation.workday.label')"
+        :options="WORKDAY_SHIFTS.map((entry) => ({ value: entry, label: t(`automation.workday.${entry}`) }))"
+      />
     </FormField>
   </div>
 </template>

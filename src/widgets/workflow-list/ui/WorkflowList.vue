@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import { ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { FileInput, Pencil, Trash2, Workflow as WorkflowIcon } from 'lucide-vue-next'
+import { FileInput, Pencil, Variable, Trash2, Workflow as WorkflowIcon } from 'lucide-vue-next'
 
 import { LessonList } from '@/entities/workflow'
 import { WorkflowImportDialog } from '@/features/workflow-manage'
@@ -54,6 +54,10 @@ const remove = useMutation({
         <Button variant="outline" size="sm" data-workflow-import @click="importOpen = true">
           <FileInput class="size-4" />
           {{ t('workflow.list.import') }}
+        </Button>
+        <Button variant="outline" size="sm" data-tour="workflow-vars-open" @click="router.replace({ query: { vars: '1' } })">
+          <Variable class="size-4" />
+          {{ t('workflow.tab.vars') }}
         </Button>
         <RouterLink :to="{ name: 'workflow-new' }" :class="buttonVariants({ size: 'sm' })" data-tour="workflow-new">
           {{ t('workflow.list.new') }}

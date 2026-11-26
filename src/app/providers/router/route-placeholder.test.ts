@@ -24,6 +24,9 @@ const REBUILT = new Set([
   'automations-reminders',
   'automations-alerts',
   'automations-sources',
+  'automation-source',
+  'automation-rule',
+  'automations-templates',
   'workflow-new',
   'workflow-edit',
 ])

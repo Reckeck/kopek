@@ -56,7 +56,21 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
   automations: workflows([
     { target: 'automations-create', key: 'automationsMine.create', side: 'bottom' },
     { target: 'automations-import', key: 'automationsMine.import', side: 'bottom' },
+    // The desktop screen holds the rule editor beside the list.
+    { target: 'rule-when', key: 'rule.when', side: 'right' },
+    { target: 'rule-then', key: 'rule.then', side: 'right' },
+    { target: 'rule-actions', key: 'rule.actions', side: 'top' },
   ]),
+  'automation-rule': [
+    { target: 'rule-when', key: 'rule.when', side: 'bottom' },
+    { target: 'rule-then', key: 'rule.then', side: 'top' },
+    { target: 'rule-summary', key: 'rule.summary', side: 'top' },
+    { target: 'rule-actions', key: 'rule.actions', side: 'top' },
+  ],
+  'automations-templates': [
+    { target: 'templates-kinds', key: 'ruleTemplates.kinds', side: 'bottom' },
+    { target: 'templates-list', key: 'ruleTemplates.list', side: 'top' },
+  ],
   'automations-journal': workflows([
     { target: 'automations-journal', key: 'workflows.runs', side: 'top' },
     { target: 'journal-confirm', key: 'workflows.questions', side: 'left' },
@@ -71,11 +85,14 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
   'automations-alerts': planning([{ target: 'section-content', key: 'planningAlerts.content', side: 'top' }]),
   'automations-sources': planning([
     { target: 'section-content', key: 'planningSources.content', side: 'top' },
+    { target: 'source-new', key: 'planningSources.add', side: 'bottom' },
+  ]),
+  'automation-source': [
     { target: 'source-url', key: 'planningSources.url', side: 'bottom' },
     { target: 'source-picker', key: 'planningSources.picker', side: 'top' },
     { target: 'source-method', key: 'planningSources.method', side: 'top' },
     { target: 'source-test', key: 'planningSources.test', side: 'top' },
     { target: 'source-uses', key: 'planningSources.uses', side: 'top' },
-  ]),
+  ],
   'workflow-new': WORKFLOW_EDITOR,
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight } from 'lucide-vue-next'
 
 import { decimalAdd } from '@/shared/lib/decimal'
 import { formatMoney } from '@/shared/lib/format'
@@ -14,6 +14,7 @@ import { walletRow, type WalletRow } from '../../lib/wallet-option'
 
 /** The line under the name of an `inline` trigger; a function gets the picked wallet's balance (`отдал · на счёте 52 000 ₽`). */
 type StoreCaption = string | ((balance: string) => string)
+type Variant = 'field' | 'plate' | 'inline' | 'row'
 
 /**
  * A wallet picked from a bottom sheet on a phone (board 532847), a popover under the trigger on a
@@ -21,15 +22,25 @@ type StoreCaption = string | ((balance: string) => string)
  * what the money is for, each group with its total, each row an icon circle, the name, the bound
  * asset under it and the balance on the right. The trigger is an outline field (`field`), the muted
  * wallet plate of the quick form (`plate`, board 533927), or the bare wallet line inside an exchange
- * box with a caption under the name (`inline`, board 534325). `id`,
+ * box with a caption under the name (`inline`, board 534325), or a line of a settings card with
+ * its name on the left and the wallet with `›` on the right (`row`, the rule editor, board 485768). `id`,
  * `aria-*` and `class` go to the trigger.
  * `nodes` is a flat list: a sub-account is listed only when the caller passes it.
  * `emptyLabel` makes the pick optional: a first row with that label clears it.
  */
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
-  defineProps<{ nodes: StoreTreeNode[]; invalid?: boolean; placeholder?: string; variant?: 'field' | 'plate' | 'inline'; caption?: StoreCaption; emptyLabel?: string }>(),
-  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined },
+  defineProps<{
+    nodes: StoreTreeNode[]
+    invalid?: boolean
+    placeholder?: string
+    variant?: Variant
+    caption?: StoreCaption
+    emptyLabel?: string
+    /** The name on the left of a `row`. */
+    rowLabel?: string
+  }>(),
+  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined, rowLabel: '' },
 )
 const model = defineModel<string>({ default: '' })
 const attrs = useAttrs()
@@ -72,12 +83,13 @@ const label = computed(() => {
   return name ?? props.emptyLabel ?? props.placeholder ?? t('quickAdd.pickStore')
 })
 /** One trigger for every look, so the field is never swapped for another control (rule 17). */
-const TRIGGER_CLASS: Record<'field' | 'plate' | 'inline', string> = {
+const TRIGGER_CLASS: Record<Variant, string> = {
   field: 'w-full justify-between gap-2 px-3 font-normal',
   plate: 'h-13 w-full justify-start gap-3 rounded-xl bg-muted px-3.5 text-left font-normal hover:bg-muted/80',
   inline: 'h-auto min-w-0 justify-start gap-3 px-1 py-1 text-left font-normal',
+  row: 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent',
 }
-const INVALID_CLASS = { field: 'border-destructive', plate: 'ring-1 ring-destructive', inline: 'text-destructive' }
+const INVALID_CLASS = { field: 'border-destructive', plate: 'ring-1 ring-destructive', inline: 'text-destructive', row: 'text-destructive' }
 const triggerClass = computed(() =>
   cn(
     TRIGGER_CLASS[props.variant],
@@ -112,18 +124,23 @@ function pick(id: string) {
         :aria-invalid="props.invalid || undefined"
         :class="triggerClass"
       >
-        <component :is="current.icon" v-if="current && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
+        <template v-if="props.variant === 'row'">
+          <span class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel }}</span>
+          <span class="ml-auto min-w-0 truncate text-right text-body font-medium" :class="current ? 'text-foreground' : 'text-muted-foreground'">{{ label }}</span>
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+        </template>
+        <component :is="current.icon" v-else-if="current && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
         <span v-if="props.variant === 'inline'" class="grid min-w-0">
           <span class="truncate text-sm font-medium">{{ label }}</span>
           <span v-if="captionText" class="truncate text-xs text-muted-foreground">{{ captionText }}</span>
         </span>
-        <span v-else class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && current && 'text-base font-medium'">
+        <span v-else-if="props.variant !== 'row'" class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && current && 'text-base font-medium'">
           {{ label }}
         </span>
         <span v-if="current && props.variant === 'plate'" class="shrink-0 text-sm text-muted-foreground tabular-nums">
           {{ current.balance }}
         </span>
-        <ChevronDown v-if="props.variant !== 'inline'" class="size-4 shrink-0 text-muted-foreground" />
+        <ChevronDown v-if="props.variant === 'field' || props.variant === 'plate'" class="size-4 shrink-0 text-muted-foreground" />
       </Button>
     </template>
     <Button

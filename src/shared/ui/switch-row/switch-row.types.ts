@@ -7,4 +7,6 @@ export interface SwitchRowProps {
   disabled?: boolean
   /** A bare row inside a form step, without the frame. */
   plain?: boolean
+  /** Extra classes of the name, e.g. a larger size in a settings card. */
+  labelClass?: string
 }

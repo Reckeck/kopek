@@ -745,4 +745,19 @@ const redesignComponents = [
   { name: 'rc-empty-state', route: '/transactions', scenarios: ['empty'], steps: [{ wait: 900 }] },
 ]
 
-export const SETS = { 'redesign-components': redesignComponents, themes, defi, together, pack2b, pack2c, fixx3, fixx2, salary, before, stage1, stage2, stage2b, paths, stage3, stage4, stage5, stage6, links, money, moneyScreens, encrypt, samecur, subaccounts, 'home-changes': homeChanges, batch3, report }
+/** Page 11 of the redesign mockup: automations, journal, reminders, alerts, sources. */
+const regular = [
+  { name: 'automations', route: '/automations' },
+  { name: 'journal', route: '/automations/journal' },
+  { name: 'reminders', route: '/automations/reminders' },
+  { name: 'alerts', route: '/automations/alerts' },
+  { name: 'sources', route: '/automations/sources' },
+  { name: 'workflows', route: '/automations/workflows' },
+  { name: 'rule', route: '/automations/rule' },
+  { name: 'templates', route: '/automations/templates' },
+  { name: 'source-new', route: '/automations/sources/new' },
+  { name: 'source', route: '/automations/sources', steps: [{ click: '[data-source] button' }, { wait: 800 }] },
+  { name: 'rule-bottom', route: '/automations/rule', desktop: false, steps: [{ eval: "document.querySelector('[data-tour=rule-actions]').scrollIntoView({ block: 'end' }); return true" }, { wait: 300 }] },
+]
+
+export const SETS = { regular, 'redesign-components': redesignComponents, themes, defi, together, pack2b, pack2c, fixx3, fixx2, salary, before, stage1, stage2, stage2b, paths, stage3, stage4, stage5, stage6, links, money, moneyScreens, encrypt, samecur, subaccounts, 'home-changes': homeChanges, batch3, report }

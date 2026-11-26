@@ -3,14 +3,16 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 
-import { CurrencyPicker, Money } from '@/entities/currency'
+import { CurrencyPicker } from '@/entities/currency'
 import { StoreNodeSelect } from '@/entities/store'
 import { call } from '@/shared/api/ipc'
 import { useCategories, useStoreTree } from '@/shared/api/queries'
+import { CategorySelect } from '@/features/category-select'
 import { categoryOptions } from '@/shared/lib/categories'
+import { formatMoney } from '@/shared/lib/format'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { AmountInput } from '@/shared/ui/amount-input'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 
 /** One field of a template form, drawn with the app's own picker for its kind. */
 const props = defineProps<{ field: TemplateField; templateId: string; id: string; invalid?: boolean }>()
@@ -30,8 +32,14 @@ const groups = computed<CategoryGroup[]>(() =>
 )
 const categories = useCategories()
 const categoryChoices = computed(() => categoryOptions(categories.data.value, t, groups.value))
-const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
-const DAYS = Array.from({ length: 28 }, (_, index) => index + 1)
+/** The field's own name heads its picker's panel. */
+const title = computed(() => t(`workflowTemplates.${props.templateId}.field.${props.field.key}`))
+// money: plain — a picker's option is one line of text
+const budgetLabel = (budget: Budget) =>
+  `${t(`budget.periodKind.${budget.period}`)} · ${formatMoney(budget.limit, { currency: budget.currency })}`
+const budgetChoices = computed(() => (budgets.data.value ?? []).map((budget) => ({ value: budget.id, label: budgetLabel(budget) })))
+const weekdays = computed(() => [0, 1, 2, 3, 4, 5, 6].map((day) => ({ value: String(day), label: t(`schedule.weekday.${day}`) })))
+const days = Array.from({ length: 28 }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))
 </script>
 
 <template>
@@ -43,20 +51,18 @@ const DAYS = Array.from({ length: 28 }, (_, index) => index + 1)
     :placeholder="t('workflowTemplates.pickStore')"
     :invalid="props.invalid"
   />
-  <Select v-else-if="props.field.kind === 'category'" :id="props.id" v-model="model">
-    <SelectItem v-for="choice in categoryChoices" :key="choice.value" :value="choice.value">{{ choice.label }}</SelectItem>
-  </Select>
+  <CategorySelect v-else-if="props.field.kind === 'category'" :id="props.id" v-model="model" :options="categoryChoices" :invalid="props.invalid" />
   <CurrencyPicker v-else-if="props.field.kind === 'currency'" :id="props.id" v-model="model" />
-  <Select v-else-if="props.field.kind === 'budget'" :id="props.id" v-model="model" :placeholder="t('workflowTemplates.pickBudget')">
-    <SelectItem v-for="budget in budgets.data.value ?? []" :key="budget.id" :value="budget.id">
-      {{ t(`budget.periodKind.${budget.period}`) }} · <Money :amount="budget.limit" :currency="budget.currency" />
-    </SelectItem>
-  </Select>
-  <Select v-else-if="props.field.kind === 'weekday'" :id="props.id" v-model="model">
-    <SelectItem v-for="day in WEEKDAYS" :key="day" :value="String(day)">{{ t(`schedule.weekday.${day}`) }}</SelectItem>
-  </Select>
-  <Select v-else-if="props.field.kind === 'day'" :id="props.id" v-model="model">
-    <SelectItem v-for="day in DAYS" :key="day" :value="String(day)">{{ day }}</SelectItem>
-  </Select>
+  <OptionPicker
+    v-else-if="props.field.kind === 'budget'"
+    :id="props.id"
+    v-model="model"
+    :options="budgetChoices"
+    :title="title"
+    :placeholder="t('workflowTemplates.pickBudget')"
+    :invalid="props.invalid"
+  />
+  <OptionPicker v-else-if="props.field.kind === 'weekday'" :id="props.id" v-model="model" :options="weekdays" :title="title" />
+  <OptionPicker v-else-if="props.field.kind === 'day'" :id="props.id" v-model="model" :options="days" :title="title" />
   <AmountInput v-else :id="props.id" v-model="model" />
 </template>
