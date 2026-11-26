@@ -7,9 +7,6 @@
 //! the directory. The text is stored as given; the front end validates it and
 //! only the validated token map ever reaches the DOM.
 
-// The commands join `ipc_commands!` in T29; until then nothing calls them.
-#![allow(dead_code)]
-
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -20,6 +17,7 @@ use tauri::AppHandle;
 
 use crate::commands::app_settings::config_dir;
 use crate::ipc::IpcError;
+use crate::ipc::commands::ipc_commands;
 
 /// Largest theme text, in bytes.
 pub const MAX_THEME_BYTES: u64 = 64 * 1024;
@@ -65,6 +63,14 @@ pub struct ThemeSaveInput {
     pub fetched_at: Option<String>,
     #[serde(default)]
     pub contrast_warning: bool,
+}
+
+/// A fetched theme: the text and whether the server named another type.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeFetchResult {
+    pub text: String,
+    pub content_type_warning: bool,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -252,6 +258,19 @@ pub async fn theme_delete(app: AppHandle, id: String) -> Result<(), IpcError> {
 pub async fn theme_import_file(path: String) -> Result<String, IpcError> {
     read_capped(Path::new(&path)).map_err(IpcError::from)
 }
+
+/// The text behind an `https://` address, fetched once with no side effects
+/// (at most 64 KiB; redirects and private addresses are refused in `kopek-net`).
+#[tauri::command]
+pub async fn theme_fetch_url(url: String) -> Result<ThemeFetchResult, IpcError> {
+    let fetched = kopek_net::fetch_theme_css(&url).await?;
+    Ok(ThemeFetchResult {
+        text: fetched.text,
+        content_type_warning: fetched.content_type_warning,
+    })
+}
+
+ipc_commands!(themes_commands, THEMES_NAMES, commands::themes: [theme_list, theme_save, theme_read, theme_delete, theme_import_file, theme_fetch_url]);
 
 #[cfg(test)]
 mod tests {

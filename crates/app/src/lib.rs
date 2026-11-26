@@ -114,6 +114,7 @@ pub fn run() {
                 commands::sources::sources_commands,
                 commands::stores::stores_commands,
                 commands::sync::sync_commands,
+                commands::themes::themes_commands,
                 commands::transactions_bulk::transactions_bulk_commands,
                 commands::transactions::transactions_commands,
                 commands::transfer::transfer_commands,

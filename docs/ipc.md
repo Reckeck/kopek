@@ -715,6 +715,14 @@ The graph is stored in the vault as JSON (`WorkflowGraph { version, nodes, edges
 | `delete_workflow_test` | `DeleteWorkflowTestInput { workflow_id, test_id }` | `Workflow` |
 | `run_workflow_tests` | `id` | `Vec<WorkflowTestResult { test_id, name, passed, problems_ru, problems_en, report }>` — each check is an emulation on a copy of the vault at the moment `at` (or now); nothing is written |
 
+### custom themes (per device, outside the vault)
+| `theme_list` | — | `ThemeEntry[] { id, name, mode: light\|dark, source: file\|url\|editor, url?, fetchedAt?, contrastWarning }` — the custom themes of this device, from `<app config dir>/themes/index.json` (outside the vault, its sync and backups); an entry whose file is gone is dropped |
+| `theme_save` | `input: ThemeSaveInput { text, name, mode, source, url?, fetchedAt?, contrastWarning }` | `ThemeEntry` with a new backend-made id. The text is stored as given (the front end validates it first), at most 64 KiB; at most 50 themes; bad mode/source/empty name → error string |
+| `theme_read` | `id` | `string` — the CSS text of one theme; an unknown or malformed id → error |
+| `theme_delete` | `id` | `()` — removes the entry and its file; an already missing theme is not an error |
+| `theme_import_file` | `path: string` (from the file dialog) | `string` — the text of a `.css` file, size cap 64 KiB enforced while reading; larger or non-UTF-8 → error |
+| `theme_fetch_url` | `url: string` (`https://` only) | `ThemeFetchResult { text, contentTypeWarning }` — one GET, no cookies, at most 3 redirects, 10 s, 64 KiB, private/local addresses refused; saves nothing. Runs in Rust, so the WebView `connect-src` stays unchanged |
+
 ### settings (vault)
 | `get_settings` | — | `Settings` — vault-scoped fields only |
 | `update_settings` | `UpdateSettingsInput` | `Settings` (`savings_rate` 0..1; `daily_budget_mode`; `budget_currency`, empty — the base; `crypto` is read and ignored: `Settings.crypto` is derived, see `docs/data-model.md`; `get_settings` and this reply carry the derived value). The logic is in `Session::update_settings` (`crates/usecases/src/service/mod.rs`); `inflation_manual?: { currency: % a year }` replaces the group's flat table (unchanged currencies are not stamped); `crypto_module_off?: bool` switches the crypto module off or back on (Settings › «Модули»; it only hides the module's screens, its data is kept; synced to the group); `report_basis?: "period" | "money_date"` is the reading switch «По периоду / По дате денег» of the budget and the reports (`Settings.report_basis`, default `period` for old vaults; synced to the group; redesign-b B12, BQ4); `notifications: NotificationSettings { system, hide_details_when_locked, default_time, categories[{ category, enabled, lead_days (0–90), auto_reminders }] }` |
