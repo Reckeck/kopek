@@ -7,6 +7,8 @@ import type { ThemeMode } from '@/shared/lib/theme/types'
 import { Alert } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
+import { required, useFormValidation } from '@/shared/lib/form'
+import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { Tabs } from '@/shared/ui/tabs'
 
@@ -33,6 +35,7 @@ const preview = ref<ThemePreview | null>(null)
 const mode = ref<ThemeMode>('light')
 const update = ref<UpdateCheck | null>(null)
 const confirming = ref(false)
+const urlForm = useFormValidation(() => ({ url: required(url.value.trim()) }), { resetOn: () => props.open })
 
 const tabs = computed(() => [
   { value: 'file', label: t('themeImport.tab.file') },
@@ -128,19 +131,21 @@ function submit() {
           </div>
         </template>
         <template #url>
-          <form class="grid gap-2 pt-3" @submit.prevent="fetchUrl.mutate(url, { onSuccess: show })">
+          <form class="grid gap-2 pt-3" @submit.prevent="urlForm.submit(() => fetchUrl.mutate(url, { onSuccess: show }), $event)">
             <p class="text-sm text-muted-foreground">{{ t('themeImport.urlHint') }}</p>
             <div class="flex gap-2">
-              <Input
-                v-model="url"
-                type="url"
-                inputmode="url"
-                class="flex-1"
-                :placeholder="t('themeImport.urlPlaceholder')"
-                :aria-label="t('themeImport.urlLabel')"
-                data-theme-import-url
-              />
-              <Button type="submit" variant="outline" :disabled="fetchUrl.isPending.value || url.trim() === ''" data-theme-import-fetch>
+              <FormField class="flex-1" for="theme-import-url" :error="urlForm.error('url')">
+                <Input
+                  v-model="url"
+                  type="url"
+                  inputmode="url"
+                  id="theme-import-url"
+                  :placeholder="t('themeImport.urlPlaceholder')"
+                  :aria-label="t('themeImport.urlLabel')"
+                  data-theme-import-url
+                />
+              </FormField>
+              <Button type="submit" variant="outline" :disabled="fetchUrl.isPending.value" data-theme-import-fetch>
                 {{ t('themeImport.fetch') }}
               </Button>
             </div>
