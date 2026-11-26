@@ -48,7 +48,7 @@ function retry() {
       @retry="retry"
     >
       <div class="grid gap-4">
-        <Card v-if="nodes.length" class="grid gap-1 p-4 md:p-6" data-tour="invest-figures" data-invest-accounts>
+        <Card v-if="nodes.length" class="grid gap-1" data-tour="invest-figures" data-invest-accounts>
           <div class="flex items-baseline justify-between gap-3">
             <h3 class="heading-card">{{ t('money.invest.accounts') }}</h3>
             <span class="shrink-0 text-sm font-medium tabular-nums"><Money :amount="total" /></span>
@@ -57,7 +57,7 @@ function retry() {
             <template #value><Money :amount="node.subtree_base" /></template>
           </StoreRowLink>
         </Card>
-        <Card v-if="hasDefi" class="flex flex-wrap items-center justify-between gap-3 p-4 md:p-6" data-tour="invest-table" data-invest-defi>
+        <Card v-if="hasDefi" class="flex flex-wrap items-center justify-between gap-3" data-tour="invest-table" data-invest-defi>
           <div class="min-w-0">
             <h3 class="heading-card">{{ t('cryptoTrack.positions.title') }}</h3>
             <p class="text-sm tabular-nums"><Money :amount="defi.value" currency="USD" /></p>

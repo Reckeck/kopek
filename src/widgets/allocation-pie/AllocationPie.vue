@@ -28,7 +28,7 @@ const option = computed(() =>
 </script>
 
 <template>
-  <Card v-if="rows.length" class="grid gap-4 p-4 md:p-6" data-tour="wealth-table" data-allocation>
+  <Card v-if="rows.length" class="grid gap-4" data-tour="wealth-table" data-allocation>
     <h3 class="heading-card">{{ t('money.wealth.of') }}</h3>
     <div class="grid items-center gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
       <Chart :option="option" class="mx-auto h-40 w-full max-w-48" role="img" :aria-label="t('money.wealth.of')" />

@@ -24,7 +24,7 @@ export const router = createRouter({
         {
           path: '',
           name: 'dashboard',
-          component: routePlaceholder,
+          component: () => import('@/pages/home').then((page) => page.HomePage),
           meta: { i18n: 'nav.dashboard' },
         },
         {

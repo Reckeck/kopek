@@ -27,7 +27,7 @@ function reason(row: QuarantineRow): string {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3 border-warning p-4 md:p-6" data-tour="crypto-quarantine" data-crypto-quarantine>
+  <Card class="flex flex-col gap-3 border-warning" data-tour="crypto-quarantine" data-crypto-quarantine>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <Badge variant="warning">{{ t('cryptoTrack.quarantine.badge') }}</Badge>
       <h3 class="text-base font-semibold">{{ t('cryptoTrack.quarantine.title', { count: props.rows.length }) }}</h3>

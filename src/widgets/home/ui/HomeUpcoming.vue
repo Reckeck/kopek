@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { CalendarDays } from 'lucide-vue-next'
+
+import { Money } from '@/entities/currency'
+import { formatDayMonth } from '@/shared/lib/format'
+import { Card } from '@/shared/ui/card'
+import { SectionState } from '@/shared/ui/section-state'
+
+import type { HomeData } from '../model/use-home'
+import HomeCardHeader from './HomeCardHeader.vue'
+import HomeRow from './HomeRow.vue'
+
+/** «Ближайшие 7 дней» (board 459404): planned money in and out, income in green. */
+const props = defineProps<{ home: HomeData }>()
+const { t } = useI18n()
+
+const query = computed(() => props.home.upcoming)
+const rows = computed(() => props.home.week.value.slice(0, 5))
+const subtitle = (item: UpcomingItem) =>
+  [formatDayMonth(item.date), t(`homeScreen.upcoming.kind.${item.kind}`)].join(' · ')
+</script>
+
+<template>
+  <Card flush class="overflow-hidden" data-home-card="upcoming">
+    <HomeCardHeader :title="t('homeScreen.upcoming.title')" :link="t('homeScreen.links.plan')" :to="{ name: 'money-plan' }" />
+    <SectionState
+      :loading="query.isPending.value"
+      :error="query.error.value"
+      :empty="!rows.length"
+      :empty-title="t('homeScreen.upcoming.empty')"
+      :rows="3"
+      @retry="query.refetch()"
+    >
+      <div class="divide-y divide-border border-t border-border">
+        <HomeRow
+          v-for="item in rows"
+          :key="`${item.kind}:${item.source_id}:${item.date}`"
+          :title="item.title"
+          :subtitle="subtitle(item)"
+          :icon="CalendarDays"
+          :tone="Number(item.amount) > 0 ? 'positive' : 'ink'"
+        >
+          <template v-if="item.amount !== null" #value>
+            <Money :amount="item.amount" :currency="item.asset?.symbol" :decimals="0" :flow="Number(item.amount) > 0 ? 'income' : 'expense'" />
+          </template>
+        </HomeRow>
+      </div>
+    </SectionState>
+  </Card>
+</template>

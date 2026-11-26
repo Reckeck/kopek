@@ -52,7 +52,7 @@ const pickProtocol = (value: unknown) => {
       @retry="positions.refetch()"
     >
       <div class="grid gap-4">
-        <Card class="grid gap-1 p-4 md:p-6" data-tour="defi-net" data-positions-total>
+        <Card class="grid gap-1" data-tour="defi-net" data-positions-total>
           <p class="text-sm text-muted-foreground">{{ t('cryptoTrack.positions.value') }}</p>
           <p class="text-3xl font-semibold tabular-nums"><Money :amount="totals.value" currency="USD" /></p>
           <p v-if="totals.missing" class="text-xs text-muted-foreground" data-positions-missing>
@@ -80,7 +80,7 @@ const pickProtocol = (value: unknown) => {
             data-show-closed
           />
         </div>
-        <Card class="grid gap-1 p-4 md:p-6" data-tour="defi-list">
+        <Card class="grid gap-1" data-tour="defi-list">
           <p v-if="shown.length === 0" class="py-4 text-sm text-muted-foreground" data-positions-none>
             {{ t('cryptoTrack.positions.noneMatch') }}
           </p>

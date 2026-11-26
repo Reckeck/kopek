@@ -39,7 +39,7 @@ function pick(value: unknown) {
 </script>
 
 <template>
-  <Card class="grid gap-4 p-4 md:p-6" data-tour="wealth-head" data-net-worth>
+  <Card class="grid gap-4" data-tour="wealth-head" data-net-worth>
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex min-w-0 flex-col gap-0.5">
         <span class="text-sm text-muted-foreground">{{ t('money.wealth.title') }}</span>

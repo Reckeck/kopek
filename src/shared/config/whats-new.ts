@@ -16,6 +16,11 @@ export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: 'home',
+    date: '2026-11-26',
+    points: [{ key: 'screen', route: 'dashboard' }],
+  },
+  {
     id: 'themes',
     date: '2026-11-26',
     points: [{ key: 'picker', route: 'settings:app' }],

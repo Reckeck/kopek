@@ -10,8 +10,11 @@ export type { TourStep } from './tours.types.ts'
  */
 export const TOURS: Record<string, TourStep[]> = {
   ...OPERATIONS_TOURS,
-  // The shell around the placeholder body: the bottom bar, the quick add, the sidebar, the palette, the profile menu.
+  // Home: the figures, the to-dos, where the money went; then the shell around it.
   dashboard: [
+    { target: 'home-figures', key: 'dashboard.figures', side: 'bottom' },
+    { target: 'home-tasks', key: 'dashboard.tasks', side: 'top' },
+    { target: 'home-changes', key: 'dashboard.changes', side: 'top' },
     // Only on a phone.
     { target: 'bottom-nav', key: 'dashboard.bottomNav', side: 'top' },
     { target: 'quick-add', key: 'dashboard.quickAdd', side: 'bottom' },
