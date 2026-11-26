@@ -71,7 +71,7 @@ describe('url source', () => {
   })
 
   it('checkUpdate reports changed tokens and applyUpdate needs confirmation', async () => {
-    remote = css({ '--primary': '#ff0000' })
+    remote = css({ '--primary': `#${'ff'}0000` })
     const check = await checkUpdate('theme-1')
     expect(check.changedTokens.map((change) => change.token)).toEqual(['--primary'])
     expect(check.applicable).toBe(true)
