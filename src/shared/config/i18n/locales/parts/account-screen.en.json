@@ -1,0 +1,19 @@
+{
+  "accountScreen.actions.transfer": "Transfer",
+  "accountScreen.actions.reconcile": "Reconcile",
+  "accountScreen.actions.more": "More",
+  "accountScreen.menu.settings": "Account settings",
+  "accountScreen.menu.operations": "All account operations",
+  "accountScreen.operations.title": "Operations",
+  "accountScreen.operations.all": "All",
+  "accountScreen.operations.empty": "No operations on this account yet",
+  "accountScreen.sub.title": "Sub-accounts",
+  "accountScreen.sub.own": "Main",
+  "accountScreen.about.title": "About the account",
+  "accountScreen.about.edit": "Edit",
+  "accountScreen.about.kind": "Kind",
+  "accountScreen.about.group": "Group",
+  "accountScreen.about.leftToday": "In «Left to spend»",
+  "accountScreen.about.yes": "Yes",
+  "accountScreen.about.no": "No"
+}

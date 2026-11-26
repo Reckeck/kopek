@@ -1,0 +1,16 @@
+{
+  "reconcile.title": "Сверить баланс",
+  "reconcile.ledger": "В учёте {amount}. Сколько на самом деле?",
+  "reconcile.amount": "Сколько на самом деле",
+  "reconcile.diff": "Разница {amount}",
+  "reconcile.recordSpend": "Записать расходом «Без категории»",
+  "reconcile.recordIncome": "Записать доходом «Без категории»",
+  "reconcile.adjust": "Просто поправить баланс",
+  "reconcile.adjustHint": "корректировка, в бюджет не попадёт",
+  "reconcile.keys": "Сумма с клавиатуры: цифры и + − × ÷ · Enter — сохранить · Tab — следующее поле · Esc — закрыть",
+  "reconcile.submit": "Сверить",
+  "reconcile.saved": "Баланс сверен",
+  "reconcile.failed": "Не удалось сверить баланс",
+  "reconcile.split": "Разложить по тратам",
+  "reconcile.splitHint": "помню куда, не помню сколько"
+}

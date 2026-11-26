@@ -2,8 +2,11 @@ import type { Component } from 'vue'
 
 export type ListRowTone = 'ink' | 'positive' | 'negative'
 
-/** `default` is 56 px; `withControl` is 64 px, for a row with a switch beside it (keeps the 40 px hit area clear of the floating button). */
-export type ListRowSize = 'default' | 'withControl'
+/**
+ * `default` is 56 px; `withControl` is 64 px, for a row with a switch beside it (keeps the 40 px hit area clear of the floating button);
+ * `large` is 64 px with Body L 16 title and value and a Body 14 subtitle (the accounts list rows of the mockup).
+ */
+export type ListRowSize = 'default' | 'withControl' | 'large'
 
 export interface ListRowProps {
   title: string

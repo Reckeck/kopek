@@ -1,0 +1,19 @@
+{
+  "accountScreen.actions.transfer": "Перевести",
+  "accountScreen.actions.reconcile": "Сверить",
+  "accountScreen.actions.more": "Ещё",
+  "accountScreen.menu.settings": "Настройки счёта",
+  "accountScreen.menu.operations": "Все операции счёта",
+  "accountScreen.operations.title": "Операции",
+  "accountScreen.operations.all": "Все",
+  "accountScreen.operations.empty": "Операций по счёту пока нет",
+  "accountScreen.sub.title": "Субсчета",
+  "accountScreen.sub.own": "Основной",
+  "accountScreen.about.title": "О счёте",
+  "accountScreen.about.edit": "Изменить",
+  "accountScreen.about.kind": "Вид",
+  "accountScreen.about.group": "Группа",
+  "accountScreen.about.leftToday": "В «Можно потратить»",
+  "accountScreen.about.yes": "Да",
+  "accountScreen.about.no": "Нет"
+}

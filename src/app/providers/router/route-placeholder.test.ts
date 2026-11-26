@@ -8,6 +8,8 @@ const REBUILT = new Set([
   'dashboard',
   'unlock',
   'stores',
+  'wallet',
+  'wallet-settings',
   'money-wealth',
   'money-investments',
   'crypto-positions',

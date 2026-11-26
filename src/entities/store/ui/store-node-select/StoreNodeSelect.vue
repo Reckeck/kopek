@@ -25,6 +25,7 @@ type StoreCaption = string | ((balance: string) => string)
  * `aria-*` and `class` go to the trigger.
  * `nodes` is a flat list: a sub-account is listed only when the caller passes it.
  * `emptyLabel` makes the pick optional: a first row with that label clears it.
+ * A caller's own `#trigger` (one focusable element) replaces the button, e.g. a settings row.
  */
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
@@ -103,28 +104,30 @@ function pick(id: string) {
     :search-label="t('quickAdd.searchStore')"
   >
     <template #trigger>
-      <Button
-        type="button"
-        :variant="props.variant === 'field' ? 'outline' : 'ghost'"
-        v-bind="attrs"
-        :data-wallet-plate="props.variant === 'plate' || undefined"
-        :data-wallet-inline="props.variant === 'inline' || undefined"
-        :aria-invalid="props.invalid || undefined"
-        :class="triggerClass"
-      >
-        <component :is="current.icon" v-if="current && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
-        <span v-if="props.variant === 'inline'" class="grid min-w-0">
-          <span class="truncate text-sm font-medium">{{ label }}</span>
-          <span v-if="captionText" class="truncate text-xs text-muted-foreground">{{ captionText }}</span>
-        </span>
-        <span v-else class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && current && 'text-base font-medium'">
-          {{ label }}
-        </span>
-        <span v-if="current && props.variant === 'plate'" class="shrink-0 text-sm text-muted-foreground tabular-nums">
-          {{ current.balance }}
-        </span>
-        <ChevronDown v-if="props.variant !== 'inline'" class="size-4 shrink-0 text-muted-foreground" />
-      </Button>
+      <slot name="trigger">
+        <Button
+          type="button"
+          :variant="props.variant === 'field' ? 'outline' : 'ghost'"
+          v-bind="attrs"
+          :data-wallet-plate="props.variant === 'plate' || undefined"
+          :data-wallet-inline="props.variant === 'inline' || undefined"
+          :aria-invalid="props.invalid || undefined"
+          :class="triggerClass"
+        >
+          <component :is="current.icon" v-if="current && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
+          <span v-if="props.variant === 'inline'" class="grid min-w-0">
+            <span class="truncate text-sm font-medium">{{ label }}</span>
+            <span v-if="captionText" class="truncate text-xs text-muted-foreground">{{ captionText }}</span>
+          </span>
+          <span v-else class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && current && 'text-base font-medium'">
+            {{ label }}
+          </span>
+          <span v-if="current && props.variant === 'plate'" class="shrink-0 text-sm text-muted-foreground tabular-nums">
+            {{ current.balance }}
+          </span>
+          <ChevronDown v-if="props.variant !== 'inline'" class="size-4 shrink-0 text-muted-foreground" />
+        </Button>
+      </slot>
     </template>
     <Button
       v-if="props.emptyLabel"

@@ -1,0 +1,97 @@
+<script setup lang="ts">
+import { computed, ref, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Info } from 'lucide-vue-next'
+
+import { decimalMark } from '@/shared/lib/decimal-mark'
+import { required, useFormValidation } from '@/shared/lib/form'
+import { currencySymbol, formatMoney } from '@/shared/lib/format'
+import { useIsPhone } from '@/shared/lib/phone'
+import { Alert, AlertDescription } from '@/shared/ui/alert'
+import { AmountKeypad } from '@/shared/ui/amount-keypad'
+import { Button } from '@/shared/ui/button'
+import { Dialog } from '@/shared/ui/dialog'
+import { FormField } from '@/shared/ui/form-field'
+
+import { reconcileDiff, reconcileInput, reconcileLine, type ReconcileWay } from '../../lib/reconcile'
+import { useReconcileDraft, useReconcileSave } from '../../model/use-reconcile'
+import QuickAmount from '../quick-amount/QuickAmount.vue'
+import ReconcileWays from './ReconcileWays.vue'
+
+/**
+ * «Сверить баланс» (boards 1025156 desktop, 389343 phone): how much the ledger holds, the amount
+ * that is really there (the bold box on a desktop, the hero with the keypad on a phone), the
+ * difference, and how to write it — a spend or an income with no category, or a correction.
+ * A reconcile with no difference writes nothing and closes.
+ */
+const props = defineProps<{ storeId: string; currency: string }>()
+const open = defineModel<boolean>('open', { required: true })
+const { t } = useI18n()
+const phone = useIsPhone()
+
+const draft = useReconcileDraft(toRef(() => props.storeId), open)
+const line = computed(() => reconcileLine(draft.data.value?.lines ?? [], props.currency))
+const actual = ref('')
+const way = ref<ReconcileWay>('record')
+const amount = ref<InstanceType<typeof QuickAmount>>()
+watch(open, (now) => {
+  if (!now) return
+  actual.value = ''
+  way.value = 'record'
+})
+
+const diff = computed(() => reconcileDiff(line.value.before, actual.value))
+const code = computed(() => line.value.asset.symbol.toLowerCase())
+// money: plain — the ledger balance and the difference are parts of a sentence
+const money = (value: string) => formatMoney(value, { currency: code.value })
+const form = useFormValidation(() => ({ actual: required(actual.value) }), { resetOn: open })
+// The hero and keypad sizes lose to the input's and button's own `text-sm` in `cn` (tailwind-merge
+// does not know `text-hero`/`text-keypad` are font sizes), so they are set on the inner element here.
+const HERO_DIGITS = '[&_input]:text-hero'
+const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
+const save = useReconcileSave(() => (open.value = false))
+
+function submit(event: Event) {
+  form.submit(() => {
+    const input = reconcileInput(way.value, props.storeId, line.value, actual.value)
+    if (input) save.mutate(input)
+    else open.value = false
+  }, event)
+}
+</script>
+
+<template>
+  <Dialog v-model:open="open" overlay="reconcile" size="confirm" :title="t('reconcile.title')">
+    <form id="reconcile" class="flex flex-col gap-2" @submit.prevent="submit">
+      <p class="text-center text-sm text-muted-foreground">{{ t('reconcile.ledger', { amount: money(line.before) }) }}</p>
+      <FormField for="reconcile-amount" :error="form.error('actual')">
+        <QuickAmount
+          id="reconcile-amount"
+          ref="amount"
+          v-model="actual"
+          :size="phone ? 'hero' : 'box'"
+          :invalid="Boolean(form.error('actual'))"
+          :aria-label="t('reconcile.amount')"
+          :class="phone && HERO_DIGITS"
+        >
+          <template #suffix>{{ currencySymbol(line.asset.symbol) }}</template>
+        </QuickAmount>
+      </FormField>
+      <Alert v-if="diff && diff !== '0'" variant="warning">
+        <Info />
+        <AlertDescription class="text-foreground!">{{ t('reconcile.diff', { amount: money(diff) }) }}</AlertDescription>
+      </Alert>
+      <ReconcileWays v-model="way" :income="Boolean(diff && !diff.startsWith('-') && diff !== '0')" />
+      <p v-if="!phone" class="text-xs text-muted-foreground">{{ t('reconcile.keys') }}</p>
+      <AmountKeypad
+        :decimal-mark="decimalMark()"
+        :class="KEYPAD_DIGITS"
+        @digit="amount?.press({ kind: 'digit', value: $event })"
+        @decimal="amount?.press({ kind: 'decimal' })"
+        @backspace="amount?.press({ kind: 'backspace' })"
+        @operator="amount?.press({ kind: 'operator', value: $event })"
+      />
+      <Button type="submit" class="h-11 w-full" :loading="save.isPending.value">{{ t('reconcile.submit') }}</Button>
+    </form>
+  </Dialog>
+</template>

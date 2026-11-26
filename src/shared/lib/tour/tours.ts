@@ -23,11 +23,10 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },
     { target: 'profile-trigger', key: 'dashboard.contextMenu', side: 'bottom' },
   ],
-  // Capital: the accounts screen and Money · Capital share the hero and the allocation.
-  stores: [
-    { target: 'wealth-head', key: 'money.wealthHead', side: 'bottom' },
-    { target: 'wealth-table', key: 'money.wealthTable', side: 'top' },
-    { target: 'stores-list', key: 'stores.list', side: 'top' },
+  stores: [{ target: 'stores-list', key: 'stores.list', side: 'top' }],
+  wallet: [
+    { target: 'account-actions', key: 'wallet.actions', side: 'bottom' },
+    { target: 'account-about', key: 'wallet.about', side: 'left' },
   ],
   'money-wealth': [
     { target: 'wealth-head', key: 'money.wealthHead', side: 'bottom' },
@@ -71,6 +70,12 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'carry-over', key: 'money.carryOver', side: 'left' },
     { target: 'budget-spent', key: 'planningBudgets.spent', side: 'bottom' },
   ],
+  // Account settings: the group decides the budget, the danger zone changes the kind or merges.
+  'wallet-settings': [
+    { target: 'account-settings-general', key: 'walletSettings.purpose', side: 'bottom' },
+    { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'left' },
+    { target: 'account-settings-danger', key: 'walletSettings.change', side: 'left' },
+  ],
   // Before a vault is open: the sandbox.
   unlock: [{ target: 'unlock-sandbox', key: 'unlock.sandbox', side: 'top' }],
 }
@@ -82,8 +87,6 @@ const PLACEHOLDER_ROUTES = [
   'money-health',
   'money-together',
   'money-together-event',
-  'wallet',
-  'wallet-settings',
   'contacts',
 ]
 

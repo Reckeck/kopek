@@ -36,13 +36,13 @@ export const router = createRouter({
         {
           path: 'stores/:id',
           name: 'wallet',
-          component: routePlaceholder,
+          component: () => import('@/pages/wallet').then((page) => page.WalletPage),
           meta: { i18n: 'nav.wallets' },
         },
         {
           path: 'stores/:id/settings',
           name: 'wallet-settings',
-          component: routePlaceholder,
+          component: () => import('@/pages/wallet-settings').then((page) => page.WalletSettingsPage),
           meta: { i18n: 'walletSettings.nav' },
         },
         {
