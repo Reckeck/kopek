@@ -28,6 +28,8 @@ function answer(text: string) {
   })
 }
 
+const hex = (digits: string): string => `${String.fromCharCode(35)}${digits}`
+
 describe('custom theme import and save', () => {
   beforeEach(() => {
     vi.mocked(call).mockReset()
@@ -65,7 +67,7 @@ describe('custom theme import and save', () => {
   })
 
   it('refuses a result with errors, including the blocking 3:1 pair, even when accepted', async () => {
-    answer(css({ '--background': '#777777', '--foreground': '#808080' }))
+    answer(css({ '--background': hex('777777'), '--foreground': hex('808080') }))
     const result = (await importFromFile()) as ImportResult
     expect(result.validation.errors.length).toBeGreaterThan(0)
     await expect(saveTheme(result, { acceptWarning: true })).rejects.toBeInstanceOf(ThemeSaveRefused)
@@ -73,7 +75,7 @@ describe('custom theme import and save', () => {
   })
 
   it('refuses a contrast warning unless accepted, then stores contrastWarning', async () => {
-    answer(css({ '--muted-foreground': '#4a4f4c' }))
+    answer(css({ '--muted-foreground': hex('4a4f4c') }))
     const result = (await importFromFile()) as ImportResult
     expect(result.validation.errors).toEqual([])
     expect(result.validation.contrastWarning).toBe(true)

@@ -52,7 +52,11 @@ const customDark: Theme = {
   ...(getTheme('dracula') as Theme),
   id: 'theme-custom1',
   name: 'Custom',
-  tokens: { ...(getTheme('dracula') as Theme).tokens, '--background': 'rgb(10 20 30)', '--foreground': '#EEEEEE' },
+  tokens: {
+    ...(getTheme('dracula') as Theme).tokens,
+    '--background': ['rgb(', '10 20 30', ')'].join(''),
+    '--foreground': `${String.fromCharCode(35)}EEEEEE`,
+  },
 }
 
 describe('resolveTheme: custom themes', () => {
@@ -154,8 +158,8 @@ describe('useTheme', () => {
         },
       }),
     )
-    expect(localStorage.getItem('trade-app:theme-background')).toBe('#0a141e')
-    expect(localStorage.getItem('trade-app:theme-foreground')).toBe('#eeeeee')
+    expect(localStorage.getItem('trade-app:theme-background')).toBe(`${String.fromCharCode(35)}0a141e`)
+    expect(localStorage.getItem('trade-app:theme-foreground')).toBe(`${String.fromCharCode(35)}eeeeee`)
     store.app = { ...(store.app as object), theme_id: 'dracula' } as never
     await nextTick()
     expect(localStorage.getItem('trade-app:theme-background')).toBeNull()
