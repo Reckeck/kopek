@@ -7041,5 +7041,8 @@
   "themeEditor.previewDestructive": "Delete",
   "themeEditor.apply": "Apply",
   "themeEditor.applied": "Theme {name} applied",
-  "themeEditor.applyFailed": "Couldn't apply the theme"
+  "themeEditor.applyFailed": "Couldn't apply the theme",
+  "themeEditor.export": "Export",
+  "themeEditor.exported": "Theme exported",
+  "themeEditor.exportFailed": "Couldn't export the theme"
 }

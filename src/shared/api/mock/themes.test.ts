@@ -57,6 +57,13 @@ describe('themes mock', () => {
     await expect(run('theme_import_file', { path: '/big.css' })).rejects.toBeDefined()
   })
 
+  it('export-file answers a path and enforces the cap', async () => {
+    expect(await run('theme_export_file', { text: 'x', fileName: 'Mine' })).toBe('/mock/Mine.css')
+    await expect(
+      run('theme_export_file', { text: 'a'.repeat(MOCK_MAX_THEME_BYTES + 1), fileName: 'Big' }),
+    ).rejects.toBeDefined()
+  })
+
   it('fetch-url takes https only and enforces the cap', async () => {
     await expect(run('theme_fetch_url', { url: 'http://example.test/t.css' })).rejects.toBeDefined()
     setMockThemeUrl('https://example.test/t.css', 'y')

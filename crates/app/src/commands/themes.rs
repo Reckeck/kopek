@@ -218,6 +218,46 @@ pub async fn theme_import_file(path: String) -> Result<String, IpcError> {
     read_capped(Path::new(&path)).map_err(IpcError::from)
 }
 
+/// A file name for the save dialog: letters, digits, `-`, `_` and spaces only.
+fn export_file_name(name: &str) -> String {
+    let stem: String = name
+        .chars()
+        .map(|symbol| {
+            if symbol.is_alphanumeric() || matches!(symbol, '-' | '_' | ' ') {
+                symbol
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let stem = stem.trim();
+    format!("{}.css", if stem.is_empty() { "theme" } else { stem })
+}
+
+/// Save a theme's text through the native save dialog; the path comes only
+/// from the dialog. `None` when the user closed it.
+#[tauri::command]
+pub async fn theme_export_file(
+    text: String,
+    file_name: String,
+    app: AppHandle,
+) -> Result<Option<String>, IpcError> {
+    if text.len() as u64 > MAX_THEME_BYTES {
+        return Err(IpcError::from(format!(
+            "the theme is larger than {} KiB",
+            MAX_THEME_BYTES / 1024
+        )));
+    }
+    crate::platform_fs::save_bytes_dialog(
+        &app,
+        &export_file_name(&file_name),
+        "CSS",
+        &["css"],
+        text.as_bytes(),
+    )
+    .map_err(IpcError::from)
+}
+
 /// The text behind an `https://` address, fetched once with no side effects
 /// (at most 64 KiB; redirects and private addresses are refused in `kopek-net`).
 #[tauri::command]
@@ -229,7 +269,7 @@ pub async fn theme_fetch_url(url: String) -> Result<ThemeFetchResult, IpcError> 
     })
 }
 
-ipc_commands!(themes_commands, THEMES_NAMES, commands::themes: [theme_list, theme_save, theme_read, theme_delete, theme_import_file, theme_fetch_url]);
+ipc_commands!(themes_commands, THEMES_NAMES, commands::themes: [theme_list, theme_save, theme_read, theme_delete, theme_import_file, theme_export_file, theme_fetch_url]);
 
 #[cfg(test)]
 mod tests {
@@ -249,6 +289,13 @@ mod tests {
 
     fn store_in(dir: &tempfile::TempDir) -> ThemeStore {
         ThemeStore::new(dir.path())
+    }
+
+    #[test]
+    fn export_file_names_cannot_carry_a_path() {
+        assert_eq!(export_file_name("Mine"), "Mine.css");
+        assert_eq!(export_file_name("../../etc/x"), "______etc_x.css");
+        assert_eq!(export_file_name("  "), "theme.css");
     }
 
     #[test]

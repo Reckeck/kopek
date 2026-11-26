@@ -7041,5 +7041,8 @@
   "themeEditor.previewDestructive": "Удалить",
   "themeEditor.apply": "Применить",
   "themeEditor.applied": "Тема {name} применена",
-  "themeEditor.applyFailed": "Не удалось применить тему"
+  "themeEditor.applyFailed": "Не удалось применить тему",
+  "themeEditor.export": "Экспорт",
+  "themeEditor.exported": "Тема экспортирована",
+  "themeEditor.exportFailed": "Не удалось экспортировать тему"
 }

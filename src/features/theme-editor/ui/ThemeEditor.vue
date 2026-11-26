@@ -19,6 +19,7 @@ import {
   TOKEN_GROUPS,
   validateDraft,
 } from '../model/draft'
+import { exportDraft } from '../model/export'
 import ColorField from './ColorField.vue'
 import RadiusField from './RadiusField.vue'
 import ThemePreview from './ThemePreview.vue'
@@ -70,6 +71,20 @@ const apply = useMutation({
   },
   meta: { success: (data) => t('themeEditor.applied', { name: (data as ThemeEntry).name }), error: 'themeEditor.applyFailed' },
 })
+
+/** CE5: the save dialog and the file write happen in Rust; only the dialog's path is ever written to. */
+const exportFile = useMutation({
+  mutationFn: () => exportDraft(draft),
+  meta: {
+    success: (data) => (data ? { text: t('themeEditor.exported'), description: data as string } : ''),
+    error: 'themeEditor.exportFailed',
+  },
+})
+
+function exportTheme() {
+  attempted.value = true
+  if (isSavable(draft, validation.value)) exportFile.mutate()
+}
 
 /** The last draft that passed validation: the preview keeps showing it while a field is mid-edit and invalid. */
 const previewTokens = ref(validation.value.theme?.tokens ?? { ...props.base.tokens })
@@ -173,6 +188,9 @@ watch(validation, () => {
 
     <div class="flex flex-wrap justify-end gap-2">
       <Button type="button" variant="outline" @click="emit('cancel')">{{ t('actions.cancel') }}</Button>
+      <Button type="button" variant="outline" :loading="exportFile.isPending.value" data-theme-editor-export @click="exportTheme">
+        {{ t('themeEditor.export') }}
+      </Button>
       <Button type="submit" :loading="save.isPending.value" data-theme-editor-save>{{ submitLabel }}</Button>
       <Button
         type="button"

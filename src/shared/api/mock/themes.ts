@@ -79,6 +79,7 @@ export const themesCommands: MockCommands = {
     return resolve(null)
   },
   theme_import_file: ({ args }) => sized(files.get(String(args?.path)) ?? SAMPLE_CSS),
+  theme_export_file: ({ args }) => sized(String(args?.text)).then(() => `/mock/${String(args?.fileName)}.css`),
   theme_fetch_url: async ({ args }) => {
     const url = String(args?.url)
     if (!url.startsWith('https://')) return invalid('only https addresses are allowed')

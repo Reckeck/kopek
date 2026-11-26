@@ -161,4 +161,24 @@ describe('ThemeEditor', () => {
     expect(update?.[1]).toMatchObject({ input: { theme_dark_id: 'theme-1' } })
     expect(wrapper.emitted('saved')).toHaveLength(1)
   })
+
+  it('exports through theme_export_file and never saves', async () => {
+    vi.mocked(call).mockImplementation(async (command: string) => {
+      if (command === 'theme_export_file') return '/home/u/Dracula.css'
+      throw new Error(`unexpected ${command}`)
+    })
+    const wrapper = mountEditor()
+    await wrapper.get('[data-theme-editor-export]').trigger('click')
+    await flushPromises()
+    expect(call).toHaveBeenCalledWith('theme_export_file', expect.objectContaining({ fileName: 'Dracula' }))
+    expect(saveCalls()).toHaveLength(0)
+  })
+
+  it('does not export a draft with errors', async () => {
+    const wrapper = mountEditor()
+    await type(wrapper, '--background', 'nope')
+    await wrapper.get('[data-theme-editor-export]').trigger('click')
+    await flushPromises()
+    expect(call).not.toHaveBeenCalledWith('theme_export_file', expect.anything())
+  })
 })
