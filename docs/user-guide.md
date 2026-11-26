@@ -411,6 +411,12 @@ move to the new transaction model; old files are not converted.
 - **What will happen** — the transaction form shows how the balances of the
   affected wallets will change (was → will be), where the transaction lands in the budget, and
   warns about a negative balance, a credit card limit or spending from envelopes.
+- **Your own theme** — Settings → Appearance → "Import a theme". Choose a `.css` file (one
+  `:root { --token: value; }` rule, up to 64 KiB) or paste an `https://` address; it is fetched
+  once and never by itself. The app lists problems with line numbers; if some colours are hard to
+  read you can still "Use anyway", and the theme gets a "low contrast" badge. Imported themes can
+  be edited, exported, updated from their address on demand and deleted. They stay on this device.
+  If a theme breaks, "Reset to default theme" in the same place always works.
 - **"?"** in the header shows the onboarding of the current screen; on the first sign-in it
   starts by itself. "Show again" — Settings → General → Tours.
 - **Right click** on a wallet, widget, contact, transaction, coin or a chart in the
