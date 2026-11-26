@@ -8,6 +8,13 @@ export type { TourStep } from './tours.types.ts'
  * tour back; the rest are in `PLACEHOLDER_ROUTES` until their W4 task brings the screen and its tour back
  * (the `check-onboarding` gate reads both, see the `onboarding` skill).
  */
+/** The Budget month's steps, on the landing and on the month alike. */
+const MONTH_STEPS: TourStep[] = [
+  { target: 'budget-figures', key: 'money.monthLeft', side: 'bottom' },
+  { target: 'budget-categories', key: 'planningBudgets.content', side: 'top' },
+  { target: 'budget-upcoming', key: 'budgetScreen.upcoming', side: 'left' },
+]
+
 export const TOURS: Record<string, TourStep[]> = {
   ...OPERATIONS_TOURS,
   // Home: the figures, the to-dos, where the money went; then the shell around it.
@@ -44,14 +51,12 @@ export const TOURS: Record<string, TourStep[]> = {
   ],
   // The settings window opens over any screen; a step of a tab that is not open is skipped.
   settings: [{ target: 'appearance-settings', key: 'settings.appearance', side: 'bottom' }],
-  // The Budget plan: limits, envelopes, the emergency fund and the carry-over switch.
+  // The Budget plan: limits, regular payments and goals (the rest sits in «⋯» next to the switch).
   'money-plan': [
     { target: 'plan-limits', key: 'planningBudgets.content', side: 'top' },
     { target: 'budget-spent', key: 'planningBudgets.spent', side: 'bottom' },
+    { target: 'plan-regular', key: 'budgetScreen.regular', side: 'top' },
     { target: 'plan-goals', key: 'planningGoals.content', side: 'top' },
-    { target: 'plan-fund', key: 'health.fund', side: 'top' },
-    { target: 'carry-over', key: 'money.carryOver', side: 'left' },
-    { target: 'plan-envelopes', key: 'money.planEnvelopes', side: 'top' },
   ],
   // The calculator: saved calculations, what to find, stages, data prefill, the result, comparison and the year table.
   'money-calculator': [
@@ -64,20 +69,15 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'calc-overlay', key: 'planningCalculator.overlay', side: 'top' },
     { target: 'calc-table', key: 'planningCalculator.table', side: 'top' },
   ],
-  // The Budget month: left to spend and the pace, then how the month went and the carry-over switch.
-  'money-month': [
-    { target: 'month-left', key: 'money.monthLeft', side: 'right' },
-    { target: 'balance-months', key: 'money.monthBalance', side: 'left' },
-    { target: 'carry-over', key: 'money.carryOver', side: 'left' },
-    { target: 'budget-spent', key: 'planningBudgets.spent', side: 'bottom' },
-  ],
+  // The Budget month (and its landing): what is left and the pace, the categories against their limits, what the plan still brings.
+  money: MONTH_STEPS,
+  'money-month': MONTH_STEPS,
   // Before a vault is open: the sandbox.
   unlock: [{ target: 'unlock-sandbox', key: 'unlock.sandbox', side: 'top' }],
 }
 
 /** Routes whose body is the shared placeholder until the W4 task that rebuilds the screen (spec D14). */
 const PLACEHOLDER_ROUTES = [
-  'money',
   'money-where',
   'money-health',
   'money-together',
