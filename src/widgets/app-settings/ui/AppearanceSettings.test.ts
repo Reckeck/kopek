@@ -132,4 +132,20 @@ describe('Appearance settings', () => {
     await flush()
     expect(document.body.textContent).toContain('Импорт темы')
   })
+
+  it('Reset to default is always enabled, clears the slots and keeps the mode', async () => {
+    const { wrapper, store } = await mountModal({
+      theme: 'auto',
+      theme_id: 'nord',
+      theme_light_id: 'nord-snow-storm',
+      theme_dark_id: 'dracula',
+    })
+    const reset = wrapper.find('[data-theme-reset]')
+    expect(reset.attributes('disabled')).toBeUndefined()
+    await reset.trigger('click')
+    await vi.waitFor(() => expect(store.themeDarkId).toBeNull())
+    expect(store.themeLightId).toBeNull()
+    expect(store.themeId).toBeNull()
+    expect(store.theme).toBe('auto')
+  })
 })

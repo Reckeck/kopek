@@ -10,6 +10,8 @@ import { Sonner } from '@/shared/ui/sonner'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { useLocale } from '@/shared/lib/locale'
 import { useTheme } from '@/shared/lib/theme'
+import { useThemeFallback } from '@/shared/lib/theme/use-theme'
+import { loadCustomThemes } from '@/entities/custom-theme'
 import { useSettingsStore, useVaultStore } from '@/shared/store'
 import { useVaultSave } from '@/features/vault-save'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
@@ -20,6 +22,7 @@ const vault = useVaultStore()
 const settingsStore = useSettingsStore()
 
 const { resolved: theme } = useTheme()
+useThemeFallback(loadCustomThemes)
 const phone = useIsPhone()
 useLocale()
 // Layers over layers hand the focus back to what is left under them (shared/lib/layer-focus).

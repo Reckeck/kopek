@@ -7044,5 +7044,7 @@
   "themeEditor.applyFailed": "Не удалось применить тему",
   "themeEditor.export": "Экспорт",
   "themeEditor.exported": "Тема экспортирована",
-  "themeEditor.exportFailed": "Не удалось экспортировать тему"
+  "themeEditor.exportFailed": "Не удалось экспортировать тему",
+  "themePicker.reset": "Сбросить тему по умолчанию",
+  "themePicker.loadFailed": "Тема «{name}» не загрузилась, включена тема по умолчанию"
 }

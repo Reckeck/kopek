@@ -7044,5 +7044,7 @@
   "themeEditor.applyFailed": "Couldn't apply the theme",
   "themeEditor.export": "Export",
   "themeEditor.exported": "Theme exported",
-  "themeEditor.exportFailed": "Couldn't export the theme"
+  "themeEditor.exportFailed": "Couldn't export the theme",
+  "themePicker.reset": "Reset to default theme",
+  "themePicker.loadFailed": "Theme \"{name}\" could not be loaded, the default theme is on"
 }

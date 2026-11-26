@@ -75,6 +75,11 @@ const modes: Theme[] = ['light', 'dark', 'auto']
 
 const singleMode = computed<ThemeMode | null>(() => (settingsStore.theme === 'auto' ? null : settingsStore.theme))
 
+/** Always available (CF1, CF4): both slots and the single choice return to Default; the mode stays. */
+function resetTheme() {
+  emit('change', { theme_id: '', theme_light_id: '', theme_dark_id: '' })
+}
+
 function setMode(mode: Theme) {
   if (settingsStore.theme !== mode) emit('change', { theme: mode })
 }
@@ -133,6 +138,9 @@ function setMode(mode: Theme) {
     <div class="grid gap-1.5">
       <Button variant="outline" class="justify-self-start" data-theme-import :disabled="limitReached" @click="importOpen = true">
         {{ t('themePicker.import') }}
+      </Button>
+      <Button variant="outline" class="justify-self-start" data-theme-reset @click="resetTheme">
+        {{ t('themePicker.reset') }}
       </Button>
       <p v-if="limitReached" class="text-sm text-muted-foreground" data-theme-limit>
         {{ t('themePicker.limit', { max: MAX_CUSTOM_THEMES }) }}
