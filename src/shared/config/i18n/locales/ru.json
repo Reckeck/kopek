@@ -7033,5 +7033,13 @@
   "themeEditor.confirmWarning": "Часть пар плохо читается (список выше). Всё равно сохранить тему?",
   "themeEditor.useAnyway": "Всё равно использовать",
   "themeEditor.saved": "Тема {name} сохранена",
-  "themeEditor.saveFailed": "Не удалось сохранить тему"
+  "themeEditor.saveFailed": "Не удалось сохранить тему",
+  "themeEditor.preview": "Предпросмотр",
+  "themeEditor.previewBalance": "Баланс",
+  "themeEditor.previewPrimary": "Основная",
+  "themeEditor.previewSecondary": "Вторичная",
+  "themeEditor.previewDestructive": "Удалить",
+  "themeEditor.apply": "Применить",
+  "themeEditor.applied": "Тема {name} применена",
+  "themeEditor.applyFailed": "Не удалось применить тему"
 }

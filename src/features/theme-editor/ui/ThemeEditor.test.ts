@@ -1,5 +1,7 @@
+// check-ui-ignore raw-color: the preview test types a literal colour into a field
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { call } from '@/shared/api/ipc'
@@ -22,7 +24,7 @@ function mountEditor(props: Record<string, unknown> = {}) {
   return mount(ThemeEditor, {
     props: { base: dracula, ...props },
     attachTo: document.body,
-    global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] },
+    global: { plugins: [createPinia(), [VueQueryPlugin, { queryClient: new QueryClient() }]] },
   })
 }
 type Wrapper = ReturnType<typeof mountEditor>
@@ -42,6 +44,7 @@ describe('ThemeEditor', () => {
     vi.mocked(call).mockImplementation(async (command: string) => {
       if (command === 'theme_save') return entry
       if (command === 'theme_list') return []
+      if (command === 'update_app_settings') return { theme: 'auto', theme_dark_id: 'theme-1' }
       throw new Error(`unexpected ${command}`)
     })
   })
@@ -128,5 +131,34 @@ describe('ThemeEditor', () => {
     await save(wrapper)
     const { input } = saveCalls()[0][1] as { input: Record<string, unknown> }
     expect(input).toMatchObject({ source: 'editor', url: null, fetchedAt: null })
+  })
+
+  it('previews the draft on its own element only, never on the document or the active theme', async () => {
+    const wrapper = mountEditor()
+    const rootBefore = document.documentElement.getAttribute('style')
+    await type(wrapper, '--card', '#123456')
+    const preview = wrapper.get('[data-theme-preview]').element as HTMLElement
+    expect(preview.style.getPropertyValue('--card')).toBe('#123456')
+    expect(document.documentElement.getAttribute('style')).toBe(rootBefore)
+    expect(document.documentElement.style.getPropertyValue('--card')).toBe('')
+    wrapper.unmount()
+    expect(document.documentElement.style.getPropertyValue('--card')).toBe('')
+  })
+
+  it('keeps the last valid preview while a field is invalid', async () => {
+    const wrapper = mountEditor()
+    await type(wrapper, '--card', 'nope')
+    const preview = wrapper.get('[data-theme-preview]').element as HTMLElement
+    expect(preview.style.getPropertyValue('--card')).toBe(dracula.tokens['--card'])
+  })
+
+  it('Apply saves the draft and selects it in the slot of its mode', async () => {
+    const wrapper = mountEditor()
+    await wrapper.get('[data-theme-editor-apply]').trigger('click')
+    await flushPromises()
+    expect(saveCalls()).toHaveLength(1)
+    const update = vi.mocked(call).mock.calls.find(([command]) => command === 'update_app_settings')
+    expect(update?.[1]).toMatchObject({ input: { theme_dark_id: 'theme-1' } })
+    expect(wrapper.emitted('saved')).toHaveLength(1)
   })
 })

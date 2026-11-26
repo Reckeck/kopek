@@ -4,6 +4,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { Theme } from '@/shared/lib/theme/types'
+import { useSettingsStore } from '@/shared/store/settings'
 import { Alert } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -20,10 +21,12 @@ import {
 } from '../model/draft'
 import ColorField from './ColorField.vue'
 import RadiusField from './RadiusField.vue'
+import ThemePreview from './ThemePreview.vue'
 
 /**
- * Editor of a custom theme (CE1, CE2, CE4, CE6): a draft copied from any theme, tokens in groups with a colour
+ * Editor of a custom theme (CE1-CE4, CE6): a draft copied from any theme, tokens in groups with a colour
  * input plus a text field (radius: slider), validity per field and live contrast. Nothing is stored before Save;
+ * a live preview scoped to its own element (CE3) and «Apply» (save + select in the slot);
  * errors never save, a contrast warning needs «Use anyway», a URL theme becomes a local copy after confirmation.
  */
 const props = defineProps<{ base: Theme; entry?: ThemeEntry }>()
@@ -45,9 +48,33 @@ const submitLabel = computed(() => {
   return step.value === 'warning' ? t('themeEditor.useAnyway') : t('actions.save')
 })
 
+const settingsStore = useSettingsStore()
+const applying = ref(false)
+
+/** The slot the theme goes to: the pair slot of its mode under Auto, else the single picker (switching to its mode). */
+function slotPatch(id: string): Partial<UpdateAppSettingsInput> {
+  if (settingsStore.theme === 'auto') return draft.mode === 'dark' ? { theme_dark_id: id } : { theme_light_id: id }
+  return { theme: draft.mode, theme_id: id }
+}
+
 const save = useMutation({
   mutationFn: (acceptWarning: boolean) => saveDraft(draft, acceptWarning),
   meta: { success: (data) => t('themeEditor.saved', { name: (data as ThemeEntry).name }), error: 'themeEditor.saveFailed' },
+})
+
+const apply = useMutation({
+  mutationFn: async (acceptWarning: boolean) => {
+    const entry = await saveDraft(draft, acceptWarning)
+    await settingsStore.updateApp(slotPatch(entry.id))
+    return entry
+  },
+  meta: { success: (data) => t('themeEditor.applied', { name: (data as ThemeEntry).name }), error: 'themeEditor.applyFailed' },
+})
+
+/** The last draft that passed validation: the preview keeps showing it while a field is mid-edit and invalid. */
+const previewTokens = ref(validation.value.theme?.tokens ?? { ...props.base.tokens })
+watch(validation, (next) => {
+  if (next.errors.length === 0 && next.theme) previewTokens.value = next.theme.tokens
 })
 
 /** The confirmation still owed before storing, in order: local copy of a URL theme, then the contrast warning. */
@@ -59,10 +86,14 @@ function owed(): Step | null {
 /** Asks the next owed question, or stores the draft when nothing is owed. */
 function proceed() {
   step.value = owed()
-  if (step.value === null) save.mutate(warningConfirmed.value, { onSuccess: (entry) => emit('saved', entry) })
+  if (step.value === null) {
+    const action = applying.value ? apply : save
+    action.mutate(warningConfirmed.value, { onSuccess: (entry) => emit('saved', entry) })
+  }
 }
 
-function submit() {
+function submit(applyNow = false) {
+  applying.value = applyNow
   attempted.value = true
   if (isSavable(draft, validation.value)) proceed()
 }
@@ -108,6 +139,8 @@ watch(validation, () => {
       </div>
     </fieldset>
 
+    <ThemePreview :tokens="previewTokens" :mode="draft.mode" />
+
     <section class="grid gap-1" data-theme-editor-contrast>
       <h3 class="text-sm font-medium">{{ t('themeEditor.contrast') }}</h3>
       <p v-if="problems.size > 0" class="text-sm text-muted-foreground">{{ t('themeEditor.contrastBlocked') }}</p>
@@ -141,6 +174,15 @@ watch(validation, () => {
     <div class="flex flex-wrap justify-end gap-2">
       <Button type="button" variant="outline" @click="emit('cancel')">{{ t('actions.cancel') }}</Button>
       <Button type="submit" :loading="save.isPending.value" data-theme-editor-save>{{ submitLabel }}</Button>
+      <Button
+        type="button"
+        variant="secondary"
+        :loading="apply.isPending.value"
+        data-theme-editor-apply
+        @click="step ? confirm() : submit(true)"
+      >
+        {{ t('themeEditor.apply') }}
+      </Button>
     </div>
   </form>
 </template>

@@ -7033,5 +7033,13 @@
   "themeEditor.confirmWarning": "Some pairs are hard to read (listed above). Save the theme anyway?",
   "themeEditor.useAnyway": "Use anyway",
   "themeEditor.saved": "Theme {name} saved",
-  "themeEditor.saveFailed": "Couldn't save the theme"
+  "themeEditor.saveFailed": "Couldn't save the theme",
+  "themeEditor.preview": "Preview",
+  "themeEditor.previewBalance": "Balance",
+  "themeEditor.previewPrimary": "Primary",
+  "themeEditor.previewSecondary": "Secondary",
+  "themeEditor.previewDestructive": "Delete",
+  "themeEditor.apply": "Apply",
+  "themeEditor.applied": "Theme {name} applied",
+  "themeEditor.applyFailed": "Couldn't apply the theme"
 }
