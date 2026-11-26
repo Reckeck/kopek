@@ -11,7 +11,7 @@ import { FILTER_PERIODS } from '../../transaction-filter.constants'
 
 /**
  * The filter's first block (board 06 «Фильтр»): the quick periods as chips, the chosen one dark;
- * under them the dashed chip of the period picker for any other months.
+ * after them the dashed «Даты» chip of the period picker for any other months.
  */
 const draft = defineModel<TxFilter>({ required: true })
 const { t } = useI18n()
@@ -33,7 +33,7 @@ function choose(preset: PeriodPreset) {
 </script>
 
 <template>
-  <div class="grid justify-items-start gap-2 pb-2" data-filter-period>
+  <div class="pb-2" data-filter-period>
     <div class="flex flex-wrap gap-2">
       <Button
         v-for="item in FILTER_PERIODS"
@@ -41,18 +41,20 @@ function choose(preset: PeriodPreset) {
         type="button"
         size="chip"
         :variant="active === item.preset ? 'default' : 'outline'"
+        :class="active !== item.preset && 'border-border-strong bg-card'"
         class="h-9 rounded-full text-sm font-medium"
         :aria-pressed="active === item.preset"
         @click="choose(item.preset)"
       >
         {{ t(item.label) }}
       </Button>
+      <PeriodPicker
+        v-model="range"
+        :default-range="thisMonth"
+        look="chip"
+        :label="onChip ? t('filter.dates') : undefined"
+        :trigger-class="onChip ? 'border-dashed border-border-strong text-muted-foreground' : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'"
+      />
     </div>
-    <PeriodPicker
-      v-model="range"
-      :default-range="thisMonth"
-      look="chip"
-      :trigger-class="onChip ? 'border-dashed text-muted-foreground' : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'"
-    />
   </div>
 </template>

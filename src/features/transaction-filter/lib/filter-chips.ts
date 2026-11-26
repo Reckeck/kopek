@@ -1,7 +1,13 @@
+import type { Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { formatDay } from '@/shared/lib/format'
+import { categoryIcon } from '@/shared/lib/category-icons'
+import { formatDay, formatMonthKey } from '@/shared/lib/format'
+import { presetOf } from '@/shared/lib/period'
 import { useTxContext } from '@/shared/lib/tx-context'
+
+import { FILTER_PERIODS } from '../transaction-filter.constants'
+import { filterMonths } from './filter-period'
 
 /** One set filter as a chip: its short name and what takes it off. */
 export interface FilterChip {
@@ -9,6 +15,8 @@ export interface FilterChip {
   label: string
   /** Merged into the filter to clear just this one. */
   clear: Partial<TxFilter>
+  /** The category's own icon on its chip (board 437954: «Такси» with the arrow). */
+  icon?: Component
 }
 
 /** Chips a computer shows in the row itself: they have no field there (a report or a link set them). */
@@ -24,8 +32,8 @@ export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => Fi
   const context = useTxContext()
   return (filter, fixedScope = false) => {
     const chips: FilterChip[] = []
-    const add = (key: string, on: unknown, label: () => string, clear: Partial<TxFilter>) => {
-      if (on) chips.push({ key, label: label(), clear })
+    const add = (key: string, on: unknown, label: () => string, clear: Partial<TxFilter>, icon?: Component) => {
+      if (on) chips.push({ key, label: label(), clear, icon })
     }
     const stores = filter.scope.store_ids
     add(
@@ -44,7 +52,13 @@ export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => Fi
       { kinds: [] },
     )
     add('period', filter.from || filter.to, () => periodLabel(filter), { from: null, to: null })
-    add('category', filter.category !== null, () => context.categoryName(filter.category ?? ''), { category: null })
+    add(
+      'category',
+      filter.category !== null,
+      () => (filter.category ? context.categoryName(filter.category) : t('filter.withoutCategory')),
+      { category: null },
+      filter.category ? categoryIcon(filter.category) : undefined,
+    )
     add('contact', filter.contact_id, () => context.contactName(filter.contact_id ?? ''), { contact_id: null })
     add(
       'amount',
@@ -63,7 +77,17 @@ export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => Fi
     return chips
   }
 
+  /** A quick period by its name («Этот год»), one month by its name, else the days. */
   function periodLabel(filter: TxFilter): string {
+    const months = filterMonths(filter)
+    const preset = presetOf(months)
+    if (preset && FILTER_PERIODS.some((item) => item.preset === preset)) return t(`period.preset.${preset}`)
+    const year = months.from.slice(0, 4)
+    if (months.from === `${year}-01` && months.to === `${year}-12`) return t('filter.yearChip', { year })
+    if (months.from === months.to) {
+      const name = formatMonthKey(months.from, { month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '')
+      return name.charAt(0).toUpperCase() + name.slice(1)
+    }
     if (filter.from && filter.to) return `${formatDay(filter.from)} – ${formatDay(filter.to)}`
     return filter.from ? `${t('filter.from')} ${formatDay(filter.from)}` : `${t('filter.to')} ${formatDay(filter.to)}`
   }

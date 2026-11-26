@@ -98,13 +98,13 @@ watch(
   <!-- Mounted here, not in AppShell: `/unlock` is a sibling route, and its
        settings dialog reports saves through toasts. -->
   <!-- Desktop: the toasts sit at the bottom right, above the footer of an open dialog (`--toast-bottom`,
-       shared/lib/toast-clearance). Phone: one toast at the top, a new one replaces the old; sheets, forms
-       and selects at the bottom stay uncovered. -->
+       shared/lib/toast-clearance). Phone: one toast above the bottom bar or the open sheet's footer, a new
+       one replaces the old, no «×» (board 373011). -->
   <Sonner
-    :position="phone ? 'top-center' : 'bottom-right'"
+    :position="phone ? 'bottom-center' : 'bottom-right'"
     :theme="theme"
     rich-colors
-    close-button
+    :close-button="!phone"
     :expand="!phone"
     :visible-toasts="phone ? 1 : 4"
   />

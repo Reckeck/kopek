@@ -66,6 +66,8 @@ export function useNativeMenuBlock() {
   useEventListener(window, 'contextmenu', (event: MouseEvent) => {
     const target = event.target as HTMLElement | null
     if (target?.closest('input, textarea, [contenteditable="true"], .cm-editor')) return
+    // An app menu opens a tick after the event and only when nothing prevented it: it prevents it itself.
+    if (target?.closest('[data-context-trigger]')) return
     event.preventDefault()
   })
 }

@@ -1,5 +1,8 @@
 import { type QuickFormState, QUICK_KINDS, type QuickKind, emptyQuickForm } from '@/features/transaction-create'
+import { toLocalInput } from '@/shared/lib/datetime'
 import type { QuickAddRequest } from '@/shared/lib/quick-add'
+
+import { type QuickMore, emptyQuickMore } from './quick-more'
 
 const LAST_STORE_KEY = 'quick-add.store'
 
@@ -20,16 +23,39 @@ export function rememberStore(storeId: string) {
   }
 }
 
-/** The form an opening starts on: what the caller asked for, else the remembered wallet, else the first one. */
+/**
+ * The form an opening starts on: what the caller asked for, else the remembered wallet, else the first one.
+ * An edit keeps the operation's own wallets even when the list would not offer them.
+ */
 export function startForm(request: QuickAddRequest | null, walletIds: string[], now: string): QuickFormState {
   const kind = QUICK_KINDS.find((candidate): candidate is QuickKind => candidate === request?.kind) ?? 'payment'
-  const pick = (id: string | undefined) => (id && walletIds.includes(id) ? id : '')
-  const storeId = pick(request?.storeId) || pick(rememberedStore()) || walletIds[0] || ''
+  const editing = Boolean(request?.edit)
+  const pick = (id: string | undefined) => (id && (editing || walletIds.includes(id)) ? id : '')
+  const fromContact = request?.fromContactId ?? ''
+  const storeId =
+    pick(request?.storeId) || (editing && fromContact ? '' : pick(rememberedStore()) || walletIds[0] || '')
   return {
     ...emptyQuickForm(kind, storeId),
     toStoreId: pick(request?.toStoreId),
+    fromContactId: fromContact,
+    toContactId: request?.toContactId ?? '',
     category: request?.category ?? '',
     amount: request?.amount ?? '',
-    timestamp: now,
+    toAmount: request?.toAmount ?? '',
+    contactId: request?.contactId ?? '',
+    note: request?.note ?? '',
+    timestamp: request?.timestamp ? toLocalInput(request.timestamp) : now,
+  }
+}
+
+/** The rare fields an opening starts on: an edit or a repeat brings the operation's own. */
+export function startMore(request: QuickAddRequest | null): QuickMore {
+  return {
+    ...emptyQuickMore(),
+    fee: request?.fee ?? '',
+    payee: request?.payee ?? '',
+    network: request?.network ?? '',
+    txHash: request?.txHash ?? '',
+    asDebt: request?.asDebt ?? false,
   }
 }

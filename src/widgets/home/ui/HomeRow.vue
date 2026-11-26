@@ -3,10 +3,15 @@ import type { Component } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
+import { Button } from '@/shared/ui/button'
 import { ListRow, type ListRowTone } from '@/shared/ui/list-row'
 
-/** One row of a Home card (board 459404: padding 10/16, gap 12, 16/24 title, 14/20 line, chevron 18): icon, title, line under it, figure; with `to` it is a link with a chevron. */
-defineProps<{ title: string; subtitle?: string; icon?: Component; tone?: ListRowTone; to?: RouteLocationRaw }>()
+/**
+ * One row of a Home card (board 459404: padding 10/16, gap 12, 16/24 title, 14/20 line, chevron 18): icon, title, line under it,
+ * figure; with `to` it is a link with a chevron, with `action` a button with a chevron that emits `open` (a sheet over Home).
+ */
+defineProps<{ title: string; subtitle?: string; icon?: Component; tone?: ListRowTone; to?: RouteLocationRaw; action?: boolean }>()
+const emit = defineEmits<{ open: [] }>()
 defineSlots<{ value?(): unknown }>()
 </script>
 
@@ -21,6 +26,12 @@ defineSlots<{ value?(): unknown }>()
     </ListRow>
     <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
   </RouterLink>
+  <Button v-else-if="action" variant="ghost" size="block" class="w-full gap-3 rounded-none px-4 hover:bg-muted/50" @click="emit('open')">
+    <ListRow class="min-w-0 flex-1" size="large" :title="title" :subtitle="subtitle" :icon="icon" :tone="tone">
+      <template v-if="$slots.value" #value><slot name="value" /></template>
+    </ListRow>
+    <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
+  </Button>
   <ListRow v-else class="px-4" size="large" :title="title" :subtitle="subtitle" :icon="icon" :tone="tone">
     <template v-if="$slots.value" #value><slot name="value" /></template>
   </ListRow>

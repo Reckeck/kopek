@@ -5,6 +5,7 @@ import { call } from '@/shared/api/ipc'
 import { type EntityDialogKind, type EntityDialogRequest, entityDialog } from '@/shared/lib/entity-actions'
 import { registerEntityOpener, useEntityNav } from '@/shared/lib/entity-link'
 import { rememberEntity } from '@/shared/lib/recent-entities'
+import { txCardInline } from '@/shared/lib/tx-details'
 
 /**
  * The cards open at `?open=`: the top one is drawn, `Back` or closing it
@@ -38,10 +39,18 @@ export function useEntityHost() {
       if (gone) nav.back()
     },
   )
-  /** A goal has its own sheet; until the other screens return in W4 the rest share the generic card. */
-  const sheetOpen = (isGoal: boolean) =>
+  /**
+   * A goal and an operation have their own sheets (the Operations list draws the operation's beside
+   * its rows instead); until the other screens return in W4 the rest share the generic card.
+   */
+  const sheetOpen = (kind: 'goal' | 'tx' | null) =>
     computed({
-      get: () => top.value !== null && (top.value.kind === 'goal') === isGoal,
+      get: () => {
+        const shown = top.value?.kind
+        if (!shown) return false
+        if (kind === null) return shown !== 'goal' && shown !== 'tx'
+        return shown === kind && !(kind === 'tx' && txCardInline.value)
+      },
       set: (value: boolean) => {
         if (!value) nav.back()
       },
@@ -72,8 +81,10 @@ export function useEntityHost() {
     top,
     card,
     current,
-    goalCardOpen: sheetOpen(true),
-    cardOpen: sheetOpen(false),
+    goalCardOpen: sheetOpen('goal'),
+    txCardOpen: sheetOpen('tx'),
+    cardOpen: sheetOpen(null),
+    back: nav.back,
     request,
     goalOpen: dialogOpen('goal'),
     budgetOpen: dialogOpen('budget'),

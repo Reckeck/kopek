@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { rememberStore, startForm } from './quick-add-start'
+import { rememberStore, startForm, startMore } from './quick-add-start'
 
 const NOW = '2026-11-26T10:00'
 
@@ -41,5 +41,28 @@ describe('startForm', () => {
       toStoreId: 'b',
       category: 'food',
     })
+  })
+
+  it('an edit keeps the operation’s wallet even when the list does not offer it, and its moment', () => {
+    const edit = {} as Transaction
+    const form = startForm(
+      { edit, kind: 'payment', storeId: 'group', note: 'n', timestamp: '2026-11-17T19:14:00Z' },
+      ['a'],
+      NOW,
+    )
+    expect(form).toMatchObject({ storeId: 'group', note: 'n' })
+    expect(form.timestamp).not.toBe(NOW)
+  })
+})
+
+describe('startMore', () => {
+  it('brings the rare fields of an edit or a repeat', () => {
+    expect(startMore({ fee: '5', payee: 'Яндекс Go', asDebt: true })).toMatchObject({
+      fee: '5',
+      payee: 'Яндекс Go',
+      asDebt: true,
+      files: [],
+    })
+    expect(startMore(null).fee).toBe('')
   })
 })

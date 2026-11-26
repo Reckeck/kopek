@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { PenLine } from 'lucide-vue-next'
 
+import { SortOutSheet } from '@/features/transaction-sort-out'
 import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
@@ -24,6 +25,8 @@ const todos = computed(() => query.value.data.value?.todos ?? [])
 const uncategorized = computed(() => props.home.uncategorized.data.value?.total ?? 0)
 const total = computed(() => (query.value.data.value?.todos_total ?? 0) + (uncategorized.value > 0 ? 1 : 0))
 const shown = computed(() => todos.value.length + (uncategorized.value > 0 ? 1 : 0))
+/** «разобрать за минуту»: the sheet of board 373155 over Home, one operation at a time. */
+const sorting = ref(false)
 </script>
 
 <template>
@@ -47,13 +50,16 @@ const shown = computed(() => todos.value.length + (uncategorized.value > 0 ? 1 :
           :title="t('homeScreen.todo.uncategorized', uncategorized)"
           :subtitle="t('homeScreen.todo.uncategorizedHint')"
           :icon="PenLine"
-          :to="{ name: 'transactions', query: { cat: '' } }"
+          action
           data-home-todo
+          data-home-sort-out
+          @open="sorting = true"
         />
       </div>
       <p v-if="total > shown" class="border-t border-border px-4 py-2 text-xs text-muted-foreground">
         {{ t('home.tasks.more', { count: total - shown }) }}
       </p>
     </SectionState>
+    <SortOutSheet v-model:open="sorting" />
   </Card>
 </template>

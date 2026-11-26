@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { watchDebounced } from '@vueuse/core'
-import { Search, SlidersHorizontal } from 'lucide-vue-next'
+import { Search, SlidersVertical } from 'lucide-vue-next'
 
 import { StoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
@@ -18,7 +18,9 @@ import { PeriodPicker } from '@/shared/ui/period-picker'
 
 import { filterMonths, monthsFilter } from './lib/filter-period'
 import { useFilterDraft } from './model/use-filter-draft'
+import { isFilterResult } from './lib/filter-result'
 import { FilterPanel } from './ui/filter-panel'
+import { ResultChips } from './ui/result-chips'
 import { SaveFilterButton } from './ui/save-filter'
 import type { TransactionFilterProps } from './transaction-filter.types'
 
@@ -27,7 +29,7 @@ import type { TransactionFilterProps } from './transaction-filter.types'
  * «Ноябрь · Все счета · Фильтр». The period and the wallet apply at once; «Фильтр» opens the
  * dialog (board 06 «Фильтр») that edits a draft of the whole filter but the search, applied by
  * `Show N`. `trail` sits at the row's end (export). The period starts at this month («Ноябрь»);
- * «Сбросить» returns there.
+ * «Сбросить» returns there. A result (a search, a dialog condition) shows its conditions as chips instead.
  */
 const props = withDefaults(defineProps<TransactionFilterProps>(), { idPrefix: 'tx-filter' })
 defineSlots<{
@@ -77,6 +79,9 @@ const storeId = computed<string>({
   },
 })
 
+/** A search or a dialog condition: the row shows the conditions as chips (boards 437954, 409535). */
+const result = computed(() => isFilterResult(filter.value))
+
 /** What only the dialog sets (the period and the wallet have their chips): it marks «Фильтр». */
 const inDialog = computed(() => {
   const { text: _text, scope: _scope, from: _from, to: _to, ...rest } = filter.value
@@ -111,7 +116,11 @@ function show() {
       </div>
       <slot name="search-trail" />
     </div>
-    <div class="flex min-w-0 flex-wrap items-center gap-2">
+    <div v-if="result" class="flex min-w-0 flex-wrap items-center gap-2">
+      <ResultChips v-model="filter" @more="open = true" />
+      <div v-if="$slots.trail" class="ms-auto flex items-center gap-2"><slot name="trail" /></div>
+    </div>
+    <div v-else class="flex min-w-0 flex-wrap items-center gap-2">
       <PeriodPicker v-model="period" :default-range="thisMonth" look="chip" />
       <StoreNodeSelect v-model="storeId" :nodes="nodes" variant="chip" :empty-label="t('filter.allStores')" :placeholder="t('filter.stores')" />
       <Button
@@ -121,7 +130,7 @@ function show() {
         data-filter-more
         @click="open = true"
       >
-        <SlidersHorizontal class="size-5 text-muted-foreground" />
+        <SlidersVertical class="size-5 text-muted-foreground" />
         {{ t('filter.title') }}
         <span v-if="inDialog" class="absolute top-1 right-1 size-2 rounded-full bg-destructive ring-2 ring-card" data-filter-dot />
         <span v-if="inDialog" class="sr-only">{{ t('filter.activeCount', { count: inDialog }) }}</span>
@@ -129,7 +138,7 @@ function show() {
       <div v-if="$slots.trail" class="ms-auto flex items-center gap-2"><slot name="trail" /></div>
     </div>
 
-    <Dialog :open="open" :title="t('filter.title')" size="confirm" overlay="tx-filter" @update:open="open = $event">
+    <Dialog :open="open" :title="t('filter.title')" size="confirm" overlay="tx-filter" plain @update:open="open = $event">
       <FilterPanel v-model="draft" :id-prefix="`${props.idPrefix}-more`">
         <template v-if="$slots.links" #links><slot name="links" :close="() => (open = false)" /></template>
       </FilterPanel>

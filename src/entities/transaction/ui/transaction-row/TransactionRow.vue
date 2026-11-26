@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, ExternalLink, Paperclip } from 'lucide-vue-next'
+import { ExternalLink, Paperclip } from 'lucide-vue-next'
 
 import { Badge } from '@/shared/ui/badge'
+import { Checkbox } from '@/shared/ui/checkbox'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { KeptMark } from '@/shared/ui/kept-mark'
 import { EntityLink } from '@/shared/ui/entity-link'
 import { Button } from '@/shared/ui/button'
 import { call } from '@/shared/api/ipc'
-import { formatDateTime } from '@/shared/lib/format'
+import { formatDateTime, formatDayMonth } from '@/shared/lib/format'
 import { txForMonthLabel } from '@/shared/lib/transactions'
 import {
   txAutomation,
@@ -29,8 +30,7 @@ import { TX_TAG_CLASS } from './transaction-row.constants'
 import { useTxContext } from '@/shared/lib/tx-context'
 import { useIsPhone } from '@/shared/lib/phone'
 
-import { dayLabel } from '../../lib/day-label'
-import { txRowIcon } from '../../lib/row-icon'
+import { txRowIcon, txRowLook } from '../../lib/row-icon'
 import { exchangeLegs, rowLine } from '../../lib/row-line'
 import { txIsImported } from '../../lib/tx-imported'
 import { useTxTitle } from '../../lib/tx-title'
@@ -44,9 +44,12 @@ const props = withDefaults(defineProps<TransactionRowProps>(), {
   openable: false,
   dated: true,
   selected: null,
+  pickable: false,
+  dayLast: false,
   density: 'default',
 })
-const emit = defineEmits<{ open: [tx: Transaction] }>()
+/** `pick`: the box was pressed; `range` with Shift (a computer picks a run of rows). */
+const emit = defineEmits<{ open: [tx: Transaction]; pick: [range: boolean] }>()
 
 /**
  * The row's menu («⋯») comes from the list: entities do not own user actions.
@@ -68,7 +71,7 @@ const ownMove = computed(() => txIsMove(props.tx))
 /** A same-asset «conversion» looks like the transfer it is. */
 const kind = computed(() => (ownMove.value ? 'transfer' : txKind(props.tx)))
 const titleOf = useTxTitle()
-/** `Salary`, `Mom`, `RUB → USDT`, `Transfer`: the currency stays with the sum. */
+/** `Salary`, `Mom`, `Обмен на USDT`, `Transfer`: the currency stays with the sum. */
 const title = computed(() => titleOf(props.tx))
 const badges = computed(() => meta.value.categories.filter((key) => key !== title.value.category))
 const meta = computed(() => txMeta(props.tx))
@@ -91,7 +94,15 @@ const split = computed(() => {
 const shownLegs = computed(() => split.value.shown)
 const explorer = computed(() => txExplorerUrl(props.tx))
 /** The category icon of a spending, the arrow in of money in (board 438602). */
-const icon = computed(() => txRowIcon(kind.value, title.value.category ?? meta.value.categories[0] ?? null))
+/** A debt that brought money in looks like money in (board 438602). */
+const look = computed(() => txRowLook(kind.value, debt.value))
+const icon = computed(() => txRowIcon(look.value, title.value.category ?? meta.value.categories[0] ?? null))
+
+/** The box over the icon, only for a mouse, only while the row is hovered or focused (rule 16). */
+const HOVER_BOX = [
+  'absolute inset-0 hidden items-center justify-center pointer-fine:flex pointer-fine:opacity-0',
+  'pointer-fine:group-focus-within/row:opacity-100 pointer-fine:group-hover/row:opacity-100',
+]
 
 function openExplorer() {
   if (explorer.value) void call('open_explorer', { url: explorer.value })
@@ -99,7 +110,7 @@ function openExplorer() {
 
 /**
  * One short line under the title, the same on a phone and a desktop (boards 438602, 437738): `Тинькофф · Пятёрочка`,
- * `Тинькофф → Наличные`; no note, no rate. Under no day header the time leads; picking on a phone, the day.
+ * `Тинькофф → Наличные`; no note, no rate. Under no day header the time leads; a flat result ends with the day.
  */
 const line = computed(() => {
   const own = shownLegs.value[0]?.store_id ?? split.value.given?.store_id ?? ''
@@ -108,7 +119,8 @@ const line = computed(() => {
     { kind: kind.value, title: title.value.text, storeId: props.storeId, lead: context.storeName(own) },
     context,
   )
-  const lead = props.dated && !phone.value ? formatDateTime(meta.value.timestamp) : phone.value && props.selected !== null ? dayLabel(meta.value.timestamp) : ''
+  if (props.dayLast) return [text, formatDayMonth(meta.value.timestamp)].filter(Boolean).join(' · ')
+  const lead = props.dated && !phone.value ? formatDateTime(meta.value.timestamp) : ''
   return [lead, text].filter(Boolean).join(' · ')
 })
 </script>
@@ -117,20 +129,31 @@ const line = computed(() => {
   <TransactionRowCompact v-if="props.density === 'compact'" :tx="props.tx" :store-id="props.storeId" :openable="props.openable" @open="emit('open', $event)" />
   <!-- 64 px on the phone, 52 px on desktop: two lines, an icon circle, the signed amount (board 438602). -->
   <div v-else class="group/row flex items-center gap-x-3 gap-y-1 py-2" :class="phone ? 'min-h-16 text-base' : 'min-h-13 text-sm'">
-    <!-- On the phone a square mark instead of the word, so the amount keeps its line. -->
-    <span v-if="phone && props.selected !== null" class="flex size-9 shrink-0 items-center justify-center">
-      <span
-        class="flex size-5 items-center justify-center rounded-full"
-        :class="props.selected ? 'bg-primary text-primary-foreground' : 'border border-muted-foreground'"
-      >
-        <Check v-if="props.selected" class="size-3.5" />
-      </span>
-    </span>
+    <!-- Picking: a box before the icon (boards 372546, 373452). -->
+    <Checkbox
+      v-if="props.selected !== null"
+      :model-value="props.selected"
+      :aria-label="t('bulk.pick')"
+      data-tx-select
+      @click.stop.prevent="(event: MouseEvent) => emit('pick', event.shiftKey)"
+    />
     <!-- One grey icon for every kind, PC and phone: a word mark (`Correction`) overflowed its column.
-         The colour of the amount already tells in from out; the kind's name is in the title. -->
-    <span v-else class="shrink-0" :title="t(`tx.kindNoun.${kind}`)" data-tx-kind>
-      <IconBadge :icon="icon" size="row" :tone="kind === 'topup' ? 'positive' : 'neutral'" />
+         The colour of the amount already tells in from out; the kind's name is in the title.
+         Not picking yet, a computer's hover puts the box over the icon: nothing moves (rule 17). -->
+    <span class="relative shrink-0" :title="t(`tx.kindNoun.${kind}`)" data-tx-kind>
+      <IconBadge
+        :icon="icon"
+        size="row"
+        :tone="look === 'topup' ? 'positive' : 'neutral'"
+        :class="pickable && 'pointer-fine:group-focus-within/row:opacity-0 pointer-fine:group-hover/row:opacity-0'"
+      />
       <span class="sr-only">{{ t(`tx.kindNoun.${kind}`) }}</span>
+      <span
+        v-if="pickable"
+        :class="HOVER_BOX"
+      >
+        <Checkbox :model-value="false" :aria-label="t('bulk.pick')" data-tx-select @click.stop.prevent="(event: MouseEvent) => emit('pick', event.shiftKey)" />
+      </span>
     </span>
 
     <!-- An openable row opens from a see-through button over its body; the wallet names sit above it. -->

@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Plus, Search, X } from 'lucide-vue-next'
+
+import { useIsPhone } from '@/shared/lib/phone'
+import { Button } from '@/shared/ui/button'
+
+import { useFilterChips } from '../../lib/filter-chips'
+
+/**
+ * The row of a result (boards 437954, 409535): every condition as a dark chip with its «×», then the
+ * dashed «+ Фильтр» that opens the dialog for more. The search is a chip only on a desktop: the page has
+ * no search field there (it is typed in Ctrl K), on a phone the field above already shows it.
+ */
+const filter = defineModel<TxFilter>({ required: true })
+const emit = defineEmits<{ more: [] }>()
+
+const { t } = useI18n()
+const chipsOf = useFilterChips()
+const phone = useIsPhone()
+const chips = computed(() => {
+  const text = filter.value.text?.trim() ?? ''
+  const search = text && !phone.value ? [{ key: 'text', label: `«${text}»`, icon: Search, clear: { text: '' } }] : []
+  return [...search, ...chipsOf(filter.value)]
+})
+const CHIP = 'h-9 gap-1.5 rounded-full ps-3 pe-1 text-sm font-medium [&_svg]:size-4'
+</script>
+
+<template>
+  <ul class="flex min-w-0 flex-wrap items-center gap-2" data-filter-result-chips>
+    <li v-for="chip in chips" :key="chip.key">
+      <span :class="CHIP" class="inline-flex items-center bg-primary text-primary-foreground" data-filter-chip>
+        <component :is="chip.icon" v-if="chip.icon" aria-hidden="true" />
+        <span class="max-w-48 truncate">{{ chip.label }}</span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          class="rounded-full text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+          :aria-label="t('filter.chipRemove', { name: chip.label })"
+          @click="filter = { ...filter, ...chip.clear }"
+        >
+          <X />
+        </Button>
+      </span>
+    </li>
+    <li>
+      <Button
+        variant="outline"
+        class="h-9 gap-1.5 rounded-full border-dashed border-border-strong bg-transparent px-3 font-medium text-muted-foreground [&_svg]:size-4.5"
+        data-filter-more
+        @click="emit('more')"
+      >
+        <Plus />{{ t('filter.title') }}
+      </Button>
+    </li>
+  </ul>
+</template>

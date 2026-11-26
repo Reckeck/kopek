@@ -17,6 +17,26 @@ export interface QuickAddRequest {
   toStoreId?: string
   /** The sum to start on: `Record an exchange of 100 USD` from the Ctrl K converter (Currency-2 · 10). */
   amount?: string
+  /** «Изменить» of the operation card (board 466664): the stored operation; saving replaces it. */
+  edit?: Transaction
+  /** What an exchange got. */
+  toAmount?: string
+  note?: string
+  /** RFC 3339; blank: now. */
+  timestamp?: string
+  contactId?: string
+  /** A transfer from or to a contact instead of a wallet. */
+  fromContactId?: string
+  toContactId?: string
+  /** The rare fields behind «More». */
+  fee?: string
+  payee?: string
+  network?: string
+  txHash?: string
+  asDebt?: boolean
+  /** The operation's own assets: an edit on the same wallets keeps them instead of the wallets' default one. */
+  asset?: AssetRef
+  toAsset?: AssetRef
 }
 
 /** The request of the current opening; the dialog clears it on close. */

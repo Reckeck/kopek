@@ -3,23 +3,30 @@ import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { CalendarDays, ChevronRight, Search } from 'lucide-vue-next'
+import { Calendar, ChevronRight, Search } from 'lucide-vue-next'
 
 import { TransactionsExportButton } from '@/features/report-export'
-import { FilterChips, TransactionFilter, useFilterChips } from '@/features/transaction-filter'
+import { TxBulkBar } from '@/features/transaction-bulk'
+import { useTxRowMenu } from './model/use-tx-row-menu'
+import { TransactionFilter, isFilterResult, useFilterChips } from '@/features/transaction-filter'
 import { Money } from '@/entities/currency'
 import { TransactionsList, useTxPages } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
+import { BOTTOM_SLOT_ID } from '@/shared/lib/bottom-slot'
 import { backFromQuery } from '@/shared/lib/drill'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
+import { txId } from '@/shared/lib/transactions'
 import { useIsPhone } from '@/shared/lib/phone'
 import { openTxDetails } from '@/shared/lib/tx-details'
 import { BackChip } from '@/shared/ui/back-chip'
 import { Button } from '@/shared/ui/button'
 import { SectionState } from '@/shared/ui/section-state'
 
+import { useOpsPick } from './model/use-ops-pick'
+import { useResultSum } from './model/use-result-sum'
 import { useTxFilterInUrl } from './tx-filter.state'
+import { ResultHead } from './ui/result-head'
 import { OPS_TOOLBAR, OPS_TOOLBAR_ID } from './ui/transactions-section'
 
 const { t } = useI18n()
@@ -36,8 +43,8 @@ const phone = useIsPhone()
 const back = computed(() => backFromQuery(route.query))
 
 const { query: txs, rows, total } = useTxPages(filter)
-/** The period and the wallet are chips in the row; the dialog's own filters show under it. */
-const ROW_CHIPS = ['scope', 'period']
+/** A search or a dialog condition: one flat list under its count and sum (board 437954). */
+const result = computed(() => isFilterResult(filter.value))
 
 /** Bonuses and the crypto module's operations have no board: the filter dialog's last rows lead there. */
 const elsewhere = computed(() => [
@@ -56,6 +63,17 @@ const losses = useQuery({
   queryFn: () => call<Record<string, TxLoss>>('get_tx_losses'),
   placeholderData: (previous) => previous,
 })
+
+/** «2026 год, «такси»»: what the export sheet says it writes (board 374518). */
+const conditions = computed(() => {
+  const text = filter.value.text?.trim()
+  return [...chipsOf(filter.value).map((chip) => chip.label), ...(text ? [`«${text}»`] : [])].join(', ')
+})
+const resultSum = useResultSum(filter, () => result.value, () => summary.data.value?.fx_per_usd)
+
+/** Picking rows (boards 372546, 373452) and the right-click menu of one (board 373653). */
+const { selection, net, pick } = useOpsPick(rows, () => summary.data.value?.fx_per_usd, () => result.value)
+const rowMenu = useTxRowMenu({ pick })
 
 /** Nothing kept: what narrowed it (the search, the filters by name) and one button that takes both off. */
 const chipsOf = useFilterChips()
@@ -82,11 +100,19 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
       <BackChip :to="back.to" :label="back.label" />
     </div>
     <Teleport defer :to="`#${OPS_TOOLBAR_ID}`" :disabled="!inSection">
-      <div class="flex min-w-0 flex-1" data-tour="tx-filter">
+      <!-- A computer's pick takes the filter row's place (board 373452); a phone's takes the bottom bar's (board 372546). -->
+      <TxBulkBar
+        v-if="selection.active.value && !phone"
+        :selection="selection"
+        :transactions="rows"
+        :net="net"
+        :base-currency="summary.data.value?.base_currency"
+      />
+      <div v-else class="flex min-w-0 flex-1" data-tour="tx-filter">
         <TransactionFilter v-model="filter">
-          <template v-if="!phone" #trail><TransactionsExportButton :filter="filter" /></template>
+          <template v-if="!phone" #trail><TransactionsExportButton :filter="filter" :count="total" :conditions="conditions" /></template>
           <!-- The phone's list has no switch (board 437738): the calendar is an icon beside the search. -->
-          <template v-if="inSection" #search-trail>
+          <template v-if="inSection && !result" #search-trail>
             <Button
               variant="ghost"
               size="icon"
@@ -95,7 +121,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
               data-ops-calendar
               @click="router.push({ name: 'transactions-calendar' })"
             >
-              <CalendarDays class="size-5" />
+              <Calendar class="size-5" />
             </Button>
           </template>
           <template v-if="inSection" #links="{ close }">
@@ -113,7 +139,9 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         </TransactionFilter>
       </div>
     </Teleport>
-    <FilterChips v-model="filter" :omit="ROW_CHIPS" />
+    <Teleport v-if="selection.active.value && phone" defer :to="`#${BOTTOM_SLOT_ID}`">
+      <TxBulkBar :selection="selection" :transactions="rows" :net="net" :base-currency="summary.data.value?.base_currency" />
+    </Teleport>
 
     <SectionState
       skeleton="operations"
@@ -136,15 +164,28 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         :losses="losses.data.value ?? null"
         :fx-per-usd="summary.data.value?.fx_per_usd"
         :base-currency="summary.data.value?.base_currency"
+        :selection="selection"
+        :row-menu="rowMenu"
+        :flat="result"
         @open="openTxDetails"
         @more="txs.fetchNextPage()"
       >
+        <template #head>
+          <ResultHead :filter="filter" :count="total" :sum="resultSum" :currency="summary.data.value?.base_currency" />
+        </template>
         <template #day-total="{ amount }">
           <i18n-t :keypath="amount < 0 ? 'tx.daySpent' : 'tx.dayCame'" tag="span">
             <template #amount><Money :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" /></template>
           </i18n-t>
         </template>
       </TransactionsList>
+      <!-- Under a phone's result: save it as a report, pick every row (board 409005). -->
+      <div v-if="phone && result && !selection.active.value" class="flex items-center justify-between gap-3 pt-4" data-filter-result-actions>
+        <TransactionsExportButton :filter="filter" :count="total" :conditions="conditions" report />
+        <Button variant="ghost" class="h-11 px-3 text-base" data-filter-pick-all @click="selection.setMany(rows.map(txId), true)">
+          {{ t('filter.pickAll') }}
+        </Button>
+      </div>
     </SectionState>
   </div>
 </template>

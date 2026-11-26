@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useAttachPending } from '@/features/attachment-edit'
@@ -13,6 +13,7 @@ import {
   quickErrors,
   quickFormToInput,
   isTwoWalletKind,
+  QUICK_KEPT_WALLETS,
   quickWalletNodes,
   useQuickAsset,
   useQuickSave,
@@ -32,9 +33,10 @@ import { Kbd } from '@/shared/ui/kbd'
 
 import { txId } from '@/shared/lib/transactions'
 
-import { rememberStore, startForm } from '../../lib/quick-add-start'
+import { rememberStore, startForm, startMore } from '../../lib/quick-add-start'
 import { applyMore, emptyQuickMore, moreError, quickContactSide } from '../../lib/quick-more'
 import { useLinkToEvent } from '../../model/use-link-event'
+import { useQuickEdit } from '../../model/use-quick-edit'
 import { useQuickAddSeries } from '../../model/use-quick-add-series'
 import { useQuickOverrun } from '../../model/use-quick-overrun'
 import { MissingSummary, OverrunAlert } from '../quick-alerts'
@@ -44,6 +46,7 @@ import { QuickMoreSheet } from '../quick-more'
  * `+ Transaction` from anywhere: a bottom sheet on a phone, a dialog on a desktop (`Dialog` is
  * both). Save stays active; a missing field is said under it on save (rule 13). Enter saves and
  * closes, Ctrl Enter saves and starts the next one on the same wallet, category and date.
+ * Opened with an operation to edit (`edit` of the request), the same form changes it (board 466664).
  */
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
@@ -53,8 +56,12 @@ const walletIds = computed(() => quickWalletNodes(tree.data.value).map((node) =>
 
 const form = ref<QuickFormState>(emptyQuickForm())
 const more = ref(emptyQuickMore())
-const asset = useQuickAsset(() => quickAssetStoreId(form.value))
-const toAsset = useQuickAsset(() => form.value.toStoreId)
+const edit = useQuickEdit(form, more, () => (open.value = false))
+provide(QUICK_KEPT_WALLETS, edit.keptWallets)
+const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value))
+const walletToAsset = useQuickAsset(() => form.value.toStoreId)
+const asset = computed(() => edit.asset(walletAsset.value))
+const toAsset = computed(() => edit.toAsset(walletToAsset.value))
 const check = useFormValidation<QuickField | 'fee'>(() => ({ ...quickErrors(form.value, { asset: asset.value, toAsset: toAsset.value }), fee: moreError(more.value) }), {
   resetOn: () => form.value.kind,
 })
@@ -111,7 +118,9 @@ const save = useQuickSave((tx) => {
 })
 
 const title = computed(() =>
-  series.series.value ? `${t('quickAdd.title')} · ${t('quickAdd.inRow', { n: series.series.value + 1 })}` : t('quickAdd.title'),
+  edit.base.value
+    ? t('quickAdd.editTitle')
+    : series.series.value ? `${t('quickAdd.title')} · ${t('quickAdd.inRow', { n: series.series.value + 1 })}` : t('quickAdd.title'),
 )
 
 // Each opening starts fresh; the wallets arriving later still fill an empty wallet field.
@@ -123,30 +132,34 @@ watch(
       waitingForAsset.value = false
       series.reset()
       check.reset()
+      edit.stop()
       return
     }
     form.value = startForm(quickAddRequest.value, walletIds.value, toLocalInput(new Date().toISOString()))
-    more.value = emptyQuickMore()
+    more.value = startMore(quickAddRequest.value)
+    void edit.start(quickAddRequest.value)
   },
   { immediate: true },
 )
 watch(walletIds, (ids) => {
-  if (open.value && !form.value.storeId) form.value.storeId = ids[0] ?? ''
+  if (open.value && !form.value.storeId && !form.value.fromContactId) form.value.storeId = ids[0] ?? ''
 })
 
 const assetsReady = computed(() => Boolean(asset.value) && (form.value.kind !== 'convert' || Boolean(toAsset.value)))
 
 function write() {
   waitingForAsset.value = false
-  const input = quickFormToInput(form.value, asset.value as AssetRef, toAsset.value)
-  save.mutate(applyMore(input, more.value, asset.value as AssetRef, form.value))
+  const input = applyMore(quickFormToInput(form.value, asset.value as AssetRef, toAsset.value), more.value, asset.value as AssetRef, form.value)
+  if (edit.base.value) edit.save(input)
+  else save.mutate(input)
 }
 watch(assetsReady, (ready) => {
   if (ready && waitingForAsset.value) write()
 })
 
 function submit(another: boolean, event?: Event) {
-  series.intend(another)
+  // An edit is one operation: Ctrl Enter saves it like Enter.
+  series.intend(another && !edit.base.value)
   check.submit(() => {
     if (assetsReady.value) write()
     else waitingForAsset.value = true
@@ -189,11 +202,11 @@ function submit(another: boolean, event?: Event) {
     </form>
 
     <template #footer>
-      <p v-if="!phone" class="mr-auto flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground" data-quick-add-keys>
+      <p v-if="!phone && !edit.base.value" class="mr-auto flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground" data-quick-add-keys>
         <Kbd>Enter</Kbd>{{ t('quickAdd.keySave') }} · <Kbd>Ctrl Enter</Kbd>{{ t('quickAdd.keySaveMore') }}
       </p>
-      <Button form="quick-add-form" type="submit" data-quick-add-submit :class="phone && 'h-12 w-full'" :loading="save.isPending.value || waitingForAsset">
-        {{ t(`quickAdd.save.${form.kind}`) }}
+      <Button form="quick-add-form" type="submit" data-quick-add-submit :class="phone && 'h-12 w-full'" :loading="save.isPending.value || edit.pending.value || waitingForAsset">
+        {{ edit.base.value ? t('actions.save') : t(`quickAdd.save.${form.kind}`) }}
       </Button>
     </template>
   </Dialog>

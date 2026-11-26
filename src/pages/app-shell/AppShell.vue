@@ -37,6 +37,7 @@ import {
   useTourAutostart,
 } from './model/use-shell-state'
 import { AppBottomNav } from './ui/app-bottom-nav'
+import { BOTTOM_SLOT_ID, bottomSlotTaken } from '@/shared/lib/bottom-slot'
 import { AppHeader } from './ui/app-header'
 import { AppSidebar } from './ui/app-sidebar'
 import { CommandPalette } from './ui/command-palette'
@@ -156,7 +157,9 @@ const pageClass = computed(() => {
              (/transactions → /transactions/calendar) keeps the section mounted (rule 17). -->
         <RouterView :key="pageKey" />
       </PageContainer>
-      <AppBottomNav v-if="bottomNav" @quick-add="quickAddOpen = true" />
+      <!-- A page's own bar (the picked operations) takes the bottom bar's place on a phone. -->
+      <div :id="BOTTOM_SLOT_ID" class="shrink-0 empty:hidden" data-bottom-bar />
+      <AppBottomNav v-if="bottomNav && !bottomSlotTaken" @quick-add="quickAddOpen = true" />
     </SidebarInset>
 
     <MoneyTooltipHost />

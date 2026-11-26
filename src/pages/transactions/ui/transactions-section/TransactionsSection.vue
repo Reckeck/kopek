@@ -1,25 +1,42 @@
 <script setup lang="ts">
-import { computed, provide } from 'vue'
+import { computed, onScopeDispose, provide, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
+
+import { TxCardPanel } from '@/widgets/tx-card'
+import { useEntityNav } from '@/shared/lib/entity-link'
+import { txCardInline } from '@/shared/lib/tx-details'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { RouteTabs } from '@/shared/ui/route-tabs'
 
-import { OPS_TOOLBAR, OPS_TOOLBAR_ID } from './ops-toolbar'
+import { OPS_TOOLBAR, OPS_TOOLBAR_ID, opsSwitchHidden } from './ops-toolbar'
 
 /**
  * «Operations»: the list and the spending calendar as a segmented switch (boards 438602, 375046); the
  * phone's list has none (board 437738): its search row leads to the calendar. Bonuses and the crypto
  * module's operations have no board: the list's filter dialog leads to them.
  * The page under it puts its own filter and export into the row beside the switch.
+ * On a wide window the list's operation card is a column beside it, from the toolbar down (board 438825).
  */
 const { t } = useI18n()
 const route = useRoute()
 const phone = useIsPhone()
 provide(OPS_TOOLBAR, true)
 
-const switchShown = computed(() => !(phone.value && route.name === 'transactions'))
+const nav = useEntityNav()
+const wide = useMediaQuery('(min-width: 1024px)')
+const inline = computed(() => wide.value && route.name === 'transactions')
+watchEffect(() => {
+  txCardInline.value = inline.value
+})
+onScopeDispose(() => {
+  txCardInline.value = false
+})
+const cardId = computed(() => (inline.value && nav.top.value?.kind === 'tx' ? nav.top.value.id : null))
+
+const switchShown = computed(() => !(phone.value && route.name === 'transactions') && !opsSwitchHidden.value)
 
 const tabs = computed(() => [
   { name: 'transactions', label: t('transactions.tab.list') },
@@ -28,14 +45,23 @@ const tabs = computed(() => [
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 @container">
-    <div class="flex flex-wrap items-center gap-3">
-      <!-- On a phone the switch fills the row; the calendar's month joins it when both fit, else wraps under it. -->
-      <div v-if="switchShown" class="flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
-        <RouteTabs :tabs="tabs" look="segmented" />
+  <div class="flex items-start gap-6">
+    <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 @container">
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- On a phone the switch fills the row; the calendar's month joins it when both fit, else wraps under it. -->
+        <div v-if="switchShown" class="flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
+          <RouteTabs :tabs="tabs" look="segmented" />
+        </div>
+        <div :id="OPS_TOOLBAR_ID" class="flex min-w-0 flex-1 items-center gap-3 empty:hidden max-md:basis-auto" />
       </div>
-      <div :id="OPS_TOOLBAR_ID" class="flex min-w-0 flex-1 items-center gap-3 empty:hidden max-md:basis-auto" />
+      <div class="min-w-0" data-tour="section-content"><RouterView /></div>
     </div>
-    <div class="min-w-0" data-tour="section-content"><RouterView /></div>
+    <!-- From the toolbar to the window's bottom edge, whatever the list's length (board 438825). -->
+    <TxCardPanel
+      v-if="cardId"
+      :tx-id="cardId"
+      class="sticky top-0 h-[calc(100dvh-7rem-var(--safe-top,0px)-var(--safe-bottom,0px))] shrink-0 lg:w-95"
+      @close="nav.back()"
+    />
   </div>
 </template>

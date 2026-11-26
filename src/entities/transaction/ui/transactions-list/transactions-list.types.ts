@@ -1,3 +1,6 @@
+import type { Selection } from '@/shared/lib/selection'
+import type { UiAction } from '@/shared/ui/context-menu'
+
 export interface TransactionsListProps {
   transactions: Transaction[]
   /** Losses by transaction id, for the loss line of a row. */
@@ -9,4 +12,13 @@ export interface TransactionsListProps {
   total: number
   /** The next page is on its way. */
   loadingMore?: boolean
+  /**
+   * Rows can be picked (boards 372546, 373452): a hold on a phone starts it, a computer's hover shows a
+   * box over the icon; while something is picked every row has its box and a day its «выбрать весь день».
+   */
+  selection?: Selection | null
+  /** The right-click menu of a row on a computer (board 373653). */
+  rowMenu?: ((tx: Transaction) => UiAction[]) | null
+  /** A result with no day headers (boards 437954, 409005): the `head` slot on top, each row ends with its day. */
+  flat?: boolean
 }

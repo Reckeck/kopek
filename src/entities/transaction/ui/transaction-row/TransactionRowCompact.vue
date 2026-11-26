@@ -3,13 +3,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useTxContext } from '@/shared/lib/tx-context'
-import { txForMonthLabel, txIsMove, txKind, txLegForStore, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
+import { txDebt, txForMonthLabel, txIsMove, txKind, txLegForStore, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { shortDay } from '../../lib/day-heading'
-import { txRowIcon } from '../../lib/row-icon'
+import { txRowIcon, txRowLook } from '../../lib/row-icon'
 import { rowLine } from '../../lib/row-line'
 import { useTxTitle } from '../../lib/tx-title'
 import TransactionRowAmounts from './TransactionRowAmounts.vue'
@@ -32,7 +32,9 @@ const kind = computed(() => (ownMove.value ? 'transfer' : txKind(props.tx)))
 const title = computed(() => titleOf(props.tx))
 const meta = computed(() => txMeta(props.tx))
 const forMonth = computed(() => txForMonthLabel(props.tx))
-const icon = computed(() => txRowIcon(kind.value, title.value.category ?? meta.value.categories[0] ?? null))
+/** A debt that brought money in looks like money in (board 438602). */
+const look = computed(() => txRowLook(kind.value, txDebt(props.tx)))
+const icon = computed(() => txRowIcon(look.value, title.value.category ?? meta.value.categories[0] ?? null))
 const legs = computed(() => {
   if (props.storeId) return [txLegForStore(props.tx, props.storeId)].filter(Boolean)
   const all = txPrincipalLegs(props.tx)
@@ -64,7 +66,7 @@ const line = computed(() => {
       @click="emit('open', props.tx)"
     />
     <span class="pointer-events-none relative shrink-0" data-tx-kind>
-      <IconBadge :icon="icon" size="row" :tone="kind === 'topup' ? 'positive' : 'neutral'" />
+      <IconBadge :icon="icon" size="row" :tone="look === 'topup' ? 'positive' : 'neutral'" />
       <span class="sr-only">{{ t(`tx.kindNoun.${kind}`) }}</span>
     </span>
     <div class="pointer-events-none relative min-w-0 flex-1">

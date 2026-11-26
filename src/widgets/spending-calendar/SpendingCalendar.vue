@@ -74,21 +74,20 @@ const ahead = computed(() => (calendar.data.value?.upcoming ?? []).filter((item)
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-5 lg:items-start">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_26.25rem] lg:items-start lg:gap-6">
     <Teleport defer :to="`#${props.toolbar}`" :disabled="!props.toolbar">
-      <div class="flex min-w-0 flex-1 items-center gap-3 lg:col-span-5">
+      <div class="flex min-w-0 flex-1 items-center gap-3 lg:col-span-2">
         <span class="contents" data-calendar-month>
           <PeriodPicker
             v-model="range"
             :default-range="thisMonth"
-            look="chip"
-            trigger-class="border-0 bg-transparent px-0 text-base font-medium capitalize hover:bg-transparent"
+            look="title"
           />
         </span>
       </div>
     </Teleport>
 
-    <Card flush class="p-3 lg:col-span-3" data-tour="calendar-grid">
+    <Card flush class="p-3" data-tour="calendar-grid">
       <div class="grid grid-cols-7 gap-1">
         <div v-for="name in weekdays" :key="name" class="pb-1 text-center text-xs text-muted-foreground capitalize">{{ name }}</div>
         <div v-for="index in lead" :key="`lead-${index}`" />
@@ -106,7 +105,7 @@ const ahead = computed(() => (calendar.data.value?.upcoming ?? []).filter((item)
       </div>
     </Card>
 
-    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:col-span-2">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6">
       <CalendarDayCard :date="selected" :currency="currency" :per-day="perDay" :transactions="dayQuery.data.value" />
       <!-- after the day's rows: the rows arriving do not push it (rule 17) -->
       <CalendarAhead v-if="ahead.length && dayQuery.data.value" :items="ahead" />

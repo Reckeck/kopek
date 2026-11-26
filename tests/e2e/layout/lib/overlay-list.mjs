@@ -60,6 +60,8 @@ export const OVERLAYS = [
   { id: 'profile-menu', route: '/', phone: true, open: [{ click: '[data-profile-trigger]' }], layer: overlay('profile-menu') },
   { id: 'entity-goal', route: '/money/plan', phone: true, open: [{ query: { open: 'goal:{goal}' } }], layer: '[data-goal-card]', keys: ['open'] },
   { id: 'entity-card', route: '/', phone: true, open: [{ query: { open: 'category:taxi' } }], layer: overlay('entity-card'), keys: ['open'] },
+  // The operation card: a sheet on a phone; on a wide window the Operations list draws it inline (board 438825).
+  { id: 'tx-card', route: '/transactions', phone: 'only', open: [{ click: '[data-tx-open]' }], layer: overlay('tx-card'), keys: ['open'] },
   {
     id: 'sandbox-reset', route: '/', phone: true,
     open: [{ eval: PINIA('vault', 'status = { ...store.status, sandbox: true }') }, { click: '[data-sandbox-reset]' }],

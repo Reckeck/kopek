@@ -15,20 +15,22 @@ export interface TxTitleNames {
   sideLabel: (side: AccountRef | null) => string
   /** `Transfer`, `Correction`: the kind's noun. */
   kindNoun: (kind: TxKind) => string
+  /** «Обмен на USDT»: an exchange named by what it brought (boards 438602, 437738). */
+  exchangeTo: (symbol: string) => string
 }
 
 /** Kinds whose instrument says more than the kind's name («BTCUSDT» of a futures deal). */
 const BY_ASSET: TxKind[] = ['trade_spot', 'trade_futures', 'defi']
 
 /**
- * By meaning, not by currency: «RUB → USDT» for an exchange, `Transfer` for one asset moved,
+ * By meaning, not by currency: «Обмен на USDT» for an exchange, `Transfer` for one asset moved,
  * else who (`Mom`) or what for (`Salary`), else the far side (`Pyaterochka`). The currency
  * stays with the sum.
  */
 export function txTitle(tx: Transaction, names: TxTitleNames): TxTitle {
   const kind = txKind(tx)
   const pair = txPair(tx)
-  if (pair) return { text: `${pair.out.symbol} → ${pair.into.symbol}`, category: null }
+  if (pair) return { text: names.exchangeTo(pair.into.symbol), category: null }
   if (txIsMove(tx)) return { text: names.kindNoun('transfer'), category: null }
   const meta = txMeta(tx)
   const { from, to } = txSides(tx)
@@ -52,6 +54,10 @@ export function txTitle(tx: Transaction, names: TxTitleNames): TxTitle {
 export function useTxTitle(): (tx: Transaction) => TxTitle {
   const { t } = useI18n()
   const context = useTxContext()
-  const names: TxTitleNames = { ...context, kindNoun: (kind) => t(`tx.kindNoun.${kind}`) }
+  const names: TxTitleNames = {
+    ...context,
+    kindNoun: (kind) => t(`tx.kindNoun.${kind}`),
+    exchangeTo: (symbol) => t('tx.exchangeTo', { symbol }),
+  }
   return (tx) => txTitle(tx, names)
 }

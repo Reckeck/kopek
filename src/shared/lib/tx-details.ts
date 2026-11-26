@@ -11,6 +11,12 @@ import { txId } from './transactions'
  */
 export const txDetailsTx = ref<Transaction | null>(null)
 
+/**
+ * True while the Operations list draws the card itself, in a column beside the rows (board 438825):
+ * the shell then draws no sheet for it.
+ */
+export const txCardInline = ref(false)
+
 /** The rows the card was opened from: its ‹ › step through them. */
 export const txDetailsList = ref<Transaction[]>([])
 

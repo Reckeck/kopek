@@ -4,13 +4,14 @@ import { GoalDialog } from '@/features/goal-edit'
 import { PriceAlertDialog } from '@/features/price-alert-edit'
 import { EntitySheet } from '@/widgets/entity-sheet'
 import { GoalDetailsSheet } from '@/widgets/goal-details'
+import { TxCardSheet } from '@/widgets/tx-card'
 import { WalletGlance } from '@/widgets/quick-glance'
 
 import { useEntityHost } from './use-entity-host'
 
 /** Every entity card of the app, drawn from the address (`?open=goal:g1`). */
 const host = useEntityHost()
-const { goalCardOpen, cardOpen, goalOpen, budgetOpen, alertOpen } = host
+const { goalCardOpen, txCardOpen, cardOpen, goalOpen, budgetOpen, alertOpen } = host
 </script>
 
 <template>
@@ -21,6 +22,7 @@ const { goalCardOpen, cardOpen, goalOpen, budgetOpen, alertOpen } = host
   >
     <template #wallet="{ storeId, label }"><WalletGlance :store-id="storeId" :name="label" /></template>
   </GoalDetailsSheet>
+  <TxCardSheet v-model:open="txCardOpen" :tx-id="host.top.value?.kind === 'tx' ? host.top.value.id : null" />
   <EntitySheet
     v-model:open="cardOpen"
     :card="host.current.value"

@@ -16,3 +16,11 @@ export function txRowIcon(kind: TxKind, category: string | null): Component {
   if (kind === 'payment' && category) return categoryIcon(category)
   return TX_KIND_ICON[kind]
 }
+
+/**
+ * What the row looks like: a debt that brought money in (returned to me, borrowed) wears money in's
+ * arrow and green circle (board 438602, «Олег вернул долг»); anything else its own kind.
+ */
+export function txRowLook(kind: TxKind, debt: DebtEffect | null): TxKind {
+  return debt === 'collect' || debt === 'borrow' ? 'topup' : kind
+}

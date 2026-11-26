@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+
+import { txFacts } from './tx-facts'
+
+const NAMES = {
+  storeName: (id: string) => ({ card: 'Тинькофф › Карта', cash: 'Наличные' })[id] ?? id,
+  contactName: (id: string) => ({ oleg: 'Олег' })[id] ?? id,
+  categoryName: (key: string) => ({ taxi: 'Такси' })[key] ?? key,
+  sideLabel: (side: AccountRef) => ('raw' in side ? side.raw : ''),
+}
+const meta = (extra: Partial<TxMeta> = {}) =>
+  ({
+    id: 't',
+    timestamp: '2026-11-17T19:14:00Z',
+    comment: '',
+    categories: [],
+    flow_id: null,
+    contact_id: null,
+    origin: 'manual',
+    ...extra,
+  }) as TxMeta
+const RUB = { symbol: 'RUB' } as AssetRef
+
+describe('txFacts', () => {
+  it('a spending: account, category, payee, note — in the board’s order (438825)', () => {
+    const tx = {
+      payment: {
+        meta: meta({ categories: ['taxi'], comment: 'Домой из аэропорта' }),
+        store_id: 'card',
+        asset: RUB,
+        amount: '890',
+        fee: null,
+        to: { raw: 'Яндекс Go' },
+      },
+    } as unknown as Transaction
+    expect(txFacts(tx, NAMES)).toEqual([
+      { key: 'account', value: 'Тинькофф · Карта' },
+      { key: 'category', value: 'Такси' },
+      { key: 'payee', value: 'Яндекс Go' },
+      { key: 'note', value: 'Домой из аэропорта' },
+    ])
+  })
+
+  it('leaves out the rows without a value; a payee may be the contact', () => {
+    const tx = {
+      payment: { meta: meta({ contact_id: 'oleg' }), store_id: 'cash', asset: RUB, amount: '1', fee: null, to: null },
+    } as unknown as Transaction
+    expect(txFacts(tx, NAMES)).toEqual([
+      { key: 'account', value: 'Наличные' },
+      { key: 'payee', value: 'Олег' },
+    ])
+  })
+
+  it('an income names who paid', () => {
+    const tx = {
+      topup: { meta: meta(), store_id: 'card', asset: RUB, amount: '1', fee: null, from: { raw: 'ООО «Рассвет»' } },
+    } as unknown as Transaction
+    expect(txFacts(tx, NAMES)).toEqual([
+      { key: 'account', value: 'Тинькофф · Карта' },
+      { key: 'payer', value: 'ООО «Рассвет»' },
+    ])
+  })
+
+  it('a move names both ends', () => {
+    const tx = {
+      transfer: {
+        meta: meta(),
+        from: { store: 'card' },
+        to: { contact: { contact_id: 'oleg', account_id: null } },
+        asset: RUB,
+        amount: '1',
+        fee: null,
+      },
+    } as unknown as Transaction
+    expect(txFacts(tx, NAMES)).toEqual([
+      { key: 'from', value: 'Тинькофф · Карта' },
+      { key: 'to', value: 'Олег' },
+    ])
+  })
+})

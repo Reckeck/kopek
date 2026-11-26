@@ -28,7 +28,6 @@ const sum = computed(() => (net.value ? shortSum(net.value, (value) => t('calend
       cn(
         'h-auto min-h-14 min-w-0 flex-col items-center justify-center gap-0 rounded-lg px-0.5 py-1.5 font-normal',
         props.selected && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground',
-        props.day.forecast && !props.selected && 'text-muted-foreground',
       )
     "
     :aria-pressed="props.selected"
