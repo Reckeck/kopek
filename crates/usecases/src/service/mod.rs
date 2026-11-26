@@ -518,10 +518,14 @@ impl Session {
         &mut self,
         input: crate::ipc_contract::UpdateSettingsInput,
     ) -> Result<Settings> {
-        if [input.manual_income, input.manual_expenses]
-            .iter()
-            .flatten()
-            .any(|value| value.is_negative())
+        if [
+            input.manual_income,
+            input.manual_expenses,
+            input.forecast_floor,
+        ]
+        .iter()
+        .flatten()
+        .any(|value| value.is_negative())
         {
             return Err(Error::InvalidInput(
                 "the monthly income and spending cannot be negative".into(),
@@ -580,6 +584,9 @@ impl Session {
         }
         if let Some(expenses) = input.manual_expenses {
             settings.manual_expenses = expenses.is_positive().then_some(expenses);
+        }
+        if let Some(floor) = input.forecast_floor {
+            settings.forecast_floor = floor.is_positive().then_some(floor);
         }
         if let Some(mode) = input.daily_budget_mode {
             settings.daily_budget_mode = mode;
@@ -3173,6 +3180,7 @@ mod persist_tests {
             inflation_adopted: true,
             manual_income: Some(Amount::parse("1500").unwrap()),
             manual_expenses: Some(Amount::parse("1100").unwrap()),
+            forecast_floor: Some(Amount::parse("20000").unwrap()),
             categories_rev: 7,
             freedom_rate: Some(Amount::parse("12").unwrap()),
             carry_since: None,

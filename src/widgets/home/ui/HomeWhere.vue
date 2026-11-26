@@ -7,6 +7,7 @@ import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
 import { formatList } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
+import { Delta } from '@/shared/ui/delta'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { buildWhere } from '../lib/where'
@@ -20,6 +21,13 @@ const categories = useCategories()
 
 const query = computed(() => props.home.budgets)
 const where = computed(() => buildWhere(query.value.data.value ?? []))
+/** A change under this many percent against last month reads as neutral (board: «+2 %» in a muted pill). */
+const CALM_PCT = 5
+/** The rows with their change against last month (`null` when that month had nothing). */
+const rows = computed(() =>
+  where.value.rows.map((row) => ({ ...row, change: props.home.categoryDelta.value.get(row.category) ?? null })),
+)
+const pct = (value: number) => `${Math.round(Math.abs(value))}\u00a0%`
 const label = (key: string) => categoryKeyLabel(key, categories.data.value, t)
 const overText = computed(() => {
   const names = where.value.overNames.map((key) => `«${label(key)}»`)
@@ -38,6 +46,7 @@ const overText = computed(() => {
       </template>
     </HomeCardHeader>
     <SectionState
+      compact
       :loading="query.isPending.value"
       :error="query.error.value"
       :empty="!where.rows.length"
@@ -45,25 +54,27 @@ const overText = computed(() => {
       :rows="3"
       @retry="query.refetch()"
     >
-      <ul class="grid gap-4 px-4 pt-1 pb-4">
-        <li v-for="row in where.rows" :key="row.id" class="grid gap-1.5" data-home-where-row>
-          <div class="flex items-baseline justify-between gap-3 text-sm">
-            <span class="min-w-0 truncate font-medium">{{ label(row.category) }}</span>
-            <span class="shrink-0 tabular-nums">
+      <!-- Chart/Category bars 1108492: rows 12 apart; a head (14 name, Delta pill, 14 spent, 12 «из»), an 8 px rail, a 12 px limit tick. -->
+      <ul class="grid gap-3 px-4 pt-1 pb-4">
+        <li v-for="row in rows" :key="row.id" class="grid gap-1" data-home-where-row>
+          <div class="flex items-center gap-2 text-sm">
+            <span class="min-w-0 truncate">{{ label(row.category) }}</span>
+            <Delta v-if="row.change !== null" chip inverse :calm="CALM_PCT" :value="row.change" :text="pct(row.change)" />
+            <span class="ml-auto shrink-0 tabular-nums">
               <Money :amount="row.spent" :currency="row.currency" :decimals="0" :class="row.over ? 'text-destructive' : ''" />
-              <span class="text-xs text-muted-foreground">
+              <span class="ml-1.5 text-xs text-muted-foreground">
                 {{ t('homeScreen.where.of') }} <Money :amount="row.limit" :currency="row.currency" :decimals="0" />
               </span>
             </span>
           </div>
-          <div class="relative h-1.5 rounded-full bg-muted" role="presentation">
-            <div class="absolute inset-y-0 left-0 rounded-full bg-foreground" :style="{ width: `${row.fill}%` }" />
+          <div class="relative my-0.5 h-2 rounded-full bg-muted" role="presentation">
+            <div class="absolute inset-y-0 left-0 rounded-full bg-foreground" :class="row.overrun > 0 && 'rounded-r-none'" :style="{ width: `${row.fill}%` }" />
             <div
               v-if="row.overrun"
               class="absolute inset-y-0 rounded-r-full bg-destructive"
               :style="{ left: `${row.fill}%`, width: `${row.overrun}%` }"
             />
-            <div class="absolute -inset-y-1 w-0.5 bg-foreground" :style="{ left: `calc(${row.marker}% - 1px)` }" />
+            <div class="absolute -inset-y-0.5 w-0.5 rounded-full bg-muted-foreground" :style="{ left: `calc(${row.marker}% - 1px)` }" />
           </div>
           <p v-if="row.over" class="text-xs text-destructive">
             {{ t('homeScreen.where.overBy') }} <Money :amount="row.spent - row.limit" :currency="row.currency" :decimals="0" />

@@ -2257,6 +2257,9 @@ pub struct UpdateSettingsInput {
     /// Usual monthly spending while there is no history; zero clears it.
     #[serde(default)]
     pub manual_expenses: Option<Amount>,
+    /// The 30-day forecast's threshold; zero clears it.
+    #[serde(default)]
+    pub forecast_floor: Option<Amount>,
     #[serde(default)]
     pub dashboard_period: Option<mwt_model::DashPeriod>,
     #[serde(default)]

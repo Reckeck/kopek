@@ -14,6 +14,7 @@ import { walletRow, type WalletRow } from '../../lib/wallet-option'
 
 /** The line under the name of an `inline` trigger; a function gets the picked wallet's balance (`отдал · на счёте 52 000 ₽`). */
 type StoreCaption = string | ((balance: string) => string)
+type Variant = 'field' | 'plate' | 'inline' | 'chip' | 'row'
 
 /**
  * A wallet picked from a bottom sheet on a phone (board 532847), a popover under the trigger on a
@@ -22,11 +23,12 @@ type StoreCaption = string | ((balance: string) => string)
  * asset under it and the balance on the right. The trigger is an outline field (`field`), the muted
  * wallet plate of the quick form (`plate`, board 533927), or the bare wallet line inside an exchange
  * box with a caption under the name (`inline`, board 534325), or a round filter chip with a card mark
- * (`chip`, «Все счета» of the Operations list, board 438602), or a line of the filter with `placeholder`
- * on the left and the choice with «›» on the right (`row`, board 06 «Фильтр»). `id`,
+ * (`chip`, «Все счета» of the Operations list, board 438602), or a line of a settings card or of the filter with
+ * its name on the left and the wallet with `›` on the right (`row`, the rule editor 485768, board 06 «Фильтр»). `id`,
  * `aria-*` and `class` go to the trigger.
  * `nodes` is a flat list: a sub-account is listed only when the caller passes it.
  * `emptyLabel` makes the pick optional: a first row with that label clears it.
+ * A caller's own `#trigger` (one focusable element) replaces the button, e.g. a settings row.
  */
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
@@ -34,11 +36,13 @@ const props = withDefaults(
     nodes: StoreTreeNode[]
     invalid?: boolean
     placeholder?: string
-    variant?: 'field' | 'plate' | 'inline' | 'chip' | 'row'
+    variant?: Variant
     caption?: StoreCaption
     emptyLabel?: string
+    /** The name on the left of a `row`; the `placeholder` when not given. */
+    rowLabel?: string
   }>(),
-  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined },
+  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined, rowLabel: '' },
 )
 const model = defineModel<string>({ default: '' })
 const attrs = useAttrs()
@@ -81,7 +85,7 @@ const label = computed(() => {
   return name ?? props.emptyLabel ?? props.placeholder ?? t('quickAdd.pickStore')
 })
 /** One trigger for every look, so the field is never swapped for another control (rule 17). */
-const TRIGGER_CLASS: Record<'field' | 'plate' | 'inline' | 'chip' | 'row', string> = {
+const TRIGGER_CLASS: Record<Variant, string> = {
   field: 'w-full justify-between gap-2 px-3 font-normal',
   plate: 'h-13 w-full justify-start gap-3 rounded-xl bg-muted px-3.5 text-left font-normal hover:bg-muted/80',
   inline: 'h-auto min-w-0 justify-start gap-3 px-1 py-1 text-left font-normal',
@@ -114,36 +118,42 @@ function pick(id: string) {
     :search-label="t('quickAdd.searchStore')"
   >
     <template #trigger>
-      <Button
-        type="button"
-        :variant="props.variant === 'field' ? 'outline' : 'ghost'"
-        v-bind="attrs"
-        :data-wallet-plate="props.variant === 'plate' || undefined"
-        :data-wallet-inline="props.variant === 'inline' || undefined"
-        :aria-invalid="props.invalid || undefined"
-        :class="triggerClass"
-      >
-        <template v-if="props.variant === 'row'">
-          <span class="shrink-0 text-sm text-muted-foreground">{{ props.placeholder }}</span>
-          <span class="flex min-w-0 items-center gap-2">
-            <span class="truncate text-sm font-medium" data-store-row-value>{{ label }}</span>
+      <slot name="trigger">
+        <Button
+          type="button"
+          :variant="props.variant === 'field' ? 'outline' : 'ghost'"
+          v-bind="attrs"
+          :data-wallet-plate="props.variant === 'plate' || undefined"
+          :data-wallet-inline="props.variant === 'inline' || undefined"
+          :aria-invalid="props.invalid || undefined"
+          :class="triggerClass"
+        >
+          <template v-if="props.variant === 'row'">
+            <span class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel || props.placeholder }}</span>
+            <span
+              class="ml-auto min-w-0 truncate text-right text-body font-medium"
+              :class="current || !props.rowLabel ? 'text-foreground' : 'text-muted-foreground'"
+              data-store-row-value
+            >
+              {{ label }}
+            </span>
             <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+          </template>
+          <component :is="current.icon" v-else-if="current && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
+          <CreditCard v-else-if="props.variant === 'chip'" class="size-5 shrink-0 text-muted-foreground" />
+          <span v-if="props.variant === 'inline'" class="grid min-w-0">
+            <span class="truncate text-sm font-medium">{{ label }}</span>
+            <span v-if="captionText" class="truncate text-xs text-muted-foreground">{{ captionText }}</span>
           </span>
-        </template>
-        <component :is="current.icon" v-else-if="current && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
-        <CreditCard v-else-if="props.variant === 'chip'" class="size-5 shrink-0 text-muted-foreground" />
-        <span v-if="props.variant === 'inline'" class="grid min-w-0">
-          <span class="truncate text-sm font-medium">{{ label }}</span>
-          <span v-if="captionText" class="truncate text-xs text-muted-foreground">{{ captionText }}</span>
-        </span>
-        <span v-else-if="props.variant !== 'row'" class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && current && 'text-base font-medium'">
-          {{ label }}
-        </span>
-        <span v-if="current && props.variant === 'plate'" class="shrink-0 text-sm text-muted-foreground tabular-nums">
-          {{ current.balance }}
-        </span>
-        <ChevronDown v-if="props.variant === 'field' || props.variant === 'plate'" class="size-4 shrink-0 text-muted-foreground" />
-      </Button>
+          <span v-else-if="props.variant !== 'row'" class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && current && 'text-base font-medium'">
+            {{ label }}
+          </span>
+          <span v-if="current && props.variant === 'plate'" class="shrink-0 text-sm text-muted-foreground tabular-nums">
+            {{ current.balance }}
+          </span>
+          <ChevronDown v-if="props.variant === 'field' || props.variant === 'plate'" class="size-4 shrink-0 text-muted-foreground" />
+        </Button>
+      </slot>
     </template>
     <Button
       v-if="props.emptyLabel"

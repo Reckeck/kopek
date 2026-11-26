@@ -9,7 +9,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { AmountInput } from '@/shared/ui/amount-input'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { positiveAmount, required, useEditBase, useFormValidation } from '@/shared/lib/form'
@@ -115,10 +115,12 @@ const save = useMutation({
       <div class="grid items-start gap-4 sm:grid-cols-2">
         <AssetInput v-model="asset" :label="t('alert.asset')" required :error="form.error('asset')" />
         <FormField for="alert-condition" :label="t('alert.condition')" required>
-          <Select id="alert-condition" v-model="condition">
-            <SelectItem value="above">{{ t('alert.priceAbove') }}</SelectItem>
-            <SelectItem value="below">{{ t('alert.priceBelow') }}</SelectItem>
-          </Select>
+          <OptionPicker
+            id="alert-condition"
+            v-model="condition"
+            :title="t('alert.condition')"
+            :options="[{ value: 'above', label: t('alert.priceAbove') }, { value: 'below', label: t('alert.priceBelow') }]"
+          />
         </FormField>
       </div>
       <FormField

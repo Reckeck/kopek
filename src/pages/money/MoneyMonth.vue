@@ -1,35 +1,43 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { computed, ref } from 'vue'
 
-import { BudgetList } from '@/widgets/budget-list'
-import { DailyBudget } from '@/widgets/daily-budget'
-import { MonthSummary } from '@/widgets/month-summary'
-import { currentMonth } from '@/shared/lib/period'
+import { useIsPhone } from '@/shared/lib/phone'
 
-import MonthBalanceFigures from './ui/month/MonthBalanceFigures.vue'
+import { useMonthView } from './model/use-month-view'
+import BudgetSwitch from './ui/BudgetSwitch.vue'
+import LimitsDialog from './ui/LimitsDialog.vue'
+import MonthCategories from './ui/month/MonthCategories.vue'
+import MonthEmpty from './ui/month/MonthEmpty.vue'
+import MonthFigures from './ui/month/MonthFigures.vue'
+import MonthHero from './ui/month/MonthHero.vue'
+import MonthUpcoming from './ui/month/MonthUpcoming.vue'
 
 /**
- * The month (Budget): what is left to spend and the pace, how it went, and the categories against their
- * limits as Budget rows. It is always the running month: the figures above it are the backend's «now».
+ * The Budget month (desktop 439638, phone 439319): what is left to the month's end and the pace, then the categories
+ * against their limits; the desktop adds the four figures and what the plan still brings this month.
+ * With no limits at all it is the empty screen of boards 1047842 / 400909.
  */
-const { t } = useI18n()
-const month = currentMonth()
+const isPhone = useIsPhone()
+const view = useMonthView()
+const empty = computed(() => view.budgets.empty.value)
+const limitsOpen = ref(false)
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-4">
-    <div class="grid items-start gap-4 @3xl:grid-cols-2">
-      <div class="grid gap-4" data-tour="month-left">
-        <DailyBudget />
-        <MonthSummary />
+  <MonthEmpty v-if="empty" :view="view" />
+  <div v-else class="grid grid-cols-1 gap-4 md:gap-6">
+    <BudgetSwitch data-tour="section-tabs" />
+    <template v-if="isPhone">
+      <MonthHero :view="view" />
+      <MonthCategories :view="view" @limits="limitsOpen = true" />
+      <LimitsDialog v-model:open="limitsOpen" />
+    </template>
+    <template v-else>
+      <MonthFigures :view="view" />
+      <div class="grid grid-cols-2 items-start gap-6">
+        <MonthCategories :view="view" />
+        <MonthUpcoming :view="view" />
       </div>
-      <div class="grid gap-4">
-        <MonthBalanceFigures :month="month" />
-        <section class="grid gap-2 rounded-lg border border-border bg-card p-4">
-          <h2 class="heading-section">{{ t('money.month.limits') }}</h2>
-          <BudgetList />
-        </section>
-      </div>
-    </div>
+    </template>
   </div>
 </template>

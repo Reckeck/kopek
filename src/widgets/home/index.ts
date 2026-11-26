@@ -1,6 +1,8 @@
 export { default as HomeAccounts } from './ui/HomeAccounts.vue'
 export { default as HomeBudgetHero } from './ui/HomeBudgetHero.vue'
 export { default as HomeForecast } from './ui/HomeForecast.vue'
+export { default as HomeFirstRun } from './ui/HomeFirstRun.vue'
+export { default as HomeOffline } from './ui/HomeOffline.vue'
 export { default as HomeRecent } from './ui/HomeRecent.vue'
 export { default as HomeSummary } from './ui/HomeSummary.vue'
 export { default as HomeTodo } from './ui/HomeTodo.vue'

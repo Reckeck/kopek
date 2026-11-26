@@ -1,32 +1,51 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Bell, CalendarClock, Repeat, Workflow } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
+import { useQuery } from '@tanstack/vue-query'
 
-import { Money } from '@/entities/currency'
 import { AutomationConfirmDialog } from '@/features/workflow-manage'
-import { runToneClass } from '@/widgets/automation-details'
 import { WorkflowQueue } from '@/widgets/workflow-queue'
-import { Button } from '@/shared/ui/button'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
-import { useQuery } from '@tanstack/vue-query'
-import { formatDayMonthShort } from '@/shared/lib/format'
+import { useIsPhone } from '@/shared/lib/phone'
 import { Card } from '@/shared/ui/card'
-import { ListRow } from '@/shared/ui/list-row'
 import { SectionState } from '@/shared/ui/section-state'
+import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
+import { groupByDay, JOURNAL_SHOWS, type JournalDay, type JournalShow, shows } from '../model/journal-days'
 import { useJournal } from '../model/use-journal'
+import JournalRow from './journal/JournalRow.vue'
 
-/** Everything that ran — schemes, repeats, reminders, alerts — in one list, the newest first. */
+/**
+ * «Журнал» (boards 1032412 desktop, 485619 phone): what ran, by day, the newest first; the chips
+ * narrow it to what waits for the user or what broke (`?show=`). Operations a scheme queued for a
+ * «да» are not runs: they wait under the days.
+ */
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const journal = useJournal()
 const queue = useQuery({ queryKey: WORKFLOW_KEYS.queue, queryFn: () => call<QueuedActions[]>('list_workflow_queue') })
 const tree = useStoreTree()
 const stores = computed(() => new Map(flattenStoreTree(tree.data.value ?? []).map((node) => [node.store.id, node.store.name])))
 const storeName = (id: string) => stores.value.get(id) ?? ''
+
+const show = computed<JournalShow>({
+  get: () => (JOURNAL_SHOWS.includes(route.query.show as JournalShow) ? (route.query.show as JournalShow) : 'all'),
+  set: (value) => void router.replace({ query: { ...route.query, show: value === 'all' ? undefined : value } }),
+})
+const days = computed(() => groupByDay((journal.data.value ?? []).filter((entry) => shows(entry, show.value))))
+/** Two columns on a desktop (the chips head the left one, as on the board), one on a phone. */
+const phone = useIsPhone()
+const columns = computed(() =>
+  phone.value ? [days.value] : [0, 1].map((side) => days.value.filter((_day, index) => index % 2 === side)),
+)
+const dayTitle = (day: JournalDay) =>
+  'relative' in day.label ? t(`automations.journal.${day.label.relative}`) : day.label.day
+
 /** The run the confirm dialog is open for: a run waiting for `Yes`. */
 const confirming = ref<JournalEntry | null>(null)
 const confirmOpen = computed({
@@ -35,53 +54,60 @@ const confirmOpen = computed({
     if (!value) confirming.value = null
   },
 })
-const KIND_ICON = { repeat: Repeat, scheme: Workflow, reminder: CalendarClock, alert: Bell } as const
+
+/** A run that waits opens its question; any other opens its rule: a card in place, a reminder or an alert in its list. */
+function open(entry: JournalEntry) {
+  if (entry.wait_id) {
+    confirming.value = entry
+    return
+  }
+  if (entry.kind === 'reminder') return void router.push({ name: 'automations-reminders' })
+  if (entry.kind === 'alert') return void router.push({ name: 'automations-alerts' })
+  void router.push({ name: 'automations', query: { card: entry.source_id } })
+}
 </script>
 
 <template>
-  <SectionState
-    :loading="journal.isPending.value"
-    :error="journal.error.value"
-    :empty="!journal.data.value?.length"
-    :empty-title="t('workflow.journal.empty')"
-    :empty-description="t('workflow.journal.emptyHint')"
-    :rows="5"
-    @retry="journal.refetch()"
-  >
-    <Card size="sm" data-tour="automations-journal">
-      <ul class="divide-y divide-border">
-        <li v-for="entry in journal.data.value" :key="entry.id" class="flex items-center gap-3" :data-journal-row="entry.status">
-          <div class="min-w-0 flex-1">
-            <ListRow
-              :title="entry.name"
-              :subtitle="`${formatDayMonthShort(entry.at, ', ')}${entry.note ? ` · ${entry.note}` : ''}`"
-              :icon="KIND_ICON[entry.kind]"
-            >
-              <template v-if="entry.money.amount && entry.money.currency" #value>
-                <Money :amount="entry.money.amount" :currency="entry.money.currency" />
-              </template>
-            </ListRow>
-          </div>
-          <Button
-            v-if="entry.wait_id"
-            size="sm"
-            class="shrink-0"
-            :aria-label="t('automations.journal.confirmName', { name: entry.name })"
-            data-journal-confirm
-            data-tour="journal-confirm"
-            @click="confirming = entry"
-          >
-            {{ t('automations.journal.confirm') }}
-          </Button>
-          <span v-else class="shrink-0 text-sm" :class="runToneClass(entry.status)">{{ t(`automations.status.${entry.status}`) }}</span>
-        </li>
-      </ul>
-    </Card>
-    <!-- Operations a scheme prepared for confirmation are not runs: they wait under the journal. -->
-    <section v-if="queue.data.value?.length" class="mt-4 grid gap-3">
+  <div class="grid gap-6">
+    <div :class="phone ? 'grid gap-4' : 'grid grid-cols-2 items-start gap-6'" data-tour="automations-journal">
+      <div v-for="(column, side) in columns" :key="side" class="grid min-w-0 gap-4 sm:gap-6">
+        <ToggleGroup
+          v-if="side === 0"
+          :model-value="show"
+          type="single"
+          variant="chip"
+          :spacing="2"
+          class="flex-wrap justify-start"
+          data-tour="journal-confirm"
+          :aria-label="t('automations.journal.show')"
+          @update:model-value="(value) => value && (show = value as JournalShow)"
+        >
+          <ToggleGroupItem v-for="kind in JOURNAL_SHOWS" :key="kind" :value="kind" class="px-3">
+            {{ t(`automations.journal.shows.${kind}`) }}
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <SectionState
+          v-if="side === 0 && !days.length"
+          :loading="journal.isPending.value"
+          :error="journal.error.value"
+          :empty="!days.length"
+          :empty-title="t('workflow.journal.empty')"
+          :empty-description="t('workflow.journal.emptyHint')"
+          :rows="5"
+          @retry="journal.refetch()"
+        />
+        <Card v-for="day in column" :key="day.key" flush class="overflow-hidden" data-journal-day>
+          <h2 class="px-4 pt-4 pb-2 text-base font-medium">{{ dayTitle(day) }}</h2>
+          <ul class="divide-y divide-border">
+            <li v-for="entry in day.entries" :key="entry.id"><JournalRow :entry="entry" @open="open(entry)" /></li>
+          </ul>
+        </Card>
+      </div>
+    </div>
+    <section v-if="queue.data.value?.length && show !== 'errors'" class="grid gap-3">
       <h2 class="heading-section">{{ t('workflow.journal.waiting') }}</h2>
       <WorkflowQueue />
     </section>
-  </SectionState>
+  </div>
   <AutomationConfirmDialog v-model:open="confirmOpen" :entry="confirming" :store-name="storeName" />
 </template>

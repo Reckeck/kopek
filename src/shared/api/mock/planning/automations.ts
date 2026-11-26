@@ -2,7 +2,7 @@
 
 import { txMeta } from '@/shared/lib/transactions'
 import type { MockBasis } from '../period'
-import { currentMonth, dailyBudget, goalProgress, money, monthSummary, monthTotals } from './budget-calc'
+import { categorySpent, currentMonth, dailyBudget, goalProgress, money, monthSummary, monthTotals } from './budget-calc'
 import { dropWorkflow, listed, mainOf, syncWorkflow } from './automation-workflow'
 import { deleteGoal, restoreGoal } from './goal-delete'
 import { forMonthKey } from './salary-seed'
@@ -152,7 +152,13 @@ export function planAutomations(
         .filter((budget) => budget.active)
         .map((budget): BudgetStatus => {
           const totals = budget.period === 'month' ? monthly : byDate
-          const spent = totals.fixed + totals.daily
+          const target = budget.target
+          const spentUsd =
+            typeof target === 'object' && 'category' in target
+              ? categorySpent(ctx, currentMonth(), target.category, budget.period === 'month' ? basis : 'money_date')
+              : totals.fixed + totals.daily
+          // The totals are in USD; a limit counts in its own currency.
+          const spent = Math.round(spentUsd / (ctx.priceOf(budget.currency.toUpperCase()) || 1))
           const limit = Number(budget.limit)
           return {
             budget,

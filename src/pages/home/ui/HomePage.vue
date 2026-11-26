@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import { useIsPhone } from '@/shared/lib/phone'
 import {
   HomeAccounts,
   HomeBudgetHero,
+  HomeFirstRun,
   HomeForecast,
+  HomeOffline,
   HomeRecent,
   HomeSummary,
   HomeTodo,
@@ -18,10 +22,17 @@ import {
  */
 const home = useHome()
 const isPhone = useIsPhone()
+/** No account yet: the four first steps instead of the figures (boards 398893, 1047105). */
+const firstRun = computed(() => !!home.tree.data.value && home.accounts.value.length === 0)
 </script>
 
 <template>
-  <div v-if="isPhone" class="grid gap-3" data-home="phone">
+  <div v-if="firstRun" class="grid gap-4 lg:gap-6" data-home="first-run">
+    <HomeOffline />
+    <HomeFirstRun :home="home" />
+  </div>
+  <div v-else-if="isPhone" class="grid gap-4" data-home="phone">
+    <HomeOffline />
     <HomeBudgetHero :home="home" />
     <HomeAccounts :home="home" />
     <HomeTodo :home="home" />
@@ -30,15 +41,16 @@ const isPhone = useIsPhone()
     <HomeWhere :home="home" />
     <HomeForecast :home="home" />
   </div>
-  <div v-else class="grid gap-4" data-home="desktop">
+  <div v-else class="grid gap-6" data-home="desktop">
+    <HomeOffline />
     <HomeSummary :home="home" />
-    <div class="grid items-start gap-4 lg:grid-cols-2">
-      <div class="grid gap-4">
+    <div class="grid items-start gap-6 lg:grid-cols-2">
+      <div class="grid gap-6">
         <HomeTodo :home="home" />
         <HomeUpcoming :home="home" />
         <HomeWhere :home="home" />
       </div>
-      <div class="grid gap-4">
+      <div class="grid gap-6">
         <HomeAccounts :home="home" />
         <HomeRecent :home="home" data-tour="home-changes" />
         <HomeForecast :home="home" />

@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+
+import { reconcileDiff, reconcileInput, reconcileLine } from './reconcile'
+
+const rub: AssetRef = { symbol: 'RUB', name: 'Ruble', coingecko_id: null, chain: null, contract: null } as AssetRef
+const line = { asset: rub, before: '52000', after: '52000', price: null } as unknown as AdjustmentLine
+
+describe('reconcile', () => {
+  it('the difference is actual minus the ledger', () => {
+    expect(reconcileDiff('52000', '51650')).toBe('-350')
+    expect(reconcileDiff('52000', '')).toBeNull()
+  })
+
+  it('less money is a payment of the difference, more is a top-up', () => {
+    expect(reconcileInput('record', 'acc', line, '51650')).toMatchObject({
+      type: 'payment',
+      amount: '350',
+      store_id: 'acc',
+    })
+    expect(reconcileInput('record', 'acc', line, '52500')).toMatchObject({ type: 'topup', amount: '500' })
+  })
+
+  it('a correction sets the actual balance; no difference writes nothing', () => {
+    expect(reconcileInput('adjust', 'acc', line, '51650')).toMatchObject({
+      type: 'adjustment',
+      lines: [{ asset: { symbol: 'RUB' }, actual: '51650' }],
+    })
+    expect(reconcileInput('adjust', 'acc', line, '52000')).toBeNull()
+  })
+
+  it('picks the line in the currency, else the first', () => {
+    const usd = { ...line, asset: { ...rub, symbol: 'USD' } } as AdjustmentLine
+    expect(reconcileLine([usd, line], 'rub')).toBe(line)
+    expect(reconcileLine([usd], 'rub')).toBe(usd)
+    expect(reconcileLine([], 'rub')).toMatchObject({ asset: { symbol: 'RUB' }, before: '0' })
+  })
+})

@@ -12,6 +12,7 @@ import { AutomationGlance, WalletGlance } from '@/widgets/quick-glance'
 import { UpdateNotice, useUpdateEvents } from '@/features/app-update'
 import { SyncBanner, SyncPairingDialog, SyncPlanDialog, useSyncEvents } from '@/features/vault-sync'
 import { MoneyCardHost, MoneyTooltipHost } from '@/entities/currency'
+import { PageContainer } from '@/shared/ui/page-container'
 import { SidebarInset, SidebarProvider } from '@/shared/ui/sidebar'
 import { registerDefaultBack } from '@/shared/lib/drill'
 import { withOpenStack } from '@/shared/lib/entity-link'
@@ -23,7 +24,7 @@ import { provideTxGlances } from '@/shared/lib/tx-glances'
 import { useSettingsStore } from '@/shared/store/settings'
 import { useVaultStore } from '@/shared/store/vault'
 
-import { BOTTOM_FAB_CLEARANCE_CLASS } from './lib/bottom-fab'
+import { BOTTOM_FAB_CLEARANCE_CLASS, showsBottomFab } from './lib/bottom-fab'
 import { NAV_SECTIONS } from './lib/nav-sections'
 import { useBackButton } from './model/use-back-button'
 import { useBackendNotices } from './model/use-backend-notices'
@@ -63,7 +64,7 @@ useUpdateEvents()
 useBackButton()
 
 const { isOnline } = useConnectivity()
-const { tour, routeTour } = useTourAutostart()
+useTourAutostart()
 const { quickAddOpen, openSettings, lock } = useShellActions()
 
 /** On a wallet page the bar names the wallet; elsewhere the screen. */
@@ -104,14 +105,16 @@ useEventListener(document, 'focusout', () => {
   typing.value = false
 })
 const bottomNav = computed(() => phone.value && !fullscreen.value && !typing.value)
-/** Without the bar below, the page itself keeps clear of the gesture bar. */
+/** Top and bottom of the page; its sides come from PageContainer. Without the bar below, the page keeps clear of the gesture bar. */
 const pageClass = computed(() => {
   // The sandbox bar above takes the status bar's inset itself.
-  if (fullscreen.value) return ['overflow-hidden p-0 pb-safe', !vault.sandbox && 'pt-safe']
-  // Side insets keep a landscape cutout off the content; the gutter is stable (no double scrollbar).
-  const sides = 'pl-[calc(0.75rem+var(--safe-left))] pr-[calc(0.75rem+var(--safe-right))] md:pl-[calc(1rem+var(--safe-left))] md:pr-[calc(1rem+var(--safe-right))]'
-  if (bottomNav.value) return ['overflow-y-auto pt-3', BOTTOM_FAB_CLEARANCE_CLASS, sides]
-  return ['overflow-y-auto pt-3 pb-[calc(0.75rem+var(--safe-bottom))] md:pt-4 md:pb-[calc(1rem+var(--safe-bottom))]', sides]
+  if (fullscreen.value) return ['overflow-hidden pb-safe', !vault.sandbox && 'pt-safe']
+  // Boards 460443 / 459404: content padding 8 above and 24 below on a phone, 96 below on a desktop; the gutter is stable.
+  if (bottomNav.value) {
+    const fab = showsBottomFab(route.name, NAV_SECTIONS.map((section) => section.root))
+    return ['overflow-y-auto pt-2', fab ? BOTTOM_FAB_CLEARANCE_CLASS : 'pb-6']
+  }
+  return 'overflow-y-auto pt-2 pb-[calc(1.5rem+var(--safe-bottom))] lg:pb-[calc(6rem+var(--safe-bottom))]'
 })
 </script>
 
@@ -120,23 +123,27 @@ const pageClass = computed(() => {
     <AppSidebar @lock="lock" @open-settings="openSettings()" />
 
     <SidebarInset class="min-h-0 min-w-0 overflow-hidden">
-      <SandboxBar v-if="vault.sandbox" />
+      <!-- On a desktop the sandbox bar lines up with the page; a phone keeps it edge to edge under the status bar. -->
+      <PageContainer v-if="vault.sandbox" class="shrink-0 overflow-hidden scrollbar-stable max-md:px-0 md:pt-2">
+        <SandboxBar />
+      </PageContainer>
       <AppHeader
         v-if="!fullscreen"
         :title="pageTitle"
         :online="headerOnline"
-        :has-tour="tour.hasTour(routeTour)"
-        :tour-steps="tour.stepCount(routeTour)"
         :covered="vault.sandbox"
-        @start-tour="tour.start(routeTour)"
-        @all-tours="openSettings('help')"
       >
         <template #search>
           <CommandPalette @quick-add="quickAddOpen = true" @settings="openSettings()" @lock="lock" />
         </template>
       </AppHeader>
 
-      <div class="@container min-h-0 flex-1 scrollbar-stable" :class="pageClass">
+      <PageContainer
+        :inset="fullscreen ? 'none' : 'page'"
+        class="@container min-h-0 flex-1 scrollbar-stable"
+        :class="pageClass"
+        :body-class="route.meta.fullscreen ? 'h-full max-w-none' : 'min-h-full'"
+      >
         <!-- Floats under the header: a banner arriving must not push the page down (rule 17). -->
         <div class="banner-stack pointer-events-none fixed inset-x-0 z-banner flex flex-col items-center gap-2 px-4">
           <div class="grid w-full max-w-md gap-2">
@@ -147,10 +154,8 @@ const pageClass = computed(() => {
         <!-- Keyed by the page and its params, not the path: /stores/a → /stores/b gets a fresh
              page (its widgets keep local state per wallet), while a sub-tab of a section
              (/transactions → /transactions/calendar) keeps the section mounted (rule 17). -->
-        <div class="mx-auto w-full" :class="route.meta.fullscreen ? 'h-full' : 'min-h-full max-w-(--container-page)'">
-          <RouterView :key="pageKey" />
-        </div>
-      </div>
+        <RouterView :key="pageKey" />
+      </PageContainer>
       <AppBottomNav v-if="bottomNav" @quick-add="quickAddOpen = true" />
     </SidebarInset>
 

@@ -1,10 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { defineComponent, ref } from 'vue'
+import { defineComponent, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 
 import { i18n } from '@/shared/config/i18n'
+
+import { useVaultStore } from '@/shared/store/vault'
 
 import { useProfileMenu } from './use-profile-menu'
 
@@ -24,7 +26,7 @@ function setup() {
   mount(
     defineComponent({
       setup() {
-        api = useProfileMenu({ tour: () => ({ available: true, steps: 3 }), startTour: vi.fn(), allTours: vi.fn() })
+        api = useProfileMenu()
         return () => null
       },
     }),
@@ -39,47 +41,29 @@ describe('useProfileMenu', () => {
     i18n.global.locale.value = 'ru'
   })
 
-  it('relabels the vault rows when the locale changes', () => {
+  it('lists the six rows of the board in order, lock only with a password', () => {
     const menu = setup()
-    const labelsOf = () => menu.vaultEntries.value.map((entry) => `${entry.label}|${entry.hint ?? ''}`)
+    const ids = () => menu.entries.value.map((entry) => entry.id)
+    expect(ids()).toEqual(['settings', 'rules', 'automations', 'sync', 'tools', 'lock'])
+    useVaultStore().status = { encrypted: false } as VaultStatus
+    expect(ids()).not.toContain('lock')
+  })
+
+  it('relabels the rows when the locale changes', () => {
+    const menu = setup()
+    const labelsOf = () => menu.entries.value.map((entry) => `${entry.label}|${entry.hint ?? ''}`)
     const russian = labelsOf()
-    expect(russian.length).toBeGreaterThan(0)
     i18n.global.locale.value = 'en'
     expect(labelsOf()).not.toEqual(russian)
     i18n.global.locale.value = 'ru'
   })
 
-  it('holds the tour rows that left the top bar', () => {
+  it('opens on the main list even if it was closed on the vault actions', async () => {
     const menu = setup()
-    const ids = menu.statusEntries.value.map((entry) => entry.id)
-    expect(ids).toEqual(expect.arrayContaining(['tour', 'tours']))
-    expect(menu.attention.value).toBe(false)
-  })
-
-  it('drops the screen tour row when the screen has none', () => {
-    let api!: ReturnType<typeof useProfileMenu>
-    mount(
-      defineComponent({
-        setup() {
-          api = useProfileMenu({ tour: () => ({ available: false, steps: 0 }), startTour: vi.fn(), allTours: vi.fn() })
-          return () => null
-        },
-      }),
-      { global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
-    )
-    expect(api.statusEntries.value.map((entry) => entry.id)).not.toContain('tour')
-  })
-
-  it('picks the sync row icon from busy, then unreliable, then connected', () => {
-    const menu = setup()
-    const syncRow = () => menu.statusEntries.value.find((entry) => entry.id === 'sync')
-    syncState.busy.value = true
-    expect(syncRow()?.iconClass).toBe('animate-spin')
-    syncState.busy.value = false
-    syncState.connected.value = true
-    expect(syncRow()?.iconClass).toBe('text-success')
-    syncState.unreliable.value = true
-    expect(syncRow()?.iconClass).toBe('text-warning')
+    menu.view.value = 'vault'
+    menu.open.value = true
+    await nextTick()
+    expect(menu.view.value).toBe('main')
   })
 
   it('lights the dot for unreliable sync, only with sync enabled', () => {

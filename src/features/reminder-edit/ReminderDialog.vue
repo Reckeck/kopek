@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { Trash2 } from 'lucide-vue-next'
 
 import { FormField } from '@/shared/ui/form-field'
 import { Button } from '@/shared/ui/button'
@@ -9,7 +10,8 @@ import { Dialog } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { TimeInput } from '@/shared/ui/time-input'
 import { Label } from '@/shared/ui/label'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { ConfirmButton } from '@/shared/ui/confirm-button'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { required, useEditBase, useFormValidation } from '@/shared/lib/form'
 import { call } from '@/shared/api/ipc'
@@ -90,6 +92,9 @@ function presetLabel(entry: WhenPreset) {
   return t(`reminder.when.${entry}`, { day: day.getDate(), weekday: formatWeekday(day), date: formatDayMonth(date.value) })
 }
 
+const presetOptions = computed(() => WHEN_PRESETS.map((entry) => ({ value: entry, label: presetLabel(entry) })))
+const unitOptions = computed(() => REPEAT_UNITS.map((entry) => ({ value: entry, label: t(`reminder.unit.${entry}`, Number(every.value) || 1) })))
+
 const form = useFormValidation(
   () => ({
     text: required(text.value),
@@ -98,6 +103,30 @@ const form = useFormValidation(
   }),
   { resetOn: open },
 )
+
+const refresh = () => {
+  for (const queryKey of PLANNING_KEYS) void queryClient.invalidateQueries({ queryKey })
+}
+/** Done and delete live here: the list's row only opens the reminder (board 1030089). */
+const setDone = useMutation({
+  mutationFn: (reminder: Reminder) => call<Reminder>('set_reminder_done', { id: reminder.id, done: !reminder.done }),
+  onSuccess: () => {
+    refresh()
+    open.value = false
+  },
+  meta: {
+    error: 'reminder.saveFailed',
+    success: (_data, reminder) => ((reminder as Reminder).done ? t('reminder.reopened') : t('reminder.done')),
+  },
+})
+const remove = useMutation({
+  mutationFn: (id: string) => call('delete_reminder', { id }),
+  onSuccess: () => {
+    refresh()
+    open.value = false
+  },
+  meta: { error: 'reminder.deleteFailed', success: 'reminder.deleted' },
+})
 
 const save = useMutation({
   mutationFn: () => {
@@ -109,7 +138,7 @@ const save = useMutation({
       : call<Reminder>('create_reminder', { input })
   },
   onSuccess: () => {
-    for (const queryKey of PLANNING_KEYS) void queryClient.invalidateQueries({ queryKey })
+    refresh()
     open.value = false
   },
   meta: { error: 'reminder.saveFailed', success: () => props.reminder ? t('reminder.saved') : t('reminder.created') },
@@ -125,9 +154,7 @@ const save = useMutation({
       </FormField>
       <div class="grid gap-4 sm:grid-cols-2" data-tour="reminder-repeat">
         <FormField for="reminder-when" :label="t('reminder.dueAt')" required>
-          <Select id="reminder-when" v-model="preset">
-            <SelectItem v-for="entry in WHEN_PRESETS" :key="entry" :value="entry">{{ presetLabel(entry) }}</SelectItem>
-          </Select>
+          <OptionPicker id="reminder-when" v-model="preset" :title="t('reminder.dueAt')" :options="presetOptions" />
         </FormField>
         <FormField for="reminder-time" :label="t('reminder.time')" required :error="form.error('time')">
           <TimeInput id="reminder-time" v-model="time" :invalid="Boolean(form.error('time'))" />
@@ -147,9 +174,7 @@ const save = useMutation({
           <div class="flex items-center gap-2">
             <span class="shrink-0 text-sm text-muted-foreground">{{ t('reminder.every') }}</span>
             <Input v-model="every" type="text" inputmode="numeric" class="w-16" :aria-label="t('reminder.everyCount')" />
-            <Select id="reminder-unit" v-model="unit" class="flex-1">
-              <SelectItem v-for="entry in REPEAT_UNITS" :key="entry" :value="entry">{{ t(`reminder.unit.${entry}`, Number(every) || 1) }}</SelectItem>
-            </Select>
+            <OptionPicker id="reminder-unit" v-model="unit" class="flex-1" :title="t('reminder.repeat')" :options="unitOptions" />
           </div>
         </div>
       </div>
@@ -157,6 +182,20 @@ const save = useMutation({
       <p v-if="props.reminder?.source" class="text-xs text-muted-foreground">{{ t('reminder.autoEditHint') }}</p>
     </form>
     <template #footer>
+      <template v-if="props.reminder">
+        <ConfirmButton
+          show-label
+          :label="t('reminder.delete')"
+          :confirm-label="t('actions.confirmDelete')"
+          :disabled="remove.isPending.value"
+          @confirm="remove.mutate(props.reminder.id)"
+        >
+          <Trash2 class="size-4" />
+        </ConfirmButton>
+        <Button variant="outline" class="max-md:h-11" :disabled="setDone.isPending.value" data-reminder-done @click="setDone.mutate(props.reminder)">
+          {{ props.reminder.done ? t('reminder.reopen') : t('reminder.done') }}
+        </Button>
+      </template>
       <Button variant="ghost" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button class="max-md:h-11 max-md:flex-1" form="reminder-form" type="submit" :disabled="save.isPending.value">{{ t('actions.save') }}</Button>
     </template>

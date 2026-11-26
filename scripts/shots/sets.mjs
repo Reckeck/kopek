@@ -18,6 +18,8 @@ import { pack2b } from './sets-pack2b.mjs'
 import { together } from './sets-together.mjs'
 import { defi } from './sets-defi.mjs'
 import { themes } from './sets-themes.mjs'
+import { budget } from './sets-budget.mjs'
+import { accounts } from './sets-accounts.mjs'
 
 
 /** The device goes offline: `navigator.onLine` false and the event `useOnline` listens to. */
@@ -745,4 +747,4 @@ const redesignComponents = [
   { name: 'rc-empty-state', route: '/transactions', scenarios: ['empty'], steps: [{ wait: 900 }] },
 ]
 
-export const SETS = { 'redesign-components': redesignComponents, themes, defi, together, pack2b, pack2c, fixx3, fixx2, salary, before, stage1, stage2, stage2b, paths, stage3, stage4, stage5, stage6, links, money, moneyScreens, encrypt, samecur, subaccounts, 'home-changes': homeChanges, batch3, report }
+export const SETS = { regular, accounts, budget, 'redesign-components': redesignComponents, themes, defi, together, pack2b, pack2c, fixx3, fixx2, salary, before, stage1, stage2, stage2b, paths, stage3, stage4, stage5, stage6, links, money, moneyScreens, encrypt, samecur, subaccounts, 'home-changes': homeChanges, batch3, report }

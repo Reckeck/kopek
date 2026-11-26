@@ -14,19 +14,17 @@ const status = (id: string, target: BudgetTarget, limit: string, spent: string, 
   }) as unknown as BudgetStatus
 
 describe('buildWhere', () => {
-  it('puts the overrun past the limit tick and lists the over categories', () => {
+  it('orders by spent and draws every bar on the largest spent or limit', () => {
     const where = buildWhere([
       status('t', 'total', '86000', '63200', '0.73'),
+      status('b', { category: 'food' }, '20000', '9000', '0.45'),
       status('a', { category: 'cafe' }, '8000', '10000', '1.25'),
-      status('b', { category: 'food' }, '20000', '10000', '0.5'),
     ])
     expect(where.total).toEqual({ spent: 63200, limit: 86000, currency: 'rub' })
     expect(where.rows.map((row) => row.category)).toEqual(['cafe', 'food'])
     const [cafe, food] = where.rows
-    expect(cafe.marker).toBe(80)
-    expect(cafe.fill).toBe(80)
-    expect(cafe.overrun).toBe(20)
-    expect(food).toMatchObject({ over: false, fill: 50, marker: 100, overrun: 0 })
+    expect(cafe).toMatchObject({ over: true, marker: 40, fill: 40, overrun: 10 })
+    expect(food).toMatchObject({ over: false, fill: 45, marker: 100, overrun: 0 })
     expect(where.overNames).toEqual(['cafe'])
   })
 

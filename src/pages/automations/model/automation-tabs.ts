@@ -1,6 +1,6 @@
 /**
- * «Automations»: the user's own and the journal on the strip; schemes,
- * reminders, alerts and sources behind «More», in this order.
+ * «Automations»: the rules on the first screen, the journal from its link; schemes, reminders,
+ * alerts and sources behind the «⋯» of the rules screen, in this order.
  */
 export type AutomationTab = 'mine' | 'journal' | 'workflows' | 'reminders' | 'alerts' | 'sources'
 
@@ -13,5 +13,4 @@ export const TAB_ROUTE: Record<AutomationTab, string> = {
   sources: 'automations-sources',
 }
 
-export const MAIN_TABS: AutomationTab[] = ['mine', 'journal']
 export const MORE_TABS: AutomationTab[] = ['workflows', 'reminders', 'alerts', 'sources']

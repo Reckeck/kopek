@@ -58,6 +58,12 @@ function focusFirstField(event: Event) {
   // A field that is not drawn (a `hidden` file input behind a button) cannot take focus: skip it.
   const drawn = (node: HTMLElement) => node.getClientRects().length > 0
   const field = marked ?? [...(panel?.querySelectorAll<HTMLElement>(`[data-dialog-body] :is(${FIELD})`) ?? [])].find(drawn)
+  // A plain sheet without fields (a menu): the panel, not the first row or the title's button, so nothing lights up on open.
+  if (!field && props.plain) {
+    event.preventDefault()
+    panel?.focus()
+    return
+  }
   if (!field) return
   event.preventDefault()
   field.focus()
@@ -72,21 +78,22 @@ function focusFirstField(event: Event) {
       :layer="props.overlay"
       @open-auto-focus="focusFirstField"
     >
-      <header class="flex items-start gap-3 border-b border-border px-4 pt-2 pb-3">
+      <header :class="props.plain ? 'flex items-center gap-3 px-4 pt-3 pb-1' : 'flex items-start gap-3 border-b border-border px-4 pt-2 pb-3'">
         <div class="min-w-0 flex-1">
           <!-- A 40px line, the height of the «×»: the title sits on its axis. -->
-          <DrawerTitle class="truncate py-2.5 leading-5">{{ props.title }}</DrawerTitle>
+          <DrawerTitle :class="props.plain ? 'truncate heading-section' : 'truncate py-2.5 leading-5'"><slot name="title">{{ props.title }}</slot></DrawerTitle>
           <DrawerDescription v-if="props.description" class="-mt-2">{{ props.description }}</DrawerDescription>
         </div>
         <DrawerClose
-          class="-mr-1 flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          :class="props.plain ? 'size-11 rounded-full text-foreground [&>svg]:size-5' : 'size-10 rounded-md text-muted-foreground'"
+          class="-mr-1 flex shrink-0 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X class="size-4" />
           <span class="sr-only">{{ t('actions.close') }}</span>
         </DrawerClose>
       </header>
 
-      <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+      <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto overscroll-contain" :class="props.plain ? 'px-4 pb-4' : 'p-4'">
         <slot />
       </div>
 
@@ -103,27 +110,29 @@ function focusFirstField(event: Event) {
         class="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(90dvh-var(--safe-top)-var(--safe-bottom))] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-clip rounded-xl border border-border bg-card text-card-foreground focus:outline-none data-[state=open]:animate-panel-in data-[state=closed]:animate-panel-out"
         :class="widths[props.size]"
         :data-overlay="props.overlay"
+        tabindex="-1"
         v-bind="props.description ? {} : { 'aria-describedby': undefined }"
         @open-auto-focus="focusFirstField"
         @pointer-down-outside="keepOpenOnToast"
         @interact-outside="keepOpenOnToast"
       >
-        <header class="flex items-start gap-3 border-b border-border p-4">
+        <header :class="props.plain ? 'flex items-center gap-3 px-6 pt-5 pb-4' : 'flex items-start gap-3 border-b border-border p-4'">
           <div class="min-w-0 flex-1">
-            <DialogTitle class="truncate font-semibold">{{ props.title }}</DialogTitle>
+            <DialogTitle :class="props.plain ? 'truncate heading-section' : 'truncate font-semibold'"><slot name="title">{{ props.title }}</slot></DialogTitle>
             <DialogDescription v-if="props.description" class="mt-0.5 text-sm text-muted-foreground">
               {{ props.description }}
             </DialogDescription>
           </div>
           <DialogClose
-            class="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            :class="props.plain ? 'size-11 rounded-full text-foreground [&>svg]:size-5' : '-mt-1 size-8 rounded-md text-muted-foreground'"
+            class="-mr-1 flex shrink-0 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X class="size-4" />
             <span class="sr-only">{{ t('actions.close') }}</span>
           </DialogClose>
         </header>
 
-        <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto p-4">
+        <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto" :class="props.plain ? 'px-6 pb-6' : 'p-4'">
           <slot />
         </div>
 

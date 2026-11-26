@@ -660,6 +660,7 @@ impl From<SettingsV4> for Settings {
             inflation_adopted,
             manual_income,
             manual_expenses,
+            forecast_floor: None,
             categories_rev,
             freedom_rate,
             carry_since,

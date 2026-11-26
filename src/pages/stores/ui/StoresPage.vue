@@ -1,63 +1,58 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQuery } from '@tanstack/vue-query'
 import { Wallet } from 'lucide-vue-next'
 
-import { Money } from '@/entities/currency'
-import { StoreRowLink } from '@/entities/store'
+import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
-import { Card } from '@/shared/ui/card'
-import { PageHeader } from '@/shared/ui/page-header'
+import { useIsPhone } from '@/shared/lib/phone'
 import { SectionState } from '@/shared/ui/section-state'
-import { AllocationPie } from '@/widgets/allocation-pie'
-import { NetWorth, type NetWorthSpan, useNetWorth } from '@/widgets/net-worth'
 
-import { groupByPurpose } from '../lib/group-by-purpose'
+import { ACCOUNT_GROUP_COLUMNS, groupAccounts } from '../lib/group-accounts'
+import AccountGroupCard from './AccountGroupCard.vue'
+import CapitalCard from './CapitalCard.vue'
 
 /**
- * Capital, the accounts screen: the portfolio hero (total, range switch, area chart), what it is made of,
- * and the accounts as list rows grouped by what the money is for. No accounts: one empty state with the first step.
+ * «Счета» (mockup «10 Accounts»: boards 1027201 desktop, 562167 phone): the capital, then the accounts in
+ * group cards — two equal columns on a desktop as drawn, one column on a phone. No accounts: the empty state.
  */
 const { t } = useI18n()
-const span = ref<NetWorthSpan>('last12')
-const worth = useNetWorth(span)
+const isPhone = useIsPhone()
 const tree = useStoreTree()
-const groups = computed(() => groupByPurpose(tree.data.value ?? []))
+const summary = useQuery({
+  queryKey: ['upcoming', 'dashboard-today'],
+  queryFn: () => call<DashboardToday>('get_dashboard_today'),
+})
+const groups = computed(() => groupAccounts(tree.data.value ?? []))
+const columns = computed(() => ACCOUNT_GROUP_COLUMNS.map((keys) => groups.value.filter((group) => keys.includes(group.key))))
+const currency = computed(() => summary.data.value?.currency)
+const capital = computed(() => summary.data.value?.net_worth.value ?? null)
 </script>
 
 <template>
-  <div class="grid gap-4">
-    <PageHeader :title="t('stores.title')" :description="t('stores.intro')" />
-    <SectionState
-      :loading="tree.isPending.value"
-      :error="tree.error.value"
-      :empty="groups.length === 0"
-      :empty-title="t('stores.empty')"
-      :empty-description="t('stores.emptyHint')"
-      :empty-icon="Wallet"
-      skeleton="report"
-      @retry="tree.refetch()"
-    >
-      <div class="grid gap-4">
-        <SectionState :loading="worth.loading.value" :error="worth.error.value" :empty="!worth.hasData.value" skeleton="chart" compact @retry="worth.refetch()">
-          <NetWorth v-model:span="span" :points="worth.points.value" :currency="worth.currency.value" />
-          <AllocationPie :points="worth.points.value" :currency="worth.currency.value" />
-        </SectionState>
-        <div class="grid gap-4" data-tour="stores-list">
-        <Card v-for="group in groups" :key="group.purpose" class="grid gap-1" data-purpose-group>
-          <div class="flex items-baseline justify-between gap-3">
-            <div class="min-w-0">
-              <h3 class="heading-card">{{ t(`purpose.${group.purpose}`) }}</h3>
-              <p class="truncate text-xs text-muted-foreground">{{ t(`purpose.${group.purpose}Short`) }}</p>
-            </div>
-            <span class="shrink-0 text-sm font-medium tabular-nums"><Money :amount="group.total" /></span>
-          </div>
-          <StoreRowLink v-for="node in group.nodes" :key="node.store.id" :node="node">
-            <template #value><Money :amount="node.subtree_base" /></template>
-          </StoreRowLink>
-        </Card>
-        </div>
+  <SectionState
+    :loading="tree.isPending.value"
+    :error="tree.error.value"
+    :empty="groups.length === 0"
+    :empty-title="t('stores.empty')"
+    :empty-description="t('stores.emptyHint')"
+    :empty-icon="Wallet"
+    skeleton="report"
+    @retry="tree.refetch()"
+  >
+    <div v-if="isPhone" class="grid gap-4" data-tour="stores-list">
+      <CapitalCard :amount="capital" :currency="currency" />
+      <AccountGroupCard v-for="group in groups" :key="group.key" :group="group" :currency="currency" />
+    </div>
+    <div v-else class="grid items-start gap-6 lg:grid-cols-2" data-tour="stores-list">
+      <div class="grid gap-6">
+        <CapitalCard :amount="capital" :currency="currency" />
+        <AccountGroupCard v-for="group in columns[0]" :key="group.key" :group="group" :currency="currency" />
       </div>
-    </SectionState>
-  </div>
+      <div class="grid gap-6">
+        <AccountGroupCard v-for="group in columns[1]" :key="group.key" :group="group" :currency="currency" />
+      </div>
+    </div>
+  </SectionState>
 </template>

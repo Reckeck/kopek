@@ -70,6 +70,20 @@ export function monthTotals(ctx: PlanningMockContext, month: string, basis: Mock
   return totals
 }
 
+/** What a category limit counts: the month's payments whose main category is `key`. */
+export function categorySpent(ctx: PlanningMockContext, month: string, key: string, basis: MockBasis = 'money_date') {
+  let spent = 0
+  for (const tx of ctx.transactions) {
+    if (!('payment' in tx)) continue
+    const meta = txMeta(tx)
+    if ((meta.categories[0] ?? '') !== key) continue
+    spent += monthShares(meta.period, meta.spread, meta.timestamp.slice(0, 7), flowValue(tx, ctx, false), basis)
+      .filter((share) => share.month === month)
+      .reduce((sum, share) => sum + share.value, 0)
+  }
+  return spent
+}
+
 export const currentMonth = () => iso(now()).slice(0, 7)
 export const money = (value: number) => String(Math.round(value * 100) / 100)
 

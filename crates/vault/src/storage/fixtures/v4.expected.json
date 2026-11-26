@@ -31,6 +31,7 @@
     "inflation_adopted": false,
     "manual_income": null,
     "manual_expenses": null,
+    "forecast_floor": null,
     "categories_rev": 1,
     "freedom_rate": null,
     "carry_since": null,

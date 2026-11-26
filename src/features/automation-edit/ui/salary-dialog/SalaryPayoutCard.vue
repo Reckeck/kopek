@@ -6,7 +6,7 @@ import { CurrencyPicker } from '@/entities/currency'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import { WORKDAY_SHIFTS } from '../../automation-edit.constants'
@@ -64,19 +64,18 @@ const id = (part: string) => `${props.idPrefix}-${part}`
       <Input :id="id('name')" v-model="name" />
     </FormField>
     <FormField :for="id('day')" :label="t('salary.day')" required>
-      <Select :id="id('day')" v-model="day">
-        <SelectItem v-for="entry in DAYS" :key="entry" :value="entry">{{ t('automationWizard.dayOption', { day: entry }) }}</SelectItem>
-      </Select>
+      <OptionPicker
+        :id="id('day')"
+        v-model="day"
+        :title="t('salary.day')"
+        :options="DAYS.map((entry) => ({ value: entry, label: t('automationWizard.dayOption', { day: entry }) }))"
+      />
     </FormField>
     <FormField :for="id('month')" :label="t('salary.forMonth')">
-      <Select :id="id('month')" v-model="forMonth">
-        <SelectItem v-for="entry in MONTHS" :key="entry" :value="entry">{{ t(`salary.month.${entry}`) }}</SelectItem>
-      </Select>
+      <OptionPicker :id="id('month')" v-model="forMonth" :title="t('salary.forMonth')" :options="MONTHS.map((entry) => ({ value: entry, label: t(`salary.month.${entry}`) }))" />
     </FormField>
     <FormField class="col-span-2 sm:col-span-1" :for="id('shift')" :label="t('salary.dayOff')">
-      <Select :id="id('shift')" v-model="shift">
-        <SelectItem v-for="entry in WORKDAY_SHIFTS" :key="entry" :value="entry">{{ t(`salary.shift.${entry}`) }}</SelectItem>
-      </Select>
+      <OptionPicker :id="id('shift')" v-model="shift" :title="t('salary.dayOff')" :options="WORKDAY_SHIFTS.map((entry) => ({ value: entry, label: t(`salary.shift.${entry}`) }))" />
     </FormField>
     <!-- The mode is wider than half a column: its own row, the usual amount takes the rest. -->
     <div class="col-span-2 grid items-start gap-x-4 gap-y-3 sm:grid-cols-[auto_1fr]">

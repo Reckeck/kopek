@@ -54,6 +54,7 @@ export const mockSettings: Settings = {
   onboarding_skipped: [],
   manual_income: null,
   manual_expenses: null,
+  forecast_floor: null,
   freedom_rate: null,
   carry_since: null,
   pinned: [],

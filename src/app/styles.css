@@ -119,6 +119,9 @@
   /* 15px: a card's head over its own list (Operations «18 ноября», «Впереди»; board 375046). */
   --text-lead: 0.9375rem;
   --text-lead--line-height: 1.375rem;
+  /* 15px: the canvas's body line — a settings row's label and value, a switch row's name. */
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
   --container-mid: 44rem;
   --container-wide: 52rem;
   /* A page's widest: on a 4K screen rows stretched to 3000px and the eye lost the line. */
@@ -138,6 +141,10 @@
   --safe-right: max(env(safe-area-inset-right, 0px), var(--native-inset-right, 0px));
   --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-inset-bottom, 0px));
   --safe-left: max(env(safe-area-inset-left, 0px), var(--native-inset-left, 0px));
+  /* The sides of every page (PageContainer: the top bar, the sandbox bar, the page). The start side is 4 px
+     less beside the sidebar, which keeps 4 px of its own: the page sits as far from it as from the window. */
+  --page-gutter: 1rem;
+  --page-gutter-start: var(--page-gutter);
   --background: #F3F0E8;
   --foreground: #1B1E1C;
   --card: #FDFCF8;
@@ -414,6 +421,16 @@
   right: var(--safe-right);
   bottom: var(--safe-bottom);
   left: var(--safe-left);
+}
+@media (width >= 48rem) {
+  :root {
+    --page-gutter-start: calc(var(--page-gutter) - 0.25rem);
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --page-gutter: 1.5rem;
+  }
 }
 /* A scroller whose scrollbar coming and going does not move its content (rule 17). */
 @utility scrollbar-stable {

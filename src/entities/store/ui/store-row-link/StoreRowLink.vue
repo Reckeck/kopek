@@ -27,10 +27,11 @@ const tone = computed(() => (Number(props.node.subtree_base) < 0 ? 'negative' : 
   <RouterLink
     :to="target"
     :data-entity="pageEntityKey(target)"
-    class="block rounded-md px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-fine:hover:bg-muted/50"
+    class="block outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-fine:hover:bg-muted/50"
+    :class="props.size === 'large' ? 'px-4 focus-visible:ring-inset' : 'rounded-md px-1'"
     data-store-row
   >
-    <ListRow :title="props.node.store.name" :subtitle="subtitle" :icon="storeIcon(props.node.store)" :tone="tone">
+    <ListRow :title="props.node.store.name" :subtitle="subtitle" :icon="storeIcon(props.node.store)" :tone="tone" :size="props.size === 'large' ? 'large' : undefined">
       <template #value><slot name="value" /></template>
     </ListRow>
   </RouterLink>

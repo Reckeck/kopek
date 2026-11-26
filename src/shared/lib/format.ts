@@ -93,18 +93,18 @@ export function moneyParts(
   if (value === null || value === undefined || value === '') return { number: '—', symbol: '' }
   const { currency, signed = false, compact = false } = opts
   const numeric = typeof value === 'string' ? Number(value) : value
-  if (!Number.isFinite(numeric)) return { number: String(value), symbol: currency ? currencySymbol(currency) : '' }
+  const symbol = currency ? currencySymbol(currency) : ''
+  if (!Number.isFinite(numeric)) return { number: String(value), symbol }
   const crypto = !!currency && !isFiatCode(currency)
   const decimals = opts.decimals ?? (crypto ? undefined : 2)
   const fmt = numberFormat({
     notation: compact ? 'compact' : 'standard',
-    // 'negative', not 'auto': -0 and -0.001 read «0,00», not «−0,00».
-    signDisplay: signed ? 'exceptZero' : 'negative',
+    signDisplay: signed ? 'exceptZero' : 'negative', // not 'auto': -0 and -0.001 read «0,00», not «−0,00»
     ...(decimals === undefined
       ? { maximumFractionDigits: Math.abs(numeric) >= 1 ? 4 : 8, minimumFractionDigits: 0 }
       : { minimumFractionDigits: compact ? 0 : decimals, maximumFractionDigits: decimals }),
   })
-  return { number: fmt.format(numeric), symbol: currency ? currencySymbol(currency) : '' }
+  return { number: fmt.format(numeric).replace('-', '\u2212'), symbol }
 }
 
 /**

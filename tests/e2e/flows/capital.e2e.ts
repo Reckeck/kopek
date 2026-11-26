@@ -1,18 +1,18 @@
 import { expect, test } from '../harness/app'
 
-test('the accounts screen shows the hero, what capital is made of and accounts by purpose', async ({ app }) => {
+// «Счета» (mockup «10 Accounts»): the capital card, then the accounts in group cards.
+test('the accounts screen shows the capital and the accounts in group cards', async ({ app }) => {
   await app.unlock()
   await app.at('/stores')
-  await app.waitFor(`return document.querySelector('[data-net-worth-total]') !== null`, 'the capital hero')
+  await app.waitFor(`return document.querySelector('[data-accounts-capital]') !== null`, 'the capital card')
   expect(await app.exists('[data-route-placeholder]')).toBe(false)
-  expect(await app.exists('[data-net-worth-chart]')).toBe(true)
-  expect(await app.exists('[data-allocation]')).toBe(true)
-  expect(await app.exists('[data-purpose-group] [data-store-row]')).toBe(true)
+  expect(await app.exists('[data-account-group] [data-store-row]')).toBe(true)
 })
 
 test('the range switch picks another span of the capital line', async ({ app }) => {
   await app.unlock()
-  await app.at('/stores')
+  // The capital line and its span live on «Капитал» since the accounts screen follows the mockup.
+  await app.at('/money/wealth')
   await app.waitFor(`return document.querySelector('[data-range="last3"]') !== null`, 'the range switch')
   await app.click('[data-range="last3"]')
   await app.waitFor(

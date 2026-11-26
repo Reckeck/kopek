@@ -125,7 +125,7 @@ export const notificationsCommands: MockCommands = {
       if (value !== null && value !== undefined) Object.assign(settings, { [key]: value })
     }
     // Zero clears a hand-entered month, as in the core.
-    for (const key of ['manual_income', 'manual_expenses'] as const) {
+    for (const key of ['manual_income', 'manual_expenses', 'forecast_floor'] as const) {
       if (input[key] !== null && Number(input[key]) <= 0) settings[key] = null
     }
     if (input.inflation_manual) settings.inflation_manual = keptRates(input.inflation_manual, before)

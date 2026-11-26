@@ -27,4 +27,11 @@ describe('Delta', () => {
     expect(wrapper.text()).toBe('+3')
     expect(wrapper.classes()).toContain('text-destructive')
   })
+  it('as a chip reads a small change as neutral and an inverse rise as bad', () => {
+    const calm = mount(Delta, { props: { value: 2, text: '2 %', chip: true, calm: 5, inverse: true } })
+    expect(calm.text()).toBe('+2 %')
+    expect(calm.classes()).toContain('bg-muted')
+    const bad = mount(Delta, { props: { value: 23, text: '23 %', chip: true, calm: 5, inverse: true } })
+    expect(bad.classes()).toContain('bg-destructive-soft')
+  })
 })

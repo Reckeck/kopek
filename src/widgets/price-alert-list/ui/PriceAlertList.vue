@@ -45,7 +45,7 @@ function openDialog(alert: PriceAlert | null) {
   <div class="grid gap-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="text-sm text-muted-foreground">{{ t('alert.intro') }}</p>
-      <Button size="sm" data-tour="alerts-add" @click="openDialog(null)"><Plus class="size-4" />{{ t('alert.new') }}</Button>
+      <Button data-tour="alerts-add" @click="openDialog(null)"><Plus class="size-5" />{{ t('alert.new') }}</Button>
     </div>
     <SectionState
       :loading="alerts.isPending.value"

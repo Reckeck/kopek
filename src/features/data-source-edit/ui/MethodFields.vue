@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 
 import type { SourceDraftState, SourceField } from '../model/use-source-draft'
 
@@ -19,18 +19,20 @@ const OUTPUTS = ['number', 'series', 'text'] as const
 <template>
   <div class="grid gap-4 sm:grid-cols-2" data-tour="source-method">
     <FormField for="source-method" :label="t('sources.methodLabel')">
-      <Select id="source-method" v-model="props.state.kind.value">
-        <SelectItem v-for="method in METHODS" :key="method" :value="method">
-          {{ t(`sources.method.${method}`) }}
-        </SelectItem>
-      </Select>
+      <OptionPicker
+        id="source-method"
+        v-model="props.state.kind.value"
+        :title="t('sources.methodLabel')"
+        :options="METHODS.map((method) => ({ value: method, label: t(`sources.method.${method}`) }))"
+      />
     </FormField>
     <FormField for="source-output" :label="t('sources.output.label')">
-      <Select id="source-output" v-model="props.state.output.value">
-        <SelectItem v-for="output in OUTPUTS" :key="output" :value="output">
-          {{ t(`sources.output.${output}`) }}
-        </SelectItem>
-      </Select>
+      <OptionPicker
+        id="source-output"
+        v-model="props.state.output.value"
+        :title="t('sources.output.label')"
+        :options="OUTPUTS.map((output) => ({ value: output, label: t(`sources.output.${output}`) }))"
+      />
     </FormField>
 
     <FormField
@@ -77,10 +79,12 @@ const OUTPUTS = ['number', 'series', 'text'] as const
     </FormField>
     <template v-if="props.state.kind.value === 'file'">
       <FormField for="source-format" :label="t('sources.fileFormat')">
-        <Select id="source-format" v-model="props.state.fileFormat.value">
-          <SelectItem value="csv">CSV</SelectItem>
-          <SelectItem value="xlsx">XLSX</SelectItem>
-        </Select>
+        <OptionPicker
+          id="source-format"
+          v-model="props.state.fileFormat.value"
+          :title="t('sources.fileFormat')"
+          :options="[{ value: 'csv', label: 'CSV' }, { value: 'xlsx', label: 'XLSX' }]"
+        />
       </FormField>
       <FormField
         v-if="props.state.fileFormat.value === 'xlsx'"
@@ -102,9 +106,12 @@ const OUTPUTS = ['number', 'series', 'text'] as const
         <Input id="source-column" v-model="props.state.column.value" />
       </FormField>
       <FormField for="source-row" :label="t('sources.row.label')">
-        <Select id="source-row" v-model="props.state.row.value">
-          <SelectItem v-for="row in ROWS" :key="row" :value="row">{{ t(`sources.row.${row}`) }}</SelectItem>
-        </Select>
+        <OptionPicker
+          id="source-row"
+          v-model="props.state.row.value"
+          :title="t('sources.row.label')"
+          :options="ROWS.map((row) => ({ value: row, label: t(`sources.row.${row}`) }))"
+        />
       </FormField>
     </template>
   </div>

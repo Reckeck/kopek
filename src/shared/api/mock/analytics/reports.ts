@@ -79,8 +79,20 @@ export function yearReport(ctx: AnalyticsMockContext, months: string[], filter: 
   }
 }
 
+/** `YYYY-MM` moved by `by` months. */
+function shiftMonth(month: string, by: number) {
+  const [year, index] = month.split('-').map(Number)
+  const at = new Date(Date.UTC(year, index - 1 + by, 1))
+  return at.toISOString().slice(0, 7)
+}
+
 export function categories(ctx: AnalyticsMockContext, months: string[], filter: ReportFilter): CategoriesReport {
-  const all = flows(ctx, filter.basis ?? 'period').filter((flow) => months.includes(flow.month))
+  const every = flows(ctx, filter.basis ?? 'period')
+  const all = every.filter((flow) => months.includes(flow.month))
+  // The previous period of the same length, for `delta_pct` (as the core does).
+  const before = new Set(months.map((month) => shiftMonth(month, -months.length)))
+  const previousOf = (key: string) =>
+    every.filter((flow) => before.has(flow.month) && flow.key === key).reduce((sum, flow) => sum + flow.value, 0)
   const groups: CategoryGroupBlock[] = []
   for (const group of ['income', 'fixed', 'daily', 'savings'] as CategoryGroup[]) {
     const keys = [...new Set(all.filter((flow) => (flow.group ?? 'daily') === group).map((flow) => flow.key))]
@@ -90,6 +102,7 @@ export function categories(ctx: AnalyticsMockContext, months: string[], filter: 
         all.filter((flow) => flow.month === month && flow.key === key).reduce((sum, flow) => sum + flow.value, 0),
       )
       const total = cells.reduce((sum, cell) => sum + cell, 0)
+      const previous = previousOf(key)
       return {
         key,
         group,
@@ -97,7 +110,7 @@ export function categories(ctx: AnalyticsMockContext, months: string[], filter: 
         total: money(total),
         average: money(total / months.length),
         share: '0',
-        delta_pct: null,
+        delta_pct: previous ? (Math.round(((total - previous) / previous) * 1000) / 10).toFixed(1) : null,
         unpriced: all.filter((flow) => flow.key === key && flow.unpriced).length,
       }
     })

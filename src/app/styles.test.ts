@@ -55,7 +55,8 @@ const grounds = ['background', 'card']
 
 describe('colour tokens', () => {
   it('defines the same set in :root and .dark, except theme-independent ones', () => {
-    const shared = (name: string) => /^(safe-|port-|node-|wire-|syntax-(key|string|number|literal))/.test(name)
+    const shared = (name: string) =>
+      /^(safe-|page-gutter|port-|node-|wire-|syntax-(key|string|number|literal))/.test(name)
     const names = (theme: Map<string, string>) => [...theme.keys()].filter((name) => !shared(name)).sort()
     const light = names(themes.light)
     const dark = names(themes.dark)

@@ -24,6 +24,7 @@ const items = computed(() => query.value.data.value?.items ?? [])
   <Card flush class="overflow-hidden" data-home-card="recent">
     <HomeCardHeader :title="t('homeScreen.recent.title')" :link="t('homeScreen.links.all')" :to="{ name: 'transactions' }" />
     <SectionState
+      compact
       :loading="query.isPending.value"
       :error="query.error.value"
       :empty="!items.length"
@@ -31,8 +32,8 @@ const items = computed(() => query.value.data.value?.items ?? [])
       :rows="4"
       @retry="query.refetch()"
     >
-      <div class="divide-y divide-border border-t border-border px-3">
-        <TransactionRow v-for="tx in items" :key="txId(tx)" class="min-w-0 px-1" :tx="tx" />
+      <div class="divide-y divide-border">
+        <TransactionRow v-for="tx in items" :key="txId(tx)" class="min-w-0 px-4" :tx="tx" :dated="false" />
       </div>
     </SectionState>
   </Card>

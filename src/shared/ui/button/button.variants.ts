@@ -44,6 +44,8 @@ export const buttonVariants = cva(
         lg: 'h-10 rounded-md px-8',
         icon: 'size-9 touch-min-square',
         'icon-sm': 'size-8 touch-hit-lg',
+        /** The mockup's 44 px round top-bar button (Top bar · Search, Profile). */
+        'icon-lg': 'size-11 rounded-full',
         /** A chip: compact pill with room for a count and a «×». */
         chip: 'h-8 gap-1.5 px-3 text-xs touch-min',
         /** A small «×» or icon inside a chip or a list row. */

@@ -297,6 +297,7 @@ pub const SETTINGS_SCOPE: &[(&str, Scope)] = &[
     ("crypto_raise_pending", Scope::Device),
     ("manual_income", Scope::Group),
     ("manual_expenses", Scope::Group),
+    ("forecast_floor", Scope::Group),
     ("categories_rev", Scope::Group),
     ("freedom_rate", Scope::Group),
     ("carry_since", Scope::Group),

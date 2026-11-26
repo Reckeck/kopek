@@ -1,11 +1,14 @@
 import { computed } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
+import { useConversions } from '@/entities/currency'
+import { useReport } from '@/entities/report'
 import { liveRoots, purposeGroup } from '@/entities/store'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { localDate } from '@/shared/lib/planning'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
+import { useSettingsStore } from '@/shared/store/settings'
 
 import { addDays, buildForecast } from '../lib/forecast'
 
@@ -39,7 +42,30 @@ export function useHome() {
     queryKey: ['transactions', 'home-recent'],
     queryFn: () => call<TxPage>('list_transactions_page', { filter: emptyTxFilter(), offset: 0, limit: RECENT_COUNT }),
   })
+  /** «N операций без категории · разобрать за минуту» (board 459404, «Нужно сделать»): only the count. */
+  const uncategorized = useQuery({
+    queryKey: ['transactions', 'home-uncategorized'],
+    queryFn: () =>
+      call<TxPage>('list_transactions_page', { filter: { ...emptyTxFilter(), category: '' }, offset: 0, limit: 1 }),
+  })
+  /** The month by category: `delta_pct` against the month before is the pill of «Куда ушли деньги». */
+  const categories = useReport('categories', {
+    scope: { store_ids: [], include_children: true },
+    from: month,
+    to: month,
+    year: Number(month.slice(0, 4)),
+    currency: null,
+    real_terms: false,
+  })
+  const categoryDelta = computed(() => {
+    const report = categories.data.value
+    if (!report || !('categories' in report)) return new Map<string, number>()
+    const rows = [...report.categories.top, ...report.categories.groups.flatMap((group) => group.rows)]
+    return new Map(rows.filter((row) => row.delta_pct !== null).map((row) => [row.key, Number(row.delta_pct)]))
+  })
   const tree = useStoreTree()
+  const settings = useSettingsStore()
+  const fx = useConversions()
 
   const accounts = computed(() => liveRoots(tree.data.value ?? []))
   const capital = computed(() => summary.data.value?.net_worth ?? null)
@@ -51,11 +77,28 @@ export function useHome() {
   /** The next payment going out: the «Ближайший платёж» tile. */
   const nextPayment = computed(() => week.value.find((item) => item.amount !== null && Number(item.amount) < 0) ?? null)
 
-  /** The everyday money stepped by the plan: the line of «Деньги на 30 дней». */
+  /**
+   * The everyday money stepped by the plan: the line of «Деньги на 30 дней». The accounts are summed
+   * in the base currency, so every planned amount is taken there too; one without a rate yet waits.
+   */
   const forecast = computed(() => {
     if (!tree.data.value || !upcoming.data.value) return null
     const start = purposeGroup(tree.data.value, 'everyday').total
-    return buildForecast(start, upcoming.data.value, today, FORECAST_DAYS)
+    const base = settings.baseCurrency
+    const items = upcoming.data.value.map((item) => {
+      if (item.amount === null || !item.asset) return item
+      const inBase = fx.convertTo(Number(item.amount), item.asset.symbol, base)
+      return { ...item, amount: inBase === null ? null : String(inBase) }
+    })
+    // Everyday spending between the planned days: the day's budget, in the base currency too.
+    const budget = daily.data.value
+    const perDay = budget ? (fx.convertTo(Number(budget.per_day), budget.currency, base) ?? 0) : 0
+    return buildForecast(start, items, today, FORECAST_DAYS, Math.max(perDay, 0))
+  })
+  /** «Предупредить, если ниже»: the line the forecast should stay over; `null` when none is set. */
+  const floor = computed(() => {
+    const value = Number(settings.vault?.forecast_floor ?? Number.NaN)
+    return Number.isFinite(value) && value > 0 ? value : null
   })
 
   return {
@@ -67,12 +110,15 @@ export function useHome() {
     budgets,
     calendar,
     recent,
+    uncategorized,
+    categoryDelta,
     tree,
     accounts,
     capital,
     week,
     nextPayment,
     forecast,
+    floor,
   }
 }
 

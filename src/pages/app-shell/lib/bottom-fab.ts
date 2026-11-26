@@ -5,3 +5,8 @@
  */
 export const BOTTOM_FAB_CLASS = 'absolute right-4 bottom-full mb-4 size-15 rounded-full'
 export const BOTTOM_FAB_CLEARANCE_CLASS = 'pb-[calc(1rem+3.75rem+1rem)]'
+
+/** The «+» floats only over a section's root page; a detail, settings or form page has its own actions. */
+export function showsBottomFab(routeName: unknown, roots: readonly string[]): boolean {
+  return typeof routeName === 'string' && roots.includes(routeName)
+}

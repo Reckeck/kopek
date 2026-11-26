@@ -136,6 +136,11 @@ pub struct Settings {
     /// The user's usual monthly spending, same rule.
     #[serde(default)]
     pub manual_expenses: Option<Amount>,
+    /// «Предупредить, если ниже»: the everyday balance the 30-day money
+    /// forecast should not fall under, in the budget currency; `None` = no
+    /// threshold (redesign «Деньги на 30 дней»).
+    #[serde(default)]
+    pub forecast_floor: Option<Amount>,
     /// The last batch of built-in categories this vault has received
     /// ([`crate::model::category::CATEGORY_ADDITIONS`]): each batch is added
     /// once, so a category the user deleted does not come back.
@@ -253,6 +258,7 @@ impl Default for Settings {
             inflation_adopted: false,
             manual_income: None,
             manual_expenses: None,
+            forecast_floor: None,
             categories_rev: crate::category::CATEGORIES_REV,
             freedom_rate: None,
             carry_since: None,

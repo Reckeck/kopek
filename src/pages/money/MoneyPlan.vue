@@ -1,61 +1,36 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { ChevronDown } from 'lucide-vue-next'
+import { useIsPhone } from '@/shared/lib/phone'
 
-import { BudgetList } from '@/widgets/budget-list'
-import { BudgetSettings } from '@/widgets/budget-settings'
-import { FixedCosts } from '@/widgets/fixed-costs'
-import { GoalList } from '@/widgets/goal-list'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
-import { Button } from '@/shared/ui/button'
-
-import PlanCarryOver from './ui/plan/PlanCarryOver.vue'
-import PlanEmergencyFund from './ui/plan/PlanEmergencyFund.vue'
-import PlanEnvelopes from './ui/plan/PlanEnvelopes.vue'
 import PlanGoals from './ui/plan/PlanGoals.vue'
+import PlanLimits from './ui/plan/PlanLimits.vue'
+import PlanMenu from './ui/plan/PlanMenu.vue'
+import PlanRegular from './ui/plan/PlanRegular.vue'
+import BudgetSwitch from './ui/BudgetSwitch.vue'
 
 /**
- * The plan (Budget): limits as Budget rows, goals, envelopes, the carry-over prompt and the emergency fund.
- * The full goal list with its calendar waits folded below.
- * The regular payments sit under the envelopes.
- * The plan's own settings (savings rate, a usual month, the daily budget) wait folded below.
+ * The Budget plan (desktop 439865, phone 439483): the monthly limits on the left, the regular payments and the goals
+ * on the right; the phone draws only the regular payments and the goals (its limits open from «⋯» and from the
+ * month's «Лимиты ›»). Everything else the plan does sits in «⋯» next to the switch.
  */
-const { t } = useI18n()
-const settingsOpen = ref(false)
-const goalsOpen = ref(false)
+const isPhone = useIsPhone()
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-4">
-    <div class="grid items-start gap-4 @3xl:grid-cols-2">
-      <section class="grid content-start gap-2 rounded-lg border border-border bg-card p-4" data-tour="plan-limits">
-        <h2 class="heading-section">{{ t('money.plan.limits') }}</h2>
-        <BudgetList editable />
-      </section>
-      <div class="grid gap-4">
+  <div class="grid grid-cols-1 gap-4 md:gap-6">
+    <div class="flex items-center gap-1 md:gap-2">
+      <BudgetSwitch class="min-w-0 flex-1" data-tour="section-tabs" />
+      <PlanMenu />
+    </div>
+    <template v-if="isPhone">
+      <PlanRegular />
+      <PlanGoals />
+    </template>
+    <div v-else class="grid grid-cols-2 items-start gap-6">
+      <PlanLimits />
+      <div class="grid gap-6">
+        <PlanRegular />
         <PlanGoals />
-        <PlanEmergencyFund />
-        <PlanCarryOver />
       </div>
     </div>
-    <PlanEnvelopes />
-    <FixedCosts />
-    <Collapsible v-model:open="goalsOpen" class="grid gap-3">
-      <CollapsibleTrigger as-child>
-        <Button variant="ghost" size="sm" class="w-fit text-muted-foreground" data-plan-details>
-          {{ t('money.plan.details') }} <ChevronDown :class="['transition-transform', goalsOpen && 'rotate-180']" />
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent><GoalList v-if="goalsOpen" /></CollapsibleContent>
-    </Collapsible>
-    <Collapsible v-model:open="settingsOpen" class="grid gap-3">
-      <CollapsibleTrigger as-child>
-        <Button variant="ghost" size="sm" class="w-fit text-muted-foreground" data-plan-settings>
-          {{ t('money.plan.settings') }} <ChevronDown :class="['transition-transform', settingsOpen && 'rotate-180']" />
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent><BudgetSettings v-if="settingsOpen" /></CollapsibleContent>
-    </Collapsible>
   </div>
 </template>

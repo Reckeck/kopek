@@ -26,6 +26,7 @@ const subtitle = (item: UpcomingItem) =>
   <Card flush class="overflow-hidden" data-home-card="upcoming">
     <HomeCardHeader :title="t('homeScreen.upcoming.title')" :link="t('homeScreen.links.plan')" :to="{ name: 'money-plan' }" />
     <SectionState
+      compact
       :loading="query.isPending.value"
       :error="query.error.value"
       :empty="!rows.length"
@@ -33,7 +34,7 @@ const subtitle = (item: UpcomingItem) =>
       :rows="3"
       @retry="query.refetch()"
     >
-      <div class="divide-y divide-border border-t border-border">
+      <div class="divide-y divide-border">
         <HomeRow
           v-for="item in rows"
           :key="`${item.kind}:${item.source_id}:${item.date}`"

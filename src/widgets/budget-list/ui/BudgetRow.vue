@@ -2,24 +2,20 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import { ChartPie, ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { drillTo, localDay } from '@/shared/lib/drill'
-import { Badge } from '@/shared/ui/badge'
-import { ProgressBar } from '@/shared/ui/progress-bar'
-
-import { budgetBar, daysLeft } from '../lib/budget-view'
+import { Button } from '@/shared/ui/button'
+import { IconBadge } from '@/shared/ui/icon-badge'
 
 /**
- * A Budget row: the name, what is spent of the limit, a bar with the limit's tick and what is left.
- * Actions of the owner (edit, delete) come in the `actions` slot, so the month screen shows the same row read-only.
+ * A row of «Лимиты на месяц» (boards 439865): the category, what is spent with the way to those operations, the limit.
+ * The whole row opens the limit's editor (`edit`); the spent sum stays a link of its own above it.
  */
 const props = defineProps<{ budget: Budget; status: BudgetStatus | null; name: string }>()
+const emit = defineEmits<{ edit: [] }>()
 const { t } = useI18n()
-
-const bar = computed(() => budgetBar(Number(props.status?.used ?? 0), props.budget.warn))
-const remaining = computed(() => Number(props.status?.remaining ?? props.budget.limit))
-const perDay = computed(() => (props.status && remaining.value > 0 ? remaining.value / daysLeft(props.status.period_end) : null))
 
 /** The operations the spent figure is made of: the budget's period, category or wallets. */
 const spentLink = computed(() => {
@@ -36,40 +32,36 @@ const spentLink = computed(() => {
 </script>
 
 <template>
-  <div class="grid gap-2 py-3" :data-focus-row="props.budget.id" data-budget-row>
-    <div class="flex items-start justify-between gap-2">
-      <div class="grid min-w-0 gap-0.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <p class="min-w-0 truncate font-medium">{{ props.name }}</p>
-          <Badge variant="outline">{{ t(`budget.periodKind.${props.budget.period}`) }}</Badge>
-          <Badge v-if="!props.budget.active" variant="outline">{{ t('budget.paused') }}</Badge>
-        </div>
-        <p class="text-sm tabular-nums text-muted-foreground">
-          <RouterLink v-if="spentLink" :to="spentLink" class="hover:underline" data-tour="budget-spent">
-            <Money bare :amount="props.status?.spent ?? '0'" :currency="props.budget.currency" :decimals="0" />
-          </RouterLink>
-          <Money v-else bare amount="0" :currency="props.budget.currency" :decimals="0" />
-          /
-          <Money :amount="props.budget.limit" :currency="props.budget.currency" :decimals="0" />
-        </p>
-      </div>
-      <div v-if="$slots.actions" class="flex shrink-0 items-center gap-1"><slot name="actions" /></div>
-    </div>
-    <template v-if="props.budget.active">
-      <ProgressBar :value="bar.value" :tone="bar.tone" :marker="bar.marker" :label="props.name" />
-      <p class="text-xs tabular-nums" :class="remaining < 0 ? 'text-destructive' : 'text-muted-foreground'">
-        <i18n-t v-if="remaining < 0" keypath="budget.over">
-          <template #amount><Money :amount="String(-remaining)" :currency="props.budget.currency" :decimals="0" /></template>
-        </i18n-t>
-        <template v-else>
-          <i18n-t keypath="budget.left">
-            <template #amount><Money :amount="String(remaining)" :currency="props.budget.currency" :decimals="0" /></template>
-          </i18n-t>
-          <template v-if="perDay !== null">
-            · <Money :amount="String(Math.round(perDay))" :currency="props.budget.currency" :decimals="0" />{{ t('budget.perDayShort') }}
+  <div class="relative flex items-center gap-3 px-4 py-2.5 hover:bg-muted/50" :data-focus-row="props.budget.id" data-budget-row>
+    <IconBadge :icon="ChartPie" size="md" />
+    <div class="min-w-0 flex-1">
+      <Button
+        variant="ghost"
+        class="block h-auto max-w-full truncate rounded-sm p-0 text-left text-base font-medium after:absolute after:inset-0
+          hover:bg-transparent"
+        data-budget-edit
+        @click="emit('edit')"
+      >
+        {{ props.name }}
+        <span v-if="!props.budget.active" class="text-sm font-normal text-muted-foreground"> · {{ t('budget.paused') }}</span>
+      </Button>
+      <p class="text-sm text-muted-foreground">
+        <i18n-t keypath="budgetScreen.spentHint">
+          <template #amount>
+            <RouterLink
+              v-if="spentLink"
+              :to="spentLink"
+              class="relative z-10 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              data-tour="budget-spent"
+            >
+              <Money :amount="props.status?.spent ?? '0'" :currency="props.budget.currency" :decimals="0" />
+            </RouterLink>
+            <Money v-else amount="0" :currency="props.budget.currency" :decimals="0" />
           </template>
-        </template>
+        </i18n-t>
       </p>
-    </template>
+    </div>
+    <Money class="shrink-0 text-base font-medium" :amount="props.budget.limit" :currency="props.budget.currency" :decimals="0" />
+    <ChevronRight class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
   </div>
 </template>

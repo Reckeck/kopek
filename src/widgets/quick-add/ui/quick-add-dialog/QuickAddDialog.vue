@@ -17,7 +17,7 @@ import {
   useQuickAsset,
   useQuickSave,
 } from '@/features/transaction-create'
-import { CategorySelect } from '@/features/category-select'
+import { CategorySelect } from '@/entities/category'
 import { ContactPicker } from '@/features/contact-select'
 import { ExchangeFields } from '@/features/currency-convert'
 import { useStoreTree } from '@/shared/api/queries'

@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { StoreNodeSelect } from '@/entities/store'
 import { Button } from '@/shared/ui/button'
-import { Combobox, type ComboboxOption } from '@/shared/ui/combobox'
+import { OptionPicker, type PickerOption } from '@/shared/ui/option-picker'
 import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
 import { SwitchRow } from '@/shared/ui/switch-row'
@@ -51,7 +51,7 @@ const pickable = computed(() => flat.value.filter((node) => !node.store.archived
 /** Where «10 %» goes: the first cash wallet; without one there is no switch. */
 const cash = computed(() => flat.value.find((node) => node.store.kind === 'cash' && !node.store.archived)?.store ?? null)
 const incomes = computed(() => (categories.data.value ?? []).filter((entry) => entry.group === 'income' && !entry.archived))
-const options = computed<ComboboxOption[]>(() => incomes.value.map((entry) => ({ value: entry.key, label: categoryLabel(entry, t) })))
+const options = computed<PickerOption[]>(() => incomes.value.map((entry) => ({ value: entry.key, label: categoryLabel(entry, t) })))
 const shown = computed(() => payouts.value.slice(0, count.value))
 
 let autoCurrency = settings.baseCurrency
@@ -162,7 +162,7 @@ const save = useMutation({
       </div>
       <div class="grid items-start gap-4 sm:grid-cols-2">
         <FormField for="salary-source" :label="t('salary.source')" required :hint="t('salary.sourceHint')" :error="form.error('category')">
-          <Combobox id="salary-source" v-model="category" :options="options" />
+          <OptionPicker id="salary-source" v-model="category" :title="t('salary.source')" :options="options" />
         </FormField>
         <FormField for="salary-store" :label="t('salary.store')" required :error="form.error('store')">
           <StoreNodeSelect id="salary-store" v-model="storeId" :nodes="pickable" class="w-full" />

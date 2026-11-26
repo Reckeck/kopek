@@ -6,6 +6,7 @@ import { ArrowLeft, WifiOff } from 'lucide-vue-next'
 
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { PageContainer } from '@/shared/ui/page-container'
 import { useIsPhone } from '@/shared/lib/phone'
 
 import { goBackOrToRoot } from '../../lib/header-back'
@@ -14,21 +15,16 @@ import { ProfileMenu } from '../profile-menu'
 
 /**
  * The top bar: on a phone Back (off a section root), the title, search and the profile icon; on a
- * desktop the title, the search field with the `Ctrl K` hint and the profile button. Sync,
- * notifications, tours and the net worth live in the profile menu; only the offline state stays
+ * desktop the title, the search field with the `Ctrl K` hint and the profile button. Settings, rules,
+ * automations, sync, tools and the vault's actions live in the profile menu; only the offline state stays
  * here, as a small badge.
  */
 const props = defineProps<{
   title: string
   online: boolean
-  /** The screen has a tour, started from the profile menu. */
-  hasTour: boolean
-  /** Steps of that tour, said in the profile menu. */
-  tourSteps?: number
   /** Something above (the sandbox bar) already clears the status bar. */
   covered?: boolean
 }>()
-const emit = defineEmits<{ startTour: []; allTours: [] }>()
 
 const { t } = useI18n()
 const route = useRoute()
@@ -41,9 +37,13 @@ const goBack = () => goBackOrToRoot(router, route)
 </script>
 
 <template>
-  <header
-    class="relative box-content flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 max-md:gap-1 max-md:pr-2 md:px-4"
+  <!-- The page's box (PageContainer): its sides and width match the page; the hidden overflow keeps the scrollbar's
+       gutter as the page's scroller does, so the right edges meet. A phone keeps 8 px on the right for the 44 px buttons. -->
+  <PageContainer
+    as="header"
+    class="relative box-content shrink-0 overflow-hidden scrollbar-stable max-md:pr-2"
     :class="!props.covered && 'pt-safe'"
+    body-class="flex h-14 items-center gap-4 max-md:gap-1 md:h-18"
   >
     <!-- The sidebar folds from its own logo (AppSidebar); a phone has no sidebar. -->
     <Button v-if="showBack" variant="ghost" size="icon" class="shrink-0" :aria-label="t('actions.back')" data-header-back @click="goBack">
@@ -57,11 +57,6 @@ const goBack = () => goBackOrToRoot(router, route)
     </Badge>
 
     <slot name="search" />
-    <ProfileMenu
-      :has-tour="props.hasTour"
-      :tour-steps="props.tourSteps"
-      @start-tour="emit('startTour')"
-      @all-tours="emit('allTours')"
-    />
-  </header>
+    <ProfileMenu />
+  </PageContainer>
 </template>

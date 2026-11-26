@@ -6756,6 +6756,12 @@ manual_income: Amount | null,
  */
 manual_expenses: Amount | null, 
 /**
+ * «Предупредить, если ниже»: the everyday balance the 30-day money
+ * forecast should not fall under, in the budget currency; `None` = no
+ * threshold (redesign «Деньги на 30 дней»).
+ */
+forecast_floor: Amount | null, 
+/**
  * The last batch of built-in categories this vault has received
  * ([`crate::model::category::CATEGORY_ADDITIONS`]): each batch is added
  * once, so a category the user deleted does not come back.
@@ -8764,7 +8770,11 @@ manual_income: Amount | null,
 /**
  * Usual monthly spending while there is no history; zero clears it.
  */
-manual_expenses: Amount | null, dashboard_period: DashPeriod | null, onboarding_checklist_hidden: boolean | null, 
+manual_expenses: Amount | null, 
+/**
+ * The 30-day forecast's threshold; zero clears it.
+ */
+forecast_floor: Amount | null, dashboard_period: DashPeriod | null, onboarding_checklist_hidden: boolean | null, 
 /**
  * Replaces the flat inflation table of the group, percent by currency
  * code. Currencies whose value did not change are not stamped.
