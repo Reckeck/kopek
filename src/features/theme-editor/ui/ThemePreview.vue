@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { Money } from '@/entities/currency/ui/money'
+import { Money } from '@/entities/currency'
 import type { ThemeMode, ThemeTokens } from '@/shared/lib/theme/types'
 import { Button } from '@/shared/ui/button'
 
