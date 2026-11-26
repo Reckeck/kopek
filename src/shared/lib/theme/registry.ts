@@ -1,3 +1,5 @@
+import { shallowRef } from 'vue'
+
 import { alucard } from './themes/alucard'
 import { catppuccinFrappe } from './themes/catppuccin-frappe'
 import { catppuccinLatte } from './themes/catppuccin-latte'
@@ -63,6 +65,18 @@ export const builtinThemes: readonly Theme[] = [
   ayuLight,
 ]
 
+/** Custom themes of this device, filled by `entities/custom-theme`; read reactively by `useTheme`. */
+const customThemes = shallowRef<readonly Theme[]>([])
+
+export function setCustomThemes(themes: readonly Theme[]): void {
+  customThemes.value = themes
+}
+
+export function isBuiltinTheme(id: string): boolean {
+  return builtinThemes.some((theme) => theme.id === id)
+}
+
+/** A built-in id always wins; a custom id resolves like a built-in one. */
 export function getTheme(id: string): Theme | undefined {
-  return builtinThemes.find((theme) => theme.id === id)
+  return builtinThemes.find((theme) => theme.id === id) ?? customThemes.value.find((theme) => theme.id === id)
 }

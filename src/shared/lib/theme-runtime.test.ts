@@ -6,7 +6,8 @@ import { defineComponent, nextTick } from 'vue'
 import { call } from '@/shared/api/ipc'
 import { useSettingsStore } from '@/shared/store/settings'
 
-import { getTheme } from './theme/registry'
+import { getTheme, setCustomThemes } from './theme/registry'
+import type { Theme } from './theme/types'
 import { resolveTheme, useTheme } from './theme'
 
 vi.mock('@/shared/api/ipc', () => ({ call: vi.fn().mockResolvedValue(undefined) }))
@@ -44,6 +45,29 @@ describe('resolveTheme: mode x system mode', () => {
     const pair = { preference: 'auto' as const, themeId: null, themeLightId: 'nord-snow-storm', themeDarkId: 'dracula' }
     expect(resolveTheme(pair, false).id).toBe('nord-snow-storm')
     expect(resolveTheme(pair, true).id).toBe('dracula')
+  })
+})
+
+const customDark: Theme = {
+  ...(getTheme('dracula') as Theme),
+  id: 'theme-custom1',
+  name: 'Custom',
+  tokens: { ...(getTheme('dracula') as Theme).tokens, '--background': 'rgb(10 20 30)', '--foreground': '#EEEEEE' },
+}
+
+describe('resolveTheme: custom themes', () => {
+  afterEach(() => setCustomThemes([]))
+
+  it('a custom id resolves like a built-in one: mode from the theme, slots by mode', () => {
+    setCustomThemes([customDark])
+    expect(resolveTheme({ preference: 'dark', ...none, themeId: customDark.id }, false).id).toBe(customDark.id)
+    expect(resolveTheme({ preference: 'auto', ...none, themeDarkId: customDark.id }, true).id).toBe(customDark.id)
+    expect(resolveTheme({ preference: 'light', ...none, themeId: customDark.id }, true).id).toBe('default-light')
+    expect(resolveTheme({ preference: 'auto', ...none, themeLightId: customDark.id }, false).id).toBe('default-light')
+  })
+
+  it('a missing custom id falls back to Default without throwing', () => {
+    expect(resolveTheme({ preference: 'dark', ...none, themeId: customDark.id }, false).id).toBe('default-dark')
   })
 })
 
@@ -116,6 +140,28 @@ describe('useTheme', () => {
     await nextTick()
     expect(call).toHaveBeenLastCalledWith('set_window_background', { rgb: light?.toLowerCase() })
     wrapper.unmount()
+  })
+
+  it('mirrors a custom theme background and foreground as validated #hex, and clears them for a built-in', async () => {
+    setCustomThemes([customDark])
+    const store = useSettingsStore()
+    store.app = { theme: 'dark', theme_id: customDark.id, theme_light_id: null, theme_dark_id: null } as never
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          useTheme()
+          return () => null
+        },
+      }),
+    )
+    expect(localStorage.getItem('trade-app:theme-background')).toBe('#0a141e')
+    expect(localStorage.getItem('trade-app:theme-foreground')).toBe('#eeeeee')
+    store.app = { ...(store.app as object), theme_id: 'dracula' } as never
+    await nextTick()
+    expect(localStorage.getItem('trade-app:theme-background')).toBeNull()
+    expect(localStorage.getItem('trade-app:theme-foreground')).toBeNull()
+    wrapper.unmount()
+    setCustomThemes([])
   })
 
   it('before the settings load it keeps the mirrored theme instead of applying Default (TP4)', () => {
