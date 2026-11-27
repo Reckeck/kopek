@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
@@ -8,7 +9,7 @@ import { formatDayMonth } from '@/shared/lib/format'
 import type { MonthView } from '../../model/use-month-view'
 import PaceBar from './PaceBar.vue'
 
-/** The phone's month summary (board 439319): left to the month's end, the pace, then income, spent and saved. */
+/** The phone's month summary (board 439319): left to the month's end, the pace, then income, spent and saved; it opens the month's pace. */
 const props = defineProps<{ view: MonthView }>()
 const { t } = useI18n()
 
@@ -28,7 +29,13 @@ const stats = computed(() => [
 </script>
 
 <template>
-  <section class="grid gap-3 rounded-xl bg-success-soft p-5" data-tour="budget-figures" data-month-hero>
+  <!-- The whole summary opens «Темп месяца» (board 475196, «Бюджет › сводка месяца»). -->
+  <RouterLink
+    :to="{ name: 'money-pace' }"
+    class="grid gap-3 rounded-xl bg-success-soft p-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    data-tour="budget-figures"
+    data-month-hero
+  >
     <div class="flex items-start justify-between gap-3">
       <div class="grid min-w-0 gap-0.5">
         <p class="truncate text-sm text-muted-foreground">{{ t('budgetScreen.leftUntil', { date: formatDayMonth(props.view.monthEnd.value) }) }}</p>
@@ -54,5 +61,5 @@ const stats = computed(() => [
         </dd>
       </div>
     </dl>
-  </section>
+  </RouterLink>
 </template>

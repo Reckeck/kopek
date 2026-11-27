@@ -7,7 +7,7 @@ import { decimalMark } from '@/shared/lib/decimal-mark'
 import { useIsPhone } from '@/shared/lib/phone'
 import { AmountInput } from '@/shared/ui/amount-input'
 
-import { applyPadKey, padAmount, type PadKey } from '../../lib/keypad-text'
+import { applyPadKey, padAmount, type PadKey } from '@/shared/lib/keypad-text'
 
 /**
  * An amount of the quick form: the hero (a phone), the bold box of board 533527 (a desktop) or the

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BudgetDialog } from '@/features/budget-edit'
+import { LimitEditor } from '@/features/budget-edit'
 import { GoalDialog } from '@/features/goal-edit'
 import { PriceAlertDialog } from '@/features/price-alert-edit'
 import { EntitySheet } from '@/widgets/entity-sheet'
@@ -31,6 +31,6 @@ const { goalCardOpen, txCardOpen, cardOpen, goalOpen, budgetOpen, alertOpen } = 
   />
 
   <GoalDialog v-model:open="goalOpen" :store-id="host.request.value?.target.id" />
-  <BudgetDialog v-model:open="budgetOpen" :category="host.request.value?.target.id" />
+  <LimitEditor v-model:open="budgetOpen" :category="host.request.value?.target.id" />
   <PriceAlertDialog v-model:open="alertOpen" :preset="host.request.value ? { symbol: host.request.value.title, price: '' } : null" />
 </template>

@@ -16,7 +16,8 @@ import type { OptionPickerProps, PickerOption } from './option-picker.types'
  * desktop (`AdaptivePanel`), each item a row with a tick on the picked one. A long list gets the
  * search field. `id`, `aria-*` and `class` go to the field. The `row` look is a line of a settings
  * card (the rule editor, board 485768): its name on the left, the value and `›` on the right. Items
- * with a `group` sit under its heading, items with an `icon` get a round badge.
+ * with a `group` sit under its heading, items with an `icon` get a round badge. The `chip` look is a pill with the picked
+ * label and the picker's own `icon` (the limit editor's «Каждый месяц», board 527781).
  */
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<OptionPickerProps>(), { placeholder: undefined, searchable: undefined, variant: 'field', label: '' })
@@ -71,6 +72,18 @@ function pick(value: string) {
           {{ current?.label ?? props.placeholder ?? '' }}
         </span>
         <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+      </Button>
+      <Button
+        v-else-if="props.variant === 'chip'"
+        type="button"
+        variant="chip"
+        v-bind="attrs"
+        data-slot="option-picker"
+        :disabled="props.disabled"
+        :class="cn('h-9 gap-1.5 bg-card px-3', attrs.class as string)"
+      >
+        <component :is="props.icon" v-if="props.icon" class="size-4.5 shrink-0" />
+        {{ current?.label ?? props.placeholder ?? '' }}
       </Button>
       <Button
         v-else

@@ -68,6 +68,12 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'calc-table', key: 'planningCalculator.table', side: 'top' },
   ],
   // The Budget month (and its landing): what is left and the pace, the categories against their limits, what the plan still brings.
+  // «Темп месяца»: the pool burning down, other ways to spend the rest, the days as a heat map.
+  'money-pace': [
+    { target: 'pace-chart', key: 'budgetPace.chart', side: 'bottom' },
+    { target: 'pace-scenarios', key: 'budgetPace.scenarios', side: 'top' },
+    { target: 'pace-days', key: 'budgetPace.days', side: 'top' },
+  ],
   money: MONTH_STEPS,
   'money-month': MONTH_STEPS,
   // Account settings: the group decides the budget, the danger zone changes the kind or merges.

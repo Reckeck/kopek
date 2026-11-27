@@ -16,7 +16,7 @@ describe('money routes', () => {
     const frame = moneyRoutes.children?.find((child) => child.children?.length)
     const tabs = (frame?.children ?? []).map((child) => child.name)
     expect(tabs).toEqual(budgetSectionRoutes())
-    expect(tabs).toHaveLength(6)
+    expect(tabs).toHaveLength(7)
   })
 
   it('leaves the capital and people routes outside the frame', () => {

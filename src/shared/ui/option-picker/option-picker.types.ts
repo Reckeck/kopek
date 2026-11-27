@@ -20,8 +20,10 @@ export interface OptionPickerProps {
   disabled?: boolean
   /** A search field above the list; on by default once the list is longer than `SEARCH_FROM`. */
   searchable?: boolean
-  /** `field`: an outline field; `row`: a list row — `label` on the left, the value and `›` on the right. */
-  variant?: 'field' | 'row'
+  /** `field`: an outline field; `row`: a list row — `label` on the left, the value and `›` on the right; `chip`: a pill. */
+  variant?: 'field' | 'row' | 'chip'
+  /** The icon before the label of a `chip`. */
+  icon?: Component
   /** The row's name (`row` only). */
   label?: string
 }

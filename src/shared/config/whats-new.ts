@@ -16,6 +16,15 @@ export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: 'budgetPace',
+    date: '2026-11-27',
+    points: [
+      { key: 'pace', route: 'money-pace' },
+      { key: 'limit', route: 'money-plan' },
+      { key: 'limits', route: 'money' },
+    ],
+  },
+  {
     id: 'budgetMonth',
     date: '2026-11-27',
     points: [

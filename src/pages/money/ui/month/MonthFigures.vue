@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonth, formatMonthKey } from '@/shared/lib/format'
@@ -20,7 +21,12 @@ const currency = computed(() => pace.value?.currency ?? daily.value?.currency)
 
 <template>
   <div class="grid grid-cols-4 gap-6" data-tour="budget-figures">
-    <Card flush class="border-transparent bg-success-soft p-5" data-month-figure="left">
+    <!-- Opens «Темп месяца» (board 475196, «Бюджет › сводка месяца»). -->
+    <RouterLink
+      :to="{ name: 'money-pace' }"
+      class="rounded-lg border border-transparent bg-success-soft p-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      data-month-figure="left"
+    >
       <MonthFigure :label="t('budgetScreen.leftUntil', { date: formatDayMonth(props.view.monthEnd.value) })">
         <Money v-if="props.view.left.value !== null" :amount="props.view.left.value" :currency="currency" :decimals="0" />
         <template v-else>—</template>
@@ -29,7 +35,7 @@ const currency = computed(() => pace.value?.currency ?? daily.value?.currency)
           <Money :amount="daily.per_day" :currency="daily.currency" :decimals="0" /> {{ t('budgetScreen.perDay') }}
         </template>
       </MonthFigure>
-    </Card>
+    </RouterLink>
     <Card flush class="p-5" data-month-figure="income">
       <MonthFigure :label="t('budgetScreen.income')">
         <Money v-if="pace" :amount="pace.income.value" :currency="currency" :decimals="0" />

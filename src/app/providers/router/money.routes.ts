@@ -3,7 +3,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import { routePlaceholder } from './route-placeholder'
 
 /**
- * The `money` address: the six Budget routes inside the `MoneySection` frame (the same names as the budget
+ * The `money` address: the seven Budget routes inside the `MoneySection` frame (the same names as the budget
  * section in `NAV_SECTIONS`; the landing is the month, as on board 439638), then the Capital and People screens that keep
  * their `money/…` addresses but sit outside the frame.
  */
@@ -31,6 +31,13 @@ export const moneyRoutes: RouteRecordRaw = {
           name: 'money-plan',
           component: () => import('@/pages/money').then((page) => page.MoneyPlan),
           meta: { i18n: 'nav.section.budget', group: 'plan' },
+        },
+        {
+          // «Темп месяца» (boards 475205, 996696): the month's summary leads here.
+          path: 'pace',
+          name: 'money-pace',
+          component: () => import('@/pages/money').then((page) => page.MoneyPace),
+          meta: { i18n: 'budgetPace.title', group: 'month' },
         },
         {
           path: 'where',

@@ -72,6 +72,7 @@ export const OVERLAYS = [
   { id: 'vault-unlock', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-recents-other]' }], layer: overlay('vault-unlock') },
   // Money: the rebuilt plan and calculator
   { id: 'budget', route: '/money/plan', phone: true, open: [{ query: { new: 'limit' } }], layer: overlay('budget'), keys: ['new'] },
+  { id: 'limit', route: '/money/plan', phone: true, open: [{ query: { new: 'limit', category: 'groceries' } }], layer: overlay('limit'), keys: ['new'] },
   { id: 'goal', route: '/money/plan', phone: true, open: [{ click: '[data-plan-goal]' }], layer: overlay('goal') },
   { id: 'calc-compare', route: '/money/calculator', phone: true, open: [{ click: '[data-calc-compare]' }], layer: overlay('calc-compare') },
   { id: 'sync-pairing', route: '/', phone: true, open: [{ eval: SYNC_SESSION('pairing'), wait: 600 }], layer: overlay('sync-pairing'), cleanup: SYNC_RESET },

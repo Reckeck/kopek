@@ -29,7 +29,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     icon: ChartPie,
     key: 'nav.section.budget',
     root: 'money',
-    routes: ['money', 'money-month', 'money-plan', 'money-where', 'money-calculator', 'money-health'],
+    routes: ['money', 'money-month', 'money-plan', 'money-pace', 'money-where', 'money-calculator', 'money-health'],
     tops: ['money-month', 'money-plan'],
   },
   {

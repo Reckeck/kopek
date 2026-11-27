@@ -16,6 +16,7 @@ const REBUILT = new Set([
   'money',
   'money-plan',
   'money-month',
+  'money-pace',
   'money-calculator',
   'transactions',
   'transactions-calendar',

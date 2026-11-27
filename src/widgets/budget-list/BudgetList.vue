@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Plus } from 'lucide-vue-next'
 
-import { BudgetDialog } from '@/features/budget-edit'
+import { BudgetDialog, LimitEditor } from '@/features/budget-edit'
 import { useFocusRow } from '@/shared/lib/use-focus-row'
 import { Button, buttonVariants } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -25,8 +25,11 @@ const { rows, ready, loading, error, empty, refetch } = useBudgetRows()
 useFocusRow(ready)
 
 const dialogOpen = ref(false)
+/** A category's limit, new or stored, opens the keypad editor (boards 527781, 993833); the rest the generic form. */
+const limitOpen = ref(false)
 const editing = ref<Budget | null>(null)
 const presetCategory = ref('')
+const isCategory = (budget: Budget) => typeof budget.target === 'object' && 'category' in budget.target
 function openNew() {
   editing.value = null
   presetCategory.value = ''
@@ -34,7 +37,8 @@ function openNew() {
 }
 function openEdit(budget: Budget) {
   editing.value = budget
-  dialogOpen.value = true
+  if (isCategory(budget)) limitOpen.value = true
+  else dialogOpen.value = true
 }
 
 /** `?new=limit&category=` (the palette, the spent glance) opens the new-limit dialog, then leaves the address. */
@@ -47,14 +51,16 @@ watch(
     if (!request) return
     editing.value = null
     presetCategory.value = request.category
-    dialogOpen.value = true
+    if (request.category) limitOpen.value = true
+    else dialogOpen.value = true
     void router.replace({ query: withoutNewLimit(query) })
   },
   { immediate: true },
 )
 
 /** `formOpen`: whether the limit's editor is up (a holder that opened only for it closes with it). */
-defineExpose({ openNew, formOpen: dialogOpen })
+const formOpen = computed(() => dialogOpen.value || limitOpen.value)
+defineExpose({ openNew, formOpen })
 </script>
 
 <template>
@@ -78,5 +84,6 @@ defineExpose({ openNew, formOpen: dialogOpen })
   </SectionState>
   <template v-if="props.editable">
     <BudgetDialog v-model:open="dialogOpen" :budget="editing" :category="presetCategory" />
+    <LimitEditor v-model:open="limitOpen" :budget="editing" :category="presetCategory" />
   </template>
 </template>

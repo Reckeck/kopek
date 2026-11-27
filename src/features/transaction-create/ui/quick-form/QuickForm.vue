@@ -13,13 +13,13 @@ import { AmountKeypad } from '@/shared/ui/amount-keypad'
 import { FormField } from '@/shared/ui/form-field'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
-import type { PadKey } from '../../lib/keypad-text'
+import type { PadKey } from '@/shared/lib/keypad-text'
 import { isTwoWalletKind, quickAssetStoreId, type QuickField, type QuickFormState } from '../../lib/quick-form'
 import { byUsage, useFrequentCategory } from '@/entities/category'
 import { useQuickAsset } from '../../model/use-quick-asset'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ExchangeSide } from '../exchange-side'
-import { QuickAmount } from '../quick-amount'
+import { KeypadAmount } from '@/shared/ui/keypad-amount'
 import { QuickDateChips } from '../quick-date'
 import { QuickNote } from '../quick-note'
 import { TransferSideField } from '../transfer-side'
@@ -143,11 +143,11 @@ function pickTab(value: unknown) {
     </template>
     <template v-else>
       <FormField :error="props.errors.amount ?? undefined">
-        <QuickAmount ref="amountField" id="quick-amount" v-model="form.amount" :size="phone ? 'hero' : 'box'" :invalid="Boolean(props.errors.amount)" :aria-label="t('form.sum')">
+        <KeypadAmount ref="amountField" id="quick-amount" v-model="form.amount" :size="phone ? 'hero' : 'box'" :invalid="Boolean(props.errors.amount)" :aria-label="t('form.sum')">
           <template v-if="currency" #suffix>
             <span class="text-2xl text-muted-foreground">{{ currency }}</span>
           </template>
-        </QuickAmount>
+        </KeypadAmount>
       </FormField>
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.storeId ?? undefined">
         <AccountRefPicker id="quick-store" v-model="form.storeId" variant="plate" :placeholder="t('quickAdd.store')" :invalid="Boolean(props.errors.storeId)" />

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import type { PadKey } from '../../lib/keypad-text'
+import type { PadKey } from '@/shared/lib/keypad-text'
 import { AccountRefPicker } from '../account-ref-picker'
-import { QuickAmount } from '../quick-amount'
+import { KeypadAmount } from '@/shared/ui/keypad-amount'
 
 /**
  * One side of an exchange (boards 462813, 460801): a rounded box with the wallet and a caption
@@ -25,7 +25,7 @@ const emit = defineEmits<{ activate: [] }>()
 const wallet = defineModel<string>('wallet', { default: '' })
 const amount = defineModel<string>('amount', { default: '' })
 
-const field = ref<InstanceType<typeof QuickAmount> | null>(null)
+const field = ref<InstanceType<typeof KeypadAmount> | null>(null)
 defineExpose({ press: (key: PadKey) => field.value?.press(key) })
 </script>
 
@@ -39,7 +39,7 @@ defineExpose({ press: (key: PadKey) => field.value?.press(key) })
     @pointerdown="emit('activate')"
   >
     <AccountRefPicker :id="props.storeId" v-model="wallet" variant="inline" :caption="props.caption" :invalid="props.storeInvalid" class="max-w-[60%]" />
-    <QuickAmount
+    <KeypadAmount
       ref="field"
       :id="props.amountId"
       v-model="amount"
@@ -49,6 +49,6 @@ defineExpose({ press: (key: PadKey) => field.value?.press(key) })
       :aria-label="props.label"
     >
       <template v-if="props.currency" #suffix>{{ props.currency }}</template>
-    </QuickAmount>
+    </KeypadAmount>
   </div>
 </template>

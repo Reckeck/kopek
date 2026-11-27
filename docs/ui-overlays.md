@@ -142,7 +142,8 @@ Legend. "Selector": **shared** — only Reka's `[role="dialog"]` (`Dialog` on de
 | # | Layer | Component | Inside | Entries | Desktop / phone | Selector | Check |
 |---|---|---|---|---|---|---|---|
 | 59 | `category-sheet` | `pages/money/ui/category-sheet/CategorySheet.vue` | a category: transactions, limit | `?category=`; a click on a category in "Spending" | a `Sheet`, on a phone a screen | exists: `data-tour="category-sheet"`, `data-category-sheet-limit` | no |
-| 60 | `budget` | `features/budget-edit/BudgetDialog.vue` | a limit | "Limit" on "Plan" (`data-plan-limit`), `?new=limit`, Ctrl K, the glance "Set a limit", `SpendingCategories` | sheet | shared | no |
+| 60 | `budget` | `features/budget-edit/BudgetDialog.vue` | a limit on all spending or a wallet, a new one of any kind | "Limit" on "Plan" (`data-plan-limit`), `?new=limit`, Ctrl K | sheet | shared | no |
+| 60a | `limit` | `features/budget-edit/LimitEditor.vue` | a category's limit on the keypad (boards 527781, 993833) | a category row of the limits, `?new=limit&category=`, the glance "Set a limit", a category card | sheet | shared | no |
 | 61 | `goal` | `features/goal-edit/GoalDialog.vue` | a goal | "Plan", "Where the money is", the calculator, a wallet, a wallet card | sheet | shared | no |
 | 62 | `goal-delete` | `features/goal-delete/ui/GoalDelete.vue` | confirmation, inside `GoalDetailsSheet` | the goal card | a dialog over a sheet | shared | no |
 | 63 | `plan-calculator` | `features/plan-calculator/PlanCalculatorDialog.vue` | the plan calculator | a wallet | sheet | shared | no |
@@ -275,7 +276,7 @@ export const OVERLAYS = [
     layer: '[data-glance]' },
   { id: 'budget-from-link', route: '/money/plan', phone: true,
     open: [{ query: { new: 'limit', category: 'food' } }],
-    layer: '[data-overlay="budget"]' },
+    layer: '[data-overlay="limit"]' },
   { id: 'password-set', route: '/?settings=vault', phone: true,
     open: [{ click: '[data-overlay-open="password-set"]' }],
     layer: '[data-overlay="password-set"]' },

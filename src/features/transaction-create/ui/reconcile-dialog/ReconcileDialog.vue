@@ -15,7 +15,7 @@ import { FormField } from '@/shared/ui/form-field'
 
 import { reconcileDiff, reconcileInput, reconcileLine, type ReconcileWay } from '../../lib/reconcile'
 import { useReconcileDraft, useReconcileSave } from '../../model/use-reconcile'
-import QuickAmount from '../quick-amount/QuickAmount.vue'
+import { KeypadAmount } from '@/shared/ui/keypad-amount'
 import ReconcileWays from './ReconcileWays.vue'
 
 /**
@@ -33,7 +33,7 @@ const draft = useReconcileDraft(toRef(() => props.storeId), open)
 const line = computed(() => reconcileLine(draft.data.value?.lines ?? [], props.currency))
 const actual = ref('')
 const way = ref<ReconcileWay>('record')
-const amount = ref<InstanceType<typeof QuickAmount>>()
+const amount = ref<InstanceType<typeof KeypadAmount>>()
 watch(open, (now) => {
   if (!now) return
   actual.value = ''
@@ -65,7 +65,7 @@ function submit(event: Event) {
     <form id="reconcile" class="flex flex-col gap-2" @submit.prevent="submit">
       <p class="text-center text-sm text-muted-foreground">{{ t('reconcile.ledger', { amount: money(line.before) }) }}</p>
       <FormField for="reconcile-amount" :error="form.error('actual')">
-        <QuickAmount
+        <KeypadAmount
           id="reconcile-amount"
           ref="amount"
           v-model="actual"
@@ -75,7 +75,7 @@ function submit(event: Event) {
           :class="phone && HERO_DIGITS"
         >
           <template #suffix>{{ currencySymbol(line.asset.symbol) }}</template>
-        </QuickAmount>
+        </KeypadAmount>
       </FormField>
       <Alert v-if="diff && diff !== '0'" variant="warning">
         <Info />
