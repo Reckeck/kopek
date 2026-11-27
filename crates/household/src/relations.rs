@@ -548,10 +548,12 @@ fn category_relations(doc: &VaultDoc, key: &str) -> Vec<Option<RelationGroup>> {
             item
         })
         .collect();
+    // A parent's card lists its subcategories' operations too.
+    let tree = mwt_model::CategoryTree::new(&doc.categories);
     let txs = newest_first(
         doc.transactions
             .iter()
-            .filter(|tx| tx.meta().categories.iter().any(|used| used == key))
+            .filter(|tx| tree.covers(key, &tx.meta().categories))
             .collect(),
     );
     let [automations, workflows] = workflows_where(doc, |workflow| quoted_in(workflow, key));

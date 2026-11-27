@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { type RouteLocationRaw, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, WifiOff } from 'lucide-vue-next'
+import { ArrowLeft, ChevronRight, WifiOff } from 'lucide-vue-next'
 
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -21,6 +21,8 @@ import { ProfileMenu } from '../profile-menu'
  */
 const props = defineProps<{
   title: string
+  /** The way back to the title on a desktop, section root first («Бюджет › План ›»). */
+  crumbs?: { label: string; to: RouteLocationRaw }[]
   online: boolean
   /** Something above (the sandbox bar) already clears the status bar. */
   covered?: boolean
@@ -32,6 +34,8 @@ const router = useRouter()
 const phone = useIsPhone()
 
 const showBack = computed(() => showsBack(phone.value, route.name))
+/** A phone has Back for this; a desktop gets the trail (owner, 27.11). */
+const trail = computed(() => (phone.value ? [] : (props.crumbs ?? [])))
 
 const goBack = () => goBackOrToRoot(router, route)
 </script>
@@ -49,7 +53,22 @@ const goBack = () => goBackOrToRoot(router, route)
     <Button v-if="showBack" variant="ghost" size="icon" class="shrink-0" :aria-label="t('actions.back')" data-header-back @click="goBack">
       <ArrowLeft class="size-5" />
     </Button>
-    <h1 class="heading-page min-w-0 flex-1 truncate">{{ props.title }}</h1>
+    <div class="flex min-w-0 flex-1 items-center gap-1.5">
+      <nav v-if="trail.length" class="flex min-w-0 shrink items-center gap-1.5" :aria-label="t('nav.breadcrumbs')" data-header-crumbs>
+        <template v-for="crumb in trail" :key="crumb.label">
+          <RouterLink
+            :to="crumb.to"
+            class="heading-page truncate rounded-sm text-muted-foreground transition-colors hover:text-foreground"
+            :class="'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'"
+            data-header-crumb
+          >
+            {{ crumb.label }}
+          </RouterLink>
+          <ChevronRight class="size-5 shrink-0 text-tertiary" aria-hidden="true" />
+        </template>
+      </nav>
+      <h1 class="heading-page min-w-0 truncate">{{ props.title }}</h1>
+    </div>
 
     <Badge v-if="!props.online" variant="destructive" class="gap-1">
       <WifiOff class="size-3" />

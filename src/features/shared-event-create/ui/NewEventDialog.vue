@@ -49,7 +49,7 @@ const create = useCreateEvent((view) => {
   void router.push({ name: 'money-together-event', params: { id: view.event.id } })
 })
 const submit = (event: Event) => draft.form.submit(() => create.mutate(draft.toDraft()), event)
-const ROW = 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent'
+const ROW = 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
 </script>
 
 <template>
@@ -95,7 +95,6 @@ const ROW = 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-nor
         :title="t('eventScreen.new.category')"
         :placeholder="t('eventScreen.new.noCategory')"
         :options="categoryChoices"
-        class="border-b border-border"
       />
       <Button type="submit" class="mt-2 h-11 w-full text-base" :loading="create.isPending.value" data-event-create>{{ t('eventScreen.new.create') }}</Button>
     </form>

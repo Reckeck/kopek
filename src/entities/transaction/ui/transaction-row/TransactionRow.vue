@@ -8,6 +8,7 @@ import { Checkbox } from '@/shared/ui/checkbox'
 import { KeptMark } from '@/shared/ui/kept-mark'
 import { EntityLink } from '@/shared/ui/entity-link'
 import { Button } from '@/shared/ui/button'
+import { RowMenu } from '@/shared/ui/row-menu'
 import { call } from '@/shared/api/ipc'
 import { formatDateTime, formatDayMonth } from '@/shared/lib/format'
 import { txForMonthLabel } from '@/shared/lib/transactions'
@@ -33,11 +34,14 @@ import { txRowIcon, txRowLook } from '../../lib/row-icon'
 import TransactionRowIcon from './TransactionRowIcon.vue'
 import { exchangeLegs, rowLine } from '../../lib/row-line'
 import { txIsImported } from '../../lib/tx-imported'
+import { useRowOperationMenu } from '../../lib/tx-row-menu'
 import { useTxTitle } from '../../lib/tx-title'
 import TransactionRowAmounts from './TransactionRowAmounts.vue'
 import TransactionRowCompact from './TransactionRowCompact.vue'
 import type { TransactionRowProps } from './transaction-row.types'
 
+// The caller's class and `data-tx-row` go on the row, not on its menu.
+defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<TransactionRowProps>(), {
   storeId: null,
   loss: null,
@@ -67,6 +71,7 @@ const slots = defineSlots<{
 const { t } = useI18n()
 const context = useTxContext()
 const phone = useIsPhone()
+const menu = useRowOperationMenu(() => props.tx, () => props.openable)
 
 /** Money moved between the user's own wallets is neither earned nor spent: no green or red, one sum. */
 const ownMove = computed(() => txIsMove(props.tx))
@@ -126,10 +131,11 @@ const line = computed(() => {
 </script>
 
 <template>
-  <TransactionRowCompact v-if="props.density === 'compact'" :tx="props.tx" :store-id="props.storeId" :openable="props.openable"
+  <RowMenu :actions="menu.actions" :disabled="menu.off.value" :sheet="menu.sheet(title.text, line)">
+  <TransactionRowCompact v-if="props.density === 'compact'" v-bind="$attrs" :tx="props.tx" :store-id="props.storeId" :openable="props.openable"
     :day-last="props.dayLast" :dated="props.dated" @open="emit('open', $event)" />
   <!-- 64 px on the phone, 52 px on desktop: two lines, an icon circle, the signed amount (board 438602). -->
-  <div v-else class="group/row flex items-center gap-x-3 gap-y-1 py-2" :class="phone ? 'min-h-16 text-base' : 'min-h-13 text-sm'">
+  <div v-else v-bind="$attrs" class="group/row flex items-center gap-x-3 gap-y-1 py-2" :class="phone ? 'min-h-16 text-base' : 'min-h-13 text-sm'">
     <!-- Picking on a phone: a box before the icon (board 372546). A computer keeps the row as it was: the box takes the
          icon's place, as on hover, so picking the first row does not shift the table (owner, 27.11). -->
     <Checkbox
@@ -237,4 +243,5 @@ const line = computed(() => {
       </Button>
     </div>
   </div>
+  </RowMenu>
 </template>

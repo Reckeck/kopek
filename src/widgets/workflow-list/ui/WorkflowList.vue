@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import { ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { FileInput, Pencil, Variable, Trash2, Workflow as WorkflowIcon } from 'lucide-vue-next'
+import { FileInput, Pencil, Power, PowerOff, Variable, Trash2, Workflow as WorkflowIcon } from 'lucide-vue-next'
 
 import { LessonList } from '@/entities/workflow'
 import { WorkflowImportDialog } from '@/features/workflow-manage'
@@ -14,6 +14,7 @@ import { formatDateTime } from '@/shared/lib/format'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 import { Card } from '@/shared/ui/card'
 import { ConfirmButton } from '@/shared/ui/confirm-button'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { ListRow } from '@/shared/ui/list-row'
 import { SectionState } from '@/shared/ui/section-state'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -38,6 +39,13 @@ const setActive = useMutation({
   mutationFn: (input: { id: string; active: boolean }) => call<Workflow>('set_workflow_active', { input }),
   onSettled: refresh,
   meta: { error: 'automations.mine.toggleFailed', silent: 'the switch itself shows the new state' },
+})
+/** The right click on a scheme: on/off, as its switch (its editor and pin come from its card's actions). */
+const toggleAction = (workflow: Workflow) => ({
+  id: 'toggle',
+  label: t(workflow.active ? 'contextMenu.turnOff' : 'contextMenu.turnOn'),
+  icon: workflow.active ? PowerOff : Power,
+  run: () => setActive.mutate({ id: workflow.id, active: !workflow.active }),
 })
 const remove = useMutation({
   mutationFn: (id: string) => call<null>('delete_workflow', { id }),
@@ -83,7 +91,14 @@ const remove = useMutation({
       </template>
       <Card size="sm">
         <ul class="divide-y divide-border">
-          <li v-for="workflow in list.data.value" :key="workflow.id" class="flex items-center gap-2" :data-workflow="workflow.id">
+          <EntityMenu
+            v-for="workflow in list.data.value"
+            :key="workflow.id"
+            :target="{ kind: 'workflow', id: workflow.id }"
+            :title="workflow.name"
+            :actions="[toggleAction(workflow)]"
+          >
+          <li class="flex items-center gap-2" :data-workflow="workflow.id">
             <div class="min-w-0 flex-1">
               <ListRow
                 :title="workflow.name"
@@ -112,6 +127,7 @@ const remove = useMutation({
               <Trash2 class="size-4" />
             </ConfirmButton>
           </li>
+          </EntityMenu>
         </ul>
       </Card>
     </SectionState>

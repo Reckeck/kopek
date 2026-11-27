@@ -9,6 +9,7 @@ import { call } from '@/shared/api/ipc'
 import { useEntityNav } from '@/shared/lib/entity-link'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { forecastMonth, goalPace } from '../../lib/plan-view'
@@ -54,7 +55,8 @@ const nav = useEntityNav()
       @retry="progress.refetch()"
     >
       <ul class="divide-y divide-border">
-        <li v-for="{ entry, value, pace, perMonth, byWhen } in rows" :key="entry.goal.id">
+        <EntityMenu v-for="{ entry, value, pace, perMonth, byWhen } in rows" :key="entry.goal.id" :target="{ kind: 'goal', id: entry.goal.id }" :title="entry.goal.name">
+        <li>
           <Button
             variant="ghost"
             class="grid h-auto w-full justify-normal justify-items-stretch gap-2 rounded-none px-4 pt-2 pb-4 text-left font-normal whitespace-normal"
@@ -79,6 +81,7 @@ const nav = useEntityNav()
             </span>
           </Button>
         </li>
+        </EntityMenu>
       </ul>
     </SectionState>
     <GoalDialog v-model:open="createOpen" />

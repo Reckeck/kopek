@@ -37,7 +37,9 @@ const options = computed(() =>
 const category = ref('')
 const always = ref(true)
 const pattern = computed(() => (current.value ? rulePattern(txMeta(current.value), context.contactName) : null))
-watch(current, () => {
+/** Each operation (and each opening) starts unpicked; a closing sheet keeps its pick on screen. */
+watch([current, open], ([tx, isOpen]) => {
+  if (!tx || !isOpen) return
   category.value = ''
   always.value = true
 })
@@ -61,7 +63,7 @@ function save() {
         id="sort-out-rule"
         v-model="always"
         plain
-        class="border-b border-border pb-3"
+        class="pb-3"
         :label="t('sortOut.always', { name: pattern })"
         :hint="t('sortOut.alwaysHint')"
       />

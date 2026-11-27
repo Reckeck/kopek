@@ -4,6 +4,7 @@ import { mockCategories, mockTransactionFrom } from './ledger'
 import { mockPlanning } from './planning'
 import { mockWorkflows } from './workflows'
 import { appSettingsOutsideCommands, notificationsCommands, vaultCommands } from './commands-app'
+import { categoryCommands } from './commands-categories'
 import { devReportCommands } from './commands-dev'
 import { bybitImportStagingCommands, exchangeAccountsCommands, exchangeReadOnlyCommands } from './commands-exchange'
 import { attachmentCommands } from './commands-attachments'
@@ -19,6 +20,7 @@ import { cryptoTokensCommands } from './commands-crypto-tokens'
 import { cryptoTransitionCommands } from './commands-crypto-transition'
 import { cryptoWipeCommands } from './commands-crypto-wipe'
 import { contactsCommands, transactionsCommands } from './commands-ledger'
+import { contactsCompanyCommands } from './commands-contacts-company'
 import { loyaltyDepositCommands } from './commands-loyalty'
 import { sharedEventCommands } from './commands-shared-events'
 import { sharedMoneyCommands } from './commands-shared-money'
@@ -52,6 +54,7 @@ import { mockScenario } from './scenario'
 /** Every command the browser mock answers, by name. */
 const MOCK_COMMANDS: MockCommands = {
   ...vaultCommands,
+  ...categoryCommands,
   ...vaultFilesCommands,
   ...vaultBackupsCommands,
   ...vaultPasswordCommands,
@@ -61,6 +64,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...notificationsCommands,
   ...appSettingsOutsideCommands,
   ...contactsCommands,
+  ...contactsCompanyCommands,
   ...transactionsCommands,
   ...bulkCommands,
   ...attachmentCommands,
@@ -100,7 +104,13 @@ const MOCK_COMMANDS: MockCommands = {
 
 /** What still answers in the `error` scenario: enough to unlock and reach the screen. */
 const BOOT_COMMANDS = new Set(
-  Object.keys({ ...vaultCommands, ...vaultFilesCommands, ...appSettingsOutsideCommands, ...notificationsCommands }),
+  Object.keys({
+    ...vaultCommands,
+    ...categoryCommands,
+    ...vaultFilesCommands,
+    ...appSettingsOutsideCommands,
+    ...notificationsCommands,
+  }),
 )
 
 export function mock(cmd: string, rawArgs?: Record<string, unknown>): Promise<unknown> {

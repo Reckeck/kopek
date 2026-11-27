@@ -1,3 +1,5 @@
+import { type ChartRange, isPeriod, keysInSpan } from '@/shared/lib/chart-span'
+
 /**
  * Chart/Balance of «Account — balance history» (boards 442549, 443248), in px: a 52 px label column, room over the
  * plot for the readout, the zero line over the dates. Only the width follows the card.
@@ -59,8 +61,9 @@ export function fillDays(days: readonly BalanceDay[], today: string, current: nu
   return filled
 }
 
-/** The days of a range ending `today` (`YYYY-MM-DD`); `all` keeps every day. */
-export function daysInRange(days: readonly BalanceDay[], range: BalanceRange, today: string): BalanceDay[] {
+/** The days of a range ending `today` (`YYYY-MM-DD`); `all` keeps every day, a period of its own its days. */
+export function daysInRange(days: readonly BalanceDay[], range: ChartRange<BalanceRange>, today: string): BalanceDay[] {
+  if (isPeriod(range)) return keysInSpan(days, (day) => day.date, range)
   if (range === 'all') return [...days]
   const from = shiftDay(today, 1 - RANGE_DAYS[range])
   return days.filter((day) => day.date >= from && day.date <= today)

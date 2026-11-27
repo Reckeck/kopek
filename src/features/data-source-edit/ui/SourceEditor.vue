@@ -90,7 +90,7 @@ function save(event: Event) {
             <Button
               type="button"
               variant="ghost"
-              class="h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent"
+              class="h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent"
               :data-invalid="form.error('target') ? '' : undefined"
               @click="pickOpen = true"
             >

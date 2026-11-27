@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useResetAfterClose } from '@/shared/lib/close-reset'
 import { AdaptivePanel } from '@/shared/ui/adaptive-panel'
-import { Input } from '@/shared/ui/input'
+import { PickerSearch } from '@/shared/ui/picker-search'
 
 /**
  * Choosing one item: a search field, then the list in the default slot. A bottom sheet on a phone,
@@ -10,13 +11,15 @@ import { Input } from '@/shared/ui/input'
 const props = defineProps<{ title: string; searchLabel: string; overlay: string }>()
 const open = defineModel<boolean>('open', { default: false })
 const search = defineModel<string>('search', { default: '' })
+/** Each opening starts with an empty search; the closing list keeps what was typed while it slides away. */
+useResetAfterClose(open, () => (search.value = ''))
 </script>
 
 <template>
   <AdaptivePanel v-model:open="open" :title="props.title" :overlay="props.overlay" width="w-(--reka-popover-trigger-width) min-w-80">
     <template #trigger><slot name="trigger" /></template>
     <template #header>
-      <Input v-model="search" type="search" :aria-label="props.searchLabel" :placeholder="props.searchLabel" autocomplete="off" />
+      <PickerSearch v-model="search" :label="props.searchLabel" />
     </template>
     <slot />
   </AdaptivePanel>

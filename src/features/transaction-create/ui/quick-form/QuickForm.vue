@@ -19,9 +19,9 @@ import { byUsage, useFrequentCategory } from '@/entities/category'
 import { useQuickAsset } from '../../model/use-quick-asset'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ExchangeSide } from '../exchange-side'
+import { FrequentTransfers } from '../frequent-transfers'
 import { KeypadAmount } from '@/shared/ui/keypad-amount'
 import { QuickDateChips } from '../quick-date'
-import { QuickNote } from '../quick-note'
 import { TransferSideField } from '../transfer-side'
 
 /**
@@ -33,13 +33,15 @@ import { TransferSideField } from '../transfer-side'
  * the keypad types the box last touched. It validates
  * nothing itself: it shows what the owner passes in `errors` (after a save was tried, rule 13). The
  * pieces of sibling features come in through slots: `#category`, `#contact` (a side of a transfer),
- * `#exchange` (what was given and the two asset symbols) and `#more` (the last chip of the row).
+ * `#exchange` (what was given and the two asset symbols), `#more` (the last chip of the row) and `#notice`.
  */
 defineSlots<{
   category(props: { options: { value: string; label: string }[]; invalid: boolean }): unknown
   contact(props: { side: 'from' | 'to'; id: string; invalid: boolean }): unknown
   exchange(props: { gave: string; got: string; from: string; to: string }): unknown
   more(): unknown
+  /** What the save would do, under the categories (the limit line of board 466320). */
+  notice?(): unknown
 }>()
 const props = defineProps<{ errors: Partial<Record<QuickField, FieldError | undefined>> }>()
 const form = defineModel<QuickFormState>('form', { required: true })
@@ -99,7 +101,8 @@ function pickTab(value: unknown) {
 </script>
 
 <template>
-  <div class="grid gap-4">
+  <!-- A phone's sheet steps by 12 px so the keypad and the save fit under the fields (board 531451); a desktop by 16. -->
+  <div class="grid grid-cols-[minmax(0,1fr)]" :class="phone ? 'gap-3' : 'gap-4'">
     <ToggleGroup type="single" variant="segmented" :spacing="1" class="w-full" data-quick-kind :model-value="tab" @update:model-value="pickTab">
       <ToggleGroupItem v-for="kind in TABS" :key="kind" :value="kind" class="flex-1" :data-kind="kind">
         {{ t(`quickAdd.kind.${kind}`) }}
@@ -145,19 +148,25 @@ function pickTab(value: unknown) {
       <FormField :error="props.errors.amount ?? undefined">
         <KeypadAmount ref="amountField" id="quick-amount" v-model="form.amount" :size="phone ? 'hero' : 'box'" :invalid="Boolean(props.errors.amount)" :aria-label="t('form.sum')">
           <template v-if="currency" #suffix>
-            <span class="text-2xl text-muted-foreground">{{ currency }}</span>
+            <span>{{ currency }}</span>
           </template>
         </KeypadAmount>
       </FormField>
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.storeId ?? undefined">
-        <AccountRefPicker id="quick-store" v-model="form.storeId" variant="plate" :placeholder="t('quickAdd.store')" :invalid="Boolean(props.errors.storeId)" />
+        <AccountRefPicker
+          id="quick-store"
+          v-model="form.storeId"
+          variant="plate"
+          :placeholder="t(form.kind === 'topup' ? 'quickAdd.toWhich' : 'quickAdd.fromWhich')"
+          :invalid="Boolean(props.errors.storeId)"
+        />
       </FormField>
       <template v-else>
         <TransferSideField
           id="quick-store"
           v-model:wallet="form.storeId"
           v-model:contact="form.fromContactId"
-          :label="t('tx.quick.fromWallet')"
+          :label="t('quickAdd.from')"
           :can-contact="!form.toContactId"
           :error="props.errors.storeId ?? undefined"
         >
@@ -167,22 +176,23 @@ function pickTab(value: unknown) {
           id="quick-to-store"
           v-model:wallet="form.toStoreId"
           v-model:contact="form.toContactId"
-          :label="t('tx.quick.toWallet')"
+          :label="t('quickAdd.to')"
           :can-contact="!form.fromContactId"
           :error="props.errors.toStoreId ?? undefined"
         >
           <template #contact="{ id, invalid }"><slot name="contact" side="to" :id="id" :invalid="invalid" /></template>
         </TransferSideField>
+        <FrequentTransfers v-model:from="form.storeId" v-model:to="form.toStoreId" />
       </template>
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.category ?? undefined">
         <slot name="category" :options="options" :invalid="Boolean(props.errors.category)" />
       </FormField>
+      <slot name="notice" />
     </template>
 
     <FormField :error="props.errors.timestamp ?? undefined">
       <div class="flex flex-wrap gap-2" data-quick-chips>
         <QuickDateChips id="quick-date" v-model="form.timestamp" :invalid="Boolean(props.errors.timestamp)" />
-        <QuickNote id="quick-note" v-model="form.note" />
         <slot name="more" />
       </div>
     </FormField>

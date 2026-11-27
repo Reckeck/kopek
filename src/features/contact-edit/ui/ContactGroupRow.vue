@@ -26,7 +26,6 @@ const fresh = computed(() => needle.value && !groups.value.some((group) => group
 function pick(group: string) {
   model.value = group
   open.value = false
-  search.value = ''
 }
 const ROW = 'h-auto w-full justify-start px-2 py-3 text-left font-normal'
 </script>
@@ -37,7 +36,8 @@ const ROW = 'h-auto w-full justify-start px-2 py-3 text-left font-normal'
       <Button
         type="button"
         variant="ghost"
-        class="h-auto min-h-11 w-full justify-between gap-3 rounded-none border-b border-border px-0 py-3 text-left font-normal hover:bg-transparent"
+        class="h-auto min-h-11 w-full justify-between gap-3 rounded-none border-b border-border px-0 py-3 text-left font-normal hover:bg-transparent
+          active:bg-transparent data-[state=open]:bg-transparent"
         data-contact-group
       >
         <span class="shrink-0 text-body text-muted-foreground">{{ t('contactEditor.group') }}</span>

@@ -41,7 +41,7 @@ const setMode = (value: unknown) => {
         {{ t(`eventScreen.purchase.mode.${mode}`) }}
       </ToggleGroupItem>
     </ToggleGroup>
-    <div class="divide-y divide-border border-b border-border">
+    <div class="divide-y divide-border">
       <div v-for="row in rows" :key="row.id" class="flex min-h-17 items-center gap-3 py-2" :data-split-person="row.id">
         <div class="min-w-0 flex-1">
           <p class="truncate text-base font-medium">{{ row.name }}</p>

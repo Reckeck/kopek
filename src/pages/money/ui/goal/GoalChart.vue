@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, useId, useTemplateRef } from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
 import { formatMonthKey, formatPct, numberFormat } from '@/shared/lib/format'
+import { useSpanDrag } from '@/shared/lib/use-span-drag'
+import { ChartSpanShade } from '@/shared/ui/chart-span'
 
 import { GOAL_CHART, goalGeometry, goalMonthAt } from '../../lib/goal-chart'
 import { monthsBetween } from '../../lib/goal-view'
@@ -14,8 +17,10 @@ import type { GoalView } from '../../model/use-goal-view'
  * Chart/Goal projection (boards 529326, 995440): the saved sum month by month up to now (washed), from today's point
  * the needed pace to the target at the deadline (dark dashes) and the current pace (light dashes), the target's dashed
  * line with its label; today's point at rest, and while the pointer or a finger is on the chart the readout of that month.
+ * A drag across the saved months picks a span of them (`span`).
  */
 const props = defineProps<{ view: GoalView; height: number }>()
+const picked = defineModel<ChartSpan | null>('span', { default: null })
 const { t, locale } = useI18n()
 
 const box = useTemplateRef<HTMLElement>('box')
@@ -53,12 +58,21 @@ function monthLabel(month: string, last: boolean) {
   return last ? `${name} ${month.slice(2, 4)}` : name
 }
 
-const hovered = ref<number | null>(null)
-function track(event: PointerEvent) {
-  const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect()
-  if (!series.value.length || rect.width === 0) return
-  hovered.value = goalMonthAt(event.clientX - rect.left, span.value, series.value.length, rect.width)
-}
+const keys = computed(() => series.value.map((point) => point.month))
+const drag = useSpanDrag({
+  keys,
+  indexAt: (offset, size) => goalMonthAt(offset, span.value, series.value.length, size),
+  xOf: (index) => geometry.value?.points[index]?.x,
+  span: picked,
+})
+const hovered = drag.hovered
+const shade = computed(() => {
+  const band = drag.band.value
+  const chart = geometry.value
+  if (!band || !chart) return null
+  const label = (index: number) => spanEdgeLabel(keys.value[index] ?? '', locale.value)
+  return { x1: band.x1, x2: band.x2, top: 40, bottom: chart.zero, width: chart.width, from: label(band.first), to: label(band.last) }
+})
 const readout = computed(() => {
   const chart = geometry.value
   const current = entry.value
@@ -88,11 +102,9 @@ const readoutLeft = computed(() => {
       :width="geometry.width"
       :height="props.height"
       :viewBox="`0 0 ${geometry.width} ${props.height}`"
-      class="block touch-pan-y text-chart-actual"
+      class="block touch-pan-y text-chart-actual select-none"
       aria-hidden="true"
-      @pointermove="track"
-      @pointerdown="track"
-      @pointerleave="hovered = null"
+      v-on="drag.handlers"
     >
       <defs>
         <linearGradient :id="wash" x1="0" x2="0" y1="0" y2="1">
@@ -123,6 +135,7 @@ const readoutLeft = computed(() => {
       <path :d="geometry.current" fill="none" class="stroke-strong" stroke-width="1.5" stroke-dasharray="4 4" data-goal-pace />
       <path :d="geometry.needed" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" data-goal-need />
       <path :d="geometry.area" :fill="`url(#${wash})`" />
+      <ChartSpanShade v-if="shade" v-bind="shade" />
       <path :d="geometry.saved" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
       <template v-if="readout">
         <template v-if="hovered !== null">

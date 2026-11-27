@@ -13,11 +13,15 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ConfirmButton } from '@/shared/ui/confirm-button'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { ListRow } from '@/shared/ui/list-row'
 import { SectionState } from '@/shared/ui/section-state'
 
 /** Price alerts: asset, direction, level, and when it last fired. */
 const { t } = useI18n()
+/** The right click on an alert: «Изменить», as its pencil (deleting asks, so it stays on the row). */
+const ownActions = (alert: PriceAlert) => [{ id: 'edit', label: t('alert.edit'), icon: Pencil, run: () => openDialog(alert) }]
+const alertTitle = (alert: PriceAlert) => `${alert.asset.symbol} ${alert.condition === 'above' ? t('alert.above') : t('alert.below')}`
 const queryClient = useQueryClient()
 const alerts = useQuery({
   queryKey: ['price-alerts'],
@@ -58,10 +62,18 @@ function openDialog(alert: PriceAlert | null) {
     >
       <Card size="sm">
         <ul class="divide-y divide-border">
-          <li v-for="alert in alerts.data.value" :key="alert.id" class="flex items-center gap-2" :class="!alert.active && 'opacity-60'" :data-alert="alert.id">
+          <EntityMenu
+            v-for="alert in alerts.data.value"
+            :key="alert.id"
+            :target="{ kind: 'alert', id: alert.id }"
+            :title="alertTitle(alert)"
+            :actions="ownActions(alert)"
+            :open="() => openDialog(alert)"
+          >
+          <li class="flex items-center gap-2" :class="!alert.active && 'opacity-60'" :data-alert="alert.id">
             <div class="min-w-0 flex-1">
               <ListRow
-                :title="`${alert.asset.symbol} ${alert.condition === 'above' ? t('alert.above') : t('alert.below')}`"
+                :title="alertTitle(alert)"
                 :subtitle="alert.triggered_at ? t('alert.triggered', { at: formatDateTime(alert.triggered_at) }) : undefined"
                 :icon="Bell"
               >
@@ -76,6 +88,7 @@ function openDialog(alert: PriceAlert | null) {
               <Trash2 class="size-4" />
             </ConfirmButton>
           </li>
+          </EntityMenu>
         </ul>
       </Card>
     </SectionState>

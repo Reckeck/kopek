@@ -8,6 +8,7 @@ import { AutomationConfirmDialog } from '@/features/workflow-manage'
 import { WorkflowQueue } from '@/widgets/workflow-queue'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
+import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -54,6 +55,8 @@ const confirmOpen = computed({
     if (!value) confirming.value = null
   },
 })
+/** The closing dialog keeps its run on screen while it slides away. */
+const confirmShown = useHeldWhileClosed(confirmOpen, confirming)
 
 /** A run that waits opens its question; any other opens its rule: a card in place, a reminder or an alert in its list. */
 function open(entry: JournalEntry) {
@@ -109,5 +112,5 @@ function open(entry: JournalEntry) {
       <WorkflowQueue />
     </section>
   </div>
-  <AutomationConfirmDialog v-model:open="confirmOpen" :entry="confirming" :store-name="storeName" />
+  <AutomationConfirmDialog v-model:open="confirmOpen" :entry="confirmShown" :store-name="storeName" />
 </template>

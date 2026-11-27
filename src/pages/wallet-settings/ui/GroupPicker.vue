@@ -28,7 +28,6 @@ const options = computed(() => {
 
 function pick(purpose: Purpose) {
   open.value = false
-  search.value = ''
   if (purpose !== props.store.purpose) update.mutate(storeUpdateInput(props.store, { purpose }))
 }
 </script>

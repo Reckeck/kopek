@@ -1,6 +1,7 @@
 export { default as AutomationDialog } from './AutomationDialog.vue'
 export { default as AutomationRunActions } from './AutomationRunActions.vue'
 export { AutomationWizard } from './ui/automation-wizard'
+export { RegularPaymentDialog } from './ui/regular-payment-dialog'
 export { SalaryDialog } from './ui/salary-dialog'
 export { SaveShareDialog } from './ui/save-share-dialog'
 export { AutomationAmountDialog } from './ui/automation-amount-dialog'

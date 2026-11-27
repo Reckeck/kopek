@@ -2,9 +2,11 @@ use tauri::State;
 
 use mwt_model::CategorizationRule;
 use mwt_model::Category;
+use mwt_model::ChildrenOnDelete;
 use mwt_money::categories::categorization_rules;
+use mwt_money::category_removal::CategoryRemoval;
 use mwt_usecases::ipc_contract::{
-    CreateCategoryInput, CreateRuleInput, UpdateCategoryInput, UpdateRuleInput,
+    CreateCategoryInput, CreateRuleInput, MoveCategoryInput, UpdateCategoryInput, UpdateRuleInput,
 };
 use mwt_usecases::usecases::household::categories::{self, PeriodRuleChange};
 use mwt_usecases::usecases::money::rebase::rebase_category_input;
@@ -25,12 +27,13 @@ pub async fn create_category(
     state: State<'_, AppState>,
 ) -> Result<Category, IpcError> {
     with_vault_mut(&state, |vault| {
-        categories::create_category_ruled(
+        categories::create_category_in(
             vault,
             input.key.as_deref(),
             &input.name,
             input.group,
             input.period_rule,
+            input.parent.as_deref(),
         )
     })
 }
@@ -65,8 +68,38 @@ pub async fn archive_category(
 }
 
 #[tauri::command]
-pub async fn delete_category(key: String, state: State<'_, AppState>) -> Result<(), IpcError> {
-    with_vault_mut(&state, |vault| categories::delete_category(vault, &key))
+pub async fn move_category(
+    input: MoveCategoryInput,
+    state: State<'_, AppState>,
+) -> Result<Category, IpcError> {
+    with_vault_mut(&state, |vault| {
+        categories::move_category(vault, &input.key, input.parent.as_deref())
+    })
+}
+
+/// `children` is needed for a category with subcategories: `lift` or `merge`;
+/// `reassign_to` takes the operations, rules, limits and utility lines of the
+/// deleted category (required when it has any). Returns what «Отменить» sends
+/// to `restore_category`.
+#[tauri::command]
+pub async fn delete_category(
+    key: String,
+    children: Option<ChildrenOnDelete>,
+    reassign_to: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<CategoryRemoval, IpcError> {
+    with_vault_mut(&state, |vault| {
+        categories::delete_category_tree(vault, &key, children, reassign_to.as_deref())
+    })
+}
+
+/// The undo of `delete_category`.
+#[tauri::command]
+pub async fn restore_category(
+    removal: CategoryRemoval,
+    state: State<'_, AppState>,
+) -> Result<(), IpcError> {
+    with_vault_mut(&state, |vault| categories::restore_category(vault, removal))
 }
 
 #[tauri::command]
@@ -122,4 +155,4 @@ pub async fn reorder_categorization_rules(
     })
 }
 
-ipc_commands!(categories_commands, CATEGORIES_NAMES, commands::categories: [list_categories, create_category, update_category, archive_category, delete_category, list_categorization_rules, create_categorization_rule, update_categorization_rule, delete_categorization_rule, reorder_categorization_rules]);
+ipc_commands!(categories_commands, CATEGORIES_NAMES, commands::categories: [list_categories, create_category, update_category, archive_category, move_category, delete_category, restore_category, list_categorization_rules, create_categorization_rule, update_categorization_rule, delete_categorization_rule, reorder_categorization_rules]);

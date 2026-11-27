@@ -23,7 +23,7 @@ function line(row: ContactListRow) {
 </script>
 
 <template>
-  <Card v-if="props.rows.length" flush class="overflow-hidden" :data-contacts-group="props.title">
+  <Card v-if="props.rows.length || props.action" flush class="overflow-hidden" :data-contacts-group="props.title">
     <PeopleCardHeader :title="props.title" :link="props.action" @action="emit('action')" />
     <div class="divide-y divide-border">
       <DebtRow

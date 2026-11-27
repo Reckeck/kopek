@@ -93,7 +93,7 @@ function apply() {
           v-for="item in ways"
           :key="item.value"
           :for="`overspend-${item.value}`"
-          class="flex cursor-pointer items-center justify-between gap-3 border-b border-border py-3 font-normal"
+          class="flex cursor-pointer items-center justify-between gap-3 border-b border-border py-3 font-normal last:border-b-0"
           :data-overspend-way="item.value"
         >
           <span class="grid min-w-0 gap-0.5">

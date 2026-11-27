@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { emptyQuickForm, quickFormToInput } from '@/features/transaction-create'
 
-import { applyMore, emptyQuickMore, filledMoreCount, moreError, moreFieldsOf } from './quick-more'
+import { applyMore, emptyQuickMore, filledMoreCount, moreContextOf, moreError, moreFieldsOf } from './quick-more'
 
 const rub: AssetRef = { symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }
 const formOf = (kind: 'payment' | 'transfer' | 'convert') => ({
@@ -19,7 +19,7 @@ describe('applyMore', () => {
     expect(applyMore(base('payment'), emptyQuickMore(), rub, formOf('payment'))).toMatchObject({ fee: null, to: null })
   })
 
-  it('puts the fee, the payee, the property and the hash on an expense', () => {
+  it('puts the fee, the payee and the property on an expense, never a network or hash', () => {
     const more = {
       ...emptyQuickMore(),
       fee: '1.5',
@@ -33,7 +33,7 @@ describe('applyMore', () => {
     expect(input.fee).toMatchObject({ amount: '1.5', asset: { symbol: 'RUB' } })
     expect(input.to).toEqual({ raw: 'Cafe' })
     expect(input.common.property_id).toBe('home')
-    expect(input.details).toMatchObject({ network: 'ethereum', tx_hash: '0xabc' })
+    expect(input.details).toMatchObject({ network: null, tx_hash: null })
   })
 
   it('marks a transfer to a contact as a loan and leaves the payee out', () => {
@@ -60,6 +60,21 @@ describe('applyMore', () => {
   it('keeps an exchange to a fee and the property', () => {
     const input = applyMore(base('convert'), { ...emptyQuickMore(), fee: '2', asDebt: true }, rub, formOf('convert'))
     expect(input).toMatchObject({ type: 'convert', fee: { amount: '2' } })
+  })
+})
+
+describe('moreFieldsOf and the wallets', () => {
+  it('never offers a network: crypto operations come from the sync', () => {
+    expect(moreFieldsOf('payment')).not.toContain('network')
+    expect(moreFieldsOf('transfer', true)).not.toContain('network')
+  })
+
+  it('drops the fee for cash alone and the property when there is none', () => {
+    const cash = moreContextOf(['cash'], false)
+    expect(moreFieldsOf('payment', false, cash)).not.toContain('fee')
+    expect(moreFieldsOf('payment', false, cash)).not.toContain('property')
+    expect(moreFieldsOf('transfer', false, moreContextOf(['cash', 'bank'], true))).toEqual(['fee', 'property', 'files'])
+    expect(moreFieldsOf('payment', false, moreContextOf([], true))).toContain('fee')
   })
 })
 

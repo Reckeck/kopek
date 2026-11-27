@@ -32,7 +32,7 @@ const pick = (row: PlanRow) => (row.bought ? emit('open', row.id) : emit('buy', 
       </Button>
     </div>
     <p v-if="!props.data.plan.value.length" class="px-4 pb-4 text-sm text-muted-foreground">{{ t('eventScreen.noPlan') }}</p>
-    <div v-else class="mx-4 mb-3 divide-y divide-border border-b border-border">
+    <div v-else class="mx-4 mb-3 divide-y divide-border">
       <div v-for="row in props.data.plan.value" :key="row.id" class="flex min-h-16 items-center gap-3 py-2" :data-event-plan-row="row.id">
         <div class="min-w-0 flex-1">
           <p class="truncate text-base font-medium">{{ titleOf(row) }}</p>

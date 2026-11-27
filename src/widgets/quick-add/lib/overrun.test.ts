@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { matchingBudgets, overrunOf } from './overrun'
+import { matchingBudgets, overrunOf, walletLeft } from './overrun'
 
 function status(target: BudgetTarget, remaining = '300', currency = 'rub', active = true): BudgetStatus {
   return {
@@ -28,11 +28,25 @@ describe('matchingBudgets', () => {
 
 describe('overrunOf', () => {
   it('says how far over the limit the converted expense goes', () => {
-    expect(overrunOf(status('total'), '500')).toEqual({ id: 'b', over: '200', currency: 'rub' })
+    expect(overrunOf(status('total'), '500')).toEqual({ id: 'b', over: '200', currency: 'rub', category: null })
+  })
+  it('names the category of a category limit', () => {
+    expect(overrunOf(status({ category: 'cafe' }), '500')?.category).toBe('cafe')
   })
   it('is quiet while the expense fits, without a rate, or without an amount', () => {
     expect(overrunOf(status('total'), '300')).toBeNull()
     expect(overrunOf(status('total'), null)).toBeNull()
     expect(overrunOf(status('total'), '0')).toBeNull()
+  })
+})
+
+describe('walletLeft', () => {
+  const balances = [{ asset: { symbol: 'RUB' }, quantity: '52000' }]
+  it('takes the expense off the balance of its asset', () => {
+    expect(walletLeft(balances, 'RUB', '2400')).toBe('49600')
+  })
+  it('is unknown for another asset or without an amount', () => {
+    expect(walletLeft(balances, 'USD', '10')).toBeNull()
+    expect(walletLeft(balances, 'RUB', '')).toBeNull()
   })
 })

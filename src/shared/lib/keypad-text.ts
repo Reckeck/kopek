@@ -42,3 +42,14 @@ export function padAmount(typed: string, decimals?: number): string | null {
   const result = evaluateAmountExpr(typed, { decimals })
   return result.ok ? normalizeAmount(result.value, { decimals }).canonical : null
 }
+
+const SIGNS: Record<string, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' }
+
+/** The typed expression as the phone shows it over the amount (board 463195): `1200+150*2` → `1 200 + 150 × 2`. */
+export function spacedExpression(typed: string, decimalMark = '.'): string {
+  return typed
+    .split(/([+\-*/])/)
+    .filter((part) => part !== '')
+    .map((part) => SIGNS[part] ?? normalizeAmount(part, { decimalMark, keepOverflow: true }).display)
+    .join(' ')
+}

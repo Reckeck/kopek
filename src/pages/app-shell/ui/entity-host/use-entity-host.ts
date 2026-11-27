@@ -21,11 +21,11 @@ export function useEntityHost() {
   watch(top, (target) => {
     if (target) rememberEntity(target)
   })
-  // A goal is a screen now (boards 529264, 995356): an old `?open=goal:` address lands on it.
+  // A goal (boards 529264, 995356) and an asset (383072, 1017793) are screens now: an old `?open=` address lands there.
   watch(
     top,
     (target) => {
-      const page = target?.kind === 'goal' ? entityPage(target) : null
+      const page = target?.kind === 'goal' || target?.kind === 'asset' ? entityPage(target) : null
       if (page) void router.replace(page)
     },
     { immediate: true },
@@ -59,7 +59,7 @@ export function useEntityHost() {
       get: () => {
         const shown = top.value?.kind
         if (!shown) return false
-        if (kind === null) return shown !== 'goal' && shown !== 'tx'
+        if (kind === null) return shown !== 'goal' && shown !== 'asset' && shown !== 'tx'
         return shown === kind && !(kind === 'tx' && txCardInline.value)
       },
       set: (value: boolean) => {

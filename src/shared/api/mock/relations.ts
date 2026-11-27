@@ -1,10 +1,11 @@
 /** `get_entity_card` for `pnpm dev`: a simplified copy of core `relations`. */
 
+import { assetKey } from '@/shared/lib/asset-ref'
 import { txContactIds, txId, txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockStores, mockTransactions } from './demo'
 import { mockCategories, mockContacts } from './ledger/seed'
-import { mockOverview, mockStore } from './tree'
-import { goals } from './planning/state'
+import { mockOverview, mockOwnPositions, mockStore } from './tree'
+import { alerts, goals } from './planning/state'
 import { workflows } from './workflows/state'
 
 const CAP = 20
@@ -82,9 +83,38 @@ function relations(target: EntityRef): RelationGroup[] {
         ),
       ]
     }
+    case 'asset':
+      // Like core `asset_relations`: the wallets holding it (with how much) and its price alerts.
+      return [
+        ...group(
+          'stores',
+          assetHoldings(id).map(({ store, position }) =>
+            item('store', store.id, store.name, {
+              archived: store.archived,
+              value: position.quantity,
+              currency: position.asset.symbol,
+            }),
+          ),
+        ),
+        ...group(
+          'alerts',
+          alerts
+            .filter((alert) => assetKey(alert.asset) === id)
+            .map((alert) => item('alert', alert.id, alert.asset.symbol)),
+        ),
+      ]
     default:
       return []
   }
+}
+
+/** The wallets holding the asset `key`, with their position in it. */
+function assetHoldings(key: string) {
+  return mockStores.flatMap((store) =>
+    mockOwnPositions(store.id)
+      .filter((position) => assetKey(position.asset) === key && Number(position.quantity) !== 0)
+      .map((position) => ({ store, position })),
+  )
 }
 
 export function mockEntityCard(target: EntityRef): EntityCard {
@@ -120,6 +150,10 @@ export function mockEntityCard(target: EntityRef): EntityCard {
     const goal = goals.find((entry) => entry.id === id)
     if (!goal) return { ...card, missing: true }
     Object.assign(card, { title: goal.name, value: goal.target_amount, currency: goal.currency })
+  } else if (target.kind === 'asset') {
+    const asset = assetHoldings(id)[0]?.position.asset ?? alerts.find((alert) => assetKey(alert.asset) === id)?.asset
+    if (!asset) return { ...card, missing: true }
+    card.title = asset.symbol
   } else if (target.kind === 'contact') {
     const contact = mockContacts.find((entry) => entry.id === id)
     if (!contact) return { ...card, missing: true }

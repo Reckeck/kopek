@@ -92,9 +92,15 @@ pub struct TxFilter {
     /// Words to find in the comment, categories, assets, stores, contacts or hash.
     #[serde(default)]
     pub text: Option<String>,
-    /// The main category key, as reports group by it; `""` = without a category.
+    /// Operations that count in this category, as reports count them: they
+    /// carry it or one of its subcategories; `""` = without a category.
     #[serde(default)]
     pub category: Option<String>,
+    /// With `category`: only operations in the category itself, without any
+    /// of its subcategories («Без подкатегории»).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub category_exact: bool,
     /// Only transactions that paid a fee (what "Losses" are made of).
     #[serde(default)]
     pub with_fee: bool,
@@ -437,6 +443,7 @@ fn filtered<'doc>(
         .filter(|text| !text.is_empty());
     let contact = filter.contact_id.as_deref().filter(|id| !id.is_empty());
     let flow = filter.flow_id.as_deref().filter(|id| !id.is_empty());
+    let tree = mwt_model::CategoryTree::new(&doc.categories);
     // The P&L replay of the same wallets says which transactions realized something.
     let realized = filter
         .realized
@@ -500,10 +507,14 @@ fn filtered<'doc>(
             })
         })
         .filter(|tx| {
-            filter
-                .category
-                .as_deref()
-                .is_none_or(|key| tx.meta().categories.first().map_or("", String::as_str) == key)
+            filter.category.as_deref().is_none_or(|key| {
+                let carried = &tx.meta().categories;
+                match key {
+                    "" => carried.is_empty(),
+                    _ if filter.category_exact => tree.exact(key, carried),
+                    _ => tree.covers(key, carried),
+                }
+            })
         })
         .filter(|tx| {
             needle

@@ -1,0 +1,23 @@
+import type { TourStep } from './tours.types.ts'
+
+/** «Настройки» (mockup page 12): the list and the screens its rows open. */
+export const SETTINGS_TOURS: Record<string, TourStep[]> = {
+  // A desktop has the list of sections on the left; a phone shows the groups as cards.
+  settings: [
+    { target: 'settings-sections', key: 'settingsScreen.sections', side: 'right' },
+    { target: 'appearance-settings', key: 'settingsScreen.appearance', side: 'bottom' },
+    { target: 'settings-vault', key: 'settingsScreen.vault', side: 'top' },
+  ],
+  'settings-security': [
+    { target: 'settings-levels', key: 'settingsScreen.levels', side: 'bottom' },
+    { target: 'settings-security-rows', key: 'settingsScreen.securityRows', side: 'top' },
+  ],
+  'settings-backups': [{ target: 'settings-backups-last', key: 'settingsScreen.backups', side: 'bottom' }],
+  'settings-sync': [
+    { target: 'settings-sync-state', key: 'settingsScreen.syncState', side: 'bottom' },
+    { target: 'settings-sync-devices', key: 'settingsScreen.syncDevices', side: 'top' },
+  ],
+  'settings-sync-history': [{ target: 'settings-sync-history', key: 'settingsScreen.syncHistory', side: 'bottom' }],
+  'settings-notifications': [{ target: 'settings-notifications', key: 'settingsScreen.notifications', side: 'bottom' }],
+  'settings-sources': [{ target: 'settings-sources', key: 'settingsScreen.sources', side: 'bottom' }],
+}

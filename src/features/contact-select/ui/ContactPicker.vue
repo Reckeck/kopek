@@ -1,38 +1,49 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown, Plus, UserX } from 'lucide-vue-next'
 
-import { useContacts } from '@/shared/api/queries'
+import { useContactSummaries, useContacts } from '@/shared/api/queries'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { PickerAllRow } from '@/shared/ui/picker-all-row'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
 
+import { contactPickGroups, recentContacts } from '../lib/contact-groups'
+import ContactPickRow from './ContactPickRow.vue'
+
 /**
- * The counterparty of an operation: the saved contacts (not archived) in a bottom sheet with a
- * search field and a «no counterparty» choice. `''` means nobody. Choosing stays here (rule 14).
- * A caller's own `#trigger` (one focusable element, given the picked `contact`) replaces the button; `required` drops
- * the «no counterparty» row.
+ * The counterparty of an operation: the saved contacts (not archived) in a bottom sheet with a search field —
+ * «Без контрагента» on top, «Недавние», then people, companies and exchangers apart, each row with its round mark.
+ * `''` means nobody. Choosing stays here (rule 14). A caller's own `#trigger` (one focusable element, given the picked
+ * `contact`) replaces the button; `required` drops the «no counterparty» row. With `creatable` the list ends in
+ * «+ Новый контакт» (board 05 «Новый контрагент»): it closes the sheet and emits `create` with the typed text; the
+ * caller opens the contact editor.
  */
-const props = defineProps<{ id?: string; invalid?: boolean; required?: boolean }>()
+const props = defineProps<{ id?: string; invalid?: boolean; required?: boolean; creatable?: boolean }>()
+const emit = defineEmits<{ create: [name: string] }>()
 const model = defineModel<string>({ default: '' })
 const { t } = useI18n()
 const open = ref(false)
 const search = ref('')
 
 const contacts = useContacts()
-const options = computed(() => (contacts.data.value ?? []).filter((contact) => !contact.archived || contact.id === model.value))
-const current = computed(() => options.value.find((contact) => contact.id === model.value))
-const found = computed(() => {
-  const needle = search.value.trim().toLowerCase()
-  return needle ? options.value.filter((contact) => contact.name.toLowerCase().includes(needle)) : options.value
-})
+const summaries = useContactSummaries()
+const current = computed(() => (contacts.data.value ?? []).find((contact) => contact.id === model.value))
+const groups = computed(() => contactPickGroups(contacts.data.value ?? [], search.value, model.value))
+const recent = computed(() => recentContacts(contacts.data.value ?? [], summaries.data.value ?? [], search.value))
+const typed = computed(() => search.value.trim())
 
 function pick(id: string) {
   model.value = id
   open.value = false
-  search.value = ''
 }
+function create() {
+  const name = typed.value
+  open.value = false
+  emit('create', name)
+}
+const SECTION = 'px-2 pt-2 pb-1 text-2xs font-medium text-muted-foreground'
 </script>
 
 <template>
@@ -51,27 +62,26 @@ function pick(id: string) {
         </Button>
       </slot>
     </template>
+    <PickerAllRow v-if="!props.required && !typed" :label="t('quickAdd.noContact')" :icon="UserX" :active="!model" @pick="pick('')" />
+    <template v-if="recent.length">
+      <h3 :class="SECTION">{{ t('quickAdd.recent') }}</h3>
+      <ContactPickRow v-for="contact in recent" :key="`recent-${contact.id}`" :contact="contact" :picked="contact.id === model" @pick="pick(contact.id)" />
+    </template>
+    <template v-for="group in groups" :key="group.kind">
+      <h3 :class="SECTION" :data-contact-pick-group="group.kind">{{ t(`contactPicker.group.${group.kind}`) }}</h3>
+      <ContactPickRow v-for="contact in group.contacts" :key="contact.id" :contact="contact" :picked="contact.id === model" @pick="pick(contact.id)" />
+    </template>
+    <p v-if="!groups.length && !props.creatable" class="py-6 text-center text-sm text-muted-foreground">{{ t('contactPicker.nothing') }}</p>
     <Button
-      v-if="!props.required"
+      v-if="props.creatable"
       type="button"
       variant="ghost"
-      class="h-auto w-full justify-start px-2 py-3 text-left font-normal"
-      :class="!model && 'bg-accent'"
-      @click="pick('')"
+      class="h-12 w-full justify-start gap-3 rounded-sm px-2 text-left text-sm font-medium"
+      data-contact-create
+      @click="create"
     >
-      {{ t('quickAdd.noContact') }}
-    </Button>
-    <Button
-      v-for="contact in found"
-      :key="contact.id"
-      type="button"
-      variant="ghost"
-      class="h-auto w-full justify-start px-2 py-3 text-left font-normal"
-      :class="contact.id === model && 'bg-accent'"
-      :aria-pressed="contact.id === model"
-      @click="pick(contact.id)"
-    >
-      <span class="truncate">{{ contact.name }}</span>
+      <span class="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-border [&_svg]:size-4"><Plus aria-hidden="true" /></span>
+      <span class="truncate">{{ typed ? t('contactPicker.newNamed', { name: typed }) : t('contacts.new') }}</span>
     </Button>
   </PickerSheet>
 </template>

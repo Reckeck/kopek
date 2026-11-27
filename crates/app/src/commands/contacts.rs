@@ -3,8 +3,15 @@ use tauri::State;
 use mwt_household::contacts::{
     ContactBalance, ContactDraft, ContactSummary, ContactTurnover, DebtTermsDraft, debt_terms,
 };
+use mwt_household::requisites::duplicates::ContactDuplicate;
+use mwt_household::requisites::sets::{RequisiteFieldSet, field_set};
+use mwt_household::requisites::versions::RequisitesSnapshot;
+use mwt_household::requisites::{ContactCheck, ContactFilter, ContactOverview};
 use mwt_model::{Contact, DebtTerms};
-use mwt_usecases::ipc_contract::{ContactTurnoverInput, UpdateContactInput};
+use mwt_usecases::ipc_contract::{
+    ContactRequisitesAtInput, ContactTurnoverInput, DismissContactDuplicateInput,
+    UpdateContactInput,
+};
 use mwt_usecases::usecases::household::contacts;
 use mwt_usecases::usecases::money::rebase::rebase_contact_input;
 
@@ -100,4 +107,57 @@ pub async fn set_debt_terms(
     with_vault_mut(&state, |vault| contacts::set_debt_terms(vault, input))
 }
 
-ipc_commands!(contacts_commands, CONTACTS_NAMES, commands::contacts: [list_contacts, create_contact, update_contact, archive_contact, delete_contact, get_contact_turnover, get_contact_balances, list_contact_summaries, list_debt_terms, set_debt_terms]);
+/// Every refused requisite and the missing fields of a form, without saving.
+#[tauri::command]
+pub async fn check_contact(input: ContactDraft) -> Result<ContactCheck, IpcError> {
+    Ok(contacts::check_contact(&input))
+}
+
+/// The contacts list with the company columns, filtered by the chips.
+#[tauri::command]
+pub async fn list_contact_overviews(
+    input: ContactFilter,
+    state: State<'_, AppState>,
+) -> Result<Vec<ContactOverview>, IpcError> {
+    with_vault(&state, |vault| {
+        Ok(contacts::list_contact_overviews(vault, &input))
+    })
+}
+
+/// Pairs of contacts that look like one and the same.
+#[tauri::command]
+pub async fn list_contact_duplicates(
+    state: State<'_, AppState>,
+) -> Result<Vec<ContactDuplicate>, IpcError> {
+    with_vault(&state, |vault| Ok(contacts::list_contact_duplicates(vault)))
+}
+
+/// «Это разные»: the pair is not offered again.
+#[tauri::command]
+pub async fn dismiss_contact_duplicate(
+    input: DismissContactDuplicateInput,
+    state: State<'_, AppState>,
+) -> Result<(), IpcError> {
+    with_vault_mut(&state, |vault| {
+        contacts::dismiss_contact_duplicate(vault, &input.contact_id, &input.other_id)
+    })
+}
+
+/// The company requisites in effect on a day.
+#[tauri::command]
+pub async fn get_contact_requisites_at(
+    input: ContactRequisitesAtInput,
+    state: State<'_, AppState>,
+) -> Result<Option<RequisitesSnapshot>, IpcError> {
+    with_vault(&state, |vault| {
+        contacts::contact_requisites_at(vault, &input.contact_id, &input.date)
+    })
+}
+
+/// Which requisites a company of a country has, and which are required.
+#[tauri::command]
+pub async fn get_requisite_fields(country: String) -> Result<RequisiteFieldSet, IpcError> {
+    Ok(field_set(&country))
+}
+
+ipc_commands!(contacts_commands, CONTACTS_NAMES, commands::contacts: [list_contacts, create_contact, update_contact, archive_contact, delete_contact, get_contact_turnover, get_contact_balances, list_contact_summaries, list_debt_terms, set_debt_terms, check_contact, list_contact_overviews, list_contact_duplicates, dismiss_contact_duplicate, get_contact_requisites_at, get_requisite_fields]);

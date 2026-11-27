@@ -3,10 +3,11 @@ import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, ChevronDown, ChevronRight } from 'lucide-vue-next'
 
+import { useResetAfterClose } from '@/shared/lib/close-reset'
 import { cn } from '@/shared/lib/utils'
+import { PickerSearch } from '@/shared/ui/picker-search'
 import { AdaptivePanel } from '@/shared/ui/adaptive-panel'
 import { Button } from '@/shared/ui/button'
-import { Input } from '@/shared/ui/input'
 
 import type { OptionPickerProps, PickerOption } from './option-picker.types'
 
@@ -29,6 +30,8 @@ const { t } = useI18n()
 const SEARCH_FROM = 8
 const open = ref(false)
 const search = ref('')
+/** The closing list keeps what was typed while it slides away. */
+useResetAfterClose(open, () => (search.value = ''))
 const withSearch = computed(() => props.searchable ?? props.options.length >= SEARCH_FROM)
 const current = computed(() => props.options.find((option) => option.value === model.value))
 const shown = computed(() => {
@@ -50,7 +53,6 @@ const row = computed(() => props.variant === 'row')
 function pick(value: string) {
   model.value = value
   open.value = false
-  search.value = ''
 }
 </script>
 
@@ -65,13 +67,14 @@ function pick(value: string) {
         data-slot="option-picker"
         :disabled="props.disabled"
         :aria-invalid="props.invalid || undefined"
-        :class="cn('h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent', attrs.class as string)"
+        :class="cn('h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-sm font-normal hover:bg-transparent',
+          'active:bg-transparent data-[state=open]:bg-transparent', attrs.class as string)"
       >
-        <span class="shrink-0 text-body text-muted-foreground">{{ props.label }}</span>
-        <span class="ml-auto min-w-0 truncate text-right text-body font-medium" :class="!current && 'text-muted-foreground'">
+        <span class="shrink-0 text-muted-foreground">{{ props.label }}</span>
+        <span class="ml-auto min-w-0 truncate text-right font-medium" :class="!current && 'text-muted-foreground'">
           {{ current?.label ?? props.placeholder ?? '' }}
         </span>
-        <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+        <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
       </Button>
       <Button
         v-else-if="props.variant === 'chip'"
@@ -100,7 +103,7 @@ function pick(value: string) {
       </Button>
     </template>
     <template v-if="withSearch" #header>
-      <Input v-model="search" type="search" :aria-label="t('filter.search')" :placeholder="t('filter.search')" autocomplete="off" />
+      <PickerSearch v-model="search" :label="t('filter.search')" />
     </template>
     <section v-for="section in sections" :key="section.group" class="grid gap-0.5">
       <h3 v-if="section.group" class="px-2 pt-2 text-xs font-medium text-muted-foreground">{{ section.group }}</h3>

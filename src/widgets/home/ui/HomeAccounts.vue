@@ -9,6 +9,7 @@ import { StoreRowLink } from '@/entities/store'
 import { useIsPhone } from '@/shared/lib/phone'
 import { storeIcon } from '@/shared/lib/store-icons'
 import { Card } from '@/shared/ui/card'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
 
 import type { HomeData } from '../model/use-home'
@@ -40,7 +41,7 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
   <section v-if="isPhone" class="grid gap-4" data-home-card="accounts">
     <div class="flex items-center justify-between gap-3">
       <h3 class="text-base font-medium">{{ t('homeScreen.accounts.title') }}</h3>
-      <RouterLink :to="{ name: 'stores' }" class="-my-2.5 flex min-w-0 items-center gap-0.5 py-2.5 text-sm font-medium text-muted-foreground">
+      <RouterLink :to="{ name: 'money-wealth' }" class="-my-2.5 flex min-w-0 items-center gap-0.5 py-2.5 text-sm font-medium text-muted-foreground">
         <span class="inline-flex min-w-0 items-baseline gap-1 truncate">
           {{ t('home.figures.capital') }}
           <Money v-if="capital" :amount="capital.value" :currency="currency" :decimals="0" />
@@ -58,9 +59,8 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
       @retry="query.refetch()"
     >
       <div class="flex snap-x gap-2 overflow-x-auto" data-home-accounts-scroll>
+        <EntityMenu v-for="node in props.home.accounts.value" :key="node.store.id" :target="{ kind: 'store', id: node.store.id }" :title="node.store.name">
         <RouterLink
-          v-for="node in props.home.accounts.value"
-          :key="node.store.id"
           :to="{ name: 'wallet', params: { id: node.store.id } }"
           class="grid w-[150px] shrink-0 snap-start gap-2.5 rounded-lg border border-border bg-card p-3.5"
         >
@@ -72,11 +72,12 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
             <Money :amount="node.subtree_base" :currency="currency" :decimals="0" />
           </span>
         </RouterLink>
+        </EntityMenu>
       </div>
     </SectionState>
   </section>
   <Card v-else flush class="overflow-hidden" data-home-card="accounts">
-    <HomeCardHeader :title="t('homeScreen.accounts.title')" :to="{ name: 'stores' }">
+    <HomeCardHeader :title="t('homeScreen.accounts.title')" :to="{ name: 'money-wealth' }">
       <template #link>
         <span class="inline-flex items-baseline gap-1">
           {{ t('home.figures.capital') }}

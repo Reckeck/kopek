@@ -106,7 +106,6 @@ function removeLimit() {
         :label="t('limitEditor.warnLabel')"
         :title="t('limitEditor.warnLabel')"
         :options="WARN"
-        class="border-b border-border"
         data-limit-warn
         @update:model-value="warn = $event === 'near'"
       />

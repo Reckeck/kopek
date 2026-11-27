@@ -4,21 +4,19 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 
 import { AmountInput } from '@/shared/ui/amount-input'
-import { Badge } from '@/shared/ui/badge'
-import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
-import { Label } from '@/shared/ui/label'
 import { Select, SelectItem } from '@/shared/ui/select'
 import { call } from '@/shared/api/ipc'
 import { useContacts } from '@/shared/api/queries'
+import { currencySymbol } from '@/shared/lib/format'
 
 import { automationLabel } from '../../model/automation-label'
 import { useUtilityForm } from '../../model/use-utility-form'
+import { ItemRow } from '../item-row'
 
 /**
- * Step 2 of the rent (Wallets-3 · 17): the month's amount and the deposit, the
- * day it is due, and the automation that pays it — then the bill leaves it out.
- * A fixed item asks for its amount only.
+ * The rows of a fixed item and of the rent (board 482971, the «Фиксированная» / «Аренда» sides): the month's sum;
+ * the rent adds the deposit, the day it is due and the automation that pays it — then the bill leaves it out.
  */
 const { t } = useI18n()
 const { kind, amount, deposit, dueDay, automationId, currency, nodes, form } = useUtilityForm()
@@ -33,35 +31,29 @@ const options = computed(() =>
     .filter((entry) => entry.active || entry.id === automationId.value)
     .map((entry) => ({ id: entry.id, label: automationLabel(entry, t, storeName, contactName) })),
 )
-const code = computed(() => currency.value.toUpperCase())
+const AMOUNT = ['w-36 border-transparent shadow-none hover:border-input', '[&_input]:text-right']
 </script>
 
 <template>
-  <FormField for="utility-amount" :label="rent ? t('utilities.rent') : t('utilityEdit.monthly')" required :error="form.error('amount')">
-    <AmountInput id="utility-amount" v-model="amount">
-      <template #suffix><Badge variant="secondary" class="font-normal">{{ code }}</Badge></template>
+  <ItemRow for="utility-amount" :label="rent ? t('utilities.rent') : t('utilityEdit.monthly')" required :error="form.error('amount')">
+    <AmountInput id="utility-amount" v-model="amount" placeholder="0" :class="AMOUNT">
+      <template #suffix><span class="pe-2 text-sm">{{ currencySymbol(currency) }}</span></template>
     </AmountInput>
-    <p v-if="!rent" class="text-xs text-muted-foreground">{{ t('utilityEdit.staticHint') }}</p>
-  </FormField>
+  </ItemRow>
   <template v-if="rent">
-    <div class="grid items-start gap-3 @lg:grid-cols-2">
-      <FormField for="utility-deposit" :label="t('utilities.deposit')" :error="form.error('deposit')">
-        <AmountInput id="utility-deposit" v-model="deposit">
-          <template #suffix><Badge variant="secondary" class="font-normal">{{ code }}</Badge></template>
-        </AmountInput>
-        <p class="text-xs text-muted-foreground">{{ t('utilityEdit.depositHint') }}</p>
-      </FormField>
-      <FormField for="utility-due" :label="t('utilities.dueDay')" required :error="form.error('dueDay')">
-        <Input id="utility-due" v-model="dueDay" inputmode="numeric" />
-      </FormField>
-    </div>
-    <div class="grid gap-1.5">
-      <Label for="utility-automation">{{ t('utilityEdit.automation') }}</Label>
-      <Select id="utility-automation" v-model="automationId">
+    <ItemRow for="utility-deposit" :label="t('utilities.deposit')" :error="form.error('deposit')">
+      <AmountInput id="utility-deposit" v-model="deposit" :class="AMOUNT">
+        <template #suffix><span class="pe-2 text-sm">{{ currencySymbol(currency) }}</span></template>
+      </AmountInput>
+    </ItemRow>
+    <ItemRow for="utility-due" :label="t('utilities.dueDay')" required :error="form.error('dueDay')">
+      <Input id="utility-due" v-model="dueDay" inputmode="numeric" class="h-9 w-20 border-transparent text-right shadow-none hover:border-input" />
+    </ItemRow>
+    <ItemRow for="utility-automation" :label="t('utilityEdit.automation')">
+      <Select id="utility-automation" v-model="automationId" class="h-9 w-48">
         <SelectItem value="">{{ t('utilities.noAutomation') }}</SelectItem>
         <SelectItem v-for="entry in options" :key="entry.id" :value="entry.id">{{ entry.label }}</SelectItem>
       </Select>
-      <p class="text-xs text-muted-foreground">{{ t('utilityEdit.automationHint') }}</p>
-    </div>
+    </ItemRow>
   </template>
 </template>

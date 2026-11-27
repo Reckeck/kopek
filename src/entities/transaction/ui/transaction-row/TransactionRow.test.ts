@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/shared/lib/phone', async () => {
   const { ref } = await import('vue')
-  return { useIsPhone: () => ref(false) }
+  return { useIsPhone: () => ref(false), useCoarsePointer: () => ref(false) }
 })
 vi.mock('@/shared/lib/tx-context', () => ({
   useTxContext: () => ({

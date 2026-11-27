@@ -1,32 +1,34 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ChevronRight } from 'lucide-vue-next'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { formatDayMonth } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
 import { Switch } from '@/shared/ui/switch'
 
 import { useMine } from '../model/use-mine'
+import { mineEntity, useMineMenu } from '../model/use-mine-menu'
 
 /**
  * «Мои правила» (board 485854): what fires on its own, a name, how it runs and a switch on each row.
- * The phone's card leads to the journal from its head («Журнал ›»). A scheme opens the rule editor:
- * its own page (`automation-rule`), or in place on the desktop rules screen (`inPlace`: `?rule=<id>`,
- * the picked row `aria-current`).
+ * The phone's card leads to the journal from its head («Журнал ›»). A scheme opens its card (board 478859), or
+ * loads into the editor in place on the desktop rules screen (`inPlace`: `?rule=<id>`, the picked row `aria-current`).
  */
 const props = defineProps<{ journalLink?: boolean; inPlace?: boolean }>()
 const { t } = useI18n()
 const { list, items, setActive } = useMine()
 const route = useRoute()
+const router = useRouter()
+const menuOf = useMineMenu()
 
-/** A repeat opens its card in place; a reminder and an alert lead to their lists. */
+/** A rule opens its card («Automation — done», board 478859; the editor from its «⋯»); a reminder and an alert lead to their lists. */
 function target(item: MineItem) {
   if (item.kind === 'reminder') return { name: 'automations-reminders' }
   if (item.kind === 'alert') return { name: 'automations-alerts' }
   if (item.kind === 'scheme' && props.inPlace) return { query: { ...route.query, rule: item.id } }
-  if (item.kind === 'scheme') return { name: 'automation-rule', params: { id: item.id } }
   return { query: { ...route.query, card: item.id } }
 }
 
@@ -66,9 +68,17 @@ function subtitle(item: MineItem): string {
       @retry="list.refetch()"
     >
       <ul class="px-4 pb-1.5">
-        <li
+        <!-- A right click (a long press on touch): «Открыть» as the row, on/off, run now, then the card's actions. -->
+        <EntityMenu
           v-for="item in items"
           :key="`${item.kind}-${item.id}`"
+          :target="mineEntity(item)"
+          :title="item.name"
+          :description="subtitle(item)"
+          :actions="menuOf(item)"
+          :open="() => void router.push(target(item))"
+        >
+        <li
           class="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0"
           :data-mine-row="item.kind"
           :aria-current="picked(item) ? 'true' : undefined"
@@ -87,6 +97,7 @@ function subtitle(item: MineItem): string {
             @update:model-value="(value) => setActive(item, value)"
           />
         </li>
+        </EntityMenu>
       </ul>
     </SectionState>
   </Card>

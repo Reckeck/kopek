@@ -37,6 +37,7 @@ fn doc() -> VaultDoc {
             essential: None,
             passive: None,
             period_rule: None,
+            parent: None,
         }],
         ..VaultDoc::default()
     }

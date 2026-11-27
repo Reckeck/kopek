@@ -36,7 +36,6 @@ const value = computed(() => {
 function pick(key: string | null) {
   category.value = key
   open.value = false
-  search.value = ''
 }
 </script>
 

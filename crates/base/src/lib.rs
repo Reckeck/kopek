@@ -8,6 +8,7 @@ pub mod calc;
 pub mod calendar;
 pub mod error;
 pub mod limits;
+pub mod requisite;
 pub mod routes;
 pub mod secret;
 pub mod time;

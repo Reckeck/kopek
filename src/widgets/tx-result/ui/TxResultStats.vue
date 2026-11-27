@@ -26,7 +26,7 @@ const times = computed(() => {
   <div class="grid gap-6" data-tx-result-stats>
     <Card flush class="px-4 pt-4 pb-2">
       <h2 class="pb-2 text-base font-medium">{{ t('txResult.stats.title') }}</h2>
-      <dl class="grid grid-cols-[auto_minmax(0,1fr)] text-sm [&>*]:border-b [&>*]:border-border [&>*]:py-3">
+      <dl class="grid grid-cols-[auto_minmax(0,1fr)] text-sm [&>*]:border-b [&>*]:border-border [&>*]:py-3 [&>*:nth-last-child(-n+2)]:border-b-0">
         <dt class="text-muted-foreground">{{ t('txResult.stats.count') }}</dt>
         <dd class="text-right font-medium tabular-nums">{{ numberFormat().format(props.stats.count) }}</dd>
         <dt class="text-muted-foreground">{{ t('txResult.stats.sum') }}</dt>

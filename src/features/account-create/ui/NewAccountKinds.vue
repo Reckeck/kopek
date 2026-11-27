@@ -33,7 +33,8 @@ function hint(info: NewAccountKindInfo) {
         :key="info.id"
         variant="ghost"
         size="block"
-        class="flex h-auto w-full items-center gap-3 rounded-none border-b border-border px-0 py-0 hover:bg-transparent"
+        class="flex h-auto w-full items-center gap-3 rounded-none border-b border-border px-0 py-0 last:border-b-0 hover:bg-transparent
+          active:bg-transparent data-[state=open]:bg-transparent"
         :disabled="!info.kind"
         :data-new-account-kind="info.id"
         @click="emit('pick', info)"

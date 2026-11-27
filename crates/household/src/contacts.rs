@@ -14,7 +14,9 @@ use mwt_base::time::secs_or_now;
 use mwt_model::AssetRef;
 use mwt_model::VaultDoc;
 use mwt_model::{AccountRef, DebtEffect, LegRole, Transaction};
-use mwt_model::{Contact, ContactAccount, ContactKind, DebtTerms};
+use mwt_model::{CompanyProfile, Contact, ContactAccount, ContactKind, DebtTerms};
+
+use crate::requisites::{CompanyDraft, plan_company};
 use mwt_money::books::Books;
 use mwt_money::tree::root_of;
 
@@ -80,6 +82,11 @@ pub struct ContactDraft {
     /// Directory group ("Family", «P2P»); empty = grouped by kind.
     #[serde(default)]
     pub group: String,
+    /// The business profile of a company («Компания / ИП»). `None` keeps what is
+    /// stored (and an older form never sends it); ignored for other kinds.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub company: Option<CompanyDraft>,
 }
 
 /// Due date and note for a debt with a contact in one asset.
@@ -142,6 +149,7 @@ pub struct ContactEdit {
     pub note: String,
     pub accounts: Vec<ContactAccount>,
     pub group: String,
+    pub company: Option<CompanyProfile>,
 }
 
 /// What `set_debt_terms` will write: the terms of one debt in one asset are
@@ -233,6 +241,7 @@ fn checked_name(draft: &ContactDraft) -> Result<String> {
 /// The contact a draft creates.
 pub fn plan_create_contact(draft: ContactDraft, created_at: &str) -> Result<Contact> {
     let name = checked_name(&draft)?;
+    let company = plan_company(None, draft.kind, &name, draft.company, created_at)?;
     Ok(Contact {
         id: uuid::Uuid::new_v4().to_string(),
         name,
@@ -242,15 +251,25 @@ pub fn plan_create_contact(draft: ContactDraft, created_at: &str) -> Result<Cont
         archived: false,
         created_at: created_at.to_string(),
         group: draft.group.trim().to_string(),
+        company,
+        not_duplicates: Vec::new(),
     })
 }
 
 /// The new fields of a contact. An account that disappeared from the draft
-/// but is used by a transaction is kept, deactivated.
-pub fn plan_update_contact(doc: &VaultDoc, id: &str, draft: ContactDraft) -> Result<ContactEdit> {
+/// but is used by a transaction is kept, deactivated. Changed company
+/// requisites become a new dated version (`requisites::versions`).
+pub fn plan_update_contact(
+    doc: &VaultDoc,
+    id: &str,
+    draft: ContactDraft,
+    now: &str,
+) -> Result<ContactEdit> {
     let name = checked_name(&draft)?;
+    let stored = require_contact(doc, id)?;
+    let company = plan_company(Some(stored), draft.kind, &name, draft.company, now)?;
     let mut accounts = clean_accounts(draft.accounts)?;
-    for old in &require_contact(doc, id)?.accounts {
+    for old in &stored.accounts {
         if !accounts.iter().any(|account| account.id == old.id)
             && contact_in_use(doc, id, Some(&old.id))
         {
@@ -266,6 +285,7 @@ pub fn plan_update_contact(doc: &VaultDoc, id: &str, draft: ContactDraft) -> Res
         note: draft.note.trim().to_string(),
         accounts,
         group: draft.group.trim().to_string(),
+        company,
     })
 }
 

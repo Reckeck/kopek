@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
+import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 
@@ -31,6 +32,8 @@ const open = computed({
     if (!value && session.value) decide(false)
   },
 })
+/** The session ends as the dialog closes: the sliding dialog keeps what it showed. */
+const shown = useHeldWhileClosed(open, session)
 
 watch(session, (next) => {
   if (!next) answered.value = null
@@ -53,13 +56,13 @@ function decide(accept: boolean) {
   <Dialog overlay="sync-plan"
     v-model:open="open"
     size="lg"
-    :title="t('sync.plan.title', { name: session?.name ?? '' })"
-    :description="session?.plan ? t(`sync.plan.reason.${session.plan.reason}`) : undefined"
+    :title="t('sync.plan.title', { name: shown?.name ?? '' })"
+    :description="shown?.plan ? t(`sync.plan.reason.${shown.plan.reason}`) : undefined"
   >
-    <div v-if="session?.plan" class="grid gap-3">
-      <p class="text-sm">{{ t('sync.plan.total', { count: session.plan.summary.total }) }}</p>
-      <SyncAfter v-if="session.plan.after" :after="session.plan.after" />
-      <SyncChanges :summary="session.plan.summary" />
+    <div v-if="shown?.plan" class="grid gap-3">
+      <p class="text-sm">{{ t('sync.plan.total', { count: shown.plan.summary.total }) }}</p>
+      <SyncAfter v-if="shown.plan.after" :after="shown.plan.after" />
+      <SyncChanges :summary="shown.plan.summary" />
       <p class="text-xs text-muted-foreground">{{ t('sync.plan.safety') }}</p>
       <p class="text-xs text-muted-foreground">{{ t('sync.plan.declineHint') }}</p>
     </div>

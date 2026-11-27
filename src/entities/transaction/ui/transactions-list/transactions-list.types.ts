@@ -17,7 +17,7 @@ export interface TransactionsListProps {
    * box over the icon; while something is picked every row has its box and a day its «выбрать весь день».
    */
   selection?: Selection | null
-  /** The right-click menu of a row on a computer (board 373653). */
+  /** The right-click menu of a row on a computer (board 373653); left out, the shell's operation menu, `null`: none. */
   rowMenu?: ((tx: Transaction) => UiAction[]) | null
   /** A result with no day headers (boards 437954, 409005): the `head` slot on top, each row ends with its day. */
   flat?: boolean

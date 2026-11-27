@@ -21,7 +21,7 @@ describe('goBackOrToRoot', () => {
     window.history.replaceState({ back: null }, '')
     const router = setup()
     goBackOrToRoot(router, { name: 'wallet', query: {} })
-    expect(router.push).toHaveBeenCalledWith({ name: 'stores', query: {} })
+    expect(router.push).toHaveBeenCalledWith({ name: 'money-wealth', query: {} })
     expect(router.back).not.toHaveBeenCalled()
   })
 

@@ -16,7 +16,8 @@ const phone = useIsPhone()
 const ruleId = computed(() => (typeof route.params.id === 'string' && route.params.id ? route.params.id : null))
 const editor = useRuleEditor(ruleId)
 const words = useRuleWords(editor.rule)
-const save = () => editor.save((saved) => void router.replace({ name: 'automation-rule', params: { id: saved.id } }))
+// «Сохранить» → the rule's card («Automation — done», board 478859).
+const save = () => editor.save((saved) => void router.replace({ name: 'automations', query: { card: saved.id } }))
 </script>
 
 <template>

@@ -1,0 +1,34 @@
+/** `What's new` of «Люди» and «Контакты» (mockup page 08): its own file. */
+import type { WhatsNewEntry } from './whats-new.types'
+
+export const WHATS_NEW_CONTACTS: WhatsNewEntry[] = [
+  {
+    id: 'contactsList',
+    date: '2026-11-27',
+    points: [
+      { key: 'list', route: 'contacts-list' },
+      { key: 'create', route: 'contacts-list' },
+    ],
+  },
+  {
+    id: 'events',
+    date: '2026-11-27',
+    points: [
+      { key: 'create', route: 'contacts' },
+      { key: 'event', route: 'money-together' },
+      { key: 'summary', route: 'money-together' },
+    ],
+  },
+  {
+    id: 'people',
+    date: '2026-11-27',
+    points: [
+      { key: 'balances', route: 'contacts' },
+      { key: 'person', route: 'contacts' },
+      { key: 'debts', route: 'people-debts' },
+      { key: 'contacts', route: 'contacts-list' },
+      { key: 'debt', route: 'contacts' },
+      { key: 'editor', route: 'contacts-list' },
+    ],
+  },
+]

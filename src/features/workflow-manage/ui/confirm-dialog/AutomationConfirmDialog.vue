@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ArrowLeftRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
-import { formatDate } from '@/shared/lib/format'
+import { formatDayMonth } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
+import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { useWorkflowActions } from '../../model/use-workflow-actions'
 
 /**
- * `Run `Subscriptions`?` (Full-New-Fixes 7): the operation as it will be written —
- * sum in its own currency, wallet, category (only if there is one), the run's date.
- * The run does it with the values it saved, so they are shown, not edited.
+ * «Записать?» (phone 485343, desktop 1032085): what the rule offers — where the money goes, the day and the sum —
+ * with «Да, записать» and «Пропустить». The run books the values it saved, so the sum is shown, not edited.
  */
 const props = defineProps<{ entry: JournalEntry | null; storeName: (id: string) => string }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -27,6 +28,10 @@ const money = computed(() => props.entry?.money ?? null)
 const from = computed(() => (money.value?.from_store ? props.storeName(money.value.from_store) : ''))
 const into = computed(() => (money.value?.to_store ? props.storeName(money.value.to_store) : ''))
 const category = computed(() => (money.value?.category ? categoryKeyLabel(money.value.category, categories.data.value, t) : ''))
+const what = computed(() => (from.value && into.value ? `${from.value} → ${into.value}` : from.value || into.value || category.value || props.entry?.name || ''))
+const line = computed(() => [props.entry ? formatDayMonth(props.entry.at) : '', category.value && from.value && into.value ? '' : category.value, props.entry?.note ?? '']
+  .filter(Boolean)
+  .join(' · '))
 
 function answer(yes: boolean) {
   const id = props.entry?.wait_id
@@ -36,38 +41,32 @@ function answer(yes: boolean) {
 </script>
 
 <template>
-  <Dialog overlay="automation-confirm" v-model:open="open" size="sm" :title="t('automations.confirm.runTitle', { name: props.entry?.name ?? '' })">
-    <div class="grid gap-3 px-4 pb-2 text-sm" data-automation-confirm>
-      <p class="text-muted-foreground">{{ t('automations.confirm.written') }}</p>
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-        <dt class="text-muted-foreground">{{ t('automations.confirm.amount') }}</dt>
-        <dd class="text-right font-semibold tabular-nums" data-automation-confirm-amount>
+  <Dialog overlay="automation-confirm" v-model:open="open" plain size="sheet" :title="t('automations.confirm.bookTitle')">
+    <div class="grid gap-3" data-automation-confirm>
+      <p class="text-sm text-muted-foreground">{{ t('automations.confirm.offers', { name: props.entry?.name ?? '' }) }}</p>
+      <div class="flex items-center gap-3 border-b border-border pb-3">
+        <IconBadge :icon="ArrowLeftRight" size="md" />
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-base font-medium">{{ what }}</span>
+          <span class="block truncate text-sm text-muted-foreground">{{ line }}</span>
+        </span>
+        <Money v-if="money?.amount" class="shrink-0 text-base" :amount="money.amount" :currency="money.currency ?? undefined" :decimals="0" :at="props.entry?.at" />
+      </div>
+      <div class="flex items-center justify-between gap-3 pb-3 text-sm">
+        <span class="text-muted-foreground">{{ t('automations.confirm.amount') }}</span>
+        <span class="font-medium tabular-nums" data-automation-confirm-amount>
           <Money v-if="money?.amount" :amount="money.amount" :currency="money.currency ?? undefined" :decimals="2" :at="props.entry?.at" />
           <template v-else>—</template>
-        </dd>
-        <template v-if="from">
-          <dt class="text-muted-foreground">{{ t('automations.confirm.fromWallet') }}</dt>
-          <dd class="min-w-0 truncate text-right">{{ from }}</dd>
-        </template>
-        <template v-if="into">
-          <dt class="text-muted-foreground">{{ t('automations.confirm.toWallet') }}</dt>
-          <dd class="min-w-0 truncate text-right">{{ into }}</dd>
-        </template>
-        <template v-if="category">
-          <dt class="text-muted-foreground">{{ t('automations.confirm.category') }}</dt>
-          <dd class="min-w-0 truncate text-right">{{ category }}</dd>
-        </template>
-        <dt class="text-muted-foreground">{{ t('automations.confirm.date') }}</dt>
-        <dd class="text-right">{{ formatDate(props.entry?.at) }}</dd>
-      </dl>
+        </span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <Button class="h-11 text-base" :loading="answerWait.isPending.value" data-automation-yes @click="answer(true)">
+          {{ t('automations.confirm.bookYes') }}
+        </Button>
+        <Button variant="outline" class="h-11 text-base" :disabled="answerWait.isPending.value" data-automation-skip @click="answer(false)">
+          {{ t('automations.confirm.skipOnce') }}
+        </Button>
+      </div>
     </div>
-    <template #footer>
-      <Button variant="outline" class="max-md:h-11" :disabled="answerWait.isPending.value" data-automation-skip @click="answer(false)">
-        {{ t('automations.confirm.skip') }}
-      </Button>
-      <Button class="max-md:h-11" :disabled="answerWait.isPending.value" data-automation-yes @click="answer(true)">
-        {{ t('automations.confirm.run') }}
-      </Button>
-    </template>
   </Dialog>
 </template>

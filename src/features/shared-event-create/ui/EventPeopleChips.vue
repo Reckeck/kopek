@@ -30,12 +30,10 @@ const found = computed(() => {
 function pickContact(contact: Contact) {
   props.draft.addContact(contact)
   open.value = false
-  search.value = ''
 }
 function pickGuest() {
   props.draft.addGuest(search.value)
   open.value = false
-  search.value = ''
 }
 const CHIP = 'inline-flex h-9 items-center gap-1 rounded-full bg-primary pl-3 text-sm font-medium text-primary-foreground'
 </script>

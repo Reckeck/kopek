@@ -90,6 +90,8 @@ pub fn budget_status_by(
 ) -> Vec<BudgetStatus> {
     let cal = Calendar::new(zone);
     let today = cal.date_of(now);
+    // A category's limit covers its subcategories (spec «Subcategories»).
+    let tree = mwt_model::CategoryTree::new(&books.doc().categories);
     books
         .doc()
         .budgets
@@ -117,7 +119,7 @@ pub fn budget_status_by(
             .filter(|flow| matches!(flow.class, FlowClass::Fixed | FlowClass::Daily))
             .filter(|flow| match &budget.target {
                 BudgetTarget::Total => true,
-                BudgetTarget::Category(key) => flow.categories.contains(key),
+                BudgetTarget::Category(key) => tree.covers(key, &flow.categories),
                 BudgetTarget::Store(_) => scope
                     .as_ref()
                     .is_some_and(|ids| flow.stores.iter().any(|id| ids.contains(id))),

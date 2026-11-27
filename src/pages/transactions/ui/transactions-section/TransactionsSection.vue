@@ -58,7 +58,9 @@ const tabs = computed(() => [
         <div v-if="switchShown" class="flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
           <RouteTabs :tabs="tabs" look="segmented" />
         </div>
-        <div :id="OPS_TOOLBAR_ID" class="flex min-w-0 flex-1 items-center gap-3 empty:hidden max-md:basis-auto" />
+        <!-- A list narrowed by an open card (1280 px): the filters take a row of their own under the switch instead of
+             breaking into a ragged second line (owner, 27.11). -->
+        <div :id="OPS_TOOLBAR_ID" class="flex min-w-0 flex-1 items-center gap-3 empty:hidden max-md:basis-auto @max-[46rem]:basis-full" />
       </div>
       <div class="min-w-0" data-tour="section-content"><RouterView /></div>
     </div>

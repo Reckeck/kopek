@@ -43,7 +43,7 @@ const text = computed(() => (shown.value && props.label) || shown.value || props
 const triggerClass = computed(() =>
   cn(
     props.rowLabel
-      ? 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent'
+      ? 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
       : props.chip
         ? 'h-9 w-auto max-w-full justify-start gap-2 rounded-full px-3 font-normal'
         : 'w-full justify-start gap-2 px-3 font-normal',

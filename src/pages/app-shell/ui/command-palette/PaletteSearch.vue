@@ -115,6 +115,14 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   event.preventDefault()
   actionsFor.value = { target, title: row.dataset.title ?? '' }
 })
+/** A right click on a found entity shows its actions in the palette, as → does (owner, 27.11): no menu over the dialog. */
+useEventListener(window, 'contextmenu', (event: MouseEvent) => {
+  const row = props.open ? (event.target as Element | null)?.closest<HTMLElement>('[data-command-palette] [data-entity]') : null
+  const target = row?.dataset.entity ? parseEntityKey(row.dataset.entity) : null
+  if (!row || !target) return
+  event.preventDefault()
+  actionsFor.value = { target, title: row.dataset.title ?? '' }
+})
 </script>
 
 <template>

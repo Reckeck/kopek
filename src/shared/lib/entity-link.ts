@@ -70,12 +70,13 @@ export function withOpenStack(query: LocationQuery, stack: EntityRef[]): Locatio
   return { ...rest, [OPEN_QUERY_KEY]: stack.slice(-STACK_LIMIT).map(entityKey).join(STACK_SEPARATOR) }
 }
 
-/** The page of an entity that has one: a wallet, a goal, a workflow, a calculator scenario. */
+/** The page of an entity that has one: a wallet, a goal, a workflow, a calculator scenario, an asset. */
 export function entityPage(target: EntityRef): RouteLocationRaw | null {
   if (target.kind === 'store') return { name: 'wallet', params: { id: target.id } }
   if (target.kind === 'goal') return { name: 'money-goal', params: { id: target.id } }
   if (target.kind === 'workflow') return { name: 'workflow-edit', params: { id: target.id } }
   if (target.kind === 'scenario') return { name: 'money-calculator', query: { scenario: target.id } }
+  if (target.kind === 'asset') return { name: 'capital-asset', params: { id: target.id } }
   return null
 }
 
@@ -90,6 +91,7 @@ export function pageEntityKey(to: RouteLocationRaw | null | undefined): string |
   if (to.name === 'wallet') return `store:${id}`
   if (to.name === 'money-goal') return `goal:${id}`
   if (to.name === 'workflow-edit') return `workflow:${id}`
+  if (to.name === 'capital-asset') return `asset:${id}`
   return undefined
 }
 

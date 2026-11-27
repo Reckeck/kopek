@@ -26,7 +26,7 @@ describe('AmountKeypad', () => {
     const wrapper = mount(AmountKeypad, { props: { decimalMark: '.' } })
     for (const id of ['+', '-', '*', '/']) expect(wrapper.find(`[data-pad-key="${id}"]`).exists()).toBe(true)
     for (const key of wrapper.findAll('[data-pad-key]')) {
-      expect(key.classes()).toContain('h-14')
+      expect(key.classes()).toContain('h-12')
       expect(key.classes()).toContain('min-w-10')
     }
   })

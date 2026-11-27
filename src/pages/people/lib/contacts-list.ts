@@ -3,6 +3,11 @@ import type { DebtRow } from './people-balances'
 /** The list's chips (board 848766): everyone, only those with a debt, the archive. */
 export const CONTACT_SHOWS = ['all', 'debt', 'archive'] as const
 export type ContactShow = (typeof CONTACT_SHOWS)[number]
+/**
+ * The board's other chips, «Клиенты · Поставщики · Дозаполнить» (848766, 850008): they go between «С долгом» and
+ * «Архив» once contacts carry the company roles and fields (spec `typed-contacts`); hidden until then.
+ */
+export const PENDING_SHOWS = ['clients', 'suppliers', 'incomplete'] as const
 
 /** «Люди» and «Компании и ИП» (board 848766); exchangers go with the companies, below them. */
 export type ContactGroup = 'people' | 'companies'

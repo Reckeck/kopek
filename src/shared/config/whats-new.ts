@@ -7,46 +7,36 @@
  */
 import type { WhatsNewEntry } from './whats-new.types'
 // The extension lets tests/checks/onboarding.check.ts load this file.
+import { WHATS_NEW_ACCOUNT_SETTINGS } from './whats-new.account-settings.ts'
 import { WHATS_NEW_ARCHIVE } from './whats-new.archive.ts'
 import { WHATS_NEW_AUTUMN } from './whats-new.autumn.ts'
+import { WHATS_NEW_CATEGORIES } from './whats-new.categories.ts'
 import { WHATS_NEW_CRYPTO_NETWORK } from './whats-new.crypto-network.ts'
 import { WHATS_NEW_GOAL_SCREEN } from './whats-new.goal-screen.ts'
+import { WHATS_NEW_ASSET_SCREEN } from './whats-new.asset-screen.ts'
+import { WHATS_NEW_CAPITAL } from './whats-new.capital.ts'
+import { WHATS_NEW_AUTOMATIONS } from './whats-new.automations.ts'
 import { WHATS_NEW_NOVEMBER } from './whats-new.november.ts'
+import { WHATS_NEW_SETTINGS } from './whats-new.settings.ts'
+import { WHATS_NEW_QUICK_ADD } from './whats-new.quick-add.ts'
+import { WHATS_NEW_CONTACTS } from './whats-new.contacts.ts'
+import { WHATS_NEW_CHART_SPAN } from './whats-new.chart-span.ts'
+import { WHATS_NEW_CONTEXT_MENU } from './whats-new.context-menu.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_CONTEXT_MENU,
+  ...WHATS_NEW_CHART_SPAN,
+  ...WHATS_NEW_CATEGORIES,
+  ...WHATS_NEW_ACCOUNT_SETTINGS,
+  ...WHATS_NEW_CONTACTS,
+  ...WHATS_NEW_QUICK_ADD,
+  ...WHATS_NEW_SETTINGS,
+  ...WHATS_NEW_CAPITAL,
+  ...WHATS_NEW_AUTOMATIONS,
+  ...WHATS_NEW_ASSET_SCREEN,
   ...WHATS_NEW_GOAL_SCREEN,
-  {
-    id: 'accounts',
-    date: '2026-11-27',
-    points: [
-      { key: 'page', route: 'wallet' },
-      { key: 'history', route: 'wallet-history' },
-      { key: 'statement', route: 'wallet-statement' },
-    ],
-  },
-  {
-    id: 'events',
-    date: '2026-11-27',
-    points: [
-      { key: 'create', route: 'contacts' },
-      { key: 'event', route: 'money-together' },
-      { key: 'summary', route: 'money-together' },
-    ],
-  },
-  {
-    id: 'people',
-    date: '2026-11-27',
-    points: [
-      { key: 'balances', route: 'contacts' },
-      { key: 'person', route: 'contacts' },
-      { key: 'debts', route: 'people-debts' },
-      { key: 'contacts', route: 'contacts-list' },
-      { key: 'debt', route: 'contacts' },
-      { key: 'editor', route: 'contacts-list' },
-    ],
-  },
   {
     id: 'budgetCategory',
     date: '2026-11-27',

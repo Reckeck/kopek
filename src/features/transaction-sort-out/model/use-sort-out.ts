@@ -2,6 +2,7 @@ import { type Ref, computed, ref, watch } from 'vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
+import { useResetAfterClose } from '@/shared/lib/close-reset'
 import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
@@ -40,15 +41,16 @@ export function useSortOut(open: Ref<boolean>) {
         items.value = page.items
         index.value = 0
       }
-      if (!isOpen) items.value = []
     },
   )
+  /** The closing sheet keeps its operation on screen; the batch is dropped once it is gone. */
+  useResetAfterClose(open, () => (items.value = []))
   const current = computed(() => items.value[index.value] ?? null)
-  const done = computed(() => items.value.length > 0 && index.value >= items.value.length)
 
+  /** Past the last one the sheet closes on it: stepping beyond would blank the closing sheet. */
   function next() {
-    index.value += 1
-    if (index.value >= items.value.length) open.value = false
+    if (index.value + 1 >= items.value.length) open.value = false
+    else index.value += 1
   }
 
   const sort = useMutation({
@@ -79,5 +81,5 @@ export function useSortOut(open: Ref<boolean>) {
     },
   })
 
-  return { queue, items, index, current, done, next, sort }
+  return { queue, items, index, current, next, sort }
 }

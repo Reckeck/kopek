@@ -684,6 +684,7 @@ impl From<CategoryV4> for Category {
             essential: old.essential,
             passive: old.passive,
             period_rule: None,
+            parent: None,
         }
     }
 }

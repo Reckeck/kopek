@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
 import { formatMonthKey, numberFormat } from '@/shared/lib/format'
+import { useSpanDrag } from '@/shared/lib/use-span-drag'
+import { ChartSpanShade } from '@/shared/ui/chart-span'
 
 import { DEBTS_CHART, debtsBarWidth, debtsGeometry, debtsMonthAt } from '../lib/debts-chart'
 import type { PeopleDebtsData } from '../model/use-people-debts'
 
 /**
  * Chart/Debts by month (boards 858694, 1013997): owed to me (green, up) and what I owe (red, down) at each month's
- * end, the balance as a line, and the readout of the last month at rest or the one under the pointer.
+ * end, the balance as a line, and the readout of the last month at rest or the one under the pointer. A drag across
+ * the bars picks a span of months (`span`).
  */
 const props = defineProps<{ debts: PeopleDebtsData }>()
+const span = defineModel<ChartSpan | null>('span', { default: null })
 const { t, locale } = useI18n()
 
 /** «июн», «ноя» (board 858694): the first three letters in Russian, the short name elsewhere. */
@@ -37,12 +42,22 @@ function tickLabel(value: number) {
   return numberFormat().format(value)
 }
 
-const hovered = ref<number | null>(null)
-function track(event: PointerEvent) {
-  const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect()
-  if (!months.value.length || rect.width === 0) return
-  hovered.value = debtsMonthAt(event.clientX - rect.left, months.value.length, rect.width)
-}
+const keys = computed(() => months.value.map((month) => month.month))
+const drag = useSpanDrag({
+  keys,
+  indexAt: (offset, size) => debtsMonthAt(offset, months.value.length, size),
+  xOf: (index) => geometry.value?.bars[index]?.x,
+  pad: () => (drawn.value - DEBTS_CHART.left - DEBTS_CHART.right) / Math.max(months.value.length, 1) / 2,
+  span,
+})
+const hovered = drag.hovered
+const shade = computed(() => {
+  const band = drag.band.value
+  if (!band || !geometry.value) return null
+  const label = (index: number) => spanEdgeLabel(keys.value[index] ?? '', locale.value)
+  const bottom = DEBTS_CHART.height - DEBTS_CHART.bottom
+  return { x1: band.x1, x2: band.x2, top: 40, bottom, width: drawn.value, from: label(band.first), to: label(band.last) }
+})
 const readout = computed(() => {
   const chart = geometry.value
   const index = hovered.value ?? months.value.length - 1
@@ -63,11 +78,9 @@ const readoutLeft = computed(() => {
       :width="geometry.width"
       :height="DEBTS_CHART.height"
       :viewBox="`0 0 ${geometry.width} ${DEBTS_CHART.height}`"
-      class="block touch-pan-y"
+      class="block touch-pan-y select-none"
       aria-hidden="true"
-      @pointermove="track"
-      @pointerdown="track"
-      @pointerleave="hovered = null"
+      v-on="drag.handlers"
     >
       <g v-for="tick in geometry.ticks" :key="tick.value">
         <line
@@ -81,6 +94,7 @@ const readoutLeft = computed(() => {
         <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
       </g>
       <line v-if="readout && hovered !== null" :x1="readout.spot.x" :x2="readout.spot.x" :y1="56" :y2="readout.spot.dot.y" class="stroke-strong" stroke-width="1" />
+      <ChartSpanShade v-if="shade" v-bind="shade" />
       <g v-for="entry in geometry.bars" :key="entry.month">
         <rect :x="entry.x - bar - 1" :y="entry.up.y" :width="bar" :height="entry.up.height" rx="2" class="fill-chart-income" />
         <rect :x="entry.x + 1" :y="entry.down.y" :width="bar" :height="entry.down.height" rx="2" class="fill-chart-over" />

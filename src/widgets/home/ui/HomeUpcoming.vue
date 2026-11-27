@@ -5,6 +5,7 @@ import { CalendarDays } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
+import { upcomingEntity } from '@/shared/lib/upcoming-entity'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
@@ -42,6 +43,7 @@ const subtitle = (item: UpcomingItem) =>
           :subtitle="subtitle(item)"
           :icon="CalendarDays"
           :tone="Number(item.amount) > 0 ? 'positive' : 'ink'"
+          :entity="upcomingEntity(item)"
         >
           <template v-if="item.amount !== null" #value>
             <Money :amount="item.amount" :currency="item.asset?.symbol" :decimals="0" :flow="Number(item.amount) > 0 ? 'income' : 'expense'" />

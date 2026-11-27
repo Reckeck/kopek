@@ -53,7 +53,7 @@ const gaveCurrency = computed(() => props.view.gave?.symbol ?? props.flow.curren
     </Alert>
     <ChainSteps :links="links" @open="openTxDetails($event)" />
     <dl class="grid text-sm">
-      <div v-if="props.view.dealRate !== null" class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5">
+      <div v-if="props.view.dealRate !== null" class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
         <dt class="shrink-0 text-muted-foreground">{{ t('chain.dealRate') }}</dt>
         <dd class="min-w-0 text-right font-medium tabular-nums">
           <Money :amount="props.view.dealRate" :currency="gaveCurrency" :decimals="2" />
@@ -62,7 +62,7 @@ const gaveCurrency = computed(() => props.view.gave?.symbol ?? props.flow.curren
           </template>
         </dd>
       </div>
-      <div v-if="contact" class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5">
+      <div v-if="contact" class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
         <dt class="shrink-0 text-muted-foreground">{{ t('chain.via') }}</dt>
         <dd class="min-w-0 text-right font-medium">{{ contact }}</dd>
       </div>

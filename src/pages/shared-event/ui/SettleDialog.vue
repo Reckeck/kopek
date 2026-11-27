@@ -67,7 +67,7 @@ const ROW = 'flex min-h-16 items-center gap-3 py-2'
 <template>
   <Dialog v-model:open="open" plain size="sheet" overlay="event-settle" :title="t('eventScreen.close.title', { title: view?.event.title ?? '' })">
     <div class="grid gap-1" data-event-settle>
-      <div class="divide-y divide-border border-b border-border">
+      <div class="divide-y divide-border" :class="rest.length > 0 || waiting.length > 0 ? 'border-b border-border' : ''">
         <div v-for="row in done" :key="row.id" :class="ROW" :data-settled="row.id">
           <div class="min-w-0 flex-1">
             <p class="truncate text-base font-medium">{{ row.title }} <Money :amount="row.amount" :currency="props.data.currency.value" :decimals="0" /></p>
@@ -85,7 +85,7 @@ const ROW = 'flex min-h-16 items-center gap-3 py-2'
       </div>
       <template v-if="rest.length">
         <p class="pt-3 text-xs text-muted-foreground">{{ t('eventScreen.close.rest') }}</p>
-        <RadioGroup v-model="restKind" class="gap-0 divide-y divide-border border-b border-border">
+        <RadioGroup v-model="restKind" class="gap-0 divide-y divide-border" :class="waiting.length > 0 ? 'border-b border-border' : ''">
           <div class="flex min-h-13 items-center justify-between gap-3">
             <Label for="event-rest-off" class="text-base font-medium">
               {{ t('eventScreen.close.writeOff') }} <Money :amount="restAmount" :currency="props.data.currency.value" :decimals="0" />
@@ -104,7 +104,6 @@ const ROW = 'flex min-h-16 items-center gap-3 py-2'
         mode="date"
         :row-label="t('eventScreen.close.due')"
         :placeholder="t('eventScreen.close.noDue')"
-        class="border-b border-border"
       />
       <!-- The board's actions sit right under the rows, without the footer's rule. -->
       <div class="flex w-full gap-2 pt-1">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, CreditCard, FileText, Landmark, Link, Phone, Plus } from 'lucide-vue-next'
+import { ChevronRight, Plus } from 'lucide-vue-next'
 
 import { required, useFormValidation } from '@/shared/lib/form'
 import { currencySymbol } from '@/shared/lib/format'
@@ -13,6 +13,7 @@ import { Input } from '@/shared/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import { contactDraft, requisiteDetail, requisiteTitle } from '../lib/contact-draft'
+import { REQUISITE_ICONS } from '../lib/requisite-icons'
 import { useContactSave } from '../model/use-contact-save'
 import ContactGroupRow from './ContactGroupRow.vue'
 import RequisiteDialog from './RequisiteDialog.vue'
@@ -23,25 +24,18 @@ import RequisiteDialog from './RequisiteDialog.vue'
  * `contact`. The company's country, ИНН, КПП, ОГРН and address (boards 859394…860282) have no place in the vault yet.
  */
 const open = defineModel<boolean>('open', { required: true })
-const props = defineProps<{ contact?: Contact | null }>()
+/** `name` starts a new contact with a name typed elsewhere (a picker's search). */
+const props = defineProps<{ contact?: Contact | null; name?: string }>()
 const emit = defineEmits<{ saved: [contact: Contact] }>()
 const { t } = useI18n()
 
 const KINDS: ContactKind[] = ['person', 'company', 'exchanger']
-const ICONS: Record<DetailKind, typeof CreditCard> = {
-  card: CreditCard,
-  iban: Landmark,
-  account: Landmark,
-  crypto_address: Link,
-  url: Link,
-  phone: Phone,
-  other: FileText,
-}
 const draft = ref<ContactDraft>(contactDraft(null))
 let base: ContactDraft | undefined
 watch(open, (now) => {
   if (!now) return
   draft.value = contactDraft(props.contact ?? null)
+  if (!props.contact && props.name) draft.value.name = props.name
   base = props.contact ? contactDraft(props.contact) : undefined
 })
 
@@ -81,7 +75,7 @@ function submit(event: Event) {
 
 <template>
   <Dialog v-model:open="open" plain size="sheet" overlay="contact-editor" :title="t('contactEditor.title')">
-    <form id="contact-editor-form" class="grid gap-3" data-contact-editor @submit.prevent="submit">
+    <form id="contact-editor-form" class="grid gap-1" data-contact-editor @submit.prevent="submit">
       <FormField for="contact-editor-name" :label="t('contactEditor.name')" required :error="form.error('name')">
         <Input id="contact-editor-name" v-model="draft.name" class="h-12 text-base" autocomplete="off" data-contact-name />
       </FormField>
@@ -89,19 +83,19 @@ function submit(event: Event) {
         <ToggleGroupItem v-for="kind in KINDS" :key="kind" :value="kind" class="flex-1">{{ t(`contactEditor.kind.${kind}`) }}</ToggleGroupItem>
       </ToggleGroup>
       <ContactGroupRow v-model="draft.group" />
-      <p class="pt-2 text-xs text-muted-foreground">{{ t('contactEditor.requisites') }}</p>
-      <div class="divide-y divide-border" data-contact-requisites>
+      <p class="pt-3 text-xs text-muted-foreground">{{ t('contactEditor.requisites') }}</p>
+      <div class="divide-y divide-border [&:not(:empty)]:border-b [&:not(:empty)]:border-border" data-contact-requisites>
         <Button
           v-for="(account, index) in draft.accounts"
           :key="account.id || `new-${index}`"
           type="button"
           variant="ghost"
           size="block"
-          class="flex w-full items-center gap-3 rounded-none px-0 py-3 hover:bg-transparent"
+          class="flex w-full items-center gap-3 rounded-none px-0 py-3 hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent"
           :data-contact-requisite="index"
           @click="openRequisite(index)"
         >
-          <IconBadge :icon="ICONS[account.kind]" size="md" />
+          <IconBadge :icon="REQUISITE_ICONS[account.kind]" size="row" />
           <span class="grid min-w-0 flex-1">
             <span class="truncate text-base font-medium">{{ requisiteTitle(account) }}</span>
             <span class="truncate text-sm text-muted-foreground">{{ line(account) }}</span>
@@ -120,8 +114,8 @@ function submit(event: Event) {
           <Plus class="size-4" />{{ t('contactEditor.addRequisite') }}
         </Button>
       </div>
-      <p class="text-xs text-muted-foreground">{{ t('contactEditor.hint') }}</p>
-      <Button type="submit" class="h-11 w-full text-base" :loading="save.isPending.value" data-contact-save>{{ t('actions.save') }}</Button>
+      <p class="pt-1 text-xs text-muted-foreground">{{ t('contactEditor.hint') }}</p>
+      <Button type="submit" class="mt-1 h-11 w-full text-base" :loading="save.isPending.value" data-contact-save>{{ t('actions.save') }}</Button>
     </form>
     <RequisiteDialog v-model:open="requisiteOpen" :account="editedAccount" @save="saveRequisite" @remove="removeRequisite" />
   </Dialog>

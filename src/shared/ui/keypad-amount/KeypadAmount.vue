@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import { evaluateAmountExpr, hasOperator } from '@/shared/lib/amount-expr'
-import { normalizeAmount } from '@/shared/lib/amount-input'
+import { hasOperator } from '@/shared/lib/amount-expr'
 import { decimalMark } from '@/shared/lib/decimal-mark'
 import { useIsPhone } from '@/shared/lib/phone'
 import { AmountInput } from '@/shared/ui/amount-input'
 
-import { applyPadKey, padAmount, type PadKey } from '@/shared/lib/keypad-text'
+import { applyPadKey, padAmount, spacedExpression, type PadKey } from '@/shared/lib/keypad-text'
 
 /**
  * An amount of the quick form: the hero (a phone), the bold box of board 533527 (a desktop) or the
@@ -36,16 +35,14 @@ function press(key: PadKey) {
 }
 defineExpose({ press })
 
-const expression = computed(() => (hasOperator(typed.value) ? typed.value.replace(/\*/g, '×').replace(/\//g, '÷') : ''))
-const result = computed(() => {
-  if (!hasOperator(typed.value)) return ''
-  const outcome = evaluateAmountExpr(typed.value)
-  return outcome.ok ? `= ${normalizeAmount(outcome.value, { decimalMark: decimalMark() }).display}` : ''
-})
+/** `1200+150` as the board writes it: `1 200 + 150`. */
+const expression = computed(() => (hasOperator(typed.value) ? spacedExpression(typed.value, decimalMark()) : ''))
 </script>
 
 <template>
   <div class="grid min-w-0 gap-1">
+    <!-- The expression over the hero, its result in the field (board 463195): «1 200 + 150 =» above «1 350». -->
+    <p v-if="phone && expression" class="text-center text-sm tabular-nums text-muted-foreground" data-quick-expr>{{ expression }} =</p>
     <AmountInput
       :id="props.id"
       v-model="model"
@@ -61,6 +58,5 @@ const result = computed(() => {
     >
       <template v-if="$slots.suffix" #suffix><slot name="suffix" /></template>
     </AmountInput>
-    <p v-if="phone && expression" class="text-right text-xs tabular-nums text-muted-foreground" data-quick-expr>{{ expression }} {{ result }}</p>
   </div>
 </template>

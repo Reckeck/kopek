@@ -10,6 +10,7 @@ import { EnrichmentConsentDialog } from '@/features/enrichment-consent'
 import { ConverterDialog } from '@/features/currency-convert'
 import { QuickAddDialog } from '@/widgets/quick-add'
 import { AutomationGlance, WalletGlance } from '@/widgets/quick-glance'
+import { useTxRowMenu } from '@/widgets/tx-row-menu'
 import { UpdateNotice, useUpdateEvents } from '@/features/app-update'
 import { SyncBanner, SyncPairingDialog, SyncPlanDialog, useSyncEvents } from '@/features/vault-sync'
 import { MoneyCardHost, MoneyTooltipHost } from '@/entities/currency'
@@ -21,12 +22,15 @@ import { formatDayMonth } from '@/shared/lib/format'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { SECTION_HOTKEYS, useHotkey } from '@/shared/lib/hotkeys'
 import { useIsPhone } from '@/shared/lib/phone'
+import { screenTitle } from '@/shared/lib/page-title'
 import { useTheme } from '@/shared/lib/theme'
 import { provideTxGlances } from '@/shared/lib/tx-glances'
+import { provideTxMenu } from '@/shared/lib/tx-menu'
 import { useSettingsStore } from '@/shared/store/settings'
 import { useVaultStore } from '@/shared/store/vault'
 
 import { BOTTOM_FAB_CLEARANCE_CLASS, showsBottomFab } from './lib/bottom-fab'
+import { breadcrumbs } from './lib/breadcrumbs'
 import { NAV_SECTIONS, SECTION_TOP_ROUTES } from './lib/nav-sections'
 import { useBackButton } from './model/use-back-button'
 import { useBackendNotices } from './model/use-backend-notices'
@@ -55,6 +59,8 @@ import { categoryKeyLabel } from '@/shared/lib/categories'
  */
 // Every list of operations below makes a wallet's name and `Auto` a glance.
 provideTxGlances({ wallet: WalletGlance, automation: AutomationGlance })
+// …and every row of an operation has the same right-click menu / long-press sheet.
+provideTxMenu(useTxRowMenu())
 const { t } = useI18n()
 const route = useRoute()
 const settingsStore = useSettingsStore()
@@ -74,10 +80,17 @@ const { quickAddOpen, openSettings, lock } = useShellActions()
 
 /** On a wallet page and its balance history (board 442549) the bar names the wallet; elsewhere the screen. */
 const tree = useStoreTree()
-const walletName = computed(() => {
-  if (route.name !== 'wallet' && route.name !== 'wallet-history') return null
+/** The wallet of a wallet page and of the pages under it (history, statement, settings): the title, then a crumb. */
+const WALLET_ROUTES: readonly unknown[] = ['wallet', 'wallet-history', 'wallet-statement', 'wallet-settings']
+const storeName = computed(() => {
+  if (!WALLET_ROUTES.includes(route.name)) return null
   return flattenStoreTree(tree.data.value ?? []).find((node) => node.store.id === route.params.id)?.store.name ?? null
 })
+const walletName = computed(() => (route.name === 'wallet' ? storeName.value : null))
+/** «Бюджет › План ›» before a nested page's title on a desktop: the way back without a Back button (owner, 27.11). */
+const crumbs = computed(() =>
+  breadcrumbs(route, storeName.value).map((crumb) => ({ label: crumb.text ?? t(crumb.key ?? 'app.title'), to: crumb.to })),
+)
 // Home says `No connection` in its own bar, with the rates' age (Currency-2 · 8); the red badge is for the other screens.
 const headerOnline = computed(() => isOnline.value || route.name === 'dashboard')
 /** The day screen (board 409200) is titled by its day: «14 ноября». */
@@ -107,7 +120,15 @@ const goals = useQuery({ queryKey: ['goal-progress'], queryFn: () => call<GoalPr
 const goalTitle = computed(() => (onGoal.value ? (goals.data.value?.find((entry) => entry.goal.id === route.params.id)?.goal.name ?? null) : null))
 const pageTitle = computed(
   () =>
-    walletName.value ?? dayTitle.value ?? categoryTitle.value ?? contactTitle.value ?? eventTitle.value ?? goalTitle.value ?? t(route.meta.i18n ?? 'app.title'),
+    walletName.value ??
+    dayTitle.value ??
+    categoryTitle.value ??
+    contactTitle.value ??
+    eventTitle.value ??
+    goalTitle.value ??
+    // A screen named after its thing (an asset, a DeFi position) says so itself (`useScreenTitle`).
+    screenTitle() ??
+    t(route.meta.i18n ?? 'app.title'),
 )
 useRecordPlaces(pageTitle)
 useHotkey('quickAdd', () => (quickAddOpen.value = true))
@@ -163,6 +184,7 @@ const pageClass = computed(() => {
       <AppHeader
         v-if="!fullscreen"
         :title="pageTitle"
+        :crumbs="crumbs"
         :online="headerOnline"
         :covered="vault.sandbox"
       >

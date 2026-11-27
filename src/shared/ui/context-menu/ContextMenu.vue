@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import { ContextMenuContent, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from 'reka-ui'
 
-import { MENU_CONTENT_CLASS, visibleActions } from './context-menu.constants'
+import { MENU_CONTENT_CLASS, resolveActions, visibleActions } from './context-menu.constants'
 import type { ContextMenuProps } from './context-menu.types'
 import ContextMenuEntries from './ContextMenuEntries.vue'
 
 const props = withDefaults(defineProps<ContextMenuProps>(), { disabled: false, lazy: false })
-const off = computed(() => props.disabled || (!props.lazy && !visibleActions(props.actions).length))
+const lazy = computed(() => props.lazy || typeof props.actions === 'function')
+const off = computed(() => props.disabled || (!lazy.value && !visibleActions(resolveActions(props.actions)).length))
 </script>
 
 <template>
@@ -19,7 +20,8 @@ const off = computed(() => props.disabled || (!props.lazy && !visibleActions(pro
     </ContextMenuTrigger>
     <ContextMenuPortal>
       <ContextMenuContent :class="MENU_CONTENT_CLASS" data-context-menu>
-        <ContextMenuEntries :actions="props.actions" />
+        <!-- Rendered only while open: a lazy source is called here. -->
+        <ContextMenuEntries :actions="resolveActions(props.actions)" />
       </ContextMenuContent>
     </ContextMenuPortal>
   </ContextMenuRoot>

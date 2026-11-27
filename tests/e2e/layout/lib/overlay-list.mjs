@@ -71,12 +71,17 @@ export const OVERLAYS = [
     layer: overlay('sandbox-reset'), cleanup: PINIA('vault', 'status = { ...store.status, sandbox: false }'),
   },
   // 3.2 Unlock screen (T41). vault-receive and app-settings-unlock return with T42.
-  { id: 'vault-create', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-unlock-create]' }], layer: overlay('vault-create') },
-  { id: 'vault-unlock', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-recents-other]' }], layer: overlay('vault-unlock') },
+  { id: 'vault-create', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-unlock-other]', wait: 400 }, { click: '[data-unlock-sheet-create]' }], layer: overlay('vault-create') },
+  { id: 'vault-unlock', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-unlock-other]', wait: 400 }, { click: '[data-recents-other]' }], layer: overlay('vault-unlock') },
   // Money: the rebuilt plan and calculator
   { id: 'budget', route: '/money/plan', phone: true, open: [{ query: { new: 'limit' } }], layer: overlay('budget'), keys: ['new'] },
   { id: 'limit', route: '/money/plan', phone: true, open: [{ query: { new: 'limit', category: 'groceries' } }], layer: overlay('limit'), keys: ['new'] },
   { id: 'goal', route: '/money/plan', phone: true, open: [{ click: '[data-plan-goal]' }], layer: overlay('goal') },
+  // «Категории и правила»: a category's actions, its editor, a rule's editor, the delete question.
+  { id: 'category-details', route: '/money/categories', phone: 'only', open: [{ click: '[data-category-row] button' }], layer: overlay('category-details'), keys: ['category'] },
+  { id: 'category-edit', route: '/money/categories?category=groceries', open: [{ click: '[data-category-edit]' }], layer: overlay('category-edit') },
+  { id: 'rule-edit', route: '/money/categories?tab=rules', phone: 'only', open: [{ click: '[data-rule-row] button' }], layer: overlay('rule-edit') },
+  { id: 'category-delete', route: '/money/categories?category=groceries', open: [{ click: '[data-category-delete]' }], layer: overlay('category-delete') },
   { id: 'calc-compare', route: '/money/calculator', phone: true, open: [{ click: '[data-calc-compare]' }], layer: overlay('calc-compare') },
   { id: 'sync-pairing', route: '/', phone: true, open: [{ eval: SYNC_SESSION('pairing'), wait: 600 }], layer: overlay('sync-pairing'), cleanup: SYNC_RESET },
   { id: 'entity-automation', route: '/automations', phone: true, open: [{ query: { card: '{automation}' } }], layer: '[data-automation-card]', keys: ['card'] },
@@ -88,6 +93,7 @@ export const OVERLAYS = [
   { id: 'reminder', route: '/automations/reminders', phone: true, open: [{ query: { new: 'reminder' } }], layer: overlay('reminder'), keys: ['new'] },
   { id: 'price-alert', route: '/automations/alerts', phone: true, open: [{ query: { new: 'alert' } }], layer: overlay('price-alert'), keys: ['new'] },
   { id: 'automation-edit', route: '/automations?edit={automation}', phone: true, fresh: true, open: [{ wait: 900 }], layer: overlay('automation-edit'), keys: ['edit'] },
+  { id: 'regular-payment', route: '/money/regular', phone: true, open: [{ query: { edit: 'new' } }], layer: overlay('regular-payment'), keys: ['edit'] },
   { id: 'confirm', route: '/automations/alerts', phone: true, open: [{ click: '[data-slot="confirm-button"]' }], layer: overlay('confirm') },
   { id: 'workflow-import', route: '/automations', open: [{ query: { import: '1' } }], layer: overlay('workflow-import'), keys: ['import'] },
   { id: 'workflow-vars', route: '/automations/workflows', phone: true, open: [{ query: { vars: '1' } }], layer: overlay('workflow-vars'), keys: ['vars'] },

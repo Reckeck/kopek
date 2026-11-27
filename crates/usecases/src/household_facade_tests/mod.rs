@@ -20,5 +20,6 @@ mod settle_tests;
 #[path = "../service/shared_events/testing.rs"]
 mod testing;
 mod text_tests;
+mod typed_contacts_tests;
 mod utilities_tests;
 mod vehicle_tests;

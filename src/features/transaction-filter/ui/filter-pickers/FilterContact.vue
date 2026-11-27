@@ -28,7 +28,6 @@ const value = computed(() => options.value.find((contact) => contact.id === cont
 function pick(id: string | null) {
   contactId.value = id
   open.value = false
-  search.value = ''
 }
 </script>
 

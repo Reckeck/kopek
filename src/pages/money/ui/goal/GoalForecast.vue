@@ -25,7 +25,7 @@ const reachBy = computed(() => {
   const when = forecastMonth(value.reachBy)
   return when ? t('budgetScreen.by', { month: t(`budgetScreen.toMonth.${when.month}`, { year: when.year }) }) : t('goal.notAccumulating')
 })
-const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3 text-sm'
+const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0'
 </script>
 
 <template>

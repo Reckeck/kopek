@@ -16,8 +16,8 @@ const props = defineProps<{ icon: Component; title: string; subtitle: string; pi
     type="button"
     variant="ghost"
     :aria-pressed="props.picked"
-    class="h-auto w-full justify-start gap-3 rounded-none border-b border-border px-0 py-3 text-left font-normal
-      hover:bg-transparent hover:text-foreground"
+    class="h-auto w-full justify-start gap-3 rounded-none border-b border-border px-0 py-3 last:border-b-0 text-left font-normal
+      hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent hover:text-foreground"
   >
     <span class="grid size-10 shrink-0 place-items-center rounded-full bg-muted [&_svg]:size-5">
       <component :is="props.icon" />

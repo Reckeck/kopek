@@ -3149,7 +3149,7 @@
   "tour.assetClass.assets.body": "The basket comes from the asset, otherwise from its wallet. The «Fits» hint sets it with one tap.",
   "tourName.money": "Money: spending",
   "tourName.money-where": "Money: where it went",
-  "tourName.money-wealth": "Money: capital",
+  "tourName.money-wealth": "Capital",
   "tour.analytics.saldo.title": "Day-by-day balance",
   "tour.analytics.saldo.body": "What is left of the month after each day: the reserve (income minus planned mandatory and savings) minus everyday spending. Days ahead are a forecast; a date in the table or a point on a chart opens that day's transactions.",
   "tourName.money-month": "Money: the month's balance",
@@ -7005,5 +7005,6 @@
   "whatsNew.opsMore.day": "In the calendar the day's date opens the day screen with the month as a heat map.",
   "whatsNew.opsMore.planned": "In the operations calendar the days ahead show the sum of their planned payments and income at once.",
   "tourName.transactions-day": "Spending day",
-  "validation.pickContact": "Pick a person"
+  "validation.pickContact": "Pick a person",
+  "nav.breadcrumbs": "Breadcrumbs"
 }

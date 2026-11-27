@@ -1461,6 +1461,23 @@ pub struct ContactTurnoverInput {
     pub account_id: Option<String>,
 }
 
+/// `dismiss_contact_duplicate`: «Это разные» for one pair.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DismissContactDuplicateInput {
+    pub contact_id: String,
+    pub other_id: String,
+}
+
+/// `get_contact_requisites_at`: the company requisites in effect on a day.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct ContactRequisitesAtInput {
+    pub contact_id: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+}
+
 // -- attachments (Full-New-Attach) ------------------------------------------------
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1516,6 +1533,20 @@ pub struct CreateCategoryInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub period_rule: Option<mwt_model::PeriodRule>,
+    /// Create it as a subcategory of this top-level category (same group).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub parent: Option<String>,
+}
+
+/// Put a category under a parent, or at the top level with no `parent`.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct MoveCategoryInput {
+    pub key: String,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub parent: Option<String>,
 }
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]

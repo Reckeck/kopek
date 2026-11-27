@@ -71,6 +71,14 @@ pub enum Error {
     #[error("{0}")]
     WalletRule(WalletRule),
 
+    #[error("{0}")]
+    CategoryTree(CategoryTreeViolation),
+
+    /// A filled requisite of a company contact fails its country's check
+    /// (spec «Typed contacts»); the message starts with the field.
+    #[error("{0}")]
+    Requisite(crate::requisite::RequisiteViolation),
+
     /// The file is from before the transaction-model schema break; there is no converter.
     #[error("vault was written by an earlier version of the app: {0}")]
     IncompatibleVault(String),
@@ -163,6 +171,40 @@ pub enum StoreTreeViolation {
     RootMove,
     #[error("restore the parent store first")]
     RestoreParentFirst,
+}
+
+/// A category-tree rule a write would break (one level of subcategories).
+/// Each one has its own IPC code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum CategoryTreeViolation {
+    #[error("a subcategory cannot have subcategories of its own")]
+    TooDeep,
+    #[error("a category cannot be its own parent")]
+    Cycle,
+    #[error("a subcategory must be in the same group as its parent")]
+    GroupMismatch,
+    #[error("restore the parent category first")]
+    ParentArchived,
+    #[error("the category has subcategories: lift them to the top level or merge them into it")]
+    HasChildren,
+    #[error("the category's own operations need a category to move to")]
+    ReassignRequired,
+    #[error("an automation uses the category; change the automation first")]
+    InAutomation,
+}
+
+impl CategoryTreeViolation {
+    pub fn code(&self) -> &'static str {
+        match self {
+            CategoryTreeViolation::TooDeep => "CATEGORY_TOO_DEEP",
+            CategoryTreeViolation::Cycle => "CATEGORY_CYCLE",
+            CategoryTreeViolation::GroupMismatch => "CATEGORY_GROUP_MISMATCH",
+            CategoryTreeViolation::ParentArchived => "CATEGORY_PARENT_ARCHIVED",
+            CategoryTreeViolation::HasChildren => "CATEGORY_HAS_CHILDREN",
+            CategoryTreeViolation::ReassignRequired => "CATEGORY_REASSIGN_REQUIRED",
+            CategoryTreeViolation::InAutomation => "CATEGORY_IN_AUTOMATION",
+        }
+    }
 }
 
 /// A wallet-type rule a write would break (what a kind allows, bindings, the
@@ -289,6 +331,8 @@ impl Error {
             Error::RequiresUnlock => "REQUIRES_UNLOCK",
             Error::StoreTree(violation) => violation.code(),
             Error::WalletRule(rule) => rule.code(),
+            Error::CategoryTree(violation) => violation.code(),
+            Error::Requisite(violation) => violation.problem.code(),
             Error::IncompatibleVault(_) => "INCOMPATIBLE_VAULT",
             Error::InsufficientFunds(_) => "INSUFFICIENT_FUNDS",
             Error::TooLarge(_) => "TOO_LARGE",

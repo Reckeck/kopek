@@ -7,7 +7,7 @@ import { Calendar, ChevronRight, Search } from 'lucide-vue-next'
 
 import { TransactionsExportButton } from '@/features/report-export'
 import { TxBulkBar } from '@/features/transaction-bulk'
-import { useTxRowMenu } from './model/use-tx-row-menu'
+import { useTxRowMenu } from '@/widgets/tx-row-menu'
 import { TxResultChart, TxResultStats } from '@/widgets/tx-result'
 import { TransactionFilter, useFilterChips } from '@/features/transaction-filter'
 import { Money } from '@/entities/currency'
@@ -132,7 +132,8 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
               v-for="link in elsewhere"
               :key="link.name"
               variant="ghost"
-              class="h-auto min-h-13 w-full justify-between gap-3 rounded-none px-0 py-2 text-lead font-medium hover:bg-transparent"
+              class="h-auto min-h-13 w-full justify-between gap-3 rounded-none px-0 py-2 text-lead font-medium hover:bg-transparent
+                active:bg-transparent data-[state=open]:bg-transparent"
               :data-ops-link="link.name"
               @click="leave(link.name, close)"
             >

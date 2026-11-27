@@ -14,7 +14,7 @@ import BudgetCardHeader from '../BudgetCardHeader.vue'
 const props = defineProps<{ view: CategoryView }>()
 const emit = defineEmits<{ edit: [] }>()
 const { t } = useI18n()
-const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3 text-sm'
+const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0'
 </script>
 
 <template>

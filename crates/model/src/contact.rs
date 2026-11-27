@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::chain::Chain;
+use crate::contact_company::CompanyProfile;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -82,4 +83,15 @@ pub struct Contact {
     /// Group the directory lists it under ("Family", «P2P»); empty = by kind.
     #[serde(default)]
     pub group: String,
+    /// The business profile of a «Компания / ИП»: roles, requisites of its
+    /// country and their history. Counts only while `kind` is `company`; a kind
+    /// switch keeps it. `None` on contacts written before typed contacts.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub company: Option<CompanyProfile>,
+    /// Contacts the user marked «Это разные» against this one: never offered
+    /// as its duplicates again.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub not_duplicates: Vec<String>,
 }

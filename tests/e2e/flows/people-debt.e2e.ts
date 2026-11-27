@@ -29,10 +29,10 @@ test('a settled person records a debt, then «Записать возврат» 
   await app.waitFor(hero('в расчёте|settled'), 'the debt settled')
 })
 
-test('«Новый» of «Люди» creates a contact', async ({ app }) => {
+test('«+ Новый контакт» of «Контакты» creates a contact', async ({ app }) => {
   await app.unlock()
-  await app.at('/contacts/all')
-  await app.click('[data-contacts-group] button')
+  await app.at('/contacts/list')
+  await app.click('[data-contacts-new]')
   await app.waitFor(`return document.querySelector('[data-contact-editor]') !== null`, 'the contact editor')
   await app.click('[data-contact-save]')
   // An empty name is caught by the form, not sent.
@@ -40,7 +40,7 @@ test('«Новый» of «Люди» creates a contact', async ({ app }) => {
   await app.type('[data-contact-name]', 'Ашот')
   await app.click('[data-contact-save]')
   await app.waitFor(
-    `return [...document.querySelectorAll('[data-debt-row]')].some((row) => row.textContent.includes('Ашот'))`,
+    `return [...document.querySelectorAll('[data-contacts-row], [data-debt-row]')].some((row) => row.textContent.includes('Ашот'))`,
     'the new contact',
   )
 })

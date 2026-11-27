@@ -29,7 +29,7 @@ const ways = computed(() => [
       :key="way.value"
       :for="`reconcile-way-${way.value}`"
       :class="way.disabled ? 'cursor-default' : 'cursor-pointer'"
-      class="flex items-center justify-between gap-3 border-b border-border py-3 font-normal"
+      class="flex items-center justify-between gap-3 border-b border-border py-3 font-normal last:border-b-0"
     >
       <span class="grid min-w-0 gap-0.5">
         <span class="text-base font-medium">{{ way.title }}</span>

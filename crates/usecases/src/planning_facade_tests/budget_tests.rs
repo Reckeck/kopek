@@ -85,6 +85,7 @@ fn month_summary_counts_income_fixed_and_daily_but_not_internal_or_debts() {
             kind: crate::model::contact::ContactKind::Person,
             note: String::new(),
             accounts: Vec::new(),
+            company: None,
         },
     )
     .unwrap()

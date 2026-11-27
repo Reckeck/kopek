@@ -46,7 +46,9 @@ export function useFormValidation<Field extends string>(
   function reset() {
     attempted.value = false
   }
-  if (options.resetOn) watch(options.resetOn, reset)
+  // A dialog's `open` turning false is not a reset: the closing dialog keeps its messages while it slides away,
+  // the next opening clears them.
+  if (options.resetOn) watch(options.resetOn, (now: unknown, before: unknown) => !closing(now, before) && reset())
 
   async function focusFirstInvalid(root: ParentNode) {
     await nextTick()
@@ -76,3 +78,10 @@ export function useFormValidation<Field extends string>(
 }
 
 export type FormValidation<Field extends string = string> = ReturnType<typeof useFormValidation<Field>>
+
+/** A source (or one of the sources) went from `true` to `false`: the dialog it belongs to is closing. */
+function closing(now: unknown, before: unknown): boolean {
+  if (Array.isArray(now) && Array.isArray(before))
+    return now.some((value, index) => value === false && before[index] === true)
+  return now === false && before === true
+}

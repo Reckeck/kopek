@@ -1,16 +1,16 @@
 import { type App, expect, test } from '../harness/app'
 
-/** The unlock screen: Display title, recent vaults as rows, password error, biometric sign-in (the mock has no OS). */
+/** The unlock screen: the vault's name, the other vaults in a sheet, password error, biometric sign-in (the mock has no OS). */
 const VAULT = `const vault = document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('vault');`
-const URL_OF = `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name))`
+const URL_OF = `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name`
 const FORM = '[data-unlock-form]'
 const TITLE = '[data-unlock-title]'
 
 /** What the "device" offers; the mock vault password is reset because another scenario may have changed it. */
 const setDevice = (state: string) => `
   ${URL_OF}
-  const biometric = await import(urlOf('commands-security-biometric.ts'))
-  const data = await import(urlOf('mock/vault-data.ts'))
+  const biometric = await import(urlOf('shared/api/mock/commands-security-biometric.ts'))
+  const data = await import(urlOf('shared/api/mock/vault-data.ts'))
   data.mockPassword.value = 'secret'
   biometric.mockBiometric.set(${JSON.stringify(state)})
   document.querySelector('#app').__vue_app__._context.provides.VUE_QUERY_CLIENT.invalidateQueries()
@@ -30,7 +30,7 @@ for (const width of [1280, 390] as const) {
       await app.page.eval(setDevice('enabled'))
       await lock(app)
 
-      // Display type on the title, the canvas colour under it, the vaults as rows.
+      // The vault's name in medium type, the canvas colour under it, the vaults in a sheet.
       expect(
         await app.page.eval<number>(`return getComputedStyle(document.querySelector('${TITLE}')).fontWeight|0`),
       ).toBe(500)
@@ -40,11 +40,14 @@ for (const width of [1280, 390] as const) {
       )
       if (theme === 'dark') expect(canvas).toBeLessThan(80)
       else expect(canvas).toBeGreaterThan(200)
-      expect(
-        await app.page.eval<number>(
-          `return document.querySelectorAll('[data-recents-row] [data-list-row-title]').length`,
-        ),
-      ).toBeGreaterThanOrEqual(2)
+      // The other vaults of the history are rows of the «Хранилища» sheet (board 394375, «Другое хранилище»).
+      await app.click('[data-unlock-other]')
+      await app.waitFor(
+        `return document.querySelectorAll('[data-recents-row] [data-list-row-title]').length >= 2`,
+        'the vaults sheet',
+      )
+      await app.press('Escape')
+      await app.waitFor(`return document.querySelector('[data-recents-row]') === null`, 'the sheet to close')
       await app.waitFor(
         `return document.querySelector('[data-biometric-unlock] button') !== null`,
         'the biometric button',

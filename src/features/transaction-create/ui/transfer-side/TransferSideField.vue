@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/shared/ui/button'
 import { FormField } from '@/shared/ui/form-field'
+import { Label } from '@/shared/ui/label'
 
 import { AccountRefPicker } from '../account-ref-picker'
 
@@ -36,10 +37,22 @@ function toggle() {
 </script>
 
 <template>
-  <FormField :for="props.id" :label="props.label" required :error="props.error">
+  <!-- «Откуда» / «Куда» small and muted over the plate (board 532158); the red «*» stays (rule 13). -->
+  <FormField :for="props.id" required :error="props.error" class="gap-1">
+    <template #label>
+      <Label :for="props.id" required class="text-xs font-normal text-muted-foreground">{{ props.label }}</Label>
+    </template>
     <slot v-if="byContact" name="contact" :id="props.id" :invalid="Boolean(props.error)" />
     <AccountRefPicker v-else :id="props.id" v-model="wallet" variant="plate" :invalid="Boolean(props.error)" />
-    <Button v-if="byContact || props.canContact" type="button" variant="link" size="sm" class="h-auto justify-self-start px-0" data-transfer-side-toggle @click="toggle">
+    <Button
+      v-if="byContact || props.canContact"
+      type="button"
+      variant="link"
+      size="sm"
+      class="h-auto justify-start px-0 text-xs font-normal text-muted-foreground"
+      data-transfer-side-toggle
+      @click="toggle"
+    >
       {{ byContact ? t('quickAdd.sideWallet') : t('quickAdd.sideContact') }}
     </Button>
   </FormField>

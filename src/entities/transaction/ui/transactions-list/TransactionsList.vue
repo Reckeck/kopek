@@ -11,6 +11,7 @@ import { formatMonthKey } from '@/shared/lib/format'
 import { useCoarsePointer, useIsPhone } from '@/shared/lib/phone'
 import { txId } from '@/shared/lib/transactions'
 import { provideTxContext } from '@/shared/lib/tx-context'
+import { provideTxMenuOwner, useTxMenu } from '@/shared/lib/tx-menu'
 import { cn } from '@/shared/lib/utils'
 
 import { dayHeading } from '../../lib/day-heading'
@@ -31,7 +32,7 @@ const props = withDefaults(defineProps<TransactionsListProps>(), {
   baseCurrency: undefined,
   loadingMore: false,
   selection: null,
-  rowMenu: null,
+  rowMenu: undefined,
   flat: false,
   months: false,
   flows: null,
@@ -103,8 +104,12 @@ useRowHold(
 )
 
 /** One right-click menu over the whole list: the row under the pointer says which operation. */
+// Without a menu of its own the list takes the shell's operation menu; `null` turns it off.
+const shellMenu = useTxMenu()
+const rowMenu = computed(() => (props.rowMenu === undefined ? shellMenu : props.rowMenu))
+provideTxMenuOwner()
 const menuTx = ref<Transaction | null>(null)
-const menuActions = computed(() => (menuTx.value && props.rowMenu ? props.rowMenu(menuTx.value) : []))
+const menuActions = computed(() => (menuTx.value && rowMenu.value ? rowMenu.value(menuTx.value) : []))
 useEventListener(
   root,
   'contextmenu',
@@ -113,7 +118,7 @@ useEventListener(
     const tx = id ? props.transactions.find((entry) => txId(entry) === id) : undefined
     if (!tx || coarse.value) {
       // Outside a row (a day header) nothing to act on; a finger holds for the pick instead.
-      if (props.rowMenu) event.preventDefault()
+      if (rowMenu.value) event.preventDefault()
       event.stopPropagation()
       return
     }
@@ -124,7 +129,7 @@ useEventListener(
 </script>
 
 <template>
-  <ContextMenu lazy :actions="menuActions" :disabled="!props.rowMenu || coarse">
+  <ContextMenu lazy :actions="menuActions" :disabled="!rowMenu || coarse">
     <!-- The menu's trigger takes the outer element's ref: the listeners need an element of their own. -->
     <div class="grid grid-cols-[minmax(0,1fr)]">
     <!-- One surface for the whole list: each day's header and total inside it, rows under it (board 438602). -->

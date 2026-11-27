@@ -31,7 +31,7 @@ pub(super) fn slug(label: &str) -> String {
     }
 }
 
-fn find_category<'doc>(doc: &'doc VaultDoc, key: &str) -> Result<&'doc Category> {
+pub(crate) fn find_category<'doc>(doc: &'doc VaultDoc, key: &str) -> Result<&'doc Category> {
     doc.categories
         .iter()
         .find(|category| category.key == key)
@@ -85,6 +85,7 @@ pub fn plan_create_category(
         essential: None,
         passive: None,
         period_rule: None,
+        parent: None,
     })
 }
 
@@ -126,16 +127,21 @@ pub fn plan_archive_category(doc: &VaultDoc, key: &str, archived: bool) -> Resul
     Ok(category)
 }
 
-fn category_in_use(doc: &VaultDoc, key: &str, automations: &[Automation]) -> bool {
-    let in_draft = |draft: &TransactionDraft| {
-        let meta = match draft {
+/// Whether an automation's template books `key`.
+pub(crate) fn used_by_automations(automations: &[Automation], key: &str) -> bool {
+    automations.iter().any(|automation| {
+        let meta = match &automation.template {
             TransactionDraft::Topup(tx) => &tx.meta,
             TransactionDraft::Payment(tx) => &tx.meta,
             TransactionDraft::Transfer(tx) => &tx.meta,
             TransactionDraft::Convert(tx) => &tx.meta,
         };
         meta.categories.iter().any(|used| used == key)
-    };
+    })
+}
+
+/// Whether operations, rules, limits or utility items use `key`.
+pub(crate) fn used_outside_automations(doc: &VaultDoc, key: &str) -> bool {
     doc.transactions
         .iter()
         .any(|tx| tx.meta().categories.iter().any(|used| used == key))
@@ -148,9 +154,10 @@ fn category_in_use(doc: &VaultDoc, key: &str, automations: &[Automation]) -> boo
             .iter()
             .any(|budget| matches!(&budget.target, BudgetTarget::Category(used) if used == key))
         || doc.utility_items.iter().any(|item| item.category == key)
-        || automations
-            .iter()
-            .any(|automation| in_draft(&automation.template))
+}
+
+fn category_in_use(doc: &VaultDoc, key: &str, automations: &[Automation]) -> bool {
+    used_outside_automations(doc, key) || used_by_automations(automations, key)
 }
 
 /// Only an unused category can be deleted; otherwise archive it.

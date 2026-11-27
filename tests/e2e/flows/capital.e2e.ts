@@ -11,12 +11,12 @@ test('the accounts screen shows the capital and the accounts in group cards', as
 
 test('the range switch picks another span of the capital line', async ({ app }) => {
   await app.unlock()
-  // The capital line and its span live on «Капитал» since the accounts screen follows the mockup.
+  // The capital line and its span live on «Капитал» (boards 441287, 441799).
   await app.at('/money/wealth')
-  await app.waitFor(`return document.querySelector('[data-range="last3"]') !== null`, 'the range switch')
-  await app.click('[data-range="last3"]')
+  await app.waitFor(`return document.querySelector('[data-range="quarter"]') !== null`, 'the range switch')
+  await app.click('[data-range="quarter"]')
   await app.waitFor(
-    `return document.querySelector('[data-range="last3"]')?.getAttribute('data-state') === 'on'`,
+    `return document.querySelector('[data-range="quarter"]')?.getAttribute('data-state') === 'on'`,
     'the span to be lit',
   )
 })
@@ -33,11 +33,21 @@ test('an account row opens its page', async ({ app }) => {
   )
 })
 
-test('Money · Capital shows the same hero in both themes', async ({ app }) => {
+test('«Капитал» shows the capital, its shares and the accounts in both themes', async ({ app }) => {
   await app.unlock()
   for (const theme of ['light', 'dark'] as const) {
     await app.at('/money/wealth', { theme })
     await app.waitFor(`return document.querySelector('[data-net-worth-total]') !== null`, `the hero in ${theme}`)
-    expect(await app.exists('[data-allocation]')).toBe(true)
+    expect(await app.exists('[data-capital-allocation]')).toBe(true)
+    expect(await app.exists('[data-capital-accounts] [data-store-row]')).toBe(true)
   }
+})
+
+test('the crypto row of «Капитал» opens «Крипто» with its coins', async ({ app }) => {
+  await app.unlock()
+  await app.at('/money/wealth')
+  await app.waitFor(`return document.querySelector('[data-capital-crypto-row]') !== null`, 'the crypto row')
+  await app.click('[data-capital-crypto-row]')
+  await app.waitFor(`return document.querySelector('[data-crypto-more]') !== null`, '«Крипто»')
+  expect(await app.exists('[data-crypto-assets] [data-crypto-asset]')).toBe(true)
 })

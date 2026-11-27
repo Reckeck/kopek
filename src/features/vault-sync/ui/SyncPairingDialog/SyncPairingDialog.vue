@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Smartphone, Wifi } from 'lucide-vue-next'
 
+import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
@@ -31,13 +32,16 @@ const open = computed({
     if (!value && session.value) decide(false)
   },
 })
+/** The session ends as the dialog closes: the sliding dialog keeps what it showed. */
+const shown = useHeldWhileClosed(open, session)
 /** Confirmed here, the other device has not yet. */
 const waiting = computed(() => Boolean(answered.value?.accept) && answered.value?.id === session.value?.session_id)
+const waitingShown = useHeldWhileClosed(open, waiting)
 const code = computed(() => {
-  const raw = session.value?.pairing_code ?? ''
+  const raw = shown.value?.pairing_code ?? ''
   return `${raw.slice(0, 3)} ${raw.slice(3)}`
 })
-const left = usePairingCountdown(computed(() => session.value?.pairing_expires_ms))
+const left = usePairingCountdown(computed(() => shown.value?.pairing_expires_ms))
 
 watch(session, (next) => {
   if (!next) answered.value = null
@@ -60,17 +64,17 @@ function decide(accept: boolean) {
   <Dialog overlay="sync-pairing" v-model:open="open" size="sm" :title="t('sync.pairing.title')">
     <div class="flex flex-col items-center gap-2 py-3">
       <Smartphone class="size-8" aria-hidden="true" />
-      <p class="text-center text-sm text-muted-foreground">{{ waiting ? t('sync.pairing.waiting') : t('sync.pairing.instruction') }}</p>
+      <p class="text-center text-sm text-muted-foreground">{{ waitingShown ? t('sync.pairing.waiting') : t('sync.pairing.instruction') }}</p>
       <p class="text-4xl font-semibold tracking-[0.2em] tabular-nums" aria-live="polite">{{ code }}</p>
       <p v-if="left" class="text-xs text-muted-foreground">{{ t('sync.pairing.left', { time: left }) }}</p>
     </div>
     <div class="flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-sm">
       <Wifi class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <p class="min-w-0 flex-1">{{ t('sync.pairing.found', { name: session?.name ?? '' }) }}</p>
+      <p class="min-w-0 flex-1">{{ t('sync.pairing.found', { name: shown?.name ?? '' }) }}</p>
     </div>
     <template #footer>
       <Button v-if="!isPhone" variant="outline" @click="decide(false)">{{ t('actions.cancel') }}</Button>
-      <Button :class="isPhone ? 'h-12 flex-1' : ''" :disabled="confirmPairing.isPending.value || waiting" :loading="confirmPairing.isPending.value" @click="decide(true)">
+      <Button :class="isPhone ? 'h-12 flex-1' : ''" :disabled="confirmPairing.isPending.value || waitingShown" :loading="confirmPairing.isPending.value" @click="decide(true)">
         {{ t('ui.done') }}
       </Button>
     </template>

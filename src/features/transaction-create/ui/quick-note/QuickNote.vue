@@ -21,7 +21,7 @@ const open = ref(model.value !== '')
     <Input :id="props.id" v-model="model" :placeholder="t('quickAdd.notePlaceholder')" :aria-label="t('quickAdd.note')" />
   </div>
   <div v-else>
-    <Button type="button" variant="outline" class="h-9 gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4" data-quick-note @click="open = true">
+    <Button type="button" variant="outline" class="h-9 gap-1.5 rounded-full bg-card px-3 text-sm text-foreground font-normal [&_svg]:size-4" data-quick-note @click="open = true">
       <Pencil aria-hidden="true" />{{ t('quickAdd.note') }}
     </Button>
   </div>

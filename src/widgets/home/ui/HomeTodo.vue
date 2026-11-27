@@ -41,6 +41,7 @@ const sorting = ref(false)
           :subtitle="todo.date ? t('homeScreen.summary.until', { date: formatDayMonth(todo.date) }) : undefined"
           :icon="TODO_ICON[todo.kind]"
           :to="{ name: TODO_ROUTE[todo.kind] }"
+          :entity="todo.kind === 'reminder' && todo.source_id ? { kind: 'reminder', id: todo.source_id } : null"
           data-home-todo
         >
           <template v-if="todo.amount" #value>≈ <Money :amount="Math.abs(Number(todo.amount))" :decimals="0" /></template>

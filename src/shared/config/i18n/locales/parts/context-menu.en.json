@@ -1,0 +1,8 @@
+{
+  "contextMenu.turnOn": "Turn on",
+  "contextMenu.turnOff": "Turn off",
+  "whatsNew.contextMenu.title": "Right click on a row",
+  "whatsNew.contextMenu.rows": "An account, category, contact, goal, limit, rule, reminder, coin or event opens a menu on a right click: the same actions as its card.",
+  "whatsNew.contextMenu.operations": "An operation in any list — on Home, an account, a category or a goal — has its menu on a right click: quick glance, edit, repeat, delete with undo.",
+  "whatsNew.contextMenu.touch": "On a phone the same menu opens with a long press on the row."
+}

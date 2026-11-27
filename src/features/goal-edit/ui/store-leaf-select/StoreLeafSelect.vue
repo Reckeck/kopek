@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Search } from 'lucide-vue-next'
 
+import { useResetAfterClose } from '@/shared/lib/close-reset'
 import { useIsPhone } from '@/shared/lib/phone'
 import { useSettingsStore } from '@/shared/store/settings'
 import { Dialog } from '@/shared/ui/dialog'
@@ -28,6 +29,8 @@ const settings = useSettingsStore()
 const phone = useIsPhone()
 const open = ref(false)
 const search = ref('')
+/** The closing list keeps what was typed while it slides away. */
+useResetAfterClose(open, () => (search.value = ''))
 
 const groups = computed(() => leafGroups(props.nodes, search.value))
 const picked = computed(() => pickedLeaf(props.nodes, storeId.value))
@@ -42,7 +45,6 @@ const triggerProps = computed(() => {
 function pick(id: string) {
   storeId.value = id
   open.value = false
-  search.value = ''
 }
 </script>
 

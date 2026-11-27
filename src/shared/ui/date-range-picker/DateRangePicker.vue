@@ -33,7 +33,7 @@ const shown = computed(() => formatDateRange(model.value, activeLocale.value))
 const hint = computed(() => props.placeholder || t(props.range ? 'ui.pick.dateRange' : 'ui.pick.date'))
 const TRIGGER = 'w-full justify-start gap-2 px-3 font-normal'
 /** `rowLabel`: a line of a form card — the name on the left, the dates and `›` on the right (board 850259 «Даты»). */
-const ROW = 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent'
+const ROW = 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
 const triggerClass = computed(() =>
   props.rowLabel
     ? cn(ROW, props.invalid && 'text-destructive', attrs.class as string)

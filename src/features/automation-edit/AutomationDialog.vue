@@ -11,6 +11,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { call } from '@/shared/api/ipc'
 import { PLANNING_KEYS, localDate } from '@/shared/lib/planning'
+import { useShownWhileOpen } from '@/shared/lib/close-reset'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { txLegs } from '@/shared/lib/transactions'
 import { firstError, integerInRange, required, sameData, useEditBase, useFormValidation } from '@/shared/lib/form'
@@ -27,11 +28,11 @@ import { templateAssetOf, templateDraftOf, templateKindOf, templateToInput } fro
 
 const props = withDefaults(defineProps<AutomationDialogProps>(), { automation: null, storeId: '', preset: null })
 const open = defineModel<boolean>('open', { required: true })
+const shown = useShownWhileOpen(open) // the template's fields stay on the closing dialog while it slides away
 const emit = defineEmits<{ saved: [automation: Automation] }>()
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
-
 const settings = useSettingsStore()
 const tree = useStoreTree()
 const liveNodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
@@ -209,7 +210,7 @@ const save = useMutation({
       </div>
 
       <TemplateFields
-        v-if="open && storeId"
+        v-if="shown && storeId"
         :key="`${storeId}:${templateKey}`"
         ref="form"
         :store-id="storeId"

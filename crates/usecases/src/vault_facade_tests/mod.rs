@@ -6,5 +6,6 @@ mod adopt;
 mod kernel_collection;
 mod kernel_golden;
 mod storage;
+mod typed_contacts;
 mod v4_fixtures_gen;
 mod vault_io;

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, useId, useTemplateRef } from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
 import { formatDayAbbr } from '@/shared/lib/date-range'
 import { formatDayMonth, numberFormat } from '@/shared/lib/format'
+import { useSpanDrag } from '@/shared/lib/use-span-drag'
+import { ChartSpanShade } from '@/shared/ui/chart-span'
 
 import { CATEGORY_CHART, categoryDayAt, categoryGeometry } from '../../lib/category-chart'
 import { lastDay } from '@/shared/lib/drill'
@@ -14,9 +17,11 @@ import type { CategoryView } from '../../model/use-category-view'
 /**
  * Chart/Category burn-up (boards 475463, 476072): what the month spent up to each lived day (washed, red once over the
  * limit), the limit's dashed line with its label, the even pace from zero to the limit at the month's end, and the
- * readout of a day: today at rest, the day under the pointer or finger otherwise.
+ * readout of a day: today at rest, the day under the pointer or finger otherwise. A drag across the lived days picks a
+ * span of them (`span`).
  */
 const props = defineProps<{ view: CategoryView; height: number }>()
+const span = defineModel<ChartSpan | null>('span', { default: null })
 const { t, locale } = useI18n()
 
 const box = useTemplateRef<HTMLElement>('box')
@@ -44,12 +49,21 @@ function tickLabel(value: number) {
   return numberFormat().format(value)
 }
 
-const hovered = ref<number | null>(null)
-function track(event: PointerEvent) {
-  const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect()
-  if (!burn.value.length || rect.width === 0) return
-  hovered.value = categoryDayAt(event.clientX - rect.left, props.view.days, burn.value.length, rect.width)
-}
+const keys = computed(() => burn.value.map((day) => day.date))
+const drag = useSpanDrag({
+  keys,
+  indexAt: (offset, size) => categoryDayAt(offset, props.view.days, burn.value.length, size),
+  xOf: (index) => geometry.value?.points[index]?.x,
+  span,
+})
+const hovered = drag.hovered
+const shade = computed(() => {
+  const band = drag.band.value
+  const chart = geometry.value
+  if (!band || !chart) return null
+  const label = (index: number) => spanEdgeLabel(keys.value[index] ?? '', locale.value)
+  return { x1: band.x1, x2: band.x2, top: 40, bottom: chart.zero, width: chart.width, from: label(band.first), to: label(band.last) }
+})
 const readout = computed(() => {
   const chart = geometry.value
   if (!chart) return null
@@ -77,12 +91,10 @@ const monthEnd = lastDay(props.view.month)
       :width="geometry.width"
       :height="props.height"
       :viewBox="`0 0 ${geometry.width} ${props.height}`"
-      class="block touch-pan-y"
+      class="block touch-pan-y select-none"
       :class="over ? 'text-chart-over' : 'text-chart-actual'"
       aria-hidden="true"
-      @pointermove="track"
-      @pointerdown="track"
-      @pointerleave="hovered = null"
+      v-on="drag.handlers"
     >
       <defs>
         <linearGradient :id="wash" x1="0" x2="0" y1="0" y2="1">
@@ -113,6 +125,7 @@ const monthEnd = lastDay(props.view.month)
       />
       <path :d="geometry.even" fill="none" class="stroke-strong" stroke-width="1.5" stroke-dasharray="4 4" />
       <path :d="geometry.area" :fill="`url(#${wash})`" />
+      <ChartSpanShade v-if="shade" v-bind="shade" />
       <path :d="geometry.actual" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
       <template v-if="readout">
         <line :x1="readout.spot.x" :x2="readout.spot.x" :y1="56" :y2="readout.spot.y" class="stroke-strong" stroke-width="1" />

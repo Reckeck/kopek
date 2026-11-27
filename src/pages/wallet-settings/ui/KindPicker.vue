@@ -23,7 +23,6 @@ const options = computed(() => {
 function pick(kind: StoreKind) {
   model.value = kind
   open.value = false
-  search.value = ''
 }
 </script>
 

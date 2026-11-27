@@ -158,8 +158,9 @@ export function mockTreeNode(store: Store, depth: number, parentPath: string[]):
     subtree_usd: String(subtree),
     subtree_base: String(subtree),
     own_tx_count: mockFilterTxs([store.id]).length,
+    // Like the core: a kind with sub-account types (cash has its pockets) takes one.
     can_add_child:
-      depth < MOCK_MAX_DEPTH && !store.archived && !['property', 'cash', 'loyalty', 'liability'].includes(store.kind),
+      depth < MOCK_MAX_DEPTH && !store.archived && !['property', 'loyalty', 'liability'].includes(store.kind),
     children,
     // Like the core: own biggest first, then the sub-accounts', one per ticker.
     top_assets: [

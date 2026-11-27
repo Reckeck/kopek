@@ -16,7 +16,7 @@ import { Dialog } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { PeriodPicker } from '@/shared/ui/period-picker'
 
-import { filterMonths, monthsFilter } from './lib/filter-period'
+import { dayPeriodLabel, filterMonths, monthsFilter } from './lib/filter-period'
 import { useFilterDraft } from './model/use-filter-draft'
 import { isFilterResult } from './lib/filter-result'
 import { FilterPanel } from './ui/filter-panel'
@@ -69,6 +69,8 @@ const period = computed<MonthRange>({
   },
 })
 const thisMonth = presetRange('thisMonth')
+/** A period of days (a chart's «Операции за период») reads as its days on the chip. */
+const days = computed(() => dayPeriodLabel(filter.value, locale.value) || undefined)
 
 const tree = useStoreTree()
 const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
@@ -123,7 +125,7 @@ function show() {
       <div v-if="$slots.trail" class="ms-auto flex items-center gap-2"><slot name="trail" /></div>
     </div>
     <div v-else class="flex min-w-0 flex-wrap items-center gap-2">
-      <PeriodPicker v-model="period" :default-range="thisMonth" look="chip" />
+      <PeriodPicker v-model="period" :default-range="thisMonth" look="chip" :label="days" />
       <StoreNodeSelect v-model="storeId" :nodes="nodes" variant="chip" :empty-label="t('filter.allStores')" :placeholder="t('filter.stores')" />
       <Button
         variant="ghost"

@@ -2,12 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { Plus } from 'lucide-vue-next'
+import { Pencil, Plus } from 'lucide-vue-next'
 
 import { BudgetDialog, LimitEditor } from '@/features/budget-edit'
+import { budgetEntity } from '@/shared/lib/entity-link'
 import { useFocusRow } from '@/shared/lib/use-focus-row'
 import { Button, buttonVariants } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { newLimitRequest, withoutNewLimit } from './lib/new-limit-link'
@@ -61,6 +63,9 @@ watch(
 /** `formOpen`: whether the limit's editor is up (a holder that opened only for it closes with it). */
 const formOpen = computed(() => dialogOpen.value || limitOpen.value)
 defineExpose({ openNew, formOpen })
+/** The right click on a limit: «Изменить лимит» where the list edits, then the limit's card actions. */
+const ownActions = (budget: Budget) =>
+  props.editable ? [{ id: 'edit', label: t('budget.edit'), icon: Pencil, run: () => openEdit(budget) }] : []
 </script>
 
 <template>
@@ -72,14 +77,20 @@ defineExpose({ openNew, formOpen })
       </EmptyState>
     </div>
     <div v-else class="divide-y divide-border">
-      <BudgetRow
+      <EntityMenu
         v-for="row in rows"
         :key="row.budget.id"
+        :target="budgetEntity(row.budget)"
+        :title="row.name"
+        :actions="ownActions(row.budget)"
+      >
+      <BudgetRow
         :budget="row.budget"
         :status="row.status"
         :name="row.name"
         @edit="props.editable && openEdit(row.budget)"
       />
+      </EntityMenu>
     </div>
   </SectionState>
   <template v-if="props.editable">

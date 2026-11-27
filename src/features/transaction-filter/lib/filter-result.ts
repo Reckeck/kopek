@@ -1,6 +1,6 @@
 import { activeFilterCount, emptyTxFilter } from '@/shared/lib/tx-filter'
 
-import { filterMonths } from './filter-period'
+import { filterMonths, isDayPeriod } from './filter-period'
 
 /**
  * The list is a result (boards 437954, 409005) once something beyond the month and the wallet
@@ -22,6 +22,7 @@ export type ResultPeriod =
 
 export function resultPeriod(filter: Pick<TxFilter, 'from' | 'to'>, now = new Date()): ResultPeriod {
   if (!filter.from && !filter.to) return { kind: 'all' }
+  if (isDayPeriod(filter)) return { kind: 'range' }
   const { from, to } = filterMonths(filter, now)
   if (from === to) return { kind: 'month', month: from }
   const year = from.slice(0, 4)

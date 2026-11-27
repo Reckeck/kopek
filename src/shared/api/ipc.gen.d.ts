@@ -681,6 +681,35 @@ for_month_offset?: number,
 operation_template_id?: string, };
 
 /**
+ * The bank side of the requisites; each country uses some of the fields.
+ */
+type BankRequisites = { bank_name: string, 
+/**
+ * A local account number: р/с, ИИК, tekući račun, a US account.
+ */
+account: string, iban: string, 
+/**
+ * A national bank code: БИК in Russia, Kazakhstan, Belarus.
+ */
+bic: string, 
+/**
+ * SWIFT / BIC for international payments.
+ */
+swift: string, 
+/**
+ * Корр. счёт (Russia).
+ */
+correspondent_account: string, 
+/**
+ * КБе (Kazakhstan): the beneficiary code.
+ */
+beneficiary_code: string, 
+/**
+ * The correspondent bank of a USD transfer.
+ */
+correspondent_bank: string, };
+
+/**
  * What a dashboard number is measured against (plan H1, decision 57): the
  * plan where there is one, else the previous period up to the same date.
  */
@@ -1179,15 +1208,26 @@ passive: boolean | null,
  * The default «за причину» of an operation in this category (spec D1);
  * applied at creation only.
  */
-period_rule?: PeriodRule, };
+period_rule?: PeriodRule, 
+/**
+ * The parent's key when this is a subcategory («Продукты › Вода»); `None`
+ * at the top level. One level only: a parent never has a parent itself.
+ */
+parent?: string, };
 
 type CategoryGroup = "income" | "fixed" | "daily" | "savings" | "service";
 
 type CategoryGroupBlock = { group: CategoryGroup | null, rows: Array<CategoryRow>, 
 /**
- * Group total per month.
+ * Group total per month: each operation once, however many of the
+ * group's categories it carries.
  */
-totals: Array<Amount>, total: Amount, };
+totals: Array<Amount>, total: Amount, 
+/**
+ * The top-level rows add up to more than `total`: an operation in
+ * several top-level categories counts in each of them.
+ */
+overlap?: boolean, };
 
 /**
  * A spending category that grew against the same date of the last month.
@@ -1198,11 +1238,45 @@ type CategoryGrowth = {
  */
 category: string, value: Amount, base: Amount, };
 
+/**
+ * A finished category delete: enough to undo it.
+ */
+type CategoryRemoval = { 
+/**
+ * The categories that were dropped.
+ */
+categories: Array<Category>, 
+/**
+ * Subcategories that were lifted to the top level, as they were.
+ */
+lifted: Array<Category>, 
+/**
+ * Operations whose categories changed, with the categories they had.
+ */
+transactions: Array<TxCategories>, 
+/**
+ * Rules that were re-pointed, as they were.
+ */
+rules: Array<CategorizationRule>, 
+/**
+ * Limits that were re-pointed or dropped, as they were.
+ */
+budgets: Array<Budget>, 
+/**
+ * Utility lines that were re-pointed, as they were.
+ */
+utility_items: Array<UtilityItem>, };
+
 type CategoryRow = { 
 /**
  * Category key; empty = without a category.
  */
-key: string, group: CategoryGroup | null, 
+key: string, 
+/**
+ * The parent's key when the row is a subcategory; its row comes right
+ * before its subcategories' rows.
+ */
+parent?: string, group: CategoryGroup | null, 
 /**
  * One per report month.
  */
@@ -1219,7 +1293,17 @@ delta_pct: Amount | null,
 /**
  * Operations of the period left out of `total`: a side had no rate.
  */
-unpriced: number, };
+unpriced: number, 
+/**
+ * A parent's operations without any of its subcategories («Без
+ * подкатегории»), over the period; zero for a row without subcategories.
+ */
+direct?: Amount, 
+/**
+ * The subcategory rows add up to more than this parent: an operation
+ * with several of its subcategories counts once here, once in each of them.
+ */
+children_overlap?: boolean, };
 
 /**
  * Supported blockchain networks + a pseudo `Fiat` variant.
@@ -1255,6 +1339,11 @@ type ChangePasswordInput = { current_password: string, new_password: string, };
 type Channel = "prod" | "dev";
 
 /**
+ * What happens to the subcategories when their parent is deleted.
+ */
+type ChildrenOnDelete = "lift" | "merge";
+
+/**
  * The part of the financial capital in one basket; `class_id: None` is
  * what is in no basket.
  */
@@ -1273,6 +1362,85 @@ type CollectionChanges = { collection: string, added: number, updated: number, d
  * The first `MAX_ITEMS` of `sync::plan` changes, for the list under the summary.
  */
 items: Array<ChangeItem>, };
+
+/**
+ * The company part of a contact form. The history is not sent: the core
+ * keeps it, and a changed `(name, requisites)` becomes a new version.
+ */
+type CompanyDraft = { client: boolean, supplier: boolean, requisites: CompanyRequisites, 
+/**
+ * `YYYY-MM-DD` the changed requisites take effect («действует с»);
+ * `None` = today (UTC) on an edit, «always» on a new contact.
+ */
+changes_from?: string, contact_person: string, docs_email: string, defaults: DocumentDefaults, };
+
+/**
+ * The business side of a company contact. It counts only while the contact's
+ * kind is `company`; a kind switch keeps it.
+ */
+type CompanyProfile = { 
+/**
+ * «Клиент»: documents are issued to it.
+ */
+client: boolean, 
+/**
+ * «Поставщик»: it is paid, so its bank details are needed.
+ */
+supplier: boolean, 
+/**
+ * The current version of the requisites.
+ */
+requisites: CompanyRequisites, 
+/**
+ * `YYYY-MM-DD` the current version took effect; `None` = always.
+ */
+requisites_from: string | null, 
+/**
+ * Earlier versions, oldest first. The past is never rewritten.
+ */
+history: Array<RequisitesVersion>, 
+/**
+ * «Контактное лицо».
+ */
+contact_person: string, 
+/**
+ * Where documents are sent («Почта»).
+ */
+docs_email: string, 
+/**
+ * What a new document for this contact starts with.
+ */
+defaults: DocumentDefaults, };
+
+/**
+ * The requisites of one company as one version: what a document issued on a
+ * day carries. Which fields apply depends on `country` (its requisite set).
+ */
+type CompanyRequisites = { 
+/**
+ * ISO 3166-1 alpha-2, upper case (`RU`, `DE`); empty = not chosen yet.
+ */
+country: string, 
+/**
+ * The party's number: ИНН, VAT ID, БИН / ИИН, УНП, ს/ნ, PIB, EIN.
+ */
+tax_id: string, 
+/**
+ * КПП (Russia, organisations only).
+ */
+kpp: string, 
+/**
+ * ОГРН / ОГРНИП, Handelsregister, matični broj, an EU registration number.
+ */
+registration_number: string, legal_address: string, bank: BankRequisites, 
+/**
+ * «В лице»: who signs, as documents write it ("директора Соколовой Е. В.").
+ */
+signer: string, 
+/**
+ * «Основание»: what the signer acts on ("Устав", "Satzung").
+ */
+basis: string, };
 
 type CompareKind = "base" | "more_rate" | "more_contribution";
 
@@ -1347,7 +1515,18 @@ type Contact = { id: string, name: string, kind: ContactKind, accounts: Array<Co
 /**
  * Group the directory lists it under ("Family", «P2P»); empty = by kind.
  */
-group: string, };
+group: string, 
+/**
+ * The business profile of a «Компания / ИП»: roles, requisites of its
+ * country and their history. Counts only while `kind` is `company`; a kind
+ * switch keeps it. `None` on contacts written before typed contacts.
+ */
+company?: CompanyProfile, 
+/**
+ * Contacts the user marked «Это разные» against this one: never offered
+ * as its duplicates again.
+ */
+not_duplicates?: Array<string>, };
 
 /**
  * One saved account of a contact: an IBAN, a card, a USDT address.
@@ -1380,13 +1559,29 @@ active: boolean, };
 type ContactBalance = { contact_id: string, asset: AssetRef, receivable: Amount, payable: Amount, };
 
 /**
+ * What `check_contact` finds in a form: every refused field and what a
+ * client or supplier still lacks.
+ */
+type ContactCheck = { problems: Array<RequisiteViolation>, missing: Array<RequisiteField>, };
+
+/**
  * What the UI sends to create or edit a contact. Accounts without an id are new.
  */
 type ContactDraft = { name: string, kind: ContactKind, note: string, accounts: Array<ContactAccount>, 
 /**
  * Directory group ("Family", «P2P»); empty = grouped by kind.
  */
-group: string, };
+group: string, 
+/**
+ * The business profile of a company («Компания / ИП»). `None` keeps what is
+ * stored (and an older form never sends it); ignored for other kinds.
+ */
+company?: CompanyDraft, };
+
+/**
+ * Two contacts that look like one: `contact_id` is the older one.
+ */
+type ContactDuplicate = { contact_id: string, other_id: string, reason: DuplicateReason, };
 
 /**
  * What one event does to one contact's debt with me.
@@ -1397,7 +1592,45 @@ type ContactEventBalance = { event_id: string, title: string, starts_on: string 
  */
 amount: Amount, due_at: string | null, };
 
+/**
+ * The chips of the contacts list. Every condition that is set must hold.
+ */
+type ContactFilter = { kind?: ContactKind, 
+/**
+ * «Клиенты» / «Поставщики»: companies with that role.
+ */
+role?: ContactRole, 
+/**
+ * «Дозаполнить»: only contacts that lack a required field.
+ */
+missing_only: boolean, 
+/**
+ * Archived contacts are left out unless asked for.
+ */
+include_archived: boolean, };
+
 type ContactKind = "person" | "company" | "exchanger";
+
+/**
+ * One row of the contacts list with the company columns (Страна, ИНН/VAT)
+ * and what it lacks.
+ */
+type ContactOverview = { contact_id: string, name: string, kind: ContactKind, group: string, archived: boolean, 
+/**
+ * Empty for a person or an exchanger.
+ */
+country: string, tax_id: string, client: boolean, supplier: boolean, missing: Array<RequisiteField>, };
+
+/**
+ * `get_contact_requisites_at`: the company requisites in effect on a day.
+ */
+type ContactRequisitesAtInput = { contact_id: string, 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, };
+
+type ContactRole = "client" | "supplier";
 
 /**
  * One row of the contacts table: activity and debts in the base currency.
@@ -1528,7 +1761,11 @@ key: string | null, name: string, group: CategoryGroup,
 /**
  * The period an operation of the category gets when it has none (spec D3).
  */
-period_rule?: PeriodRule, };
+period_rule?: PeriodRule, 
+/**
+ * Create it as a subcategory of this top-level category (same group).
+ */
+parent?: string, };
 
 /**
  * Quick-add from a template; every field left out comes from the template.
@@ -3041,6 +3278,11 @@ exec_ids: Array<string>, };
 type DiscardPendingImportsOutput = { discarded: number, };
 
 /**
+ * `dismiss_contact_duplicate`: «Это разные» for one pair.
+ */
+type DismissContactDuplicateInput = { contact_id: string, other_id: string, };
+
+/**
  * What the user (or the rule) asked for in a distribution part (spec S6).
  */
 type DistKind = { "sum": { amount: Amount, } } | { "percent": { pct: Amount, } } | "remainder";
@@ -3122,6 +3364,27 @@ type DistributionRule = { rows: Array<DistributionRow>, on_other_amount: OnOther
 keep_on_card_min?: Amount, };
 
 /**
+ * What a new document for the contact starts with.
+ */
+type DocumentDefaults = { 
+/**
+ * Language codes of the document, `"ru"`, `"en+ru"`; empty = the set's.
+ */
+language: string, 
+/**
+ * Currency code, lowercase; `None` = the set's.
+ */
+currency: string | null, 
+/**
+ * «Срок оплаты» in days.
+ */
+payment_days: number | null, 
+/**
+ * The document template id; empty = the set's default.
+ */
+template: string, };
+
+/**
  * Emulate a graph — saved or still in the editor — on a copy of the vault.
  */
 type DryRunWorkflowInput = { 
@@ -3138,6 +3401,8 @@ trigger_node: string | null,
  * without one pauses the emulation (outcome `asking`).
  */
 answers?: { [key in string]: boolean }, };
+
+type DuplicateReason = "same_tax_id" | "similar_name";
 
 /**
  * The record a distribution part produced; a back-pointer for integrity checks (spec S6).
@@ -3528,6 +3793,12 @@ field: string, before: string | null, after: string | null,
  * shows them with `<Money>`.
  */
 money_currency: string | null, };
+
+/**
+ * One field of a set: the editor shows it; `required` puts an empty one in
+ * «Дозаполнить» for a client or supplier, `supplier_required` only for a supplier.
+ */
+type FieldSpec = { field: RequisiteField, required: boolean, supplier_required: boolean, };
 
 type FileFormat = "csv" | "xlsx";
 
@@ -4985,6 +5256,11 @@ not_executed: number,
  */
 complete: boolean, };
 
+/**
+ * Put a category under a parent, or at the top level with no `parent`.
+ */
+type MoveCategoryInput = { key: string, parent?: string, };
+
 type MoveEnvelopeInput = { from: string, to: string, amount: Amount, };
 
 /**
@@ -6348,6 +6624,66 @@ type ReportOverview = { currency: string,
  * The month the cards are about, `YYYY-MM`.
  */
 month: string, previous_month: string, year: number, flow: OverviewFlow, wealth: OverviewWealth, investments: OverviewInvestments, savings: OverviewYear, };
+
+/**
+ * One field of a company contact that a check or «Дозаполнить» names.
+ */
+type RequisiteField = "country" | "tax_id" | "kpp" | "registration_number" | "legal_address" | "account" | "iban" | "bic" | "swift" | "correspondent_account" | "beneficiary_code" | "docs_email" | "requisites_from";
+
+/**
+ * What `get_requisite_fields` answers: the set of a country and its fields,
+ * in the editor's order. Name, signer, basis and the defaults are in every set.
+ */
+type RequisiteFieldSet = { country: string, set: RequisiteSet, fields: Array<FieldSpec>, };
+
+/**
+ * Why a filled field is refused.
+ */
+type RequisiteProblem = "format" | "checksum" | "mismatch" | "date";
+
+/**
+ * The group of countries that share one set of requisites.
+ */
+type RequisiteSet = "ru" | "kz" | "by" | "ge" | "rs" | "eu" | "other";
+
+/**
+ * A filled requisite that a save refuses: which field and why.
+ */
+type RequisiteViolation = { field: RequisiteField, problem: RequisiteProblem, };
+
+/**
+ * The requisites in effect on one day.
+ */
+type RequisitesSnapshot = { name: string, requisites: CompanyRequisites, 
+/**
+ * `YYYY-MM-DD`; `None` = from the start.
+ */
+valid_from: string | null, 
+/**
+ * The last day, `YYYY-MM-DD`; `None` = still in effect.
+ */
+valid_until: string | null, 
+/**
+ * It is the newest version (what the editor shows).
+ */
+current: boolean, };
+
+/**
+ * An earlier version of a company's requisites, kept as it was.
+ */
+type RequisitesVersion = { 
+/**
+ * `YYYY-MM-DD` it took effect; `None` = from the start.
+ */
+valid_from: string | null, 
+/**
+ * The contact's name while this version was in effect.
+ */
+name: string, requisites: CompanyRequisites, 
+/**
+ * When a newer version replaced it (ISO timestamp).
+ */
+replaced_at: string, };
 
 type ResolveVaultConflictInput = { path: string, keep: ConflictSide, 
 /**
@@ -8297,9 +8633,15 @@ hide_internal: boolean,
  */
 text: string | null, 
 /**
- * The main category key, as reports group by it; `""` = without a category.
+ * Operations that count in this category, as reports count them: they
+ * carry it or one of its subcategories; `""` = without a category.
  */
 category: string | null, 
+/**
+ * With `category`: only operations in the category itself, without any
+ * of its subcategories («Без подкатегории»).
+ */
+category_exact?: boolean, 
 /**
  * Only transactions that paid a fee (what "Losses" are made of).
  */
@@ -9401,7 +9743,12 @@ items: Array<WhereItem>,
 /**
  * Some of it had no price.
  */
-partial: boolean, };
+partial: boolean, 
+/**
+ * The items add up to more than `value`: an operation in several
+ * categories counts once in the row and once in each of them.
+ */
+overlap?: boolean, };
 
 /**
  * Regular withdrawals; they stop once the balance runs out.

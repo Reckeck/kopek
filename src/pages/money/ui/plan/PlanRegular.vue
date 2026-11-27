@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { Repeat } from 'lucide-vue-next'
 
-import { MINE_KEY } from '@/widgets/automation-list'
+import { MINE_KEY, mineEntity, useMineMenu } from '@/widgets/automation-list'
 import { Money } from '@/entities/currency'
 import { call } from '@/shared/api/ipc'
 import { Card } from '@/shared/ui/card'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { SectionState } from '@/shared/ui/section-state'
 
@@ -22,6 +23,9 @@ import BudgetCardHeader from '../BudgetCardHeader.vue'
 const { t } = useI18n()
 const mine = useQuery({ queryKey: MINE_KEY, queryFn: () => call<MineItem[]>('list_my_automations') })
 const rows = computed(() => regularItems(mine.data.value ?? []))
+const router = useRouter()
+const menuOf = useMineMenu()
+const cardOf = (item: MineItem) => ({ name: 'automations', query: { card: item.id } })
 
 const day = (item: MineItem) => (item.next_at ? new Date(item.next_at).getDate() : null)
 </script>
@@ -39,9 +43,18 @@ const day = (item: MineItem) => (item.next_at ? new Date(item.next_at).getDate()
       @retry="mine.refetch()"
     >
       <ul class="divide-y divide-border">
-        <li v-for="item in rows" :key="item.id">
+        <!-- A right click (a long press on touch): the automation's actions, as in «Мои правила». -->
+        <EntityMenu
+          v-for="item in rows"
+          :key="item.id"
+          :target="mineEntity(item)"
+          :title="item.name"
+          :actions="menuOf(item)"
+          :open="() => void router.push(cardOf(item))"
+        >
+        <li>
           <RouterLink
-            :to="{ name: 'automations', query: { card: item.id } }"
+            :to="cardOf(item)"
             class="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none
               focus-visible:ring-inset"
             data-regular-row
@@ -63,6 +76,7 @@ const day = (item: MineItem) => (item.next_at ? new Date(item.next_at).getDate()
             />
           </RouterLink>
         </li>
+        </EntityMenu>
       </ul>
     </SectionState>
   </Card>

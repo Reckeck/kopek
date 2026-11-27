@@ -7,7 +7,7 @@ import { presetOf } from '@/shared/lib/period'
 import { useTxContext } from '@/shared/lib/tx-context'
 
 import { FILTER_PERIODS } from '../transaction-filter.constants'
-import { filterMonths } from './filter-period'
+import { dayPeriodLabel, filterMonths } from './filter-period'
 
 /** One set filter as a chip: its short name and what takes it off. */
 export interface FilterChip {
@@ -28,7 +28,7 @@ export const ROW_CHIP_KEYS = ['kinds', 'fee', 'realized', 'flow']
  * page (`fixedScope`) is not a filter the user set.
  */
 export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => FilterChip[] {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const context = useTxContext()
   return (filter, fixedScope = false) => {
     const chips: FilterChip[] = []
@@ -77,8 +77,10 @@ export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => Fi
     return chips
   }
 
-  /** A quick period by its name («Этот год»), one month by its name, else the days. */
+  /** Days not on month bounds as days («12 мар – 4 июн»), a quick period by its name («Этот год»), one month by its name. */
   function periodLabel(filter: TxFilter): string {
+    const days = dayPeriodLabel(filter, locale.value)
+    if (days) return days
     const months = filterMonths(filter)
     const preset = presetOf(months)
     if (preset && FILTER_PERIODS.some((item) => item.preset === preset)) return t(`period.preset.${preset}`)

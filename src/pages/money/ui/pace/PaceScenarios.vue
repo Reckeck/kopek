@@ -45,7 +45,7 @@ const rows = computed(() => (props.view.scenarios.value ?? []).map((scenario) =>
         <li
           v-for="{ scenario, outcome: result } in rows"
           :key="scenario.kind"
-          class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm"
+          class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0"
           :data-pace-scenario="scenario.kind"
         >
           <span class="min-w-0 text-muted-foreground">

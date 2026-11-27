@@ -8,6 +8,8 @@ pub mod bulk;
 pub mod categories;
 #[cfg(test)]
 mod categories_tests;
+pub mod category_removal;
+pub mod category_tree;
 pub mod cost_basis;
 pub mod distribution;
 #[cfg(test)]

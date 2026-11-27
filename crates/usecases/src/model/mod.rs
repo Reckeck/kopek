@@ -22,8 +22,9 @@ pub mod bybit {
 
 pub mod category {
     pub use mwt_model::{
-        CATEGORIES_REV, CATEGORY_ADDITIONS, Category, CategoryGroup, DEFAULT_ESSENTIAL,
-        DEFAULT_PASSIVE, EXCHANGE_IMPORT_CATEGORY, default_categories, is_passive_key,
+        CATEGORIES_REV, CATEGORY_ADDITIONS, Category, CategoryGroup, ChildrenOnDelete,
+        DEFAULT_ESSENTIAL, DEFAULT_PASSIVE, EXCHANGE_IMPORT_CATEGORY, default_categories,
+        is_passive_key,
     };
 }
 
@@ -36,7 +37,10 @@ pub mod coins {
 }
 
 pub mod contact {
-    pub use mwt_model::{Contact, ContactAccount, ContactKind, DebtTerms, DetailKind};
+    pub use mwt_model::{
+        BankRequisites, CompanyProfile, CompanyRequisites, Contact, ContactAccount, ContactKind,
+        DebtTerms, DetailKind, DocumentDefaults, RequisitesVersion,
+    };
 }
 
 pub mod cryptotrack {

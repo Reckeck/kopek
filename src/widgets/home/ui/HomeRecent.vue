@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { TransactionRow } from '@/entities/transaction'
+import { openTxDetails } from '@/shared/lib/tx-details'
 import { txId } from '@/shared/lib/transactions'
 import { provideTxContext } from '@/shared/lib/tx-context'
 import { Card } from '@/shared/ui/card'
@@ -33,7 +34,16 @@ const items = computed(() => query.value.data.value?.items ?? [])
       @retry="query.refetch()"
     >
       <div class="divide-y divide-border">
-        <TransactionRow v-for="tx in items" :key="txId(tx)" class="min-w-0 px-4" :tx="tx" :dated="false" />
+        <!-- A row opens its operation's card; ‹ › step through these rows (owner, 27.11). -->
+        <TransactionRow
+          v-for="tx in items"
+          :key="txId(tx)"
+          class="min-w-0 px-4"
+          :tx="tx"
+          :dated="false"
+          openable
+          @open="openTxDetails($event, items)"
+        />
       </div>
     </SectionState>
   </Card>

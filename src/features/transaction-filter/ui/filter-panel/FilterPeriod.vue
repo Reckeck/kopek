@@ -6,7 +6,7 @@ import { type MonthRange, type PeriodPreset, presetOf, presetRange } from '@/sha
 import { Button } from '@/shared/ui/button'
 import { PeriodPicker } from '@/shared/ui/period-picker'
 
-import { filterMonths, monthsFilter } from '../../lib/filter-period'
+import { dayPeriodLabel, filterMonths, monthsFilter } from '../../lib/filter-period'
 import { FILTER_PERIODS } from '../../transaction-filter.constants'
 
 /**
@@ -14,7 +14,7 @@ import { FILTER_PERIODS } from '../../transaction-filter.constants'
  * after them the dashed «Даты» chip of the period picker for any other months.
  */
 const draft = defineModel<TxFilter>({ required: true })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const thisMonth = presetRange('thisMonth')
 
 const range = computed<MonthRange>({
@@ -23,7 +23,9 @@ const range = computed<MonthRange>({
     draft.value = { ...draft.value, ...monthsFilter(value) }
   },
 })
-const active = computed(() => presetOf(range.value))
+/** A period of days (a chart's «Операции за период») is no quick period: the picker's chip shows its days. */
+const days = computed(() => dayPeriodLabel(draft.value, locale.value))
+const active = computed(() => (days.value ? '' : presetOf(range.value)))
 /** A chip shows the period: the picker's chip stays dashed; months picked there make it the dark one. */
 const onChip = computed(() => FILTER_PERIODS.some((item) => item.preset === active.value))
 
@@ -52,7 +54,7 @@ function choose(preset: PeriodPreset) {
         v-model="range"
         :default-range="thisMonth"
         look="chip"
-        :label="onChip ? t('filter.dates') : undefined"
+        :label="onChip ? t('filter.dates') : days || undefined"
         :trigger-class="onChip ? 'border-dashed border-border-strong text-muted-foreground' : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'"
       />
     </div>

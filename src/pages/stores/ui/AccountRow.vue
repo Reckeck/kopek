@@ -6,7 +6,9 @@ import { ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { pageEntityKey } from '@/shared/lib/entity-link'
+import { assetCodes } from '@/shared/lib/store-binding'
 import { storeIcon } from '@/shared/lib/store-icons'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { ListRow } from '@/shared/ui/list-row'
 
 import { accountSubtitle } from '../lib/account-subtitle'
@@ -19,12 +21,17 @@ const target = computed(() => ({ name: 'wallet', params: { id: props.node.store.
 const subtitle = computed(() => {
   const count = props.node.children.length
   const kind = t(`stores.kind.${props.node.store.kind}`)
-  return accountSubtitle(props.node.store.name, kind, count ? `${t('stores.subAccounts')}: ${count}` : null) || undefined
+  // Cash is one wallet in any currency: its line names the currencies it holds («RUB · USD»), old pockets included.
+  const currencies = props.node.store.kind === 'cash' ? assetCodes(props.node.top_assets) : []
+  const children = currencies.length > 1 ? currencies.join(' · ') : count ? `${t('stores.subAccounts')}: ${count}` : null
+  return accountSubtitle(props.node.store.name, kind, children) || undefined
 })
 const tone = computed(() => (Number(props.node.subtree_base) < 0 ? 'negative' : 'ink'))
 </script>
 
 <template>
+  <!-- A right click (a long press on touch): the account's actions, as on its card. -->
+  <EntityMenu :target="{ kind: 'store', id: props.node.store.id }" :title="props.node.store.name" :description="subtitle">
   <RouterLink
     :to="target"
     :data-entity="pageEntityKey(target)"
@@ -37,4 +44,5 @@ const tone = computed(() => (Number(props.node.subtree_base) < 0 ? 'negative' : 
     </ListRow>
     <ChevronRight class="size-4.5 shrink-0 text-tertiary" />
   </RouterLink>
+  </EntityMenu>
 </template>

@@ -29,4 +29,6 @@ export interface DialogProps {
   overlay?: string
   /** The mockup's `Sheet` (board 961270): no rules, a 20 px title, a 44 px round «×», 24 px sides. */
   plain?: boolean
+  /** No rule above the footer: the save sits right under the fields (the quick add, boards 531451, 533529). */
+  bareFooter?: boolean
 }

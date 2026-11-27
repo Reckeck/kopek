@@ -65,7 +65,7 @@ function openSimilar() {
     </div>
 
     <dl v-if="facts.length" class="grid text-sm" data-tx-card-facts>
-      <div v-for="(fact, index) in facts" :key="`${fact.key}-${index}`" class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5">
+      <div v-for="(fact, index) in facts" :key="`${fact.key}-${index}`" class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
         <dt class="shrink-0 text-muted-foreground">{{ t(`opCard.fact.${fact.key}`) }}</dt>
         <dd class="min-w-0 break-words text-right font-medium">{{ fact.value }}</dd>
       </div>

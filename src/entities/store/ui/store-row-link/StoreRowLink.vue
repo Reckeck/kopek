@@ -5,11 +5,13 @@ import { useI18n } from 'vue-i18n'
 
 import { pageEntityKey } from '@/shared/lib/entity-link'
 import { storeIcon } from '@/shared/lib/store-icons'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { ListRow } from '@/shared/ui/list-row'
 
 import type { StoreRowLinkProps } from './store-row-link.types'
 
 /** An account as a list row that opens its page: icon, name, its kind (and sub-accounts) under it, the sum at the end (the `#value` slot, a `<Money>`). */
+defineOptions({ inheritAttrs: false })
 const props = defineProps<StoreRowLinkProps>()
 defineSlots<{ value?(): unknown }>()
 const { t } = useI18n()
@@ -24,7 +26,10 @@ const tone = computed(() => (Number(props.node.subtree_base) < 0 ? 'negative' : 
 </script>
 
 <template>
+  <!-- A right click (a long press on touch): the account's actions, as on its card. -->
+  <EntityMenu :target="{ kind: 'store', id: props.node.store.id }" :title="props.node.store.name" :description="subtitle">
   <RouterLink
+    v-bind="$attrs"
     :to="target"
     :data-entity="pageEntityKey(target)"
     class="block outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-fine:hover:bg-muted/50"
@@ -35,4 +40,5 @@ const tone = computed(() => (Number(props.node.subtree_base) < 0 ? 'negative' : 
       <template #value><slot name="value" /></template>
     </ListRow>
   </RouterLink>
+  </EntityMenu>
 </template>

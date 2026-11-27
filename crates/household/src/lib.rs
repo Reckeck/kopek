@@ -11,6 +11,7 @@ pub mod losses;
 pub mod loyalty;
 pub mod property_links;
 pub mod relations;
+pub mod requisites;
 pub mod shared_events;
 #[cfg(test)]
 mod shared_events_tests;

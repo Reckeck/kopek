@@ -50,7 +50,7 @@ const dayFilter = computed(() => storeTxFilter(id.value))
     <div v-if="data" class="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6" data-account-statement>
       <div class="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-6">
         <StatementChips v-model:month="month" v-model:kind="kind" class="order-1" :months="rows.map((row) => row.month)" />
-        <InOutCard v-model:month="month" class="order-2" :months="rows" :currency="data.base_currency" />
+        <InOutCard v-model:month="month" class="order-2" :months="rows" :currency="data.base_currency" :store-id="id" />
       </div>
       <div class="contents lg:flex lg:w-140 lg:shrink-0 lg:flex-col lg:gap-6">
         <div class="order-3 grid gap-4 lg:gap-6">

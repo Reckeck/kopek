@@ -11,7 +11,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
       <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-52" /></div>
     </div>
     <div class="grid">
-      <div v-for="row in 4" :key="row" class="flex h-10.25 items-center justify-between border-b border-border">
+      <div v-for="row in 4" :key="row" class="flex h-10.25 items-center justify-between border-b border-border last:border-b-0">
         <Skeleton class="h-3.5 w-16" />
         <Skeleton class="h-3.5 w-28" />
       </div>

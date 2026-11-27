@@ -1,5 +1,7 @@
 /** Default categories, demo contacts, rules and the kinds each wallet allows. */
 
+import { mockCompanyContacts } from '../contacts-company-seed'
+
 const GROUPS: Array<[CategoryGroup, string[]]> = [
   [
     'income',
@@ -65,9 +67,21 @@ const GROUPS: Array<[CategoryGroup, string[]]> = [
 ]
 
 /** Same defaults as `default_categories()` in Rust. */
-export const mockCategories: Category[] = GROUPS.flatMap(([group, keys]) =>
-  keys.map((key) => ({ key, name: null, group, archived: false, essential: null, passive: null })),
-)
+export const mockCategories: Category[] = [
+  ...GROUPS.flatMap(([group, keys]) =>
+    keys.map((key) => ({ key, name: null, group, archived: false, essential: null, passive: null })),
+  ),
+  // Demo subcategories (spec «Subcategories»): «Продукты › Вода», «Продукты › Хлеб».
+  ...(['water', 'bread'] as const).map((key) => ({
+    key,
+    name: key === 'water' ? 'Вода' : 'Хлеб',
+    group: 'daily' as const,
+    archived: false,
+    essential: null,
+    passive: null,
+    parent: 'groceries',
+  })),
+]
 
 export const mockContacts: Contact[] = [
   {
@@ -256,6 +270,7 @@ export const mockContacts: Contact[] = [
     created_at: new Date().toISOString(),
     group: '',
   },
+  ...mockCompanyContacts,
 ]
 
 export const mockRules: CategorizationRule[] = [

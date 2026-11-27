@@ -1,46 +1,42 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useMediaQuery } from '@vueuse/core'
 import { Layers } from 'lucide-vue-next'
 
-import { CryptoPositionRow, positionTotals, protocolsOf, useCryptoPositions } from '@/entities/crypto-position'
-import { Money } from '@/entities/currency'
+import { positionTotals, useCryptoPositions } from '@/entities/crypto-position'
+import { PositionResultRow } from '@/widgets/position-result'
 import { Card } from '@/shared/ui/card'
-import { PageHeader } from '@/shared/ui/page-header'
 import { SectionState } from '@/shared/ui/section-state'
-import { SwitchRow } from '@/shared/ui/switch-row'
-import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
-import { PriceChart } from '@/widgets/price-chart'
 
+import { ALL_POSITIONS, filterPositions, type PositionFilter } from '../lib/positions-overview'
 import PositionsAddresses from './PositionsAddresses.vue'
+import PositionsFilters from './PositionsFilters.vue'
+import PositionsHero from './PositionsHero.vue'
+import PositionsYield from './PositionsYield.vue'
 
 /**
- * Capital · DeFi positions: what the followed addresses hold inside protocols. The worth of the open ones on top,
- * a protocol filter and the closed ones behind a switch. Read-only: a position is read from the network, never typed in.
+ * «DeFi-позиции» (boards 441684 phone, 1020853 desktop; closed ones as on 384191). The board leaves the left column
+ * nearly empty; the owner asked for an overview there (27.11): the result card with the split by protocol, the chips
+ * (kind, network, «Показать закрытые») and «Доходность». The right column keeps «Вложено → сейчас» row by row and the
+ * note on «≈». A phone reads the result, the chips, the list, then the rest. Read-only: a position is read from the
+ * network, never typed in.
  */
 const { t } = useI18n()
-const ALL = 'all'
 const positions = useCryptoPositions()
-const protocol = ref(ALL)
-const showClosed = ref(false)
+const filter = ref<PositionFilter>({ ...ALL_POSITIONS })
+const wide = useMediaQuery('(min-width: 1024px)')
 
 const all = computed(() => positions.data.value ?? [])
-const protocols = computed(() => protocolsOf(all.value))
-const totals = computed(() => positionTotals(all.value))
-const shown = computed(() =>
-  all.value.filter(
-    (position) => (protocol.value === ALL || position.protocol === protocol.value) && (showClosed.value || position.status === 'open'),
-  ),
-)
-
-const pickProtocol = (value: unknown) => {
-  if (typeof value === 'string' && value) protocol.value = value
-}
+const shown = computed(() => filterPositions(all.value, filter.value))
+const open = computed(() => shown.value.filter((position) => position.status === 'open'))
+const closed = computed(() => shown.value.filter((position) => position.status === 'closed'))
+const hasClosed = computed(() => all.value.some((position) => position.status === 'closed'))
+const missing = computed(() => positionTotals(all.value).missing)
 </script>
 
 <template>
-  <div class="grid gap-4">
-    <PageHeader :title="t('cryptoTrack.positions.title')" :description="t('cryptoTrack.positions.pageHint')" />
+  <div class="grid gap-6">
     <SectionState
       :loading="positions.isPending.value"
       :error="positions.error.value"
@@ -51,48 +47,36 @@ const pickProtocol = (value: unknown) => {
       skeleton="list"
       @retry="positions.refetch()"
     >
-      <div class="grid gap-4">
-        <Card class="grid gap-1" data-tour="defi-net" data-positions-total>
-          <p class="text-sm text-muted-foreground">{{ t('cryptoTrack.positions.value') }}</p>
-          <p class="text-3xl font-semibold tabular-nums"><Money :amount="totals.value" currency="USD" /></p>
-          <p v-if="totals.missing" class="text-xs text-muted-foreground" data-positions-missing>
-            {{ t('cryptoTrack.positions.summary.missing', { count: totals.missing }) }}
-          </p>
-        </Card>
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <ToggleGroup
-            type="single"
-            variant="range"
-            :spacing="1"
-            :model-value="protocol"
-            :aria-label="t('cryptoTrack.positions.filter')"
-            data-protocol-filter
-            @update:model-value="pickProtocol"
-          >
-            <ToggleGroupItem :value="ALL" data-protocol="all">{{ t('cryptoTrack.positions.allProtocols') }}</ToggleGroupItem>
-            <ToggleGroupItem v-for="name in protocols" :key="name" :value="name" :data-protocol="name">{{ name }}</ToggleGroupItem>
-          </ToggleGroup>
-          <SwitchRow
-            id="positions-show-closed"
-            v-model="showClosed"
-            plain
-            :label="t('cryptoTrack.positions.showClosed')"
-            data-show-closed
-          />
+      <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+        <div class="grid min-w-0 gap-4">
+          <PositionsHero :positions="open" />
+          <PositionsFilters v-model="filter" :positions="all" :has-closed="hasClosed" />
+          <PositionsYield v-if="wide" :positions="shown" />
         </div>
-        <Card class="grid gap-1" data-tour="defi-list">
-          <p v-if="shown.length === 0" class="py-4 text-sm text-muted-foreground" data-positions-none>
-            {{ t('cryptoTrack.positions.noneMatch') }}
+        <div class="grid min-w-0 gap-4">
+          <Card flush class="overflow-hidden" data-tour="defi-list">
+            <h3 class="flex min-h-14 items-center px-4 pt-2 text-base font-medium">
+              {{ filter.closed ? t('cryptoTrack.result.open') : t('cryptoTrack.result.flow') }}
+            </h3>
+            <div v-if="open.length" class="divide-y divide-border">
+              <PositionResultRow v-for="position in open" :key="position.id" :position="position" class="px-4" />
+            </div>
+            <p v-else class="px-4 pb-4 text-sm text-muted-foreground" data-positions-none>{{ t('cryptoTrack.overview.none') }}</p>
+          </Card>
+          <Card v-if="filter.closed && closed.length" flush class="overflow-hidden" data-positions-closed>
+            <h3 class="flex min-h-14 items-center px-4 pt-2 text-base font-medium">{{ t('cryptoTrack.result.closed') }}</h3>
+            <div class="divide-y divide-border">
+              <PositionResultRow v-for="position in closed" :key="position.id" :position="position" class="px-4" data-position-closed />
+            </div>
+          </Card>
+          <p class="text-xs text-muted-foreground" data-tour="defi-fees">
+            {{ t('cryptoTrack.result.note') }}
+            <template v-if="missing"> {{ t('cryptoTrack.positions.summary.missing', { count: missing }) }}.</template>
           </p>
-          <CryptoPositionRow v-for="position in shown" :key="position.id" :position="position">
-            <template #value><Money :amount="position.value_usd" currency="USD" /></template>
-            <template #net><Money :amount="position.net_usd" currency="USD" signed colored /></template>
-          </CryptoPositionRow>
-        </Card>
-        <p class="text-xs text-muted-foreground" data-tour="defi-fees">{{ t('cryptoTrack.positions.legend') }}</p>
+          <PositionsYield v-if="!wide" :positions="shown" />
+        </div>
       </div>
     </SectionState>
     <PositionsAddresses />
-    <PriceChart />
   </div>
 </template>

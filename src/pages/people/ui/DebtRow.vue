@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight } from 'lucide-vue-next'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonthShort } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { InitialsAvatar } from '@/shared/ui/initials-avatar'
 import { ListRow } from '@/shared/ui/list-row'
 
@@ -30,10 +31,17 @@ const subtitle = computed(() => {
 })
 /** A contact with no debt either way (the contacts list) shows no sum. */
 const hasDebt = computed(() => props.row.receivable !== 0 || props.row.payable !== 0)
+const router = useRouter()
+/** The right click: «Открыть» does what the row does — picks the person for the panel or opens their page. */
+function openRow() {
+  if (props.select) emit('select', props.row.id)
+  else void router.push({ name: 'people-contact', params: { id: props.row.id } })
+}
 const ROW_CLASS = 'flex w-full items-center gap-3 px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none'
 </script>
 
 <template>
+  <EntityMenu :target="{ kind: 'contact', id: props.row.id }" :title="props.row.name" :description="subtitle" :open="openRow">
   <Button v-if="props.select" variant="ghost" size="block" :class="[ROW_CLASS, 'rounded-none py-0']" :data-debt-row="props.row.id" @click="emit('select', props.row.id)">
     <ListRow class="min-w-0 flex-1 text-left" size="large" :title="props.row.name" :subtitle="subtitle" :tone="debtTone(props.row.net)">
       <template #leading><InitialsAvatar :name="props.row.name" size="row" /></template>
@@ -48,4 +56,5 @@ const ROW_CLASS = 'flex w-full items-center gap-3 px-4 hover:bg-muted/50 focus-v
     </ListRow>
     <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
   </RouterLink>
+  </EntityMenu>
 </template>

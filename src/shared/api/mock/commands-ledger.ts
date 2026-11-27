@@ -5,6 +5,7 @@ import { isFiatCode } from '@/shared/lib/format'
 import { txContactIds, txId, txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockContactSummaries, mockContacts, mockKindsFor, mockTransactionFrom, mockTurnover } from './ledger'
 import { mockDebtTerms } from './catalog'
+import { mockPlanCompany } from './contacts-company'
 import { contactBalancesWithEvents } from './shared-events/view'
 import { applySharedEdit, cascadeSharedDelete, planSharedTxEdit } from './shared-events/ledger-sync'
 import { mockSharedEvents } from './shared-events/state'
@@ -51,6 +52,8 @@ export const contactsCommands: MockCommands = {
       })),
       archived: false,
       created_at: new Date().toISOString(),
+      company: mockPlanCompany(null, input.kind, input.name.trim(), input.company),
+      not_duplicates: [],
     }
     mockContacts.push(contact)
     return resolve(contact)
@@ -59,7 +62,9 @@ export const contactsCommands: MockCommands = {
     const input = body as UpdateContactInput
     const contact = mockContacts.find((entry) => entry.id === input.id)
     if (!contact) throw { code: 'MISSING', message: 'contact' }
+    const company = mockPlanCompany(contact, input.contact.kind, input.contact.name.trim(), input.contact.company)
     Object.assign(contact, {
+      company,
       name: input.contact.name.trim(),
       kind: input.contact.kind,
       note: input.contact.note,

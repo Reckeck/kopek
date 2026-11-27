@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Copy, Pencil, Target, Trash2 } from 'lucide-vue-next'
 
+import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { ActionMenu } from '@/shared/ui/action-menu'
 import { Button } from '@/shared/ui/button'
 import type { UiAction } from '@/shared/ui/context-menu'
@@ -55,7 +56,9 @@ const nameOpen = computed({
     if (!open) naming.value = null
   },
 })
-const nameTitle = computed(() => t(`invest.scenario.nameTitle.${naming.value ?? 'new'}`))
+/** The closing name dialog keeps its title while it slides away. */
+const namingShown = useHeldWhileClosed(nameOpen, naming)
+const nameTitle = computed(() => t(`invest.scenario.nameTitle.${namingShown.value ?? 'new'}`))
 const nameInitial = computed(() =>
   naming.value === 'rename' ? (current.value?.name ?? '') : naming.value === 'copy' ? t('invest.scenario.copyOf', { name: current.value?.name ?? '' }) : '',
 )

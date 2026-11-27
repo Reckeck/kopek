@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { WorkflowEditor } from '@/widgets/workflow-editor'
 import { WorkflowRuns } from '@/widgets/workflow-runs'
 import { AutomationWorkflowBanner, useAutomationWorkflow } from '@/features/automation-edit'
+import { useShownWhileOpen } from '@/shared/lib/close-reset'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/shared/ui/sheet'
@@ -43,6 +44,8 @@ const leaveOpen = computed({
 const keeping = ref(false)
 /** The runs of this scheme, as the journal draws them. */
 const runsOpen = ref(false)
+/** The runs load only while the sheet is up, and stay on it while it slides away. */
+const runsShown = useShownWhileOpen(runsOpen)
 
 // A navigation that did not come through the guard (replace, redirect) settles the question.
 watch(() => route.fullPath, () => {
@@ -108,7 +111,7 @@ function throwAway() {
       <SheetContent overlay="workflow-runs" side="right" class="flex w-full flex-col gap-3 overflow-y-auto p-4 sm:max-w-[560px]">
         <SheetTitle>{{ t('workflow.runs.title') }}</SheetTitle>
         <SheetDescription class="sr-only">{{ t('workflow.runs.intro') }}</SheetDescription>
-        <WorkflowRuns v-if="runsOpen" :workflow-id="workflowId" />
+        <WorkflowRuns v-if="runsShown" :workflow-id="workflowId" />
       </SheetContent>
     </Sheet>
     <!-- A new workflow has nothing saved to keep running: its own title and text. -->

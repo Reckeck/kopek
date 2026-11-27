@@ -2,10 +2,12 @@ import { watch } from 'vue'
 import { type RouteLocationNormalized, createRouter, createWebHistory } from 'vue-router'
 
 import { i18n } from '@/shared/config/i18n'
+import { settingsTarget } from '@/shared/lib/settings-link'
 
 import { automationsRoutes } from './automations.routes'
 import { cryptoRoutes } from './crypto.routes'
 import { moneyRoutes } from './money.routes'
+import { settingsRoutes } from './settings.routes'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -43,7 +45,7 @@ export const router = createRouter({
           path: 'stores/:id/history',
           name: 'wallet-history',
           component: () => import('@/pages/wallet').then((page) => page.AccountHistoryPage),
-          meta: { i18n: 'nav.wallets' },
+          meta: { i18n: 'accountScreen.history.title' },
         },
         {
           // An account's statement (board 442759): «Выписка» of the balance history.
@@ -109,12 +111,13 @@ export const router = createRouter({
           meta: { i18n: 'nav.section.people' },
         },
         {
-          // The whole contact list (board 848766), «Контакты ›» of «Балансы».
-          path: 'contacts/all',
+          // The whole contact list (boards 848766, 850008), «Контакты ›» of «Балансы».
+          path: 'contacts/list',
           name: 'contacts-list',
           component: () => import('@/pages/people').then((page) => page.ContactsList),
           meta: { i18n: 'peopleScreen.contactsTitle' },
         },
+        { path: 'contacts/all', redirect: (to) => ({ name: 'contacts-list', query: to.query }) },
         {
           // «Долги» (board 858694): the debts month by month and who has owed longest.
           path: 'contacts/debts',
@@ -132,12 +135,7 @@ export const router = createRouter({
         moneyRoutes,
         cryptoRoutes,
         ...automationsRoutes,
-        {
-          // The settings window opens over any page; old links land on the dashboard with it open.
-          path: 'settings',
-          name: 'settings',
-          redirect: { name: 'dashboard', query: { settings: 'list' } },
-        },
+        ...settingsRoutes,
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -150,6 +148,9 @@ function setTitle(route: RouteLocationNormalized) {
   const key = route.meta.i18n as string | undefined
   document.title = key ? `${i18n.global.t(key)} · ${app}` : app
 }
+
+// Old links open the settings window with `?settings=` over any page; it is a page now (mockup page 12).
+router.beforeEach((to) => settingsTarget(to.query) ?? true)
 
 router.afterEach(setTitle)
 watch(i18n.global.locale, () => setTitle(router.currentRoute.value))

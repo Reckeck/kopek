@@ -28,7 +28,6 @@ const rows = computed(() => {
 function pick(entry: AssetRef) {
   asset.value = entry
   open.value = false
-  search.value = ''
 }
 </script>
 

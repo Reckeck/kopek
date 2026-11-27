@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, Flag, Plus } from 'lucide-vue-next'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { NewEventDialog } from '@/features/shared-event-create'
 import { Money } from '@/entities/currency'
@@ -11,6 +11,7 @@ import { call } from '@/shared/api/ipc'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ListRow } from '@/shared/ui/list-row'
+import { RowMenu, useOpenAction } from '@/shared/ui/row-menu'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { SHARED_EVENTS_KEY } from './model/use-shared-event'
@@ -36,6 +37,11 @@ const groups = computed(() =>
 const creating = ref(false)
 const ROW_CLASS =
   'flex items-center gap-3 px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none'
+const router = useRouter()
+const openAction = useOpenAction()
+const eventTo = (id: string) => ({ name: 'money-together-event', params: { id } })
+/** An event has no card of its own: its right click (a long press on touch) opens it. */
+const menuOf = (id: string) => [openAction(() => void router.push(eventTo(id)))]
 </script>
 
 <template>
@@ -56,10 +62,9 @@ const ROW_CLASS =
         <Card v-for="group in groups" :key="group.key" flush class="overflow-hidden" :data-events-group="group.key">
           <h3 class="px-4 pt-4 pb-2 text-base font-medium">{{ t(`eventScreen.list.${group.key}`) }}</h3>
           <div class="divide-y divide-border">
+            <RowMenu v-for="event in group.rows" :key="event.id" :actions="() => menuOf(event.id)" :sheet="{ title: event.title }">
             <RouterLink
-              v-for="event in group.rows"
-              :key="event.id"
-              :to="{ name: 'money-together-event', params: { id: event.id } }"
+              :to="eventTo(event.id)"
               :class="ROW_CLASS"
               :data-events-row="event.id"
             >
@@ -74,6 +79,7 @@ const ROW_CLASS =
               </ListRow>
               <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
             </RouterLink>
+            </RowMenu>
           </div>
         </Card>
       </div>

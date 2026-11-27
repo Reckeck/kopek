@@ -47,6 +47,14 @@ pub fn normalize_categories(tx: &mut Transaction) {
     categories.retain(|key| !key.is_empty() && seen.insert(key.clone()));
 }
 
+/// A parent next to its own subcategory is stored as the subcategory only
+/// (spec «Subcategories»: `[groceries, water]` → `[water]`).
+pub fn fold_parent_categories(doc: &VaultDoc, tx: &mut Transaction) {
+    let tree = mwt_model::CategoryTree::new(&doc.categories);
+    let folded = tree.fold(&tx.meta().categories);
+    tx.meta_mut().categories = folded;
+}
+
 /// Fill empty categories from the first matching active rule (plan §8.1):
 /// a case-insensitive substring of the comment or of a contact's name.
 pub fn apply_categorization_rules(doc: &VaultDoc, tx: &mut Transaction) {

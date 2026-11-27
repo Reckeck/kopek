@@ -19,7 +19,7 @@ portfolio container, not an asset; an asset is represented by a `Holding` inside
 | `fx_cache` | `Vec<FxPoint>` | units per 1 USD for currencies |
 | `exchanges` | `Exchanges` | exchange keys (see below); not exported to TS |
 | `pending_imports` | `Vec<PendingImport>` | Bybit trades awaiting confirmation |
-| `contacts` | `Vec<Contact>` | external parties and their requisites |
+| `contacts` | `Vec<Contact>` | external parties and their requisites; `serde(default)`: `company?: CompanyProfile` — the business profile of a «Компания / ИП» (roles client/supplier, the requisites of its country set, their dated `history` of `RequisitesVersion { valid_from?, name, requisites, replaced_at }`, contact person, documents e-mail, document defaults; counts only while `kind` is `company`), `not_duplicates: Vec<id>` — contacts marked «Это разные» (spec «Typed contacts»; additive, no format bump) |
 | `categorization_rules` | `Vec<CategorizationRule>` | "text → category" |
 | `manual_prices` | `Vec<ManualPrice>` | a manual valuation of property |
 | `envelopes` | `Vec<Envelope>` | envelopes (see above) |

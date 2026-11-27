@@ -11,7 +11,14 @@ import { QUICK_KEPT_WALLETS, quickWalletNodes } from '../../lib/quick-wallets'
  * never a group that has live ones), chosen in the bottom sheet of `StoreNodeSelect`. An edited
  * operation's own wallets stay on offer (`QUICK_KEPT_WALLETS`).
  */
-const props = defineProps<{ invalid?: boolean; placeholder?: string; variant?: 'field' | 'plate' | 'inline'; caption?: string | ((balance: string) => string) }>()
+const props = defineProps<{
+  invalid?: boolean
+  placeholder?: string
+  variant?: 'field' | 'plate' | 'inline' | 'row'
+  caption?: string | ((balance: string) => string)
+  /** A `row`'s name on the left («Счёт» of the edit form, board 466664). */
+  rowLabel?: string
+}>()
 const model = defineModel<string>({ default: '' })
 const tree = useStoreTree()
 const kept = inject(QUICK_KEPT_WALLETS, null)
@@ -26,6 +33,7 @@ const nodes = computed(() => quickWalletNodes(tree.data.value, kept?.value))
     :placeholder="props.placeholder"
     :variant="props.variant"
     :caption="props.caption"
+    :row-label="props.rowLabel"
     :aria-label="props.placeholder"
   />
 </template>

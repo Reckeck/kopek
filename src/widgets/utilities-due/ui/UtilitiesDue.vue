@@ -12,11 +12,13 @@ import { Card } from '@/shared/ui/card'
 import { EntityLink } from '@/shared/ui/entity-link'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { call } from '@/shared/api/ipc'
+import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { formatDate } from '@/shared/lib/format'
 import { localDate } from '@/shared/lib/planning'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { useStoreTree } from '@/shared/api/queries'
 import { SectionState } from '@/shared/ui/section-state'
+import { billPeriodOf } from '@/shared/lib/utility-period'
 
 /** This month's utilities per property: what is due, when, and one button to pay it all. */
 const { t } = useI18n()
@@ -63,6 +65,8 @@ const payOpen = computed({
     if (!value) payFor.value = ''
   },
 })
+/** The closing dialog stays mounted with its property while it slides away. */
+const payShown = useHeldWhileClosed(payOpen, payFor)
 </script>
 
 <template>
@@ -99,6 +103,6 @@ const payOpen = computed({
         <p v-if="row.waiting" class="text-xs text-muted-foreground">{{ t('utilitiesDue.waiting') }}</p>
       </li>
     </ul>
-    <UtilityBillDialog v-if="payFor" v-model:open="payOpen" :property-id="payFor" />
+    <UtilityBillDialog v-if="payShown" v-model:open="payOpen" :property-id="payShown" :period="billPeriodOf(new Date())" />
   </Card>
 </template>

@@ -1,4 +1,7 @@
+import { AUTOMATIONS_TOURS } from './tours.automations.ts'
+import { CATEGORIES_TOURS } from './tours.categories.ts'
 import { OPERATIONS_TOURS } from './tours.operations.ts'
+import { SETTINGS_TOURS } from './tours.settings.ts'
 import type { TourStep } from './tours.types.ts'
 
 export type { TourStep } from './tours.types.ts'
@@ -18,6 +21,9 @@ const MONTH_STEPS: TourStep[] = [
 
 export const TOURS: Record<string, TourStep[]> = {
   ...OPERATIONS_TOURS,
+  ...AUTOMATIONS_TOURS,
+  ...SETTINGS_TOURS,
+  ...CATEGORIES_TOURS,
   // Home: the figures, the to-dos, where the money went; then the shell around it.
   dashboard: [
     { target: 'home-figures', key: 'dashboard.figures', side: 'bottom' },
@@ -36,13 +42,21 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-about', key: 'wallet.about', side: 'left' },
   ],
   // The balance history: the range switch and the chart, a day under the finger shows its balance.
-  'wallet-history': [{ target: 'account-history', key: 'wallet.history', side: 'bottom' }],
+  'wallet-history': [
+    { target: 'account-history', key: 'wallet.history', side: 'bottom' },
+    { target: 'chart-span', key: 'chartSpan.drag', side: 'bottom' },
+  ],
   // The statement: a bar picks the month, the days below and «Сохранить выписку».
   'wallet-statement': [{ target: 'account-statement', key: 'wallet.statement', side: 'bottom' }],
+  // «Капитал»: the capital card with its chart and shares, then the accounts by group.
   'money-wealth': [
     { target: 'wealth-head', key: 'money.wealthHead', side: 'bottom' },
-    { target: 'wealth-table', key: 'money.wealthTable', side: 'top' },
+    // A drag across the chart picks a span (`chart-span`).
+    { target: 'chart-span', key: 'chartSpan.drag', side: 'bottom' },
+    { target: 'wealth-table', key: 'capital.accounts', side: 'top' },
   ],
+  // «Крипто»: the coins of every account and «Ещё».
+  'capital-crypto': [{ target: 'capital-crypto', key: 'capital.crypto', side: 'bottom' }],
   'money-investments': [
     { target: 'invest-figures', key: 'money.investFigures', side: 'bottom' },
     { target: 'invest-table', key: 'money.investTable', side: 'top' },
@@ -51,9 +65,18 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'defi-list', key: 'defi.list', side: 'top' },
     { target: 'defi-net', key: 'defi.net', side: 'bottom' },
     { target: 'defi-fees', key: 'defi.fees', side: 'top' },
+    { target: 'defi-yield', key: 'defi.yield', side: 'top' },
   ],
-  // The settings window opens over any screen; a step of a tab that is not open is skipped.
-  settings: [{ target: 'appearance-settings', key: 'settings.appearance', side: 'bottom' }],
+  'capital-asset': [
+    { target: 'asset-hero', key: 'assetScreen.hero', side: 'bottom' },
+    { target: 'asset-places', key: 'assetScreen.places', side: 'top' },
+    { target: 'asset-price', key: 'assetScreen.price', side: 'top' },
+    { target: 'asset-alerts', key: 'assetScreen.alerts', side: 'top' },
+  ],
+  'capital-position': [
+    { target: 'position-hero', key: 'positionScreen.hero', side: 'bottom' },
+    { target: 'position-breakdown', key: 'positionScreen.breakdown', side: 'top' },
+  ],
   // The Budget plan: limits, regular payments and goals (the rest sits in «⋯» next to the switch).
   'money-plan': [
     { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },

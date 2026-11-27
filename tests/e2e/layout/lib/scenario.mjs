@@ -30,6 +30,7 @@ const ROUTES = [
   '/money/month',
   '/money/plan',
   '/money/calculator',
+  '/money/categories',
   '/automations',
   '/automations/reminders',
   '/automations/alerts',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { applyPadKey, padAmount, type PadKey } from './keypad-text'
+import { applyPadKey, padAmount, spacedExpression, type PadKey } from './keypad-text'
 
 const press = (keys: PadKey[], start = '') => keys.reduce((typed, key) => applyPadKey(typed, key), start)
 const digit = (value: string): PadKey => ({ kind: 'digit', value })
@@ -40,5 +40,17 @@ describe('padAmount', () => {
   it('evaluates an expression and stays null while it is half typed', () => {
     expect(padAmount('1200+350*2')).toBe('1900')
     expect(padAmount('1200+')).toBeNull()
+  })
+})
+
+describe('spacedExpression', () => {
+  it('groups the numbers and spaces the signs', () => {
+    expect(spacedExpression('1200+150')).toBe('1\u202f200 + 150')
+    expect(spacedExpression('5000-10*2/4')).toBe('5\u202f000 − 10 × 2 ÷ 4')
+  })
+
+  it('keeps a half-typed tail and writes the decimal mark asked for', () => {
+    expect(spacedExpression('1200+')).toBe('1\u202f200 +')
+    expect(spacedExpression('12.5+1', ',')).toBe('12,5 + 1')
   })
 })

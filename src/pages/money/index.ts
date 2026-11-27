@@ -1,4 +1,3 @@
-export { default as MoneyWealth } from './ui/MoneyWealth.vue'
 export { default as MoneyInvestments } from './ui/MoneyInvestments.vue'
 export { default as MoneySection } from './MoneySection.vue'
 export { default as MoneyPlan } from './MoneyPlan.vue'

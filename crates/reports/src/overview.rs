@@ -207,6 +207,11 @@ pub struct YearReport {
 pub struct CategoryRow {
     /// Category key; empty = without a category.
     pub key: String,
+    /// The parent's key when the row is a subcategory; its row comes right
+    /// before its subcategories' rows.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub parent: Option<String>,
     pub group: Option<CategoryGroup>,
     /// One per report month.
     pub cells: Vec<Amount>,
@@ -220,6 +225,16 @@ pub struct CategoryRow {
     /// Operations of the period left out of `total`: a side had no rate.
     #[serde(default)]
     pub unpriced: u32,
+    /// A parent's operations without any of its subcategories («Без
+    /// подкатегории»), over the period; zero for a row without subcategories.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Amount>", optional))]
+    pub direct: Amount,
+    /// The subcategory rows add up to more than this parent: an operation
+    /// with several of its subcategories counts once here, once in each of them.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub children_overlap: bool,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -227,9 +242,15 @@ pub struct CategoryRow {
 pub struct CategoryGroupBlock {
     pub group: Option<CategoryGroup>,
     pub rows: Vec<CategoryRow>,
-    /// Group total per month.
+    /// Group total per month: each operation once, however many of the
+    /// group's categories it carries.
     pub totals: Vec<Amount>,
     pub total: Amount,
+    /// The top-level rows add up to more than `total`: an operation in
+    /// several top-level categories counts in each of them.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub overlap: bool,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -622,25 +643,21 @@ fn one() -> Amount {
     Amount::new(rust_decimal::Decimal::ONE)
 }
 
-fn hundred() -> Amount {
+pub(crate) fn hundred() -> Amount {
     Amount::new(rust_decimal::Decimal::from(100))
 }
 
-fn count(value: usize) -> Amount {
+pub(crate) fn count(value: usize) -> Amount {
     Amount::new(rust_decimal::Decimal::from(value as u64))
 }
 
-fn pct(part: Amount, whole: Amount) -> Amount {
+pub(crate) fn pct(part: Amount, whole: Amount) -> Amount {
     if whole.is_zero() {
         Amount::ZERO
     } else {
         (part / whole * hundred()).round(1)
     }
 }
-
-/// A category's cells per report month, its previous-period total and group.
-/// Cells, the previous period's total, the group, unpriced operations of the period.
-type CategoryCells = (Vec<Amount>, Amount, Option<CategoryGroup>, u32);
 
 /// Positions per (store, asset key) at each cutoff, cutoffs ascending.
 type Positions = HashMap<(String, String), (AssetRef, Amount)>;
@@ -929,127 +946,7 @@ pub fn year_report(books: &Books, ctx: &Ctx) -> YearReport {
 
 // -- categories ---------------------------------------------------------------
 
-pub fn categories_report(books: &Books, ctx: &Ctx) -> CategoriesReport {
-    let span = ctx.months.len();
-    let previous_start = ctx.previous_start();
-    let flows = report_flows(books, ctx, ctx.cal.start_of(previous_start), ctx.end());
-    let group_of = |class: FlowClass| match class {
-        FlowClass::Income => Some(CategoryGroup::Income),
-        FlowClass::Fixed => Some(CategoryGroup::Fixed),
-        FlowClass::Daily => Some(CategoryGroup::Daily),
-        FlowClass::Savings => Some(CategoryGroup::Savings),
-        _ => None,
-    };
-    // (group order, key) → (cells, previous total)
-    let mut table: BTreeMap<(u8, String), CategoryCells> = BTreeMap::new();
-    let mut unpriced = UnpricedSpending::default();
-    let order = |group: CategoryGroup| match group {
-        CategoryGroup::Income => 0u8,
-        CategoryGroup::Fixed => 1,
-        CategoryGroup::Daily => 2,
-        CategoryGroup::Savings => 3,
-        CategoryGroup::Service => 4,
-    };
-    for flow in &flows {
-        let Some(group) = group_of(flow.class) else {
-            continue;
-        };
-        let key = flow.categories.first().cloned().unwrap_or_default();
-        let entry = table
-            .entry((order(group), key))
-            .or_insert_with(|| (vec![Amount::ZERO; span], Amount::ZERO, Some(group), 0));
-        match ctx.index_of(Ctx::flow_month(flow)) {
-            Some(index) => {
-                entry.0[index] += flow.value;
-                if !flow.priced() {
-                    entry.3 += 1;
-                    if matches!(group, CategoryGroup::Fixed | CategoryGroup::Daily) {
-                        unpriced.count += 1;
-                        unpriced.days.push(flow.date.format("%Y-%m-%d").to_string());
-                        unpriced.currencies.extend(flow.missing.iter().cloned());
-                    }
-                }
-            }
-            None => entry.1 += ctx.restated(flow.value, Ctx::flow_month(flow)),
-        }
-    }
-    // Today's money is applied to each month's sum once, and the previous period's flows
-    // are restated the same way so the two sides compare like with like.
-    for (cells, previous, _, _) in table.values_mut() {
-        for (cell, month) in cells.iter_mut().zip(&ctx.months) {
-            *cell = ctx.shown(*cell, *month);
-        }
-        if ctx.real {
-            *previous = previous.round(2);
-        }
-    }
-    let mut blocks: Vec<CategoryGroupBlock> = Vec::new();
-    for ((_, key), (cells, previous, group, missing)) in table {
-        let total = cells.iter().fold(Amount::ZERO, |sum, cell| sum + *cell);
-        if total.is_zero() && previous.is_zero() && missing == 0 {
-            continue;
-        }
-        let row = CategoryRow {
-            key,
-            group,
-            // Over the months it had spending, not over quiet ones.
-            average: (total / count(cells.iter().filter(|cell| !cell.is_zero()).count().max(1)))
-                .round(2),
-            total,
-            share: Amount::ZERO,
-            delta_pct: (!previous.is_zero())
-                .then(|| ((total - previous) / previous * hundred()).round(1)),
-            cells,
-            unpriced: missing,
-        };
-        match blocks.iter_mut().find(|block| block.group == group) {
-            Some(block) => block.rows.push(row),
-            None => blocks.push(CategoryGroupBlock {
-                group,
-                rows: vec![row],
-                totals: vec![Amount::ZERO; span],
-                total: Amount::ZERO,
-            }),
-        }
-    }
-    for block in &mut blocks {
-        for row in &block.rows {
-            for (index, cell) in row.cells.iter().enumerate() {
-                block.totals[index] += *cell;
-            }
-            block.total += row.total;
-        }
-        let block_total = block.total;
-        for row in &mut block.rows {
-            row.share = pct(row.total, block_total);
-        }
-        block
-            .rows
-            .sort_by(|left, right| right.total.cmp(&left.total).then(left.key.cmp(&right.key)));
-    }
-    let mut top: Vec<CategoryRow> = blocks
-        .iter()
-        .filter(|block| {
-            matches!(
-                block.group,
-                Some(CategoryGroup::Fixed | CategoryGroup::Daily)
-            )
-        })
-        .flat_map(|block| block.rows.iter().cloned())
-        .collect();
-    top.sort_by(|left, right| right.total.cmp(&left.total).then(left.key.cmp(&right.key)));
-    top.truncate(5);
-    unpriced.days.sort();
-    unpriced.days.dedup();
-    unpriced.currencies.sort();
-    unpriced.currencies.dedup();
-    CategoriesReport {
-        meta: ctx.meta(),
-        groups: blocks,
-        top,
-        unpriced,
-    }
-}
+pub use super::categories::categories_report;
 
 // -- valuing the past -----------------------------------------------------------
 

@@ -75,11 +75,12 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
     }
   }
   return {
-    amount: positiveAmount(form.amount),
+    // The board's own words under the hero (531451): «Введите сумму», then the number's rules.
+    amount: required(form.amount, 'enterAmount') ?? positiveAmount(form.amount),
     storeId: transfer && form.fromContactId ? null : required(form.storeId, 'pickStore'),
     toStoreId,
     toAmount: form.kind === 'convert' ? positiveAmount(form.toAmount) : null,
-    category: twoWallets ? null : required(form.category, 'pick'),
+    category: twoWallets ? null : required(form.category, 'pickCategory'),
     timestamp: dateBoundsError(form.timestamp),
   }
 }

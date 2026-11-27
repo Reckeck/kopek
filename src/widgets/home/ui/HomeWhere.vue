@@ -8,6 +8,7 @@ import { categoryKeyLabel } from '@/shared/lib/categories'
 import { formatList } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
 import { Delta } from '@/shared/ui/delta'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { buildWhere } from '../lib/where'
@@ -56,7 +57,9 @@ const overText = computed(() => {
     >
       <!-- Chart/Category bars 1108492: rows 12 apart; a head (14 name, Delta pill, 14 spent, 12 «из»), an 8 px rail, a 12 px limit tick. -->
       <ul class="grid gap-3 px-4 pt-1 pb-4">
-        <li v-for="row in rows" :key="row.id" class="grid gap-1" data-home-where-row>
+        <!-- A right click on a category (a long press on touch): its card's actions — operations, Spending, a limit. -->
+        <EntityMenu v-for="row in rows" :key="row.id" :target="{ kind: 'category', id: row.category }" :title="label(row.category)">
+        <li class="grid gap-1" data-home-where-row>
           <div class="flex items-center gap-2 text-sm">
             <span class="min-w-0 truncate">{{ label(row.category) }}</span>
             <Delta v-if="row.change !== null" chip inverse :calm="CALM_PCT" :value="row.change" :text="pct(row.change)" />
@@ -80,6 +83,7 @@ const overText = computed(() => {
             {{ t('homeScreen.where.overBy') }} <Money :amount="row.spent - row.limit" :currency="row.currency" :decimals="0" />
           </p>
         </li>
+        </EntityMenu>
       </ul>
     </SectionState>
   </Card>

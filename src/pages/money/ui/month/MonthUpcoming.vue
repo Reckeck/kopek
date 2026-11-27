@@ -7,8 +7,10 @@ import { CalendarDays, Repeat } from 'lucide-vue-next'
 import { MINE_KEY } from '@/widgets/automation-list'
 import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
+import { upcomingEntity } from '@/shared/lib/upcoming-entity'
 import { call } from '@/shared/api/ipc'
 import { Card } from '@/shared/ui/card'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { SectionState } from '@/shared/ui/section-state'
 
@@ -43,9 +45,15 @@ const transfers = computed(() => ownTransferIds(mine.data.value ?? []))
       @retry="props.view.upcoming.refetch()"
     >
       <ul class="divide-y divide-border">
-        <li
+        <!-- A right click (a long press on touch) on an automation, a reminder or a loan: its card's actions. -->
+        <EntityMenu
           v-for="item in props.view.ahead.value"
           :key="`${item.kind}:${item.source_id}:${item.date}`"
+          :target="upcomingEntity(item) ?? { kind: 'tx', id: '' }"
+          :title="item.title"
+          :disabled="!upcomingEntity(item)"
+        >
+        <li
           class="flex items-center gap-3 px-4 py-2.5"
           data-upcoming-row
         >
@@ -63,6 +71,7 @@ const transfers = computed(() => ownTransferIds(mine.data.value ?? []))
             :flow="upcomingFlow(item, transfers)"
           />
         </li>
+        </EntityMenu>
       </ul>
     </SectionState>
   </Card>

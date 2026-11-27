@@ -1,20 +1,25 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
 import { formatDayAbbr } from '@/shared/lib/date-range'
 import { formatDayMonth, numberFormat } from '@/shared/lib/format'
+import { useSpanDrag } from '@/shared/lib/use-span-drag'
+import { ChartSpanShade } from '@/shared/ui/chart-span'
 
 import { BALANCE_CHART, type BalanceDay, balanceDayAt, balanceGeometry } from '../../lib/balance-chart'
 
 /**
  * Chart/Balance (boards 442549, 443248): the account's balance by day as a line over a soft fill, round ticks and
  * four dates; the readout names a day (the last one at rest, the day under the pointer or finger otherwise) with
- * its change against the day before. Drawn at the card's own width, so the 11 px labels stay 11 px.
+ * its change against the day before. Drawn at the card's own width, so the 11 px labels stay 11 px. A drag across it
+ * picks a span of days (`span`), shaded with its edge dates.
  */
 const props = defineProps<{ days: BalanceDay[]; currency?: string }>()
+const span = defineModel<ChartSpan | null>('span', { default: null })
 const { t, locale } = useI18n()
 
 const box = useTemplateRef<HTMLElement>('box')
@@ -35,12 +40,21 @@ function dateLabel(index: number, position: number) {
   return !before || before.slice(0, 7) !== date.slice(0, 7) ? formatDayAbbr(date, locale.value) : String(Number(date.slice(8)))
 }
 
-const hovered = ref<number | null>(null)
-function track(event: PointerEvent) {
-  const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect()
-  if (rect.width === 0) return
-  hovered.value = balanceDayAt(event.clientX - rect.left, props.days.length, rect.width)
-}
+const keys = computed(() => props.days.map((day) => day.date))
+const drag = useSpanDrag({
+  keys,
+  indexAt: (offset, size) => balanceDayAt(offset, props.days.length, size),
+  xOf: (index) => geometry.value?.points[index]?.x,
+  span,
+})
+const hovered = drag.hovered
+const shade = computed(() => {
+  const band = drag.band.value
+  const chart = geometry.value
+  if (!band || !chart) return null
+  const label = (index: number) => spanEdgeLabel(keys.value[index] ?? '', locale.value)
+  return { x1: band.x1, x2: band.x2, top: BALANCE_CHART.top - 16, bottom: chart.zero, width: chart.width, from: label(band.first), to: label(band.last) }
+})
 const readout = computed(() => {
   const chart = geometry.value
   if (!chart) return null
@@ -59,17 +73,15 @@ const readoutLeft = computed(() => {
 </script>
 
 <template>
-  <div ref="box" class="relative min-w-0 overflow-hidden" :style="{ height: `${BALANCE_CHART.height}px` }" data-balance-chart>
+  <div ref="box" class="relative min-w-0 overflow-hidden" :style="{ height: `${BALANCE_CHART.height}px` }" data-balance-chart data-tour="chart-span">
     <svg
       v-if="geometry"
       :width="geometry.width"
       :height="BALANCE_CHART.height"
       :viewBox="`0 0 ${geometry.width} ${BALANCE_CHART.height}`"
-      class="block touch-pan-y"
+      class="block touch-pan-y select-none"
       aria-hidden="true"
-      @pointermove="track"
-      @pointerdown="track"
-      @pointerleave="hovered = null"
+      v-on="drag.handlers"
     >
       <defs>
         <linearGradient id="balance-fill" x1="0" x2="0" y1="0" y2="1">
@@ -89,6 +101,7 @@ const readoutLeft = computed(() => {
         <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
       </g>
       <path :d="geometry.area" fill="url(#balance-fill)" />
+      <ChartSpanShade v-if="shade" v-bind="shade" />
       <path :d="geometry.line" fill="none" class="stroke-foreground" stroke-width="2" stroke-linejoin="round" />
       <template v-if="readout">
         <line

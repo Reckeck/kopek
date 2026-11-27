@@ -1287,6 +1287,7 @@ mod tests {
                 note: String::new(),
                 accounts: Vec::new(),
                 group: String::new(),
+                company: None,
             },
         )
         .unwrap();

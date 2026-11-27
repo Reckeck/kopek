@@ -9,9 +9,11 @@ mod automation_facts;
 mod bybit;
 mod bybit_staging;
 mod category;
+mod category_tree;
 mod chain;
 mod coins;
 mod contact;
+mod contact_company;
 mod crypto_history;
 mod cryptotrack;
 mod datasource;
@@ -47,12 +49,17 @@ pub use automation_facts::{
 pub use bybit::{BybitCategory, EarnYield, Execution, InterTransfer, TradePrefill};
 pub use bybit_staging::PendingImportExt;
 pub use category::{
-    CATEGORIES_REV, CATEGORY_ADDITIONS, Category, CategoryGroup, DEFAULT_ESSENTIAL,
-    DEFAULT_PASSIVE, EXCHANGE_IMPORT_CATEGORY, default_categories, is_passive_key,
+    CATEGORIES_REV, CATEGORY_ADDITIONS, Category, CategoryGroup, ChildrenOnDelete,
+    DEFAULT_ESSENTIAL, DEFAULT_PASSIVE, EXCHANGE_IMPORT_CATEGORY, default_categories,
+    is_passive_key,
 };
+pub use category_tree::CategoryTree;
 pub use chain::{ALL_CHAINS, Chain, ChainInfo};
 pub use coins::{is_usd_stablecoin, well_known_coin, well_known_coins};
 pub use contact::{Contact, ContactAccount, ContactKind, DebtTerms, DetailKind};
+pub use contact_company::{
+    BankRequisites, CompanyProfile, CompanyRequisites, DocumentDefaults, RequisitesVersion,
+};
 pub use crypto_history::CryptoHistory;
 pub use cryptotrack::{
     CryptoAccount, CryptoAsset, CryptoCursor, CryptoDirection, CryptoFee, CryptoLeg,

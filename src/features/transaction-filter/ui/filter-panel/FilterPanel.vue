@@ -49,7 +49,7 @@ const amountMax = field('amount_max')
 <template>
   <div class="grid" data-filter-panel>
     <FilterPeriod v-model="draft" />
-    <div class="grid divide-y divide-border border-b border-border">
+    <div class="grid divide-y divide-border">
       <StoreNodeSelect
         v-model="storeId"
         :nodes="nodes"

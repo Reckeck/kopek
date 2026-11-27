@@ -51,7 +51,9 @@ const form = useFormValidation(() => ({ name: required(draft.value.name.trim(), 
 function submit(event: Event) {
   form.submit(() => emit('submit', createStoreInput(props.info, draft.value, fiatRef(draft.value.currency))), event)
 }
-const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 border-b border-border text-body'
+const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 text-body'
+const LINE = 'border-b border-border'
+const ROW_FILL = 'hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
 </script>
 
 <template>
@@ -67,7 +69,13 @@ const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 border-b bo
     <div class="grid">
       <CurrencyPicker v-if="props.info.opening" v-model="draft.currency" label="" :kinds="['fiat']">
         <template #trigger="{ open }">
-          <Button type="button" variant="ghost" :class="[ROW, 'h-auto rounded-none px-0 font-normal hover:bg-transparent']" data-new-account-currency @click="open">
+          <Button
+            type="button"
+            variant="ghost"
+            :class="[ROW, props.info.purpose && LINE, 'h-auto rounded-none px-0 font-normal', ROW_FILL]"
+            data-new-account-currency
+            @click="open"
+          >
             <span class="text-muted-foreground">{{ t('newAccount.currency') }}</span>
             <span class="ml-auto inline-flex min-w-0 items-center gap-1 font-medium">
               <span class="truncate">{{ currencySymbol(draft.currency) }} {{ currencyLabel }}</span>
@@ -80,7 +88,7 @@ const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 border-b bo
         v-if="props.info.purpose"
         v-model="purpose"
         variant="row"
-        :class="ROW"
+        :class="[ROW, LINE]"
         :label="t('newAccount.group')"
         :title="t('newAccount.group')"
         :options="purposeOptions"

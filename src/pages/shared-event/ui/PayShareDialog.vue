@@ -122,7 +122,7 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
         type="button"
         variant="ghost"
         size="block"
-        class="flex items-center gap-3 rounded-none border-b border-border px-0 py-2 text-left"
+        class="flex items-center gap-3 rounded-none px-0 py-2 text-left"
         data-event-pay-requisite
         @click="copyText(requisite.value)"
       >

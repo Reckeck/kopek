@@ -26,7 +26,8 @@ const { t } = useI18n()
   <Button
     :id="props.id"
     variant="ghost"
-    :class="cn('h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent', props.invalid && 'text-destructive')"
+    :class="cn('h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent', 'active:bg-transparent data-[state=open]:bg-transparent',
+      props.invalid && 'text-destructive')"
     :aria-invalid="props.invalid || undefined"
     aria-haspopup="listbox"
     :aria-expanded="props.open"

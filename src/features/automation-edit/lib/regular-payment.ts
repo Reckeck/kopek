@@ -1,0 +1,115 @@
+import { dateInputToIso, isoToDateInput } from '@/shared/lib/planning'
+
+import { type TemplateDraft, templateDraftOf } from './template-input'
+
+/**
+ * «Регулярный платёж» (boards 482064, 1029000): one repeated operation as the board edits it — the sum, «Что»,
+ * «Со счёта», «Когда», «За какой период» (an income), «Если выходной», how it is booked and whether the sum differs.
+ */
+export type RegularMode = 'self' | 'asks' | 'remind'
+
+export interface RegularFields {
+  draft: TemplateDraft
+  storeId: string
+  /** `m<day>` (monthly), `w<weekday>` (weekly) or `n<days>` (every N days): one picker for all three. */
+  when: string
+  /** An income only: `0` this month, `-1` the month before, `''` not set. */
+  period: '' | '0' | '-1'
+  workdayShift: WorkdayShift
+  mode: RegularMode
+  varies: boolean
+  /** `YYYY-MM-DD` of the first planned date. */
+  startsAt: string
+}
+
+export const MONTH_DAYS = Array.from({ length: 28 }, (_, index) => index + 1)
+export const WEEKDAY_NUMBERS = [0, 1, 2, 3, 4, 5, 6]
+
+export function whenOf(schedule: Schedule): string {
+  if ('monthly' in schedule) return `m${schedule.monthly.day}`
+  if ('weekly' in schedule) return `w${schedule.weekly.weekday}`
+  return `n${schedule.every_n_days.days}`
+}
+
+export function scheduleOfWhen(when: string): Schedule | null {
+  const value = Number(when.slice(1))
+  if (!Number.isInteger(value)) return null
+  if (when.startsWith('m') && value >= 1 && value <= 31) return { monthly: { day: value } }
+  if (when.startsWith('w') && value >= 0 && value <= 6) return { weekly: { weekday: value } }
+  if (when.startsWith('n') && value >= 1) return { every_n_days: { days: value } }
+  return null
+}
+
+/** The fields of a stored repeat, or of a new expense booked from `storeId` on today's day of the month. */
+export function regularFieldsOf(automation: Automation | null, storeId: string, today: string): RegularFields {
+  if (!automation) {
+    return {
+      draft: templateDraftOf(null),
+      storeId,
+      when: `m${Math.min(28, Number(today.slice(8, 10)) || 1)}`,
+      period: '',
+      workdayShift: 'none',
+      mode: 'asks',
+      varies: false,
+      startsAt: today,
+    }
+  }
+  const template = automation.template as unknown as Transaction
+  const offset = automation.for_month_offset
+  return {
+    draft: templateDraftOf(template),
+    storeId,
+    when: whenOf(automation.schedule),
+    period: offset === 0 ? '0' : offset === -1 ? '-1' : '',
+    workdayShift: automation.workday_shift,
+    mode: automation.asks ? 'asks' : 'self',
+    varies: automation.amount_mode === 'varies',
+    startsAt: isoToDateInput(automation.starts_at) || today,
+  }
+}
+
+/** What the save sends for a repeat; `template` is the operation the draft makes. */
+export function regularInputOf(
+  fields: RegularFields,
+  schedule: Schedule,
+  template: TransactionInput,
+  kept: {
+    name: string
+    active: boolean
+    preset: AutomationPreset | null
+    time: string | null
+    operationTemplateId?: string
+  },
+): AutomationInput {
+  const input: AutomationInput = {
+    name: kept.name.trim(),
+    active: kept.active,
+    preset: kept.preset,
+    schedule,
+    starts_at: dateInputToIso(fields.startsAt),
+    template,
+    amount_mode: fields.varies ? 'varies' : 'fixed',
+    workday_shift: fields.workdayShift,
+    time: kept.time,
+    asks: fields.mode === 'asks',
+  }
+  if (fields.draft.kind === 'topup' && fields.period !== '') input.for_month_offset = Number(fields.period)
+  if (kept.operationTemplateId) input.operation_template_id = kept.operationTemplateId
+  return input
+}
+
+/** «Только напомнить»: the same date and repeat as a reminder whose «Оплатить» fills the payment. */
+export function reminderInputOf(fields: RegularFields, schedule: Schedule, text: string, dueAt: string): ReminderInput {
+  const repeat: ReminderRepeat =
+    'monthly' in schedule
+      ? { every: 1, unit: 'month' }
+      : 'weekly' in schedule
+        ? { every: 1, unit: 'week' }
+        : { every: schedule.every_n_days.days, unit: 'day' }
+  return {
+    text: text.trim(),
+    due_at: dueAt,
+    repeat,
+    pay: { store_id: fields.storeId || null, category: fields.draft.category || null },
+  }
+}

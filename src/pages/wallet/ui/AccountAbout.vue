@@ -25,7 +25,7 @@ const rows = computed(() => [
 const rules = computed(() =>
   automations.value ? t('accountSettings.rules', { count: automations.value }, automations.value) : t('accountScreen.about.no'),
 )
-const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3 text-sm'
+const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0'
 </script>
 
 <template>

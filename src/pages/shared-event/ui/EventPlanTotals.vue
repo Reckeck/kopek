@@ -13,7 +13,7 @@ const { t } = useI18n()
 
 <template>
   <Card flush class="px-4 pt-1 pb-3" data-event-plan-totals>
-    <dl class="divide-y divide-border border-b border-border text-sm">
+    <dl class="divide-y divide-border text-sm">
       <div class="flex min-h-11 items-center justify-between gap-3">
         <dt class="text-muted-foreground">{{ t('eventScreen.plan') }}</dt>
         <dd class="font-medium"><Money :amount="props.data.view.value?.totals.planned ?? 0" :currency="props.data.currency.value" :decimals="0" /></dd>

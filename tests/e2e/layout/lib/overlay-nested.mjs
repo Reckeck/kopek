@@ -19,12 +19,13 @@ export const NESTED = [
     insideCloses: true,
   },
   {
-    id: 'confirm-in-sheet',
+    // The rule's card (board 478859) has no confirm in place: its «Проверить» opens the check over it.
+    id: 'check-in-sheet',
     route: '/automations',
     open: [{ query: { card: '{automation}' } }],
     parent: '[data-automation-card]',
-    child: overlay('confirm'),
-    openChild: [{ click: '[data-automation-card] [data-slot="confirm-button"]' }],
+    child: overlay('automation-simulate'),
+    openChild: [{ click: '[data-automation-card] [data-automation-check]' }],
   },
 ]
 

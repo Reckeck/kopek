@@ -31,7 +31,12 @@ function done() {
 <template>
   <AdaptivePanel v-model:open="open" :title="props.label" overlay="rule-value" width="sm:w-80" align="end" show-title>
     <template #trigger>
-      <Button type="button" variant="ghost" class="h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent">
+      <Button
+        type="button"
+        variant="ghost"
+        class="h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent
+          active:bg-transparent data-[state=open]:bg-transparent"
+      >
         <span class="shrink-0 text-body text-muted-foreground">{{ props.label }}</span>
         <span class="ml-auto min-w-0 truncate text-right text-body font-medium" :class="!props.shown && 'text-muted-foreground'">
           {{ props.shown || props.placeholder }}

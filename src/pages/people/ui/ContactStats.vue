@@ -29,14 +29,14 @@ const { t } = useI18n()
       @retry="props.debt.debts.refetch()"
     >
       <ul class="px-4 pb-3">
-        <li class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm" data-contact-stat="lent">
+        <li class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0" data-contact-stat="lent">
           <span class="min-w-0 text-muted-foreground">{{ t('peopleScreen.lent') }}</span>
           <span class="shrink-0 font-medium tabular-nums">
             {{ t('peopleScreen.times', { count: props.debt.stats.value.lentCount }, props.debt.stats.value.lentCount) }} ·
             <Money :amount="props.debt.stats.value.lentSum" :currency="props.debt.currency.value" :decimals="0" />
           </span>
         </li>
-        <li class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm" data-contact-stat="return">
+        <li class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0" data-contact-stat="return">
           <span class="min-w-0 text-muted-foreground">{{ t('peopleScreen.returnsIn') }}</span>
           <span class="shrink-0 font-medium tabular-nums">
             <template v-if="props.debt.stats.value.returnDays !== null">

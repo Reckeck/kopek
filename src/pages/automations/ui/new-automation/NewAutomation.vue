@@ -10,6 +10,7 @@ import { PriceAlertDialog } from '@/features/price-alert-edit'
 import { ReminderDialog } from '@/features/reminder-edit'
 import { AutomationDetailsSheet } from '@/widgets/automation-details'
 import { call } from '@/shared/api/ipc'
+import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { FormField } from '@/shared/ui/form-field'
 
 /**
@@ -56,6 +57,8 @@ const cardOpen = computed({
     if (!open && cardId.value) without('card')
   },
 })
+/** Closing drops `?card=`: the sliding sheet keeps the automation it showed. */
+const cardShown = useHeldWhileClosed(cardOpen, cardId)
 
 const reminderOpen = ref(false)
 const alertOpen = ref(false)
@@ -102,7 +105,7 @@ function handoff(to: WizardHandoff) {
     </template>
   </AutomationWizard>
   <AutomationDialog v-model:open="editOpen" :automation="editing" />
-  <AutomationDetailsSheet v-model:open="cardOpen" :automation-id="cardId" />
+  <AutomationDetailsSheet v-model:open="cardOpen" :automation-id="cardShown" />
   <ReminderDialog v-model:open="reminderOpen" />
   <PriceAlertDialog v-model:open="alertOpen" />
   <SalaryDialog v-model:open="salaryOpen" />

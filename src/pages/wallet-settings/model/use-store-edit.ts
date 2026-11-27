@@ -12,14 +12,14 @@ function useRefresh() {
 }
 
 /** The fields the account settings edit; the rest stays as the account has it. */
-export type StorePatch = Partial<Pick<Store, 'name' | 'note' | 'purpose'>>
+export type StorePatch = Partial<Pick<Store, 'name' | 'note' | 'color' | 'purpose'>>
 
 /** `update_store` with the account's own values and the patch on top; `base` keeps remote edits of other fields. */
 export function storeUpdateInput(store: Store, patch: StorePatch): UpdateStoreInput {
   return {
     id: store.id,
     name: patch.name ?? store.name,
-    color: store.color,
+    color: patch.color ?? store.color,
     note: patch.note ?? store.note,
     purpose: patch.purpose ?? store.purpose,
     binding: store.binding,
@@ -33,13 +33,27 @@ export function storeUpdateInput(store: Store, patch: StorePatch): UpdateStoreIn
   }
 }
 
-/** Saves one field of the account settings (name, note, group). */
+/** The edit that puts back what an edit changed: the saved account as the base, the fields from before on top. */
+export function storeUndoInput(saved: Store, before: Store): UpdateStoreInput {
+  const { name, note, color, purpose } = before
+  return storeUpdateInput(saved, { name, note, color, purpose })
+}
+
+/** Saves fields of the account settings (name, colour and note, group); «Отменить» puts the old values back. */
 export function useStoreUpdate() {
   const refresh = useRefresh()
   return useMutation({
     mutationFn: (input: UpdateStoreInput) => call<Store>('update_store', { input }),
     onSuccess: refresh,
-    meta: { success: 'accountSettings.saved', error: 'accountSettings.saveFailed' },
+    meta: {
+      success: 'accountSettings.saved',
+      error: 'accountSettings.saveFailed',
+      undo: async (data, input) => {
+        const before = (input as UpdateStoreInput).base
+        if (!before) return
+        await call<Store>('update_store', { input: storeUndoInput(data as Store, before) })
+      },
+    },
   })
 }
 

@@ -22,6 +22,7 @@ fn category_month_spent(vault: &Session, key: &str, now: i64, zone: &str) -> (Am
     let cal = Calendar::new(zone);
     let (from, to) = cal.month_bounds(cal.date_of(now));
     let currency = crate::planning::budget::budget_currency(&vault.books());
+    let tree = mwt_model::CategoryTree::new(&vault.doc.categories);
     let spent = flows_between(&vault.books(), &cal, &currency, from, to)
         .into_iter()
         .filter(|flow| {
@@ -30,7 +31,7 @@ fn category_month_spent(vault: &Session, key: &str, now: i64, zone: &str) -> (Am
                 FlowClass::Fixed | FlowClass::Daily | FlowClass::Income
             )
         })
-        .filter(|flow| flow.categories.iter().any(|category| category == key))
+        .filter(|flow| tree.covers(key, &flow.categories))
         .fold(Amount::ZERO, |sum, flow| sum + flow.value);
     (spent.round(2), currency)
 }

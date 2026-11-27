@@ -39,7 +39,7 @@ const TONE = { spending: 'font-medium', left: 'font-medium text-success' } as Re
         <div
           v-for="line in view?.lines ?? []"
           :key="line.key"
-          class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm"
+          class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0"
           :data-where-line="line.key"
         >
           <span class="text-muted-foreground">{{ t(`budgetWhere.line.${line.key}`) }}</span>

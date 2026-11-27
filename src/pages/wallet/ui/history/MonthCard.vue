@@ -22,7 +22,7 @@ const title = computed(() => {
   const name = formatMonthKey(props.summary.month, { month: 'long' })
   return name.charAt(0).toUpperCase() + name.slice(1)
 })
-const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3 text-sm'
+const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0'
 </script>
 
 <template>

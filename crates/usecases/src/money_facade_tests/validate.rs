@@ -150,6 +150,7 @@ fn contact_accounts_are_checked() {
                 kind: DetailKind::Card,
                 ..ContactAccount::default()
             }],
+            company: None,
         },
     )
     .unwrap();

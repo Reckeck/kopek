@@ -15,7 +15,8 @@ export const AMOUNT_BOX_SIZE: Record<AmountSize, string> = {
 export const AMOUNT_TEXT_SIZE: Record<AmountSize, string> = {
   default: '',
   lg: 'text-xl font-semibold',
-  hero: 'w-auto max-w-full flex-none text-center text-hero [field-sizing:content] min-w-[1ch]',
+  // The size as Tailwind's own classes, so `cn` drops the input's base `text-sm` (a custom `text-hero` would lose to it).
+  hero: 'w-auto max-w-full flex-none text-center text-[3rem] leading-[3.25rem] font-medium tabular-nums [field-sizing:content] min-w-[1ch]',
   box: 'text-3xl font-medium',
   inline: 'px-1 text-right text-2xl font-medium',
 }
@@ -24,7 +25,7 @@ export const AMOUNT_TEXT_SIZE: Record<AmountSize, string> = {
 export const AMOUNT_SUFFIX_SIZE: Record<AmountSize, string> = {
   default: '',
   lg: '',
-  hero: 'pl-1 text-hero text-muted-foreground',
+  hero: 'pl-1 text-[1.75rem] leading-9 font-medium text-muted-foreground',
   box: 'pr-3 text-xl text-muted-foreground',
   inline: 'text-sm text-muted-foreground',
 }

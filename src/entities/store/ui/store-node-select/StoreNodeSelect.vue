@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, ChevronRight, CreditCard, Wallet } from 'lucide-vue-next'
+import { Check, ChevronDown, ChevronRight, CreditCard, Wallet } from 'lucide-vue-next'
 
 import { decimalAdd } from '@/shared/lib/decimal'
 import { formatMoney } from '@/shared/lib/format'
@@ -18,7 +18,7 @@ type StoreCaption = string | ((balance: string) => string)
 type Variant = 'field' | 'plate' | 'inline' | 'chip' | 'row'
 
 /**
- * A wallet picked from a bottom sheet on a phone (board 532847), a popover under the trigger on a
+ * A wallet picked from a bottom sheet on a phone (board 532847, the chosen one ticked), a popover under the trigger on a
  * desktop (`PickerSheet`): a search field, then the wallets grouped by
  * what the money is for, each group with its total, each row an icon circle, the name, the bound
  * asset under it and the balance on the right. The trigger is an outline field (`field`), the muted
@@ -94,7 +94,7 @@ const TRIGGER_CLASS: Record<Variant, string> = {
   plate: 'h-13 w-full justify-start gap-3 rounded-xl bg-muted px-3.5 text-left font-normal hover:bg-muted/80',
   inline: 'h-auto min-w-0 justify-start gap-3 px-1 py-1 text-left font-normal',
   chip: 'h-9 min-w-0 gap-1.5 rounded-full border border-border bg-card px-3 font-medium text-foreground hover:bg-muted',
-  row: 'h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-left font-normal hover:bg-transparent',
+  row: 'h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-left font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent',
 }
 const INVALID_CLASS = { field: 'border-destructive', plate: 'ring-1 ring-destructive', inline: 'text-destructive', chip: 'border-destructive', row: 'text-destructive' }
 const triggerClass = computed(() =>
@@ -109,7 +109,6 @@ const triggerClass = computed(() =>
 function pick(id: string) {
   model.value = id
   open.value = false
-  search.value = ''
 }
 </script>
 
@@ -185,6 +184,7 @@ function pick(id: string) {
           <span v-if="row.subtitle" class="truncate text-xs font-normal text-muted-foreground">{{ row.subtitle }}</span>
         </span>
         <span class="shrink-0 text-sm font-semibold tabular-nums">{{ row.balance }}</span>
+        <Check v-if="row.id === model" class="size-4 shrink-0" aria-hidden="true" />
       </Button>
     </section>
   </PickerSheet>

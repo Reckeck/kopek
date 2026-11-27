@@ -48,6 +48,7 @@ pub fn prepare_transaction(vault: &Session, tx: &mut Transaction) -> Result<()> 
 /// scheduler's clock for automation runs.
 pub fn prepare_transaction_at(vault: &Session, tx: &mut Transaction, now_ms: i64) -> Result<()> {
     Session::normalize_categories(tx);
+    crate::money::validate::fold_parent_categories(&vault.doc, tx);
     crate::money::validate::apply_categorization_rules(&vault.doc, tx);
     complete_transaction(&vault.books(), tx);
     crate::money::adjustments::complete_adjustment(&vault.doc, tx)?;
@@ -142,6 +143,7 @@ pub(crate) fn apply_creation_rules_on(
     money_date: Option<chrono::NaiveDate>,
 ) {
     Session::normalize_categories(tx);
+    crate::money::validate::fold_parent_categories(&vault.doc, tx);
     crate::money::validate::apply_categorization_rules(&vault.doc, tx);
     let period_given = tx.meta().period.is_some();
     apply_period_rules(vault, tx, rules, money_date);

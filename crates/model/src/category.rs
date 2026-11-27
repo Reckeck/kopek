@@ -18,6 +18,17 @@ pub enum CategoryGroup {
     Service,
 }
 
+/// What happens to the subcategories when their parent is deleted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum ChildrenOnDelete {
+    /// «Поднять наверх»: they become top-level categories; the parent goes.
+    Lift,
+    /// «Слить»: they go, their uses become the parent's; the parent stays.
+    Merge,
+}
+
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -46,6 +57,12 @@ pub struct Category {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub period_rule: Option<crate::template::PeriodRule>,
+    /// The parent's key when this is a subcategory («Продукты › Вода»); `None`
+    /// at the top level. One level only: a parent never has a parent itself.
+    // older data lacks it: `None` is the legitimate "top level" value.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub parent: Option<String>,
 }
 
 impl Category {
@@ -58,6 +75,7 @@ impl Category {
             essential: None,
             passive: None,
             period_rule: None,
+            parent: None,
         }
     }
 

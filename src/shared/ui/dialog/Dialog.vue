@@ -97,7 +97,7 @@ function focusFirstField(event: Event) {
         <slot />
       </div>
 
-      <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2 border-t border-border p-4">
+      <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2" :class="props.bareFooter ? 'px-4 pt-0 pb-2' : 'border-t border-border p-4'">
         <slot name="footer" />
       </footer>
     </DrawerContent>
@@ -136,7 +136,7 @@ function focusFirstField(event: Event) {
           <slot />
         </div>
 
-        <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2 border-t border-border p-4">
+        <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2" :class="props.bareFooter ? 'px-6 pt-0 pb-6' : 'border-t border-border p-4'">
           <slot name="footer" />
         </footer>
       </DialogContent>

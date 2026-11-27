@@ -1,198 +1,73 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
-import { ComboStoreNodeSelect } from '@/entities/store'
-import { FormField } from '@/shared/ui/form-field'
+import { StoreNodeSelect } from '@/entities/store'
+import { formatDayMonth, formatMonthKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
-import { required, useFormValidation } from '@/shared/lib/form'
-import { call } from '@/shared/api/ipc'
-import { toIsoTimestamp } from '@/shared/lib/datetime'
-import { formatMonthKey, pluralForm } from '@/shared/lib/format'
-import { useIsPhone } from '@/shared/lib/phone'
-import { LEDGER_KEYS, PLANNING_KEYS, localDate } from '@/shared/lib/planning'
-import { flattenStoreTree } from '@/shared/lib/store-tree'
-import { DateTimePicker } from '@/shared/ui/date-time-picker'
+import { FormField } from '@/shared/ui/form-field'
+import { MonthPicker } from '@/shared/ui/month-picker'
 
 import BillLineRow from './BillLineRow.vue'
-import { automated } from './model/line-note'
-import type { BillRow, UtilityBillDialogProps } from './utility-bill.types'
-import { useStoreTree } from '@/shared/api/queries'
+import { useUtilityBill } from './model/use-utility-bill'
+import type { UtilityBillDialogProps } from './utility-bill.types'
 
 /**
- * `October bill · Apartment` (Wallets-2 · 13): meters get their reading
- * typed in place (the amount follows), fixed bills come pre-filled, the rent an
- * automation pays stays off, and one button books every ticked line as its own
- * payment — the way they are actually paid, on one day.
+ * «Счёт за октябрь» (boards 482759, 1029666): a tick per line with what it is made of, the month it is for (paid in
+ * November for October; another month from the picker), the total of the ticked lines, the wallet, and «Оплатить» —
+ * every ticked line becomes its payment in the item's category.
  */
 const props = defineProps<UtilityBillDialogProps>()
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ paid: [count: number] }>()
+const { t } = useI18n()
+const state = useUtilityBill(props, open)
+const { period, rows, storeId, form, pay } = state
 
-const { t, locale } = useI18n()
-const phone = useIsPhone()
-const queryClient = useQueryClient()
-
-const period = ref(props.period ?? localDate(new Date()).slice(0, 7))
-watch(open, (isOpen) => {
-  if (isOpen) period.value = props.period ?? localDate(new Date()).slice(0, 7)
-})
-
-const bill = useQuery({
-  // no placeholder: a watcher fills the bill rows from this month's data
-  queryKey: computed(() => ['utility-bill', props.propertyId, period.value]),
-  queryFn: () => call<UtilityBill>('get_utility_bill', { propertyId: props.propertyId, period: period.value }),
-  enabled: open,
-})
-
-const tree = useStoreTree()
-const nodes = computed(() => flattenStoreTree(tree.data.value ?? []))
-const property = computed(() => nodes.value.find((node) => node.store.id === props.propertyId)?.store.name ?? '')
-const title = computed(() => t('utilityBill.title', { month: formatMonthKey(period.value, { month: 'long' }), name: property.value }))
-const automations = useQuery({
-  queryKey: ['automations'],
-  queryFn: () => call<Automation[]>('list_automations'),
-  enabled: open,
-})
-/** The automation that pays a rent line, by name: `paid by the `Rent` automation on the 10th`. */
-const automationName = (row: BillRow) => {
-  const kind = row.line.item.kind
-  const id = 'housing' in kind ? kind.housing.automation_id : null
-  return automations.data.value?.find((entry) => entry.id === id)?.name ?? null
-}
-const payable = computed(() =>
-  nodes.value.filter(
-    (node) => !node.store.archived && (node.store.kind === 'bank' || node.store.kind === 'cash'),
-  ),
-)
-
-const rows = ref<BillRow[]>([])
-const storeId = ref('')
-const when = ref('')
-
-watch(
-  () => bill.data.value,
-  (data) => {
-    if (!data) return
-    rows.value = data.lines.map((line) => {
-      const row: BillRow = {
-        line,
-        include: true,
-        reading: line.reading ?? '',
-        zoneReadings: Object.fromEntries(line.zones.map((zone) => [zone.zone, zone.reading ?? ''])),
-        amount: line.amount ? String(Math.round(Number(line.amount) * 100) / 100) : '',
-      }
-      // Already paid this month, or paid by an automation: left out unless ticked again.
-      row.include = Number(line.paid) === 0 && !automated(row)
-      return row
-    })
-    when.value = localDate(new Date())
-    const own = data.lines.map((line) => line.item.store_id).find(Boolean)
-    if (!storeId.value) {
-      const everyday = payable.value.find((node) => node.store.purpose === 'everyday')
-      storeId.value = own ?? everyday?.store.id ?? payable.value[0]?.store.id ?? ''
-    }
-  },
-  { immediate: true },
-)
-
-const totals = computed(() => {
-  const sums = new Map<string, number>()
-  for (const row of rows.value) {
-    if (!row.include || !(Number(row.amount) > 0)) continue
-    sums.set(row.line.item.currency, (sums.get(row.line.item.currency) ?? 0) + Number(row.amount))
-  }
-  return [...sums.entries()]
-})
-const chosen = computed(() => rows.value.filter((row) => row.include && Number(row.amount) > 0))
-const needsStore = computed(() => chosen.value.some((row) => !row.line.item.store_id))
-const form = useFormValidation(
-  () => ({
-    when: required(when.value),
-    store: needsStore.value ? required(storeId.value, 'pick') : null,
-    lines: !chosen.value.length
-      ? t('validation.billLines')
-      : rows.value.some((row) => row.include && !(Number(row.amount) > 0))
-        ? t('validation.billAmounts')
-        : null,
-  }),
-  { resetOn: open },
-)
-
-/** A multi-rate meter's readings typed here (not the ones already stored). */
-const zoneReadings = (row: BillRow): ZoneReadingInput[] =>
-  row.line.zones.flatMap((zone) => {
-    const typed = row.zoneReadings[zone.zone]
-    return typed && typed !== zone.reading ? [{ zone: zone.zone, reading: typed }] : []
-  })
-
-const pay = useMutation({
-  mutationFn: () =>
-    call<Transaction[]>('pay_utility_bill', {
-      input: {
-        property_id: props.propertyId,
-        period: period.value,
-        store_id: storeId.value,
-        timestamp: toIsoTimestamp(`${when.value}T${new Date().toTimeString().slice(0, 5)}`),
-        lines: chosen.value.map((row) => ({
-          item_id: row.line.item.id,
-          amount: row.amount,
-          reading: 'metered' in row.line.item.kind && row.reading && row.reading !== row.line.reading ? row.reading : null,
-          reading_day: null,
-          zone_readings: zoneReadings(row),
-        })),
-      } satisfies PayUtilityBillInput,
-    }),
-  onSuccess: (saved) => {
-    for (const queryKey of [...LEDGER_KEYS, ...PLANNING_KEYS, ['utility-trend'], ['utility-bill'], ['utilities']]) {
-      void queryClient.invalidateQueries({ queryKey })
-    }
-    emit('paid', saved.length)
-    open.value = false
-  },
-  meta: {
-    error: 'utilityBill.failed',
-    success: (data) => t('utilityBill.paid', { count: (data as Transaction[]).length }),
-  },
+const monthName = (value: string) => formatMonthKey(value, { month: 'long' }).toLowerCase()
+const title = computed(() => t('utilitiesScreen.billSheet.title', { month: monthName(period.value) }))
+const periodLabel = computed(() => {
+  const month = formatMonthKey(period.value, { month: 'long' })
+  const head = `${month.charAt(0).toUpperCase()}${month.slice(1)} ${period.value.slice(0, 4)}`
+  const read = state.readAt.value
+  return read ? `${head} · ${t('utilitiesScreen.billSheet.readOn', { date: formatDayMonth(read) })}` : head
 })
 </script>
 
 <template>
-  <Dialog overlay="utility-bill" v-model:open="open" :title="title" :description="t('utilityBill.intro', { name: property })" size="bill">
-    <form id="utility-bill-form" class="@container flex flex-col gap-4" data-bill-form @submit.prevent="form.submit(pay.mutate, $event)">
-      <div class="grid gap-3 @lg:grid-cols-2">
-        <FormField for="bill-date" :label="t('utilityBill.date')" required :error="form.error('when')">
-          <DateTimePicker id="bill-date" v-model="when" class="w-full" :invalid="Boolean(form.error('when'))" />
-          <p v-if="bill.data.value?.pay_day" class="text-xs text-muted-foreground">
-            {{ t('utilityBill.payDay', { day: bill.data.value.pay_day }) }}
-          </p>
-        </FormField>
-        <FormField for="bill-store" :label="t('utilityBill.store')" :required="needsStore" :error="form.error('store')">
-          <ComboStoreNodeSelect id="bill-store" v-model="storeId" :nodes="payable" :placeholder="t('utilityBill.pickStore')" />
-        </FormField>
-      </div>
-
-      <p v-if="bill.isSuccess.value && !rows.length" class="text-sm text-muted-foreground">{{ t('utilities.empty') }}</p>
-      <p v-if="form.error('lines')" class="text-xs text-destructive" role="alert">{{ form.error('lines') }}</p>
+  <Dialog v-model:open="open" plain size="sheet" overlay="utility-bill" :title="title">
+    <form id="utility-bill-form" class="grid gap-0" data-bill-form @submit.prevent="form.submit(pay.mutate, $event)">
+      <p v-if="state.bill.isSuccess.value && !rows.length" class="text-sm text-muted-foreground">{{ t('utilities.empty') }}</p>
       <ul class="flex flex-col" :data-invalid="form.error('lines') ? '' : undefined">
-        <BillLineRow v-for="row in rows" :key="row.line.item.id" :row="row" :automation="automationName(row)" />
+        <BillLineRow v-for="row in rows" :key="row.line.item.id" :row="row" :automation="state.automationName(row.line)" />
       </ul>
-      <div class="flex items-baseline gap-2">
-        <span class="text-sm text-muted-foreground">{{ t('utilityBill.total') }}</span>
-        <span class="ms-auto flex flex-wrap justify-end gap-x-3 text-lg font-semibold tabular-nums" data-bill-total>
-          <Money v-for="[currency, sum] in totals" :key="currency" :amount="sum" :currency="currency" />
-          <template v-if="!totals.length">—</template>
+      <p v-if="form.error('lines')" class="pt-2 text-xs text-destructive" role="alert">{{ form.error('lines') }}</p>
+      <div class="flex min-h-12 items-center gap-2 border-b border-border" data-bill-period>
+        <span class="shrink-0 text-sm text-muted-foreground">{{ t('utilitiesScreen.billSheet.period') }}</span>
+        <span class="ms-auto flex min-w-0 items-center [&_[data-month-picker-trigger]]:text-sm">
+          <MonthPicker v-model="period" :label="periodLabel" :title="t('utilitiesScreen.billSheet.period')" />
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </span>
       </div>
-    </form>
-    <template #footer>
-      <Button v-if="!phone" variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
-      <Button type="submit" form="utility-bill-form" :class="phone && 'h-11 w-full'" :disabled="pay.isPending.value">
-        {{ t(`utilityBill.pay.${pluralForm(chosen.length, locale)}`, { count: chosen.length }) }}
+      <div class="flex min-h-12 items-center gap-2">
+        <span class="text-sm text-muted-foreground">{{ t('utilityBill.total') }}</span>
+        <span class="ms-auto text-sm font-medium tabular-nums" data-bill-total><Money :amount="state.total.value" :currency="state.currency.value" :decimals="0" /></span>
+      </div>
+      <FormField for="bill-store" class="pt-1.5" :error="form.error('store')">
+        <StoreNodeSelect
+          id="bill-store"
+          v-model="storeId"
+          variant="plate"
+          :nodes="state.wallets.value"
+          :invalid="Boolean(form.error('store'))"
+          :placeholder="t('utilityBill.pickStore')"
+        />
+      </FormField>
+      <Button type="submit" class="mt-2 h-11 w-full text-base" :loading="pay.isPending.value" data-bill-pay>
+        <span>{{ t('utilitiesScreen.bill.pay') }} <Money :amount="state.total.value" :currency="state.currency.value" :decimals="0" /></span>
       </Button>
-    </template>
+    </form>
   </Dialog>
 </template>

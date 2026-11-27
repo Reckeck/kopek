@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import { useIsPhone } from '@/shared/lib/phone'
+import { useChartSpan } from '@/shared/lib/use-chart-span'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { balanceLine } from '../../lib/balance-line'
@@ -30,6 +31,7 @@ const { overview, recent, months } = useAccount(id)
 const data = computed(() => overview.data.value)
 const current = computed(() => Number(data.value?.subtree_base ?? 0))
 const { history, monthTxs, days, range, today } = useAccountHistory(id, current)
+const { span } = useChartSpan()
 const store = computed(() => data.value?.store)
 const label = computed(() => {
   const value = store.value
@@ -56,12 +58,14 @@ const loading = computed(
       <div class="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-6">
         <BalanceChartCard
           v-model:range="range"
+          v-model:span="span"
           class="order-1"
           :label="label"
           :amount="data.subtree_base"
           :currency="data.base_currency"
           :line="line"
           :days="shown"
+          :store-id="store.id"
         />
         <AccountActions
           v-if="isPhone"

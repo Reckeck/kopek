@@ -22,7 +22,7 @@ const accounts = computed(() => (props.debt.contact.value?.accounts ?? []).filte
   <Card flush class="overflow-hidden" data-tour="contact-requisites" data-contact-requisites-card>
     <PeopleCardHeader :title="t('contactEditor.requisites')" :link="t('contactEditor.edit')" @action="emit('edit')" />
     <ul class="px-4 pb-3">
-      <li v-for="account in accounts" :key="account.id" class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm">
+      <li v-for="account in accounts" :key="account.id" class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0">
         <span class="min-w-0 shrink-0 text-muted-foreground">{{ t(`detailKind.${account.kind}`) }}</span>
         <span class="min-w-0 truncate text-right font-medium">{{ requisiteTitle(account) }}</span>
       </li>

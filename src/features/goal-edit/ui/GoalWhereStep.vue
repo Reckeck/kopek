@@ -91,7 +91,7 @@ const advanced = computed(() => Boolean(props.form.error('startsAt') || props.fo
       <StoreLeafSelect
         id="goal-stores"
         v-model="storeId"
-        :class="ROW"
+        :class="held > 0 && ROW"
         :nodes="props.nodes"
         :placeholder="t('goal.wherePick')"
         :row-label="t('goal.where')"
@@ -99,7 +99,7 @@ const advanced = computed(() => Boolean(props.form.error('startsAt') || props.fo
         :invalid="Boolean(props.form.error('stores'))"
       />
       <p v-if="props.form.error('stores')" class="pt-1 text-xs text-destructive">{{ props.form.error('stores') }}</p>
-      <div v-if="held > 0" :class="[ROW, 'flex items-center justify-between gap-3 py-3 text-body']" data-goal-held>
+      <div v-if="held > 0" class="flex items-center justify-between gap-3 py-3 text-body" data-goal-held>
         <span class="text-muted-foreground">{{ t('goal.already') }}</span>
         <Money class="font-medium" :amount="held" :currency="props.currency" :decimals="0" />
       </div>
