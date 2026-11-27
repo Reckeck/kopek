@@ -32,6 +32,8 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       { key: 'person', route: 'contacts' },
       { key: 'debts', route: 'people-debts' },
       { key: 'contacts', route: 'contacts-list' },
+      { key: 'debt', route: 'contacts' },
+      { key: 'editor', route: 'contacts-list' },
     ],
   },
   {

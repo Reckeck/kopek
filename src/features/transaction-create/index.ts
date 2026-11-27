@@ -5,6 +5,7 @@
  * - `lib/quick-form`: the form state, its rules (`quickErrors`, rule 13) and the backend input.
  * - `useQuickAsset`, `useQuickSave`: the asset a wallet is written in; the write.
  * - `useQuickUpdate`, `txEditRequest`/`txRepeatRequest`, `editedInput`: «Изменить» and «Повторить» of an operation.
+ * - `QuickNote`: the «Заметка» chip that opens a one-line note.
  * - `ReconcileDialog`: «Сверить баланс» of an account — the actual amount, the difference, a spend/income or a correction.
  */
 export { default as QuickForm } from './ui/quick-form/QuickForm.vue'
@@ -16,3 +17,4 @@ export { useQuickSave } from './model/use-quick-save'
 export { type QuickUpdateVars, useQuickUpdate } from './model/use-quick-update'
 export { editedInput, txEditRequest, txQuickRequest, txRepeatRequest } from './lib/quick-request'
 export * from './ui/reconcile-dialog'
+export * from './ui/quick-note'

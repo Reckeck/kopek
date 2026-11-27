@@ -1,3 +1,5 @@
+import type { Component } from 'vue'
+
 /**
  * What the picker holds, as the string a native input would:
  * `date` → `2026-10-14`, `datetime` → `2026-10-14T09:30`, `month` → `2026-10`.
@@ -20,4 +22,8 @@ export interface DateTimePickerProps {
   chip?: boolean
   /** A line of a form card: this name on the left, the value and `›` on the right (board 851634 «Срок возврата»). */
   rowLabel?: string
+  /** A chip's mark instead of the calendar (board 849307: the bell of «Вернуть до…»). */
+  icon?: Component
+  /** A chip's own text for a picked value («Вернуть до 1 декабря»); the value itself when not given. */
+  label?: string
 }

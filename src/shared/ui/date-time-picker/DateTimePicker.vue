@@ -28,6 +28,8 @@ const props = withDefaults(defineProps<DateTimePickerProps>(), {
   chip: false,
   min: undefined,
   max: undefined,
+  icon: undefined,
+  label: undefined,
 })
 const model = defineModel<string | null>({ default: '' })
 
@@ -37,6 +39,7 @@ const open = ref(false)
 const phone = useIsPhone()
 
 const shown = computed(() => formatValue(props.mode, model.value ?? '', activeLocale.value))
+const text = computed(() => (shown.value && props.label) || shown.value || props.placeholder || t(`ui.pick.${props.mode}`))
 const triggerClass = computed(() =>
   cn(
     props.rowLabel
@@ -61,8 +64,8 @@ const triggerClass = computed(() =>
           <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
         </template>
         <template v-else>
-          <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
-          <span class="truncate">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+          <component :is="props.icon ?? CalendarDays" class="size-4 shrink-0" :class="!props.icon && 'text-muted-foreground'" />
+          <span class="truncate">{{ text }}</span>
         </template>
       </Button>
     </SheetTrigger>
@@ -91,8 +94,8 @@ const triggerClass = computed(() =>
           <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
         </template>
         <template v-else>
-          <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
-          <span class="truncate">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+          <component :is="props.icon ?? CalendarDays" class="size-4 shrink-0" :class="!props.icon && 'text-muted-foreground'" />
+          <span class="truncate">{{ text }}</span>
         </template>
       </Button>
     </PopoverTrigger>

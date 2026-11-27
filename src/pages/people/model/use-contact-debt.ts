@@ -4,7 +4,6 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { call } from '@/shared/api/ipc'
 import { useContactBalances, useContactSummaries, useContacts } from '@/shared/api/queries'
 import { localDate } from '@/shared/lib/planning'
-import { openQuickAdd } from '@/shared/lib/quick-add'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
 import { useSettingsStore } from '@/shared/store/settings'
 
@@ -68,7 +67,7 @@ export function useContactDebt(contactId: MaybeRefOrGetter<string>) {
   const days = computed(() => debtMonth(moves.value, net.value, today))
   const markers = computed(() => debtMarkers(days.value))
   const stats = computed(() => debtStats(moves.value))
-  /** The debt in its own asset when it is in one: «Записать возврат» starts on that sum. */
+  /** The debt in its own asset when it is in one: «Записать возврат» starts on that sum (signed: they owe me > 0). */
   const single = computed(() => {
     const own = (balances.data.value ?? []).filter(
       (row) => row.contact_id === id.value && Number(row.receivable) - Number(row.payable) !== 0,
@@ -76,14 +75,6 @@ export function useContactDebt(contactId: MaybeRefOrGetter<string>) {
     const [only, ...rest] = own
     return only && !rest.length ? { asset: only.asset, amount: Number(only.receivable) - Number(only.payable) } : null
   })
-
-  /** «Записать возврат»: a transfer as a debt, from the person when they owe me, to them when I owe. */
-  function recordReturn() {
-    const owed = single.value?.amount ?? net.value
-    const amount = single.value ? String(Math.abs(single.value.amount)) : undefined
-    const side = owed < 0 ? { toContactId: id.value } : { fromContactId: id.value }
-    openQuickAdd({ kind: 'transfer', asDebt: true, amount, asset: single.value?.asset, ...side })
-  }
 
   const pending = computed(() => contacts.isPending.value || summaries.isPending.value)
   return {
@@ -100,7 +91,7 @@ export function useContactDebt(contactId: MaybeRefOrGetter<string>) {
     history,
     events,
     pending,
-    recordReturn,
+    single,
   }
 }
 

@@ -97,6 +97,7 @@ export const TOURS: Record<string, TourStep[]> = {
   'people-contact': [
     { target: 'contact-debt', key: 'peopleScreen.debt', side: 'bottom' },
     { target: 'contact-history', key: 'peopleScreen.history', side: 'top' },
+    { target: 'contact-requisites', key: 'peopleScreen.requisites', side: 'top' },
   ],
   'contacts-list': [
     { target: 'contacts-filter', key: 'peopleScreen.filter', side: 'bottom' },

@@ -7003,5 +7003,6 @@
   "whatsNew.opsMore.parts": "A split income keeps its transfers and envelopes under it, and its card shows where each part went.",
   "whatsNew.opsMore.chain": "Linked operations became one exchange row with its loss; the chain card shows the steps, the rate and can break the link.",
   "whatsNew.opsMore.day": "In the calendar the day's date opens the day screen with the month as a heat map.",
-  "tourName.transactions-day": "Spending day"
+  "tourName.transactions-day": "Spending day",
+  "validation.pickContact": "Pick a person"
 }

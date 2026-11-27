@@ -15,9 +15,11 @@ import DebtMarkers from './DebtMarkers.vue'
  * The debt box (boards 858478, 1013767, the panel of 848546): who owes whom and how much, what it is made of, the
  * month as steps with numbered operations (`chart`), «Записать возврат» and «Напомнить». Green when they owe me,
  * red when I owe them. Only what they owe me is reminded of. The board's «Олег должен вам» needs the person's gender: it reads «Олег · вам должны».
+ * «Записать возврат» opens Settle debt (board 849569); with nothing owed there is nothing to return, and the button
+ * records a new debt instead (Debt, board 849307 — the boards draw no other way to it).
  */
 const props = defineProps<{ debt: ContactDebt; chart?: boolean }>()
-const emit = defineEmits<{ remind: [] }>()
+const emit = defineEmits<{ remind: []; settle: []; lend: [] }>()
 const { t } = useI18n()
 
 const side = computed(() => debtSide(props.debt.net.value))
@@ -49,7 +51,9 @@ const name = computed(() => props.debt.contact.value?.name ?? '')
       <DebtMarkers :debt="props.debt" />
     </template>
     <div class="flex gap-2">
-      <Button class="h-11 flex-1 text-base" data-contact-return @click="props.debt.recordReturn()">{{ t('peopleScreen.recordReturn') }}</Button>
+      <Button class="h-11 flex-1 text-base" data-contact-return @click="side === 'settled' ? emit('lend') : emit('settle')">
+        {{ t(side === 'settled' ? 'peopleScreen.recordDebt' : 'peopleScreen.recordReturn') }}
+      </Button>
       <Button variant="outline" class="h-11 bg-card px-4 text-base" data-contact-remind :disabled="side !== 'owesMe'" @click="emit('remind')">
         {{ t('peopleScreen.remind') }}
       </Button>

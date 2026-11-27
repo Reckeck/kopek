@@ -41,8 +41,10 @@ const props = withDefaults(
     emptyLabel?: string
     /** The name on the left of a `row`; the `placeholder` when not given. */
     rowLabel?: string
+    /** Before a picked wallet's name on a `plate` («На счёт: Тинькофф · Карта», board 849569). */
+    prefix?: string
   }>(),
-  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined, rowLabel: '' },
+  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined, rowLabel: '', prefix: '' },
 )
 const model = defineModel<string>({ default: '' })
 const attrs = useAttrs()
@@ -82,6 +84,7 @@ const captionText = computed(() =>
 )
 const label = computed(() => {
   const name = props.variant === 'plate' || props.variant === 'inline' ? current.value?.fullName : current.value?.title
+  if (props.prefix && props.variant === 'plate') return `${props.prefix} ${name ?? props.placeholder ?? t('quickAdd.pickStore')}`
   return name ?? props.emptyLabel ?? props.placeholder ?? t('quickAdd.pickStore')
 })
 /** One trigger for every look, so the field is never swapped for another control (rule 17). */
