@@ -1,0 +1,23 @@
+{
+  "subcatBudget.direct": "Без подкатегории",
+  "subcatBudget.directHint": "записано прямо в «{name}»",
+  "subcatBudget.share": "{pct} % категории",
+  "subcatBudget.ownLimit": "свой лимит",
+  "subcatBudget.childrenOverlap": "Сумма подкатегорий больше «{name}»: часть операций записана сразу в несколько.",
+  "subcatBudget.fold": "Свернуть подкатегории",
+  "subcatBudget.unfold": "Показать подкатегории",
+  "subcatBudget.title": "Подкатегории",
+  "subcatBudget.inside": "Внутри лимита {amount}",
+  "subcatBudget.empty": "В этом месяце в подкатегориях пусто",
+  "subcatBudget.whereTitle": "Куда ушли деньги",
+  "subcatBudget.whereEmpty": "В этом месяце трат не было",
+  "subcatBudget.foldAll": "Свернуть",
+  "subcatBudget.unfoldAll": "Развернуть",
+  "subcatBudget.overlap": "Категории в сумме больше итога: часть операций записана сразу в несколько категорий.",
+  "subcatBudget.parentLimit": "Лимит «{name}»",
+  "subcatBudget.withLimits": "Подкатегории с лимитами:",
+  "subcatBudget.rest": "Остальным достаётся то, что осталось:",
+  "subcatBudget.tooHigh": "Больше {amount} поставить нельзя — лимит подкатегории не может превышать лимит «{name}».",
+  "subcatBudget.removeOwn": "Без своего лимита",
+  "subcatBudget.covers": "покрывает подкатегории"
+}

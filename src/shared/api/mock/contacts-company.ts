@@ -33,6 +33,7 @@ const REQUIRED: Record<RequisiteSet, RequisiteField[]> = {
   eu: ['country', 'tax_id', 'legal_address'],
   other: ['country', 'legal_address'],
 }
+/** The bank details: required of a client too since 27.11 (`bank_fields`). */
 const SUPPLIER: Record<RequisiteSet, RequisiteField[]> = {
   ru: ['account', 'bic'],
   kz: ['account', 'bic', 'beneficiary_code'],
@@ -50,7 +51,7 @@ export function mockFieldSet(country: string): RequisiteFieldSet {
     set,
     fields: ASKED[set].map((field) => ({
       field,
-      required: REQUIRED[set].includes(field) || (set === 'ru' && field === 'kpp'),
+      required: REQUIRED[set].includes(field) || SUPPLIER[set].includes(field) || (set === 'ru' && field === 'kpp'),
       supplier_required: SUPPLIER[set].includes(field),
     })),
   }
@@ -66,7 +67,7 @@ export function mockProfileMissing(profile: CompanyProfile | CompanyDraft): Requ
   const set = mockRequisiteSet(profile.requisites.country)
   const wanted = [...REQUIRED[set]]
   if (set === 'ru' && profile.requisites.tax_id.length !== 12) wanted.splice(2, 0, 'kpp')
-  if (profile.supplier) wanted.push(...SUPPLIER[set])
+  wanted.push(...SUPPLIER[set])
   return wanted.filter((field) => !fieldValue(profile.requisites, field).trim())
 }
 

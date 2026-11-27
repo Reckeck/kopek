@@ -10,6 +10,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { EntityLink } from '@/shared/ui/entity-link'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { call } from '@/shared/api/ipc'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
@@ -59,6 +60,9 @@ const today = localDate(new Date())
 const overdue = (row: { open: number; bill?: UtilityBill }) => row.open > 0 && Boolean(row.bill) && (row.bill?.due_at ?? '') < today
 
 const payFor = ref('')
+/** A right click (a long press on touch) on a property's line: «Оплатить» while something is open, then the wallet's actions. */
+const ownActions = (row: { store: { id: string }; open: number }) =>
+  row.open ? [{ id: 'pay', label: t('utilityBill.open'), icon: Receipt, run: () => (payFor.value = row.store.id) }] : []
 const payOpen = computed({
   get: () => payFor.value !== '',
   set: (value: boolean) => {
@@ -78,7 +82,8 @@ const payShown = useHeldWhileClosed(payOpen, payFor)
     <SectionState v-else-if="items.error.value" :error="items.error.value" compact @retry="items.refetch()" />
     <p v-else-if="!rows.length" class="text-sm text-muted-foreground">{{ t('utilities.noProperty') }}</p>
     <ul v-else class="grid gap-3">
-      <li v-for="row in rows" :key="row.store.id" class="grid gap-1.5">
+      <EntityMenu v-for="row in rows" :key="row.store.id" :target="{ kind: 'store', id: row.store.id }" :title="row.store.name" :actions="ownActions(row)">
+      <li class="grid gap-1.5">
         <div class="flex items-center justify-between gap-2">
           <span class="min-w-0 truncate text-sm font-medium">
             <EntityLink :target="{ kind: 'store', id: row.store.id }" :label="row.store.name" plain />
@@ -102,6 +107,7 @@ const payShown = useHeldWhileClosed(payOpen, payFor)
         </div>
         <p v-if="row.waiting" class="text-xs text-muted-foreground">{{ t('utilitiesDue.waiting') }}</p>
       </li>
+      </EntityMenu>
     </ul>
     <UtilityBillDialog v-if="payShown" v-model:open="payOpen" :property-id="payShown" :period="billPeriodOf(new Date())" />
   </Card>

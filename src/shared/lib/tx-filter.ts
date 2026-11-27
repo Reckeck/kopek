@@ -65,6 +65,8 @@ export function txFilterToQuery(filter: TxFilter): Record<string, string | undef
     q: filter.text?.trim() || undefined,
     // `''` is «without a category», a filter of its own.
     cat: filter.category ?? undefined,
+    // «Без подкатегории»: the category itself without its subcategories.
+    exact: filter.category !== null && filter.category_exact ? '1' : undefined,
     fee: filter.with_fee ? '1' : undefined,
     realized: filter.realized ? '1' : undefined,
     min: filter.amount_min || undefined,
@@ -88,6 +90,7 @@ export const TX_FILTER_QUERY_KEYS = [
   'internal',
   'q',
   'cat',
+  'exact',
   'fee',
   'realized',
   'min',
@@ -119,6 +122,7 @@ export function txFilterFromQuery(query: Query): TxFilter | null {
     hide_internal: one('internal') === 'hide',
     text: one('q'),
     category,
+    ...(category !== null && one('exact') === '1' ? { category_exact: true } : {}),
     with_fee: one('fee') === '1',
     realized: one('realized') === '1',
     amount_min: one('min'),

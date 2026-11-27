@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useCategories } from '@/shared/api/queries'
 import { assetKey } from '@/shared/lib/asset-ref'
-import { categoryOptions } from '@/shared/lib/categories'
+import { type CategoryOption, categoryOptions } from '@/shared/lib/categories'
 import { decimalMark } from '@/shared/lib/decimal-mark'
 import { currencySymbol } from '@/shared/lib/format'
 import type { FieldError } from '@/shared/lib/form'
@@ -36,7 +36,7 @@ import { TransferSideField } from '../transfer-side'
  * `#exchange` (what was given and the two asset symbols), `#more` (the last chip of the row) and `#notice`.
  */
 defineSlots<{
-  category(props: { options: { value: string; label: string }[]; invalid: boolean }): unknown
+  category(props: { options: CategoryOption[]; invalid: boolean }): unknown
   contact(props: { side: 'from' | 'to'; id: string; invalid: boolean }): unknown
   exchange(props: { gave: string; got: string; from: string; to: string }): unknown
   more(): unknown
@@ -82,7 +82,8 @@ function press(key: PadKey) {
 }
 // A category of the other kind does not carry over.
 watch(options, (list) => {
-  if (form.value.category && !list.some((option) => option.value === form.value.category)) form.value.category = ''
+  const kept = form.value.categories.filter((key) => list.some((option) => option.value === key))
+  if (kept.length !== form.value.categories.length) form.value.categories = kept
 })
 // Two wallets of one asset are a transfer, of two assets an exchange; a contact side is always a transfer.
 watch(

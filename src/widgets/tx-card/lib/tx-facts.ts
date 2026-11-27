@@ -10,7 +10,7 @@ export interface TxFact {
 export interface TxFactNames {
   storeName: (id: string) => string
   contactName: (id: string) => string
-  categoryName: (key: string) => string
+  categoriesName: (keys: readonly string[]) => string
   sideLabel: (side: AccountRef) => string
 }
 
@@ -44,7 +44,7 @@ export function txFacts(tx: Transaction, names: TxFactNames): TxFact[] {
   } else {
     const own = txStoreId(tx)
     if (own) add('account', walletName(names, own))
-    for (const category of meta.categories) add('category', names.categoryName(category))
+    if (meta.categories.length) add('category', names.categoriesName(meta.categories))
     const far = [to, from].find((side) => side && !accountStoreId(side))
     if (far) {
       add(kind === 'topup' ? 'payer' : 'payee', label(far))

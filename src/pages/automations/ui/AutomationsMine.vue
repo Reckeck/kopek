@@ -61,7 +61,6 @@ const journal = { name: 'automations-journal', query: { show: 'waiting' } }
       <p class="min-w-0 flex-1 text-sm text-muted-foreground">{{ t('automations.mine.lead') }}</p>
       <span data-tour="automations-import"><ActionMenu :actions="more" :label="t('automations.actions')" /></span>
     </div>
-    <AutomationList journal-link />
     <div class="grid grid-cols-2 gap-2">
       <Button size="lg" class="h-11 rounded-xl px-4" data-mine-create data-tour="automations-create" @click="create">
         <Plus class="size-5" />
@@ -69,6 +68,7 @@ const journal = { name: 'automations-journal', query: { show: 'waiting' } }
       </Button>
       <Button size="lg" variant="outline" class="h-11 rounded-xl px-4" data-mine-templates @click="templates">{{ t('automations.mine.templates') }}</Button>
     </div>
+    <AutomationList journal-link />
     <div v-if="waiting" class="flex items-center gap-3 rounded-lg bg-muted px-4 py-3 text-sm" data-mine-waiting>
       <Info class="size-5 shrink-0 text-muted-foreground" />
       <span class="min-w-0 flex-1">{{ t('automations.mine.waiting', waiting) }}</span>

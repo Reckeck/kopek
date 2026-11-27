@@ -3,6 +3,15 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_CATEGORIES: WhatsNewEntry[] = [
   {
+    id: 'subcategories',
+    date: '2026-11-27',
+    points: [
+      { key: 'tree', route: 'money-categories' },
+      { key: 'pick', route: 'money-categories' },
+      { key: 'budget', route: 'money' },
+    ],
+  },
+  {
     id: 'categoriesScreen',
     date: '2026-11-27',
     points: [

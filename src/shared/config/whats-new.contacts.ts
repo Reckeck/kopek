@@ -3,6 +3,17 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_CONTACTS: WhatsNewEntry[] = [
   {
+    id: 'typedContacts',
+    date: '2026-11-27',
+    points: [
+      { key: 'company', route: 'contacts-list' },
+      { key: 'columns', route: 'contacts-list' },
+      { key: 'groups', route: 'contacts-list' },
+      { key: 'history', route: 'contacts-list' },
+      { key: 'kinds', route: 'contacts-list' },
+    ],
+  },
+  {
     id: 'contactsList',
     date: '2026-11-27',
     points: [

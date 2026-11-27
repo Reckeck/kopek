@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, ChevronDown, ChevronRight, CreditCard, Wallet } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, CreditCard } from 'lucide-vue-next'
 
-import { decimalAdd } from '@/shared/lib/decimal'
 import { formatMoney } from '@/shared/lib/format'
+import { storeIcon } from '@/shared/lib/store-icons'
+import { useIsPhone } from '@/shared/lib/phone'
 import { useSettingsStore } from '@/shared/store/settings'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
-import { PickerAllRow } from '@/shared/ui/picker-all-row'
 
-import { walletRow, type WalletRow } from '../../lib/wallet-option'
+import { walletRow } from '../../lib/wallet-option'
+import { walletTreeGroups } from '../../lib/wallet-tree'
+import StoreTreeList from './StoreTreeList.vue'
 
 /** The line under the name of an `inline` trigger; a function gets the picked wallet's balance (`отдал · на счёте 52 000 ₽`). */
 type StoreCaption = string | ((balance: string) => string)
@@ -20,8 +22,10 @@ type Variant = 'field' | 'plate' | 'inline' | 'chip' | 'row'
 /**
  * A wallet picked from a bottom sheet on a phone (board 532847, the chosen one ticked), a popover under the trigger on a
  * desktop (`PickerSheet`): a search field, then the wallets grouped by
- * what the money is for, each group with its total, each row an icon circle, the name, the bound
- * asset under it and the balance on the right. The trigger is an outline field (`field`), the muted
+ * what the money is for under a sticky heading with the group's total, each group a tree (owner, 27.11): compact
+ * rows with a bare icon, the name and the balance, a sub-account indented under its parent with only its own name,
+ * each parent folding on its own, ↑ ↓ ← → on the keyboard (`StoreTreeList`). The desktop popover sizes itself to the
+ * longest name up to a maximum, centred on the trigger. The trigger is an outline field (`field`), the muted
  * wallet plate of the quick form (`plate`, board 533927), or the bare wallet line inside an exchange
  * box with a caption under the name (`inline`, board 534325), or a round filter chip with a card mark
  * (`chip`, «Все счета» of the Operations list, board 438602), or a line of a settings card or of the filter with
@@ -52,33 +56,30 @@ const attrs = useAttrs()
 const { t } = useI18n()
 const settings = useSettingsStore()
 
-const PURPOSES: Purpose[] = ['everyday', 'savings', 'investment', 'transit']
 const open = ref(false)
 const search = ref('')
+const phone = useIsPhone()
+/** From the trigger's width (at least 18rem) up to 30rem, as wide as the longest line needs. */
+const POPOVER_WIDTH =
+  'w-max min-w-[max(var(--reka-popover-trigger-width),18rem)] max-w-[min(30rem,var(--reka-popover-content-available-width))]'
 
 const entries = computed(() =>
   props.nodes.map((node) => ({
     purpose: node.store.purpose,
     base: node.subtree_base,
+    path: node.path,
     row: walletRow(node, t, settings.baseCurrency),
+    kindIcon: storeIcon({ kind: node.store.kind, sub_type: null }),
   })),
 )
 const current = computed(() => entries.value.find((entry) => entry.row.id === model.value)?.row)
-const groups = computed(() => {
-  const needle = search.value.trim().toLowerCase()
-  return PURPOSES.map((purpose) => {
-    const inGroup = entries.value.filter((entry) => entry.purpose === purpose)
-    const total = inGroup.reduce((sum, entry) => decimalAdd(sum, entry.base) ?? sum, '0')
-    return {
-      purpose,
-      // money: plain — the total on the right of a group heading
-      total: formatMoney(total, { currency: settings.baseCurrency }),
-      rows: inGroup
-        .filter((entry) => !needle || entry.row.haystack.includes(needle) || entry.row.title.toLowerCase().includes(needle))
-        .map((entry): WalletRow => entry.row),
-    }
-  }).filter((group) => group.rows.length > 0)
-})
+const groups = computed(() =>
+  walletTreeGroups(entries.value).map((group) => ({
+    ...group,
+    // money: plain — the total on the right of a group heading
+    totalText: formatMoney(group.total, { currency: settings.baseCurrency }),
+  })),
+)
 
 const captionText = computed(() =>
   typeof props.caption === 'function' ? (current.value ? props.caption(current.value.balance) : '') : (props.caption ?? ''),
@@ -119,6 +120,7 @@ function pick(id: string) {
     overlay="store-select"
     :title="props.placeholder ?? t('quickAdd.store')"
     :search-label="t('quickAdd.searchStore')"
+    :width="POPOVER_WIDTH"
   >
     <template #trigger>
       <slot name="trigger">
@@ -158,34 +160,13 @@ function pick(id: string) {
         </Button>
       </slot>
     </template>
-    <PickerAllRow v-if="props.emptyLabel" :label="props.emptyLabel" :active="model === ''" :icon="Wallet" @pick="pick('')" />
-    <p v-if="groups.length === 0" class="py-6 text-center text-sm text-muted-foreground">{{ t('quickAdd.noStore') }}</p>
-    <!-- money: plain — each group's total in its heading is preformatted in `groups` -->
-    <section v-for="group in groups" :key="group.purpose" class="grid gap-1 pb-2">
-      <h3 class="flex justify-between gap-2 px-1 pt-2 text-xs font-medium text-muted-foreground">
-        <span>{{ t(`purpose.${group.purpose}`) }}</span>
-        <span class="tabular-nums">{{ group.total }}</span>
-      </h3>
-      <Button
-        v-for="row in group.rows"
-        :key="row.id"
-        type="button"
-        variant="ghost"
-        class="h-auto justify-start gap-3 px-1 py-2 text-left"
-        :aria-pressed="row.id === model"
-        :class="row.id === model && 'bg-accent'"
-        @click="pick(row.id)"
-      >
-        <span class="grid size-10 shrink-0 place-items-center rounded-full bg-muted [&_svg]:size-5">
-          <component :is="row.icon" :style="row.color ? { color: row.color } : undefined" />
-        </span>
-        <span class="grid min-w-0 flex-1">
-          <span class="truncate text-base font-medium">{{ row.fullName }}</span>
-          <span v-if="row.subtitle" class="truncate text-xs font-normal text-muted-foreground">{{ row.subtitle }}</span>
-        </span>
-        <span class="shrink-0 text-sm font-semibold tabular-nums">{{ row.balance }}</span>
-        <Check v-if="row.id === model" class="size-4 shrink-0" aria-hidden="true" />
-      </Button>
-    </section>
+    <StoreTreeList
+      :groups="groups"
+      :picked="model"
+      :search="search"
+      :empty-label="props.emptyLabel"
+      :phone="phone"
+      @pick="pick"
+    />
   </PickerSheet>
 </template>

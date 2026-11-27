@@ -35,7 +35,7 @@ const panes = computed(() => [...props.tabs, ...props.more].filter((tab) => slot
         <TabsTrigger v-for="tab in props.tabs" :key="tab.value" :value="tab.value" :class="cn(TAB, props.fill && 'flex-1 justify-center max-md:px-2 pointer-coarse:h-10')">
           {{ tab.label }}
         </TabsTrigger>
-        <DropdownMenu v-if="props.more.length" align="start">
+        <DropdownMenu v-if="props.more.length">
           <template #trigger>
             <Button variant="ghost" :class="cn(TAB, 'touch-hit hover:bg-transparent')" :data-state="openMore ? 'active' : 'inactive'" :aria-current="openMore ? 'true' : undefined" data-tabs-more>
               {{ openMore?.label ?? props.moreLabel }}

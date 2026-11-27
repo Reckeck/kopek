@@ -10,13 +10,28 @@ export interface Overrun {
   category: string | null
 }
 
-/** The active budgets the expense counts against: the total, its category, or the wallet's store budget. */
-export function matchingBudgets(statuses: BudgetStatus[], category: string, storeId: string): BudgetStatus[] {
+/** The categories whose limits an expense counts against: its own and the parent of each (a parent's limit covers its children). */
+export function withParents(
+  keys: readonly string[],
+  categories: readonly Pick<Category, 'key' | 'parent'>[] | undefined,
+): string[] {
+  const parents = keys
+    .map((key) => categories?.find((category) => category.key === key)?.parent)
+    .filter((key): key is string => Boolean(key))
+  return [...new Set([...keys, ...parents])]
+}
+
+/** The active budgets the expense counts against: the total, a limit of any of `categories` (see `withParents`), or the wallet's store budget. */
+export function matchingBudgets(
+  statuses: BudgetStatus[],
+  categories: readonly string[],
+  storeId: string,
+): BudgetStatus[] {
   return statuses.filter(({ budget }) => {
     if (!budget.active) return false
     const { target } = budget
     if (target === 'total') return true
-    if ('category' in target) return target.category === category
+    if ('category' in target) return categories.includes(target.category)
     return target.store.store_ids.includes(storeId)
   })
 }

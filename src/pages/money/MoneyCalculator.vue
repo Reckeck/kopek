@@ -70,7 +70,8 @@ function openGoal(draft: GoalInput) {
 </script>
 
 <template>
-  <div class="grid gap-4">
+  <!-- Its own container: under «Инструменты» (Q18) the Budget frame that gave one is gone. -->
+  <div class="grid min-w-0 gap-4 @container">
     <ScenarioBar
       ref="bar"
       v-model:scenario-id="scenarioId"

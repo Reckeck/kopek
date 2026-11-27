@@ -1526,7 +1526,17 @@ company?: CompanyProfile,
  * Contacts the user marked «Это разные» against this one: never offered
  * as its duplicates again.
  */
-not_duplicates?: Array<string>, };
+not_duplicates?: Array<string>, 
+/**
+ * The own fields of a «Человек» (a birthday). Counts only while `kind` is
+ * `person`; a kind switch keeps it.
+ */
+person?: PersonProfile, 
+/**
+ * The own fields of an «Обменник» (platform, P2P). Counts only while
+ * `kind` is `exchanger`; a kind switch keeps it.
+ */
+exchanger?: ExchangerProfile, };
 
 /**
  * One saved account of a contact: an IBAN, a card, a USDT address.
@@ -1576,7 +1586,17 @@ group: string,
  * The business profile of a company («Компания / ИП»). `None` keeps what is
  * stored (and an older form never sends it); ignored for other kinds.
  */
-company?: CompanyDraft, };
+company?: CompanyDraft, 
+/**
+ * A person's own fields (a birthday). `None` keeps what is stored;
+ * ignored for other kinds.
+ */
+person?: PersonProfile, 
+/**
+ * An exchanger's own fields (platform, P2P). `None` keeps what is stored;
+ * ignored for other kinds.
+ */
+exchanger?: ExchangerProfile, };
 
 /**
  * Two contacts that look like one: `contact_id` is the older one.
@@ -3749,6 +3769,19 @@ type ExchangeProviderInfo = { provider: ExchangeProvider,
 supported: boolean, };
 
 /**
+ * The own fields of an «Обменник».
+ */
+type ExchangerProfile = { 
+/**
+ * Where it trades: «Bybit P2P», «Telegram», «офис на Арбате».
+ */
+platform: string, 
+/**
+ * A P2P trader (a person on a platform) rather than an exchange office.
+ */
+p2p: boolean, };
+
+/**
  * Input to save a copy of a vault file elsewhere.
  */
 type ExportVaultCopyInput = { 
@@ -3796,7 +3829,8 @@ money_currency: string | null, };
 
 /**
  * One field of a set: the editor shows it; `required` puts an empty one in
- * «Дозаполнить» for a client or supplier, `supplier_required` only for a supplier.
+ * «Дозаполнить» for a client or supplier. `supplier_required` marks the bank
+ * details needed to pay; since 27.11 they are `required` for a client too.
  */
 type FieldSpec = { field: RequisiteField, required: boolean, supplier_required: boolean, };
 
@@ -5873,6 +5907,15 @@ half?: RuleHalf, } };
 type PersonKind = "me" | "contact" | "guest";
 
 /**
+ * The own fields of a «Человек».
+ */
+type PersonProfile = { 
+/**
+ * `YYYY-MM-DD`; `None` = not known.
+ */
+birthday?: string, };
+
+/**
  * One row of the people table.
  */
 type PersonView = { 
@@ -7141,6 +7184,12 @@ schedule_timezone: string | null,
  * that was cut short here (`sync::registry::SETTINGS_SCOPE`).
  */
 crypto_raise_pending: boolean, 
+/**
+ * The user switched the crypto module off (Settings › «Модули»): its
+ * screens are hidden, its data stays. Only meaningful at level 3, where
+ * the module works at all; below it the module is hidden anyway.
+ */
+crypto_module_off: boolean, 
 /**
  * One-time fixups already run on this vault, by name (spec M6, Q14).
  */
@@ -9117,6 +9166,10 @@ manual_expenses: Amount | null,
  * The 30-day forecast's threshold; zero clears it.
  */
 forecast_floor: Amount | null, dashboard_period: DashPeriod | null, onboarding_checklist_hidden: boolean | null, 
+/**
+ * Switches the crypto module off (`true`) or back on; its data is kept either way.
+ */
+crypto_module_off: boolean | null, 
 /**
  * Replaces the flat inflation table of the group, percent by currency
  * code. Currencies whose value did not change are not stamped.

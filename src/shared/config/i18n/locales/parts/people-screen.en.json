@@ -119,7 +119,7 @@
   "contactEditor.noRequisites": "No details yet",
   "contactEditor.addRequisite": "Detail",
   "contactEditor.edit": "Edit",
-  "contactEditor.hint": "Paste a number, an address or a link — the kind is found by itself. A “Company” gets a country, a tax ID, a bank and a signatory — with “Taxes and reports” on.",
+  "contactEditor.hint": "Paste a number, an address or a link — the kind is found by itself. A company's details (tax ID, bank, signatory) go in the fields above.",
   "contactEditor.created": "Contact added · {name}",
   "contactEditor.updated": "Contact saved · {name}",
   "contactEditor.detail.card": "card",

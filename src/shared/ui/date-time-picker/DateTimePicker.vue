@@ -99,7 +99,7 @@ const triggerClass = computed(() =>
         </template>
       </Button>
     </PopoverTrigger>
-    <PopoverContent class="w-auto p-0" align="start">
+    <PopoverContent class="w-auto p-0">
       <DateTimePanel
         v-model="model"
         :mode="props.mode"

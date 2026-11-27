@@ -84,7 +84,7 @@
   "tour.categoriesTour.tabs.title": "Categories and rules",
   "tour.categoriesTour.tabs.body": "Categories and rules on one screen: switch what to edit.",
   "tour.categoriesTour.spend.title": "Categories",
-  "tour.categoriesTour.spend.body": "Tap a category: its kind, rules, month and operations open, with Edit, Archive and Delete.",
+  "tour.categoriesTour.spend.body": "Tap a category: its kind, rules, subcategories, month and operations open, plus «Edit», «Move to…», «Archive» and «Delete». ⌄ opens the subcategories; on a computer, drag a row onto another category.",
   "tour.categoriesTour.rules.title": "Rules",
   "tour.categoriesTour.rules.body": "Rules sort operations into categories by themselves; order, switch off and delete them in “⋯”.",
   "tourName.money-categories": "Categories and rules",

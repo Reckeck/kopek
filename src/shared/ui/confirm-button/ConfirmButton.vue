@@ -56,7 +56,7 @@ function focusConfirm(event: Event) {
       </Button>
     </PopoverTrigger>
 
-    <PopoverContent v-if="!phone" overlay="confirm" side="bottom" align="start" :collision-padding="8" class="grid w-72 gap-3 p-3" @open-auto-focus="focusConfirm">
+    <PopoverContent v-if="!phone" overlay="confirm" side="bottom" class="grid w-72 gap-3 p-3" @open-auto-focus="focusConfirm">
       <div class="grid gap-1">
         <p class="text-sm font-medium">{{ props.confirmLabel }}</p>
         <p v-if="props.description" class="text-xs text-muted-foreground">{{ props.description }}</p>

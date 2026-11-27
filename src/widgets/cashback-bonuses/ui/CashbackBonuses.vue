@@ -5,9 +5,9 @@ import { RouterLink, useRoute } from 'vue-router'
 import { CreditCard, Sparkles } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
-import { useCashbackReport } from '@/shared/api/queries'
+import { useCashbackReport, useStoreTree } from '@/shared/api/queries'
 import { entityLocation } from '@/shared/lib/entity-link'
-import { formatDate, formatQuantity } from '@/shared/lib/format'
+import { formatDate } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
 import { ListRow } from '@/shared/ui/list-row'
 import { SectionState } from '@/shared/ui/section-state'
@@ -19,6 +19,7 @@ const { t } = useI18n()
 const route = useRoute()
 const period = ref<'month' | 'year'>('month')
 const report = useCashbackReport(period)
+useStoreTree() // teaches the money formatter the programmes' units
 const data = computed(() => report.data.value ?? null)
 const total = computed(() => (data.value ? Number(data.value.cashback_base) + Number(data.value.points_base) : 0))
 const soon = (iso: string | null) => !!iso && new Date(iso).getTime() - Date.now() < 30 * 86_400_000
@@ -38,7 +39,7 @@ const storeLink = (id: string) => entityLocation({ kind: 'store', id }, route.qu
     </template>
     <Skeleton v-if="report.isPending.value" class="h-20 w-full" />
     <SectionState v-else-if="report.error.value" :error="report.error.value" compact @retry="report.refetch()" />
-    <div v-else-if="data" class="grid gap-3 text-sm">
+    <div v-else-if="data" class="grid grid-cols-[minmax(0,1fr)] gap-3 text-sm">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <Money :amount="total" :currency="data.base_currency" class="text-xl font-semibold @xs:text-2xl" />
         <span class="text-xs text-muted-foreground">
@@ -48,7 +49,7 @@ const storeLink = (id: string) => entityLocation({ kind: 'store', id }, route.qu
       </div>
       <p v-if="!data.by_source.length && !data.programmes.length" class="text-xs text-muted-foreground">{{ t('cashback.empty') }}</p>
 
-      <div v-if="data.by_source.length" class="grid">
+      <div v-if="data.by_source.length" class="grid grid-cols-[minmax(0,1fr)]">
         <p class="text-xs text-muted-foreground">{{ t('cashback.bySource') }}</p>
         <ul class="divide-y divide-border">
           <li v-for="row in data.by_source" :key="row.store_id ?? 'none'">
@@ -63,7 +64,7 @@ const storeLink = (id: string) => entityLocation({ kind: 'store', id }, route.qu
         </ul>
       </div>
 
-      <div v-if="data.programmes.length" class="grid">
+      <div v-if="data.programmes.length" class="grid grid-cols-[minmax(0,1fr)]">
         <p class="text-xs text-muted-foreground">{{ t('cashback.programmes') }}</p>
         <ul class="divide-y divide-border">
           <li v-for="row in data.programmes" :key="row.store_id">
@@ -71,11 +72,19 @@ const storeLink = (id: string) => entityLocation({ kind: 'store', id }, route.qu
               <ListRow
                 :title="row.name"
                 :icon="Sparkles"
-                :subtitle="row.expires_at ? t('loyalty.expiring', { points: row.expiring_points ?? '', date: formatDate(row.expires_at) }) : undefined"
                 :class="soon(row.expires_at) && '[&_[data-list-row-subtitle]]:text-warning'"
               >
+                <!-- «сгорят 300 бонусов»: the amount goes through the money formatter, so it carries the programme's unit. -->
+                <template v-if="row.expires_at" #subtitle>
+                  <i18n-t keypath="loyalty.expiring" tag="span">
+                    <template #points>
+                      <Money v-if="row.expiring_points" :amount="row.expiring_points" :currency="row.points_symbol" :convert="false" />
+                    </template>
+                    <template #date>{{ formatDate(row.expires_at) }}</template>
+                  </i18n-t>
+                </template>
                 <template #value>
-                  {{ formatQuantity(row.points, 0) }} {{ row.points_symbol }}
+                  <Money :amount="row.points" :currency="row.points_symbol" :convert="false" />
                   <span class="block text-xs font-normal text-muted-foreground">
                     ≈ <Money :amount="row.value_base" :currency="data.base_currency" :convert="false" />
                   </span>

@@ -5,24 +5,28 @@ import { RouterLink } from 'vue-router'
 import { Archive, ArchiveRestore, ChevronRight, Pencil, Plus, Tag, Trash2 } from 'lucide-vue-next'
 
 import { type CategoryNode, subtitleParts, subtitleText } from '@/entities/category'
-import { useCategoryMutations } from '@/features/category-edit'
-import { categoryLabel } from '@/shared/lib/categories'
+import { canMove, useCategoryMutations } from '@/features/category-edit'
+import { useCategories } from '@/shared/api/queries'
+import { categoryKeyLabel, categoryLabel } from '@/shared/lib/categories'
 import { categoryIcon } from '@/shared/lib/category-icons'
 import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Button } from '@/shared/ui/button'
 
 import { markOf, rulesOf } from '../lib/categories-tab'
+import CategoryChildren from './CategoryChildren.vue'
 
 /**
  * One category beside the table (a sheet on a phone; owner, 27.11; the actions of boards 522713 / 999306): its icon,
  * name and line, the kind and the mark, its rules (a rule opens its editor, «Добавить правило» a new one for it), the
  * ways out — «Месяц категории ›» in the Budget and «Операции ›» filtered by it — and «Изменить», «В архив», «Удалить».
+ * «Внутри категории ›» moves it (board 523587), and a top-level one lists its «Подкатегории» with «Добавить подкатегорию».
  */
 /** `bare`: no head of its own (the phone sheet's title names the category). */
 const props = defineProps<{ node: CategoryNode; rules: CategorizationRule[]; bare?: boolean }>()
-const emit = defineEmits<{ edit: []; delete: []; rule: [rule: CategorizationRule | null] }>()
+const emit = defineEmits<{ edit: []; delete: []; rule: [rule: CategorizationRule | null]; addChild: []; move: []; open: [key: string] }>()
 const { t, locale } = useI18n()
 const { archive } = useCategoryMutations()
+const categories = useCategories()
 
 const category = computed(() => props.node.category)
 const label = computed(() => categoryLabel(category.value, t))
@@ -30,6 +34,10 @@ const line = computed(() => subtitleText(subtitleParts(props.node), t, locale.va
 const kind = computed(() => t(`categoriesScreen.kind.${category.value.group}`))
 const mark = computed(() => markOf(category.value))
 const own = computed(() => rulesOf(props.rules, category.value.key))
+const movable = computed(() => canMove(categories.data.value, category.value))
+const parentName = computed(() =>
+  category.value.parent ? categoryKeyLabel(category.value.parent, categories.data.value, t) : t('subcatScreen.edit.top'),
+)
 const operations = computed(() => ({ name: 'transactions', query: txFilterToQuery(emptyTxFilter({ category: category.value.key })) }))
 
 const ROW = 'flex min-h-11 items-center justify-between gap-3 border-b border-border py-2.5 text-sm'
@@ -40,7 +48,7 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
   <div class="grid min-w-0 content-start gap-5" data-category-details>
     <div v-if="!props.bare" class="flex min-w-0 items-center gap-3 pr-12">
       <span class="grid size-12 shrink-0 place-items-center rounded-full bg-muted [&_svg]:size-6">
-        <component :is="categoryIcon(category.key)" aria-hidden="true" />
+        <component :is="categoryIcon(category.key, category.parent)" aria-hidden="true" />
       </span>
       <span class="grid min-w-0">
         <span class="truncate text-xl font-semibold" data-category-details-name>{{ label }}</span>
@@ -56,6 +64,12 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
         <span class="text-muted-foreground">{{ t('categoriesScreen.column.mark') }}</span>
         <span class="truncate font-medium">{{ mark ? t(`categoryTree.sub.${mark}`) : t('categoriesScreen.none') }}</span>
       </div>
+      <Button v-if="movable" variant="ghost" :class="[LINK, 'h-auto px-0 font-normal hover:bg-transparent']" data-category-parent @click="emit('move')">
+        <span class="text-muted-foreground">{{ t('subcatScreen.edit.parent') }}</span>
+        <span class="flex min-w-0 items-center gap-2">
+          <span class="truncate font-medium">{{ parentName }}</span><ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
+        </span>
+      </Button>
       <RouterLink v-if="category.group !== 'income'" :to="{ name: 'money-category', params: { key: category.key } }" :class="LINK" data-category-month>
         <span class="font-medium">{{ t('categoriesScreen.details.month') }}</span>
         <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
@@ -65,6 +79,13 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
         <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
       </RouterLink>
     </div>
+    <CategoryChildren
+      v-if="!category.parent && category.group !== 'service'"
+      :nodes="props.node.children"
+      :archived="category.archived"
+      @open="(key) => emit('open', key)"
+      @add="emit('addChild')"
+    />
     <section class="grid gap-1" data-category-rules>
       <h3 class="text-xs font-medium text-muted-foreground">{{ t('categoriesScreen.tab.rules') }}</h3>
       <p v-if="!own.length" class="py-1 text-sm text-muted-foreground">{{ t('categoriesScreen.details.noRules') }}</p>

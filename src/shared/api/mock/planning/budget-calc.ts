@@ -2,6 +2,7 @@
 
 import { isEssential } from '@/shared/lib/categories'
 import { txLegs, txMeta } from '@/shared/lib/transactions'
+import { countedKeys } from '../category-count'
 import { monthShares } from '../period'
 import type { MockBasis } from '../period'
 import { estimateOf } from './automation-workflow'
@@ -70,13 +71,13 @@ export function monthTotals(ctx: PlanningMockContext, month: string, basis: Mock
   return totals
 }
 
-/** What a category limit counts: the month's payments whose main category is `key`. */
+/** What a category limit counts: the month's payments that carry `key` or one of its subcategories. */
 export function categorySpent(ctx: PlanningMockContext, month: string, key: string, basis: MockBasis = 'money_date') {
   let spent = 0
   for (const tx of ctx.transactions) {
     if (!('payment' in tx)) continue
     const meta = txMeta(tx)
-    if ((meta.categories[0] ?? '') !== key) continue
+    if (!countedKeys(meta.categories, ctx.categories).includes(key)) continue
     spent += monthShares(meta.period, meta.spread, meta.timestamp.slice(0, 7), flowValue(tx, ctx, false), basis)
       .filter((share) => share.month === month)
       .reduce((sum, share) => sum + share.value, 0)

@@ -23,6 +23,8 @@ fn ann(vault: &mut Session) -> Contact {
                 ..ContactAccount::default()
             }],
             company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap()

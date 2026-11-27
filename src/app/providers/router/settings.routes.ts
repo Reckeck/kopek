@@ -44,6 +44,13 @@ export const settingsRoutes: RouteRecordRaw[] = [
     meta: { i18n: 'settingsScreen.notifications' },
   },
   {
+    // «Курсы» (owner, 27.11, Q20): the followed rates — fiat, then coins with the crypto module on.
+    path: 'settings/rates',
+    name: 'settings-rates',
+    component: page('RatesPage'),
+    meta: { i18n: 'settingsRates.title' },
+  },
+  {
     path: 'settings/sources',
     name: 'settings-sources',
     component: page('SourcesPage'),

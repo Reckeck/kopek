@@ -64,7 +64,7 @@ const TRIGGER =
       <MoreHorizontal class="size-4" />
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
-      <DropdownMenuContent :class="MENU_CONTENT_CLASS" align="end" :side-offset="4">
+      <DropdownMenuContent :class="MENU_CONTENT_CLASS" align="end" :side-offset="4" :collision-padding="8">
         <template v-for="(action, index) in visibleActions(props.actions)" :key="action.id">
           <DropdownMenuSeparator v-if="action.separated && index > 0" class="-mx-1 my-1 h-px bg-border" />
           <DropdownMenuSub v-if="action.children?.length">

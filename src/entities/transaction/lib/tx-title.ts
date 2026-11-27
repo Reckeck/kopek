@@ -11,6 +11,8 @@ export interface TxTitle {
 
 export interface TxTitleNames {
   categoryName: (key: string) => string
+  /** Every category of the operation in one line: «Продукты › Вода, Хлеб». */
+  categoriesName: (keys: readonly string[]) => string
   contactName: (id: string) => string
   sideLabel: (side: AccountRef | null) => string
   /** `Transfer`, `Correction`: the kind's noun. */
@@ -37,7 +39,7 @@ export function txTitle(tx: Transaction, names: TxTitleNames): TxTitle {
   const contact = meta.contact_id || accountContactId(from) || accountContactId(to)
   if (contact) return { text: names.contactName(contact), category: null }
   const category = meta.categories[0]
-  if (category) return { text: names.categoryName(category), category }
+  if (category) return { text: names.categoriesName(meta.categories), category }
   const far = [to, from].find((side) => side && !('store' in side))
   if (far) return { text: names.sideLabel(far), category: null }
   if (BY_ASSET.includes(kind))

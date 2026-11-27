@@ -1,6 +1,7 @@
 import { computed, type MaybeRefOrGetter, toRef, toValue } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
+import { registerStoreTreePrograms } from '@/shared/lib/loyalty-programs'
 import { STORE_TREE_QUERY_KEY } from '@/shared/lib/store-tree'
 
 import { call } from './ipc'
@@ -14,7 +15,11 @@ import { call } from './ipc'
 export const useStoreTree = (enabled: MaybeRefOrGetter<boolean> = true) =>
   useQuery({
     queryKey: STORE_TREE_QUERY_KEY,
-    queryFn: () => call<StoreTreeNode[]>('get_store_tree'),
+    queryFn: async () => {
+      const tree = await call<StoreTreeNode[]>('get_store_tree')
+      registerStoreTreePrograms(tree)
+      return tree
+    },
     enabled: toRef(enabled),
   })
 

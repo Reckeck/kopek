@@ -44,6 +44,7 @@ function subtitle(row: MeterRow) {
         :subtitle="subtitle(row)"
         :icon="ICONS[meterIconOf(row.unit)]"
         :negative="row.anomaly"
+        :sum="row.amount === null ? null : { amount: row.amount, currency: row.item.currency }"
       >
         <template #value>
           <span class="grid justify-items-end">

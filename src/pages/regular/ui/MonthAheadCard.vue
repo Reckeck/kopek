@@ -17,7 +17,7 @@ const props = defineProps<{ view: ReturnType<typeof useMonthAhead>; counts?: 'un
 const { t } = useI18n()
 
 const ahead = computed(() => props.view.ahead.value)
-const monthName = computed(() => t(`regularScreen.monthIn.${Number(props.view.month.slice(5, 7))}`))
+const monthName = computed(() => t(`regularScreen.monthIn.${Number(props.view.month.value.slice(5, 7))}`))
 const line = computed(() => {
   const payments = t('regularScreen.ahead.payments', ahead.value.payments)
   const incomes = t('regularScreen.ahead.incomes', ahead.value.incomes)

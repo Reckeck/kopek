@@ -159,6 +159,8 @@ pub(super) fn add_catalog_stores(devices: &mut [Session], ledger: &mut Ledger) {
                 accounts: Vec::new(),
                 group: String::new(),
                 company: None,
+                person: None,
+                exchanger: None,
             },
         )
         .unwrap();

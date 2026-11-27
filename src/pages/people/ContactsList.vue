@@ -5,7 +5,7 @@ import { Plus } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { useEventListener } from '@vueuse/core'
 
-import { ContactEditor } from '@/features/contact-edit'
+import { ContactEditor, ContactGroupDialog } from '@/features/contact-edit'
 
 import { pushBackLayer } from '@/shared/lib/back-stack'
 import { useContactSelection } from '@/shared/lib/contact-selection'
@@ -14,10 +14,12 @@ import { Button } from '@/shared/ui/button'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { rowsOfGroup } from './lib/contacts-list'
+import { useContactGroupActions } from './model/use-contact-group-actions'
 import { useContactsList } from './model/use-contacts-list'
 import ContactsFilter from './ui/ContactsFilter.vue'
 import ContactsGroup from './ui/ContactsGroup.vue'
 import ContactsPanel from './ui/ContactsPanel.vue'
+import ContactsSectionCard from './ui/ContactsSectionCard.vue'
 import ContactsTable from './ui/ContactsTable.vue'
 
 /**
@@ -25,13 +27,20 @@ import ContactsTable from './ui/ContactsTable.vue'
  * (and the search on a phone). A phone shows «Люди» and «Компании и ИП» as cards and opens the contact; a desktop shows
  * the chips with «+ Новый контакт» and one table at full width; a row opens the picked contact as a column beside it
  * (`?contact=`), the window's height like the operation card, closed by «×», Esc or Back. «Новый» opens the contact
- * editor (boards 848944, 1010525); the new contact is opened or picked.
+ * editor (boards 848944, 1010525); the new contact is opened or picked. «По группам» (owner 27.11, Q31) nests the
+ * contacts under their groups — sticky, folding heads with the group's actions; «списком» is the plain list.
  */
 const { t } = useI18n()
 const isPhone = useIsPhone()
 const list = useContactsList()
 const people = computed(() => rowsOfGroup(list.rows.value, 'people'))
 const companies = computed(() => rowsOfGroup(list.rows.value, 'companies'))
+const grouped = computed(() => list.layout.value === 'groups')
+/** The table's sections: the groups, or one headless section of every row. */
+const tableSections = computed(() =>
+  grouped.value ? list.sections.value : [{ group: '', rows: list.rows.value, net: 0, missingRate: false }],
+)
+const groups = useContactGroupActions()
 const { selectedId, select, clear } = useContactSelection()
 const router = useRouter()
 const creating = ref(false)
@@ -75,11 +84,29 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         <Button data-contacts-new @click="creating = true"><Plus class="size-4" />{{ t('contactsScreen.new') }}</Button>
       </template>
       <div class="grid min-w-0 gap-4" data-tour="contacts-groups">
-        <ContactsGroup :title="t('peopleScreen.list.people')" :rows="people" :currency="list.currency.value" :action="t('peopleScreen.list.new')" @action="creating = true" />
-        <ContactsGroup :title="t('peopleScreen.list.companies')" :rows="companies" :currency="list.currency.value" />
+        <template v-if="grouped">
+          <ContactsSectionCard
+            v-for="section in list.sections.value"
+            :key="section.group"
+            :section="section"
+            :currency="list.currency.value"
+            :collapsed="list.collapsed.value.includes(section.group)"
+            :actions="groups.actionsOf(section)"
+            @toggle="list.toggleGroup(section.group)"
+          />
+          <!-- «По группам» has no «Люди · Новый ›» head: the new contact is at the list's end. -->
+          <Button variant="outline" class="h-11 w-full bg-card text-base" data-contacts-new @click="creating = true">
+            <Plus class="size-4" />{{ t('contactsScreen.new') }}
+          </Button>
+        </template>
+        <template v-else>
+          <ContactsGroup :title="t('peopleScreen.list.people')" :rows="people" :currency="list.currency.value" :action="t('peopleScreen.list.new')" @action="creating = true" />
+          <ContactsGroup :title="t('peopleScreen.list.companies')" :rows="companies" :currency="list.currency.value" />
+        </template>
       </div>
     </SectionState>
     <ContactEditor v-model:open="creating" @saved="created" />
+    <ContactGroupDialog v-model:open="groups.dialog.value.open" :mode="groups.dialog.value.mode" :group="groups.dialog.value.group" :contacts="groups.dialog.value.contacts" />
   </div>
   <div v-else class="flex items-start gap-6" data-contacts-list>
     <div class="grid min-w-0 flex-1 gap-6">
@@ -98,7 +125,17 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         skeleton="table"
         @retry="list.refetch()"
       >
-        <ContactsTable :rows="list.rows.value" :currency="list.currency.value" :picked="picked" @select="select" />
+        <ContactsTable
+          v-model:layout="list.layout.value"
+          :sections="tableSections"
+          :grouped="grouped"
+          :collapsed="list.collapsed.value"
+          :actions-of="groups.actionsOf"
+          :currency="list.currency.value"
+          :picked="picked"
+          @select="select"
+          @toggle="list.toggleGroup"
+        />
       </SectionState>
     </div>
     <!-- From the chips' row to the window's bottom edge, whatever the table's length (board 850008). -->
@@ -110,5 +147,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       @close="clear"
     />
     <ContactEditor v-model:open="creating" @saved="created" />
+    <ContactGroupDialog v-model:open="groups.dialog.value.open" :mode="groups.dialog.value.mode" :group="groups.dialog.value.group" :contacts="groups.dialog.value.contacts" />
   </div>
 </template>

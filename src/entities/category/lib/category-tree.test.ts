@@ -60,4 +60,22 @@ describe('category tree', () => {
     const cafe = { category: category('cafe', 'daily', { essential: false }), rules: 0, children: [] }
     expect(subtitleParts(cafe)).toEqual([])
   })
+
+  it('hangs subcategories under their parent, one level', () => {
+    const forest = categoryForest(
+      [
+        category('water', 'daily', { parent: 'groceries' }),
+        category('groceries', 'daily'),
+        category('old', 'daily', { parent: 'groceries', archived: true }),
+        category('bread', 'daily', { parent: 'groceries' }),
+        category('orphan', 'daily', { parent: 'gone' }),
+      ],
+      [rule('water', 0)],
+      'spend',
+    )
+    expect(forest.map((node) => node.category.key)).toEqual(['groceries', 'orphan'])
+    expect(forest[0].children.map((node) => node.category.key)).toEqual(['water', 'bread', 'old'])
+    expect(forest[0].children[0].rules).toBe(1)
+    expect(subtitleParts(forest[0])).toContainEqual({ key: 'children', count: 3 })
+  })
 })

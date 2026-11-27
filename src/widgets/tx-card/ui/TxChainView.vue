@@ -23,7 +23,14 @@ const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
 const context = useTxContext()
-const links = computed(() => props.flow.links.map((link) => link.tx))
+const links = computed(() => props.view.counted)
+const allIds = computed(() => props.flow.links.map((link) => txId(link.tx)))
+const exchange = computed(() => props.view.kind === 'exchange')
+const period = computed(() => {
+  const words = { today: t('ui.today'), yesterday: t('ui.yesterday') }
+  const start = shortDay(props.flow.started_at, words)
+  return start === when.value ? when.value : `${start} – ${when.value}`
+})
 const when = computed(() => shortDay(props.flow.ended_at, { today: t('ui.today'), yesterday: t('ui.yesterday') }))
 const contact = computed(() => (props.view.contactId ? context.contactName(props.view.contactId) : null))
 const unlink = useChainUnlink(() => emit('close'))
@@ -32,7 +39,7 @@ const gaveCurrency = computed(() => props.view.gave?.symbol ?? props.flow.curren
 
 <template>
   <div class="grid content-start gap-4" data-tx-chain-card>
-    <div class="grid gap-0.5">
+    <div v-if="exchange" class="grid gap-0.5">
       <p class="text-sm text-muted-foreground">{{ t('chain.got') }}</p>
       <p v-if="props.view.got" class="figure truncate"><Money :amount="props.view.got.amount" :currency="props.view.got.symbol" /></p>
       <p class="text-sm text-muted-foreground">
@@ -40,7 +47,23 @@ const gaveCurrency = computed(() => props.view.gave?.symbol ?? props.flow.curren
         <template v-if="contact">{{ t('chain.through', { name: contact }) }} · </template>{{ when }}
       </p>
     </div>
-    <Alert v-if="props.view.loss > 0" variant="warning" data-tx-chain-loss-note>
+    <div v-else class="grid gap-0.5" data-tx-chain-linked>
+      <p class="text-sm text-muted-foreground">{{ t('chain.net') }}</p>
+      <p class="figure flex flex-wrap gap-x-3 truncate">
+        <Money
+          v-for="entry in props.view.net"
+          :key="entry.symbol"
+          :amount="entry.amount"
+          :currency="entry.symbol"
+          :decimals="Number.isInteger(entry.amount) ? 0 : undefined"
+          signed
+        />
+      </p>
+      <p class="text-sm text-muted-foreground">
+        <template v-if="contact">{{ t('chain.through', { name: contact }) }} · </template>{{ period }}
+      </p>
+    </div>
+    <Alert v-if="exchange && props.view.loss > 0" variant="warning" data-tx-chain-loss-note>
       <CircleAlert />
       <AlertDescription>
         <i18n-t keypath="chain.lossNote" tag="span">
@@ -52,8 +75,12 @@ const gaveCurrency = computed(() => props.view.gave?.symbol ?? props.flow.curren
       </AlertDescription>
     </Alert>
     <ChainSteps :links="links" @open="openTxDetails($event)" />
+    <div v-if="props.view.related.length" class="grid gap-1" data-tx-chain-related>
+      <p class="text-sm text-muted-foreground">{{ t('chain.related') }} · {{ t('chain.relatedHint') }}</p>
+      <ChainSteps class="opacity-70" :links="props.view.related" @open="openTxDetails($event)" />
+    </div>
     <dl class="grid text-sm">
-      <div v-if="props.view.dealRate !== null" class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
+      <div v-if="exchange && props.view.dealRate !== null" class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
         <dt class="shrink-0 text-muted-foreground">{{ t('chain.dealRate') }}</dt>
         <dd class="min-w-0 text-right font-medium tabular-nums">
           <Money :amount="props.view.dealRate" :currency="gaveCurrency" :decimals="2" />
@@ -72,7 +99,7 @@ const gaveCurrency = computed(() => props.view.gave?.symbol ?? props.flow.curren
       class="h-11 text-base"
       :loading="unlink.isPending.value"
       data-tx-chain-unlink
-      @click="unlink.mutate({ flowId: props.flow.flow_id, ids: links.map(txId) })"
+      @click="unlink.mutate({ flowId: props.flow.flow_id, ids: allIds })"
     >
       {{ t('chain.unlink') }}
     </Button>

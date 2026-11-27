@@ -7,11 +7,11 @@ import { clampToDateBounds } from '@/shared/lib/limits'
 import { activeLocale } from '@/shared/lib/locale'
 import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/calendar'
+import { MonthGrid } from '@/shared/ui/month-grid'
 import { TimeInput } from '@/shared/ui/time-input'
 
 import type { DateTimePickerProps } from './date-time-picker.types'
 import { boundedDate, fromParts, nowValue, timeOf, toCalendarDate } from './date-value'
-import MonthGrid from './MonthGrid.vue'
 
 /** The calendar, clock and «today / clear / done» row of the date picker; the same in a popover and a sheet. */
 const props = defineProps<DateTimePickerProps & { timeId: string }>()
@@ -55,14 +55,14 @@ function clear() {
 
 <template>
   <div>
-    <MonthGrid
-      v-if="props.mode === 'month'"
-      :value="value"
-      :locale="activeLocale"
-      :min="clampToDateBounds(props.min, 'min')"
-      :max="clampToDateBounds(props.max, 'max')"
-      @pick="pickMonth"
-    />
+    <div v-if="props.mode === 'month'" class="w-[20.5rem] max-w-full p-3">
+      <MonthGrid
+        :model-value="value"
+        :min="clampToDateBounds(props.min, 'min').slice(0, 7)"
+        :max="clampToDateBounds(props.max, 'max').slice(0, 7)"
+        @pick="pickMonth"
+      />
+    </div>
     <Calendar
       v-else
       :model-value="day"

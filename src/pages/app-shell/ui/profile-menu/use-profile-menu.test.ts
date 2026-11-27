@@ -21,6 +21,9 @@ const syncState = {
 }
 vi.mock('@/features/vault-sync', () => ({ useSyncIndicator: () => syncState }))
 
+const phone = ref(true)
+vi.mock('@/shared/lib/phone', () => ({ useIsPhone: () => phone }))
+
 function setup() {
   let api!: ReturnType<typeof useProfileMenu>
   mount(
@@ -41,12 +44,20 @@ describe('useProfileMenu', () => {
     i18n.global.locale.value = 'ru'
   })
 
-  it('lists the six rows of the board in order, lock only with a password', () => {
+  it('lists the six rows of the board on a phone, lock only with a password', () => {
+    phone.value = true
     const menu = setup()
     const ids = () => menu.entries.value.map((entry) => entry.id)
     expect(ids()).toEqual(['settings', 'rules', 'automations', 'sync', 'tools', 'lock'])
     useVaultStore().status = { encrypted: false } as VaultStatus
     expect(ids()).not.toContain('lock')
+  })
+
+  it('leaves Settings and Lock to the sidebar on a desktop', () => {
+    phone.value = false
+    const menu = setup()
+    expect(menu.entries.value.map((entry) => entry.id)).toEqual(['rules', 'automations', 'sync', 'tools'])
+    phone.value = true
   })
 
   it('relabels the rows when the locale changes', () => {
@@ -58,12 +69,13 @@ describe('useProfileMenu', () => {
     i18n.global.locale.value = 'ru'
   })
 
-  it('opens on the main list even if it was closed on the vault actions', async () => {
+  it('reads the vault history when it opens', async () => {
     const menu = setup()
-    menu.view.value = 'vault'
+    const vault = useVaultStore()
+    const load = vi.spyOn(vault, 'loadRecents').mockResolvedValue()
     menu.open.value = true
     await nextTick()
-    expect(menu.view.value).toBe('main')
+    expect(load).toHaveBeenCalled()
   })
 
   it('lights the dot for unreliable sync, only with sync enabled', () => {

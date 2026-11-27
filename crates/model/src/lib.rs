@@ -14,6 +14,7 @@ mod chain;
 mod coins;
 mod contact;
 mod contact_company;
+mod contact_kinds;
 mod crypto_history;
 mod cryptotrack;
 mod datasource;
@@ -60,6 +61,7 @@ pub use contact::{Contact, ContactAccount, ContactKind, DebtTerms, DetailKind};
 pub use contact_company::{
     BankRequisites, CompanyProfile, CompanyRequisites, DocumentDefaults, RequisitesVersion,
 };
+pub use contact_kinds::{ExchangerProfile, PersonProfile};
 pub use crypto_history::CryptoHistory;
 pub use cryptotrack::{
     CryptoAccount, CryptoAsset, CryptoCursor, CryptoDirection, CryptoFee, CryptoLeg,

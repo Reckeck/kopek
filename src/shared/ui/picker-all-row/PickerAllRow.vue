@@ -6,9 +6,13 @@ import { Button } from '@/shared/ui/button'
 
 /**
  * The «all / any» row at the top of a picker sheet: the same indent and round icon as the item rows under it, so the
- * first row does not read as a stray line of text.
+ * first row does not read as a stray line of text. `compact`: the 36 px row (44 px on touch) of a dense picker (the wallet tree)
+ * with a 24 px circle.
  */
-const props = withDefaults(defineProps<{ label: string; active: boolean; icon?: Component }>(), { icon: () => Layers })
+const props = withDefaults(defineProps<{ label: string; active: boolean; icon?: Component; compact?: boolean }>(), {
+  icon: () => Layers,
+  compact: false,
+})
 const emit = defineEmits<{ pick: [] }>()
 </script>
 
@@ -16,13 +20,16 @@ const emit = defineEmits<{ pick: [] }>()
   <Button
     type="button"
     variant="ghost"
-    class="h-auto w-full justify-start gap-3 px-1 py-2 text-left text-base font-medium"
-    :class="props.active && 'bg-accent'"
+    class="w-full justify-start text-left font-medium"
+    :class="[props.compact ? 'h-9 gap-2 rounded-sm px-1.5 text-sm pointer-coarse:h-11' : 'h-auto gap-3 px-1 py-2 text-base', props.active && 'bg-accent']"
     :aria-pressed="props.active"
     data-picker-all
     @click="emit('pick')"
   >
-    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5">
+    <span
+      class="grid shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"
+      :class="props.compact ? 'size-6 [&_svg]:size-3.5' : 'size-10 [&_svg]:size-5'"
+    >
       <component :is="props.icon" aria-hidden="true" />
     </span>
     <span class="truncate">{{ props.label }}</span>

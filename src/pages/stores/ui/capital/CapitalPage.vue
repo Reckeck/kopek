@@ -5,6 +5,7 @@ import { TrendingUp } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { NewAccountDialog } from '@/features/account-create'
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { useChartRange, useChartSpan } from '@/shared/lib/use-chart-span'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
@@ -33,6 +34,8 @@ const { span } = useChartSpan()
 const capital = useCapital(range)
 const changes = useCryptoChanges()
 const creating = ref(false)
+/** The coins and DeFi cards are the crypto module's: hidden with it; crypto wallets stay ordinary accounts (Q17). */
+const crypto = useCryptoModule()
 
 const coins = computed(() => cryptoAssets(capital.crypto.value?.nodes ?? []).slice(0, 3))
 </script>
@@ -50,7 +53,7 @@ const coins = computed(() => cryptoAssets(capital.crypto.value?.nodes ?? []).sli
       >
         <Button variant="outline" data-new-account @click="creating = true">{{ t('newAccount.title') }}</Button>
       </EmptyState>
-      <div v-else class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6" data-capital>
+      <div v-else :class="['grid items-start gap-4 lg:gap-6', crypto.on.value && 'lg:grid-cols-[minmax(0,1fr)_420px]']" data-capital>
         <div class="grid min-w-0 gap-4 lg:gap-6">
           <CapitalHero
             v-model:range="range"
@@ -62,9 +65,15 @@ const coins = computed(() => cryptoAssets(capital.crypto.value?.nodes ?? []).sli
             :shares="capital.shares.value"
             :currency="capital.currency.value"
           />
-          <AccountsCard :groups="capital.groups.value" :positions="capital.openPositions.value.length" :currency="capital.currency.value" @add="creating = true" />
+          <AccountsCard
+            :groups="capital.groups.value"
+            :positions="crypto.on.value ? capital.openPositions.value.length : 0"
+            :crypto-module="crypto.on.value"
+            :currency="capital.currency.value"
+            @add="creating = true"
+          />
         </div>
-        <div v-if="!isPhone" class="grid min-w-0 gap-6">
+        <div v-if="!isPhone && crypto.on.value" class="grid min-w-0 gap-6">
           <CryptoAssetsCard v-if="coins.length" :items="coins" :changes="changes" :currency="capital.currency.value">
             <template #head>
               <CardHead>

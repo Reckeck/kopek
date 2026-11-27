@@ -2,13 +2,14 @@
 import { computed } from 'vue'
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeftRight, Lock, Plus, RefreshCw, Settings, Sparkles } from 'lucide-vue-next'
+import { ArrowLeftRight, Lock, Plus, RefreshCw, Settings, Sparkles, Wrench } from 'lucide-vue-next'
 
 import { walletRow } from '@/entities/store'
 import { usePriceRefresh } from '@/features/price-refresh'
 import { useStoreTree } from '@/shared/api/queries'
 import { CommandGroup, CommandItem, CommandShortcut } from '@/shared/ui/command'
 import { openConverter } from '@/shared/lib/converter'
+import { CRYPTO_MODULE_OFF_ROUTE, isCryptoModuleRoute, useCryptoModule } from '@/shared/lib/crypto-module'
 import { entityKey } from '@/shared/lib/entity-link'
 import { hotkeyLabel } from '@/shared/lib/hotkeys'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
@@ -41,7 +42,15 @@ const wallets = computed(() =>
 )
 const index = usePaletteIndex(computed(() => NAV_SECTIONS.map((section) => section.root)))
 /** Sub-tabs: a heading and its entries. */
-const groups = computed(() => [{ key: 'tabs', heading: t('palette.tabs'), items: index.tabs.value }])
+const crypto = useCryptoModule()
+/** The crypto screens only while the module shows (owner, Q17); its explain screen is never a destination. */
+const tabs = computed(() =>
+  index.tabs.value.filter((entry) => {
+    const name = (entry.to as { name?: string }).name
+    return name !== CRYPTO_MODULE_OFF_ROUTE && (crypto.on.value || !isCryptoModuleRoute(name))
+  }),
+)
+const groups = computed(() => [{ key: 'tabs', heading: t('palette.tabs'), items: tabs.value }])
 </script>
 
 <template>
@@ -66,6 +75,11 @@ const groups = computed(() => [{ key: 'tabs', heading: t('palette.tabs'), items:
     <CommandItem value="action-converter" @select="props.run(() => openConverter())">
       <ArrowLeftRight />
       {{ t('palette.converter') }}
+    </CommandItem>
+    <CommandItem value="action-tools" @select="go({ name: 'tools' })">
+      <Wrench />
+      {{ t('tools.title') }}
+      <span class="sr-only">{{ t('palette.keywords.tools') }}</span>
     </CommandItem>
     <CommandItem v-if="vault.encrypted" value="action-lock" @select="props.run(() => emit('lock'))">
       <Lock />

@@ -40,6 +40,8 @@ pub fn update_contact(vault: &mut Session, id: &str, draft: ContactDraft) -> Res
             contact.accounts = edit.accounts;
             contact.group = edit.group;
             contact.company = edit.company;
+            contact.person = edit.person;
+            contact.exchanger = edit.exchanger;
             contact.clone()
         })
     })

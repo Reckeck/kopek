@@ -2295,6 +2295,9 @@ pub struct UpdateSettingsInput {
     pub dashboard_period: Option<mwt_model::DashPeriod>,
     #[serde(default)]
     pub onboarding_checklist_hidden: Option<bool>,
+    /// Switches the crypto module off (`true`) or back on; its data is kept either way.
+    #[serde(default)]
+    pub crypto_module_off: Option<bool>,
     /// Replaces the flat inflation table of the group, percent by currency
     /// code. Currencies whose value did not change are not stamped.
     #[serde(default)]

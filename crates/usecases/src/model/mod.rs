@@ -39,7 +39,8 @@ pub mod coins {
 pub mod contact {
     pub use mwt_model::{
         BankRequisites, CompanyProfile, CompanyRequisites, Contact, ContactAccount, ContactKind,
-        DebtTerms, DetailKind, DocumentDefaults, RequisitesVersion,
+        DebtTerms, DetailKind, DocumentDefaults, ExchangerProfile, PersonProfile,
+        RequisitesVersion,
     };
 }
 

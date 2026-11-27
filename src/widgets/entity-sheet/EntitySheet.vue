@@ -68,7 +68,15 @@ const actions = computed(() => (card.value && !card.value.missing ? actionsOf(ca
             </p>
 
             <div v-if="actions.length" class="flex flex-wrap gap-2" data-tour="entity-actions">
-              <Button v-for="action in actions" :key="action.id" variant="outline" size="sm" :data-entity-action="action.id" @click="action.run?.()">
+              <Button
+                v-for="action in actions"
+                :key="action.id"
+                variant="outline"
+                size="sm"
+                :class="action.destructive && 'text-destructive hover:text-destructive'"
+                :data-entity-action="action.id"
+                @click="action.run?.()"
+              >
                 <component :is="action.icon" class="size-4" />
                 {{ action.label }}
               </Button>

@@ -8,6 +8,6 @@ export const dropdownMenuAligns = {
 export type DropdownMenuAlign = keyof typeof dropdownMenuAligns
 
 export interface DropdownMenuProps {
-  /** Align the panel against the trigger edge. */
+  /** Align the panel against the trigger edge; centred by default, `end` for «⋯» and menus at the window's edge. */
   align?: DropdownMenuAlign
 }

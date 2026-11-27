@@ -11,6 +11,7 @@ import { WHATS_NEW_ACCOUNT_SETTINGS } from './whats-new.account-settings.ts'
 import { WHATS_NEW_ARCHIVE } from './whats-new.archive.ts'
 import { WHATS_NEW_AUTUMN } from './whats-new.autumn.ts'
 import { WHATS_NEW_CATEGORIES } from './whats-new.categories.ts'
+import { WHATS_NEW_CRYPTO_MODULE } from './whats-new.crypto-module.ts'
 import { WHATS_NEW_CRYPTO_NETWORK } from './whats-new.crypto-network.ts'
 import { WHATS_NEW_GOAL_SCREEN } from './whats-new.goal-screen.ts'
 import { WHATS_NEW_ASSET_SCREEN } from './whats-new.asset-screen.ts'
@@ -22,10 +23,17 @@ import { WHATS_NEW_QUICK_ADD } from './whats-new.quick-add.ts'
 import { WHATS_NEW_CONTACTS } from './whats-new.contacts.ts'
 import { WHATS_NEW_CHART_SPAN } from './whats-new.chart-span.ts'
 import { WHATS_NEW_CONTEXT_MENU } from './whats-new.context-menu.ts'
+import { WHATS_NEW_CALENDAR } from './whats-new.calendar.ts'
+import { WHATS_NEW_ACCOUNT_PICKER } from './whats-new.account-picker.ts'
+import { WHATS_NEW_PROFILE } from './whats-new.profile.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_PROFILE,
+  ...WHATS_NEW_ACCOUNT_PICKER,
+  ...WHATS_NEW_CALENDAR,
+  ...WHATS_NEW_CRYPTO_MODULE,
   ...WHATS_NEW_CONTEXT_MENU,
   ...WHATS_NEW_CHART_SPAN,
   ...WHATS_NEW_CATEGORIES,

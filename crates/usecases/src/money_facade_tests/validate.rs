@@ -151,6 +151,8 @@ fn contact_accounts_are_checked() {
                 ..ContactAccount::default()
             }],
             company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap();

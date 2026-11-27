@@ -5,9 +5,10 @@ import { i18n } from '@/shared/config/i18n'
 import { settingsTarget } from '@/shared/lib/settings-link'
 
 import { automationsRoutes } from './automations.routes'
-import { cryptoRoutes } from './crypto.routes'
+import { cryptoRoutes, guardCryptoModule } from './crypto.routes'
 import { moneyRoutes } from './money.routes'
 import { settingsRoutes } from './settings.routes'
+import { toolsRoutes } from './tools.routes'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -89,11 +90,13 @@ export const router = createRouter({
               meta: { i18n: 'nav.transactions' },
             },
             {
-              // One day of spending (board 409200): the calendar's day leads here.
+              // One day of spending (board 409200) is the calendar's day panel now (owner, 27.11): the old address opens it.
               path: 'day/:date(\\d{4}-\\d{2}-\\d{2})',
               name: 'transactions-day',
-              component: () => import('@/pages/transactions').then((page) => page.TransactionsDay),
-              meta: { i18n: 'nav.transactions' },
+              redirect: (to) => ({
+                name: 'transactions-calendar',
+                query: { ...to.query, day: String(to.params.date) },
+              }),
             },
             {
               path: 'bonuses',
@@ -126,6 +129,13 @@ export const router = createRouter({
           meta: { i18n: 'peopleScreen.debtsTitle' },
         },
         {
+          // «История реквизитов» of a company (board 861206 / 1016299): its dated versions.
+          path: 'contacts/:id/requisites',
+          name: 'people-contact-requisites',
+          component: () => import('@/pages/people').then((page) => page.RequisitesHistory),
+          meta: { i18n: 'requisitesHistory.title' },
+        },
+        {
           // A person (board 858478): titled by the name in the shell.
           path: 'contacts/:id',
           name: 'people-contact',
@@ -136,6 +146,7 @@ export const router = createRouter({
         cryptoRoutes,
         ...automationsRoutes,
         ...settingsRoutes,
+        ...toolsRoutes,
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -151,6 +162,8 @@ function setTitle(route: RouteLocationNormalized) {
 
 // Old links open the settings window with `?settings=` over any page; it is a page now (mockup page 12).
 router.beforeEach((to) => settingsTarget(to.query) ?? true)
+// The crypto module's screens only while it is on (owner, Q17).
+guardCryptoModule(router)
 
 router.afterEach(setTitle)
 watch(i18n.global.locale, () => setTitle(router.currentRoute.value))

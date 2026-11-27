@@ -26,6 +26,8 @@ fn poisoned_contact(vault: &mut Session) -> String {
             accounts: Vec::new(),
             group: String::new(),
             company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap();
@@ -160,6 +162,8 @@ fn plain_contact(vault: &mut Session) -> crate::model::contact::Contact {
             accounts: Vec::new(),
             group: String::new(),
             company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap()

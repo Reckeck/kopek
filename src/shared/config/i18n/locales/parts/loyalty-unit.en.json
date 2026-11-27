@@ -1,0 +1,14 @@
+{
+  "loyaltyUnit.word.points.one": "bonus",
+  "loyaltyUnit.word.points.few": "bonuses",
+  "loyaltyUnit.word.points.many": "bonuses",
+  "loyaltyUnit.word.points.other": "bonuses",
+  "loyaltyUnit.word.miles.one": "mile",
+  "loyaltyUnit.word.miles.few": "miles",
+  "loyaltyUnit.word.miles.many": "miles",
+  "loyaltyUnit.word.miles.other": "miles",
+  "loyaltyUnit.word.coupons.one": "coupon",
+  "loyaltyUnit.word.coupons.few": "coupons",
+  "loyaltyUnit.word.coupons.many": "coupons",
+  "loyaltyUnit.word.coupons.other": "coupons"
+}

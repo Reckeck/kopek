@@ -8,7 +8,8 @@ import { Card } from '@/shared/ui/card'
 
 /**
  * The picked row's panel beside a desktop table (like «Контакты», board 850008): the content and «×». Esc closes it too
- * — unless a dialog is open over the page, which takes its own Esc.
+ * — unless a dialog is open over the page, which takes its own Esc. Taller than the window, it scrolls on its own, so its
+ * last actions stay reachable while it sticks beside the table.
  */
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
@@ -20,7 +21,7 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <Card flush class="relative min-w-0 p-6 lg:sticky lg:top-4" data-categories-panel>
+  <Card flush class="relative min-w-0 p-6 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:[scrollbar-gutter:stable]" data-categories-panel>
     <Button variant="ghost" size="icon-lg" class="absolute top-3 right-3" :aria-label="t('actions.close')" data-categories-panel-close @click="emit('close')">
       <X class="size-5" />
     </Button>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { ChevronDown } from 'lucide-vue-next'
 
 import { budgetBar } from '@/widgets/budget-list'
 import { Money } from '@/entities/currency'
@@ -9,11 +10,24 @@ import { budgetEntity } from '@/shared/lib/entity-link'
 import { Button } from '@/shared/ui/button'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 
+import type { SubcategoryTree } from '../../lib/subcategory-view'
+import SubcategoryLines from '../SubcategoryLines.vue'
 import PaceBar from './PaceBar.vue'
 
 /** A category against its limit (boards 439638, 439319): name, spent «из» limit, the pace bar, what is left or over.
- * `pace` is the month's tick (`monthElapsed`), one for the whole screen; `month` a closed month the row's link carries. */
-const props = defineProps<{ budget: Budget; status: BudgetStatus | null; name: string; pace: number; month?: string }>()
+ * `pace` is the month's tick (`monthElapsed`), one for the whole screen; `month` a closed month the row's link carries.
+ * A parent with subcategories (board 523846) folds them out under a chevron: `tree` of `treeMonth`. */
+const props = defineProps<{
+  budget: Budget
+  status: BudgetStatus | null
+  name: string
+  pace: number
+  month?: string
+  tree?: SubcategoryTree | null
+  treeMonth?: string
+  treeCurrency?: string
+}>()
+const unfolded = ref(true)
 const { t } = useI18n()
 const router = useRouter()
 
@@ -35,6 +49,7 @@ const openMonth = computed(() => {
 </script>
 
 <template>
+  <div>
   <EntityMenu :target="budgetEntity(props.budget)" :title="props.name" :open="openMonth">
   <div class="relative grid gap-2 px-4 py-3" :data-focus-row="props.budget.id" data-budget-row>
     <Button v-if="category" as-child variant="ghost" size="block" class="absolute inset-0 rounded-none p-0 hover:bg-transparent">
@@ -46,6 +61,18 @@ const openMonth = computed(() => {
       <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
         {{ t('budgetScreen.of') }} <Money :amount="props.budget.limit" :currency="props.budget.currency" :decimals="0" />
       </span>
+      <Button
+        v-if="props.tree"
+        variant="ghost"
+        size="icon-sm"
+        class="relative z-10 -my-1.5 shrink-0 self-center rounded-full"
+        :aria-label="t(unfolded ? 'subcatBudget.fold' : 'subcatBudget.unfold')"
+        :aria-expanded="unfolded"
+        data-subcategory-toggle
+        @click="unfolded = !unfolded"
+      >
+        <ChevronDown class="size-4 transition-transform" :class="unfolded && 'rotate-180'" />
+      </Button>
     </div>
     <PaceBar :value="bar.value" :tone="bar.tone" :pace="props.pace" :label="props.name" />
     <p class="text-xs tabular-nums" :class="remaining < 0 ? 'text-destructive' : 'text-muted-foreground'">
@@ -54,4 +81,8 @@ const openMonth = computed(() => {
     </p>
   </div>
   </EntityMenu>
+  <div v-if="props.tree && unfolded" class="px-4 pb-3">
+    <SubcategoryLines :tree="props.tree" :currency="props.treeCurrency" :month="props.treeMonth ?? props.month ?? ''" mode="budget" />
+  </div>
+  </div>
 </template>

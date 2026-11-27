@@ -1,0 +1,14 @@
+{
+  "loyaltyUnit.word.points.one": "бонус",
+  "loyaltyUnit.word.points.few": "бонуса",
+  "loyaltyUnit.word.points.many": "бонусов",
+  "loyaltyUnit.word.points.other": "бонуса",
+  "loyaltyUnit.word.miles.one": "миля",
+  "loyaltyUnit.word.miles.few": "мили",
+  "loyaltyUnit.word.miles.many": "миль",
+  "loyaltyUnit.word.miles.other": "мили",
+  "loyaltyUnit.word.coupons.one": "купон",
+  "loyaltyUnit.word.coupons.few": "купона",
+  "loyaltyUnit.word.coupons.many": "купонов",
+  "loyaltyUnit.word.coupons.other": "купона"
+}

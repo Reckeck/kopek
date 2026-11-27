@@ -177,6 +177,11 @@ pub struct Settings {
     /// that was cut short here (`sync::registry::SETTINGS_SCOPE`).
     #[serde(default)]
     pub crypto_raise_pending: bool,
+    /// The user switched the crypto module off (Settings › «Модули»): its
+    /// screens are hidden, its data stays. Only meaningful at level 3, where
+    /// the module works at all; below it the module is hidden anyway.
+    #[serde(default)]
+    pub crypto_module_off: bool,
     /// One-time fixups already run on this vault, by name (spec M6, Q14).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
@@ -267,6 +272,7 @@ impl Default for Settings {
             onboarding_checklist_hidden: false,
             schedule_timezone: None,
             crypto_raise_pending: false,
+            crypto_module_off: false,
             migrations_done: Vec::new(),
         }
     }

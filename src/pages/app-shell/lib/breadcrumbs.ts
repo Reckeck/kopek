@@ -19,12 +19,14 @@ interface Parent {
 
 const WALLET_PARENT: Parent = { name: 'wallet', wallet: true }
 const SETTINGS_PARENT: Parent = { name: 'settings', key: 'settingsShell.title' }
+const TOOLS_PARENT: Parent = { name: 'tools', key: 'tools.title' }
 const PARENTS: Readonly<Record<string, Parent>> = {
   'money-goal': { name: 'money-plan', key: 'budgetScreen.screen.plan' },
   'money-regular': { name: 'money-plan', key: 'budgetScreen.screen.plan' },
   'money-utilities': { name: 'money-regular', key: 'regularScreen.title' },
   'money-payments-calendar': { name: 'money-regular', key: 'regularScreen.title' },
   'money-together-event': { name: 'money-together', key: 'eventScreen.list.title' },
+  'people-contact-requisites': { name: 'contacts-list', key: 'peopleScreen.contactsTitle' },
   'crypto-positions': { name: 'capital-crypto', key: 'accountsScreen.group.crypto' },
   'capital-asset': { name: 'capital-crypto', key: 'accountsScreen.group.crypto' },
   'capital-position': { name: 'crypto-positions', key: 'cryptoTrack.positions.title' },
@@ -37,6 +39,10 @@ const PARENTS: Readonly<Record<string, Parent>> = {
   'settings-sync': SETTINGS_PARENT,
   'settings-notifications': SETTINGS_PARENT,
   'settings-sources': SETTINGS_PARENT,
+  'settings-rates': SETTINGS_PARENT,
+  // «Инструменты» is outside the sections too: «Инструменты › Конвертер» (owner, 27.11).
+  'money-calculator': TOOLS_PARENT,
+  'tools-converter': TOOLS_PARENT,
   'settings-sync-history': { name: 'settings-sync', key: 'settingsScreen.section.sync' },
 }
 

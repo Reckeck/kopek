@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { RouterLink, type RouteLocationRaw, useRouter } from 'vue-router'
 
 import { Button } from '@/shared/ui/button'
-import { EntityMenu } from '@/shared/ui/entity-menu'
+import { useEntityMenu } from '@/shared/ui/entity-link'
+import { RowMenu, useOpenAction } from '@/shared/ui/row-menu'
 import { ListRow, type ListRowTone } from '@/shared/ui/list-row'
 
 /**
@@ -21,14 +22,24 @@ const props = defineProps<{
   action?: boolean
   /** What the row stands for: a right click (a long press on touch) lists its actions (`EntityMenu`). */
   entity?: EntityRef | null
+  /** «Открыть» goes where the row leads (`to`) instead of the entity's card; a row with `to` and no entity gets just that. */
+  openRow?: boolean
 }>()
-const NONE: EntityRef = { kind: 'tx', id: '' }
+const router = useRouter()
+const menuOf = useEntityMenu()
+const openAction = useOpenAction()
+const goTo = () => props.to && void router.push(props.to)
+const hasMenu = () => Boolean(props.entity || (props.openRow && props.to))
+const actions = () =>
+  props.entity
+    ? menuOf(props.entity, props.title, { open: props.openRow && props.to ? goTo : undefined })
+    : [openAction(goTo)]
 const emit = defineEmits<{ open: [] }>()
 defineSlots<{ value?(): unknown }>()
 </script>
 
 <template>
-  <EntityMenu :target="props.entity ?? NONE" :title="title" :description="subtitle" :disabled="!props.entity">
+  <RowMenu :actions="actions" :disabled="!hasMenu()" :sheet="{ title, description: subtitle }">
   <RouterLink
     v-if="to"
     v-bind="$attrs"
@@ -49,5 +60,5 @@ defineSlots<{ value?(): unknown }>()
   <ListRow v-else v-bind="$attrs" class="px-4" size="large" :title="title" :subtitle="subtitle" :icon="icon" :tone="tone">
     <template v-if="$slots.value" #value><slot name="value" /></template>
   </ListRow>
-  </EntityMenu>
+  </RowMenu>
 </template>

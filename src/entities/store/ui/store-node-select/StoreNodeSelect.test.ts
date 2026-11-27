@@ -44,4 +44,24 @@ describe('StoreNodeSelect', () => {
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([''])
   })
+
+  it('shows a sub-account by its own name under its parent and folds it away', async () => {
+    await open({ modelValue: '' })
+    const names = () => rows().map((row) => row.textContent?.trim() ?? '')
+    expect(names().some((line) => line.startsWith('Card'))).toBe(true)
+    expect(names().some((line) => line.includes('Bank · Card'))).toBe(false)
+    rows()
+      .find((row) => row.hasAttribute('data-tree-fold'))
+      ?.click()
+    await flushPromises()
+    expect(names().some((line) => line.startsWith('Card'))).toBe(false)
+  })
+
+  it('folds an open parent with ← on the keyboard', async () => {
+    await open({ modelValue: '' })
+    const parent = rows().find((row) => row.dataset.treeOpen === 'true')
+    parent?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+    await flushPromises()
+    expect(rows().find((row) => row.dataset.treeKey === parent?.dataset.treeKey)?.dataset.treeOpen).toBe('false')
+  })
 })

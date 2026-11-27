@@ -35,16 +35,20 @@ export interface CategoryMonth {
   spent: number
 }
 
-/** The payments of `txs` that spend in `category`, weighed in USD (the amount itself when there is no price). */
+/**
+ * The payments of `txs` that spend in `category` or one of its `children` (a parent counts its subcategories), weighed
+ * in USD (the amount itself when there is no price).
+ */
 export function categorySpends(
   txs: readonly Transaction[],
   category: string,
   placeOf: (side: AccountRef) => string,
+  children: readonly string[] = [],
 ): CategorySpend[] {
   return txs.flatMap((tx) => {
     if (!('payment' in tx)) return []
     const payment = tx.payment
-    if (!payment.meta.categories.includes(category)) return []
+    if (!payment.meta.categories.some((key) => key === category || children.includes(key))) return []
     const amount = Math.abs(Number(payment.amount))
     const price = payment.price.price_usd === null ? 1 : Number(payment.price.price_usd)
     return [

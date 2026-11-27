@@ -1,12 +1,17 @@
 <script setup lang="ts">
+// money: plain — the field error names the parent's limit as text
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQuery } from '@tanstack/vue-query'
+
+import { call } from '@/shared/api/ipc'
 
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
+import { parseDecimal } from '@/shared/lib/decimal'
 import { decimalMark } from '@/shared/lib/decimal-mark'
 import { positiveAmount, useFormValidation } from '@/shared/lib/form'
-import { currencySymbol } from '@/shared/lib/format'
+import { currencySymbol, formatMoney } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { useSettingsStore } from '@/shared/store/settings'
 import { AmountKeypad } from '@/shared/ui/amount-keypad'
@@ -19,7 +24,9 @@ import { OptionPicker } from '@/shared/ui/option-picker'
 import { useBudgetDelete } from './model/use-budget-delete'
 import { useCategoryHistory } from './model/use-category-history'
 import { useLimitSave } from './model/use-limit-save'
+import { parentLimit } from './lib/parent-limit'
 import LimitHints from './ui/LimitHints.vue'
+import ParentLimitCard from './ui/ParentLimitCard.vue'
 
 /**
  * A category's limit (phone 527781, desktop 993833): the sum on the keypad (typed on a desktop), what the category
@@ -56,7 +63,26 @@ const WARN = computed(() => [
   { value: 'over', label: t('limitEditor.warn.over') },
 ])
 
-const form = useFormValidation<'limit'>(() => ({ limit: positiveAmount(limit.value) }), { resetOn: open })
+/** A subcategory (boards 524088, 1000241): its parent's limit covers it, so its own may not be bigger. */
+const budgets = useQuery({ queryKey: ['budgets'], queryFn: () => call<Budget[]>('list_budgets'), enabled: open })
+const parent = computed(() =>
+  parentLimit(
+    budgets.data.value ?? [],
+    categories.data.value ?? [],
+    categoryKey.value,
+    period.value,
+    Number(parseDecimal(limit.value) ?? 0),
+    props.budget?.id ?? null,
+  ),
+)
+const isChild = computed(() => Boolean(categories.data.value?.find((entry) => entry.key === categoryKey.value)?.parent))
+const overParent = () => {
+  const info = parent.value
+  if (!info || Number(parseDecimal(limit.value) ?? 0) <= info.limit) return null
+  const amount = formatMoney(String(info.limit), { decimals: 0, currency: info.currency })
+  return t('subcatBudget.tooHigh', { amount, name: categoryKeyLabel(info.parent, categories.data.value, t) })
+}
+const form = useFormValidation<'limit'>(() => ({ limit: positiveAmount(limit.value) ?? overParent() }), { resetOn: open })
 const amount = ref<InstanceType<typeof KeypadAmount>>()
 // The hero and keypad sizes lose to the input's and button's own `text-sm` in `cn`, so they go on the inner element.
 const HERO_DIGITS = '[&_input]:text-hero'
@@ -99,6 +125,7 @@ function removeLimit() {
           <template #suffix>{{ currencySymbol(currency) }}</template>
         </KeypadAmount>
       </FormField>
+      <ParentLimitCard v-if="parent" :info="parent" />
       <LimitHints v-model:period="period" :history="history" :currency="currency" :month="month" @pick="limit = String($event)" />
       <OptionPicker
         :model-value="warn ? 'near' : 'over'"
@@ -130,7 +157,7 @@ function removeLimit() {
           data-limit-remove
           @click="removeLimit"
         >
-          {{ t('limitEditor.remove') }}
+          {{ t(isChild ? 'subcatBudget.removeOwn' : 'limitEditor.remove') }}
         </Button>
       </div>
     </form>

@@ -40,7 +40,8 @@
     "onboarding_checklist_hidden": false,
     "crypto": true,
     "schedule_timezone": null,
-    "crypto_raise_pending": false
+    "crypto_raise_pending": false,
+    "crypto_module_off": false
   },
   "stores": [
     {
@@ -1254,7 +1255,9 @@
       "created_at": "2026-01-01T00:00:00Z",
       "group": "P2P",
       "company": null,
-      "not_duplicates": []
+      "not_duplicates": [],
+      "person": null,
+      "exchanger": null
     }
   ],
   "budgets": [

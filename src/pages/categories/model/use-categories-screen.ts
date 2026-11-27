@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { categoryForest, useCategorizationRules } from '@/entities/category'
+import { categoryForest, forestNodes, useCategorizationRules } from '@/entities/category'
 import { orderedIds } from '@/features/categorization-rule-edit'
 import { useCategories } from '@/shared/api/queries'
 
@@ -37,7 +37,9 @@ export function useCategoriesScreen() {
   /** The category the panel shows; `null` once it is gone (deleted, or a stale address). */
   const shownNode = computed(() => {
     const key = one(route.query.category)
-    return key ? ([...spend.value, ...income.value].find((node) => node.category.key === key) ?? null) : null
+    return key
+      ? (forestNodes([...spend.value, ...income.value]).find((node) => node.category.key === key) ?? null)
+      : null
   })
   const shownRule = computed(() => {
     const id = one(route.query.rule)
@@ -54,8 +56,11 @@ export function useCategoriesScreen() {
   /** The category the editor or the delete question is about; `null` in the editor is a new one. */
   const picked = ref<Category | null>(null)
   const newGroup = ref<CategoryGroup>('daily')
+  /** The parent a new category starts under («Добавить подкатегорию»); `null` — the top level. */
+  const newParent = ref<string | null>(null)
   const editOpen = ref(false)
   const deleteOpen = ref(false)
+  const moveOpen = ref(false)
   const pickedRule = ref<CategorizationRule | null>(null)
   const ruleCategory = ref('')
   const ruleOpen = ref(false)
@@ -67,7 +72,20 @@ export function useCategoriesScreen() {
   function add(group: CategoryGroup) {
     picked.value = null
     newGroup.value = group
+    newParent.value = null
     editOpen.value = true
+  }
+  /** «Добавить подкатегорию» (board 522956): a new category inside `parent`. */
+  function addChild(parent: Category) {
+    picked.value = null
+    newGroup.value = parent.group
+    newParent.value = parent.key
+    editOpen.value = true
+  }
+  /** «Переместить в…» (board 523170). */
+  function askMove(category: Category) {
+    picked.value = category
+    moveOpen.value = true
   }
   function askDelete(category: Category) {
     picked.value = category
@@ -99,13 +117,17 @@ export function useCategoriesScreen() {
     closePanel,
     picked,
     newGroup,
+    newParent,
     editOpen,
     deleteOpen,
+    moveOpen,
     pickedRule,
     ruleCategory,
     ruleOpen,
     edit,
     add,
+    addChild,
+    askMove,
     askDelete,
     editRule,
     openRules,

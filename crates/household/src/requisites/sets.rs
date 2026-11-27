@@ -43,7 +43,8 @@ pub fn requisite_set(country: &str) -> RequisiteSet {
 }
 
 /// One field of a set: the editor shows it; `required` puts an empty one in
-/// «Дозаполнить» for a client or supplier, `supplier_required` only for a supplier.
+/// «Дозаполнить» for a client or supplier. `supplier_required` marks the bank
+/// details needed to pay; since 27.11 they are `required` for a client too.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct FieldSpec {
@@ -117,8 +118,9 @@ pub fn required_fields(set: RequisiteSet) -> &'static [RequisiteField] {
     }
 }
 
-/// What a supplier needs on top: the bank details to pay it.
-pub fn supplier_fields(set: RequisiteSet) -> &'static [RequisiteField] {
+/// The bank details of a set: needed to pay a supplier and printed on a
+/// client's documents, so required of either role (owner 27.11).
+pub fn bank_fields(set: RequisiteSet) -> &'static [RequisiteField] {
     match set {
         RequisiteSet::Ru => &[Account, Bic],
         RequisiteSet::Kz => &[Account, Bic, BeneficiaryCode],
@@ -141,8 +143,9 @@ pub fn field_set(country: &str) -> RequisiteFieldSet {
                 field: *field,
                 // КПП is required of an organisation only; the editor marks it by the ИНН.
                 required: required_fields(set).contains(field)
+                    || bank_fields(set).contains(field)
                     || (set == RequisiteSet::Ru && *field == Kpp),
-                supplier_required: supplier_fields(set).contains(field),
+                supplier_required: bank_fields(set).contains(field),
             })
             .collect(),
     }
@@ -172,14 +175,14 @@ mod tests {
             RequisiteSet::Eu,
             RequisiteSet::Other,
         ] {
-            for field in required_fields(set).iter().chain(supplier_fields(set)) {
+            for field in required_fields(set).iter().chain(bank_fields(set)) {
                 assert!(asked_fields(set).contains(field), "{set:?} {field:?}");
             }
         }
     }
 
     #[test]
-    fn the_eu_set_requires_the_vat_id_and_a_supplier_iban() {
+    fn the_eu_set_requires_the_vat_id_and_the_iban() {
         let fields = field_set("de");
         assert_eq!(fields.country, "DE");
         let spec = |wanted| {
@@ -192,6 +195,7 @@ mod tests {
         };
         assert!(spec(TaxId).required);
         assert!(spec(Iban).supplier_required);
-        assert!(!spec(Iban).required);
+        assert!(spec(Iban).required);
+        assert!(!spec(RegistrationNumber).required);
     }
 }

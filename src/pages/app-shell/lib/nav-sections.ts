@@ -42,7 +42,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'money-regular',
       'money-utilities',
       'money-payments-calendar',
-      'money-calculator',
       'money-health',
       'money-categories',
     ],
@@ -53,7 +52,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     icon: Users,
     key: 'nav.section.people',
     root: 'contacts',
-    routes: ['contacts', 'contacts-list', 'people-debts', 'people-contact', 'money-together', 'money-together-event'],
+    routes: [
+      'contacts',
+      'contacts-list',
+      'people-debts',
+      'people-contact',
+      'people-contact-requisites',
+      'money-together',
+      'money-together-event',
+    ],
   },
   {
     id: 'capital',
@@ -72,6 +79,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'crypto-positions',
       'capital-asset',
       'capital-position',
+      // The crypto module hidden (owner, Q17): its explain screen sits in Capital, like the module's screens.
+      'crypto-module',
     ],
   },
 ]
@@ -82,7 +91,7 @@ export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((secti
   ...(section.tops ?? []),
 ])
 
-/** Routes reached from the profile menu, not from a section (settings, automations, the vault screen). */
+/** Routes reached from the profile menu, not from a section (settings, automations, the tools, the vault screen). */
 export const PROFILE_MENU_ROUTES: readonly string[] = [
   'automations',
   'automations-journal',
@@ -102,6 +111,10 @@ export const PROFILE_MENU_ROUTES: readonly string[] = [
   'settings-sync-history',
   'settings-notifications',
   'settings-sources',
+  'settings-rates',
+  'tools',
+  'tools-converter',
+  'money-calculator',
   'unlock',
 ]
 

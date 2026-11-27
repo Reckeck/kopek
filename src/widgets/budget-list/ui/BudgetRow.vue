@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import { ChartPie, ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { useCategories } from '@/shared/api/queries'
 import { drillTo, localDay } from '@/shared/lib/drill'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
@@ -19,6 +20,14 @@ const props = defineProps<{ budget: Budget; status: BudgetStatus | null; name: s
 const emit = defineEmits<{ edit: [] }>()
 const { t } = useI18n()
 const isPhone = useIsPhone()
+const categories = useCategories()
+
+/** A parent's limit covers its subcategories (spec «Subcategories»): the row says so. */
+const covers = computed(() => {
+  const target = props.budget.target
+  const key = typeof target === 'object' && 'category' in target ? target.category : null
+  return Boolean(key && categories.data.value?.some((entry) => entry.parent === key && !entry.archived))
+})
 
 /** The operations the spent figure is made of: the budget's period, category or wallets. */
 const spentLink = computed(() => {
@@ -62,6 +71,7 @@ const spentLink = computed(() => {
             <Money v-else amount="0" :currency="props.budget.currency" :decimals="0" />
           </template>
         </i18n-t>
+        <span v-if="covers" data-budget-covers> · {{ t('subcatBudget.covers') }}</span>
       </p>
     </div>
     <Money class="shrink-0 text-base font-medium" :amount="props.budget.limit" :currency="props.budget.currency" :decimals="0" />

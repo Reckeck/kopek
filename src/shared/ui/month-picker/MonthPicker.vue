@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import { activeLocale } from '@/shared/lib/locale'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
-import { MonthGrid } from '@/shared/ui/date-time-picker'
+import { MonthGrid } from '@/shared/ui/month-grid'
 import { Drawer, DrawerContent, DrawerTitle } from '@/shared/ui/drawer'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
 import type { MonthPickerProps } from './month-picker.types'
 
 /**
- * One month as a heading that opens the year's twelve months (a popover on a computer, a bottom sheet on a phone):
+ * One month as a heading that opens the year's twelve months on the shared month grid (a popover on a computer, a
+ * bottom sheet on a phone, both 328 px of grid like the period picker's):
  * picking a month closes it, so does a second click on the heading, Esc and a click outside.
  * The model is the month, `YYYY-MM`.
  */
@@ -34,8 +34,8 @@ const TRIGGER = 'h-9 min-w-0 px-1 text-base font-medium'
         <span class="truncate">{{ props.label }}</span>
       </Button>
     </PopoverTrigger>
-    <PopoverContent align="center" class="w-auto p-0" data-month-picker>
-      <MonthGrid :value="month" :locale="activeLocale" :min="props.min" :max="props.max" @pick="pick" />
+    <PopoverContent class="w-[20.5rem] p-3" data-month-picker>
+      <MonthGrid :model-value="month" :min="props.min" :max="props.max" @pick="pick" />
     </PopoverContent>
   </Popover>
   <template v-else>
@@ -43,9 +43,9 @@ const TRIGGER = 'h-9 min-w-0 px-1 text-base font-medium'
       <span class="truncate">{{ props.label }}</span>
     </Button>
     <Drawer v-model:open="open">
-      <DrawerContent class="items-center gap-1 px-4 pt-2 pb-5" data-month-picker>
+      <DrawerContent class="gap-3 px-4 pt-2 pb-5" data-month-picker>
         <DrawerTitle class="w-full text-[17px] font-semibold">{{ props.title }}</DrawerTitle>
-        <MonthGrid :value="month" :locale="activeLocale" :min="props.min" :max="props.max" @pick="pick" />
+        <MonthGrid :model-value="month" :min="props.min" :max="props.max" touch @pick="pick" />
       </DrawerContent>
     </Drawer>
   </template>

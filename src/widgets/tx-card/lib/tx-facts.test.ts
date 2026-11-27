@@ -5,7 +5,7 @@ import { txFacts } from './tx-facts'
 const NAMES = {
   storeName: (id: string) => ({ card: 'Тинькофф › Карта', cash: 'Наличные' })[id] ?? id,
   contactName: (id: string) => ({ oleg: 'Олег' })[id] ?? id,
-  categoryName: (key: string) => ({ taxi: 'Такси' })[key] ?? key,
+  categoriesName: (keys: readonly string[]) => keys.map((key) => ({ taxi: 'Такси' })[key] ?? key).join(', '),
   sideLabel: (side: AccountRef) => ('raw' in side ? side.raw : ''),
 }
 const meta = (extra: Partial<TxMeta> = {}) =>

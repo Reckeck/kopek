@@ -38,7 +38,7 @@ describe('txQuickRequest', () => {
       kind: 'payment',
       storeId: 'card',
       amount: '890',
-      category: 'taxi',
+      categories: ['taxi'],
       payee: 'Яндекс Go',
       note: 'Домой из аэропорта',
       asset: RUB,
@@ -98,6 +98,12 @@ describe('txQuickRequest', () => {
 
   it('has nothing for a trade', () => {
     expect(txQuickRequest({ trade_spot: { meta: meta() } } as unknown as Transaction)).toBeNull()
+  })
+})
+
+describe('several categories', () => {
+  it('carries every subcategory of the operation', () => {
+    expect(txQuickRequest(payment({}, { categories: ['water', 'bread'] }))?.categories).toEqual(['water', 'bread'])
   })
 })
 

@@ -15,4 +15,4 @@ export {
   useDistributionNames,
 } from './lib/distribution'
 export * from './ui/chain-row'
-export { type ChainView, chainView } from './lib/chain'
+export { type ChainView, chainTitle, chainView } from './lib/chain'

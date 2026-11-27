@@ -13,6 +13,8 @@ export interface QuickAddRequest {
   kind?: TxKind
   /** A payment's category: `Record a payment in "Groceries"` (Paths 2 · 8). */
   category?: string
+  /** The operation's categories (an edit or a repeat of one with several subcategories); wins over `category`. */
+  categories?: string[]
   /** A transfer's destination: `Withdraw from a card` on an empty wallet (Wallets-3 · 18). */
   toStoreId?: string
   /** The sum to start on: `Record an exchange of 100 USD` from the Ctrl K converter (Currency-2 · 10). */

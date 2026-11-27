@@ -82,7 +82,8 @@ export const OVERLAYS = [
   { id: 'category-edit', route: '/money/categories?category=groceries', open: [{ click: '[data-category-edit]' }], layer: overlay('category-edit') },
   { id: 'rule-edit', route: '/money/categories?tab=rules', phone: 'only', open: [{ click: '[data-rule-row] button' }], layer: overlay('rule-edit') },
   { id: 'category-delete', route: '/money/categories?category=groceries', open: [{ click: '[data-category-delete]' }], layer: overlay('category-delete') },
-  { id: 'calc-compare', route: '/money/calculator', phone: true, open: [{ click: '[data-calc-compare]' }], layer: overlay('calc-compare') },
+  { id: 'category-move', route: '/money/categories?category=taxi', open: [{ click: '[data-category-parent]' }], layer: overlay('category-move') },
+  { id: 'calc-compare', route: '/tools/calculator', phone: true, open: [{ click: '[data-calc-compare]' }], layer: overlay('calc-compare') },
   { id: 'sync-pairing', route: '/', phone: true, open: [{ eval: SYNC_SESSION('pairing'), wait: 600 }], layer: overlay('sync-pairing'), cleanup: SYNC_RESET },
   { id: 'entity-automation', route: '/automations', phone: true, open: [{ query: { card: '{automation}' } }], layer: '[data-automation-card]', keys: ['card'] },
 

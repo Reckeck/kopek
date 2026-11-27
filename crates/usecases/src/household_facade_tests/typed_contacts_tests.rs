@@ -8,7 +8,7 @@ use crate::household::contacts::ContactDraft;
 use crate::household::requisites::duplicates::DuplicateReason;
 use crate::household::requisites::{CompanyDraft, ContactFilter, ContactRole};
 use crate::ipc_contract::UpdateContactInput;
-use crate::model::contact::{CompanyRequisites, Contact, ContactKind};
+use crate::model::contact::{BankRequisites, CompanyRequisites, Contact, ContactKind};
 use crate::service::Session;
 use crate::service::test_support::empty_vault;
 use crate::usecases::household::contacts::{
@@ -23,6 +23,11 @@ fn romashka_requisites() -> CompanyRequisites {
         kpp: "770101001".into(),
         registration_number: "1157746123457".into(),
         legal_address: "Москва, ул. Покровка, д. 5".into(),
+        bank: BankRequisites {
+            account: "40702810938000012345".into(),
+            bic: "044525225".into(),
+            ..BankRequisites::default()
+        },
         ..CompanyRequisites::default()
     }
 }
@@ -243,4 +248,47 @@ fn the_check_answers_without_writing() {
     assert_eq!(check.problems.len(), 1);
     assert_eq!(check.missing.len(), 1);
     assert!(vault.doc.contacts.is_empty());
+}
+
+#[test]
+fn a_person_gets_a_birthday_and_a_form_without_it_keeps_it() {
+    use crate::model::contact::PersonProfile;
+    let (_dir, mut vault) = empty_vault();
+    let draft = ContactDraft {
+        name: "Оля".into(),
+        person: Some(PersonProfile {
+            birthday: Some("1990-04-12".into()),
+        }),
+        ..ContactDraft::default()
+    };
+    let created = create_contact(&mut vault, draft).unwrap();
+    assert_eq!(
+        created.person.clone().unwrap().birthday.as_deref(),
+        Some("1990-04-12")
+    );
+    let renamed = ContactDraft {
+        name: "Ольга".into(),
+        ..ContactDraft::default()
+    };
+    let updated = update_contact(&mut vault, &created.id, renamed).unwrap();
+    assert_eq!(updated.person, created.person);
+}
+
+#[test]
+fn an_exchanger_keeps_its_platform() {
+    use crate::model::contact::ExchangerProfile;
+    let (_dir, mut vault) = empty_vault();
+    let draft = ContactDraft {
+        name: "Ашот".into(),
+        kind: ContactKind::Exchanger,
+        exchanger: Some(ExchangerProfile {
+            platform: " Bybit P2P ".into(),
+            p2p: true,
+        }),
+        ..ContactDraft::default()
+    };
+    let created = create_contact(&mut vault, draft).unwrap();
+    let exchanger = created.exchanger.unwrap();
+    assert_eq!(exchanger.platform, "Bybit P2P");
+    assert!(exchanger.p2p);
 }

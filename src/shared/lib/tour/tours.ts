@@ -2,6 +2,7 @@ import { AUTOMATIONS_TOURS } from './tours.automations.ts'
 import { CATEGORIES_TOURS } from './tours.categories.ts'
 import { OPERATIONS_TOURS } from './tours.operations.ts'
 import { SETTINGS_TOURS } from './tours.settings.ts'
+import { TOOLS_TOURS } from './tours.tools.ts'
 import type { TourStep } from './tours.types.ts'
 
 export type { TourStep } from './tours.types.ts'
@@ -23,6 +24,7 @@ export const TOURS: Record<string, TourStep[]> = {
   ...OPERATIONS_TOURS,
   ...AUTOMATIONS_TOURS,
   ...SETTINGS_TOURS,
+  ...TOOLS_TOURS,
   ...CATEGORIES_TOURS,
   // Home: the figures, the to-dos, where the money went; then the shell around it.
   dashboard: [
@@ -57,6 +59,8 @@ export const TOURS: Record<string, TourStep[]> = {
   ],
   // «Крипто»: the coins of every account and «Ещё».
   'capital-crypto': [{ target: 'capital-crypto', key: 'capital.crypto', side: 'bottom' }],
+  // A crypto screen while the module is hidden: what it is, the raise or «Включить» (owner, Q17).
+  'crypto-module': [{ target: 'crypto-module', key: 'cryptoModule.screen', side: 'bottom' }],
   'money-investments': [
     { target: 'invest-figures', key: 'money.investFigures', side: 'bottom' },
     { target: 'invest-table', key: 'money.investTable', side: 'top' },
@@ -135,8 +139,11 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'contact-history', key: 'peopleScreen.history', side: 'top' },
     { target: 'contact-requisites', key: 'peopleScreen.requisites', side: 'top' },
   ],
+  // A company's requisites version by version.
+  'people-contact-requisites': [{ target: 'requisites-history', key: 'requisitesHistory.list', side: 'bottom' }],
   'contacts-list': [
     { target: 'contacts-filter', key: 'peopleScreen.filter', side: 'bottom' },
+    { target: 'contacts-layout', key: 'contactsGroups.layout', side: 'bottom' },
     { target: 'contacts-groups', key: 'peopleScreen.groups', side: 'top' },
   ],
   // A shared event: the box opens «Итог», the tabs, who pays whom with the payments, everyone's share.
@@ -181,6 +188,7 @@ export const TOURLESS_ROUTES: Record<string, string> = {
     ]),
   ),
   'workflow-edit': 'The same editor as workflow-new; it shows that tour (TOUR_ALIASES).',
+  'transactions-day': 'A redirect to the calendar with the day open in its panel; the calendar tour covers it.',
 }
 
 /** The tour a route shows. */

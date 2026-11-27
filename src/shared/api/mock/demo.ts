@@ -5,14 +5,13 @@ import { seedUtilityDemo } from './planning'
 import { mockImportSettings, mockTerminal } from './catalog'
 import { mockStore } from './tree'
 import { priceOf } from './prices'
+import { demoChains } from './demo-chains'
 import { demoContactDebts } from './demo-contacts'
 
 /** Demo history: a salary, a payment, a trade, a debt and a conversion via an exchanger. */
 export function demoTransactions(): Transaction[] {
   const now = Date.now()
-  // The recent history is up to 240 hours deep (older exchanges stay as they are); in the first days of a month it is squeezed (order kept) so that
-  // everything still lies in the current month, whose screens (Money, spending) are what the demo shows. The pages ask for the local month and the
-  // mock's analytics cut months from the UTC timestamp, so the squeeze starts at the later of the two month starts.
+  // Up to 240 h of history, squeezed (order kept) into the current month early in it: pages ask for the local month, the mock cuts by UTC, so it starts at the later month start.
   const today = new Date(now)
   const monthStart = Math.max(
     new Date(today.getFullYear(), today.getMonth(), 1).getTime(),
@@ -32,7 +31,7 @@ export function demoTransactions(): Transaction[] {
     price: null,
     price_currency: null,
   })
-  const [, binance, ledger, futures, bank] = mockStores
+  const [cash, binance, ledger, futures, bank] = mockStores
   const btc = { symbol: 'BTC', name: 'Bitcoin', coingecko_id: 'bitcoin', chain: 'bitcoin' as Chain, contract: null }
   const usdt = { symbol: 'USDT', name: 'Tether', coingecko_id: 'tether', chain: null, contract: null }
   const rub = { symbol: 'RUB', name: 'Рубль', coingecko_id: null, chain: 'fiat' as Chain, contract: null }
@@ -140,6 +139,7 @@ export function demoTransactions(): Transaction[] {
       rate_override: '93.75',
     },
     ...demoContactDebts(common, bank.id, rub, usd),
+    ...demoChains(common, { cash: cash.id, bank: bank.id, exchange: binance.id }, rub, usdt),
   ]
   return inputs.map((input) => mockTransactionFrom(input, priceOf))
 }

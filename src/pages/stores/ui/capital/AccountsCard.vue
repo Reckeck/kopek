@@ -13,9 +13,10 @@ import GroupHead from './GroupHead.vue'
 
 /**
  * «Счета» of «Капитал» (boards 441287, 441799): «Добавить ›» opens «Новый счёт»; then each group under its name and
- * sum, its accounts as rows (`add` asks the owner for the dialog). The crypto group is one row that opens «Крипто».
+ * sum, its accounts as rows (`add` asks the owner for the dialog). The crypto group is one row that opens «Крипто»
+ * while the crypto module shows; without it the crypto wallets are ordinary account rows (owner, Q17).
  */
-const props = defineProps<{ groups: AccountGroup[]; positions: number; currency?: string }>()
+const props = defineProps<{ groups: AccountGroup[]; positions: number; cryptoModule: boolean; currency?: string }>()
 const emit = defineEmits<{ add: [] }>()
 const { t } = useI18n()
 </script>
@@ -33,7 +34,7 @@ const { t } = useI18n()
       <GroupHead :title="t(`accountsScreen.group.${group.key}`)" :total="group.total" :currency="props.currency" :first="index === 0" />
       <div class="divide-y divide-border">
         <CryptoGroupRow
-          v-if="group.key === 'crypto'"
+          v-if="group.key === 'crypto' && props.cryptoModule"
           :nodes="group.nodes"
           :total="group.total"
           :positions="props.positions"

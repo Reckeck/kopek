@@ -10,7 +10,7 @@ const formOf = (kind: 'payment' | 'transfer' | 'convert') => ({
   toStoreId: 'b',
   amount: '10',
   toAmount: '9',
-  category: 'food',
+  categories: ['food'],
 })
 const base = (kind: 'payment' | 'transfer' | 'convert') => quickFormToInput(formOf(kind), rub, rub)
 

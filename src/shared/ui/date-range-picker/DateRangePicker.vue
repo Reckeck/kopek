@@ -62,7 +62,7 @@ const triggerClass = computed(() =>
         </template>
       </Button>
     </PopoverTrigger>
-    <PopoverContent class="w-auto p-0" align="start">
+    <PopoverContent class="w-auto p-0">
       <DateRangePickerPanel v-model="model" :range="props.range ?? false" @done="open = false" />
     </PopoverContent>
   </Popover>

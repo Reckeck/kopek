@@ -5,6 +5,8 @@
  */
 
 import { liveAttachments, mockAttachedTxIds } from './attachments'
+import { matchesCategory } from './category-count'
+import { mockCategories } from './ledger/seed'
 import { priceOf } from './prices'
 import { txContactIds, txId, txKind, txLegs, txMeta, txSearchText, txSides } from '@/shared/lib/transactions'
 
@@ -96,7 +98,10 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
     if (filter.from && day < filter.from) return false
     if (filter.to && day > filter.to) return false
     if (filter.hide_internal && isInternal(tx, ctx.tree)) return false
-    if (filter.category !== null && (txMeta(tx).categories[0] ?? '') !== filter.category) return false
+    // The category or one of its subcategories; `category_exact` — only the category itself (spec «Subcategories»).
+    const exact = filter.category_exact ?? false
+    if (filter.category !== null && !matchesCategory(txMeta(tx).categories, filter.category, exact, mockCategories))
+      return false
     if (!needle) return true
     const files = liveAttachments()
       .filter((item) => item.owner.kind === 'tx' && item.owner.id === txId(tx))

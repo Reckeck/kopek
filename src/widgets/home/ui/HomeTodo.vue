@@ -10,7 +10,7 @@ import { formatDayMonth } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
-import { TODO_ICON, TODO_ROUTE } from '../lib/todo'
+import { TODO_ICON, TODO_ROUTE, todoEntity } from '../lib/todo'
 import type { HomeData } from '../model/use-home'
 import HomeCardHeader from './HomeCardHeader.vue'
 import HomeRow from './HomeRow.vue'
@@ -41,7 +41,8 @@ const sorting = ref(false)
           :subtitle="todo.date ? t('homeScreen.summary.until', { date: formatDayMonth(todo.date) }) : undefined"
           :icon="TODO_ICON[todo.kind]"
           :to="{ name: TODO_ROUTE[todo.kind] }"
-          :entity="todo.kind === 'reminder' && todo.source_id ? { kind: 'reminder', id: todo.source_id } : null"
+          :entity="todoEntity(todo)"
+          :open-row="todo.kind !== 'reminder'"
           data-home-todo
         >
           <template v-if="todo.amount" #value>≈ <Money :amount="Math.abs(Number(todo.amount))" :decimals="0" /></template>

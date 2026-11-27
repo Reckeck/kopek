@@ -10,6 +10,7 @@ import AboutPanel from './panels/AboutPanel.vue'
 import AccountingPanel from './panels/AccountingPanel.vue'
 import AppearancePanel from './panels/AppearancePanel.vue'
 import DevicePanel from './panels/DevicePanel.vue'
+import ModulesPanel from './panels/ModulesPanel.vue'
 import StorageCard from './panels/StorageCard.vue'
 import SyncPanel from './panels/SyncPanel.vue'
 import TaxesPanel from './panels/TaxesPanel.vue'
@@ -26,6 +27,7 @@ const section = computed(() => sectionOf(route.query.section))
 const PANELS = {
   appearance: AppearancePanel,
   accounting: AccountingPanel,
+  modules: ModulesPanel,
   taxes: TaxesPanel,
   vault: VaultPanel,
   sync: SyncPanel,
@@ -38,6 +40,7 @@ const PANELS = {
   <div v-if="phone" class="grid gap-4" data-settings-page>
     <AppearancePanel />
     <AccountingPanel />
+    <ModulesPanel />
     <StorageCard />
     <AboutPanel />
   </div>

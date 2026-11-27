@@ -52,7 +52,6 @@ function onKey(event: KeyboardEvent) {
       <slot />
     </PopoverTrigger>
     <PopoverContent
-      align="start"
       :side-offset="8"
       class="flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-0 rounded-[10px] p-0"
       data-glance

@@ -12,8 +12,7 @@ import CategoryTreeRow from './CategoryTreeRow.vue'
 
 /**
  * A card's categories as a tree (board 528789): each root row, and under an expanded one its subcategories on an
- * indented level with a line on the left, closed by the caller's `#add-child` («Добавить подкатегорию»). Until the core
- * has subcategories every node is a leaf, so the list is flat; the level is already here.
+ * indented level with a line on the left, closed by the caller's `#add-child` («Добавить подкатегорию»).
  */
 const props = withDefaults(defineProps<{ nodes: CategoryNode[]; look?: CategoryTreeLook }>(), { look: 'tree' })
 const emit = defineEmits<{ open: [node: CategoryNode] }>()
@@ -52,7 +51,7 @@ const subtitle = (node: CategoryNode) => subtitleText(subtitleParts(node), t, lo
           :key="child.category.key"
           :label="label(child)"
           :subtitle="subtitle(child)"
-          :icon="categoryIcon(child.category.key)"
+          :icon="categoryIcon(child.category.key, child.category.parent)"
           :depth="1"
           :muted="child.category.archived"
           @open="emit('open', child)"

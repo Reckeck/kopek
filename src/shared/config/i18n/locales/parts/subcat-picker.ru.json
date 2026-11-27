@@ -1,0 +1,21 @@
+{
+  "subcatPicker.similar": "Похожие",
+  "subcatPicker.createIn": "Создать «{name}» в «{parent}»",
+  "subcatPicker.createInHint": "новая подкатегория",
+  "subcatPicker.createTop": "Создать категорию «{name}»",
+  "subcatPicker.createTopHint": "отдельной категорией",
+  "subcatPicker.enter": "Enter",
+  "subcatPicker.pathHint": "Двоеточие — «внутри категории»: «Продукты:Вода». Можно и просто «вода»: найдём, если она уже есть.",
+  "subcatPicker.search": "Найти или создать",
+  "subcatPicker.newChild": "Новая подкатегория в «{parent}»",
+  "subcatPicker.newChildPlaceholder": "Название подкатегории",
+  "subcatPicker.newChildHint": "Enter — создать и выбрать",
+  "subcatPicker.children.one": "есть · {count} подкатегория",
+  "subcatPicker.children.few": "есть · {count} подкатегории",
+  "subcatPicker.children.many": "есть · {count} подкатегорий",
+  "subcatPicker.children.other": "есть · {count} подкатегории",
+  "subcatPicker.monthSum": "{sum} {month}",
+  "subcatPicker.done": "Готово",
+  "subcatPicker.created": "Категория создана",
+  "subcatPicker.createFailed": "Не удалось создать категорию"
+}

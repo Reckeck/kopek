@@ -66,7 +66,7 @@ function pick(id: string) {
     <PopoverTrigger as-child>
       <component :is="trigger" v-bind="triggerProps" />
     </PopoverTrigger>
-    <PopoverContent overlay="store-leaf" align="start" class="w-(--reka-popover-trigger-width) min-w-[min(16rem,calc(100vw-2rem))] p-0">
+    <PopoverContent overlay="store-leaf" class="w-(--reka-popover-trigger-width) min-w-[min(16rem,calc(100vw-2rem))] p-0">
       <div class="relative border-b border-border">
         <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input v-model="search" class="h-10 border-0 pl-9 shadow-none focus-visible:ring-0" :placeholder="t('store.findWallet')" :aria-label="t('store.findWallet')" />

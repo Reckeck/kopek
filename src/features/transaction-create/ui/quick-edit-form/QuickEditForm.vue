@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { byUsage, useFrequentCategory } from '@/entities/category'
 import { useCategories } from '@/shared/api/queries'
-import { categoryOptions } from '@/shared/lib/categories'
+import { type CategoryOption, categoryOptions } from '@/shared/lib/categories'
 import { currencySymbol } from '@/shared/lib/format'
 import type { FieldError } from '@/shared/lib/form'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -26,7 +26,7 @@ import TextRow from './TextRow.vue'
  * quick form: they have no lines of their own yet.
  */
 defineSlots<{
-  category(props: { options: { value: string; label: string }[]; invalid: boolean }): unknown
+  category(props: { options: CategoryOption[]; invalid: boolean }): unknown
   more(): unknown
 }>()
 const props = defineProps<{ errors: Partial<Record<QuickField, FieldError | undefined>> }>()
@@ -51,7 +51,8 @@ const options = computed(() =>
 )
 // A category of the other kind does not carry over.
 watch(options, (list) => {
-  if (form.value.category && !list.some((option) => option.value === form.value.category)) form.value.category = ''
+  const kept = form.value.categories.filter((key) => list.some((option) => option.value === key))
+  if (kept.length !== form.value.categories.length) form.value.categories = kept
 })
 const amountAsset = useQuickAsset(() => quickAssetStoreId(form.value))
 const currency = computed(() => (amountAsset.value ? currencySymbol(amountAsset.value.symbol) : ''))

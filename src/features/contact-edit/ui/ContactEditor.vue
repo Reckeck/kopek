@@ -12,16 +12,22 @@ import { IconBadge } from '@/shared/ui/icon-badge'
 import { Input } from '@/shared/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
-import { contactDraft, requisiteDetail, requisiteTitle } from '../lib/contact-draft'
+import { hasRequisites } from '../lib/company-fields'
+import { type KindSections, contactDraft, kindSections, requisiteDetail, requisiteTitle, withSection } from '../lib/contact-draft'
 import { REQUISITE_ICONS } from '../lib/requisite-icons'
+import { useCompanyCheck } from '../model/use-company-check'
 import { useContactSave } from '../model/use-contact-save'
+import CompanyDocFields from './CompanyDocFields.vue'
+import CompanyFields from './CompanyFields.vue'
 import ContactGroupRow from './ContactGroupRow.vue'
+import KindFields from './KindFields.vue'
 import RequisiteDialog from './RequisiteDialog.vue'
 
 /**
  * «Контакт» (phone 848944, desktop 1010525): the name, «Человек | Компания / ИП | Обменник», the group, the requisites
  * (a row opens one, «+ Реквизит» adds one — its kind is found from the text) and «Сохранить». A new contact without
- * `contact`. The company's country, ИНН, КПП, ОГРН and address (boards 859394…860282) have no place in the vault yet.
+ * `contact`. Each kind has its own fields (owner 27.11): a company its roles, country set and requisites (boards
+ * 859394…860282, checked by `check_contact` before the save), a person a birthday, an exchanger a platform and P2P.
  */
 const open = defineModel<boolean>('open', { required: true })
 /** `name` starts a new contact with a name typed elsewhere (a picker's search). */
@@ -31,12 +37,19 @@ const { t } = useI18n()
 
 const KINDS: ContactKind[] = ['person', 'company', 'exchanger']
 const draft = ref<ContactDraft>(contactDraft(null))
+const sections = ref<KindSections>(kindSections(null))
+/** «Действует с» shows when the company already has requisites: a change of them becomes a dated version. */
+const dated = computed(() => hasRequisites(props.contact?.company))
 let base: ContactDraft | undefined
+const check = useCompanyCheck()
 watch(open, (now) => {
   if (!now) return
+  const today = new Date()
   draft.value = contactDraft(props.contact ?? null)
+  sections.value = kindSections(props.contact ?? null, today)
   if (!props.contact && props.name) draft.value.name = props.name
-  base = props.contact ? contactDraft(props.contact) : undefined
+  base = props.contact ? contactDraft(props.contact, today) : undefined
+  check.reset()
 })
 
 const editing = ref<number | null>(null)
@@ -68,23 +81,30 @@ const save = useContactSave((contact) => {
   open.value = false
   emit('saved', contact)
 })
+const formEl = ref<HTMLFormElement | null>(null)
 function submit(event: Event) {
-  form.submit(() => save.mutate({ draft: draft.value, id: props.contact?.id, base }), event)
+  form.submit(async () => {
+    const full = withSection(draft.value, sections.value)
+    if (await check.verify(full, formEl.value)) save.mutate({ draft: full, id: props.contact?.id, base })
+  }, event)
 }
 </script>
 
 <template>
   <Dialog v-model:open="open" plain size="sheet" overlay="contact-editor" :title="t('contactEditor.title')">
-    <form id="contact-editor-form" class="grid gap-1" data-contact-editor @submit.prevent="submit">
+    <form id="contact-editor-form" ref="formEl" class="@container grid gap-1" data-contact-editor @submit.prevent="submit">
       <FormField for="contact-editor-name" :label="t('contactEditor.name')" required :error="form.error('name')">
         <Input id="contact-editor-name" v-model="draft.name" class="h-12 text-base" autocomplete="off" data-contact-name />
       </FormField>
       <ToggleGroup type="single" variant="segmented" :spacing="1" class="w-full" data-contact-kind :model-value="draft.kind" @update:model-value="pickKind">
         <ToggleGroupItem v-for="kind in KINDS" :key="kind" :value="kind" class="flex-1">{{ t(`contactEditor.kind.${kind}`) }}</ToggleGroupItem>
       </ToggleGroup>
+      <CompanyFields v-if="draft.kind === 'company'" v-model="sections.company" :problems="check.problems.value" :dated="dated" @edited="check.edited" />
+      <KindFields v-else v-model="sections" :kind="draft.kind" />
       <ContactGroupRow v-model="draft.group" />
       <p class="pt-3 text-xs text-muted-foreground">{{ t('contactEditor.requisites') }}</p>
-      <div class="divide-y divide-border [&:not(:empty)]:border-b [&:not(:empty)]:border-border" data-contact-requisites>
+      <!-- No hairline under the last requisite (owner 27.11). -->
+      <div class="divide-y divide-border" data-contact-requisites>
         <Button
           v-for="(account, index) in draft.accounts"
           :key="account.id || `new-${index}`"
@@ -114,6 +134,7 @@ function submit(event: Event) {
           <Plus class="size-4" />{{ t('contactEditor.addRequisite') }}
         </Button>
       </div>
+      <CompanyDocFields v-if="draft.kind === 'company'" v-model="sections.company" :problems="check.problems.value" @edited="check.edited" />
       <p class="pt-1 text-xs text-muted-foreground">{{ t('contactEditor.hint') }}</p>
       <Button type="submit" class="mt-1 h-11 w-full text-base" :loading="save.isPending.value" data-contact-save>{{ t('actions.save') }}</Button>
     </form>

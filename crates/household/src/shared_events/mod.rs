@@ -535,6 +535,8 @@ pub fn plan_guest_contact(
                 created_at: now.to_string(),
                 group: String::new(),
                 company: None,
+                person: None,
+                exchanger: None,
                 not_duplicates: Vec::new(),
             },
             true,

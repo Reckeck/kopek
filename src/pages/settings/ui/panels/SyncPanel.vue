@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { ListRow } from '@/shared/ui/list-row'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
+import { useQueryFlag } from '../../model/use-query-flag'
 import { useSyncScreen } from '../../model/use-sync-screen'
 import SettingsCard from '../parts/SettingsCard.vue'
 import SettingsRow from '../parts/SettingsRow.vue'
@@ -21,6 +22,8 @@ const { t } = useI18n()
 const sync = useSyncScreen()
 const addOpen = ref(false)
 const raiseOpen = ref(false)
+/** «Передать на другое устройство» of the profile's vault card (Q18) lands here with `?add=1`. */
+useQueryFlag('add', () => (addOpen.value = true))
 const enabled = computed({
   get: () => sync.enabled.value,
   set: (on: boolean) => sync.actions.settings.mutate({ enabled: on }),

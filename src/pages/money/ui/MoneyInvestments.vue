@@ -8,6 +8,7 @@ import { positionTotals, useCryptoPositions } from '@/entities/crypto-position'
 import { Money } from '@/entities/currency'
 import { purposeGroup, StoreRowLink } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { PageHeader } from '@/shared/ui/page-header'
@@ -26,7 +27,9 @@ const group = computed(() => purposeGroup(tree.data.value ?? [], 'investment'))
 const nodes = computed(() => group.value.nodes)
 const total = computed(() => group.value.total)
 const defi = computed(() => positionTotals(positions.data.value ?? []))
-const hasDefi = computed(() => (positions.data.value ?? []).length > 0)
+/** DeFi is the crypto module's: hidden with it (owner, Q17). */
+const crypto = useCryptoModule()
+const hasDefi = computed(() => crypto.on.value && (positions.data.value ?? []).length > 0)
 
 function retry() {
   void tree.refetch()

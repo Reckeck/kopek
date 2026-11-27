@@ -90,7 +90,7 @@ const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title:
           <ChevronDown v-if="!chip && !heading" class="size-4 shrink-0 opacity-60" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" :collision-padding="16" class="flex w-[520px] max-w-(--reka-popover-content-available-width) rounded-[10px] p-0" data-period-popover>
+      <PopoverContent align="center" :collision-padding="16" class="flex w-auto max-w-(--reka-popover-content-available-width) p-0" data-period-popover>
         <div class="flex w-[190px] shrink-0 flex-col border-r border-border p-1.5">
           <button
             v-for="preset in PERIOD_PRESETS"
@@ -103,7 +103,7 @@ const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title:
             <Check v-if="active === preset" class="size-4" />
           </button>
         </div>
-        <div class="grid min-w-0 flex-1 gap-3 px-3.5 py-3">
+        <div class="grid w-[20.5rem] min-w-0 gap-3 p-3">
           <MonthPanel v-model="draft" />
           <div class="flex items-center gap-2 border-t border-border pt-2.5 text-sm">
             <Button variant="ghost" size="sm" class="text-muted-foreground" @click="reset">{{ t('period.reset') }}</Button>

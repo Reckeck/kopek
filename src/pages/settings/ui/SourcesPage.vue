@@ -34,7 +34,7 @@ const sources = useSources()
           />
         </div>
       </SettingsCard>
-      <SettingsCard :title="t('settingsScreen.crypto')">
+      <SettingsCard v-if="sources.cryptoModule.value" :title="t('settingsScreen.crypto')">
         <SettingsRow
           fixed
           :label="t('settingsScreen.networks')"

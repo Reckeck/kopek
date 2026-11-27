@@ -36,11 +36,10 @@ export function txQuickRequest(tx: Transaction): QuickAddRequest | null {
   const meta = txMeta(tx)
   const common: QuickAddRequest = {
     kind,
-    category: meta.categories[0] ?? '',
+    categories: [...meta.categories],
     note: meta.comment,
     contactId: meta.contact_id ?? '',
   }
-  if (meta.categories.length > 1) return null
   switch (kind) {
     case 'payment':
     case 'topup': {
@@ -71,7 +70,7 @@ export function txQuickRequest(tx: Transaction): QuickAddRequest | null {
       if (!from || !to || fee === null || (from.contactId && to.contactId)) return null
       return {
         ...common,
-        category: '',
+        categories: [],
         storeId: from.storeId || undefined,
         toStoreId: to.storeId || undefined,
         fromContactId: from.contactId,
@@ -91,7 +90,7 @@ export function txQuickRequest(tx: Transaction): QuickAddRequest | null {
       if (record.from.asset.symbol === record.to.asset.symbol) return null
       return {
         ...common,
-        category: '',
+        categories: [],
         storeId: record.from.account.store,
         toStoreId: record.to.account.store,
         amount: record.from.amount,

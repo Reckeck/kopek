@@ -77,7 +77,7 @@ watch(
         {{ openMore?.label ?? props.moreLabel }}
         <ChevronDown class="size-3.5" aria-hidden="true" />
       </button>
-      <DropdownMenu v-else-if="props.more.length" align="start">
+      <DropdownMenu v-else-if="props.more.length">
         <template #trigger>
           <button
             type="button"

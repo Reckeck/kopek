@@ -19,11 +19,12 @@ function leadsToPage(target: EntityRef): boolean {
 const separate = (group: UiAction[], after: boolean): UiAction[] =>
   group.map((action, index) => (index === 0 && after ? { ...action, separated: true } : action))
 
-/** «Открыть», the row's own, the card's (a separator above), the row's destructive ones last (a separator above). */
+/** «Открыть», the row's own, the card's (a separator above), the destructive ones (the row's, the card's) last (a separator above). */
 export function orderEntityMenu(open: UiAction[], rowActions: UiAction[], card: UiAction[]): UiAction[] {
   const own = rowActions.filter((action) => !action.destructive)
-  const last = rowActions.filter((action) => action.destructive)
-  return [...open, ...own, ...separate(card, own.length > 0), ...separate(last, true)]
+  const ordinary = card.filter((action) => !action.destructive)
+  const last = [...rowActions, ...card].filter((action) => action.destructive)
+  return [...open, ...own, ...separate(ordinary, own.length > 0), ...separate(last, true)]
 }
 
 export interface EntityMenuExtras {

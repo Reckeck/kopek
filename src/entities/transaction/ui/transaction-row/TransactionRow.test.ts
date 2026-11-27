@@ -12,6 +12,8 @@ vi.mock('@/shared/lib/tx-context', () => ({
     contactName: (id: string) => id,
     sideLabel: () => '',
     categoryName: (key: string) => key,
+    categoriesName: (keys: string[]) => keys.join(', '),
+    categoryParent: () => null,
     attachmentCount: () => 0,
   }),
 }))

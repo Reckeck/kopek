@@ -669,6 +669,7 @@ impl From<SettingsV4> for Settings {
             onboarding_checklist_hidden,
             schedule_timezone,
             crypto_raise_pending,
+            crypto_module_off: false,
             migrations_done: Vec::new(),
         }
     }

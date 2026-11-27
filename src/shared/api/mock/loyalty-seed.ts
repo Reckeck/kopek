@@ -12,6 +12,8 @@ const PROGRAMMES = [
     value: '1',
     currency: 'rub',
     points: '1240',
+    /** Part of the points burns in three weeks: «сгорят 300 бонусов» on the programmes list. */
+    expiring: '300',
   },
   {
     name: 'Bybit бонусы',
@@ -21,6 +23,7 @@ const PROGRAMMES = [
     value: '2.5',
     currency: 'usd',
     points: '2',
+    expiring: null,
   },
 ] as const
 
@@ -34,8 +37,8 @@ export function seedLoyalty() {
       points_symbol: programme.symbol,
       point_value: programme.value,
       currency: programme.currency,
-      expires_at: null,
-      expiring_points: null,
+      expires_at: programme.expiring ? new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10) : null,
+      expiring_points: programme.expiring,
       login: null,
       source_store_ids: wallet ? [wallet.id] : [],
       unit: programme.unit,

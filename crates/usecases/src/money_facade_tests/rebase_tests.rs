@@ -183,6 +183,8 @@ fn patch_update_keeps_remote_field_contact() {
         accounts: Vec::new(),
         group: String::new(),
         company: None,
+        person: None,
+        exchanger: None,
     };
     let created =
         crate::usecases::household::contacts::create_contact(&mut vault, draft.clone()).unwrap();

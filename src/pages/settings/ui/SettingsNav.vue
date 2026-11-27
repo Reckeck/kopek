@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, Eye, Info, Percent, RefreshCw, Shield, SlidersHorizontal, Smartphone } from 'lucide-vue-next'
+import { Blocks, ChevronRight, Eye, Info, Percent, RefreshCw, Shield, SlidersHorizontal, Smartphone } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -19,11 +20,13 @@ import { useSettingsSummary } from '../model/use-settings-summary'
 const props = defineProps<{ active: SettingsSectionId }>()
 const { t } = useI18n()
 const summary = useSettingsSummary()
+const crypto = useCryptoModule()
 
-const ICONS = { appearance: Eye, accounting: SlidersHorizontal, taxes: Percent, vault: Shield, sync: RefreshCw, device: Smartphone, about: Info }
+const ICONS = { appearance: Eye, accounting: SlidersHorizontal, modules: Blocks, taxes: Percent, vault: Shield, sync: RefreshCw, device: Smartphone, about: Info }
 const hints = computed<Record<SettingsSectionId, string>>(() => ({
   appearance: t('settingsScreen.section.appearanceHint'),
   accounting: t('settingsScreen.section.accountingHint'),
+  modules: t(crypto.reachable.value ? (crypto.on.value ? 'cryptoModule.navOn' : 'cryptoModule.navOff') : 'cryptoModule.navLocked'),
   taxes: t('settingsScreen.off'),
   vault: t('settingsScreen.section.vaultHint'),
   sync: summary.devices.value,

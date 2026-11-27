@@ -27,7 +27,7 @@ const { t } = useI18n()
 <template>
   <div class="grid gap-4">
     <FormField v-if="kind === 'category'" for="budget-category" :label="t('budget.on')" required :error="props.form.error('category')">
-      <BudgetCategorySelect v-model="category" />
+      <BudgetCategorySelect v-model="category" :invalid="Boolean(props.form.error('category'))" />
       <p v-if="props.spending" class="text-xs text-muted-foreground">
         <i18n-t keypath="budget.fromSpending">
           <template #spent><Money :amount="props.spending.spent" :currency="props.spending.currency" :decimals="0" /></template>

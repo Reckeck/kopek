@@ -6,13 +6,15 @@ import { useSettingsStore } from '@/shared/store/settings'
 import { OptionPicker } from '@/shared/ui/option-picker'
 
 import { useAppSetting } from '../../model/use-app-setting'
+import { useRates } from '../../model/use-rates'
 import { useSettingsSummary } from '../../model/use-settings-summary'
 import SettingsCard from '../parts/SettingsCard.vue'
 import SettingsRow from '../parts/SettingsRow.vue'
 import BaseCurrencyDialog from '../sheets/BaseCurrencyDialog.vue'
 
 /**
- * «Вид» (boards 394733, 1071721): the theme, the language and the main currency, each a row that opens its choice.
+ * «Вид» (boards 394733, 1071721): the theme, the language, the main currency and the followed rates (Q20), each a
+ * row that opens its choice.
  * The palettes of a theme are a later task: the row offers the light, dark or system mode.
  */
 const { t } = useI18n()
@@ -20,6 +22,8 @@ const settings = useSettingsStore()
 const summary = useSettingsSummary()
 const save = useAppSetting()
 const currencyOpen = ref(false)
+/** «Курсы · USD, EUR, BTC ›» (Q20): the followed rates on a screen of their own. */
+const rates = useRates()
 
 const themes = computed(() =>
   (['auto', 'light', 'dark'] as const).map((value) => ({ value, label: t(`settings.theme.${value}`) })),
@@ -52,6 +56,13 @@ const language = computed({
       :value="summary.baseCurrency.value"
       data-settings-currency-row
       @click="currencyOpen = true"
+    />
+    <SettingsRow
+      :label="t('settingsRates.title')"
+      :value="rates.summary.value"
+      :to="{ name: 'settings-rates' }"
+      data-settings-rates-row
+      data-tour="settings-rates-row"
     />
     <BaseCurrencyDialog v-model:open="currencyOpen" />
   </SettingsCard>

@@ -1288,6 +1288,8 @@ mod tests {
                 accounts: Vec::new(),
                 group: String::new(),
                 company: None,
+                person: None,
+                exchanger: None,
             },
         )
         .unwrap();

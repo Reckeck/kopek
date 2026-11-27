@@ -1,10 +1,11 @@
 //! «Дозаполнить»: the required requisites a client or supplier still lacks
-//! (spec «Typed contacts», «Дозаполнить»).
+//! (spec «Typed contacts», «Дозаполнить»). The bank details count for a client
+//! too (owner 27.11): documents carry them both ways.
 
 use mwt_base::requisite::RequisiteField;
 use mwt_model::{CompanyProfile, CompanyRequisites, Contact, ContactKind};
 
-use super::sets::{RequisiteSet, required_fields, requisite_set, supplier_fields};
+use super::sets::{RequisiteSet, bank_fields, required_fields, requisite_set};
 
 fn value_of(requisites: &CompanyRequisites, field: RequisiteField) -> &str {
     let bank = &requisites.bank;
@@ -37,9 +38,7 @@ pub fn profile_missing(profile: &CompanyProfile) -> Vec<RequisiteField> {
     if set == RequisiteSet::Ru && requisites.tax_id.len() != 12 {
         wanted.insert(2, RequisiteField::Kpp);
     }
-    if profile.supplier {
-        wanted.extend_from_slice(supplier_fields(set));
-    }
+    wanted.extend_from_slice(bank_fields(set));
     wanted
         .into_iter()
         .filter(|field| value_of(requisites, *field).trim().is_empty())
@@ -81,13 +80,24 @@ mod tests {
         use RequisiteField::*;
         assert_eq!(
             profile_missing(&client("RU")),
-            vec![TaxId, Kpp, RegistrationNumber, LegalAddress]
+            vec![TaxId, Kpp, RegistrationNumber, LegalAddress, Account, Bic]
         );
         let mut entrepreneur = client("RU");
         entrepreneur.requisites.tax_id = "500100732259".into();
+        entrepreneur.requisites.bank.account = "40702810938000012345".into();
+        entrepreneur.requisites.bank.bic = "044525225".into();
         assert_eq!(
             profile_missing(&entrepreneur),
             vec![RegistrationNumber, LegalAddress]
+        );
+    }
+
+    #[test]
+    fn a_client_without_bank_details_is_missing_them_too() {
+        use RequisiteField::*;
+        assert_eq!(
+            profile_missing(&client("DE")),
+            vec![TaxId, LegalAddress, Iban, Swift]
         );
     }
 
@@ -106,7 +116,10 @@ mod tests {
     #[test]
     fn no_country_is_missing_too_and_falls_back_to_the_general_set() {
         use RequisiteField::*;
-        assert_eq!(profile_missing(&client("")), vec![Country, LegalAddress]);
+        assert_eq!(
+            profile_missing(&client("")),
+            vec![Country, LegalAddress, Account, Swift]
+        );
     }
 
     #[test]
@@ -121,6 +134,6 @@ mod tests {
             kind: ContactKind::Company,
             ..person
         };
-        assert_eq!(contact_missing(&company).len(), 4);
+        assert_eq!(contact_missing(&company).len(), 6);
     }
 }

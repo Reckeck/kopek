@@ -22,8 +22,8 @@ export interface QuickFormState {
   amount: string
   /** An exchange's received amount, in the destination wallet's currency. */
   toAmount: string
-  /** The one category of an expense or income. */
-  category: string
+  /** The categories of an expense or income: one, or several subcategories (owner 27.11). */
+  categories: string[]
   /** Local `YYYY-MM-DDTHH:mm`; blank means now. */
   timestamp: string
   /** The counterparty's contact id; blank means nobody. */
@@ -43,7 +43,7 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     fromContactId: '',
     amount: '',
     toAmount: '',
-    category: '',
+    categories: [],
     timestamp: '',
     contactId: '',
     note: '',
@@ -80,7 +80,7 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
     storeId: transfer && form.fromContactId ? null : required(form.storeId, 'pickStore'),
     toStoreId,
     toAmount: form.kind === 'convert' ? positiveAmount(form.toAmount) : null,
-    category: twoWallets ? null : required(form.category, 'pickCategory'),
+    category: twoWallets ? null : required(form.categories.length ? 'picked' : '', 'pickCategory'),
     timestamp: dateBoundsError(form.timestamp),
   }
 }
@@ -109,7 +109,7 @@ export function quickFormToInput(
   const common: TxCommonInput = {
     timestamp: keepOriginalMoment(form.timestamp, null),
     comment: form.note.trim(),
-    categories: isTwoWalletKind(form.kind) || !form.category ? [] : [form.category],
+    categories: isTwoWalletKind(form.kind) ? [] : [...form.categories],
     flow_id: null,
     contact_id: form.contactId || null,
     price_usd: null,

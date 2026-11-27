@@ -34,7 +34,8 @@ const meta = computed(() => txMeta(props.tx))
 const forMonth = computed(() => txForMonthLabel(props.tx))
 /** A debt that brought money in looks like money in (board 438602). */
 const look = computed(() => txRowLook(kind.value, txDebt(props.tx)))
-const icon = computed(() => txRowIcon(look.value, title.value.category ?? meta.value.categories[0] ?? null))
+const first = computed(() => meta.value.categories[0] ?? null)
+const icon = computed(() => txRowIcon(look.value, first.value, first.value ? context.categoryParent(first.value) : null))
 const legs = computed(() => {
   if (props.storeId) return [txLegForStore(props.tx, props.storeId)].filter(Boolean)
   const all = txPrincipalLegs(props.tx)
@@ -76,7 +77,7 @@ const line = computed(() => {
     </span>
     <div class="pointer-events-none relative min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-2">
-        <span class="min-w-0 truncate font-medium" data-tx-title>{{ title.text }}</span>
+        <span class="min-w-0 truncate font-medium" :title="title.text" data-tx-title>{{ title.text }}</span>
         <Badge v-if="forMonth" variant="secondary" :class="TX_TAG_CLASS" data-tx-for-month>
           {{ t('tx.forMonth', { month: forMonth }) }}
         </Badge>

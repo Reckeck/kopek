@@ -15,6 +15,9 @@ use mwt_model::AssetRef;
 use mwt_model::VaultDoc;
 use mwt_model::{AccountRef, DebtEffect, LegRole, Transaction};
 use mwt_model::{CompanyProfile, Contact, ContactAccount, ContactKind, DebtTerms};
+use mwt_model::{ExchangerProfile, PersonProfile};
+
+use crate::contact_kinds::{plan_exchanger, plan_person};
 
 use crate::requisites::{CompanyDraft, plan_company};
 use mwt_money::books::Books;
@@ -87,6 +90,16 @@ pub struct ContactDraft {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub company: Option<CompanyDraft>,
+    /// A person's own fields (a birthday). `None` keeps what is stored;
+    /// ignored for other kinds.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub person: Option<PersonProfile>,
+    /// An exchanger's own fields (platform, P2P). `None` keeps what is stored;
+    /// ignored for other kinds.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub exchanger: Option<ExchangerProfile>,
 }
 
 /// Due date and note for a debt with a contact in one asset.
@@ -150,6 +163,8 @@ pub struct ContactEdit {
     pub accounts: Vec<ContactAccount>,
     pub group: String,
     pub company: Option<CompanyProfile>,
+    pub person: Option<PersonProfile>,
+    pub exchanger: Option<ExchangerProfile>,
 }
 
 /// What `set_debt_terms` will write: the terms of one debt in one asset are
@@ -242,6 +257,8 @@ fn checked_name(draft: &ContactDraft) -> Result<String> {
 pub fn plan_create_contact(draft: ContactDraft, created_at: &str) -> Result<Contact> {
     let name = checked_name(&draft)?;
     let company = plan_company(None, draft.kind, &name, draft.company, created_at)?;
+    let person = plan_person(None, draft.kind, draft.person)?;
+    let exchanger = plan_exchanger(None, draft.kind, draft.exchanger);
     Ok(Contact {
         id: uuid::Uuid::new_v4().to_string(),
         name,
@@ -253,6 +270,8 @@ pub fn plan_create_contact(draft: ContactDraft, created_at: &str) -> Result<Cont
         group: draft.group.trim().to_string(),
         company,
         not_duplicates: Vec::new(),
+        person,
+        exchanger,
     })
 }
 
@@ -268,6 +287,8 @@ pub fn plan_update_contact(
     let name = checked_name(&draft)?;
     let stored = require_contact(doc, id)?;
     let company = plan_company(Some(stored), draft.kind, &name, draft.company, now)?;
+    let person = plan_person(Some(stored), draft.kind, draft.person)?;
+    let exchanger = plan_exchanger(Some(stored), draft.kind, draft.exchanger);
     let mut accounts = clean_accounts(draft.accounts)?;
     for old in &stored.accounts {
         if !accounts.iter().any(|account| account.id == old.id)
@@ -286,6 +307,8 @@ pub fn plan_update_contact(
         accounts,
         group: draft.group.trim().to_string(),
         company,
+        person,
+        exchanger,
     })
 }
 

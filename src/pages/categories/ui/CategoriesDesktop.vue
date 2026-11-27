@@ -47,6 +47,8 @@ const open = computed(() => (screen.tab.value === 'categories' ? screen.shownNod
           :narrow="open"
           @select="(key) => screen.show({ category: key })"
           @add="screen.add"
+          @add-child="screen.addChild"
+          @move="screen.askMove"
           @edit="screen.edit"
           @delete="screen.askDelete"
         />
@@ -68,6 +70,9 @@ const open = computed(() => (screen.tab.value === 'categories' ? screen.shownNod
           :rules="screen.ruleList.value"
           @edit="screen.edit(screen.shownNode.value.category)"
           @delete="screen.askDelete(screen.shownNode.value.category)"
+          @add-child="screen.addChild(screen.shownNode.value.category)"
+          @move="screen.askMove(screen.shownNode.value.category)"
+          @open="(key) => screen.show({ category: key })"
           @rule="(rule) => screen.editRule(rule, screen.shownNode.value?.category.key)"
         />
         <RuleDetails

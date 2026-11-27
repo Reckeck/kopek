@@ -1,6 +1,7 @@
 /** Analytics mock context, months of a filter and money flows. */
 
 import { txLegs, txMeta } from '@/shared/lib/transactions'
+import { countedKeys, rootKeys } from '../category-count'
 import { monthShares } from '../period'
 import type { MockBasis } from '../period'
 
@@ -38,7 +39,14 @@ export interface MockFlow {
   month: string
   date: string
   group: CategoryGroup | null
+  /** The first category: what a label that shows one category reads. */
   key: string
+  /** The categories it carries. */
+  carried: string[]
+  /** Every category it counts in: the carried ones and their parents (spec «Subcategories»). */
+  counted: string[]
+  /** The top-level categories of the carried ones, each once; `['']` without a category. */
+  roots: string[]
   value: number
   incoming: boolean
   txId: string
@@ -51,6 +59,9 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
   return ctx.transactions.flatMap((tx) => {
     const meta = txMeta(tx)
     const key = meta.categories[0] ?? ''
+    const carried = [...meta.categories]
+    const counted = countedKeys(carried, ctx.categories)
+    const roots = rootKeys(carried, ctx.categories)
     const group = ctx.categories.find((entry) => entry.key === key)?.group ?? null
     if (!('topup' in tx) && !('payment' in tx)) return []
     const leg = txLegs(tx).find((entry) => entry.role === 'principal')
@@ -63,6 +74,9 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
       date: meta.timestamp.slice(0, 10),
       group,
       key,
+      carried,
+      counted,
+      roots,
       value: share.value,
       incoming: 'topup' in tx,
       txId: meta.id,

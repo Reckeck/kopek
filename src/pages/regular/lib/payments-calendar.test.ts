@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { chosenDay, itemsAfter, itemsOn, leadDays, markedDays, monthDays, paymentTarget } from './payments-calendar'
+import {
+  chosenDay,
+  itemsAfter,
+  itemsOn,
+  markedDays,
+  monthDays,
+  paymentCells,
+  paymentTarget,
+  shownMonth,
+} from './payments-calendar'
 
 const item = (date: string, amount: string | null, kind: UpcomingKind = 'automation', at = '09:00'): UpcomingItem => ({
   kind,
@@ -17,19 +26,31 @@ const item = (date: string, amount: string | null, kind: UpcomingKind = 'automat
 
 describe('payments calendar', () => {
   it('takes the day from the address only when it is a real day of the month', () => {
-    expect(chosenDay('2026-11-20', '2026-11', '2026-11-18')).toBe('2026-11-20')
-    expect(chosenDay(['2026-11-05'], '2026-11', '2026-11-18')).toBe('2026-11-05')
-    expect(chosenDay('2026-12-01', '2026-11', '2026-11-18')).toBe('2026-11-18')
-    expect(chosenDay('2026-11-31', '2026-11', '2026-11-18')).toBe('2026-11-18')
-    expect(chosenDay('soon', '2026-11', '2026-11-18')).toBe('2026-11-18')
-    expect(chosenDay(undefined, '2026-11', '2026-11-18')).toBe('2026-11-18')
+    expect(chosenDay('2026-11-20', '2026-11')).toBe('2026-11-20')
+    expect(chosenDay(['2026-11-05'], '2026-11')).toBe('2026-11-05')
+    expect(chosenDay('2026-12-01', '2026-11')).toBeNull()
+    expect(chosenDay('2026-11-31', '2026-11')).toBeNull()
+    expect(chosenDay('soon', '2026-11')).toBeNull()
+    expect(chosenDay(undefined, '2026-11')).toBeNull()
   })
 
-  it('lays the month out Monday first', () => {
-    expect(monthDays('2026-11')).toHaveLength(30)
+  it('steps from the running month up to a year ahead', () => {
+    expect(shownMonth('2027-03', '2026-11')).toBe('2027-03')
+    expect(shownMonth('2026-10', '2026-11')).toBe('2026-11')
+    expect(shownMonth('2027-12', '2026-11')).toBe('2026-11')
+    expect(shownMonth('soon', '2026-11')).toBe('2026-11')
     expect(monthDays('2026-02').at(-1)).toBe('2026-02-28')
-    expect(leadDays('2026-11')).toBe(6)
-    expect(leadDays('2026-06')).toBe(0)
+  })
+
+  it('gives a day its planned sum, or a dot without one', () => {
+    const cells = paymentCells([
+      item('2026-11-05', null, 'reminder'),
+      item('2026-11-20', '30000'),
+      item('2026-11-22', '-900'),
+    ])
+    expect(cells['2026-11-20']).toEqual({ value: 30000, income: true })
+    expect(cells['2026-11-22']).toEqual({ value: -900, income: false })
+    expect(cells['2026-11-05']).toEqual({ marked: true })
   })
 
   it('splits the items into the chosen day and the ones after it', () => {

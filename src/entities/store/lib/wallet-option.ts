@@ -11,7 +11,7 @@ export interface WalletRow {
   detail: string
   /** The path joined by «·» («Тинькофф · Карта»): the name on the wallet plate and a sheet row (boards 533927, 532847). */
   fullName: string
-  /** The bound asset, the second line of a sheet row; empty for an unbound wallet. */
+  /** The bound asset, the second line of a sheet row; empty for an unbound wallet and a loyalty programme (its ticker is not a currency). */
   subtitle: string
   /** The balance in the wallet's own currency when it holds one, else in the base currency. */
   balance: string
@@ -24,8 +24,12 @@ export interface WalletRow {
 /** One wallet of the store tree as a two-line row, the same in «To» of an operation and in the search. */
 export function walletRow(node: StoreTreeNode, t: (key: string) => string, baseCurrency: string): WalletRow {
   const parent = node.path.slice(0, -1).join(' › ')
-  const binding =
+  // A loyalty programme's points sit under a ticker of the user's own (`ТИНЬКОФФ`): the balance reads «1 240 бонусов»
+  // through the money formatter, and the ticker is never shown as if it were a currency.
+  const loyalty = node.store.kind === 'loyalty' || !!node.store.loyalty
+  const bound =
     typeof node.store.binding === 'object' && 'asset' in node.store.binding ? node.store.binding.asset.symbol : ''
+  const binding = loyalty ? '' : bound
   // money: plain — a part of a picker option's and a search row's text, joined with the path and the asset
   const baseBalance = formatMoney(node.subtree_base, { currency: baseCurrency })
   const only = node.balances.length === 1 ? node.balances[0] : undefined
@@ -40,6 +44,6 @@ export function walletRow(node: StoreTreeNode, t: (key: string) => string, baseC
     balance,
     icon: storeIcon(node.store),
     color: node.store.color || undefined,
-    haystack: `${node.path.join(' ')} ${binding}`.toLowerCase(),
+    haystack: `${node.path.join(' ')} ${binding}`.toLowerCase().trim(),
   }
 }

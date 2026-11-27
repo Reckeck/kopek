@@ -8,11 +8,12 @@ import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger
  * A panel opened from a button: a bottom sheet on a phone (rule 16), a popover next to the trigger
  * on a desktop, so a short list or a few fields do not stretch across the whole screen. `header`
  * goes above the scrolling body (a search field), `footer` below it. The body keeps a 4 px inset
- * so focus rings of its fields are not clipped by the scroller.
+ * so focus rings of its fields are not clipped by the scroller. The popover centres on its trigger (owner, 27.11); a
+ * row at the window's edge passes `align="end"`.
  */
 const props = withDefaults(
   defineProps<{ title: string; overlay: string; width?: string; showTitle?: boolean; align?: 'start' | 'center' | 'end' }>(),
-  { width: 'w-96', showTitle: false, align: 'start' },
+  { width: 'w-96', showTitle: false, align: 'center' },
 )
 const open = defineModel<boolean>('open', { default: false })
 const phone = useIsPhone()

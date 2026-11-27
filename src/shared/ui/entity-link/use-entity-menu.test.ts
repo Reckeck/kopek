@@ -19,4 +19,13 @@ describe('orderEntityMenu', () => {
   it('draws no separator above the card’s actions when the row has none of its own', () => {
     expect(shape(orderEntityMenu([item('open')], [], [item('operations')]))).toEqual(['open', 'operations'])
   })
+
+  it('moves the card’s own delete below its pin', () => {
+    const menu = orderEntityMenu(
+      [item('open')],
+      [],
+      [item('operations'), item('pin'), item('delete', { destructive: true })],
+    )
+    expect(shape(menu)).toEqual(['open', 'operations', 'pin', '|delete'])
+  })
 })

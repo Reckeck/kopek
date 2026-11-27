@@ -78,6 +78,8 @@ fn main() {
         mwt_model::BankRequisites,
         mwt_model::RequisitesVersion,
         mwt_model::DocumentDefaults,
+        mwt_model::PersonProfile,
+        mwt_model::ExchangerProfile,
         mwt_base::requisite::RequisiteField,
         mwt_base::requisite::RequisiteProblem,
         mwt_base::requisite::RequisiteViolation,

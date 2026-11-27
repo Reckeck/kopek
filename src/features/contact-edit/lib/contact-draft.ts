@@ -1,8 +1,37 @@
 import { detectDetail } from '@/shared/lib/detect-detail'
 
-/** The form of the contact editor (board 848944): what `create_contact` / `update_contact` take. */
-export function contactDraft(contact: Contact | null): ContactDraft {
+import { companyDraftOf } from './company-fields'
+
+/** The own sections of every kind, as the editor keeps them while the kind is switched back and forth. */
+export interface KindSections {
+  company: CompanyDraft
+  person: PersonProfile
+  exchanger: ExchangerProfile
+}
+
+/** The sections a contact starts the editor with: what it has stored, or empty ones. */
+export function kindSections(contact: Contact | null, now = new Date()): KindSections {
   return {
+    company: companyDraftOf(contact?.company, now),
+    person: { birthday: contact?.person?.birthday ?? undefined },
+    exchanger: { platform: contact?.exchanger?.platform ?? '', p2p: contact?.exchanger?.p2p ?? false },
+  }
+}
+
+/** A draft with only the section of its kind: the others stay as stored (the core keeps them). */
+export function withSection(draft: ContactDraft, sections: KindSections): ContactDraft {
+  const { company: _company, person: _person, exchanger: _exchanger, ...common } = draft
+  if (draft.kind === 'company') return { ...common, company: sections.company }
+  if (draft.kind === 'exchanger') return { ...common, exchanger: sections.exchanger }
+  return { ...common, person: sections.person }
+}
+
+/**
+ * The form of the contact editor (board 848944): what `create_contact` / `update_contact` take, with the stored
+ * section of the contact's kind when `now` is given (the base of an edit).
+ */
+export function contactDraft(contact: Contact | null, now?: Date): ContactDraft {
+  const draft: ContactDraft = {
     name: contact?.name ?? '',
     kind: contact?.kind ?? 'person',
     note: contact?.note ?? '',
@@ -10,6 +39,7 @@ export function contactDraft(contact: Contact | null): ContactDraft {
     // A deactivated account stays in the vault (operations use it); the editor shows only the live ones.
     accounts: (contact?.accounts ?? []).filter((account) => account.active).map((account) => ({ ...account })),
   }
+  return now ? withSection(draft, kindSections(contact, now)) : draft
 }
 
 /** A requisite pasted into «+ Реквизит»: its kind and network found from the text (a new one has no id yet). */

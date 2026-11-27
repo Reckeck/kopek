@@ -86,6 +86,8 @@ fn month_summary_counts_income_fixed_and_daily_but_not_internal_or_debts() {
             note: String::new(),
             accounts: Vec::new(),
             company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap()

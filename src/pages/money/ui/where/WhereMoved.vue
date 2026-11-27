@@ -2,14 +2,15 @@
 // money: plain — the card's title names the sum as text
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeftRight, ChevronRight } from 'lucide-vue-next'
-import { RouterLink } from 'vue-router'
+import { ArrowLeftRight, ChevronRight, ListFilter } from 'lucide-vue-next'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { drillTo, lastDay } from '@/shared/lib/drill'
 import { formatDayMonth, formatMoney } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
 import { ListRow } from '@/shared/ui/list-row'
+import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
 import { SectionState } from '@/shared/ui/section-state'
 
 import type { WhereScreen } from '../../model/use-where-view'
@@ -29,6 +30,15 @@ const title = computed(() =>
 )
 const all = computed(() => drillTo({ from: `${props.screen.month}-01`, to: lastDay(props.screen.month), kinds: ['transfer'] }))
 const dayOf = (item: WhereItem) => item.at.slice(0, 10)
+const router = useRouter()
+const openAction = useOpenAction()
+const copyAmount = useCopyAmountAction()
+/** A right click (a long press on touch) on a move: its day's operations, every transfer of the month, the sum. */
+const actionsOf = (item: WhereItem) => () => [
+  openAction(() => void router.push(drillTo({ from: dayOf(item), kinds: ['transfer'] }))),
+  { id: 'all', label: t('budgetWhere.allMoves'), icon: ListFilter, run: () => void router.push(all.value) },
+  { ...copyAmount(item.value ?? 0, { currency: currency.value, decimals: 0 }), hidden: item.value === null },
+]
 const subtitle = (item: WhereItem) => [formatDayMonth(item.at), item.comment].filter(Boolean).join(' · ')
 </script>
 
@@ -45,9 +55,13 @@ const subtitle = (item: WhereItem) => [formatDayMonth(item.at), item.comment].fi
       @retry="props.screen.report.refetch()"
     >
       <div class="divide-y divide-border">
-        <RouterLink
+        <RowMenu
           v-for="(item, index) in view?.movedItems ?? []"
           :key="`${item.at}-${index}`"
+          :actions="actionsOf(item)"
+          :sheet="{ title: t('budgetWhere.to', { name: item.to ?? item.label }), description: subtitle(item) }"
+        >
+        <RouterLink
           :to="drillTo({ from: dayOf(item), kinds: ['transfer'] })"
           class="flex items-center gap-2 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
           data-where-move
@@ -57,6 +71,7 @@ const subtitle = (item: WhereItem) => [formatDayMonth(item.at), item.comment].fi
           </ListRow>
           <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
         </RouterLink>
+        </RowMenu>
       </div>
     </SectionState>
   </Card>

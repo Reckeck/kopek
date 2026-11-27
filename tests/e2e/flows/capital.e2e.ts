@@ -45,6 +45,7 @@ test('«Капитал» shows the capital, its shares and the accounts in both 
 
 test('the crypto row of «Капитал» opens «Крипто» with its coins', async ({ app }) => {
   await app.unlock()
+  await app.cryptoModule(true)
   await app.at('/money/wealth')
   await app.waitFor(`return document.querySelector('[data-capital-crypto-row]') !== null`, 'the crypto row')
   await app.click('[data-capital-crypto-row]')

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useQueryFlag } from '../../model/use-query-flag'
 import { useSecurity } from '../../model/use-security'
 import RaiseDialog from '../sheets/RaiseDialog.vue'
 import ChoiceList from './ChoiceList.vue'
@@ -16,6 +17,12 @@ defineProps<{ title: string }>()
 const { t } = useI18n()
 const security = useSecurity()
 const raiseOpen = ref(false)
+/** «Повысить ›» of the profile's vault card (Q18) lands here with `?raise=1`: the move opens once the level is known. */
+useQueryFlag(
+  'raise',
+  () => (raiseOpen.value = security.level.value !== 'crypto'),
+  () => security.level.value !== null,
+)
 
 const LEVELS = ['ledger', 'pin', 'crypto'] as const
 const choices = computed(() =>

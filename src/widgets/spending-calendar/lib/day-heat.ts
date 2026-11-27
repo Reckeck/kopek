@@ -1,9 +1,3 @@
-/** The heat of a day (board 409200): 0 for nothing spent, then 1–4 by its share of the month's biggest day. */
-export function heatLevel(spent: number, max: number): number {
-  if (spent <= 0 || max <= 0) return 0
-  return Math.min(4, Math.max(1, Math.ceil((spent / max) * 4)))
-}
-
 /** `YYYY-MM-DD` → 0 for Monday … 6 for Sunday. */
 export function weekdayIndex(date: string): number {
   const [year, month, day] = date.split('-').map(Number)

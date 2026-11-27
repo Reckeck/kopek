@@ -23,6 +23,11 @@ function restore(category: Category) {
   })
 }
 
+/** Put a category under `parent`, or at the top level with `null`. */
+function place(key: string, parent: string | null) {
+  return call<Category>('move_category', { input: { key, parent: parent ?? undefined } })
+}
+
 /** What a delete asks: a parent says what happens to its subcategories; `reassignTo` takes the uses of a used one. */
 export interface CategoryDeleteRequest {
   category: Category
@@ -46,9 +51,9 @@ export function useCategoryMutations() {
   const named = (category: Category) => ({ text: '', description: categoryLabel(category, t) })
 
   const create = useMutation({
-    mutationFn: async (draft: CategoryDraft) => {
+    mutationFn: async (draft: CategoryDraft & { parent?: string | null }) => {
       const made = await call<Category>('create_category', {
-        input: { key: null, name: draft.name, group: draft.group },
+        input: { key: null, name: draft.name, group: draft.group, parent: draft.parent ?? undefined },
       })
       if (draft.essential === null && draft.passive === null) return made
       return call<Category>('update_category', { input: { ...draft, key: made.key, name: made.name } })
@@ -62,15 +67,71 @@ export function useCategoryMutations() {
   })
 
   const update = useMutation({
-    mutationFn: async ({ draft, before }: { draft: CategoryDraft & { key: string }; before: Category }) => {
+    /** `parent` (when given) moves it too: out of the old parent first, so a new kind never clashes with it. */
+    mutationFn: async ({
+      draft,
+      before,
+      parent,
+    }: {
+      draft: CategoryDraft & { key: string }
+      before: Category
+      parent?: string | null
+    }) => {
+      const moves = parent !== undefined && parent !== (before.parent ?? null)
+      if (moves && before.parent) await place(before.key, null)
       await call<Category>('update_category', { input: { ...draft, base: before } })
+      if (moves && parent) await place(before.key, parent)
       return before
     },
     onSuccess: refresh,
     meta: {
       success: (data) => ({ ...named(data as Category), text: t('categoriesScreen.toast.saved') }),
       error: 'categoriesScreen.toast.saveFailed',
-      undo: (data) => restore(data as Category),
+      undo: async (data) => {
+        const before = data as Category
+        await place(before.key, null)
+        await restore(before)
+        if (before.parent) await place(before.key, before.parent)
+      },
+    },
+  })
+
+  /**
+   * «Переместить в…» (boards 523170 / 999789) and a row dropped on another one: under `parent`, or to the top level.
+   * A subcategory takes its parent's kind, so a parent of another spending kind changes the category's kind first.
+   */
+  const move = useMutation({
+    mutationFn: async ({ category, parent }: { category: Category; parent: Category | null }) => {
+      if (parent && parent.group !== category.group) {
+        if (category.parent) await place(category.key, null)
+        await call<Category>('update_category', {
+          input: { key: category.key, name: category.name, group: parent.group, essential: null, passive: null },
+        })
+      }
+      await place(category.key, parent?.key ?? null)
+      return category
+    },
+    onSuccess: refresh,
+    meta: {
+      success: (data, variables) => {
+        const { parent } = variables as { parent: Category | null }
+        return {
+          text: parent
+            ? t('subcatScreen.toast.moved', { target: categoryLabel(parent, t) })
+            : t('subcatScreen.toast.lifted'),
+          description: categoryLabel(data as Category, t),
+        }
+      },
+      error: 'subcatScreen.toast.moveFailed',
+      undo: async (data, variables) => {
+        const before = data as Category
+        const { parent } = variables as { parent: Category | null }
+        if (parent && parent.group !== before.group) {
+          await place(before.key, null)
+          await restore(before)
+        }
+        await place(before.key, before.parent ?? null)
+      },
     },
   })
 
@@ -124,5 +185,5 @@ export function useCategoryMutations() {
     },
   })
 
-  return { create, update, archive, remove }
+  return { create, update, move, archive, remove }
 }

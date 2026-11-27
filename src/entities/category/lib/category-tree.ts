@@ -7,8 +7,8 @@ export type CategorySection = 'spend' | 'income'
 export const SPEND_GROUPS: readonly CategoryGroup[] = ['daily', 'fixed', 'savings']
 
 /**
- * One row of the category tree: the category, how many rules lead to it, and its subcategories.
- * `children` stays empty until the core gives a category its parent; the list and its rows already draw a level.
+ * One row of the category tree: the category, how many rules lead to it, and its subcategories (one level: a
+ * subcategory's `children` is always empty).
  */
 export interface CategoryNode {
   category: Category
@@ -38,7 +38,10 @@ export function rulesByCategory(rules: readonly CategorizationRule[] | undefined
 /** The order of the kinds in the spending card (board 523587): everyday first, then fixed payments, then savings. */
 const GROUP_RANK: Record<CategoryGroup, number> = { daily: 0, fixed: 1, savings: 2, income: 0, service: 3 }
 
-/** The section's categories as tree roots: by kind, in the stored order within one; archived ones last. */
+/**
+ * The section's categories as tree roots: by kind, in the stored order within one; archived ones last. Each root
+ * carries its subcategories (live first, then archived); a subcategory whose parent is missing is a root itself.
+ */
 export function categoryForest(
   categories: readonly Category[] | undefined,
   rules: readonly CategorizationRule[] | undefined,
@@ -48,8 +51,22 @@ export function categoryForest(
   const own = (categories ?? [])
     .filter((category) => sectionOf(category.group) === section)
     .sort((left, right) => GROUP_RANK[left.group] - GROUP_RANK[right.group])
-  const ordered = [...own.filter((category) => !category.archived), ...own.filter((category) => category.archived)]
-  return ordered.map((category) => ({ category, rules: counts.get(category.key) ?? 0, children: [] }))
+  const keys = new Set(own.map((category) => category.key))
+  const liveFirst = (list: Category[]) => [
+    ...list.filter((entry) => !entry.archived),
+    ...list.filter((entry) => entry.archived),
+  ]
+  const leaf = (category: Category): CategoryNode => ({ category, rules: counts.get(category.key) ?? 0, children: [] })
+  const roots = liveFirst(own.filter((category) => !category.parent || !keys.has(category.parent)))
+  return roots.map((category) => ({
+    ...leaf(category),
+    children: liveFirst(own.filter((child) => child.parent === category.key)).map(leaf),
+  }))
+}
+
+/** Every node of a forest, roots and their subcategories. */
+export function forestNodes(forest: readonly CategoryNode[]): CategoryNode[] {
+  return forest.flatMap((node) => [node, ...node.children])
 }
 
 /** The line under a row (board: «обязательная · 5 подкатегорий · 3 правила»): what the category is, then its counts. */

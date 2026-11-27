@@ -48,7 +48,7 @@ describe('quickErrors', () => {
   })
 
   it('refuses a zero amount and a date out of range', () => {
-    const form = { ...emptyQuickForm('payment', 'a'), category: 'food', amount: '0', timestamp: '1800-01-01T10:00' }
+    const form = { ...emptyQuickForm('payment', 'a'), categories: ['food'], amount: '0', timestamp: '1800-01-01T10:00' }
     expect(quickErrors(form).amount).toBeTruthy()
     expect(quickErrors(form).timestamp).toBeTruthy()
     expect(Object.values(quickErrors({ ...form, amount: '1.5', timestamp: '' })).some(Boolean)).toBe(false)
@@ -57,7 +57,7 @@ describe('quickErrors', () => {
 
 describe('quickFormToInput', () => {
   it('builds each kind', () => {
-    const base = { ...emptyQuickForm('payment', 's1'), amount: '10', category: 'food' }
+    const base = { ...emptyQuickForm('payment', 's1'), amount: '10', categories: ['food'] }
     expect(quickFormToInput(base, rub)).toMatchObject({
       type: 'payment',
       store_id: 's1',
@@ -86,14 +86,25 @@ describe('quickFormToInput contacts', () => {
 
 describe('nextInSeries', () => {
   it('keeps everything but the amount', () => {
-    const form = { ...emptyQuickForm('payment', 's1'), amount: '10', category: 'food', timestamp: '2026-01-01T10:00' }
+    const form = {
+      ...emptyQuickForm('payment', 's1'),
+      amount: '10',
+      categories: ['food'],
+      timestamp: '2026-01-01T10:00',
+    }
     expect(nextInSeries(form)).toEqual({ ...form, amount: '' })
   })
 })
 
 describe('quickFormToInput counterparty and note', () => {
   it('carries the contact and the trimmed note of an expense', () => {
-    const form = { ...emptyQuickForm('payment', 'a'), category: 'food', amount: '5', contactId: 'c1', note: ' lunch ' }
+    const form = {
+      ...emptyQuickForm('payment', 'a'),
+      categories: ['food'],
+      amount: '5',
+      contactId: 'c1',
+      note: ' lunch ',
+    }
     const input = quickFormToInput(form, rub)
     expect(input.common.contact_id).toBe('c1')
     expect(input.common.comment).toBe('lunch')

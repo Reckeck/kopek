@@ -80,7 +80,11 @@ const kind = computed(() => (ownMove.value ? 'transfer' : txKind(props.tx)))
 const titleOf = useTxTitle()
 /** `Salary`, `Mom`, `Обмен на USDT`, `Transfer`: the currency stays with the sum. */
 const title = computed(() => titleOf(props.tx))
-const badges = computed(() => meta.value.categories.filter((key) => key !== title.value.category))
+/** A title that is not the category (a person, a payee) gets one chip with all the categories: «Продукты › Вода, Хлеб». */
+const first = computed(() => meta.value.categories[0] ?? null)
+const badge = computed(() =>
+  first.value && !title.value.category ? { key: first.value, label: context.categoriesName(meta.value.categories) } : null,
+)
 const meta = computed(() => txMeta(props.tx))
 const legs = computed(() => txPrincipalLegs(props.tx))
 const attached = computed(() => context.attachmentCount(txId(props.tx)))
@@ -100,14 +104,12 @@ const split = computed(() => {
 })
 const shownLegs = computed(() => split.value.shown)
 const explorer = computed(() => txExplorerUrl(props.tx))
-/** The category icon of a spending, the arrow in of money in (board 438602). */
 /** A debt that brought money in looks like money in (board 438602). */
 const look = computed(() => txRowLook(kind.value, debt.value))
-const icon = computed(() => txRowIcon(look.value, title.value.category ?? meta.value.categories[0] ?? null))
+const icon = computed(() => txRowIcon(look.value, first.value, first.value ? context.categoryParent(first.value) : null))
 
 /** Picking on a computer: the box stands in the icon's place. */
 const boxInSlot = computed(() => props.selected !== null && !phone.value)
-
 
 function openExplorer() {
   if (explorer.value) void call('open_explorer', { url: explorer.value })
@@ -172,7 +174,7 @@ const line = computed(() => {
       <!-- One line, never wrapped: the title truncates, the tags keep their place (board 438602). -->
       <div class="pointer-events-none relative flex min-w-0 items-center gap-2 overflow-hidden">
         <!-- With a control beside it (board 454015) the title keeps its word; tags after it give way. -->
-        <span :class="slots.tag ? 'max-w-full shrink-0' : 'min-w-8'" class="truncate font-medium" data-tx-title>{{ title.text }}</span>
+        <span :class="slots.tag ? 'max-w-full shrink-0' : 'min-w-8'" class="truncate font-medium" :title="title.text" data-tx-title>{{ title.text }}</span>
         <span v-if="slots.tag" class="pointer-events-auto relative shrink-0"><slot name="tag" /></span>
         <span
           v-if="attached"
@@ -185,8 +187,8 @@ const line = computed(() => {
         </span>
         <KeptMark v-if="meta.keep" />
         <!-- Links sit above the see-through button; the row's own menu lists them (no menu of their own). -->
-        <Badge v-for="key in badges" :key="key" variant="secondary" :class="TX_TAG_CLASS" class="pointer-events-auto relative">
-          <EntityLink :target="{ kind: 'category', id: key }" :label="context.categoryName(key)" plain :menu="false" />
+        <Badge v-if="badge" variant="secondary" :class="TX_TAG_CLASS" class="pointer-events-auto relative shrink! min-w-0 max-w-[50%]" :title="badge.label">
+          <EntityLink :target="{ kind: 'category', id: badge.key }" :label="badge.label" plain :menu="false" class="min-w-0 truncate" />
         </Badge>
         <Badge v-if="forMonth" variant="secondary" :class="TX_TAG_CLASS" data-tx-for-month>{{ t('tx.forMonth', { month: forMonth }) }}</Badge>
         <Badge v-if="imported" variant="secondary" :class="TX_TAG_CLASS">{{ t('tx.imported') }}</Badge>

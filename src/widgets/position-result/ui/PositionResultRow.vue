@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
-import { ChevronRight, Layers } from 'lucide-vue-next'
+import { RouterLink, useRouter } from 'vue-router'
+import { ChevronRight, Layers, ListFilter } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { CHAIN_LABELS } from '@/shared/lib/chains'
 import { formatPct } from '@/shared/lib/format'
 import { ListRow } from '@/shared/ui/list-row'
+import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
 
 import { positionTitle } from '@/entities/crypto-position'
 import type { PositionResultRowProps } from '../position-result.types'
@@ -22,16 +23,38 @@ const props = defineProps<PositionResultRowProps>()
 const { t } = useI18n()
 
 const target = computed(() => ({ name: 'capital-position', params: { id: props.position.id } }))
+const router = useRouter()
+const openAction = useOpenAction()
+const copyAmount = useCopyAmountAction()
+/** A right click (a long press on touch): the position, the operations of its protocol and network, its worth. */
+const actions = () => [
+  openAction(() => void router.push(target.value)),
+  {
+    id: 'operations',
+    label: t('positionScreen.operations'),
+    icon: ListFilter,
+    run: () =>
+      void router.push({
+        name: 'crypto-operations',
+        query: { protocol: props.position.protocol, chain: props.position.chain, account: props.position.account_id },
+      }),
+  },
+  { ...copyAmount(props.position.value_usd ?? 0, { currency: 'USD', decimals: 0 }), hidden: !known(props.position.value_usd) },
+]
 const known = (value: string | undefined | null): value is string => value !== undefined && value !== null
 const note = computed(() => {
   const apr = props.position.apr
   if (known(apr) && props.position.kind !== 'pool') return t('cryptoTrack.result.apr', { rate: formatPct(Number(apr) * 100, { decimals: 1 }) })
   return CHAIN_LABELS[props.position.chain]
 })
+// RowMenu renders no element of its own: the row's class and data attributes go on the link.
+defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
+  <RowMenu :actions="actions" :sheet="{ title: positionTitle(props.position) }">
   <RouterLink
+    v-bind="$attrs"
     :to="target"
     class="flex items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
     data-position-row
@@ -60,4 +83,5 @@ const note = computed(() => {
     </ListRow>
     <ChevronRight class="size-4.5 shrink-0 text-tertiary" />
   </RouterLink>
+  </RowMenu>
 </template>

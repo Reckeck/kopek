@@ -104,6 +104,7 @@ export const mockContacts: Contact[] = [
     archived: false,
     created_at: new Date().toISOString(),
     group: 'P2P',
+    exchanger: { platform: 'Bybit P2P', p2p: true },
   },
   {
     id: 'mock-contact-mom',
@@ -155,6 +156,7 @@ export const mockContacts: Contact[] = [
     archived: false,
     created_at: new Date().toISOString(),
     group: 'Семья',
+    person: { birthday: '1962-03-08' },
   },
   {
     id: 'mock-contact-sergey',

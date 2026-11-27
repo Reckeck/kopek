@@ -13,6 +13,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 import { debtSide } from '../lib/people-balances'
 import { useContactDebt } from '../model/use-contact-debt'
 import ContactAbout from './ContactAbout.vue'
+import DuplicateNotice from './DuplicateNotice.vue'
 import DebtDialog from './DebtDialog.vue'
 import SettleDebtDialog from './SettleDebtDialog.vue'
 
@@ -56,6 +57,7 @@ function pickTab(value: unknown) {
         <X />
       </Button>
     </div>
+    <DuplicateNotice :contact-id="props.contactId" />
     <div class="grid min-w-0">
       <p class="truncate text-sm text-muted-foreground">{{ t(`contactsScreen.side.${side}`) }}</p>
       <p class="figure truncate">

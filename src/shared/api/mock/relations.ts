@@ -2,6 +2,7 @@
 
 import { assetKey } from '@/shared/lib/asset-ref'
 import { txContactIds, txId, txLegs, txMeta } from '@/shared/lib/transactions'
+import { matchesCategory } from './category-count'
 import { mockStores, mockTransactions } from './demo'
 import { mockCategories, mockContacts } from './ledger/seed'
 import { mockOverview, mockOwnPositions, mockStore } from './tree'
@@ -68,7 +69,11 @@ function relations(target: EntityRef): RelationGroup[] {
       ]
     }
     case 'category':
-      return group('transactions', txItems(mockTransactions.filter((tx) => txMeta(tx).categories.includes(id))))
+      // The counting rule: a category's card lists what carries it or one of its subcategories.
+      return group(
+        'transactions',
+        txItems(mockTransactions.filter((tx) => matchesCategory(txMeta(tx).categories, id, false, mockCategories))),
+      )
     case 'contact':
       return group('transactions', txItems(mockTransactions.filter((tx) => txContactIds(tx).includes(id))))
     case 'goal': {

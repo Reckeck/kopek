@@ -5,6 +5,7 @@ import { Info } from 'lucide-vue-next'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
 
 import { useWhereView } from './model/use-where-view'
+import WhereCategories from './ui/where/WhereCategories.vue'
 import WhereHero from './ui/where/WhereHero.vue'
 import WhereLines from './ui/where/WhereLines.vue'
 import WhereMoved from './ui/where/WhereMoved.vue'
@@ -25,6 +26,7 @@ const screen = useWhereView()
       <WhereLines :screen="screen" />
     </div>
     <div class="grid min-w-0 gap-4 md:gap-6">
+      <WhereCategories :screen="screen" />
       <WhereMoved :screen="screen" />
       <Alert variant="muted" data-where-note>
         <Info />

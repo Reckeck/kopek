@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { heatLevel, weekdayIndex, weekdayRatio } from './day-heat'
-
-describe('heatLevel', () => {
-  it('is 0 for nothing spent and 1–4 by the share of the biggest day', () => {
-    expect(heatLevel(0, 100)).toBe(0)
-    expect(heatLevel(1, 100)).toBe(1)
-    expect(heatLevel(50, 100)).toBe(2)
-    expect(heatLevel(100, 100)).toBe(4)
-  })
-})
+import { weekdayIndex, weekdayRatio } from './day-heat'
 
 describe('weekdayRatio', () => {
   const days = [

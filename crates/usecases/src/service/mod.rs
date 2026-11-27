@@ -569,6 +569,9 @@ impl Session {
         if let Some(hidden) = input.onboarding_checklist_hidden {
             settings.onboarding_checklist_hidden = hidden;
         }
+        if let Some(off) = input.crypto_module_off {
+            settings.crypto_module_off = off;
+        }
         // `input.crypto` is read for compatibility and ignored: the answer is derived (spec E14).
         if let Some(interval) = input.fx_refresh_interval_sec {
             settings.fx_refresh_interval_sec = interval.clamp(30, 3600);
@@ -3194,6 +3197,7 @@ mod persist_tests {
             onboarding_checklist_hidden: true,
             schedule_timezone: Some("Asia/Bangkok".into()),
             crypto_raise_pending: true,
+            crypto_module_off: true,
             migrations_done: vec!["m6".into()],
         };
 
@@ -3205,6 +3209,33 @@ mod persist_tests {
         assert_eq!(
             reopened.settings, edited,
             "settings reverted across a restart"
+        );
+    }
+
+    #[test]
+    fn the_crypto_module_switch_keeps_the_module_data() {
+        let (_dir, mut vault) = crate::service::test_support::empty_vault();
+        assert!(!vault.doc.settings.crypto_module_off, "on by default");
+        let switch = |off: bool| crate::ipc_contract::UpdateSettingsInput {
+            crypto_module_off: Some(off),
+            ..Default::default()
+        };
+        let accounts = vault.doc.crypto_accounts.clone();
+        assert!(
+            vault
+                .update_settings(switch(true))
+                .unwrap()
+                .crypto_module_off
+        );
+        assert_eq!(
+            vault.doc.crypto_accounts, accounts,
+            "switching off deletes nothing"
+        );
+        assert!(
+            !vault
+                .update_settings(switch(false))
+                .unwrap()
+                .crypto_module_off
         );
     }
 

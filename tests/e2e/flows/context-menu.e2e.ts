@@ -61,3 +61,22 @@ test('a right click on a Home operation offers the operations row menu', async (
   // No card opened under the menu.
   expect(await app.exists('[data-tx-card-actions]')).toBe(false)
 })
+
+// Owner, 27.11: a reminder is deleted from its menu too (the row's own button is hover-only), after a question.
+test('«Delete» in a reminder row’s menu asks first and removes the reminder', async ({ app }) => {
+  await app.unlock()
+  await app.at('/automations/reminders', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-reminder-row]') !== null`, 'a reminder row')
+  const before = await app.page.eval<number>(`return document.querySelectorAll('[data-reminder-row]').length`)
+  await rightClick(app, '[data-reminder-row]')
+  await app.waitFor(`return document.querySelector('[data-context-menu]') !== null`, 'the reminder menu')
+  await app.clickText('[data-context-menu] [role="menuitem"]', '^Delete$')
+  await app.waitFor(`return document.querySelector('[data-overlay="entity-delete"]') !== null`, 'the question')
+  // Asking deletes nothing.
+  expect(await app.page.eval<number>(`return document.querySelectorAll('[data-reminder-row]').length`)).toBe(before)
+  await app.clickText('[data-overlay="entity-delete"] button', '^Delete$')
+  await app.waitFor(
+    `return document.querySelectorAll('[data-reminder-row]').length === ${before - 1}`,
+    'the reminder gone',
+  )
+})

@@ -19,7 +19,7 @@ portfolio container, not an asset; an asset is represented by a `Holding` inside
 | `fx_cache` | `Vec<FxPoint>` | units per 1 USD for currencies |
 | `exchanges` | `Exchanges` | exchange keys (see below); not exported to TS |
 | `pending_imports` | `Vec<PendingImport>` | Bybit trades awaiting confirmation |
-| `contacts` | `Vec<Contact>` | external parties and their requisites; `serde(default)`: `company?: CompanyProfile` — the business profile of a «Компания / ИП» (roles client/supplier, the requisites of its country set, their dated `history` of `RequisitesVersion { valid_from?, name, requisites, replaced_at }`, contact person, documents e-mail, document defaults; counts only while `kind` is `company`), `not_duplicates: Vec<id>` — contacts marked «Это разные» (spec «Typed contacts»; additive, no format bump) |
+| `contacts` | `Vec<Contact>` | external parties and their requisites; `serde(default)`: `company?: CompanyProfile` — the business profile of a «Компания / ИП» (roles client/supplier, the requisites of its country set, their dated `history` of `RequisitesVersion { valid_from?, name, requisites, replaced_at }`, contact person, documents e-mail, document defaults; counts only while `kind` is `company`), `not_duplicates: Vec<id>` — contacts marked «Это разные», `person?: PersonProfile { birthday? }` (counts while `kind` is `person`), `exchanger?: ExchangerProfile { platform, p2p }` (counts while `kind` is `exchanger`) (spec «Typed contacts», owner 27.11; additive, no format bump) |
 | `categorization_rules` | `Vec<CategorizationRule>` | "text → category" |
 | `manual_prices` | `Vec<ManualPrice>` | a manual valuation of property |
 | `envelopes` | `Vec<Envelope>` | envelopes (see above) |
@@ -44,7 +44,7 @@ a month carrying over the remainder, the default; `until_income` — until the n
 income), `budget_currency` (empty = the base currency), `notifications` (v2:
 system notifications on/off, hide details while the vault is locked,
 the time of auto-reminders, per category — on/off, how many days ahead, whether to create
-auto-reminders), `inflation_manual` (flat annual inflation by lowercase currency, only where the group differs from the shipped table; group data), `crypto_raise_pending` (device flag: the raise to level 3 re-encrypted the vault and has not finished archiving the hand-kept crypto wallets; set by the raise, cleared when the archiving is done, and the only thing that makes an open archive them), `inflation_adopted` (device flag: this device copied its old app-config rates into `inflation_manual`).
+auto-reminders), `inflation_manual` (flat annual inflation by lowercase currency, only where the group differs from the shipped table; group data), `crypto_raise_pending` (device flag: the raise to level 3 re-encrypted the vault and has not finished archiving the hand-kept crypto wallets; set by the raise, cleared when the archiving is done, and the only thing that makes an open archive them), `crypto_module_off` (group flag: the user switched the crypto module off in Settings › «Модули»; the UI hides the module's screens, its records stay; the module shows only at level 3 anyway), `inflation_adopted` (device flag: this device copied its old app-config rates into `inflation_manual`).
 
 Settings that describe the **user**, not this vault, live not in the document
 but next to the app — see "App settings" below.

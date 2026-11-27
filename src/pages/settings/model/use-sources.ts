@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { CRYPTO_ACCOUNTS_KEY, useCryptoSyncStatus } from '@/entities/crypto-account'
 import { call } from '@/shared/api/ipc'
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { useSettingsStore } from '@/shared/store/settings'
 
 export interface SourceSwitch {
@@ -22,18 +23,23 @@ export function useSources() {
   const settings = useSettingsStore()
   const queryClient = useQueryClient()
   const crypto = useCryptoSyncStatus()
+  /** Following addresses and the networks are the crypto module's: listed only while it shows (owner, Q17). */
+  const module = useCryptoModule()
   const networks = useQuery({
     queryKey: ['crypto-network-settings'],
     queryFn: () => call<NetworkSettings>('crypto_network_settings'),
     placeholderData: keepPreviousData,
   })
 
-  const switches = computed<SourceSwitch[]>(() => [
-    { id: 'rates', on: true, fixed: true },
-    { id: 'prices', on: true, fixed: true },
-    { id: 'addresses', on: crypto.data.value?.consent === true, fixed: false },
-    { id: 'enrichment', on: settings.app?.enrichment_opt_in === true, fixed: false },
-  ])
+  const switches = computed(() => {
+    const all: SourceSwitch[] = [
+      { id: 'rates', on: true, fixed: true },
+      { id: 'prices', on: true, fixed: true },
+      { id: 'addresses', on: crypto.data.value?.consent === true, fixed: false },
+      { id: 'enrichment', on: settings.app?.enrichment_opt_in === true, fixed: false },
+    ]
+    return all.filter((item) => item.id !== 'addresses' || module.on.value)
+  })
   /** The fee lookup was never answered: the switch is off and asks every time. */
   const enrichmentAsks = computed(() => (settings.app?.enrichment_opt_in ?? null) === null)
 
@@ -58,7 +64,15 @@ export function useSources() {
   const onCount = computed(() => switches.value.filter((item) => item.on).length)
   const label = computed(() => t('settingsScreen.sourcesOn', { count: onCount.value }))
 
-  return { switches, enrichmentAsks, toggle, networkCount, label, pending: computed(() => consent.isPending.value) }
+  return {
+    switches,
+    enrichmentAsks,
+    toggle,
+    networkCount,
+    label,
+    cryptoModule: module.on,
+    pending: computed(() => consent.isPending.value),
+  }
 }
 
 /** The «4 включено» of the «Источники данных» row. */

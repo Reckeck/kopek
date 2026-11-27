@@ -58,7 +58,7 @@ export const moneyRoutes: RouteRecordRaw = {
           path: 'where',
           name: 'money-where',
           component: () => import('@/pages/money').then((page) => page.MoneyWhere),
-          meta: { i18n: 'nav.section.budget', group: 'where' },
+          meta: { i18n: 'money.tab.where', group: 'where' },
         },
         {
           // «Регулярные» (boards 481915, 1028828, 483684): the repeats, the subscriptions and the utilities' bill.
@@ -80,12 +80,6 @@ export const moneyRoutes: RouteRecordRaw = {
           name: 'money-payments-calendar',
           component: () => import('@/pages/regular').then((page) => page.PaymentsCalendarPage),
           meta: { i18n: 'paymentsCalendar.title', group: 'plan' },
-        },
-        {
-          path: 'calculator',
-          name: 'money-calculator',
-          component: () => import('@/pages/money').then((page) => page.MoneyCalculator),
-          meta: { i18n: 'nav.section.budget', group: 'calculator' },
         },
         {
           path: 'health',

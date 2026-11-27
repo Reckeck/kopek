@@ -24,6 +24,7 @@ async function follow(app: { page: { eval<T>(code: string): Promise<T> } }) {
 for (const width of [1280, 390] as const) {
   test(`a followed address: card, settings entry and quarantine, ${width}px`, async ({ app }) => {
     await app.unlock()
+    await app.cryptoModule(true)
     await follow(app)
     await app.at('/crypto/positions', { width, theme: 'light' })
     await app.waitFor(`return document.querySelector('[data-tour="crypto-overview"]') !== null`, 'the address card')
@@ -41,6 +42,7 @@ for (const width of [1280, 390] as const) {
 
 test('the network settings entry opens the data sources', async ({ app }) => {
   await app.unlock()
+  await app.cryptoModule(true)
   await follow(app)
   await app.at('/crypto/positions', { width: 1280, theme: 'light' })
   await app.waitFor(`return document.querySelector('[data-network-settings]') !== null`, 'the settings entry')
@@ -51,6 +53,7 @@ test('the network settings entry opens the data sources', async ({ app }) => {
 
 test('recognising a quarantined token takes it out of the quarantine after a review', async ({ app }) => {
   await app.unlock()
+  await app.cryptoModule(true)
   await follow(app)
   await app.at('/crypto/positions', { width: 1280, theme: 'light' })
   await app.waitFor(`return document.querySelector('[data-quarantine-recognize]') !== null`, 'a quarantined token')

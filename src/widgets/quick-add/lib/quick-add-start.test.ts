@@ -39,7 +39,7 @@ describe('startForm', () => {
     expect(startForm({ kind: 'transfer', toStoreId: 'b', category: 'food' }, ['a', 'b'], NOW)).toMatchObject({
       kind: 'transfer',
       toStoreId: 'b',
-      category: 'food',
+      categories: ['food'],
     })
   })
 

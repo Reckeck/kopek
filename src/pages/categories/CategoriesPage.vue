@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { CategoryDeleteDialog, CategoryEditDialog } from '@/features/category-edit'
+import { LimitEditor } from '@/features/budget-edit'
+import { CategoryDeleteDialog, CategoryEditDialog, CategoryMoveDialog } from '@/features/category-edit'
 import { RuleEditDialog } from '@/features/categorization-rule-edit'
 import { useIsPhone } from '@/shared/lib/phone'
 
-import { rulesValue } from './lib/categories-tab'
+import { rulesOf, rulesValue } from './lib/categories-tab'
 import { useCategoriesScreen } from './model/use-categories-screen'
+import { useCategoryLimit } from './model/use-category-limit'
 import CategoriesDesktop from './ui/CategoriesDesktop.vue'
 import CategoriesPhone from './ui/CategoriesPhone.vue'
 
@@ -20,6 +22,16 @@ const screen = useCategoriesScreen()
 
 const pickedRules = computed(() => (screen.picked.value ? rulesValue(screen.ruleList.value, screen.picked.value.key) : ''))
 const pickedRuleCount = computed(() => screen.ruleList.value.filter((rule) => rule.category === screen.picked.value?.key).length)
+const limit = useCategoryLimit(screen.picked, screen.editOpen)
+/**
+ * The editor's «Правила» row: a subcategory goes to a rule of its own (the first one, or a new one for it, over the
+ * editor); a top-level category to the rules tab.
+ */
+function openRules() {
+  const category = screen.picked.value
+  if (!category?.parent) return screen.openRules()
+  screen.editRule(rulesOf(screen.ruleList.value, category.key)[0] ?? null, category.key)
+}
 function deleted(key: string) {
   if (screen.shownNode.value?.category.key === key) screen.closePanel()
 }
@@ -32,9 +44,13 @@ function deleted(key: string) {
     v-model:open="screen.editOpen.value"
     :category="screen.picked.value"
     :group="screen.newGroup.value"
+    :parent="screen.newParent.value"
     :rules="pickedRules"
-    @rules="screen.openRules"
+    :limit="limit.own.value"
+    @rules="openRules"
+    @limit="limit.open.value = true"
   />
+  <LimitEditor v-model:open="limit.open.value" :budget="limit.own.value" :category="screen.picked.value?.key" />
   <RuleEditDialog
     v-model:open="screen.ruleOpen.value"
     :rule="screen.pickedRule.value"
@@ -47,4 +63,5 @@ function deleted(key: string) {
     :rule-count="pickedRuleCount"
     @deleted="deleted"
   />
+  <CategoryMoveDialog v-model:open="screen.moveOpen.value" :category="screen.picked.value" :rule-count="pickedRuleCount" />
 </template>

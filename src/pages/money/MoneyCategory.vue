@@ -14,6 +14,7 @@ import CategoryLimit from './ui/category/CategoryLimit.vue'
 import CategoryMonths from './ui/category/CategoryMonths.vue'
 import CategoryOperations from './ui/category/CategoryOperations.vue'
 import CategoryPlaces from './ui/category/CategoryPlaces.vue'
+import CategorySubcategories from './ui/category/CategorySubcategories.vue'
 
 /**
  * A category's month (phone 475463, desktop 476072), from a category row of the Budget: the burn-up against the
@@ -30,6 +31,8 @@ const editOpen = ref(false)
 const moveOpen = ref(false)
 const overspend = useOverspend(view, moveOpen)
 const over = computed(() => !view.isPast && view.over.value > 0 && overspend.target.value !== null)
+/** A parent's month lists its subcategories (board 524515). */
+const hasChildren = computed(() => view.children.value.length > 0)
 const moved = () => void router.push({ name: 'money' })
 </script>
 
@@ -37,6 +40,7 @@ const moved = () => void router.push({ name: 'money' })
   <div v-if="isPhone" class="grid grid-cols-1 gap-4" data-money-category>
     <CategoryHero :view="view" />
     <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
+    <CategorySubcategories v-if="hasChildren" :view="view" />
     <CategoryMonths :view="view" />
     <CategoryPlaces :view="view" />
     <CategoryOperations :view="view" />
@@ -48,6 +52,7 @@ const moved = () => void router.push({ name: 'money' })
     </div>
     <div class="grid min-w-0 gap-6">
       <CategoryLimit :view="view" @edit="editOpen = true" />
+      <CategorySubcategories v-if="hasChildren" :view="view" />
       <CategoryMonths :view="view" />
       <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
     </div>

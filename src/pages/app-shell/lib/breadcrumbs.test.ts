@@ -25,6 +25,15 @@ describe('breadcrumbs', () => {
     ])
   })
 
+  it('leads a tool back to «Инструменты» and the rates to «Настройки»', () => {
+    expect(breadcrumbs(at('tools'), null)).toEqual([])
+    expect(breadcrumbs(at('money-calculator', {}, { scenario: 'x' }), null)).toEqual([
+      { key: 'tools.title', to: { name: 'tools' } },
+    ])
+    expect(breadcrumbs(at('tools-converter'), null)).toEqual([{ key: 'tools.title', to: { name: 'tools' } }])
+    expect(breadcrumbs(at('settings-rates'), null)).toEqual([{ key: 'settingsShell.title', to: { name: 'settings' } }])
+  })
+
   it('leads a nested page back to its section root, keeping the Budget month', () => {
     expect(breadcrumbs(at('money-category', { key: 'cafe' }, { month: '2026-10', view: 'x' }), null)).toEqual([
       { key: 'nav.section.budget', to: { name: 'money', query: { month: '2026-10' } } },
@@ -34,6 +43,15 @@ describe('breadcrumbs', () => {
     ])
     expect(breadcrumbs(at('transactions-day', { date: '2026-11-07' }), null)).toEqual([
       { key: 'nav.section.operations', to: { name: 'transactions', query: {} } },
+    ])
+    expect(breadcrumbs(at('crypto-module', {}, { from: '/crypto' }), null)).toEqual([
+      { key: 'nav.section.capital', to: { name: 'money-wealth', query: {} } },
+    ])
+  })
+
+  it('leads «Куда ушли» to Budget alone (the page is titled by its own name)', () => {
+    expect(breadcrumbs(at('money-where'), null)).toEqual([
+      { key: 'nav.section.budget', to: { name: 'money', query: {} } },
     ])
   })
 
@@ -45,6 +63,13 @@ describe('breadcrumbs', () => {
     expect(breadcrumbs(at('wallet-history', { id: 's1' }), 'Тинькофф')).toEqual([
       { key: 'nav.section.capital', to: { name: 'money-wealth', query: {} } },
       { text: 'Тинькофф', to: { name: 'wallet', params: { id: 's1' } } },
+    ])
+  })
+
+  it("puts a company's requisites history under the contacts list", () => {
+    expect(breadcrumbs(at('people-contact-requisites', { id: 'c1' }), null).map((crumb) => crumb.key)).toEqual([
+      'nav.section.people',
+      'peopleScreen.contactsTitle',
     ])
   })
 

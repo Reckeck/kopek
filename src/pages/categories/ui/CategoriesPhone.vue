@@ -44,6 +44,7 @@ const retry = () => {
         :error="screen.categories.error.value"
         data-tour="categories-spend"
         @add="screen.add('daily')"
+        @add-child="screen.addChild"
         @open="(picked) => screen.show({ category: picked.category.key })"
         @retry="retry"
       />
@@ -54,6 +55,7 @@ const retry = () => {
         :loading="loading"
         :error="screen.categories.error.value"
         @add="screen.add('income')"
+        @add-child="screen.addChild"
         @open="(picked) => screen.show({ category: picked.category.key })"
         @retry="retry"
       />
@@ -92,6 +94,9 @@ const retry = () => {
         bare
         @edit="screen.edit(node.category)"
         @delete="screen.askDelete(node.category)"
+        @add-child="screen.addChild(node.category)"
+        @move="screen.askMove(node.category)"
+        @open="(key) => screen.show({ category: key })"
         @rule="(rule) => screen.editRule(rule, node?.category.key)"
       />
     </Dialog>

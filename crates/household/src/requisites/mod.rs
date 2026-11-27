@@ -227,6 +227,7 @@ pub fn contact_overviews(contacts: &[Contact], filter: &ContactFilter) -> Vec<Co
 mod tests {
     use super::*;
     use mwt_base::requisite::RequisiteProblem;
+    use mwt_model::BankRequisites;
     use pretty_assertions::assert_eq;
 
     fn romashka() -> CompanyDraft {
@@ -238,6 +239,11 @@ mod tests {
                 kpp: "770101001".into(),
                 registration_number: "1157746123457".into(),
                 legal_address: " Москва, ул. Мясницкая, д. 12, оф. 4 ".into(),
+                bank: BankRequisites {
+                    account: "40702810938000012345".into(),
+                    bic: "044525225".into(),
+                    ..BankRequisites::default()
+                },
                 ..CompanyRequisites::default()
             },
             docs_email: "docs@romashka.example".into(),

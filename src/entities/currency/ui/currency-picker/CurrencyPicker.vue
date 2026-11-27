@@ -159,7 +159,7 @@ function retryCatalog() {
       </ComboboxAnchor>
 
       <!-- Above dialogs (z-50): the picker opens inside forms in dialogs. -->
-      <ComboboxList class="z-[60] w-[var(--reka-combobox-trigger-width)] min-w-[min(14rem,calc(100vw-2rem))]" align="start">
+      <ComboboxList class="z-[60] w-[var(--reka-combobox-trigger-width)] min-w-[min(14rem,calc(100vw-2rem))]">
         <ComboboxInput
           v-model="search"
           auto-focus

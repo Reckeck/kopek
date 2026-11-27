@@ -34,7 +34,7 @@ watchEffect(() => {
 onScopeDispose(() => {
   txCardInline.value = false
 })
-/** A wide window's calendar: its day and «Впереди» are a column from the switch's row down (board 375046). */
+/** A wide window's calendar: the chosen day's panel is a column from the switch's row down, only while a day is open. */
 const dayAside = computed(() => wide.value && route.name === 'transactions-calendar')
 const cardId = computed(() => (inline.value && nav.top.value?.kind === 'tx' ? nav.top.value.id : null))
 
@@ -66,7 +66,7 @@ const tabs = computed(() => [
     </div>
     <!-- From the toolbar to the window's bottom edge, whatever the list's length (board 438825). -->
     <!-- A result's «Выборка» (board 409535): the same column, under the card when one is open. -->
-    <div v-if="dayAside" :id="OPS_DAY_ASIDE_ID" class="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-6 lg:w-105" />
+    <div v-if="dayAside" :id="OPS_DAY_ASIDE_ID" class="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-6 empty:hidden lg:w-100" />
     <div v-if="inline" v-show="!cardId" :id="OPS_ASIDE_ID" class="shrink-0 empty:hidden lg:w-95" />
     <TxCardPanel
       v-if="cardId"

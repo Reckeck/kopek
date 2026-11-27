@@ -1,43 +1,54 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Archive, ArchiveRestore, Pencil, Trash2 } from 'lucide-vue-next'
+import { ChevronDown, ChevronUp } from 'lucide-vue-next'
 
-import type { CategoryNode } from '@/entities/category'
-import { useCategoryMutations } from '@/features/category-edit'
+import { type CategoryNode, subtitleParts, subtitleText } from '@/entities/category'
 import { categoryLabel } from '@/shared/lib/categories'
 import { categoryIcon } from '@/shared/lib/category-icons'
 import { cn } from '@/shared/lib/utils'
 import { ActionMenu } from '@/shared/ui/action-menu'
 import { Button } from '@/shared/ui/button'
-import type { UiAction } from '@/shared/ui/context-menu'
 import { RowMenu } from '@/shared/ui/row-menu'
 import { TableCell, TableRow } from '@/shared/ui/table'
 
 import { markOf } from '../lib/categories-tab'
+import { useCategoryActions } from '../model/use-category-actions'
 
 /**
- * One category of the desktop table: the icon and the name (the row picks it), the kind, the mark, how many rules lead
- * to it, and «⋯» — «Изменить», «В архив» / «Вернуть», «Удалить». The whole row takes the hover and the picked fill.
+ * One category of the desktop table (board 523587 tree): the icon, the name and its line («обязательная · 5
+ * подкатегорий · 3 правила»; the row picks it), a round ⌃/⌄ when it has subcategories, the kind, the mark, how many
+ * rules lead to it, and «⋯». A subcategory (`depth` 1) is the smaller, indented row behind a guide line. A row can be
+ * dragged onto another category (`drop` marks it as the target).
  */
-const props = defineProps<{ node: CategoryNode; picked: boolean; narrow?: boolean }>()
-const emit = defineEmits<{ select: []; edit: []; delete: [] }>()
-const { t } = useI18n()
-const { archive } = useCategoryMutations()
+const props = defineProps<{
+  node: CategoryNode
+  picked: boolean
+  narrow?: boolean
+  depth?: number
+  expanded?: boolean
+  /** A dragged row hovers it and may go inside it. */
+  dropTarget?: boolean
+  /** `draggable` and the drag listeners of the table (`use-category-drag`). */
+  drag?: Record<string, unknown>
+}>()
+const emit = defineEmits<{ select: []; edit: []; delete: []; addChild: []; move: []; toggle: [] }>()
+const { t, locale } = useI18n()
 
 const category = computed(() => props.node.category)
+const nested = computed(() => (props.depth ?? 0) > 0)
 const label = computed(() => categoryLabel(category.value, t))
+/** The kind, the mark and the rules have columns of their own: the line says only «в архиве» and «5 подкатегорий». */
+const line = computed(() =>
+  subtitleText(subtitleParts(props.node).filter((part) => part.key === 'archived' || part.key === 'children'), t, locale.value),
+)
 const mark = computed(() => markOf(category.value))
-const actions = computed<UiAction[]>(() => [
-  { id: 'edit', icon: Pencil, label: t('actions.edit'), opens: true, run: () => emit('edit') },
-  {
-    id: 'archive',
-    icon: category.value.archived ? ArchiveRestore : Archive,
-    label: t(category.value.archived ? 'categoriesScreen.actions.restore' : 'categoriesScreen.actions.archive'),
-    run: () => archive.mutate({ category: category.value, archived: !category.value.archived }),
-  },
-  { id: 'delete', icon: Trash2, label: t('actions.delete'), destructive: true, separated: true, opens: true, run: () => emit('delete') },
-])
+const actions = useCategoryActions(category, {
+  edit: () => emit('edit'),
+  delete: () => emit('delete'),
+  addChild: () => emit('addChild'),
+  move: () => emit('move'),
+})
 const CELL = 'max-w-0 truncate py-2 text-sm'
 </script>
 
@@ -45,27 +56,48 @@ const CELL = 'max-w-0 truncate py-2 text-sm'
   <!-- The right click (a long press on touch) lists the same actions as «⋯». -->
   <RowMenu :actions="actions" :sheet="{ title: label }">
   <TableRow
-    class="cursor-pointer hover:bg-transparent data-[state=selected]:bg-muted/60 pointer-fine:hover:bg-muted/40"
+    :class="cn('cursor-pointer hover:bg-transparent data-[state=selected]:bg-muted/60 pointer-fine:hover:bg-muted/40',
+      nested && 'border-b-0', props.dropTarget && 'bg-muted outline-2 -outline-offset-2 outline-ring')"
     :data-state="props.picked ? 'selected' : undefined"
     :data-category-row="category.key"
+    :data-category-depth="props.depth ?? 0"
+    v-bind="props.drag"
     @click="emit('select')"
   >
     <TableCell class="max-w-0 p-0 pl-2">
-      <Button
-        variant="ghost"
-        size="block"
-        class="w-full gap-3 rounded-none px-2 py-2 hover:bg-transparent active:bg-transparent"
-        :aria-pressed="props.picked"
-        @click.stop="emit('select')"
-      >
-        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-muted [&_svg]:size-5">
-          <component :is="categoryIcon(category.key)" aria-hidden="true" />
-        </span>
-        <span class="grid min-w-0">
-          <span :class="cn('truncate text-base font-medium', category.archived && 'text-muted-foreground')">{{ label }}</span>
-          <span v-if="category.archived" class="truncate text-xs text-muted-foreground">{{ t('categoryTree.sub.archived') }}</span>
-        </span>
-      </Button>
+      <div :class="cn('flex items-center', nested && 'ml-6 border-l border-border pl-1')">
+        <Button
+          variant="ghost"
+          size="block"
+          :class="cn('min-w-0 flex-1 gap-3 rounded-none px-2 hover:bg-transparent active:bg-transparent', nested ? 'py-1.5' : 'py-2')"
+          :aria-pressed="props.picked"
+          @click.stop="emit('select')"
+        >
+          <span
+            :class="cn('grid shrink-0 place-items-center rounded-full bg-muted', nested ? 'size-7 text-muted-foreground [&_svg]:size-3.5' : 'size-9 [&_svg]:size-5')"
+          >
+            <component :is="categoryIcon(category.key, category.parent)" aria-hidden="true" />
+          </span>
+          <span class="grid min-w-0">
+            <span :class="cn('truncate font-medium', nested ? 'text-sm' : 'text-base', category.archived && 'text-muted-foreground')" data-category-name>
+              {{ label }}
+            </span>
+            <span v-if="line" class="truncate text-xs text-muted-foreground" data-category-subtitle>{{ line }}</span>
+          </span>
+        </Button>
+        <Button
+          v-if="props.node.children.length"
+          variant="ghost"
+          size="icon-sm"
+          class="mr-1 shrink-0 rounded-full bg-muted"
+          :aria-expanded="props.expanded"
+          :aria-label="props.expanded ? t('categoryTree.collapse') : t('categoryTree.expand')"
+          data-category-toggle
+          @click.stop="emit('toggle')"
+        >
+          <component :is="props.expanded ? ChevronUp : ChevronDown" class="size-4" />
+        </Button>
+      </div>
     </TableCell>
     <TableCell v-if="!props.narrow" :class="[CELL, 'text-muted-foreground']">{{ t(`categoriesScreen.kind.${category.group}`) }}</TableCell>
     <TableCell :class="[CELL, !mark && 'text-muted-foreground']">{{ mark ? t(`categoryTree.sub.${mark}`) : '—' }}</TableCell>

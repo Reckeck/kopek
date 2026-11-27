@@ -7,8 +7,10 @@ import type { AnalyticsMockContext } from './flows'
 
 const ITEMS = 6
 
-function row(kind: WhereKind, items: WhereItem[], count = items.length): WhereRow {
-  const value = items.reduce((sum, item) => sum + Number(item.value ?? 0), 0)
+/** A row: its items biggest first; `distinct` is the value when items may share operations (spending by root). */
+function row(kind: WhereKind, items: WhereItem[], count = items.length, distinct?: number): WhereRow {
+  const sum = items.reduce((total, item) => total + Number(item.value ?? 0), 0)
+  const value = distinct ?? sum
   const sorted = [...items].sort((left, right) => Number(right.value ?? 0) - Number(left.value ?? 0))
   return {
     kind,
@@ -16,6 +18,7 @@ function row(kind: WhereKind, items: WhereItem[], count = items.length): WhereRo
     count,
     items: sorted.slice(0, ITEMS),
     partial: items.some((item) => item.value === null),
+    ...(sum > value + 0.005 ? { overlap: true } : {}),
   }
 }
 
@@ -47,7 +50,8 @@ export function whereReport(ctx: AnalyticsMockContext, months: string[], filter:
     .reduce((sum, flow) => sum + flow.value, 0)
   const spent = new Map<string, number>()
   const outgoing = period.filter((flow) => !flow.incoming && flow.group !== 'service')
-  for (const flow of outgoing) spent.set(flow.key, (spent.get(flow.key) ?? 0) + flow.value)
+  // Spending by top-level category: an operation counts once in each root it carries (spec «Subcategories»).
+  for (const flow of outgoing) for (const root of flow.roots) spent.set(root, (spent.get(root) ?? 0) + flow.value)
   const lent: WhereItem[] = []
   const moved: WhereItem[] = []
   const invested: WhereItem[] = []
@@ -116,7 +120,8 @@ export function whereReport(ctx: AnalyticsMockContext, months: string[], filter:
   const spending = row(
     'spending',
     [...spent].map(([label, value]) => item({ label, value: money(value) })),
-    outgoing.length,
+    new Set(outgoing.map((flow) => flow.txId)).size,
+    outgoing.reduce((sum, flow) => sum + flow.value, 0),
   )
   const rows = [spending, row('lent', lent), row('moved', moved), row('invested', invested), lost].filter(
     (entry) => entry.count > 0,

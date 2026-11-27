@@ -46,6 +46,12 @@ describe('categorySpends', () => {
       { date: '2026-11-04', place: null, weight: 5 },
     ])
   })
+
+  it('counts the subcategories of a parent', () => {
+    const txs = [payment('a', '2026-11-03T12:00:00', '7', ['water'], null, null)]
+    expect(categorySpends(txs, 'groceries', () => '', ['water'])).toHaveLength(1)
+    expect(categorySpends(txs, 'groceries', () => '')).toHaveLength(0)
+  })
 })
 
 describe('burnUp', () => {

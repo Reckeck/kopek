@@ -97,6 +97,6 @@ const CATEGORY_ICONS: Record<string, Component> = {
   car: Car,
 }
 
-export function categoryIcon(key: string): Component {
-  return CATEGORY_ICONS[key] ?? Tag
+export function categoryIcon(key: string, parent?: string | null): Component {
+  return CATEGORY_ICONS[key] ?? (parent ? CATEGORY_ICONS[parent] : undefined) ?? Tag
 }

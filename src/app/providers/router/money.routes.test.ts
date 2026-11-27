@@ -16,7 +16,9 @@ describe('money routes', () => {
     const frame = moneyRoutes.children?.find((child) => child.children?.length)
     const tabs = (frame?.children ?? []).map((child) => child.name)
     expect(tabs).toEqual(budgetSectionRoutes())
-    expect(tabs).toHaveLength(13)
+    // The calculator moved to «Инструменты» (Q18): twelve budget routes.
+    expect(tabs).toHaveLength(12)
+    expect(tabs).not.toContain('money-calculator')
   })
 
   it('leaves the capital and people routes outside the frame', () => {

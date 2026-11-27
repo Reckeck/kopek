@@ -15,6 +15,7 @@ import { TransactionsList, useTxPages } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
 import { BOTTOM_SLOT_ID } from '@/shared/lib/bottom-slot'
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { backFromQuery } from '@/shared/lib/drill'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
 import { txId } from '@/shared/lib/transactions'
@@ -47,9 +48,10 @@ const back = computed(() => backFromQuery(route.query))
 const { query: txs, rows, total } = useTxPages(filter)
 
 /** Bonuses and the crypto module's operations have no board: the filter dialog's last rows lead there. */
+const crypto = useCryptoModule()
 const elsewhere = computed(() => [
   { name: 'transactions-bonuses', label: t('transactions.tab.bonuses') },
-  { name: 'crypto-operations', label: t('cryptoTrack.operations.title') },
+  ...(crypto.on.value ? [{ name: 'crypto-operations', label: t('cryptoTrack.operations.title') }] : []),
 ])
 function leave(name: string, close: () => void) {
   close()

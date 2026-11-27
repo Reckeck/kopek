@@ -49,6 +49,11 @@ export interface App {
   /** `value` of the first matching field. */
   value(selector: string): Promise<string>
   screenshot(name: string): Promise<string>
+  /**
+   * The crypto module shows only at protection level 3 (owner, Q17): `true` sets the mock vault's level to 3 (after
+   * `unlock`), `false` back to the password's. The `app` fixture puts it back after a test that turned it on.
+   */
+  cryptoModule(on: boolean): Promise<void>
 }
 
 function describeApp(page: Page, env: { url: string }): App {
@@ -112,11 +117,23 @@ function describeApp(page: Page, env: { url: string }): App {
     await page.viewport(viewWidth, viewHeight, touch)
   }
 
+  const cryptoModule: App['cryptoModule'] = async (on) => {
+    // The module instances the app runs (after a hot update their URL carries a `?t=`).
+    await page.eval(`
+      const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+      const state = await import(urlOf('shared/api/mock/commands-security-state.ts'))
+      state.mockSecurityLevel.value = ${on ? "'crypto'" : 'null'}
+      const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
+      await queryClient.invalidateQueries({ queryKey: ['security-state'] })
+      return true`)
+  }
+
   return {
     page,
     unlock,
     viewport,
     waitFor,
+    cryptoModule,
     async at(route, { width = 1280, theme } = {}) {
       if (!(await isUnlocked())) await unlock()
       await viewport(width)
@@ -215,8 +232,16 @@ export async function connect({ animations = false }: ConnectOptions = {}): Prom
 export const test = base.extend<{ app: App }>({
   app: async ({ task }, use) => {
     const app = await connect()
+    let cryptoOn = false
+    const fixture: App = {
+      ...app,
+      cryptoModule: async (on) => {
+        cryptoOn = on
+        await app.cryptoModule(on)
+      },
+    }
     try {
-      await use(app)
+      await use(fixture)
       // The test body has finished; its failure (if any) is on the task already.
       if (task.result?.state === 'fail' || task.result?.errors?.length) {
         const file = task.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')
@@ -224,6 +249,7 @@ export const test = base.extend<{ app: App }>({
         if (path) console.error(`e2e: screenshot of the failure: ${path}`)
       }
     } finally {
+      if (cryptoOn) await app.cryptoModule(false).catch(() => {})
       await app.close()
     }
   },

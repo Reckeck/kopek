@@ -37,6 +37,7 @@ function subtitle(item: UtilityItem) {
         :title="item.name"
         :subtitle="subtitle(item)"
         :icon="House"
+        :sum="{ amount: fixedAmountOf(item), currency: item.currency }"
       >
         <template #value><Money :amount="fixedAmountOf(item)" :currency="item.currency" :decimals="0" /></template>
       </UtilityRow>

@@ -5,7 +5,7 @@ use crate::model::category::CategoryGroup;
 use crate::model::chain::Chain;
 use crate::model::contact::{
     BankRequisites, CompanyProfile, CompanyRequisites, Contact, ContactAccount, ContactKind,
-    DetailKind, DocumentDefaults, RequisitesVersion,
+    DetailKind, DocumentDefaults, ExchangerProfile, PersonProfile, RequisitesVersion,
 };
 use crate::model::cryptotrack::{
     CryptoAccount, CryptoAsset, CryptoCursor, CryptoDirection, CryptoFee, CryptoLeg,
@@ -275,6 +275,13 @@ pub fn full_doc() -> VaultDoc {
         group: "P2P".into(),
         company: Some(full_company()),
         not_duplicates: vec!["other".into()],
+        person: Some(PersonProfile {
+            birthday: Some("1990-04-12".into()),
+        }),
+        exchanger: Some(ExchangerProfile {
+            platform: "Bybit P2P".into(),
+            p2p: true,
+        }),
     }];
     let schedules = [
         Schedule::Monthly { day: 31 },

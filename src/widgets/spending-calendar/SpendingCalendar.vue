@@ -1,126 +1,98 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
-import { call } from '@/shared/api/ipc'
-import { formatWeekday } from '@/shared/lib/format'
-import type { MonthRange } from '@/shared/lib/period'
-import { localDate } from '@/shared/lib/planning'
-import { cn } from '@/shared/lib/utils'
-import { emptyTxFilter } from '@/shared/lib/tx-filter'
+import { Money } from '@/entities/currency'
+import { formatChartSpan, spanOperations } from '@/shared/lib/chart-span'
+import { activeLocale } from '@/shared/lib/locale'
+import { useIsPhone } from '@/shared/lib/phone'
 import { Card } from '@/shared/ui/card'
-import { PeriodPicker } from '@/shared/ui/period-picker'
+import { ChartSpanHead, ChartSpanLink } from '@/shared/ui/chart-span'
+import { DetailPanel } from '@/shared/ui/detail-panel'
+import { MonthCalendar } from '@/shared/ui/month-calendar'
 
-import { plannedByDay } from './spending-calendar.lib'
+import { useSpendingCalendar } from './model/use-spending-calendar'
 import CalendarAhead from './ui/CalendarAhead.vue'
-import CalendarDayCard from './ui/CalendarDayCard.vue'
-import CalendarDayCell from './ui/CalendarDayCell.vue'
+import DayPanel from './ui/DayPanel.vue'
+import DayPreview from './ui/DayPreview.vue'
+import HeatLegend from './ui/HeatLegend.vue'
+import MetricSwitch from './ui/MetricSwitch.vue'
 
 /**
- * The list's second view (boards 375046, 374275): the month as a card of days, each with what it
- * left in money; beside it (under it on a phone) the chosen day's operations and what is still
- * ahead. The month's name goes to `toolbar` (the row of the switch) when the page gives one; it is
- * a button that opens the month picker (board 375046 has no arrows). With `aside` (a wide window in the section) the day
- * and «Впереди» go to that column, which starts at the switch's row; else they sit beside the grid, under it on a phone.
+ * The spending calendar (board 375046, reworked by the owner 27.11 on the shared month calendar): ‹ month ›, the
+ * metric switch, the month's days filled by spending against the day's allowance, week totals and the month's total;
+ * hover previews a day, a click opens it in the panel (`aside`: the page's column on the right of a wide window; under
+ * the calendar otherwise), a drag across days picks a period with its sum and «Операции за период ›». «Впереди» follows
+ * the calendar in the one reading column.
  */
-const props = defineProps<{ filter?: TxFilter; toolbar?: string; aside?: string }>()
+const props = defineProps<{ filter?: TxFilter; aside?: string }>()
+const { t } = useI18n()
+const phone = useIsPhone()
+const view = useSpendingCalendar(() => props.filter)
+const { day, month, metric, span, calendar, dayQuery } = view
 
-const today = localDate(new Date())
-const month = ref(today.slice(0, 7))
-const calendar = useQuery({
-  queryKey: computed(() => ['calendar', month.value]),
-  placeholderData: keepPreviousData,
-  queryFn: () => call<CalendarMonth>('get_calendar', { month: month.value }),
+const spanSum = computed(() => {
+  if (!span.value) return 0
+  const range = span.value
+  return (calendar.data.value?.days ?? []).filter((entry) => entry.date >= range.from && entry.date <= range.to).reduce((sum, entry) => sum + Number(entry.spent), 0)
 })
+const spanLabel = computed(() => (span.value ? formatChartSpan(span.value, activeLocale.value) : ''))
+const spanRoute = computed(() => (span.value ? spanOperations(span.value, props.filter ? { ...props.filter, from: null, to: null } : {}) : null))
+const countFormat = (value: number) => String(value)
 
-const selected = ref(today)
-const thisMonth: MonthRange = { from: today.slice(0, 7), to: today.slice(0, 7) }
-/** The picker edits one month: a longer range picked there shows its last month. */
-const range = computed<MonthRange>({
-  get: () => ({ from: month.value, to: month.value }),
-  set: (value) => {
-    month.value = value.to
-    selected.value = month.value === today.slice(0, 7) ? today : `${month.value}-01`
-  },
-})
-/** Monday-first weekday names in the active language. */
-const weekdays = computed(() => Array.from({ length: 7 }, (_unused, index) => formatWeekday(new Date(2024, 0, 1 + index), 'short')))
-/** Empty places before the 1st, so it falls on its weekday. */
-const lead = computed(() => {
-  const [year, number] = month.value.split('-').map(Number)
-  return (new Date(year, number - 1, 1).getDay() + 6) % 7
-})
-const length = computed(() => {
-  const [year, number] = month.value.split('-').map(Number)
-  return new Date(year, number, 0).getDate()
-})
-
-/** The chosen day with the list's filters, cut in the user's zone by the backend. */
-const dayQuery = useQuery({
-  // no placeholder: another day's operations under this day's title
-  queryKey: computed(() => ['transactions', 'day', selected.value, props.filter]),
-  queryFn: () =>
-    call<Transaction[]>('list_transactions', {
-      filter: { ...(props.filter ?? emptyTxFilter()), from: selected.value, to: selected.value },
-    }),
-})
-
-const currency = computed(() => calendar.data.value?.currency ?? '')
-const days = computed(() => calendar.data.value?.days ?? [])
-const selectedDay = computed(() => days.value.find((day) => day.date === selected.value) ?? null)
-/** What each day may spend from the chosen one on; past the last day, the month's latest known share. */
-const perDay = computed(() => {
-  if (selectedDay.value?.per_day_left) return selectedDay.value.per_day_left
-  return [...days.value].reverse().find((day) => day.per_day_left !== null && !day.forecast)?.per_day_left ?? null
-})
-/** A day ahead shows what is planned on it at once (board 375046: `+30к`, `−900`): the upcoming items' sum. */
-const planned = computed(() => plannedByDay(calendar.data.value?.upcoming ?? [], today))
-const ahead = computed(() => (calendar.data.value?.upcoming ?? []).filter((item) => item.date > today).slice(0, 5))
+function pick(date: string) {
+  day.value = date === day.value ? null : date
+}
 </script>
 
 <template>
-  <!-- 24 px under the switch's row (board 375046); the section's rows keep 16 -->
-  <div
-    :class="cn('grid grid-cols-[minmax(0,1fr)] gap-4', props.toolbar && 'pt-2', !props.aside && 'lg:grid-cols-[minmax(0,1fr)_26.25rem] lg:items-start lg:gap-6')"
-  >
-    <Teleport defer :to="`#${props.toolbar}`" :disabled="!props.toolbar">
-      <div class="flex min-w-0 flex-1 items-center gap-3 lg:col-span-2">
-        <span class="contents" data-calendar-month>
-          <PeriodPicker
-            v-model="range"
-            :default-range="thisMonth"
-            look="title"
-          />
-        </span>
-      </div>
-    </Teleport>
-
-    <!-- Weekdays 24 px, weeks of 56 px cells 2 px apart, no gap between columns (board 375046). -->
-    <Card flush class="px-4 pb-3" data-tour="calendar-grid">
-      <div class="grid grid-cols-7 gap-y-0.5">
-        <div v-for="name in weekdays" :key="name" class="flex h-6 items-center justify-center text-xs text-tertiary capitalize">{{ name }}</div>
-        <div v-for="index in lead" :key="`lead-${index}`" />
-        <template v-if="days.length">
-          <CalendarDayCell
-            v-for="day in days"
-            :key="day.date"
-            :day="day"
-            :today="today"
-            :planned="planned.get(day.date) ?? null"
-            :selected="selected === day.date"
-            @pick="selected = day.date"
-          />
+  <div class="grid max-w-240 grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-spending-calendar>
+    <Card flush class="grid gap-3 p-4" data-tour="calendar-grid">
+      <MonthCalendar
+        v-model:month="month"
+        v-model:span="span"
+        :label="t('monthCalendar.spending')"
+        :cells="view.cells.value"
+        :selected="day"
+        :today="view.today"
+        :loading="calendar.isPending.value"
+        :format="metric === 'count' ? countFormat : undefined"
+        week-totals
+        spans
+        :total-label="t('monthCalendar.monthTotal')"
+        @pick="pick"
+      >
+        <template #toolbar><MetricSwitch v-model="metric" /></template>
+        <template #preview="{ date }"><DayPreview :date="date" :today="view.today" :month="calendar.data.value" /></template>
+        <template #total="{ value }">
+          <span v-if="metric === 'count' || value === null">{{ value ?? '—' }}</span>
+          <Money v-else :amount="value" :currency="calendar.data.value?.currency" :decimals="0" :convert="false" signed />
         </template>
-        <template v-else><div v-for="index in length" :key="`wait-${index}`" class="h-14" /></template>
+        <template #footer><HeatLegend :allowance="calendar.data.value?.allowance ?? null" :currency="calendar.data.value?.currency ?? ''" /></template>
+      </MonthCalendar>
+      <div v-if="span && spanRoute" class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm" data-calendar-span>
+        <ChartSpanHead :label="spanLabel" @clear="span = null">
+          <Money :amount="-spanSum" :currency="calendar.data.value?.currency" :decimals="0" :convert="false" />
+        </ChartSpanHead>
+        <ChartSpanLink :to="spanRoute" />
       </div>
     </Card>
 
-    <Teleport defer :to="`#${props.aside}`" :disabled="!props.aside">
-      <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6">
-        <CalendarDayCard :date="selected" :currency="currency" :per-day="perDay" :transactions="dayQuery.data.value" />
-        <!-- after the day's rows: the rows arriving do not push it (rule 17) -->
-        <CalendarAhead v-if="ahead.length && dayQuery.data.value" :items="ahead" />
-      </div>
+    <Teleport defer :to="`#${props.aside}`" :disabled="!props.aside || phone">
+      <DetailPanel v-if="day" :key="day" @close="day = null">
+        <DayPanel
+          :date="day"
+          :today="view.today"
+          :month="calendar.data.value"
+          :day="view.shownDay.value"
+          :transactions="dayQuery.data.value"
+          :loading="dayQuery.isPending.value"
+          :error="dayQuery.error.value"
+          :filter="props.filter"
+          @retry="dayQuery.refetch()"
+        />
+      </DetailPanel>
     </Teleport>
+    <CalendarAhead v-if="view.ahead.value.length" :items="view.ahead.value" />
   </div>
 </template>

@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
-import { chainView } from '@/entities/transaction'
+import { chainTitle, chainView } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
 import { currencySymbol } from '@/shared/lib/format'
 import { txDetailsChain } from '@/shared/lib/tx-details'
@@ -18,13 +18,6 @@ export function useTxChain() {
   })
   const flow = computed(() => flows.data.value?.find((entry) => entry.flow_id === txDetailsChain.value) ?? null)
   const view = computed(() => (flow.value ? chainView(flow.value) : null))
-  const title = computed(() => {
-    const value = view.value
-    if (!value) return null
-    return t('chain.title', {
-      gave: value.gave ? currencySymbol(value.gave.symbol) : '?',
-      got: value.got ? currencySymbol(value.got.symbol) : '?',
-    })
-  })
+  const title = computed(() => (view.value ? chainTitle(view.value, t, currencySymbol) : null))
   return { flow, view, title }
 }

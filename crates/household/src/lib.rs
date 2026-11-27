@@ -5,6 +5,7 @@
 
 pub mod attachments;
 pub mod attachments_cleanup;
+pub mod contact_kinds;
 pub mod contacts;
 pub mod debts;
 pub mod losses;

@@ -24,6 +24,8 @@ import {
   monthsSummary,
 } from '../lib/category-view'
 import { monthBalanceFilter } from '../lib/month-filter'
+import { ownLimitOf, subcategoryTree } from '../lib/subcategory-view'
+import { useMonthSubcategories } from './use-month-subcategories'
 
 /** How many operations of the month the screen reads: «Где» and the burn-up add them all up. */
 const MONTH_OPERATIONS = 500
@@ -96,7 +98,22 @@ export function useCategoryView(key: MaybeRefOrGetter<string>, shownMonth?: stri
     const contact = accountContactId(side)
     return contact ? names.contactName(contact) : names.sideLabel(side)
   }
-  const spends = computed(() => categorySpends(operations.data.value?.items ?? [], category.value, placeOf))
+  /** The category's subcategories: its operations and the month's subcategory rows count them (spec «Subcategories»). */
+  const children = computed(() =>
+    (categories.data.value ?? []).filter((entry) => entry.parent === category.value).map((entry) => entry.key),
+  )
+  const parent = computed(
+    () => (categories.data.value ?? []).find((entry) => entry.key === category.value)?.parent ?? null,
+  )
+  const subcategories = useMonthSubcategories(month, currency)
+  const tree = computed(() =>
+    children.value.length
+      ? subcategoryTree(subcategories.data.value, category.value, (key) => ownLimitOf(budgets.rows.value, key))
+      : null,
+  )
+  const spends = computed(() =>
+    categorySpends(operations.data.value?.items ?? [], category.value, placeOf, children.value),
+  )
   const burn = computed(() => burnUp(spends.value, month, days, today, spent.value))
   const crossed = computed(() => limitCrossed(burn.value, limit.value))
   const places = computed(() => categoryPlaces(spends.value, spent.value))
@@ -119,6 +136,10 @@ export function useCategoryView(key: MaybeRefOrGetter<string>, shownMonth?: stri
     name,
     budgets,
     row,
+    children,
+    parent,
+    subcategories,
+    tree,
     budget,
     limit,
     filter,

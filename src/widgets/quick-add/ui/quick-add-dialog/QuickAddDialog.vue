@@ -78,7 +78,7 @@ const contactSide = computed(() => quickContactSide(form.value))
 const moreContext = useMoreContext(() => [form.value.storeId, form.value.toStoreId])
 const overruns = useQuickOverrun(() => ({
   kind: form.value.kind,
-  category: form.value.category,
+  categories: form.value.categories,
   storeId: form.value.storeId,
   amount: form.value.amount,
   currency: asset.value?.symbol ?? '',
@@ -191,7 +191,7 @@ function submit(another: boolean, event?: Event) {
         <MissingSummary :shown="missing && !phone" />
         <QuickEditForm v-if="rows" v-model:form="form" v-model:payee="more.payee" :errors="shown">
           <template #category="{ options, invalid }">
-            <CategorySelect v-model="form.category" :options="options" :invalid="invalid" :row-label="t('quickAdd.category')" />
+            <CategorySelect v-model="form.categories" multiple creatable :options="options" :invalid="invalid" :row-label="t('quickAdd.category')" />
           </template>
           <template #more>
             <QuickMoreSheet v-model="more" row :kind="form.kind" :contact-side="contactSide" :context="moreContext" :fee-error="check.error('fee')">
@@ -202,7 +202,9 @@ function submit(another: boolean, event?: Event) {
           </template>
         </QuickEditForm>
         <QuickForm v-else v-model:form="form" :errors="shown">
-          <template #category="{ options, invalid }"><CategorySelect v-model="form.category" :options="options" :invalid="invalid" /></template>
+          <template #category="{ options, invalid }">
+            <CategorySelect v-model="form.categories" multiple creatable :options="options" :invalid="invalid" />
+          </template>
           <template #contact="{ side, id, invalid }">
             <QuickContactField v-if="side === 'from'" :id="id" v-model="form.fromContactId" :invalid="invalid" />
             <QuickContactField v-else :id="id" v-model="form.toContactId" :invalid="invalid" />

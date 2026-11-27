@@ -29,7 +29,10 @@ const ROUTES = [
   '/transactions/crypto',
   '/money/month',
   '/money/plan',
-  '/money/calculator',
+  '/tools',
+  '/tools/calculator',
+  '/tools/converter',
+  '/settings/rates',
   '/money/categories',
   '/automations',
   '/automations/reminders',
@@ -86,6 +89,9 @@ async function loginOnce(page) {
     const settings = gp.$pinia._s.get('settings')
     await settings.loadApp()
     await settings.updateApp({ completed_tours: Object.keys(TOURS), seen_whats_new: WHATS_NEW.map((entry) => entry.id) })
+    // The crypto module (its operations are one of the views) shows only at protection level 3 (owner, Q17).
+    const security = await import('/src/shared/api/mock/commands-security-state.ts')
+    security.mockSecurityLevel.value = 'crypto'
     await gp.$pinia._s.get('vault').unlock('/tmp/mock.wallet', 'secret')
     // Russian labels are the longer ones: overflow shows up there first.
     const { setLocalePreference } = await import('/src/shared/lib/locale.ts')

@@ -268,6 +268,8 @@ fn contact_draft(name: String) -> ContactDraft {
         accounts: Vec::new(),
         group: String::new(),
         company: None,
+        person: None,
+        exchanger: None,
     }
 }
 

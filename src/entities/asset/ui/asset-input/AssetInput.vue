@@ -7,6 +7,7 @@ import { Star } from 'lucide-vue-next'
 import { useCurrencyOptions, useFavoriteCurrencies } from '@/entities/currency'
 import { fiatRef } from '@/shared/lib/asset-ref'
 import { CHAIN_LABELS } from '@/shared/lib/chains'
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { cn } from '@/shared/lib/utils'
 import { useSettingsStore } from '@/shared/store/settings'
 import { ComboboxAnchor, ComboboxGroup, ComboboxItem, ComboboxList, ComboboxRoot, ComboboxViewport } from '@/shared/ui/combobox'
@@ -43,6 +44,8 @@ const query = ref('')
 const open = ref(false)
 const { hits, loading, schedule, clear } = useAssetSearch()
 const favorites = useFavoriteCurrencies()
+/** Coins are the crypto module's: without it the field offers fiat only, a coin already chosen stays (owner, Q17). */
+const crypto = useCryptoModule()
 
 /** Emptying the field clears the model; that must not wipe the text. */
 let clearedByTyping = false
@@ -69,7 +72,9 @@ const fiatCodes = computed(() => new Set(settings.fiatCurrencies))
 const favoriteRows = computed(() =>
   query.value.trim()
     ? []
-    : favorites.withBase.value.map((code) => ({ code: code.toUpperCase(), fiat: fiatCodes.value.has(code) })),
+    : favorites.withBase.value
+        .map((code) => ({ code: code.toUpperCase(), fiat: fiatCodes.value.has(code) }))
+        .filter((row) => row.fiat || crypto.on.value),
 )
 const fiatHits = computed(() => {
   const shown = new Set(favoriteRows.value.map((row) => row.code.toLowerCase()))
@@ -99,7 +104,7 @@ function onInput(value: string) {
     clearedByTyping = true
     asset.value = null
   }
-  schedule(value)
+  if (crypto.on.value) schedule(value)
 }
 
 function close(symbol: string) {
@@ -197,7 +202,6 @@ const subtitle = useAssetSubtitle(filterFiat)
       <ComboboxList
         v-if="hasRows"
         class="z-[60] w-[var(--reka-combobox-trigger-width)] min-w-[min(16rem,calc(100vw-2rem))]"
-        align="start"
         @open-auto-focus.prevent
       >
         <ComboboxViewport class="max-h-72 p-1">

@@ -40,6 +40,8 @@ fn contact(vault: &mut Session, name: &str) -> String {
             accounts: Vec::new(),
             group: String::new(),
             company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap()

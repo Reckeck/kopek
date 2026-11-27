@@ -119,7 +119,7 @@
   "contactEditor.noRequisites": "Реквизитов пока нет",
   "contactEditor.addRequisite": "Реквизит",
   "contactEditor.edit": "Изменить",
-  "contactEditor.hint": "Вставьте номер, адрес или ссылку — вид определится сам. У «Компании / ИП» появятся страна, ИНН, банк и «в лице» — если включены «Налоги и отчётность».",
+  "contactEditor.hint": "Вставьте номер, адрес или ссылку — вид определится сам. Реквизиты компании (ИНН, банк, «в лице») — в полях выше.",
   "contactEditor.created": "Контакт добавлен · {name}",
   "contactEditor.updated": "Контакт сохранён · {name}",
   "contactEditor.detail.card": "карта",
