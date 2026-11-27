@@ -23,7 +23,7 @@ const facts = computed(() => (snapshot.data.value ? companyFacts(snapshot.data.v
 </script>
 
 <template>
-  <Dialog v-model:open="open" size="sm" overlay="requisites-snapshot" :title="props.title">
+  <Dialog v-model:open="open" size="sheet" overlay="requisites-snapshot" :title="props.title">
     <div class="grid gap-1" data-requisites-snapshot>
       <p class="text-sm font-medium">
         <Skeleton v-if="snapshot.isPending.value" class="h-5 w-40" />

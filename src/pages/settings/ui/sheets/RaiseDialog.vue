@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, RefreshCw, Shield, TriangleAlert } from 'lucide-vue-next'
+import { Check, Info, RefreshCw, Shield } from 'lucide-vue-next'
 
 import { required, useFormValidation } from '@/shared/lib/form'
 import { cryptoPasswordOk } from '@/shared/lib/vault-password'
@@ -12,7 +12,7 @@ import { IconBadge } from '@/shared/ui/icon-badge'
 import { Input } from '@/shared/ui/input'
 import { ProgressBar } from '@/shared/ui/progress-bar'
 
-import { RAISE_STAGES, stageState } from '../../lib/raise'
+import { RAISE_STAGES, type StageState, stageState } from '../../lib/raise'
 import { useRaise } from '../../model/use-raise'
 import StrengthMeter from '../parts/StrengthMeter.vue'
 
@@ -55,13 +55,17 @@ function submit() {
   )
 }
 
+/** Board 1037563: the copy says how it opens, the running stage its percent, the check what it will do. */
+function stageHint(id: RaiseStage, state: StageState) {
+  if (state === 'done') return id === 'backup' ? t('settingsScreen.raise.backupDone') : t('settingsScreen.raise.done')
+  if (state === 'running') return t('settingsScreen.raise.runningPercent', { percent: percent.value })
+  return id === 'verify' ? t('settingsScreen.raise.verifyHint') : t('settingsScreen.raise.waiting')
+}
 const ICONS = { backup: Check, reencrypt: RefreshCw, verify: Shield } as const
 const stages = computed(() =>
   RAISE_STAGES.map((id) => {
     const state = stageState(id, stage.value, run.isSuccess.value)
-    const hint =
-      state === 'done' ? t('settingsScreen.raise.done') : state === 'running' ? t('settingsScreen.raise.running') : t('settingsScreen.raise.waiting')
-    return { id, state, icon: ICONS[id], title: t(`settingsScreen.raise.${id}`), hint: id === 'backup' && state === 'done' ? t('settingsScreen.raise.backupDone') : hint }
+    return { id, state, icon: ICONS[id], title: t(`settingsScreen.raise.${id}`), hint: stageHint(id, state) }
   }),
 )
 </script>
@@ -94,7 +98,7 @@ const stages = computed(() =>
         <ProgressBar v-if="item.state === 'running'" :value="percent" size="sm" :label="item.title" />
       </div>
       <p class="flex gap-3 rounded-md bg-warning-soft px-4 py-3 text-sm">
-        <TriangleAlert class="mt-0.5 size-4.5 shrink-0 text-warning" />
+        <Info class="mt-0.5 size-4.5 shrink-0 text-warning" />
         {{ t('settingsScreen.raise.keepOpen') }}
       </p>
     </div>

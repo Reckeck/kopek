@@ -136,7 +136,7 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
         <Button
           type="button"
           size="sm"
-          class="h-10 rounded-full px-4"
+          class="h-10 rounded-full px-4 text-sm"
           :variant="offset ? 'outline' : 'default'"
           :disabled="!canTransfer"
           :aria-pressed="!offset"
@@ -144,10 +144,11 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
         >
           {{ t(incoming ? 'eventScreen.pay.received' : 'eventScreen.pay.sent') }}
         </Button>
-        <Button type="button" size="sm" class="h-10 rounded-full px-4" :variant="offset ? 'default' : 'outline'" :aria-pressed="offset" @click="offset = true">
+        <Button type="button" size="sm" class="h-10 rounded-full px-4 text-sm" :variant="offset ? 'default' : 'outline'" :aria-pressed="offset" @click="offset = true">
           {{ t('eventScreen.pay.offset') }}
         </Button>
       </div>
+      <p v-if="!phone" class="text-xs text-muted-foreground">{{ t('eventScreen.pay.keys') }}</p>
       <AmountKeypad
         :decimal-mark="decimalMark()"
         :class="KEYPAD_DIGITS"

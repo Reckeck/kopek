@@ -142,14 +142,19 @@ function show() {
       <div v-if="$slots.trail" class="ms-auto flex items-center gap-2"><slot name="trail" /></div>
     </div>
 
-    <Dialog :open="open" :title="t('filter.title')" size="confirm" overlay="tx-filter" plain @update:open="open = $event">
+    <Dialog :open="open" :title="t('filter.title')" size="sheet" overlay="tx-filter" plain @update:open="open = $event">
       <FilterPanel v-model="draft" :id-prefix="`${props.idPrefix}-more`">
         <template v-if="$slots.links" #links><slot name="links" :close="() => (open = false)" /></template>
       </FilterPanel>
       <template #footer>
-        <Button class="h-11 flex-1 text-base" data-filter-apply @click="show">{{ applyLabel }}</Button>
-        <Button variant="outline" class="h-11 text-base" data-filter-reset @click="clear">{{ t('period.reset') }}</Button>
-        <div class="flex basis-full justify-center"><SaveFilterButton :filter="draft" /></div>
+        <!-- Board 1060266: «Показать N» wide with «Сбросить» on one line, «Сохранить фильтр» centred under them. -->
+        <div class="grid w-full gap-2">
+          <div class="flex gap-2">
+            <Button class="h-11 min-w-0 flex-1 text-base" data-filter-apply @click="show">{{ applyLabel }}</Button>
+            <Button variant="outline" class="h-11 shrink-0 px-5 text-base" data-filter-reset @click="clear">{{ t('period.reset') }}</Button>
+          </div>
+          <div class="flex justify-center"><SaveFilterButton :filter="draft" /></div>
+        </div>
       </template>
     </Dialog>
   </div>

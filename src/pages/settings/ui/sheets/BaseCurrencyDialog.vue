@@ -2,11 +2,13 @@
 // check-ui-ignore invalidate-all: a new main currency changes every figure on every screen
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Info } from 'lucide-vue-next'
+import { ChevronRight, Info } from 'lucide-vue-next'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { CurrencyPicker } from '@/entities/currency'
 import { useSettingsStore } from '@/shared/store/settings'
+import { pluralForm } from '@/shared/lib/plural-form'
+import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 
 import { useSettingsSummary } from '../../model/use-settings-summary'
@@ -17,7 +19,7 @@ import ChoiceList from '../parts/ChoiceList.vue'
  * catalog under them, and what a change recounts. A pick is saved at once; the operations keep their own currency.
  */
 const open = defineModel<boolean>('open', { required: true })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const settings = useSettingsStore()
 const summary = useSettingsSummary()
 const queryClient = useQueryClient()
@@ -26,6 +28,11 @@ const queryClient = useQueryClient()
 const codes = computed(() => {
   const list = settings.favoriteCurrencies.slice(0, 4).map((code) => code.toLowerCase())
   return list.includes(settings.baseCurrency) ? list : [settings.baseCurrency, ...list]
+})
+/** «Другая валюта · 168 валют ›» (board 1039348): how many fiat currencies the whole catalog offers. */
+const catalogCount = computed(() => {
+  const count = settings.fiatCurrencies.length
+  return count ? t(`settingsScreen.currency.count.${pluralForm(count, locale.value)}`, { count }) : ''
 })
 const choices = computed(() => codes.value.map((code) => ({ value: code, label: summary.currencyLabel(code) })))
 
@@ -49,7 +56,19 @@ const picked = computed({
   <Dialog v-model:open="open" :title="t('settingsScreen.baseCurrency')" size="sheet" plain overlay="settings-currency">
     <div class="grid gap-4" data-settings-currency>
       <ChoiceList v-model="picked" name="base-currency" :choices="choices" />
-      <CurrencyPicker v-model="picked" :label="t('settingsScreen.currency.other')" />
+      <CurrencyPicker v-model="picked">
+        <template #trigger>
+          <Button
+            variant="ghost"
+            class="-mt-4 h-auto min-h-11 w-full justify-between gap-3 rounded-none border-t border-border px-0 py-3 font-normal hover:bg-transparent active:bg-transparent"
+            data-settings-currency-other
+          >
+            <span class="text-sm text-muted-foreground">{{ t('settingsScreen.currency.other') }}</span>
+            <span class="ms-auto text-sm font-medium">{{ catalogCount }}</span>
+            <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
+          </Button>
+        </template>
+      </CurrencyPicker>
       <p class="flex gap-3 rounded-md bg-muted px-4 py-3 text-sm">
         <Info class="mt-0.5 size-4.5 shrink-0 text-muted-foreground" />
         {{ t('settingsScreen.currency.note') }}

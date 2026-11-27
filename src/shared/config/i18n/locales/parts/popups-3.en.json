@@ -1,0 +1,8 @@
+{
+  "settingsScreen.currency.count.one": "{count} currency",
+  "settingsScreen.currency.count.few": "{count} currencies",
+  "settingsScreen.currency.count.many": "{count} currencies",
+  "settingsScreen.currency.count.other": "{count} currencies",
+  "settingsScreen.raise.runningPercent": "running · {percent} %",
+  "eventScreen.pay.keys": "Type the amount: digits and + − × ÷ · Enter — save · Tab — next field · Esc — close"
+}

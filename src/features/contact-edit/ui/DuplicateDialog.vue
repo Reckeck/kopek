@@ -44,7 +44,7 @@ function facts(contact: Contact) {
 </script>
 
 <template>
-  <Dialog v-model:open="open" size="sm" overlay="contact-duplicate" :title="t('contactDuplicates.title', { name: props.other?.name ?? '' })">
+  <Dialog v-model:open="open" size="sheet" overlay="contact-duplicate" :title="t('contactDuplicates.title', { name: props.other?.name ?? '' })">
     <div class="grid gap-4" data-contact-duplicate>
       <p class="text-sm text-muted-foreground">
         {{ t('contactDuplicates.lead', { first: props.contact?.name ?? '', second: props.other?.name ?? '' }) }}

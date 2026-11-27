@@ -41,7 +41,7 @@ function remove() {
 </script>
 
 <template>
-  <Dialog overlay="vault-delete" v-model:open="open" :title="title" size="confirm">
+  <Dialog overlay="vault-delete" v-model:open="open" :title="title" size="sheet">
     <div class="grid gap-3">
       <p class="text-sm">{{ t('vaultDelete.body') }}</p>
       <Button

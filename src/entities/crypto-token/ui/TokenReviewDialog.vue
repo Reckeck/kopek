@@ -28,7 +28,7 @@ function recognize() {
   <Dialog
     v-model:open="open"
     overlay="crypto-token-review"
-    size="confirm"
+    size="sheet"
     :title="t('cryptoTrack.review.title', { symbol: props.row?.symbol ?? '' })"
     :description="t('cryptoTrack.review.description')"
   >

@@ -50,7 +50,7 @@ function submit(event: Event) {
     v-model:open="open"
     overlay="contact-group-edit"
     :title="title"
-    size="sm"
+    size="sheet"
     form-id="contact-group-edit"
     :submit-label="t(`contactsGroups.${props.mode}.submit`)"
     :pending="edit.isPending.value"

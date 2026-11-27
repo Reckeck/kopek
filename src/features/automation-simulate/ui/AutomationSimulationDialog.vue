@@ -79,19 +79,19 @@ function finish() {
           </template>
         </p>
         <ul v-if="rows.length" class="grid max-h-80 divide-y divide-border overflow-y-auto">
-          <li v-for="row in rows" :key="row.key" class="flex items-center gap-3 py-3" data-simulation-run>
+          <li v-for="row in rows" :key="row.key" class="flex min-h-14 items-center gap-3 py-2" data-simulation-run>
             <IconBadge :icon="ArrowLeftRight" size="md" />
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-base font-medium">{{ title(row) }}</span>
-              <span class="block truncate text-sm" :class="row.failed ? 'text-destructive' : 'text-muted-foreground'">{{ line(row) }}</span>
+              <span class="block truncate text-sm font-medium">{{ title(row) }}</span>
+              <span class="block truncate text-xs" :class="row.failed ? 'text-destructive' : 'text-muted-foreground'">{{ line(row) }}</span>
             </span>
-            <Money v-if="row.amount" class="shrink-0 text-base font-medium" :amount="row.amount" :currency="row.currency ?? undefined" :decimals="0" />
+            <Money v-if="row.amount" class="shrink-0 text-sm font-medium" :amount="row.amount" :currency="row.currency ?? undefined" :decimals="0" />
           </li>
         </ul>
         <p
           v-for="row in simulation.data.value.balances"
           :key="`${row.store_id}:${row.asset.symbol}`"
-          class="flex flex-wrap items-baseline gap-x-1 border-t border-border pt-3 text-sm text-muted-foreground"
+          class="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border pt-3 text-sm text-muted-foreground"
         >
           {{ t('simulation.balanceLine', { store: storeName(row.store_id), days: DAYS }) }}
           <span class="font-medium text-foreground tabular-nums">

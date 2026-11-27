@@ -51,7 +51,7 @@ function save() {
     v-model:open="open"
     overlay="tx-bulk-pick"
     :title="title"
-    size="sm"
+    size="sheet"
     form-id="transaction-bulk-form"
     :submit-label="t('bulk.apply')"
     :pending="props.pending"

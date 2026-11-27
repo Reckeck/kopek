@@ -61,7 +61,7 @@ function submit(event: Event) {
 </script>
 
 <template>
-  <Dialog v-model:open="open" overlay="reconcile" size="confirm" :title="t('reconcile.title')">
+  <Dialog v-model:open="open" overlay="reconcile" size="sheet" :title="t('reconcile.title')">
     <form id="reconcile" class="flex flex-col gap-2" @submit.prevent="submit">
       <p class="text-center text-sm text-muted-foreground">{{ t('reconcile.ledger', { amount: money(line.before) }) }}</p>
       <FormField for="reconcile-amount" :error="form.error('actual')">
