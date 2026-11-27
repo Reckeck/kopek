@@ -7,7 +7,7 @@ import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { ActionMenu } from '@/shared/ui/action-menu'
 import { Button } from '@/shared/ui/button'
 import type { UiAction } from '@/shared/ui/context-menu'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 
 import { useAutosave } from './model/use-autosave'
 import { type ScenarioBody, useScenarios } from './model/use-scenarios'
@@ -120,6 +120,10 @@ const actions = computed<UiAction[]>(() => {
 })
 
 const NONE = '__none'
+const pickerOptions = computed(() => [
+  { value: NONE, label: t('invest.scenario.unsaved') },
+  ...scenarios.value.map((scenario) => ({ value: scenario.id, label: scenario.name })),
+])
 const picked = computed({
   get: () => scenarioId.value ?? NONE,
   set: (value: string) => {
@@ -130,10 +134,13 @@ const picked = computed({
 
 <template>
   <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-tour="calc-scenarios">
-    <Select v-model="picked" class="w-full sm:w-56" :aria-label="t('invest.scenario.pick')">
-      <SelectItem :value="NONE">{{ t('invest.scenario.unsaved') }}</SelectItem>
-      <SelectItem v-for="scenario in scenarios" :key="scenario.id" :value="scenario.id">{{ scenario.name }}</SelectItem>
-    </Select>
+    <OptionPicker
+      v-model="picked"
+      class="w-full sm:w-56"
+      :title="t('invest.scenario.pick')"
+      :aria-label="t('invest.scenario.pick')"
+      :options="pickerOptions"
+    />
     <span class="text-xs text-muted-foreground" aria-live="polite" data-calc-saved>
       {{ !current ? t('invest.scenario.notSaved') : saving ? t('invest.scenario.saving') : t('invest.scenario.autosaved') }}
     </span>

@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/vue-query'
 
 import { AmountInput } from '@/shared/ui/amount-input'
 import { Input } from '@/shared/ui/input'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { call } from '@/shared/api/ipc'
 import { useContacts } from '@/shared/api/queries'
 import { currencySymbol } from '@/shared/lib/format'
@@ -31,6 +31,10 @@ const options = computed(() =>
     .filter((entry) => entry.active || entry.id === automationId.value)
     .map((entry) => ({ id: entry.id, label: automationLabel(entry, t, storeName, contactName) })),
 )
+const pickerOptions = computed(() => [
+  { value: '', label: t('utilities.noAutomation') },
+  ...options.value.map((entry) => ({ value: entry.id, label: entry.label })),
+])
 const AMOUNT = ['w-36 border-transparent shadow-none hover:border-input', '[&_input]:text-right']
 </script>
 
@@ -50,10 +54,7 @@ const AMOUNT = ['w-36 border-transparent shadow-none hover:border-input', '[&_in
       <Input id="utility-due" v-model="dueDay" inputmode="numeric" class="h-9 w-20 border-transparent text-right shadow-none hover:border-input" />
     </ItemRow>
     <ItemRow for="utility-automation" :label="t('utilityEdit.automation')">
-      <Select id="utility-automation" v-model="automationId" class="h-9 w-48">
-        <SelectItem value="">{{ t('utilities.noAutomation') }}</SelectItem>
-        <SelectItem v-for="entry in options" :key="entry.id" :value="entry.id">{{ entry.label }}</SelectItem>
-      </Select>
+      <OptionPicker id="utility-automation" v-model="automationId" :title="t('utilityEdit.automation')" :options="pickerOptions" class="h-9 w-48" />
     </ItemRow>
   </template>
 </template>

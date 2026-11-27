@@ -32,7 +32,7 @@ const PICKERS =
   /(?:ContactPicker|StoreNodeSelect|AssetSelect|AssetInput|CurrencyPicker|AccountRefPicker|ChartCurrencySwitch|PairInput)\.vue$/
 
 type Finding = {
-  rule: 'rule-13-submit' | 'rule-13-submit-handler' | 'rule-14-pickers' | 'rule-14-contacts'
+  rule: 'rule-13-submit' | 'rule-13-submit-handler' | 'rule-14-pickers' | 'rule-14-contacts' | 'rule-14-select'
   text: string
 }
 
@@ -59,6 +59,13 @@ function scan(): Finding[] {
           match.index,
           `submit button is disabled by «${blocked.join(' || ')}» — keep it enabled and check the fields with useFormValidation`,
         )
+      }
+    }
+
+    // The default Select is a shared/ui building block; a page or feature picks with OptionPicker (or a ready picker).
+    if (!relative(ROOT, file).startsWith('src/shared/ui/')) {
+      for (const match of text.matchAll(/from '@\/shared\/ui\/select'/g)) {
+        add('rule-14-select', match.index, 'the default Select — use OptionPicker or a ready picker (rule 14)')
       }
     }
 
@@ -135,5 +142,6 @@ describe('check-forms', () => {
   it('rule 13: a submit button is blocked only by a save in flight', () => expectNone(of('rule-13-submit')))
   it('rule 13: @submit does not check fields by hand', () => expectNone(of('rule-13-submit-handler')))
   it('rule 14: accounts, assets and currencies come from the ready pickers', () => expectNone(of('rule-14-pickers')))
+  it('rule 14: no default Select outside shared/ui', () => expectNone(of('rule-14-select')))
   it('rule 14: contacts come from ContactPicker', () => expectNone(of('rule-14-contacts')))
 })

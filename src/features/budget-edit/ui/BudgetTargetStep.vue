@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Money } from '@/entities/currency'
@@ -7,7 +8,7 @@ import type { FormValidation } from '@/shared/lib/form'
 import { AdvancedFields } from '@/shared/ui/advanced-fields'
 import { FormField } from '@/shared/ui/form-field'
 import { Label } from '@/shared/ui/label'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import { BUDGET_PERIODS, BUDGET_TARGETS, type BudgetTargetKind } from '../budget-edit.constants'
@@ -22,6 +23,7 @@ const storeId = defineModel<string>('storeId', { required: true })
 const period = defineModel<BudgetPeriod>('period', { required: true })
 
 const { t } = useI18n()
+const targetOptions = computed(() => BUDGET_TARGETS.map((entry) => ({ value: entry, label: t(`budget.targetKind.${entry}`) })))
 </script>
 
 <template>
@@ -57,9 +59,13 @@ const { t } = useI18n()
     <AdvancedFields :label="t('budget.otherTarget')" :default-open="kind !== 'category'">
       <div class="grid gap-1.5">
         <Label for="budget-target">{{ t('budget.target') }}</Label>
-        <Select id="budget-target" v-model="kind">
-          <SelectItem v-for="entry in BUDGET_TARGETS" :key="entry" :value="entry">{{ t(`budget.targetKind.${entry}`) }}</SelectItem>
-        </Select>
+        <OptionPicker
+          id="budget-target"
+          :model-value="kind"
+          :title="t('budget.target')"
+          :options="targetOptions"
+          @update:model-value="(value) => (kind = value as BudgetTargetKind)"
+        />
       </div>
     </AdvancedFields>
   </div>
