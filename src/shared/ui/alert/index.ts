@@ -17,6 +17,8 @@ export const alertVariants = cva(
           'border-transparent bg-warning-soft text-warning [&>svg]:text-current *:data-[slot=alert-description]:text-warning',
         success:
           'border-transparent bg-success-soft text-success [&>svg]:text-current *:data-[slot=alert-description]:text-success',
+        /** A note on the sunken fill with a grey «i» (boards 475736, 428146): what a choice does not change. */
+        muted: 'border-transparent bg-muted text-foreground [&>svg]:text-muted-foreground',
       },
     },
     defaultVariants: {

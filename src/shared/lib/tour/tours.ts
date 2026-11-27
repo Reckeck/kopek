@@ -74,6 +74,19 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'pace-scenarios', key: 'budgetPace.scenarios', side: 'top' },
     { target: 'pace-days', key: 'budgetPace.days', side: 'top' },
   ],
+  // A category's month: the burn-up, the limit's actions, six months, its operations.
+  'money-category': [
+    { target: 'category-chart', key: 'budgetCategory.chart', side: 'bottom' },
+    { target: 'category-actions', key: 'budgetCategory.actions', side: 'bottom' },
+    { target: 'category-months', key: 'budgetCategory.months', side: 'top' },
+    { target: 'category-operations', key: 'budgetCategory.operations', side: 'top' },
+  ],
+  // «Куда делись»: the month's split, the directions, the moves to own wallets.
+  'money-where': [
+    { target: 'where-summary', key: 'budgetWhere.summary', side: 'bottom' },
+    { target: 'where-lines', key: 'budgetWhere.lines', side: 'top' },
+    { target: 'where-moved', key: 'budgetWhere.moved', side: 'top' },
+  ],
   money: MONTH_STEPS,
   'money-month': MONTH_STEPS,
   // Account settings: the group decides the budget, the danger zone changes the kind or merges.
@@ -87,7 +100,7 @@ export const TOURS: Record<string, TourStep[]> = {
 }
 
 /** Routes whose body is the shared placeholder until the W4 task that rebuilds the screen (spec D14). */
-const PLACEHOLDER_ROUTES = ['money-where', 'money-health', 'money-together', 'money-together-event', 'contacts']
+const PLACEHOLDER_ROUTES = ['money-health', 'money-together', 'money-together-event', 'contacts']
 
 /** Routes that show another route's tour: a saved workflow opens the same editor as a new one. */
 export const TOUR_ALIASES: Record<string, string> = {

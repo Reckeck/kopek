@@ -20,7 +20,7 @@ import type { TransactionRowProps } from './transaction-row.types'
  * The short operation row of a card (Home «Recent» 459404, a wallet's «Operations» 386151): the category
  * circle, the title with its period chip, one short line under it and the signed sum. No time, no menu column.
  */
-const props = defineProps<Pick<TransactionRowProps, 'tx' | 'storeId' | 'openable'>>()
+const props = defineProps<Pick<TransactionRowProps, 'tx' | 'storeId' | 'openable' | 'dayLast'>>()
 const emit = defineEmits<{ open: [tx: Transaction] }>()
 
 const { t } = useI18n()
@@ -46,9 +46,13 @@ const legs = computed(() => {
  * on Home the wallet and the other side (`Тинькофф · Пятёрочка`, `Тинькофф → Наличные`): boards 386151, 459404.
  */
 const line = computed(() => {
-  const lead = props.storeId
-    ? shortDay(meta.value.timestamp, { today: t('ui.today'), yesterday: t('ui.yesterday') })
-    : context.storeName(legs.value[0]?.store_id ?? '')
+  const day = shortDay(meta.value.timestamp, { today: t('ui.today'), yesterday: t('ui.yesterday') })
+  // A category's operations (board 475463) name the place first and end with the day: `Кофемания · сегодня`.
+  if (props.dayLast) {
+    const place = rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: null, lead: '' }, context)
+    return [place, day].filter(Boolean).join(' · ')
+  }
+  const lead = props.storeId ? day : context.storeName(legs.value[0]?.store_id ?? '')
   return rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: props.storeId ?? null, lead }, context)
 })
 </script>

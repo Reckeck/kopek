@@ -44,7 +44,8 @@ import { AppSidebar } from './ui/app-sidebar'
 import { CommandPalette } from './ui/command-palette'
 import { EntityHost } from './ui/entity-host'
 import { SandboxBar } from './ui/sandbox-bar'
-import { useStoreTree } from '@/shared/api/queries'
+import { useCategories, useStoreTree } from '@/shared/api/queries'
+import { categoryKeyLabel } from '@/shared/lib/categories'
 
 /**
  * The frame around every unlocked screen: sidebar, top bar, the page, and the
@@ -79,7 +80,12 @@ const walletName = computed(() => {
 const headerOnline = computed(() => isOnline.value || route.name === 'dashboard')
 /** The day screen (board 409200) is titled by its day: «14 ноября». */
 const dayTitle = computed(() => (route.name === 'transactions-day' ? formatDayMonth(`${String(route.params.date)}T12:00:00`) : null))
-const pageTitle = computed(() => walletName.value ?? dayTitle.value ?? t(route.meta.i18n ?? 'app.title'))
+/** A category's month (board 475463) is titled by the category: «Кафе». */
+const categories = useCategories()
+const categoryTitle = computed(() =>
+  route.name === 'money-category' ? categoryKeyLabel(String(route.params.key), categories.data.value, t) : null,
+)
+const pageTitle = computed(() => walletName.value ?? dayTitle.value ?? categoryTitle.value ?? t(route.meta.i18n ?? 'app.title'))
 useRecordPlaces(pageTitle)
 useHotkey('quickAdd', () => (quickAddOpen.value = true))
 const router = useRouter()

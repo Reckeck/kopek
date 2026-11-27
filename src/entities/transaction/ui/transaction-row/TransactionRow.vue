@@ -128,7 +128,8 @@ const line = computed(() => {
 </script>
 
 <template>
-  <TransactionRowCompact v-if="props.density === 'compact'" :tx="props.tx" :store-id="props.storeId" :openable="props.openable" @open="emit('open', $event)" />
+  <TransactionRowCompact v-if="props.density === 'compact'" :tx="props.tx" :store-id="props.storeId" :openable="props.openable"
+    :day-last="props.dayLast" @open="emit('open', $event)" />
   <!-- 64 px on the phone, 52 px on desktop: two lines, an icon circle, the signed amount (board 438602). -->
   <div v-else class="group/row flex items-center gap-x-3 gap-y-1 py-2" :class="phone ? 'min-h-16 text-base' : 'min-h-13 text-sm'">
     <!-- Picking: a box before the icon (boards 372546, 373452). -->

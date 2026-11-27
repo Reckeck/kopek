@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { LimitEditor, OverspendDialog } from '@/features/budget-edit'
+import { useIsPhone } from '@/shared/lib/phone'
+
+import { useCategoryView } from './model/use-category-view'
+import { useOverspend } from './model/use-overspend'
+import CategoryActions from './ui/category/CategoryActions.vue'
+import CategoryHero from './ui/category/CategoryHero.vue'
+import CategoryLimit from './ui/category/CategoryLimit.vue'
+import CategoryMonths from './ui/category/CategoryMonths.vue'
+import CategoryOperations from './ui/category/CategoryOperations.vue'
+import CategoryPlaces from './ui/category/CategoryPlaces.vue'
+
+/**
+ * A category's month (phone 475463, desktop 476072), from a category row of the Budget: the burn-up against the
+ * limit, the actions, the last six months, where it was spent and its operations. The desktop puts the chart and the
+ * operations on the left, the limit, the months and the actions on the right. «Изменить лимит» opens the limit's
+ * editor, «Перенести из другой» the overspend sheet (board 475736), which lands on the Budget with its toast.
+ */
+const route = useRoute()
+const router = useRouter()
+const isPhone = useIsPhone()
+const view = useCategoryView(() => String(route.params.key ?? ''))
+const editOpen = ref(false)
+const moveOpen = ref(false)
+const overspend = useOverspend(view, moveOpen)
+const over = computed(() => view.over.value > 0 && overspend.target.value !== null)
+const moved = () => void router.push({ name: 'money' })
+</script>
+
+<template>
+  <div v-if="isPhone" class="grid grid-cols-1 gap-4" data-money-category>
+    <CategoryHero :view="view" />
+    <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
+    <CategoryMonths :view="view" />
+    <CategoryPlaces :view="view" />
+    <CategoryOperations :view="view" />
+  </div>
+  <div v-else class="grid grid-cols-[minmax(0,1fr)_minmax(0,26.25rem)] items-start gap-6" data-money-category>
+    <div class="grid min-w-0 gap-6">
+      <CategoryHero :view="view" />
+      <CategoryOperations :view="view" />
+    </div>
+    <div class="grid min-w-0 gap-6">
+      <CategoryLimit :view="view" @edit="editOpen = true" />
+      <CategoryMonths :view="view" />
+      <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
+    </div>
+  </div>
+  <LimitEditor v-model:open="editOpen" :budget="view.budget.value" :category="view.category.value" />
+  <OverspendDialog
+    v-if="overspend.target.value"
+    v-model:open="moveOpen"
+    :target="overspend.target.value"
+    :candidates="overspend.candidates.value"
+    :days-left="overspend.daysLeft.value"
+    :left="overspend.left.value"
+    :free="overspend.free.value"
+    :pool-currency="overspend.poolCurrency.value"
+    :carry="view.carry.value"
+    @done="moved"
+  />
+</template>
