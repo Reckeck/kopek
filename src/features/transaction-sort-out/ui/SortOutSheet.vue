@@ -53,7 +53,7 @@ function save() {
 </script>
 
 <template>
-  <Dialog :open="open" :title="title" size="confirm" overlay="tx-sort-out" plain @update:open="open = $event">
+  <Dialog :open="open" :title="title" overlay="tx-sort-out" plain @update:open="open = $event">
     <div v-if="current" class="grid gap-3" data-sort-out>
       <TransactionRow :tx="current" :dated="false" day-last class="border-b border-border" />
       <p class="text-xs font-medium text-muted-foreground">{{ t('sortOut.like') }}</p>
@@ -63,7 +63,8 @@ function save() {
         id="sort-out-rule"
         v-model="always"
         plain
-        class="pb-3"
+        class="border-b border-border pb-3"
+        label-class="text-base font-medium"
         :label="t('sortOut.always', { name: pattern })"
         :hint="t('sortOut.alwaysHint')"
       />

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { X } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
-import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/shared/ui/drawer'
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/shared/ui/drawer'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
@@ -71,9 +72,18 @@ function focusConfirm(event: Event) {
   <Drawer v-if="phone" v-model:open="open">
     <DrawerContent layer="confirm">
       <!-- Board 466943: the `Sheet` head (20 px title), the consequence, two equal buttons on one line, the destructive last. -->
-      <DrawerHeader class="px-4 pt-3 pb-2 text-left">
-        <DrawerTitle class="heading-section">{{ props.confirmLabel }}</DrawerTitle>
-        <DrawerDescription :class="cn('text-sm', !props.description && 'sr-only')">{{ props.description || props.label }}</DrawerDescription>
+      <DrawerHeader class="flex-row items-start gap-3 px-4 pt-3 pb-2 text-left">
+        <div class="grid min-w-0 flex-1 gap-1">
+          <DrawerTitle class="heading-section">{{ props.confirmLabel }}</DrawerTitle>
+          <DrawerDescription :class="cn('text-sm', !props.description && 'sr-only')">{{ props.description || props.label }}</DrawerDescription>
+        </div>
+        <DrawerClose
+          class="-mr-1 -mt-1.5 flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent"
+          :class="'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'"
+        >
+          <X class="size-5" />
+          <span class="sr-only">{{ t('actions.close') }}</span>
+        </DrawerClose>
       </DrawerHeader>
       <DrawerFooter class="flex-row gap-2" data-button-row>
         <Button variant="outline" class="h-11 min-w-0 flex-1" @click="open = false">{{ t('actions.cancel') }}</Button>

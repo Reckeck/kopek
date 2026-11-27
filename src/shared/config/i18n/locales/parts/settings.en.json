@@ -237,7 +237,7 @@
   "unlockScreen.welcomeHave": "I already have one",
   "unlockScreen.welcomeExample": "See an example",
   "enrichmentAsk.title": "Look the fee up on the network?",
-  "enrichmentAsk.body": "We send the operation's hash to Blockscout. The service sees the hash and your IP. We keep only the fee — the amounts stay as they are.",
+  "enrichmentAsk.body": "We send the operation's hash to Blockscout. The service sees the hash and your IP. We fill in only the fee — the amounts stay as they are.",
   "enrichmentAsk.remember": "Do not ask again",
   "enrichmentAsk.accept": "Look up",
   "enrichmentAsk.decline": "Not now"

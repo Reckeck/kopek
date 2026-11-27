@@ -40,7 +40,7 @@ function decline() {
   <Dialog overlay="enrichment-consent" v-model:open="open" :title="t('enrichmentAsk.title')" size="sheet" plain>
     <div class="grid gap-4" data-enrichment-consent>
       <p class="text-sm text-muted-foreground">{{ t('enrichmentAsk.body') }}</p>
-      <Label for="enrichment-remember" class="flex min-h-12 cursor-pointer items-center justify-between gap-3 text-base font-medium">
+      <Label for="enrichment-remember" class="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-b border-border text-base font-medium">
         {{ t('enrichmentAsk.remember') }}
         <Checkbox id="enrichment-remember" v-model="remember" />
       </Label>

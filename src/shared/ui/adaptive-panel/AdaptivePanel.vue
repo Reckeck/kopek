@@ -6,10 +6,10 @@ import { useI18n } from 'vue-i18n'
 import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
-import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
+import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/shared/ui/drawer'
 
 /**
- * A panel opened from a button: a bottom sheet on a phone (rule 16), a popover next to the trigger
+ * A panel opened from a button: a bottom sheet on a phone (rule 16; the dialogs' `Drawer` — a grab handle, a swipe down closes it), a popover next to the trigger
  * on a desktop, so a short list or a few fields do not stretch across the whole screen. `header`
  * goes above the scrolling body (a search field), `footer` below it. The body keeps a 4 px inset
  * so focus rings of its fields are not clipped by the scroller. The popover centres on its trigger (owner, 27.11); a
@@ -37,29 +37,29 @@ const asSheet = computed(() => phone.value || props.sheet)
 </script>
 
 <template>
-  <Sheet v-if="asSheet" v-model:open="open">
-    <SheetTrigger as-child><slot name="trigger" /></SheetTrigger>
-    <SheetContent side="bottom" :overlay="props.overlay" hide-close class="max-h-[85dvh] gap-3 px-4 pt-3" :aria-describedby="undefined">
-      <!-- The mockup's `Sheet` head (boards 32774, 1084764): a 20 px title and a 44 px round «×» on one line. -->
-      <SheetHeader class="flex-row items-center gap-3 p-0">
-        <SheetTitle class="min-w-0 flex-1 truncate heading-section">{{ props.title }}</SheetTitle>
-        <SheetClose
+  <Drawer v-if="asSheet" v-model:open="open">
+    <DrawerTrigger as-child><slot name="trigger" /></DrawerTrigger>
+    <DrawerContent :layer="props.overlay" class="max-h-[85dvh] gap-3 px-4 pt-1" :aria-describedby="undefined">
+      <!-- The mockup's `Sheet` head (boards 32774, 1084764): a handle, a 20 px title and a 44 px round «×» on one line. -->
+      <DrawerHeader class="flex-row items-center gap-3 p-0 text-left">
+        <DrawerTitle class="min-w-0 flex-1 truncate heading-section">{{ props.title }}</DrawerTitle>
+        <DrawerClose
           class="-mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent"
           :class="'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'"
         >
           <X class="size-5" />
           <span class="sr-only">{{ t('actions.close') }}</span>
-        </SheetClose>
-      </SheetHeader>
+        </DrawerClose>
+      </DrawerHeader>
       <slot name="header" />
-      <div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
+      <div class="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2">
         <slot />
       </div>
-      <SheetFooter v-if="$slots.footer" class="p-0 pb-2">
+      <DrawerFooter v-if="$slots.footer" class="p-0 pb-2">
         <slot name="footer" />
-      </SheetFooter>
-    </SheetContent>
-  </Sheet>
+      </DrawerFooter>
+    </DrawerContent>
+  </Drawer>
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child><slot name="trigger" /></PopoverTrigger>
     <PopoverAnchor v-if="props.anchor" class="hidden" :reference="props.anchor" />

@@ -237,7 +237,7 @@
   "unlockScreen.welcomeHave": "У меня уже есть",
   "unlockScreen.welcomeExample": "Посмотреть на примере",
   "enrichmentAsk.title": "Узнать комиссию из сети?",
-  "enrichmentAsk.body": "Отправим хэш операции в Blockscout. Сервис увидит хэш и ваш IP. Запомним только комиссию — суммы не тронем.",
+  "enrichmentAsk.body": "Отправим хэш операции в Blockscout. Сервис увидит хэш и ваш IP. Заполним только комиссию — суммы не тронем.",
   "enrichmentAsk.remember": "Больше не спрашивать",
   "enrichmentAsk.accept": "Узнать",
   "enrichmentAsk.decline": "Не сейчас"

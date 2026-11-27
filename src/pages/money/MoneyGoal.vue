@@ -60,7 +60,7 @@ const deleted = () => void router.replace({ name: 'money' })
     <GoalDialog v-model:open="editOpen" :goal="entry.goal" :saved="entry.saved">
       <template #extras><GoalEditFiller :filler="view.filler.value" /></template>
     </GoalDialog>
-    <GoalTopUpDialog v-if="view.store.value" v-model:open="topUpOpen" :goal="entry.goal" :store-id="view.store.value" />
+    <GoalTopUpDialog v-if="view.store.value" v-model:open="topUpOpen" :goal="entry.goal" :store-id="view.store.value" :saved="entry.saved" />
   </PageColumn>
   <PageColumn v-else-if="view.progress.isPending.value" data-money-goal-loading>
     <Skeleton class="h-120 rounded-xl" />

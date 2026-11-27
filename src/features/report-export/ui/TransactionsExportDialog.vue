@@ -60,7 +60,7 @@ const save = useMutation({
 </script>
 
 <template>
-  <Dialog :open="open" :title="t('report.export')" size="confirm" overlay="tx-export" plain @update:open="open = $event">
+  <Dialog :open="open" :title="t('report.export')" overlay="tx-export" plain @update:open="open = $event">
     <p class="pb-1 text-sm text-muted-foreground" data-export-intro>{{ intro }}</p>
     <RadioGroup v-model="format" class="gap-0">
       <Label
