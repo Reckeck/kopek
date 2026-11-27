@@ -19,8 +19,11 @@ import { monthTitle } from '../lib/month-title'
  */
 const { t } = useI18n()
 const route = useRoute()
-/** The phone row also holds the plan's «⋯»: the disabled arrows take the small icon size there (hit area kept). */
+/** `dense`: the phone row also holds the plan's «⋯», so the arrows take the smallest icon box (24 px, the touch hit area stays 40 px). */
+const props = defineProps<{ dense?: boolean }>()
 const isPhone = useIsPhone()
+/** The board's 44 px round month arrows; 24 px where the phone row shares its width with «⋯». */
+const arrowSize = computed(() => (isPhone.value && props.dense ? 'icon-xs' : 'icon-lg'))
 
 const SCREENS: readonly { screen: BudgetScreen; to: string }[] = [
   { screen: 'month', to: 'money' },
@@ -32,7 +35,7 @@ const title = computed(() => monthTitle(currentMonth()))
 
 <template>
   <div class="flex items-center justify-between gap-1 md:justify-start md:gap-4" data-budget-switch>
-    <nav class="flex w-35 shrink-0 gap-1 rounded-md bg-muted p-1 md:order-first md:w-55" :aria-label="t('nav.section.budget')">
+    <nav class="flex w-37.5 shrink-0 gap-1 rounded-md bg-muted p-1 md:order-first md:w-55" :aria-label="t('nav.section.budget')">
       <RouterLink
         v-for="item in SCREENS"
         :key="item.screen"
@@ -52,10 +55,10 @@ const title = computed(() => monthTitle(currentMonth()))
         {{ t(`budgetScreen.screen.${item.screen}`) }}
       </RouterLink>
     </nav>
-    <div v-if="open" class="order-first flex min-w-0 items-center md:gap-1 md:px-1 md:order-last" data-budget-month>
-      <Button variant="ghost" :size="isPhone ? 'icon-sm' : 'icon'" class="shrink-0" disabled :aria-label="t('budgetScreen.prevMonth')"><ChevronLeft class="size-5" /></Button>
+    <div v-if="open" class="order-first flex min-w-0 items-center md:order-last" data-budget-month>
+      <Button variant="ghost" :size="arrowSize" class="shrink-0" disabled :aria-label="t('budgetScreen.prevMonth')"><ChevronLeft class="size-5" /></Button>
       <p class="min-w-0 truncate text-base font-medium">{{ title }}</p>
-      <Button variant="ghost" :size="isPhone ? 'icon-sm' : 'icon'" class="shrink-0" disabled :aria-label="t('budgetScreen.nextMonth')"><ChevronRight class="size-5" /></Button>
+      <Button variant="ghost" :size="arrowSize" class="shrink-0" disabled :aria-label="t('budgetScreen.nextMonth')"><ChevronRight class="size-5" /></Button>
     </div>
   </div>
 </template>

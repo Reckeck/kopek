@@ -6,7 +6,7 @@ import { call } from '@/shared/api/ipc'
 import { useMonthPace } from '@/shared/api/queries'
 import { localDate } from '@/shared/lib/planning'
 
-import { monthElapsed, monthLimits, restOfMonth } from '../lib/month-view'
+import { isMonthCategory, monthElapsed, monthLimits, restOfMonth } from '../lib/month-view'
 
 /** How far ahead «Ещё в ноябре» asks the plan: enough to reach the end of any month. */
 const AHEAD_DAYS = 31
@@ -36,8 +36,8 @@ export function useMonthView() {
   const left = computed(() => calendar.data.value?.days.find((day) => day.date === today)?.left ?? null)
   const onPace = computed(() => Number(daily.data.value?.left_today ?? 0) >= 0)
   const limits = computed(() => monthLimits(budgets.rows.value.flatMap((row) => (row.status ? [row.status] : []))))
-  /** The limits in force: a paused one has no pace to keep. */
-  const rows = computed(() => budgets.rows.value.filter((row) => row.budget.active))
+  /** The category and wallet limits in force (`isMonthCategory`). */
+  const rows = computed(() => budgets.rows.value.filter((row) => isMonthCategory(row.budget)))
   /** The pace tick of every bar on the screen: today of the month's days. */
   const monthGone = computed(() => monthElapsed(today, pace.data.value?.day, pace.data.value?.days))
   const ahead = computed(() => restOfMonth(upcoming.data.value ?? [], today))

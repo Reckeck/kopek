@@ -18,7 +18,7 @@ const isPhone = useIsPhone()
 <template>
   <div class="grid grid-cols-1 gap-4 md:gap-6">
     <div class="flex items-center gap-1 md:gap-2">
-      <BudgetSwitch class="min-w-0 flex-1" data-tour="section-tabs" />
+      <BudgetSwitch class="min-w-0 flex-1" dense data-tour="section-tabs" />
       <PlanMenu />
     </div>
     <template v-if="isPhone">

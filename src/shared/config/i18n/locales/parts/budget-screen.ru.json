@@ -39,6 +39,7 @@
   "budgetScreen.regular": "Регулярные",
   "budgetScreen.goals": "Цели",
   "budgetScreen.spentHint": "потрачено {amount} · лимит можно менять на месте",
+  "budgetScreen.spentShort": "потрачено {amount}",
   "budgetScreen.dayOfMonth": "{day}-го числа",
   "budgetScreen.autopay": "автоплатёж",
   "budgetScreen.asksFirst": "спросить перед записью",

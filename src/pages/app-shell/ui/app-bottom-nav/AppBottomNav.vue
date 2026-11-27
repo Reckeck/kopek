@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 
 import { BOTTOM_FAB_CLASS, showsBottomFab } from '../../lib/bottom-fab'
-import { NAV_SECTIONS } from '../../lib/nav-sections'
+import { NAV_SECTIONS, SECTION_TOP_ROUTES } from '../../lib/nav-sections'
 
 /**
  * The phone's bar (Shell · phone bottom bar): the five sections, icon over label with a pill on the
@@ -28,7 +28,7 @@ const tabs = computed(() =>
   })),
 )
 
-const fab = computed(() => showsBottomFab(route.name, NAV_SECTIONS.map((section) => section.root)))
+const fab = computed(() => showsBottomFab(route.name, SECTION_TOP_ROUTES))
 
 /** Board 431905: five equal columns 52 high (`basis-0`, no gap), a 52×30 pill over an 11 Medium label, 3 apart. */
 const ITEM =

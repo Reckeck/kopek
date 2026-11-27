@@ -15,11 +15,10 @@ const { t } = useI18n()
 const daily = computed(() => props.view.daily.data.value)
 const pace = computed(() => props.view.pace.data.value)
 const currency = computed(() => pace.value?.currency ?? daily.value?.currency)
-/** The month's spending against its limits: the fill of the bar (empty with no limits). */
+/** The limits' spending against the limits, in their own currency: the fill of the bar (empty without one sum). */
 const spentShare = computed(() => {
-  const spent = Number(pace.value?.spent.value ?? 0)
   const limits = props.view.limits.value
-  return limits > 0 ? (spent / limits) * 100 : 0
+  return limits?.limit ? (limits.spent / limits.limit) * 100 : 0
 })
 const stats = computed(() => [
   { key: 'income', label: t('budgetScreen.income'), amount: pace.value?.income.value },

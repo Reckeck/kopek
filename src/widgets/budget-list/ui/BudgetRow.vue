@@ -6,16 +6,19 @@ import { ChartPie, ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { drillTo, localDay } from '@/shared/lib/drill'
+import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 /**
  * A row of «Лимиты на месяц» (boards 439865): the category, what is spent with the way to those operations, the limit.
- * The whole row opens the limit's editor (`edit`); the spent sum stays a link of its own above it.
+ * The whole row opens the limit's editor (`edit`); the spent sum stays a link of its own above it. A phone (board 528012)
+ * says only what is spent: the hint about editing in place does not fit its row.
  */
 const props = defineProps<{ budget: Budget; status: BudgetStatus | null; name: string }>()
 const emit = defineEmits<{ edit: [] }>()
 const { t } = useI18n()
+const isPhone = useIsPhone()
 
 /** The operations the spent figure is made of: the budget's period, category or wallets. */
 const spentLink = computed(() => {
@@ -46,7 +49,7 @@ const spentLink = computed(() => {
         <span v-if="!props.budget.active" class="text-sm font-normal text-muted-foreground"> · {{ t('budget.paused') }}</span>
       </Button>
       <p class="text-sm text-muted-foreground">
-        <i18n-t keypath="budgetScreen.spentHint">
+        <i18n-t :keypath="isPhone ? 'budgetScreen.spentShort' : 'budgetScreen.spentHint'">
           <template #amount>
             <RouterLink
               v-if="spentLink"

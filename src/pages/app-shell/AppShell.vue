@@ -26,7 +26,7 @@ import { useSettingsStore } from '@/shared/store/settings'
 import { useVaultStore } from '@/shared/store/vault'
 
 import { BOTTOM_FAB_CLEARANCE_CLASS, showsBottomFab } from './lib/bottom-fab'
-import { NAV_SECTIONS } from './lib/nav-sections'
+import { NAV_SECTIONS, SECTION_TOP_ROUTES } from './lib/nav-sections'
 import { useBackButton } from './model/use-back-button'
 import { useBackendNotices } from './model/use-backend-notices'
 import { useCacheEvents } from './model/use-cache-events'
@@ -115,7 +115,7 @@ const pageClass = computed(() => {
   if (fullscreen.value) return ['overflow-hidden pb-safe', !vault.sandbox && 'pt-safe']
   // Boards 460443 / 459404: content padding 8 above and 24 below on a phone, 96 below on a desktop; the gutter is stable.
   if (bottomNav.value) {
-    const fab = showsBottomFab(route.name, NAV_SECTIONS.map((section) => section.root))
+    const fab = showsBottomFab(route.name, SECTION_TOP_ROUTES)
     return ['overflow-y-auto pt-2', fab ? BOTTOM_FAB_CLEARANCE_CLASS : 'pb-6']
   }
   return 'overflow-y-auto pt-2 pb-[calc(1.5rem+var(--safe-bottom))] lg:pb-[calc(6rem+var(--safe-bottom))]'

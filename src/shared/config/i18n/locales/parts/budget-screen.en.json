@@ -39,6 +39,7 @@
   "budgetScreen.regular": "Regular",
   "budgetScreen.goals": "Goals",
   "budgetScreen.spentHint": "spent {amount} · edit the limit right here",
+  "budgetScreen.spentShort": "spent {amount}",
   "budgetScreen.dayOfMonth": "on the {day}",
   "budgetScreen.autopay": "autopay",
   "budgetScreen.asksFirst": "asks before booking",

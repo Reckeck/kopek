@@ -10,7 +10,11 @@ describe('showBack', () => {
   it('is on for a section tab and a drill-down on a phone', () => {
     expect(showBack(true, 'transactions-calendar')).toBe(true)
     expect(showBack(true, 'wallet')).toBe(true)
-    expect(showBack(true, 'money-month')).toBe(true)
+    expect(showBack(true, 'money-calculator')).toBe(true)
+  })
+  it('is off on the screens of a section switch (Budget month and plan)', () => {
+    expect(showBack(true, 'money-month')).toBe(false)
+    expect(showBack(true, 'money-plan')).toBe(false)
   })
   it('is off on a desktop', () => {
     expect(showBack(false, 'wallet')).toBe(false)

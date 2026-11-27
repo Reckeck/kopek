@@ -10,6 +10,8 @@ export interface NavSection {
   root: string
   /** Every route name that belongs to the section (the active state matches these). */
   routes: readonly string[]
+  /** Routes drawn at the root's level, one switch away from it (Budget's «Месяц / План»): no Back, the «+» stays. */
+  tops?: readonly string[]
 }
 
 /** The five sections (spec D4) and the route names under each; names and paths are unchanged. */
@@ -28,6 +30,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     key: 'nav.section.budget',
     root: 'money',
     routes: ['money', 'money-month', 'money-plan', 'money-where', 'money-calculator', 'money-health'],
+    tops: ['money-month', 'money-plan'],
   },
   {
     id: 'people',
@@ -44,6 +47,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     routes: ['stores', 'wallet', 'wallet-settings', 'money-wealth', 'money-investments', 'crypto-positions'],
   },
 ]
+
+/** The routes at a section's top level: each root and the screens its switch opens (boards 439319, 439483). */
+export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((section) => [
+  section.root,
+  ...(section.tops ?? []),
+])
 
 /** Routes reached from the profile menu, not from a section (settings, automations, the vault screen). */
 export const PROFILE_MENU_ROUTES: readonly string[] = [

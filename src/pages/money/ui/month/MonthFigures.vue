@@ -41,8 +41,8 @@ const currency = computed(() => pace.value?.currency ?? daily.value?.currency)
       <MonthFigure :label="t('budgetScreen.spent')">
         <Money v-if="pace" :amount="pace.spent.value" :currency="currency" :decimals="0" />
         <template v-else>—</template>
-        <template v-if="props.view.limits.value > 0" #note>
-          {{ t('budgetScreen.of') }} <Money :amount="props.view.limits.value" :currency="currency" :decimals="0" />
+        <template v-if="props.view.limits.value?.limit" #note>
+          {{ t('budgetScreen.of') }} <Money :amount="props.view.limits.value.limit" :currency="props.view.limits.value.currency" :decimals="0" />
           {{ t('budgetScreen.ofLimits') }}
         </template>
       </MonthFigure>

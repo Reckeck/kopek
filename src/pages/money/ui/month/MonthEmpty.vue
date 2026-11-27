@@ -10,7 +10,10 @@ import { EmptyState } from '@/shared/ui/empty-state'
 
 import type { MonthView } from '../../model/use-month-view'
 
-/** The month with no limits (boards 1047842, 400909): what the weeks so far cost, and the way to set limits. */
+/**
+ * The month with no limits (boards 1047842, 400909): what the weeks so far cost, and the way to set limits. The boards
+ * keep the place of the switch row above it empty (a 72 px gap and the 24 px column gap): `mt-24`.
+ */
 const props = defineProps<{ view: MonthView }>()
 const { t } = useI18n()
 
@@ -23,7 +26,7 @@ const perWeek = computed(() => {
 </script>
 
 <template>
-  <EmptyState class="border-transparent bg-transparent" :icon="ChartPie" :title="t('budgetScreen.noLimits')" data-month-empty>
+  <EmptyState class="mt-24 border-transparent bg-transparent" :icon="ChartPie" :title="t('budgetScreen.noLimits')" data-month-empty>
     <template v-if="perWeek !== null" #description>
       <i18n-t keypath="budgetScreen.emptyPace" :plural="weeks">
         <template #count>{{ weeks }}</template>

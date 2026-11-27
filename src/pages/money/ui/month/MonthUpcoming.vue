@@ -1,21 +1,30 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarDays } from 'lucide-vue-next'
+import { useQuery } from '@tanstack/vue-query'
+import { CalendarDays, Repeat } from 'lucide-vue-next'
 
+import { MINE_KEY } from '@/widgets/automation-list'
 import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
+import { call } from '@/shared/api/ipc'
 import { Card } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { SectionState } from '@/shared/ui/section-state'
 
 import type { MonthView } from '../../model/use-month-view'
+import { ownTransferIds, upcomingFlow } from '../../lib/month-view'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
-/** «Ещё в ноябре» (board 439638): what the plan still brings and takes this month, income in green. */
+/**
+ * «Ещё в ноябре» (board 439638): what the plan still brings and takes this month, income in green; a transfer between
+ * own wallets has the repeat mark and a plain sum.
+ */
 const props = defineProps<{ view: MonthView }>()
 const { t } = useI18n()
 
-const flow = (item: UpcomingItem) => (Number(item.amount) > 0 ? 'income' : 'expense')
+const mine = useQuery({ queryKey: MINE_KEY, queryFn: () => call<MineItem[]>('list_my_automations') })
+const transfers = computed(() => ownTransferIds(mine.data.value ?? []))
 </script>
 
 <template>
@@ -40,7 +49,7 @@ const flow = (item: UpcomingItem) => (Number(item.amount) > 0 ? 'income' : 'expe
           class="flex items-center gap-3 px-4 py-2.5"
           data-upcoming-row
         >
-          <IconBadge :icon="CalendarDays" size="md" />
+          <IconBadge :icon="upcomingFlow(item, transfers) ? CalendarDays : Repeat" size="md" />
           <div class="min-w-0 flex-1">
             <p class="truncate text-base font-medium">{{ item.title }}</p>
             <p class="truncate text-sm text-muted-foreground">{{ formatDayMonth(item.date) }}</p>
@@ -51,7 +60,7 @@ const flow = (item: UpcomingItem) => (Number(item.amount) > 0 ? 'income' : 'expe
             :amount="item.amount"
             :currency="item.asset?.symbol"
             :decimals="0"
-            :flow="flow(item)"
+            :flow="upcomingFlow(item, transfers)"
           />
         </li>
       </ul>
