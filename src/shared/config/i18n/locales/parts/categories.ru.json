@@ -30,7 +30,7 @@
   "categoriesScreen.edit.newSpend": "Новая категория трат",
   "categoriesScreen.edit.newIncome": "Новая категория доходов",
   "categoriesScreen.edit.icon": "Значок",
-  "categoriesScreen.edit.iconHint": "по категории · свой значок и цвет — скоро",
+  "categoriesScreen.edit.iconHint": "по умолчанию",
   "categoriesScreen.edit.name": "Название",
   "categoriesScreen.edit.namePlaceholder": "Например, Кофе с собой",
   "categoriesScreen.edit.kind": "Вид",
@@ -129,5 +129,8 @@
   "tour.categoriesTour.search.body": "Поиск ищет и по категориям, и по подкатегориям: найденная подкатегория показана внутри своей категории, совпадение подсвечено. Категории свёрнуты — «Раскрыть все» в шапке таблицы открывает всё. Архив спрятан в конце списка.",
   "whatsNew.categoryScale.title": "Много категорий — удобно",
   "whatsNew.categoryScale.search": "Поиск по категориям и подкатегориям: родитель остаётся рядом с найденной подкатегорией.",
-  "whatsNew.categoryScale.collapse": "Категории свёрнуты, «Раскрыть все / Свернуть все» — в шапке; архив — за строкой «Показать архив»."
+  "whatsNew.categoryScale.collapse": "Категории свёрнуты, «Раскрыть все / Свернуть все» — в шапке; архив — за строкой «Показать архив».",
+  "categoriesScreen.edit.look.icon": "Своя иконка",
+  "categoriesScreen.edit.look.emoji": "Эмодзи",
+  "categoriesScreen.edit.look.symbol": "Свой символ"
 }

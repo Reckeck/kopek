@@ -55,7 +55,6 @@ function drop() {
     :description="t('categoriesScreen.rule.lead')"
     size="sheet"
     plain
-    bare-footer
     overlay="rule-edit"
   >
     <form id="rule-edit" class="grid gap-4" novalidate @submit.prevent="validation.submit(save, $event)">

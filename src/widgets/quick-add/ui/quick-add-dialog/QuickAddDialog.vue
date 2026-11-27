@@ -177,7 +177,7 @@ function submit(another: boolean, event?: Event) {
 </script>
 
 <template>
-  <Dialog v-model:open="open" overlay="quick-add" :title="title" size="sheet" plain bare-footer>
+  <Dialog v-model:open="open" overlay="quick-add" :title="title" size="sheet" plain>
     <form
       id="quick-add-form"
       class="@container m-0 min-w-0"

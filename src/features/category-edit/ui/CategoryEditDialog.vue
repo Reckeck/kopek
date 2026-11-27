@@ -17,7 +17,7 @@ import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 import { draftOf, formOf, type CategoryForm } from '../lib/category-draft'
-import { type CategoryLookDraft, lookOf, sameLook } from '../lib/category-look-draft'
+import { type CategoryLookDraft, lookOf, lookSummary, sameLook } from '../lib/category-look-draft'
 import { parentCandidates } from '../lib/category-parent'
 import { useCategoryMutations } from '../model/use-category-mutations'
 import CategoryIconDialog from './icon-dialog/CategoryIconDialog.vue'
@@ -78,11 +78,10 @@ const builtIn = computed(() => categoryIcon(props.category?.key ?? '', parentCat
 const icon = computed(() => (look.value.icon || look.value.color ? glyph(look.value.icon, look.value.color, builtIn.value) : builtIn.value))
 /** A subcategory wears its parent's icon until it has its own (board 522956: «как у «Продукты»»). */
 const iconHint = computed(() =>
-  look.value.icon || look.value.color
-    ? t('categoryIcon.open')
-    : parentCategory.value
-    ? t('subcatScreen.edit.iconLikeParent', { name: categoryLabel(parentCategory.value, t) })
-    : t('categoriesScreen.edit.iconHint'),
+  lookSummary(look.value, t)
+    ?? (parentCategory.value
+      ? t('subcatScreen.edit.iconLikeParent', { name: categoryLabel(parentCategory.value, t) })
+      : t('categoriesScreen.edit.iconHint')),
 )
 
 const validation = useFormValidation(() => ({ name: required(form.value.name) }), { resetOn: open })
@@ -104,7 +103,7 @@ const title = computed(() => {
 </script>
 
 <template>
-  <Dialog v-model:open="open" :title="title" size="sheet" plain bare-footer overlay="category-edit">
+  <Dialog v-model:open="open" :title="title" size="sheet" plain overlay="category-edit">
     <form id="category-edit" class="grid gap-4" novalidate @submit.prevent="validation.submit(save, $event)">
       <Button
         type="button"

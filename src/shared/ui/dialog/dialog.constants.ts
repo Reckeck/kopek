@@ -27,8 +27,9 @@ export interface DialogProps {
   size?: DialogSize
   /** Name of the layer for `data-overlay` (docs/ui-overlays.md; check-layout opens it by that). */
   overlay?: string
-  /** The mockup's `Sheet` (board 961270): no rules, a 20 px title, a 44 px round «×», 24 px sides. */
+  /**
+   * A menu or a list without fields: opening focuses the panel, not its first row. Every dialog has the mockup's
+   * `Sheet` look (boards 32774, 961270): no rules, a 20 px title, a 44 px round «×», 24 px sides (16 px on a phone).
+   */
   plain?: boolean
-  /** No rule above the footer: the save sits right under the fields (the quick add, boards 531451, 533529). */
-  bareFooter?: boolean
 }

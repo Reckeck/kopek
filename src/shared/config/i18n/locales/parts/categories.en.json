@@ -30,7 +30,7 @@
   "categoriesScreen.edit.newSpend": "New spending category",
   "categoriesScreen.edit.newIncome": "New income category",
   "categoriesScreen.edit.icon": "Icon",
-  "categoriesScreen.edit.iconHint": "by category · your own icon and colour — soon",
+  "categoriesScreen.edit.iconHint": "default",
   "categoriesScreen.edit.name": "Name",
   "categoriesScreen.edit.namePlaceholder": "For example, Coffee to go",
   "categoriesScreen.edit.kind": "Kind",
@@ -129,5 +129,8 @@
   "tour.categoriesTour.search.body": "The search covers categories and subcategories: a found subcategory is shown inside its category with the match marked. Categories start collapsed — «Expand all» in the table head opens them. The archive waits at the end of the list.",
   "whatsNew.categoryScale.title": "Many categories, made easy",
   "whatsNew.categoryScale.search": "Search over categories and subcategories: the parent stays next to the subcategory found.",
-  "whatsNew.categoryScale.collapse": "Categories start collapsed, «Expand all / Collapse all» is in the head; the archive sits behind «Show archive»."
+  "whatsNew.categoryScale.collapse": "Categories start collapsed, «Expand all / Collapse all» is in the head; the archive sits behind «Show archive».",
+  "categoriesScreen.edit.look.icon": "Own icon",
+  "categoriesScreen.edit.look.emoji": "Emoji",
+  "categoriesScreen.edit.look.symbol": "Own symbol"
 }

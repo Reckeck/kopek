@@ -21,7 +21,7 @@ import { keepOpenOnToast } from '@/shared/lib/toast-outside'
 
 const props = withDefaults(
   defineProps<DialogProps>(),
-  { size: 'md' },
+  { size: 'sheet' },
 )
 
 const emit = defineEmits<{ 'update:open': [boolean] }>()
@@ -78,30 +78,28 @@ function focusFirstField(event: Event) {
       :layer="props.overlay"
       @open-auto-focus="focusFirstField"
     >
-      <header :class="props.plain ? 'flex items-center gap-3 px-4 pt-3 pb-1' : 'flex items-start gap-3 border-b border-border px-4 pt-2 pb-3'">
+      <!-- The mockup's `Sheet` (board 32774): no rules, a 20 px title, a 44 px round «×». -->
+      <header class="flex items-center gap-3 px-4 pt-3 pb-1">
         <div class="min-w-0 flex-1">
-          <!-- A 40px line, the height of the «×»: the title sits on its axis. -->
-          <DrawerTitle :class="props.plain ? 'truncate heading-section' : 'truncate py-2.5 leading-5'"><slot name="title">{{ props.title }}</slot></DrawerTitle>
-          <DrawerDescription v-if="props.description" class="-mt-2">{{ props.description }}</DrawerDescription>
+          <DrawerTitle class="truncate heading-section"><slot name="title">{{ props.title }}</slot></DrawerTitle>
+          <DrawerDescription v-if="props.description" class="mt-1 text-sm text-muted-foreground">{{ props.description }}</DrawerDescription>
         </div>
         <DrawerClose
-          :class="props.plain ? 'size-11 rounded-full text-foreground [&>svg]:size-5' : 'size-10 rounded-md text-muted-foreground'"
-          class="-mr-1 flex shrink-0 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="-mr-1 flex size-11 shrink-0 self-start rounded-full text-foreground [&>svg]:size-5 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X class="size-4" />
           <span class="sr-only">{{ t('actions.close') }}</span>
         </DrawerClose>
       </header>
 
-      <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto overscroll-contain" :class="props.plain ? 'px-4 pb-4' : 'p-4'">
+      <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-4">
         <slot />
       </div>
 
       <!-- Phone: the footer's buttons share one line (Q23); a «footer-start» group keeps its own width. -->
       <footer
         v-if="$slots.footer"
-        class="flex items-center justify-end gap-2 [&>button]:min-w-0 [&>button]:flex-1"
-        :class="props.bareFooter ? 'px-4 pt-0 pb-2' : 'border-t border-border p-4'"
+        class="flex items-center justify-end gap-2 px-4 pt-0 pb-2 [&>button]:h-11 [&>button]:min-w-0 [&>button]:flex-1"
         data-button-row
       >
         <slot name="footer" />
@@ -122,27 +120,31 @@ function focusFirstField(event: Event) {
         @pointer-down-outside="keepOpenOnToast"
         @interact-outside="keepOpenOnToast"
       >
-        <header :class="props.plain ? 'flex items-center gap-3 px-6 pt-5 pb-4' : 'flex items-start gap-3 border-b border-border p-4'">
+        <header class="flex items-center gap-3 px-6 pt-5 pb-1">
           <div class="min-w-0 flex-1">
-            <DialogTitle :class="props.plain ? 'truncate heading-section' : 'truncate font-semibold'"><slot name="title">{{ props.title }}</slot></DialogTitle>
-            <DialogDescription v-if="props.description" class="mt-0.5 text-sm text-muted-foreground">
+            <DialogTitle class="truncate heading-section"><slot name="title">{{ props.title }}</slot></DialogTitle>
+            <DialogDescription v-if="props.description" class="mt-1 text-sm text-muted-foreground">
               {{ props.description }}
             </DialogDescription>
           </div>
           <DialogClose
-            :class="props.plain ? 'size-11 rounded-full text-foreground [&>svg]:size-5' : '-mt-1 size-8 rounded-md text-muted-foreground'"
-            class="-mr-1 flex shrink-0 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="-mr-2 flex size-11 shrink-0 self-start rounded-full text-foreground [&>svg]:size-5 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X class="size-4" />
             <span class="sr-only">{{ t('actions.close') }}</span>
           </DialogClose>
         </header>
 
-        <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto" :class="props.plain ? 'px-6 pb-6' : 'p-4'">
+        <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto px-6 pt-3 pb-6">
           <slot />
         </div>
 
-        <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2" :class="props.bareFooter ? 'px-6 pt-0 pb-6' : 'border-t border-border p-4'">
+        <!-- Boards 971380, 1000421: the footer's buttons are 44 px tall and share the width (Q23, as on a phone). -->
+        <footer
+          v-if="$slots.footer"
+          class="flex items-center justify-end gap-2 px-6 pt-0 pb-6 [&>button]:h-11 [&>button]:min-w-0 [&>button]:flex-1"
+          data-button-row
+        >
           <slot name="footer" />
         </footer>
       </DialogContent>

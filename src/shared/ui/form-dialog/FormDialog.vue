@@ -18,7 +18,7 @@ import type { FormDialogProps } from './form-dialog.types'
 const props = withDefaults(defineProps<FormDialogProps>(), {
   open: undefined,
   description: undefined,
-  size: 'md',
+  size: 'sheet',
   submitLabel: undefined,
   pending: false,
   phoneSubmitOnly: false,
@@ -45,17 +45,14 @@ const phone = useIsPhone()
     </form>
 
     <template #footer>
-      <div class="mr-auto flex items-center gap-2">
+      <div v-if="$slots['footer-start']" class="flex items-center gap-2">
         <slot name="footer-start" />
       </div>
-      <Button v-if="!(props.phoneSubmitOnly && phone)" :variant="props.cancelVariant" type="button" @click="emit('update:open', false)">{{ t('actions.cancel') }}</Button>
-      <Button
-        :form="props.formId"
-        type="submit"
-        :class="props.phoneSubmitOnly && phone && 'h-11 w-full'"
-        :disabled="props.pending"
-        :loading="props.pending"
-      >
+      <!-- Boards 1000421, 525360: 44 px buttons sharing the width (Dialog's footer). Order: «Отмена», then the save. -->
+      <Button v-if="!(props.phoneSubmitOnly && phone)" :variant="props.cancelVariant" type="button" @click="emit('update:open', false)">
+        {{ t('actions.cancel') }}
+      </Button>
+      <Button :form="props.formId" type="submit" :disabled="props.pending" :loading="props.pending">
         {{ props.submitLabel ?? t('actions.save') }}
       </Button>
     </template>

@@ -70,13 +70,14 @@ function focusConfirm(event: Event) {
 
   <Drawer v-if="phone" v-model:open="open">
     <DrawerContent layer="confirm">
-      <DrawerHeader class="px-4 pb-2 text-left">
-        <DrawerTitle class="text-base">{{ props.confirmLabel }}</DrawerTitle>
+      <!-- Board 466943: the `Sheet` head (20 px title), the consequence, two equal buttons on one line, the destructive last. -->
+      <DrawerHeader class="px-4 pt-3 pb-2 text-left">
+        <DrawerTitle class="heading-section">{{ props.confirmLabel }}</DrawerTitle>
         <DrawerDescription :class="cn('text-sm', !props.description && 'sr-only')">{{ props.description || props.label }}</DrawerDescription>
       </DrawerHeader>
-      <DrawerFooter>
-        <Button variant="destructive" class="h-12 w-full" data-confirm-action @click="confirm">{{ props.actionLabel ?? t('actions.delete') }}</Button>
-        <Button variant="outline" class="h-12 w-full" @click="open = false">{{ t('actions.cancel') }}</Button>
+      <DrawerFooter class="flex-row gap-2" data-button-row>
+        <Button variant="outline" class="h-11 min-w-0 flex-1" @click="open = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="destructive" class="h-11 min-w-0 flex-1" data-confirm-action @click="confirm">{{ props.actionLabel ?? t('actions.delete') }}</Button>
       </DrawerFooter>
     </DrawerContent>
   </Drawer>

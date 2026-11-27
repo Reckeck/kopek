@@ -35,3 +35,15 @@ export function matchingIcons(query: string, keywords: (name: string) => string)
 
 /** The `set_category_look` input for a look: both replaced as given, so a missing one clears it. */
 export const lookInput = (key: string, look: CategoryLookDraft) => ({ key, icon: look.icon, color: look.color })
+
+/**
+ * The subtitle of the editor's «Значок» row for a look: «Своя иконка · Зелёный», or `null` when it is the built-in one
+ * (the caller then says «по умолчанию» / «как у …»).
+ */
+export function lookSummary(look: CategoryLookDraft, t: (key: string) => string): string | null {
+  const parts: string[] = []
+  if (look.icon) parts.push(t(`categoriesScreen.edit.look.${look.icon.kind === 'lucide' ? 'icon' : look.icon.kind}`))
+  if (look.color) parts.push(t(`categoryIcon.colors.${look.color}`))
+  if (!parts.length) return null
+  return parts.map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' · ')
+}

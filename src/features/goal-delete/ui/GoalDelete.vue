@@ -40,8 +40,8 @@ function confirm() {
     <Trash2 v-if="!props.quiet" class="size-4" />
     {{ props.label ?? t('actions.delete') }}
   </Button>
-  <Dialog overlay="goal-delete" v-model:open="open" size="sm" :title="t('goalDelete.title', { name: props.progress.goal.name })">
-    <div class="grid gap-3 px-4 pb-2 text-sm" data-goal-delete-text>
+  <Dialog overlay="goal-delete" v-model:open="open" :title="t('goalDelete.title', { name: props.progress.goal.name })">
+    <div class="grid gap-3 text-sm" data-goal-delete-text>
       <i18n-t v-if="keeps" keypath="goalDelete.money" tag="p">
         <template #wallet>{{ props.wallet }}</template>
         <template #saved><Money :amount="props.progress.saved" :currency="props.progress.goal.currency" :decimals="0" /></template>

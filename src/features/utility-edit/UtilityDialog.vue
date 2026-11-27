@@ -63,7 +63,7 @@ function toggleActive() {
 </script>
 
 <template>
-  <Dialog overlay="utility" v-model:open="open" plain bare-footer size="sheet" :title="title">
+  <Dialog overlay="utility" v-model:open="open" plain size="sheet" :title="title">
     <form id="utility-form" class="grid [&>:nth-last-child(2)]:border-b-0" data-utility-item @submit.prevent="submit($event)">
       <SyncChangedBanner v-if="changedElsewhere" class="mb-3" @refresh="refreshFromOtherDevice" />
       <ToggleGroup :model-value="kind" type="single" variant="segmented" :spacing="1" class="mb-1 grid w-full grid-cols-3" @update:model-value="onKind">

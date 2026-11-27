@@ -77,7 +77,7 @@ const reset = () => {
 </script>
 
 <template>
-  <Dialog v-model:open="open" :title="t('categoryIcon.title')" size="sheet" plain bare-footer overlay="category-icon">
+  <Dialog v-model:open="open" :title="t('categoryIcon.title')" size="sheet" plain overlay="category-icon">
     <div class="grid gap-4" data-category-icon-dialog>
       <Tabs :model-value="tab" :tabs="tabs" fill @update:model-value="switchTab" />
       <div class="grid justify-items-center gap-1.5" data-category-icon-preview>

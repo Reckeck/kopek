@@ -32,5 +32,5 @@
   "whatsNew.subcategories.tree": "A category can have subcategories: «Groceries › Water». Add them in «Categories and rules» or drag a row onto another category.",
   "whatsNew.subcategories.pick": "A new operation can carry several subcategories, and «Groceries:Water» in the search creates the one you need.",
   "whatsNew.subcategories.budget": "The budget and «Where it went» show subcategories inside their category; a subcategory can have its own limit.",
-  "subcatScreen.edit.iconLikeParent": "like «{name}» · own icon and colour — soon"
+  "subcatScreen.edit.iconLikeParent": "like «{name}»"
 }

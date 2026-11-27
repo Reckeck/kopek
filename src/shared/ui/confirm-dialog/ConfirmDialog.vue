@@ -19,6 +19,7 @@ const { t } = useI18n()
 <template>
   <Dialog v-model:open="open" :overlay="props.overlay" size="sm" :title="props.title" :description="props.description">
     <template #footer>
+      <!-- Boards 971380, 466943: two equal buttons across the sheet; the destructive one last (ButtonRow rule, Q23). -->
       <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button variant="destructive" :loading="props.pending" :disabled="props.pending" @click="emit('confirm')">
         {{ props.confirmLabel ?? t('actions.delete') }}

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { X } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
+import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 
 /**
  * A panel opened from a button: a bottom sheet on a phone (rule 16), a popover next to the trigger
@@ -30,15 +32,24 @@ const props = withDefaults(
 )
 const open = defineModel<boolean>('open', { default: false })
 const phone = useIsPhone()
+const { t } = useI18n()
 const asSheet = computed(() => phone.value || props.sheet)
 </script>
 
 <template>
   <Sheet v-if="asSheet" v-model:open="open">
     <SheetTrigger as-child><slot name="trigger" /></SheetTrigger>
-    <SheetContent side="bottom" :overlay="props.overlay" class="max-h-[85dvh] gap-3 px-4 pt-4" :aria-describedby="undefined">
-      <SheetHeader class="p-0">
-        <SheetTitle>{{ props.title }}</SheetTitle>
+    <SheetContent side="bottom" :overlay="props.overlay" hide-close class="max-h-[85dvh] gap-3 px-4 pt-3" :aria-describedby="undefined">
+      <!-- The mockup's `Sheet` head (boards 32774, 1084764): a 20 px title and a 44 px round «×» on one line. -->
+      <SheetHeader class="flex-row items-center gap-3 p-0">
+        <SheetTitle class="min-w-0 flex-1 truncate heading-section">{{ props.title }}</SheetTitle>
+        <SheetClose
+          class="-mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent"
+          :class="'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'"
+        >
+          <X class="size-5" />
+          <span class="sr-only">{{ t('actions.close') }}</span>
+        </SheetClose>
       </SheetHeader>
       <slot name="header" />
       <div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
