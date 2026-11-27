@@ -27,7 +27,7 @@ const ROUTES = [
   '/transactions/calendar',
   '/transactions/bonuses',
   '/transactions/crypto',
-  '/money/month',
+  '/money',
   '/money/where',
   '/tools',
   '/tools/calculator',
@@ -35,11 +35,10 @@ const ROUTES = [
   '/settings/rates',
   '/money/categories',
   '/automations',
-  '/automations/reminders',
+  '/money/regular?view=reminders',
   '/automations/alerts',
-  '/automations/workflows',
   '/automations/journal',
-  '/automations/sources',
+  '/settings?section=sources',
 ]
 
 const APP = `const app = document.querySelector('#app').__vue_app__; const gp = app.config.globalProperties;`
@@ -253,10 +252,10 @@ export async function backCloses(page) {
 
 /** A confirm button opens its question beside itself: the button keeps its box and its place, the layer does not cover it, Esc closes it. */
 export async function confirmStable(page) {
-  await page.eval(`${APP} await gp.$router.push('/automations/reminders'); return true`)
+  await page.eval(`${APP} await gp.$router.push('/money/regular?view=reminders'); return true`)
   await page.sleep(700)
   const at = await pointOf(page, '[data-slot="confirm-button"]')
-  if (!at) return ['no [data-slot="confirm-button"] on /automations/reminders']
+  if (!at) return ['no [data-slot="confirm-button"] on /money/regular?view=reminders']
   const box = `const b = document.querySelector('[data-slot="confirm-button"][data-armed]') ?? [...document.querySelectorAll('[data-slot="confirm-button"]')].find((el) => el.getBoundingClientRect().width); const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]`
   const before = await page.eval(box)
   await page.mouse(at[0], at[1])

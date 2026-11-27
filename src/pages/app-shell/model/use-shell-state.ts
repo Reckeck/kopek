@@ -28,7 +28,7 @@ export function useConnectivity() {
 export function useTourAutostart() {
   const route = useRoute()
   const tour = useTour()
-  const routeTour = computed(() => tourIdOf(String(route.name ?? '')))
+  const routeTour = computed(() => tourIdOf(String(route.name ?? ''), route.query))
   /** The screen whose tour the banner offers now. */
   const offer = ref<string | null>(null)
   let tourTimer: ReturnType<typeof setTimeout> | undefined

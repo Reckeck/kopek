@@ -1,8 +1,2 @@
 export { default as SettingsPage } from './ui/SettingsPage.vue'
-export { default as SecurityPage } from './ui/SecurityPage.vue'
-export { default as BackupsPage } from './ui/BackupsPage.vue'
-export { default as SyncPage } from './ui/panels/SyncPanel.vue'
-export { default as SyncHistoryPage } from './ui/SyncHistoryPage.vue'
-export { default as NotificationsPage } from './ui/NotificationsPage.vue'
-export { default as SourcesPage } from './ui/SourcesPage.vue'
 export { default as RatesPage } from './ui/RatesPage.vue'

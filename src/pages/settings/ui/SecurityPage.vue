@@ -20,7 +20,7 @@ const passwordOpen = ref(false)
 </script>
 
 <template>
-  <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-6" data-settings-security>
+  <div class="grid items-start gap-4 lg:gap-6" data-settings-security>
     <LevelsCard :title="t('settingsScreen.security.title')" />
     <div class="grid gap-3">
       <SettingsCard data-tour="settings-security-rows">

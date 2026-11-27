@@ -5,25 +5,25 @@ import { GP } from './steps.mjs'
 /** Opens an account by the name in the accounts list. */
 const toAccount = (name, suffix = '') => `
   ${GP}
-  await gp.$router.push('/stores'); await new Promise((done) => setTimeout(done, 700))
+  await gp.$router.push('/capital'); await new Promise((done) => setTimeout(done, 700))
   const link = [...document.querySelectorAll('a[href^="/stores/"]')].find((a) => a.textContent.includes('${name}'))
   if (link) await gp.$router.push(link.getAttribute('href') + '${suffix}')
   await new Promise((done) => setTimeout(done, 900)); return true`
 
 export const accounts = [
-  { name: 'accounts-list', route: '/stores', steps: [{ wait: 900 }] },
-  { name: 'account-card', route: '/stores', steps: [{ eval: toAccount('Тинькофф') }] },
-  { name: 'account-settings', route: '/stores', steps: [{ eval: toAccount('Тинькофф', '/settings') }] },
+  { name: 'accounts-list', route: '/capital', steps: [{ wait: 900 }] },
+  { name: 'account-card', route: '/capital', steps: [{ eval: toAccount('Тинькофф') }] },
+  { name: 'account-settings', route: '/capital', steps: [{ eval: toAccount('Тинькофф', '/settings') }] },
 ]
 accounts.push(
   {
     name: 'account-change',
-    route: '/stores',
+    route: '/capital',
     steps: [{ eval: toAccount('Тинькофф', '/settings') }, { click: { text: 'Сменить вид или объединить' } }, { wait: 700 }],
   },
   {
     name: 'account-reconcile',
-    route: '/stores',
+    route: '/capital',
     steps: [
       { eval: toAccount('Тинькофф') },
       { click: { text: 'Сверить' } },

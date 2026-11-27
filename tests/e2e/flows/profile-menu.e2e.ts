@@ -62,9 +62,10 @@ test('a phone menu lists the board rows; Settings opens the settings page, not t
   expect(await app.page.eval(`${ROUTE}.query.settings ?? null`)).toBe(null)
   await runRow(app, 390, 'rules', 'money-categories')
   await runRow(app, 390, 'automations', 'money-regular')
-  await runRow(app, 390, 'sync', 'settings-sync')
+  await runRow(app, 390, 'sync', 'settings')
+  expect(await app.page.eval(`${ROUTE}.query.section`)).toBe('sync')
   await runRow(app, 390, 'tools', 'tools')
-  await runRow(app, 390, 'transfer', 'settings-sync')
+  await runRow(app, 390, 'transfer', 'settings')
   await app.waitFor(
     `return document.querySelector('[data-overlay="settings-add-device"]') !== null`,
     'the add-device sheet',
@@ -82,7 +83,10 @@ test('«Сохранить копию» makes a backup; «Повысить» ope
     'the new backup time',
   )
   await app.click('[data-vault-raise]')
-  await app.waitFor(`${ROUTE_NAME} === 'settings-security'`, 'the protection screen')
+  await app.waitFor(
+    `${ROUTE_NAME} === 'settings' && ${ROUTE.replace('return ', '')}.query.section === 'security'`,
+    'the protection section',
+  )
   await app.waitFor(`return document.querySelector('[data-settings-raise]') !== null`, 'the raise sheet')
   expect(await app.page.eval(`${ROUTE}.query.raise ?? null`)).toBe(null)
 })

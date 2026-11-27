@@ -14,7 +14,7 @@ const rates = useRates()
 </script>
 
 <template>
-  <div class="grid max-w-wide gap-4" data-settings-rates data-tour="settings-rates">
+  <div class="grid gap-4" data-settings-rates data-tour="settings-rates">
     <p class="text-sm text-muted-foreground">{{ t('settingsRates.lead') }}</p>
     <template v-if="rates.ready.value">
     <RateGroupCard

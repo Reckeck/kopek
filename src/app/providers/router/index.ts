@@ -30,8 +30,16 @@ export const router = createRouter({
           meta: { i18n: 'nav.dashboard' },
         },
         {
-          // «Счета» became «Капитал» (owner, 27.11; Q37): the old page and its named links open Capital, the account
-          // pages below keep their `/stores/:id…` paths.
+          // «Капитал» (boards 441287, 441799): the top of the Capital section. It left `/money/wealth` (Q33, no redirect);
+          // the route name every link and tour uses stays.
+          path: 'capital',
+          name: 'money-wealth',
+          component: () => import('@/pages/stores').then((page) => page.CapitalPage),
+          meta: { i18n: 'nav.section.capital', group: 'wealth' },
+        },
+        {
+          // «Счета» became «Капитал» (owner, 27.11; Q37). Kept only for the backend's links by name (`routes.rs`,
+          // STORES); the account pages below keep their `/stores/:id…` paths.
           path: 'stores',
           name: 'stores',
           redirect: (to) => ({ name: 'money-wealth', query: to.query, hash: to.hash }),
@@ -91,15 +99,6 @@ export const router = createRouter({
               meta: { i18n: 'nav.transactions' },
             },
             {
-              // One day of spending (board 409200) is the calendar's day panel now (owner, 27.11): the old address opens it.
-              path: 'day/:date(\\d{4}-\\d{2}-\\d{2})',
-              name: 'transactions-day',
-              redirect: (to) => ({
-                name: 'transactions-calendar',
-                query: { ...to.query, day: String(to.params.date) },
-              }),
-            },
-            {
               path: 'bonuses',
               name: 'transactions-bonuses',
               component: () => import('@/pages/transactions').then((page) => page.TransactionsBonuses),
@@ -108,26 +107,12 @@ export const router = createRouter({
           ],
         },
         {
-          // «Люди» (board 847604): debts both ways, the people and the open events.
+          // «Люди» (board 847604): debts both ways, the people, the open events and the debts; the whole contact list is its
+          // `?view=contacts` (Q33: no `/contacts/list`, `/contacts/debts`).
           path: 'contacts',
           name: 'contacts',
-          component: () => import('@/pages/people').then((page) => page.PeopleHome),
+          component: () => import('@/pages/people').then((page) => page.PeoplePage),
           meta: { i18n: 'nav.section.people' },
-        },
-        {
-          // The whole contact list (boards 848766, 850008), «Контакты ›» of «Балансы».
-          path: 'contacts/list',
-          name: 'contacts-list',
-          component: () => import('@/pages/people').then((page) => page.ContactsList),
-          meta: { i18n: 'peopleScreen.contactsTitle' },
-        },
-        { path: 'contacts/all', redirect: (to) => ({ name: 'contacts-list', query: to.query }) },
-        {
-          // «Долги» (board 858694): the debts month by month and who has owed longest.
-          path: 'contacts/debts',
-          name: 'people-debts',
-          component: () => import('@/pages/people').then((page) => page.PeopleDebts),
-          meta: { i18n: 'peopleScreen.debtsTitle' },
         },
         {
           // «История реквизитов» of a company (board 861206 / 1016299): its dated versions.

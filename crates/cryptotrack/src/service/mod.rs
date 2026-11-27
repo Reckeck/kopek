@@ -9,6 +9,7 @@ pub mod legacy_bybit;
 pub mod links;
 pub mod network;
 pub mod operations;
+pub mod position_series;
 pub mod positions;
 pub mod recompute;
 pub mod relations;

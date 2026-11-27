@@ -151,3 +151,12 @@ export function ruleOfGraph(graph: WorkflowGraph): RuleDraft | null {
     : linked(trigger.id, 'out', action.id)
   return wired ? { ...event, ...doing, asks: Boolean(ask) } : null
 }
+
+/** Whether a saved workflow's graph is a rule the builder can hold; otherwise it is a hand-built node scheme. */
+export function isRuleGraph(graph: string): boolean {
+  try {
+    return ruleOfGraph(JSON.parse(graph) as WorkflowGraph) !== null
+  } catch {
+    return false
+  }
+}

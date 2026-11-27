@@ -10,20 +10,20 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
-import { SETTINGS_SECTIONS, type SettingsSectionId } from '../lib/sections'
+import { SETTINGS_SECTIONS, type SettingsListSection } from '../lib/sections'
 import { useSettingsSummary } from '../model/use-settings-summary'
 
 /**
  * The desktop list of «Настройки» (board 396344): a row per section — its icon in a circle, the name and what is in
  * it (or its state) — the open one filled. Each row is a link to `?section=`.
  */
-const props = defineProps<{ active: SettingsSectionId }>()
+const props = defineProps<{ active: SettingsListSection }>()
 const { t } = useI18n()
 const summary = useSettingsSummary()
 const crypto = useCryptoModule()
 
 const ICONS = { appearance: Eye, accounting: SlidersHorizontal, modules: Blocks, taxes: Percent, vault: Shield, sync: RefreshCw, device: Smartphone, about: Info }
-const hints = computed<Record<SettingsSectionId, string>>(() => ({
+const hints = computed<Record<SettingsListSection, string>>(() => ({
   appearance: t('settingsScreen.section.appearanceHint'),
   accounting: t('settingsScreen.section.accountingHint'),
   modules: t(crypto.reachable.value ? (crypto.on.value ? 'cryptoModule.navOn' : 'cryptoModule.navOff') : 'cryptoModule.navLocked'),

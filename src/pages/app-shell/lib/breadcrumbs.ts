@@ -21,27 +21,18 @@ const WALLET_PARENT: Parent = { name: 'wallet', wallet: true }
 const SETTINGS_PARENT: Parent = { name: 'settings', key: 'settingsShell.title' }
 const TOOLS_PARENT: Parent = { name: 'tools', key: 'tools.title' }
 const PARENTS: Readonly<Record<string, Parent>> = {
-  'money-utilities': { name: 'money-regular', key: 'regularScreen.title' },
-  'money-payments-calendar': { name: 'money-regular', key: 'regularScreen.title' },
   'money-together-event': { name: 'money-together', key: 'eventScreen.list.title' },
-  'people-contact-requisites': { name: 'contacts-list', key: 'peopleScreen.contactsTitle' },
   'crypto-positions': { name: 'capital-crypto', key: 'accountsScreen.group.crypto' },
   'capital-asset': { name: 'capital-crypto', key: 'accountsScreen.group.crypto' },
   'capital-position': { name: 'crypto-positions', key: 'cryptoTrack.positions.title' },
   'wallet-history': WALLET_PARENT,
   'wallet-statement': WALLET_PARENT,
   'wallet-settings': WALLET_PARENT,
-  // «Настройки» is outside the sections: its screens lead back to it alone (mockup page 12).
-  'settings-security': SETTINGS_PARENT,
-  'settings-backups': SETTINGS_PARENT,
-  'settings-sync': SETTINGS_PARENT,
-  'settings-notifications': SETTINGS_PARENT,
-  'settings-sources': SETTINGS_PARENT,
+  // «Настройки» is outside the sections: the rates lead back to it alone (its other screens are sections, Q33).
   'settings-rates': SETTINGS_PARENT,
   // «Инструменты» is outside the sections too: «Инструменты › Конвертер» (owner, 27.11).
   'money-calculator': TOOLS_PARENT,
   'tools-converter': TOOLS_PARENT,
-  'settings-sync-history': { name: 'settings-sync', key: 'settingsScreen.section.sync' },
 }
 
 /** Budget keeps its month on the way back (`?month=`); the other sections start clean. */

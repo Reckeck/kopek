@@ -7,7 +7,8 @@ use crate::kernel::tx::Tx;
 use crate::model::category::{Category, CategoryGroup};
 use crate::model::planning::CategorizationRule;
 use crate::money::categories::{
-    check_rule, new_rule, plan_create_category, plan_rule_order, plan_update_category,
+    check_rule, new_rule, plan_create_category, plan_rule_order, plan_set_category_look,
+    plan_update_category,
 };
 use crate::money::category_removal::{CategoryRemoval, restore_removal};
 use crate::money::category_tree::{
@@ -15,7 +16,7 @@ use crate::money::category_tree::{
     plan_regroup,
 };
 use crate::service::Session;
-use mwt_model::{ChildrenOnDelete, PeriodRule};
+use mwt_model::{CategoryIcon, ChildrenOnDelete, PeriodRule};
 
 /// Put `category` in place of the one with its key.
 fn replace_category(tx: &mut Tx<'_>, category: Category) -> Result<()> {
@@ -138,6 +139,21 @@ pub fn update_category_ruled(
         for child in children {
             replace_category(tx, child)?;
         }
+        Ok(category)
+    })
+}
+
+/// Set or clear the icon and its colour of a category (both replaced as
+/// given); returns the category as stored.
+pub fn set_category_look(
+    vault: &mut Session,
+    key: &str,
+    icon: Option<CategoryIcon>,
+    color: Option<String>,
+) -> Result<Category> {
+    let category = plan_set_category_look(&vault.doc, key, icon, color)?;
+    vault.transact(|tx| {
+        replace_category(tx, category.clone())?;
         Ok(category)
     })
 }

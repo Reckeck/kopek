@@ -20,12 +20,12 @@ test('the closed positions stay hidden until the switch is on', async ({ app }) 
   await app.waitFor(`return document.querySelector('[data-position-closed]') !== null`, 'the closed position to appear')
 })
 
-test('Investments shows the DeFi card and it opens the positions', async ({ app }) => {
+// The investments page became Capital's «Вложения» (Q33); the DeFi positions are reached from the crypto class.
+test('Capital leads from the crypto class to the coins and DeFi', async ({ app }) => {
   await app.unlock()
   await app.cryptoModule(true)
-  await app.at('/money/investments')
-  await app.waitFor(`return document.querySelector('[data-invest-defi]') !== null`, 'the DeFi card')
-  expect(await app.exists('[data-route-placeholder]')).toBe(false)
-  await app.click('[data-invest-defi-open]')
-  await app.waitFor(`return document.querySelector('[data-positions-total]') !== null`, 'the positions screen')
+  await app.at('/capital?open=crypto')
+  await app.waitFor(`return document.querySelector('[data-capital-crypto-row]') !== null`, 'the coins and DeFi row')
+  await app.click('[data-capital-crypto-row]')
+  await app.waitFor(`return location.pathname === '/crypto'`, 'the crypto screen')
 })

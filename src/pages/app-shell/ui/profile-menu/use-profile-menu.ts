@@ -81,9 +81,11 @@ export function useProfileMenu() {
     run()
   }
   const go = (to: RouteLocationRaw) => close(() => void router.push(to))
-  /** The sync settings: a screen of its own on a phone, the section of «Настройки» on a desktop. */
-  const syncAt = (extra: Record<string, string> = {}): RouteLocationRaw =>
-    phone.value ? { name: 'settings-sync', query: extra } : { name: 'settings', query: { section: 'sync', ...extra } }
+  /** The sync settings: the section of «Настройки» (alone on a phone, Q33). */
+  const syncAt = (extra: Record<string, string> = {}): RouteLocationRaw => ({
+    name: 'settings',
+    query: { section: 'sync', ...extra },
+  })
   const rates = computed(() => favorites.codes.value.map((code) => code.toUpperCase()).join(', '))
 
   const nav = computed<Record<NavId, ProfileEntry>>(() => ({
@@ -163,7 +165,7 @@ export function useProfileMenu() {
     vault.sandbox ? [] : vaultActionIds(vault.encrypted, current.value).map((id) => vaultActions.value[id]),
   )
   /** «Повысить ›»: the raise flow of «Защита». */
-  const raise = () => go({ name: 'settings-security', query: { raise: '1' } })
+  const raise = () => go({ name: 'settings', query: { section: 'security', raise: '1' } })
 
   return { open, attention, current, vaultName, entries, vaultEntries, raise, close }
 }

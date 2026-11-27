@@ -20,7 +20,7 @@ describe('upcomingLink', () => {
   })
 
   it('leads utilities and run problems to their screens', () => {
-    expect(upcomingLink(item('housing'))).toEqual({ route: { name: 'money-utilities' } })
+    expect(upcomingLink(item('housing'))).toEqual({ route: { name: 'money-regular', query: { view: 'utilities' } } })
     expect(upcomingLink(item('rejected_run'))).toEqual({ route: { name: 'automations-journal' } })
     expect(upcomingLink(item('unconfirmed_run'))).toEqual({ route: { name: 'automations-journal' } })
   })
@@ -34,7 +34,7 @@ describe('upcomingLink', () => {
 
 describe('upcomingLocation', () => {
   it('gives a route as it is and an entity as the card pushed onto the stack', () => {
-    expect(upcomingLocation(item('housing'), {})).toEqual({ name: 'money-utilities' })
+    expect(upcomingLocation(item('housing'), {})).toEqual({ name: 'money-regular', query: { view: 'utilities' } })
     expect(upcomingLocation(item('reminder', 'r1'), { tab: 'x' })).toEqual({ query: { tab: 'x', open: 'reminder:r1' } })
     expect(upcomingLocation(item('loan_payment', 'l1', 's1'), {})).toEqual({ name: 'wallet', params: { id: 's1' } })
     expect(upcomingLocation(item('debt'), {})).toBeNull()

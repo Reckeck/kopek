@@ -50,9 +50,9 @@ pub use automation_facts::{
 pub use bybit::{BybitCategory, EarnYield, Execution, InterTransfer, TradePrefill};
 pub use bybit_staging::PendingImportExt;
 pub use category::{
-    CATEGORIES_REV, CATEGORY_ADDITIONS, Category, CategoryGroup, ChildrenOnDelete,
-    DEFAULT_ESSENTIAL, DEFAULT_PASSIVE, EXCHANGE_IMPORT_CATEGORY, default_categories,
-    is_passive_key,
+    CATEGORIES_REV, CATEGORY_ADDITIONS, CATEGORY_COLORS, Category, CategoryGroup, CategoryIcon,
+    CategoryIconKind, ChildrenOnDelete, DEFAULT_ESSENTIAL, DEFAULT_PASSIVE,
+    EXCHANGE_IMPORT_CATEGORY, default_categories, is_passive_key,
 };
 pub use category_tree::CategoryTree;
 pub use chain::{ALL_CHAINS, Chain, ChainInfo};

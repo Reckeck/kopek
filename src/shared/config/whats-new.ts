@@ -27,10 +27,15 @@ import { WHATS_NEW_CALENDAR } from './whats-new.calendar.ts'
 import { WHATS_NEW_ACCOUNT_PICKER } from './whats-new.account-picker.ts'
 import { WHATS_NEW_PROFILE } from './whats-new.profile.ts'
 import { WHATS_NEW_BUDGET_ONE } from './whats-new.budget-one.ts'
+import { WHATS_NEW_BUDGET_LIMITS } from './whats-new.budget-limits.ts'
+import { WHATS_NEW_CATEGORY_PICKER } from './whats-new.category-picker.ts'
+import { WHATS_NEW_CORE_GAPS } from './whats-new.core-gaps.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_CATEGORY_PICKER,
+  ...WHATS_NEW_CORE_GAPS,
   ...WHATS_NEW_BUDGET_ONE,
   ...WHATS_NEW_PROFILE,
   ...WHATS_NEW_ACCOUNT_PICKER,
@@ -47,34 +52,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_AUTOMATIONS,
   ...WHATS_NEW_ASSET_SCREEN,
   ...WHATS_NEW_GOAL_SCREEN,
-  {
-    id: 'budgetCategory',
-    date: '2026-11-27',
-    points: [
-      { key: 'category', route: 'money' },
-      { key: 'overspend', route: 'money' },
-      { key: 'where', route: 'money-where' },
-    ],
-  },
-  {
-    id: 'budgetPace',
-    date: '2026-11-27',
-    points: [
-      { key: 'pace', route: 'money-pace' },
-      { key: 'limit', route: 'money' },
-      { key: 'limits', route: 'money' },
-    ],
-  },
-  {
-    id: 'budgetMonth',
-    date: '2026-11-27',
-    points: [
-      { key: 'categories', route: 'money' },
-      { key: 'transfers', route: 'money' },
-      { key: 'plan', route: 'money' },
-      { key: 'months', route: 'money' },
-    ],
-  },
+  ...WHATS_NEW_BUDGET_LIMITS,
   {
     id: 'opsMore',
     date: '2026-11-27',
@@ -284,7 +262,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       { key: 'sections', route: 'dashboard' },
       { key: 'fold', route: 'dashboard' },
       { key: 'spending', route: 'money' },
-      { key: 'month', route: 'money-month' },
+      { key: 'month', route: 'money' },
       { key: 'automations', route: 'automations' },
     ],
   },

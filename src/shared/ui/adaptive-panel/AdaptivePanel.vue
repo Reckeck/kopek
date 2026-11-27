@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 
 /**
@@ -9,18 +11,30 @@ import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger
  * on a desktop, so a short list or a few fields do not stretch across the whole screen. `header`
  * goes above the scrolling body (a search field), `footer` below it. The body keeps a 4 px inset
  * so focus rings of its fields are not clipped by the scroller. The popover centres on its trigger (owner, 27.11); a
- * row at the window's edge passes `align="end"`.
+ * row at the window's edge passes `align="end"`. `anchor` points the popover at another element (a whole field instead of the small
+ * trigger) and `side` fixes the side without flipping — a picker that must never cover the field above it; `sheet` forces the
+ * bottom sheet where a popover would not fit (a short window).
  */
 const props = withDefaults(
-  defineProps<{ title: string; overlay: string; width?: string; showTitle?: boolean; align?: 'start' | 'center' | 'end' }>(),
-  { width: 'w-96', showTitle: false, align: 'center' },
+  defineProps<{
+    title: string
+    overlay: string
+    width?: string
+    showTitle?: boolean
+    align?: 'start' | 'center' | 'end'
+    anchor?: HTMLElement | null
+    side?: 'top' | 'bottom'
+    sheet?: boolean
+  }>(),
+  { width: 'w-96', showTitle: false, align: 'center', anchor: null, side: undefined, sheet: false },
 )
 const open = defineModel<boolean>('open', { default: false })
 const phone = useIsPhone()
+const asSheet = computed(() => phone.value || props.sheet)
 </script>
 
 <template>
-  <Sheet v-if="phone" v-model:open="open">
+  <Sheet v-if="asSheet" v-model:open="open">
     <SheetTrigger as-child><slot name="trigger" /></SheetTrigger>
     <SheetContent side="bottom" :overlay="props.overlay" class="max-h-[85dvh] gap-3 px-4 pt-4" :aria-describedby="undefined">
       <SheetHeader class="p-0">
@@ -37,9 +51,12 @@ const phone = useIsPhone()
   </Sheet>
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child><slot name="trigger" /></PopoverTrigger>
+    <PopoverAnchor v-if="props.anchor" class="hidden" :reference="props.anchor" />
     <PopoverContent
       :overlay="props.overlay"
       :align="props.align"
+      :side="props.side"
+      :avoid-collisions="props.side === undefined"
       :aria-label="props.title"
       :class="cn('flex max-h-[min(32rem,var(--reka-popover-content-available-height))] flex-col gap-2 overflow-hidden p-2', props.width)"
     >

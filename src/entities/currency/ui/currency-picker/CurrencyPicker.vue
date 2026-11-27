@@ -35,6 +35,7 @@ const props = withDefaults(defineProps<CurrencyPickerProps>(), {
   kinds: () => ['fiat', 'crypto'],
   allowEmpty: false,
   extra: () => [],
+  exclude: () => [],
   compact: false,
   chip: false,
   id: '',
@@ -72,7 +73,11 @@ watch(open, (isOpen) => {
 
 /** The stored value stays selectable even when the catalog is short or still loading. */
 const extra = computed(() => [...props.extra, ...(selected.value ? [selected.value] : [])])
-const { filter } = useCurrencyOptions(() => props.kinds, extra)
+const { filter } = useCurrencyOptions(
+  () => props.kinds,
+  extra,
+  () => props.exclude.filter((code) => code.toLowerCase() !== selected.value.toLowerCase()),
+)
 
 const EMPTY: CurrencyOption = { code: NONE, kind: 'fiat', name: '', favorite: false }
 const header = (group: 'favorites' | CurrencyKind): CurrencyOption => ({

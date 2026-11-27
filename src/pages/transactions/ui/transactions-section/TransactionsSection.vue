@@ -40,9 +40,8 @@ onScopeDispose(() => {
 const dayAside = computed(() => wide.value && route.name === 'transactions-calendar')
 const cardId = computed(() => (inline.value && nav.top.value?.kind === 'tx' ? nav.top.value.id : null))
 
-/** The day screen (board 409200) has no switch: it is reached from the calendar and goes back there. */
 const switchShown = computed(
-  () => !(phone.value && route.name === 'transactions') && route.name !== 'transactions-day' && !opsSwitchHidden.value,
+  () => !(phone.value && route.name === 'transactions') && !opsSwitchHidden.value,
 )
 
 const tabs = computed(() => [
@@ -54,8 +53,7 @@ const tabs = computed(() => [
 <template>
   <!-- One reading column (owner, 27.11); the right side is only the open card or the calendar's chosen day (Q26). -->
   <PageColumn column-class="gap-4 lg:gap-4 @container">
-    <!-- The day screen has neither switch nor toolbar: its card starts under the top bar (boards 409200, 1061174). -->
-    <div v-if="route.name !== 'transactions-day'" class="flex flex-wrap items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
       <!-- On a phone the switch fills the row; the calendar's month joins it when both fit, else wraps under it. -->
       <div v-if="switchShown" class="flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
         <RouteTabs :tabs="tabs" look="segmented" />

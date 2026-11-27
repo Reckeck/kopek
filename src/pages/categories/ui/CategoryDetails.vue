@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { Archive, ArchiveRestore, ChevronRight, Pencil, Plus, Tag, Trash2 } from 'lucide-vue-next'
+import { Archive, ArchiveRestore, ChevronRight, Pencil, Trash2 } from 'lucide-vue-next'
 
 import { type CategoryNode, subtitleParts, subtitleText } from '@/entities/category'
 import { canMove, useCategoryMutations } from '@/features/category-edit'
@@ -12,8 +12,9 @@ import { categoryIcon } from '@/shared/lib/category-icons'
 import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Button } from '@/shared/ui/button'
 
-import { markOf, rulesOf } from '../lib/categories-tab'
+import { markOf, rulesOf } from '../lib/category-rules'
 import CategoryChildren from './CategoryChildren.vue'
+import CategoryRules from './CategoryRules.vue'
 
 /**
  * One category beside the table (a sheet on a phone; owner, 27.11; the actions of boards 522713 / 999306): its icon,
@@ -22,7 +23,7 @@ import CategoryChildren from './CategoryChildren.vue'
  * «Внутри категории ›» moves it (board 523587), and a top-level one lists its «Подкатегории» with «Добавить подкатегорию».
  */
 /** `bare`: no head of its own (the phone sheet's title names the category). */
-const props = defineProps<{ node: CategoryNode; rules: CategorizationRule[]; bare?: boolean }>()
+const props = defineProps<{ node: CategoryNode; rules: CategorizationRule[]; ids: string[]; bare?: boolean }>()
 const emit = defineEmits<{ edit: []; delete: []; rule: [rule: CategorizationRule | null]; addChild: []; move: []; open: [key: string] }>()
 const { t, locale } = useI18n()
 const { archive } = useCategoryMutations()
@@ -86,26 +87,7 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
       @open="(key) => emit('open', key)"
       @add="emit('addChild')"
     />
-    <section class="grid gap-1" data-category-rules>
-      <h3 class="text-xs font-medium text-muted-foreground">{{ t('categoriesScreen.tab.rules') }}</h3>
-      <p v-if="!own.length" class="py-1 text-sm text-muted-foreground">{{ t('categoriesScreen.details.noRules') }}</p>
-      <Button
-        v-for="rule in own"
-        :key="rule.id"
-        variant="ghost"
-        size="block"
-        class="-mx-2 min-h-10 gap-2 text-sm"
-        :data-category-rule="rule.id"
-        @click="emit('rule', rule)"
-      >
-        <Tag class="size-4 shrink-0 text-muted-foreground" />
-        <span class="min-w-0 flex-1 truncate" :class="!rule.active && 'text-muted-foreground'">«{{ rule.pattern }}»</span>
-        <span v-if="!rule.active" class="shrink-0 text-xs text-muted-foreground">{{ t('categoriesScreen.rule.off') }}</span>
-      </Button>
-      <Button variant="outline" class="mt-1 justify-self-start gap-1.5" data-category-rule-add @click="emit('rule', null)">
-        <Plus class="size-4" />{{ t('categoriesScreen.details.addRule') }}
-      </Button>
-    </section>
+    <CategoryRules :rules="own" :ids="props.ids" @edit="(rule) => emit('rule', rule)" />
     <div class="flex flex-wrap gap-2" data-category-details-actions>
       <Button variant="outline" class="gap-1.5" data-category-edit @click="emit('edit')"><Pencil class="size-4" />{{ t('actions.edit') }}</Button>
       <Button variant="outline" class="gap-1.5" data-category-archive @click="archive.mutate({ category, archived: !category.archived })">

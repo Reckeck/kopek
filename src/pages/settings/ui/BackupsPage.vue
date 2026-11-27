@@ -28,7 +28,7 @@ function pick(backup: VaultBackup) {
 </script>
 
 <template>
-  <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-6" data-settings-backups>
+  <div class="grid items-start gap-4 lg:gap-6" data-settings-backups>
     <div class="grid gap-4">
       <Card class="grid gap-1" data-tour="settings-backups-last">
         <p class="text-sm text-muted-foreground">{{ t('settingsScreen.backups.lastCopy') }}</p>

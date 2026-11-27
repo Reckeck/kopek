@@ -83,7 +83,7 @@ export const WHATS_NEW_NOVEMBER: WhatsNewEntry[] = [
       { key: 'notices', route: 'settings:app:notifications' },
       { key: 'reminderText', route: 'settings:app:notifications' },
       { key: 'layout', route: 'dashboard' },
-      { key: 'cap', route: 'automations-workflows' },
+      { key: 'cap', route: 'automations' },
     ],
   },
   {

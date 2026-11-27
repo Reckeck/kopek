@@ -50,7 +50,7 @@ function close() {
 
 <template>
   <div :class="['grid items-start gap-4 lg:gap-6', day && !phone ? 'grid-cols-[minmax(0,1fr)_minmax(0,25rem)]' : 'grid-cols-[minmax(0,1fr)]']">
-    <div class="grid max-w-240 grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6">
       <MonthAheadCard :view="view" counts="plain" data-tour="payments-month">
         <MonthCalendar
           v-model:month="month"

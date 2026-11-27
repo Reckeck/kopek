@@ -24,7 +24,7 @@ const propertyId = computed(() => property.value?.id ?? anyProperty.value?.id ??
 const firstStep = computed(() =>
   anyProperty.value
     ? { to: utilityLink({ item: 'new' }), label: t('utilitiesScreen.empty.add') }
-    : { to: { name: 'stores' }, label: t('utilitiesScreen.empty.property') },
+    : { to: { name: 'money-wealth' }, label: t('utilitiesScreen.empty.property') },
 )
 </script>
 

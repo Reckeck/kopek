@@ -7,6 +7,7 @@ import { Money } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { categoryLabel } from '@/shared/lib/categories'
 import { categoryIcon } from '@/shared/lib/category-icons'
+import { glyph } from '@/shared/lib/category-look'
 import { required, useFormValidation } from '@/shared/lib/form'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
@@ -16,8 +17,10 @@ import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 import { draftOf, formOf, type CategoryForm } from '../lib/category-draft'
+import { type CategoryLookDraft, lookOf, sameLook } from '../lib/category-look-draft'
 import { parentCandidates } from '../lib/category-parent'
 import { useCategoryMutations } from '../model/use-category-mutations'
+import CategoryIconDialog from './icon-dialog/CategoryIconDialog.vue'
 
 /**
  * «Изменить категорию» (boards 525360 phone, 1000421 desktop), also the new one («Траты / Доходы › Добавить»): the
@@ -49,7 +52,11 @@ watch(open, (isOpen) => {
   if (!isOpen) return
   form.value = formOf(props.category, label.value, props.group)
   parentKey.value = (props.category ? props.category.parent : props.parent) ?? ''
+  look.value = lookOf(props.category)
 })
+/** The icon and colour the user picked in «Значок категории»; saved together with the rest. */
+const look = ref<CategoryLookDraft>(lookOf(props.category))
+const iconOpen = ref(false)
 const parents = computed(() => parentCandidates(categories.data.value, props.category, props.group))
 const parentCategory = computed(() => parents.value.find((entry) => entry.key === parentKey.value) ?? null)
 // A subcategory has its parent's kind.
@@ -67,10 +74,13 @@ const kinds = computed(() =>
   (['daily', 'fixed', 'savings'] as const).map((group) => ({ value: group, label: t(`categoriesScreen.kind.${group}`), hint: t(`categoriesScreen.kindHint.${group}`) })),
 )
 const kind = computed({ get: () => form.value.group, set: (value: string) => (form.value.group = value as CategoryGroup) })
-const icon = computed(() => categoryIcon(props.category?.key ?? '', parentCategory.value?.key))
+const builtIn = computed(() => categoryIcon(props.category?.key ?? '', parentCategory.value?.key))
+const icon = computed(() => (look.value.icon || look.value.color ? glyph(look.value.icon, look.value.color, builtIn.value) : builtIn.value))
 /** A subcategory wears its parent's icon until it has its own (board 522956: «как у «Продукты»»). */
 const iconHint = computed(() =>
-  parentCategory.value
+  look.value.icon || look.value.color
+    ? t('categoryIcon.open')
+    : parentCategory.value
     ? t('subcatScreen.edit.iconLikeParent', { name: categoryLabel(parentCategory.value, t) })
     : t('categoriesScreen.edit.iconHint'),
 )
@@ -81,8 +91,10 @@ const close = () => (open.value = false)
 function save() {
   const draft = draftOf(form.value, props.category, label.value)
   const to = parentKey.value || null
-  if (props.category) update.mutate({ draft: { ...draft, key: props.category.key }, before: props.category, parent: to }, { onSuccess: close })
-  else create.mutate({ ...draft, parent: to }, { onSuccess: close })
+  // The look is sent only when it changed, so an edit that left it alone never touches it.
+  const picked = sameLook(look.value, lookOf(props.category)) ? undefined : look.value
+  if (props.category) update.mutate({ draft: { ...draft, key: props.category.key }, before: props.category, parent: to, look: picked }, { onSuccess: close })
+  else create.mutate({ ...draft, parent: to, look: picked }, { onSuccess: close })
 }
 const title = computed(() => {
   if (props.category) return label.value || t('categoriesScreen.edit.title')
@@ -94,15 +106,22 @@ const title = computed(() => {
 <template>
   <Dialog v-model:open="open" :title="title" size="sheet" plain bare-footer overlay="category-edit">
     <form id="category-edit" class="grid gap-4" novalidate @submit.prevent="validation.submit(save, $event)">
-      <div class="flex items-center gap-3" data-category-edit-icon>
+      <Button
+        type="button"
+        variant="ghost"
+        class="h-auto min-h-16 justify-start gap-3 rounded-xl px-0 py-1 text-left font-normal hover:bg-transparent"
+        data-category-edit-icon
+        @click="iconOpen = true"
+      >
         <span class="grid size-13 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&_svg]:size-6">
           <component :is="icon" aria-hidden="true" />
         </span>
-        <span class="grid min-w-0">
+        <span class="grid min-w-0 flex-1">
           <span class="text-sm font-medium">{{ t('categoriesScreen.edit.icon') }}</span>
           <span class="text-xs text-muted-foreground">{{ iconHint }}</span>
         </span>
-      </div>
+        <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
+      </Button>
       <FormField for="category-edit-name" :label="t('categoriesScreen.edit.name')" required :error="validation.error('name')">
         <Input id="category-edit-name" v-model="form.name" :placeholder="t('categoriesScreen.edit.namePlaceholder')" />
       </FormField>
@@ -180,5 +199,13 @@ const title = computed(() => {
       <Button type="submit" form="category-edit" class="h-11 flex-1" :disabled="pending" :loading="pending">{{ t('actions.save') }}</Button>
       <Button type="button" variant="ghost" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
+    <CategoryIconDialog
+      v-model:open="iconOpen"
+      :category-key="props.category?.key ?? ''"
+      :parent="parentCategory?.key"
+      :name="form.name.trim() || label || t('categoriesScreen.edit.namePlaceholder')"
+      :look="look"
+      @done="(picked) => (look = picked)"
+    />
   </Dialog>
 </template>

@@ -248,6 +248,7 @@ fn main() {
         mwt_contract::ContactRequisitesAtInput,
         mwt_contract::CreateCategoryInput,
         mwt_contract::MoveCategoryInput,
+        mwt_contract::SetCategoryLookInput,
         mwt_contract::UpdateCategoryInput,
         mwt_contract::CreateRuleInput,
         mwt_contract::UpdateRuleInput,
@@ -785,6 +786,7 @@ fn main() {
         mwt_cryptotrack::protocols::PositionStatus,
         mwt_contract::cryptotrack::positions::PositionAssetView,
         mwt_contract::cryptotrack::positions::PositionView,
+        mwt_contract::cryptotrack::positions::PositionValuePoint,
     );
 
     if !ok {

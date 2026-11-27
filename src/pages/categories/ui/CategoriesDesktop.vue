@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { DetailPanel } from '@/shared/ui/detail-panel'
 import { PageColumn } from '@/shared/ui/page-container'
@@ -8,30 +7,24 @@ import { SectionState } from '@/shared/ui/section-state'
 
 import type { useCategoriesScreen } from '../model/use-categories-screen'
 import CategoriesTable from './CategoriesTable.vue'
-import CategoriesTabs from './CategoriesTabs.vue'
 import CategoryDetails from './CategoryDetails.vue'
-import RuleDetails from './RuleDetails.vue'
-import RulesTable from './RulesTable.vue'
 
 /**
- * «Категории и правила» of a desktop (owner, 27.11, over boards 994844 / 523587): one reading column — the switch, then
- * one table of every category, or every rule — and, once a row is picked, its sticky panel on the right from the top
- * (Q26, Q32) while the column narrows. «×», Esc and Back close the panel.
+ * «Категории» of a desktop (owner, 27.11, 28.11 over boards 994844 / 523587): one reading column — one table of every
+ * category with its rule texts as a column — and, once a row is picked, its sticky panel on the right from the top
+ * (Q26, Q32) while the column narrows; the category's rules are edited in that panel (Q47). «×», Esc and Back close it.
  */
 const props = defineProps<{ screen: ReturnType<typeof useCategoriesScreen> }>()
-const { t } = useI18n()
 const screen = props.screen
 function retry() {
   void screen.categories.refetch()
   void screen.rules.refetch()
 }
-const open = computed(() => (screen.tab.value === 'categories' ? screen.shownNode.value !== null : screen.shownRule.value !== null))
+const open = computed(() => screen.shownNode.value !== null)
 </script>
 
 <template>
   <PageColumn data-categories-screen>
-    <div class="w-full max-w-[34.75rem]"><CategoriesTabs v-model="screen.tab.value" /></div>
-    <p v-if="screen.tab.value === 'rules'" class="-mt-2 text-sm text-muted-foreground">{{ t('categoriesScreen.rule.tabLead') }}</p>
     <SectionState
       :loading="screen.categories.isPending.value || screen.rules.isPending.value"
       :error="screen.categories.error.value ?? screen.rules.error.value"
@@ -40,9 +33,9 @@ const open = computed(() => (screen.tab.value === 'categories' ? screen.shownNod
       @retry="retry"
     >
       <CategoriesTable
-        v-if="screen.tab.value === 'categories'"
         :spend="screen.spend.value"
         :income="screen.income.value"
+        :rules="screen.ruleList.value"
         :picked="screen.shownNode.value?.category.key ?? null"
         :narrow="open"
         @select="(key) => screen.show({ category: key })"
@@ -52,36 +45,20 @@ const open = computed(() => (screen.tab.value === 'categories' ? screen.shownNod
         @edit="screen.edit"
         @delete="screen.askDelete"
       />
-      <RulesTable
-        v-else
-        :rules="screen.ruleList.value"
-        :ids="screen.ruleIds.value"
-        :categories="screen.categories.data.value"
-        :picked="screen.shownRule.value?.id ?? null"
-        @select="(id) => screen.show({ rule: id })"
-        @add="screen.editRule(null)"
-        @edit="(rule) => screen.editRule(rule)"
-      />
     </SectionState>
     <template #panel>
       <DetailPanel v-if="open" from="md" class="p-6" data-categories-panel @close="screen.closePanel">
         <CategoryDetails
-          v-if="screen.tab.value === 'categories' && screen.shownNode.value"
+          v-if="screen.shownNode.value"
           :node="screen.shownNode.value"
           :rules="screen.ruleList.value"
+          :ids="screen.ruleIds.value"
           @edit="screen.edit(screen.shownNode.value.category)"
           @delete="screen.askDelete(screen.shownNode.value.category)"
           @add-child="screen.addChild(screen.shownNode.value.category)"
           @move="screen.askMove(screen.shownNode.value.category)"
           @open="(key) => screen.show({ category: key })"
           @rule="(rule) => screen.editRule(rule, screen.shownNode.value?.category.key)"
-        />
-        <RuleDetails
-          v-else-if="screen.shownRule.value"
-          :rule="screen.shownRule.value"
-          :ids="screen.ruleIds.value"
-          :categories="screen.categories.data.value"
-          @edit="screen.shownRule.value && screen.editRule(screen.shownRule.value)"
         />
       </DetailPanel>
     </template>

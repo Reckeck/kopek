@@ -142,3 +142,21 @@ pub type CryptoPositionKind = mwt_cryptotrack::protocols::PositionKind;
 
 /// Whether the position is still open.
 pub type CryptoPositionStatus = mwt_cryptotrack::protocols::PositionStatus;
+
+/// One reading of the positions' value over time (`crypto_positions_value_history`).
+///
+/// Rebuilt from the positions' own operations priced on the day they happened
+/// (principal as it was moved: accrued interest and fees show only in the
+/// closing point, which is the position's real value now, or a real `"0"` at
+/// the day a closed one was closed). A day with an unknown price gives no point.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "CryptoPositionValuePoint"))]
+pub struct PositionValuePoint {
+    /// RFC3339 UTC.
+    pub at: String,
+    /// What the position (or all of them) held at that moment.
+    pub value_usd: Amount,
+    /// Capital still in at that moment: what went in minus what came back out.
+    pub invested_usd: Amount,
+}

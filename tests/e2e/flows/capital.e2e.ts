@@ -2,8 +2,8 @@ import { expect, test } from '../harness/app'
 
 const ROUTE = `return document.querySelector('#app')?.__vue_app__?.config.globalProperties.$route`
 
-// «Счета» became «Капитал» (Q37): the old page and its named links land on Capital, account pages keep their paths.
-test('the old accounts page redirects to «Капитал»', async ({ app }) => {
+// «Счета» became «Капитал» (Q37): the backend's links to `stores` land on Capital, account pages keep their paths.
+test('the backend-linked accounts page lands on «Капитал»', async ({ app }) => {
   await app.unlock()
   await app.at('/')
   await app.page.eval(
@@ -16,7 +16,7 @@ test('the old accounts page redirects to «Капитал»', async ({ app }) =>
 
 test('a class opens in place to its accounts and closes again', async ({ app }) => {
   await app.unlock()
-  await app.at('/money/wealth')
+  await app.at('/capital')
   await app.waitFor(
     `return document.querySelector('[data-capital-class="everyday"] [data-capital-class-toggle]') !== null`,
     'the classes',
@@ -39,7 +39,7 @@ test('a class opens in place to its accounts and closes again', async ({ app }) 
 
 test('an account row opens its page', async ({ app }) => {
   await app.unlock()
-  await app.at('/money/wealth?open=everyday')
+  await app.at('/capital?open=everyday')
   await app.waitFor(`return document.querySelector('[data-store-row]') !== null`, 'an account row')
   await app.click('[data-store-row]')
   await app.waitFor(`${ROUTE}.name === 'wallet'`, 'the account page')
@@ -47,7 +47,7 @@ test('an account row opens its page', async ({ app }) => {
 
 test('the range switch picks another span and the change follows it', async ({ app }) => {
   await app.unlock()
-  await app.at('/money/wealth')
+  await app.at('/capital')
   await app.waitFor(`return document.querySelector('[data-range="quarter"]') !== null`, 'the range switch')
   await app.click('[data-range="quarter"]')
   await app.waitFor(
@@ -63,7 +63,7 @@ test('the range switch picks another span and the change follows it', async ({ a
 test('«Капитал» shows the capital and its classes in both themes', async ({ app }) => {
   await app.unlock()
   for (const theme of ['light', 'dark'] as const) {
-    await app.at('/money/wealth', { theme })
+    await app.at('/capital', { theme })
     await app.waitFor(`return document.querySelector('[data-net-worth-total]') !== null`, `the hero in ${theme}`)
     expect(await app.exists('[data-capital-classes] [data-capital-class-share]')).toBe(true)
   }
@@ -72,7 +72,7 @@ test('«Капитал» shows the capital and its classes in both themes', asyn
 test('the crypto class links to «Крипто» with its coins while the module is on', async ({ app }) => {
   await app.unlock()
   await app.cryptoModule(true)
-  await app.at('/money/wealth?open=crypto')
+  await app.at('/capital?open=crypto')
   await app.waitFor(
     `return document.querySelector('[data-capital-class="crypto"] [data-store-row]') !== null`,
     'the crypto class open',

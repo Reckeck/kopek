@@ -39,7 +39,7 @@ const iconOf = (row: { tone: string; outcome: string }) =>
 </script>
 
 <template>
-  <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-6" data-settings-sync-history>
+  <div class="grid items-start gap-4 lg:gap-6" data-settings-sync-history>
     <Card class="grid gap-1 bg-success-soft" data-tour="settings-sync-history">
       <p class="text-sm text-muted-foreground">{{ t('settingsScreen.history.title') }}</p>
       <p class="text-3xl font-medium">{{ when }}</p>

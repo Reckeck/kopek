@@ -9,7 +9,7 @@ const SORT_IN_URL = (value: string | null) =>
 // on a header sorts ascending, then descending, then off, and `?sort=col:dir` carries it.
 test('the contacts table hides a column and sorts by a header click', async ({ app }) => {
   await app.unlock()
-  await app.at('/contacts/list?show=all')
+  await app.at('/contacts?view=contacts&show=all')
   await app.waitFor(`return document.querySelector('[data-contacts-row]') !== null`, 'the contacts table')
 
   // Hide «Country»: its header and cells go, the menu stays open and the choice is stored.

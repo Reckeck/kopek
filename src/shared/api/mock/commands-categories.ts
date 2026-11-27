@@ -5,6 +5,7 @@ import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockTransactions } from './demo'
 import { mockCategories, mockRules } from './ledger'
+import { checkCategoryLook } from './category-look'
 
 const treeError = (code: string, message: string) => ({ code, message })
 
@@ -163,6 +164,16 @@ export const categoryCommands: MockCommands = {
     for (const child of childrenOf(category.key)) child.group = input.group
     if (input.essential !== null && input.essential !== undefined) category.essential = input.essential
     if (input.passive !== null && input.passive !== undefined) category.passive = input.passive
+    return resolve(category)
+  },
+  set_category_look: ({ body }) => {
+    const input = body as SetCategoryLookInput
+    const category = find(input.key)
+    if (!category) throw treeError('MISSING', `category ${input.key}`)
+    if (category.group === 'service') throw treeError('INVALID_INPUT', 'system categories cannot be changed')
+    checkCategoryLook(input.icon, input.color)
+    category.icon = input.icon ?? undefined
+    category.color = input.color ?? undefined
     return resolve(category)
   },
   archive_category: ({ args }) => {

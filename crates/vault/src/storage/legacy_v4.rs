@@ -686,6 +686,8 @@ impl From<CategoryV4> for Category {
             passive: old.passive,
             period_rule: None,
             parent: None,
+            icon: None,
+            color: None,
         }
     }
 }

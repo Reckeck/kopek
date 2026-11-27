@@ -41,6 +41,8 @@ const actionsOf = (index: number, code: string): UiAction[] => [
   { id: 'down', label: t('settingsRates.down'), icon: ArrowDown, disabled: index === props.rows.length - 1, run: () => emit('move', code, 1) },
   { id: 'remove', label: t('settingsRates.remove'), icon: Trash2, destructive: true, run: () => emit('remove', code) },
 ]
+/** The add picker offers neither a followed code nor the base currency (Q48). */
+const followed = computed(() => [...props.rows.map((row) => row.code), props.base])
 const icon = computed(() => (props.group === 'fiat' ? Star : Coins))
 </script>
 
@@ -70,6 +72,7 @@ const icon = computed(() => (props.group === 'fiat' ? Star : Coins))
       <CurrencyPicker
         v-model="adding"
         :kinds="[props.group]"
+        :exclude="followed"
         :placeholder="t(`settingsRates.add.${props.group}`)"
         :data-rates-add="props.group"
       />

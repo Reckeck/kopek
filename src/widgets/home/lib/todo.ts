@@ -7,7 +7,7 @@ export const TODO_ROUTE: Record<TodayTodoKind, string> = {
   utility_overdue: 'money',
   rejected_run: 'automations-journal',
   unconfirmed_run: 'automations-journal',
-  queued_workflow: 'automations-workflows',
+  queued_workflow: 'automations',
   reminder: 'automations-reminders',
   pending_import: 'transactions',
   points_expire: 'transactions-bonuses',

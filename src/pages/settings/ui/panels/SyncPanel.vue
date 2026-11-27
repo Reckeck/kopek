@@ -67,7 +67,7 @@ const enabled = computed({
       </div>
       <SettingsRow fixed :label="t('settingsScreen.sync.where')" :value="t('settingsScreen.sync.homeNetwork')" />
       <SettingsRow fixed muted :label="t('settingsScreen.sync.internet')" :value="t('settingsScreen.soon')" />
-      <SettingsRow :label="t('settingsScreen.sync.history')" :value="sync.history.value" :to="{ name: 'settings-sync-history' }" />
+      <SettingsRow :label="t('settingsScreen.sync.history')" :value="sync.history.value" :to="{ name: 'settings', query: { section: 'sync-history' } }" />
     </SettingsCard>
     <AddDeviceDialog v-model:open="addOpen" />
     <RaiseDialog v-model:open="raiseOpen" />

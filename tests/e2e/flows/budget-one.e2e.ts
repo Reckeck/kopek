@@ -3,12 +3,12 @@ import { expect, test } from '../harness/app'
 const ROUTE = `document.querySelector('#app')?.__vue_app__?.config.globalProperties.$route`
 const ROUTER = `document.querySelector('#app').__vue_app__.config.globalProperties.$router`
 
-// Budget = one page (owner, 27.11, Q36): the old plan address lands on the page with its query, a limit is edited in
-// place, the rest of the plan sits in «Настроить бюджет».
-test('the old plan address redirects to the Budget page and keeps its new-limit request', async ({ app }) => {
+// Budget = one page (owner, 27.11, Q36; no `/money/plan` since Q33): a new-limit request opens on the page, a limit is
+// edited in place, the rest of the plan sits in «Настроить бюджет».
+test('a new-limit request opens the limit editor on the Budget page', async ({ app }) => {
   await app.unlock()
   await app.at('/money')
-  await app.page.eval(`await ${ROUTER}.push('/money/plan?new=limit&category=groceries'); return true`)
+  await app.page.eval(`await ${ROUTER}.push('/money?new=limit&category=groceries'); return true`)
   await app.waitFor(`return ${ROUTE}.name === 'money'`, 'the Budget page')
   await app.waitFor(`return document.querySelector('[data-overlay="limit"]') !== null`, 'the limit editor')
   expect(await app.exists('[data-budget-switch]')).toBe(false)

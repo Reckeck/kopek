@@ -63,10 +63,9 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
   automations: workflows([
     { target: 'automations-create', key: 'automationsMine.create', side: 'bottom' },
     { target: 'automations-import', key: 'automationsMine.import', side: 'bottom' },
-    // The desktop screen holds the rule editor beside the list.
-    { target: 'rule-when', key: 'rule.when', side: 'right' },
-    { target: 'rule-then', key: 'rule.then', side: 'right' },
-    { target: 'rule-actions', key: 'rule.actions', side: 'top' },
+    // «Правила и схемы» (Q33): one list, a row opens its card in the panel; the lessons at the end.
+    { target: 'automations-list', key: 'fewerPages.mineList', side: 'top' },
+    { target: 'workflow-lessons', key: 'workflows.lessons', side: 'top' },
   ]),
   'automation-rule': [
     { target: 'rule-when', key: 'rule.when', side: 'bottom' },
@@ -74,26 +73,14 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'rule-summary', key: 'rule.summary', side: 'top' },
     { target: 'rule-actions', key: 'rule.actions', side: 'top' },
   ],
-  'automations-templates': [
-    { target: 'templates-kinds', key: 'ruleTemplates.kinds', side: 'bottom' },
-    { target: 'templates-list', key: 'ruleTemplates.list', side: 'top' },
-  ],
   'automations-journal': workflows([
     { target: 'automations-journal', key: 'workflows.runs', side: 'top' },
     { target: 'journal-confirm', key: 'workflows.questions', side: 'left' },
     { target: 'workflow-queue', key: 'workflows.queue', side: 'top' },
   ]),
-  'automations-workflows': workflows([
-    { target: 'workflow-lessons', key: 'workflows.lessons', side: 'bottom' },
-    { target: 'workflow-new', key: 'workflows.new', side: 'left' },
-    { target: 'workflow-vars-open', key: 'workflows.vars', side: 'left' },
-  ]),
-  'automations-reminders': planning([{ target: 'section-content', key: 'planningReminders.content', side: 'top' }]),
+  // «Регулярные › Напоминания» (Q33): the reminders and «Новое».
+  'automations-reminders': [{ target: 'reminder-new', key: 'planningReminders.content', side: 'bottom' }],
   'automations-alerts': planning([{ target: 'section-content', key: 'planningAlerts.content', side: 'top' }]),
-  'automations-sources': planning([
-    { target: 'section-content', key: 'planningSources.content', side: 'top' },
-    { target: 'source-new', key: 'planningSources.add', side: 'bottom' },
-  ]),
   'automation-source': [
     { target: 'source-url', key: 'planningSources.url', side: 'bottom' },
     { target: 'source-picker', key: 'planningSources.picker', side: 'top' },

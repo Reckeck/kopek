@@ -32,7 +32,7 @@ const quickEntry = computed(() => {
   <div class="grid gap-6">
     <LevelsCard :title="t('settingsScreen.protection')">
       <AutolockRow />
-      <SettingsRow :label="t('settingsScreen.security.quickEntry')" :value="quickEntry" muted :to="{ name: 'settings-security' }" />
+      <SettingsRow :label="t('settingsScreen.security.quickEntry')" :value="quickEntry" muted :to="{ name: 'settings', query: { section: 'security' } }" />
     </LevelsCard>
     <SettingsCard :title="t('settingsScreen.backups')" data-tour="settings-backups">
       <template #action>
@@ -50,7 +50,7 @@ const quickEntry = computed(() => {
       <SettingsRow
         :label="t('settingsScreen.backups.last')"
         :value="backups.last.value ? backups.when(backups.last.value.modified_at) : t('settingsScreen.backupsNone')"
-        :to="{ name: 'settings-backups' }"
+        :to="{ name: 'settings', query: { section: 'backups' } }"
       />
       <SettingsRow fixed :label="t('settingsScreen.backups.external')" :value="backups.external.value" />
     </SettingsCard>

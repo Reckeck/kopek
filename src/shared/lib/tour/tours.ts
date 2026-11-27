@@ -12,7 +12,7 @@ export type { TourStep } from './tours.types.ts'
  * tour back; the rest are in `PLACEHOLDER_ROUTES` until their W4 task brings the screen and its tour back
  * (the `check-onboarding` gate reads both, see the `onboarding` skill).
  */
-/** The one Budget page's steps (Q36), on the landing and on `/money/month` alike: month, settings, then top to bottom. */
+/** The one Budget page's steps (Q36), month, settings, then top to bottom. */
 const MONTH_STEPS: TourStep[] = [
   { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
   { target: 'budget-settings', key: 'budgetOne.settings', side: 'bottom' },
@@ -65,10 +65,6 @@ export const TOURS: Record<string, TourStep[]> = {
   'capital-crypto': [{ target: 'capital-crypto', key: 'capital.crypto', side: 'bottom' }],
   // A crypto screen while the module is hidden: what it is, the raise or «Включить» (owner, Q17).
   'crypto-module': [{ target: 'crypto-module', key: 'cryptoModule.screen', side: 'bottom' }],
-  'money-investments': [
-    { target: 'invest-figures', key: 'money.investFigures', side: 'bottom' },
-    { target: 'invest-table', key: 'money.investTable', side: 'top' },
-  ],
   'crypto-positions': [
     { target: 'defi-list', key: 'defi.list', side: 'top' },
     { target: 'defi-net', key: 'defi.net', side: 'bottom' },
@@ -122,12 +118,16 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'where-lines', key: 'budgetWhere.lines', side: 'top' },
     { target: 'where-moved', key: 'budgetWhere.moved', side: 'top' },
   ],
-  // «Люди»: the actions in the head, the summary line opens «Долги», the balances (a click opens the person), the events.
+  // «Люди»: the actions in the head, the summary line, the balances (a click opens the person), the events, the debts.
   contacts: [
     { target: 'people-split', key: 'peopleScreen.split', side: 'bottom' },
     { target: 'people-totals', key: 'peopleScreen.totals', side: 'bottom' },
     { target: 'people-balances', key: 'peopleScreen.balances', side: 'top' },
     { target: 'people-events', key: 'peopleScreen.events', side: 'top' },
+    // The debts joined «Люди» (Q33): month by month, then who has owed longest; the contacts are the other view.
+    { target: 'debts-months', key: 'peopleScreen.months', side: 'top' },
+    { target: 'debts-longest', key: 'peopleScreen.longest', side: 'top' },
+    { target: 'people-views', key: 'fewerPages.peopleViews', side: 'bottom' },
   ],
   // A person: the debt with its month and the way to record a repayment or remind, the operations with them.
   'people-contact': [
@@ -151,12 +151,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'events-new', key: 'eventScreen.newEvent', side: 'bottom' },
     { target: 'events-list', key: 'eventScreen.events', side: 'top' },
   ],
-  'people-debts': [
-    { target: 'debts-months', key: 'peopleScreen.months', side: 'bottom' },
-    { target: 'debts-longest', key: 'peopleScreen.longest', side: 'top' },
-  ],
   money: MONTH_STEPS,
-  'money-month': MONTH_STEPS,
   // Account settings: the group decides the budget, the danger zone changes the kind or merges.
   'wallet-settings': [
     { target: 'account-settings-general', key: 'walletSettings.purpose', side: 'bottom' },
@@ -168,7 +163,7 @@ export const TOURS: Record<string, TourStep[]> = {
 }
 
 /** Routes whose body is the shared placeholder until the W4 task that rebuilds the screen (spec D14). */
-const PLACEHOLDER_ROUTES = ['money-health']
+const PLACEHOLDER_ROUTES: string[] = []
 
 /** Routes that show another route's tour: a saved workflow opens the same editor as a new one. */
 export const TOUR_ALIASES: Record<string, string> = {
@@ -184,12 +179,43 @@ export const TOURLESS_ROUTES: Record<string, string> = {
     ]),
   ),
   'workflow-edit': 'The same editor as workflow-new; it shows that tour (TOUR_ALIASES).',
-  stores: 'A redirect to «Капитал» (Q37): the accounts live in its «Из чего состоит»; the Capital tour covers it.',
-  'transactions-day': 'A redirect to the calendar with the day open in its panel; the calendar tour covers it.',
-  'money-plan': 'A redirect to the one Budget page (Q36); the Budget tour covers it.',
+  stores: 'A redirect to «Капитал» kept for the backend links (Q37); the Capital tour covers it.',
+  'money-health': 'A redirect to the Budget page (Q33): the placeholder never became a screen.',
+  'automations-sources': 'A redirect to Settings › «Источники данных» (Q33); the settings-sources tour covers it.',
 }
 
-/** The tour a route shows. */
-export function tourIdOf(routeName: string): string {
+/**
+ * Pages whose sub-pages became views of them (Q33, the old routes are gone): the query key that names the view, and the
+ * tour each view shows. The tour ids keep the old route names, so the tours already seen stay seen.
+ */
+export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, string> }> = {
+  contacts: { key: 'view', tours: { contacts: 'contacts-list' } },
+  'money-regular': {
+    key: 'view',
+    tours: { calendar: 'money-payments-calendar', utilities: 'money-utilities', reminders: 'automations-reminders' },
+  },
+  settings: {
+    key: 'section',
+    tours: {
+      security: 'settings-security',
+      backups: 'settings-backups',
+      sync: 'settings-sync',
+      'sync-history': 'settings-sync-history',
+      notifications: 'settings-notifications',
+      sources: 'settings-sources',
+    },
+  },
+}
+
+/** Tour ids that belong to a view of a page rather than to a route (`check-onboarding` accepts them as routes). */
+export const VIEW_TOUR_IDS: ReadonlySet<string> = new Set(
+  Object.values(VIEW_TOURS).flatMap((views) => Object.values(views.tours)),
+)
+
+/** The tour a route shows; a page's view (`?section=`, `?view=`) shows its own. */
+export function tourIdOf(routeName: string, query: Record<string, unknown> = {}): string {
+  const views = VIEW_TOURS[routeName]
+  const view = views ? query[views.key] : undefined
+  if (views && typeof view === 'string' && views.tours[view]) return views.tours[view]
   return TOUR_ALIASES[routeName] ?? routeName
 }

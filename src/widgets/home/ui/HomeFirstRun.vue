@@ -27,9 +27,9 @@ interface Step {
 
 const steps = computed<Step[]>(() => [
   { key: 'vault', done: true },
-  { key: 'account', done: props.home.accounts.value.length > 0, to: { name: 'stores' } },
+  { key: 'account', done: props.home.accounts.value.length > 0, to: { name: 'money-wealth' } },
   { key: 'operation', done: (props.home.recent.data.value?.total ?? 0) > 0, action: () => openQuickAdd() },
-  { key: 'limits', done: (props.home.budgets.data.value ?? []).length > 0, to: { name: 'money-month' } },
+  { key: 'limits', done: (props.home.budgets.data.value ?? []).length > 0, to: { name: 'money' } },
 ])
 const doneCount = computed(() => steps.value.filter((step) => step.done).length)
 </script>
@@ -67,7 +67,7 @@ const doneCount = computed(() => steps.value.filter((step) => step.done).length)
           </li>
         </ul>
       </Card>
-      <Button v-if="!steps[1]?.done" size="lg" class="h-11 w-full" @click="router.push({ name: 'stores' })">
+      <Button v-if="!steps[1]?.done" size="lg" class="h-11 w-full" @click="router.push({ name: 'money-wealth' })">
         <Plus class="size-5" aria-hidden="true" />{{ t('homeScreen.firstRun.addAccount') }}
       </Button>
     </div>

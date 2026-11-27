@@ -79,7 +79,7 @@ const endNote = computed(() =>
           {{ t('homeScreen.hero.left') }} <Money :amount="leftNow" :currency="month?.currency" :decimals="0" />
           {{ t('homeScreen.hero.until', { date: formatDayMonth(monthEnd) }) }}
         </span>
-        <RouterLink :to="{ name: 'money-month' }" class="-my-2.5 ml-auto flex shrink-0 items-center gap-0.5 py-2.5 font-medium">
+        <RouterLink :to="{ name: 'money' }" class="-my-2.5 ml-auto flex shrink-0 items-center gap-0.5 py-2.5 font-medium">
           {{ t('homeScreen.links.budget') }}<ChevronRight class="size-4" />
         </RouterLink>
       </div>

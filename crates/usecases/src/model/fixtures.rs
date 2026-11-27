@@ -561,6 +561,8 @@ pub fn full_doc() -> VaultDoc {
         passive: Some(true),
         period_rule: None,
         parent: None,
+        icon: None,
+        color: None,
     });
     doc.categories.push(crate::model::category::Category {
         key: "custom_child".into(),
@@ -571,6 +573,11 @@ pub fn full_doc() -> VaultDoc {
         passive: None,
         period_rule: None,
         parent: Some("custom".into()),
+        icon: Some(crate::model::category::CategoryIcon {
+            kind: crate::model::category::CategoryIconKind::Emoji,
+            value: "\u{1F4A7}".into(),
+        }),
+        color: Some("slate".into()),
     });
     doc.emergency_fund = crate::model::planning::EmergencyFund {
         scope: crate::model::store::StoreScope {

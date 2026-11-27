@@ -15,7 +15,9 @@ import { RULE_TEMPLATES, TEMPLATE_KINDS, type RuleTemplate, type TemplateKind } 
 /**
  * «Шаблоны правил» (boards 1031874 desktop, 485144 phone): chips by what a rule is for, then one card
  * of ready-made starts. A pick opens its form: the salary's own, a scheme's short form, or the scheme editor.
+ * Since Q33 it is the «Из шаблона» sheet of «Правила и схемы» (`?templates=1`), not a page.
  */
+const emit = defineEmits<{ picked: [] }>()
 const { t } = useI18n()
 const router = useRouter()
 const { templates } = useTemplateActions()
@@ -26,7 +28,10 @@ const dialogOpen = ref(false)
 
 function start(template: RuleTemplate) {
   const how = template.start
-  if ('form' in how) return void router.push({ name: 'automations', query: { new: how.form } })
+  if ('form' in how) {
+    emit('picked')
+    return void router.replace({ name: 'automations', query: { new: how.form } })
+  }
   if ('scheme' in how) return void router.push({ name: 'workflow-new', query: { template: how.scheme } })
   picked.value = templates.data.value?.find((info) => info.id === how.gallery) ?? null
   dialogOpen.value = Boolean(picked.value)
@@ -34,7 +39,7 @@ function start(template: RuleTemplate) {
 </script>
 
 <template>
-  <div class="grid gap-6" data-templates-page>
+  <div class="grid gap-4" data-templates-page>
     <ToggleGroup
       :model-value="kind"
       type="single"

@@ -1,4 +1,5 @@
 export { default as BudgetList } from './BudgetList.vue'
 export { useBudgetRows } from './model/use-budget-rows'
-export { budgetBar, type BudgetBar } from './lib/budget-view'
+export { budgetBar, limitBarGeometry, type BudgetBar, type LimitBarGeometry } from './lib/budget-view'
+export { default as LimitBar } from './ui/LimitBar.vue'
 export { newLimitRequest, withoutNewLimit } from './lib/new-limit-link'

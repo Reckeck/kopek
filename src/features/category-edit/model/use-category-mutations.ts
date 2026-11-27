@@ -6,6 +6,7 @@ import { categoryLabel } from '@/shared/lib/categories'
 import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 
 import type { CategoryDraft } from '../lib/category-draft'
+import { type CategoryLookDraft, lookInput, lookOf } from '../lib/category-look-draft'
 
 /** What a saved category may have changed: every list that names or counts categories. */
 const KEYS = [['categories'], ['categorization-rules'], ...LEDGER_KEYS, ...PLANNING_KEYS]
@@ -21,6 +22,11 @@ function restore(category: Category) {
       passive: category.passive,
     },
   })
+}
+
+/** Set (or clear) a category's icon and colour. */
+function dress(key: string, look: CategoryLookDraft) {
+  return call<Category>('set_category_look', { input: lookInput(key, look) })
 }
 
 /** Put a category under `parent`, or at the top level with `null`. */
@@ -51,12 +57,15 @@ export function useCategoryMutations() {
   const named = (category: Category) => ({ text: '', description: categoryLabel(category, t) })
 
   const create = useMutation({
-    mutationFn: async (draft: CategoryDraft & { parent?: string | null }) => {
+    mutationFn: async (draft: CategoryDraft & { parent?: string | null; look?: CategoryLookDraft }) => {
       const made = await call<Category>('create_category', {
         input: { key: null, name: draft.name, group: draft.group, parent: draft.parent ?? undefined },
       })
-      if (draft.essential === null && draft.passive === null) return made
-      return call<Category>('update_category', { input: { ...draft, key: made.key, name: made.name } })
+      const flagged =
+        draft.essential === null && draft.passive === null
+          ? made
+          : await call<Category>('update_category', { input: { ...draft, key: made.key, name: made.name } })
+      return draft.look ? dress(made.key, draft.look) : flagged
     },
     onSuccess: refresh,
     meta: {
@@ -72,15 +81,18 @@ export function useCategoryMutations() {
       draft,
       before,
       parent,
+      look,
     }: {
       draft: CategoryDraft & { key: string }
       before: Category
       parent?: string | null
+      look?: CategoryLookDraft
     }) => {
       const moves = parent !== undefined && parent !== (before.parent ?? null)
       if (moves && before.parent) await place(before.key, null)
       await call<Category>('update_category', { input: { ...draft, base: before } })
       if (moves && parent) await place(before.key, parent)
+      if (look) await dress(before.key, look)
       return before
     },
     onSuccess: refresh,
@@ -91,6 +103,7 @@ export function useCategoryMutations() {
         const before = data as Category
         await place(before.key, null)
         await restore(before)
+        await dress(before.key, lookOf(before))
         if (before.parent) await place(before.key, before.parent)
       },
     },

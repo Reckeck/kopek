@@ -13,7 +13,7 @@ describe('settingsTarget', () => {
       name: 'settings',
       query: { section: 'accounting' },
     })
-    expect(settingsTarget({ settings: 'crypto' })).toEqual({ name: 'settings-sources' })
-    expect(settingsTarget({ settings: 'sync' })).toEqual({ name: 'settings-sync' })
+    expect(settingsTarget({ settings: 'crypto' })).toEqual({ name: 'settings', query: { section: 'sources' } })
+    expect(settingsTarget({ settings: 'sync' })).toEqual({ name: 'settings', query: { section: 'sync' } })
   })
 })

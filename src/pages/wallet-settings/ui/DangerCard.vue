@@ -25,7 +25,7 @@ const deleteOpen = ref(false)
 const archive = useStoreArchive()
 const remove = useStoreDelete()
 
-const leave = () => void router.push({ name: 'stores' })
+const leave = () => void router.push({ name: 'money-wealth' })
 const confirmArchive = () => archive.mutate(store.value.id, { onSuccess: leave })
 const confirmDelete = () => remove.mutate(store.value.id, { onSuccess: leave })
 </script>

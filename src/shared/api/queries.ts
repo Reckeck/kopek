@@ -1,6 +1,7 @@
 import { computed, type MaybeRefOrGetter, toRef, toValue } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
+import { setCategoryLooks } from '@/shared/lib/category-look'
 import { registerStoreTreePrograms } from '@/shared/lib/loyalty-programs'
 import { STORE_TREE_QUERY_KEY } from '@/shared/lib/store-tree'
 
@@ -55,7 +56,16 @@ export const useContactSummaries = (enabled: MaybeRefOrGetter<boolean> = true) =
   })
 
 export const useCategories = (enabled: MaybeRefOrGetter<boolean> = true) =>
-  useQuery({ queryKey: ['categories'], queryFn: () => call<Category[]>('list_categories'), enabled: toRef(enabled) })
+  useQuery({
+    queryKey: ['categories'],
+    // The user's icons and colours reach every `categoryIcon(key)` through the registry this fills.
+    queryFn: async () => {
+      const categories = await call<Category[]>('list_categories')
+      setCategoryLooks(categories)
+      return categories
+    },
+    enabled: toRef(enabled),
+  })
 
 /** Which operations belong to which property (`tx_property_links`); every saved operation refreshes it. */
 export const TX_PROPERTY_LINKS_KEY = ['tx-property-links']

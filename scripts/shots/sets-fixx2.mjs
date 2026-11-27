@@ -2,7 +2,7 @@ import { GP } from './steps.mjs'
 
 const TO_BYBIT = `
   ${GP}
-  await gp.$router.push('/stores'); await new Promise((done) => setTimeout(done, 700))
+  await gp.$router.push('/capital'); await new Promise((done) => setTimeout(done, 700))
   const link = [...document.querySelectorAll('a[href^="/stores/"]')].find((a) => a.textContent.includes('Bybit'))
   if (link) await gp.$router.push(link.getAttribute('href'))
   await new Promise((done) => setTimeout(done, 900)); return true`
@@ -110,7 +110,7 @@ export const fixx2 = [
     ],
   },
   { name: 'fixX2-home', route: '/', steps: [{ wait: 1000 }] },
-  { name: 'fixX2-bank', route: '/stores', steps: [{ wait: 600 }, { eval: `[...document.querySelectorAll('a[href^="/stores/"]')].find((a) => a.textContent.includes('Тинькофф'))?.click(); return true` }, { wait: 1200 }] },
+  { name: 'fixX2-bank', route: '/capital', steps: [{ wait: 600 }, { eval: `[...document.querySelectorAll('a[href^="/stores/"]')].find((a) => a.textContent.includes('Тинькофф'))?.click(); return true` }, { wait: 1200 }] },
   { name: 'ux2-list', route: '/transactions', steps: [{ wait: 1000 }] },
   {
     name: 'ux2-list-move',

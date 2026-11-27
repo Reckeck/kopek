@@ -31,7 +31,7 @@ test('a settled person records a debt, then «Записать возврат» 
 
 test('«+ Новый контакт» of «Контакты» creates a contact', async ({ app }) => {
   await app.unlock()
-  await app.at('/contacts/list')
+  await app.at('/contacts?view=contacts')
   await app.click('[data-contacts-new]')
   await app.waitFor(`return document.querySelector('[data-contact-editor]') !== null`, 'the contact editor')
   await app.click('[data-contact-save]')

@@ -22,13 +22,13 @@ test('a goal row opens the goal screen with its chart, forecast and history', as
   await app.waitFor(`return document.querySelector('[data-overlay="goal"]') !== null`, 'the goal editor')
 })
 
-test('an old goal card address opens the goal screen', async ({ app }) => {
+test('a goal card address on the Budget page opens the goal screen', async ({ app }) => {
   await app.unlock()
   await app.at('/money')
   await app.page.eval(`
     const { call } = await import('/src/shared/api/ipc.ts')
     const id = (await call('list_goals'))[0].id
-    await document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/money/plan?open=goal:' + id)
+    await document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/money?open=goal:' + id)
     return true`)
   await app.waitFor(`${ROUTE} === 'money-goal'`, 'the goal screen')
 })

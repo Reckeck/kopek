@@ -82,3 +82,23 @@ describe('mock categories with subcategories', () => {
     expect(await find(spare.key)).toBeUndefined()
   })
 })
+
+describe('mock category look', () => {
+  const look = (key: string, icon?: CategoryIcon, color?: string) =>
+    mock('set_category_look', { input: { key, icon, color } })
+
+  it('sets both and clears both, as the core does', async () => {
+    const set = (await look('groceries', { kind: 'emoji', value: '💧' }, 'mint')) as Category
+    expect([set.icon?.value, set.color]).toEqual(['💧', 'mint'])
+    expect((await find('groceries'))?.color).toBe('mint')
+    const cleared = (await look('groceries')) as Category
+    expect([cleared.icon, cleared.color]).toEqual([undefined, undefined])
+  })
+
+  it('refuses a value that does not fit its kind, an unknown colour and a system category', async () => {
+    expect(await refusal(() => look('groceries', { kind: 'lucide', value: 'Shopping Cart' }))).toBe('INVALID_INPUT')
+    expect(await refusal(() => look('groceries', { kind: 'symbol', value: 'ABC' }))).toBe('INVALID_INPUT')
+    expect(await refusal(() => look('groceries', undefined, '#ff0000'))).toBe('INVALID_INPUT')
+    expect(await refusal(() => look('trading', { kind: 'emoji', value: '💧' }))).toBe('INVALID_INPUT')
+  })
+})

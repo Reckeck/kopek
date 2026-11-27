@@ -82,23 +82,23 @@ export const OVERLAYS = [
   // «Категории и правила»: a category's actions, its editor, a rule's editor, the delete question.
   { id: 'category-details', route: '/money/categories', phone: 'only', open: [{ click: '[data-category-row] button' }], layer: overlay('category-details'), keys: ['category'] },
   { id: 'category-edit', route: '/money/categories?category=groceries', open: [{ click: '[data-category-edit]' }], layer: overlay('category-edit') },
-  { id: 'rule-edit', route: '/money/categories?tab=rules', phone: 'only', open: [{ click: '[data-rule-row] button' }], layer: overlay('rule-edit') },
+  { id: 'rule-edit', route: '/money/categories?category=groceries', open: [{ click: '[data-category-rule-add]' }], layer: overlay('rule-edit') },
   { id: 'category-delete', route: '/money/categories?category=groceries', open: [{ click: '[data-category-delete]' }], layer: overlay('category-delete') },
   { id: 'category-move', route: '/money/categories?category=taxi', open: [{ click: '[data-category-parent]' }], layer: overlay('category-move') },
   { id: 'calc-compare', route: '/tools/calculator', phone: true, open: [{ click: '[data-calc-compare]' }], layer: overlay('calc-compare') },
   { id: 'sync-pairing', route: '/', phone: true, open: [{ eval: SYNC_SESSION('pairing'), wait: 600 }], layer: overlay('sync-pairing'), cleanup: SYNC_RESET },
-  { id: 'entity-automation', route: '/automations', phone: true, open: [{ query: { card: '{automation}' } }], layer: '[data-automation-card]', keys: ['card'] },
+  { id: 'entity-automation', route: '/automations', phone: 'only', open: [{ query: { card: '{automation}' } }], layer: '[data-automation-card]', keys: ['card'] },
 
   // Automations
   { id: 'automation-wizard', route: '/automations', phone: true, open: [{ query: { new: 'blank' } }], layer: overlay('automation-wizard'), keys: ['new'] },
   { id: 'automation-salary', route: '/automations', phone: true, open: [{ query: { new: 'salary' } }], layer: overlay('automation-salary'), keys: ['new'] },
   { id: 'automation-save-share', route: '/automations', phone: true, open: [{ query: { new: 'save_share' } }], layer: overlay('automation-save-share'), keys: ['new'] },
-  { id: 'reminder', route: '/automations/reminders', phone: true, open: [{ query: { new: 'reminder' } }], layer: overlay('reminder'), keys: ['new'] },
+  { id: 'reminder', route: '/money/regular?view=reminders', phone: true, open: [{ query: { new: 'reminder' } }], layer: overlay('reminder'), keys: ['new'] },
   { id: 'price-alert', route: '/automations/alerts', phone: true, open: [{ query: { new: 'alert' } }], layer: overlay('price-alert'), keys: ['new'] },
   { id: 'automation-edit', route: '/automations?edit={automation}', phone: true, fresh: true, open: [{ wait: 900 }], layer: overlay('automation-edit'), keys: ['edit'] },
   { id: 'regular-payment', route: '/money/regular', phone: true, open: [{ query: { edit: 'new' } }], layer: overlay('regular-payment'), keys: ['edit'] },
   { id: 'confirm', route: '/automations/alerts', phone: true, open: [{ click: '[data-slot="confirm-button"]' }], layer: overlay('confirm') },
   { id: 'workflow-import', route: '/automations', open: [{ query: { import: '1' } }], layer: overlay('workflow-import'), keys: ['import'] },
-  { id: 'workflow-vars', route: '/automations/workflows', phone: true, open: [{ query: { vars: '1' } }], layer: overlay('workflow-vars'), keys: ['vars'] },
+  { id: 'workflow-vars', route: '/automations', phone: true, open: [{ query: { vars: '1' } }], layer: overlay('workflow-vars'), keys: ['vars'] },
   { id: 'sync-plan', route: '/', phone: 'only', open: [{ eval: SYNC_SESSION('awaiting_confirm'), wait: 600 }], layer: overlay('sync-plan'), cleanup: SYNC_RESET },
 ]

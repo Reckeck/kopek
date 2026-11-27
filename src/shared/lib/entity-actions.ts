@@ -97,7 +97,7 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
       icon: ExternalLink,
       labelKey: 'entity.action.openWallet',
       to: (target) =>
-        entityPage({ kind: 'store', id: txStoreId(cachedTx(target) as Transaction) }) ?? { name: 'stores' },
+        entityPage({ kind: 'store', id: txStoreId(cachedTx(target) as Transaction) }) ?? { name: 'money-wealth' },
       hidden: (target) => !cachedTx(target),
     },
     {

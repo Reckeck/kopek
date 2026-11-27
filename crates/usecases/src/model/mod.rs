@@ -22,9 +22,9 @@ pub mod bybit {
 
 pub mod category {
     pub use mwt_model::{
-        CATEGORIES_REV, CATEGORY_ADDITIONS, Category, CategoryGroup, ChildrenOnDelete,
-        DEFAULT_ESSENTIAL, DEFAULT_PASSIVE, EXCHANGE_IMPORT_CATEGORY, default_categories,
-        is_passive_key,
+        CATEGORIES_REV, CATEGORY_ADDITIONS, CATEGORY_COLORS, Category, CategoryGroup, CategoryIcon,
+        CategoryIconKind, ChildrenOnDelete, DEFAULT_ESSENTIAL, DEFAULT_PASSIVE,
+        EXCHANGE_IMPORT_CATEGORY, default_categories, is_passive_key,
     };
 }
 

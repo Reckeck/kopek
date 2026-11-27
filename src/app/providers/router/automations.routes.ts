@@ -2,7 +2,10 @@ import type { RouteRecordRaw } from 'vue-router'
 
 const page = (name: string) => () => import('@/pages/automations').then((module) => module[name as keyof typeof module])
 
-/** «Automations»: the rules first; the journal, schemes, reminders, alerts, sources, a rule, a source and the templates each under its own title. */
+/**
+ * «Automations» = «Правила и схемы» (Q33): the rules and the schemes on one page, the templates a sheet of it; the journal,
+ * the alerts, a rule and a source each under its own title. The reminders and the sources left for «Регулярные» and Settings.
+ */
 export const automationsRoutes: RouteRecordRaw[] = [
   {
     path: 'automations',
@@ -21,16 +24,11 @@ export const automationsRoutes: RouteRecordRaw[] = [
         meta: { i18n: 'automations.tab.journal' },
       },
       {
-        path: 'workflows',
-        name: 'automations-workflows',
-        component: page('AutomationsWorkflows'),
-        meta: { i18n: 'automations.tab.workflows' },
-      },
-      {
+        // The reminders are a view of «Регулярные» since Q33. Kept only for the backend's notices (`routes.rs`,
+        // AUTOMATIONS_REMINDERS), which link by name.
         path: 'reminders',
         name: 'automations-reminders',
-        component: page('AutomationsReminders'),
-        meta: { i18n: 'automations.tab.reminders' },
+        redirect: (to) => ({ name: 'money-regular', query: { ...to.query, view: 'reminders' }, hash: to.hash }),
       },
       {
         path: 'alerts',
@@ -39,10 +37,11 @@ export const automationsRoutes: RouteRecordRaw[] = [
         meta: { i18n: 'automations.tab.alerts' },
       },
       {
+        // The data sources live in Settings › «Источники данных» since Q33. Kept only for the backend's links by name
+        // (`routes.rs`, AUTOMATIONS_SOURCES).
         path: 'sources',
         name: 'automations-sources',
-        component: page('AutomationsSources'),
-        meta: { i18n: 'automations.tab.sources' },
+        redirect: (to) => ({ name: 'settings', query: { ...to.query, section: 'sources' }, hash: to.hash }),
       },
       {
         path: 'sources/:id',
@@ -55,12 +54,6 @@ export const automationsRoutes: RouteRecordRaw[] = [
         name: 'automation-rule',
         component: page('AutomationRule'),
         meta: { i18n: 'rule.title' },
-      },
-      {
-        path: 'templates',
-        name: 'automations-templates',
-        component: page('AutomationsTemplates'),
-        meta: { i18n: 'automations.templates.title' },
       },
     ],
   },

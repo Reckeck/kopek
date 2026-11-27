@@ -39,6 +39,8 @@ import {
   Wrench,
 } from 'lucide-vue-next'
 
+import { customCategoryIcon } from './category-look'
+
 /**
  * The icon of a built-in category (boards 533529, 532506: the chips and rows of the quick add show
  * one). A category of the user's own has none yet and shows the tag.
@@ -97,6 +99,8 @@ const CATEGORY_ICONS: Record<string, Component> = {
   car: Car,
 }
 
+/** The icon of a category: the user's own look when it has one (`category-look.ts`), else the built-in one. */
 export function categoryIcon(key: string, parent?: string | null): Component {
-  return CATEGORY_ICONS[key] ?? (parent ? CATEGORY_ICONS[parent] : undefined) ?? Tag
+  const builtIn = CATEGORY_ICONS[key] ?? (parent ? CATEGORY_ICONS[parent] : undefined) ?? Tag
+  return customCategoryIcon(key, builtIn, parent) ?? builtIn
 }

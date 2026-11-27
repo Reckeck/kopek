@@ -5,7 +5,7 @@ import { GP } from './steps.mjs'
 const named = (name, extra = {}) => ({ ...stage5.find((shot) => shot.name === name), ...extra, canvas: undefined })
 const toBybit = `
   ${GP}
-  await gp.$router.push('/stores'); await new Promise((done) => setTimeout(done, 700))
+  await gp.$router.push('/capital'); await new Promise((done) => setTimeout(done, 700))
   const link = [...document.querySelectorAll('a[href^="/stores/"]')].find((a) => a.textContent.includes('Bybit'))
   if (link) await gp.$router.push(link.getAttribute('href') + '?tab=import')
   await new Promise((done) => setTimeout(done, 900)); return true`
@@ -16,11 +16,11 @@ const TO_PROGRAM = [...NEW_STORE, { click: '[data-kind="loyalty"]' }, { wait: 40
 export const pack2c = [
   { name: 'p2c-mine', route: '/automations', steps: [{ wait: 800 }] },
   named('auto-scheme-run', { name: 'p2c-emulation', phone: false }),
-  { name: 'p2c-store-kind', route: '/stores', steps: NEW_STORE },
-  { name: 'p2c-store-loyalty', route: '/stores', steps: TO_PROGRAM },
+  { name: 'p2c-store-kind', route: '/capital', steps: NEW_STORE },
+  { name: 'p2c-store-loyalty', route: '/capital', steps: TO_PROGRAM },
   {
     name: 'p2c-store-loyalty-made',
-    route: '/stores',
+    route: '/capital',
     steps: [
       ...TO_PROGRAM,
       { fill: ['#program-name', 'Аэрофлот'] },
@@ -35,12 +35,12 @@ export const pack2c = [
       { eval: `${GP} await gp.$router.push('/transactions/bonuses'); await new Promise((done) => setTimeout(done, 900)); return true` },
     ],
   },
-  { name: 'p2c-import', route: '/stores', steps: [{ eval: toBybit }] },
+  { name: 'p2c-import', route: '/capital', steps: [{ eval: toBybit }] },
   {
     name: 'p2c-import-actions',
-    route: '/stores',
+    route: '/capital',
     desktop: false,
     steps: [{ eval: toBybit }, { eval: `document.querySelector('[data-exchange-import]')?.scrollIntoView({ block: 'start' }); return true` }, { wait: 400 }],
   },
-  { name: 'p2c-import-disconnect', route: '/stores', steps: [{ eval: toBybit }, { click: '[data-import-disconnect]' }, { wait: 500 }] },
+  { name: 'p2c-import-disconnect', route: '/capital', steps: [{ eval: toBybit }, { click: '[data-import-disconnect]' }, { wait: 500 }] },
 ]

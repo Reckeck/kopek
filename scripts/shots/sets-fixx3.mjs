@@ -11,7 +11,7 @@ const at = (group, section) => `/?settings=${group}${section ? `&section=${secti
 const PALETTE = [{ desktop: [{ press: 'ctrl+k' }] }, { phone: [{ click: '[data-command-palette-trigger]' }] }, { wait: 600 }]
 const toBybit = `
   ${GP}
-  await gp.$router.push('/stores'); await new Promise((done) => setTimeout(done, 700))
+  await gp.$router.push('/capital'); await new Promise((done) => setTimeout(done, 700))
   const link = [...document.querySelectorAll('a[href^="/stores/"]')].find((a) => a.textContent.includes('Bybit'))
   if (link) await gp.$router.push(link.getAttribute('href'))
   await new Promise((done) => setTimeout(done, 900)); return true`
@@ -29,12 +29,12 @@ export const fixx3 = [
   { name: 'fixX3-salary', route: '/automations?new=salary', steps: [{ wait: 700 }] },
   {
     name: 'fixX3-import',
-    route: '/automations/workflows',
+    route: '/automations',
     steps: [...named(stage5, 'auto-import').steps, { click: '[form="workflow-import"]' }, { wait: 500 }],
   },
   {
     name: 'fixX3-exchange-sub',
-    route: '/stores',
+    route: '/capital',
     steps: [{ eval: toBybit }, { click: '[data-tour="wallet-gear"]' }, { wait: 300 }, { click: '[data-gear="sub-account"]' }, { wait: 600 }],
   },
   {
@@ -52,7 +52,7 @@ export const fixx3 = [
   { name: 'fixX3-password-change', ...named(stage6, 'set-vault-password') },
   named(login, 'login-missing', { name: 'fixX3-login-missing' }),
   { name: 'fixX3-home-error', route: '/', scenarios: ['error'], steps: [{ wait: 9000 }] },
-  { name: 'fixX3-unsaved', route: '/automations', steps: [...EDIT_SCHEME, { eval: `${GP} gp.$router.push('/stores'); return true` }, { wait: 800 }] },
+  { name: 'fixX3-unsaved', route: '/automations', steps: [...EDIT_SCHEME, { eval: `${GP} gp.$router.push('/capital'); return true` }, { wait: 800 }] },
 ]
 
 /** UX-2 · 1: touch targets of 40px on a phone (buttons, chips, switch rows, the sheet's «×»). */

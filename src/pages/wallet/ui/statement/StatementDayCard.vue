@@ -17,7 +17,7 @@ import AccountCardHead from '../AccountCardHead.vue'
  * opens the day in Operations), then its operations as the card's short rows; a row opens the operation card.
  */
 const props = defineProps<{ day: StatementDay; storeId: string; filter: TxFilter; currency?: string }>()
-const to = computed(() => ({ name: 'transactions-day', params: { date: props.day.date }, query: txFilterToQuery(props.filter) }))
+const to = computed(() => ({ name: 'transactions-calendar', query: { ...txFilterToQuery(props.filter), day: props.day.date } }))
 </script>
 
 <template>

@@ -23,11 +23,11 @@ const sources = useSourcesSummary()
       :to="{ name: 'money-categories' }"
       data-settings-categories
     />
-    <SettingsRow :label="t('settingsScreen.sources')" :value="sources" :to="{ name: 'settings-sources' }" />
+    <SettingsRow :label="t('settingsScreen.sources')" :value="sources" :to="{ name: 'settings', query: { section: 'sources' } }" />
     <SettingsRow
       :label="t('settingsScreen.notifications')"
       :value="summary.notifications.value"
-      :to="{ name: 'settings-notifications' }"
+      :to="{ name: 'settings', query: { section: 'notifications' } }"
     />
     <SettingsRow fixed muted :label="t('settingsScreen.section.taxes')" :value="t('settingsScreen.off')" />
   </SettingsCard>

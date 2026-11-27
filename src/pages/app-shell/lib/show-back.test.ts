@@ -8,13 +8,12 @@ describe('showBack', () => {
     expect(showBack(true, 'dashboard')).toBe(false)
   })
   it('is on for a section tab and a drill-down on a phone', () => {
-    expect(showBack(true, 'transactions-day')).toBe(true)
+    expect(showBack(true, 'money-category')).toBe(true)
     expect(showBack(true, 'wallet')).toBe(true)
     expect(showBack(true, 'money-calculator')).toBe(true)
   })
-  it('is off on the screens of a section switch (the operations calendar) and the Budget month', () => {
+  it('is off on the screens of a section switch (the operations calendar)', () => {
     expect(showBack(true, 'transactions-calendar')).toBe(false)
-    expect(showBack(true, 'money-month')).toBe(false)
   })
   it('is off on a desktop', () => {
     expect(showBack(false, 'wallet')).toBe(false)

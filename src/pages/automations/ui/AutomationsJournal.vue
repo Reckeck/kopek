@@ -11,7 +11,6 @@ import { useStoreTree } from '@/shared/api/queries'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
-import { useIsPhone } from '@/shared/lib/phone'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
@@ -39,11 +38,8 @@ const show = computed<JournalShow>({
   set: (value) => void router.replace({ query: { ...route.query, show: value === 'all' ? undefined : value } }),
 })
 const days = computed(() => groupByDay((journal.data.value ?? []).filter((entry) => shows(entry, show.value))))
-/** Two columns on a desktop (the chips head the left one, as on the board), one on a phone. */
-const phone = useIsPhone()
-const columns = computed(() =>
-  phone.value ? [days.value] : [0, 1].map((side) => days.value.filter((_day, index) => index % 2 === side)),
-)
+/** One reading column everywhere (owner, 28.11): the chips, then the days newest first, then the queue. */
+const columns = computed(() => [days.value])
 const dayTitle = (day: JournalDay) =>
   'relative' in day.label ? t(`automations.journal.${day.label.relative}`) : day.label.day
 
@@ -64,7 +60,7 @@ function open(entry: JournalEntry) {
     confirming.value = entry
     return
   }
-  if (entry.kind === 'reminder') return void router.push({ name: 'automations-reminders' })
+  if (entry.kind === 'reminder') return void router.push({ name: 'money-regular', query: { view: 'reminders' } })
   if (entry.kind === 'alert') return void router.push({ name: 'automations-alerts' })
   void router.push({ name: 'automations', query: { card: entry.source_id } })
 }
@@ -72,7 +68,7 @@ function open(entry: JournalEntry) {
 
 <template>
   <div class="grid gap-6">
-    <div :class="phone ? 'grid gap-4' : 'grid grid-cols-2 items-start gap-6'" data-tour="automations-journal">
+    <div class="grid gap-4" data-tour="automations-journal">
       <div v-for="(column, side) in columns" :key="side" class="grid min-w-0 gap-4 sm:gap-6">
         <ToggleGroup
           v-if="side === 0"

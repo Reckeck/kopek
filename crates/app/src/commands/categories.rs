@@ -6,7 +6,8 @@ use mwt_model::ChildrenOnDelete;
 use mwt_money::categories::categorization_rules;
 use mwt_money::category_removal::CategoryRemoval;
 use mwt_usecases::ipc_contract::{
-    CreateCategoryInput, CreateRuleInput, MoveCategoryInput, UpdateCategoryInput, UpdateRuleInput,
+    CreateCategoryInput, CreateRuleInput, MoveCategoryInput, SetCategoryLookInput,
+    UpdateCategoryInput, UpdateRuleInput,
 };
 use mwt_usecases::usecases::household::categories::{self, PeriodRuleChange};
 use mwt_usecases::usecases::money::rebase::rebase_category_input;
@@ -53,6 +54,17 @@ pub async fn update_category(
             (input.essential, input.passive),
             PeriodRuleChange::parse(input.period_rule, input.clear_period_rule)?,
         )
+    })
+}
+
+/// The icon and its colour of a category, replaced as given.
+#[tauri::command]
+pub async fn set_category_look(
+    input: SetCategoryLookInput,
+    state: State<'_, AppState>,
+) -> Result<Category, IpcError> {
+    with_vault_mut(&state, |vault| {
+        categories::set_category_look(vault, &input.key, input.icon, input.color)
     })
 }
 
@@ -155,4 +167,4 @@ pub async fn reorder_categorization_rules(
     })
 }
 
-ipc_commands!(categories_commands, CATEGORIES_NAMES, commands::categories: [list_categories, create_category, update_category, archive_category, move_category, delete_category, restore_category, list_categorization_rules, create_categorization_rule, update_categorization_rule, delete_categorization_rule, reorder_categorization_rules]);
+ipc_commands!(categories_commands, CATEGORIES_NAMES, commands::categories: [list_categories, create_category, update_category, set_category_look, archive_category, move_category, delete_category, restore_category, list_categorization_rules, create_categorization_rule, update_categorization_rule, delete_categorization_rule, reorder_categorization_rules]);

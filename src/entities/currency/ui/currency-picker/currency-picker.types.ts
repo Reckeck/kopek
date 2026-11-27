@@ -11,6 +11,8 @@ export interface CurrencyPickerProps {
   allowEmpty?: boolean
   /** Extra codes that must be selectable even if the catalog lacks them (e.g. the stored value). */
   extra?: string[]
+  /** Codes left out of the list (already followed, the base); the stored value is never hidden. */
+  exclude?: string[]
   /** Trigger shows the code only, for a suffix inside another field. */
   compact?: boolean
   /** A grey chip inside an amount field's border (`1 point = 1 RUB`); implies `compact`. */

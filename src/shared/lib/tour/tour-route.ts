@@ -1,5 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 
+import { VIEW_TOURS } from './tours'
+
 /** Routes that show one wallet: a tour there needs a wallet to show. */
 const WALLET_ROUTES = new Set(['wallet', 'wallet-history', 'wallet-statement', 'wallet-settings'])
 /** A What's-new point may open a settings group instead of a screen. */
@@ -17,6 +19,11 @@ export function tourLocation(route: string, walletId: string | null): RouteLocat
   }
   // The sign-in tour belongs to the screen before a vault is open.
   if (route === 'unlock') return null
+  // A view's tour (Q33) opens its page on that view.
+  for (const [page, views] of Object.entries(VIEW_TOURS)) {
+    const view = Object.entries(views.tours).find(([, id]) => id === route)?.[0]
+    if (view) return { name: page, query: { [views.key]: view, tour: route } }
+  }
   if (WALLET_ROUTES.has(route)) {
     return walletId ? { name: route, params: { id: walletId }, query: { tour: route } } : null
   }

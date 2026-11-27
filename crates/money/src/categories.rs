@@ -7,7 +7,7 @@
 use mwt_base::error::{Error, Result};
 use mwt_model::VaultDoc;
 use mwt_model::{Automation, BudgetTarget, CategorizationRule, TransactionDraft};
-use mwt_model::{Category, CategoryGroup};
+use mwt_model::{CATEGORY_COLORS, Category, CategoryGroup, CategoryIcon};
 
 const SYSTEM_CATEGORY: &str = "system categories are set by the app and cannot be changed";
 
@@ -86,6 +86,8 @@ pub fn plan_create_category(
         passive: None,
         period_rule: None,
         parent: None,
+        icon: None,
+        color: None,
     })
 }
 
@@ -116,6 +118,36 @@ pub fn plan_update_category(
         .filter(|name| !name.is_empty())
         .map(str::to_string);
     category.group = group;
+    Ok(category)
+}
+
+/// Set (or, with `None`, clear) the icon and the icon colour: the category to
+/// write. Both are replaced as given; a value that does not fit its kind and a
+/// colour outside [`CATEGORY_COLORS`] are refused. The app's own `Service`
+/// categories keep theirs.
+pub fn plan_set_category_look(
+    doc: &VaultDoc,
+    key: &str,
+    icon: Option<CategoryIcon>,
+    color: Option<String>,
+) -> Result<Category> {
+    let mut category = find_category(doc, key)?.clone();
+    ensure_editable(doc, key)?;
+    if let Some(icon) = &icon
+        && !icon.is_valid()
+    {
+        return Err(Error::InvalidInput(format!(
+            "the icon value {:?} does not fit its kind",
+            icon.value
+        )));
+    }
+    if let Some(color) = &color
+        && !CATEGORY_COLORS.contains(&color.as_str())
+    {
+        return Err(Error::InvalidInput(format!("unknown icon colour {color}")));
+    }
+    category.icon = icon;
+    category.color = color;
     Ok(category)
 }
 

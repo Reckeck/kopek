@@ -15,14 +15,14 @@ export function upcomingLink(item: Pick<UpcomingItem, 'kind' | 'source_id' | 'st
     case 'automation':
       return item.source_id ? { route: { name: 'money-regular', query: { edit: item.source_id } } } : null
     case 'housing':
-      return { route: { name: 'money-utilities' } }
+      return { route: { name: 'money-regular', query: { view: 'utilities' } } }
     case 'loan_payment':
     case 'debt':
       return item.store_id ? { entity: { kind: 'store', id: item.store_id } } : null
     case 'reminder':
       return item.source_id
         ? { entity: { kind: 'reminder', id: item.source_id } }
-        : { route: { name: 'automations-reminders' } }
+        : { route: { name: 'money-regular', query: { view: 'reminders' } } }
     case 'rejected_run':
     case 'unconfirmed_run':
       return { route: { name: 'automations-journal' } }

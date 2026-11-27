@@ -9,6 +9,7 @@ import { Card } from '@/shared/ui/card'
 import { ChartLegend, type ChartLegendTone } from '@/shared/ui/chart-legend'
 
 import { protocolShares } from '../lib/positions-overview'
+import PositionsChart from './PositionsChart.vue'
 
 /**
  * «Результат по всем позициям» as a card (owner, 27.11, beyond board 1020853): the net result of the open positions,
@@ -38,7 +39,7 @@ const legend = computed(() => parts.value.map((part) => ({ label: part.text, ton
 </script>
 
 <template>
-  <Card flush class="grid min-w-0 gap-3 rounded-3xl p-5" data-tour="defi-net" data-positions-total>
+  <Card flush class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-3xl p-5" data-tour="defi-net" data-positions-total>
     <div class="grid gap-0.5">
       <p class="text-sm text-muted-foreground">{{ t('cryptoTrack.result.title') }}</p>
       <p class="figure"><Money :amount="result.net" currency="USD" :decimals="0" signed /></p>
@@ -47,6 +48,7 @@ const legend = computed(() => parts.value.map((part) => ({ label: part.text, ton
         {{ t('cryptoTrack.result.now') }} <Money :amount="result.value" currency="USD" :decimals="0" />
       </p>
     </div>
+    <PositionsChart />
     <div v-if="parts.length" class="grid gap-2 pt-2" data-positions-split>
       <div class="flex h-2.5 gap-0.5" role="img" :aria-label="legend.map((item) => item.label).join(', ')">
         <span

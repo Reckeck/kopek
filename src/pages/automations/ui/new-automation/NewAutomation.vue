@@ -12,6 +12,7 @@ import { AutomationDetailsSheet } from '@/widgets/automation-details'
 import { call } from '@/shared/api/ipc'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { FormField } from '@/shared/ui/form-field'
+import { useIsPhone } from '@/shared/lib/phone'
 
 /**
  * `?new=blank` opens `New automation`. What the wizard does not make itself opens in its own
@@ -50,7 +51,10 @@ const editOpen = computed({
   },
 })
 
-const cardId = computed(() => (typeof route.query.card === 'string' ? route.query.card : null))
+/** On a desktop «Правила и схемы» shows the card in its detail panel; the sheet serves the phone and the other screens. */
+const phone = useIsPhone()
+const cardInPanel = computed(() => !phone.value && route.name === 'automations')
+const cardId = computed(() => (typeof route.query.card === 'string' && !cardInPanel.value ? route.query.card : null))
 const cardOpen = computed({
   get: () => cardId.value !== null,
   set: (open: boolean) => {

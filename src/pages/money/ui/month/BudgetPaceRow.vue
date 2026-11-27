@@ -4,7 +4,7 @@ import { RouterLink, type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, Pencil } from 'lucide-vue-next'
 
-import { budgetBar } from '@/widgets/budget-list'
+import { LimitBar } from '@/widgets/budget-list'
 import { Money } from '@/entities/currency'
 import { budgetEntity } from '@/shared/lib/entity-link'
 import { Button } from '@/shared/ui/button'
@@ -12,7 +12,6 @@ import { EntityMenu } from '@/shared/ui/entity-menu'
 
 import type { SubcategoryTree } from '../../lib/subcategory-view'
 import SubcategoryLines from '../SubcategoryLines.vue'
-import PaceBar from './PaceBar.vue'
 
 /** A category against its limit (boards 439638, 439319): name, spent «из» limit, the pace bar, what is left or over.
  * `pace` is the month's tick (`monthElapsed`), one for the whole screen; `month` a closed month the row's link carries.
@@ -34,7 +33,8 @@ const unfolded = ref(true)
 const { t } = useI18n()
 const router = useRouter()
 
-const bar = computed(() => budgetBar(Number(props.status?.used ?? 0), props.budget.warn))
+const spentNumber = computed(() => Number(props.status?.spent ?? 0))
+const limitNumber = computed(() => Number(props.budget.limit))
 const remaining = computed(() => Number(props.status?.remaining ?? props.budget.limit))
 /** A category's row opens its month (board 475463); a wallet's limit has no such screen. */
 const category = computed(() => {
@@ -88,10 +88,14 @@ const openMonth = computed(() => {
         <ChevronDown class="size-4 transition-transform" :class="unfolded && 'rotate-180'" />
       </Button>
     </div>
-    <PaceBar :value="bar.value" :tone="bar.tone" :pace="props.pace" :label="props.name" />
+    <LimitBar :spent="spentNumber" :limit="limitNumber" :warn="props.budget.warn" :pace="props.pace" :label="props.name" />
     <p class="text-xs tabular-nums" :class="remaining < 0 ? 'text-destructive' : 'text-muted-foreground'">
-      {{ t(remaining < 0 ? 'budgetScreen.over' : 'budgetScreen.left') }}
-      <Money :amount="String(Math.abs(remaining))" :currency="props.budget.currency" :decimals="0" />
+      <i18n-t v-if="remaining < 0" keypath="limitBar.overBy" data-limit-over-text>
+        <template #amount><Money :amount="String(Math.abs(remaining))" :currency="props.budget.currency" :decimals="0" /></template>
+      </i18n-t>
+      <template v-else>
+        {{ t('budgetScreen.left') }} <Money :amount="String(remaining)" :currency="props.budget.currency" :decimals="0" />
+      </template>
     </p>
   </div>
   </EntityMenu>

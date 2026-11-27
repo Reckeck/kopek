@@ -1549,6 +1549,22 @@ pub struct MoveCategoryInput {
     pub parent: Option<String>,
 }
 
+/// Set the icon and its background colour of a category (`set_category_look`):
+/// both are replaced as given, so no `icon` clears the icon and no `color`
+/// the colour.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SetCategoryLookInput {
+    pub key: String,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub icon: Option<mwt_model::CategoryIcon>,
+    /// One of `CATEGORY_COLORS`.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub color: Option<String>,
+}
+
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UpdateCategoryInput {

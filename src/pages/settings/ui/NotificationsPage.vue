@@ -26,14 +26,14 @@ const save = useMutation({
   },
   meta: { success: 'settings.saved', error: 'settings.saveFailed' },
 })
-/** «О деньгах» on the left, «О капитале» over the rest on the right (board 1039771); one column on a phone. */
+/** «О деньгах», then «О капитале» and the rest: one column (Q33, a section of «Настройки» now). */
 const columns = [NOTICE_GROUPS.slice(0, 1), NOTICE_GROUPS.slice(1)]
 const toggle = (row: NoticeRow, on: boolean) => save.mutate(switchRow(row, config.value, on))
 </script>
 
 <template>
   <SectionState :loading="!settings.vault && !settings.vaultFailed" :error="settings.vaultFailed" skeleton="list" @retry="settings.loadVault()">
-    <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-6" data-settings-notifications data-tour="settings-notifications">
+    <div class="grid items-start gap-4 lg:gap-6" data-settings-notifications data-tour="settings-notifications">
       <div v-for="(column, at) in columns" :key="at" class="grid gap-4 lg:gap-6">
         <SettingsCard
           v-for="group in column"

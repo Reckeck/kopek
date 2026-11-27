@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import { duplicateLocaleKeys, mergeLocale } from '@/shared/config/i18n/parts'
 import type { LocaleMessages, LocaleParts } from '@/shared/config/i18n/parts'
-import { TOURLESS_ROUTES, TOURS } from '@/shared/lib/tour/tours'
+import { TOURLESS_ROUTES, TOURS, VIEW_TOUR_IDS, VIEW_TOURS } from '@/shared/lib/tour/tours'
 import { WHATS_NEW } from '@/shared/config/whats-new'
 
 import { expectNone, ROOT } from './lib/report'
@@ -71,7 +71,8 @@ describe('check-onboarding', () => {
   it('every tour is for a route, has steps, points at existing elements, has its texts', () => {
     const errors: string[] = []
     for (const [route, steps] of Object.entries(TOURS)) {
-      if (!routes.has(route)) errors.push(`tour "${route}" is for no route`)
+      // A view of a page (`?section=`, `?view=`, Q33) has its own tour id, listed in VIEW_TOURS.
+      if (!routes.has(route) && !VIEW_TOUR_IDS.has(route)) errors.push(`tour "${route}" is for no route`)
       if (!steps.length) errors.push(`tour "${route}" has no steps`)
       errors.push(...missingKey(`tourName.${route}`, `tour "${route}"`))
       for (const step of steps) {
@@ -79,6 +80,16 @@ describe('check-onboarding', () => {
         errors.push(...missingKey(`tour.${step.key}.title`, `tour "${route}"`))
         errors.push(...missingKey(`tour.${step.key}.body`, `tour "${route}"`))
       }
+    }
+    expectNone(errors)
+  })
+
+  it('every page with views is a route, and every view tour exists', () => {
+    const errors: string[] = []
+    for (const [page, views] of Object.entries(VIEW_TOURS)) {
+      if (!routes.has(page)) errors.push(`VIEW_TOURS: "${page}" is no route`)
+      for (const id of Object.values(views.tours))
+        if (!(id in TOURS)) errors.push(`VIEW_TOURS: "${page}" names no tour "${id}"`)
     }
     expectNone(errors)
   })

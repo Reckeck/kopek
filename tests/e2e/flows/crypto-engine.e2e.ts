@@ -48,7 +48,10 @@ test('the network settings entry opens the data sources', async ({ app }) => {
   await app.waitFor(`return document.querySelector('[data-network-settings]') !== null`, 'the settings entry')
   await app.click('[data-network-settings]')
   // The old `?settings=crypto` link lands on «Источники данных», where the networks live (mockup page 12).
-  await app.waitFor(`return location.pathname === '/settings/sources'`, 'the data sources screen')
+  await app.waitFor(
+    `return location.pathname === '/settings' && new URLSearchParams(location.search).get('section') === 'sources'`,
+    'the data sources section',
+  )
 })
 
 test('recognising a quarantined token takes it out of the quarantine after a review', async ({ app }) => {

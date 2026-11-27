@@ -19,5 +19,5 @@ const saved = (saved: DataSourceView) =>
 
 <template>
   <Skeleton v-if="loading" class="h-64 w-full rounded-xl" />
-  <SourceEditor v-else :view="view" @saved="saved" @removed="router.replace({ name: 'automations-sources' })" />
+  <SourceEditor v-else :view="view" @saved="saved" @removed="router.replace({ name: 'settings', query: { section: 'sources' } })" />
 </template>

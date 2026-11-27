@@ -7,7 +7,7 @@ import { useIsPhone } from '@/shared/lib/phone'
 import { pluralForm } from '@/shared/lib/plural-form'
 
 import { pickTree } from '../../lib/category-pick'
-import { searchCategories } from '../../lib/category-search'
+import { parseCategoryQuery, searchCategories } from '../../lib/category-search'
 import type { CategoryCreateRequest } from '../../model/use-category-create'
 import type { IconChoice } from './category-select.types'
 import CategoryPickBranch from './CategoryPickBranch.vue'
@@ -38,6 +38,8 @@ const adding = ref<string | null>(null)
 
 const SECTION = 'px-2 pt-2 pb-1 text-2xs font-medium text-muted-foreground'
 const tree = computed(() => pickTree(props.choices))
+/** What the rows highlight: the name part of the typed text (after «Продукты:»). */
+const markOf = computed(() => parseCategoryQuery(props.search).name)
 const found = computed(() => (props.search.trim() ? searchCategories(props.choices, props.search) : null))
 const childCount = (key: string) => props.choices.filter((option) => option.parent === key).length
 /** The first group of the picker: where a new top-level category goes. */
@@ -107,6 +109,7 @@ defineExpose({ submit })
           :subtitle="subtitleOf(option)"
           :icon="option.icon"
           :picked="props.selection.includes(option.value)"
+          :mark="markOf"
           @pick="emit('pick', option)"
         />
       </div>

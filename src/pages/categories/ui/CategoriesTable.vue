@@ -9,7 +9,7 @@ import { Card } from '@/shared/ui/card'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { ColumnsMenu, SortHead } from '@/shared/ui/table-head'
 
-import { markOf } from '../lib/categories-tab'
+import { markOf, patternsByCategory } from '../lib/category-rules'
 import { useCategoryDrag } from '../model/use-category-drag'
 import AddChildRow from './AddChildRow.vue'
 import CategoryTableRow from './CategoryTableRow.vue'
@@ -17,13 +17,13 @@ import SectionRow from './SectionRow.vue'
 
 /**
  * Every category of a desktop in one table (owner, 27.11; the tree of board 523587): «Траты» and «Доходы» as groups,
- * each under its head with «Добавить ›»; the columns are the category, its kind, its mark, its rules and «⋯». A parent
+ * each under its head with «Добавить ›»; the columns are the category, its kind, its mark, its rule texts as chips (Q47) and «⋯». A parent
  * opens with its ⌄ to its subcategories on an indented level, closed by «Добавить подкатегорию». A row picks the
  * category for the panel beside (`select`); the picked one is filled. A row dragged onto another category goes inside
  * it; dropped on a section's head, a subcategory becomes a category of its own.
  */
 /** `narrow`: the panel is open beside it — the kind column steps aside (the panel names the kind). */
-const props = defineProps<{ spend: CategoryNode[]; income: CategoryNode[]; picked: string | null; narrow?: boolean }>()
+const props = defineProps<{ spend: CategoryNode[]; income: CategoryNode[]; rules: CategorizationRule[]; picked: string | null; narrow?: boolean }>()
 const emit = defineEmits<{
   select: [key: string]
   add: [group: CategoryGroup]
@@ -34,6 +34,8 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const drag = useCategoryDrag()
+/** Each category's rule texts in the order they run: the chips of the «Правила» column. */
+const patterns = computed(() => patternsByCategory(props.rules))
 
 const SECTIONS: readonly { id: CategorySection; group: CategoryGroup }[] = [
   { id: 'spend', group: 'daily' },
@@ -105,17 +107,16 @@ const headDrop = {
     <Table container-class="overflow-visible">
       <TableHeader class="sticky -top-2 z-sticky bg-card">
         <TableRow class="hover:bg-transparent">
-          <SortHead :label="t('categoriesScreen.column.category')" :dir="view.dirOf('category')" :class="[HEAD, 'w-[44%] pl-4']" @sort="view.cycle('category')">
+          <SortHead :label="t('categoriesScreen.column.category')" :dir="view.dirOf('category')" :class="[HEAD, 'w-[38%] pl-4']" @sort="view.cycle('category')">
             <template #trail><ColumnsMenu :columns="columnItems" :shown="view.isShown" @toggle="view.toggle" /></template>
           </SortHead>
-          <SortHead v-if="showKind" :label="t('categoriesScreen.edit.kind')" :dir="view.dirOf('kind')" :class="[HEAD, 'w-[24%]']" @sort="view.cycle('kind')" />
-          <SortHead v-if="view.isShown('mark')" :label="t('categoriesScreen.column.mark')" :dir="view.dirOf('mark')" :class="HEAD" @sort="view.cycle('mark')" />
+          <SortHead v-if="showKind" :label="t('categoriesScreen.edit.kind')" :dir="view.dirOf('kind')" :class="[HEAD, 'w-[20%]']" @sort="view.cycle('kind')" />
+          <SortHead v-if="view.isShown('mark')" :label="t('categoriesScreen.column.mark')" :dir="view.dirOf('mark')" :class="[HEAD, 'w-[18%]']" @sort="view.cycle('mark')" />
           <SortHead
             v-if="view.isShown('rules')"
             :label="t('categoriesScreen.tab.rules')"
             :dir="view.dirOf('rules')"
-            align="right"
-            :class="[HEAD, 'w-20']"
+            :class="HEAD"
             @sort="view.cycle('rules')"
           />
           <TableHead :class="[HEAD, 'w-12']"><span class="sr-only">{{ t('actions.more') }}</span></TableHead>
@@ -134,6 +135,7 @@ const headDrop = {
             :node="node"
             :picked="node.category.key === props.picked"
             :hidden="hiddenIds"
+            :patterns="patterns.get(node.category.key)"
             :expanded="expanded.has(node.category.key)"
             :drop-target="drag.over.value === node.category.key"
             :drag="dragOf(node)"
@@ -152,6 +154,7 @@ const headDrop = {
               :depth="1"
               :picked="child.category.key === props.picked"
               :hidden="hiddenIds"
+              :patterns="patterns.get(child.category.key)"
               :drag="dragOf(child)"
               @select="emit('select', child.category.key)"
               @edit="emit('edit', child.category)"

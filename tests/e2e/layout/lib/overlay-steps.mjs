@@ -126,7 +126,7 @@ export async function openLayer(page, entry) {
   await page.mouse(2, 2)
   await page.eval(`document.activeElement?.blur(); return true`)
   // `fresh`: the layer opens when its page mounts (?edit=, a tour): arrive from another page.
-  if (entry.fresh) await page.eval(`${APP} await gp.$router.push('/stores'); return true`)
+  if (entry.fresh) await page.eval(`${APP} await gp.$router.push('/capital'); return true`)
   await page.eval(`${APP} await gp.$router.push(${JSON.stringify(await fill(page, entry.route))}); return true`)
   await page.sleep(400)
   await page.eval(`

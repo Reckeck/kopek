@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
-import { budgetBar } from '@/widgets/budget-list'
+import { LimitBar, limitBarGeometry } from '@/widgets/budget-list'
 import { Money } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { categoryIcon } from '@/shared/lib/category-icons'
@@ -53,7 +53,7 @@ const lines = computed(() =>
     name: nameOf(line),
     icon: iconOf(line),
     to: linkOf(line),
-    bar: budgetBar(line.own?.used ?? 0, true),
+    bar: limitBarGeometry(line.own?.spent ?? 0, line.own?.limit ?? 0, true),
     over: line.own ? line.own.spent > line.own.limit : false,
   })),
 )
@@ -79,7 +79,7 @@ const LINK = `flex min-w-0 gap-3 rounded-md py-2 outline-none focus-visible:ring
           </div>
           <ProgressBar v-if="props.mode === 'where'" :value="line.share" size="sm" class="opacity-50" />
           <template v-else-if="line.own">
-            <ProgressBar :value="line.bar.value" :tone="line.bar.tone" size="sm" :label="line.name" />
+            <LimitBar :spent="line.own.spent" :limit="line.own.limit" warn :label="line.name" />
             <div class="flex items-baseline justify-between gap-2 text-xs text-muted-foreground tabular-nums">
               <span class="truncate">
                 {{ t('subcatBudget.ownLimit') }} <Money :amount="line.own.limit" :currency="line.own.currency" :decimals="0" />
@@ -88,8 +88,12 @@ const LINK = `flex min-w-0 gap-3 rounded-md py-2 outline-none focus-visible:ring
                 class="shrink-0"
                 :class="line.over ? 'text-destructive' : line.bar.tone === 'warning' && 'text-warning'"
               >
-                {{ t(line.over ? 'budgetScreen.over' : 'budgetScreen.left') }}
-                <Money :amount="Math.abs(line.own.limit - line.own.spent)" :currency="line.own.currency" :decimals="0" />
+                <i18n-t v-if="line.over" keypath="limitBar.overBy">
+                  <template #amount><Money :amount="line.own.spent - line.own.limit" :currency="line.own.currency" :decimals="0" /></template>
+                </i18n-t>
+                <template v-else>
+                  {{ t('budgetScreen.left') }} <Money :amount="line.own.limit - line.own.spent" :currency="line.own.currency" :decimals="0" />
+                </template>
               </span>
             </div>
           </template>

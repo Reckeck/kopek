@@ -30,7 +30,11 @@ export function currencyName(code: string, locale: string): string {
  * The catalog as picker rows: favourites and the base currency first, then fiat,
  * then crypto. Fiat rows carry a localized name, so "ruble" finds RUB.
  */
-export function useCurrencyOptions(kinds: MaybeRefOrGetter<CurrencyKind[]>, extra: MaybeRefOrGetter<string[]>) {
+export function useCurrencyOptions(
+  kinds: MaybeRefOrGetter<CurrencyKind[]>,
+  extra: MaybeRefOrGetter<string[]>,
+  exclude: MaybeRefOrGetter<string[]> = [],
+) {
   const settings = useSettingsStore()
   const favoriteCodes = useFavoriteCurrencies()
 
@@ -39,7 +43,7 @@ export function useCurrencyOptions(kinds: MaybeRefOrGetter<CurrencyKind[]>, extr
     const order = favoriteCodes.withBase.value
     const favorites = new Set(order)
     const locale = activeLocale.value
-    const seen = new Set<string>()
+    const seen = new Set<string>(toValue(exclude).map((code) => code.toLowerCase()))
     const rows: CurrencyOption[] = []
     const push = (code: string, kind: CurrencyKind) => {
       const lower = code.toLowerCase()

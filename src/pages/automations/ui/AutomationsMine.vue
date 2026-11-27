@@ -1,117 +1,92 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { Clock, Download, FlaskConical, Info, Plus, Variable } from 'lucide-vue-next'
+import { BellRing, ChevronRight, Clock, Download, GraduationCap, Info, Plus, Variable } from 'lucide-vue-next'
 
-import { AutomationSimulationDialog } from '@/features/automation-simulate'
-import { AutomationList } from '@/widgets/automation-list'
-import { RuleActions, RuleLocked, RuleSummary, RuleThenCard, RuleWhenCard, useRuleEditor, useRuleWords } from '@/widgets/rule-editor'
+import { AutomationDetailsPanel } from '@/widgets/automation-details'
+import { AutomationList, useMine } from '@/widgets/automation-list'
+import { WORKFLOW_LESSONS, lessonsDone } from '@/entities/workflow'
 import { ActionMenu } from '@/shared/ui/action-menu'
-import { Button, buttonVariants } from '@/shared/ui/button'
+import { Button } from '@/shared/ui/button'
 import type { UiAction } from '@/shared/ui/context-menu'
+import { PageColumn } from '@/shared/ui/page-container'
 import { useIsPhone } from '@/shared/lib/phone'
 
-import { MORE_TABS, TAB_ROUTE } from '../model/automation-tabs'
+import { useHandSchemes } from '../model/use-hand-schemes'
 import { useWaiting } from '../model/use-waiting'
+import RulePanel from './RulePanel.vue'
 
 /**
- * «Автоматизации» (boards 485768 desktop, 483917 phone): «Мои правила», the way to a new rule and to
- * its ready-made starts, the runs that wait for a «да». On a desktop the rule editor sits beside the
- * list: «Когда» and «Тогда» on the left, the sentence and «Сохранить» under the list; a scheme picked
- * in the list (`?rule=<id>`) loads into it, «Новое правило» clears it. The desktop board has no place
- * for the waiting banner: it sits above «Мои правила». On a phone the rule has its own page. Schemes,
- * reminders, alerts, sources, variables, import and the check sit behind the phone's «⋯»; the desktop
- * board's toolbar has only «Новое правило», «Шаблоны» and «Журнал».
+ * «Правила и схемы» (boards 485768 desktop, 483917 phone; owner, 28.11). One column, the same order on both:
+ * «Новое правило» · «Из шаблона» (a sheet, `?templates=1`) · «⋯» (import, variables, the journal, the price alerts);
+ * «N ждёт вашего решения» only when something waits; ONE list «Мои автоматизации» (rules and schemes once each, a
+ * hand-built scheme marked); a row «Уроки · N из 6 ›» (a sheet, `?lessons=1`). On a desktop a row opens its card in the
+ * detail panel (`?card=`), «Новое правило» and «Изменить» the builder there (`?rule=new` / `?rule=<id>`); a phone opens
+ * the card as a sheet and the builder as its page. The builder is never on the page itself.
  */
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const phone = useIsPhone()
 const waiting = useWaiting()
-const simulateOpen = ref(false)
+const schemes = useHandSchemes()
+/** The lessons row waits for the list, so the rows above it never push it down while they load (rule 17). */
+const mine = useMine()
 
-const ruleId = computed(() => (typeof route.query.rule === 'string' ? route.query.rule : null))
-const editor = useRuleEditor(ruleId)
-const words = useRuleWords(editor.rule)
-const pick = (id: string | undefined) => void router.replace({ query: { ...route.query, rule: id } })
-const create = () => (phone.value ? void router.push({ name: 'automation-rule' }) : pick(undefined))
-const templates = () => void router.push({ name: 'automations-templates' })
-const save = () => editor.save((saved) => pick(saved.id))
-const open = (query: Record<string, string>) => void router.replace({ query: { ...route.query, ...query } })
+const query = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : null)
+const ruleId = computed(() => query('rule'))
+const cardId = computed(() => (ruleId.value ? null : query('card')))
+const open = (patch: Record<string, string | undefined>) => void router.replace({ query: { ...route.query, ...patch } })
+const create = () => (phone.value ? void router.push({ name: 'automation-rule' }) : open({ card: undefined, rule: 'new' }))
+/** «Изменить» in the card: a builder rule opens in the panel, a hand-built scheme in the node editor. */
+const editRule = (id: string) =>
+  schemes.value.has(id) ? void router.push({ name: 'workflow-edit', params: { id } }) : open({ card: undefined, rule: id })
+const lessons = computed(() => ({ done: lessonsDone().length, total: WORKFLOW_LESSONS.length }))
 
 const more = computed<UiAction[]>(() => [
-  ...MORE_TABS.map((tab) => ({
-    id: tab,
-    label: t(`automations.tab.${tab}`),
-    hint: t(`automations.hint.${tab}`),
-    opens: true,
-    run: () => void router.push({ name: TAB_ROUTE[tab] }),
-  })),
-  { id: 'vars', label: t('workflow.tab.vars'), icon: Variable, separated: true, run: () => open({ vars: '1' }) },
   { id: 'import', label: t('automations.mine.import'), icon: Download, run: () => open({ import: '1' }) },
-  { id: 'simulate', label: t('simulation.open'), icon: FlaskConical, run: () => (simulateOpen.value = true) },
+  { id: 'vars', label: t('workflow.tab.vars'), icon: Variable, run: () => open({ vars: '1' }) },
+  { id: 'journal', label: t('automations.tab.journal'), icon: Clock, separated: true, run: () => void router.push({ name: 'automations-journal' }) },
+  { id: 'alerts', label: t('automations.tab.alerts'), icon: BellRing, run: () => void router.push({ name: 'automations-alerts' }) },
 ])
 const journal = { name: 'automations-journal', query: { show: 'waiting' } }
 </script>
 
 <template>
-  <div v-if="phone" class="grid gap-4">
-    <div class="flex items-start gap-2">
-      <p class="min-w-0 flex-1 text-sm text-muted-foreground">{{ t('automations.mine.lead') }}</p>
-      <span data-tour="automations-import"><ActionMenu :actions="more" :label="t('automations.actions')" /></span>
-    </div>
-    <div class="grid grid-cols-2 gap-2">
-      <Button size="lg" class="h-11 rounded-xl px-4" data-mine-create data-tour="automations-create" @click="create">
-        <Plus class="size-5" />
-        {{ t('automations.mine.newRule') }}
+  <PageColumn data-mine-page>
+    <div class="flex items-center gap-2">
+      <Button class="min-w-0 max-md:flex-1" data-mine-create data-tour="automations-create" @click="create">
+        <Plus class="size-5" />{{ t('automations.mine.newRule') }}
       </Button>
-      <Button size="lg" variant="outline" class="h-11 rounded-xl px-4" data-mine-templates @click="templates">{{ t('automations.mine.templates') }}</Button>
+      <Button variant="outline" class="min-w-0 max-md:flex-1" data-mine-templates @click="open({ templates: '1' })">
+        <Plus class="size-5 max-md:hidden" />{{ t('fewerPages.templates.open') }}
+      </Button>
+      <span class="md:ml-auto" data-tour="automations-import"><ActionMenu :actions="more" :label="t('automations.actions')" /></span>
     </div>
-    <AutomationList journal-link />
     <div v-if="waiting" class="flex items-center gap-3 rounded-lg bg-muted px-4 py-3 text-sm" data-mine-waiting>
       <Info class="size-5 shrink-0 text-muted-foreground" />
       <span class="min-w-0 flex-1">{{ t('automations.mine.waiting', waiting) }}</span>
       <RouterLink :to="journal" class="shrink-0 font-medium">{{ t('automations.mine.open') }}</RouterLink>
     </div>
-  </div>
-  <div v-else class="grid grid-cols-2 items-start gap-6">
-    <div class="grid gap-6">
-      <div class="flex flex-wrap items-center gap-2">
-        <Button data-mine-create data-tour="automations-create" @click="create">
-          <Plus class="size-5" />
-          {{ t('automations.mine.newRule') }}
-        </Button>
-        <Button variant="outline" data-mine-templates @click="templates">{{ t('automations.mine.templates') }}</Button>
-        <RouterLink :to="{ name: 'automations-journal' }" :class="buttonVariants({ variant: 'ghost' })" data-mine-journal>
-          <Clock class="size-5" />
-          {{ t('automations.tab.journal') }}
-        </RouterLink>
-      </div>
-      <RuleLocked v-if="editor.locked.value" />
-      <template v-else>
-        <RuleWhenCard v-model="editor.rule.value" :words="words" :disabled="editor.loading.value" />
-        <RuleThenCard v-model="editor.rule.value" :words="words" :disabled="editor.loading.value" ask />
-      </template>
-    </div>
-    <div class="grid gap-6">
-      <div v-if="waiting" class="flex items-center gap-3 rounded-lg bg-muted p-4 text-sm" data-mine-waiting>
-        <Info class="size-5 shrink-0 text-muted-foreground" />
-        <span class="min-w-0 flex-1">{{ t('automations.mine.waiting', waiting) }}</span>
-        <RouterLink :to="journal" class="shrink-0 font-medium">{{ t('automations.mine.open') }}</RouterLink>
-      </div>
-      <AutomationList in-place />
-      <RuleSummary v-if="!editor.locked.value" :text="words.summary.value" />
-      <RuleActions
-        :locked="editor.locked.value"
-        :saving="editor.saving.value"
-        :checking="editor.checking.value"
-        scheme
-        @save="save"
-        @check="editor.check"
-        @scheme="editor.openScheme"
-      />
-    </div>
-  </div>
-  <AutomationSimulationDialog v-model:open="simulateOpen" :automation-id="null" name="" />
+    <AutomationList v-if="waiting !== null" :schemes="schemes" />
+    <Button
+      v-if="waiting !== null && !mine.list.isPending.value"
+      as-child
+      variant="ghost"
+      size="block"
+      class="justify-start gap-3 rounded-xl border border-border px-4"
+      data-tour="workflow-lessons"
+    >
+      <RouterLink :to="{ query: { ...route.query, lessons: '1' } }" data-mine-lessons>
+        <GraduationCap class="size-5 shrink-0 text-muted-foreground" />
+        <span class="min-w-0 flex-1 truncate">{{ t('fewerPages.lessons', lessons) }}</span>
+        <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
+      </RouterLink>
+    </Button>
+    <template v-if="!phone" #panel>
+      <RulePanel v-if="ruleId" :key="`rule-${ruleId}`" />
+      <AutomationDetailsPanel v-else-if="cardId" :key="`card-${cardId}`" :automation-id="cardId" :edit-rule="editRule" @close="open({ card: undefined })" />
+    </template>
+  </PageColumn>
 </template>

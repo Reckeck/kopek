@@ -15,13 +15,9 @@ describe('breadcrumbs', () => {
     expect(breadcrumbs(at('settings'), null)).toEqual([])
   })
 
-  it('leads a settings screen back to «Настройки», the sync history to sync', () => {
-    expect(breadcrumbs(at('settings-security'), null)).toEqual([
-      { key: 'settingsShell.title', to: { name: 'settings' } },
-    ])
-    expect(breadcrumbs(at('settings-sync-history'), null)).toEqual([
-      { key: 'settingsScreen.section.sync', to: { name: 'settings-sync' } },
-    ])
+  it('leads the rates back to «Настройки»; its other screens are sections of the page (Q33)', () => {
+    expect(breadcrumbs(at('settings-rates'), null)).toEqual([{ key: 'settingsShell.title', to: { name: 'settings' } }])
+    expect(breadcrumbs(at('settings', {}, { section: 'security' }), null)).toEqual([])
   })
 
   it('leads a tool back to «Инструменты» and the rates to «Настройки»', () => {
@@ -37,10 +33,10 @@ describe('breadcrumbs', () => {
     expect(breadcrumbs(at('money-category', { key: 'cafe' }, { month: '2026-10', view: 'x' }), null)).toEqual([
       { key: 'nav.section.budget', to: { name: 'money', query: { month: '2026-10' } } },
     ])
-    expect(breadcrumbs(at('money-categories', {}, { tab: 'rules' }), null)).toEqual([
+    expect(breadcrumbs(at('money-categories', {}, { category: 'taxi' }), null)).toEqual([
       { key: 'nav.section.budget', to: { name: 'money', query: {} } },
     ])
-    expect(breadcrumbs(at('transactions-day', { date: '2026-11-07' }), null)).toEqual([
+    expect(breadcrumbs(at('transactions-bonuses'), null)).toEqual([
       { key: 'nav.section.operations', to: { name: 'transactions', query: {} } },
     ])
     expect(breadcrumbs(at('crypto-module', {}, { from: '/crypto' }), null)).toEqual([
@@ -55,9 +51,9 @@ describe('breadcrumbs', () => {
   })
 
   it('goes through the page a nested page sits under', () => {
-    expect(breadcrumbs(at('money-utilities'), null).map((crumb) => crumb.key)).toEqual([
-      'nav.section.budget',
-      'regularScreen.title',
+    expect(breadcrumbs(at('capital-position', { id: 'p1' }), null).map((crumb) => crumb.key)).toEqual([
+      'nav.section.capital',
+      'cryptoTrack.positions.title',
     ])
     expect(breadcrumbs(at('wallet-history', { id: 's1' }), 'Тинькофф')).toEqual([
       { key: 'nav.section.capital', to: { name: 'money-wealth', query: {} } },
@@ -65,21 +61,18 @@ describe('breadcrumbs', () => {
     ])
   })
 
-  it("puts a company's requisites history under the contacts list", () => {
+  it("puts a company's requisites history right under «Люди» (the contacts are its view, Q33)", () => {
     expect(breadcrumbs(at('people-contact-requisites', { id: 'c1' }), null).map((crumb) => crumb.key)).toEqual([
       'nav.section.people',
-      'peopleScreen.contactsTitle',
     ])
   })
 
-  it('puts the regular payments and a goal right under the Budget page, the utilities and calendar under them', () => {
+  it('puts the regular payments (every view of them, Q33) and a goal right under the Budget page', () => {
     for (const name of ['money-regular', 'money-goal'])
       expect(breadcrumbs(at(name), null).map((crumb) => crumb.key)).toEqual(['nav.section.budget'])
-    for (const name of ['money-utilities', 'money-payments-calendar'])
-      expect(breadcrumbs(at(name), null).map((crumb) => crumb.key)).toEqual([
-        'nav.section.budget',
-        'regularScreen.title',
-      ])
+    expect(breadcrumbs(at('money-regular', {}, { view: 'calendar' }), null).map((crumb) => crumb.key)).toEqual([
+      'nav.section.budget',
+    ])
   })
 
   it('puts a coin under «Крипто» and a DeFi position under «DeFi-позиции»', () => {

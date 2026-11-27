@@ -1213,7 +1213,16 @@ period_rule?: PeriodRule,
  * The parent's key when this is a subcategory («Продукты › Вода»); `None`
  * at the top level. One level only: a parent never has a parent itself.
  */
-parent?: string, };
+parent?: string, 
+/**
+ * The icon the user chose; `None` shows the built-in one of the key.
+ */
+icon?: CategoryIcon, 
+/**
+ * The background colour of the icon, one of [`CATEGORY_COLORS`]; `None`
+ * is the neutral default.
+ */
+color?: string, };
 
 type CategoryGroup = "income" | "fixed" | "daily" | "savings" | "service";
 
@@ -1237,6 +1246,16 @@ type CategoryGrowth = {
  * `Category::key`.
  */
 category: string, value: Amount, base: Amount, };
+
+/**
+ * The icon a user gave a category: a kind and its value.
+ */
+type CategoryIcon = { kind: CategoryIconKind, value: string, };
+
+/**
+ * What kind of mark a category's icon is.
+ */
+type CategoryIconKind = "lucide" | "emoji" | "symbol";
 
 /**
  * A finished category delete: enough to undo it.
@@ -2411,6 +2430,28 @@ type CryptoPositionKind = "pool" | "lending" | "staking";
  * Whether the position is still open.
  */
 type CryptoPositionStatus = "open" | "closed";
+
+/**
+ * One reading of the positions' value over time (`crypto_positions_value_history`).
+ *
+ * Rebuilt from the positions' own operations priced on the day they happened
+ * (principal as it was moved: accrued interest and fees show only in the
+ * closing point, which is the position's real value now, or a real `"0"` at
+ * the day a closed one was closed). A day with an unknown price gives no point.
+ */
+type CryptoPositionValuePoint = { 
+/**
+ * RFC3339 UTC.
+ */
+at: string, 
+/**
+ * What the position (or all of them) held at that moment.
+ */
+value_usd: Amount, 
+/**
+ * Capital still in at that moment: what went in minus what came back out.
+ */
+invested_usd: Amount, };
 
 /**
  * One DeFi position as the screen reads it (spec D5).
@@ -6983,6 +7024,17 @@ type SelectVaultInput = { path: string, };
  * One row of a series value.
  */
 type SeriesPoint = { label: string, value: Amount, };
+
+/**
+ * Set the icon and its background colour of a category (`set_category_look`):
+ * both are replaced as given, so no `icon` clears the icon and no `color`
+ * the colour.
+ */
+type SetCategoryLookInput = { key: string, icon?: CategoryIcon, 
+/**
+ * One of `CATEGORY_COLORS`.
+ */
+color?: string, };
 
 /**
  * Set or clear the interest terms of a savings account, deposit or PDS (a Russian long-term savings programme).

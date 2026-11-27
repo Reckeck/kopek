@@ -47,7 +47,7 @@ export const WHATS_NEW_CONTACTS: WhatsNewEntry[] = [
     points: [
       { key: 'balances', route: 'contacts' },
       { key: 'person', route: 'contacts' },
-      { key: 'debts', route: 'people-debts' },
+      { key: 'debts', route: 'contacts' },
       { key: 'contacts', route: 'contacts-list' },
       { key: 'debt', route: 'contacts' },
       { key: 'editor', route: 'contacts-list' },

@@ -18,7 +18,6 @@ import { PageContainer } from '@/shared/ui/page-container'
 import { SidebarInset, SidebarProvider } from '@/shared/ui/sidebar'
 import { registerDefaultBack } from '@/shared/lib/drill'
 import { withOpenStack } from '@/shared/lib/entity-link'
-import { formatDayMonth } from '@/shared/lib/format'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { SECTION_HOTKEYS, useHotkey } from '@/shared/lib/hotkeys'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -95,8 +94,6 @@ const crumbs = computed(() =>
 )
 // Home says `No connection` in its own bar, with the rates' age (Currency-2 · 8); the red badge is for the other screens.
 const headerOnline = computed(() => isOnline.value || route.name === 'dashboard')
-/** The day screen (board 409200) is titled by its day: «14 ноября». */
-const dayTitle = computed(() => (route.name === 'transactions-day' ? formatDayMonth(`${String(route.params.date)}T12:00:00`) : null))
 /** A category's month (board 475463) is titled by the category: «Кафе». */
 const categories = useCategories()
 const categoryTitle = computed(() =>
@@ -123,7 +120,6 @@ const goalTitle = computed(() => (onGoal.value ? (goals.data.value?.find((entry)
 const pageTitle = computed(
   () =>
     walletName.value ??
-    dayTitle.value ??
     categoryTitle.value ??
     contactTitle.value ??
     eventTitle.value ??

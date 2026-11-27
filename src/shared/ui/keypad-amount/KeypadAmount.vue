@@ -11,8 +11,9 @@ import { applyPadKey, padAmount, spacedExpression, type PadKey } from '@/shared/
 /**
  * An amount of the quick form: the hero (a phone), the bold box of board 533527 (a desktop) or the
  * right half of an exchange box (`inline`). On a desktop it is the typing field with its inline
- * expression (`1200+350*2`); on a phone the field only shows, and the form's keypad types into it
- * through the exposed `press` (no system keyboard over half the sheet).
+ * expression (`1200+350*2`); on a phone the form's keypad types into it through the exposed `press`, and
+ * `inputmode="none"` keeps the system keyboard from covering half the sheet. The field stays editable (not
+ * `readonly`): a hardware keyboard — a tablet's, a desktop window in phone width — still types into it.
  */
 const props = withDefaults(
   defineProps<{ id?: string; invalid?: boolean; ariaLabel?: string; placeholder?: string; size?: 'hero' | 'box' | 'inline' }>(),
@@ -52,7 +53,6 @@ const expression = computed(() => (hasOperator(typed.value) ? spacedExpression(t
       :aria-label="props.ariaLabel"
       :aria-invalid="props.invalid || undefined"
       :class="props.invalid && props.size !== 'inline' && 'border-destructive'"
-      :readonly="phone || undefined"
       :inputmode="phone ? 'none' : 'decimal'"
       data-quick-amount
     >

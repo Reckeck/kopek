@@ -10,7 +10,7 @@ export interface NavSection {
   root: string
   /** Every route name that belongs to the section (the active state matches these). */
   routes: readonly string[]
-  /** Routes drawn at the root's level, one switch away from it (the operations calendar; `/money/month` = the Budget page): no Back, the «+» stays. */
+  /** Routes drawn at the root's level, one switch away from it (the operations calendar): no Back, the «+» stays. */
   tops?: readonly string[]
 }
 
@@ -22,7 +22,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     icon: List,
     key: 'nav.section.operations',
     root: 'transactions',
-    routes: ['transactions', 'transactions-calendar', 'transactions-day', 'transactions-bonuses', 'crypto-operations'],
+    routes: ['transactions', 'transactions-calendar', 'transactions-bonuses', 'crypto-operations'],
     // The calendar is the switch's other screen: the phone's bar has no Back there (board 374275).
     tops: ['transactions-calendar'],
   },
@@ -33,34 +33,21 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     root: 'money',
     routes: [
       'money',
-      'money-month',
-      'money-plan',
       'money-pace',
       'money-category',
       'money-goal',
       'money-where',
       'money-regular',
-      'money-utilities',
-      'money-payments-calendar',
       'money-health',
       'money-categories',
     ],
-    tops: ['money-month'],
   },
   {
     id: 'people',
     icon: Users,
     key: 'nav.section.people',
     root: 'contacts',
-    routes: [
-      'contacts',
-      'contacts-list',
-      'people-debts',
-      'people-contact',
-      'people-contact-requisites',
-      'money-together',
-      'money-together-event',
-    ],
+    routes: ['contacts', 'people-contact', 'people-contact-requisites', 'money-together', 'money-together-event'],
   },
   {
     id: 'capital',
@@ -74,7 +61,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'wallet-history',
       'wallet-statement',
       'wallet-settings',
-      'money-investments',
       'capital-crypto',
       'crypto-positions',
       'capital-asset',
@@ -95,22 +81,14 @@ export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((secti
 export const PROFILE_MENU_ROUTES: readonly string[] = [
   'automations',
   'automations-journal',
-  'automations-workflows',
   'automations-reminders',
   'automations-alerts',
   'automations-sources',
   'automation-rule',
   'automation-source',
-  'automations-templates',
   'workflow-new',
   'workflow-edit',
   'settings',
-  'settings-security',
-  'settings-backups',
-  'settings-sync',
-  'settings-sync-history',
-  'settings-notifications',
-  'settings-sources',
   'settings-rates',
   'tools',
   'tools-converter',

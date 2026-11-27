@@ -12,7 +12,7 @@ import { FormField } from '@/shared/ui/form-field'
 const props = defineProps<{ filler: RelationItem | null }>()
 
 const { t } = useI18n()
-const to = computed(() => ({ name: props.filler?.target.kind === 'workflow' ? 'automations-workflows' : 'automations' }))
+const to = computed(() => ({ name: 'automations' }))
 </script>
 
 <template>

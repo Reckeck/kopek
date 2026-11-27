@@ -78,7 +78,7 @@ function openList() {
       </p>
       <RouterLink
         v-if="perDay !== null"
-        :to="{ name: 'money-month' }"
+        :to="{ name: 'money' }"
         class="mt-1 inline-flex w-fit items-center gap-0.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground
           focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         data-tour="calendar-balance"

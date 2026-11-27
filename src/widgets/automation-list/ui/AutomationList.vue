@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { formatDayMonth } from '@/shared/lib/format'
+import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
@@ -13,11 +14,12 @@ import { useMine } from '../model/use-mine'
 import { mineEntity, useMineMenu } from '../model/use-mine-menu'
 
 /**
- * «Мои правила» (board 485854): what fires on its own, a name, how it runs and a switch on each row.
- * The phone's card leads to the journal from its head («Журнал ›»). A scheme opens its card (board 478859), or
- * loads into the editor in place on the desktop rules screen (`inPlace`: `?rule=<id>`, the picked row `aria-current`).
+ * «Мои автоматизации» (board 485854; owner, 28.11): everything that fires on its own, once each — a name, one line of
+ * how it runs and a switch; a small «схема» mark on a hand-built node scheme (`schemes`). A rule or a repeat opens its
+ * card (`?card=<id>`: the desktop's detail panel, the phone's sheet; the open row `aria-current`); a reminder and an
+ * alert lead to their lists. `journalLink` puts «Журнал ›» in the head.
  */
-const props = defineProps<{ journalLink?: boolean; inPlace?: boolean }>()
+const props = defineProps<{ journalLink?: boolean; schemes?: ReadonlySet<string> }>()
 const { t } = useI18n()
 const { list, items, setActive } = useMine()
 const route = useRoute()
@@ -26,14 +28,13 @@ const menuOf = useMineMenu()
 
 /** A rule opens its card («Automation — done», board 478859; the editor from its «⋯»); a reminder and an alert lead to their lists. */
 function target(item: MineItem) {
-  if (item.kind === 'reminder') return { name: 'automations-reminders' }
+  if (item.kind === 'reminder') return { name: 'money-regular', query: { view: 'reminders' } }
   if (item.kind === 'alert') return { name: 'automations-alerts' }
-  if (item.kind === 'scheme' && props.inPlace) return { query: { ...route.query, rule: item.id } }
-  return { query: { ...route.query, card: item.id } }
+  return { query: { ...route.query, rule: undefined, card: item.id } }
 }
 
-/** The scheme open in the editor beside the list. */
-const picked = (item: MineItem) => props.inPlace && item.kind === 'scheme' && route.query.rule === item.id
+/** The automation whose card is open. */
+const picked = (item: MineItem) => (item.kind === 'scheme' || item.kind === 'repeat') && route.query.card === item.id
 
 /** «само · 5 ноября», «ждёт «да»», «выключено». */
 function subtitle(item: MineItem): string {
@@ -46,7 +47,7 @@ function subtitle(item: MineItem): string {
 <template>
   <Card flush class="overflow-hidden" data-tour="automations-list">
     <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-      <h2 class="text-base font-medium">{{ t('automations.mine.title') }}</h2>
+      <h2 class="text-base font-medium">{{ t('fewerPages.mine.title') }}</h2>
       <RouterLink
         v-if="props.journalLink"
         :to="{ name: 'automations-journal' }"
@@ -87,7 +88,12 @@ function subtitle(item: MineItem): string {
             :to="target(item)"
             class="grid min-w-0 flex-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <span class="text-base font-medium">{{ item.name }}</span>
+            <span class="flex min-w-0 items-center gap-2">
+              <span class="truncate text-base font-medium">{{ item.name }}</span>
+              <Badge v-if="props.schemes?.has(item.id)" variant="neutral" class="shrink-0" data-mine-scheme-mark>
+                {{ t('fewerPages.mine.scheme') }}
+              </Badge>
+            </span>
             <span class="text-sm text-muted-foreground">{{ subtitle(item) }}</span>
           </RouterLink>
           <Switch

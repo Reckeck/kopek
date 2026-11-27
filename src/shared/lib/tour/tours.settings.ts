@@ -1,6 +1,6 @@
 import type { TourStep } from './tours.types.ts'
 
-/** «Настройки» (mockup page 12): the list and the screens its rows open. */
+/** «Настройки» (mockup page 12): the list and the sections its rows open (`?section=`, see `VIEW_TOURS`). */
 export const SETTINGS_TOURS: Record<string, TourStep[]> = {
   // A desktop has the list of sections on the left; a phone shows the groups as cards.
   settings: [
@@ -21,5 +21,9 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
   ],
   'settings-sync-history': [{ target: 'settings-sync-history', key: 'settingsScreen.syncHistory', side: 'bottom' }],
   'settings-notifications': [{ target: 'settings-notifications', key: 'settingsScreen.notifications', side: 'bottom' }],
-  'settings-sources': [{ target: 'settings-sources', key: 'settingsScreen.sources', side: 'bottom' }],
+  'settings-sources': [
+    { target: 'settings-sources', key: 'settingsScreen.sources', side: 'bottom' },
+    // The data sources joined this section from «Автоматизации» (Q33).
+    { target: 'source-new', key: 'planningSources.add', side: 'bottom' },
+  ],
 }

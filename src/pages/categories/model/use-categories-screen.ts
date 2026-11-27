@@ -5,14 +5,12 @@ import { categoryForest, forestNodes, useCategorizationRules } from '@/entities/
 import { orderedIds } from '@/features/categorization-rule-edit'
 import { useCategories } from '@/shared/api/queries'
 
-import { tabOf, type CategoriesTab } from '../lib/categories-tab'
-
 const one = (value: unknown) => (typeof value === 'string' && value ? value : null)
 
 /**
- * «Категории и правила»: the categories and the rules, the open tab (`?tab=`), the picked category (`?category=`) or
- * rule (`?rule=`) that the panel beside the table (a sheet on a phone) shows — all in the address, so Back undoes a
- * pick — and which dialog is open: the category's editor, the delete question, a rule's editor.
+ * «Категории»: the categories and the rules, the picked category (`?category=`) that the panel beside the table (a
+ * sheet on a phone) shows — in the address, so Back undoes a pick; the rules live in that panel — and which dialog is
+ * open: the category's editor, the delete question, a rule's editor.
  */
 export function useCategoriesScreen() {
   const route = useRoute()
@@ -21,14 +19,6 @@ export function useCategoriesScreen() {
   const rules = useCategorizationRules()
 
   const query = (patch: Record<string, string | undefined>) => ({ ...route.query, ...patch })
-  const tab = computed<CategoriesTab>({
-    get: () => tabOf(route.query.tab),
-    set: (value) =>
-      void router.replace({
-        query: query({ tab: value === 'categories' ? undefined : value, category: undefined, rule: undefined }),
-      }),
-  })
-
   const spend = computed(() => categoryForest(categories.data.value, rules.data.value, 'spend'))
   const income = computed(() => categoryForest(categories.data.value, rules.data.value, 'income'))
   const ruleList = computed(() => [...(rules.data.value ?? [])].sort((left, right) => left.order - right.order))
@@ -41,16 +31,12 @@ export function useCategoriesScreen() {
       ? (forestNodes([...spend.value, ...income.value]).find((node) => node.category.key === key) ?? null)
       : null
   })
-  const shownRule = computed(() => {
-    const id = one(route.query.rule)
-    return id ? (ruleList.value.find((rule) => rule.id === id) ?? null) : null
-  })
   /** Pick a row: a new history entry, so Back closes the panel again. */
-  function show(patch: { category?: string; rule?: string }) {
-    void router.push({ query: query({ category: patch.category, rule: patch.rule }) })
+  function show(patch: { category: string }) {
+    void router.push({ query: query({ category: patch.category }) })
   }
   function closePanel() {
-    void router.replace({ query: query({ category: undefined, rule: undefined }) })
+    void router.replace({ query: query({ category: undefined }) })
   }
 
   /** The category the editor or the delete question is about; `null` in the editor is a new one. */
@@ -97,22 +83,20 @@ export function useCategoriesScreen() {
     ruleCategory.value = category
     ruleOpen.value = true
   }
-  /** The editor's «Правила» row: the rules tab, the editor closed. */
-  function openRules() {
+  /** The editor's «Правила» row: the editor closes and the category's panel (with its rules) opens. */
+  function openRules(category: Category) {
     editOpen.value = false
-    tab.value = 'rules'
+    show({ category: category.key })
   }
 
   return {
     categories,
     rules,
-    tab,
     spend,
     income,
     ruleList,
     ruleIds,
     shownNode,
-    shownRule,
     show,
     closePanel,
     picked,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { blankRule, graphOfRule, ruleOfGraph, type RuleDraft } from './rule-graph'
+import { blankRule, graphOfRule, isRuleGraph, ruleOfGraph, type RuleDraft } from './rule-graph'
 
 const salary: RuleDraft = { ...blankRule(), store: 'card', category: 'salary', amount: '20000', target: 'cushion' }
 
@@ -65,5 +65,13 @@ describe('rule graph', () => {
         ),
       }),
     ).toBeNull()
+  })
+})
+
+describe('isRuleGraph', () => {
+  it('tells a builder rule from a hand-built scheme or a broken graph', () => {
+    expect(isRuleGraph(JSON.stringify(graphOfRule(salary)))).toBe(true)
+    expect(isRuleGraph(JSON.stringify({ nodes: [], edges: [] }))).toBe(false)
+    expect(isRuleGraph('{')).toBe(false)
   })
 })

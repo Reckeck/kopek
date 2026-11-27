@@ -23,6 +23,7 @@ export const CRYPTO_ALLOWED_CALLS = [
   'crypto_sync_status',
   'crypto_list_tokens',
   'crypto_list_positions',
+  'crypto_positions_value_history',
   // The user's verdict on a quarantined token: it decides whether the token counts, it adds or drops no operation.
   'crypto_confirm_token',
   'crypto_reject_token',

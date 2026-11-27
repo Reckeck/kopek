@@ -67,7 +67,7 @@ const status = computed(() => activeStatus(active.value, props.blockers, t, plur
 const blocked = computed(() => !active.value && props.blockers > 0)
 const renameOpen = ref(false)
 
-const cameFrom = useCameFrom({ name: 'automations-workflows' }, 'nav.automations')
+const cameFrom = useCameFrom({ name: 'automations' }, 'nav.automations')
 const back = cameFrom.go
 </script>
 

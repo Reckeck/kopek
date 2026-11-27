@@ -34,8 +34,8 @@ const SEED_LIMITS = `
   return true`
 
 export const budget = [
-  { name: 'month', route: '/money/month', steps: [{ eval: SEED_LIMITS }, { wait: 900 }] },
+  { name: 'month', route: '/money', steps: [{ eval: SEED_LIMITS }, { wait: 900 }] },
   { name: 'overview', route: '/money', steps: [{ eval: SEED_LIMITS }, { wait: 900 }] },
-  { name: 'plan', route: '/money/plan', steps: [{ eval: SEED_LIMITS }, { wait: 900 }] },
-  { name: 'empty', route: '/money/month', steps: [{ wait: 900 }], scenarios: ['empty'] },
+  { name: 'plan', route: '/money', steps: [{ eval: SEED_LIMITS }, { wait: 900 }] },
+  { name: 'empty', route: '/money', steps: [{ wait: 900 }], scenarios: ['empty'] },
 ]

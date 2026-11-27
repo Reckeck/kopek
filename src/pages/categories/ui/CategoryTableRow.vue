@@ -8,17 +8,18 @@ import { categoryLabel } from '@/shared/lib/categories'
 import { categoryIcon } from '@/shared/lib/category-icons'
 import { cn } from '@/shared/lib/utils'
 import { ActionMenu } from '@/shared/ui/action-menu'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { RowMenu } from '@/shared/ui/row-menu'
 import { TableCell, TableRow } from '@/shared/ui/table'
 
-import { markOf } from '../lib/categories-tab'
+import { markOf, ruleChips } from '../lib/category-rules'
 import { useCategoryActions } from '../model/use-category-actions'
 
 /**
  * One category of the desktop table (board 523587 tree): the icon, the name and its line («обязательная · 5
- * подкатегорий · 3 правила»; the row picks it), a round ⌃/⌄ when it has subcategories, the kind, the mark, how many
- * rules lead to it, and «⋯». A subcategory (`depth` 1) is the smaller, indented row behind a guide line. A row can be
+ * подкатегорий · 3 правила»; the row picks it), a round ⌃/⌄ when it has subcategories, the kind, the mark, its rule texts as chips,
+ * and «⋯». A subcategory (`depth` 1) is the smaller, indented row behind a guide line. A row can be
  * dragged onto another category (`drop` marks it as the target).
  */
 const props = defineProps<{
@@ -26,6 +27,8 @@ const props = defineProps<{
   picked: boolean
   /** Columns the owner hid (`kind`, `mark`, `rules`); the table's «narrow» panel layout hides `kind` the same way. */
   hidden?: readonly string[]
+  /** The texts of the rules that lead to it, in the order they run. */
+  patterns?: readonly string[]
   depth?: number
   expanded?: boolean
   /** A dragged row hovers it and may go inside it. */
@@ -50,6 +53,7 @@ const actions = useCategoryActions(category, {
   addChild: () => emit('addChild'),
   move: () => emit('move'),
 })
+const chips = computed(() => ruleChips(props.patterns))
 const shown = (column: string) => !props.hidden?.includes(column)
 const CELL = 'max-w-0 truncate py-2 text-sm'
 </script>
@@ -103,7 +107,13 @@ const CELL = 'max-w-0 truncate py-2 text-sm'
     </TableCell>
     <TableCell v-if="shown('kind')" :class="[CELL, 'text-muted-foreground']">{{ t(`categoriesScreen.kind.${category.group}`) }}</TableCell>
     <TableCell v-if="shown('mark')" :class="[CELL, !mark && 'text-muted-foreground']">{{ mark ? t(`categoryTree.sub.${mark}`) : '—' }}</TableCell>
-    <TableCell v-if="shown('rules')" :class="['py-2 text-right text-sm tabular-nums', !props.node.rules && 'text-muted-foreground']">{{ props.node.rules || '—' }}</TableCell>
+    <TableCell v-if="shown('rules')" class="max-w-0 py-2" data-category-rule-chips>
+      <span v-if="!chips.shown.length" class="text-sm text-muted-foreground">—</span>
+      <span v-else class="flex min-w-0 items-center gap-1">
+        <Badge v-for="text in chips.shown" :key="text" variant="neutral" class="min-w-0 max-w-full truncate font-normal">{{ text }}</Badge>
+        <span v-if="chips.more" class="shrink-0 text-xs text-muted-foreground">+{{ chips.more }}</span>
+      </span>
+    </TableCell>
     <TableCell class="w-12 py-2 pr-3" @click.stop>
       <ActionMenu :actions="actions" :label="t('categoriesScreen.actionsOf', { name: label })" :sheet="{ title: label }" data-category-actions />
     </TableCell>

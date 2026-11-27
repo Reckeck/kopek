@@ -287,6 +287,7 @@ holdings. All are `serde(default)` and are skipped when empty, so an old vault i
 | `Transaction` | `income_ref?` | the income whose distribution made this operation (a back-reference for integrity checks only) |
 | `Transaction` (income) | `parts: Vec<ReceivedPart>` | «arrived in parts»: empty is a single-store income; otherwise `amount` is the total and `store_id` is the first part's store |
 | `Category` | `period_rule?: PeriodRule` | the default rule applied at creation only |
+| `Category` | `icon?: CategoryIcon { kind: lucide\|emoji\|symbol, value }`, `color?: string` | the user's icon and its background colour (one of `CATEGORY_COLORS`); additive `serde(default)`, skipped when unset, so older vaults open unchanged; set by `set_category_look` |
 | `OperationTemplate` | `period_rule?`, `distribution?: DistributionRule` | see the `operation_templates` collection above |
 
 `VAULT_FORMAT_VERSION` is **still 1**: the change is additive, no `storage::vN` module was added or touched and no

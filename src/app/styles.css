@@ -126,8 +126,6 @@
   --container-wide: 52rem;
   /* A page's widest: on a 4K screen rows stretched to 3000px and the eye lost the line. */
   --container-page: 96rem;
-  /* The one reading column of a desktop page (owner, 27.11): ~960 px, the same at 1920; a detail panel opens beside it. */
-  --container-column: 60rem;
 }
 
 /* Theme token (TK4): a theme overrides it inline; this is the Default value. */
@@ -189,6 +187,27 @@
   --chart-reference: #B9B2A1;
   --chart-bank: #2E8B62;
   --chart-crypto: #C98A1B;
+  /* Category icon backgrounds (boards «Category icon»): a token name is what the core stores; -ink is its glyph. */
+  --category-neutral: var(--muted);
+  --category-neutral-ink: var(--muted-foreground);
+  --category-mint: #DDEBE0;
+  --category-mint-ink: #1F5F43;
+  --category-sand: #F3E7C0;
+  --category-sand-ink: #7A5410;
+  --category-rose: #F5DDDA;
+  --category-rose-ink: #8C2A22;
+  --category-green: #2E8B62;
+  --category-green-ink: #FFFFFF;
+  --category-amber: #CC8A1A;
+  --category-amber-ink: #FFFFFF;
+  --category-slate: #6B7A95;
+  --category-slate-ink: #FFFFFF;
+  --category-purple: #8A5FAA;
+  --category-purple-ink: #FFFFFF;
+  --category-red: #B8261E;
+  --category-red-ink: #FFFFFF;
+  --category-ink: #1B1E1C;
+  --category-ink-ink: #FFFFFF;
   --chart-property: #6B7A8F;
   --chart-accent: #8A5FA8;
   --chart-income: #2E8B62;
@@ -295,6 +314,26 @@
   --chart-reference: #5A615C;
   --chart-bank: #5FC591;
   --chart-crypto: #E0B050;
+  --category-neutral: var(--muted);
+  --category-neutral-ink: var(--muted-foreground);
+  --category-mint: #24372D;
+  --category-mint-ink: #9AD7B6;
+  --category-sand: #3D3521;
+  --category-sand-ink: #E3C987;
+  --category-rose: #432A28;
+  --category-rose-ink: #F0A8A1;
+  --category-green: #3F9F76;
+  --category-green-ink: #FFFFFF;
+  --category-amber: #C78A22;
+  --category-amber-ink: #FFFFFF;
+  --category-slate: #7C8BA6;
+  --category-slate-ink: #FFFFFF;
+  --category-purple: #9A72BA;
+  --category-purple-ink: #FFFFFF;
+  --category-red: #C8453D;
+  --category-red-ink: #FFFFFF;
+  --category-ink: #ECE9E1;
+  --category-ink-ink: #1B1E1C;
   --chart-property: #94A3B8;
   --chart-accent: #B08AD6;
   --chart-income: #5FC591;

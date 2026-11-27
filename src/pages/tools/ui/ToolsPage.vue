@@ -25,7 +25,7 @@ const tools = computed(() => [
 </script>
 
 <template>
-  <div class="grid max-w-wide gap-4" data-tools-page>
+  <div class="grid gap-4" data-tools-page>
     <p class="text-sm text-muted-foreground">{{ t('tools.lead') }}</p>
     <Card flush class="overflow-hidden" data-tour="tools-list">
       <ul class="grid">

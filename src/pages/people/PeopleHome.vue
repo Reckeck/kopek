@@ -13,6 +13,7 @@ import { PageColumn } from '@/shared/ui/page-container'
 
 import { usePeopleDebts } from './model/use-people-debts'
 import { usePersonPanel } from './model/use-person-panel'
+import DebtsLongest from './ui/DebtsLongest.vue'
 import DebtsMonths from './ui/DebtsMonths.vue'
 import PeopleBalances from './ui/PeopleBalances.vue'
 import PeopleEmpty from './ui/PeopleEmpty.vue'
@@ -22,8 +23,9 @@ import PeopleSummary from './ui/PeopleSummary.vue'
 
 /**
  * «Люди» (phone 847604, desktop 848546 / 1111964, empty 400844 / 1047755), one column (owner 27.11, Q34): the actions
- * in the page's head, one neutral summary line (owed to you · you owe · net, it opens «Долги»), the balances, the
- * open events and the debts by month. A desktop opens a person in the panel beside the column only on a click
+ * in the page's head, one neutral summary line (owed to you · you owe · net), the balances, the open events, the
+ * debts by month and who has owed longest (the former «Долги» page, Q33). The view «Балансы» of `PeoplePage`.
+ * A desktop opens a person in the panel beside the column only on a click
  * (`?contact=`); a phone opens the person's page. «Новое событие» sits in the head: «Люди» has no «+» menu of its own.
  */
 const { t } = useI18n()
@@ -51,10 +53,11 @@ function created(contact: Contact) {
     </div>
     <PeopleEmpty v-if="people.empty.value" @event="creatingEvent = true" />
     <template v-else>
-      <PeopleSummary :owed-to-me="people.totals.value.owedToMe" :i-owe="people.totals.value.iOwe" :currency="people.currency.value" :loading="people.pending.value" linked />
+      <PeopleSummary :owed-to-me="people.totals.value.owedToMe" :i-owe="people.totals.value.iOwe" :currency="people.currency.value" :loading="people.pending.value" />
       <PeopleBalances :debts="debts" />
       <PeopleEvents :people="people" new-link @create="creatingEvent = true" />
-      <DebtsMonths :debts="debts" more />
+      <DebtsMonths :debts="debts" />
+      <DebtsLongest :debts="debts" :picked="panel.picked.value" @select="panel.select" />
     </template>
   </div>
   <PageColumn v-else data-people="desktop">
@@ -69,10 +72,11 @@ function created(contact: Contact) {
     </div>
     <PeopleEmpty v-if="people.empty.value" @event="creatingEvent = true" />
     <template v-else>
-      <PeopleSummary :owed-to-me="people.totals.value.owedToMe" :i-owe="people.totals.value.iOwe" :currency="people.currency.value" :loading="people.pending.value" linked />
+      <PeopleSummary :owed-to-me="people.totals.value.owedToMe" :i-owe="people.totals.value.iOwe" :currency="people.currency.value" :loading="people.pending.value" />
       <PeopleBalances :debts="debts" select :picked="panel.picked.value" @select="panel.select" />
       <PeopleEvents :people="people" @create="creatingEvent = true" />
-      <DebtsMonths :debts="debts" more />
+      <DebtsMonths :debts="debts" />
+      <DebtsLongest :debts="debts" :picked="panel.picked.value" @select="panel.select" />
     </template>
     <template #panel>
       <PeoplePanel v-if="panel.picked.value" :key="panel.picked.value" :contact-id="panel.picked.value" @close="panel.clear" />
