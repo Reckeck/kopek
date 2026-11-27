@@ -10,14 +10,15 @@ import { ListRow } from '@/shared/ui/list-row'
 import type { PeopleData } from '../model/use-people'
 import PeopleCardHeader from './PeopleCardHeader.vue'
 
-/** «События» (board 847604): the open shared events with how many people and what they spent; «Новое ›» starts one. */
+/** «События» (board 847604): the open shared events with how many people and what they spent; «Новое ›» opens the new event's sheet (board 850259). */
 const props = defineProps<{ people: PeopleData }>()
+const emit = defineEmits<{ create: [] }>()
 const { t } = useI18n()
 </script>
 
 <template>
   <Card v-if="props.people.openEvents.value.length" flush class="overflow-hidden" data-people-card="events">
-    <PeopleCardHeader :title="t('peopleScreen.events')" :link="t('peopleScreen.newEvent')" :to="{ name: 'money-together' }" />
+    <PeopleCardHeader :title="t('peopleScreen.events')" :link="t('peopleScreen.newEvent')" @action="emit('create')" />
     <div class="divide-y divide-border">
       <RouterLink
         v-for="event in props.people.openEvents.value"

@@ -18,4 +18,6 @@ export interface DateTimePickerProps {
   max?: string
   /** A pill that is as wide as its text (a chip in a row of chips) instead of a full-width field. */
   chip?: boolean
+  /** A line of a form card: this name on the left, the value and `›` on the right (board 851634 «Срок возврата»). */
+  rowLabel?: string
 }

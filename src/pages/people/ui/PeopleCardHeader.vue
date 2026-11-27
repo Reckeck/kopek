@@ -2,8 +2,14 @@
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
-/** A People card's head (board 847604: padding 16 at the top, title 16 Medium, action 14 with a chevron 16). */
+import { Button } from '@/shared/ui/button'
+
+/**
+ * A People card's head (board 847604: padding 16 at the top, title 16 Medium, action 14 with a chevron 16). The action
+ * goes to `to`, or without one is a button (`action`, «Новое ›» opens the new event's sheet, board 850259).
+ */
 defineProps<{ title: string; subtitle?: string; link?: string; to?: RouteLocationRaw }>()
+const emit = defineEmits<{ action: [] }>()
 defineSlots<{ subtitle?(): unknown }>()
 </script>
 
@@ -24,5 +30,14 @@ defineSlots<{ subtitle?(): unknown }>()
       {{ link }}
       <ChevronRight class="size-4" />
     </RouterLink>
+    <Button
+      v-else-if="link"
+      variant="ghost"
+      class="-my-2.5 -mr-2 h-auto shrink-0 gap-0.5 px-2 py-2.5 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+      @click="emit('action')"
+    >
+      {{ link }}
+      <ChevronRight class="size-4" />
+    </Button>
   </div>
 </template>

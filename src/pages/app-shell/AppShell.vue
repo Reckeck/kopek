@@ -2,6 +2,7 @@
 // check-ui-ignore router-key: keyed by the page record and its params, not by the path
 import { computed, onScopeDispose, ref } from 'vue'
 import { useEventListener } from '@vueuse/core'
+import { useQuery } from '@tanstack/vue-query'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
@@ -44,6 +45,7 @@ import { AppSidebar } from './ui/app-sidebar'
 import { CommandPalette } from './ui/command-palette'
 import { EntityHost } from './ui/entity-host'
 import { SandboxBar } from './ui/sandbox-bar'
+import { call } from '@/shared/api/ipc'
 import { useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
 
@@ -90,8 +92,17 @@ const contacts = useContacts(() => route.name === 'people-contact')
 const contactTitle = computed(() =>
   route.name === 'people-contact' ? ((contacts.data.value ?? []).find((entry) => entry.id === route.params.id)?.name ?? null) : null,
 )
+/** A shared event (board 850508) is titled by the event: «Шашлыки» (the same cache entry as its screen). */
+const onEvent = computed(() => route.name === 'money-together-event')
+const sharedEvent = useQuery({
+  // no placeholder: another event's title must not stay over this one
+  queryKey: computed(() => ['shared-events', 'detail', String(route.params.id ?? '')]),
+  queryFn: () => call<SharedEventView>('get_shared_event', { id: String(route.params.id ?? '') }),
+  enabled: onEvent,
+})
+const eventTitle = computed(() => (onEvent.value ? (sharedEvent.data.value?.event.title ?? null) : null))
 const pageTitle = computed(
-  () => walletName.value ?? dayTitle.value ?? categoryTitle.value ?? contactTitle.value ?? t(route.meta.i18n ?? 'app.title'),
+  () => walletName.value ?? dayTitle.value ?? categoryTitle.value ?? contactTitle.value ?? eventTitle.value ?? t(route.meta.i18n ?? 'app.title'),
 )
 useRecordPlaces(pageTitle)
 useHotkey('quickAdd', () => (quickAddOpen.value = true))

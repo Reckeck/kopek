@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ChevronRight, Flag, Plus } from 'lucide-vue-next'
+import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { RouterLink } from 'vue-router'
+
+import { NewEventDialog } from '@/features/shared-event-create'
+import { Money } from '@/entities/currency'
+import { call } from '@/shared/api/ipc'
+import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
+import { ListRow } from '@/shared/ui/list-row'
+import { SectionState } from '@/shared/ui/section-state'
+
+import { SHARED_EVENTS_KEY } from './model/use-shared-event'
+
+/**
+ * All shared events (`/money/together`). The mockup has no board for the full list: it is the «События» card of «Люди»
+ * (board 847604) for every event — the running ones, then the closed and archived — with «Новое событие» (850259).
+ */
+const { t } = useI18n()
+const events = useQuery({
+  queryKey: [...SHARED_EVENTS_KEY, 'list', true],
+  queryFn: () => call<SharedEventSummary[]>('list_shared_events', { filter: { include_archived: true } }),
+  placeholderData: keepPreviousData,
+})
+const running = computed(() => (events.data.value ?? []).filter((event) => event.status !== 'closed' && !event.archived))
+const closed = computed(() => (events.data.value ?? []).filter((event) => event.status === 'closed' || event.archived))
+const groups = computed(() =>
+  [
+    { key: 'running', rows: running.value },
+    { key: 'closed', rows: closed.value },
+  ].filter((group) => group.rows.length),
+)
+const creating = ref(false)
+const ROW_CLASS =
+  'flex items-center gap-3 px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none'
+</script>
+
+<template>
+  <div class="grid max-w-3xl grid-cols-1 gap-4 md:gap-6" data-events-page>
+    <Button class="h-11 text-base md:w-fit" data-tour="events-new" data-events-new @click="creating = true">
+      <Plus class="size-5" />{{ t('eventScreen.new.title') }}
+    </Button>
+    <SectionState
+      :loading="events.isPending.value"
+      :error="events.error.value"
+      :empty="!groups.length"
+      :empty-title="t('eventScreen.list.empty')"
+      :empty-description="t('eventScreen.list.emptyHint')"
+      :empty-icon="Flag"
+      @retry="events.refetch()"
+    >
+      <div class="grid gap-4 md:gap-6" data-tour="events-list">
+        <Card v-for="group in groups" :key="group.key" flush class="overflow-hidden" :data-events-group="group.key">
+          <h3 class="px-4 pt-4 pb-2 text-base font-medium">{{ t(`eventScreen.list.${group.key}`) }}</h3>
+          <div class="divide-y divide-border">
+            <RouterLink
+              v-for="event in group.rows"
+              :key="event.id"
+              :to="{ name: 'money-together-event', params: { id: event.id } }"
+              :class="ROW_CLASS"
+              :data-events-row="event.id"
+            >
+              <ListRow
+                class="min-w-0 flex-1"
+                size="large"
+                :title="event.title"
+                :subtitle="t('peopleScreen.peopleCount', { count: event.people_count }, event.people_count)"
+                :icon="Flag"
+              >
+                <template #value><Money :amount="event.spent" :currency="event.currency" :decimals="0" /></template>
+              </ListRow>
+              <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
+            </RouterLink>
+          </div>
+        </Card>
+      </div>
+    </SectionState>
+    <NewEventDialog v-model:open="creating" />
+  </div>
+</template>

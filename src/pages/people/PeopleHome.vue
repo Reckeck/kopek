@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Users } from 'lucide-vue-next'
 
+import { NewEventDialog } from '@/features/shared-event-create'
 import { useContactSelection } from '@/shared/lib/contact-selection'
 import { useIsPhone } from '@/shared/lib/phone'
 import { openQuickAdd } from '@/shared/lib/quick-add'
@@ -26,6 +27,8 @@ const people = usePeople()
 const { selectedId, select } = useContactSelection()
 const picked = computed(() => people.rows.value.find((row) => row.id === selectedId.value)?.id ?? people.rows.value[0]?.id ?? '')
 const split = () => openQuickAdd({ kind: 'payment' })
+/** «Новое ›» of «События»: the new event's sheet over «Люди» (boards 850259, 1011619). */
+const creating = ref(false)
 </script>
 
 <template>
@@ -38,7 +41,7 @@ const split = () => openQuickAdd({ kind: 'payment' })
       <Users class="size-5" />{{ t('peopleScreen.split') }}
     </Button>
     <PeopleBalances :people="people" />
-    <PeopleEvents :people="people" />
+    <PeopleEvents :people="people" @create="creating = true" />
   </div>
   <div v-else class="grid grid-cols-1 gap-6" data-people="desktop">
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3" data-tour="people-totals">
@@ -50,9 +53,10 @@ const split = () => openQuickAdd({ kind: 'payment' })
     <div class="grid grid-cols-2 items-start gap-6">
       <div class="grid min-w-0 gap-6">
         <PeopleBalances :people="people" select @select="select" />
-        <PeopleEvents :people="people" />
+        <PeopleEvents :people="people" @create="creating = true" />
       </div>
       <PeoplePanel v-if="picked" :contact-id="picked" />
     </div>
   </div>
+  <NewEventDialog v-model:open="creating" />
 </template>

@@ -9,7 +9,8 @@ import type { CurrencyKind, CurrencyOption } from './currency-picker.types'
 
 /** `Intl.DisplayNames` is costly to build; one per locale is enough. */
 const namers = new Map<string, Intl.DisplayNames | null>()
-function currencyName(code: string, locale: string): string {
+/** A fiat currency's name in the locale («российский рубль»); empty when the catalog has none. */
+export function currencyName(code: string, locale: string): string {
   if (!namers.has(locale)) {
     try {
       namers.set(locale, new Intl.DisplayNames([locale], { type: 'currency' }))

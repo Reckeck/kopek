@@ -24,6 +24,8 @@ const REBUILT = new Set([
   'money-category',
   'money-where',
   'money-calculator',
+  'money-together',
+  'money-together-event',
   'transactions',
   'transactions-calendar',
   'transactions-day',

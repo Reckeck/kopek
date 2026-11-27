@@ -102,6 +102,15 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'contacts-filter', key: 'peopleScreen.filter', side: 'bottom' },
     { target: 'contacts-groups', key: 'peopleScreen.groups', side: 'top' },
   ],
+  // A shared event: the box opens «Итог», the tabs, who pays whom with the payments, everyone's share.
+  'money-together-event': [
+    { target: 'event-hero', key: 'eventScreen.hero', side: 'bottom' },
+    { target: 'event-tabs', key: 'eventScreen.tabs', side: 'bottom' },
+  ],
+  'money-together': [
+    { target: 'events-new', key: 'eventScreen.newEvent', side: 'bottom' },
+    { target: 'events-list', key: 'eventScreen.events', side: 'top' },
+  ],
   'people-debts': [
     { target: 'debts-months', key: 'peopleScreen.months', side: 'bottom' },
     { target: 'debts-longest', key: 'peopleScreen.longest', side: 'top' },
@@ -119,7 +128,7 @@ export const TOURS: Record<string, TourStep[]> = {
 }
 
 /** Routes whose body is the shared placeholder until the W4 task that rebuilds the screen (spec D14). */
-const PLACEHOLDER_ROUTES = ['money-health', 'money-together', 'money-together-event']
+const PLACEHOLDER_ROUTES = ['money-health']
 
 /** Routes that show another route's tour: a saved workflow opens the same editor as a new one. */
 export const TOUR_ALIASES: Record<string, string> = {

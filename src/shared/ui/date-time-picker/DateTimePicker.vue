@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarDays } from 'lucide-vue-next'
+import { CalendarDays, ChevronRight } from 'lucide-vue-next'
 
 import { activeLocale } from '@/shared/lib/locale'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -39,9 +39,13 @@ const phone = useIsPhone()
 const shown = computed(() => formatValue(props.mode, model.value ?? '', activeLocale.value))
 const triggerClass = computed(() =>
   cn(
-    props.chip ? 'h-9 w-auto max-w-full justify-start gap-2 rounded-full px-3 font-normal' : 'w-full justify-start gap-2 px-3 font-normal',
-    !shown.value && 'text-muted-foreground',
-    props.invalid && 'border-destructive',
+    props.rowLabel
+      ? 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent'
+      : props.chip
+        ? 'h-9 w-auto max-w-full justify-start gap-2 rounded-full px-3 font-normal'
+        : 'w-full justify-start gap-2 px-3 font-normal',
+    !shown.value && !props.rowLabel && 'text-muted-foreground',
+    props.invalid && (props.rowLabel ? 'text-destructive' : 'border-destructive'),
     attrs.class as string,
   ),
 )
@@ -50,9 +54,16 @@ const triggerClass = computed(() =>
 <template>
   <Sheet v-if="phone" v-model:open="open">
     <SheetTrigger as-child>
-      <Button variant="outline" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
-        <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
-        <span class="truncate">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+      <Button :variant="props.rowLabel ? 'ghost' : 'outline'" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
+        <template v-if="props.rowLabel">
+          <span class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel }}</span>
+          <span class="ml-auto min-w-0 truncate text-right text-body font-medium">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+        </template>
+        <template v-else>
+          <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
+          <span class="truncate">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+        </template>
       </Button>
     </SheetTrigger>
     <SheetContent side="bottom" overlay="date-time-picker" class="max-h-[85dvh] gap-3 px-4 pt-4" :aria-describedby="undefined">
@@ -73,9 +84,16 @@ const triggerClass = computed(() =>
   </Sheet>
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child>
-      <Button variant="outline" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
-        <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
-        <span class="truncate">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+      <Button :variant="props.rowLabel ? 'ghost' : 'outline'" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
+        <template v-if="props.rowLabel">
+          <span class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel }}</span>
+          <span class="ml-auto min-w-0 truncate text-right text-body font-medium">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+        </template>
+        <template v-else>
+          <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
+          <span class="truncate">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+        </template>
       </Button>
     </PopoverTrigger>
     <PopoverContent class="w-auto p-0" align="start">

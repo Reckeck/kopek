@@ -80,16 +80,18 @@ export const moneyRoutes: RouteRecordRaw = {
       meta: { i18n: 'nav.money', group: 'investments' },
     },
     {
+      // All shared events: the «События» card of «Люди» for every event (no board of its own).
       path: 'together',
       name: 'money-together',
-      component: routePlaceholder,
-      meta: { i18n: 'nav.money', group: 'together' },
+      component: () => import('@/pages/shared-event').then((page) => page.SharedEvents),
+      meta: { i18n: 'eventScreen.list.title', group: 'together' },
     },
     {
+      // A shared event (board 850508): «Люди › События › строка»; the bar names the event.
       path: 'together/:id',
       name: 'money-together-event',
-      component: routePlaceholder,
-      meta: { i18n: 'nav.money', group: 'together', tab: 'money-together' },
+      component: () => import('@/pages/shared-event').then((page) => page.SharedEventPage),
+      meta: { i18n: 'eventScreen.list.title', group: 'together', tab: 'money-together' },
     },
   ],
 }
