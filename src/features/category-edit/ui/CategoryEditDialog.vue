@@ -197,7 +197,7 @@ const title = computed(() => {
     </form>
     <template #footer>
       <Button type="submit" form="category-edit" class="h-11 flex-1" :disabled="pending" :loading="pending">{{ t('actions.save') }}</Button>
-      <Button type="button" variant="ghost" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
+      <Button type="button" variant="outline" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
     <CategoryIconDialog
       v-model:open="iconOpen"

@@ -7,6 +7,7 @@ import { useTxDelete } from '@/features/transaction-delete'
 import { useIsPhone } from '@/shared/lib/phone'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
 
 /**
  * «Изменить · Повторить · Удалить» (boards 438825, 438138). Edit and repeat open the quick form
@@ -23,14 +24,14 @@ const edit = computed(() => txEditRequest(props.tx))
 const repeat = computed(() => txRepeatRequest(props.tx))
 const remove = useTxDelete(() => emit('close'))
 
-const BUTTON = 'h-11 flex-1 rounded-xl px-4 text-base'
+const BUTTON = 'h-11 rounded-xl px-3 text-base'
 /** The board's outline button sits on the card: the card's fill, the strong rule. */
 const OUTLINE = 'border-border-strong bg-card'
 </script>
 
 <template>
   <div class="grid gap-2">
-    <div class="flex gap-2" data-tx-card-actions>
+    <ButtonRow data-tx-card-actions>
       <Button :class="BUTTON" :disabled="!edit" data-tx-card-edit @click="edit && openQuickAdd(edit)">{{ t('actions.edit') }}</Button>
       <Button variant="outline" :class="[BUTTON, OUTLINE]" :disabled="!repeat" data-tx-card-repeat @click="repeat && openQuickAdd(repeat)">
         {{ t('txCard.repeat') }}
@@ -44,7 +45,7 @@ const OUTLINE = 'border-border-strong bg-card'
       >
         {{ t('actions.delete') }}
       </Button>
-    </div>
+    </ButtonRow>
     <p v-if="!edit" class="text-xs text-muted-foreground" data-tx-card-no-edit>{{ t('opCard.cannotEdit') }}</p>
   </div>
 </template>

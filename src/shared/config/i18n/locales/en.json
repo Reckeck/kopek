@@ -2684,7 +2684,7 @@
   "tour.dashboard.add.title": "Widgets are optional",
   "tour.dashboard.add.body": "Rates, assets, utilities, coming up — switch them on here and they go below. Spending, goals and net worth live in Money.",
   "tour.dashboard.palette.title": "Go to",
-  "tour.dashboard.palette.body": "Search screens, wallets, goals, limits, categories, contacts, workflows and operations (by amount or text) right in the header. The right arrow shows the actions of the chosen one; an empty search shows recent cards. Ctrl+K puts the cursor here, Enter opens, Esc closes.",
+  "tour.dashboard.palette.body": "Search screens, wallets, goals, limits, categories, contacts, workflows and operations (by amount or text) right in the header. The right arrow shows the actions of the chosen one; an empty search shows recent cards. Ctrl+K puts the cursor here, Enter opens, Esc closes. “Help” (or the ? key) explains the search and lists all shortcuts.",
   "tour.dashboard.settings.title": "Settings",
   "tour.dashboard.settings.body": "Theme, language, currency, categories and budget — in one window with sections on the left.",
   "tour.dashboard.contextMenu.title": "Profile and help",

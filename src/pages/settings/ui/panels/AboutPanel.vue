@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { tourLocation } from '@/shared/lib/tour'
 
+import { useQueryFlag } from '../../model/use-query-flag'
 import { useSettingsSummary } from '../../model/use-settings-summary'
 import SettingsCard from '../parts/SettingsCard.vue'
 import SettingsRow from '../parts/SettingsRow.vue'
@@ -18,6 +19,8 @@ const { t } = useI18n()
 const summary = useSettingsSummary()
 const whatsNewOpen = ref(false)
 const sandboxOpen = ref(false)
+/** «Справка» and the palette open the news here: `?whatsNew=1`. */
+useQueryFlag('whatsNew', () => (whatsNewOpen.value = true))
 const homeTour = tourLocation('dashboard', null) ?? { name: 'dashboard' }
 </script>
 

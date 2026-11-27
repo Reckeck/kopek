@@ -299,3 +299,23 @@ export const PAGE_BOTTOM = `
   }
   return out
 `
+
+/** A button row (`[data-button-row]`, Q23) meant as one line: its children on one line, none with a wrapped label. */
+export const BUTTON_ROW_WRAPS = `
+  ${DESCRIBE}
+  const out = []
+  for (const row of document.querySelectorAll('[data-button-row]')) {
+    if (row.closest('[data-layout-ignore], [aria-hidden="true"]') || !row.getClientRects().length) continue
+    const kids = [...row.children].filter((el) => el.getClientRects().length)
+    if (row.hasAttribute('data-button-row-stack')) continue
+    const tops = kids.map((el) => Math.round(el.getBoundingClientRect().top))
+    if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 4) out.push('button row wraps onto a second line: ' + describe(row))
+    for (const kid of kids) {
+      const range = document.createRange()
+      range.selectNodeContents(kid)
+      const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0 && rect.height < 40).map((rect) => Math.round(rect.top / 6)))
+      if (lines.size > 1) out.push('button label wraps in a button row: ' + describe(kid))
+    }
+  }
+  return [...new Set(out)].slice(0, 12)
+`

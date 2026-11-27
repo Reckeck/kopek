@@ -97,7 +97,7 @@ function toggleActive() {
     <template #footer>
       <div class="grid w-full gap-2" :class="editing && 'grid-cols-2'">
         <Button type="submit" form="utility-form" class="h-11 text-base" :loading="save.isPending.value" data-wizard-save>{{ t('actions.save') }}</Button>
-        <Button v-if="editing" type="button" variant="ghost" class="h-11 text-base" :disabled="save.isPending.value" @click="toggleActive">
+        <Button v-if="editing" type="button" variant="outline" class="h-11 text-base" :disabled="save.isPending.value" @click="toggleActive">
           {{ active ? t('utilitiesScreen.item.deactivate') : t('utilitiesScreen.item.activate') }}
         </Button>
       </div>

@@ -12,7 +12,35 @@ function fixedTracksRem(template) {
   return rem
 }
 
+/** Regions where buttons sit side by side as one group: ButtonRow, a `#footer` slot, Dialog/Sheet footers. */
+const BUTTON_GROUPS = [
+  /<ButtonRow\b[\s\S]*?<\/ButtonRow>/g,
+  /<template #footer(?:-start)?>[\s\S]*?<\/template>/g,
+  /<(DialogFooter|SheetFooter)\b[\s\S]*?<\/\1>/g,
+]
+
+/** A text `ghost` Button inside a button group (icon-only ones are fine). */
+function ghostInGroup(text) {
+  const found = []
+  for (const group of BUTTON_GROUPS) {
+    for (const region of text.matchAll(group)) {
+      for (const tag of region[0].matchAll(/<Button\b[^>]*\bvariant="ghost"[^>]*>/gs)) {
+        if (/\bsize="icon/.test(tag[0])) continue
+        found.push(Object.assign([tag[0]], { index: region.index + tag.index }))
+      }
+    }
+  }
+  return found
+}
+
 export const MARKUP_RULES = [
+  {
+    // Owner, 28.11: a ghost text button among filled/outlined neighbours reads as a stray label.
+    id: 'ghost-in-button-group',
+    vueOnly: true,
+    find: ghostInGroup,
+    say: 'a ghost text button in a button group — make it outline (destructive: outline + text-destructive hover:text-destructive)',
+  },
   {
     // WebKitGTK (the Linux window) recomputes every blur layer per frame; on lists it froze the app.
     id: 'backdrop-blur',

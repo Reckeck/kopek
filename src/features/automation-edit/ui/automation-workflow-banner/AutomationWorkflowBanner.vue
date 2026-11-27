@@ -40,7 +40,7 @@ const detach = useMutation({
     <Button size="sm" variant="outline" @click="router.push({ name: 'automations', query: { edit: props.workflowId } })">
       {{ t('automation.detach.form') }}
     </Button>
-    <Button size="sm" variant="ghost" :disabled="detach.isPending.value" @click="detach.mutate()">
+    <Button size="sm" variant="outline" :disabled="detach.isPending.value" @click="detach.mutate()">
       {{ t('automation.detach.action') }}
     </Button>
   </div>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router'
+import { type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeftRight, Flag, Lock, Plus, RefreshCw, Settings, Sparkles, Wrench } from 'lucide-vue-next'
+import { ArrowLeftRight, CircleHelp, Flag, Lock, Plus, RefreshCw, Settings, Sparkles, Wrench } from 'lucide-vue-next'
 
 import { walletRow } from '@/entities/store'
 import { usePriceRefresh } from '@/features/price-refresh'
@@ -16,6 +16,7 @@ import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { useSettingsStore } from '@/shared/store/settings'
 import { useVaultStore } from '@/shared/store/vault'
 
+import { useHelp } from '../../model/use-help'
 import { NAV_SECTIONS } from '../../lib/nav-sections'
 import { usePaletteIndex } from './use-palette-index'
 
@@ -26,9 +27,9 @@ import { usePaletteIndex } from './use-palette-index'
 const props = defineProps<{ run: (action: () => void) => void }>()
 const emit = defineEmits<{ quickAdd: []; settings: []; lock: [] }>()
 const vault = useVaultStore()
+const help = useHelp()
 
 const { t } = useI18n()
-const route = useRoute()
 const router = useRouter()
 const settings = useSettingsStore()
 const priceRefresh = usePriceRefresh()
@@ -73,9 +74,15 @@ const groups = computed(() => [{ key: 'tabs', heading: t('palette.tabs'), items:
       <Settings />
       {{ t('settingsShell.title') }}
     </CommandItem>
-    <CommandItem value="action-whats-new" @select="go({ query: { ...route.query, whatsNew: '1' } })">
+    <CommandItem value="action-whats-new" @select="go({ name: 'settings', query: { section: 'about', whatsNew: '1' } })">
       <Sparkles />
       {{ t('whatsNew.title') }}
+    </CommandItem>
+    <CommandItem value="action-help" data-palette-help @select="props.run(() => help.show())">
+      <CircleHelp />
+      {{ t('helpCenter.title') }}
+      <span class="sr-only">{{ t('palette.keywords.help') }}</span>
+      <CommandShortcut class="tracking-normal">?</CommandShortcut>
     </CommandItem>
     <CommandItem value="action-converter" @select="props.run(() => openConverter())">
       <ArrowLeftRight />

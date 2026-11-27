@@ -208,7 +208,7 @@ function submit(event: Event) {
     </form>
 
     <template #footer>
-      <Button v-if="onePage" variant="ghost" class="mr-auto text-destructive max-md:h-11" data-budget-delete @click="deleteOpen = true">
+      <Button v-if="onePage" variant="outline" class="mr-auto text-destructive hover:text-destructive max-md:h-11" data-budget-delete @click="deleteOpen = true">
         {{ t('budget.deleteEllipsis') }}
       </Button>
       <Button variant="outline" class="max-md:h-11" @click="step === 1 || onePage ? (open = false) : (step = 1)">

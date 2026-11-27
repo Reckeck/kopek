@@ -83,10 +83,10 @@ function clear() {
       />
     </div>
     <div class="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
-      <Button variant="ghost" size="sm" @click="setNow">
+      <Button variant="outline" size="sm" @click="setNow">
         {{ props.mode === 'datetime' ? t('ui.now') : props.mode === 'month' ? t('ui.thisMonth') : t('ui.today') }}
       </Button>
-      <Button v-if="!props.required && value" variant="ghost" size="sm" class="text-muted-foreground" @click="clear">
+      <Button v-if="!props.required && value" variant="outline" size="sm" class="text-muted-foreground" @click="clear">
         {{ t('ui.clear') }}
       </Button>
       <Button v-if="props.mode === 'datetime'" size="sm" @click="emit('close')">{{ t('ui.done') }}</Button>

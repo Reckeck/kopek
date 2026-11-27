@@ -106,7 +106,7 @@ const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title:
         <div class="grid w-[20.5rem] min-w-0 gap-3 p-3">
           <MonthPanel v-model="draft" />
           <div class="flex items-center gap-2 border-t border-border pt-2.5 text-sm">
-            <Button variant="ghost" size="sm" class="text-muted-foreground" @click="reset">{{ t('period.reset') }}</Button>
+            <Button variant="outline" size="sm" class="text-muted-foreground" @click="reset">{{ t('period.reset') }}</Button>
             <span class="flex-1" />
             <Button size="sm" @click="apply">{{ t('period.done') }}</Button>
           </div>

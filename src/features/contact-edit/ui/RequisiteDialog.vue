@@ -65,7 +65,9 @@ function remove() {
     </FormField>
     <CurrencyPicker id="contact-requisite-currency" v-model="currency" :label="t('contactEditor.requisite.currency')" allow-empty />
     <template v-if="props.account" #footer-start>
-      <Button type="button" variant="ghost" class="text-destructive" data-requisite-remove @click="remove">{{ t('contactEditor.requisite.remove') }}</Button>
+      <Button type="button" variant="outline" class="text-destructive hover:text-destructive" data-requisite-remove @click="remove">
+        {{ t('contactEditor.requisite.remove') }}
+      </Button>
     </template>
   </FormDialog>
 </template>

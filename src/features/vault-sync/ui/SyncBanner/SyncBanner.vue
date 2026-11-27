@@ -45,7 +45,7 @@ function later(sessionId: string) {
         >
           {{ t('sync.offer.pair') }}
         </Button>
-        <Button size="sm" variant="ghost" @click="later(offer.session_id)">{{ t('sync.offer.later') }}</Button>
+        <Button size="sm" variant="outline" @click="later(offer.session_id)">{{ t('sync.offer.later') }}</Button>
       </div>
     </AlertDescription>
   </Alert>

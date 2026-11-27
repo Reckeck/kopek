@@ -22,6 +22,6 @@ const { t } = useI18n()
       <Play class="size-4" />
       {{ t('rule.check') }}
     </Button>
-    <Button v-if="props.scheme" variant="ghost" @click="emit('scheme')">{{ t('rule.openScheme') }}</Button>
+    <Button v-if="props.scheme" variant="outline" @click="emit('scheme')">{{ t('rule.openScheme') }}</Button>
   </div>
 </template>

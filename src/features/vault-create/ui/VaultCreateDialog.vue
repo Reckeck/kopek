@@ -116,7 +116,7 @@ function onSubmit(event: Event) {
     </form>
 
     <template #footer>
-      <Button variant="ghost" @click="step === 1 ? (open = false) : (step = 1)">
+      <Button variant="outline" @click="step === 1 ? (open = false) : (step = 1)">
         {{ step === 1 ? t('actions.cancel') : t('actions.back') }}
       </Button>
       <Button form="create-form" type="submit" :disabled="busy" :loading="busy">

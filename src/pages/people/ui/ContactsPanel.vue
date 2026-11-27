@@ -7,6 +7,7 @@ import { RouterLink } from 'vue-router'
 import { Money } from '@/entities/currency'
 import { ContactEditor } from '@/features/contact-edit'
 import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
 import { DetailPanel } from '@/shared/ui/detail-panel'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
@@ -75,12 +76,12 @@ function pickTab(value: unknown) {
         <ToggleGroupItem v-for="value in TABS" :key="value" :value="value" class="flex-1">{{ t(`contactsScreen.tab.${value}`) }}</ToggleGroupItem>
       </ToggleGroup>
       <ContactAbout v-if="debt.contact.value" :contact="debt.contact.value" :tab="tab" />
-      <div class="flex gap-2">
-        <Button class="h-11 flex-1 text-base" data-contacts-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
+      <ButtonRow>
+        <Button class="h-11 text-base" data-contacts-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
           {{ t(side === 'settled' ? 'peopleScreen.recordDebt' : 'peopleScreen.recordReturn') }}
         </Button>
-        <Button variant="outline" class="h-11 bg-card px-5 text-base" data-contacts-panel-edit @click="editing = true">{{ t('contactEditor.edit') }}</Button>
-      </div>
+        <Button variant="outline" class="h-11 bg-card text-base" data-contacts-panel-edit @click="editing = true">{{ t('contactEditor.edit') }}</Button>
+      </ButtonRow>
       <SettleDebtDialog v-model:open="settle" :debt="debt" />
       <DebtDialog v-model:open="lend" :person="props.contactId" />
       <ContactEditor v-model:open="editing" :contact="debt.contact.value" />

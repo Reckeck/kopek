@@ -30,15 +30,15 @@ const remove = useTxDelete(() => {
     </Button>
     <Button
       type="button"
-      variant="ghost"
-      class="h-11 bg-destructive-soft px-5 text-base text-destructive hover:bg-destructive-soft/80"
-      :class="phone && 'flex-1'"
+      :variant="phone ? 'secondary' : 'outline'"
+      class="h-11 px-5 text-base text-destructive hover:text-destructive"
+      :class="phone ? 'flex-1 bg-destructive-soft hover:bg-destructive-soft' : 'border-border-strong bg-card'"
       :loading="remove.isPending.value"
       data-quick-edit-delete
       @click="remove.mutate(props.tx)"
     >
       <Trash2 class="size-5" />{{ t('actions.delete') }}
     </Button>
-    <Button v-if="!phone" type="button" variant="ghost" class="h-11 px-5 text-base" @click="emit('close')">{{ t('actions.cancel') }}</Button>
+    <Button v-if="!phone" type="button" variant="outline" class="h-11 px-5 text-base" @click="emit('close')">{{ t('actions.cancel') }}</Button>
   </div>
 </template>

@@ -76,7 +76,7 @@ function apply() {
           {{ t('filter.more') }}
           <Badge v-if="props.moreActive" variant="secondary" class="h-5 px-1.5 tabular-nums">{{ props.moreActive }}</Badge>
         </Button>
-        <Button v-if="props.active > 0" variant="ghost" class="shrink-0" @click="emit('reset')">
+        <Button v-if="props.active > 0" variant="outline" class="shrink-0" @click="emit('reset')">
           <X class="size-4" />
           {{ t('filter.reset', { count: props.active }) }}
         </Button>
@@ -95,7 +95,7 @@ function apply() {
       <div class="flex flex-wrap items-center gap-3">
         <slot name="switches" />
         <span class="flex-1" />
-        <Button variant="ghost" size="sm" class="text-muted-foreground" @click="emit('clear')">{{ t('period.reset') }}</Button>
+        <Button variant="outline" size="sm" class="text-muted-foreground" @click="emit('clear')">{{ t('period.reset') }}</Button>
         <Button size="sm" data-filter-apply @click="apply">{{ props.applyLabel }}</Button>
       </div>
     </div>

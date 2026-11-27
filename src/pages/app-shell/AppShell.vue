@@ -49,6 +49,7 @@ import { AppHeader } from './ui/app-header'
 import { AppSidebar } from './ui/app-sidebar'
 import { CommandPalette } from './ui/command-palette'
 import { EntityHost } from './ui/entity-host'
+import { HelpDialog } from './ui/help-dialog'
 import { SandboxBar } from './ui/sandbox-bar'
 import { call } from '@/shared/api/ipc'
 import { useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
@@ -221,6 +222,7 @@ const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLEl
     <MoneyCardHost />
     <EntityHost />
     <ConverterDialog />
+    <HelpDialog />
     <QuickAddDialog v-model:open="quickAddOpen" />
     <SyncPairingDialog />
     <SyncPlanDialog />

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
 import { cn } from '@/shared/lib/utils'
 
 import { cardIf, cardNext } from '../lib/card-view'
@@ -32,11 +33,11 @@ const line = computed(() => {
       <p class="figure break-words">{{ props.card.name }}</p>
       <p class="text-sm text-muted-foreground">{{ line }}</p>
     </div>
-    <div class="grid grid-cols-2 gap-2">
+    <ButtonRow>
       <Button variant="outline" class="h-11" data-automation-check @click="emit('check')">{{ t('automationCard.hero.check') }}</Button>
-      <Button variant="ghost" class="h-11" data-automation-switch @click="emit('toggle')">
+      <Button variant="outline" class="h-11" data-automation-switch @click="emit('toggle')">
         {{ t(props.card.active ? 'automationCard.hero.turnOff' : 'automationCard.hero.turnOn') }}
       </Button>
-    </div>
+    </ButtonRow>
   </div>
 </template>

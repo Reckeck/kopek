@@ -178,7 +178,7 @@ const save = useMutation({
       />
     </form>
     <template #footer>
-      <Button variant="ghost" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
+      <Button variant="outline" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button class="max-md:h-11 max-md:flex-1" form="salary-form" type="submit" :disabled="save.isPending.value">{{ t('actions.create') }}</Button>
     </template>
   </Dialog>

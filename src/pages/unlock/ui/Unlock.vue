@@ -43,7 +43,7 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
         <Button variant="outline" size="lg" class="w-full bg-card" data-recents-other @click="fileOpen = true">
           {{ t('unlockScreen.welcomeHave') }}
         </Button>
-        <Button variant="ghost" size="lg" class="w-full" data-tour="unlock-sandbox" data-sandbox-open :loading="sandbox.isPending.value" @click="sandbox.mutate()">
+        <Button variant="outline" size="lg" class="w-full" data-tour="unlock-sandbox" data-sandbox-open :loading="sandbox.isPending.value" @click="sandbox.mutate()">
           {{ t('unlockScreen.welcomeExample') }}
         </Button>
       </div>

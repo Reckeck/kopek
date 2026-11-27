@@ -134,7 +134,7 @@ function confirm() {
         >
           {{ t('actions.delete') }}
         </Button>
-        <Button variant="ghost" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="outline" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
       </div>
     </div>
   </Dialog>

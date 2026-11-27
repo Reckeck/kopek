@@ -4,6 +4,7 @@ import { ArrowLeftRight, SlidersHorizontal } from 'lucide-vue-next'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
 
 /**
  * The category's actions: on a phone (475463) the pills «Изменить лимит» and «Перенести из другой» under the chart; on
@@ -25,10 +26,10 @@ const isPhone = useIsPhone()
       <ArrowLeftRight class="size-4.5" />{{ t('budgetCategory.moveFrom') }}
     </Button>
   </div>
-  <div v-else class="grid grid-cols-2 gap-3" data-tour="category-actions" data-category-actions>
+  <ButtonRow v-else class="gap-3" data-tour="category-actions" data-category-actions>
     <Button class="h-11" :disabled="!props.over" data-category-move @click="emit('move')">{{ t('budgetCategory.moveFrom') }}</Button>
     <Button variant="outline" class="h-11" data-category-edit @click="emit('edit')">
       {{ t('budgetCategory.editLimit') }}
     </Button>
-  </div>
+  </ButtonRow>
 </template>

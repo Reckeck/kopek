@@ -11,6 +11,7 @@ import { provideTxContext } from '@/shared/lib/tx-context'
 import { openTxDetails } from '@/shared/lib/tx-details'
 import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
 import { DetailPanel } from '@/shared/ui/detail-panel'
 import { SectionState } from '@/shared/ui/section-state'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -66,14 +67,14 @@ const lend = ref(false)
           <template v-if="!debt.parts.value.length">&nbsp;</template>
         </p>
       </div>
-      <div class="flex gap-2">
-        <Button class="h-11 flex-1 text-base" data-people-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
+      <ButtonRow>
+        <Button class="h-11 text-base" data-people-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
           {{ t(side === 'settled' ? 'peopleScreen.recordDebt' : 'peopleScreen.recordReturn') }}
         </Button>
-        <Button variant="outline" class="h-11 bg-card px-5 text-base" :disabled="side !== 'owesMe'" data-people-panel-remind @click="remind = true">
+        <Button variant="outline" class="h-11 bg-card text-base" :disabled="side !== 'owesMe'" data-people-panel-remind @click="remind = true">
           {{ t('peopleScreen.remind') }}
         </Button>
-      </div>
+      </ButtonRow>
       <section class="grid min-w-0 gap-1" data-people-panel-history>
         <div class="flex items-center justify-between gap-3">
           <h3 class="text-base font-medium">{{ t('peopleScreen.history', { name: debt.contact.value?.name ?? '' }) }}</h3>

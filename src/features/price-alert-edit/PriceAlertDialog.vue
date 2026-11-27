@@ -143,7 +143,7 @@ const save = useMutation({
       <SwitchRow id="alert-once" v-model="once" :label="t('alert.once')" />
     </form>
     <template #footer>
-      <Button variant="ghost" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
+      <Button variant="outline" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button class="max-md:h-11 max-md:flex-1" form="price-alert-form" type="submit" :disabled="save.isPending.value">{{ t('actions.save') }}</Button>
     </template>
   </Dialog>

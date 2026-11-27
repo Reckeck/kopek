@@ -184,7 +184,7 @@ const save = useMutation({
       <p v-if="props.reminder?.source" class="pt-2 text-xs text-muted-foreground">{{ t('reminder.autoEditHint') }}</p>
       <Button type="submit" class="mt-3 h-11 w-full text-base" :loading="save.isPending.value" data-reminder-save>{{ t('actions.save') }}</Button>
       <div v-if="props.reminder" class="flex flex-wrap items-center justify-center gap-2 pt-2">
-        <Button type="button" variant="ghost" :disabled="setDone.isPending.value" data-reminder-done @click="setDone.mutate(props.reminder)">
+        <Button type="button" variant="outline" :disabled="setDone.isPending.value" data-reminder-done @click="setDone.mutate(props.reminder)">
           {{ props.reminder.done ? t('reminder.reopen') : t('reminder.done') }}
         </Button>
         <ConfirmButton

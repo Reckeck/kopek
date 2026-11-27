@@ -11,6 +11,7 @@ import { categoryKeyLabel, categoryLabel } from '@/shared/lib/categories'
 import { categoryIcon } from '@/shared/lib/category-icons'
 import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
 
 import { markOf, rulesOf } from '../lib/category-rules'
 import CategoryChildren from './CategoryChildren.vue'
@@ -88,15 +89,15 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
       @add="emit('addChild')"
     />
     <CategoryRules :rules="own" :ids="props.ids" @edit="(rule) => emit('rule', rule)" />
-    <div class="flex flex-wrap gap-2" data-category-details-actions>
+    <ButtonRow stack data-category-details-actions>
       <Button variant="outline" class="gap-1.5" data-category-edit @click="emit('edit')"><Pencil class="size-4" />{{ t('actions.edit') }}</Button>
       <Button variant="outline" class="gap-1.5" data-category-archive @click="archive.mutate({ category, archived: !category.archived })">
         <component :is="category.archived ? ArchiveRestore : Archive" class="size-4" />
         {{ t(category.archived ? 'categoriesScreen.actions.restore' : 'categoriesScreen.actions.archive') }}
       </Button>
-      <Button variant="ghost" class="gap-1.5 text-destructive hover:text-destructive" data-category-delete @click="emit('delete')">
+      <Button variant="outline" class="gap-1.5 text-destructive hover:text-destructive" data-category-delete @click="emit('delete')">
         <Trash2 class="size-4" />{{ t('actions.delete') }}
       </Button>
-    </div>
+    </ButtonRow>
   </div>
 </template>

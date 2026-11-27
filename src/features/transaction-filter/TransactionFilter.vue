@@ -148,7 +148,7 @@ function show() {
       </FilterPanel>
       <template #footer>
         <Button class="h-11 flex-1 text-base" data-filter-apply @click="show">{{ applyLabel }}</Button>
-        <Button variant="ghost" class="h-11 text-base" data-filter-reset @click="clear">{{ t('period.reset') }}</Button>
+        <Button variant="outline" class="h-11 text-base" data-filter-reset @click="clear">{{ t('period.reset') }}</Button>
         <div class="flex basis-full justify-center"><SaveFilterButton :filter="draft" /></div>
       </template>
     </Dialog>

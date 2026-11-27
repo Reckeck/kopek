@@ -108,7 +108,7 @@ const ROW = 'flex min-h-16 items-center gap-3 py-2'
       <!-- The board's actions sit right under the rows, without the footer's rule. -->
       <div class="flex w-full gap-2 pt-1">
         <Button class="h-11 flex-1 text-base" :loading="close.isPending.value" data-event-close @click="submit">{{ t('eventScreen.close.submit') }}</Button>
-        <Button variant="ghost" class="h-11 px-5 text-base" data-event-later @click="open = false">{{ t('eventScreen.close.later') }}</Button>
+        <Button variant="outline" class="h-11 px-5 text-base" data-event-later @click="open = false">{{ t('eventScreen.close.later') }}</Button>
       </div>
     </div>
   </Dialog>

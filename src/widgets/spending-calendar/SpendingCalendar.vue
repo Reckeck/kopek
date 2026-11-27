@@ -46,7 +46,7 @@ function pick(date: string) {
 </script>
 
 <template>
-  <div class="grid max-w-240 grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-spending-calendar>
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-spending-calendar>
     <Card flush class="grid gap-3 p-4" data-tour="calendar-grid">
       <MonthCalendar
         v-model:month="month"

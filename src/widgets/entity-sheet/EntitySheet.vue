@@ -7,6 +7,7 @@ import { Money } from '@/entities/currency'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
 import { ENTITY_ICONS, EntityBack, useEntityActions } from '@/shared/ui/entity-link'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { SectionState } from '@/shared/ui/section-state'
@@ -67,7 +68,7 @@ const actions = computed(() => (card.value && !card.value.missing ? actionsOf(ca
               <Money :amount="card.value" :currency="card.currency" />
             </p>
 
-            <div v-if="actions.length" class="flex flex-wrap gap-2" data-tour="entity-actions">
+            <ButtonRow v-if="actions.length" :stack="actions.length > 3" data-tour="entity-actions">
               <Button
                 v-for="action in actions"
                 :key="action.id"
@@ -80,7 +81,7 @@ const actions = computed(() => (card.value && !card.value.missing ? actionsOf(ca
                 <component :is="action.icon" class="size-4" />
                 {{ action.label }}
               </Button>
-            </div>
+            </ButtonRow>
 
             <EntityRelations v-if="card.groups.length" :groups="card.groups" />
             <p v-else class="text-xs text-muted-foreground">{{ t('entity.noRelations') }}</p>

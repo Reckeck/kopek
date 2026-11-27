@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<FormDialogProps>(), {
   pending: false,
   phoneSubmitOnly: false,
   overlay: undefined,
-  cancelVariant: 'ghost',
+  cancelVariant: 'outline',
 })
 const emit = defineEmits<{ 'update:open': [boolean]; submit: [Event] }>()
 

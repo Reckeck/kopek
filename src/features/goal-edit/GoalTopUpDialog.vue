@@ -40,7 +40,6 @@ const save = useMutation({
   <FormDialog
     v-model:open="open"
     overlay="goal-top-up"
-    cancel-variant="outline"
     form-id="goal-top-up-form"
     :title="t('goalCard.topUpTitle', { name: props.goal.name })"
     :submit-label="t('goalCard.topUp')"

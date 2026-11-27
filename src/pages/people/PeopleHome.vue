@@ -9,6 +9,7 @@ import { NewEventDialog } from '@/features/shared-event-create'
 import { useIsPhone } from '@/shared/lib/phone'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
 import { PageColumn } from '@/shared/ui/page-container'
 
 import { usePeopleDebts } from './model/use-people-debts'
@@ -44,13 +45,13 @@ function created(contact: Contact) {
 
 <template>
   <div v-if="isPhone" class="grid grid-cols-1 gap-4" data-people="phone">
-    <div class="grid grid-cols-2 gap-2" data-people-actions>
+    <ButtonRow data-people-actions>
       <!-- Two halves of 360 px hold the words, not a second icon. -->
       <Button class="h-11 min-w-0" data-tour="people-split" data-people-split @click="split">{{ t('peopleScreen.split') }}</Button>
       <Button variant="outline" class="h-11 min-w-0 bg-card" data-people-new-contact @click="creatingContact = true">
         <Plus class="size-5" />{{ t('contactsScreen.new') }}
       </Button>
-    </div>
+    </ButtonRow>
     <PeopleEmpty v-if="people.empty.value" @event="creatingEvent = true" />
     <template v-else>
       <PeopleSummary :owed-to-me="people.totals.value.owedToMe" :i-owe="people.totals.value.iOwe" :currency="people.currency.value" :loading="people.pending.value" />

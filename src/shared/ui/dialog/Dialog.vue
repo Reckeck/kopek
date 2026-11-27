@@ -97,7 +97,13 @@ function focusFirstField(event: Event) {
         <slot />
       </div>
 
-      <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2" :class="props.bareFooter ? 'px-4 pt-0 pb-2' : 'border-t border-border p-4'">
+      <!-- Phone: the footer's buttons share one line (Q23); a «footer-start» group keeps its own width. -->
+      <footer
+        v-if="$slots.footer"
+        class="flex items-center justify-end gap-2 [&>button]:min-w-0 [&>button]:flex-1"
+        :class="props.bareFooter ? 'px-4 pt-0 pb-2' : 'border-t border-border p-4'"
+        data-button-row
+      >
         <slot name="footer" />
       </footer>
     </DrawerContent>

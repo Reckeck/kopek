@@ -6,6 +6,7 @@ import { Money } from '@/entities/currency'
 import { formatChartSpan, spanDelta, spanIndexes, spanOperations } from '@/shared/lib/chart-span'
 import { useChartSpan } from '@/shared/lib/use-chart-span'
 import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
 import { ChartSpanHead, ChartSpanLink } from '@/shared/ui/chart-span'
 import { Skeleton } from '@/shared/ui/skeleton'
 
@@ -71,13 +72,13 @@ const name = computed(() => props.debt.contact.value?.name ?? '')
       <ChartSpanLink v-if="spanned" :to="spanned.to" class="-my-1" />
       <DebtMarkers :debt="props.debt" />
     </template>
-    <div class="flex gap-2">
-      <Button class="h-11 flex-1 text-base" data-contact-return @click="side === 'settled' ? emit('lend') : emit('settle')">
+    <ButtonRow>
+      <Button class="h-11 text-base" data-contact-return @click="side === 'settled' ? emit('lend') : emit('settle')">
         {{ t(side === 'settled' ? 'peopleScreen.recordDebt' : 'peopleScreen.recordReturn') }}
       </Button>
-      <Button variant="outline" class="h-11 bg-card px-4 text-base" data-contact-remind :disabled="side !== 'owesMe'" @click="emit('remind')">
+      <Button variant="outline" class="h-11 bg-card text-base" data-contact-remind :disabled="side !== 'owesMe'" @click="emit('remind')">
         {{ t('peopleScreen.remind') }}
       </Button>
-    </div>
+    </ButtonRow>
   </section>
 </template>

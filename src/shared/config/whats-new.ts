@@ -31,10 +31,12 @@ import { WHATS_NEW_BUDGET_LIMITS } from './whats-new.budget-limits.ts'
 import { WHATS_NEW_CATEGORY_PICKER } from './whats-new.category-picker.ts'
 import { WHATS_NEW_CORE_GAPS } from './whats-new.core-gaps.ts'
 import { WHATS_NEW_FEWER_PAGES_Q49 } from './whats-new.fewer-pages-q49.ts'
+import { WHATS_NEW_HELP } from './whats-new.help.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_HELP,
   ...WHATS_NEW_FEWER_PAGES_Q49,
   ...WHATS_NEW_CATEGORY_PICKER,
   ...WHATS_NEW_CORE_GAPS,
