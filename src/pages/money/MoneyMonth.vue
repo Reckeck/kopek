@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 
 import { useIsPhone } from '@/shared/lib/phone'
 
+import { useBudgetMonth } from './model/use-budget-month'
 import { useMonthView } from './model/use-month-view'
 import BudgetSwitch from './ui/BudgetSwitch.vue'
 import LimitsDialog from './ui/LimitsDialog.vue'
@@ -15,10 +16,11 @@ import MonthUpcoming from './ui/month/MonthUpcoming.vue'
 /**
  * The Budget month (desktop 439638, phone 439319): what is left to the month's end and the pace, then the categories
  * against their limits; the desktop adds the four figures and what the plan still brings this month.
- * With no limits at all it is the empty screen of boards 1047842 / 400909.
+ * With no limits at all it is the empty screen of boards 1047842 / 400909. A closed month (`?month=`) shows its result
+ * instead of the pace and has nothing ahead, so its categories take the whole width.
  */
 const isPhone = useIsPhone()
-const view = useMonthView()
+const view = useMonthView(useBudgetMonth())
 const empty = computed(() => view.budgets.empty.value)
 const limitsOpen = ref(false)
 </script>
@@ -35,8 +37,8 @@ const limitsOpen = ref(false)
     <template v-else>
       <MonthFigures :view="view" />
       <div class="grid grid-cols-2 items-start gap-6">
-        <MonthCategories :view="view" />
-        <MonthUpcoming :view="view" />
+        <MonthCategories :class="view.isPast.value && 'col-span-2'" :view="view" />
+        <MonthUpcoming v-if="!view.isPast.value" :view="view" />
       </div>
     </template>
   </div>

@@ -23,6 +23,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     key: 'nav.section.operations',
     root: 'transactions',
     routes: ['transactions', 'transactions-calendar', 'transactions-day', 'transactions-bonuses', 'crypto-operations'],
+    // The calendar is the switch's other screen: the phone's bar has no Back there (board 374275).
+    tops: ['transactions-calendar'],
   },
   {
     id: 'budget',
@@ -35,6 +37,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'money-plan',
       'money-pace',
       'money-category',
+      'money-goal',
       'money-where',
       'money-calculator',
       'money-health',
@@ -53,7 +56,16 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     icon: TrendingUp,
     key: 'nav.section.capital',
     root: 'stores',
-    routes: ['stores', 'wallet', 'wallet-settings', 'money-wealth', 'money-investments', 'crypto-positions'],
+    routes: [
+      'stores',
+      'wallet',
+      'wallet-history',
+      'wallet-statement',
+      'wallet-settings',
+      'money-wealth',
+      'money-investments',
+      'crypto-positions',
+    ],
   },
 ]
 

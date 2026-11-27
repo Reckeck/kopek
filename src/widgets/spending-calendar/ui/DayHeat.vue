@@ -44,18 +44,21 @@ const heading = computed(() => {
 </script>
 
 <template>
-  <Card flush class="grid gap-3 p-5" data-day-heat data-tour="day-heat">
-    <div class="grid gap-0.5">
-      <p class="text-sm text-muted-foreground">{{ heading }}</p>
-      <p class="figure truncate"><Money :amount="spent" :currency="props.month.currency" :decimals="0" :convert="false" /></p>
-      <p v-if="compare || limit !== null" class="text-sm" :class="over ? 'text-destructive' : 'text-muted-foreground'" data-day-compare>
-        <template v-if="compare">{{ compare }}</template>
-        <template v-if="compare && limit !== null"> · </template>
-        <template v-if="limit !== null">
-          {{ t('dayScreen.limit') }} <Money :amount="limit" :currency="props.month.currency" :decimals="0" :convert="false" />
-        </template>
-      </p>
+  <Card flush class="p-5" data-day-heat data-tour="day-heat">
+    <!-- the card's content box: the 12 px between the figure and the map is its gap (board 409200) -->
+    <div class="grid gap-3">
+      <div class="grid gap-0.5">
+        <p class="text-sm text-muted-foreground">{{ heading }}</p>
+        <p class="figure truncate"><Money :amount="spent" :currency="props.month.currency" :decimals="0" :convert="false" /></p>
+        <p v-if="compare || limit !== null" class="text-sm" :class="over ? 'text-destructive' : 'text-muted-foreground'" data-day-compare>
+          <template v-if="compare">{{ compare }}</template>
+          <template v-if="compare && limit !== null"> · </template>
+          <template v-if="limit !== null">
+            {{ t('dayScreen.limit') }} <Money :amount="limit" :currency="props.month.currency" :decimals="0" :convert="false" />
+          </template>
+        </p>
+      </div>
+      <MonthHeatGrid :month="props.month" :selected="props.date" :over="over" @pick="emit('pick', $event)" />
     </div>
-    <MonthHeatGrid :month="props.month" :selected="props.date" :over="over" @pick="emit('pick', $event)" />
   </Card>
 </template>

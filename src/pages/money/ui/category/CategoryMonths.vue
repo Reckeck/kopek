@@ -54,7 +54,7 @@ const readout = computed(() => {
   const month = months.value[current.value]
   const bar = chart.value.bars[current.value]
   if (!month || !bar) return null
-  const running = current.value === months.value.length - 1
+  const running = !props.view.isPast && current.value === months.value.length - 1
   const name = running
     ? t('budgetCategory.monthSoFar', { month: longName(month.key), days: Number(props.view.today.slice(8)) })
     : longName(month.key)
@@ -118,7 +118,15 @@ const summary = computed(() => props.view.summary.value)
             stroke-width="1"
             stroke-dasharray="4 4"
           />
-          <line v-if="readout" :x1="readout.bar.center" :x2="readout.bar.center" :y1="RESULT_CHART.top - 8" :y2="readout.bar.y" class="stroke-strong" stroke-width="1" />
+          <line
+            v-if="readout && hovered !== null"
+            :x1="readout.bar.center"
+            :x2="readout.bar.center"
+            :y1="RESULT_CHART.top - 8"
+            :y2="readout.bar.y"
+            class="stroke-strong"
+            stroke-width="1"
+          />
           <text
             v-for="(bar, index) in chart.bars"
             :key="`label-${months[index]?.key}`"
@@ -138,7 +146,7 @@ const summary = computed(() => props.view.summary.value)
           {{ t('budgetCategory.limitLabel') }} <Money :amount="limit" :currency="props.view.spentCurrency.value" :decimals="0" />
         </p>
         <div
-          v-if="readout"
+          v-if="readout && hovered !== null"
           class="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg bg-foreground px-2.5 py-1.5 text-2xs font-medium whitespace-nowrap text-background"
           :style="{ left: `${readout.left}px` }"
           data-category-months-readout

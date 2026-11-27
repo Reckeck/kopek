@@ -9,14 +9,6 @@ const overlay = (id) => `[data-overlay="${id}"]`
 // The pairs of the screens that are rebuilt; the rest come back with their W4 tasks (T72).
 export const NESTED = [
   {
-    id: 'confirm-in-goal-sheet',
-    route: '/money/plan',
-    open: [{ query: { open: 'goal:{goal}' } }],
-    parent: '[data-goal-card]',
-    child: overlay('goal-delete'),
-    openChild: [{ click: '[data-goal-delete]' }],
-  },
-  {
     id: 'select-in-dialog',
     route: '/automations/alerts',
     open: [{ query: { new: 'alert' } }],

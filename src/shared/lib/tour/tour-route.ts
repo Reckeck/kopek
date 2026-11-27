@@ -1,7 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 /** Routes that show one wallet: a tour there needs a wallet to show. */
-const WALLET_ROUTES = new Set(['wallet', 'wallet-settings'])
+const WALLET_ROUTES = new Set(['wallet', 'wallet-history', 'wallet-statement', 'wallet-settings'])
 /** A What's-new point may open a settings group instead of a screen. */
 const SETTINGS_PREFIX = 'settings:'
 

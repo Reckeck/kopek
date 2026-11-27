@@ -37,8 +37,8 @@ const props = withDefaults(defineProps<GoalDialogProps>(), {
 })
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ saved: [goal: Goal] }>()
-/** An edited goal's own rows (what fills it, its files) and actions (`Delete goal`) come from the card. */
-defineSlots<{ extras?(): unknown; actions?(): unknown }>()
+/** An edited goal's own rows (what fills it, its files) come from its screen. */
+defineSlots<{ extras?(): unknown }>()
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
@@ -230,17 +230,9 @@ function submit(event: Event) {
     <slot name="extras" />
     </fieldset>
 
+    <!-- Board 529064: one full-width «Создать цель»; the cross and Esc close. -->
     <template #footer>
-      <slot name="actions" />
-      <span v-if="$slots.actions" class="flex-1" />
-      <Button variant="outline" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
-      <Button
-        form="goal-form"
-        type="submit"
-        class="max-md:h-11 max-md:flex-1"
-        :disabled="save.isPending.value"
-        data-wizard-save
-      >
+      <Button form="goal-form" type="submit" class="h-11 w-full text-base" :disabled="save.isPending.value" data-wizard-save>
         {{ saveLabel }}
       </Button>
     </template>

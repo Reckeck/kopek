@@ -2,7 +2,7 @@
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
-/** A card's head on the account page (board 386151, Card header): the title and «Все ›» / «Изменить ›». */
+/** A card's head on the account page (board 386151, Card header): the title and «Все ›» / «Изменить ›» (or the `link` slot). */
 defineProps<{ title: string; link?: string; to?: RouteLocationRaw }>()
 </script>
 
@@ -15,7 +15,7 @@ defineProps<{ title: string; link?: string; to?: RouteLocationRaw }>()
       class="inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm font-medium text-muted-foreground
         hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      {{ link }}
+      <slot name="link">{{ link }}</slot>
       <ChevronRight class="size-4" />
     </RouterLink>
   </div>

@@ -16,7 +16,7 @@ const subtitle = (item: UpcomingItem) => [formatDayMonth(item.date), t(`homeScre
 
 <template>
   <Card flush class="overflow-hidden" data-calendar-ahead>
-    <h3 class="px-4 pt-4 pb-1 text-lead font-semibold">{{ t('calendar.ahead') }}</h3>
+    <h3 class="px-4 pt-4 pb-2 text-base font-medium">{{ t('calendar.ahead') }}</h3>
     <div class="divide-y divide-border">
       <ListRow
         v-for="item in props.items"

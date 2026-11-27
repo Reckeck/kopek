@@ -75,4 +75,9 @@ export interface ButtonProps {
    * spinner, so the button keeps its width (rule 17); it is disabled meanwhile.
    */
   loading?: boolean
+  /**
+   * Render the one child (a `RouterLink`, a trigger) with the button's look instead of a `<button>` around it: the
+   * child takes the classes and attributes, so a link styled as a button stays a link.
+   */
+  asChild?: boolean
 }

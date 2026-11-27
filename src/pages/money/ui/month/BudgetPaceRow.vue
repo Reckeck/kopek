@@ -10,8 +10,8 @@ import { Button } from '@/shared/ui/button'
 import PaceBar from './PaceBar.vue'
 
 /** A category against its limit (boards 439638, 439319): name, spent «из» limit, the pace bar, what is left or over.
- * `pace` is the month's tick (`monthElapsed`), one for the whole screen. */
-const props = defineProps<{ budget: Budget; status: BudgetStatus | null; name: string; pace: number }>()
+ * `pace` is the month's tick (`monthElapsed`), one for the whole screen; `month` a closed month the row's link carries. */
+const props = defineProps<{ budget: Budget; status: BudgetStatus | null; name: string; pace: number; month?: string }>()
 const { t } = useI18n()
 
 const bar = computed(() => budgetBar(Number(props.status?.used ?? 0), props.budget.warn))
@@ -26,7 +26,7 @@ const category = computed(() => {
 <template>
   <div class="relative grid gap-2 px-4 py-3" :data-focus-row="props.budget.id" data-budget-row>
     <Button v-if="category" as-child variant="ghost" size="block" class="absolute inset-0 rounded-none p-0 hover:bg-transparent">
-      <RouterLink :to="{ name: 'money-category', params: { key: category } }" :aria-label="props.name" data-budget-row-open />
+      <RouterLink :to="{ name: 'money-category', params: { key: category }, query: props.month ? { month: props.month } : {} }" :aria-label="props.name" data-budget-row-open />
     </Button>
     <div class="flex items-baseline gap-2">
       <p class="min-w-0 flex-1 truncate text-base font-medium">{{ props.name }}</p>

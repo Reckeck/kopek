@@ -3,7 +3,7 @@
 import { txKind, txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockNotices } from '../demo'
 import { upcoming } from '../planning/budget-calc'
-import { flows, meta, money, monthsOf } from './flows'
+import { flows, inReportTerms, meta, money, monthsOf } from './flows'
 import type { AnalyticsMockContext } from './flows'
 import { mockInsights } from './overview'
 import { cashflow, categories, networth, yearReport } from './reports'
@@ -20,11 +20,11 @@ function bareReport(kind: ReportKind, filter: ReportFilter, ctx: AnalyticsMockCo
   const months = monthsOf(filter, kind)
   switch (kind) {
     case 'cashflow':
-      return { cashflow: cashflow(ctx, months, filter) }
+      return { cashflow: cashflow(inReportTerms(ctx, filter), months, filter) }
     case 'year':
       return { year: yearReport(ctx, months, filter) }
     case 'categories':
-      return { categories: categories(ctx, months, filter) }
+      return { categories: categories(inReportTerms(ctx, filter), months, filter) }
     case 'networth':
       return { networth: networth(ctx, months, filter) }
     case 'stores':

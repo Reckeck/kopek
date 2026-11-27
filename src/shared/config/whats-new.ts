@@ -10,11 +10,22 @@ import type { WhatsNewEntry } from './whats-new.types'
 import { WHATS_NEW_ARCHIVE } from './whats-new.archive.ts'
 import { WHATS_NEW_AUTUMN } from './whats-new.autumn.ts'
 import { WHATS_NEW_CRYPTO_NETWORK } from './whats-new.crypto-network.ts'
+import { WHATS_NEW_GOAL_SCREEN } from './whats-new.goal-screen.ts'
 import { WHATS_NEW_NOVEMBER } from './whats-new.november.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_GOAL_SCREEN,
+  {
+    id: 'accounts',
+    date: '2026-11-27',
+    points: [
+      { key: 'page', route: 'wallet' },
+      { key: 'history', route: 'wallet-history' },
+      { key: 'statement', route: 'wallet-statement' },
+    ],
+  },
   {
     id: 'events',
     date: '2026-11-27',
@@ -61,6 +72,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       { key: 'categories', route: 'money' },
       { key: 'transfers', route: 'money' },
       { key: 'plan', route: 'money-plan' },
+      { key: 'months', route: 'money' },
     ],
   },
   {
@@ -71,6 +83,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       { key: 'parts', route: 'transactions' },
       { key: 'chain', route: 'transactions' },
       { key: 'day', route: 'transactions-calendar' },
+      { key: 'planned', route: 'transactions-calendar' },
     ],
   },
   {

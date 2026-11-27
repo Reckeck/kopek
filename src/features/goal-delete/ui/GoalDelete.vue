@@ -12,7 +12,7 @@ import { useGoalDelete } from '../model/use-goal-delete'
 
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<GoalDeleteProps>()
+const props = withDefaults(defineProps<GoalDeleteProps>(), { label: undefined, quiet: false })
 const emit = defineEmits<{ deleted: [] }>()
 
 const { t } = useI18n()
@@ -36,8 +36,8 @@ function confirm() {
 </script>
 
 <template>
-  <Button v-bind="$attrs" variant="outline" data-goal-delete @click="open = true">
-    <Trash2 class="size-4" />
+  <Button v-bind="$attrs" :variant="props.quiet ? 'ghost' : 'outline'" data-goal-delete @click="open = true">
+    <Trash2 v-if="!props.quiet" class="size-4" />
     {{ props.label ?? t('actions.delete') }}
   </Button>
   <Dialog overlay="goal-delete" v-model:open="open" size="sm" :title="t('goalDelete.title', { name: props.progress.goal.name })">

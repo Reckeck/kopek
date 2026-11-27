@@ -48,7 +48,7 @@ const links = computed(() => props.flow.links.map((link) => link.tx))
       <Button
         variant="ghost"
         size="block"
-        class="absolute inset-0 rounded-sm p-0 hover:bg-transparent"
+        class="absolute inset-0 rounded-none p-0 hover:bg-transparent active:bg-transparent"
         :aria-label="title"
         :aria-expanded="props.open"
         data-tx-chain-open

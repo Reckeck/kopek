@@ -121,7 +121,7 @@ const readoutLeft = computed(() => {
             stroke-dasharray="4 4"
           />
           <path :d="geometry.path" fill="none" class="stroke-chart-actual" stroke-width="2" stroke-dasharray="4 4" />
-          <line v-if="readout" :x1="readout.spot.x" :x2="readout.spot.x" :y1="56" :y2="readout.spot.y" class="stroke-strong" stroke-width="1" />
+          <line v-if="readout && hovered !== null" :x1="readout.spot.x" :x2="readout.spot.x" :y1="56" :y2="readout.spot.y" class="stroke-strong" stroke-width="1" />
           <g v-for="marker in geometry.markers" :key="marker.index">
             <circle :cx="marker.x" :cy="marker.y" r="8.5" class="fill-card stroke-strong" stroke-width="1" />
             <text :x="marker.x" :y="marker.y + 4" text-anchor="middle" class="fill-foreground text-2xs font-medium">{{ marker.index }}</text>
@@ -153,7 +153,7 @@ const readoutLeft = computed(() => {
         </p>
         <!-- Chart/Tooltip 1108695: dark, radius 8, 11 / 14 / 11 Medium. -->
         <div
-          v-if="readout"
+          v-if="readout && hovered !== null"
           class="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg bg-foreground px-2.5 py-1.5 text-2xs font-medium whitespace-nowrap text-background"
           :style="{ left: `${readoutLeft}px` }"
           data-home-forecast-readout

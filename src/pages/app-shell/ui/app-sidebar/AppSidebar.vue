@@ -38,7 +38,9 @@ const vault = useVaultStore()
 const vaultPath = computed(() => vault.status?.path ?? '')
 const vaultLabel = computed(() => (vault.sandbox ? t('sandbox.sidebar') : t('sidebar.vault')))
 
-const { setOpenMobile, setOpen, narrow } = useSidebar()
+const { setOpenMobile, setOpen, narrow, toggleSidebar, open: unfolded } = useSidebar()
+/** The brand's name for what a click does: fold an open panel, unfold a folded one. */
+const brandAction = computed(() => t(unfolded.value ? 'sidebar.collapse' : 'sidebar.expand'))
 /** A picked section closes the phone's sheet, and the sidebar lying over a narrow window. */
 watch(
   () => route.fullPath,
@@ -64,15 +66,20 @@ const NAV_ITEM = 'h-10 gap-3 rounded-sm px-3 font-medium [&>svg]:size-5'
       <SidebarMenu>
         <SidebarMenuItem>
           <!-- Brand 961272: 36 high (the names), padding 0/8, gap 10; 16 below it to the button. -->
-          <SidebarMenuButton as-child class="h-9 gap-2.5 px-2 py-0 group-data-[collapsible=icon]:p-1.5!" :tooltip="vaultPath || t('app.title')">
-            <RouterLink :to="{ name: 'dashboard' }">
+          <!-- The brand folds and unfolds the panel (like Ctrl+B); «Главная» is the home link (owner, 27.11). -->
+          <SidebarMenuButton
+            class="h-9 gap-2.5 px-2 py-0 group-data-[collapsible=icon]:p-1.5!"
+            :tooltip="`${brandAction} · ${hotkeyLabel('sidebar')}`"
+            :aria-label="brandAction"
+            data-sidebar-brand
+            @click="toggleSidebar()"
+          >
               <!-- Brand 1108268: a 28 px dark square with «₽», the name 14 Medium over «Личное хранилище» 12. -->
               <span class="flex size-7 shrink-0 items-center justify-center rounded-sm bg-foreground text-sm font-medium text-background" aria-hidden="true">₽</span>
               <div class="grid flex-1 text-left">
                 <span class="truncate text-sm leading-5 font-medium">{{ t('app.title') }}</span>
                 <span class="truncate text-xs leading-4 text-muted-foreground" :title="vaultPath">{{ vaultLabel }}</span>
               </div>
-            </RouterLink>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>

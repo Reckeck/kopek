@@ -28,6 +28,8 @@ export const LEDGER_KEYS = [
   ['store'],
   ['store-history'],
   ['store-pnl'],
+  // An account's inflow and outflow by month (its page and statement, board 442759).
+  ['store-months'],
   ['summary'],
   ['stores'],
   ['history'],

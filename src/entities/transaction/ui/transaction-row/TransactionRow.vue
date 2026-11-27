@@ -5,7 +5,6 @@ import { ExternalLink, Paperclip } from 'lucide-vue-next'
 
 import { Badge } from '@/shared/ui/badge'
 import { Checkbox } from '@/shared/ui/checkbox'
-import { IconBadge } from '@/shared/ui/icon-badge'
 import { KeptMark } from '@/shared/ui/kept-mark'
 import { EntityLink } from '@/shared/ui/entity-link'
 import { Button } from '@/shared/ui/button'
@@ -31,6 +30,7 @@ import { useTxContext } from '@/shared/lib/tx-context'
 import { useIsPhone } from '@/shared/lib/phone'
 
 import { txRowIcon, txRowLook } from '../../lib/row-icon'
+import TransactionRowIcon from './TransactionRowIcon.vue'
 import { exchangeLegs, rowLine } from '../../lib/row-line'
 import { txIsImported } from '../../lib/tx-imported'
 import { useTxTitle } from '../../lib/tx-title'
@@ -100,11 +100,9 @@ const explorer = computed(() => txExplorerUrl(props.tx))
 const look = computed(() => txRowLook(kind.value, debt.value))
 const icon = computed(() => txRowIcon(look.value, title.value.category ?? meta.value.categories[0] ?? null))
 
-/** The box over the icon, only for a mouse, only while the row is hovered or focused (rule 16). */
-const HOVER_BOX = [
-  'absolute inset-0 hidden items-center justify-center pointer-fine:flex pointer-fine:opacity-0',
-  'pointer-fine:group-focus-within/row:opacity-100 pointer-fine:group-hover/row:opacity-100',
-]
+/** Picking on a computer: the box stands in the icon's place. */
+const boxInSlot = computed(() => props.selected !== null && !phone.value)
+
 
 function openExplorer() {
   if (explorer.value) void call('open_explorer', { url: explorer.value })
@@ -129,12 +127,13 @@ const line = computed(() => {
 
 <template>
   <TransactionRowCompact v-if="props.density === 'compact'" :tx="props.tx" :store-id="props.storeId" :openable="props.openable"
-    :day-last="props.dayLast" @open="emit('open', $event)" />
+    :day-last="props.dayLast" :dated="props.dated" @open="emit('open', $event)" />
   <!-- 64 px on the phone, 52 px on desktop: two lines, an icon circle, the signed amount (board 438602). -->
   <div v-else class="group/row flex items-center gap-x-3 gap-y-1 py-2" :class="phone ? 'min-h-16 text-base' : 'min-h-13 text-sm'">
-    <!-- Picking: a box before the icon (boards 372546, 373452). -->
+    <!-- Picking on a phone: a box before the icon (board 372546). A computer keeps the row as it was: the box takes the
+         icon's place, as on hover, so picking the first row does not shift the table (owner, 27.11). -->
     <Checkbox
-      v-if="props.selected !== null"
+      v-if="props.selected !== null && phone"
       :model-value="props.selected"
       :aria-label="t('bulk.pick')"
       data-tx-select
@@ -143,21 +142,14 @@ const line = computed(() => {
     <!-- One grey icon for every kind, PC and phone: a word mark (`Correction`) overflowed its column.
          The colour of the amount already tells in from out; the kind's name is in the title.
          Not picking yet, a computer's hover puts the box over the icon: nothing moves (rule 17). -->
-    <span class="relative shrink-0" :title="t(`tx.kindNoun.${kind}`)" data-tx-kind>
-      <IconBadge
-        :icon="icon"
-        size="row"
-        :tone="look === 'topup' ? 'positive' : 'neutral'"
-        :class="pickable && 'pointer-fine:group-focus-within/row:opacity-0 pointer-fine:group-hover/row:opacity-0'"
-      />
-      <span class="sr-only">{{ t(`tx.kindNoun.${kind}`) }}</span>
-      <span
-        v-if="pickable"
-        :class="HOVER_BOX"
-      >
-        <Checkbox :model-value="false" :aria-label="t('bulk.pick')" data-tx-select @click.stop.prevent="(event: MouseEvent) => emit('pick', event.shiftKey)" />
-      </span>
-    </span>
+    <TransactionRowIcon
+      :icon="icon"
+      :positive="look === 'topup'"
+      :kind-noun="t(`tx.kindNoun.${kind}`)"
+      :pickable="pickable"
+      :selected="boxInSlot ? (props.selected ?? false) : null"
+      @pick="(range) => emit('pick', range)"
+    />
 
     <!-- An openable row opens from a see-through button over its body; the wallet names sit above it. -->
     <div class="relative min-w-0 flex-1">
@@ -165,7 +157,7 @@ const line = computed(() => {
         v-if="props.openable"
         variant="ghost"
         size="block"
-        class="absolute inset-0 rounded-sm p-0 hover:bg-transparent"
+        class="absolute inset-0 rounded-none p-0 hover:bg-transparent active:bg-transparent"
         :title="t('txDetails.open')"
         :aria-label="t('txDetails.open')"
         data-tx-open

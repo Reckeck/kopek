@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 
 import { SectionState } from '@/shared/ui/section-state'
 
+import { balanceLine } from '../lib/balance-line'
 import { useAccount } from '../model/use-account'
 import AccountAbout from './AccountAbout.vue'
 import AccountActions from './AccountActions.vue'
@@ -21,10 +22,12 @@ import SubAccounts from './SubAccounts.vue'
 const { t } = useI18n()
 const route = useRoute()
 const id = computed(() => String(route.params.id ?? ''))
-const { overview, recent } = useAccount(id)
+const { overview, recent, months } = useAccount(id)
 
 const data = computed(() => overview.data.value)
 const store = computed(() => data.value?.store)
+const line = computed(() => (store.value ? balanceLine(store.value, months.data.value ?? []) : null))
+const history = computed(() => ({ name: 'wallet-history', params: { id: id.value } }))
 const kind = computed(() => {
   const value = store.value
   if (!value) return ''
@@ -34,7 +37,7 @@ const kind = computed(() => {
 
 <template>
   <SectionState
-    :loading="overview.isPending.value"
+    :loading="overview.isPending.value || months.isPending.value"
     :error="overview.error.value"
     skeleton="report"
     @retry="overview.refetch()"
@@ -46,6 +49,8 @@ const kind = computed(() => {
           :label="`${store.name} · ${kind}`"
           :amount="data.subtree_base"
           :currency="data.base_currency"
+          :line="line"
+          :to="history"
         />
         <AccountActions class="order-2" :store-id="store.id" :name="store.name" :currency="data.base_currency" />
         <AccountOperations class="order-4" :store-id="store.id" :query="recent" />

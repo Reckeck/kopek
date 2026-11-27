@@ -126,7 +126,7 @@ const lastDay = computed(() => props.view.monthEnd.value)
     </svg>
     <!-- Chart/Tooltip: dark, radius 8, 11 / 14 / 11 Medium. -->
     <div
-      v-if="readout"
+      v-if="readout && hovered !== null"
       class="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg bg-foreground px-2.5 py-1.5 text-2xs font-medium whitespace-nowrap text-background"
       :style="{ left: `${readoutLeft}px` }"
       data-pace-readout

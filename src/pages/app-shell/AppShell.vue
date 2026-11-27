@@ -72,10 +72,10 @@ const { isOnline } = useConnectivity()
 useTourAutostart()
 const { quickAddOpen, openSettings, lock } = useShellActions()
 
-/** On a wallet page the bar names the wallet; elsewhere the screen. */
+/** On a wallet page and its balance history (board 442549) the bar names the wallet; elsewhere the screen. */
 const tree = useStoreTree()
 const walletName = computed(() => {
-  if (route.name !== 'wallet') return null
+  if (route.name !== 'wallet' && route.name !== 'wallet-history') return null
   return flattenStoreTree(tree.data.value ?? []).find((node) => node.store.id === route.params.id)?.store.name ?? null
 })
 // Home says `No connection` in its own bar, with the rates' age (Currency-2 · 8); the red badge is for the other screens.
@@ -101,8 +101,13 @@ const sharedEvent = useQuery({
   enabled: onEvent,
 })
 const eventTitle = computed(() => (onEvent.value ? (sharedEvent.data.value?.event.title ?? null) : null))
+/** A goal (board 529264) is titled by its name: «Отпуск в Грузии» (the same cache entry as its screen). */
+const onGoal = computed(() => route.name === 'money-goal')
+const goals = useQuery({ queryKey: ['goal-progress'], queryFn: () => call<GoalProgress[]>('get_goal_progress'), enabled: onGoal })
+const goalTitle = computed(() => (onGoal.value ? (goals.data.value?.find((entry) => entry.goal.id === route.params.id)?.goal.name ?? null) : null))
 const pageTitle = computed(
-  () => walletName.value ?? dayTitle.value ?? categoryTitle.value ?? contactTitle.value ?? eventTitle.value ?? t(route.meta.i18n ?? 'app.title'),
+  () =>
+    walletName.value ?? dayTitle.value ?? categoryTitle.value ?? contactTitle.value ?? eventTitle.value ?? goalTitle.value ?? t(route.meta.i18n ?? 'app.title'),
 )
 useRecordPlaces(pageTitle)
 useHotkey('quickAdd', () => (quickAddOpen.value = true))

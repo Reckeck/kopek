@@ -46,7 +46,7 @@ function openList() {
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 md:max-w-xl" data-spending-day>
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6" data-spending-day>
     <SectionState skeleton="chart" :loading="calendar.isPending.value" :error="calendar.error.value" @retry="calendar.refetch()">
       <DayHeat v-if="calendar.data.value" :month="calendar.data.value" :date="props.date" @pick="pick" />
     </SectionState>

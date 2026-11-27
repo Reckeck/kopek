@@ -7,4 +7,6 @@ export interface GoalDeleteProps {
   filler: string | null
   /** The button's text: `Delete` in the card, `Delete goal` in the edit form. */
   label?: string
+  /** The goal screen's quiet line («Удалить цель — деньги останутся на счёте»): a ghost button without the icon. */
+  quiet?: boolean
 }

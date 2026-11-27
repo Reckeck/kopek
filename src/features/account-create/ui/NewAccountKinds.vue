@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import { ChevronRight } from 'lucide-vue-next'
+
+import { Button } from '@/shared/ui/button'
+import { ListRow } from '@/shared/ui/list-row'
+
+import { NEW_ACCOUNT_GROUPS, NEW_ACCOUNT_KINDS, type NewAccountKindInfo } from '../lib/account-kinds'
+
+/**
+ * «Что это?» of «Новый счёт» (boards 388581, 1024267): the kinds under Деньги, Крипто, Имущество и долги, each a row
+ * with a chevron. A kind whose flow is not built yet (the exchange key, a public address) stays in its place, muted.
+ * `cashName` — the vault already has its one cash account: the row says so and opens it.
+ */
+const props = defineProps<{ cashName: string | null }>()
+const emit = defineEmits<{ pick: [info: NewAccountKindInfo] }>()
+const { t, te } = useI18n()
+
+const kindsOf = (group: string) => NEW_ACCOUNT_KINDS.filter((info) => info.group === group)
+function hint(info: NewAccountKindInfo) {
+  if (info.id === 'cash' && props.cashName) return t('newAccount.cashExists', { name: props.cashName })
+  const key = `newAccount.kinds.${info.id}.hint`
+  return te(key) ? t(key) : undefined
+}
+</script>
+
+<template>
+  <div class="grid gap-1" data-new-account-kinds>
+    <section v-for="group in NEW_ACCOUNT_GROUPS" :key="group" class="grid">
+      <h3 class="pt-3 pb-1 text-xs font-medium text-muted-foreground">{{ t(`newAccount.groups.${group}`) }}</h3>
+      <Button
+        v-for="info in kindsOf(group)"
+        :key="info.id"
+        variant="ghost"
+        size="block"
+        class="flex h-auto w-full items-center gap-3 rounded-none border-b border-border px-0 py-0 hover:bg-transparent"
+        :disabled="!info.kind"
+        :data-new-account-kind="info.id"
+        @click="emit('pick', info)"
+      >
+        <ListRow class="min-w-0 flex-1 text-left" size="large" :title="t(`newAccount.kinds.${info.id}.title`)" :subtitle="hint(info)" :icon="info.icon" />
+        <ChevronRight class="size-4.5 shrink-0 text-tertiary" />
+      </Button>
+    </section>
+  </div>
+</template>

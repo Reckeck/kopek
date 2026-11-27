@@ -64,10 +64,10 @@ export function dateTicks(dates: string[]): { index: number; month: boolean }[] 
   })
 }
 
-/** Where a marker sits: centred on a tall step, above the higher side of a short one. */
+/** Where a marker sits: on the line, in the middle of the step its operation makes (owner, 27.11 — a marker floating
+ * above a short step read as detached from the line). */
 function markerY(before: number, after: number): number {
-  const tall = Math.abs(before - after) >= 30
-  return tall ? (before + after) / 2 : Math.min(before, after) - 16
+  return (before + after) / 2
 }
 
 export function forecastGeometry(

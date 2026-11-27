@@ -24,16 +24,16 @@ const isPhone = useIsPhone()
     <BudgetCardHeader
       :title="t('budgetScreen.categories')"
       :link="t('budgetScreen.limits')"
-      :to="isPhone ? undefined : { name: 'money-plan' }"
+      :to="isPhone ? undefined : { name: 'money-plan', query: props.view.shown.query.value }"
       @action="emit('limits')"
     />
     <SectionState
-      :loading="props.view.budgets.loading.value"
-      :error="props.view.budgets.error.value"
-      :empty="props.view.budgets.ready.value && !props.view.rows.value.length"
+      :loading="props.view.rowsLoading.value"
+      :error="props.view.rowsError.value"
+      :empty="!props.view.rowsLoading.value && !props.view.rows.value.length"
       :empty-title="t('budgetScreen.noLimits')"
       :rows="4"
-      @retry="props.view.budgets.refetch()"
+      @retry="props.view.refetch()"
     >
       <div class="divide-y divide-border">
         <BudgetPaceRow
@@ -43,6 +43,7 @@ const isPhone = useIsPhone()
           :status="row.status"
           :name="row.name"
           :pace="props.view.monthGone.value"
+          :month="props.view.shown.query.value.month"
         />
       </div>
     </SectionState>

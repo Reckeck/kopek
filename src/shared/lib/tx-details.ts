@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 
-import { openEntity } from './entity-link'
+import { type OpenMode, openEntity } from './entity-link'
 import { txId } from './transactions'
 
 /**
@@ -26,17 +26,20 @@ export const txDetailsList = ref<Transaction[]>([])
  */
 export const txDetailsChain = ref<string | null>(null)
 
-/** `replace`: ‹ › step to a neighbour in the same place of the card stack, no `Back` appears. */
-export function openTxDetails(tx: Transaction, list?: Transaction[], mode?: 'replace') {
+/**
+ * `replace`: ‹ › step to a neighbour in the same place of the card stack, no `Back` appears. Opened from a list
+ * (`list` given), the card takes the place of an open operation card instead of piling on top of it (owner, 27.11).
+ */
+export function openTxDetails(tx: Transaction, list?: Transaction[], mode?: OpenMode) {
   txDetailsTx.value = tx
   txDetailsChain.value = null
   if (list) txDetailsList.value = list
   else if (!txDetailsList.value.some((row) => txId(row) === txId(tx))) txDetailsList.value = []
-  openEntity({ kind: 'tx', id: txId(tx) }, mode)
+  openEntity({ kind: 'tx', id: txId(tx) }, mode ?? (list ? 'swap' : undefined))
 }
 
 /** Opens the card of a chain: its newest operation's card, drawn as the whole chain. */
 export function openTxChain(tx: Transaction, flowId: string) {
-  openTxDetails(tx)
+  openTxDetails(tx, undefined, 'swap')
   txDetailsChain.value = flowId
 }

@@ -58,7 +58,10 @@ export const OVERLAYS = [
     layer: overlay('enrichment-consent'),
   },
   { id: 'profile-menu', route: '/', phone: true, open: [{ click: '[data-profile-trigger]' }], layer: overlay('profile-menu') },
-  { id: 'entity-goal', route: '/money/plan', phone: true, open: [{ query: { open: 'goal:{goal}' } }], layer: '[data-goal-card]', keys: ['open'] },
+  // A goal is a screen of its own (boards 529264, 995356): its delete question, top-up and editor open over it.
+  { id: 'goal-delete', route: '/money/goal/{goal}', phone: true, open: [{ click: '[data-goal-delete]' }], layer: overlay('goal-delete') },
+  { id: 'goal-top-up', route: '/money/goal/{goal}', phone: true, open: [{ click: '[data-goal-top-up]' }], layer: overlay('goal-top-up') },
+  { id: 'goal-edit', route: '/money/goal/{goal}', phone: true, open: [{ click: '[data-goal-edit]' }], layer: overlay('goal') },
   { id: 'entity-card', route: '/', phone: true, open: [{ query: { open: 'category:taxi' } }], layer: overlay('entity-card'), keys: ['open'] },
   // The operation card: a sheet on a phone; on a wide window the Operations list draws it inline (board 438825).
   { id: 'tx-card', route: '/transactions', phone: 'only', open: [{ click: '[data-tx-open]' }], layer: overlay('tx-card'), keys: ['open'] },

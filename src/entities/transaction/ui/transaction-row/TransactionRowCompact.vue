@@ -20,7 +20,7 @@ import type { TransactionRowProps } from './transaction-row.types'
  * The short operation row of a card (Home «Recent» 459404, a wallet's «Operations» 386151): the category
  * circle, the title with its period chip, one short line under it and the signed sum. No time, no menu column.
  */
-const props = defineProps<Pick<TransactionRowProps, 'tx' | 'storeId' | 'openable' | 'dayLast'>>()
+const props = withDefaults(defineProps<Pick<TransactionRowProps, 'tx' | 'storeId' | 'openable' | 'dayLast' | 'dated'>>(), { dated: true })
 const emit = defineEmits<{ open: [tx: Transaction] }>()
 
 const { t } = useI18n()
@@ -52,7 +52,8 @@ const line = computed(() => {
     const place = rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: null, lead: '' }, context)
     return [place, day].filter(Boolean).join(' · ')
   }
-  const lead = props.storeId ? day : context.storeName(legs.value[0]?.store_id ?? '')
+  // Under a day header (a statement's day, board 442759) the day is not repeated: `Пятёрочка`.
+  const lead = props.storeId ? (props.dated ? day : '') : context.storeName(legs.value[0]?.store_id ?? '')
   return rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: props.storeId ?? null, lead }, context)
 })
 </script>
@@ -64,7 +65,7 @@ const line = computed(() => {
       v-if="props.openable"
       variant="ghost"
       size="block"
-      class="absolute inset-0 rounded-sm p-0 hover:bg-transparent"
+      class="absolute inset-0 rounded-none p-0 hover:bg-transparent active:bg-transparent"
       :aria-label="t('txDetails.open')"
       data-tx-open
       @click="emit('open', props.tx)"

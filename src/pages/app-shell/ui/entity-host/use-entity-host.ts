@@ -1,9 +1,10 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
 import { type EntityDialogKind, type EntityDialogRequest, entityDialog } from '@/shared/lib/entity-actions'
-import { registerEntityOpener, useEntityNav } from '@/shared/lib/entity-link'
+import { entityPage, registerEntityOpener, useEntityNav } from '@/shared/lib/entity-link'
 import { rememberEntity } from '@/shared/lib/recent-entities'
 import { txCardInline } from '@/shared/lib/tx-details'
 
@@ -16,9 +17,19 @@ export function useEntityHost() {
   onScopeDispose(registerEntityOpener(nav.open))
 
   const top = nav.top
+  const router = useRouter()
   watch(top, (target) => {
     if (target) rememberEntity(target)
   })
+  // A goal is a screen now (boards 529264, 995356): an old `?open=goal:` address lands on it.
+  watch(
+    top,
+    (target) => {
+      const page = target?.kind === 'goal' ? entityPage(target) : null
+      if (page) void router.replace(page)
+    },
+    { immediate: true },
+  )
   const card = useQuery({
     queryKey: computed(() => ['entity-card', top.value?.kind, top.value?.id]),
     queryFn: () => call<EntityCard>('get_entity_card', { target: top.value }),
@@ -40,10 +51,10 @@ export function useEntityHost() {
     },
   )
   /**
-   * A goal and an operation have their own sheets (the Operations list draws the operation's beside
-   * its rows instead); until the other screens return in W4 the rest share the generic card.
+   * An operation has its own sheet (the Operations list draws it beside its rows instead), a goal its screen; until
+   * the other screens return in W4 the rest share the generic card.
    */
-  const sheetOpen = (kind: 'goal' | 'tx' | null) =>
+  const sheetOpen = (kind: 'tx' | null) =>
     computed({
       get: () => {
         const shown = top.value?.kind
@@ -81,7 +92,6 @@ export function useEntityHost() {
     top,
     card,
     current,
-    goalCardOpen: sheetOpen('goal'),
     txCardOpen: sheetOpen('tx'),
     cardOpen: sheetOpen(null),
     back: nav.back,

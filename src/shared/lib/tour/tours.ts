@@ -10,6 +10,7 @@ export type { TourStep } from './tours.types.ts'
  */
 /** The Budget month's steps, on the landing and on the month alike. */
 const MONTH_STEPS: TourStep[] = [
+  { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
   { target: 'budget-figures', key: 'money.monthLeft', side: 'bottom' },
   { target: 'budget-categories', key: 'planningBudgets.content', side: 'top' },
   { target: 'budget-upcoming', key: 'budgetScreen.upcoming', side: 'left' },
@@ -34,6 +35,10 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-actions', key: 'wallet.actions', side: 'bottom' },
     { target: 'account-about', key: 'wallet.about', side: 'left' },
   ],
+  // The balance history: the range switch and the chart, a day under the finger shows its balance.
+  'wallet-history': [{ target: 'account-history', key: 'wallet.history', side: 'bottom' }],
+  // The statement: a bar picks the month, the days below and «Сохранить выписку».
+  'wallet-statement': [{ target: 'account-statement', key: 'wallet.statement', side: 'bottom' }],
   'money-wealth': [
     { target: 'wealth-head', key: 'money.wealthHead', side: 'bottom' },
     { target: 'wealth-table', key: 'money.wealthTable', side: 'top' },
@@ -51,6 +56,7 @@ export const TOURS: Record<string, TourStep[]> = {
   settings: [{ target: 'appearance-settings', key: 'settings.appearance', side: 'bottom' }],
   // The Budget plan: limits, regular payments and goals (the rest sits in «⋯» next to the switch).
   'money-plan': [
+    { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
     { target: 'plan-limits', key: 'planningBudgets.content', side: 'top' },
     { target: 'budget-spent', key: 'planningBudgets.spent', side: 'bottom' },
     { target: 'plan-regular', key: 'budgetScreen.regular', side: 'top' },
@@ -80,6 +86,13 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'category-actions', key: 'budgetCategory.actions', side: 'bottom' },
     { target: 'category-months', key: 'budgetCategory.months', side: 'top' },
     { target: 'category-operations', key: 'budgetCategory.operations', side: 'top' },
+  ],
+  // A goal: the projection, the pills, the forecast, the money that came in.
+  'money-goal': [
+    { target: 'goal-hero', key: 'goalScreen.hero', side: 'bottom' },
+    { target: 'goal-actions', key: 'goalScreen.actions', side: 'bottom' },
+    { target: 'goal-forecast', key: 'goalScreen.forecast', side: 'top' },
+    { target: 'goal-history', key: 'goalScreen.history', side: 'top' },
   ],
   // «Куда делись»: the month's split, the directions, the moves to own wallets.
   'money-where': [

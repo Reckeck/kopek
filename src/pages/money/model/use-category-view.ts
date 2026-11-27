@@ -30,12 +30,16 @@ const MONTH_OPERATIONS = 500
 
 /**
  * A category's month (phone 475463, desktop 476072): its limit and what it spent, the burn-up day by day, the last six
- * months from the categories report, the places it was spent at and its operations. `key` is the category's key.
+ * months from the categories report, the places it was spent at and its operations. `key` is the category's key,
+ * `shownMonth` the month the Budget showed (the running one by default).
  */
-export function useCategoryView(key: MaybeRefOrGetter<string>) {
+export function useCategoryView(key: MaybeRefOrGetter<string>, shownMonth?: string) {
   const { t } = useI18n()
-  const today = localDate(new Date())
-  const month = currentMonth()
+  const running = currentMonth()
+  const month = shownMonth ?? running
+  /** A closed month (`?month=` from the Budget): it is gone whole, and its spending comes from the report. */
+  const isPast = month !== running
+  const today = isPast ? lastDay(month) : localDate(new Date())
   const days = Number(lastDay(month).slice(8))
   const category = computed(() => toValue(key))
   const categories = useCategories()
@@ -82,8 +86,10 @@ export function useCategoryView(key: MaybeRefOrGetter<string>) {
     const data = report.data.value
     return data && 'categories' in data ? data.categories.meta.currency : (currency.value ?? undefined)
   })
-  /** The month spent as the limit counts it; the report's running month without a limit. */
-  const spent = computed(() => (row.value?.status ? Number(row.value.status.spent) : (months.value.at(-1)?.spent ?? 0)))
+  /** The month spent as the limit counts it; the report's month without a limit, and always for a closed month. */
+  const spent = computed(() =>
+    !isPast && row.value?.status ? Number(row.value.status.spent) : (months.value.at(-1)?.spent ?? 0),
+  )
   const spentCurrency = computed(() => currency.value ?? reportCurrency.value)
 
   const placeOf = (side: AccountRef) => {
@@ -107,6 +113,7 @@ export function useCategoryView(key: MaybeRefOrGetter<string>) {
   return {
     today,
     month,
+    isPast,
     days,
     category,
     name,

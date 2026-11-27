@@ -37,7 +37,7 @@ const steps = computed(() =>
       <Button
         variant="ghost"
         size="block"
-        class="absolute inset-0 rounded-sm p-0 hover:bg-transparent"
+        class="absolute inset-0 rounded-none p-0 hover:bg-transparent active:bg-transparent"
         :aria-label="step.title"
         @click="emit('open', step.tx)"
       />

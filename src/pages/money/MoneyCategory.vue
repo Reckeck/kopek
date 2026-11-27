@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { LimitEditor, OverspendDialog } from '@/features/budget-edit'
 import { useIsPhone } from '@/shared/lib/phone'
 
+import { monthFromQuery } from './lib/budget-month'
 import { useCategoryView } from './model/use-category-view'
 import { useOverspend } from './model/use-overspend'
 import CategoryActions from './ui/category/CategoryActions.vue'
@@ -19,15 +20,16 @@ import CategoryPlaces from './ui/category/CategoryPlaces.vue'
  * limit, the actions, the last six months, where it was spent and its operations. The desktop puts the chart and the
  * operations on the left, the limit, the months and the actions on the right. «Изменить лимит» opens the limit's
  * editor, «Перенести из другой» the overspend sheet (board 475736), which lands on the Budget with its toast.
+ * A row of a closed month carries `?month=`: the screen shows that month, and an overspend there is history, not moved.
  */
 const route = useRoute()
 const router = useRouter()
 const isPhone = useIsPhone()
-const view = useCategoryView(() => String(route.params.key ?? ''))
+const view = useCategoryView(() => String(route.params.key ?? ''), monthFromQuery(route.query.month))
 const editOpen = ref(false)
 const moveOpen = ref(false)
 const overspend = useOverspend(view, moveOpen)
-const over = computed(() => view.over.value > 0 && overspend.target.value !== null)
+const over = computed(() => !view.isPast && view.over.value > 0 && overspend.target.value !== null)
 const moved = () => void router.push({ name: 'money' })
 </script>
 

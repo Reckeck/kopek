@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LayoutGrid } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -7,6 +8,7 @@ import { categoryIcon } from '@/shared/lib/category-icons'
 import { categoryKeyLabel, categoryOptions } from '@/shared/lib/categories'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
+import { PickerAllRow } from '@/shared/ui/picker-all-row'
 
 import { FilterRow } from '../filter-row'
 
@@ -41,16 +43,7 @@ function pick(key: string | null) {
 <template>
   <PickerSheet v-model:open="open" v-model:search="search" overlay="tx-filter-category" :title="t('filter.categories')" :search-label="t('quickAdd.searchCategory')">
     <template #trigger><FilterRow :label="t('filter.categories')" :value="value" data-filter-category /></template>
-    <Button
-      type="button"
-      variant="ghost"
-      class="h-auto w-full justify-start px-1 py-2 text-left text-base"
-      :class="category === null && 'bg-accent'"
-      :aria-pressed="category === null"
-      @click="pick(null)"
-    >
-      {{ t('filter.all') }}
-    </Button>
+    <PickerAllRow :label="t('filter.all')" :active="category === null" :icon="LayoutGrid" @pick="pick(null)" />
     <p v-if="found.length === 0" class="py-6 text-center text-sm text-muted-foreground">{{ t('quickAdd.noCategory') }}</p>
     <Button
       v-for="option in found"

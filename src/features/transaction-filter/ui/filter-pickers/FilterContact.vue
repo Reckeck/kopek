@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Users } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -6,6 +7,7 @@ import { useContacts } from '@/shared/api/queries'
 import { Button } from '@/shared/ui/button'
 import { InitialsAvatar } from '@/shared/ui/initials-avatar'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
+import { PickerAllRow } from '@/shared/ui/picker-all-row'
 
 import { FilterRow } from '../filter-row'
 
@@ -33,16 +35,7 @@ function pick(id: string | null) {
 <template>
   <PickerSheet v-model:open="open" v-model:search="search" overlay="tx-filter-contact" :title="t('filter.people')" :search-label="t('filter.searchPeople')">
     <template #trigger><FilterRow :label="t('filter.people')" :value="value" data-filter-contact /></template>
-    <Button
-      type="button"
-      variant="ghost"
-      class="h-auto w-full justify-start px-1 py-2 text-left text-base"
-      :class="contactId === null && 'bg-accent'"
-      :aria-pressed="contactId === null"
-      @click="pick(null)"
-    >
-      {{ t('filter.all') }}
-    </Button>
+    <PickerAllRow :label="t('filter.all')" :active="contactId === null" :icon="Users" @pick="pick(null)" />
     <Button
       v-for="contact in found"
       :key="contact.id"

@@ -13,7 +13,8 @@ import { heatLevel, weekdayIndex } from '../lib/day-heat'
 /**
  * A month of spending as a heat map (boards 409200, 475205): weekdays, a cell per day shaded by what it spent (today
  * outlined, the `selected` day ringed, a dot on a day ahead with something planned), then the scale. A cell emits `pick`.
- * `tight`: the 4 px gaps of the pace board instead of 6.
+ * `tight`: the pace board's look (12 px type, 12 px rounding, the scale 12 px under the grid); without it the day board's
+ * (409200: 11 px type, 6 px rounding, the weekdays and the scale 6 px from the grid, a 5 px dot). Cells are 4 px apart in both.
  */
 const props = defineProps<{ month: CalendarMonth; selected?: string | null; over?: boolean; tight?: boolean }>()
 const emit = defineEmits<{ pick: [date: string] }>()
@@ -31,8 +32,9 @@ function cellClass(day: CalendarDay) {
   const ahead = day.date > today
   const level = ahead ? 0 : heatLevel(spentOf(day), max.value)
   return cn(
-    'relative h-10 min-w-0 items-start justify-start rounded-md border border-transparent p-1 text-xs font-medium tabular-nums',
-    ahead ? 'border-border bg-card' : HEAT[level],
+    'relative h-10 min-w-0 items-start justify-start border border-transparent font-medium tabular-nums',
+    props.tight ? 'rounded-md p-1 text-xs' : 'rounded-[6px] px-1 pt-0.5 pb-0 text-2xs',
+    ahead ? cn('border-border bg-card', !props.tight && 'text-tertiary') : HEAT[level],
     level >= 3 && 'text-background',
     // Rings inside the cell: marking a day moves nothing (rule 17).
     day.date === today && 'ring-2 ring-foreground ring-inset',
@@ -42,9 +44,16 @@ function cellClass(day: CalendarDay) {
 </script>
 
 <template>
-  <div class="grid gap-3">
-    <div class="grid grid-cols-7" :class="props.tight ? 'gap-1' : 'gap-1.5'">
-      <div v-for="name in weekdays" :key="name" class="text-center text-xs text-muted-foreground capitalize">{{ name }}</div>
+  <div class="grid" :class="props.tight ? 'gap-3' : 'gap-1.5'">
+    <div class="grid grid-cols-7 gap-1">
+      <div
+        v-for="name in weekdays"
+        :key="name"
+        class="text-center capitalize"
+        :class="props.tight ? 'text-xs text-muted-foreground' : 'mb-0.5 text-2xs font-medium text-tertiary'"
+      >
+        {{ name }}
+      </div>
       <div v-for="index in lead" :key="`lead-${index}`" />
       <Button
         v-for="day in props.month.days"
@@ -59,16 +68,23 @@ function cellClass(day: CalendarDay) {
         @click="emit('pick', day.date)"
       >
         {{ Number(day.date.slice(8)) }}
-        <span v-if="day.date > today && planned.has(day.date)" class="absolute right-1 bottom-1 size-1 rounded-full bg-muted-foreground" aria-hidden="true" />
+        <span
+          v-if="day.date > today && planned.has(day.date)"
+          class="absolute rounded-full bg-muted-foreground"
+          :class="props.tight ? 'right-1 bottom-1 size-1' : 'right-1 bottom-1 size-1.25'"
+          aria-hidden="true"
+        />
       </Button>
     </div>
-    <div class="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-      <span class="flex items-center gap-1.5">
+    <div class="flex items-center justify-between gap-3" :class="props.tight ? 'text-xs text-muted-foreground' : 'text-2xs text-tertiary'">
+      <span class="flex items-center" :class="props.tight ? 'gap-1.5' : 'gap-1'">
         <Money :amount="0" :currency="props.month.currency" :decimals="0" :convert="false" />
-        <span v-for="tone in HEAT" :key="tone" class="h-2 w-3.5 rounded-sm" :class="tone" aria-hidden="true" />
+        <span v-for="tone in HEAT" :key="tone" class="h-2 w-3.5" :class="[tone, props.tight ? 'rounded-sm' : 'rounded-xs']" aria-hidden="true" />
         <slot name="max" :max="max"><Money :amount="max" :currency="props.month.currency" :decimals="0" :convert="false" /></slot>
       </span>
-      <span class="flex items-center gap-1.5"><span class="size-1 rounded-full bg-muted-foreground" aria-hidden="true" />{{ t('dayScreen.planned') }}</span>
+      <span class="flex items-center" :class="props.tight ? 'gap-1.5' : 'gap-1'">
+        <span class="rounded-full bg-muted-foreground" :class="props.tight ? 'size-1' : 'size-1.25'" aria-hidden="true" />{{ t('dayScreen.planned') }}
+      </span>
     </div>
   </div>
 </template>

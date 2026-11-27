@@ -145,26 +145,28 @@ useEventListener(
               <ChevronRight class="size-4" />
             </Button>
           </div>
-          <!-- Opaque, no backdrop-blur: a blur on every day header froze WebKitGTK for good. The header is a row of its own: rows never slide under it unseen. -->
+          <!-- Opaque, no backdrop-blur: a blur on every day header froze WebKitGTK for good. The header is a row of its own: rows never slide under it unseen.
+               `-top-2`: the page scroller has an 8 px top padding and a sticky box keeps clear of it; the header sticks to the
+               scroller's very edge, so no sliver of the rows shows above it (owner, 27.11). -->
           <h3
             v-else-if="day.date"
             :class="index === 0 && 'rounded-t-lg'"
-            class="sticky top-0 z-[1] flex items-center justify-between gap-2 bg-card px-4 pt-4 pb-1.5 text-xs font-medium text-muted-foreground"
+            class="sticky -top-2 z-[1] flex items-center justify-between gap-2 bg-card px-4 pt-4 pb-1.5 text-xs font-medium text-muted-foreground"
             data-tx-day-header
           >
             <span>{{ dayHeading(day.date, words) }}</span>
-            <!-- Picking: the day's own «select all» takes the total's place (boards 372546, 373452). -->
+            <!-- Picking: the day's own «select all» stands before the total, the total stays (boards 372546, 373452). -->
             <Button
               v-if="picking"
               variant="link"
-              class="touch-hit-lg h-auto p-0 text-xs font-normal text-muted-foreground"
+              class="touch-hit-lg ms-auto h-auto p-0 text-xs font-normal text-muted-foreground"
               data-tx-select-day
               @click="pickDay(day.rows.map((row) => row.id))"
             >
               {{ t('bulk.pickDayAll') }}
             </Button>
             <!-- No total until the summary brought the base code and rate: a USD sum under «₽» would be a lie. -->
-            <span v-else-if="ratesReady" class="font-normal tabular-nums" :title="day.partial ? t('tx.dayTotalPartial') : t('tx.dayTotal')">
+            <span v-if="ratesReady" class="font-normal tabular-nums" :title="day.partial ? t('tx.dayTotalPartial') : t('tx.dayTotal')">
               <slot name="day-total" :amount="day.totalBase" :partial="day.partial" />
               <template v-if="day.partial">*</template>
             </span>

@@ -112,7 +112,15 @@ const barPath = (bar: { x: number; y: number; width: number; height: number }) =
         stroke-width="1"
         stroke-dasharray="4 4"
       />
-      <line v-if="readout" :x1="readout.bar.center" :x2="readout.bar.center" :y1="RESULT_CHART.top - 8" :y2="readout.bar.y" class="stroke-strong" stroke-width="1" />
+      <line
+        v-if="readout && hovered !== null"
+        :x1="readout.bar.center"
+        :x2="readout.bar.center"
+        :y1="RESULT_CHART.top - 8"
+        :y2="readout.bar.y"
+        class="stroke-strong"
+        stroke-width="1"
+      />
       <template v-for="(bar, index) in chart.bars" :key="`label-${props.months[index]?.key}`">
         <text
           v-if="!crowded || index % 2 === 0"
@@ -135,7 +143,7 @@ const barPath = (bar: { x: number; y: number; width: number; height: number }) =
     </p>
     <!-- Chart/Tooltip: dark, radius 8, 11 / 14 / 11 Medium. -->
     <div
-      v-if="readout"
+      v-if="readout && hovered !== null"
       class="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg bg-foreground px-2.5 py-1.5 text-2xs font-medium whitespace-nowrap text-background"
       :style="{ left: `${readout.left}px` }"
       data-tx-result-readout

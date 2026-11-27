@@ -80,7 +80,7 @@ const readoutLeft = computed(() => {
         />
         <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
       </g>
-      <line v-if="readout" :x1="readout.spot.x" :x2="readout.spot.x" :y1="56" :y2="readout.spot.dot.y" class="stroke-strong" stroke-width="1" />
+      <line v-if="readout && hovered !== null" :x1="readout.spot.x" :x2="readout.spot.x" :y1="56" :y2="readout.spot.dot.y" class="stroke-strong" stroke-width="1" />
       <g v-for="entry in geometry.bars" :key="entry.month">
         <rect :x="entry.x - bar - 1" :y="entry.up.y" :width="bar" :height="entry.up.height" rx="2" class="fill-chart-income" />
         <rect :x="entry.x + 1" :y="entry.down.y" :width="bar" :height="entry.down.height" rx="2" class="fill-chart-over" />
@@ -100,7 +100,7 @@ const readoutLeft = computed(() => {
     </svg>
     <!-- Chart/Tooltip: dark, radius 8, 11 / 14 / 11 Medium. -->
     <div
-      v-if="readout"
+      v-if="readout && hovered !== null"
       class="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg bg-foreground px-2.5 py-1.5 text-2xs font-medium whitespace-nowrap text-background"
       :style="{ left: `${readoutLeft}px` }"
       data-debts-readout

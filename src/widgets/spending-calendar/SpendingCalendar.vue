@@ -6,10 +6,12 @@ import { call } from '@/shared/api/ipc'
 import { formatWeekday } from '@/shared/lib/format'
 import type { MonthRange } from '@/shared/lib/period'
 import { localDate } from '@/shared/lib/planning'
+import { cn } from '@/shared/lib/utils'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
 import { Card } from '@/shared/ui/card'
 import { PeriodPicker } from '@/shared/ui/period-picker'
 
+import { plannedByDay } from './spending-calendar.lib'
 import CalendarAhead from './ui/CalendarAhead.vue'
 import CalendarDayCard from './ui/CalendarDayCard.vue'
 import CalendarDayCell from './ui/CalendarDayCell.vue'
@@ -18,9 +20,10 @@ import CalendarDayCell from './ui/CalendarDayCell.vue'
  * The list's second view (boards 375046, 374275): the month as a card of days, each with what it
  * left in money; beside it (under it on a phone) the chosen day's operations and what is still
  * ahead. The month's name goes to `toolbar` (the row of the switch) when the page gives one; it is
- * a button that opens the month picker (board 375046 has no arrows).
+ * a button that opens the month picker (board 375046 has no arrows). With `aside` (a wide window in the section) the day
+ * and «Впереди» go to that column, which starts at the switch's row; else they sit beside the grid, under it on a phone.
  */
-const props = defineProps<{ filter?: TxFilter; toolbar?: string }>()
+const props = defineProps<{ filter?: TxFilter; toolbar?: string; aside?: string }>()
 
 const today = localDate(new Date())
 const month = ref(today.slice(0, 7))
@@ -70,11 +73,16 @@ const perDay = computed(() => {
   if (selectedDay.value?.per_day_left) return selectedDay.value.per_day_left
   return [...days.value].reverse().find((day) => day.per_day_left !== null && !day.forecast)?.per_day_left ?? null
 })
+/** A day ahead shows what is planned on it at once (board 375046: `+30к`, `−900`): the upcoming items' sum. */
+const planned = computed(() => plannedByDay(calendar.data.value?.upcoming ?? [], today))
 const ahead = computed(() => (calendar.data.value?.upcoming ?? []).filter((item) => item.date > today).slice(0, 5))
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_26.25rem] lg:items-start lg:gap-6">
+  <!-- 24 px under the switch's row (board 375046); the section's rows keep 16 -->
+  <div
+    :class="cn('grid grid-cols-[minmax(0,1fr)] gap-4', props.toolbar && 'pt-2', !props.aside && 'lg:grid-cols-[minmax(0,1fr)_26.25rem] lg:items-start lg:gap-6')"
+  >
     <Teleport defer :to="`#${props.toolbar}`" :disabled="!props.toolbar">
       <div class="flex min-w-0 flex-1 items-center gap-3 lg:col-span-2">
         <span class="contents" data-calendar-month>
@@ -87,9 +95,10 @@ const ahead = computed(() => (calendar.data.value?.upcoming ?? []).filter((item)
       </div>
     </Teleport>
 
-    <Card flush class="p-3" data-tour="calendar-grid">
-      <div class="grid grid-cols-7 gap-1">
-        <div v-for="name in weekdays" :key="name" class="pb-1 text-center text-xs text-muted-foreground capitalize">{{ name }}</div>
+    <!-- Weekdays 24 px, weeks of 56 px cells 2 px apart, no gap between columns (board 375046). -->
+    <Card flush class="px-4 pb-3" data-tour="calendar-grid">
+      <div class="grid grid-cols-7 gap-y-0.5">
+        <div v-for="name in weekdays" :key="name" class="flex h-6 items-center justify-center text-xs text-tertiary capitalize">{{ name }}</div>
         <div v-for="index in lead" :key="`lead-${index}`" />
         <template v-if="days.length">
           <CalendarDayCell
@@ -97,18 +106,21 @@ const ahead = computed(() => (calendar.data.value?.upcoming ?? []).filter((item)
             :key="day.date"
             :day="day"
             :today="today"
+            :planned="planned.get(day.date) ?? null"
             :selected="selected === day.date"
             @pick="selected = day.date"
           />
         </template>
-        <template v-else><div v-for="index in length" :key="`wait-${index}`" class="min-h-14" /></template>
+        <template v-else><div v-for="index in length" :key="`wait-${index}`" class="h-14" /></template>
       </div>
     </Card>
 
-    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6">
-      <CalendarDayCard :date="selected" :currency="currency" :per-day="perDay" :transactions="dayQuery.data.value" />
-      <!-- after the day's rows: the rows arriving do not push it (rule 17) -->
-      <CalendarAhead v-if="ahead.length && dayQuery.data.value" :items="ahead" />
-    </div>
+    <Teleport defer :to="`#${props.aside}`" :disabled="!props.aside">
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6">
+        <CalendarDayCard :date="selected" :currency="currency" :per-day="perDay" :transactions="dayQuery.data.value" />
+        <!-- after the day's rows: the rows arriving do not push it (rule 17) -->
+        <CalendarAhead v-if="ahead.length && dayQuery.data.value" :items="ahead" />
+      </div>
+    </Teleport>
   </div>
 </template>

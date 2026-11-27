@@ -3118,7 +3118,7 @@
   "tour.transactionsLosses.content.title": "Losses and chains",
   "tour.transactionsLosses.content.body": "Linked operations (a P2P exchange, a move through an exchange) form one chain: here is what went to fees and the rate.",
   "tour.transactionsCalendar.content.title": "Spending calendar",
-  "tour.transactionsCalendar.content.body": "What was spent each day of the month and what is planned next.",
+  "tour.transactionsCalendar.content.body": "Each cell holds the day's total; days ahead show their planned payments and income at once. Tap a day to see its operations.",
   "tour.analytics.tabs.title": "Reports",
   "tour.analytics.tabs.body": "The overview answers the main questions; three sections go deeper: income and spending, what you have, and how investments do.",
   "tour.analytics.filter.title": "Period and wallets",
@@ -5120,8 +5120,8 @@
   "goal.wherePick": "Pick a wallet",
   "goal.whereHint": "The goal's money sits here and is not counted in «can spend»",
   "goal.fundNow": "Put {month}'s remainder in now: {amount}",
-  "goal.autosave": "Set aside {pct} % of every salary",
-  "goal.autosaveHint": "Creates an automation",
+  "goal.autosave": "Set aside from every income",
+  "goal.autosaveHint": "{pct} % — we will create an automation",
   "goal.after": "After saving",
   "goal.afterValue": "{saved} of {target} · {pct} %",
   "goal.step.what": "What for?",
@@ -7003,6 +7003,7 @@
   "whatsNew.opsMore.parts": "A split income keeps its transfers and envelopes under it, and its card shows where each part went.",
   "whatsNew.opsMore.chain": "Linked operations became one exchange row with its loss; the chain card shows the steps, the rate and can break the link.",
   "whatsNew.opsMore.day": "In the calendar the day's date opens the day screen with the month as a heat map.",
+  "whatsNew.opsMore.planned": "In the operations calendar the days ahead show the sum of their planned payments and income at once.",
   "tourName.transactions-day": "Spending day",
   "validation.pickContact": "Pick a person"
 }

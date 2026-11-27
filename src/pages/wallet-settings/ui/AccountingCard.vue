@@ -3,10 +3,10 @@ import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
+import { useStoreAutomations } from '@/entities/store'
 import { Switch } from '@/shared/ui/switch'
 
 import { accountFacts } from '../lib/account-facts'
-import { useAccountAutomations } from '../model/use-account-automations'
 import SettingsCard from './SettingsCard.vue'
 import SettingsRow from './SettingsRow.vue'
 
@@ -24,7 +24,7 @@ const switches = computed(() => [
   { key: 'home', on: facts.value.home },
   { key: 'capital', on: facts.value.capital },
 ])
-const automations = useAccountAutomations(toRef(() => props.store.id))
+const automations = useStoreAutomations(toRef(() => props.store.id))
 const rules = computed(() => (automations.value ? t('accountSettings.rules', { count: automations.value }, automations.value) : ''))
 </script>
 

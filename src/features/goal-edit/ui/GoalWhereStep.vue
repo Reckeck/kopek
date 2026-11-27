@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Star } from 'lucide-vue-next'
+import { Info, Star } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { StoreLeafSelect } from './store-leaf-select'
@@ -15,12 +15,13 @@ import { FormField } from '@/shared/ui/form-field'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 import { GOAL_SAVE_PCT } from '../goal-edit.constants'
+import { goalNeedPerMonth } from '../lib/goal-need'
 import type { GoalField, GoalRemainder } from '../goal-edit.types'
 
 /**
- * Where the savings lie (one wallet), by when, whether this month's remainder
- * goes in at once and a share of each salary after it; what the goal will
- * show once saved. The rare terms wait under `More`.
+ * By when and where the savings lie (one wallet) as lines of the form, what the goal holds already and what that
+ * needs a month (board 529064); whether this month's remainder goes in at once and a share of each income after it.
+ * The rare terms wait under `More`.
  */
 const props = defineProps<{
   form: FormValidation<GoalField>
@@ -57,51 +58,63 @@ const money = (value: string | number) => formatMoney(value, { decimals: 0, curr
 const offer = computed(() =>
   props.creating && props.remainder && props.remainder.currency.toLowerCase() === props.currency.toLowerCase() ? props.remainder : null,
 )
-/** `1,539 $ of 5,000 $ · 31 %` when the remainder goes in, or with what a calculation started from. */
-const after = computed(() => {
-  const goal = Number(props.target)
-  const start = offer.value && fund.value ? Number(offer.value.amount) : Number(props.already ?? 0)
-  if (!(start > 0) || !(goal > 0)) return null
-  const saved = Math.min(start, goal)
-  const pct = Math.round((saved / goal) * 100)
-  return { saved, target: goal, pct }
+/** What the goal holds already: an edited goal's money, a calculation's start or the remainder that goes in. */
+const held = computed(() => {
+  if (props.saved) return Number(props.saved)
+  if (offer.value && fund.value) return Number(offer.value.amount)
+  return Number(props.already ?? 0)
 })
+/** «К дате — июль 2027» (board 529064): the deadline is picked by its month, kept as that month's first day. */
+const deadlineMonth = computed({
+  get: () => deadline.value.slice(0, 7),
+  set: (month: string | null) => (deadline.value = month ? `${month.slice(0, 7)}-01` : ''),
+})
+const need = computed(() => goalNeedPerMonth(Number(props.target), held.value, deadline.value))
+const ROW = 'border-b border-border'
 const advanced = computed(() => Boolean(props.form.error('startsAt') || props.form.error('commitment') || props.form.error('expectedReturn')))
 </script>
 
 <template>
   <div class="grid gap-4">
-    <FormField for="goal-stores" data-tour="goal-stores" :label="t('goal.where')" required :error="props.form.error('stores')">
-      <StoreLeafSelect id="goal-stores" v-model="storeId" :nodes="props.nodes" :placeholder="t('goal.wherePick')" :invalid="Boolean(props.form.error('stores'))" />
-      <p class="text-xs text-muted-foreground">
-        <i18n-t v-if="props.saved" keypath="goal.whereSaved">
-          <template #saved><Money :amount="props.saved" :currency="props.currency" :decimals="0" /></template>
-        </i18n-t>
-        <template v-else>{{ t('goal.whereHint') }}</template>
-      </p>
-    </FormField>
-
-    <FormField for="goal-deadline" :label="t('goal.deadline')" :error="props.form.error('deadline')">
-      <DateTimePicker id="goal-deadline" v-model="deadline" :placeholder="t('goal.noDeadline')" />
-    </FormField>
+    <!-- Board 529064: «К дате ›», «Где копим ›», «Уже есть» as lines of the form, the errors under them. -->
+    <div class="grid" data-tour="goal-stores">
+      <DateTimePicker
+        id="goal-deadline"
+        v-model="deadlineMonth"
+        mode="month"
+        :class="ROW"
+        :row-label="t('goal.deadline')"
+        :placeholder="t('goal.noDeadline')"
+        :invalid="Boolean(props.form.error('deadline'))"
+      />
+      <p v-if="props.form.error('deadline')" class="pt-1 text-xs text-destructive">{{ props.form.error('deadline') }}</p>
+      <StoreLeafSelect
+        id="goal-stores"
+        v-model="storeId"
+        :class="ROW"
+        :nodes="props.nodes"
+        :placeholder="t('goal.wherePick')"
+        :row-label="t('goal.where')"
+        required
+        :invalid="Boolean(props.form.error('stores'))"
+      />
+      <p v-if="props.form.error('stores')" class="pt-1 text-xs text-destructive">{{ props.form.error('stores') }}</p>
+      <div v-if="held > 0" :class="[ROW, 'flex items-center justify-between gap-3 py-3 text-body']" data-goal-held>
+        <span class="text-muted-foreground">{{ t('goal.already') }}</span>
+        <Money class="font-medium" :amount="held" :currency="props.currency" :decimals="0" />
+      </div>
+    </div>
+    <p v-if="need !== null && need > 0" class="flex items-center gap-2.5 rounded-lg bg-muted px-3 py-3 text-sm" data-goal-need>
+      <Info class="size-4.5 shrink-0" aria-hidden="true" />
+      <i18n-t keypath="goal.needHint" tag="span">
+        <template #amount><Money :amount="need" :currency="props.currency" :decimals="0" /></template>
+      </i18n-t>
+    </p>
 
     <template v-if="props.creating">
       <SwitchRow v-if="offer" id="goal-fund" plain v-model="fund" :label="t('goal.fundNow', { month: t(`period.of.${offer.month.slice(5, 7)}`), amount: money(offer.amount) })" />
-      <SwitchRow id="goal-autosave" plain v-model="autosave" :label="t('goal.autosave', { pct: GOAL_SAVE_PCT })" :hint="t('goal.autosaveHint')" />
+      <SwitchRow id="goal-autosave" plain v-model="autosave" :label="t('goal.autosave')" :hint="t('goal.autosaveHint', { pct: GOAL_SAVE_PCT })" />
     </template>
-
-    <p v-if="props.already && Number(props.already) > 0" class="text-sm">
-      {{ t('goal.already') }} <b class="tabular-nums"><Money :amount="props.already" :currency="props.currency" :decimals="0" /></b>
-      <span class="text-xs text-muted-foreground"> · {{ t('goal.alreadyHint') }}</span>
-    </p>
-    <div v-if="after" class="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2.5 text-sm">
-      <span>{{ t('goal.after') }}</span>
-      <i18n-t keypath="goal.afterValue" tag="b" class="tabular-nums">
-        <template #saved><Money bare :amount="after.saved" :currency="props.currency" :decimals="0" /></template>
-        <template #target><Money :amount="after.target" :currency="props.currency" :decimals="0" /></template>
-        <template #pct>{{ after.pct }}</template>
-      </i18n-t>
-    </div>
 
     <AdvancedFields :default-open="advanced">
       <div class="grid items-start gap-3 sm:grid-cols-2">

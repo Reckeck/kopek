@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, ChevronRight, CreditCard } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, CreditCard, Wallet } from 'lucide-vue-next'
 
 import { decimalAdd } from '@/shared/lib/decimal'
 import { formatMoney } from '@/shared/lib/format'
@@ -9,6 +9,7 @@ import { useSettingsStore } from '@/shared/store/settings'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
+import { PickerAllRow } from '@/shared/ui/picker-all-row'
 
 import { walletRow, type WalletRow } from '../../lib/wallet-option'
 
@@ -158,17 +159,7 @@ function pick(id: string) {
         </Button>
       </slot>
     </template>
-    <Button
-      v-if="props.emptyLabel"
-      type="button"
-      variant="ghost"
-      class="h-auto w-full justify-start px-1 py-2 text-left text-base"
-      :aria-pressed="model === ''"
-      :class="model === '' && 'bg-accent'"
-      @click="pick('')"
-    >
-      {{ props.emptyLabel }}
-    </Button>
+    <PickerAllRow v-if="props.emptyLabel" :label="props.emptyLabel" :active="model === ''" :icon="Wallet" @pick="pick('')" />
     <p v-if="groups.length === 0" class="py-6 text-center text-sm text-muted-foreground">{{ t('quickAdd.noStore') }}</p>
     <!-- money: plain — each group's total in its heading is preformatted in `groups` -->
     <section v-for="group in groups" :key="group.purpose" class="grid gap-1 pb-2">

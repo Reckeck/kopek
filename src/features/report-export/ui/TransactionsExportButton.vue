@@ -10,9 +10,9 @@ import TransactionsExportDialog from './TransactionsExportDialog.vue'
 
 /**
  * `Экспорт` of the operations list, or «Сохранить как отчёт» under a result (`report`, board 409005):
- * opens the sheet of board 374518 on the list's own filter.
+ * opens the sheet of board 374518 on the list's own filter. `label` names it otherwise («Сохранить выписку», board 442759).
  */
-const props = defineProps<TransactionsExportButtonProps & { conditions?: string; report?: boolean }>()
+const props = defineProps<TransactionsExportButtonProps & { conditions?: string; report?: boolean; label?: string }>()
 const { t } = useI18n()
 const open = ref(false)
 const conditions = computed(() => props.conditions ?? '')
@@ -26,7 +26,7 @@ const conditions = computed(() => props.conditions ?? '')
     @click="open = true"
   >
     <Download class="size-5" />
-    {{ props.report ? t('export.asReport') : t('report.export') }}
+    {{ props.label ?? (props.report ? t('export.asReport') : t('report.export')) }}
   </Button>
   <TransactionsExportDialog v-model:open="open" :filter="props.filter" :count="props.count" :conditions="conditions" />
 </template>

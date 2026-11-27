@@ -39,7 +39,7 @@ const PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full transitio
 
 <template>
   <nav
-    class="relative flex shrink-0 items-stretch border-t border-border bg-card px-2 pt-2 pb-[max(0.5rem,calc(var(--safe-bottom)-0.625rem))]"
+    class="relative z-sticky flex shrink-0 items-stretch border-t border-border bg-card px-2 pt-2 pb-[max(0.5rem,calc(var(--safe-bottom)-0.625rem))]"
     :aria-label="t('nav.bottom')"
     data-tour="bottom-nav"
   >

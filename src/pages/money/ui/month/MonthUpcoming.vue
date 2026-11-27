@@ -30,7 +30,7 @@ const transfers = computed(() => ownTransferIds(mine.data.value ?? []))
 <template>
   <Card flush class="overflow-hidden" data-tour="budget-upcoming">
     <BudgetCardHeader
-      :title="t(`budgetScreen.moreIn.${Number(props.view.month.slice(5, 7))}`)"
+      :title="t(`budgetScreen.moreIn.${Number(props.view.today.slice(5, 7))}`)"
       :link="t('budgetScreen.plan')"
       :to="{ name: 'money-plan' }"
     />

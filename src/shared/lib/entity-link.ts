@@ -4,7 +4,7 @@ import { type LocationQuery, type RouteLocationRaw, useRoute, useRouter } from '
 /**
  * Addresses of entities (plan J1). Every entity opens as a card over the
  * current screen: `?open=goal:g1~tx:t9` is a stack, the last one on top.
- * A wallet, a workflow and a calculator scenario have pages of their own.
+ * A wallet, a goal, a workflow and a calculator scenario have pages of their own.
  */
 export const ENTITY_KINDS: readonly EntityKind[] = [
   'store',
@@ -70,16 +70,17 @@ export function withOpenStack(query: LocationQuery, stack: EntityRef[]): Locatio
   return { ...rest, [OPEN_QUERY_KEY]: stack.slice(-STACK_LIMIT).map(entityKey).join(STACK_SEPARATOR) }
 }
 
-/** The page of an entity that has one: a wallet, a workflow, a calculator scenario. */
+/** The page of an entity that has one: a wallet, a goal, a workflow, a calculator scenario. */
 export function entityPage(target: EntityRef): RouteLocationRaw | null {
   if (target.kind === 'store') return { name: 'wallet', params: { id: target.id } }
+  if (target.kind === 'goal') return { name: 'money-goal', params: { id: target.id } }
   if (target.kind === 'workflow') return { name: 'workflow-edit', params: { id: target.id } }
   if (target.kind === 'scenario') return { name: 'money-calculator', query: { scenario: target.id } }
   return null
 }
 
 /**
- * `store:<id>` / `workflow:<id>` for a raw link to an entity's page, else
+ * `store:<id>` / `goal:<id>` / `workflow:<id>` for a raw link to an entity's page, else
  * nothing: the `data-entity` mark a plain RouterLink carries (docs/ui-links.md, 30).
  */
 export function pageEntityKey(to: RouteLocationRaw | null | undefined): string | undefined {
@@ -87,6 +88,7 @@ export function pageEntityKey(to: RouteLocationRaw | null | undefined): string |
   const id = to.params.id
   if (typeof id !== 'string' || !id) return undefined
   if (to.name === 'wallet') return `store:${id}`
+  if (to.name === 'money-goal') return `goal:${id}`
   if (to.name === 'workflow-edit') return `workflow:${id}`
   return undefined
 }
@@ -104,7 +106,12 @@ export function entityLocation(target: EntityRef, query: LocationQuery): RouteLo
 }
 
 /** `replace`: the card takes the place of the top one (‹ › between neighbours) instead of stacking over it. */
-type Opener = (target: EntityRef, mode?: 'replace') => void
+/**
+ * `replace`: the top card gives way to the target (‹ › stepping). `swap`: the same, but only when the top card is of
+ * the target's kind — a row of a list opens its card in place of the one it showed, instead of piling cards up.
+ */
+export type OpenMode = 'replace' | 'swap'
+type Opener = (target: EntityRef, mode?: OpenMode) => void
 let opener: Opener | null = null
 
 /** The shell registers how to open a card, for code outside components. */
@@ -116,7 +123,7 @@ export function registerEntityOpener(open: Opener): () => void {
 }
 
 /** Open the card of `target` from anywhere; `false` before the shell is up. */
-export function openEntity(target: EntityRef, mode?: 'replace'): boolean {
+export function openEntity(target: EntityRef, mode?: OpenMode): boolean {
   if (!opener) return false
   opener(target, mode)
   return true
@@ -129,8 +136,9 @@ export function useEntityNav() {
   const stack = computed(() => openStack(route.query))
   const top = computed(() => stack.value.at(-1) ?? null)
 
-  function open(target: EntityRef, mode?: 'replace') {
-    if (mode === 'replace' && stack.value.length) {
+  function open(target: EntityRef, mode?: OpenMode) {
+    const swap = mode === 'swap' && top.value?.kind === target.kind
+    if ((mode === 'replace' || swap) && stack.value.length) {
       void router.replace({ query: withOpenStack(route.query, [...stack.value.slice(0, -1), target]) })
       return
     }

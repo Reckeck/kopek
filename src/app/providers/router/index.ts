@@ -39,6 +39,20 @@ export const router = createRouter({
           meta: { i18n: 'nav.wallets' },
         },
         {
+          // An account's balance by day (board 442549): its sum box leads here.
+          path: 'stores/:id/history',
+          name: 'wallet-history',
+          component: () => import('@/pages/wallet').then((page) => page.AccountHistoryPage),
+          meta: { i18n: 'nav.wallets' },
+        },
+        {
+          // An account's statement (board 442759): «Выписка» of the balance history.
+          path: 'stores/:id/statement',
+          name: 'wallet-statement',
+          component: () => import('@/pages/wallet').then((page) => page.AccountStatementPage),
+          meta: { i18n: 'accountScreen.statement.title' },
+        },
+        {
           path: 'stores/:id/settings',
           name: 'wallet-settings',
           component: () => import('@/pages/wallet-settings').then((page) => page.WalletSettingsPage),

@@ -10,6 +10,7 @@ import { Input } from '@/shared/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
 import StoreLeafList from './StoreLeafList.vue'
+import StoreLeafRow from './StoreLeafRow.vue'
 import StoreLeafTrigger from './StoreLeafTrigger.vue'
 import { leafGroups, pickedLeaf } from './store-leaf-select.lib'
 
@@ -19,7 +20,7 @@ import { leafGroups, pickedLeaf } from './store-leaf-select.lib'
  * the name. A group is a heading, never an answer; only a sub-account holds money.
  * On a phone the list is a bottom sheet, on a desktop a popover.
  */
-const props = defineProps<{ nodes: StoreTreeNode[]; placeholder?: string; invalid?: boolean; id?: string }>()
+const props = defineProps<{ nodes: StoreTreeNode[]; placeholder?: string; invalid?: boolean; id?: string; rowLabel?: string; required?: boolean }>()
 const storeId = defineModel<string>({ default: '' })
 
 const { t } = useI18n()
@@ -31,6 +32,13 @@ const search = ref('')
 const groups = computed(() => leafGroups(props.nodes, search.value))
 const picked = computed(() => pickedLeaf(props.nodes, storeId.value))
 
+/** The closed picker: an outline field, or with `rowLabel` a line of a form card (board 529064). */
+const trigger = computed(() => (props.rowLabel ? StoreLeafRow : StoreLeafTrigger))
+const triggerProps = computed(() => {
+  const common = { id: props.id, picked: picked.value, placeholder: props.placeholder, invalid: props.invalid, open: open.value }
+  return props.rowLabel ? { ...common, rowLabel: props.rowLabel, required: props.required } : { ...common, currency: settings.baseCurrency }
+})
+
 function pick(id: string) {
   storeId.value = id
   open.value = false
@@ -41,15 +49,7 @@ function pick(id: string) {
 <template>
   <!-- A phone gets a bottom sheet (the dialog turns into one), a desktop a popover under the field. -->
   <template v-if="phone">
-    <StoreLeafTrigger
-      :id="props.id"
-      :picked="picked"
-      :currency="settings.baseCurrency"
-      :placeholder="props.placeholder"
-      :invalid="props.invalid"
-      :open="open"
-      @click="open = true"
-    />
+    <component :is="trigger" v-bind="{ ...triggerProps, onClick: () => (open = true) }" />
     <Dialog v-model:open="open" overlay="store-leaf" :title="props.placeholder ?? t('store.pickLeaf')">
       <div class="grid gap-3">
         <div class="relative">
@@ -62,7 +62,7 @@ function pick(id: string) {
   </template>
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child>
-      <StoreLeafTrigger :id="props.id" :picked="picked" :currency="settings.baseCurrency" :placeholder="props.placeholder" :invalid="props.invalid" :open="open" />
+      <component :is="trigger" v-bind="triggerProps" />
     </PopoverTrigger>
     <PopoverContent overlay="store-leaf" align="start" class="w-(--reka-popover-trigger-width) min-w-[min(16rem,calc(100vw-2rem))] p-0">
       <div class="relative border-b border-border">
