@@ -81,6 +81,8 @@ const storeId = computed<string>({
 
 /** A search or a dialog condition: the row shows the conditions as chips (boards 437954, 409535). */
 const result = computed(() => isFilterResult(filter.value))
+/** Conditions without a search (board 409005): a phone's row is the chips alone, «Фильтр · 2» last. */
+const chart = computed(() => result.value && !filter.value.text?.trim())
 
 /** What only the dialog sets (the period and the wallet have their chips): it marks «Фильтр». */
 const inDialog = computed(() => {
@@ -102,7 +104,7 @@ function show() {
 
 <template>
   <div class="grid min-w-0 flex-1 gap-3" data-tx-filter>
-    <div v-if="phone" class="flex items-center gap-2">
+    <div v-if="phone && !chart" class="flex items-center gap-2">
       <div class="relative min-w-0 flex-1">
         <Search class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -117,7 +119,7 @@ function show() {
       <slot name="search-trail" />
     </div>
     <div v-if="result" class="flex min-w-0 flex-wrap items-center gap-2">
-      <ResultChips v-model="filter" @more="open = true" />
+      <ResultChips v-model="filter" :counted="phone && chart" @more="open = true" />
       <div v-if="$slots.trail" class="ms-auto flex items-center gap-2"><slot name="trail" /></div>
     </div>
     <div v-else class="flex min-w-0 flex-wrap items-center gap-2">

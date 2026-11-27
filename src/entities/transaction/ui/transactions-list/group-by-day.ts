@@ -40,14 +40,41 @@ export function groupByDay(
       days.push(day)
     }
     day.txs.push(tx)
-    if (txIsInternal(tx, rootOf)) continue
-    const legs = txPrincipalLegs(tx).filter((leg) => !storeId || leg.store_id === storeId)
-    // Half a conversion would read as income or spending: a transaction counts whole or not at all.
-    if (legs.some((leg) => !leg.price_usd)) {
-      day.partial = true
-      continue
-    }
-    for (const leg of legs) day.totalBase += Number(leg.amount) * Number(leg.price_usd) * fxPerUsd
+    const net = txNetBase(tx, fxPerUsd, rootOf, storeId)
+    if (net === null) day.partial = true
+    else day.totalBase += net
   }
   return days
+}
+
+/**
+ * One transaction's net money in the base currency: in minus out, `0` for a move between own wallets,
+ * `null` when a leg has no price (half a conversion would read as income or spending: it counts whole
+ * or not at all).
+ */
+export function txNetBase(
+  tx: Transaction,
+  fxPerUsd: number,
+  rootOf: (storeId: string) => string,
+  storeId: string | null = null,
+): number | null {
+  if (txIsInternal(tx, rootOf)) return 0
+  const legs = txPrincipalLegs(tx).filter((leg) => !storeId || leg.store_id === storeId)
+  if (legs.some((leg) => !leg.price_usd)) return null
+  return legs.reduce((sum, leg) => sum + Number(leg.amount) * Number(leg.price_usd) * fxPerUsd, 0)
+}
+
+/** Days of one calendar month folded into one group (a result by month, board 409005): `date` is `YYYY-MM`. */
+export function groupByMonth(days: TxDay[]): TxDay[] {
+  const months: TxDay[] = []
+  for (const day of days) {
+    const key = day.date.slice(0, 7)
+    const month = months.at(-1)
+    if (month && month.date === key) {
+      month.txs.push(...day.txs)
+      month.totalBase += day.totalBase
+      month.partial ||= day.partial
+    } else months.push({ ...day, date: key, txs: [...day.txs] })
+  }
+  return months
 }

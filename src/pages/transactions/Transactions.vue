@@ -8,7 +8,8 @@ import { Calendar, ChevronRight, Search } from 'lucide-vue-next'
 import { TransactionsExportButton } from '@/features/report-export'
 import { TxBulkBar } from '@/features/transaction-bulk'
 import { useTxRowMenu } from './model/use-tx-row-menu'
-import { TransactionFilter, isFilterResult, useFilterChips } from '@/features/transaction-filter'
+import { TxResultChart, TxResultStats } from '@/widgets/tx-result'
+import { TransactionFilter, useFilterChips } from '@/features/transaction-filter'
 import { Money } from '@/entities/currency'
 import { TransactionsList, useTxPages } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
@@ -18,16 +19,17 @@ import { backFromQuery } from '@/shared/lib/drill'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
 import { txId } from '@/shared/lib/transactions'
 import { useIsPhone } from '@/shared/lib/phone'
-import { openTxDetails } from '@/shared/lib/tx-details'
+import { openTxChain, openTxDetails, txCardInline } from '@/shared/lib/tx-details'
 import { BackChip } from '@/shared/ui/back-chip'
 import { Button } from '@/shared/ui/button'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { useOpsPick } from './model/use-ops-pick'
-import { useResultSum } from './model/use-result-sum'
+import { useOpsFlows } from './model/use-ops-flows'
+import { useOpsResult } from './model/use-ops-result'
 import { useTxFilterInUrl } from './tx-filter.state'
 import { ResultHead } from './ui/result-head'
-import { OPS_TOOLBAR, OPS_TOOLBAR_ID } from './ui/transactions-section'
+import { OPS_ASIDE_ID, OPS_TOOLBAR, OPS_TOOLBAR_ID } from './ui/transactions-section'
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
@@ -43,8 +45,6 @@ const phone = useIsPhone()
 const back = computed(() => backFromQuery(route.query))
 
 const { query: txs, rows, total } = useTxPages(filter)
-/** A search or a dialog condition: one flat list under its count and sum (board 437954). */
-const result = computed(() => isFilterResult(filter.value))
 
 /** Bonuses and the crypto module's operations have no board: the filter dialog's last rows lead there. */
 const elsewhere = computed(() => [
@@ -69,7 +69,10 @@ const conditions = computed(() => {
   const text = filter.value.text?.trim()
   return [...chipsOf(filter.value).map((chip) => chip.label), ...(text ? [`«${text}»`] : [])].join(', ')
 })
-const resultSum = useResultSum(filter, () => result.value, () => summary.data.value?.fx_per_usd)
+/** A search: one flat list under its count and sum (board 437954); conditions alone: the chart by month (409005). */
+const ops = useOpsResult(filter, () => summary.data.value?.fx_per_usd)
+const { result, chart } = ops
+const flows = useOpsFlows(filter)
 
 /** Picking rows (boards 372546, 373452) and the right-click menu of one (board 373653). */
 const { selection, net, pick } = useOpsPick(rows, () => summary.data.value?.fx_per_usd, () => result.value)
@@ -110,7 +113,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
       />
       <div v-else class="flex min-w-0 flex-1" data-tour="tx-filter">
         <TransactionFilter v-model="filter">
-          <template v-if="!phone" #trail><TransactionsExportButton :filter="filter" :count="total" :conditions="conditions" /></template>
+          <template v-if="!phone && !chart" #trail><TransactionsExportButton :filter="filter" :count="total" :conditions="conditions" /></template>
           <!-- The phone's list has no switch (board 437738): the calendar is an icon beside the search. -->
           <template v-if="inSection && !result" #search-trail>
             <Button
@@ -157,6 +160,15 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
       <template v-if="narrowed" #empty>
         <Button variant="outline" class="touch-min" data-filter-empty-reset @click="filter = emptyTxFilter()">{{ narrowed.reset }}</Button>
       </template>
+      <TxResultChart
+        v-if="chart && ops.stats.value"
+        class="md:mb-2"
+        :stats="ops.stats.value"
+        :currency="summary.data.value?.base_currency"
+        :conditions="ops.conditions.value"
+        :period="ops.period.value"
+        @pick="ops.pickMonth"
+      />
       <TransactionsList
         :transactions="rows"
         :total="total"
@@ -166,13 +178,19 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         :base-currency="summary.data.value?.base_currency"
         :selection="selection"
         :row-menu="rowMenu"
-        :flat="result"
+        :flat="result && !chart"
+        :months="chart"
+        :flows="flows"
         @open="openTxDetails"
+        @month="ops.openMonth"
+        @chain="openTxChain"
         @more="txs.fetchNextPage()"
       >
         <template #head>
-          <ResultHead :filter="filter" :count="total" :sum="resultSum" :currency="summary.data.value?.base_currency" />
+          <ResultHead :filter="filter" :count="total" :sum="ops.sum.value" :currency="summary.data.value?.base_currency" />
         </template>
+        <template #money="{ amount, currency, decimals }"><Money :amount="amount" :currency="currency" :decimals="decimals" /></template>
+        <template #month-total="{ amount }"><Money :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" /></template>
         <template #day-total="{ amount }">
           <i18n-t :keypath="amount < 0 ? 'tx.daySpent' : 'tx.dayCame'" tag="span">
             <template #amount><Money :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" /></template>
@@ -187,5 +205,13 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         </Button>
       </div>
     </SectionState>
+    <!-- A computer's «Выборка» beside the result (board 409535); a row's card takes the column. -->
+    <Teleport v-if="chart && txCardInline && ops.stats.value" defer :to="`#${OPS_ASIDE_ID}`">
+      <TxResultStats :stats="ops.stats.value" :currency="summary.data.value?.base_currency">
+        <div class="grid [&_[data-tx-export]]:w-full">
+          <TransactionsExportButton :filter="filter" :count="total" :conditions="conditions" report />
+        </div>
+      </TxResultStats>
+    </Teleport>
   </div>
 </template>

@@ -4,7 +4,9 @@ import { X } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
 
+import { useTxChain } from './model/use-tx-chain'
 import TxCardView from './ui/TxCardView.vue'
+import TxChainView from './ui/TxChainView.vue'
 
 /**
  * The operation card as a column beside the Operations list on a wide window (board 438825): no
@@ -14,6 +16,8 @@ const props = defineProps<{ txId: string }>()
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
+/** Opened as a chain (boards 371443, 372261): the chain's title and the chain whole. */
+const chain = useTxChain()
 </script>
 
 <template>
@@ -25,11 +29,12 @@ const { t } = useI18n()
     :aria-label="t('opCard.title')"
   >
     <div class="flex items-center justify-between gap-3">
-      <h2 class="heading-section truncate">{{ t('opCard.title') }}</h2>
+      <h2 class="heading-section truncate">{{ chain.title.value ?? t('opCard.title') }}</h2>
       <Button variant="ghost" size="icon-lg" class="-mr-2 shrink-0 [&_svg]:size-5" :aria-label="t('actions.close')" data-tx-card-close @click="emit('close')">
         <X />
       </Button>
     </div>
-    <TxCardView :tx-id="props.txId" @close="emit('close')" />
+    <TxChainView v-if="chain.flow.value && chain.view.value" :flow="chain.flow.value" :view="chain.view.value" @close="emit('close')" />
+    <TxCardView v-else :tx-id="props.txId" @close="emit('close')" />
   </section>
 </template>

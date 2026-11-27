@@ -46,11 +46,20 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
   transactions: operations([
     { target: 'tx-filter', key: 'transactions.filter', side: 'bottom' },
     { target: 'section-content', key: 'transactions.list', side: 'top' },
+    // Shown only when the list has them: a result by month, a distributed income, a chain.
+    { target: 'tx-result', key: 'transactions.result', side: 'bottom' },
+    { target: 'tx-parts', key: 'transactions.parts', side: 'bottom' },
+    { target: 'tx-chain', key: 'transactions.chain', side: 'bottom' },
   ]),
   'transactions-calendar': operations([
     { target: 'section-content', key: 'transactionsCalendar.content', side: 'top' },
     { target: 'calendar-balance', key: 'transactionsCalendar.balance', side: 'bottom' },
+    { target: 'calendar-day-open', key: 'transactionsCalendar.day', side: 'bottom' },
   ]),
+  'transactions-day': [
+    { target: 'day-heat', key: 'transactionsDay.heat', side: 'bottom' },
+    { target: 'day-ops', key: 'transactionsDay.ops', side: 'top' },
+  ],
   'transactions-bonuses': operations([{ target: 'bonuses-cashback', key: 'bonuses.cashback', side: 'top' }]),
   'crypto-operations': operations([{ target: 'crypto-operations', key: 'cryptoOperations.list', side: 'top' }]),
   automations: workflows([

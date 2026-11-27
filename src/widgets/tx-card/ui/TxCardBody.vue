@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/button'
 import { txFacts } from '../lib/tx-facts'
 import { txWhen } from '../lib/tx-when'
 import TxCardActions from './TxCardActions.vue'
+import TxCardParts from './TxCardParts.vue'
 
 /**
  * The card's content (boards 438825, 438138): the signed amount as the row shows it, what and when,
@@ -69,6 +70,8 @@ function openSimilar() {
         <dd class="min-w-0 break-words text-right font-medium">{{ fact.value }}</dd>
       </div>
     </dl>
+
+    <TxCardParts :tx="props.tx" />
 
     <Button
       v-if="props.similarTo"

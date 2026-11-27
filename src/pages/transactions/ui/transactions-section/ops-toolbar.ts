@@ -4,6 +4,9 @@ import type { InjectionKey } from 'vue'
 /** The id of the row next to the «List · Calendar» switch where the open page puts its controls. */
 export const OPS_TOOLBAR_ID = 'ops-toolbar'
 
+/** The column beside a computer's list where a result puts its «Выборка» (board 409535); an open card takes its place. */
+export const OPS_ASIDE_ID = 'ops-aside'
+
 /** Set by the section: true when the toolbar row exists, so a page teleports into it. */
 export const OPS_TOOLBAR: InjectionKey<boolean> = Symbol('ops-toolbar')
 

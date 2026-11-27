@@ -22,7 +22,17 @@ const { t } = useI18n()
 <template>
   <Card flush class="overflow-hidden" data-calendar-day-list>
     <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-1">
-      <h3 class="text-lead font-semibold">{{ formatDayMonth(`${props.date}T12:00:00`) }}</h3>
+      <!-- The day's own screen (board 409200): its month's heat map and how the day compares. -->
+      <h3 class="text-lead font-semibold">
+        <RouterLink
+          :to="{ name: 'transactions-day', params: { date: props.date } }"
+          class="rounded-md hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          data-calendar-day-open
+          data-tour="calendar-day-open"
+        >
+          {{ formatDayMonth(`${props.date}T12:00:00`) }}
+        </RouterLink>
+      </h3>
       <RouterLink
         v-if="props.perDay !== null"
         :to="{ name: 'money-month' }"

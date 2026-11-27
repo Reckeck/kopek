@@ -74,6 +74,13 @@ export const router = createRouter({
               meta: { i18n: 'nav.transactions' },
             },
             {
+              // One day of spending (board 409200): the calendar's day leads here.
+              path: 'day/:date(\\d{4}-\\d{2}-\\d{2})',
+              name: 'transactions-day',
+              component: () => import('@/pages/transactions').then((page) => page.TransactionsDay),
+              meta: { i18n: 'nav.transactions' },
+            },
+            {
               path: 'bonuses',
               name: 'transactions-bonuses',
               component: () => import('@/pages/transactions').then((page) => page.TransactionsBonuses),

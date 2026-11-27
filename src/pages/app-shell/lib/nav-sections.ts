@@ -20,7 +20,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     icon: List,
     key: 'nav.section.operations',
     root: 'transactions',
-    routes: ['transactions', 'transactions-calendar', 'transactions-bonuses', 'crypto-operations'],
+    routes: ['transactions', 'transactions-calendar', 'transactions-day', 'transactions-bonuses', 'crypto-operations'],
   },
   {
     id: 'budget',

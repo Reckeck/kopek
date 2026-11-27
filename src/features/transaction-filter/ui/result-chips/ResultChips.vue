@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus, Search, X } from 'lucide-vue-next'
+import { Plus, Search, SlidersVertical, X } from 'lucide-vue-next'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
@@ -11,8 +11,10 @@ import { useFilterChips } from '../../lib/filter-chips'
 /**
  * The row of a result (boards 437954, 409535): every condition as a dark chip with its «×», then the
  * dashed «+ Фильтр» that opens the dialog for more. The search is a chip only on a desktop: the page has
- * no search field there (it is typed in Ctrl K), on a phone the field above already shows it.
+ * no search field there (it is typed in Ctrl K), on a phone the field above already shows it. A phone's
+ * result without a search (`counted`, board 409005) ends in a plain «Фильтр · 2» instead.
  */
+const props = defineProps<{ counted?: boolean }>()
 const filter = defineModel<TxFilter>({ required: true })
 const emit = defineEmits<{ more: [] }>()
 
@@ -44,7 +46,17 @@ const CHIP = 'h-9 gap-1.5 rounded-full ps-3 pe-1 text-sm font-medium [&_svg]:siz
         </Button>
       </span>
     </li>
-    <li>
+    <li v-if="props.counted">
+      <Button
+        variant="ghost"
+        class="h-9 gap-1.5 rounded-full border border-border bg-card px-3 font-medium hover:bg-muted"
+        data-filter-more
+        @click="emit('more')"
+      >
+        <SlidersVertical class="size-5 text-muted-foreground" />{{ t('filter.titleCount', { count: chips.length }) }}
+      </Button>
+    </li>
+    <li v-else>
       <Button
         variant="outline"
         class="h-9 gap-1.5 rounded-full border-dashed border-border-strong bg-transparent px-3 font-medium text-muted-foreground [&_svg]:size-4.5"

@@ -16,6 +16,7 @@ import { PageContainer } from '@/shared/ui/page-container'
 import { SidebarInset, SidebarProvider } from '@/shared/ui/sidebar'
 import { registerDefaultBack } from '@/shared/lib/drill'
 import { withOpenStack } from '@/shared/lib/entity-link'
+import { formatDayMonth } from '@/shared/lib/format'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { SECTION_HOTKEYS, useHotkey } from '@/shared/lib/hotkeys'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -76,7 +77,9 @@ const walletName = computed(() => {
 })
 // Home says `No connection` in its own bar, with the rates' age (Currency-2 · 8); the red badge is for the other screens.
 const headerOnline = computed(() => isOnline.value || route.name === 'dashboard')
-const pageTitle = computed(() => walletName.value ?? t(route.meta.i18n ?? 'app.title'))
+/** The day screen (board 409200) is titled by its day: «14 ноября». */
+const dayTitle = computed(() => (route.name === 'transactions-day' ? formatDayMonth(`${String(route.params.date)}T12:00:00`) : null))
+const pageTitle = computed(() => walletName.value ?? dayTitle.value ?? t(route.meta.i18n ?? 'app.title'))
 useRecordPlaces(pageTitle)
 useHotkey('quickAdd', () => (quickAddOpen.value = true))
 const router = useRouter()

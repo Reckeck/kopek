@@ -16,6 +16,16 @@ export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: 'opsMore',
+    date: '2026-11-27',
+    points: [
+      { key: 'chart', route: 'transactions' },
+      { key: 'parts', route: 'transactions' },
+      { key: 'chain', route: 'transactions' },
+      { key: 'day', route: 'transactions-calendar' },
+    ],
+  },
+  {
     id: 'opsPick',
     date: '2026-11-27',
     points: [

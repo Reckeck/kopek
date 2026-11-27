@@ -11,7 +11,7 @@ import { txCardInline } from '@/shared/lib/tx-details'
 import { useIsPhone } from '@/shared/lib/phone'
 import { RouteTabs } from '@/shared/ui/route-tabs'
 
-import { OPS_TOOLBAR, OPS_TOOLBAR_ID, opsSwitchHidden } from './ops-toolbar'
+import { OPS_ASIDE_ID, OPS_TOOLBAR, OPS_TOOLBAR_ID, opsSwitchHidden } from './ops-toolbar'
 
 /**
  * «Operations»: the list and the spending calendar as a segmented switch (boards 438602, 375046); the
@@ -36,7 +36,10 @@ onScopeDispose(() => {
 })
 const cardId = computed(() => (inline.value && nav.top.value?.kind === 'tx' ? nav.top.value.id : null))
 
-const switchShown = computed(() => !(phone.value && route.name === 'transactions') && !opsSwitchHidden.value)
+/** The day screen (board 409200) has no switch: it is reached from the calendar and goes back there. */
+const switchShown = computed(
+  () => !(phone.value && route.name === 'transactions') && route.name !== 'transactions-day' && !opsSwitchHidden.value,
+)
 
 const tabs = computed(() => [
   { name: 'transactions', label: t('transactions.tab.list') },
@@ -57,6 +60,8 @@ const tabs = computed(() => [
       <div class="min-w-0" data-tour="section-content"><RouterView /></div>
     </div>
     <!-- From the toolbar to the window's bottom edge, whatever the list's length (board 438825). -->
+    <!-- A result's «Выборка» (board 409535): the same column, under the card when one is open. -->
+    <div v-if="inline" v-show="!cardId" :id="OPS_ASIDE_ID" class="shrink-0 empty:hidden lg:w-95" />
     <TxCardPanel
       v-if="cardId"
       :tx-id="cardId"

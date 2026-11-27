@@ -60,6 +60,8 @@ const slots = defineSlots<{
   actions?(props: { tx: Transaction }): unknown
   /** `Auto` of a booked one: the list may make it the automation's glance (Paths 2 · 10). */
   origin?(props: { tx: Transaction; automationId: string; runId: string | null }): unknown
+  /** A control beside the title (the list's «разложено на 3»): above the row's open button. */
+  tag?(): unknown
 }>()
 
 const { t } = useI18n()
@@ -170,7 +172,9 @@ const line = computed(() => {
       />
       <!-- One line, never wrapped: the title truncates, the tags keep their place (board 438602). -->
       <div class="pointer-events-none relative flex min-w-0 items-center gap-2 overflow-hidden">
-        <span class="min-w-8 truncate font-medium" data-tx-title>{{ title.text }}</span>
+        <!-- With a control beside it (board 454015) the title keeps its word; tags after it give way. -->
+        <span :class="slots.tag ? 'max-w-full shrink-0' : 'min-w-8'" class="truncate font-medium" data-tx-title>{{ title.text }}</span>
+        <span v-if="slots.tag" class="pointer-events-auto relative shrink-0"><slot name="tag" /></span>
         <span
           v-if="attached"
           class="flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground"

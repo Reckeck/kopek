@@ -21,4 +21,8 @@ export interface TransactionsListProps {
   rowMenu?: ((tx: Transaction) => UiAction[]) | null
   /** A result with no day headers (boards 437954, 409005): the `head` slot on top, each row ends with its day. */
   flat?: boolean
+  /** A result by month (board 409005): one card per month, «Ноябрь · 3 200 ₽ ›» over its rows, each row with its day. */
+  months?: boolean
+  /** Chains of the listed period (`list_flows`): the operations of one become one row (boards 371259, 372261). */
+  flows?: FlowSummary[] | null
 }
