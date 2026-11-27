@@ -44,7 +44,7 @@ import { AppSidebar } from './ui/app-sidebar'
 import { CommandPalette } from './ui/command-palette'
 import { EntityHost } from './ui/entity-host'
 import { SandboxBar } from './ui/sandbox-bar'
-import { useCategories, useStoreTree } from '@/shared/api/queries'
+import { useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
 
 /**
@@ -85,7 +85,14 @@ const categories = useCategories()
 const categoryTitle = computed(() =>
   route.name === 'money-category' ? categoryKeyLabel(String(route.params.key), categories.data.value, t) : null,
 )
-const pageTitle = computed(() => walletName.value ?? dayTitle.value ?? categoryTitle.value ?? t(route.meta.i18n ?? 'app.title'))
+/** A person's page (board 858478) is titled by the name: «Олег». */
+const contacts = useContacts(() => route.name === 'people-contact')
+const contactTitle = computed(() =>
+  route.name === 'people-contact' ? ((contacts.data.value ?? []).find((entry) => entry.id === route.params.id)?.name ?? null) : null,
+)
+const pageTitle = computed(
+  () => walletName.value ?? dayTitle.value ?? categoryTitle.value ?? contactTitle.value ?? t(route.meta.i18n ?? 'app.title'),
+)
 useRecordPlaces(pageTitle)
 useHotkey('quickAdd', () => (quickAddOpen.value = true))
 const router = useRouter()

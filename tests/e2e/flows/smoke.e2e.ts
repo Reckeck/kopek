@@ -10,7 +10,7 @@ test('unlock, home shows the shell and the route placeholder', async ({ app }) =
 
 test('a route of a deleted screen still resolves and shows the placeholder', async ({ app }) => {
   await app.unlock()
-  await app.at('/contacts')
+  await app.at('/money/together')
   await app.waitFor(`return document.querySelector('[data-tour="quick-add"]') !== null`, 'the shell to mount')
   await app.waitFor(`return document.querySelector('[data-route-placeholder]') !== null`, 'the route placeholder')
   expect(await app.exists('[data-route-placeholder]')).toBe(true)

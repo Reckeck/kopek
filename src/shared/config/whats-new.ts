@@ -16,6 +16,16 @@ export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: 'people',
+    date: '2026-11-27',
+    points: [
+      { key: 'balances', route: 'contacts' },
+      { key: 'person', route: 'contacts' },
+      { key: 'debts', route: 'people-debts' },
+      { key: 'contacts', route: 'contacts-list' },
+    ],
+  },
+  {
     id: 'budgetCategory',
     date: '2026-11-27',
     points: [
@@ -258,35 +268,6 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     id: 'vaultSetup',
     date: '2026-10-22',
     points: [{ key: 'currency' }],
-  },
-  {
-    id: 'dashboardNew',
-    date: '2026-10-22',
-    points: [
-      { key: 'today', route: 'dashboard' },
-      { key: 'widgets', route: 'dashboard' },
-      { key: 'scenario', route: 'dashboard' },
-      { key: 'reset', route: 'dashboard' },
-    ],
-  },
-  {
-    id: 'dashboardWidgets',
-    date: '2026-10-22',
-    points: [
-      { key: 'month', route: 'dashboard' },
-      { key: 'limits', route: 'dashboard' },
-      { key: 'upcoming', route: 'dashboard' },
-      { key: 'markets', route: 'dashboard' },
-    ],
-  },
-  {
-    id: 'dashboardTiles',
-    date: '2026-10-22',
-    points: [
-      { key: 'period', route: 'dashboard' },
-      { key: 'merged', route: 'dashboard' },
-      { key: 'size', route: 'dashboard' },
-    ],
   },
   ...WHATS_NEW_AUTUMN,
   ...WHATS_NEW_ARCHIVE,

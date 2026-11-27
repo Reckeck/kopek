@@ -3,6 +3,35 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
   {
+    id: 'dashboardNew',
+    date: '2026-10-22',
+    points: [
+      { key: 'today', route: 'dashboard' },
+      { key: 'widgets', route: 'dashboard' },
+      { key: 'scenario', route: 'dashboard' },
+      { key: 'reset', route: 'dashboard' },
+    ],
+  },
+  {
+    id: 'dashboardWidgets',
+    date: '2026-10-22',
+    points: [
+      { key: 'month', route: 'dashboard' },
+      { key: 'limits', route: 'dashboard' },
+      { key: 'upcoming', route: 'dashboard' },
+      { key: 'markets', route: 'dashboard' },
+    ],
+  },
+  {
+    id: 'dashboardTiles',
+    date: '2026-10-22',
+    points: [
+      { key: 'period', route: 'dashboard' },
+      { key: 'merged', route: 'dashboard' },
+      { key: 'size', route: 'dashboard' },
+    ],
+  },
+  {
     id: 'entityNavigation',
     date: '2026-10-22',
     points: [

@@ -87,6 +87,25 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'where-lines', key: 'budgetWhere.lines', side: 'top' },
     { target: 'where-moved', key: 'budgetWhere.moved', side: 'top' },
   ],
+  // «Люди»: the totals open «Долги», «Разделить расход», the balances with each person.
+  contacts: [
+    { target: 'people-totals', key: 'peopleScreen.totals', side: 'bottom' },
+    { target: 'people-split', key: 'peopleScreen.split', side: 'bottom' },
+    { target: 'people-balances', key: 'peopleScreen.balances', side: 'top' },
+  ],
+  // A person: the debt with its month and the way to record a repayment or remind, the operations with them.
+  'people-contact': [
+    { target: 'contact-debt', key: 'peopleScreen.debt', side: 'bottom' },
+    { target: 'contact-history', key: 'peopleScreen.history', side: 'top' },
+  ],
+  'contacts-list': [
+    { target: 'contacts-filter', key: 'peopleScreen.filter', side: 'bottom' },
+    { target: 'contacts-groups', key: 'peopleScreen.groups', side: 'top' },
+  ],
+  'people-debts': [
+    { target: 'debts-months', key: 'peopleScreen.months', side: 'bottom' },
+    { target: 'debts-longest', key: 'peopleScreen.longest', side: 'top' },
+  ],
   money: MONTH_STEPS,
   'money-month': MONTH_STEPS,
   // Account settings: the group decides the budget, the danger zone changes the kind or merges.
@@ -100,7 +119,7 @@ export const TOURS: Record<string, TourStep[]> = {
 }
 
 /** Routes whose body is the shared placeholder until the W4 task that rebuilds the screen (spec D14). */
-const PLACEHOLDER_ROUTES = ['money-health', 'money-together', 'money-together-event', 'contacts']
+const PLACEHOLDER_ROUTES = ['money-health', 'money-together', 'money-together-event']
 
 /** Routes that show another route's tour: a saved workflow opens the same editor as a new one. */
 export const TOUR_ALIASES: Record<string, string> = {

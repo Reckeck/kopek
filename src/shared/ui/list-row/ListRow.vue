@@ -9,15 +9,16 @@ import type { ListRowProps } from './list-row.types'
 /**
  * A row of a list of things (a wallet, a contact): icon circle, title with a
  * subtitle under it, and a value at the end in ink, positive or negative.
+ * A `#leading` slot takes another mark (a person's initials).
  * 56 px tall (64 px with `size="withControl"` or the larger `roomy`); the owner makes it a link or a button by wrapping it.
  */
 const props = withDefaults(defineProps<ListRowProps>(), { subtitle: undefined, icon: undefined, value: undefined, tone: 'ink', size: 'default' })
-defineSlots<{ value?(): unknown }>()
+defineSlots<{ value?(): unknown; leading?(): unknown }>()
 </script>
 
 <template>
   <div :class="cn('flex items-center gap-3 py-2', LIST_ROW_SIZE_CLASS[props.size])">
-    <IconBadge v-if="props.icon" :icon="props.icon" size="md" data-list-row-icon />
+    <slot name="leading"><IconBadge v-if="props.icon" :icon="props.icon" size="md" data-list-row-icon /></slot>
     <div class="min-w-0 flex-1">
       <p :class="cn('truncate font-medium', LIST_ROW_TEXT_CLASS[props.size].title)" data-list-row-title>{{ props.title }}</p>
       <p v-if="props.subtitle" :class="cn('truncate text-muted-foreground', LIST_ROW_TEXT_CLASS[props.size].subtitle)" data-list-row-subtitle>{{ props.subtitle }}</p>

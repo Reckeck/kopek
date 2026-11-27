@@ -6,7 +6,6 @@ import { i18n } from '@/shared/config/i18n'
 import { automationsRoutes } from './automations.routes'
 import { cryptoRoutes } from './crypto.routes'
 import { moneyRoutes } from './money.routes'
-import { routePlaceholder } from './route-placeholder'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -89,10 +88,32 @@ export const router = createRouter({
           ],
         },
         {
+          // «Люди» (board 847604): debts both ways, the people and the open events.
           path: 'contacts',
           name: 'contacts',
-          component: routePlaceholder,
-          meta: { i18n: 'nav.contacts' },
+          component: () => import('@/pages/people').then((page) => page.PeopleHome),
+          meta: { i18n: 'nav.section.people' },
+        },
+        {
+          // The whole contact list (board 848766), «Контакты ›» of «Балансы».
+          path: 'contacts/all',
+          name: 'contacts-list',
+          component: () => import('@/pages/people').then((page) => page.ContactsList),
+          meta: { i18n: 'peopleScreen.contactsTitle' },
+        },
+        {
+          // «Долги» (board 858694): the debts month by month and who has owed longest.
+          path: 'contacts/debts',
+          name: 'people-debts',
+          component: () => import('@/pages/people').then((page) => page.PeopleDebts),
+          meta: { i18n: 'peopleScreen.debtsTitle' },
+        },
+        {
+          // A person (board 858478): titled by the name in the shell.
+          path: 'contacts/:id',
+          name: 'people-contact',
+          component: () => import('@/pages/people').then((page) => page.ContactPage),
+          meta: { i18n: 'nav.section.people' },
         },
         moneyRoutes,
         cryptoRoutes,

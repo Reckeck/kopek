@@ -46,7 +46,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     icon: Users,
     key: 'nav.section.people',
     root: 'contacts',
-    routes: ['contacts', 'money-together', 'money-together-event'],
+    routes: ['contacts', 'contacts-list', 'people-debts', 'people-contact', 'money-together', 'money-together-event'],
   },
   {
     id: 'capital',

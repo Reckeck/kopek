@@ -6,6 +6,10 @@ import { routePlaceholder } from './route-placeholder'
 /** Screens already rebuilt; each W4 task adds its route here. */
 const REBUILT = new Set([
   'dashboard',
+  'contacts',
+  'contacts-list',
+  'people-debts',
+  'people-contact',
   'unlock',
   'stores',
   'wallet',

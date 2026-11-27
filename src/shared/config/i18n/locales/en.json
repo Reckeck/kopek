@@ -4440,7 +4440,7 @@
   "whatsNew.reportsRework.phone": "On a narrow screen tables keep the main columns; the rest opens from a row.",
   "whatsNew.reportsRework.graph": "The Graph tab in Transactions is gone: it was hard to use. Money moving through chains is in Analytics → Investments.",
   "whatsNew.reportsRework.journal": "Workflows have two tabs: Workflows and Journal, with the queue and runs together. Variables open as a panel.",
-  "tourName.contacts": "Contacts and debts",
+  "tourName.contacts": "People",
   "tourName.transactions-bonuses": "Bonuses and cashback",
   "bonuses.title": "Bonus programmes",
   "bonuses.hint": "Points from shops, banks and services: what they are worth, when they expire and which cards earn them",
