@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { emptyQuickForm, nextInSeries, quickAssetStoreId, quickErrors, quickFormToInput } from './quick-form'
+import {
+  emptyQuickForm,
+  nextInSeries,
+  quickAssetCode,
+  quickAssetStoreId,
+  quickErrors,
+  quickFormToInput,
+} from './quick-form'
 
 const rub: AssetRef = { symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }
 
@@ -123,5 +130,20 @@ describe('quickFormToInput for an exchange', () => {
     if (input.type !== 'convert') throw new Error('not an exchange')
     expect(input.from).toMatchObject({ account: { store: 'a' }, amount: '100', asset: { symbol: 'RUB' } })
     expect(input.to).toMatchObject({ account: { store: 'b' }, amount: '92', asset: { symbol: 'USD' } })
+  })
+})
+
+describe('the currency of a cash wallet', () => {
+  it('is carried by an expense or an income, and ignored by a transfer or an exchange', () => {
+    const form = { ...emptyQuickForm('payment', 'cash'), assetCode: 'USD' }
+    expect(quickAssetCode(form)).toBe('USD')
+    expect(quickAssetCode({ ...form, kind: 'topup' })).toBe('USD')
+    expect(quickAssetCode({ ...form, kind: 'transfer' })).toBe('')
+    expect(quickAssetCode({ ...form, kind: 'convert' })).toBe('')
+  })
+
+  it('starts blank (the wallet’s own asset) and survives a series', () => {
+    expect(emptyQuickForm('payment', 'cash').assetCode).toBe('')
+    expect(nextInSeries({ ...emptyQuickForm('payment', 'cash'), assetCode: 'EUR', amount: '5' }).assetCode).toBe('EUR')
   })
 })

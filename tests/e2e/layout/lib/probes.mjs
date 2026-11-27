@@ -254,3 +254,33 @@ export const SIBLING_OVERLAP = `
   }
   return [...new Set(out)].slice(0, 12)
 `
+
+/**
+ * The page's bottom (owner, 27.11; Q38): at most 30 px of padding under the last block, on top of what covers the
+ * scroller's bottom (`--page-bottom-inset`: the phone's «+», the gesture bar); and a page whose blocks fit does not
+ * scroll by more than that padding pushes it (a `min-h-full` body plus padding outside it scrolled every page).
+ */
+export const PAGE_BOTTOM = `
+  const scroller = document.querySelector('[data-page-scroller]')
+  const body = scroller?.firstElementChild
+  if (!body || getComputedStyle(scroller).overflowY !== 'auto') return []
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--page-bottom-inset,0px)'
+  scroller.appendChild(probe)
+  const inset = probe.getBoundingClientRect().height
+  probe.remove()
+  const pad = parseFloat(getComputedStyle(body).paddingBottom)
+  const out = []
+  if (pad - inset > 30.5) out.push('page bottom padding ' + Math.round(pad - inset) + 'px over its inset (30 px at most)')
+  const origin = scroller.getBoundingClientRect().top - scroller.scrollTop
+  let bottom = 0
+  for (const child of body.children) {
+    const cs = getComputedStyle(child)
+    if (cs.position === 'fixed' || cs.position === 'absolute' || cs.display === 'none') continue
+    bottom = Math.max(bottom, child.getBoundingClientRect().bottom - origin)
+  }
+  const room = scroller.clientHeight
+  const extra = scroller.scrollHeight - room
+  if (bottom <= room && extra > Math.max(0, bottom + pad - room) + 1) out.push('the page scrolls by ' + extra + 'px though its blocks fit')
+  return out
+`

@@ -1,0 +1,27 @@
+import { type Ref, computed, ref } from 'vue'
+import { useResizeObserver, useScroll } from '@vueuse/core'
+
+/**
+ * The page scroller's state for the shell (owner, 27.11):
+ * - `--page-view-height`: the scroller's own height, for the pages' sticky detail panels (Q32);
+ * - `--page-bottom-inset`: what covers the scroller's bottom, under the page's ≤ 30 px gap (Q38, `lib/page-bottom`);
+ * - `scrolled`: the page has moved up, so the top bar draws a hairline instead of a hard cut (Q32).
+ */
+export function usePageScroller(
+  scroller: Readonly<Ref<{ $el: HTMLElement } | null>>,
+  fullscreen: Ref<boolean>,
+  bottomInset: Ref<string>,
+) {
+  const element = computed(() => scroller.value?.$el ?? null)
+  const viewHeight = ref(0)
+  useResizeObserver(element, () => {
+    viewHeight.value = element.value?.clientHeight ?? 0
+  })
+  const { y: scrollTop } = useScroll(element)
+  const scrolled = computed(() => !fullscreen.value && scrollTop.value > 0)
+  const scrollerStyle = computed(() => ({
+    '--page-bottom-inset': bottomInset.value,
+    ...(viewHeight.value ? { '--page-view-height': `${viewHeight.value}px` } : {}),
+  }))
+  return { scrolled, scrollerStyle }
+}

@@ -5,8 +5,8 @@ use std::collections::{HashMap, HashSet};
 use mwt_base::Amount;
 use mwt_base::error::Result;
 use mwt_model::{
-    AssetRef, CryptoHistory, DeviceSecrets, KindDetails, OpPeriod, PeriodKind, PriceStamp, Store,
-    StoreKind, TopupTx, Transaction, TxMeta, VaultDoc,
+    AssetRef, CryptoHistory, DeviceSecrets, KindDetails, OpPeriod, PaymentTx, PeriodKind,
+    PriceStamp, Store, StoreKind, TopupTx, Transaction, TxMeta, VaultDoc,
 };
 
 use super::*;
@@ -150,4 +150,73 @@ fn the_list_stays_in_money_date_order() {
         ids(&span("2026-09-01", "2026-11-30")),
         ["plain", "late", "old"]
     );
+}
+
+fn payment(id: &str, store: &str, symbol: &str) -> Transaction {
+    let mut meta = TxMeta::new("pay");
+    meta.id = id.into();
+    meta.timestamp = "2026-11-10T09:00:00Z".into();
+    Transaction::Payment(PaymentTx {
+        meta,
+        store_id: store.into(),
+        asset: AssetRef::fiat(symbol, symbol),
+        amount: Amount::parse("5").unwrap(),
+        fee: None,
+        to: None,
+        details: KindDetails::default(),
+        price: PriceStamp::default(),
+    })
+}
+
+fn cash_source() -> Source {
+    let stores = ["cash", "card"].map(|id| {
+        let mut store = Store::new(id, StoreKind::Bank, "#000");
+        store.id = id.into();
+        store
+    });
+    Source(VaultDoc {
+        stores: stores.to_vec(),
+        transactions: vec![
+            payment("cash-usd", "cash", "USD"),
+            payment("cash-rub", "cash", "RUB"),
+            payment("card-usd", "card", "USD"),
+        ],
+        ..VaultDoc::default()
+    })
+}
+
+fn cash_ids(filter: &TxFilter) -> Vec<String> {
+    let source = cash_source();
+    let books = Books::new(&source);
+    let mut found: Vec<String> = list_transactions(&books, &NoSources, filter, "UTC")
+        .unwrap()
+        .iter()
+        .map(|tx| tx.meta().id.clone())
+        .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn an_asset_keeps_operations_with_a_leg_in_it_any_case() {
+    let usd = TxFilter {
+        asset: Some("usd".into()),
+        ..TxFilter::default()
+    };
+    assert_eq!(cash_ids(&usd), ["card-usd", "cash-usd"]);
+}
+
+#[test]
+fn an_asset_with_a_wallet_means_that_wallets_currency() {
+    let filter = TxFilter {
+        scope: StoreScope::store("cash", true),
+        asset: Some("USD".into()),
+        ..TxFilter::default()
+    };
+    assert_eq!(cash_ids(&filter), ["cash-usd"]);
+    let empty = TxFilter {
+        asset: Some(String::new()),
+        ..TxFilter::default()
+    };
+    assert_eq!(cash_ids(&empty).len(), 3, "an empty asset is no filter");
 }

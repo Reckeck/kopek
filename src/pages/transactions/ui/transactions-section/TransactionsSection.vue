@@ -9,16 +9,18 @@ import { useEntityNav } from '@/shared/lib/entity-link'
 import { txCardInline } from '@/shared/lib/tx-details'
 
 import { useIsPhone } from '@/shared/lib/phone'
+import { PageColumn } from '@/shared/ui/page-container'
 import { RouteTabs } from '@/shared/ui/route-tabs'
 
-import { OPS_ASIDE_ID, OPS_DAY_ASIDE_ID, OPS_TOOLBAR, OPS_TOOLBAR_ID, opsSwitchHidden } from './ops-toolbar'
+import { OPS_DAY_ASIDE_ID, OPS_TOOLBAR, OPS_TOOLBAR_ID, opsSwitchHidden } from './ops-toolbar'
 
 /**
  * «Operations»: the list and the spending calendar as a segmented switch (boards 438602, 375046); the
  * phone's list has none (board 437738): its search row leads to the calendar. Bonuses and the crypto
  * module's operations have no board: the list's filter dialog leads to them.
  * The page under it puts its own filter and export into the row beside the switch.
- * On a wide window the list's operation card is a column beside it, from the toolbar down (board 438825).
+ * One reading column (owner, 27.11); on a wide window the list's operation card opens beside it as the sticky detail
+ * panel (board 438825, Q32), and the calendar's chosen day likewise.
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -50,29 +52,24 @@ const tabs = computed(() => [
 </script>
 
 <template>
-  <div class="flex items-start gap-6">
-    <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 @container">
-      <!-- The day screen has neither switch nor toolbar: its card starts under the top bar (boards 409200, 1061174). -->
-      <div v-if="route.name !== 'transactions-day'" class="flex flex-wrap items-center gap-3">
-        <!-- On a phone the switch fills the row; the calendar's month joins it when both fit, else wraps under it. -->
-        <div v-if="switchShown" class="flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
-          <RouteTabs :tabs="tabs" look="segmented" />
-        </div>
-        <!-- A list narrowed by an open card (1280 px): the filters take a row of their own under the switch instead of
-             breaking into a ragged second line (owner, 27.11). -->
-        <div :id="OPS_TOOLBAR_ID" class="flex min-w-0 flex-1 items-center gap-3 empty:hidden max-md:basis-auto @max-[46rem]:basis-full" />
+  <!-- One reading column (owner, 27.11); the right side is only the open card or the calendar's chosen day (Q26). -->
+  <PageColumn column-class="gap-4 lg:gap-4 @container">
+    <!-- The day screen has neither switch nor toolbar: its card starts under the top bar (boards 409200, 1061174). -->
+    <div v-if="route.name !== 'transactions-day'" class="flex flex-wrap items-center gap-3">
+      <!-- On a phone the switch fills the row; the calendar's month joins it when both fit, else wraps under it. -->
+      <div v-if="switchShown" class="flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
+        <RouteTabs :tabs="tabs" look="segmented" />
       </div>
-      <div class="min-w-0" data-tour="section-content"><RouterView /></div>
+      <!-- A list narrowed by an open card: the filters take a row of their own under the switch instead of
+           breaking into a ragged second line (owner, 27.11). -->
+      <div :id="OPS_TOOLBAR_ID" class="flex min-w-0 flex-1 items-center gap-3 empty:hidden max-md:basis-auto @max-[46rem]:basis-full" />
     </div>
-    <!-- From the toolbar to the window's bottom edge, whatever the list's length (board 438825). -->
-    <!-- A result's «Выборка» (board 409535): the same column, under the card when one is open. -->
-    <div v-if="dayAside" :id="OPS_DAY_ASIDE_ID" class="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-6 empty:hidden lg:w-100" />
-    <div v-if="inline" v-show="!cardId" :id="OPS_ASIDE_ID" class="shrink-0 empty:hidden lg:w-95" />
-    <TxCardPanel
-      v-if="cardId"
-      :tx-id="cardId"
-      class="sticky top-0 h-[calc(100dvh-7rem-var(--safe-top,0px)-var(--safe-bottom,0px))] shrink-0 lg:w-95"
-      @close="nav.back()"
-    />
-  </div>
+    <div class="min-w-0" data-tour="section-content"><RouterView /></div>
+    <template #panel>
+      <!-- The calendar's chosen day (a DetailPanel teleported in): stretched to the row, so the panel sticks. -->
+      <div v-if="dayAside" :id="OPS_DAY_ASIDE_ID" class="shrink-0 self-stretch empty:hidden" />
+      <!-- The operation card sticks under the top bar at the window's height, whatever the list's length (Q32). -->
+      <TxCardPanel v-if="cardId" :tx-id="cardId" @close="nav.back()" />
+    </template>
+  </PageColumn>
 </template>

@@ -36,7 +36,7 @@ function title(code: string): string {
 }
 const history = (code: string) => ({
   name: 'transactions',
-  query: txFilterToQuery({ ...storeTxFilter(props.overview.store.id), text: code }),
+  query: txFilterToQuery({ ...storeTxFilter(props.overview.store.id), asset: code }),
 })
 function confirmMerge() {
   merge.mutate({ walletId: props.overview.store.id, pocketIds: pockets.value }, { onSuccess: () => (mergeOpen.value = false) })

@@ -30,7 +30,7 @@ import { useOpsFlows } from './model/use-ops-flows'
 import { useOpsResult } from './model/use-ops-result'
 import { useTxFilterInUrl } from './tx-filter.state'
 import { ResultHead } from './ui/result-head'
-import { OPS_ASIDE_ID, OPS_TOOLBAR, OPS_TOOLBAR_ID } from './ui/transactions-section'
+import { OPS_TOOLBAR, OPS_TOOLBAR_ID } from './ui/transactions-section'
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
@@ -172,6 +172,10 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         :period="ops.period.value"
         @pick="ops.pickMonth"
       />
+      <!-- A computer's «Выборка» (board 409535) joins the one column under the chart (owner, 27.11; Q26). -->
+      <TxResultStats v-if="chart && txCardInline && ops.stats.value" class="md:mb-2" :stats="ops.stats.value" :currency="summary.data.value?.base_currency">
+        <TransactionsExportButton :filter="filter" :count="total" :conditions="conditions" report />
+      </TxResultStats>
       <TransactionsList
         :transactions="rows"
         :total="total"
@@ -208,13 +212,5 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         </Button>
       </div>
     </SectionState>
-    <!-- A computer's «Выборка» beside the result (board 409535); a row's card takes the column. -->
-    <Teleport v-if="chart && txCardInline && ops.stats.value" defer :to="`#${OPS_ASIDE_ID}`">
-      <TxResultStats :stats="ops.stats.value" :currency="summary.data.value?.base_currency">
-        <div class="grid [&_[data-tx-export]]:w-full">
-          <TransactionsExportButton :filter="filter" :count="total" :conditions="conditions" report />
-        </div>
-      </TxResultStats>
-    </Teleport>
   </div>
 </template>

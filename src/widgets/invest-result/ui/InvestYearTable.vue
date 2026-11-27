@@ -6,14 +6,32 @@ import { ChevronRight } from 'lucide-vue-next'
 import { Money } from '@/entities/currency'
 import { formatDate } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { useTableView } from '@/shared/lib/use-table-view'
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/shared/ui/table'
+import { ColumnsMenu, SortHead } from '@/shared/ui/table-head'
+
+const COLUMNS = ['contributed', 'interest', 'tax', 'withdrawn', 'balance'] as const
 
 /** Year by year, each opening into its months. */
 const props = defineProps<{ years: InvestYear[]; currency: string }>()
 
 const { t } = useI18n()
 const opened = ref<number[]>([])
-const rows = computed(() => props.years.map((row) => ({ ...row, open: opened.value.includes(row.year) })))
+const view = useTableView('invest-years', [{ id: 'period', locked: true }, ...COLUMNS.map((id) => ({ id }))])
+const columnHeads = computed(() => COLUMNS.map((id) => ({ id, label: t(`invest.col.${id}`) })))
+const columnItems = computed(() => [
+  { id: 'period', label: t('invest.col.period'), locked: true },
+  ...columnHeads.value,
+])
+/** The years sort by the column; a year's months stay in their order under it. */
+const rows = computed(() =>
+  view
+    .sorted(props.years, {
+      period: (row) => row.year,
+      ...Object.fromEntries(COLUMNS.map((id) => [id, (row: InvestYear) => Number(row[id])])),
+    })
+    .map((row) => ({ ...row, open: opened.value.includes(row.year) })),
+)
 
 function toggle(year: number) {
   opened.value = opened.value.includes(year) ? opened.value.filter((entry) => entry !== year) : [...opened.value, year]
@@ -25,12 +43,12 @@ function toggle(year: number) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>{{ t('invest.col.period') }}</TableHead>
-          <TableHead class="text-right">{{ t('invest.col.contributed') }}</TableHead>
-          <TableHead class="text-right">{{ t('invest.col.interest') }}</TableHead>
-          <TableHead class="text-right">{{ t('invest.col.tax') }}</TableHead>
-          <TableHead class="text-right">{{ t('invest.col.withdrawn') }}</TableHead>
-          <TableHead class="text-right">{{ t('invest.col.balance') }}</TableHead>
+          <SortHead :label="t('invest.col.period')" :dir="view.dirOf('period')" @sort="view.cycle('period')">
+            <template #trail><ColumnsMenu :columns="columnItems" :shown="view.isShown" @toggle="view.toggle" /></template>
+          </SortHead>
+          <template v-for="head in columnHeads" :key="head.id">
+            <SortHead v-if="view.isShown(head.id)" :label="head.label" :dir="view.dirOf(head.id)" align="right" @sort="view.cycle(head.id)" />
+          </template>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -48,20 +66,18 @@ function toggle(year: number) {
                 {{ t('invest.yearN', { year: row.year }) }}
               </Button>
             </TableCell>
-            <TableCell class="text-right"><Money :amount="row.contributed" :currency="props.currency" :decimals="0" /></TableCell>
-            <TableCell class="text-right"><Money :amount="row.interest" :currency="props.currency" :decimals="0" /></TableCell>
-            <TableCell class="text-right"><Money :amount="row.tax" :currency="props.currency" :decimals="0" /></TableCell>
-            <TableCell class="text-right"><Money :amount="row.withdrawn" :currency="props.currency" :decimals="0" /></TableCell>
-            <TableCell class="text-right font-medium"><Money :amount="row.balance" :currency="props.currency" :decimals="0" /></TableCell>
+            <template v-for="id in COLUMNS" :key="id">
+              <TableCell v-if="view.isShown(id)" :class="['text-right', id === 'balance' && 'font-medium']">
+                <Money :amount="row[id]" :currency="props.currency" :decimals="0" />
+              </TableCell>
+            </template>
           </TableRow>
           <template v-if="row.open">
             <TableRow v-for="month in row.months" :key="month.month" class="text-muted-foreground">
               <TableCell class="pl-8 whitespace-nowrap">{{ formatDate(month.date) }}</TableCell>
-              <TableCell class="text-right"><Money :amount="month.contributed" :currency="props.currency" :decimals="0" /></TableCell>
-              <TableCell class="text-right"><Money :amount="month.interest" :currency="props.currency" :decimals="0" /></TableCell>
-              <TableCell class="text-right"><Money :amount="month.tax" :currency="props.currency" :decimals="0" /></TableCell>
-              <TableCell class="text-right"><Money :amount="month.withdrawn" :currency="props.currency" :decimals="0" /></TableCell>
-              <TableCell class="text-right"><Money :amount="month.balance" :currency="props.currency" :decimals="0" /></TableCell>
+              <template v-for="id in COLUMNS" :key="id">
+                <TableCell v-if="view.isShown(id)" class="text-right"><Money :amount="month[id]" :currency="props.currency" :decimals="0" /></TableCell>
+              </template>
             </TableRow>
           </template>
         </template>

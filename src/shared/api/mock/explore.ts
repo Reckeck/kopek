@@ -79,6 +79,14 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
   return ctx.transactions.filter((tx) => {
     if (ids && !storesOf(tx).some((id) => ids.has(id))) return false
     if (filter.kinds.length && !filter.kinds.includes(txKind(tx))) return false
+    // As the core: a leg in that currency, and with a wallet scope the leg sits in a scoped wallet.
+    if (filter.asset) {
+      const symbol = filter.asset.toLowerCase()
+      const inAsset = txLegs(tx).some(
+        (leg) => leg.asset.symbol.toLowerCase() === symbol && (!ids || ids.has(leg.store_id)),
+      )
+      if (!inAsset) return false
+    }
     if (filter.contact_id && !txContactIds(tx).includes(filter.contact_id)) return false
     if (filter.flow_id && txMeta(tx).flow_id !== filter.flow_id) return false
     if (filter.with_fee && !txLegs(tx).some((leg) => leg.role === 'fee')) return false

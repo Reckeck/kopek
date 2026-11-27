@@ -101,6 +101,12 @@ pub struct TxFilter {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub category_exact: bool,
+    /// Currency or asset symbol, case-insensitive: only operations with a leg
+    /// in it. Together with `scope` the leg must also sit in a scoped wallet
+    /// («the cash wallet's dollars»).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub asset: Option<String>,
     /// Only transactions that paid a fee (what "Losses" are made of).
     #[serde(default)]
     pub with_fee: bool,
@@ -443,6 +449,7 @@ fn filtered<'doc>(
         .filter(|text| !text.is_empty());
     let contact = filter.contact_id.as_deref().filter(|id| !id.is_empty());
     let flow = filter.flow_id.as_deref().filter(|id| !id.is_empty());
+    let asset = filter.asset.as_deref().filter(|symbol| !symbol.is_empty());
     let tree = mwt_model::CategoryTree::new(&doc.categories);
     // The P&L replay of the same wallets says which transactions realized something.
     let realized = filter
@@ -472,6 +479,14 @@ fn filtered<'doc>(
                 .is_none_or(|ids| ids.iter().any(|id| tx.touches(id)))
         })
         .filter(|tx| filter.kinds.is_empty() || filter.kinds.contains(&tx.kind()))
+        .filter(|tx| {
+            asset.is_none_or(|symbol| {
+                tx.legs().iter().any(|leg| {
+                    leg.asset.symbol.eq_ignore_ascii_case(symbol)
+                        && ids.as_ref().is_none_or(|ids| ids.contains(&leg.store_id))
+                })
+            })
+        })
         .filter(|tx| contact.is_none_or(|id| tx.contact_ids().contains(&id)))
         .filter(|tx| flow.is_none_or(|id| tx.meta().flow_id.as_deref() == Some(id)))
         .filter(|tx| {

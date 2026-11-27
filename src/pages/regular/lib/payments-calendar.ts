@@ -1,5 +1,3 @@
-import type { RouteLocationRaw } from 'vue-router'
-
 import { shiftMonth } from '@/shared/lib/period'
 import type { CalendarCell } from '@/shared/ui/month-calendar'
 
@@ -59,23 +57,4 @@ export function paymentCells(items: readonly UpcomingItem[]): Record<string, Cal
   for (const [date, value] of sums) if (value) cells[date] = { value, income: value > 0 }
   for (const date of markedDays(items, sums)) cells[date] = { ...cells[date], marked: true }
   return cells
-}
-
-/** Where a row leads (way note of board 478478): a route, the card of an entity, or nowhere. */
-export type PaymentTarget = { route: RouteLocationRaw } | { entity: EntityRef } | null
-
-export function paymentTarget(item: UpcomingItem): PaymentTarget {
-  switch (item.kind) {
-    case 'automation':
-      return { route: { name: 'automations', query: { card: item.source_id } } }
-    case 'housing':
-      return { route: { name: 'money-utilities' } }
-    case 'loan_payment':
-    case 'debt':
-      return item.store_id ? { entity: { kind: 'store', id: item.store_id } } : null
-    case 'reminder':
-      return { route: { name: 'automations-reminders' } }
-    default:
-      return null
-  }
 }

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { CalendarDays } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
 import { upcomingEntity } from '@/shared/lib/upcoming-entity'
+import { upcomingLocation } from '@/shared/lib/upcoming-link'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
@@ -16,6 +18,7 @@ import HomeRow from './HomeRow.vue'
 /** «Ближайшие 7 дней» (board 459404): planned money in and out, income in green. */
 const props = defineProps<{ home: HomeData }>()
 const { t } = useI18n()
+const route = useRoute()
 
 const query = computed(() => props.home.upcoming)
 const rows = computed(() => props.home.week.value.slice(0, 5))
@@ -43,7 +46,11 @@ const subtitle = (item: UpcomingItem) =>
           :subtitle="subtitle(item)"
           :icon="CalendarDays"
           :tone="Number(item.amount) > 0 ? 'positive' : 'ink'"
+          :to="upcomingLocation(item, route.query) ?? undefined"
           :entity="upcomingEntity(item)"
+          open-row
+          data-upcoming-row
+          :data-upcoming-kind="item.kind"
         >
           <template v-if="item.amount !== null" #value>
             <Money :amount="item.amount" :currency="item.asset?.symbol" :decimals="0" :flow="Number(item.amount) > 0 ? 'income' : 'expense'" />

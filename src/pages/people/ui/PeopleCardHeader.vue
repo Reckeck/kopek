@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/button'
  * A People card's head (board 847604: padding 16 at the top, title 16 Medium, action 14 with a chevron 16). The action
  * goes to `to`, or without one is a button (`action`, «Новое ›» opens the new event's sheet, board 850259).
  */
-defineProps<{ title: string; subtitle?: string; link?: string; to?: RouteLocationRaw }>()
+defineProps<{ title: string; subtitle?: string; link?: string; to?: RouteLocationRaw; allLink?: string; allTo?: RouteLocationRaw }>()
 const emit = defineEmits<{ action: [] }>()
 defineSlots<{ subtitle?(): unknown }>()
 </script>
@@ -21,6 +21,17 @@ defineSlots<{ subtitle?(): unknown }>()
         <slot name="subtitle">{{ subtitle }}</slot>
       </p>
     </div>
+    <div class="flex shrink-0 items-center gap-3">
+    <RouterLink
+      v-if="allTo && allLink"
+      :to="allTo"
+      class="-my-2.5 inline-flex shrink-0 items-center gap-0.5 rounded-md py-2.5 text-sm text-muted-foreground hover:text-foreground
+        focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      data-people-all
+    >
+      {{ allLink }}
+      <ChevronRight class="size-4" />
+    </RouterLink>
     <RouterLink
       v-if="to && link"
       :to="to"
@@ -39,5 +50,6 @@ defineSlots<{ subtitle?(): unknown }>()
       {{ link }}
       <ChevronRight class="size-4" />
     </Button>
+    </div>
   </div>
 </template>

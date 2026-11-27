@@ -11,6 +11,7 @@ import { pushBackLayer } from '@/shared/lib/back-stack'
 import { useContactSelection } from '@/shared/lib/contact-selection'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
+import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { rowsOfGroup } from './lib/contacts-list'
@@ -25,7 +26,7 @@ import ContactsTable from './ui/ContactsTable.vue'
 /**
  * «Контакты» (phone 848766, desktop 850008): every contact — people, companies and exchangers — narrowed by a chip
  * (and the search on a phone). A phone shows «Люди» and «Компании и ИП» as cards and opens the contact; a desktop shows
- * the chips with «+ Новый контакт» and one table at full width; a row opens the picked contact as a column beside it
+ * the chips with «+ Новый контакт» and one table in the reading column; a row opens the picked contact as the sticky panel beside it
  * (`?contact=`), the window's height like the operation card, closed by «×», Esc or Back. «Новый» opens the contact
  * editor (boards 848944, 1010525); the new contact is opened or picked. «По группам» (owner 27.11, Q31) nests the
  * contacts under their groups — sticky, folding heads with the group's actions; «списком» is the plain list.
@@ -108,45 +109,39 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     <ContactEditor v-model:open="creating" @saved="created" />
     <ContactGroupDialog v-model:open="groups.dialog.value.open" :mode="groups.dialog.value.mode" :group="groups.dialog.value.group" :contacts="groups.dialog.value.contacts" />
   </div>
-  <div v-else class="flex items-start gap-6" data-contacts-list>
-    <div class="grid min-w-0 flex-1 gap-6">
-      <div class="flex min-w-0 flex-wrap items-center gap-4">
-        <ContactsFilter :list="list" />
-        <Button class="h-9 shrink-0 gap-2 px-3.5" data-tour="contacts-new" data-contacts-new @click="creating = true">
-          <Plus class="size-5" />{{ t('contactsScreen.new') }}
-        </Button>
-      </div>
-      <SectionState
-        :loading="list.pending.value"
-        :error="list.error.value"
-        :empty="!list.rows.value.length"
-        :empty-title="t('peopleScreen.list.empty')"
-        :rows="8"
-        skeleton="table"
-        @retry="list.refetch()"
-      >
-        <ContactsTable
-          v-model:layout="list.layout.value"
-          :sections="tableSections"
-          :grouped="grouped"
-          :collapsed="list.collapsed.value"
-          :actions-of="groups.actionsOf"
-          :currency="list.currency.value"
-          :picked="picked"
-          @select="select"
-          @toggle="list.toggleGroup"
-        />
-      </SectionState>
+  <PageColumn v-else data-contacts-list>
+    <div class="flex min-w-0 flex-wrap items-center gap-4">
+      <ContactsFilter :list="list" />
+      <Button class="h-9 shrink-0 gap-2 px-3.5" data-tour="contacts-new" data-contacts-new @click="creating = true">
+        <Plus class="size-5" />{{ t('contactsScreen.new') }}
+      </Button>
     </div>
-    <!-- From the chips' row to the window's bottom edge, whatever the table's length (board 850008). -->
-    <ContactsPanel
-      v-if="picked"
-      :key="picked"
-      :contact-id="picked"
-      class="sticky top-0 h-[calc(100dvh-7rem-var(--safe-top,0px)-var(--safe-bottom,0px))] shrink-0 md:w-80 lg:w-100"
-      @close="clear"
-    />
+    <SectionState
+      :loading="list.pending.value"
+      :error="list.error.value"
+      :empty="!list.rows.value.length"
+      :empty-title="t('peopleScreen.list.empty')"
+      :rows="8"
+      skeleton="table"
+      @retry="list.refetch()"
+    >
+      <ContactsTable
+        v-model:layout="list.layout.value"
+        :sections="tableSections"
+        :grouped="grouped"
+        :collapsed="list.collapsed.value"
+        :actions-of="groups.actionsOf"
+        :currency="list.currency.value"
+        :picked="picked"
+        @select="select"
+        @toggle="list.toggleGroup"
+      />
+    </SectionState>
     <ContactEditor v-model:open="creating" @saved="created" />
     <ContactGroupDialog v-model:open="groups.dialog.value.open" :mode="groups.dialog.value.mode" :group="groups.dialog.value.group" :contacts="groups.dialog.value.contacts" />
-  </div>
+    <!-- From the chips' row down, sticky under the top bar at the window's height, whatever the table's length (Q32). -->
+    <template #panel>
+      <ContactsPanel v-if="picked" :key="picked" :contact-id="picked" @close="clear" />
+    </template>
+  </PageColumn>
 </template>

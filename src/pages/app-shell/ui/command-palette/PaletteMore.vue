@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeftRight, Lock, Plus, RefreshCw, Settings, Sparkles, Wrench } from 'lucide-vue-next'
+import { ArrowLeftRight, Flag, Lock, Plus, RefreshCw, Settings, Sparkles, Wrench } from 'lucide-vue-next'
 
 import { walletRow } from '@/entities/store'
 import { usePriceRefresh } from '@/features/price-refresh'
@@ -59,6 +59,11 @@ const groups = computed(() => [{ key: 'tabs', heading: t('palette.tabs'), items:
       <Plus />
       {{ t('quickAdd.title') }}
       <CommandShortcut>{{ hotkeyLabel('quickAdd') }}</CommandShortcut>
+    </CommandItem>
+    <CommandItem value="action-new-event" @select="go({ name: 'money-together', query: { new: '1' } })">
+      <Flag />
+      {{ t('eventScreen.new.title') }}
+      <span class="sr-only">{{ t('palette.keywords.money-together') }}</span>
     </CommandItem>
     <CommandItem value="action-refresh" @select="props.run(() => priceRefresh.mutate())">
       <RefreshCw />

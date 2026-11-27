@@ -7,7 +7,9 @@ import { Money } from '@/entities/currency'
 
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/shared/ui/table'
+import { ColumnsMenu, SortHead } from '@/shared/ui/table-head'
+import { useTableView } from '@/shared/lib/use-table-view'
 import { call } from '@/shared/api/ipc'
 import { formatMonthKey } from '@/shared/lib/format'
 
@@ -20,6 +22,21 @@ const calendar = useQuery({
   queryFn: () => call<GoalCalendar>('get_goal_calendar', { year: year.value }),
 })
 
+const view = useTableView('goal-calendar', [{ id: 'month', locked: true }, { id: 'need' }, { id: 'saved' }, { id: 'status' }])
+const columnItems = computed(() => [
+  { id: 'month', label: t('goalCalendar.month'), locked: true },
+  { id: 'need', label: t('goalCalendar.need') },
+  { id: 'saved', label: t('goalCalendar.saved') },
+  { id: 'status', label: t('goalCalendar.status') },
+])
+const months = computed(() =>
+  view.sorted(calendar.data.value?.months ?? [], {
+    month: (row) => row.month,
+    need: (row) => Number(row.need),
+    saved: (row) => Number(row.saved),
+    status: (row) => Number(row.shortfall),
+  }),
+)
 const monthName = (key: string) => formatMonthKey(key, { month: 'short' })
 const isFuture = (key: string) => key > new Date().toISOString().slice(0, 7)
 </script>
@@ -41,22 +58,23 @@ const isFuture = (key: string) => key > new Date().toISOString().slice(0, 7)
       </div>
     </template>
     <div class="overflow-x-auto">
-      <!-- Months in calendar order: nothing to sort, so the plain shadcn Table. -->
       <Table class="tabular-nums">
         <TableHeader>
           <TableRow class="hover:bg-transparent">
-            <TableHead>{{ t('goalCalendar.month') }}</TableHead>
-            <TableHead class="text-right">{{ t('goalCalendar.need') }}</TableHead>
-            <TableHead class="text-right">{{ t('goalCalendar.saved') }}</TableHead>
-            <TableHead class="text-right">{{ t('goalCalendar.status') }}</TableHead>
+            <SortHead :label="t('goalCalendar.month')" :dir="view.dirOf('month')" @sort="view.cycle('month')">
+              <template #trail><ColumnsMenu :columns="columnItems" :shown="view.isShown" @toggle="view.toggle" /></template>
+            </SortHead>
+            <SortHead v-if="view.isShown('need')" :label="t('goalCalendar.need')" :dir="view.dirOf('need')" align="right" @sort="view.cycle('need')" />
+            <SortHead v-if="view.isShown('saved')" :label="t('goalCalendar.saved')" :dir="view.dirOf('saved')" align="right" @sort="view.cycle('saved')" />
+            <SortHead v-if="view.isShown('status')" :label="t('goalCalendar.status')" :dir="view.dirOf('status')" align="right" @sort="view.cycle('status')" />
           </TableRow>
         </TableHeader>
         <TableBody>
-          <TableRow v-for="month in calendar.data.value?.months ?? []" :key="month.month">
+          <TableRow v-for="month in months" :key="month.month">
             <TableCell class="capitalize">{{ monthName(month.month) }}</TableCell>
-            <TableCell class="text-right"><Money :amount="month.need" :currency="calendar.data.value?.currency" /></TableCell>
-            <TableCell class="text-right"><Money :amount="month.saved" :currency="calendar.data.value?.currency" /></TableCell>
-            <TableCell class="text-right text-xs">
+            <TableCell v-if="view.isShown('need')" class="text-right"><Money :amount="month.need" :currency="calendar.data.value?.currency" /></TableCell>
+            <TableCell v-if="view.isShown('saved')" class="text-right"><Money :amount="month.saved" :currency="calendar.data.value?.currency" /></TableCell>
+            <TableCell v-if="view.isShown('status')" class="text-right text-xs">
               <span v-if="Number(month.need) === 0" class="text-muted-foreground">—</span>
               <span v-else-if="month.done" class="text-success">✓ {{ t('goalCalendar.done') }}</span>
               <span v-else-if="isFuture(month.month)" class="text-muted-foreground">{{ t('goalCalendar.ahead') }}</span>

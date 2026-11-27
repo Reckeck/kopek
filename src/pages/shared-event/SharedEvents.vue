@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, Flag, Plus } from 'lucide-vue-next'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { NewEventDialog } from '@/features/shared-event-create'
 import { Money } from '@/entities/currency'
@@ -34,10 +34,13 @@ const groups = computed(() =>
     { key: 'closed', rows: closed.value },
   ].filter((group) => group.rows.length),
 )
-const creating = ref(false)
+/** `?new=1` (the palette's «Новое событие») opens the new event's sheet at once and is dropped. */
+const route = useRoute()
+const router = useRouter()
+const creating = ref(route.query.new === '1')
+if (creating.value) void router.replace({ query: {} })
 const ROW_CLASS =
   'flex items-center gap-3 px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none'
-const router = useRouter()
 const openAction = useOpenAction()
 const eventTo = (id: string) => ({ name: 'money-together-event', params: { id } })
 /** An event has no card of its own: its right click (a long press on touch) opens it. */

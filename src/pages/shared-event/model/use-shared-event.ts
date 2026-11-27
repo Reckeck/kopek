@@ -46,6 +46,8 @@ export function useSharedEvent(id: MaybeRefOrGetter<string>) {
   const currency = computed(() => event.value?.currency ?? '')
   const nameOf = (person: string) =>
     person === ME ? t('eventScreen.you') : (view.value?.people.find((entry) => entry.id === person)?.name ?? '')
+  /** The contact behind a participant, when they are one (me and guests have none). */
+  const contactOf = (person: string) => view.value?.people.find((entry) => entry.id === person)?.contact_id ?? null
   /** In a line under a title: «вы» lower-case, a name as is. */
   const buyerName = (person: string) => (person === ME ? t('eventScreen.youLower') : nameOf(person))
   /** «Петя → вам», «Вы → Петя», «Аня → Петя»: names are not declined, «вам» is the only case. */
@@ -60,6 +62,7 @@ export function useSharedEvent(id: MaybeRefOrGetter<string>) {
     event,
     currency,
     nameOf,
+    contactOf,
     buyerName,
     transferTitle,
     spent,

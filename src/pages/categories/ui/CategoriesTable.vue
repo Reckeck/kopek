@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { CategoryNode, CategorySection } from '@/entities/category'
+import { categoryLabel } from '@/shared/lib/categories'
+import { useTableView } from '@/shared/lib/use-table-view'
 import { Card } from '@/shared/ui/card'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { ColumnsMenu, SortHead } from '@/shared/ui/table-head'
 
+import { markOf } from '../lib/categories-tab'
 import { useCategoryDrag } from '../model/use-category-drag'
 import AddChildRow from './AddChildRow.vue'
 import CategoryTableRow from './CategoryTableRow.vue'
@@ -35,6 +39,28 @@ const SECTIONS: readonly { id: CategorySection; group: CategoryGroup }[] = [
   { id: 'spend', group: 'daily' },
   { id: 'income', group: 'income' },
 ]
+/** The kind, the mark and the rules hide (the menu in the header, kept in the browser) and sort (`?sort=col:dir`), top level and subcategories alike. */
+const view = useTableView('categories', [{ id: 'category', locked: true }, { id: 'kind' }, { id: 'mark' }, { id: 'rules' }])
+const showKind = computed(() => !props.narrow && view.isShown('kind'))
+const hiddenIds = computed(() => (showKind.value ? view.hidden.value : [...view.hidden.value, 'kind']))
+const span = computed(() => 2 + (showKind.value ? 1 : 0) + (view.isShown('mark') ? 1 : 0) + (view.isShown('rules') ? 1 : 0))
+const columnItems = computed(() => [
+  { id: 'category', label: t('categoriesScreen.column.category'), locked: true },
+  ...(props.narrow ? [] : [{ id: 'kind', label: t('categoriesScreen.edit.kind') }]),
+  { id: 'mark', label: t('categoriesScreen.column.mark') },
+  { id: 'rules', label: t('categoriesScreen.tab.rules') },
+])
+const sortValues = {
+  category: (node: CategoryNode) => categoryLabel(node.category, t),
+  kind: (node: CategoryNode) => t(`categoriesScreen.kind.${node.category.group}`),
+  mark: (node: CategoryNode) => {
+    const mark = markOf(node.category)
+    return mark ? t(`categoryTree.sub.${mark}`) : null
+  },
+  rules: (node: CategoryNode) => node.rules,
+}
+const sortedNodes = (nodes: CategoryNode[]) => view.sorted(nodes, sortValues).map((node) => ({ ...node, children: view.sorted(node.children, sortValues) }))
+const sorted = computed(() => ({ spend: sortedNodes(props.spend), income: sortedNodes(props.income) }))
 const HEAD = 'h-9 text-xs font-normal text-muted-foreground'
 
 const expanded = ref(new Set<string>())
@@ -75,30 +101,39 @@ const headDrop = {
 </script>
 
 <template>
-  <Card flush class="overflow-hidden" data-categories-table data-tour="categories-spend">
-    <Table>
-      <TableHeader>
+  <Card flush class="overflow-clip" data-categories-table data-tour="categories-spend">
+    <Table container-class="overflow-visible">
+      <TableHeader class="sticky -top-2 z-sticky bg-card">
         <TableRow class="hover:bg-transparent">
-          <TableHead :class="[HEAD, 'w-[44%] pl-4']">{{ t('categoriesScreen.column.category') }}</TableHead>
-          <TableHead v-if="!props.narrow" :class="[HEAD, 'w-[24%]']">{{ t('categoriesScreen.edit.kind') }}</TableHead>
-          <TableHead :class="HEAD">{{ t('categoriesScreen.column.mark') }}</TableHead>
-          <TableHead :class="[HEAD, 'w-20 text-right']">{{ t('categoriesScreen.tab.rules') }}</TableHead>
+          <SortHead :label="t('categoriesScreen.column.category')" :dir="view.dirOf('category')" :class="[HEAD, 'w-[44%] pl-4']" @sort="view.cycle('category')">
+            <template #trail><ColumnsMenu :columns="columnItems" :shown="view.isShown" @toggle="view.toggle" /></template>
+          </SortHead>
+          <SortHead v-if="showKind" :label="t('categoriesScreen.edit.kind')" :dir="view.dirOf('kind')" :class="[HEAD, 'w-[24%]']" @sort="view.cycle('kind')" />
+          <SortHead v-if="view.isShown('mark')" :label="t('categoriesScreen.column.mark')" :dir="view.dirOf('mark')" :class="HEAD" @sort="view.cycle('mark')" />
+          <SortHead
+            v-if="view.isShown('rules')"
+            :label="t('categoriesScreen.tab.rules')"
+            :dir="view.dirOf('rules')"
+            align="right"
+            :class="[HEAD, 'w-20']"
+            @sort="view.cycle('rules')"
+          />
           <TableHead :class="[HEAD, 'w-12']"><span class="sr-only">{{ t('actions.more') }}</span></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody v-for="section in SECTIONS" :key="section.id" :data-categories-section="section.id">
         <SectionRow
           :title="t(`categoriesScreen.${section.id}`)"
-          :columns="props.narrow ? 4 : 5"
+          :columns="span"
           :drop-target="drag.over.value === '' && drag.dragged.value !== null && (section.id === 'income') === (drag.dragged.value.group === 'income')"
           v-bind="headDrop"
           @add="emit('add', section.group)"
         />
-        <template v-for="node in section.id === 'spend' ? props.spend : props.income" :key="node.category.key">
+        <template v-for="node in sorted[section.id === 'spend' ? 'spend' : 'income']" :key="node.category.key">
           <CategoryTableRow
             :node="node"
             :picked="node.category.key === props.picked"
-            :narrow="props.narrow"
+            :hidden="hiddenIds"
             :expanded="expanded.has(node.category.key)"
             :drop-target="drag.over.value === node.category.key"
             :drag="dragOf(node)"
@@ -116,14 +151,14 @@ const headDrop = {
               :node="child"
               :depth="1"
               :picked="child.category.key === props.picked"
-              :narrow="props.narrow"
+              :hidden="hiddenIds"
               :drag="dragOf(child)"
               @select="emit('select', child.category.key)"
               @edit="emit('edit', child.category)"
               @delete="emit('delete', child.category)"
               @move="emit('move', child.category)"
             />
-            <AddChildRow v-if="!node.category.archived" :columns="props.narrow ? 4 : 5" table @add="emit('addChild', node.category)" />
+            <AddChildRow v-if="!node.category.archived" :columns="span" table @add="emit('addChild', node.category)" />
           </template>
         </template>
       </TableBody>

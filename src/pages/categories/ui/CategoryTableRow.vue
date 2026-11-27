@@ -24,7 +24,8 @@ import { useCategoryActions } from '../model/use-category-actions'
 const props = defineProps<{
   node: CategoryNode
   picked: boolean
-  narrow?: boolean
+  /** Columns the owner hid (`kind`, `mark`, `rules`); the table's «narrow» panel layout hides `kind` the same way. */
+  hidden?: readonly string[]
   depth?: number
   expanded?: boolean
   /** A dragged row hovers it and may go inside it. */
@@ -49,6 +50,7 @@ const actions = useCategoryActions(category, {
   addChild: () => emit('addChild'),
   move: () => emit('move'),
 })
+const shown = (column: string) => !props.hidden?.includes(column)
 const CELL = 'max-w-0 truncate py-2 text-sm'
 </script>
 
@@ -99,9 +101,9 @@ const CELL = 'max-w-0 truncate py-2 text-sm'
         </Button>
       </div>
     </TableCell>
-    <TableCell v-if="!props.narrow" :class="[CELL, 'text-muted-foreground']">{{ t(`categoriesScreen.kind.${category.group}`) }}</TableCell>
-    <TableCell :class="[CELL, !mark && 'text-muted-foreground']">{{ mark ? t(`categoryTree.sub.${mark}`) : '—' }}</TableCell>
-    <TableCell :class="['py-2 text-right text-sm tabular-nums', !props.node.rules && 'text-muted-foreground']">{{ props.node.rules || '—' }}</TableCell>
+    <TableCell v-if="shown('kind')" :class="[CELL, 'text-muted-foreground']">{{ t(`categoriesScreen.kind.${category.group}`) }}</TableCell>
+    <TableCell v-if="shown('mark')" :class="[CELL, !mark && 'text-muted-foreground']">{{ mark ? t(`categoryTree.sub.${mark}`) : '—' }}</TableCell>
+    <TableCell v-if="shown('rules')" :class="['py-2 text-right text-sm tabular-nums', !props.node.rules && 'text-muted-foreground']">{{ props.node.rules || '—' }}</TableCell>
     <TableCell class="w-12 py-2 pr-3" @click.stop>
       <ActionMenu :actions="actions" :label="t('categoriesScreen.actionsOf', { name: label })" :sheet="{ title: label }" data-category-actions />
     </TableCell>

@@ -24,7 +24,13 @@ const menuOf = (id: string) => [openAction(() => void router.push(eventTo(id)))]
 
 <template>
   <Card v-if="props.people.openEvents.value.length" flush class="overflow-hidden" data-people-card="events">
-    <PeopleCardHeader :title="t('peopleScreen.events')" :link="t('peopleScreen.newEvent')" @action="emit('create')" />
+    <PeopleCardHeader
+      :title="t('peopleScreen.events')"
+      :link="t('peopleScreen.newEvent')"
+      :all-link="t('peopleScreen.allEvents')"
+      :all-to="{ name: 'money-together' }"
+      @action="emit('create')"
+    />
     <div class="divide-y divide-border">
       <RowMenu v-for="event in props.people.openEvents.value" :key="event.id" :actions="() => menuOf(event.id)" :sheet="{ title: event.title }">
       <RouterLink

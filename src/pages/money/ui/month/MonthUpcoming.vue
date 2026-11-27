@@ -7,12 +7,11 @@ import { CalendarDays, Repeat } from 'lucide-vue-next'
 import { MINE_KEY } from '@/widgets/automation-list'
 import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
-import { upcomingEntity } from '@/shared/lib/upcoming-entity'
 import { call } from '@/shared/api/ipc'
 import { Card } from '@/shared/ui/card'
-import { EntityMenu } from '@/shared/ui/entity-menu'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { SectionState } from '@/shared/ui/section-state'
+import { UpcomingRow } from '@/shared/ui/upcoming-row'
 
 import type { MonthView } from '../../model/use-month-view'
 import { ownTransferIds, upcomingFlow } from '../../lib/month-view'
@@ -45,18 +44,10 @@ const transfers = computed(() => ownTransferIds(mine.data.value ?? []))
       @retry="props.view.upcoming.refetch()"
     >
       <ul class="divide-y divide-border">
-        <!-- A right click (a long press on touch) on an automation, a reminder or a loan: its card's actions. -->
-        <EntityMenu
-          v-for="item in props.view.ahead.value"
-          :key="`${item.kind}:${item.source_id}:${item.date}`"
-          :target="upcomingEntity(item) ?? { kind: 'tx', id: '' }"
-          :title="item.title"
-          :disabled="!upcomingEntity(item)"
-        >
-        <li
-          class="flex items-center gap-3 px-4 py-2.5"
-          data-upcoming-row
-        >
+        <!-- A row opens what planned it; a right click (a long press on touch) lists that card's actions. -->
+        <li v-for="item in props.view.ahead.value" :key="`${item.kind}:${item.source_id}:${item.date}`">
+        <UpcomingRow :item="item" :subtitle="formatDayMonth(item.date)">
+        <div class="flex items-center gap-3 px-4 py-2.5" data-upcoming-row>
           <IconBadge :icon="upcomingFlow(item, transfers) ? CalendarDays : Repeat" size="md" />
           <div class="min-w-0 flex-1">
             <p class="truncate text-base font-medium">{{ item.title }}</p>
@@ -70,8 +61,9 @@ const transfers = computed(() => ownTransferIds(mine.data.value ?? []))
             :decimals="0"
             :flow="upcomingFlow(item, transfers)"
           />
+        </div>
+        </UpcomingRow>
         </li>
-        </EntityMenu>
       </ul>
     </SectionState>
   </Card>

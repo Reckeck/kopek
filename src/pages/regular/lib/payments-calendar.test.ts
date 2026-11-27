@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  chosenDay,
-  itemsAfter,
-  itemsOn,
-  markedDays,
-  monthDays,
-  paymentCells,
-  paymentTarget,
-  shownMonth,
-} from './payments-calendar'
+import { chosenDay, itemsAfter, itemsOn, markedDays, monthDays, paymentCells, shownMonth } from './payments-calendar'
 
 const item = (date: string, amount: string | null, kind: UpcomingKind = 'automation', at = '09:00'): UpcomingItem => ({
   kind,
@@ -67,16 +58,5 @@ describe('payments calendar', () => {
   it('marks the days that have items but no sum', () => {
     const items = [item('2026-11-05', null, 'reminder'), item('2026-11-20', '30000')]
     expect([...markedDays(items, new Map([['2026-11-20', 30000]]))]).toEqual(['2026-11-05'])
-  })
-
-  it('leads each kind of row where the way note says', () => {
-    expect(paymentTarget(item('2026-11-20', '1'))).toEqual({
-      route: { name: 'automations', query: { card: 'automation-2026-11-20' } },
-    })
-    expect(paymentTarget(item('2026-11-20', '1', 'housing'))).toEqual({ route: { name: 'money-utilities' } })
-    expect(paymentTarget(item('2026-11-20', '1', 'loan_payment'))).toEqual({ entity: { kind: 'store', id: 's1' } })
-    expect(paymentTarget(item('2026-11-20', '1', 'debt'))).toBeNull()
-    expect(paymentTarget(item('2026-11-20', null, 'reminder'))).toEqual({ route: { name: 'automations-reminders' } })
-    expect(paymentTarget(item('2026-11-20', null, 'rejected_run'))).toBeNull()
   })
 })

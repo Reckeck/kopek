@@ -14,13 +14,15 @@ import { FormField } from '@/shared/ui/form-field'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import type { PadKey } from '@/shared/lib/keypad-text'
-import { isTwoWalletKind, quickAssetStoreId, type QuickField, type QuickFormState } from '../../lib/quick-form'
+import { isTwoWalletKind, quickAssetCode, quickAssetStoreId, type QuickField, type QuickFormState } from '../../lib/quick-form'
 import { byUsage, useFrequentCategory } from '@/entities/category'
+import { useCashCurrencies } from '../../model/use-cash-currencies'
 import { useQuickAsset } from '../../model/use-quick-asset'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ExchangeSide } from '../exchange-side'
 import { FrequentTransfers } from '../frequent-transfers'
 import { KeypadAmount } from '@/shared/ui/keypad-amount'
+import { QuickCurrency } from '../quick-currency'
 import { QuickDateChips } from '../quick-date'
 import { TransferSideField } from '../transfer-side'
 
@@ -63,7 +65,25 @@ const options = computed(() => {
 const exchange = computed(() => form.value.kind === 'convert')
 const gaveAsset = useQuickAsset(() => form.value.storeId)
 const gotAsset = useQuickAsset(() => form.value.toStoreId)
-const amountAsset = useQuickAsset(() => quickAssetStoreId(form.value))
+const amountAsset = useQuickAsset(() => quickAssetStoreId(form.value), () => quickAssetCode(form.value))
+// One cash wallet holds any fiat: its currencies are chips under the amount, the wallet's own asset first.
+const cash = useCashCurrencies(() => quickAssetStoreId(form.value))
+const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value))
+const cashCodes = computed(() => {
+  const own = walletAsset.value?.symbol.toUpperCase()
+  return [...new Set([...(own ? [own] : []), ...cash.held.value])]
+})
+const showCurrency = computed(() => !isTwoWalletKind(form.value.kind) && cash.isCash.value && cashCodes.value.length > 0)
+const pickedCode = computed({
+  get: () => (form.value.assetCode || cashCodes.value[0] || '').toUpperCase(),
+  set: (code: string) => {
+    form.value.assetCode = code
+  },
+})
+// The currency belongs to the wallet it was chosen on.
+watch(() => form.value.storeId, () => {
+  form.value.assetCode = ''
+})
 const currency = computed(() => (amountAsset.value ? currencySymbol(amountAsset.value.symbol) : ''))
 const gotCurrency = computed(() => (gotAsset.value ? currencySymbol(gotAsset.value.symbol) : ''))
 const gaveCaption = (balance: string) => t('quickAdd.side.gave', { balance })
@@ -153,6 +173,7 @@ function pickTab(value: unknown) {
           </template>
         </KeypadAmount>
       </FormField>
+      <QuickCurrency v-if="showCurrency" v-model="pickedCode" :codes="cashCodes" />
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.storeId ?? undefined">
         <AccountRefPicker
           id="quick-store"

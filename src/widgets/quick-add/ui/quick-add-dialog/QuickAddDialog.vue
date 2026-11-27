@@ -10,6 +10,7 @@ import {
   QuickForm,
   emptyQuickForm,
   nextInSeries,
+  quickAssetCode,
   quickAssetStoreId,
   quickErrors,
   quickFormToInput,
@@ -63,7 +64,7 @@ const form = ref<QuickFormState>(emptyQuickForm())
 const more = ref(emptyQuickMore())
 const edit = useQuickEdit(form, more, () => (open.value = false))
 provide(QUICK_KEPT_WALLETS, edit.keptWallets)
-const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value))
+const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value), () => quickAssetCode(form.value))
 const walletToAsset = useQuickAsset(() => form.value.toStoreId)
 const asset = computed(() => edit.asset(walletAsset.value))
 const toAsset = computed(() => edit.toAsset(walletToAsset.value))

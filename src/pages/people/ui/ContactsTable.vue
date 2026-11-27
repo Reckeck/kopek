@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Money } from '@/entities/currency'
 import { countryName } from '@/features/contact-edit'
+import { useTableView } from '@/shared/lib/use-table-view'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import type { UiAction } from '@/shared/ui/context-menu'
 import { EntityMenu } from '@/shared/ui/entity-menu'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/shared/ui/table'
+import { ColumnsMenu, SortHead } from '@/shared/ui/table-head'
 
 import type { ContactLayout, ContactSection } from '../lib/contact-sections'
 import type { ContactListRow } from '../lib/contacts-list'
@@ -56,6 +59,22 @@ function move(event: KeyboardEvent) {
   event.preventDefault()
   next.focus()
 }
+/** Every column but the name hides (the menu in the header, kept in the browser) and sorts (`?sort=col:dir`) inside each group. */
+const view = useTableView('contacts', [{ id: 'contact', locked: true }, { id: 'country' }, { id: 'taxId' }, { id: 'contracts', sortable: false }, { id: 'debt' }])
+const shownExtra = computed(() => EXTRA.filter((column) => view.isShown(column.key)))
+const columnItems = computed(() => [
+  { id: 'contact', label: t('contactsScreen.column.contact'), locked: true },
+  ...EXTRA.map((column) => ({ id: column.key, label: t(`contactsScreen.column.${column.key}`) })),
+  { id: 'debt', label: t('contactsScreen.column.debt') },
+])
+const sortValues = {
+  contact: (row: ContactListRow) => row.name,
+  country: (row: ContactListRow) => countryName(row.country, locale.value),
+  taxId: (row: ContactListRow) => row.taxId,
+  debt: (row: ContactListRow) => row.net,
+}
+const shownSections = computed(() => props.sections.map((section) => ({ ...section, rows: view.sorted(section.rows, sortValues) })))
+const span = computed(() => 2 + shownExtra.value.length - (view.isShown('debt') ? 0 : 1))
 const open = (section: ContactSection) => !props.grouped || !props.collapsed.includes(section.group)
 const HIDE = '@max-[40rem]:hidden'
 const HEAD = 'h-7 px-0 pb-1 text-xs font-medium text-muted-foreground'
@@ -71,18 +90,34 @@ const CELL = 'px-0 pt-2.5 pb-2.5 align-top text-sm font-medium tabular-nums'
     </div>
     <div class="pb-3">
       <Table container-class="overflow-visible">
-        <TableHeader>
+        <TableHeader class="sticky -top-2 z-sticky bg-card">
           <TableRow class="hover:bg-transparent">
-            <TableHead :class="[HEAD, 'pl-4']">{{ t('contactsScreen.column.contact') }}</TableHead>
-            <TableHead v-for="column in EXTRA" :key="column.key" :class="[HEAD, column.width, HIDE, 'pl-4 text-right']">
-              {{ t(`contactsScreen.column.${column.key}`) }}
-            </TableHead>
-            <TableHead :class="[HEAD, 'w-29 pr-4 pl-4 text-right']">{{ t('contactsScreen.column.debt') }}</TableHead>
+            <SortHead :label="t('contactsScreen.column.contact')" :dir="view.dirOf('contact')" :class="[HEAD, 'pl-4']" @sort="view.cycle('contact')">
+              <template #trail><ColumnsMenu :columns="columnItems" :shown="view.isShown" @toggle="view.toggle" /></template>
+            </SortHead>
+            <SortHead
+              v-for="column in shownExtra"
+              :key="column.key"
+              :label="t(`contactsScreen.column.${column.key}`)"
+              :dir="view.dirOf(column.key)"
+              :sortable="column.key !== 'contracts'"
+              align="right"
+              :class="[HEAD, column.width, HIDE, 'pl-4']"
+              @sort="view.cycle(column.key)"
+            />
+            <SortHead
+              v-if="view.isShown('debt')"
+              :label="t('contactsScreen.column.debt')"
+              :dir="view.dirOf('debt')"
+              align="right"
+              :class="[HEAD, 'w-29 pr-4 pl-4']"
+              @sort="view.cycle('debt')"
+            />
           </TableRow>
         </TableHeader>
-        <TableBody v-for="section in props.sections" :key="section.group" :data-contacts-section="section.group" @keydown="move">
+        <TableBody v-for="section in shownSections" :key="section.group" :data-contacts-section="section.group" @keydown="move">
           <TableRow v-if="props.grouped" class="hover:bg-transparent">
-            <TableCell :colspan="5" class="sticky top-0 z-sticky bg-card p-0">
+            <TableCell :colspan="span" class="sticky top-5 z-sticky bg-card p-0">
               <ContactsGroupHeader
                 :section="section"
                 :currency="props.currency"
@@ -122,14 +157,14 @@ const CELL = 'px-0 pt-2.5 pb-2.5 align-top text-sm font-medium tabular-nums'
                   </Button>
                 </TableCell>
                 <TableCell
-                  v-for="column in EXTRA"
+                  v-for="column in shownExtra"
                   :key="column.key"
                   :class="[CELL, HIDE, 'pl-4 text-right', extra(row, column.key) === '—' && 'text-muted-foreground']"
                   :data-contacts-cell="column.key"
                 >
                   {{ extra(row, column.key) }}
                 </TableCell>
-                <TableCell :class="[CELL, 'pr-4 pl-4 text-right']">
+                <TableCell v-if="view.isShown('debt')" :class="[CELL, 'pr-4 pl-4 text-right']">
                   <Money v-if="row.net" :amount="row.net" :currency="props.currency" :decimals="0" colored />
                   <span v-else class="text-muted-foreground">—</span>
                 </TableCell>

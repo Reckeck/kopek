@@ -152,11 +152,12 @@ useEventListener(
           </div>
           <!-- Opaque, no backdrop-blur: a blur on every day header froze WebKitGTK for good. The header is a row of its own: rows never slide under it unseen.
                `-top-2`: the page scroller has an 8 px top padding and a sticky box keeps clear of it; the header sticks to the
-               scroller's very edge, so no sliver of the rows shows above it (owner, 27.11). -->
+               scroller's very edge, so no sliver of the rows shows above it (owner, 27.11); while operations are picked it
+               sticks under the bulk bar (`--ops-bar`, set by the operations section). -->
           <h3
             v-else-if="day.date"
             :class="index === 0 && 'rounded-t-lg'"
-            class="sticky -top-2 z-[1] flex items-center justify-between gap-2 bg-card px-4 pt-4 pb-1.5 text-xs font-medium text-muted-foreground"
+            class="sticky top-[calc(var(--ops-bar,0rem)-0.5rem)] z-[1] flex items-center justify-between gap-2 bg-card px-4 pt-4 pb-1.5 text-xs font-medium text-muted-foreground"
             data-tx-day-header
           >
             <span>{{ dayHeading(day.date, words) }}</span>

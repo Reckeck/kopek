@@ -30,6 +30,11 @@ export interface QuickFormState {
   contactId: string
   /** A free note. */
   note: string
+  /**
+   * The currency of the amount on a cash wallet (one wallet, any fiat); blank = the wallet's own asset. Used by an
+   * expense or an income only (`quickAssetCode`).
+   */
+  assetCode: string
 }
 
 export type QuickField = 'amount' | 'storeId' | 'toStoreId' | 'toAmount' | 'category' | 'timestamp'
@@ -47,6 +52,7 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     timestamp: '',
     contactId: '',
     note: '',
+    assetCode: '',
   }
 }
 
@@ -59,6 +65,11 @@ export interface QuickAssets {
 /** The wallet that names the asset of the operation: a transfer from a contact is written in the destination's. */
 export function quickAssetStoreId(form: QuickFormState): string {
   return form.kind === 'transfer' && form.fromContactId ? form.toStoreId : form.storeId
+}
+
+/** The currency the amount was typed in, or blank for the wallet's own asset: only an expense or an income picks one. */
+export function quickAssetCode(form: QuickFormState): string {
+  return isTwoWalletKind(form.kind) ? '' : form.assetCode
 }
 
 /** What a field lacks, by the rules of the kind (rule 13: said under the field on save). */

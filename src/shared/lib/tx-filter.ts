@@ -39,6 +39,7 @@ export function activeFilterCount(filter: TxFilter): number {
     filter.hide_internal,
     Boolean(filter.text?.trim()),
     filter.category !== null,
+    Boolean(filter.asset),
     filter.with_fee,
     filter.realized,
     Boolean(filter.amount_min || filter.amount_max),
@@ -67,6 +68,8 @@ export function txFilterToQuery(filter: TxFilter): Record<string, string | undef
     cat: filter.category ?? undefined,
     // «Без подкатегории»: the category itself without its subcategories.
     exact: filter.category !== null && filter.category_exact ? '1' : undefined,
+    // A currency or asset symbol: «the cash wallet's dollars».
+    asset: filter.asset || undefined,
     fee: filter.with_fee ? '1' : undefined,
     realized: filter.realized ? '1' : undefined,
     min: filter.amount_min || undefined,
@@ -91,6 +94,7 @@ export const TX_FILTER_QUERY_KEYS = [
   'q',
   'cat',
   'exact',
+  'asset',
   'fee',
   'realized',
   'min',
@@ -123,6 +127,7 @@ export function txFilterFromQuery(query: Query): TxFilter | null {
     text: one('q'),
     category,
     ...(category !== null && one('exact') === '1' ? { category_exact: true } : {}),
+    ...(one('asset') ? { asset: one('asset') ?? undefined } : {}),
     with_fee: one('fee') === '1',
     realized: one('realized') === '1',
     amount_min: one('min'),

@@ -8692,6 +8692,12 @@ category: string | null,
  */
 category_exact?: boolean, 
 /**
+ * Currency or asset symbol, case-insensitive: only operations with a leg
+ * in it. Together with `scope` the leg must also sit in a scoped wallet
+ * («the cash wallet's dollars»).
+ */
+asset?: string, 
+/**
  * Only transactions that paid a fee (what "Losses" are made of).
  */
 with_fee: boolean, 

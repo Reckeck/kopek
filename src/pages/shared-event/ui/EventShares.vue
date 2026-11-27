@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Money } from '@/entities/currency'
 import { Card } from '@/shared/ui/card'
+import { EntityLink } from '@/shared/ui/entity-link'
 import { InitialsAvatar } from '@/shared/ui/initials-avatar'
 
 import type { ShareRow } from '../lib/event-rows'
@@ -16,6 +18,8 @@ import type { SharedEventData } from '../model/use-shared-event'
 const props = defineProps<{ data: SharedEventData }>()
 const { t } = useI18n()
 
+/** Each share with the contact behind its person, when there is one. */
+const rows = computed(() => props.data.shares.value.map((row) => ({ ...row, name: props.data.nameOf(row.id), contact: props.data.contactOf(row.id) })))
 const toneOf = (row: ShareRow) => (row.balance > 0 ? 'text-money-income' : row.balance < 0 ? 'text-money-expense' : '')
 </script>
 
@@ -23,10 +27,13 @@ const toneOf = (row: ShareRow) => (row.balance > 0 ? 'text-money-income' : row.b
   <Card flush class="overflow-hidden" data-tour="event-shares" data-event-shares>
     <h3 class="px-4 pt-4 pb-2 text-base font-medium">{{ t('eventScreen.shares') }}</h3>
     <div class="divide-y divide-border">
-      <div v-for="row in props.data.shares.value" :key="row.id" class="flex min-h-16 items-center gap-3 px-4 py-2" :data-event-share="row.id">
-        <InitialsAvatar :name="props.data.nameOf(row.id)" size="row" />
+      <div v-for="row in rows" :key="row.id" class="flex min-h-16 items-center gap-3 px-4 py-2" :data-event-share="row.id">
+        <InitialsAvatar :name="row.name" size="row" />
         <div class="min-w-0 flex-1">
-          <p class="truncate text-base font-medium">{{ props.data.nameOf(row.id) }}</p>
+          <p class="truncate text-base font-medium">
+            <EntityLink v-if="row.contact" plain :target="{ kind: 'contact', id: row.contact }" :label="row.name" />
+            <template v-else>{{ row.name }}</template>
+          </p>
           <p class="text-sm text-muted-foreground">
             <template v-if="row.paid">
               {{ t(row.me ? 'eventScreen.boughtMine' : 'eventScreen.bought') }}

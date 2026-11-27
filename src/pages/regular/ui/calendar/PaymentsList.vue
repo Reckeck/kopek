@@ -6,13 +6,13 @@ import { CalendarDays, ChevronRight, Repeat } from 'lucide-vue-next'
 import { Money } from '@/entities/currency'
 import { openEntity } from '@/shared/lib/entity-link'
 import { formatDayMonth } from '@/shared/lib/format'
+import { upcomingLink } from '@/shared/lib/upcoming-link'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { useEntityMenu } from '@/shared/ui/entity-link'
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useOpenAction } from '@/shared/ui/row-menu'
 
-import { paymentTarget } from '../../lib/payments-calendar'
 import RegularCardHead from '../RegularCardHead.vue'
 
 /**
@@ -29,7 +29,7 @@ const subtitle = (item: UpcomingItem) =>
 const income = (item: UpcomingItem) => Number(item.amount) > 0
 
 function open(item: UpcomingItem) {
-  const target = paymentTarget(item)
+  const target = upcomingLink(item)
   if (!target) return
   if ('route' in target) void router.push(target.route)
   else openEntity(target.entity)
@@ -38,7 +38,7 @@ const entityMenu = useEntityMenu()
 const openAction = useOpenAction()
 /** The right click (a long press on touch): an account's actions as on its card; other items open what planned them. */
 function menuOf(item: UpcomingItem) {
-  const target = paymentTarget(item)
+  const target = upcomingLink(item)
   if (!target) return []
   if ('entity' in target) return entityMenu(target.entity, item.title)
   return [openAction(() => open(item))]
@@ -54,14 +54,14 @@ function menuOf(item: UpcomingItem) {
         v-for="item in props.items"
         :key="`${item.kind}:${item.source_id}:${item.date}`"
         :actions="() => menuOf(item)"
-        :disabled="!paymentTarget(item)"
+        :disabled="!upcomingLink(item)"
         :sheet="{ title: item.title, description: subtitle(item) }"
       >
       <Button
         variant="ghost"
         size="block"
         class="w-full gap-3 rounded-none px-4 py-0 font-normal"
-        :disabled="!paymentTarget(item)"
+        :disabled="!upcomingLink(item)"
         data-payments-row
         @click="open(item)"
       >

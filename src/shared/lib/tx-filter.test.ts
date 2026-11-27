@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { emptyTxFilter, txFilterFromQuery, txFilterToQuery } from './tx-filter'
+import { activeFilterCount, emptyTxFilter, txFilterFromQuery, txFilterToQuery } from './tx-filter'
 
 describe('tx filter query', () => {
   it('round-trips «without a subcategory» (category_exact)', () => {
@@ -19,5 +19,19 @@ describe('tx filter query', () => {
 
   it('drops exact without a category', () => {
     expect(txFilterFromQuery({ exact: '1', q: 'x' })?.category_exact).toBeUndefined()
+  })
+})
+
+describe('tx filter asset', () => {
+  it('round-trips the currency of an operation', () => {
+    const filter = emptyTxFilter({ asset: 'USD' })
+    expect(txFilterToQuery(filter).asset).toBe('USD')
+    expect(txFilterFromQuery(txFilterToQuery(filter))).toEqual(filter)
+    expect(activeFilterCount(filter)).toBe(1)
+  })
+
+  it('is no filter when the asset is absent', () => {
+    expect(txFilterToQuery(emptyTxFilter()).asset).toBeUndefined()
+    expect(txFilterFromQuery({})).toBeNull()
   })
 })

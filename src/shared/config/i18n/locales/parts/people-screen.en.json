@@ -140,5 +140,7 @@
   "whatsNew.people.debt": "“Record a repayment” opens the repayment: the whole debt or a part, into which account and when. A new debt — “I lent” or “I borrowed” with a due date and a reminder.",
   "whatsNew.people.editor": "Contacts can be created and edited: name, kind, group and details — a detail's kind is found by itself.",
   "tour.peopleScreen.requisites.title": "Details",
-  "tour.peopleScreen.requisites.body": "The person's cards, accounts and addresses. “Edit” opens the contact: name, kind, group and details."
+  "tour.peopleScreen.requisites.body": "The person's cards, accounts and addresses. “Edit” opens the contact: name, kind, group and details.",
+  "peopleScreen.allEvents": "All",
+  "palette.keywords.money-together": "events trip shared expenses together"
 }

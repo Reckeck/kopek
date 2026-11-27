@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // check-ui-ignore router-key: keyed by the page record and its params, not by the path
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, onScopeDispose, ref, useTemplateRef } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { useQuery } from '@tanstack/vue-query'
 import { RouterView, useRoute, useRouter } from 'vue-router'
@@ -29,10 +29,12 @@ import { provideTxMenu } from '@/shared/lib/tx-menu'
 import { useSettingsStore } from '@/shared/store/settings'
 import { useVaultStore } from '@/shared/store/vault'
 
-import { BOTTOM_FAB_CLEARANCE_CLASS, showsBottomFab } from './lib/bottom-fab'
+import { showsBottomFab } from './lib/bottom-fab'
+import { PAGE_BOTTOM_CLASS, pageBottomInset } from './lib/page-bottom'
 import { breadcrumbs } from './lib/breadcrumbs'
 import { NAV_SECTIONS, SECTION_TOP_ROUTES } from './lib/nav-sections'
 import { useBackButton } from './model/use-back-button'
+import { usePageScroller } from './model/use-page-scroller'
 import { useBackendNotices } from './model/use-backend-notices'
 import { useCacheEvents } from './model/use-cache-events'
 import { useRecordPlaces } from './model/use-recent-places'
@@ -159,17 +161,18 @@ useEventListener(document, 'focusout', () => {
   typing.value = false
 })
 const bottomNav = computed(() => phone.value && !fullscreen.value && !typing.value)
-/** Top and bottom of the page; its sides come from PageContainer. Without the bar below, the page keeps clear of the gesture bar. */
+/** Top of the page; its sides come from PageContainer, its bottom from the body's padding (Q38, `lib/page-bottom`). */
 const pageClass = computed(() => {
   // The sandbox bar above takes the status bar's inset itself.
   if (fullscreen.value) return ['overflow-hidden pb-safe', !vault.sandbox && 'pt-safe']
-  // Boards 460443 / 459404: content padding 8 above and 24 below on a phone, 96 below on a desktop; the gutter is stable.
-  if (bottomNav.value) {
-    const fab = showsBottomFab(route.name, SECTION_TOP_ROUTES)
-    return ['overflow-y-auto pt-2', fab ? BOTTOM_FAB_CLEARANCE_CLASS : 'pb-6']
-  }
-  return 'overflow-y-auto pt-2 pb-[calc(1.5rem+var(--safe-bottom))] lg:pb-[calc(6rem+var(--safe-bottom))]'
+  return 'overflow-y-auto pt-2'
 })
+/** What covers the scroller's bottom: the «+» over a section root, the bottom bar, or the gesture bar. */
+const bottomInset = computed(() => {
+  if (!bottomNav.value) return pageBottomInset('edge')
+  return pageBottomInset(showsBottomFab(route.name, SECTION_TOP_ROUTES) && !bottomSlotTaken.value ? 'fab' : 'bar')
+})
+const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLElement }>('scroller'), fullscreen, bottomInset)
 </script>
 
 <template>
@@ -187,6 +190,7 @@ const pageClass = computed(() => {
         :crumbs="crumbs"
         :online="headerOnline"
         :covered="vault.sandbox"
+        :scrolled="scrolled"
       >
         <template #search>
           <CommandPalette @quick-add="quickAddOpen = true" @settings="openSettings()" @lock="lock" />
@@ -194,10 +198,13 @@ const pageClass = computed(() => {
       </AppHeader>
 
       <PageContainer
+        ref="scroller"
         :inset="fullscreen ? 'none' : 'page'"
         class="@container min-h-0 flex-1 scrollbar-stable"
         :class="pageClass"
-        :body-class="route.meta.fullscreen ? 'h-full max-w-none' : 'min-h-full'"
+        :style="scrollerStyle"
+        :body-class="route.meta.fullscreen ? 'h-full max-w-none' : ['min-h-full', PAGE_BOTTOM_CLASS]"
+        data-page-scroller
       >
         <!-- Floats under the header: a banner arriving must not push the page down (rule 17). -->
         <div class="banner-stack pointer-events-none fixed inset-x-0 z-banner flex flex-col items-center gap-2 px-4">

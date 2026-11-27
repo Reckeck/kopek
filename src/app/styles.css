@@ -126,6 +126,8 @@
   --container-wide: 52rem;
   /* A page's widest: on a 4K screen rows stretched to 3000px and the eye lost the line. */
   --container-page: 96rem;
+  /* The one reading column of a desktop page (owner, 27.11): ~960 px, the same at 1920; a detail panel opens beside it. */
+  --container-column: 60rem;
 }
 
 /* Theme token (TK4): a theme overrides it inline; this is the Default value. */

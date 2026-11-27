@@ -98,7 +98,12 @@ const DESK_BUTTON = 'h-9 gap-2 rounded-sm border-border-strong bg-card px-3.5 fo
       </template>
     </TxBulkMenu>
   </div>
-  <div v-else class="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-md border border-border bg-card px-3 py-0.5" data-tx-bulk>
+  <!-- Stays on top while the list scrolls (the toolbar row sticks the same way when the bar sits in it): `z-sticky`, the page behind it. -->
+  <div
+    v-else
+    class="sticky -top-2 z-sticky flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-md border border-border bg-card px-3 py-0.5"
+    data-tx-bulk
+  >
     <p class="me-auto font-medium" data-tx-bulk-count>
       {{ t('bulk.picked', { count }) }}<template v-if="props.net"> · <Money :amount="props.net.amount" :currency="props.baseCurrency" :decimals="0" signed /></template>
     </p>

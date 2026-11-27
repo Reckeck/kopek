@@ -26,6 +26,8 @@ const props = defineProps<{
   online: boolean
   /** Something above (the sandbox bar) already clears the status bar. */
   covered?: boolean
+  /** The page under it is scrolled: a hairline at the bar's bottom edge instead of a hard cut (owner, 27.11; Q32). */
+  scrolled?: boolean
 }>()
 
 const { t } = useI18n()
@@ -38,6 +40,9 @@ const showBack = computed(() => showsBack(phone.value, route.name))
 const trail = computed(() => (phone.value ? [] : (props.crumbs ?? [])))
 
 const goBack = () => goBackOrToRoot(router, route)
+/** Drawn over the bar's own box, so showing it moves nothing (rule 17). */
+const HAIRLINE_CLASS =
+  'after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border after:opacity-0 after:transition-opacity'
 </script>
 
 <template>
@@ -46,7 +51,8 @@ const goBack = () => goBackOrToRoot(router, route)
   <PageContainer
     as="header"
     class="relative box-content shrink-0 overflow-hidden scrollbar-stable max-md:pr-2"
-    :class="!props.covered && 'pt-safe'"
+    :class="[!props.covered && 'pt-safe', HAIRLINE_CLASS, props.scrolled && 'after:opacity-100']"
+    :data-scrolled="props.scrolled || undefined"
     body-class="flex h-14 items-center gap-4 max-md:gap-1 md:h-18"
   >
     <!-- The sidebar folds from its own logo (AppSidebar); a phone has no sidebar. -->

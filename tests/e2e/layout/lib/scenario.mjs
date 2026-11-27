@@ -1,6 +1,6 @@
 // What check-layout visits and what it measures on each view.
 import { pointOf, press } from './overlay-steps.mjs'
-import { DAY_BAND_GAP, DUPLICATE_SECTIONS, DIALOG_RECT, INSTALL_OBSERVERS, NARROW_FIELDS, OVERFLOW, READ_OBSERVERS, RESET_OBSERVERS, ROW_RECTS, SIBLING_OVERLAP, TOUCH } from './probes.mjs'
+import { DAY_BAND_GAP, DUPLICATE_SECTIONS, DIALOG_RECT, INSTALL_OBSERVERS, NARROW_FIELDS, OVERFLOW, PAGE_BOTTOM, READ_OBSERVERS, RESET_OBSERVERS, ROW_RECTS, SIBLING_OVERLAP, TOUCH } from './probes.mjs'
 
 export const DESKTOP = [
   [1920, 1080],
@@ -160,7 +160,7 @@ export async function open(page, view) {
 }
 
 export async function measureView(page, touch) {
-  const problems = [...(await page.eval(OVERFLOW)), ...(await page.eval(NARROW_FIELDS)), ...(await page.eval(DAY_BAND_GAP)), ...(await page.eval(DUPLICATE_SECTIONS)), ...(await page.eval(SIBLING_OVERLAP))]
+  const problems = [...(await page.eval(OVERFLOW)), ...(await page.eval(NARROW_FIELDS)), ...(await page.eval(DAY_BAND_GAP)), ...(await page.eval(DUPLICATE_SECTIONS)), ...(await page.eval(SIBLING_OVERLAP)), ...(await page.eval(PAGE_BOTTOM))]
   const seen = await page.eval(READ_OBSERVERS)
   if (seen.cls > 0.01) problems.push(`layout shift ${seen.cls.toFixed(3)}: ${seen.shifts.slice(0, 3).join(', ')}`)
   if (seen.cls > 0.01) problems.push(...seen.details.slice(0, 3).map((line) => `  ${line}`))

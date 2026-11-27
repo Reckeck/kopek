@@ -20,7 +20,7 @@ export interface FilterChip {
 }
 
 /** Chips a computer shows in the row itself: they have no field there (a report or a link set them). */
-export const ROW_CHIP_KEYS = ['kinds', 'fee', 'realized', 'flow']
+export const ROW_CHIP_KEYS = ['kinds', 'fee', 'realized', 'flow', 'asset']
 
 /**
  * Every set filter but the search, in the order of the `Filters` screen: the phone's line under the
@@ -59,6 +59,7 @@ export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => Fi
       { category: null },
       filter.category ? categoryIcon(filter.category) : undefined,
     )
+    add('asset', filter.asset, () => (filter.asset ?? '').toUpperCase(), { asset: undefined })
     add('contact', filter.contact_id, () => context.contactName(filter.contact_id ?? ''), { contact_id: null })
     add(
       'amount',
