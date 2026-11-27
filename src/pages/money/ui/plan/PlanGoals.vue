@@ -7,6 +7,7 @@ import { GoalDialog } from '@/features/goal-edit'
 import { Money } from '@/entities/currency'
 import { call } from '@/shared/api/ipc'
 import { useEntityNav } from '@/shared/lib/entity-link'
+import { useFocusRow } from '@/shared/lib/use-focus-row'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { EntityMenu } from '@/shared/ui/entity-menu'
@@ -17,8 +18,8 @@ import PaceBar from '../month/PaceBar.vue'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
 /**
- * «Цели» (boards 439865, 439483): saved of the target, the bar with where the goal should be by now, and how much
- * a month brings it when. A row opens the goal's page; the head adds a goal.
+ * «Цели» (boards 439865, 439483; on the one Budget page, Q36): saved of the target, the bar with where the goal should
+ * be by now, and how much a month brings it when. A row opens the goal's page; the head adds a goal.
  */
 const { t } = useI18n()
 const progress = useQuery({ queryKey: ['goal-progress'], queryFn: () => call<GoalProgress[]>('get_goal_progress') })
@@ -39,6 +40,8 @@ const rows = computed(() =>
     }),
 )
 
+/** «Все цели» of a goal's card (`?focus=<id>`) lands on its row. */
+useFocusRow(() => !progress.isPending.value)
 const createOpen = ref(false)
 const nav = useEntityNav()
 </script>
@@ -61,6 +64,7 @@ const nav = useEntityNav()
             variant="ghost"
             class="grid h-auto w-full justify-normal justify-items-stretch gap-2 rounded-none px-4 pt-2 pb-4 text-left font-normal whitespace-normal"
             data-goal-row
+            :data-focus-row="entry.goal.id"
             @click="nav.open({ kind: 'goal', id: entry.goal.id })"
           >
             <span class="flex items-baseline justify-between gap-3">

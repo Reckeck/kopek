@@ -73,10 +73,12 @@ export const OVERLAYS = [
   // 3.2 Unlock screen (T41). vault-receive and app-settings-unlock return with T42.
   { id: 'vault-create', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-unlock-other]', wait: 400 }, { click: '[data-unlock-sheet-create]' }], layer: overlay('vault-create') },
   { id: 'vault-unlock', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-unlock-other]', wait: 400 }, { click: '[data-recents-other]' }], layer: overlay('vault-unlock') },
-  // Money: the rebuilt plan and calculator
-  { id: 'budget', route: '/money/plan', phone: true, open: [{ query: { new: 'limit' } }], layer: overlay('budget'), keys: ['new'] },
-  { id: 'limit', route: '/money/plan', phone: true, open: [{ query: { new: 'limit', category: 'groceries' } }], layer: overlay('limit'), keys: ['new'] },
-  { id: 'goal', route: '/money/plan', phone: true, open: [{ click: '[data-plan-goal]' }], layer: overlay('goal') },
+  // Money: the one Budget page (Q36) and the calculator
+  { id: 'budget', route: '/money', phone: true, open: [{ query: { new: 'limit' } }], layer: overlay('budget'), keys: ['new'] },
+  { id: 'limit', route: '/money', phone: true, open: [{ query: { new: 'limit', category: 'groceries' } }], layer: overlay('limit'), keys: ['new'] },
+  { id: 'goal', route: '/money', phone: true, open: [{ click: '[data-plan-goal]' }], layer: overlay('goal') },
+  // «Настроить бюджет» (Q36): the sheet from the Budget page's head.
+  { id: 'budget-settings', route: '/money', phone: true, open: [{ click: '[data-budget-settings]' }], layer: overlay('budget-settings') },
   // «Категории и правила»: a category's actions, its editor, a rule's editor, the delete question.
   { id: 'category-details', route: '/money/categories', phone: 'only', open: [{ click: '[data-category-row] button' }], layer: overlay('category-details'), keys: ['category'] },
   { id: 'category-edit', route: '/money/categories?category=groceries', open: [{ click: '[data-category-edit]' }], layer: overlay('category-edit') },

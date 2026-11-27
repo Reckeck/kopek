@@ -27,10 +27,11 @@ export const moneyRoutes: RouteRecordRaw = {
           meta: { i18n: 'nav.section.budget', group: 'month' },
         },
         {
+          // The plan joined the month on the one Budget page (owner, 27.11, Q36): the old address and name land there,
+          // keeping the query (`?new=limit`, `?month=`).
           path: 'plan',
           name: 'money-plan',
-          component: () => import('@/pages/money').then((page) => page.MoneyPlan),
-          meta: { i18n: 'nav.section.budget', group: 'plan' },
+          redirect: (to) => ({ name: 'money', query: to.query, hash: to.hash }),
         },
         {
           // «Темп месяца» (boards 475205, 996696): the month's summary leads here.
@@ -47,7 +48,7 @@ export const moneyRoutes: RouteRecordRaw = {
           meta: { i18n: 'nav.section.budget', group: 'month' },
         },
         {
-          // A goal (boards 529264, 995356): «План › Цели» and every link to a goal lead here; titled by the goal.
+          // A goal (boards 529264, 995356): «Бюджет › Цели» and every link to a goal lead here; titled by the goal.
           path: 'goal/:id',
           name: 'money-goal',
           component: () => import('@/pages/money').then((page) => page.MoneyGoal),

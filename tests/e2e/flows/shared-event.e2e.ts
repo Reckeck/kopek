@@ -34,10 +34,10 @@ test('a payment of «Кто кому» set off without an operation leaves the l
   )
 })
 
-test('«Новое» of «События» opens the new event over «Люди»', async ({ app }) => {
+test('«Новое событие» in the head of «Люди» opens the new event over «Люди»', async ({ app }) => {
   await app.unlock()
   await app.at('/contacts')
-  await app.waitFor(`return document.querySelector('[data-people-card="events"] button') !== null`, 'the events card')
-  await app.click('[data-people-card="events"] button')
+  await app.waitFor(`return document.querySelector('[data-people-new-event]') !== null`, 'the page head')
+  await app.click('[data-people-new-event]')
   await app.waitFor(`return document.querySelector('[data-event-new]') !== null`, 'the new event sheet')
 })

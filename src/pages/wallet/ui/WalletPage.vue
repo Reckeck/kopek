@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccount-create'
+import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { balanceLine } from '../lib/balance-line'
@@ -18,9 +19,8 @@ import SubAccounts from './SubAccounts.vue'
 
 /**
  * An account's page (mockup «10 Accounts», «Account — Bank card»: boards 386151 desktop, 385143 phone):
- * the sum, the chips, the sub-accounts, the latest operations and «О счёте». On a desktop the
- * operations sit under the sum on the left and the sub-accounts with «О счёте» on the right; on a
- * phone it is one column in the board's order (`order-*` over the columns' `contents`). The account's note
+ * the sum, the chips, the sub-accounts, the latest operations and «О счёте». One reading column on
+ * a desktop and a phone alike (owner, 27.11; Q26), in the board's phone order. The account's note
  * («Цвет и заметка») is a quiet line under the title; no board draws it, so it leads the page. Cash shows its money
  * by currency in place of the sub-accounts.
  */
@@ -57,39 +57,24 @@ const kind = computed(() => {
     skeleton="report"
     @retry="overview.refetch()"
   >
-    <div v-if="data && store" class="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-      <div class="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-6">
-        <p
-          v-if="store.note.trim()"
-          class="order-1 line-clamp-3 px-1 text-sm whitespace-pre-line text-muted-foreground lg:-mb-2"
-          data-account-note
-        >
-          {{ store.note.trim() }}
-        </p>
-        <AccountBalance
-          class="order-1"
-          :label="`${store.name} · ${kind}`"
-          :amount="data.subtree_base"
-          :currency="data.base_currency"
-          :line="line"
-          :to="history"
-        />
-        <AccountActions
-          class="order-2"
-          :store-id="store.id"
-          :name="store.name"
-          :currency="data.base_currency"
-          :can-add-sub="canAddSub"
-          @add-sub="subOpen = true"
-        />
-        <AccountOperations class="order-4" :store-id="store.id" :query="recent" />
-      </div>
-      <div class="contents lg:flex lg:w-105 lg:shrink-0 lg:flex-col lg:gap-6">
-        <CashCurrencies v-if="showCash" class="order-3" :overview="data" :breakdown="cash" />
-        <SubAccounts v-else-if="data.children.length" class="order-3" :overview="data" :can-add="canAddSub" @add="subOpen = true" />
-        <AccountAbout class="order-5" :store="store" />
-      </div>
+    <!-- One reading column (owner, 27.11; Q26): balance → actions → sub-accounts or cash → operations → about. -->
+    <PageColumn v-if="data && store" data-account-page>
+      <p v-if="store.note.trim()" class="line-clamp-3 px-1 text-sm whitespace-pre-line text-muted-foreground lg:-mb-2" data-account-note>
+        {{ store.note.trim() }}
+      </p>
+      <AccountBalance :label="`${store.name} · ${kind}`" :amount="data.subtree_base" :currency="data.base_currency" :line="line" :to="history" />
+      <AccountActions
+        :store-id="store.id"
+        :name="store.name"
+        :currency="data.base_currency"
+        :can-add-sub="canAddSub"
+        @add-sub="subOpen = true"
+      />
+      <CashCurrencies v-if="showCash" :overview="data" :breakdown="cash" />
+      <SubAccounts v-else-if="data.children.length" :overview="data" :can-add="canAddSub" @add="subOpen = true" />
+      <AccountOperations :store-id="store.id" :query="recent" />
+      <AccountAbout :store="store" />
       <NewSubAccountDialog v-model:open="subOpen" :parent="store" :templates="templates" />
-    </div>
+    </PageColumn>
   </SectionState>
 </template>

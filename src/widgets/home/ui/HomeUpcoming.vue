@@ -28,7 +28,7 @@ const subtitle = (item: UpcomingItem) =>
 
 <template>
   <Card flush class="overflow-hidden" data-home-card="upcoming">
-    <HomeCardHeader :title="t('homeScreen.upcoming.title')" :link="t('homeScreen.links.plan')" :to="{ name: 'money-plan' }" />
+    <HomeCardHeader :title="t('homeScreen.upcoming.title')" :link="t('homeScreen.links.plan')" :to="{ name: 'money' }" />
     <SectionState
       compact
       :loading="query.isPending.value"

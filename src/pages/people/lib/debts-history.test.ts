@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type PersonMove, debtAgeDays, debtHistory, lastMonths } from './debts-history'
+import { type PersonMove, debtAgeDays, debtFacts, debtHistory, debtSince, lastMonths } from './debts-history'
 
 const move = (contactId: string, at: string, change: number): PersonMove => ({
   contactId,
@@ -35,5 +35,28 @@ describe('debts history', () => {
     const own = [move('o', '2026-11-02T10:00:00Z', 10000), move('o', '2026-11-16T10:00:00Z', -5000)]
     expect(debtAgeDays(5000, own, now)).toBe(28)
     expect(debtAgeDays(620, [], now)).toBeNull()
+  })
+
+  it('dates a debt from the move that put it on its side', () => {
+    const own = [
+      move('oleg', '2026-09-01T10:00:00Z', 3000),
+      move('oleg', '2026-09-10T10:00:00Z', -3000),
+      move('oleg', '2026-10-12T10:00:00Z', 5000),
+    ]
+    expect(debtSince(5000, own)).toBe('2026-10-12T10:00:00Z')
+    expect(debtSince(0, own)).toBeNull()
+  })
+
+  it("counts each person's debt operations and leaves out people without one", () => {
+    const moves = [move('oleg', '2026-10-12T10:00:00Z', 5000), move('oleg', '2026-11-01T10:00:00Z', -1000)]
+    const facts = debtFacts(
+      new Map([
+        ['oleg', 4000],
+        ['mama', 500],
+      ]),
+      moves,
+    )
+    expect(facts.get('oleg')).toEqual({ count: 2, since: '2026-10-12T10:00:00Z' })
+    expect(facts.has('mama')).toBe(false)
   })
 })

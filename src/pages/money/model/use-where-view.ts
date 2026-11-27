@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 
 import { useBudgetRows } from '@/widgets/budget-list'
 import { useReport } from '@/entities/report'
@@ -10,15 +10,16 @@ import { whereView } from '../lib/where-view'
 import { useMonthSubcategories } from './use-month-subcategories'
 
 /**
- * «Куда делись» of the running month (board 450765): the where-it-went report over every wallet and the month's limits,
- * which the spending is measured against («потрачено из 86 000 ₽»).
+ * «Куда делись» of a month (board 450765; the running one unless `shown` names another, as the one Budget page does):
+ * the where-it-went report over every wallet and the month's limits, which the spending is measured against
+ * («потрачено из 86 000 ₽»).
  */
-export function useWhereView() {
-  const month = currentMonth()
+export function useWhereView(shown: MaybeRefOrGetter<string> = currentMonth()) {
+  const month = computed(() => toValue(shown))
   const report = useReport('where', () => ({
     scope: { store_ids: [], include_children: true },
-    from: month,
-    to: month,
+    from: month.value,
+    to: month.value,
     year: null,
     currency: null,
     real_terms: false,

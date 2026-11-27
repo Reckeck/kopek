@@ -15,8 +15,12 @@ const node = (id: string, name: string, path: string[]) =>
 
 const NODES = [node('root', 'Bank', ['Bank']), node('child', 'Card', ['Bank', 'Card'])]
 
+/** Unmounted before the body is cleared: wiping the DOM under a live teleport made a later unmount throw. */
+const mounted: { unmount: () => void }[] = []
+
 async function open(props: { modelValue: string; emptyLabel?: string }) {
   const wrapper = mount(StoreNodeSelect, { props: { nodes: NODES, ...props }, attachTo: document.body })
+  mounted.push(wrapper)
   await wrapper.find('button').trigger('click')
   await flushPromises()
   return wrapper
@@ -26,7 +30,9 @@ const rows = () => [...document.body.querySelectorAll<HTMLButtonElement>('[role=
 
 describe('StoreNodeSelect', () => {
   beforeEach(() => setActivePinia(createPinia()))
-  afterEach(() => {
+  afterEach(async () => {
+    for (const wrapper of mounted.splice(0)) wrapper.unmount()
+    await flushPromises()
     document.body.innerHTML = ''
   })
 

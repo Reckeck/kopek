@@ -28,7 +28,7 @@ const currency = computed(() => props.screen.currency.value)
 const title = computed(() =>
   t('budgetWhere.self', { amount: formatMoney(String(view.value?.moved ?? 0), { decimals: 0, currency: currency.value }) }),
 )
-const all = computed(() => drillTo({ from: `${props.screen.month}-01`, to: lastDay(props.screen.month), kinds: ['transfer'] }))
+const all = computed(() => drillTo({ from: `${props.screen.month.value}-01`, to: lastDay(props.screen.month.value), kinds: ['transfer'] }))
 const dayOf = (item: WhereItem) => item.at.slice(0, 10)
 const router = useRouter()
 const openAction = useOpenAction()

@@ -25,7 +25,6 @@ const REBUILT = new Set([
   'capital-position',
   'crypto-module',
   'money',
-  'money-plan',
   'money-month',
   'money-pace',
   'money-category',

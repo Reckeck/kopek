@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { ContactEditor } from '@/features/contact-edit'
+import { PageColumn } from '@/shared/ui/page-container'
 
 import { useContactDebt } from './model/use-contact-debt'
 import CompanyCards from './ui/CompanyCards.vue'
@@ -34,7 +35,7 @@ const editing = ref(false)
 </script>
 
 <template>
-  <div class="grid max-w-240 grid-cols-1 gap-4 md:gap-6" data-contact-page>
+  <PageColumn data-contact-page>
     <DuplicateNotice :contact-id="id" />
     <ContactHero :debt="debt" chart @remind="remind = true" @settle="settle = true" @lend="lend = true" />
     <ContactStats :debt="debt" />
@@ -45,5 +46,5 @@ const editing = ref(false)
     <SettleDebtDialog v-model:open="settle" :debt="debt" />
     <DebtDialog v-model:open="lend" :person="id" />
     <ContactEditor v-model:open="editing" :contact="debt.contact.value" />
-  </div>
+  </PageColumn>
 </template>

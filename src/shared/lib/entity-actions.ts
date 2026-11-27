@@ -115,13 +115,13 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
     operations((id) => emptyTxFilter({ category: id })),
     page('entity.action.openSpending', (target) => spendingOfCategory(target.id)),
     { id: 'new-budget', icon: Gauge, labelKey: 'entity.action.newBudget', dialog: 'budget' },
-    page('entity.action.openBudgets', () => ({ name: 'money-plan' })),
+    page('entity.action.openBudgets', () => ({ name: 'money' })),
   ],
   contact: [
     operations((id) => emptyTxFilter({ contact_id: id })),
     page('entity.action.openContact', (target) => ({ name: 'contacts', query: { contact: target.id } })),
   ],
-  goal: [focusPage('entity.action.openGoals', 'money-plan')],
+  goal: [focusPage('entity.action.openGoals', 'money')],
   scenario: [
     {
       ...page('entity.action.openCalculator', (target) => ({
@@ -131,7 +131,7 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
       icon: Calculator,
     },
   ],
-  budget: [focusPage('entity.action.openBudgets', 'money-plan')],
+  budget: [focusPage('entity.action.openBudgets', 'money')],
   automation: [
     {
       id: 'edit',

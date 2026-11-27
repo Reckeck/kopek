@@ -85,7 +85,7 @@ function recordInto(id: string) {
   props.run(() => openQuickAdd({ kind: 'payment', category: id }))
 }
 function limitOn(id: string) {
-  go({ name: 'money-plan', query: { new: 'limit', category: id } })
+  go({ name: 'money', query: { new: 'limit', category: id } })
 }
 
 watch(actionsFor, () => {

@@ -10,7 +10,7 @@ export interface NavSection {
   root: string
   /** Every route name that belongs to the section (the active state matches these). */
   routes: readonly string[]
-  /** Routes drawn at the root's level, one switch away from it (Budget's «Месяц / План»): no Back, the «+» stays. */
+  /** Routes drawn at the root's level, one switch away from it (the operations calendar; `/money/month` = the Budget page): no Back, the «+» stays. */
   tops?: readonly string[]
 }
 
@@ -45,7 +45,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'money-health',
       'money-categories',
     ],
-    tops: ['money-month', 'money-plan'],
+    tops: ['money-month'],
   },
   {
     id: 'people',

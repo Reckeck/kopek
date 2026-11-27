@@ -9,8 +9,8 @@ const CACHED = `${URL_OF}
 
 test('a lock drops the query cache and shows the unlock screen, the unlock refetches', async ({ app }) => {
   await app.unlock()
-  await app.at('/stores')
-  await app.waitFor(`return document.querySelector('[data-account-group]') !== null`, 'the accounts')
+  await app.at('/money/wealth')
+  await app.waitFor(`return document.querySelector('[data-capital-class]') !== null`, 'the accounts')
   expect(
     await app.page.eval<number>(`${CACHED} return queries.filter((query) => query.state.data !== undefined).length`),
   ).toBeGreaterThan(0)
@@ -34,8 +34,8 @@ test('a lock drops the query cache and shows the unlock screen, the unlock refet
   }
 
   await app.page.eval(`${VAULT} await vault.unlock('/tmp/mock.wallet', 'secret'); return true`)
-  await app.at('/stores')
-  await app.waitFor(`return document.querySelector('[data-account-group]') !== null`, 'the accounts again')
+  await app.at('/money/wealth')
+  await app.waitFor(`return document.querySelector('[data-capital-class]') !== null`, 'the accounts again')
   expect(
     await app.page.eval<number>(
       `${CACHED} return queries.filter((query) => query.state.data !== undefined && query.state.dataUpdatedAt < ${lockedAt}).length`,

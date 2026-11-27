@@ -47,7 +47,7 @@ function open(row: { key: string; tree: unknown }) {
 const name = (key: string) => categoryKeyLabel(key, categories.data.value, t)
 const operations = (key: string) => ({
   name: 'transactions',
-  query: txFilterToQuery(emptyTxFilter({ from: `${props.screen.month}-01`, to: lastDay(props.screen.month), category: key })),
+  query: txFilterToQuery(emptyTxFilter({ from: `${props.screen.month.value}-01`, to: lastDay(props.screen.month.value), category: key })),
 })
 const headOf = (row: { key: string; amount: number }) => ({
   category: row.key,
@@ -93,7 +93,7 @@ const ROW = `flex h-auto w-full min-w-0 items-start justify-start gap-3 rounded-
             v-if="row.tree && !folded.has(row.key)"
             :tree="row.tree"
             :currency="currency"
-            :month="props.screen.month"
+            :month="props.screen.month.value"
             mode="where"
           />
         </div>

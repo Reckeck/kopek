@@ -1,13 +1,3 @@
-/** The Budget switch (boards 439638, 439865): the two screens the segmented control opens. */
-export type BudgetScreen = 'month' | 'plan'
-
-/** Which segment a Budget route lights: the landing and the month are «Месяц», the plan is «План». */
-export function screenOf(routeName: string | null | undefined): BudgetScreen | null {
-  if (routeName === 'money' || routeName === 'money-month') return 'month'
-  if (routeName === 'money-plan') return 'plan'
-  return null
-}
-
 /**
  * Where the even-pace tick sits on a limit's track, 0..100: the share of the period gone by `now`.
  * A period that has not started is 0, a finished one 100.
@@ -56,33 +46,10 @@ export function monthLimits(statuses: readonly BudgetStatus[]): MonthLimits | nu
   }
 }
 
-/** The planned items of the month still ahead: «Ещё в ноябре», from today to the month's last day. */
-export function restOfMonth(items: readonly UpcomingItem[], today: string): UpcomingItem[] {
-  const month = today.slice(0, 7)
-  return items.filter((item) => item.date >= today && item.date.startsWith(month))
-}
-
 /**
  * A row of the month's «Категории» (boards 439638, 439319): a limit in force on a category or a wallet. The overall
  * limit is not a category (as in «из 86 000 ₽ лимитов»), and a paused one has no pace to keep.
  */
 export function isMonthCategory(budget: Pick<Budget, 'active' | 'target'>): boolean {
   return budget.active && budget.target !== 'total'
-}
-
-/**
- * The ids of the automations that move money between own wallets: in «Ещё в ноябре» (board 439638) such a row gets the
- * repeat mark and a plain sum, like «Перевод на Bybit».
- */
-export function ownTransferIds(mine: readonly Pick<MineItem, 'id' | 'from_store' | 'to_store'>[]): Set<string> {
-  return new Set(mine.filter((item) => item.from_store && item.to_store).map((item) => item.id))
-}
-
-/** How «Ещё в ноябре» draws a planned item: an own transfer plain, money in green with a plus, money out with a minus. */
-export function upcomingFlow(
-  item: Pick<UpcomingItem, 'kind' | 'source_id' | 'amount'>,
-  transfers: ReadonlySet<string>,
-) {
-  if (item.kind === 'automation' && transfers.has(item.source_id)) return undefined
-  return Number(item.amount) > 0 ? 'income' : 'expense'
 }

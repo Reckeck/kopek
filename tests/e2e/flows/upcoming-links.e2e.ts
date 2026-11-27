@@ -3,6 +3,18 @@ import { expect, test } from '../harness/app'
 const ROUTE = `return document.querySelector('#app')?.__vue_app__?.config.globalProperties.$route`
 const ROW = (kind: string) => `[data-home-card="upcoming"] [data-upcoming-kind="${kind}"]`
 
+/** Its own reminder due tomorrow: the demo one may be gone (another file deletes a reminder in the same mock). */
+async function addReminder(app: { page: { eval: (code: string) => Promise<unknown> } }) {
+  await app.page.eval(`
+    const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+    const { call } = await import(urlOf('shared/api/ipc.ts'))
+    const due = new Date(Date.now() + 86_400_000).toISOString()
+    await call('create_reminder', { input: { text: 'e2e upcoming reminder', due_at: due } })
+    const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
+    await queryClient.invalidateQueries()
+    return true`)
+}
+
 // Owner, 27.11 (Q19): a Home «Ближайшие 7 дней» row opens what planned it.
 test('an automation row opens its regular payment, a reminder row its card', async ({ app }) => {
   await app.unlock()
@@ -14,6 +26,7 @@ test('an automation row opens its regular payment, a reminder row its card', asy
     'the regular payment',
   )
 
+  await addReminder(app)
   await app.at('/', { width: 1280 })
   await app.waitFor(`return document.querySelector('${ROW('reminder')}') !== null`, 'a reminder row')
   await app.click(ROW('reminder'))

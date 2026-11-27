@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useCategories } from '@/shared/api/queries'
-
-import { useIsPhone } from '@/shared/lib/phone'
+import { useFocusRow } from '@/shared/lib/use-focus-row'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
@@ -15,13 +14,14 @@ import BudgetCardHeader from '../BudgetCardHeader.vue'
 import BudgetPaceRow from './BudgetPaceRow.vue'
 
 /**
- * «Категории» (boards 439638, 439319): each limit with what is spent, the pace bar and what is left. «Лимиты ›» goes
- * to the plan on a desktop; on a phone, whose plan draws no limits, it asks for them here (`limits`).
+ * «Лимиты по категориям» (boards 439638, 439319; one Budget page, Q36): each limit with what is spent, the pace bar and
+ * what is left; a row opens the category's month. The running month edits in place: a pencil per row (`edit`) and
+ * «Добавить ›» in the head (`add`). A closed month only reads: a limit has no history of its own.
  */
 const props = defineProps<{ view: MonthView }>()
-const emit = defineEmits<{ limits: [] }>()
+const emit = defineEmits<{ edit: [budget: Budget]; add: [] }>()
 const { t } = useI18n()
-const isPhone = useIsPhone()
+const editable = computed(() => !props.view.isPast.value)
 
 /** Subcategories (board 523846): a parent's row folds them out; a subcategory's own limit shows inside its parent. */
 const categories = useCategories()
@@ -45,6 +45,16 @@ const hasParents = computed(() =>
 const loading = computed(
   () => props.view.rowsLoading.value || categories.isPending.value || (hasParents.value && subcategories.report.isPending.value),
 )
+/**
+ * True once the limits (with their subcategory rows) have been drawn for the first time. The blocks below wait for it:
+ * the subcategories fold out in the card after its skeleton, and whatever sat beneath it would be pushed down (rule 17).
+ */
+const drawn = defineModel<boolean>('drawn', { default: false })
+watchEffect(() => {
+  if (!loading.value) drawn.value = true
+})
+/** A limit's «Открыть» elsewhere (`?focus=<id>`) lands on its row here. */
+useFocusRow(() => !loading.value)
 const treeOf = (budget: Budget) => {
   const key = categoryOf(budget)
   return key ? subcategoryTree(subcategories.data.value, key, (child) => ownLimitOf(props.view.rows.value, child)) : null
@@ -54,10 +64,10 @@ const treeOf = (budget: Budget) => {
 <template>
   <Card flush class="overflow-hidden" data-tour="budget-categories">
     <BudgetCardHeader
-      :title="t('budgetScreen.categories')"
-      :link="t('budgetScreen.limits')"
-      :to="isPhone ? undefined : { name: 'money-plan', query: props.view.shown.query.value }"
-      @action="emit('limits')"
+      :title="t('budgetOne.limits.title')"
+      :link="editable ? t('budgetScreen.add') : undefined"
+      data-budget-add
+      @action="emit('add')"
     />
     <SectionState
       :loading="loading"
@@ -79,6 +89,8 @@ const treeOf = (budget: Budget) => {
           :tree="treeOf(row.budget)"
           :tree-month="props.view.drawnMonth.value"
           :tree-currency="subcategories.data.value?.meta.currency"
+          :editable="editable"
+          @edit="emit('edit', row.budget)"
         />
       </div>
     </SectionState>

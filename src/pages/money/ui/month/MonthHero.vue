@@ -81,7 +81,7 @@ const lead = computed(() => (past.value ? {} : { to: { name: 'money-pace' } }))
       </span>
     </div>
     <PaceBar :value="spentShare" :tone="spentShare > 100 ? 'destructive' : 'primary'" :pace="props.view.monthGone.value" />
-    <dl class="flex gap-6">
+    <dl class="grid grid-cols-3 gap-6">
       <div v-for="stat in stats" :key="stat.key" class="grid min-w-0">
         <dt class="text-xs text-muted-foreground">{{ stat.label }}</dt>
         <dd class="truncate text-base font-medium tabular-nums">

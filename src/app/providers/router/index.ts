@@ -30,10 +30,11 @@ export const router = createRouter({
           meta: { i18n: 'nav.dashboard' },
         },
         {
+          // «Счета» became «Капитал» (owner, 27.11; Q37): the old page and its named links open Capital, the account
+          // pages below keep their `/stores/:id…` paths.
           path: 'stores',
           name: 'stores',
-          component: () => import('@/pages/stores').then((page) => page.StoresPage),
-          meta: { i18n: 'nav.stores' },
+          redirect: (to) => ({ name: 'money-wealth', query: to.query, hash: to.hash }),
         },
         {
           path: 'stores/:id',

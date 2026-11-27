@@ -36,7 +36,7 @@ export const WHATS_NEW_NOVEMBER: WhatsNewEntry[] = [
     id: 'cryptoAddresses',
     date: '2026-11-12',
     points: [
-      { key: 'connect', route: 'stores' },
+      { key: 'connect', route: 'money-wealth' },
       { key: 'quarantine', route: 'wallet' },
       { key: 'readOnly', route: 'wallet' },
     ],

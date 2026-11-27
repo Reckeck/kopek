@@ -5,7 +5,7 @@ const ROUTE = `return document.querySelector('#app')?.__vue_app__?.config.global
 // «Account — balance history» (board 442549) and «Account — statement» (board 442759).
 test('the account sum opens its balance history, and «Все» there the statement', async ({ app }) => {
   await app.unlock()
-  await app.at('/stores')
+  await app.at('/money/wealth?open=everyday')
   await app.waitFor(`return document.querySelector('[data-store-row]') !== null`, 'an account row')
   await app.click('[data-store-row]')
   await app.waitFor(`return document.querySelector('[data-account-balance]') !== null`, 'the account page')

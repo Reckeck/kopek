@@ -1,45 +1,59 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import { useIsPhone } from '@/shared/lib/phone'
+import { PageColumn } from '@/shared/ui/page-container'
 
 import { useBudgetMonth } from './model/use-budget-month'
 import { useMonthView } from './model/use-month-view'
-import BudgetSwitch from './ui/BudgetSwitch.vue'
-import LimitsDialog from './ui/LimitsDialog.vue'
+import { useWhereView } from './model/use-where-view'
+import BudgetHeader from './ui/BudgetHeader.vue'
+import LimitEditors from './ui/month/LimitEditors.vue'
 import MonthCategories from './ui/month/MonthCategories.vue'
 import MonthEmpty from './ui/month/MonthEmpty.vue'
-import MonthFigures from './ui/month/MonthFigures.vue'
 import MonthHero from './ui/month/MonthHero.vue'
-import MonthUpcoming from './ui/month/MonthUpcoming.vue'
+import PlanGoals from './ui/plan/PlanGoals.vue'
+import PlanRegular from './ui/plan/PlanRegular.vue'
+import BudgetSettingsSheet from './ui/settings/BudgetSettingsSheet.vue'
+import WhereLines from './ui/where/WhereLines.vue'
 
 /**
- * The Budget month (desktop 439638, phone 439319): what is left to the month's end and the pace, then the categories
- * against their limits; the desktop adds the four figures and what the plan still brings this month.
- * With no limits at all it is the empty screen of boards 1047842 / 400909. A closed month (`?month=`) shows its result
- * instead of the pace and has nothing ahead, so its categories take the whole width.
+ * Budget — one page (owner, 27.11, Q36; it replaced «Месяц / План»): one reading column for the chosen month — the hero
+ * (what is left and the pace), the limits by category edited in place, the regular payments, the goals with what a
+ * month brings them, and «Куда ушло». Envelopes, the emergency fund, the carry-over and the rest sit in «Настроить
+ * бюджет» from the head. A closed month (`?month=`) shows its result and its limits read-only; the plan has no history,
+ * so the regular payments and the goals are left out there. With no limits at all it is the empty screen
+ * (boards 1047842, 400909).
  */
-const isPhone = useIsPhone()
-const view = useMonthView(useBudgetMonth())
+const shown = useBudgetMonth()
+const view = useMonthView(shown)
+const where = useWhereView(() => view.drawnMonth.value)
 const empty = computed(() => view.budgets.empty.value)
-const limitsOpen = ref(false)
+const past = computed(() => view.isPast.value)
+const editors = ref<InstanceType<typeof LimitEditors> | null>(null)
+const settingsOpen = ref(false)
+/** The limits are drawn: only then the blocks below them appear, so nothing is pushed down by the limits' own load. */
+const limitsDrawn = ref(false)
 </script>
 
 <template>
-  <MonthEmpty v-if="empty" :view="view" />
-  <div v-else class="grid grid-cols-1 gap-4 md:gap-6">
-    <BudgetSwitch data-tour="section-tabs" />
-    <template v-if="isPhone">
-      <MonthHero :view="view" />
-      <MonthCategories :view="view" @limits="limitsOpen = true" />
-      <LimitsDialog v-model:open="limitsOpen" />
-    </template>
+  <PageColumn>
+    <BudgetHeader :shown="shown" @settings="settingsOpen = true" />
+    <!-- Until the limits are known nothing is drawn below the head: the page is either the empty screen or the full
+         one, and swapping one for the other after load would move it (rule 17). -->
+    <template v-if="view.budgets.loading.value" />
+    <MonthEmpty v-else-if="empty" :view="view" @add="editors?.openNew()" />
     <template v-else>
-      <MonthFigures :view="view" />
-      <div class="grid grid-cols-2 items-start gap-6">
-        <MonthCategories :class="view.isPast.value && 'col-span-2'" :view="view" />
-        <MonthUpcoming v-if="!view.isPast.value" :view="view" />
-      </div>
+      <MonthHero :view="view" />
+      <MonthCategories v-model:drawn="limitsDrawn" :view="view" @edit="editors?.openEdit($event)" @add="editors?.openNew()" />
+      <template v-if="limitsDrawn">
+        <template v-if="!past">
+          <PlanRegular />
+          <PlanGoals />
+        </template>
+        <WhereLines :screen="where" :to="past ? undefined : { name: 'money-where' }" data-tour="budget-where" />
+      </template>
     </template>
-  </div>
+  </PageColumn>
+  <LimitEditors ref="editors" :disabled="past" />
+  <BudgetSettingsSheet v-model:open="settingsOpen" />
 </template>

@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { changedLine, spanTitle } from './lib/changed-label'
@@ -43,7 +44,7 @@ function show(entry: RequisitesEntry) {
 </script>
 
 <template>
-  <div class="grid max-w-240 grid-cols-1 gap-4 md:gap-6" data-requisites-history>
+  <PageColumn data-requisites-history>
     <SectionState :loading="contacts.isPending.value" :error="contacts.error.value" :rows="3" @retry="contacts.refetch()">
       <Card v-if="entries.length" flush class="overflow-hidden" data-tour="requisites-history">
         <PeopleCardHeader :title="t('requisitesHistory.of', { name: contact?.name ?? '' })" />
@@ -83,5 +84,5 @@ function show(entry: RequisitesEntry) {
       :title="picked ? spanTitle(picked, t, day) : ''"
     />
     <ContactEditor v-model:open="editing" :contact="contact" />
-  </div>
+  </PageColumn>
 </template>

@@ -3,15 +3,15 @@ import { Bell, Clock, Coins, FileWarning, Flag, Inbox, PenLine, ShieldAlert, Wor
 
 /** Where a Home to-do leads and its mark (board 459404, «Нужно сделать»). */
 export const TODO_ROUTE: Record<TodayTodoKind, string> = {
-  shortfall: 'money-plan',
-  utility_overdue: 'money-plan',
+  shortfall: 'money',
+  utility_overdue: 'money',
   rejected_run: 'automations-journal',
   unconfirmed_run: 'automations-journal',
   queued_workflow: 'automations-workflows',
   reminder: 'automations-reminders',
   pending_import: 'transactions',
   points_expire: 'transactions-bonuses',
-  insurance_ends: 'money-plan',
+  insurance_ends: 'money',
 }
 
 export const TODO_ICON: Record<TodayTodoKind, Component> = {

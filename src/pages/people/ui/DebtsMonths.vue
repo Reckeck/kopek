@@ -16,8 +16,9 @@ import PeopleCardHeader from './PeopleCardHeader.vue'
 /**
  * «Долги по месяцам» (boards 858694, 1013997): the balance with people now, the chart and its legend. Months dragged on
  * the chart turn the subtitle into what the balance did over them, with a link to the debt operations of those months.
+ * `more`: the head links to «Долги» (the section on «Люди», owner 27.11 Q34).
  */
-const props = defineProps<{ debts: PeopleDebtsData }>()
+const props = defineProps<{ debts: PeopleDebtsData; more?: boolean }>()
 const { t, locale } = useI18n()
 const { span } = useChartSpan()
 const spanned = computed(() => {
@@ -45,7 +46,11 @@ const LEGEND = [
 
 <template>
   <Card flush class="overflow-hidden" data-tour="debts-months" data-debts-months>
-    <PeopleCardHeader :title="t('peopleScreen.debts.months')">
+    <PeopleCardHeader
+      :title="t('peopleScreen.debts.months')"
+      :link="props.more ? t('peopleScreen.debts.more') : undefined"
+      :to="props.more ? { name: 'people-debts' } : undefined"
+    >
       <template #subtitle>
         <ChartSpanHead v-if="spanned" as="span" :label="spanned.label" class="h-4" @clear="span = null">
           <Money :amount="spanned.amount" :currency="props.debts.people.currency.value" :decimals="0" signed />

@@ -26,10 +26,12 @@ import { WHATS_NEW_CONTEXT_MENU } from './whats-new.context-menu.ts'
 import { WHATS_NEW_CALENDAR } from './whats-new.calendar.ts'
 import { WHATS_NEW_ACCOUNT_PICKER } from './whats-new.account-picker.ts'
 import { WHATS_NEW_PROFILE } from './whats-new.profile.ts'
+import { WHATS_NEW_BUDGET_ONE } from './whats-new.budget-one.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_BUDGET_ONE,
   ...WHATS_NEW_PROFILE,
   ...WHATS_NEW_ACCOUNT_PICKER,
   ...WHATS_NEW_CALENDAR,
@@ -59,7 +61,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     date: '2026-11-27',
     points: [
       { key: 'pace', route: 'money-pace' },
-      { key: 'limit', route: 'money-plan' },
+      { key: 'limit', route: 'money' },
       { key: 'limits', route: 'money' },
     ],
   },
@@ -69,7 +71,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     points: [
       { key: 'categories', route: 'money' },
       { key: 'transfers', route: 'money' },
-      { key: 'plan', route: 'money-plan' },
+      { key: 'plan', route: 'money' },
       { key: 'months', route: 'money' },
     ],
   },
@@ -230,8 +232,8 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     points: [
       { key: 'attach', route: 'transactions' },
       { key: 'filter', route: 'transactions' },
-      { key: 'goal', route: 'money-plan' },
-      { key: 'delete', route: 'money-plan' },
+      { key: 'goal', route: 'money' },
+      { key: 'delete', route: 'money' },
     ],
   },
   {
@@ -260,7 +262,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     date: '2026-10-23',
     points: [
       { key: 'where', route: 'money-where' },
-      { key: 'plan', route: 'money-plan' },
+      { key: 'plan', route: 'money' },
       { key: 'wealth', route: 'money-wealth' },
       { key: 'calculator', route: 'money-calculator' },
     ],

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink, type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown, Pencil } from 'lucide-vue-next'
 
 import { budgetBar } from '@/widgets/budget-list'
 import { Money } from '@/entities/currency'
@@ -16,7 +16,8 @@ import PaceBar from './PaceBar.vue'
 
 /** A category against its limit (boards 439638, 439319): name, spent «из» limit, the pace bar, what is left or over.
  * `pace` is the month's tick (`monthElapsed`), one for the whole screen; `month` a closed month the row's link carries.
- * A parent with subcategories (board 523846) folds them out under a chevron: `tree` of `treeMonth`. */
+ * A parent with subcategories (board 523846) folds them out under a chevron: `tree` of `treeMonth`.
+ * `editable` (the running month of the one Budget page, Q36): a pencil beside the limit opens its editor (`edit`). */
 const props = defineProps<{
   budget: Budget
   status: BudgetStatus | null
@@ -26,7 +27,9 @@ const props = defineProps<{
   tree?: SubcategoryTree | null
   treeMonth?: string
   treeCurrency?: string
+  editable?: boolean
 }>()
+const emit = defineEmits<{ edit: [] }>()
 const unfolded = ref(true)
 const { t } = useI18n()
 const router = useRouter()
@@ -61,6 +64,17 @@ const openMonth = computed(() => {
       <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
         {{ t('budgetScreen.of') }} <Money :amount="props.budget.limit" :currency="props.budget.currency" :decimals="0" />
       </span>
+      <Button
+        v-if="props.editable"
+        variant="ghost"
+        size="icon-sm"
+        class="relative z-10 -my-1.5 shrink-0 self-center rounded-full"
+        :aria-label="t('budget.edit')"
+        data-budget-edit
+        @click="emit('edit')"
+      >
+        <Pencil class="size-4" />
+      </Button>
       <Button
         v-if="props.tree"
         variant="ghost"

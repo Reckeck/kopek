@@ -59,10 +59,10 @@ export function debtHistory(
 const DAY_MS = 86_400_000
 
 /**
- * How many days the debt has stood on its side (board 858694 «Кто дольше всех»): from the last move that took the
+ * When the debt took its side (board 858694 «Кто дольше всех», the «с 12 окт» of «Балансы»): the last move that took the
  * balance off zero or across it. `null` when the moves do not explain it (an event's share).
  */
-export function debtAgeDays(net: number, own: readonly DebtMove[], now: number): number | null {
+export function debtSince(net: number, own: readonly DebtMove[]): string | null {
   if (net === 0 || !own.length) return null
   let balance = net - own.reduce((sum, move) => sum + move.change, 0)
   let since: string | null = null
@@ -71,5 +71,27 @@ export function debtAgeDays(net: number, own: readonly DebtMove[], now: number):
     balance += move.change
     if (Math.sign(balance) === Math.sign(net) && Math.sign(before) !== Math.sign(net)) since = move.at
   }
+  return since
+}
+
+/** How many days the debt has stood on its side; `null` when the moves do not date it. */
+export function debtAgeDays(net: number, own: readonly DebtMove[], now: number): number | null {
+  const since = debtSince(net, own)
   return since ? Math.max(0, Math.floor((now - Date.parse(since)) / DAY_MS)) : null
+}
+
+/** What «Балансы» says of a person beside the side of the debt: how many debt operations and since when. */
+export interface DebtFacts {
+  count: number
+  since: string | null
+}
+
+/** Each person's debt facts from their moves (oldest first); people without a move are left out. */
+export function debtFacts(nets: ReadonlyMap<string, number>, moves: readonly PersonMove[]): Map<string, DebtFacts> {
+  const facts = new Map<string, DebtFacts>()
+  for (const [contactId, net] of nets) {
+    const own = moves.filter((move) => move.contactId === contactId)
+    if (own.length) facts.set(contactId, { count: own.length, since: debtSince(net, own) })
+  }
+  return facts
 }

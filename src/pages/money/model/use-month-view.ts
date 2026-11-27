@@ -7,13 +7,10 @@ import { useMonthPace } from '@/shared/api/queries'
 import { lastDay } from '@/shared/lib/drill'
 import { localDate } from '@/shared/lib/planning'
 
-import { isMonthCategory, monthElapsed, monthLimits, restOfMonth } from '../lib/month-view'
+import { isMonthCategory, monthElapsed, monthLimits } from '../lib/month-view'
 import { monthResult, paceFigures, pastMonthBudgets } from '../lib/past-month'
 import type { BudgetMonth } from './use-budget-month'
 import { usePastMonth } from './use-past-month'
-
-/** How far ahead «Ещё в ноябре» asks the plan: enough to reach the end of any month. */
-const AHEAD_DAYS = 31
 
 /**
  * Every query of the Budget month (boards 439638, 439319) and the figures drawn from them. The running month reads the
@@ -30,10 +27,6 @@ export function useMonthView(shown: BudgetMonth) {
   const calendar = useQuery({
     queryKey: ['calendar', running],
     queryFn: () => call<CalendarMonth>('get_calendar', { month: running }),
-  })
-  const upcoming = useQuery({
-    queryKey: ['upcoming', AHEAD_DAYS],
-    queryFn: () => call<UpcomingItem[]>('get_upcoming', { days: AHEAD_DAYS }),
   })
   const pace = useMonthPace()
   const budgets = useBudgetRows()
@@ -74,7 +67,7 @@ export function useMonthView(shown: BudgetMonth) {
   const figures = computed(() => held.value?.figures ?? null)
   /** The month the drawn figures belong to (the previous one while the next loads). */
   const drawnMonth = computed(() => held.value?.month ?? month.value)
-  /** The drawn month is a closed one: the result instead of the pace, no «Ещё в ноябре». */
+  /** The drawn month is a closed one: the result instead of the pace, the limits read-only. */
   const drawnPast = computed(() => drawnMonth.value !== running)
   const rowsLoading = computed(() => budgets.loading.value || held.value === null)
   const rowsError = computed(() => budgets.error.value ?? (isPast.value ? past.error.value : null))
@@ -93,7 +86,6 @@ export function useMonthView(shown: BudgetMonth) {
   const monthGone = computed(() =>
     drawnPast.value ? 100 : monthElapsed(today, pace.data.value?.day, pace.data.value?.days),
   )
-  const ahead = computed(() => restOfMonth(upcoming.data.value ?? [], today))
 
   return {
     today,
@@ -103,7 +95,6 @@ export function useMonthView(shown: BudgetMonth) {
     shown,
     daily,
     calendar,
-    upcoming,
     pace,
     budgets,
     rows,
@@ -116,7 +107,6 @@ export function useMonthView(shown: BudgetMonth) {
     onPace,
     limits,
     result,
-    ahead,
     monthGone,
   }
 }

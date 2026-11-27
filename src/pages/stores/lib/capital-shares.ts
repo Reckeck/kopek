@@ -1,25 +1,4 @@
-import type { AccountGroupKey } from '@/entities/store'
 import { assetKey } from '@/shared/lib/asset-ref'
-
-import type { AccountGroup } from './group-accounts'
-
-/** One part of Chart/Allocation strip (boards 441287, 441799): a group of accounts and its share of what is owned. */
-export interface CapitalShare {
-  key: AccountGroupKey
-  total: number
-  /** Percent of the positive groups together. */
-  pct: number
-}
-
-/** The strip's order: the biggest first, as drawn (Имущество, Крипто, Накопления, Повседневные). */
-export function capitalShares(groups: readonly AccountGroup[]): CapitalShare[] {
-  const owned = groups.filter((group) => group.total > 0)
-  const sum = owned.reduce((total, group) => total + group.total, 0)
-  if (sum <= 0) return []
-  return owned
-    .map((group) => ({ key: group.key, total: group.total, pct: (group.total / sum) * 100 }))
-    .sort((left, right) => right.total - left.total)
-}
 
 /** One coin of «Крипто › Активы» (board 441535): all of it across the crypto accounts, and where most of it sits. */
 export interface CryptoAsset {

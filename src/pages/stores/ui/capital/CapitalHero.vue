@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Money } from '@/entities/currency'
-import { type ChartSpan, formatChartSpan, spanDelta, spanIndexes, spanOperations } from '@/shared/lib/chart-span'
+import { type ChartSpan, formatChartSpan, isPeriod, spanDelta, spanIndexes, spanOperations } from '@/shared/lib/chart-span'
 import { formatMonthKey, formatPct } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Card } from '@/shared/ui/card'
@@ -14,22 +14,20 @@ import type { ChartRange } from '@/shared/lib/chart-span'
 
 import type { CapitalMonth, CapitalRange } from '../../lib/capital-chart'
 import type { CapitalMark } from '../../lib/capital-marks'
-import type { CapitalShare } from '../../lib/capital-shares'
-import AllocationStrip from './AllocationStrip.vue'
+import type { CapitalChange } from '../../lib/capital-classes'
 import CapitalChart from './CapitalChart.vue'
 import CapitalRangeSwitch from './CapitalRangeSwitch.vue'
 
 /**
- * The «Капитал» card (boards 441287 phone, 441799 desktop): the label, the figure and its change over the month;
- * the range switch (under the figure on a phone, at the right on a desktop); the chart with its legend and notes;
- * the allocation strip.
+ * The «Капитал» card (boards 441287 phone, 441799 desktop): the label, the figure and its change over the chart's
+ * range — the words follow the range (Q37: «за месяц» under a 1Г chart misled); the range switch (under the figure on
+ * a phone, at the right on a desktop); the chart with its legend and notes. The shares moved into «Из чего состоит».
  */
 const props = defineProps<{
   total: number
-  change: { amount: number; pct: number | null } | null
+  change: CapitalChange | null
   months: CapitalMonth[]
   marks: CapitalMark[]
-  shares: CapitalShare[]
   currency?: string
 }>()
 const range = defineModel<ChartRange<CapitalRange>>('range', { required: true })
@@ -57,6 +55,11 @@ const spanned = computed(() => {
   )
   return { ...delta, label: formatChartSpan(span.value, locale.value), to: spanOperations(span.value) }
 })
+const changeLabel = computed(() =>
+  isPeriod(range.value)
+    ? t('capitalScreen.change.period', { span: formatChartSpan(range.value, locale.value) })
+    : t(`capitalScreen.change.${range.value}`),
+)
 const notes = computed(() =>
   props.marks.map((mark, index) => ({
     number: index + 1,
@@ -85,7 +88,7 @@ const notes = computed(() =>
         <p v-else-if="props.change" class="truncate text-sm font-medium tabular-nums" :class="props.change.amount < 0 ? 'text-destructive' : 'text-success'">
           <Money :amount="props.change.amount" :currency="props.currency" :decimals="0" signed />
           <template v-if="props.change.pct !== null"> ({{ formatPct(props.change.pct, { signed: true, decimals: 1 }) }})</template>
-          {{ t('capitalScreen.perMonth') }}
+          {{ changeLabel }}
         </p>
       </div>
       <CapitalRangeSwitch v-if="!isPhone" v-model="range" class="shrink-0" />
@@ -103,7 +106,5 @@ const notes = computed(() =>
         </span>
       </span>
     </p>
-    <!-- The board leaves a 20 px breath between the legend (or notes) and the strip. -->
-    <AllocationStrip :shares="props.shares" class="mt-2" />
   </Card>
 </template>

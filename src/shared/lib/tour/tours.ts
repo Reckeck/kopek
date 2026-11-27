@@ -12,12 +12,16 @@ export type { TourStep } from './tours.types.ts'
  * tour back; the rest are in `PLACEHOLDER_ROUTES` until their W4 task brings the screen and its tour back
  * (the `check-onboarding` gate reads both, see the `onboarding` skill).
  */
-/** The Budget month's steps, on the landing and on the month alike. */
+/** The one Budget page's steps (Q36), on the landing and on `/money/month` alike: month, settings, then top to bottom. */
 const MONTH_STEPS: TourStep[] = [
   { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
+  { target: 'budget-settings', key: 'budgetOne.settings', side: 'bottom' },
+  { target: 'budget-links', key: 'budgetOne.links', side: 'bottom' },
   { target: 'budget-figures', key: 'money.monthLeft', side: 'bottom' },
-  { target: 'budget-categories', key: 'planningBudgets.content', side: 'top' },
-  { target: 'budget-upcoming', key: 'budgetScreen.upcoming', side: 'left' },
+  { target: 'budget-categories', key: 'budgetOne.limits', side: 'top' },
+  { target: 'plan-regular', key: 'budgetScreen.regular', side: 'top' },
+  { target: 'plan-goals', key: 'planningGoals.content', side: 'top' },
+  { target: 'budget-where', key: 'budgetOne.where', side: 'top' },
 ]
 
 export const TOURS: Record<string, TourStep[]> = {
@@ -38,10 +42,9 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },
     { target: 'profile-trigger', key: 'dashboard.contextMenu', side: 'bottom' },
   ],
-  stores: [{ target: 'stores-list', key: 'stores.list', side: 'top' }],
   wallet: [
     { target: 'account-actions', key: 'wallet.actions', side: 'bottom' },
-    { target: 'account-about', key: 'wallet.about', side: 'left' },
+    { target: 'account-about', key: 'wallet.about', side: 'top' },
   ],
   // The balance history: the range switch and the chart, a day under the finger shows its balance.
   'wallet-history': [
@@ -50,12 +53,13 @@ export const TOURS: Record<string, TourStep[]> = {
   ],
   // The statement: a bar picks the month, the days below and «Сохранить выписку».
   'wallet-statement': [{ target: 'account-statement', key: 'wallet.statement', side: 'bottom' }],
-  // «Капитал»: the capital card with its chart and shares, then the accounts by group.
+  // «Капитал» (Q37): the capital and its chart, what it is made of by class, then «Добавить счёт».
   'money-wealth': [
     { target: 'wealth-head', key: 'money.wealthHead', side: 'bottom' },
     // A drag across the chart picks a span (`chart-span`).
     { target: 'chart-span', key: 'chartSpan.drag', side: 'bottom' },
-    { target: 'wealth-table', key: 'capital.accounts', side: 'top' },
+    { target: 'capital-classes', key: 'capital.classes', side: 'top' },
+    { target: 'capital-add', key: 'capital.add', side: 'bottom' },
   ],
   // «Крипто»: the coins of every account and «Ещё».
   'capital-crypto': [{ target: 'capital-crypto', key: 'capital.crypto', side: 'bottom' }],
@@ -81,14 +85,6 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'position-hero', key: 'positionScreen.hero', side: 'bottom' },
     { target: 'position-breakdown', key: 'positionScreen.breakdown', side: 'top' },
   ],
-  // The Budget plan: limits, regular payments and goals (the rest sits in «⋯» next to the switch).
-  'money-plan': [
-    { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
-    { target: 'plan-limits', key: 'planningBudgets.content', side: 'top' },
-    { target: 'budget-spent', key: 'planningBudgets.spent', side: 'bottom' },
-    { target: 'plan-regular', key: 'budgetScreen.regular', side: 'top' },
-    { target: 'plan-goals', key: 'planningGoals.content', side: 'top' },
-  ],
   // The calculator: saved calculations, what to find, stages, data prefill, the result, comparison and the year table.
   'money-calculator': [
     { target: 'calc-scenarios', key: 'planningCalculator.scenarios', side: 'bottom' },
@@ -100,7 +96,6 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'calc-overlay', key: 'planningCalculator.overlay', side: 'top' },
     { target: 'calc-table', key: 'planningCalculator.table', side: 'top' },
   ],
-  // The Budget month (and its landing): what is left and the pace, the categories against their limits, what the plan still brings.
   // «Темп месяца»: the pool burning down, other ways to spend the rest, the days as a heat map.
   'money-pace': [
     { target: 'pace-chart', key: 'budgetPace.chart', side: 'bottom' },
@@ -127,11 +122,12 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'where-lines', key: 'budgetWhere.lines', side: 'top' },
     { target: 'where-moved', key: 'budgetWhere.moved', side: 'top' },
   ],
-  // «Люди»: the totals open «Долги», «Разделить расход», the balances with each person.
+  // «Люди»: the actions in the head, the summary line opens «Долги», the balances (a click opens the person), the events.
   contacts: [
-    { target: 'people-totals', key: 'peopleScreen.totals', side: 'bottom' },
     { target: 'people-split', key: 'peopleScreen.split', side: 'bottom' },
+    { target: 'people-totals', key: 'peopleScreen.totals', side: 'bottom' },
     { target: 'people-balances', key: 'peopleScreen.balances', side: 'top' },
+    { target: 'people-events', key: 'peopleScreen.events', side: 'top' },
   ],
   // A person: the debt with its month and the way to record a repayment or remind, the operations with them.
   'people-contact': [
@@ -188,7 +184,9 @@ export const TOURLESS_ROUTES: Record<string, string> = {
     ]),
   ),
   'workflow-edit': 'The same editor as workflow-new; it shows that tour (TOUR_ALIASES).',
+  stores: 'A redirect to «Капитал» (Q37): the accounts live in its «Из чего состоит»; the Capital tour covers it.',
   'transactions-day': 'A redirect to the calendar with the day open in its panel; the calendar tour covers it.',
+  'money-plan': 'A redirect to the one Budget page (Q36); the Budget tour covers it.',
 }
 
 /** The tour a route shows. */

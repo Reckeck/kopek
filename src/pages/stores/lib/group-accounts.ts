@@ -1,11 +1,5 @@
 import { ACCOUNT_GROUP_ORDER, type AccountGroupKey, accountGroupOf, liveRoots } from '@/entities/store'
 
-/** The desktop's two columns as drawn: savings and crypto on the left, everyday money and property on the right. */
-export const ACCOUNT_GROUP_COLUMNS: [AccountGroupKey[], AccountGroupKey[]] = [
-  ['savings', 'crypto', 'other'],
-  ['everyday', 'property'],
-]
-
 export interface AccountGroup {
   key: AccountGroupKey
   nodes: StoreTreeNode[]

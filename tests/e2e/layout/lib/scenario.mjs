@@ -28,7 +28,7 @@ const ROUTES = [
   '/transactions/bonuses',
   '/transactions/crypto',
   '/money/month',
-  '/money/plan',
+  '/money/where',
   '/tools',
   '/tools/calculator',
   '/tools/converter',

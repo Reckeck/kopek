@@ -21,8 +21,6 @@ const WALLET_PARENT: Parent = { name: 'wallet', wallet: true }
 const SETTINGS_PARENT: Parent = { name: 'settings', key: 'settingsShell.title' }
 const TOOLS_PARENT: Parent = { name: 'tools', key: 'tools.title' }
 const PARENTS: Readonly<Record<string, Parent>> = {
-  'money-goal': { name: 'money-plan', key: 'budgetScreen.screen.plan' },
-  'money-regular': { name: 'money-plan', key: 'budgetScreen.screen.plan' },
   'money-utilities': { name: 'money-regular', key: 'regularScreen.title' },
   'money-payments-calendar': { name: 'money-regular', key: 'regularScreen.title' },
   'money-together-event': { name: 'money-together', key: 'eventScreen.list.title' },

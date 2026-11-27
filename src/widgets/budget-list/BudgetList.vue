@@ -73,7 +73,7 @@ const ownActions = (budget: Budget) =>
     <div v-if="empty" class="px-4 pb-4">
       <EmptyState compact :title="t('budget.empty')">
         <Button v-if="props.editable" data-budget-new @click="openNew"><Plus class="size-4" />{{ t('budget.new') }}</Button>
-        <RouterLink v-else :to="{ name: 'money-plan' }" :class="buttonVariants({ variant: 'outline' })">{{ t('budget.setUp') }}</RouterLink>
+        <RouterLink v-else :to="{ name: 'money', query: { new: 'limit' } }" :class="buttonVariants({ variant: 'outline' })">{{ t('budget.setUp') }}</RouterLink>
       </EmptyState>
     </div>
     <div v-else class="divide-y divide-border">

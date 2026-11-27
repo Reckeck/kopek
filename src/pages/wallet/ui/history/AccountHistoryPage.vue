@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { useChartSpan } from '@/shared/lib/use-chart-span'
+import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { balanceLine } from '../../lib/balance-line'
@@ -20,8 +21,8 @@ import MonthCard from './MonthCard.vue'
 
 /**
  * «Account — balance history» (boards 442549 phone, 443248 desktop), opened from the account's sum: the balance
- * over a range, the month's summary and the latest operations. A phone keeps the chips with «Выписка»; a desktop
- * puts the month and «О счёте» on the right.
+ * over a range, the month's summary and the latest operations. A phone keeps the chips with «Выписка»; one reading column
+ * (Q26): chart, month, operations, «О счёте».
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -54,33 +55,22 @@ const loading = computed(
 
 <template>
   <SectionState :loading="loading" :error="overview.error.value ?? history.error.value" skeleton="report" @retry="overview.refetch()">
-    <div v-if="data && store" class="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-      <div class="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-6">
-        <BalanceChartCard
-          v-model:range="range"
-          v-model:span="span"
-          class="order-1"
-          :label="label"
-          :amount="data.subtree_base"
-          :currency="data.base_currency"
-          :line="line"
-          :days="shown"
-          :store-id="store.id"
-        />
-        <AccountActions
-          v-if="isPhone"
-          class="order-2"
-          :store-id="store.id"
-          :name="store.name"
-          :currency="data.base_currency"
-          :statement="statement"
-        />
-        <AccountOperations class="order-4" :store-id="store.id" :query="recent" :all-to="statement" />
-      </div>
-      <div class="contents lg:flex lg:w-105 lg:shrink-0 lg:flex-col lg:gap-6">
-        <MonthCard v-if="summary" class="order-3" :summary="summary" :currency="data.base_currency" />
-        <AccountAbout v-if="!isPhone" class="order-5" :store="store" />
-      </div>
-    </div>
+    <!-- One reading column (owner, 27.11; Q26): chart → month → operations → about. -->
+    <PageColumn v-if="data && store" data-account-history-page>
+      <BalanceChartCard
+        v-model:range="range"
+        v-model:span="span"
+        :label="label"
+        :amount="data.subtree_base"
+        :currency="data.base_currency"
+        :line="line"
+        :days="shown"
+        :store-id="store.id"
+      />
+      <AccountActions v-if="isPhone" :store-id="store.id" :name="store.name" :currency="data.base_currency" :statement="statement" />
+      <MonthCard v-if="summary" :summary="summary" :currency="data.base_currency" />
+      <AccountOperations :store-id="store.id" :query="recent" :all-to="statement" />
+      <AccountAbout v-if="!isPhone" :store="store" />
+    </PageColumn>
   </SectionState>
 </template>

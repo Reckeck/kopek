@@ -2,6 +2,17 @@
 import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_CONTACTS: WhatsNewEntry[] = [
+  // «Люди» in one column (owner 27.11, Q34).
+  {
+    id: 'peopleOne',
+    date: '2026-11-27',
+    points: [
+      { key: 'summary', route: 'contacts' },
+      { key: 'actions', route: 'contacts' },
+      { key: 'panel', route: 'contacts' },
+      { key: 'sections', route: 'contacts' },
+    ],
+  },
   {
     id: 'typedContacts',
     date: '2026-11-27',

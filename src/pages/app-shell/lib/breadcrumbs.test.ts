@@ -11,7 +11,6 @@ const at = (name: string, params: Record<string, string> = {}, query: Record<str
 describe('breadcrumbs', () => {
   it('has none on a section top and outside the sections', () => {
     expect(breadcrumbs(at('money'), null)).toEqual([])
-    expect(breadcrumbs(at('money-plan'), null)).toEqual([])
     expect(breadcrumbs(at('transactions-calendar'), null)).toEqual([])
     expect(breadcrumbs(at('settings'), null)).toEqual([])
   })
@@ -56,9 +55,9 @@ describe('breadcrumbs', () => {
   })
 
   it('goes through the page a nested page sits under', () => {
-    expect(breadcrumbs(at('money-goal', { id: 'g1' }), null).map((crumb) => crumb.key)).toEqual([
+    expect(breadcrumbs(at('money-utilities'), null).map((crumb) => crumb.key)).toEqual([
       'nav.section.budget',
-      'budgetScreen.screen.plan',
+      'regularScreen.title',
     ])
     expect(breadcrumbs(at('wallet-history', { id: 's1' }), 'Тинькофф')).toEqual([
       { key: 'nav.section.capital', to: { name: 'money-wealth', query: {} } },
@@ -73,11 +72,9 @@ describe('breadcrumbs', () => {
     ])
   })
 
-  it('puts the regular payments under the plan and their utilities and calendar under them', () => {
-    expect(breadcrumbs(at('money-regular'), null).map((crumb) => crumb.key)).toEqual([
-      'nav.section.budget',
-      'budgetScreen.screen.plan',
-    ])
+  it('puts the regular payments and a goal right under the Budget page, the utilities and calendar under them', () => {
+    for (const name of ['money-regular', 'money-goal'])
+      expect(breadcrumbs(at(name), null).map((crumb) => crumb.key)).toEqual(['nav.section.budget'])
     for (const name of ['money-utilities', 'money-payments-calendar'])
       expect(breadcrumbs(at(name), null).map((crumb) => crumb.key)).toEqual([
         'nav.section.budget',

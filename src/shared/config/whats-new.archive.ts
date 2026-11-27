@@ -6,7 +6,7 @@ export const WHATS_NEW_ARCHIVE: WhatsNewEntry[] = [
     id: 'goalReturn',
     date: '2026-10-21',
     points: [
-      { key: 'return', route: 'money-plan' },
+      { key: 'return', route: 'money' },
       { key: 'manual', route: 'settings:accounting:budget' },
     ],
   },
@@ -27,7 +27,7 @@ export const WHATS_NEW_ARCHIVE: WhatsNewEntry[] = [
       { key: 'reverse', route: 'money-calculator' },
       { key: 'prefill', route: 'money-calculator' },
       { key: 'scenarios', route: 'money-calculator' },
-      { key: 'goal', route: 'money-plan' },
+      { key: 'goal', route: 'money' },
     ],
   },
   {
@@ -131,7 +131,7 @@ export const WHATS_NEW_ARCHIVE: WhatsNewEntry[] = [
     points: [
       { key: 'checklist', route: 'dashboard' },
       { key: 'header', route: 'dashboard' },
-      { key: 'planning', route: 'money-plan' },
+      { key: 'planning', route: 'money' },
       { key: 'workflows', route: 'automations-workflows' },
       { key: 'wallet', route: 'wallet' },
       { key: 'firstRun' },
@@ -267,7 +267,7 @@ export const WHATS_NEW_ARCHIVE: WhatsNewEntry[] = [
       { key: 'exchange', route: 'wallet' },
       { key: 'utilities', route: 'wallet' },
       { key: 'contacts', route: 'contacts' },
-      { key: 'goals', route: 'money-plan' },
+      { key: 'goals', route: 'money' },
     ],
   },
 ]

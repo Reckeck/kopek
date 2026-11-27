@@ -7,6 +7,7 @@ import { TransactionsExportButton } from '@/features/report-export'
 import { storeTxFilter } from '@/shared/lib/tx-filter'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { statementDays } from '../../lib/statement'
@@ -19,7 +20,7 @@ import StatementDayCard from './StatementDayCard.vue'
 /**
  * «Выписка» (boards 442759 phone, 1025876 desktop): the month and the kind as chips, the inflow and outflow of
  * the last six months, then the chosen month's operations by day and «Сохранить выписку», which opens the
- * export on the account's month. A desktop puts the days and the button on the right.
+ * export on the account's month. One reading column everywhere (Q26).
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -47,30 +48,18 @@ const dayFilter = computed(() => storeTxFilter(id.value))
     skeleton="report"
     @retry="txs.refetch()"
   >
-    <div v-if="data" class="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6" data-account-statement>
-      <div class="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-6">
-        <StatementChips v-model:month="month" v-model:kind="kind" class="order-1" :months="rows.map((row) => row.month)" />
-        <InOutCard v-model:month="month" class="order-2" :months="rows" :currency="data.base_currency" :store-id="id" />
+    <!-- One reading column (owner, 27.11; Q26): chips → in/out → the days → «Сохранить выписку». -->
+    <PageColumn v-if="data" data-account-statement>
+      <StatementChips v-model:month="month" v-model:kind="kind" :months="rows.map((row) => row.month)" />
+      <InOutCard v-model:month="month" :months="rows" :currency="data.base_currency" :store-id="id" />
+      <StatementDayCard v-for="day in shown" :key="day.date" :day="day" :store-id="id" :filter="dayFilter" :currency="data.base_currency" />
+      <EmptyState v-if="!days.length" :title="t('accountScreen.statement.empty')" />
+      <Button v-if="days.length > shownCount" variant="outline" class="bg-card" @click="shownCount += DAYS_PAGE">
+        {{ t('accountScreen.statement.more_days') }}
+      </Button>
+      <div class="grid">
+        <TransactionsExportButton report :label="t('accountScreen.statement.save')" :filter="filter" :count="count" />
       </div>
-      <div class="contents lg:flex lg:w-140 lg:shrink-0 lg:flex-col lg:gap-6">
-        <div class="order-3 grid gap-4 lg:gap-6">
-          <StatementDayCard
-            v-for="day in shown"
-            :key="day.date"
-            :day="day"
-            :store-id="id"
-            :filter="dayFilter"
-            :currency="data.base_currency"
-          />
-          <EmptyState v-if="!days.length" :title="t('accountScreen.statement.empty')" />
-          <Button v-if="days.length > shownCount" variant="outline" class="bg-card" @click="shownCount += DAYS_PAGE">
-            {{ t('accountScreen.statement.more_days') }}
-          </Button>
-        </div>
-        <div class="order-4 grid">
-          <TransactionsExportButton report :label="t('accountScreen.statement.save')" :filter="filter" :count="count" />
-        </div>
-      </div>
-    </div>
+    </PageColumn>
   </SectionState>
 </template>

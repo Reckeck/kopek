@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { capitalShares, cryptoAssets, isStablecoin } from './capital-shares'
+import { cryptoAssets, isStablecoin } from './capital-shares'
 
 const asset = (symbol: string, chain: Chain = 'ethereum') =>
   ({ symbol, name: symbol, coingecko_id: symbol.toLowerCase(), chain, contract: null, quote: symbol }) as AssetRef
@@ -13,24 +13,6 @@ const root = (name: string, balances: [AssetRef, number, number][]) =>
       value_base: String(value),
     })),
   }) as unknown as StoreTreeNode
-
-describe('capitalShares', () => {
-  it('splits what is owned by group, the biggest first, leaving debts out', () => {
-    const shares = capitalShares([
-      { key: 'everyday', nodes: [], total: 100 },
-      { key: 'property', nodes: [], total: 300 },
-      { key: 'other', nodes: [], total: -50 },
-    ])
-    expect(shares.map((share) => [share.key, share.pct])).toEqual([
-      ['property', 75],
-      ['everyday', 25],
-    ])
-  })
-
-  it('is empty when nothing is owned', () => {
-    expect(capitalShares([{ key: 'other', nodes: [], total: -5 }])).toEqual([])
-  })
-})
 
 describe('cryptoAssets', () => {
   it('sums a coin across accounts and names the account that holds most of it', () => {

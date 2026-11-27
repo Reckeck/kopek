@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { LimitEditor, OverspendDialog } from '@/features/budget-edit'
 import { useIsPhone } from '@/shared/lib/phone'
+import { PageColumn } from '@/shared/ui/page-container'
 
 import { monthFromQuery } from './lib/budget-month'
 import { useCategoryView } from './model/use-category-view'
@@ -18,8 +19,8 @@ import CategorySubcategories from './ui/category/CategorySubcategories.vue'
 
 /**
  * A category's month (phone 475463, desktop 476072), from a category row of the Budget: the burn-up against the
- * limit, the actions, the last six months, where it was spent and its operations. The desktop puts the chart and the
- * operations on the left, the limit, the months and the actions on the right. «Изменить лимит» opens the limit's
+ * limit, the actions, the last six months, where it was spent and its operations. The desktop reads one column (owner,
+ * 27.11): hero → limit → operations → subcategories → months → actions. «Изменить лимит» opens the limit's
  * editor, «Перенести из другой» the overspend sheet (board 475736), which lands on the Budget with its toast.
  * A row of a closed month carries `?month=`: the screen shows that month, and an overspend there is history, not moved.
  */
@@ -45,18 +46,14 @@ const moved = () => void router.push({ name: 'money' })
     <CategoryPlaces :view="view" />
     <CategoryOperations :view="view" />
   </div>
-  <div v-else class="grid grid-cols-[minmax(0,1fr)_minmax(0,26.25rem)] items-start gap-6" data-money-category>
-    <div class="grid min-w-0 gap-6">
-      <CategoryHero :view="view" />
-      <CategoryOperations :view="view" />
-    </div>
-    <div class="grid min-w-0 gap-6">
-      <CategoryLimit :view="view" @edit="editOpen = true" />
-      <CategorySubcategories v-if="hasChildren" :view="view" />
-      <CategoryMonths :view="view" />
-      <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
-    </div>
-  </div>
+  <PageColumn v-else data-money-category>
+    <CategoryHero :view="view" />
+    <CategoryLimit :view="view" @edit="editOpen = true" />
+    <CategoryOperations :view="view" />
+    <CategorySubcategories v-if="hasChildren" :view="view" />
+    <CategoryMonths :view="view" />
+    <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
+  </PageColumn>
   <LimitEditor v-model:open="editOpen" :budget="view.budget.value" :category="view.category.value" />
   <OverspendDialog
     v-if="overspend.target.value"

@@ -1,94 +1,92 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { TrendingUp } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
+import { Plus, TrendingUp } from 'lucide-vue-next'
 
-import { Money } from '@/entities/currency'
 import { NewAccountDialog } from '@/features/account-create'
 import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { useChartRange, useChartSpan } from '@/shared/lib/use-chart-span'
-import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { CAPITAL_RANGES } from '../../lib/capital-chart'
-import { cryptoAssets } from '../../lib/capital-shares'
+import { CAPITAL_CLASS_ORDER, type CapitalClassKey } from '../../lib/capital-classes'
 import { useCapital } from '../../model/use-capital'
-import { useCryptoChanges } from '../../model/use-crypto-changes'
-import AccountsCard from './AccountsCard.vue'
+import { useCapitalAttention } from '../../model/use-capital-attention'
+import AttentionCard from './AttentionCard.vue'
 import CapitalHero from './CapitalHero.vue'
-import CardHead from './CardHead.vue'
-import CardLink from './CardLink.vue'
-import CryptoAssetsCard from './CryptoAssetsCard.vue'
-import DefiCard from './DefiCard.vue'
+import ClassesCard from './ClassesCard.vue'
 
 /**
- * «Капитал» (boards 441287 phone, 441799 desktop, empty 400779 / 1047668): the capital card with its chart and
- * allocation, then the accounts by group. A desktop adds the crypto coins and the DeFi positions on the right.
+ * «Капитал» as one focused page (owner, 27.11; Q37), one reading column: the capital with its change over the chart's
+ * period and the chart; «Из чего состоит» — the classes, each opening in place to its accounts; «Требует внимания»
+ * only when something does. «Добавить счёт» sits at the top. The old `/stores` page redirects here.
  */
 const { t } = useI18n()
-const isPhone = useIsPhone()
+const route = useRoute()
+const router = useRouter()
 const range = useChartRange(CAPITAL_RANGES, 'year')
 const { span } = useChartSpan()
 const capital = useCapital(range)
-const changes = useCryptoChanges()
 const creating = ref(false)
-/** The coins and DeFi cards are the crypto module's: hidden with it; crypto wallets stay ordinary accounts (Q17). */
+/** The coins and DeFi link is the crypto module's: hidden with it; crypto wallets stay ordinary accounts (Q17). */
 const crypto = useCryptoModule()
+const attention = useCapitalAttention(capital.roots, capital.currency, crypto.on)
 
-const coins = computed(() => cryptoAssets(capital.crypto.value?.nodes ?? []).slice(0, 3))
+/** The opened classes live in the URL (`?open=crypto,property`), so Back from an account finds them open. */
+const opened = computed<CapitalClassKey[]>({
+  get: () => {
+    const raw = typeof route.query.open === 'string' ? route.query.open.split(',') : []
+    return CAPITAL_CLASS_ORDER.filter((key) => raw.includes(key))
+  },
+  set: (keys) => {
+    void router.replace({ query: { ...route.query, open: keys.length ? keys.join(',') : undefined } })
+  },
+})
+const cryptoLink = computed(() =>
+  crypto.on.value ? { coins: capital.coins.value, positions: capital.openPositions.value.length } : null,
+)
 </script>
 
 <template>
-  <div>
+  <PageColumn data-capital>
+    <div class="flex justify-end">
+      <Button variant="outline" data-tour="capital-add" data-new-account @click="creating = true">
+        <Plus class="size-4" />{{ t('capitalScreen.addAccount') }}
+      </Button>
+    </div>
     <SectionState :loading="capital.loading.value" :error="capital.error.value" skeleton="report" @retry="capital.retry()">
       <EmptyState
         v-if="capital.empty.value"
-        class="mt-24 border-transparent bg-transparent"
+        class="mt-16 border-transparent bg-transparent"
         :icon="TrendingUp"
         :title="t('capitalScreen.empty.title')"
         :description="t('capitalScreen.empty.description')"
         data-capital-empty
-      >
-        <Button variant="outline" data-new-account @click="creating = true">{{ t('newAccount.title') }}</Button>
-      </EmptyState>
-      <div v-else :class="['grid items-start gap-4 lg:gap-6', crypto.on.value && 'lg:grid-cols-[minmax(0,1fr)_420px]']" data-capital>
-        <div class="grid min-w-0 gap-4 lg:gap-6">
-          <CapitalHero
-            v-model:range="range"
-            v-model:span="span"
-            :total="capital.total.value"
-            :change="capital.change.value"
-            :months="capital.months.value"
-            :marks="capital.marks.value"
-            :shares="capital.shares.value"
-            :currency="capital.currency.value"
-          />
-          <AccountsCard
-            :groups="capital.groups.value"
-            :positions="crypto.on.value ? capital.openPositions.value.length : 0"
-            :crypto-module="crypto.on.value"
-            :currency="capital.currency.value"
-            @add="creating = true"
-          />
-        </div>
-        <div v-if="!isPhone && crypto.on.value" class="grid min-w-0 gap-6">
-          <CryptoAssetsCard v-if="coins.length" :items="coins" :changes="changes" :currency="capital.currency.value">
-            <template #head>
-              <CardHead>
-                <template #title>
-                  {{ t('accountsScreen.group.crypto') }} ·
-                  <Money :amount="capital.crypto.value?.total ?? 0" :currency="capital.currency.value" :decimals="0" />
-                </template>
-                <template #action><CardLink :to="{ name: 'capital-crypto' }">{{ t('capitalScreen.crypto.more') }}</CardLink></template>
-              </CardHead>
-            </template>
-          </CryptoAssetsCard>
-          <DefiCard :positions="capital.openPositions.value" />
-        </div>
+      />
+      <div v-else class="grid min-w-0 gap-4 lg:gap-6">
+        <CapitalHero
+          v-model:range="range"
+          v-model:span="span"
+          :total="capital.total.value"
+          :change="capital.change.value"
+          :months="capital.months.value"
+          :marks="capital.marks.value"
+          :currency="capital.currency.value"
+        />
+        <ClassesCard
+          v-model:opened="opened"
+          :classes="capital.classes.value"
+          :changes="capital.changes.value"
+          :crypto="cryptoLink"
+          :currency="capital.currency.value"
+        />
+        <AttentionCard v-if="attention.length" :items="attention" />
       </div>
     </SectionState>
     <NewAccountDialog v-model:open="creating" />
-  </div>
+  </PageColumn>
 </template>

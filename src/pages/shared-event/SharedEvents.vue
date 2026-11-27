@@ -12,6 +12,7 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useOpenAction } from '@/shared/ui/row-menu'
+import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { SHARED_EVENTS_KEY } from './model/use-shared-event'
@@ -48,8 +49,8 @@ const menuOf = (id: string) => [openAction(() => void router.push(eventTo(id)))]
 </script>
 
 <template>
-  <div class="grid max-w-3xl grid-cols-1 gap-4 md:gap-6" data-events-page>
-    <Button class="h-11 text-base md:w-fit" data-tour="events-new" data-events-new @click="creating = true">
+  <PageColumn data-events-page>
+    <Button class="h-11 text-base md:h-9 md:w-fit md:justify-self-end md:text-sm" data-tour="events-new" data-events-new @click="creating = true">
       <Plus class="size-5" />{{ t('eventScreen.new.title') }}
     </Button>
     <SectionState
@@ -88,5 +89,5 @@ const menuOf = (id: string) => [openAction(() => void router.push(eventTo(id)))]
       </div>
     </SectionState>
     <NewEventDialog v-model:open="creating" />
-  </div>
+  </PageColumn>
 </template>

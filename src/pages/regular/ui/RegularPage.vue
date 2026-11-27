@@ -9,6 +9,7 @@ import { useMineMenu } from '@/widgets/automation-list'
 import { RegularPaymentDialog } from '@/features/automation-edit'
 import { Money } from '@/entities/currency'
 import { Card } from '@/shared/ui/card'
+import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import type { RegularRow } from '../lib/regular-rows'
@@ -23,6 +24,7 @@ import RegularRowLink from './RegularRowLink.vue'
  * month (the card leads to the payments calendar), the repeats and schemes, the subscriptions apart, and with utilities
  * their meters and the month's bill (they lead to «Коммунальные»). A repeat opens
  * «Регулярный платёж» here (`?edit=<id>`, a new one `?edit=new`); a scheme opens its card in «Автоматизации».
+ * One reading column (owner, 27.11): month ahead → the list → subscriptions → the bill → the meters.
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -51,47 +53,43 @@ const addTo = computed(() => ({ query: { ...route.query, edit: 'new' } }))
 </script>
 
 <template>
-  <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6" data-regular-page>
-    <div class="grid min-w-0 gap-4 md:gap-6">
-      <RouterLink
-        :to="{ name: 'money-payments-calendar' }"
-        class="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        :aria-label="t('paymentsCalendar.title')"
-        data-tour="regular-summary"
+  <PageColumn data-regular-page>
+    <RouterLink
+      :to="{ name: 'money-payments-calendar' }"
+      class="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      :aria-label="t('paymentsCalendar.title')"
+      data-tour="regular-summary"
+    >
+      <MonthAheadCard :view="ahead" />
+    </RouterLink>
+    <Card flush class="overflow-hidden" data-tour="regular-list">
+      <RegularCardHead :title="t('regularScreen.list')" :link="t('regularScreen.add')" :to="addTo" data-regular-add />
+      <SectionState
+        :loading="regular.pending.value"
+        :error="regular.error.value"
+        :empty="!lists.regular.length"
+        :empty-title="t('regularScreen.empty')"
+        :rows="4"
+        skeleton="operations"
+        @retry="regular.retry"
       >
-        <MonthAheadCard :view="ahead" />
-      </RouterLink>
-      <Card flush class="overflow-hidden" data-tour="regular-list">
-        <RegularCardHead :title="t('regularScreen.list')" :link="t('regularScreen.add')" :to="addTo" data-regular-add />
-        <SectionState
-          :loading="regular.pending.value"
-          :error="regular.error.value"
-          :empty="!lists.regular.length"
-          :empty-title="t('regularScreen.empty')"
-          :rows="4"
-          skeleton="operations"
-          @retry="regular.retry"
-        >
-          <ul class="divide-y divide-border">
-            <li v-for="row in lists.regular" :key="row.item.id"><RegularRowLink :row="row" :icon="Repeat" :to="rowTo(row)" :actions="menuOf(row.item)" /></li>
-          </ul>
-        </SectionState>
-      </Card>
-      <UtilityMetersCard data-regular-meters />
-    </div>
-    <div class="grid min-w-0 gap-4 md:gap-6">
-      <Card v-if="lists.subscriptions.length" flush class="overflow-hidden" data-regular-subscriptions>
-        <div class="flex items-center gap-1 px-4 pt-4 pb-2 text-base font-medium">
-          {{ t('regularScreen.subscriptions') }} ·
-          <Money :amount="lists.subscriptionsMonthly" :currency="lists.subscriptions[0]?.item.currency ?? undefined" :decimals="0" />
-          {{ t('regularScreen.perMonth') }}
-        </div>
         <ul class="divide-y divide-border">
-          <li v-for="row in lists.subscriptions" :key="row.item.id"><RegularRowLink :row="row" :icon="Play" :to="rowTo(row)" :actions="menuOf(row.item)" plain /></li>
+          <li v-for="row in lists.regular" :key="row.item.id"><RegularRowLink :row="row" :icon="Repeat" :to="rowTo(row)" :actions="menuOf(row.item)" /></li>
         </ul>
-      </Card>
-      <UtilityBillCard data-regular-bill />
-    </div>
-  </div>
+      </SectionState>
+    </Card>
+    <Card v-if="lists.subscriptions.length" flush class="overflow-hidden" data-regular-subscriptions>
+      <div class="flex items-center gap-1 px-4 pt-4 pb-2 text-base font-medium">
+        {{ t('regularScreen.subscriptions') }} ·
+        <Money :amount="lists.subscriptionsMonthly" :currency="lists.subscriptions[0]?.item.currency ?? undefined" :decimals="0" />
+        {{ t('regularScreen.perMonth') }}
+      </div>
+      <ul class="divide-y divide-border">
+        <li v-for="row in lists.subscriptions" :key="row.item.id"><RegularRowLink :row="row" :icon="Play" :to="rowTo(row)" :actions="menuOf(row.item)" plain /></li>
+      </ul>
+    </Card>
+    <UtilityBillCard data-regular-bill />
+    <UtilityMetersCard data-regular-meters />
+  </PageColumn>
   <RegularPaymentDialog v-model:open="editOpen" :automation="editing" />
 </template>

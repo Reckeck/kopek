@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { useAccountSettings } from '../model/use-account-settings'
@@ -12,7 +13,7 @@ import GeneralCard from './GeneralCard.vue'
 
 /**
  * An account's settings, «О счёте» (mockup «10 Accounts»: boards 1025421 desktop, 389596 phone):
- * «Общее» on the left, «Учёт» over «Опасная зона» on the right on a desktop, one column on a phone.
+ * «Общее», «Учёт», «Опасная зона» in one reading column (owner, 27.11; Q26).
  */
 const route = useRoute()
 const id = computed(() => String(route.params.id ?? ''))
@@ -28,13 +29,12 @@ const changeOpen = ref(false)
     skeleton="report"
     @retry="overview.refetch()"
   >
-    <div v-if="data" class="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+    <!-- One reading column (owner, 27.11; Q26): general → accounting → danger. -->
+    <PageColumn v-if="data" data-account-settings>
       <GeneralCard :overview="data" @change="changeOpen = true" />
-      <div class="grid gap-4 lg:gap-6">
-        <AccountingCard :store="data.store" />
-        <DangerCard :overview="data" @change="changeOpen = true" />
-      </div>
+      <AccountingCard :store="data.store" />
+      <DangerCard :overview="data" @change="changeOpen = true" />
       <ChangeDialog v-model:open="changeOpen" :store="data.store" :tx-count="data.tx_count" />
-    </div>
+    </PageColumn>
   </SectionState>
 </template>

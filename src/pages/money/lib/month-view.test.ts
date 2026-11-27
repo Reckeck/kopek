@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  evenPace,
-  isMonthCategory,
-  ownTransferIds,
-  upcomingFlow,
-  monthElapsed,
-  monthLimits,
-  restOfMonth,
-  screenOf,
-} from './month-view'
+import { evenPace, isMonthCategory, monthElapsed, monthLimits } from './month-view'
 
 const status = (limit: string, extra: Partial<Budget> = {}) =>
   ({
@@ -25,17 +16,6 @@ const status = (limit: string, extra: Partial<Budget> = {}) =>
     },
     spent: '1000',
   }) as unknown as BudgetStatus
-
-const item = (date: string) => ({ date }) as UpcomingItem
-
-describe('screenOf', () => {
-  it('lights «Месяц» on the landing and the month, «План» on the plan, nothing elsewhere', () => {
-    expect(screenOf('money')).toBe('month')
-    expect(screenOf('money-month')).toBe('month')
-    expect(screenOf('money-plan')).toBe('plan')
-    expect(screenOf('money-where')).toBeNull()
-  })
-})
 
 describe('evenPace', () => {
   it('is the share of the period gone, clamped to the track', () => {
@@ -65,13 +45,6 @@ describe('monthLimits', () => {
   })
 })
 
-describe('restOfMonth', () => {
-  it('keeps the items from today to the end of this month', () => {
-    const items = [item('2026-11-10'), item('2026-11-20'), item('2026-11-30'), item('2026-12-01')]
-    expect(restOfMonth(items, '2026-11-20').map((entry) => entry.date)).toEqual(['2026-11-20', '2026-11-30'])
-  })
-})
-
 describe('monthElapsed', () => {
   it('is today of the month’s days, from the backend pace or the local date', () => {
     expect(monthElapsed('2026-11-26', 26, 30)).toBeCloseTo(86.67, 1)
@@ -87,23 +60,5 @@ describe('isMonthCategory', () => {
     expect(isMonthCategory({ active: true, target: { store: {} } as unknown as BudgetTarget })).toBe(true)
     expect(isMonthCategory({ active: true, target: 'total' })).toBe(false)
     expect(isMonthCategory({ active: false, target: { category: 'food' } })).toBe(false)
-  })
-})
-
-describe('upcomingFlow', () => {
-  const transfers = ownTransferIds([
-    { id: 'bybit', from_store: 'card', to_store: 'bybit' },
-    { id: 'rent', from_store: 'card', to_store: null },
-  ])
-  const planned = (source: string, amount: string, kind: UpcomingKind = 'automation') =>
-    ({ kind, source_id: source, amount }) as UpcomingItem
-
-  it('draws an own transfer plain', () => {
-    expect([...transfers]).toEqual(['bybit'])
-    expect(upcomingFlow(planned('bybit', '15000'), transfers)).toBeUndefined()
-  })
-  it('colours money in and out by the sign', () => {
-    expect(upcomingFlow(planned('rent', '-45000'), transfers)).toBe('expense')
-    expect(upcomingFlow(planned('salary', '30000', 'reminder'), transfers)).toBe('income')
   })
 })

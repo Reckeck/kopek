@@ -7,7 +7,7 @@ import { txContactIds } from '@/shared/lib/transactions'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
 
 import { debtMoves } from '../lib/debt-moves'
-import { type PersonMove, debtAgeDays, debtHistory, lastMonths } from '../lib/debts-history'
+import { type PersonMove, debtAgeDays, debtFacts, debtHistory, lastMonths } from '../lib/debts-history'
 import { usePeople } from './use-people'
 
 /** Debt operations read for the months: years of them fit. */
@@ -40,6 +40,8 @@ export function usePeopleDebts() {
   )
   const nets = computed(() => new Map(people.rows.value.map((row) => [row.id, row.net])))
   const months = computed(() => debtHistory(nets.value, moves.value, lastMonths(today, MONTHS)))
+  /** «Балансы»: each person's debt operations and the day the debt took its side. */
+  const facts = computed(() => debtFacts(nets.value, moves.value))
   /** «Кто дольше всех»: the open debts, the oldest first; one an operation does not date goes last. */
   const longest = computed(() => {
     const now = Date.now()
@@ -55,7 +57,7 @@ export function usePeopleDebts() {
       }))
       .sort((left, right) => (right.days ?? -1) - (left.days ?? -1))
   })
-  return { people, debts, months, longest }
+  return { people, debts, months, facts, longest }
 }
 
 export type PeopleDebtsData = ReturnType<typeof usePeopleDebts>

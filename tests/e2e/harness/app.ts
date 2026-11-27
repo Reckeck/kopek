@@ -124,7 +124,8 @@ function describeApp(page: Page, env: { url: string }): App {
       const state = await import(urlOf('shared/api/mock/commands-security-state.ts'))
       state.mockSecurityLevel.value = ${on ? "'crypto'" : 'null'}
       const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
-      await queryClient.invalidateQueries({ queryKey: ['security-state'] })
+      // Reset, not invalidate: an inactive cached level would show first on the next screen and fool a waitFor.
+      await queryClient.resetQueries({ queryKey: ['security-state'] })
       return true`)
   }
 

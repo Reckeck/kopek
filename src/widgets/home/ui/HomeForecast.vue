@@ -73,7 +73,7 @@ const readoutLeft = computed(() => {
 
 <template>
   <Card flush class="overflow-hidden" data-home-card="forecast">
-    <HomeCardHeader :title="t('homeScreen.forecast.title')" :link="t('homeScreen.links.plan')" :to="{ name: 'money-plan' }">
+    <HomeCardHeader :title="t('homeScreen.forecast.title')" :link="t('homeScreen.links.plan')" :to="{ name: 'money' }">
       <template v-if="forecast" #subtitle>
         <i18n-t v-if="under && floor !== null" keypath="homeScreen.forecast.belowFloor" tag="span">
           <template #range>{{ formatDayMonthRange(under, locale) }}</template>

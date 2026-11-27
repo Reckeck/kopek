@@ -18,7 +18,7 @@ const SEGMENT = { spending: 'bg-chart-actual', moved: 'bg-chart-accent', other: 
 const view = computed(() => props.screen.view.value)
 const currency = computed(() => props.screen.currency.value)
 const monthName = computed(() => {
-  const name = formatMonthKey(props.screen.month, { month: 'long' })
+  const name = formatMonthKey(props.screen.month.value, { month: 'long' })
   return name.charAt(0).toUpperCase() + name.slice(1)
 })
 const plain = (value: number) => numberFormat({ maximumFractionDigits: 0 }).format(value)

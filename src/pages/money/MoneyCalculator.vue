@@ -8,6 +8,7 @@ import { GoalDialog, type GoalFromCalc } from '@/features/goal-edit'
 import { COMPARE_FACTOR, InvestCalculatorForm, useInvestCalc } from '@/features/invest-calculator'
 import { formatPct } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
+import { PageColumn } from '@/shared/ui/page-container'
 import { type CompareLine, CompareMenu, InvestResult, useCompareLines } from '@/widgets/invest-result'
 
 const { t } = useI18n()
@@ -70,8 +71,9 @@ function openGoal(draft: GoalInput) {
 </script>
 
 <template>
-  <!-- Its own container: under «Инструменты» (Q18) the Budget frame that gave one is gone. -->
-  <div class="grid min-w-0 gap-4 @container">
+  <!-- One reading column (owner, 27.11): the scenario bar, the form, then the result under it; its own container under
+       «Инструменты» (Q18), where the Budget frame that gave one is gone. -->
+  <PageColumn column-class="gap-4 @container lg:gap-4">
     <ScenarioBar
       ref="bar"
       v-model:scenario-id="scenarioId"
@@ -83,11 +85,8 @@ function openGoal(draft: GoalInput) {
     >
       <template #actions><CompareMenu :compare="compare" /></template>
     </ScenarioBar>
-    <div class="grid items-start gap-4 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <InvestCalculatorForm :calc="calc" />
-      <!-- On a phone the fields come first, then the answer and `Create goal` under it (Money 3 · 18). -->
-      <InvestResult :calc="calc" :compare="compare" @goal="wantGoal" @open="openCompared" />
-    </div>
+    <InvestCalculatorForm :calc="calc" />
+    <InvestResult :calc="calc" :compare="compare" @goal="wantGoal" @open="openCompared" />
     <GoalDialog v-model:open="goalOpen" :draft="goalDraft" :from-calc="goalFrom" />
-  </div>
+  </PageColumn>
 </template>
