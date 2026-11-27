@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 
-import { useStoreArchive, useStoreDelete } from '../model/use-store-edit'
+import { useStoreArchive, useStoreDelete } from '../../model/use-store-edit'
 import SettingsCard from './SettingsCard.vue'
 import SettingsRow from './SettingsRow.vue'
 

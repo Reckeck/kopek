@@ -75,7 +75,7 @@ pub(crate) fn health_notice(
         format!("health:{month}"),
         notice_title(NoticeCategory::Health, ru),
         body,
-        Some(crate::routes::MONEY_HEALTH.into()),
+        Some(crate::routes::MONEY.into()),
         calendar::iso(now),
     )))
 }

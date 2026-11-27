@@ -19,3 +19,9 @@ export function pageBottomInset(bottom: PageBottom): string {
   if (bottom === 'bar') return '0px'
   return 'var(--safe-bottom)'
 }
+
+/**
+ * What the scroller keeps clear when something scrolls into view (a focused field, an opened row): the same inset, so the
+ * «+» never ends up over the row the page just brought up (Q44). Set once on the scroller, next to `--page-bottom-inset`.
+ */
+export const PAGE_SCROLL_PADDING_BOTTOM = 'var(--page-bottom-inset, 0px)'

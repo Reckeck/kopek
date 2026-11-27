@@ -18,4 +18,20 @@ describe('view tours (Q33)', () => {
     })
     expect(tourLocation('money', null)).toEqual({ name: 'money', query: { tour: 'money' } })
   })
+
+  it('opens the Operations and wallet views (Q49), a wallet one only with a wallet to show', () => {
+    expect(tourIdOf('transactions', { view: 'bonuses' })).toBe('transactions-bonuses')
+    expect(tourLocation('transactions-calendar', null)).toEqual({
+      name: 'transactions',
+      query: { view: 'calendar', tour: 'transactions-calendar' },
+    })
+    expect(tourIdOf('wallet', { view: 'settings' })).toBe('wallet-settings')
+    expect(tourLocation('wallet-statement', 's1')).toEqual({
+      name: 'wallet',
+      params: { id: 's1' },
+      query: { view: 'statement', tour: 'wallet-statement' },
+    })
+    expect(tourLocation('wallet-history', null)).toBeNull()
+    expect(tourLocation('wallet', 's1')).toEqual({ name: 'wallet', params: { id: 's1' }, query: { tour: 'wallet' } })
+  })
 })

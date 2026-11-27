@@ -5535,7 +5535,7 @@ type NoticeRecord = {
  */
 key: string, category: NoticeCategory, title: string, body: string, 
 /**
- * In-app route the notice opens, e.g. `/automations/reminders`.
+ * In-app route the notice opens, e.g. `money-regular?view=reminders` (`mwt_base::routes`).
  */
 link: string | null, 
 /**

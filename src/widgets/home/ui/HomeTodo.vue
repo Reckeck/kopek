@@ -40,7 +40,7 @@ const sorting = ref(false)
           :title="t(`home.tasks.todo.${todo.kind}`, { name: todo.title })"
           :subtitle="todo.date ? t('homeScreen.summary.until', { date: formatDayMonth(todo.date) }) : undefined"
           :icon="TODO_ICON[todo.kind]"
-          :to="{ name: TODO_ROUTE[todo.kind] }"
+          :to="TODO_ROUTE[todo.kind]"
           :entity="todoEntity(todo)"
           :open-row="todo.kind !== 'reminder'"
           data-home-todo

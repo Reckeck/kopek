@@ -19,14 +19,17 @@ const GONE = [
   '/settings/notifications',
   '/settings/sources',
   '/transactions/day/2026-06-10',
-]
-
-/** Names the backend's notices link to (`crates/base/src/routes.rs`): they stay, landing on the page that holds them. */
-const BACKEND: [from: string, name: string, query: Record<string, string>][] = [
-  ['/money/health', 'money', {}],
-  ['/automations/reminders', 'money-regular', { view: 'reminders' }],
-  ['/automations/sources', 'settings', { section: 'sources' }],
-  ['/stores', 'money-wealth', {}],
+  // Q49: the last pages the backend linked by name, the Operations sub-pages and the wallet's sub-pages.
+  '/money/health',
+  '/automations/reminders',
+  '/automations/sources',
+  '/stores',
+  '/transactions/calendar',
+  '/transactions/bonuses',
+  '/transactions/crypto',
+  '/stores/s1/history',
+  '/stores/s1/statement',
+  '/stores/s1/settings',
 ]
 
 const landOn = (from: string) => `
@@ -34,12 +37,28 @@ const landOn = (from: string) => `
   const route = ${ROUTER}.currentRoute.value
   return { name: route.name, query: { ...route.query } }`
 
-test('the removed pages have no address; the backend-linked names land on their page', async ({ app }) => {
+test('the removed pages have no address', async ({ app }) => {
   await app.unlock()
   await app.at('/')
   for (const from of GONE) expect(await app.page.eval(landOn(from)), from).toEqual({ name: 'dashboard', query: {} })
-  for (const [from, name, query] of BACKEND) {
-    expect(await app.page.eval(landOn(from)), from).toEqual({ name, query: expect.objectContaining(query) })
+})
+
+test('«Операции» switches between its views in the address (Q49)', async ({ app }) => {
+  await app.unlock()
+  for (const width of [1280, 390] as const) {
+    await app.at('/transactions?view=calendar', { width })
+    await app.waitFor(`return document.querySelector('[data-tour="calendar-grid"]') !== null`, 'the calendar')
+    await app.at('/transactions?view=bonuses', { width })
+    await app.waitFor(`return document.querySelector('[data-tour="bonuses-cashback"]') !== null`, 'the bonuses')
+  }
+  await app.at('/transactions?view=calendar', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-ops-views]') !== null`, 'the views switch')
+  // The crypto view is the module's: with it hidden the address leads to the module's explain screen (owner, Q17).
+  const crypto = await app.page.eval(landOn('/transactions?view=crypto'))
+  if (crypto.name === 'transactions') {
+    await app.waitFor(`return document.querySelector('[data-ops-view="crypto"]') !== null`, 'the crypto operations')
+  } else {
+    expect(crypto.name).toBe('crypto-module')
   }
 })
 

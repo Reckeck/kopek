@@ -46,7 +46,7 @@ const settingsTo = computed(() => ({ query: settingsQuery(route.query, 'crypto',
         :title="t('capitalScreen.crypto.trades')"
         :subtitle="props.exchanges.join(', ') || t('capitalScreen.crypto.tradesNone')"
         :icon="TrendingUp"
-        :to="{ name: 'crypto-operations' }"
+        :to="{ name: 'transactions', query: { view: 'crypto' } }"
         data-crypto-more-trades
       />
       <MoreRow

@@ -1,80 +1,51 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
-import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccount-create'
 import { PageColumn } from '@/shared/ui/page-container'
-import { SectionState } from '@/shared/ui/section-state'
+import { Tabs } from '@/shared/ui/tabs'
 
-import { balanceLine } from '../lib/balance-line'
-import { useAccount } from '../model/use-account'
-import { useCashBreakdown } from '../model/use-cash-wallet'
-import AccountAbout from './AccountAbout.vue'
-import AccountActions from './AccountActions.vue'
-import AccountBalance from './AccountBalance.vue'
-import AccountOperations from './AccountOperations.vue'
-import CashCurrencies from './CashCurrencies.vue'
-import SubAccounts from './SubAccounts.vue'
+import { WALLET_VIEWS, type WalletView, walletQuery, walletSettingsOpen, walletViewOf } from '../lib/wallet-views'
+import AccountHistory from './history/AccountHistory.vue'
+import AccountOverview from './overview/AccountOverview.vue'
+import WalletSettingsSheet from './settings/WalletSettingsSheet.vue'
+import AccountStatement from './statement/AccountStatement.vue'
 
 /**
- * An account's page (mockup «10 Accounts», «Account — Bank card»: boards 386151 desktop, 385143 phone):
- * the sum, the chips, the sub-accounts, the latest operations and «О счёте». One reading column on
- * a desktop and a phone alike (owner, 27.11; Q26), in the board's phone order. The account's note
- * («Цвет и заметка») is a quiet line under the title; no board draws it, so it leads the page. Cash shows its money
- * by currency in place of the sub-accounts.
+ * An account as one page (owner, 27.11, Q33/Q49): «Счёт» (the sum, chips, sub-accounts, operations, «О счёте»),
+ * «История остатка» and «Выписка» as `?view=` of `/stores/:id`, and its settings as a sheet over the account
+ * (`?view=settings`). One reading column (Q26) in the audit's order for each view.
  */
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const id = computed(() => String(route.params.id ?? ''))
-const { overview, recent, months } = useAccount(id)
-
-const data = computed(() => overview.data.value)
-const store = computed(() => data.value?.store)
-const line = computed(() => (store.value ? balanceLine(store.value, months.data.value ?? []) : null))
-const templates = useSubAccountTemplates(store, computed(() => data.value?.can_add_child ?? false))
-const canAddSub = computed(() => templates.value.length > 0)
-const subOpen = ref(false)
-/** Cash is one wallet by currency: its rows replace the sub-accounts once there is more than one currency, or old pockets. */
-const cash = useCashBreakdown(data)
-const showCash = computed(
-  () =>
-    store.value?.kind === 'cash' &&
-    (cash.value.held.length + cash.value.archived.length > 1 || (data.value?.children.length ?? 0) > 0),
-)
-const history = computed(() => ({ name: 'wallet-history', params: { id: id.value } }))
-const kind = computed(() => {
-  const value = store.value
-  if (!value) return ''
-  return value.sub_type ? t(`subType.${value.sub_type}`) : t(`stores.kind.${value.kind}`)
+const view = computed<WalletView>({
+  get: () => walletViewOf(route.query.view),
+  // A view starts clean: the history's range or the statement's month belong to the view they were in.
+  set: (next) => void router.push({ query: walletQuery(next) }),
 })
+const settingsOpen = computed({
+  get: () => walletSettingsOpen(route.query.view),
+  set: (next) => {
+    if (next) void router.push({ query: walletQuery('settings') })
+    else if (walletSettingsOpen(route.query.view)) void router.replace({ query: walletQuery('account') })
+  },
+})
+const LABELS: Record<WalletView, string> = {
+  account: 'walletViews.account',
+  history: 'accountScreen.history.title',
+  statement: 'accountScreen.statement.title',
+}
+const tabs = computed(() => WALLET_VIEWS.map((value) => ({ value, label: t(LABELS[value]) })))
+const VIEWS = { account: AccountOverview, history: AccountHistory, statement: AccountStatement }
 </script>
 
 <template>
-  <SectionState
-    :loading="overview.isPending.value || months.isPending.value"
-    :error="overview.error.value"
-    skeleton="report"
-    @retry="overview.refetch()"
-  >
-    <!-- One reading column (owner, 27.11; Q26): balance → actions → sub-accounts or cash → operations → about. -->
-    <PageColumn v-if="data && store" data-account-page>
-      <p v-if="store.note.trim()" class="line-clamp-3 px-1 text-sm whitespace-pre-line text-muted-foreground lg:-mb-2" data-account-note>
-        {{ store.note.trim() }}
-      </p>
-      <AccountBalance :label="`${store.name} · ${kind}`" :amount="data.subtree_base" :currency="data.base_currency" :line="line" :to="history" />
-      <AccountActions
-        :store-id="store.id"
-        :name="store.name"
-        :currency="data.base_currency"
-        :can-add-sub="canAddSub"
-        @add-sub="subOpen = true"
-      />
-      <CashCurrencies v-if="showCash" :overview="data" :breakdown="cash" />
-      <SubAccounts v-else-if="data.children.length" :overview="data" :can-add="canAddSub" @add="subOpen = true" />
-      <AccountOperations :store-id="store.id" :query="recent" />
-      <AccountAbout :store="store" />
-      <NewSubAccountDialog v-model:open="subOpen" :parent="store" :templates="templates" />
-    </PageColumn>
-  </SectionState>
+  <PageColumn data-wallet-views>
+    <Tabs v-model="view" :tabs="tabs" data-tour="wallet-views" />
+    <component :is="VIEWS[view]" :key="view" />
+    <WalletSettingsSheet v-model:open="settingsOpen" :store-id="id" />
+  </PageColumn>
 </template>

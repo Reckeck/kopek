@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
 
-import { storeUpdateInput, useStoreUpdate } from '../model/use-store-edit'
+import { storeUpdateInput, useStoreUpdate } from '../../model/use-store-edit'
 import SettingsRow from './SettingsRow.vue'
 
 /**

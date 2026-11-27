@@ -4,9 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
+import { LimitBar } from '@/widgets/budget-list'
 import { formatDayMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 
+import { heroCardClass, heroState, overBar, overrunAmount } from '../../lib/hero-state'
 import type { MonthView } from '../../model/use-month-view'
 import PaceBar from './PaceBar.vue'
 
@@ -33,13 +35,31 @@ const stats = computed(() => [
   { key: 'spent', label: t('budgetScreen.spent'), amount: figures.value?.spent },
   { key: 'saved', label: t('budgetScreen.saved'), amount: figures.value?.saved },
 ])
+const state = computed(() =>
+  heroState({
+    past: past.value,
+    resultOver: result.value?.over ?? false,
+    left: props.view.left.value === null ? null : Number(props.view.left.value),
+    onPace: props.view.onPace.value,
+  }),
+)
+/** Over the month's money (Q50): an honest overrun, not «all good»; the bar is the limits' own with the overrun segment. */
+const over = computed(() => state.value === 'over')
+const overRange = computed(() => {
+  const spent = figures.value?.spent
+  const left = props.view.left.value
+  return over.value && spent !== undefined && left !== null ? overBar(Number(spent), Number(left)) : null
+})
 const label = computed(() =>
-  past.value
+  over.value
+    ? t('budgetScreen.overspend')
+    : past.value
     ? t(`budgetScreen.resultOf.${Number(props.view.drawnMonth.value.slice(5, 7))}`)
     : t('budgetScreen.leftUntil', { date: formatDayMonth(props.view.monthEnd.value) }),
 )
 /** The mark at the right: the pace of the running month, within or over the limits for a closed one. */
 const mark = computed(() => {
+  if (over.value) return { text: t('budgetScreen.overBadge'), good: false }
   if (past.value) return result.value?.over ? { text: t('budgetScreen.overBadge'), good: false } : { text: t('budgetScreen.withinLimits'), good: true }
   return { text: t(props.view.onPace.value ? 'budgetScreen.onPace' : 'budgetScreen.offPace'), good: props.view.onPace.value }
 })
@@ -51,12 +71,7 @@ const lead = computed(() => (past.value ? {} : { to: { name: 'money-pace' } }))
   <component
     :is="past ? 'div' : RouterLink"
     v-bind="lead"
-    :class="
-      cn(
-        'grid gap-3 rounded-xl p-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-        result?.over ? 'bg-destructive-soft' : 'bg-success-soft',
-      )
-    "
+    :class="cn('grid gap-3 rounded-xl p-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', heroCardClass(state))"
     data-tour="budget-figures"
     data-month-hero
   >
@@ -65,6 +80,7 @@ const lead = computed(() => (past.value ? {} : { to: { name: 'money-pace' } }))
         <p class="truncate text-sm text-muted-foreground">{{ label }}</p>
         <p class="figure truncate">
           <Money v-if="past && result" :amount="result.amount" :currency="result.currency" :decimals="0" />
+          <Money v-else-if="over && props.view.left.value !== null" :amount="overrunAmount(props.view.left.value)" :currency="currency" :decimals="0" />
           <Money v-else-if="!past && props.view.left.value !== null" :amount="props.view.left.value" :currency="currency" :decimals="0" />
           <template v-else>—</template>
         </p>
@@ -72,15 +88,23 @@ const lead = computed(() => (past.value ? {} : { to: { name: 'money-pace' } }))
           <template v-if="result">{{ t(result.over ? 'budgetScreen.overLimits' : 'budgetScreen.leftOfLimits') }}</template>
           <template v-else>&nbsp;</template>
         </p>
+        <p v-else-if="over" class="text-sm text-muted-foreground">{{ t('budgetScreen.overspendNote') }}</p>
         <p v-else-if="daily" class="text-sm text-muted-foreground">
           <Money :amount="daily.per_day" :currency="daily.currency" :decimals="0" /> {{ t('budgetScreen.perDayToZero') }}
         </p>
       </div>
-      <span class="shrink-0 pt-1 text-xs font-medium" :class="mark.good ? 'text-success' : past ? 'text-destructive' : 'text-warning'">
+      <span class="shrink-0 pt-1 text-xs font-medium" :class="mark.good ? 'text-success' : past || over ? 'text-destructive' : 'text-warning'">
         {{ mark.text }}
       </span>
     </div>
-    <PaceBar :value="spentShare" :tone="spentShare > 100 ? 'destructive' : 'primary'" :pace="props.view.monthGone.value" />
+    <LimitBar
+      v-if="overRange"
+      :spent="overRange.spent"
+      :limit="overRange.limit"
+      :warn="false"
+      :pace="props.view.monthGone.value"
+    />
+    <PaceBar v-else :value="spentShare" :tone="spentShare > 100 ? 'destructive' : 'primary'" :pace="props.view.monthGone.value" />
     <dl class="grid grid-cols-3 gap-6">
       <div v-for="stat in stats" :key="stat.key" class="grid min-w-0">
         <dt class="text-xs text-muted-foreground">{{ stat.label }}</dt>

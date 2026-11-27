@@ -24,24 +24,10 @@ export const automationsRoutes: RouteRecordRaw[] = [
         meta: { i18n: 'automations.tab.journal' },
       },
       {
-        // The reminders are a view of «Регулярные» since Q33. Kept only for the backend's notices (`routes.rs`,
-        // AUTOMATIONS_REMINDERS), which link by name.
-        path: 'reminders',
-        name: 'automations-reminders',
-        redirect: (to) => ({ name: 'money-regular', query: { ...to.query, view: 'reminders' }, hash: to.hash }),
-      },
-      {
         path: 'alerts',
         name: 'automations-alerts',
         component: page('AutomationsAlerts'),
         meta: { i18n: 'automations.tab.alerts' },
-      },
-      {
-        // The data sources live in Settings › «Источники данных» since Q33. Kept only for the backend's links by name
-        // (`routes.rs`, AUTOMATIONS_SOURCES).
-        path: 'sources',
-        name: 'automations-sources',
-        redirect: (to) => ({ name: 'settings', query: { ...to.query, section: 'sources' }, hash: to.hash }),
       },
       {
         path: 'sources/:id',

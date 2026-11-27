@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, ChevronUp } from 'lucide-vue-next'
 
-import { type CategoryNode, subtitleParts, subtitleText } from '@/entities/category'
+import { type CategoryNode, matchParts, subtitleParts, subtitleText } from '@/entities/category'
 import { categoryLabel } from '@/shared/lib/categories'
 import { categoryIcon } from '@/shared/lib/category-icons'
 import { cn } from '@/shared/lib/utils'
@@ -31,6 +31,8 @@ const props = defineProps<{
   patterns?: readonly string[]
   depth?: number
   expanded?: boolean
+  /** The search text: what it matched in the name is marked. */
+  highlight?: string
   /** A dragged row hovers it and may go inside it. */
   dropTarget?: boolean
   /** `draggable` and the drag listeners of the table (`use-category-drag`). */
@@ -86,7 +88,10 @@ const CELL = 'max-w-0 truncate py-2 text-sm'
           </span>
           <span class="grid min-w-0">
             <span :class="cn('truncate font-medium', nested ? 'text-sm' : 'text-base', category.archived && 'text-muted-foreground')" data-category-name>
-              {{ label }}
+              <template v-for="(part, index) in matchParts(label, props.highlight ?? '')" :key="index">
+                <mark v-if="part.hit" class="rounded-xs bg-primary/25 font-semibold text-inherit" data-category-hit>{{ part.text }}</mark>
+                <template v-else>{{ part.text }}</template>
+              </template>
             </span>
             <span v-if="line" class="truncate text-xs text-muted-foreground" data-category-subtitle>{{ line }}</span>
           </span>

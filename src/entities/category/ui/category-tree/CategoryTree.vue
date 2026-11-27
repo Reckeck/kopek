@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { categoryLabel } from '@/shared/lib/categories'
@@ -14,12 +13,13 @@ import CategoryTreeRow from './CategoryTreeRow.vue'
  * A card's categories as a tree (board 528789): each root row, and under an expanded one its subcategories on an
  * indented level with a line on the left, closed by the caller's `#add-child` («Добавить подкатегорию»).
  */
-const props = withDefaults(defineProps<{ nodes: CategoryNode[]; look?: CategoryTreeLook }>(), { look: 'tree' })
+const props = withDefaults(defineProps<{ nodes: CategoryNode[]; look?: CategoryTreeLook; highlight?: string }>(), { look: 'tree' })
+/** The open parents; the caller may own them (to open or close all), else the tree keeps its own. */
+const expanded = defineModel<Set<string>>('expanded', { default: () => new Set<string>() })
 const emit = defineEmits<{ open: [node: CategoryNode] }>()
 defineSlots<{ actions?(scope: { node: CategoryNode }): unknown; 'add-child'?(scope: { node: CategoryNode }): unknown }>()
 const { t, locale } = useI18n()
 
-const expanded = ref(new Set<string>())
 function toggle(key: string) {
   const next = new Set(expanded.value)
   if (!next.delete(key)) next.add(key)
@@ -38,6 +38,7 @@ const subtitle = (node: CategoryNode) => subtitleText(subtitleParts(node), t, lo
         :icon="categoryIcon(node.category.key)"
         :look="props.look"
         :muted="node.category.archived"
+        :highlight="props.highlight"
         :expandable="node.children.length > 0"
         :expanded="expanded.has(node.category.key)"
         @open="emit('open', node)"
@@ -53,6 +54,7 @@ const subtitle = (node: CategoryNode) => subtitleText(subtitleParts(node), t, lo
           :subtitle="subtitle(child)"
           :icon="categoryIcon(child.category.key, child.category.parent)"
           :depth="1"
+          :highlight="props.highlight"
           :muted="child.category.archived"
           @open="emit('open', child)"
         >

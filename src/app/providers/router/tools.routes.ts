@@ -5,7 +5,7 @@ const page = (name: string) => () => import('@/pages/tools').then((module) => mo
 /**
  * «Инструменты» (owner, 27.11): the profile menu's tools on a page of their own — the savings calculator, the currency
  * converter and the followed rates; each opens its screen under «Инструменты › …». The calculator keeps its route
- * name, so the links to a scenario stay; its old `money/calculator` address redirects here.
+ * name, so the links to a scenario stay; the old `money/calculator` address is gone (no redirects, owner 28.11).
  */
 export const toolsRoutes: RouteRecordRaw[] = [
   {
@@ -26,5 +26,4 @@ export const toolsRoutes: RouteRecordRaw[] = [
     component: page('ConverterPage'),
     meta: { i18n: 'tools.converter' },
   },
-  { path: 'money/calculator', redirect: (to) => ({ name: 'money-calculator', query: to.query, hash: to.hash }) },
 ]

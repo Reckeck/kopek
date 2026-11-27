@@ -40,13 +40,13 @@ const priciest = computed(() => {
 const currency = computed(() => calendar.data.value?.currency ?? props.view.currency.value)
 
 function pick(date: string) {
-  void router.push({ name: 'transactions-calendar', query: { day: date, month: date.slice(0, 7) } })
+  void router.push({ name: 'transactions', query: { view: 'calendar', day: date, month: date.slice(0, 7) } })
 }
 </script>
 
 <template>
   <Card flush class="overflow-hidden" data-tour="pace-days" data-pace-days>
-    <BudgetCardHeader :title="t('budgetPace.days')" :link="t('budgetPace.calendar')" :to="{ name: 'transactions-calendar' }" />
+    <BudgetCardHeader :title="t('budgetPace.days')" :link="t('budgetPace.calendar')" :to="{ name: 'transactions', query: { view: 'calendar' } }" />
     <p class="-mt-1 px-4 text-xs text-muted-foreground">
       <template v-if="priciest">
         {{ t('budgetPace.priciest', { date: formatDayMonth(`${priciest.date}T12:00:00`) }) }}

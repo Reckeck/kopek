@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp } from 'lucide-vue-next'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 
+import { matchParts } from '../../lib/match-parts'
 import type { CategoryTreeLook } from './category-tree.types'
 
 /**
@@ -23,6 +24,8 @@ const props = withDefaults(
     expandable?: boolean
     expanded?: boolean
     muted?: boolean
+    /** The search text: what it matched in the name is marked. */
+    highlight?: string
   }>(),
   { look: 'tree', depth: 0 },
 )
@@ -60,7 +63,12 @@ const ROW_FILL =
         <component :is="props.icon" aria-hidden="true" />
       </span>
       <span class="grid min-w-0 flex-1">
-        <span :class="cn('truncate font-medium', TITLE, props.muted && 'text-muted-foreground')" data-category-name>{{ props.label }}</span>
+        <span :class="cn('truncate font-medium', TITLE, props.muted && 'text-muted-foreground')" data-category-name>
+          <template v-for="(part, index) in matchParts(props.label, props.highlight ?? '')" :key="index">
+            <mark v-if="part.hit" class="rounded-xs bg-primary/25 font-semibold text-inherit" data-category-hit>{{ part.text }}</mark>
+            <template v-else>{{ part.text }}</template>
+          </template>
+        </span>
         <span v-if="props.subtitle" :class="cn('truncate text-muted-foreground', SUBTITLE)" data-category-subtitle>{{ props.subtitle }}</span>
       </span>
     </Button>

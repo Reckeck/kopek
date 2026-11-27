@@ -7,7 +7,6 @@ import { TransactionsExportButton } from '@/features/report-export'
 import { storeTxFilter } from '@/shared/lib/tx-filter'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { statementDays } from '../../lib/statement'
@@ -18,7 +17,7 @@ import StatementChips from './StatementChips.vue'
 import StatementDayCard from './StatementDayCard.vue'
 
 /**
- * «Выписка» (boards 442759 phone, 1025876 desktop): the month and the kind as chips, the inflow and outflow of
+ * «Выписка» (boards 442759 phone, 1025876 desktop), the account page's `?view=statement` (Q49): the month and the kind as chips, the inflow and outflow of
  * the last six months, then the chosen month's operations by day and «Сохранить выписку», which opens the
  * export on the account's month. One reading column everywhere (Q26).
  */
@@ -49,7 +48,7 @@ const dayFilter = computed(() => storeTxFilter(id.value))
     @retry="txs.refetch()"
   >
     <!-- One reading column (owner, 27.11; Q26): chips → in/out → the days → «Сохранить выписку». -->
-    <PageColumn v-if="data" data-account-statement>
+    <div v-if="data" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-account-statement>
       <StatementChips v-model:month="month" v-model:kind="kind" :months="rows.map((row) => row.month)" />
       <InOutCard v-model:month="month" :months="rows" :currency="data.base_currency" :store-id="id" />
       <StatementDayCard v-for="day in shown" :key="day.date" :day="day" :store-id="id" :filter="dayFilter" :currency="data.base_currency" />
@@ -60,6 +59,6 @@ const dayFilter = computed(() => storeTxFilter(id.value))
       <div class="grid">
         <TransactionsExportButton report :label="t('accountScreen.statement.save')" :filter="filter" :count="count" />
       </div>
-    </PageColumn>
+    </div>
   </SectionState>
 </template>

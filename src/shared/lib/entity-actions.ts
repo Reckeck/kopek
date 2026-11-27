@@ -148,7 +148,15 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
       to: (target) => ({ name: 'workflow-edit', params: { id: target.id } }),
     },
   ],
-  reminder: [focusPage('entity.action.openReminders', 'automations-reminders', CalendarClock)],
+  reminder: [
+    {
+      ...page('entity.action.openReminders', (target) => ({
+        name: 'money-regular',
+        query: { view: 'reminders', focus: target.id },
+      })),
+      icon: CalendarClock,
+    },
+  ],
   alert: [focusPage('entity.action.openAlerts', 'automations-alerts')],
   asset: [
     operations((id) => emptyTxFilter({ text: assetSearchText(id) }), 'entity.action.assetOperations'),

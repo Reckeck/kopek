@@ -9,7 +9,7 @@ import { usePriceRefresh } from '@/features/price-refresh'
 import { useStoreTree } from '@/shared/api/queries'
 import { CommandGroup, CommandItem, CommandShortcut } from '@/shared/ui/command'
 import { openConverter } from '@/shared/lib/converter'
-import { CRYPTO_MODULE_OFF_ROUTE, isCryptoModuleRoute, useCryptoModule } from '@/shared/lib/crypto-module'
+import { CRYPTO_MODULE_OFF_ROUTE, isCryptoModuleLocation, useCryptoModule } from '@/shared/lib/crypto-module'
 import { entityKey } from '@/shared/lib/entity-link'
 import { hotkeyLabel } from '@/shared/lib/hotkeys'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
@@ -46,8 +46,8 @@ const crypto = useCryptoModule()
 /** The crypto screens only while the module shows (owner, Q17); its explain screen is never a destination. */
 const tabs = computed(() =>
   index.tabs.value.filter((entry) => {
-    const name = (entry.to as { name?: string }).name
-    return name !== CRYPTO_MODULE_OFF_ROUTE && (crypto.on.value || !isCryptoModuleRoute(name))
+    const { name, query } = entry.to as { name?: string; query?: Record<string, string> }
+    return name !== CRYPTO_MODULE_OFF_ROUTE && (crypto.on.value || !isCryptoModuleLocation(name, query))
   }),
 )
 const groups = computed(() => [{ key: 'tabs', heading: t('palette.tabs'), items: tabs.value }])

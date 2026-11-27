@@ -32,7 +32,7 @@ export const pack2c = [
       { wait: 300 },
       { click: '[data-wizard-save]' },
       { wait: 900 },
-      { eval: `${GP} await gp.$router.push('/transactions/bonuses'); await new Promise((done) => setTimeout(done, 900)); return true` },
+      { eval: `${GP} await gp.$router.push('/transactions?view=bonuses'); await new Promise((done) => setTimeout(done, 900)); return true` },
     ],
   },
   { name: 'p2c-import', route: '/capital', steps: [{ eval: toBybit }] },

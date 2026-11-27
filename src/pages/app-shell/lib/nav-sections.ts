@@ -22,25 +22,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     icon: List,
     key: 'nav.section.operations',
     root: 'transactions',
-    routes: ['transactions', 'transactions-calendar', 'transactions-bonuses', 'crypto-operations'],
-    // The calendar is the switch's other screen: the phone's bar has no Back there (board 374275).
-    tops: ['transactions-calendar'],
+    // The calendar, the bonuses and the crypto operations are its `?view=` (Q49): the phone's bar has no Back there.
+    routes: ['transactions'],
   },
   {
     id: 'budget',
     icon: ChartPie,
     key: 'nav.section.budget',
     root: 'money',
-    routes: [
-      'money',
-      'money-pace',
-      'money-category',
-      'money-goal',
-      'money-where',
-      'money-regular',
-      'money-health',
-      'money-categories',
-    ],
+    routes: ['money', 'money-pace', 'money-category', 'money-goal', 'money-where', 'money-regular', 'money-categories'],
   },
   {
     id: 'people',
@@ -56,11 +46,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     root: 'money-wealth',
     routes: [
       'money-wealth',
-      'stores',
       'wallet',
-      'wallet-history',
-      'wallet-statement',
-      'wallet-settings',
       'capital-crypto',
       'crypto-positions',
       'capital-asset',
@@ -81,9 +67,7 @@ export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((secti
 export const PROFILE_MENU_ROUTES: readonly string[] = [
   'automations',
   'automations-journal',
-  'automations-reminders',
   'automations-alerts',
-  'automations-sources',
   'automation-rule',
   'automation-source',
   'workflow-new',

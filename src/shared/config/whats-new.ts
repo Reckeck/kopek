@@ -30,10 +30,12 @@ import { WHATS_NEW_BUDGET_ONE } from './whats-new.budget-one.ts'
 import { WHATS_NEW_BUDGET_LIMITS } from './whats-new.budget-limits.ts'
 import { WHATS_NEW_CATEGORY_PICKER } from './whats-new.category-picker.ts'
 import { WHATS_NEW_CORE_GAPS } from './whats-new.core-gaps.ts'
+import { WHATS_NEW_FEWER_PAGES_Q49 } from './whats-new.fewer-pages-q49.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_FEWER_PAGES_Q49,
   ...WHATS_NEW_CATEGORY_PICKER,
   ...WHATS_NEW_CORE_GAPS,
   ...WHATS_NEW_BUDGET_ONE,
@@ -153,7 +155,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     id: 'subAccountTiles',
     date: '2026-10-28',
-    points: [{ key: 'tiles' }, { key: 'table', route: 'stores' }],
+    points: [{ key: 'tiles' }, { key: 'table', route: 'money-wealth' }],
   },
   {
     id: 'newSettings',
@@ -197,11 +199,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     id: 'newWallets',
     date: '2026-10-24',
     points: [
-      { key: 'table', route: 'stores' },
-      { key: 'wizard', route: 'stores' },
-      { key: 'pages', route: 'stores' },
-      { key: 'utilities', route: 'stores' },
-      { key: 'reconcile', route: 'stores' },
+      { key: 'table', route: 'money-wealth' },
+      { key: 'wizard', route: 'money-wealth' },
+      { key: 'pages', route: 'money-wealth' },
+      { key: 'utilities', route: 'money-wealth' },
+      { key: 'reconcile', route: 'money-wealth' },
     ],
   },
   {

@@ -5,6 +5,8 @@ import { categoryForest, forestNodes, useCategorizationRules } from '@/entities/
 import { orderedIds } from '@/features/categorization-rule-edit'
 import { useCategories } from '@/shared/api/queries'
 
+import { useCategoryView } from './use-category-view'
+
 const one = (value: unknown) => (typeof value === 'string' && value ? value : null)
 
 /**
@@ -21,6 +23,7 @@ export function useCategoriesScreen() {
   const query = (patch: Record<string, string | undefined>) => ({ ...route.query, ...patch })
   const spend = computed(() => categoryForest(categories.data.value, rules.data.value, 'spend'))
   const income = computed(() => categoryForest(categories.data.value, rules.data.value, 'income'))
+  const view = useCategoryView(spend, income)
   const ruleList = computed(() => [...(rules.data.value ?? [])].sort((left, right) => left.order - right.order))
   const ruleIds = computed(() => orderedIds(rules.data.value ?? []))
 
@@ -94,6 +97,7 @@ export function useCategoriesScreen() {
     rules,
     spend,
     income,
+    view,
     ruleList,
     ruleIds,
     shownNode,

@@ -6,6 +6,7 @@ import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
 import type { useCategoriesScreen } from '../model/use-categories-screen'
+import CategoriesToolbar from './CategoriesToolbar.vue'
 import CategoriesTable from './CategoriesTable.vue'
 import CategoryDetails from './CategoryDetails.vue'
 
@@ -32,9 +33,9 @@ const open = computed(() => screen.shownNode.value !== null)
       :rows="8"
       @retry="retry"
     >
+      <CategoriesToolbar v-model="screen.view.text.value" :all-open="screen.view.allOpen.value" />
       <CategoriesTable
-        :spend="screen.spend.value"
-        :income="screen.income.value"
+        :list="screen.view"
         :rules="screen.ruleList.value"
         :picked="screen.shownNode.value?.category.key ?? null"
         :narrow="open"

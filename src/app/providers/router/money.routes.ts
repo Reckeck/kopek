@@ -55,13 +55,6 @@ export const moneyRoutes: RouteRecordRaw = {
           meta: { i18n: 'regularScreen.title', group: 'plan' },
         },
         {
-          // «Здоровье» never got a screen of its own (Q33). The route stays only because the backend's notices link to it
-          // by name (`crates/base/src/routes.rs`, MONEY_HEALTH): it opens the Budget page.
-          path: 'health',
-          name: 'money-health',
-          redirect: (to) => ({ name: 'money', query: to.query, hash: to.hash }),
-        },
-        {
           // «Категории» (boards 528789, 994844; the rules live in a category's panel): Settings › «Категории» leads here; it sits in the Budget.
           path: 'categories',
           name: 'money-categories',

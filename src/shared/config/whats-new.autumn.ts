@@ -37,7 +37,7 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     points: [
       { key: 'palette', route: 'dashboard' },
       { key: 'pinned', route: 'transactions' },
-      { key: 'wallet', route: 'stores' },
+      { key: 'wallet', route: 'money-wealth' },
       { key: 'drill', route: 'money' },
     ],
   },
@@ -66,7 +66,7 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     points: [
       { key: 'field', route: 'transactions' },
       { key: 'rent', route: 'automations' },
-      { key: 'summary', route: 'stores' },
+      { key: 'summary', route: 'money-wealth' },
     ],
   },
   {

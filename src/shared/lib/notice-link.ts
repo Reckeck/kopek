@@ -5,9 +5,10 @@ import { entityLocation, parseEntityKey } from './entity-link'
 const OPEN_PREFIX = 'open:'
 
 /**
- * Where a notice leads. The backend names a route (`planning-reminders`), a
- * route with the id it is about (`wallet:<id>`), a path (`/?settings=sync`)
- * or the card of one thing over the current screen (`open:goal:<id>`).
+ * Where a notice leads. The backend names a route (`automations`), a view of a
+ * page (`money-regular?view=reminders`), a route with the id it is about
+ * (`wallet:<id>`), a path (`/?settings=sync`) or the card of one thing over the
+ * current screen (`open:goal:<id>`). The names are `crates/base/src/routes.rs`.
  */
 export function noticeRoute(link: string | null | undefined, query: LocationQuery = {}): RouteLocationRaw | null {
   if (!link) return null
@@ -16,8 +17,10 @@ export function noticeRoute(link: string | null | undefined, query: LocationQuer
     const target = parseEntityKey(link.slice(OPEN_PREFIX.length))
     return target ? entityLocation(target, query) : null
   }
-  const [name, id] = link.split(':')
-  return id ? { name, params: { id } } : { name }
+  const [target, search] = link.split('?')
+  const [name, id] = target.split(':')
+  const view = search ? Object.fromEntries(new URLSearchParams(search)) : undefined
+  return { name, ...(id ? { params: { id } } : {}), ...(view ? { query: view } : {}) }
 }
 
 /**

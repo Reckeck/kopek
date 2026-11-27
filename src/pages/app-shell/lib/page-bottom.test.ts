@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PAGE_BOTTOM_CLASS, PAGE_BOTTOM_GAP, pageBottomInset } from './page-bottom'
+import { PAGE_BOTTOM_CLASS, PAGE_BOTTOM_GAP, PAGE_SCROLL_PADDING_BOTTOM, pageBottomInset } from './page-bottom'
 
 describe('page bottom', () => {
   it('keeps at most 30 px under the last block, the inset on top', () => {
@@ -15,5 +15,9 @@ describe('page bottom', () => {
   it('adds nothing above the bottom bar and the gesture bar without it', () => {
     expect(pageBottomInset('bar')).toBe('0px')
     expect(pageBottomInset('edge')).toBe('var(--safe-bottom)')
+  })
+
+  it('keeps the same inset clear for what scrolls into view', () => {
+    expect(PAGE_SCROLL_PADDING_BOTTOM).toContain('--page-bottom-inset')
   })
 })

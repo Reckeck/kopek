@@ -2,14 +2,14 @@ import { expect, test } from '../harness/app'
 
 const ROUTE = `return document.querySelector('#app')?.__vue_app__?.config.globalProperties.$route`
 
-// «Счета» became «Капитал» (Q37): the backend's links to `stores` land on Capital, account pages keep their paths.
-test('the backend-linked accounts page lands on «Капитал»', async ({ app }) => {
+// «Счета» became «Капитал» (Q37): the backend links to it by name (`routes.rs`, CAPITAL = `money-wealth`; Q49: no `/stores`).
+test('the backend-linked Capital name opens «Капитал»', async ({ app }) => {
   await app.unlock()
   await app.at('/')
   await app.page.eval(
-    `${ROUTE.replace('return ', 'await ').replace('.$route', '.$router.push')}('/stores'); return true`,
+    `${ROUTE.replace('return ', 'await ').replace('.$route', '.$router.push')}({ name: 'money-wealth' }); return true`,
   )
-  await app.waitFor(`${ROUTE}.name === 'money-wealth'`, 'the redirect to Capital')
+  await app.waitFor(`${ROUTE}.name === 'money-wealth'`, 'Capital')
   await app.waitFor(`return document.querySelector('[data-capital-classes]') !== null`, 'what the capital is made of')
   expect(await app.exists('[data-route-placeholder]')).toBe(false)
 })

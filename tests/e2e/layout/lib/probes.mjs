@@ -282,5 +282,20 @@ export const PAGE_BOTTOM = `
   const room = scroller.clientHeight
   const extra = scroller.scrollHeight - room
   if (bottom <= room && extra > Math.max(0, bottom + pad - room) + 1) out.push('the page scrolls by ' + extra + 'px though its blocks fit')
+  // Q44: at the end of the scroll the last block ends above the floating «+» (when the shell shows one), never under it.
+  const fab = document.querySelector('[data-bottom-fab]')
+  if (fab && extra > 0) {
+    const was = scroller.scrollTop
+    scroller.scrollTop = scroller.scrollHeight
+    let end = 0
+    for (const child of body.children) {
+      const cs = getComputedStyle(child)
+      if (cs.position === 'fixed' || cs.display === 'none') continue
+      end = Math.max(end, child.getBoundingClientRect().bottom)
+    }
+    const fabTop = fab.getBoundingClientRect().top
+    scroller.scrollTop = was
+    if (end > fabTop + 0.5) out.push('the last block ends ' + Math.round(end - fabTop) + 'px under the floating «+»')
+  }
   return out
 `

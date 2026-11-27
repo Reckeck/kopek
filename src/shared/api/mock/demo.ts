@@ -265,7 +265,7 @@ export const mockNotices: NoticeRecord[] = [
     category: 'reminder',
     title: 'Сегодня должна прийти зарплата',
     body: 'Запишите этот перевод',
-    link: 'automations-reminders',
+    link: 'money-regular?view=reminders',
     at: daysAgo(3, 9),
     delivered_at: daysAgo(3, 9),
     read: true,

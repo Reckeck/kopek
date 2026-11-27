@@ -24,9 +24,9 @@ export const PHONE = [
 const ROUTES = [
   '/',
   '/transactions',
-  '/transactions/calendar',
-  '/transactions/bonuses',
-  '/transactions/crypto',
+  '/transactions?view=calendar',
+  '/transactions?view=bonuses',
+  '/transactions?view=crypto',
   '/money',
   '/money/where',
   '/tools',

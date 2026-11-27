@@ -118,5 +118,16 @@
   "categoriesScreen.details.rulesOrder": "Порядок общий для всех категорий: срабатывает первое подходящее правило.",
   "whatsNew.categoryRules.title": "Правила — внутри категории",
   "whatsNew.categoryRules.panel": "Правила категории теперь в её панели: добавляйте, меняйте порядок, включайте и удаляйте. Отдельной вкладки «Правила» больше нет.",
-  "whatsNew.categoryRules.column": "В таблице категорий есть столбец «Правила» с текстами правил — его можно скрыть."
+  "whatsNew.categoryRules.column": "В таблице категорий есть столбец «Правила» с текстами правил — его можно скрыть.",
+  "categoriesScreen.search": "Найти категорию или подкатегорию",
+  "categoriesScreen.expandAll": "Раскрыть все",
+  "categoriesScreen.collapseAll": "Свернуть все",
+  "categoriesScreen.showArchive": "Показать архив ({count})",
+  "categoriesScreen.hideArchive": "Скрыть архив ({count})",
+  "categoriesScreen.nothingFound": "По запросу «{text}» ничего не найдено",
+  "tour.categoriesTour.search.title": "Поиск и свёрнутые родители",
+  "tour.categoriesTour.search.body": "Поиск ищет и по категориям, и по подкатегориям: найденная подкатегория показана внутри своей категории, совпадение подсвечено. Категории свёрнуты — «Раскрыть все» в шапке таблицы открывает всё. Архив спрятан в конце списка.",
+  "whatsNew.categoryScale.title": "Много категорий — удобно",
+  "whatsNew.categoryScale.search": "Поиск по категориям и подкатегориям: родитель остаётся рядом с найденной подкатегорией.",
+  "whatsNew.categoryScale.collapse": "Категории свёрнуты, «Раскрыть все / Свернуть все» — в шапке; архив — за строкой «Показать архив»."
 }

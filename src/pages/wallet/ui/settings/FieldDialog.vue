@@ -7,8 +7,8 @@ import { FormDialog } from '@/shared/ui/form-dialog'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 
-import { QUIET_FIELD } from '../lib/quiet-field'
-import { storeUpdateInput, useStoreUpdate } from '../model/use-store-edit'
+import { QUIET_FIELD } from '../../lib/quiet-field'
+import { storeUpdateInput, useStoreUpdate } from '../../model/use-store-edit'
 
 /** The edit sheet of «Название» of board 1025421: one required line. */
 const props = defineProps<{ store: Store }>()

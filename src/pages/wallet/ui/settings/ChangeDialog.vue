@@ -15,7 +15,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 
-import { type ChangeWay, storeChange, useMoveTargets, useStoreChangeApply, useStoreChangePlan } from '../model/use-store-change'
+import { type ChangeWay, storeChange, useMoveTargets, useStoreChangeApply, useStoreChangePlan } from '../../model/use-store-change'
 import ChangeOption from './ChangeOption.vue'
 import KindPicker from './KindPicker.vue'
 

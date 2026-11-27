@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import type { LocationQuery } from 'vue-router'
 import { type QueryClient, useMutation } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
@@ -14,7 +15,14 @@ export const CRYPTO_MODULE_ROUTES: readonly string[] = [
   'crypto-positions',
   'capital-asset',
   'capital-position',
-  'crypto-operations',
+]
+
+/**
+ * Views of other pages that belong to the module (Q49): «Операции» › `?view=crypto`. The gate reads the view, not the
+ * route name; `tour` is the view's tour id, which «Что нового» points at.
+ */
+export const CRYPTO_MODULE_VIEWS: readonly { route: string; key: string; value: string; tour: string }[] = [
+  { route: 'transactions', key: 'view', value: 'crypto', tour: 'crypto-operations' },
 ]
 
 /** The screen a crypto route leads to while the module is hidden. */
@@ -23,6 +31,19 @@ export const CRYPTO_MODULE_OFF_ROUTE = 'crypto-module'
 /** Whether a route name belongs to the crypto module. */
 export function isCryptoModuleRoute(name: unknown): boolean {
   return typeof name === 'string' && CRYPTO_MODULE_ROUTES.includes(name)
+}
+
+/** Whether a location shows the module: one of its routes, or its view of another page. */
+export function isCryptoModuleLocation(name: unknown, query: LocationQuery = {}): boolean {
+  return (
+    isCryptoModuleRoute(name) ||
+    CRYPTO_MODULE_VIEWS.some((view) => view.route === name && query[view.key] === view.value)
+  )
+}
+
+/** Whether a «Что нового» point (a route or a view's tour id) shows the module. */
+function isCryptoModulePoint(route: string | undefined): boolean {
+  return isCryptoModuleRoute(route) || CRYPTO_MODULE_VIEWS.some((view) => view.tour === route)
 }
 
 /** The module works from level 3 on (spec E11) and shows unless the user switched it off. */
@@ -88,7 +109,7 @@ interface NewsEntry {
 export function withoutHiddenModule<Entry extends NewsEntry>(entries: readonly Entry[], on: boolean): Entry[] {
   if (on) return [...entries]
   return entries.flatMap((entry) => {
-    const points = entry.points.filter((point) => !isCryptoModuleRoute(point.route))
+    const points = entry.points.filter((point) => !isCryptoModulePoint(point.route))
     return points.length || !entry.points.length ? [{ ...entry, points }] : []
   })
 }

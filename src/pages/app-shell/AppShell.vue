@@ -81,16 +81,14 @@ const { quickAddOpen, openSettings, lock } = useShellActions()
 
 /** On a wallet page and its balance history (board 442549) the bar names the wallet; elsewhere the screen. */
 const tree = useStoreTree()
-/** The wallet of a wallet page and of the pages under it (history, statement, settings): the title, then a crumb. */
-const WALLET_ROUTES: readonly unknown[] = ['wallet', 'wallet-history', 'wallet-statement', 'wallet-settings']
-const storeName = computed(() => {
-  if (!WALLET_ROUTES.includes(route.name)) return null
+/** Its history, statement and settings are the wallet page's `?view=` (Q49): the bar names the wallet on each. */
+const walletName = computed(() => {
+  if (route.name !== 'wallet') return null
   return flattenStoreTree(tree.data.value ?? []).find((node) => node.store.id === route.params.id)?.store.name ?? null
 })
-const walletName = computed(() => (route.name === 'wallet' ? storeName.value : null))
 /** «Бюджет › План ›» before a nested page's title on a desktop: the way back without a Back button (owner, 27.11). */
 const crumbs = computed(() =>
-  breadcrumbs(route, storeName.value).map((crumb) => ({ label: crumb.text ?? t(crumb.key ?? 'app.title'), to: crumb.to })),
+  breadcrumbs(route).map((crumb) => ({ label: t(crumb.key), to: crumb.to })),
 )
 // Home says `No connection` in its own bar, with the rates' age (Currency-2 · 8); the red badge is for the other screens.
 const headerOnline = computed(() => isOnline.value || route.name === 'dashboard')
@@ -211,7 +209,7 @@ const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLEl
         </div>
         <!-- Keyed by the page and its params, not the path: /stores/a → /stores/b gets a fresh
              page (its widgets keep local state per wallet), while a sub-tab of a section
-             (/transactions → /transactions/calendar) keeps the section mounted (rule 17). -->
+             (/transactions?view=calendar) keeps the section mounted (rule 17). -->
         <RouterView :key="pageKey" />
       </PageContainer>
       <!-- A page's own bar (the picked operations) takes the bottom bar's place on a phone. -->

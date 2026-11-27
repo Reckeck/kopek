@@ -35,8 +35,8 @@ const actions = () => [
     icon: ListFilter,
     run: () =>
       void router.push({
-        name: 'crypto-operations',
-        query: { protocol: props.position.protocol, chain: props.position.chain, account: props.position.account_id },
+        name: 'transactions',
+        query: { view: 'crypto', protocol: props.position.protocol, chain: props.position.chain, account: props.position.account_id },
       }),
   },
   { ...copyAmount(props.position.value_usd ?? 0, { currency: 'USD', decimals: 0 }), hidden: !known(props.position.value_usd) },

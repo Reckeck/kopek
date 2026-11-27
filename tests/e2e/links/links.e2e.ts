@@ -30,9 +30,9 @@ const quick = process.env.E2E_QUICK === '1'
 const PAGES = [
   '/',
   '/transactions',
-  '/transactions/calendar',
-  '/transactions/bonuses',
-  '/transactions/crypto',
+  '/transactions?view=calendar',
+  '/transactions?view=bonuses',
+  '/transactions?view=crypto',
   '/automations',
   '/money/regular?view=reminders',
   '/automations/alerts',

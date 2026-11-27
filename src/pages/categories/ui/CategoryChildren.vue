@@ -27,23 +27,25 @@ const line = (node: CategoryNode) =>
   <section class="grid gap-1" data-category-children-list>
     <h3 class="text-xs font-medium text-muted-foreground">{{ t('subcatScreen.children') }}</h3>
     <p v-if="!props.nodes.length" class="py-1 text-sm text-muted-foreground">{{ t('subcatScreen.noChildren') }}</p>
-    <Button
-      v-for="node in props.nodes"
-      :key="node.category.key"
-      variant="ghost"
-      size="block"
-      class="-mx-2 min-h-11 gap-3"
-      :data-category-child="node.category.key"
-      @click="emit('open', node.category.key)"
-    >
-      <span class="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&_svg]:size-3.5">
-        <component :is="categoryIcon(node.category.key, node.category.parent)" aria-hidden="true" />
-      </span>
-      <span class="grid min-w-0 flex-1">
-        <span class="truncate text-sm font-medium" :class="node.category.archived && 'text-muted-foreground'">{{ categoryLabel(node.category, t) }}</span>
-        <span v-if="line(node)" class="truncate text-xs text-muted-foreground">{{ line(node) }}</span>
-      </span>
-    </Button>
+    <div class="-mx-2 grid max-h-[40dvh] gap-1 overflow-y-auto overscroll-contain px-2" data-category-children-scroll>
+      <Button
+        v-for="node in props.nodes"
+        :key="node.category.key"
+        variant="ghost"
+        size="block"
+        class="min-h-11 gap-3"
+        :data-category-child="node.category.key"
+        @click="emit('open', node.category.key)"
+      >
+        <span class="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&_svg]:size-3.5">
+          <component :is="categoryIcon(node.category.key, node.category.parent)" aria-hidden="true" />
+        </span>
+        <span class="grid min-w-0 flex-1">
+          <span class="truncate text-sm font-medium" :class="node.category.archived && 'text-muted-foreground'">{{ categoryLabel(node.category, t) }}</span>
+          <span v-if="line(node)" class="truncate text-xs text-muted-foreground">{{ line(node) }}</span>
+        </span>
+      </Button>
+    </div>
     <Button v-if="!props.archived" variant="outline" class="mt-1 justify-self-start gap-1.5" data-category-child-add @click="emit('add')">
       <Plus class="size-4" />{{ t('subcatScreen.addChild') }}
     </Button>

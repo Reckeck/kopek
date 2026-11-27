@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import { useStoreAutomations } from '@/entities/store'
 import { Switch } from '@/shared/ui/switch'
 
-import { accountFacts } from '../lib/account-facts'
+import { accountFacts } from '../../lib/account-facts'
 import SettingsCard from './SettingsCard.vue'
 import SettingsRow from './SettingsRow.vue'
 

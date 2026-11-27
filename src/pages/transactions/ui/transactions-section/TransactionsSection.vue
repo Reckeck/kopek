@@ -1,35 +1,50 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, provide, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterView, useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 
 import { TxCardPanel } from '@/widgets/tx-card'
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { useEntityNav } from '@/shared/lib/entity-link'
 import { txCardInline } from '@/shared/lib/tx-details'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { PageColumn } from '@/shared/ui/page-container'
-import { RouteTabs } from '@/shared/ui/route-tabs'
+import { Tabs } from '@/shared/ui/tabs'
 
+import { type OpsView, opsViewOf, opsViewQuery, opsViews } from '../../lib/ops-views'
+import TransactionsBonuses from '../../TransactionsBonuses.vue'
+import TransactionsCalendar from '../../TransactionsCalendar.vue'
+import Transactions from '../../Transactions.vue'
+import CryptoView from '../crypto-view/CryptoView.vue'
 import { OPS_DAY_ASIDE_ID, OPS_TOOLBAR, OPS_TOOLBAR_ID, opsSwitchHidden } from './ops-toolbar'
 
 /**
- * «Operations»: the list and the spending calendar as a segmented switch (boards 438602, 375046); the
- * phone's list has none (board 437738): its search row leads to the calendar. Bonuses and the crypto
- * module's operations have no board: the list's filter dialog leads to them.
- * The page under it puts its own filter and export into the row beside the switch.
+ * «Operations» as one page (Q33/Q49): the list, the spending calendar (boards 438602, 375046), the bonuses and, with
+ * the crypto module on, its operations as a segmented switch over `?view=`; the phone's list has none (board 437738):
+ * its search row leads to the calendar and its filter dialog to the bonuses and crypto views.
+ * The view under it puts its own filter and export into the row beside the switch.
  * One reading column (owner, 27.11); on a wide window the list's operation card opens beside it as the sticky detail
  * panel (board 438825, Q32), and the calendar's chosen day likewise.
  */
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const phone = useIsPhone()
 provide(OPS_TOOLBAR, true)
 
+const crypto = useCryptoModule()
+const view = computed<OpsView>({
+  get: () => opsViewOf(route.query.view, crypto.on.value),
+  // A view starts clean, as the separate pages did: the list's filter or the calendar's `?day=` belong to their view.
+  set: (next) => void router.push({ query: opsViewQuery(next) }),
+})
+const VIEWS = { list: Transactions, calendar: TransactionsCalendar, bonuses: TransactionsBonuses, crypto: CryptoView }
+
 const nav = useEntityNav()
 const wide = useMediaQuery('(min-width: 1024px)')
-const inline = computed(() => wide.value && route.name === 'transactions')
+const inline = computed(() => wide.value && view.value === 'list')
 watchEffect(() => {
   txCardInline.value = inline.value
 })
@@ -37,17 +52,18 @@ onScopeDispose(() => {
   txCardInline.value = false
 })
 /** A wide window's calendar: the chosen day's panel is a column from the switch's row down, only while a day is open. */
-const dayAside = computed(() => wide.value && route.name === 'transactions-calendar')
+const dayAside = computed(() => wide.value && view.value === 'calendar')
 const cardId = computed(() => (inline.value && nav.top.value?.kind === 'tx' ? nav.top.value.id : null))
 
-const switchShown = computed(
-  () => !(phone.value && route.name === 'transactions') && !opsSwitchHidden.value,
-)
+const switchShown = computed(() => !(phone.value && view.value === 'list') && !opsSwitchHidden.value)
 
-const tabs = computed(() => [
-  { name: 'transactions', label: t('transactions.tab.list') },
-  { name: 'transactions-calendar', label: t('transactions.tab.calendar') },
-])
+const LABELS: Record<OpsView, string> = {
+  list: 'transactions.tab.list',
+  calendar: 'transactions.tab.calendar',
+  bonuses: 'opsViews.bonuses',
+  crypto: 'opsViews.crypto',
+}
+const tabs = computed(() => opsViews(crypto.on.value).map((value) => ({ value, label: t(LABELS[value]) })))
 </script>
 
 <template>
@@ -56,13 +72,13 @@ const tabs = computed(() => [
     <div class="flex flex-wrap items-center gap-3">
       <!-- On a phone the switch fills the row; the calendar's month joins it when both fit, else wraps under it. -->
       <div v-if="switchShown" class="flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
-        <RouteTabs :tabs="tabs" look="segmented" />
+        <Tabs v-model="view" :tabs="tabs" look="segmented" data-ops-views />
       </div>
       <!-- A list narrowed by an open card: the filters take a row of their own under the switch instead of
            breaking into a ragged second line (owner, 27.11). -->
       <div :id="OPS_TOOLBAR_ID" class="flex min-w-0 flex-1 items-center gap-3 empty:hidden max-md:basis-auto @max-[46rem]:basis-full" />
     </div>
-    <div class="min-w-0" data-tour="section-content"><RouterView /></div>
+    <div class="min-w-0" data-tour="section-content"><component :is="VIEWS[view]" :key="view" /></div>
     <template #panel>
       <!-- The calendar's chosen day (a DetailPanel teleported in): stretched to the row, so the panel sticks. -->
       <div v-if="dayAside" :id="OPS_DAY_ASIDE_ID" class="shrink-0 self-stretch empty:hidden" />

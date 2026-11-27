@@ -43,6 +43,8 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'profile-trigger', key: 'dashboard.contextMenu', side: 'bottom' },
   ],
   wallet: [
+    // «Счёт · История остатка · Выписка» (Q49): the account's views on one page.
+    { target: 'wallet-views', key: 'walletViews.switch', side: 'bottom' },
     { target: 'account-actions', key: 'wallet.actions', side: 'bottom' },
     { target: 'account-about', key: 'wallet.about', side: 'top' },
   ],
@@ -179,9 +181,6 @@ export const TOURLESS_ROUTES: Record<string, string> = {
     ]),
   ),
   'workflow-edit': 'The same editor as workflow-new; it shows that tour (TOUR_ALIASES).',
-  stores: 'A redirect to «Капитал» kept for the backend links (Q37); the Capital tour covers it.',
-  'money-health': 'A redirect to the Budget page (Q33): the placeholder never became a screen.',
-  'automations-sources': 'A redirect to Settings › «Источники данных» (Q33); the settings-sources tour covers it.',
 }
 
 /**
@@ -190,6 +189,14 @@ export const TOURLESS_ROUTES: Record<string, string> = {
  */
 export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, string> }> = {
   contacts: { key: 'view', tours: { contacts: 'contacts-list' } },
+  wallet: {
+    key: 'view',
+    tours: { history: 'wallet-history', statement: 'wallet-statement', settings: 'wallet-settings' },
+  },
+  transactions: {
+    key: 'view',
+    tours: { calendar: 'transactions-calendar', bonuses: 'transactions-bonuses', crypto: 'crypto-operations' },
+  },
   'money-regular': {
     key: 'view',
     tours: { calendar: 'money-payments-calendar', utilities: 'money-utilities', reminders: 'automations-reminders' },

@@ -47,15 +47,15 @@ const back = computed(() => backFromQuery(route.query))
 
 const { query: txs, rows, total } = useTxPages(filter)
 
-/** Bonuses and the crypto module's operations have no board: the filter dialog's last rows lead there. */
+/** Bonuses and the crypto module's operations have no board: the filter dialog's last rows lead to those views. */
 const crypto = useCryptoModule()
 const elsewhere = computed(() => [
-  { name: 'transactions-bonuses', label: t('transactions.tab.bonuses') },
-  ...(crypto.on.value ? [{ name: 'crypto-operations', label: t('cryptoTrack.operations.title') }] : []),
+  { view: 'bonuses', label: t('transactions.tab.bonuses') },
+  ...(crypto.on.value ? [{ view: 'crypto', label: t('cryptoTrack.operations.title') }] : []),
 ])
-function leave(name: string, close: () => void) {
+function leave(view: string, close: () => void) {
   close()
-  void router.push({ name })
+  void router.push({ query: { view } })
 }
 
 /** The day totals are in the base currency: the summary has its rate. */
@@ -124,7 +124,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
               class="shrink-0"
               :aria-label="t('transactions.tab.calendar')"
               data-ops-calendar
-              @click="router.push({ name: 'transactions-calendar' })"
+              @click="router.push({ query: { view: 'calendar' } })"
             >
               <Calendar class="size-5" />
             </Button>
@@ -132,12 +132,12 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
           <template v-if="inSection" #links="{ close }">
             <Button
               v-for="link in elsewhere"
-              :key="link.name"
+              :key="link.view"
               variant="ghost"
               class="h-auto min-h-13 w-full justify-between gap-3 rounded-none px-0 py-2 text-lead font-medium hover:bg-transparent
                 active:bg-transparent data-[state=open]:bg-transparent"
-              :data-ops-link="link.name"
-              @click="leave(link.name, close)"
+              :data-ops-link="link.view"
+              @click="leave(link.view, close)"
             >
               {{ link.label }}<ChevronRight class="size-4 text-muted-foreground" />
             </Button>

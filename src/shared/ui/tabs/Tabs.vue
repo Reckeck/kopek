@@ -8,10 +8,12 @@ import { DropdownMenu } from '@/shared/ui/dropdown-menu'
 import { MENU_ITEM_CLASS } from '@/shared/ui/context-menu'
 import { cn } from '@/shared/lib/utils'
 
-import { TAB_CLASS as TAB, TAB_LIST_CLASS } from './tab-classes'
+import { SEGMENT_CLASS, SEGMENT_LIST_CLASS, TAB_CLASS, TAB_LIST_CLASS } from './tab-classes'
 import type { TabsProps } from './tabs.types'
 
-const props = withDefaults(defineProps<TabsProps>(), { more: () => [], moreLabel: '', fill: false })
+const props = withDefaults(defineProps<TabsProps>(), { more: () => [], moreLabel: '', fill: false, look: 'pill' })
+const TAB = computed(() => (props.look === 'segmented' ? SEGMENT_CLASS : TAB_CLASS))
+const LIST = computed(() => (props.look === 'segmented' ? SEGMENT_LIST_CLASS : TAB_LIST_CLASS))
 
 const emit = defineEmits<{ 'update:modelValue': [string] }>()
 
@@ -31,7 +33,7 @@ const panes = computed(() => [...props.tabs, ...props.more].filter((tab) => slot
     @update:model-value="(value) => emit('update:modelValue', String(value))"
   >
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <TabsList :class="cn(TAB_LIST_CLASS, props.fill && 'w-full')">
+      <TabsList :class="cn(LIST, props.fill && 'w-full')">
         <TabsTrigger v-for="tab in props.tabs" :key="tab.value" :value="tab.value" :class="cn(TAB, props.fill && 'flex-1 justify-center max-md:px-2 pointer-coarse:h-10')">
           {{ tab.label }}
         </TabsTrigger>

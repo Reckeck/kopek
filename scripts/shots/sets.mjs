@@ -89,7 +89,7 @@ const before = [
   { name: 'home', route: '/', scenarios: ALL, canvas: { board: 'Home', frame: '1.' } },
   { name: 'stores', route: '/capital', scenarios: ['year', 'empty', 'stress'] },
   { name: 'transactions', route: '/transactions', scenarios: ['year', 'empty'], canvas: { board: 'Ops-1', frame: '1.' } },
-  { name: 'calendar', route: '/transactions/calendar', canvas: { board: 'Ops-1', frame: '5.' } },
+  { name: 'calendar', route: '/transactions?view=calendar', canvas: { board: 'Ops-1', frame: '5.' } },
   { name: 'flow', route: '/money/where', scenarios: ['year', 'stress'], canvas: { board: 'Money-1', frame: '1.' } },
   { name: 'saldo', route: '/money', canvas: { board: 'Money-3', frame: '15.' } },
   { name: 'wealth', route: '/capital' },
@@ -166,10 +166,10 @@ const stage2b = [
     steps: [{ click: '[data-health-fund-setup]' }, { wait: 400 }],
     canvas: { board: 'Money-3', frame: '17.' },
   },
-  { name: 'calc', route: '/money/calculator', steps: [{ wait: 1500 }], canvas: { board: 'Money-3', frame: '18.' } },
+  { name: 'calc', route: '/tools/calculator', steps: [{ wait: 1500 }], canvas: { board: 'Money-3', frame: '18.' } },
   {
     name: 'calc-compare',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [
       { wait: 1200 },
       { click: '[data-calc-compare]' },
@@ -183,25 +183,25 @@ const stage2b = [
   },
   {
     name: 'calc-compare-menu',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [{ wait: 1200 }, { click: '[data-calc-compare]' }, { click: '[data-calc-compare-menu] label:nth-of-type(1)' }, { wait: 800 }],
     canvas: { board: 'Money-4', frame: '22.' },
   },
   {
     name: 'calc-contribution',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [{ click: '[data-calc-mode="contribution"]' }, { fill: ['#calc-target', '20000'] }, { wait: 900 }],
     canvas: { board: 'Money-3', frame: '19.' },
   },
   {
     name: 'calc-prefill',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [{ click: '[data-calc-prefill] button' }, { wait: 300 }],
     phone: false,
   },
   {
     name: 'calc-withdrawal',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [
       { click: '[data-calc-advanced] button' },
       { click: '#calc-withdrawal-on' },
@@ -210,7 +210,7 @@ const stage2b = [
     ],
     canvas: { board: 'Money-3', frame: '21.' },
   },
-  { name: 'calc-goal', route: '/money/calculator', steps: [{ click: '[data-calc-goal]' }, { wait: 400 }], phone: false },
+  { name: 'calc-goal', route: '/tools/calculator', steps: [{ click: '[data-calc-goal]' }, { wait: 400 }], phone: false },
   { name: 'investments', route: '/capital?open=invest', scenarios: ['year', 'empty'], canvas: { board: 'Money-2', frame: '13.' } },
   {
     name: 'trade-record',
@@ -338,9 +338,9 @@ const stage3 = [
   { name: 'ops-select', route: '/transactions', steps: [{ wait: 600 }, ...PICK_TWO], canvas: { board: 'Ops-1', frame: '4.' } },
   { name: 'ops-select-category', route: '/transactions', steps: [{ wait: 600 }, ...PICK_TWO, { desktop: [{ click: { text: 'Категория', within: '[data-tx-bulk]' } }] }, { phone: [{ click: '[data-tx-bulk] button[aria-label="Изменить"]' }, { wait: 300 }, { click: { text: 'Категория', within: '[role="dialog"]' } }] }, { wait: 400 }] },
   { name: 'ops-select-deleted', route: '/transactions', steps: [{ wait: 600 }, ...PICK_TWO, { desktop: [{ click: { text: 'Удалить', within: '[data-tx-bulk]' } }] }, { phone: [{ click: '[data-tx-bulk] button[aria-label="Удалить"]' }] }, { wait: 600 }] },
-  { name: 'ops-calendar', route: '/transactions/calendar', canvas: { board: 'Ops-1', frame: '5.' } },
+  { name: 'ops-calendar', route: '/transactions?view=calendar', canvas: { board: 'Ops-1', frame: '5.' } },
   { name: 'ops-contacts', route: '/contacts', steps: [{ wait: 600 }], canvas: { board: 'Ops-1', frame: '6.' } },
-  { name: 'ops-bonuses', route: '/transactions/bonuses', canvas: { board: 'Ops-2', frame: '12.' } },
+  { name: 'ops-bonuses', route: '/transactions?view=bonuses', canvas: { board: 'Ops-2', frame: '12.' } },
   { name: 'ops-contact-menu', route: '/contacts?contact=mock-contact-mom', steps: [{ desktop: [{ click: '[data-contact-account] button[aria-label="Ещё"]' }] }], canvas: { board: 'Ops-2', frame: '7.' } },
   {
     name: 'ops-contact-paste',
@@ -354,13 +354,13 @@ const stage3 = [
     canvas: { board: 'Ops-2', frame: '9.' } },
   {
     name: 'ops-bonus-new',
-    route: '/transactions/bonuses',
+    route: '/transactions?view=bonuses',
     steps: [{ wait: 400 }, { click: '[data-tour="bonuses-add"]' }, { fill: ['#program-name', 'Тинькофф кешбэк'] }, { wait: 300 }],
     canvas: { board: 'Ops-2', frame: '13.' },
   },
   {
     name: 'ops-bonus-step2',
-    route: '/transactions/bonuses',
+    route: '/transactions?view=bonuses',
     steps: [
       { wait: 400 },
       { click: '[data-tour="bonuses-add"]' },

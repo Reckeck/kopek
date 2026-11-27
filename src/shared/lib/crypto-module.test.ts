@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { CRYPTO_MODULE_ROUTES, cryptoModuleOn, isCryptoModuleRoute, withoutHiddenModule } from './crypto-module'
+import {
+  CRYPTO_MODULE_ROUTES,
+  cryptoModuleOn,
+  isCryptoModuleLocation,
+  isCryptoModuleRoute,
+  withoutHiddenModule,
+} from './crypto-module'
 
 describe('crypto module', () => {
   it('is on only at level 3 and not switched off', () => {
@@ -18,10 +24,18 @@ describe('crypto module', () => {
     expect(isCryptoModuleRoute(undefined)).toBe(false)
   })
 
+  it('gates the Operations crypto view by the view, not the route name (Q49)', () => {
+    expect(isCryptoModuleLocation('transactions', { view: 'crypto' })).toBe(true)
+    expect(isCryptoModuleLocation('transactions', { view: 'calendar' })).toBe(false)
+    expect(isCryptoModuleLocation('transactions')).toBe(false)
+    expect(isCryptoModuleLocation('capital-crypto')).toBe(true)
+  })
+
   it('drops the news that point at the hidden module, an entry left empty with them', () => {
     const entries = [
       { id: 'mixed', points: [{ route: 'money-wealth' }, { route: 'capital-crypto' }] },
       { id: 'crypto', points: [{ route: 'crypto-positions' }] },
+      { id: 'view', points: [{ route: 'crypto-operations' }] },
       { id: 'plain', points: [] },
     ]
     expect(withoutHiddenModule(entries, true)).toEqual(entries)

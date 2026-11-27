@@ -1,5 +1,5 @@
 // The crypto operations screen is read-only (spec D14, E10): a crypto record is kept by hand
-// elsewhere, here it is only listed. Static: reads the sources of the screen's two slices.
+// elsewhere, here it is only listed. Static: reads the sources of the widget and the view.
 //
 // - the only backend call is `crypto_list_operations`; no `crypto_create_`, `crypto_delete_`,
 //   `crypto_remove_`, `crypto_add_` command;
@@ -15,7 +15,8 @@ import { describe, it } from 'vitest'
 import { expectNone, ROOT } from './lib/report'
 import { lineOf, walk } from './lib/walk'
 
-const SLICES = ['src/widgets/crypto-operations', 'src/pages/crypto-operations']
+// The list's widget and the Operations page's crypto view (`?view=crypto`, Q49) that shows it.
+const SLICES = ['src/widgets/crypto-operations', 'src/pages/transactions/ui/crypto-view']
 const ALLOWED_CALL = 'crypto_list_operations'
 
 const CALL = /\bcall(?:<[^>(]*>)?\(\s*['"`]([^'"`]+)['"`]/g

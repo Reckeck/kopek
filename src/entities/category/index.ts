@@ -14,5 +14,6 @@ export {
   subtitleParts,
   type SubtitlePart,
 } from './lib/category-tree'
+export { type MatchPart, matchParts } from './lib/match-parts'
 export { subtitleText } from './lib/category-subtitle'
 export { CATEGORIZATION_RULES_KEY, useCategorizationRules } from './model/use-categorization-rules'

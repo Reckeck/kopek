@@ -118,5 +118,16 @@
   "categoriesScreen.details.rulesOrder": "The order is shared by all categories: the first matching rule wins.",
   "whatsNew.categoryRules.title": "Rules live inside a category",
   "whatsNew.categoryRules.panel": "A category’s rules are in its panel now: add, reorder, switch on/off and delete. The separate “Rules” tab is gone.",
-  "whatsNew.categoryRules.column": "The categories table has a “Rules” column with the rule texts — you can hide it."
+  "whatsNew.categoryRules.column": "The categories table has a “Rules” column with the rule texts — you can hide it.",
+  "categoriesScreen.search": "Find a category or subcategory",
+  "categoriesScreen.expandAll": "Expand all",
+  "categoriesScreen.collapseAll": "Collapse all",
+  "categoriesScreen.showArchive": "Show archive ({count})",
+  "categoriesScreen.hideArchive": "Hide archive ({count})",
+  "categoriesScreen.nothingFound": "Nothing found for “{text}”",
+  "tour.categoriesTour.search.title": "Search and collapsed parents",
+  "tour.categoriesTour.search.body": "The search covers categories and subcategories: a found subcategory is shown inside its category with the match marked. Categories start collapsed — «Expand all» in the table head opens them. The archive waits at the end of the list.",
+  "whatsNew.categoryScale.title": "Many categories, made easy",
+  "whatsNew.categoryScale.search": "Search over categories and subcategories: the parent stays next to the subcategory found.",
+  "whatsNew.categoryScale.collapse": "Categories start collapsed, «Expand all / Collapse all» is in the head; the archive sits behind «Show archive»."
 }

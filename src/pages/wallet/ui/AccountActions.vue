@@ -11,6 +11,8 @@ import { ActionMenu } from '@/shared/ui/action-menu'
 import { Button } from '@/shared/ui/button'
 import type { UiAction } from '@/shared/ui/context-menu'
 
+import { walletLocation } from '../lib/wallet-views'
+
 /**
  * The account's chips (board 386151, Chips): «Перевести» opens Quick add on a transfer from it,
  * «Сверить» the reconcile sheet (board 1025156), «Ещё» the rest — with «Новый субсчёт» (`addSub`) when the account
@@ -28,7 +30,7 @@ const more = computed<UiAction[]>(() => [
     icon: Settings,
     label: t('accountScreen.menu.settings'),
     opens: true,
-    run: () => void router.push({ name: 'wallet-settings', params: { id: props.storeId } }),
+    run: () => void router.push(walletLocation(props.storeId, 'settings')),
   },
   {
     id: 'operations',

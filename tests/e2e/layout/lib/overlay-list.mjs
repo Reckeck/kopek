@@ -77,6 +77,8 @@ export const OVERLAYS = [
   { id: 'budget', route: '/money', phone: true, open: [{ query: { new: 'limit' } }], layer: overlay('budget'), keys: ['new'] },
   { id: 'limit', route: '/money', phone: true, open: [{ query: { new: 'limit', category: 'groceries' } }], layer: overlay('limit'), keys: ['new'] },
   { id: 'goal', route: '/money', phone: true, open: [{ click: '[data-plan-goal]' }], layer: overlay('goal') },
+  // An account's settings (Q49): a sheet over its page, `?view=settings`, from «О счёте» › «Изменить».
+  { id: 'wallet-settings', route: '/stores/{store:bank}', phone: true, open: [{ click: '[data-account-card="about"] a' }], layer: overlay('wallet-settings'), keys: ['view'] },
   // «Настроить бюджет» (Q36): the sheet from the Budget page's head.
   { id: 'budget-settings', route: '/money', phone: true, open: [{ click: '[data-budget-settings]' }], layer: overlay('budget-settings') },
   // «Категории и правила»: a category's actions, its editor, a rule's editor, the delete question.

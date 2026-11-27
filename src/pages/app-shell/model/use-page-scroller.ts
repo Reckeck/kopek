@@ -1,6 +1,8 @@
 import { type Ref, computed, ref } from 'vue'
 import { useResizeObserver, useScroll } from '@vueuse/core'
 
+import { PAGE_SCROLL_PADDING_BOTTOM } from '../lib/page-bottom'
+
 /**
  * The page scroller's state for the shell (owner, 27.11):
  * - `--page-view-height`: the scroller's own height, for the pages' sticky detail panels (Q32);
@@ -21,6 +23,7 @@ export function usePageScroller(
   const scrolled = computed(() => !fullscreen.value && scrollTop.value > 0)
   const scrollerStyle = computed(() => ({
     '--page-bottom-inset': bottomInset.value,
+    scrollPaddingBottom: PAGE_SCROLL_PADDING_BOTTOM,
     ...(viewHeight.value ? { '--page-view-height': `${viewHeight.value}px` } : {}),
   }))
   return { scrolled, scrollerStyle }

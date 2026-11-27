@@ -7,7 +7,7 @@ export const WHATS_NEW_CONTEXT_MENU: WhatsNewEntry[] = [
     date: '2026-11-27',
     points: [
       { key: 'rows', route: 'dashboard' },
-      { key: 'operations', route: 'stores' },
+      { key: 'operations', route: 'money-wealth' },
       { key: 'touch', route: 'contacts' },
     ],
   },

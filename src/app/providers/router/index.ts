@@ -38,73 +38,20 @@ export const router = createRouter({
           meta: { i18n: 'nav.section.capital', group: 'wealth' },
         },
         {
-          // «Счета» became «Капитал» (owner, 27.11; Q37). Kept only for the backend's links by name (`routes.rs`,
-          // STORES); the account pages below keep their `/stores/:id…` paths.
-          path: 'stores',
-          name: 'stores',
-          redirect: (to) => ({ name: 'money-wealth', query: to.query, hash: to.hash }),
-        },
-        {
+          // An account (board 386151): its balance history, its statement and its settings sheet are its `?view=` (Q49:
+          // no `/stores/:id/history|statement|settings`).
           path: 'stores/:id',
           name: 'wallet',
           component: () => import('@/pages/wallet').then((page) => page.WalletPage),
           meta: { i18n: 'nav.wallets' },
         },
         {
-          // An account's balance by day (board 442549): its sum box leads here.
-          path: 'stores/:id/history',
-          name: 'wallet-history',
-          component: () => import('@/pages/wallet').then((page) => page.AccountHistoryPage),
-          meta: { i18n: 'accountScreen.history.title' },
-        },
-        {
-          // An account's statement (board 442759): «Выписка» of the balance history.
-          path: 'stores/:id/statement',
-          name: 'wallet-statement',
-          component: () => import('@/pages/wallet').then((page) => page.AccountStatementPage),
-          meta: { i18n: 'accountScreen.statement.title' },
-        },
-        {
-          path: 'stores/:id/settings',
-          name: 'wallet-settings',
-          component: () => import('@/pages/wallet-settings').then((page) => page.WalletSettingsPage),
-          meta: { i18n: 'walletSettings.nav' },
-        },
-        {
+          // «Операции» (boards 438602, 375046): the list, the calendar, the bonuses and the crypto module's operations are
+          // its `?view=` (Q33/Q49: no `/transactions/calendar|bonuses|crypto`).
           path: 'transactions',
+          name: 'transactions',
           component: () => import('@/pages/transactions').then((page) => page.TransactionsSection),
-          children: [
-            {
-              path: '',
-              name: 'transactions',
-              component: () => import('@/pages/transactions').then((page) => page.Transactions),
-              meta: { i18n: 'nav.transactions' },
-            },
-            {
-              // Contacts left the Transactions section; old links keep their query.
-              path: 'contacts',
-              redirect: (to) => ({ name: 'contacts', query: to.query, hash: to.hash }),
-            },
-            {
-              // What the crypto module read from its sources; the filter is in the query (spec E10).
-              path: 'crypto',
-              name: 'crypto-operations',
-              component: () => import('@/pages/crypto-operations').then((page) => page.CryptoOperations),
-              meta: { i18n: 'cryptoTrack.operations.title' },
-            },
-            {
-              path: 'calendar',
-              name: 'transactions-calendar',
-              component: () => import('@/pages/transactions').then((page) => page.TransactionsCalendar),
-              meta: { i18n: 'nav.transactions' },
-            },
-            {
-              path: 'bonuses',
-              name: 'transactions-bonuses',
-              component: () => import('@/pages/transactions').then((page) => page.TransactionsBonuses),
-              meta: { i18n: 'nav.transactions' },
-            },
-          ],
+          meta: { i18n: 'nav.transactions' },
         },
         {
           // «Люди» (board 847604): debts both ways, the people, the open events and the debts; the whole contact list is its

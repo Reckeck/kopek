@@ -6,9 +6,9 @@ import { FormDialog } from '@/shared/ui/form-dialog'
 import { FormField } from '@/shared/ui/form-field'
 import { Textarea } from '@/shared/ui/textarea'
 
-import { accountSwatches, normalizeColor } from '../lib/account-colors'
-import { QUIET_FIELD } from '../lib/quiet-field'
-import { storeUpdateInput, useStoreUpdate } from '../model/use-store-edit'
+import { accountSwatches, normalizeColor } from '../../lib/account-colors'
+import { QUIET_FIELD } from '../../lib/quiet-field'
+import { storeUpdateInput, useStoreUpdate } from '../../model/use-store-edit'
 import ColorSwatches from './ColorSwatches.vue'
 
 /**

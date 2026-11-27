@@ -7,6 +7,7 @@ import { ChevronRight } from 'lucide-vue-next'
 import { accountGroupOf, countsInLeftToday, useStoreAutomations } from '@/entities/store'
 import { Card } from '@/shared/ui/card'
 
+import { walletLocation } from '../lib/wallet-views'
 import AccountCardHead from './AccountCardHead.vue'
 
 /**
@@ -33,7 +34,7 @@ const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3
     <AccountCardHead
       :title="t('accountScreen.about.title')"
       :link="t('accountScreen.about.edit')"
-      :to="{ name: 'wallet-settings', params: { id: props.store.id } }"
+      :to="walletLocation(props.store.id, 'settings')"
     />
     <div class="px-4 pb-3">
       <div v-for="row in rows" :key="row.key" :class="ROW">

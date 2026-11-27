@@ -18,8 +18,8 @@ const { t } = useI18n()
 const tree = useStoreTree()
 
 const operations = computed(() => ({
-  name: 'crypto-operations',
-  query: { protocol: props.position.protocol, chain: props.position.chain, account: props.position.account_id },
+  name: 'transactions',
+  query: { view: 'crypto', protocol: props.position.protocol, chain: props.position.chain, account: props.position.account_id },
 }))
 const store = computed(() => {
   const id = props.position.store_id

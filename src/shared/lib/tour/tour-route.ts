@@ -2,8 +2,8 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import { VIEW_TOURS } from './tours'
 
-/** Routes that show one wallet: a tour there needs a wallet to show. */
-const WALLET_ROUTES = new Set(['wallet', 'wallet-history', 'wallet-statement', 'wallet-settings'])
+/** The route that shows one wallet (its history, statement and settings are its views, Q49): a tour needs a wallet. */
+const WALLET_ROUTE = 'wallet'
 /** A What's-new point may open a settings group instead of a screen. */
 const SETTINGS_PREFIX = 'settings:'
 
@@ -22,9 +22,12 @@ export function tourLocation(route: string, walletId: string | null): RouteLocat
   // A view's tour (Q33) opens its page on that view.
   for (const [page, views] of Object.entries(VIEW_TOURS)) {
     const view = Object.entries(views.tours).find(([, id]) => id === route)?.[0]
-    if (view) return { name: page, query: { [views.key]: view, tour: route } }
+    if (!view) continue
+    const query = { [views.key]: view, tour: route }
+    if (page !== WALLET_ROUTE) return { name: page, query }
+    return walletId ? { name: page, params: { id: walletId }, query } : null
   }
-  if (WALLET_ROUTES.has(route)) {
+  if (route === WALLET_ROUTE) {
     return walletId ? { name: route, params: { id: walletId }, query: { tour: route } } : null
   }
   return { name: route, query: { tour: route } }

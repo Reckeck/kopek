@@ -1,6 +1,6 @@
 import type { RouteRecordRaw, Router } from 'vue-router'
 
-import { CRYPTO_MODULE_OFF_ROUTE, isCryptoModuleRoute, resolveCryptoModule } from '@/shared/lib/crypto-module'
+import { CRYPTO_MODULE_OFF_ROUTE, isCryptoModuleLocation, resolveCryptoModule } from '@/shared/lib/crypto-module'
 
 import { queryClient } from '../query'
 
@@ -51,12 +51,13 @@ export const cryptoRoutes: RouteRecordRaw = {
 }
 
 /**
- * A crypto screen opens only while the module is on (level 3 and not switched off); otherwise its explain screen, with
+ * A crypto screen (or the module's view of another page, `/transactions?view=crypto`) opens only while the module is
+ * on (level 3 and not switched off); otherwise its explain screen, with
  * where the user was going in `?from=`. A locked vault answers nothing here: the unlock guard decides.
  */
 export function guardCryptoModule(router: Router) {
   router.beforeEach(async (to) => {
-    if (!isCryptoModuleRoute(to.name)) return true
+    if (!isCryptoModuleLocation(to.name, to.query)) return true
     const on = await resolveCryptoModule(queryClient)
     return on === false ? { name: CRYPTO_MODULE_OFF_ROUTE, query: { from: to.fullPath } } : true
   })

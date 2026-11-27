@@ -109,13 +109,11 @@ test('the phone Lock row asks the vault to lock', async ({ app }) => {
 })
 
 // The tools page: each row opens its screen; the old calculator address lands on the new one.
-test('«Инструменты» opens the calculator, the converter and the rates; the old calculator link redirects', async ({
-  app,
-}) => {
+test('«Инструменты» opens the calculator, the converter and the rates', async ({ app }) => {
   await app.unlock()
   await app.at('/')
   await app.page.eval(
-    `const gp = document.querySelector('#app').__vue_app__.config.globalProperties; await gp.$router.push('/money/calculator?scenario=x'); return true`,
+    `const gp = document.querySelector('#app').__vue_app__.config.globalProperties; await gp.$router.push('/tools/calculator?scenario=x'); return true`,
   )
   await app.waitFor(`${ROUTE}.path === '/tools/calculator'`, 'the calculator under «Инструменты»')
   expect(await app.page.eval(`${ROUTE}.query.scenario`)).toBe('x')
