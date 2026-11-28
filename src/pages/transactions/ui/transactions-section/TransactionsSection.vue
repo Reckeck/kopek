@@ -74,9 +74,12 @@ const tabs = computed(() => opsViews(crypto.on.value).map((value) => ({ value, l
       <div v-if="switchShown" class="flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
         <Tabs v-model="view" :tabs="tabs" look="segmented" data-ops-views />
       </div>
-      <!-- A list narrowed by an open card: the filters take a row of their own under the switch instead of
-           breaking into a ragged second line (owner, 27.11). -->
-      <div :id="OPS_TOOLBAR_ID" class="flex min-w-0 flex-1 items-center gap-3 empty:hidden max-md:basis-auto @max-[46rem]:basis-full" />
+      <!-- The controls take a row of their own under the switch, whether or not the operation card is open, so
+           opening the panel moves nothing (rule 17, Q57); only a very wide window puts both on one line. -->
+      <div
+        :id="OPS_TOOLBAR_ID"
+        class="flex min-w-0 flex-1 basis-full items-center gap-3 empty:hidden max-md:basis-auto min-[1800px]:basis-0"
+      />
     </div>
     <div class="min-w-0" data-tour="section-content"><component :is="VIEWS[view]" :key="view" /></div>
     <template #panel>
