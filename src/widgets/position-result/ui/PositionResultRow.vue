@@ -8,7 +8,8 @@ import { Money } from '@/entities/currency'
 import { CHAIN_LABELS } from '@/shared/lib/chains'
 import { formatPct } from '@/shared/lib/format'
 import { ListRow } from '@/shared/ui/list-row'
-import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
+import { EntityMenu } from '@/shared/ui/entity-menu'
+import { useCopyAmountAction } from '@/shared/ui/row-menu'
 
 import { positionTitle } from '@/entities/crypto-position'
 import type { PositionResultRowProps } from '../position-result.types'
@@ -24,11 +25,9 @@ const { t } = useI18n()
 
 const target = computed(() => ({ name: 'capital-position', params: { id: props.position.id } }))
 const router = useRouter()
-const openAction = useOpenAction()
 const copyAmount = useCopyAmountAction()
-/** A right click (a long press on touch): the position, the operations of its protocol and network, its worth. */
+/** A right click (a long press on touch): «Open», the operations of its protocol and network, its worth, then the card's (pin). */
 const actions = () => [
-  openAction(() => void router.push(target.value)),
   {
     id: 'operations',
     label: t('positionScreen.operations'),
@@ -52,7 +51,7 @@ defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
-  <RowMenu :actions="actions" :sheet="{ title: positionTitle(props.position) }">
+  <EntityMenu :target="{ kind: 'defi_position', id: props.position.id }" :title="positionTitle(props.position)" :actions="actions()">
   <RouterLink
     v-bind="$attrs"
     :to="target"
@@ -83,5 +82,5 @@ defineOptions({ inheritAttrs: false })
     </ListRow>
     <ChevronRight class="size-4.5 shrink-0 text-tertiary" />
   </RouterLink>
-  </RowMenu>
+  </EntityMenu>
 </template>

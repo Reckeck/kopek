@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { TxLegView } from '@/shared/lib/transactions'
 
-import { exchangeLegs, rowLine } from './row-line'
+import { exchangeLegs, rowLine, rowLineParts } from './row-line'
 
 const names = {
   sideLabel: (side: AccountRef) => ('store' in side ? side.store : 'outside'),
@@ -75,5 +75,33 @@ describe('exchangeLegs', () => {
   it('keeps legs of one asset as they are', () => {
     const legs = [leg('-100', 'RUB'), leg('100', 'RUB')]
     expect(exchangeLegs(legs)).toEqual({ shown: legs, given: null })
+  })
+})
+
+describe('rowLineParts', () => {
+  it('keeps the accounts and contacts the line names as entities, the lead its wallet', () => {
+    const tx = transfer({ store: 'tinkoff' }, { contact: { contact_id: 'oleg', account_id: null } })
+    const parts = rowLineParts(tx, { kind: 'transfer', title: 'Перевод', storeId: null, lead: '' }, names)
+    expect(parts).toEqual([
+      [
+        { text: 'tinkoff', target: { kind: 'store', id: 'tinkoff' } },
+        { text: ' → ' },
+        { text: 'oleg', target: { kind: 'contact', id: 'oleg' } },
+      ],
+    ])
+    const lead = {
+      kind: 'payment' as const,
+      title: 'x',
+      storeId: null,
+      lead: 'Тинькофф',
+      leadTarget: { kind: 'store' as const, id: 'tinkoff' },
+    }
+    const payment = {
+      payment: { meta, store_id: 'tinkoff', asset: { symbol: 'RUB' }, amount: '1', fee: null, to: { raw: 'Shop' } },
+    } as unknown as Transaction
+    expect(rowLineParts(payment, lead, { ...names, sideLabel: () => 'Shop' })).toEqual([
+      [{ text: 'Тинькофф', target: { kind: 'store', id: 'tinkoff' } }],
+      [{ text: 'Shop' }],
+    ])
   })
 })

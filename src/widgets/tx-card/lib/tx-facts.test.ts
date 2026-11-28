@@ -34,8 +34,12 @@ describe('txFacts', () => {
       },
     } as unknown as Transaction
     expect(txFacts(tx, NAMES)).toEqual([
-      { key: 'account', value: 'Тинькофф · Карта' },
-      { key: 'category', value: 'Такси' },
+      {
+        key: 'account',
+        value: 'Тинькофф · Карта',
+        links: [{ target: { kind: 'store', id: 'card' }, label: 'Тинькофф · Карта' }],
+      },
+      { key: 'category', value: 'Такси', links: [{ target: { kind: 'category', id: 'taxi' }, label: 'Такси' }] },
       { key: 'payee', value: 'Яндекс Go' },
       { key: 'note', value: 'Домой из аэропорта' },
     ])
@@ -46,8 +50,8 @@ describe('txFacts', () => {
       payment: { meta: meta({ contact_id: 'oleg' }), store_id: 'cash', asset: RUB, amount: '1', fee: null, to: null },
     } as unknown as Transaction
     expect(txFacts(tx, NAMES)).toEqual([
-      { key: 'account', value: 'Наличные' },
-      { key: 'payee', value: 'Олег' },
+      { key: 'account', value: 'Наличные', links: [{ target: { kind: 'store', id: 'cash' }, label: 'Наличные' }] },
+      { key: 'payee', value: 'Олег', links: [{ target: { kind: 'contact', id: 'oleg' }, label: 'Олег' }] },
     ])
   })
 
@@ -56,7 +60,11 @@ describe('txFacts', () => {
       topup: { meta: meta(), store_id: 'card', asset: RUB, amount: '1', fee: null, from: { raw: 'ООО «Рассвет»' } },
     } as unknown as Transaction
     expect(txFacts(tx, NAMES)).toEqual([
-      { key: 'account', value: 'Тинькофф · Карта' },
+      {
+        key: 'account',
+        value: 'Тинькофф · Карта',
+        links: [{ target: { kind: 'store', id: 'card' }, label: 'Тинькофф · Карта' }],
+      },
       { key: 'payer', value: 'ООО «Рассвет»' },
     ])
   })
@@ -73,8 +81,28 @@ describe('txFacts', () => {
       },
     } as unknown as Transaction
     expect(txFacts(tx, NAMES)).toEqual([
-      { key: 'from', value: 'Тинькофф · Карта' },
-      { key: 'to', value: 'Олег' },
+      {
+        key: 'from',
+        value: 'Тинькофф · Карта',
+        links: [{ target: { kind: 'store', id: 'card' }, label: 'Тинькофф · Карта' }],
+      },
+      { key: 'to', value: 'Олег', links: [{ target: { kind: 'contact', id: 'oleg' }, label: 'Олег' }] },
     ])
+  })
+
+  it('links each category of a split one by one', () => {
+    const tx = {
+      payment: {
+        meta: meta({ categories: ['taxi', 'food'] }),
+        store_id: 'cash',
+        asset: RUB,
+        amount: '1',
+        fee: null,
+        to: null,
+      },
+    } as unknown as Transaction
+    const category = txFacts(tx, NAMES).find((fact) => fact.key === 'category')
+    expect(category?.value).toBe('Такси, food')
+    expect(category?.links?.map((link) => link.target.id)).toEqual(['taxi', 'food'])
   })
 })

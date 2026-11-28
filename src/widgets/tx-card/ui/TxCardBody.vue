@@ -9,6 +9,7 @@ import { exchangeLegs, txLegFlow, useTxTitle } from '@/entities/transaction'
 import { txIsMove, txKind, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 import { useTxContext } from '@/shared/lib/tx-context'
 import { Button } from '@/shared/ui/button'
+import { EntityLink } from '@/shared/ui/entity-link'
 
 import { txFacts } from '../lib/tx-facts'
 import { txWhen } from '../lib/tx-when'
@@ -67,7 +68,12 @@ function openSimilar() {
     <dl v-if="facts.length" class="grid text-sm" data-tx-card-facts>
       <div v-for="(fact, index) in facts" :key="`${fact.key}-${index}`" class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
         <dt class="shrink-0 text-muted-foreground">{{ t(`opCard.fact.${fact.key}`) }}</dt>
-        <dd class="min-w-0 break-words text-right font-medium">{{ fact.value }}</dd>
+        <dd v-if="fact.links" class="flex min-w-0 flex-wrap justify-end gap-x-1 text-right font-medium" data-tx-card-fact-links>
+          <template v-for="(link, at) in fact.links" :key="`${link.target.kind}:${link.target.id}`">
+            <EntityLink :target="link.target" :label="link.label" plain class="touch-hit" /><span v-if="at < fact.links.length - 1" aria-hidden="true">,</span>
+          </template>
+        </dd>
+        <dd v-else class="min-w-0 break-words text-right font-medium">{{ fact.value }}</dd>
       </div>
     </dl>
 

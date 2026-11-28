@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { formatChartSpan, spanDelta, spanIndexes, spanOperations } from '@/shared/lib/chart-span'
@@ -61,7 +62,15 @@ const name = computed(() => props.debt.contact.value?.name ?? '')
           <template v-for="(part, index) in props.debt.parts.value" :key="index">
             <template v-if="index"> + </template>
             <Money :amount="part.amount" :currency="part.currency" :decimals="0" />
-            {{ part.kind === 'loan' ? t('peopleScreen.part.loan') : t('peopleScreen.part.event', { title: part.title }) }}
+            <!-- An event's part leads to the event (LINKS-AUDIT, People). -->
+            <RouterLink
+              v-if="part.eventId"
+              :to="{ name: 'money-together-event', params: { id: part.eventId } }"
+              class="rounded-sm underline-offset-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              data-contact-part-event
+              >{{ t('peopleScreen.part.event', { title: part.title }) }}</RouterLink
+            >
+            <template v-else>{{ part.kind === 'loan' ? t('peopleScreen.part.loan') : t('peopleScreen.part.event', { title: part.title }) }}</template>
           </template>
         </template>
         <template v-else>&nbsp;</template>

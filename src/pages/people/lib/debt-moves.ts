@@ -9,6 +9,8 @@ export interface DebtMove {
   value: number | null
   /** How the balance moves: lend and repay raise what they owe me, borrow and collect lower it. */
   change: number
+  /** The operation's id: a numbered mark of the chart opens its card. */
+  id?: string
 }
 
 const SIGN: Record<DebtEffect, 1 | -1> = { lend: 1, repay: 1, borrow: -1, collect: -1 }
@@ -28,7 +30,7 @@ export function debtMoves(txs: readonly Transaction[], base: string): DebtMove[]
       const effect = txDebt(tx)
       if (!effect || txKind(tx) !== 'transfer') return []
       const value = baseValue(body(tx, 'transfer'), base)
-      return [{ at: txMeta(tx).timestamp, effect, value, change: SIGN[effect] * (value ?? 0) }]
+      return [{ at: txMeta(tx).timestamp, effect, value, change: SIGN[effect] * (value ?? 0), id: txMeta(tx).id }]
     })
     .sort((left, right) => left.at.localeCompare(right.at))
 }

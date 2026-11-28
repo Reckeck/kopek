@@ -13,6 +13,7 @@ use crate::service::StoreExtras;
 use crate::service::test_support::*;
 use crate::time::unix_secs;
 use chrono::NaiveDate;
+use mwt_model::EntityKind;
 use mwt_reports::dashboard_today::*;
 
 #[test]
@@ -190,6 +191,8 @@ fn unpaid_utilities_past_the_pay_day_and_todays_reminder_are_things_to_do() {
             (TodayTodoKind::Reminder, "Зарплата"),
         ]
     );
+    assert_eq!(todos[0].source_kind, Some(EntityKind::Store));
+    assert_eq!(todos[1].source_kind, Some(EntityKind::Reminder));
     assert_eq!(todos[0].date.as_deref(), Some("2026-04-05"));
     assert_eq!(todos[0].amount, Some(amount("120")));
 }

@@ -7,6 +7,8 @@ import { useTxContext } from '@/shared/lib/tx-context'
 export interface TxTitle {
   text: string
   category: string | null
+  /** The person or the category the title names: a row links it (LINKS-AUDIT §4); none for a kind or a far side. */
+  target?: EntityRef
 }
 
 export interface TxTitleNames {
@@ -37,9 +39,10 @@ export function txTitle(tx: Transaction, names: TxTitleNames): TxTitle {
   const meta = txMeta(tx)
   const { from, to } = txSides(tx)
   const contact = meta.contact_id || accountContactId(from) || accountContactId(to)
-  if (contact) return { text: names.contactName(contact), category: null }
+  if (contact) return { text: names.contactName(contact), category: null, target: { kind: 'contact', id: contact } }
   const category = meta.categories[0]
-  if (category) return { text: names.categoriesName(meta.categories), category }
+  if (category)
+    return { text: names.categoriesName(meta.categories), category, target: { kind: 'category', id: category } }
   const far = [to, from].find((side) => side && !('store' in side))
   if (far) return { text: names.sideLabel(far), category: null }
   if (BY_ASSET.includes(kind))

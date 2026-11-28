@@ -12,6 +12,9 @@ import { txCardInline } from '@/shared/lib/tx-details'
  * The cards open at `?open=`: the top one is drawn, `Back` or closing it
  * shows the one under it.
  */
+/** Kinds that are screens now: an old `?open=` address of one lands on its page. */
+const PAGE_KINDS: ReadonlySet<EntityKind> = new Set(['goal', 'asset', 'defi_position'])
+
 export function useEntityHost() {
   const nav = useEntityNav()
   onScopeDispose(registerEntityOpener(nav.open))
@@ -25,7 +28,7 @@ export function useEntityHost() {
   watch(
     top,
     (target) => {
-      const page = target?.kind === 'goal' || target?.kind === 'asset' ? entityPage(target) : null
+      const page = target && PAGE_KINDS.has(target.kind) ? entityPage(target) : null
       if (page) void router.replace(page)
     },
     { immediate: true },
@@ -59,7 +62,7 @@ export function useEntityHost() {
       get: () => {
         const shown = top.value?.kind
         if (!shown) return false
-        if (kind === null) return shown !== 'goal' && shown !== 'asset' && shown !== 'tx'
+        if (kind === null) return !PAGE_KINDS.has(shown) && shown !== 'tx'
         return shown === kind && !(kind === 'tx' && txCardInline.value)
       },
       set: (value: boolean) => {

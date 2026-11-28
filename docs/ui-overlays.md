@@ -24,7 +24,7 @@ The host of address layers (query parsing):
 
 | Key | What it opens | Who parses it |
 |---|---|---|
-| `?open=kind:id~…` | an entity card. Kinds: `store, tx, category, contact, goal, budget, automation, workflow, reminder, alert, asset, scenario`; for `store/workflow/scenario` a page (`entityPage`) is used instead of a card | `EntityHost` in `AppShell`, `use-entity-host.ts`; `tx/goal/automation` have their own sheets, the rest use `EntitySheet` |
+| `?open=kind:id~…` | an entity card. Kinds: `store, tx, category, contact, goal, budget, automation, workflow, reminder, alert, asset, scenario, defi_position`; for `store/workflow/scenario/goal/asset/defi_position` a page (`entityPage`) is used instead of a card | `EntityHost` in `AppShell`, `use-entity-host.ts`; `tx/goal/automation` have their own sheets, the rest use `EntitySheet` |
 | `?settings=<group>[&section=]` | the settings window (`list` — the group list on a phone) | `SettingsShell`, `use-settings-nav.ts`; links — `settings-link.ts` |
 | `?new=blank` | the automation wizard | `NewAutomation.vue:24` |
 | `?new=reminder\|alert\|salary\|save_share` | a dialog on the automations page, the key is removed immediately | `NewAutomation.vue:39` |
@@ -199,6 +199,27 @@ Row 94 is a reference, not counted as a layer.
 | 97 | `vault-delete` | `features/vault-delete/VaultDeleteDialog.vue` (`size=confirm`) | forget/delete | `RecentVaults` | sheet | shared | no |
 | 98 | `recent-vaults` | `widgets/recent-vaults/RecentVaults.vue` | the recents list; "Other" (`data-recents-other`) | the list button (`data-tour="unlock-recents"`) | desktop: a `Popover`; phone: a `Drawer` (split by `isPhone`) | exists: `data-recents-other`, `data-tour` | no |
 | 99 | `app-settings-unlock` | `widgets/app-settings/ui/AppSettingsDialog.vue` | settings before sign-in | `Unlock` | sheet | shared | no |
+
+### 3.9 Redesign layers (added after the first inventory)
+
+Layers of the redesigned screens, all checked by `overlays.mjs` (`tests/e2e/layout/lib/overlay-list.mjs`). Numbers continue the table above; paths relative to `src/`.
+
+| # | Layer (`data-overlay`) | Component | Inside | Entries | Desktop / phone | Selector | Check |
+|---|---|---|---|---|---|---|---|
+| 100 | `profile-menu` | `pages/app-shell/ui/profile-menu/ProfileMenu.vue` | the vault name, notifications, settings, lock | the profile button in the header (`data-profile-trigger`) | sheet | `data-overlay` | yes: both sizes |
+| 101 | `goal-top-up` | `features/goal-edit/GoalTopUpDialog.vue` | the top-up form of a goal | «Пополнить» on the goal screen (`data-goal-top-up`) | sheet | `data-overlay` | yes: both sizes |
+| 102 | `goal` (entry `goal-edit`) | `features/goal-edit/GoalDialog.vue` | the goal form | «Изменить» on the goal screen (`data-goal-edit`); a new goal on Budget | sheet | `data-overlay` | yes: both sizes |
+| 103 | `tx-card` | `widgets/tx-card/TxCardSheet.vue` (a phone), `TxCardPanel.vue` (the inline panel of the desktop list) | the operation card, its chain | a row of the Operations list (`data-tx-open`), `?open=tx:id` | phone: a sheet; desktop: drawn inline beside the list | `data-overlay` | yes: 390 only |
+| 104 | `wallet-settings` | `pages/wallet/ui/settings/WalletSettingsSheet.vue` | the account's settings | «Изменить» in «О счёте» (`?view=settings`) | sheet | `data-overlay` | yes: both sizes |
+| 105 | `budget-settings` | `pages/money/ui/settings/BudgetSettingsSheet.vue` | the budget's settings | «Настроить бюджет» (`data-budget-settings`) | sheet | `data-overlay` | yes: both sizes |
+| 106 | `category-details` | `pages/categories/ui/CategoriesPhone.vue` | a category's facts and actions | a category row on a phone (`data-category-row`; `?category=`) | phone only: a sheet; on desktop the detail panel stands beside the list | `data-overlay` | yes: 390 only |
+| 107 | `category-edit` | `features/category-edit/ui/CategoryEditDialog.vue` | the category form | «Изменить» in the detail panel (`data-category-edit`) | sheet | `data-overlay` | yes: both sizes |
+| 108 | `rule-edit` | `features/categorization-rule-edit/ui/RuleEditDialog.vue` | a categorisation rule | «Добавить правило» / a rule row (`data-category-rule-add`) | sheet | `data-overlay` | yes: both sizes |
+| 109 | `category-delete` | `features/category-edit/ui/CategoryDeleteDialog.vue` | the question with where its operations go (`size=sm`) | «Удалить» in the detail panel (`data-category-delete`) | sheet | `data-overlay` | yes: both sizes |
+| 110 | `category-move` | `features/category-edit/ui/CategoryMoveDialog.vue` | the new parent of a subcategory (`size=sm`) | «Родитель» of a subcategory (`data-category-parent`) | sheet | `data-overlay` | yes: both sizes |
+| 111 | `automation-salary` | `features/automation-edit/ui/salary-dialog/SalaryDialog.vue` | the salary preset | `?new=salary` | sheet | `data-overlay` | yes: both sizes |
+| 112 | `automation-save-share` | `features/automation-edit/ui/save-share-dialog/SaveShareDialog.vue` | «save a share» preset | `?new=save_share` | sheet | `data-overlay` | yes: both sizes |
+| 113 | `regular-payment` | `features/automation-edit/ui/regular-payment-dialog/RegularPaymentDialog.vue` | a regular payment | `?edit=new` on «Регулярные» | sheet | `data-overlay` | yes: both sizes |
 
 ## 4. Suspicious
 

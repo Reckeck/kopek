@@ -24,6 +24,8 @@ pub enum EntityKind {
     Asset,
     /// A saved calculator scenario.
     Scenario,
+    /// A DeFi position of a followed address (`CryptoPosition::id`).
+    DefiPosition,
 }
 
 /// The address of one entity: what the `?open=kind:id` link carries.

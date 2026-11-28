@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { formatMonthKey, numberFormat } from '@/shared/lib/format'
 
+import { whereIncomeTo, whereLineTo } from '../../lib/where-links'
 import type { WhereScreen } from '../../model/use-where-view'
 
 /**
@@ -21,6 +23,8 @@ const monthName = computed(() => {
   const name = formatMonthKey(props.screen.month.value, { month: 'long' })
   return name.charAt(0).toUpperCase() + name.slice(1)
 })
+/** The income and the spending lead to their operations (LINKS-AUDIT, Budget). */
+const LINK = 'rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 const plain = (value: number) => numberFormat({ maximumFractionDigits: 0 }).format(value)
 </script>
 
@@ -28,9 +32,16 @@ const plain = (value: number) => numberFormat({ maximumFractionDigits: 0 }).form
   <section class="grid min-w-0 gap-3 rounded-xl border border-border bg-card p-5" data-tour="where-summary" data-where-hero>
     <div class="grid min-w-0 gap-0.5">
       <p class="truncate text-sm text-muted-foreground">
-        {{ monthName }} · {{ t('budgetWhere.came') }} <Money :amount="view?.income ?? 0" :currency="currency" :decimals="0" />
+        {{ monthName }} ·
+        <RouterLink :to="whereIncomeTo(props.screen.month.value)" :class="LINK" data-where-income>
+          {{ t('budgetWhere.came') }} <Money :amount="view?.income ?? 0" :currency="currency" :decimals="0" />
+        </RouterLink>
       </p>
-      <p class="figure truncate"><Money :amount="view?.spending ?? 0" :currency="currency" :decimals="0" /></p>
+      <p class="figure truncate">
+        <RouterLink :to="whereLineTo('spending', props.screen.month.value)" :class="LINK" data-where-spent>
+          <Money :amount="view?.spending ?? 0" :currency="currency" :decimals="0" />
+        </RouterLink>
+      </p>
       <p class="min-h-5 text-sm text-muted-foreground">
         {{ t('budgetWhere.spent') }}
         <template v-if="props.screen.limits.value">

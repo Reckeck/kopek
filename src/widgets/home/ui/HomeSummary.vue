@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonthRange } from '@/shared/lib/date-range'
 import { formatDayMonth } from '@/shared/lib/format'
-import { Card } from '@/shared/ui/card'
+import { upcomingLocation } from '@/shared/lib/upcoming-link'
 
 import { belowFloor } from '../lib/forecast'
 import { HERO_TONE_CLASS, heroState } from '../lib/hero-tone'
 import type { HomeData } from '../model/use-home'
+import HomeTile from './HomeTile.vue'
 
 /** The four tiles over the columns (board 459404: padding 20, line gap 2, Figure 28/34 Medium): left today, capital, next payment, the month's low point. */
 const props = defineProps<{ home: HomeData }>()
 const { t, locale } = useI18n()
+const route = useRoute()
 
 const daily = computed(() => props.home.daily.data.value)
 const burn = computed(() =>
@@ -29,6 +32,8 @@ const change = computed(() => {
 })
 const currency = computed(() => props.home.summary.data.value?.currency)
 const next = computed(() => props.home.nextPayment.value)
+/** The next payment leads to its item (a regular payment, a reminder, a loan's account), as its row of «Ближайшие 7 дней». */
+const nextTo = computed(() => (next.value ? upcomingLocation(next.value, route.query) : null))
 const low = computed(() => props.home.forecast.value?.min ?? null)
 const lowBelowZero = computed(() => (low.value?.balance ?? 0) < 0)
 const floor = computed(() => props.home.floor.value)
@@ -39,7 +44,7 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
 <template>
   <!-- Four in a row only where each tile keeps its figure on one line (content ≥ 56rem); 2×2 below. -->
   <div class="grid grid-cols-2 gap-3 lg:gap-6 @4xl:grid-cols-4" data-tour="home-figures">
-    <Card flush class="border-transparent p-5" :class="HERO_TONE_CLASS[state?.tone ?? 'pace'].card" data-home-tile="today">
+    <HomeTile :to="{ name: 'money-pace' }" class="border-transparent p-5" :class="HERO_TONE_CLASS[state?.tone ?? 'pace'].card" data-home-tile="today">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('home.figures.leftToday') }}</p>
         <p class="figure">
@@ -55,8 +60,8 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
           {{ t('homeScreen.summary.perDay') }}
         </p>
       </div>
-    </Card>
-    <Card flush class="p-5" data-home-tile="capital">
+    </HomeTile>
+    <HomeTile :to="{ name: 'money-wealth' }" class="p-5" data-home-tile="capital">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('home.figures.capital') }}</p>
         <p class="figure">
@@ -68,8 +73,8 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
           <span class="truncate" :class="change >= 0 ? 'text-success' : 'text-destructive'">{{ t('homeScreen.summary.perMonth') }}</span>
         </p>
       </div>
-    </Card>
-    <Card flush class="p-5" data-home-tile="next">
+    </HomeTile>
+    <HomeTile :to="nextTo" class="p-5" data-home-tile="next">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.next') }}</p>
         <p class="figure">
@@ -81,8 +86,8 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
           <template v-else>{{ t('homeScreen.summary.noPayments') }}</template>
         </p>
       </div>
-    </Card>
-    <Card flush class="p-5" data-home-tile="low">
+    </HomeTile>
+    <HomeTile class="p-5" data-home-tile="low">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.low') }}</p>
         <p class="figure">
@@ -97,6 +102,6 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
           {{ formatDayMonth(low.date) }}
         </p>
       </div>
-    </Card>
+    </HomeTile>
   </div>
 </template>

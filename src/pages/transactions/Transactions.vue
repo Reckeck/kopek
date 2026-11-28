@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { Calendar, ChevronRight, Search } from 'lucide-vue-next'
 
@@ -198,10 +198,17 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         </template>
         <template #money="{ amount, currency, decimals }"><Money :amount="amount" :currency="currency" :decimals="decimals" /></template>
         <template #month-total="{ amount }"><Money :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" /></template>
-        <template #day-total="{ amount }">
-          <i18n-t :keypath="amount < 0 ? 'tx.daySpent' : 'tx.dayCame'" tag="span">
-            <template #amount><Money :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" /></template>
-          </i18n-t>
+        <!-- A day's total opens that day in the calendar's panel (LINKS-AUDIT, Operations). -->
+        <template #day-total="{ amount, date }">
+          <RouterLink
+            :to="{ name: 'transactions', query: { view: 'calendar', day: date, month: date.slice(0, 7) } }"
+            class="rounded-sm underline-offset-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            data-tx-day-total
+          >
+            <i18n-t :keypath="amount < 0 ? 'tx.daySpent' : 'tx.dayCame'" tag="span">
+              <template #amount><Money :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" /></template>
+            </i18n-t>
+          </RouterLink>
         </template>
       </TransactionsList>
       <!-- Under a phone's result: save it as a report, pick every row (board 409005). -->

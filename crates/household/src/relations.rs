@@ -272,6 +272,11 @@ pub fn entity_card_head(doc: &VaultDoc, target: &EntityRef, store_worth: StoreWo
                 .map(|result| result.final_nominal);
             card.currency = Some(scenario.input.currency.clone());
         }),
+        EntityKind::DefiPosition => doc
+            .crypto_positions
+            .iter()
+            .find(|position| position.id == id)
+            .map(|position| card.title = position.name.clone()),
     };
     card.missing = found.is_none();
     card
@@ -292,6 +297,7 @@ pub fn relations(doc: &VaultDoc, target: &EntityRef) -> Vec<RelationGroup> {
         EntityKind::Alert => alert_relations(doc, id),
         EntityKind::Asset => asset_relations(doc, id),
         EntityKind::Scenario => scenario_relations(doc, id),
+        EntityKind::DefiPosition => Vec::new(),
     };
     groups.into_iter().flatten().collect()
 }

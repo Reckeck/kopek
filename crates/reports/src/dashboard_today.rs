@@ -15,11 +15,13 @@ use mwt_base::calendar::{Calendar, clamp_day, first_of_month, month_key};
 use mwt_base::error::{Error, Result};
 use mwt_household::utilities::utility_bill;
 use mwt_model::DashPeriod;
+use mwt_model::EntityKind;
 use mwt_model::HealthColor;
 use mwt_model::StoreScope;
 use mwt_money::books::Books;
 use mwt_money::tree::{find_store, resolve_scope};
 use mwt_planning::agenda::UpcomingKind;
+use mwt_planning::automation_plan::runs_in;
 use mwt_planning::daily_budget::daily_budget;
 use mwt_planning::goals::store_values_usd;
 use mwt_planning::scenarios::{find_calc_scenario, planned_balance};
@@ -64,8 +66,12 @@ pub struct TodayTodo {
     pub date: Option<String>,
     /// Automation, item, store or queue name.
     pub title: String,
-    /// The store, run, operation or queue it is about.
+    /// The store, automation, operation or queue it is about; a rejected run points at its automation.
     pub source_id: String,
+    /// What `source_id` is, when the row can open it as a card; `None`: the row only leads to its page.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub source_kind: Option<EntityKind>,
     /// Missing money, points or operations count, by kind.
     pub amount: Option<Amount>,
 }
@@ -167,6 +173,18 @@ pub fn scenario_status(books: &Books, id: &str, now: i64, zone: &str) -> Result<
     })
 }
 
+/// The card an agenda item opens, when it has one: a payment's automation, reminder, loan account or debtor.
+/// A utility item has no card of its own.
+fn upcoming_entity_kind(kind: UpcomingKind) -> Option<EntityKind> {
+    match kind {
+        UpcomingKind::Automation => Some(EntityKind::Automation),
+        UpcomingKind::Reminder => Some(EntityKind::Reminder),
+        UpcomingKind::LoanPayment => Some(EntityKind::Store),
+        UpcomingKind::Debt => Some(EntityKind::Contact),
+        UpcomingKind::Housing | UpcomingKind::RejectedRun | UpcomingKind::UnconfirmedRun => None,
+    }
+}
+
 /// Everything waiting for the user, the earliest first; utility sums in `currency`.
 pub fn all_today_todos(
     books: &Books,
@@ -180,6 +198,11 @@ pub fn all_today_todos(
         NaiveDate::parse_from_str(date, "%Y-%m-%d").is_ok_and(|day| day >= today && day <= horizon)
     };
     let mut todos = Vec::new();
+    let all_runs = runs_in(books.doc(), None);
+    let runs: BTreeMap<&str, &str> = all_runs
+        .iter()
+        .map(|run| (run.id.as_str(), run.automation_id.as_str()))
+        .collect();
     for item in upcoming(books, TODAY_HORIZON_DAYS, now, zone) {
         let kind = match item.kind {
             UpcomingKind::RejectedRun => TodayTodoKind::RejectedRun,
@@ -190,11 +213,25 @@ pub fn all_today_todos(
             _ if item.shortfall.is_some() => TodayTodoKind::Shortfall,
             _ => continue,
         };
+        let (source_id, source_kind) = match kind {
+            TodayTodoKind::RejectedRun => runs
+                .get(item.source_id.as_str())
+                .map_or((item.source_id, None), |automation| {
+                    ((*automation).to_owned(), Some(EntityKind::Automation))
+                }),
+            TodayTodoKind::UnconfirmedRun => (item.source_id, Some(EntityKind::Tx)),
+            TodayTodoKind::Reminder => (item.source_id, Some(EntityKind::Reminder)),
+            _ => {
+                let source_kind = upcoming_entity_kind(item.kind);
+                (item.source_id, source_kind)
+            }
+        };
         todos.push(TodayTodo {
             kind,
             date: Some(item.date),
             title: item.title,
-            source_id: item.source_id,
+            source_id,
+            source_kind,
             amount: item.shortfall.or(item.amount.map(|value| value.abs())),
         });
     }
@@ -212,6 +249,7 @@ pub fn all_today_todos(
                 .get(queued.workflow_id.as_str())
                 .map_or_else(|| queued.summary.clone(), |name| (*name).to_owned()),
             source_id: queued.workflow_id.clone(),
+            source_kind: Some(EntityKind::Workflow),
             amount: Some(Amount::from(
                 u32::try_from(queued.transactions.len()).unwrap_or(u32::MAX),
             )),
@@ -228,6 +266,7 @@ pub fn all_today_todos(
             title: find_store(books.doc(), store_id)
                 .map_or_else(String::new, |store| store.name.clone()),
             source_id: store_id.to_owned(),
+            source_kind: Some(EntityKind::Store),
             amount: Some(Amount::from(count)),
         });
     }
@@ -240,6 +279,7 @@ pub fn all_today_todos(
                 date: Some(date.to_owned()),
                 title: store.name.clone(),
                 source_id: store.id.clone(),
+                source_kind: Some(EntityKind::Store),
                 amount: info.expiring_points,
             });
         }
@@ -256,6 +296,7 @@ pub fn all_today_todos(
                 date: Some(date.to_owned()),
                 title: store.name.clone(),
                 source_id: store.id.clone(),
+                source_kind: Some(EntityKind::Store),
                 amount: None,
             });
         }
@@ -312,6 +353,7 @@ fn overdue_utilities(
             date: Some(due.format("%Y-%m-%d").to_string()),
             title: store.name.clone(),
             source_id: store.id.clone(),
+            source_kind: Some(EntityKind::Store),
             amount: amount.map(|value| value.round(2)),
         });
     }
@@ -334,5 +376,27 @@ pub fn dashboard_today(books: &Books, period: DashPeriod, now: i64, zone: &str) 
         todos_total: u32::try_from(todos.len()).unwrap_or(u32::MAX),
         todos: todos.into_iter().take(TODAY_TODOS).collect(),
         budget_currency: budget.currency,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_payment_opens_the_card_of_what_it_comes_from() {
+        assert_eq!(
+            upcoming_entity_kind(UpcomingKind::Automation),
+            Some(EntityKind::Automation)
+        );
+        assert_eq!(
+            upcoming_entity_kind(UpcomingKind::LoanPayment),
+            Some(EntityKind::Store)
+        );
+        assert_eq!(
+            upcoming_entity_kind(UpcomingKind::Debt),
+            Some(EntityKind::Contact)
+        );
+        assert_eq!(upcoming_entity_kind(UpcomingKind::Housing), None);
     }
 }

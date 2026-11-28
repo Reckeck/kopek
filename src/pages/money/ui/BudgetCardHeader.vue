@@ -11,7 +11,8 @@ import { Button } from '@/shared/ui/button'
  * same size, so the head keeps the board's 24 px.
  */
 defineOptions({ inheritAttrs: false })
-defineProps<{ title: string; link?: string; to?: RouteLocationRaw }>()
+/** `titleTo`: the title names a screen of its own («Регулярные» → the regular payments) and leads there (LINKS-AUDIT §5). */
+defineProps<{ title: string; link?: string; to?: RouteLocationRaw; titleTo?: RouteLocationRaw }>()
 const emit = defineEmits<{ action: [] }>()
 
 const LINK = `inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-muted-foreground hover:text-foreground
@@ -20,7 +21,16 @@ const LINK = `inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-
 
 <template>
   <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-    <h3 class="min-w-0 truncate text-base font-medium">{{ title }}</h3>
+    <h3 class="min-w-0 truncate text-base font-medium">
+      <RouterLink
+        v-if="titleTo"
+        :to="titleTo"
+        class="rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        data-budget-card-title
+        >{{ title }}</RouterLink
+      >
+      <template v-else>{{ title }}</template>
+    </h3>
     <RouterLink v-if="to" :to="to" :class="LINK" v-bind="$attrs">{{ link }}<ChevronRight class="size-4" /></RouterLink>
     <Button
       v-else-if="link"

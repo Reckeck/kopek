@@ -1,0 +1,8 @@
+{
+  "entity.action.openCategorySettings": "Rules and subcategories",
+  "whatsNew.entityLinks.title": "Everything named opens",
+  "whatsNew.entityLinks.card": "In an operation's card the account, the category and the person are links: tap one to open it.",
+  "whatsNew.entityLinks.rows": "In operation lists on a computer the row's name and account lead to them too; the row itself still opens the operation.",
+  "whatsNew.entityLinks.figures": "Figures on Home and in «Where it went» lead to what they are made of: the month's pace, the capital, the next payment, the month's operations.",
+  "whatsNew.entityLinks.regular": "«Recurring» now leads on to the automations and their journal."
+}

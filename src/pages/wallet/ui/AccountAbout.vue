@@ -18,11 +18,15 @@ const props = defineProps<{ store: Store }>()
 const { t } = useI18n()
 const automations = useStoreAutomations(toRef(() => props.store.id))
 
+const group = computed(() => accountGroupOf(props.store))
+/** The group leads to where Capital lists it (LINKS-AUDIT, Capital): the crypto screen, else Capital itself. */
+const groupTo = computed(() => ({ name: group.value === 'crypto' ? 'capital-crypto' : 'money-wealth' }))
 const rows = computed(() => [
   { key: 'kind', value: props.store.sub_type ? t(`subType.${props.store.sub_type}`) : t(`stores.kind.${props.store.kind}`) },
-  { key: 'group', value: t(`accountsScreen.group.${accountGroupOf(props.store)}`) },
+  { key: 'group', value: t(`accountsScreen.group.${group.value}`), to: groupTo.value },
   { key: 'leftToday', value: countsInLeftToday(props.store) ? t('accountScreen.about.yes') : t('accountScreen.about.no') },
 ])
+const LINK_ROW = 'min-h-10 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const rules = computed(() =>
   automations.value ? t('accountSettings.rules', { count: automations.value }, automations.value) : t('accountScreen.about.no'),
 )
@@ -37,13 +41,23 @@ const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3
       :to="walletLocation(props.store.id, 'settings')"
     />
     <div class="px-4 pb-3">
-      <div v-for="row in rows" :key="row.key" :class="ROW">
+      <component
+        :is="row.to ? RouterLink : 'div'"
+        v-for="row in rows"
+        :key="row.key"
+        :to="row.to"
+        :class="row.to ? [ROW, LINK_ROW] : ROW"
+        :data-account-about="row.key"
+      >
         <span class="text-muted-foreground">{{ t(`accountScreen.about.${row.key}`) }}</span>
-        <span class="truncate font-medium">{{ row.value }}</span>
-      </div>
+        <span class="inline-flex min-w-0 items-center gap-0.5 font-medium">
+          <span class="truncate">{{ row.value }}</span>
+          <ChevronRight v-if="row.to" class="size-4 shrink-0 text-tertiary" />
+        </span>
+      </component>
       <RouterLink
         :to="{ name: 'automations' }"
-        :class="[ROW, 'min-h-10 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring']"
+        :class="[ROW, LINK_ROW]"
         data-account-automations
       >
         <span class="text-muted-foreground">{{ t('accountScreen.about.automations') }}</span>

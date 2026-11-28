@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { HeatLegend, spendingCells } from '@/widgets/spending-calendar'
@@ -39,8 +39,9 @@ const priciest = computed(() => {
 })
 const currency = computed(() => calendar.data.value?.currency ?? props.view.currency.value)
 
+const dayTo = (date: string) => ({ name: 'transactions', query: { view: 'calendar', day: date, month: date.slice(0, 7) } })
 function pick(date: string) {
-  void router.push({ name: 'transactions', query: { view: 'calendar', day: date, month: date.slice(0, 7) } })
+  void router.push(dayTo(date))
 }
 </script>
 
@@ -48,10 +49,16 @@ function pick(date: string) {
   <Card flush class="overflow-hidden" data-tour="pace-days" data-pace-days>
     <BudgetCardHeader :title="t('budgetPace.days')" :link="t('budgetPace.calendar')" :to="{ name: 'transactions', query: { view: 'calendar' } }" />
     <p class="-mt-1 px-4 text-xs text-muted-foreground">
-      <template v-if="priciest">
+      <!-- The dearest day opens in the calendar's panel, as a tap on its cell (LINKS-AUDIT, Budget). -->
+      <RouterLink
+        v-if="priciest"
+        :to="dayTo(priciest.date)"
+        class="rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        data-pace-priciest
+      >
         {{ t('budgetPace.priciest', { date: formatDayMonth(`${priciest.date}T12:00:00`) }) }}
         <Money :amount="priciest.spent" :currency="currency" :decimals="0" />
-      </template>
+      </RouterLink>
       <template v-else>&nbsp;</template>
     </p>
     <SectionState :error="calendar.error.value" @retry="calendar.refetch()">

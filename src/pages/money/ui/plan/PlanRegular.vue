@@ -25,14 +25,21 @@ const mine = useQuery({ queryKey: MINE_KEY, queryFn: () => call<MineItem[]>('lis
 const rows = computed(() => regularItems(mine.data.value ?? []))
 const router = useRouter()
 const menuOf = useMineMenu()
-const cardOf = (item: MineItem) => ({ name: 'automations', query: { card: item.id } })
+/** A repeat opens «Регулярный платёж» on «Регулярные», as its row of Home's «Ближайшие 7 дней»; a scheme its card. */
+const cardOf = (item: MineItem) =>
+  item.kind === 'repeat' ? { name: 'money-regular', query: { edit: item.id } } : { name: 'automations', query: { card: item.id } }
 
 const day = (item: MineItem) => (item.next_at ? new Date(item.next_at).getDate() : null)
 </script>
 
 <template>
   <Card flush class="overflow-hidden" data-tour="plan-regular">
-    <BudgetCardHeader :title="t('budgetScreen.regular')" :link="t('budgetScreen.add')" :to="{ name: 'automations', query: { new: 'blank' } }" />
+    <BudgetCardHeader
+      :title="t('budgetScreen.regular')"
+      :title-to="{ name: 'money-regular' }"
+      :link="t('budgetScreen.add')"
+      :to="{ name: 'money-regular', query: { edit: 'new' } }"
+    />
     <SectionState
       :loading="mine.isPending.value"
       :error="mine.error.value"

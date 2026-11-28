@@ -19,6 +19,7 @@ export const ENTITY_KINDS: readonly EntityKind[] = [
   'alert',
   'asset',
   'scenario',
+  'defi_position',
 ]
 
 /** The query key of the card stack. */
@@ -70,13 +71,14 @@ export function withOpenStack(query: LocationQuery, stack: EntityRef[]): Locatio
   return { ...rest, [OPEN_QUERY_KEY]: stack.slice(-STACK_LIMIT).map(entityKey).join(STACK_SEPARATOR) }
 }
 
-/** The page of an entity that has one: a wallet, a goal, a workflow, a calculator scenario, an asset. */
+/** The page of an entity that has one: a wallet, a goal, a workflow, a calculator scenario, an asset, a DeFi position. */
 export function entityPage(target: EntityRef): RouteLocationRaw | null {
   if (target.kind === 'store') return { name: 'wallet', params: { id: target.id } }
   if (target.kind === 'goal') return { name: 'money-goal', params: { id: target.id } }
   if (target.kind === 'workflow') return { name: 'workflow-edit', params: { id: target.id } }
   if (target.kind === 'scenario') return { name: 'money-calculator', query: { scenario: target.id } }
   if (target.kind === 'asset') return { name: 'capital-asset', params: { id: target.id } }
+  if (target.kind === 'defi_position') return { name: 'capital-position', params: { id: target.id } }
   return null
 }
 
@@ -92,6 +94,7 @@ export function pageEntityKey(to: RouteLocationRaw | null | undefined): string |
   if (to.name === 'money-goal') return `goal:${id}`
   if (to.name === 'workflow-edit') return `workflow:${id}`
   if (to.name === 'capital-asset') return `asset:${id}`
+  if (to.name === 'capital-position') return `defi_position:${id}`
   return undefined
 }
 

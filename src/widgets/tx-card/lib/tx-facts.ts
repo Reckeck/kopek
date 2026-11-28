@@ -1,9 +1,19 @@
 import { accountContactId, accountStoreId, txKind, txMeta, txRouteSides, txStoreId } from '@/shared/lib/transactions'
 
-/** One key–value row of the card: the label's i18n key and the value as text. */
+/** A named entity inside a fact's value: the card links it (LINKS-AUDIT §4, owner P4). */
+export interface TxFactLink {
+  target: EntityRef
+  label: string
+}
+
+/**
+ * One key–value row of the card: the label's i18n key and the value as text; `links` — the entities the value names
+ * (an account, a contact, each category), which the card shows as links instead of the text.
+ */
 export interface TxFact {
   key: 'account' | 'from' | 'to' | 'category' | 'payee' | 'payer' | 'contact' | 'note'
   value: string
+  links?: TxFactLink[]
 }
 
 /** The names the rows need, from the list's context. */
@@ -32,27 +42,45 @@ export function txFacts(tx: Transaction, names: TxFactNames): TxFact[] {
     const contact = accountContactId(side)
     return contact ? names.contactName(contact) : names.sideLabel(side)
   }
-  const facts: TxFact[] = []
-  const add = (key: TxFact['key'], value: string | null | undefined) => {
-    if (value?.trim()) facts.push({ key, value: value.trim() })
+  const sideLinks = (side: AccountRef): TxFactLink[] | undefined => {
+    const store = accountStoreId(side)
+    if (store) return [{ target: { kind: 'store', id: store }, label: walletName(names, store) }]
+    const contact = accountContactId(side)
+    return contact ? [{ target: { kind: 'contact', id: contact }, label: names.contactName(contact) }] : undefined
   }
+  const facts: TxFact[] = []
+  const add = (key: TxFact['key'], value: string | null | undefined, links?: TxFactLink[]) => {
+    if (value?.trim()) facts.push(links ? { key, value: value.trim(), links } : { key, value: value.trim() })
+  }
+  const contactLink = (id: string): TxFactLink[] => [{ target: { kind: 'contact', id }, label: names.contactName(id) }]
   const named = new Set<string>()
   if (from && to && (kind === 'transfer' || kind === 'convert' || (accountStoreId(from) && accountStoreId(to)))) {
-    add('from', label(from))
-    add('to', label(to))
+    add('from', label(from), sideLinks(from))
+    add('to', label(to), sideLinks(to))
     for (const side of [from, to]) named.add(accountContactId(side) ?? '')
   } else {
     const own = txStoreId(tx)
-    if (own) add('account', walletName(names, own))
-    if (meta.categories.length) add('category', names.categoriesName(meta.categories))
+    if (own)
+      add('account', walletName(names, own), [{ target: { kind: 'store', id: own }, label: walletName(names, own) }])
+    if (meta.categories.length) {
+      const links = meta.categories.map((key) => ({
+        target: { kind: 'category', id: key } as EntityRef,
+        label: names.categoriesName([key]),
+      }))
+      add('category', names.categoriesName(meta.categories), links)
+    }
     const far = [to, from].find((side) => side && !accountStoreId(side))
     if (far) {
-      add(kind === 'topup' ? 'payer' : 'payee', label(far))
+      add(kind === 'topup' ? 'payer' : 'payee', label(far), sideLinks(far))
       named.add(accountContactId(far) ?? '')
     }
   }
   if (meta.contact_id && !named.has(meta.contact_id))
-    add(kind === 'topup' ? 'payer' : kind === 'payment' ? 'payee' : 'contact', names.contactName(meta.contact_id))
+    add(
+      kind === 'topup' ? 'payer' : kind === 'payment' ? 'payee' : 'contact',
+      names.contactName(meta.contact_id),
+      contactLink(meta.contact_id),
+    )
   add('note', meta.comment)
   return dedupe(facts)
 }

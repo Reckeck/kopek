@@ -91,6 +91,8 @@ export interface DebtPart {
   amount: number
   currency: string
   title: string
+  /** The shared event an `event` part comes from: its title leads there. */
+  eventId?: string
 }
 
 /**
@@ -107,6 +109,7 @@ export function debtParts(net: number, events: readonly ContactEventBalance[], b
     amount: Math.abs(number(event.amount)),
     currency: event.currency,
     title: event.title,
+    eventId: event.event_id,
   }))
   if (open.some((event) => event.currency.toLowerCase() !== base.toLowerCase())) return []
   const loan = Math.abs(net) - open.reduce((sum, event) => sum + Math.abs(number(event.amount)), 0)

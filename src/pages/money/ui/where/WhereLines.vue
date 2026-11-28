@@ -2,13 +2,14 @@
 // money: plain — the card's title names the income as text
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { RouteLocationRaw } from 'vue-router'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { formatMoney } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
+import { whereLineTo } from '../../lib/where-links'
 import type { WhereScreen } from '../../model/use-where-view'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
@@ -38,15 +39,20 @@ const TONE = { spending: 'font-medium', left: 'font-medium text-success' } as Re
       @retry="props.screen.report.refetch()"
     >
       <div class="grid px-4 pb-3">
-        <div
+        <!-- A line leads to what it is made of (LINKS-AUDIT, Budget): the month's operations, the people, the capital. -->
+        <RouterLink
           v-for="line in view?.lines ?? []"
           :key="line.key"
-          class="flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0"
+          :to="whereLineTo(line.key, props.screen.month.value)"
+          class="group/line flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0 focus-visible:ring-2
+            focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
           :data-where-line="line.key"
         >
-          <span class="text-muted-foreground">{{ t(`budgetWhere.line.${line.key}`) }}</span>
+          <span class="text-muted-foreground underline-offset-4 group-hover/line:text-foreground group-hover/line:underline">
+            {{ t(`budgetWhere.line.${line.key}`) }}
+          </span>
           <Money class="tabular-nums" :class="TONE[line.key] ?? 'text-muted-foreground'" :amount="line.value" :currency="props.screen.currency.value" :decimals="0" />
-        </div>
+        </RouterLink>
       </div>
     </SectionState>
   </Card>

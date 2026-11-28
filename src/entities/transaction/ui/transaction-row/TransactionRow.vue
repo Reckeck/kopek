@@ -28,16 +28,17 @@ import {
 } from '@/shared/lib/transactions'
 import { TX_TAG_CLASS } from './transaction-row.constants'
 import { useTxContext } from '@/shared/lib/tx-context'
-import { useIsPhone } from '@/shared/lib/phone'
+import { useCoarsePointer, useIsPhone } from '@/shared/lib/phone'
 
 import { txRowIcon, txRowLook } from '../../lib/row-icon'
 import TransactionRowIcon from './TransactionRowIcon.vue'
-import { exchangeLegs, rowLine } from '../../lib/row-line'
+import { type RowLinePart, exchangeLegs, rowLineParts } from '../../lib/row-line'
 import { txIsImported } from '../../lib/tx-imported'
 import { useRowOperationMenu } from '../../lib/tx-row-menu'
 import { useTxTitle } from '../../lib/tx-title'
 import TransactionRowAmounts from './TransactionRowAmounts.vue'
 import TransactionRowCompact from './TransactionRowCompact.vue'
+import TransactionRowLine from './TransactionRowLine.vue'
 import type { TransactionRowProps } from './transaction-row.types'
 
 // The caller's class and `data-tx-row` go on the row, not on its menu.
@@ -71,6 +72,9 @@ const slots = defineSlots<{
 const { t } = useI18n()
 const context = useTxContext()
 const phone = useIsPhone()
+const coarse = useCoarsePointer()
+/** A mouse on an openable row: its title and its line's account link to them; a finger taps the row, its card links. */
+const linked = computed(() => props.openable && !phone.value && !coarse.value)
 const menu = useRowOperationMenu(() => props.tx, () => props.openable)
 
 /** Money moved between the user's own wallets is neither earned nor spent: no green or red, one sum. */
@@ -119,17 +123,15 @@ function openExplorer() {
  * One short line under the title, the same on a phone and a desktop (boards 438602, 437738): `Тинькофф · Пятёрочка`,
  * `Тинькофф → Наличные`; no note, no rate. Under no day header the time leads; a flat result ends with the day.
  */
-const line = computed(() => {
+const lineParts = computed((): RowLinePart[] => {
   const own = shownLegs.value[0]?.store_id ?? split.value.given?.store_id ?? ''
-  const text = rowLine(
-    props.tx,
-    { kind: kind.value, title: title.value.text, storeId: props.storeId, lead: context.storeName(own) },
-    context,
-  )
-  if (props.dayLast) return [text, formatDayMonth(meta.value.timestamp)].filter(Boolean).join(' · ')
-  const lead = props.dated && !phone.value ? formatDateTime(meta.value.timestamp) : ''
-  return [lead, text].filter(Boolean).join(' · ')
+  const leadTarget: EntityRef | null = own && !props.storeId ? { kind: 'store', id: own } : null
+  const input = { kind: kind.value, title: title.value.text, storeId: props.storeId, lead: context.storeName(own), leadTarget }
+  const parts = rowLineParts(props.tx, input, context)
+  if (props.dayLast) return [...parts, [{ text: formatDayMonth(meta.value.timestamp) }]]
+  return props.dated && !phone.value ? [[{ text: formatDateTime(meta.value.timestamp) }], ...parts] : parts
 })
+const line = computed(() => lineParts.value.map((part) => part.map((piece) => piece.text).join('')).join(' · '))
 </script>
 
 <template>
@@ -174,7 +176,10 @@ const line = computed(() => {
       <!-- One line, never wrapped: the title truncates, the tags keep their place (board 438602). -->
       <div class="pointer-events-none relative flex min-w-0 items-center gap-2 overflow-hidden">
         <!-- With a control beside it (board 454015) the title keeps its word; tags after it give way. -->
-        <span :class="slots.tag ? 'max-w-full shrink-0' : 'min-w-8'" class="truncate font-medium" :title="title.text" data-tx-title>{{ title.text }}</span>
+        <span :class="slots.tag ? 'max-w-full shrink-0' : 'min-w-8'" class="truncate font-medium" :title="title.text" data-tx-title>
+          <EntityLink v-if="linked && title.target" :target="title.target" :label="title.text" plain :menu="false" class="pointer-events-auto relative" />
+          <template v-else>{{ title.text }}</template>
+        </span>
         <span v-if="slots.tag" class="pointer-events-auto relative shrink-0"><slot name="tag" /></span>
         <span
           v-if="attached"
@@ -201,17 +206,9 @@ const line = computed(() => {
         <Badge v-if="debt" variant="secondary" :class="TX_TAG_CLASS" data-tx-debt>{{ t(`debt.${debt}`) }}</Badge>
         <Badge v-if="txHasNoPrice(props.tx)" variant="secondary" :class="TX_TAG_CLASS">{{ t('tx.noPrice') }}</Badge>
       </div>
-      <p class="pointer-events-none relative truncate text-muted-foreground" :class="phone ? 'text-sm' : 'text-xs'" data-tx-line>
-        {{ line }}<TransactionRowAmounts
-          v-if="split.given"
-          given
-          :legs="[split.given]"
-          :kind="kind"
-          :own-move="ownMove"
-          :in-wallet="false"
-          :at="meta.timestamp"
-        />
-      </p>
+      <TransactionRowLine :parts="lineParts" :linked="linked" :phone="phone">
+        <TransactionRowAmounts v-if="split.given" given :legs="[split.given]" :kind="kind" :own-move="ownMove" :in-wallet="false" :at="meta.timestamp" />
+      </TransactionRowLine>
     </div>
 
     <TransactionRowAmounts

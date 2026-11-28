@@ -3650,7 +3650,7 @@ transaction?: Transaction, };
 /**
  * A kind of thing the app can open a card of.
  */
-type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario";
+type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario" | "defi_position";
 
 /**
  * The address of one entity: what the `?open=kind:id` link carries.
@@ -8338,9 +8338,13 @@ date: string | null,
  */
 title: string, 
 /**
- * The store, run, operation or queue it is about.
+ * The store, automation, operation or queue it is about; a rejected run points at its automation.
  */
 source_id: string, 
+/**
+ * What `source_id` is, when the row can open it as a card; `None`: the row only leads to its page.
+ */
+source_kind?: EntityKind, 
 /**
  * Missing money, points or operations count, by kind.
  */

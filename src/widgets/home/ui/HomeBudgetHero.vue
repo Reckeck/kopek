@@ -53,10 +53,16 @@ const endNote = computed(() =>
           <template v-else>{{ t(state.tone === 'tight' ? 'homeScreen.hero.tight' : 'homeScreen.summary.onPace') }}</template>
         </Badge>
       </div>
-      <p class="text-hero">
-        <Money v-if="daily && state" :amount="state.today" :currency="daily.currency" :decimals="0" />
-        <template v-else>—</template>
-      </p>
+      <!-- The figure leads to the month's pace, as the same tile on a computer (LINKS-AUDIT, Home). -->
+      <RouterLink
+        v-if="daily && state"
+        :to="{ name: 'money-pace' }"
+        class="text-hero block w-fit max-w-full rounded-md underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        data-home-hero-figure
+      >
+        <Money :amount="state.today" :currency="daily.currency" :decimals="0" />
+      </RouterLink>
+      <p v-else class="text-hero">—</p>
       <i18n-t v-if="daily && state?.tone === 'short'" keypath="homeScreen.hero.shortLine" tag="p" class="text-sm text-muted-foreground">
         <template #date>{{ shortUntil }}</template>
         <template #amount><Money :amount="state.shortfall" :currency="daily.currency" :decimals="0" /></template>

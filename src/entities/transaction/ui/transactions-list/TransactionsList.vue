@@ -40,7 +40,7 @@ const props = withDefaults(defineProps<TransactionsListProps>(), {
 const emit = defineEmits<{ open: [tx: Transaction, list: Transaction[]]; more: []; month: [key: string]; chain: [tx: Transaction, flowId: string] }>()
 /** The day's net total in the base currency: the host renders it (an entity does not import `currency`). */
 defineSlots<{
-  'day-total'?(props: { amount: number; partial: boolean }): unknown
+  'day-total'?(props: { amount: number; partial: boolean; date: string }): unknown
   'month-total'?(props: { amount: number; partial: boolean }): unknown
   /** An amount with its currency in a chain or a distributed income's parts. */
   money?(props: { amount: number; currency: string; decimals?: number }): unknown
@@ -173,7 +173,7 @@ useEventListener(
             </Button>
             <!-- No total until the summary brought the base code and rate: a USD sum under «₽» would be a lie. -->
             <span v-if="ratesReady" class="font-normal tabular-nums" :title="day.partial ? t('tx.dayTotalPartial') : t('tx.dayTotal')">
-              <slot name="day-total" :amount="day.totalBase" :partial="day.partial" />
+              <slot name="day-total" :amount="day.totalBase" :partial="day.partial" :date="day.date" />
               <template v-if="day.partial">*</template>
             </span>
           </h3>
