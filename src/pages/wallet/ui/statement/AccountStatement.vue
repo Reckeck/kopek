@@ -24,13 +24,16 @@ import StatementDayCard from './StatementDayCard.vue'
 const { t } = useI18n()
 const route = useRoute()
 const id = computed(() => String(route.params.id ?? ''))
-const { overview, months } = useAccount(id)
+const { overview, months, reading } = useAccount(id)
 const rows = computed(() => months.data.value ?? [])
 const { month, kind, filter, txs } = useAccountStatement(id, rows)
 
 const data = computed(() => overview.data.value)
 const ids = computed(() => new Set([id.value, ...(data.value?.children ?? []).map((child) => child.store.id)]))
-const days = computed(() => statementDays(txs.data.value?.items ?? [], ids.value, Number(data.value?.fx_per_usd) || 1, kind.value))
+const fxPerUsd = computed(() => Number(data.value?.fx_per_usd) || 1)
+/** Q72: an account in one currency of its own reads its months and days in it. */
+const currency = computed(() => reading.value?.currency ?? data.value?.base_currency ?? '')
+const days = computed(() => statementDays(txs.data.value?.items ?? [], ids.value, fxPerUsd.value, kind.value, reading.value ?? undefined))
 /** Seven days at a time; a long month is not drawn whole. */
 const DAYS_PAGE = 7
 const shownCount = ref(DAYS_PAGE)
@@ -50,8 +53,8 @@ const dayFilter = computed(() => storeTxFilter(id.value))
     <!-- One reading column (owner, 27.11; Q26): chips → in/out → the days → «Сохранить выписку». -->
     <div v-if="data" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-account-statement>
       <StatementChips v-model:month="month" v-model:kind="kind" :months="rows.map((row) => row.month)" />
-      <InOutCard v-model:month="month" :months="rows" :currency="data.base_currency" :store-id="id" />
-      <StatementDayCard v-for="day in shown" :key="day.date" :day="day" :store-id="id" :filter="dayFilter" :currency="data.base_currency" />
+      <InOutCard v-model:month="month" :months="rows" :currency="currency" :store-id="id" />
+      <StatementDayCard v-for="day in shown" :key="day.date" :day="day" :store-id="id" :filter="dayFilter" :currency="currency" />
       <EmptyState v-if="!days.length" :title="t('accountScreen.statement.empty')" />
       <Button v-if="days.length > shownCount" variant="outline" class="bg-card" @click="shownCount += DAYS_PAGE">
         {{ t('accountScreen.statement.more_days') }}

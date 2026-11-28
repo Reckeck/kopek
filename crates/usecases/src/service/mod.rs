@@ -86,6 +86,8 @@ pub struct StoreExtras {
     pub opening: Option<OpeningBalance>,
     /// Create only: an exchange's futures sub-account keeps its margin in it.
     pub margin: Option<AssetRef>,
+    /// Create only: the currency the account is kept in (Q72, `Store::currency`).
+    pub currency: Option<String>,
 }
 
 /// Upper bound on staged imports held in the vault. A background poll must not

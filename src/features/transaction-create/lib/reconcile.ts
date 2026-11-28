@@ -1,4 +1,6 @@
+import { fiatRef, tickerRef } from '@/shared/lib/asset-ref'
 import { decimalCmp, decimalSub } from '@/shared/lib/decimal'
+import { isFiatCode } from '@/shared/lib/format'
 
 /**
  * How a reconcile writes the difference (board «Сверить баланс», 1025156 / 389343): as a spend or
@@ -17,11 +19,12 @@ export function reconcileDiff(before: string, actual: string): string | null {
 export function reconcileLine(lines: AdjustmentLine[], currency: string): Pick<AdjustmentLine, 'asset' | 'before'> {
   const own = lines.find((line) => line.asset.symbol.toLowerCase() === currency.toLowerCase()) ?? lines[0]
   if (own) return own
-  const symbol = currency.toUpperCase()
-  return { asset: { symbol, name: symbol, coingecko_id: null, chain: null, contract: null, quote: '' }, before: '0' }
+  // An empty account: its currency as a fiat asset when it is one — a bare ticker (no chain) is not fiat to the
+  // core, and a card or cash account refuses it («cash and bank accounts hold only fiat»).
+  return { asset: isFiatCode(currency) ? fiatRef(currency) : tickerRef(currency), before: '0' }
 }
 
-const identOf = (asset: AssetRef): AssetIdent => ({
+export const identOf = (asset: AssetRef): AssetIdent => ({
   symbol: asset.symbol,
   name: asset.name,
   coingecko_id: asset.coingecko_id,
@@ -29,7 +32,11 @@ const identOf = (asset: AssetRef): AssetIdent => ({
   contract: asset.contract,
 })
 
-const COMMON: TxCommonInput = {
+/** The built-in «Другое» categories a reconcile writes its difference to (`crates/model/src/category.rs`). */
+export const RECONCILE_SPEND_CATEGORY = 'other'
+export const RECONCILE_INCOME_CATEGORY = 'income_other'
+
+export const COMMON: TxCommonInput = {
   timestamp: '',
   comment: '',
   categories: [],
@@ -56,10 +63,11 @@ export function reconcileInput(
   const asset = identOf(line.asset)
   if (way === 'adjust') return { type: 'adjustment', common: COMMON, store_id: storeId, lines: [{ asset, actual }] }
   const details: KindDetails = { cash_breakdown: null, unit_price: null, network: null, tx_hash: null }
+  // The core asks every income and spend for a category («choose a category»): the built-in «Другое» of each side.
   if (diff.startsWith('-')) {
     return {
       type: 'payment',
-      common: COMMON,
+      common: { ...COMMON, categories: [RECONCILE_SPEND_CATEGORY] },
       fee: null,
       store_id: storeId,
       asset,
@@ -68,5 +76,14 @@ export function reconcileInput(
       details,
     }
   }
-  return { type: 'topup', common: COMMON, fee: null, store_id: storeId, asset, amount: diff, from: null, details }
+  return {
+    type: 'topup',
+    common: { ...COMMON, categories: [RECONCILE_INCOME_CATEGORY] },
+    fee: null,
+    store_id: storeId,
+    asset,
+    amount: diff,
+    from: null,
+    details,
+  }
 }

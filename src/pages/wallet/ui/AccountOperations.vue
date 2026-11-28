@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { RouteLocationRaw } from 'vue-router'
+import { type RouteLocationRaw, RouterLink } from 'vue-router'
+import { ChevronRight } from 'lucide-vue-next'
 import type { UseQueryReturnType } from '@tanstack/vue-query'
 
 import { TransactionRow } from '@/entities/transaction'
@@ -22,7 +23,15 @@ const props = defineProps<{ storeId: string; query: UseQueryReturnType<TxPage, E
 const { t } = useI18n()
 provideTxContext()
 
-const items = computed(() => props.query.data.value?.items ?? [])
+/**
+ * At most 100 rows (owner, 29.11): a month of a busy account was 500 rows long and pushed the rest of the page out of
+ * reach. Past a screenful the rows scroll inside the card; past 100 the last line says how many there are and «Все ›»
+ * opens the rest in the journal.
+ */
+const MAX_ROWS = 100
+const SCROLL_FROM = 10
+const items = computed(() => (props.query.data.value?.items ?? []).slice(0, MAX_ROWS))
+const total = computed(() => props.query.data.value?.total ?? 0)
 const all = computed(() => props.allTo ?? { name: 'transactions', query: txFilterToQuery(storeTxFilter(props.storeId)) })
 </script>
 
@@ -37,7 +46,10 @@ const all = computed(() => props.allTo ?? { name: 'transactions', query: txFilte
       :rows="4"
       @retry="props.query.refetch()"
     >
-      <div class="divide-y divide-border">
+      <div
+        :class="['divide-y divide-border', items.length > SCROLL_FROM && 'max-h-[60dvh] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]']"
+        data-account-operations-rows
+      >
         <TransactionRow
           v-for="tx in items"
           :key="txId(tx)"
@@ -49,6 +61,15 @@ const all = computed(() => props.allTo ?? { name: 'transactions', query: txFilte
           @open="openTxDetails"
         />
       </div>
+      <RouterLink
+        v-if="total > items.length"
+        :to="all"
+        class="flex min-h-11 items-center justify-between gap-3 border-t border-border px-4 text-sm text-muted-foreground hover:text-foreground"
+        data-account-operations-more
+      >
+        <span>{{ t('accountScreen.operations.shown', { shown: items.length, total }) }}</span>
+        <span class="inline-flex items-center gap-0.5 font-medium">{{ t('accountScreen.operations.all') }}<ChevronRight class="size-4" /></span>
+      </RouterLink>
     </SectionState>
   </Card>
 </template>

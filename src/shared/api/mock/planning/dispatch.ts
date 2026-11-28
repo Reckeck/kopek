@@ -3,6 +3,7 @@
 import { planAllocation } from './allocation'
 import { planAutomationAmounts } from './automation-workflow'
 import { planAutomations } from './automations'
+import { mockBackdate } from './backdate'
 import { upcoming } from './budget-calc'
 import { planCalculator } from './calculator'
 import { automationCard, automationJournal } from './card'
@@ -34,6 +35,7 @@ export function mockPlanning(
   if (cmd === 'list_automation_journal') return automationJournal(Number(args?.limit ?? 100))
   if (cmd === 'set_my_automation_active') return setMyAutomationActive(args?.input as SetMyAutomationActiveInput)
   return (
+    mockBackdate(cmd, args) ??
     planAutomations(cmd, args, ctx, settings) ??
     planAutomationAmounts(cmd, args, ctx) ??
     planReminders(cmd, args, ctx, settings) ??

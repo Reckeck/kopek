@@ -4,6 +4,8 @@ type Translate = (key: string) => string
 /** A category's label: the user's name, else the built-in translation of its key. */
 export function categoryLabel(category: Pick<Category, 'key' | 'name'>, t: Translate): string {
   if (category.name) return category.name
+  // An uncategorised record has an empty key: no lookup (it only warned «categories.default.» in the console).
+  if (!category.key) return ''
   const key = `categories.default.${category.key}`
   const known = t(key)
   return known === key ? category.key : known
@@ -20,7 +22,7 @@ export function categoryKeyLabel(key: string, categories: Category[] | undefined
  * neither in it nor a built-in is a deleted category (after a sync), shown as a placeholder.
  */
 export function categoryKeyLabelOrDeleted(key: string, categories: Category[] | undefined, t: Translate): string {
-  if (categories && !categories.some((category) => category.key === key)) {
+  if (key && categories && !categories.some((category) => category.key === key)) {
     const builtIn = `categories.default.${key}`
     if (t(builtIn) === builtIn) return t('record.deleted')
   }

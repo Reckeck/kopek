@@ -2,12 +2,13 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { accountGroupOf } from '@/entities/store'
+import { accountGroupOf, propertyKindOf } from '@/entities/store'
 import { currencySymbol } from '@/shared/lib/format'
 
 import { normalizeColor } from '../../lib/account-colors'
 import { accountCurrency } from '../../lib/account-facts'
 import ColorNoteDialog from './ColorNoteDialog.vue'
+import CurrencyRow from './CurrencyRow.vue'
 import FieldDialog from './FieldDialog.vue'
 import GroupPicker from './GroupPicker.vue'
 import SettingsCard from './SettingsCard.vue'
@@ -33,9 +34,17 @@ const colorNote = computed(() => {
 })
 
 const currency = computed(() => accountCurrency(props.overview))
+/** «Вид · валюта»; a property names its kind (Q75) and no currency — its thing is not money. */
 const kind = computed(() => {
-  const label = store.value.sub_type ? t(`subType.${store.value.sub_type}`) : t(`stores.kind.${store.value.kind}`)
+  const { property, sub_type: subType, kind: storeKind } = store.value
+  if (storeKind === 'property' && property && !subType) return t(`propertyCategory.${propertyKindOf(property.category)}`)
+  const label = subType ? t(`subType.${subType}`) : t(`stores.kind.${storeKind}`)
   return `${label} · ${currencySymbol(currency.value)}`
+})
+/** Q72: cash and an unbound bank account choose the currency they are kept in; a bound one has its binding's. */
+const keepsCurrency = computed(() => {
+  const { kind, binding } = store.value
+  return (kind === 'bank' || kind === 'cash') && !(typeof binding === 'object' && binding && 'asset' in binding)
 })
 const group = computed(() => accountGroupOf(store.value))
 const fixedGroup = computed(() => group.value === 'crypto' || group.value === 'property')
@@ -48,6 +57,7 @@ const groupLabel = computed(() =>
   <SettingsCard :title="t('accountSettings.general')" data-tour="account-settings-general">
     <SettingsRow :label="t('accountSettings.name')" :value="store.name" @click="nameOpen = true" />
     <SettingsRow :label="t('accountSettings.kind')" :value="kind" @click="emit('change')" />
+    <CurrencyRow v-if="keepsCurrency" :overview="props.overview" />
     <GroupPicker :store="store" :value="groupLabel" :fixed="fixedGroup" />
     <SettingsRow
       :label="t('accountSettings.colorNote')"

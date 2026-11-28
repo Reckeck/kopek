@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CircleAlert } from 'lucide-vue-next'
+import { CircleAlert, Plus } from 'lucide-vue-next'
 
 import { useChainUnlink } from '@/features/chain-unlink'
 import { Money } from '@/entities/currency'
 import { type ChainView, ChainSteps, shortDay } from '@/entities/transaction'
+import { openChainAdd } from '@/shared/lib/chain-attach'
 import { formatPct } from '@/shared/lib/format'
 import { txId } from '@/shared/lib/transactions'
 import { useTxContext } from '@/shared/lib/tx-context'
@@ -16,7 +17,8 @@ import { Button } from '@/shared/ui/button'
 /**
  * A chain whole (boards 371443, 372261): «Получил 480 USDT», what was given, through whom and when, the
  * loss split into the rate and the fee, the steps, the deal's rate against the market, through whom.
- * «Разорвать связь» leaves the operations as they are, outside the chain.
+ * «Разорвать связь» leaves the operations as they are, outside the chain. «+ Добавить операцию» (Q79) picks more from the
+ * journal, around the chain's days.
  */
 const props = defineProps<{ flow: FlowSummary; view: ChainView }>()
 const emit = defineEmits<{ close: [] }>()
@@ -95,8 +97,17 @@ const gaveCurrency = computed(() => props.view.gave?.symbol ?? props.flow.curren
       </div>
     </dl>
     <Button
+      variant="outline"
+      class="h-11 border-border-strong bg-card text-base"
+      data-tx-chain-add
+      data-tour="tx-chain-add"
+      @click="openChainAdd(props.flow)"
+    >
+      <Plus />{{ t('chainAttach.addOps') }}
+    </Button>
+    <Button
       variant="ghost"
-      class="h-11 text-base"
+      class="-mt-2 h-11 text-base"
       :loading="unlink.isPending.value"
       data-tx-chain-unlink
       @click="unlink.mutate({ flowId: props.flow.flow_id, ids: allIds })"

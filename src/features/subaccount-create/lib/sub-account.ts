@@ -1,10 +1,60 @@
+import { isDepositSubType, rateValue } from '@/entities/store'
 import { fiatRef } from '@/shared/lib/asset-ref'
 
-/** What the form of «Новый субсчёт» holds: the name, the template and, for a money template, its currency. */
+/** Q69 «Условия» of a new savings account, deposit or ПДС: the first rate and the rest of `DepositTerms`. */
+export interface SubAccountTermsDraft {
+  rate: string
+  capitalization: Capitalization
+  /** A deposit: the day it opens (the first rate runs from it) and its months. */
+  openedAt: string
+  months: string
+  autoAccrue: boolean
+  /** A ПДС: the first contribution and the income bracket. */
+  pdsFirst: string
+  bracket: IncomeBracket
+}
+
+/** What the form of «Новый субсчёт» holds: the name, the template, for a money template its currency, the terms. */
 export interface SubAccountDraft {
   name: string
   subType: SubType | ''
   currency: string
+  terms: SubAccountTermsDraft
+}
+
+/** The terms a new form starts with: no rate, monthly capitalization, today. */
+export function emptyTermsDraft(today: string): SubAccountTermsDraft {
+  return {
+    rate: '',
+    capitalization: 'monthly',
+    openedAt: today,
+    months: '',
+    autoAccrue: false,
+    pdsFirst: today,
+    bracket: 'low',
+  }
+}
+
+/**
+ * The `DepositTerms` the new sub-account starts with; none for a template without terms or with no rate given (its
+ * «Проценты» then offers «Указать ставку»). The first rate runs from a deposit's opening, else from `today`.
+ */
+export function subAccountTerms(draft: SubAccountDraft, today: string): DepositTerms | null {
+  const terms = draft.terms
+  if (!isDepositSubType(draft.subType) || !terms.rate.trim()) return null
+  const deposit = draft.subType === 'deposit'
+  const months = deposit && terms.months.trim() ? Number(terms.months) : null
+  return {
+    rates: [{ from: deposit && terms.openedAt ? terms.openedAt : today, rate: rateValue(terms.rate) }],
+    capitalization: terms.capitalization,
+    opened_at: deposit && terms.openedAt ? terms.openedAt : null,
+    term_months: months,
+    auto_accrue: terms.autoAccrue,
+    pds:
+      draft.subType === 'pds' && terms.pdsFirst
+        ? { first_contribution_at: terms.pdsFirst, income_bracket: terms.bracket }
+        : null,
+  }
 }
 
 /**

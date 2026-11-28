@@ -3,14 +3,18 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { call } from '@/shared/api/ipc'
 import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
-import { txId } from '@/shared/lib/transactions'
+import { txId, txMeta } from '@/shared/lib/transactions'
 
-/** The account's ledger balances now (`get_adjustment_draft`), asked when the reconcile opens. */
-export function useReconcileDraft(storeId: Ref<string>, open: Ref<boolean>) {
+/** The account's ledger balances now (`get_adjustment_draft`), asked when the reconcile opens; for an edit, at the correction's moment without it. */
+export function useReconcileDraft(storeId: Ref<string>, open: Ref<boolean>, edit?: Ref<Transaction | null>) {
+  const at = computed(() => (edit?.value ? txMeta(edit.value).timestamp : null))
+  const replaces = computed(() => (edit?.value ? txId(edit.value) : null))
   return useQuery({
-    queryKey: computed(() => ['adjustment-draft', storeId.value, 'now']),
+    queryKey: computed(() => ['adjustment-draft', storeId.value, at.value ?? 'now', replaces.value]),
     queryFn: () =>
-      call<AdjustmentDraft>('get_adjustment_draft', { input: { store_id: storeId.value, at: null, replaces: null } }),
+      call<AdjustmentDraft>('get_adjustment_draft', {
+        input: { store_id: storeId.value, at: at.value, replaces: replaces.value },
+      }),
     enabled: computed(() => open.value && Boolean(storeId.value)),
     placeholderData: keepPreviousData,
   })

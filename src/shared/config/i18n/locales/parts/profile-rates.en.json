@@ -1,13 +1,4 @@
 {
-  "profile.card.level": "Protection",
-  "profile.card.raise": "Raise",
-  "profile.card.sync": "Sync",
-  "profile.card.syncLine": "{when} · {devices}",
-  "profile.card.syncNever": "not yet",
-  "profile.card.syncOff": "off",
-  "profile.card.backup": "Backup",
-  "profile.card.backupNone": "not yet",
-  "profile.card.backupNow": "Save a copy",
   "profile.regularHint": "Repeats, subscriptions, utilities",
   "profile.toolsHintRates": "Calculator, converter, rates {rates}",
   "profile.toolsHintNow": "Calculator, converter, rates",

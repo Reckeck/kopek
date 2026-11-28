@@ -8,6 +8,8 @@ import { Money } from '@/entities/currency'
 import type { UiAction } from '@/shared/ui/context-menu'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { scheduleText } from '@/shared/lib/planning'
+import { useContacts } from '@/shared/api/queries'
 
 import { mineEntity } from '@/widgets/automation-list'
 
@@ -22,12 +24,22 @@ const router = useRouter()
 const when = computed(() => {
   const schedule = props.row.schedule
   if (schedule && 'monthly' in schedule) return t('regularScreen.row.monthly', { day: schedule.monthly.day })
+  if (schedule && 'quarterly' in schedule) return scheduleText(schedule, t)
   if (schedule && 'weekly' in schedule) return t('regularScreen.row.weekly', { weekday: t(`schedule.weekday.${schedule.weekly.weekday}`) })
   if (schedule) return t('schedule.everyNDays', { days: schedule.every_n_days.days })
   const next = props.row.item.next_at
   return next ? t('regularScreen.row.monthly', { day: new Date(next).getDate() }) : ''
 })
-const subtitle = computed(() => (props.plain ? when.value : [when.value, t(`regularScreen.mode.${props.row.mode}`)].filter(Boolean).join(' · ')))
+const contacts = useContacts()
+/** «от ООО Ромашка» of an income, «→ ЖКХ» of a payment (Q76). */
+const contact = computed(() => {
+  const name = props.row.contactId ? contacts.data.value?.find((entry) => entry.id === props.row.contactId)?.name : ''
+  if (!name) return ''
+  return t(props.row.flow === 'income' ? 'automationCard.step.contact.topup' : 'automationCard.step.contact.payment', { name })
+})
+const subtitle = computed(() =>
+  [when.value, props.plain ? '' : t(`regularScreen.mode.${props.row.mode}`), contact.value].filter(Boolean).join(' · '),
+)
 </script>
 
 <template>

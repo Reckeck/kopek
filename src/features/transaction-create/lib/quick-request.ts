@@ -98,6 +98,8 @@ export function txQuickRequest(tx: Transaction): QuickAddRequest | null {
         asset: record.from.asset,
         toAsset: record.to.asset,
         fee,
+        // Q81: the own rate travels with an edit and a repeat; the market one was never stored.
+        rate: record.rate_override ?? '',
       }
     }
   }
@@ -116,18 +118,35 @@ export function txEditRequest(tx: Transaction): QuickAddRequest | null {
   return request ? { ...request, edit: tx, timestamp: txMeta(tx).timestamp } : null
 }
 
-/** «Повторить» of the card: the same operation again, dated now. */
+/** A currency the quick form picks by its code (cash, an unbound bank account): fiat only; a coin is its wallet's. */
+const fiatCode = (asset: AssetRef | undefined) => (asset?.chain === 'fiat' ? asset.symbol.toUpperCase() : '')
+
+/**
+ * «Повторить» of the card: the same operation again — its date, wallets and assets included — in the operation's own
+ * currency (Q72: a payment in baht repeats in baht, not in the wallet's default).
+ */
 export function txRepeatRequest(tx: Transaction): QuickAddRequest | null {
   const request = txQuickRequest(tx)
   if (!request) return null
-  const { asset: _asset, toAsset: _toAsset, ...again } = request
-  return again
+  const { asset, toAsset, ...again } = request
+  // Everything of the operation (owner, 29.11: «бери все данные», the date too): wallets, contact, category, note,
+  // fee, payee, amount, its own assets and its moment; the form lets the date be changed before saving.
+  const twoWallets = request.kind === 'transfer' || request.kind === 'convert'
+  return {
+    ...again,
+    repeat: true,
+    timestamp: txMeta(tx).timestamp,
+    asset,
+    toAsset: twoWallets ? (toAsset ?? asset) : undefined,
+    assetCode: fiatCode(asset),
+    toAssetCode: twoWallets ? fiatCode(toAsset ?? asset) : '',
+  }
 }
 
 /**
  * The form's input as an edit of `base`: the minute left as it was keeps its seconds, and what the
- * form has no field for (the period, the spread, an income's month, a debt's settling kind, the
- * kept rate of an exchange) stays as stored.
+ * form has no field for (the period, the spread, an income's month, a debt's settling kind) stays as stored; an
+ * exchange's rate is the form's own field (Q81).
  */
 export function editedInput(input: TransactionInput, base: Transaction): TransactionInput {
   const meta = txMeta(base)
@@ -152,8 +171,6 @@ export function editedInput(input: TransactionInput, base: Transaction): Transac
     }
   if (input.type === 'transfer' && 'transfer' in base && input.debt && base.transfer.debt)
     return { ...input, common, debt: base.transfer.debt }
-  if (input.type === 'convert' && 'convert' in base)
-    return { ...input, common, rate_override: base.convert.rate_override }
   return { ...input, common }
 }
 

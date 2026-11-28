@@ -64,4 +64,14 @@ describe('regular lists', () => {
     expect([net.flow, bybit.flow, salary.flow]).toEqual(['expense', undefined, 'income'])
     expect(bybit.estimated).toBe(true)
   })
+
+  // Q76: the row of a salary says who pays it («от ООО Ромашка»): the contact of the repeat's template.
+  it('carries the contact of the template, none without one', () => {
+    const paid = repeat('salary', 'salary', {
+      template: { topup: { meta: { categories: ['salary'], contact_id: 'romashka' } } },
+    } as never)
+    const [row] = regularLists([mine('salary', { amount: '150000', to_store: 's1' })], [paid]).regular
+    expect(row.contactId).toBe('romashka')
+    expect(lists.regular[0].contactId).toBeNull()
+  })
 })

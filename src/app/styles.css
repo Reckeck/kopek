@@ -177,6 +177,11 @@
   --ring: #1B1E1C;
   --surface-inverse: #1B1E1C;
   --inverse-foreground: #F3F0E8;
+  /* The toasts' kinds on the inverse surface (dark here): the dark theme's shades. */
+  --toast-success: #73D6A0;
+  --toast-warning: #F0C064;
+  --toast-error: #FF8F85;
+  --toast-info: #8DB8F0;
   --success-soft: #DCEBDD;
   --warning-soft: #F6E7C3;
   --destructive-soft: #F6DFDA;
@@ -304,6 +309,11 @@
   --ring: #ECE9E1;
   --surface-inverse: #ECE9E1;
   --inverse-foreground: #1B1E1C;
+  /* The inverse surface is light in the dark theme: the light theme's shades. */
+  --toast-success: #0B6E45;
+  --toast-warning: #855600;
+  --toast-error: #B3261E;
+  --toast-info: #1F5FA8;
   --success-soft: #1A3024;
   --warning-soft: #382D12;
   --destructive-soft: #3B1E1B;
@@ -639,6 +649,40 @@ body:has([data-slot='sheet-content'][data-state='open']) [data-sonner-toaster][d
 }
 :root[data-engine='webkitgtk'] [data-sonner-toast] {
   transition: none !important;
+}
+
+/* Toasts by kind (owner, 29.11): a stripe on the left and the icon in the kind's colour; the time left runs out as a
+   strip along the bottom (`--toast-duration`), paused while the pointer is over the toasts, as their timer is.
+   An error and a spinner have no strip: an error stays until closed. Both strips are background layers, so nothing
+   in the toast moves. */
+[data-sonner-toast][data-type='success'] { --toast-accent: var(--toast-success); }
+[data-sonner-toast][data-type='warning'] { --toast-accent: var(--toast-warning); }
+[data-sonner-toast][data-type='error'] { --toast-accent: var(--toast-error); }
+[data-sonner-toast][data-type='info'] { --toast-accent: var(--toast-info); }
+[data-sonner-toast][data-styled='true'] {
+  --toast-accent-on: var(--toast-accent, var(--inverse-foreground));
+  box-shadow: inset 4px 0 0 var(--toast-accent-on);
+  background-image: linear-gradient(var(--toast-accent-on), var(--toast-accent-on));
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 100% 3px;
+  animation: toast-time-left var(--toast-duration, 4000ms) linear forwards;
+}
+[data-sonner-toast][data-styled='true'] [data-icon] {
+  color: var(--toast-accent-on);
+}
+[data-sonner-toast][data-type='error'],
+[data-sonner-toast][data-type='loading'],
+[data-sonner-toast][data-promise='true'] {
+  background-image: none;
+  animation: none;
+}
+[data-sonner-toaster]:hover [data-sonner-toast] {
+  animation-play-state: paused;
+}
+@keyframes toast-time-left {
+  from { background-size: 100% 3px; }
+  to { background-size: 0% 3px; }
 }
 
 

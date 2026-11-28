@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { type Component, computed, inject } from 'vue'
 
 import { StoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
@@ -9,7 +9,8 @@ import { QUICK_KEPT_WALLETS, quickWalletNodes } from '../../lib/quick-wallets'
 /**
  * The wallet of a quick operation: the wallets an operation can be written on (a sub-account,
  * never a group that has live ones), chosen in the bottom sheet of `StoreNodeSelect`. An edited
- * operation's own wallets stay on offer (`QUICK_KEPT_WALLETS`).
+ * operation's own wallets stay on offer (`QUICK_KEPT_WALLETS`). A `#section` with its `walletsTitle` / `sectionTitle`
+ * and `other` goes on to `StoreNodeSelect` (the people and companies of a transfer side, Q77).
  */
 const props = defineProps<{
   invalid?: boolean
@@ -18,6 +19,11 @@ const props = defineProps<{
   caption?: string | ((balance: string) => string)
   /** A `row`'s name on the left («Счёт» of the edit form, board 466664). */
   rowLabel?: string
+  title?: string
+  searchLabel?: string
+  walletsTitle?: string
+  sectionTitle?: string
+  other?: { name: string; icon: Component; note?: string } | null
 }>()
 const model = defineModel<string>({ default: '' })
 const tree = useStoreTree()
@@ -35,5 +41,12 @@ const nodes = computed(() => quickWalletNodes(tree.data.value, kept?.value))
     :caption="props.caption"
     :row-label="props.rowLabel"
     :aria-label="props.placeholder"
-  />
+    :title="props.title"
+    :search-label="props.searchLabel"
+    :wallets-title="props.walletsTitle"
+    :section-title="props.sectionTitle"
+    :other="props.other"
+  >
+    <template v-if="$slots.section" #section="scope"><slot name="section" v-bind="scope" /></template>
+  </StoreNodeSelect>
 </template>

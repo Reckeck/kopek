@@ -23,13 +23,14 @@ const remove = useTxDelete(() => {
 
 <template>
   <div class="flex w-full items-center gap-2">
-    <Button :form="props.form" type="submit" class="h-11 flex-1 text-base" :loading="props.saving" data-quick-add-submit>
+    <Button :form="props.form" type="submit" size="action" class="flex-1" :loading="props.saving" data-quick-add-submit>
       {{ t('actions.save') }}
     </Button>
     <Button
       type="button"
       variant="destructive"
-      class="h-11 flex-1 px-5 text-base"
+      size="action"
+      class="flex-1"
       :loading="remove.isPending.value"
       data-quick-edit-delete
       @click="remove.mutate(props.tx)"

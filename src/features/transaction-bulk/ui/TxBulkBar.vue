@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventListener } from '@vueuse/core'
-import { CreditCard, Link, Tag, Trash2 } from 'lucide-vue-next'
+import { CreditCard, Link, Link2, Tag, Trash2 } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { openChainPick } from '@/shared/lib/chain-attach'
 import { pluralForm } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import type { Selection } from '@/shared/lib/selection'
@@ -45,6 +46,8 @@ function pick(kind: BulkPickKind) {
   pickKind.value = kind
   pickOpen.value = true
 }
+/** «В цепочку…» (Q79): the picked operations join an existing chain, or a new one with more operations. */
+const toChain = () => openChainPick(picked.value, { done: () => props.selection.clear() })
 function apply(value: string, name: string) {
   const done = { onSuccess: () => (pickOpen.value = false) }
   if (pickKind.value === 'category') categorize.mutate({ ids: ids(), category: value, name }, done)
@@ -56,6 +59,7 @@ const actions = computed<UiAction[]>(() => [
   { id: 'category', label: t('bulk.menu.category'), icon: Tag, opens: true, run: () => pick('category') },
   { id: 'store', label: t('bulk.menu.store'), icon: CreditCard, opens: true, disabled: cantMove.value, run: () => pick('store') },
   { id: 'link', label: t('bulk.menu.link'), icon: Link, disabled: count.value < 2, run: () => link.mutate(ids()) },
+  { id: 'chain', label: t('chainAttach.bulk'), icon: Link2, opens: true, run: toChain },
   { id: 'delete', label: t('bulk.delete'), hint: t('bulk.undoable'), icon: Trash2, run: () => remove.mutate(ids()) },
 ])
 const menuTitle = computed(() => t(`bulk.count.${pluralForm(count.value, locale.value)}`, { count: count.value }))
@@ -113,6 +117,7 @@ const DESK_BUTTON = `${DESK_SIZE} ${OUTLINE}`
     <Button variant="outline" :class="DESK_BUTTON" :disabled="count < 2" :loading="link.isPending.value" @click="link.mutate(ids())">
       <Link />{{ t('bulk.link') }}
     </Button>
+    <Button variant="outline" :class="DESK_BUTTON" data-tx-bulk-chain @click="toChain"><Link2 />{{ t('chainAttach.bulk') }}</Button>
     <Button variant="destructive" :class="DESK_SIZE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
       <Trash2 />{{ t('bulk.delete') }}
     </Button>

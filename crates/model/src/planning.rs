@@ -28,6 +28,12 @@ pub enum Schedule {
     EveryNDays {
         days: u16,
     },
+    /// Once a quarter (a bonus): `day` of the quarter's `month` — 1 for
+    /// January, April, July and October, 2 and 3 for the months after them.
+    Quarterly {
+        day: u8,
+        month: u8,
+    },
 }
 
 /// The transaction an automation creates. `meta.id`, `meta.timestamp`,

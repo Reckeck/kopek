@@ -1,0 +1,18 @@
+{
+  "salaryEmployer.label": "From",
+  "salaryEmployer.hint": "The employer — one for the salary, advance and bonus; every income is recorded from them",
+  "salaryEmployer.from": "From",
+  "salaryEmployer.to": "To",
+  "salaryEmployer.nobody": "Not set",
+  "salaryEmployer.incomes": "Income from {name}",
+  "automationCard.step.contact.topup": "from {name}",
+  "automationCard.step.contact.payment": "→ {name}",
+  "whatsNew.salaryEmployer.title": "Who pays the salary",
+  "whatsNew.salaryEmployer.salary": "The «Salary» template has a «From» field: pick the employer or create one by name; the salary, advance and bonus are recorded from them.",
+  "whatsNew.salaryEmployer.regular": "«Regular payment» has «From» for an income and «To» for an expense; the rule's card and the list row show «from Acme Ltd».",
+  "whatsNew.salaryEmployer.contact": "A contact's page has an «Income from …» line: how many times and how much they paid.",
+  "tour.salaryEmployer.field.title": "From",
+  "tour.salaryEmployer.field.body": "The employer of the whole salary: «+ New contact» creates a company by name, and every income is recorded from it.",
+  "tour.salaryEmployer.row.title": "From / To",
+  "tour.salaryEmployer.row.body": "Who pays this income or whom the expense goes to: the operations are recorded with this contact."
+}

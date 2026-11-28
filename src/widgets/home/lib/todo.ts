@@ -1,6 +1,17 @@
 import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
-import { Bell, Clock, Coins, FileWarning, Flag, Inbox, PenLine, ShieldAlert, Workflow } from 'lucide-vue-next'
+import {
+  Bell,
+  CircleHelp,
+  Clock,
+  Coins,
+  FileWarning,
+  Flag,
+  Inbox,
+  PenLine,
+  ShieldAlert,
+  Workflow,
+} from 'lucide-vue-next'
 
 /** Where a Home to-do leads and its mark (board 459404, «Нужно сделать»). */
 export const TODO_ROUTE: Record<TodayTodoKind, RouteLocationRaw> = {
@@ -9,6 +20,7 @@ export const TODO_ROUTE: Record<TodayTodoKind, RouteLocationRaw> = {
   rejected_run: { name: 'automations-journal' },
   unconfirmed_run: { name: 'automations-journal' },
   queued_workflow: { name: 'automations' },
+  question: { name: 'automations-journal' },
   reminder: { name: 'money-regular', query: { view: 'reminders' } },
   pending_import: { name: 'transactions' },
   points_expire: { name: 'transactions', query: { view: 'bonuses' } },
@@ -21,6 +33,7 @@ export const TODO_ICON: Record<TodayTodoKind, Component> = {
   rejected_run: FileWarning,
   unconfirmed_run: Clock,
   queued_workflow: Workflow,
+  question: CircleHelp,
   reminder: Bell,
   pending_import: Inbox,
   points_expire: PenLine,

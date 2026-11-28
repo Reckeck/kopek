@@ -256,12 +256,30 @@ pub fn automation_card(vault: &Session, id: &str, now: i64, zone: &str) -> Resul
         follow_income(vault, &mut card, &category, &cal, now, until);
     }
     card.asks = live.iter().any(|node| node.kind == "action.confirm");
+    let cushion = || {
+        crate::planning::emergency::emergency_fund_status(&vault.books(), now, zone)
+            .stores
+            .first()
+            .map(|store| store.store_id.clone())
+    };
     card.actions = live
         .iter()
         .filter(|node| node.kind.starts_with("action.") && node.kind != "action.confirm")
-        .map(|node| action_of(&graph, node))
+        .map(|node| {
+            let mut action = action_of(&graph, node);
+            if action.money.to_store.is_none() && to_the_cushion(&graph, node) {
+                action.money.to_store = cushion();
+            }
+            action
+        })
         .collect();
     Ok(card)
+}
+
+/// A transfer whose «to» is wired from «Подушка: сколько не хватает»: it goes to the emergency fund's account.
+fn to_the_cushion(graph: &Graph, node: &Node) -> bool {
+    source(graph, &node.id, "to")
+        .is_some_and(|(from, port)| from.kind == "data.emergency_gap" && port == "store")
 }
 
 /// A scheme on an income fires when that income comes: "When" and

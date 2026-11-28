@@ -22,6 +22,7 @@ import { cryptoWipeCommands } from './commands-crypto-wipe'
 import { contactsCommands, transactionsCommands } from './commands-ledger'
 import { contactsCompanyCommands } from './commands-contacts-company'
 import { loyaltyDepositCommands } from './commands-loyalty'
+import { depositCommands } from './commands-deposit'
 import { sharedEventCommands } from './commands-shared-events'
 import { sharedMoneyCommands } from './commands-shared-money'
 import { sharedSettleCommands } from './commands-shared-settle'
@@ -29,6 +30,8 @@ import { ratesCommands } from './commands-rates'
 import { updatesCommands } from './commands-updates'
 import { sourcesCommands } from './commands-sources'
 import { storeTreeCommands } from './commands-store-tree'
+import { groupOnlyCommands } from './commands-group-only'
+import { storeCurrencyCommands } from './commands-store-currency'
 import { valuationCommands } from './commands-valuation'
 import { vehicleCommands } from './commands-vehicle'
 import { syncCommands } from './commands-sync'
@@ -72,10 +75,13 @@ const MOCK_COMMANDS: MockCommands = {
   ...bybitImportStagingCommands,
   ...walletsCommands,
   ...storeTreeCommands,
+  ...groupOnlyCommands,
+  ...storeCurrencyCommands,
   ...vehicleCommands,
   ...valuationCommands,
   ...overviewCommands,
   ...loyaltyDepositCommands,
+  ...depositCommands,
   ...sharedEventCommands,
   ...sharedSettleCommands,
   ...sharedMoneyCommands,

@@ -81,12 +81,18 @@ export function plannedDates(schedule: Schedule, start: Date, until: Date, shift
   }
   const out: Date[] = []
   const at = (year: number, month: number, day: number) => new Date(year, month, day, 9)
-  if ('monthly' in schedule) {
+  if ('monthly' in schedule || 'quarterly' in schedule) {
+    // A quarterly one takes every third month: its month of the quarter (1 — January, April, July, October).
+    const { day, phase } =
+      'monthly' in schedule
+        ? { day: schedule.monthly.day, phase: -1 }
+        : { day: schedule.quarterly.day, phase: schedule.quarterly.month - 1 }
     let cursor = new Date(start.getFullYear(), start.getMonth(), 1)
     while (cursor <= until) {
       const last = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate()
-      const date = at(cursor.getFullYear(), cursor.getMonth(), Math.min(schedule.monthly.day, last))
-      if (date >= start && date <= until) out.push(date)
+      const date = at(cursor.getFullYear(), cursor.getMonth(), Math.min(day, last))
+      const planned = phase < 0 || cursor.getMonth() % 3 === phase
+      if (planned && date >= start && date <= until) out.push(date)
       cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)
     }
   } else {

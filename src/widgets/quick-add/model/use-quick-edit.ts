@@ -19,7 +19,7 @@ export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, cl
   const queryClient = useQueryClient()
   const request = ref<QuickAddRequest | null>(null)
   const base = computed(() => request.value?.edit ?? null)
-  /** Its wallets stay on offer in the pickers even when they hold sub-accounts now. */
+  /** Its wallets (or the parent of `ownMoney`) stay on offer in the pickers even when they hold sub-accounts now. */
   const keptWallets = computed(() =>
     [request.value?.storeId, request.value?.toStoreId].filter((id): id is string => Boolean(id)),
   )
@@ -31,7 +31,8 @@ export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, cl
 
   /** Opening: remember what is edited; the property link lives outside the operation, so it is read. */
   async function start(next: QuickAddRequest | null) {
-    request.value = next?.edit ? next : null
+    // A parent's own money moved out (Q61) and a repeat keep their wallets on offer like an edit does; nothing to load.
+    request.value = next?.edit || next?.ownMoney || next?.repeat ? next : null
     const tx = next?.edit
     if (!tx) return
     const links = await queryClient.fetchQuery({

@@ -1,0 +1,120 @@
+// Owner Q71 (29.11): «Krugthai — Колин счёт» is a bank account with no money yet, and quick add wrote only in roubles.
+// A bank account not bound to one currency takes any fiat, as cash does (Q3); a bound card keeps its own currency.
+import { afterEach } from 'vitest'
+
+import { connect, expect, test, type App } from '../harness/app'
+
+const DIALOG = '[data-overlay="quick-add"]'
+const CHIPS = `${DIALOG} [data-quick-currency]`
+const IPC = `const { call } = await import('/src/shared/api/ipc.ts');`
+
+afterEach(async () => {
+  const app = await connect()
+  try {
+    await app.page.eval(
+      `const { quickAddOpen } = await import('/src/shared/lib/quick-add.ts'); quickAddOpen.value = false; return true`,
+    )
+  } finally {
+    await app.close()
+  }
+})
+
+async function openQuickAdd(app: App) {
+  await app.click('[data-tour="quick-add"]')
+  await app.waitFor(`return document.querySelector('${DIALOG} #quick-store')?.textContent.trim() !== ''`, 'a wallet')
+}
+
+/** The amount's suffix: the symbol of the currency it is written in. */
+const suffix = (app: App) =>
+  app.page.eval<string>(`return document.querySelector('${DIALOG} #quick-amount')?.parentElement?.textContent ?? ''`)
+
+async function createBank(app: App, name: string): Promise<string> {
+  await app.at('/capital')
+  await app.click('[data-new-account]')
+  await app.click('[data-new-account-kind="card"]')
+  await app.type('#new-account-name', name)
+  await app.click('[data-new-account-save]')
+  await app.waitFor(`return location.pathname.startsWith('/stores/')`, 'the new account page')
+  return app.page.eval<string>(`return location.pathname.split('/').pop()`)
+}
+
+test('Q71: an empty bank account takes the amount in baht, and stays in baht', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  const storeId = await createBank(app, 'Krugthai')
+  await openQuickAdd(app)
+  await app.click(`${DIALOG} [data-kind="topup"]`)
+  // On the account's page quick add starts on it; an unbound bank account offers the currency chips.
+  await app.waitFor(`return document.querySelector('${CHIPS}') !== null`, 'the currency chips')
+  expect(await app.exists(`${CHIPS} [data-currency-chip="THB"]`)).toBe(false)
+
+  await app.click(`${CHIPS} [data-currency-other]`)
+  await app.waitFor(`return document.querySelector('[role="option"]') !== null`, 'the currency picker')
+  // The picker's search box has no id of its own: give it one to type into.
+  await app.page.eval(
+    `const box = document.querySelector('[role="listbox"]').closest('[data-reka-popper-content-wrapper]'); box.querySelector('input').id = 'q71-search'; return true`,
+  )
+  await app.type('#q71-search', 'thb')
+  // A row reads «THB таиландский бат фиат» (a favourite starts with a hidden mark).
+  await app.clickText('[role="option"]', 'thb\\s*таиланд')
+  await app.waitFor(
+    `return document.querySelector('${CHIPS} [data-currency-chip="THB"][aria-pressed="true"]') !== null`,
+    'THB lit',
+  )
+  expect(await suffix(app)).toContain('฿')
+
+  await app.type('#quick-amount', '350')
+  await app.page.eval(
+    `document.querySelector('${DIALOG} #quick-category').parentElement.querySelector('button[aria-pressed]').click(); return true`,
+  )
+  await app.click('[data-quick-add-submit]')
+  await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the quick add to close')
+
+  // The operation is in baht: the account now holds THB, booked as a fiat asset.
+  const positions = await app.page.eval<StorePosition[]>(
+    `${IPC} return (await call('get_store_overview', { storeId: '${storeId}', includeChildren: false })).positions`,
+  )
+  expect(positions.map((position) => [position.asset.symbol, position.asset.chain, Number(position.quantity)])).toEqual(
+    [['THB', 'fiat', 350]],
+  )
+
+  // The next operation on it starts in baht by itself.
+  await openQuickAdd(app)
+  await app.waitFor(
+    `return document.querySelector('${CHIPS} [data-currency-chip="THB"][aria-pressed="true"]') !== null`,
+    'THB by default',
+  )
+  expect(await suffix(app)).toContain('฿')
+  await app.screenshot('q71-bank-thb')
+})
+
+test('Q71: a card bound to one currency shows it without chips', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  // A bank made with its first card (`create_bank_with_card`): the card is bound to baht.
+  const card = await app.page.eval<string>(
+    `${IPC}
+     const input = { name: 'Bangkok Bank', kind: 'bank', color: '', note: '', parent_id: null, sub_type: null, binding: null,
+       purpose: null, liability: null, contact_id: null, custody: null, property: null, secured_by: null, provider: null,
+       margin: null, opening: null, card: { name: '', currency: 'thb' } }
+     const bank = await call('create_store', { input })
+     const { queryClient } = await import('/src/app/providers/query/index.ts')
+     await queryClient.invalidateQueries()
+     const tree = await call('get_store_tree')
+     const flat = (nodes) => nodes.flatMap((node) => [node, ...flat(node.children)])
+     return flat(tree).find((node) => node.store.parent_id === bank.id)?.store.id ?? ''`,
+  )
+  expect(card).not.toBe('')
+  await app.at('/')
+  await app.page.eval(
+    `const { openQuickAdd } = await import('/src/shared/lib/quick-add.ts'); openQuickAdd({ storeId: '${card}' }); return true`,
+  )
+  await app.waitFor(`return document.querySelector('${DIALOG} #quick-category') !== null`, 'the form')
+  await app.waitFor(
+    `return document.querySelector('${DIALOG} #quick-store')?.textContent.includes('THB')`,
+    'the card picked',
+  )
+  await app.waitFor(
+    `return document.querySelector('${DIALOG} #quick-amount')?.parentElement?.textContent.includes('฿')`,
+    'baht',
+  )
+  expect(await app.exists(CHIPS)).toBe(false)
+})

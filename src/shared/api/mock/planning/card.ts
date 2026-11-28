@@ -4,6 +4,8 @@ import { txId, txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockNotices, mockTransactions } from '../demo'
 import { runs as workflowRuns, waits, workflows } from '../workflows/state'
 import { nextScheme } from './mine'
+import { asOfRuns } from './backdate'
+import { fund } from './emergency'
 import { automations, fail, iso, now, plannedDates, runs } from './state'
 
 const LOOKAHEAD_DAYS = 400
@@ -65,7 +67,9 @@ function actionOf(graph: WorkflowGraph, node: WorkflowNode): CardAction {
     action.money = {
       amount: text(params, 'amount'),
       currency: text(params, 'asset')?.toLowerCase() ?? null,
-      to_store: storeOf(params.to),
+      to_store:
+        storeOf(params.to) ??
+        (source(graph, node.id, 'to')?.node.kind === 'data.emergency_gap' ? (fund.scope.store_ids[0] ?? null) : null),
       category: text(params, 'category'),
       from_store:
         storeOf(params.account) ?? (account?.kind === 'trigger.transaction' ? storeOf(account.params.store) : null),
@@ -94,6 +98,9 @@ function askedMoney(graph: WorkflowGraph, memo: string): CardMoney {
     money.amount = String((Number(got.value.amount) * Number(percent.share)) / 100)
     money.currency = got.value.currency
   }
+  // The template keeps its asset as `{ symbol }`; the card names the currency by its code.
+  const asset = money.currency as unknown
+  if (asset && typeof asset === 'object' && 'symbol' in asset) money.currency = String(asset.symbol)
   return money
 }
 
@@ -132,6 +139,7 @@ function schemeEntry(workflow: Workflow, run: WorkflowRun): JournalEntry {
     money,
     wait_id: status === 'asking' ? (wait?.id ?? null) : null,
     note,
+    ...(run.as_of ? { as_of: run.as_of } : {}),
   }
 }
 
@@ -149,6 +157,7 @@ function repeatEntry(automation: Automation, run: AutomationRun): JournalEntry {
     money: moneyOfTx(created),
     wait_id: null,
     note: '',
+    ...(asOfRuns.has(run.id) ? { as_of: asOfRuns.get(run.id) } : {}),
   }
 }
 

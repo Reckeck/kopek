@@ -10,6 +10,7 @@
 //   cleanup — code that undoes what the steps set (a store flag)
 //   keys    — query keys that must be gone once it is closed
 //   centred — a centred dialog: its centre must not move while it opens
+//   steady  — its box must not change at all from the first frame it shows (a form that reads its data as it opens)
 //   focus / touch / modalShift — false/false/true to switch a check off for a layer that is not modal, small, or locks scrolling
 const overlay = (id) => `[data-overlay="${id}"]`
 
@@ -77,8 +78,8 @@ export const OVERLAYS = [
   { id: 'budget', route: '/money', phone: true, open: [{ query: { new: 'limit' } }], layer: overlay('budget'), keys: ['new'] },
   { id: 'limit', route: '/money', phone: true, open: [{ query: { new: 'limit', category: 'groceries' } }], layer: overlay('limit'), keys: ['new'] },
   { id: 'goal', route: '/money', phone: true, open: [{ click: '[data-plan-goal]' }], layer: overlay('goal') },
-  // An account's settings (Q49): a sheet over its page, `?view=settings`, from «О счёте» › «Изменить».
-  { id: 'wallet-settings', route: '/stores/{store:bank}', phone: true, open: [{ click: '[data-account-card="about"] a' }], layer: overlay('wallet-settings'), keys: ['view'] },
+  // An account's settings sit on its page (Q68): «Сменить вид или объединить» of «Опасная зона» opens its dialog.
+  { id: 'account-change', route: '/stores/{store:bank}', phone: true, open: [{ click: '[data-account-change]' }], layer: overlay('account-change') },
   // «Настроить бюджет» (Q36): the sheet from the Budget page's head.
   { id: 'budget-settings', route: '/money', phone: true, open: [{ click: '[data-budget-settings]' }], layer: overlay('budget-settings') },
   // «Категории и правила»: a category's actions, its editor, a rule's editor, the delete question.
@@ -99,6 +100,10 @@ export const OVERLAYS = [
   { id: 'price-alert', route: '/automations/alerts', phone: true, open: [{ query: { new: 'alert' } }], layer: overlay('price-alert'), keys: ['new'] },
   { id: 'automation-edit', route: '/automations?edit={automation}', phone: true, fresh: true, open: [{ wait: 900 }], layer: overlay('automation-edit'), keys: ['edit'] },
   { id: 'regular-payment', route: '/money/regular', phone: true, open: [{ query: { edit: 'new' } }], layer: overlay('regular-payment'), keys: ['edit'] },
+  { id: 'regular-payment-edit', route: '/money/regular', phone: true, open: [{ query: { edit: '{automation}' } }], layer: overlay('regular-payment'), keys: ['edit'], steady: true },
+  // «Новое правило» / «Изменить» in the desktop detail panel (Q67): opens at its final size, not on defaults that grow.
+  { id: 'rule-panel', route: '/automations', open: [{ query: { rule: 'new' } }], layer: '[data-rule-panel]', keys: ['rule'], focus: false, steady: true },
+  { id: 'rule-panel-edit', route: '/automations', open: [{ query: { rule: '{automation}' } }], layer: '[data-rule-panel]', keys: ['rule'], focus: false, steady: true },
   { id: 'confirm', route: '/automations/alerts', phone: true, open: [{ click: '[data-slot="confirm-button"]' }], layer: overlay('confirm') },
   { id: 'workflow-import', route: '/automations', open: [{ query: { import: '1' } }], layer: overlay('workflow-import'), keys: ['import'] },
   { id: 'workflow-vars', route: '/automations', phone: true, open: [{ query: { vars: '1' } }], layer: overlay('workflow-vars'), keys: ['vars'] },

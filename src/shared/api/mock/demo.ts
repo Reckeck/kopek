@@ -3,7 +3,7 @@ import { txId, txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockTransactionFrom } from './ledger'
 import { seedUtilityDemo } from './planning'
 import { mockImportSettings, mockTerminal } from './catalog'
-import { mockStore } from './tree'
+import { mockCheckTransaction } from './core-rules'
 import { priceOf } from './prices'
 import { demoChains } from './demo-chains'
 import { demoContactDebts } from './demo-contacts'
@@ -171,19 +171,6 @@ export const newStore = (
       ? { provider: 'bybit', import_interval_sec: 900, terminal: mockTerminal(), import: mockImportSettings() }
       : null,
 })
-export function mockMarketBinding(subType: SubType): Binding {
-  if (['spot', 'futures', 'earn', 'funding', 'unified'].includes(subType)) return { market: subType as MarketKind }
-  return 'any'
-}
-
-export function mockDefaultPurpose(input: CreateStoreInput): Purpose {
-  if (input.sub_type === 'deposit' || input.sub_type === 'savings') return 'savings'
-  if (input.sub_type && ['card', 'credit_card', 'account', 'pocket'].includes(input.sub_type)) return 'everyday'
-  const parent = input.parent_id ? mockStore(input.parent_id) : undefined
-  if (parent) return parent.purpose
-  return input.kind === 'cash' || input.kind === 'bank' ? 'everyday' : 'investment'
-}
-
 export const mockStores: Store[] = [
   newStore('Наличные', 'cash', '#16a34a'),
   newStore('Bybit', 'exchange', '#f0b90b', null, 'Фьючи'),
@@ -284,7 +271,9 @@ export const mockNotices: NoticeRecord[] = [
 /** Reassigned by commands: a holder, since an imported binding cannot be assigned. */
 export const mockAutostart: { value: boolean } = { value: false }
 
+/** Store what a command books, refused like the core would (Q63, `core-rules.ts`). */
 export function mockPush(tx: Transaction): Transaction {
+  mockCheckTransaction(tx)
   mockTransactions.push(tx)
   return tx
 }

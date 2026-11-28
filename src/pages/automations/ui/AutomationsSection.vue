@@ -39,7 +39,7 @@ const phone = useIsPhone()
     <NewAutomation />
     <WorkflowImportDialog v-model:open="importOpen" @imported="(workflow) => router.push({ name: 'workflow-edit', params: { id: workflow.id } })" />
     <Sheet v-model:open="templatesOpen">
-      <SheetContent overlay="rule-templates" :side="phone ? 'bottom' : 'right'" class="max-h-[90dvh] w-full overflow-y-auto sm:max-w-xl">
+      <SheetContent overlay="rule-templates" :side="phone ? 'bottom' : 'right'" :class="[phone && 'max-h-[90dvh]', 'w-full overflow-y-auto sm:max-w-xl']">
         <SheetHeader>
           <SheetTitle>{{ t('automations.templates.title') }}</SheetTitle>
           <SheetDescription>{{ t('fewerPages.templates.hint') }}</SheetDescription>
@@ -48,7 +48,7 @@ const phone = useIsPhone()
       </SheetContent>
     </Sheet>
     <Sheet v-model:open="lessonsOpen">
-      <SheetContent overlay="scheme-lessons" :side="phone ? 'bottom' : 'right'" class="max-h-[90dvh] w-full overflow-y-auto sm:max-w-xl">
+      <SheetContent overlay="scheme-lessons" :side="phone ? 'bottom' : 'right'" :class="[phone && 'max-h-[90dvh]', 'w-full overflow-y-auto sm:max-w-xl']">
         <SheetHeader>
           <SheetTitle>{{ t('fewerPages.lessonsTitle') }}</SheetTitle>
           <SheetDescription>{{ t('fewerPages.lessonsHint') }}</SheetDescription>

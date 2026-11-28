@@ -16,12 +16,14 @@ const phone = useIsPhone()
 const ruleId = computed(() => (typeof route.params.id === 'string' && route.params.id ? route.params.id : null))
 const editor = useRuleEditor(ruleId)
 const words = useRuleWords(editor.rule)
+/** Drawn once the saved rule, the wallets and the categories are read: no defaults first, no rows that grow (Q67). */
+const ready = computed(() => !editor.loading.value && words.ready.value)
 // «Сохранить» → the rule's card («Automation — done», board 478859).
 const save = () => editor.save((saved) => void router.replace({ name: 'automations', query: { card: saved.id } }))
 </script>
 
 <template>
-  <div :class="phone ? 'grid gap-4' : 'grid grid-cols-2 items-start gap-6'" data-rule-page>
+  <div v-if="ready" :class="phone ? 'grid gap-4' : 'grid grid-cols-2 items-start gap-6'" data-rule-page>
     <RuleLocked v-if="editor.locked.value" />
     <RuleWhenCard v-else v-model="editor.rule.value" :words="words" :disabled="editor.loading.value" extras @more="editor.openScheme" />
     <div :class="phone ? 'grid gap-4' : 'grid gap-6'">

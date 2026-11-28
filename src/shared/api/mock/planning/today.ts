@@ -9,6 +9,7 @@ import { capitalHealth } from './health'
 import { plannedBalance, simulate } from './invest-calc'
 import { fail, goals, iso, now, runs } from './state'
 import { planUtilities } from './utilities'
+import { waits, workflows } from '../workflows/state'
 import type { PlanningMockContext } from './state'
 
 const TODAY_TODOS = 3
@@ -65,6 +66,25 @@ function todoSource(item: UpcomingItem): Pick<TodayTodo, 'source_id' | 'source_k
   return { source_id: item.source_id, source_kind: UPCOMING_SOURCE[item.kind] }
 }
 
+/** Each question «Записать?» a run waits on, on its day (a back-dated one on the day it is for). */
+function questions(): TodayTodo[] {
+  return waits
+    .filter((wait) => wait.kind === 'confirm')
+    .map((wait) => {
+      const workflow = workflows.find((entry) => entry.id === wait.workflow_id)
+      const moment = new Date(wait.as_of ?? wait.created_at)
+      const date = `${moment.getFullYear()}-${String(moment.getMonth() + 1).padStart(2, '0')}-${String(moment.getDate()).padStart(2, '0')}`
+      return {
+        kind: 'question',
+        date,
+        title: workflow?.name ?? '',
+        source_id: wait.workflow_id,
+        source_kind: workflow?.automation ? 'automation' : 'workflow',
+        amount: null,
+      }
+    })
+}
+
 function todos(ctx: PlanningMockContext, settings: Settings, currency: string): TodayTodo[] {
   const today = iso(now()).slice(0, 10)
   const items: TodayTodo[] = upcoming(TODAY_HORIZON_DAYS)
@@ -82,7 +102,7 @@ function todos(ctx: PlanningMockContext, settings: Settings, currency: string): 
       ...todoSource(item),
       amount: item.shortfall,
     }))
-  return [...items, ...overdueUtilities(ctx, settings, currency)].sort((left, right) =>
+  return [...items, ...questions(), ...overdueUtilities(ctx, settings, currency)].sort((left, right) =>
     (left.date ?? '').localeCompare(right.date ?? ''),
   )
 }

@@ -758,6 +758,7 @@ impl From<WorkflowWaitV4> for WorkflowWait {
         let mut graph = old.graph;
         migrate_graph(&mut graph);
         Self {
+            as_of: None,
             id: old.id,
             workflow_id: old.workflow_id,
             run_id: old.run_id,

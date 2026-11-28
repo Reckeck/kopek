@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { subAccountInput, subAccountTemplates, takesCurrency } from './sub-account'
+import { emptyTermsDraft, subAccountInput, subAccountTemplates, subAccountTerms, takesCurrency } from './sub-account'
 
 const sub = (sub_type: SubType, shape: BindingShapeName): SubTypeInfo => ({
   sub_type,
@@ -28,6 +28,8 @@ const catalog: WalletCatalog = {
   property_presets: [],
 }
 const parent = { id: 'bank-1', kind: 'bank' } as Store
+const TODAY = '2026-11-29'
+const terms = emptyTermsDraft(TODAY)
 
 describe('sub-account templates', () => {
   it('offers the kind’s templates, without pairs', () => {
@@ -47,7 +49,7 @@ describe('sub-account input', () => {
   it('binds a money template to its currency under the parent', () => {
     const input = subAccountInput(
       parent,
-      { name: ' Вклад ', subType: 'deposit', currency: 'rub' },
+      { name: ' Вклад ', subType: 'deposit', currency: 'rub', terms },
       sub('deposit', 'asset'),
     )
     expect(input).toMatchObject({ name: 'Вклад', kind: 'bank', parent_id: 'bank-1', sub_type: 'deposit' })
@@ -57,7 +59,48 @@ describe('sub-account input', () => {
   it('leaves a market template’s binding to the backend', () => {
     expect(takesCurrency(sub('funding', 'market'))).toBe(false)
     expect(
-      subAccountInput(parent, { name: 'F', subType: 'funding', currency: 'USD' }, sub('funding', 'market')).binding,
+      subAccountInput(parent, { name: 'F', subType: 'funding', currency: 'USD', terms }, sub('funding', 'market'))
+        .binding,
+    ).toBeNull()
+  })
+})
+
+describe('sub-account terms (Q69)', () => {
+  it('starts a savings account at its rate from today', () => {
+    const draft = {
+      name: 'S',
+      subType: 'savings' as const,
+      currency: 'rub',
+      terms: { ...terms, rate: '16', autoAccrue: true },
+    }
+    expect(subAccountTerms(draft, TODAY)).toEqual({
+      rates: [{ from: TODAY, rate: '16' }],
+      capitalization: 'monthly',
+      opened_at: null,
+      term_months: null,
+      auto_accrue: true,
+      pds: null,
+    })
+  })
+
+  it('runs a deposit’s first rate from its opening, with its term; a ПДС keeps its co-financing', () => {
+    const deposit = { ...terms, rate: '18,5', openedAt: '2026-11-01', months: '12' }
+    expect(subAccountTerms({ name: 'D', subType: 'deposit', currency: 'rub', terms: deposit }, TODAY)).toMatchObject({
+      rates: [{ from: '2026-11-01', rate: '18.5' }],
+      opened_at: '2026-11-01',
+      term_months: 12,
+    })
+    const pds = { ...terms, rate: '10', pdsFirst: '2026-01-15', bracket: 'mid' as const }
+    expect(subAccountTerms({ name: 'P', subType: 'pds', currency: 'rub', terms: pds }, TODAY)?.pds).toEqual({
+      first_contribution_at: '2026-01-15',
+      income_bracket: 'mid',
+    })
+  })
+
+  it('sets none without a rate or for a template without interest', () => {
+    expect(subAccountTerms({ name: 'S', subType: 'savings', currency: 'rub', terms }, TODAY)).toBeNull()
+    expect(
+      subAccountTerms({ name: 'C', subType: 'card', currency: 'rub', terms: { ...terms, rate: '5' } }, TODAY),
     ).toBeNull()
   })
 })

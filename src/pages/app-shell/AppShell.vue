@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 
 import { EnrichmentConsentDialog } from '@/features/enrichment-consent'
 import { ConverterDialog } from '@/features/currency-convert'
+import { ReconcileEditHost } from '@/features/transaction-create'
 import { QuickAddDialog } from '@/widgets/quick-add'
 import { AutomationGlance, WalletGlance } from '@/widgets/quick-glance'
 import { useTxRowMenu } from '@/widgets/tx-row-menu'
@@ -31,6 +32,7 @@ import { useVaultStore } from '@/shared/store/vault'
 import { showsBottomFab } from './lib/bottom-fab'
 import { PAGE_BOTTOM_CLASS, pageBottomInset } from './lib/page-bottom'
 import { breadcrumbs } from './lib/breadcrumbs'
+import { walletAncestors } from './lib/wallet-trail'
 import { NAV_SECTIONS, SECTION_TOP_ROUTES } from './lib/nav-sections'
 import { useBackButton } from './model/use-back-button'
 import { usePageScroller } from './model/use-page-scroller'
@@ -88,9 +90,16 @@ const walletName = computed(() => {
   return flattenStoreTree(tree.data.value ?? []).find((node) => node.store.id === route.params.id)?.store.name ?? null
 })
 /** «Бюджет › План ›» before a nested page's title on a desktop: the way back without a Back button (owner, 27.11). */
-const crumbs = computed(() =>
-  breadcrumbs(route).map((crumb) => ({ label: t(crumb.key), to: crumb.to })),
-)
+const crumbs = computed(() => [
+  ...breadcrumbs(route).map((crumb) => ({ label: t(crumb.key), to: crumb.to })),
+  // A sub-account goes through the accounts above it: «Капитал › Тинькофф › Подушка».
+  ...(route.name === 'wallet'
+    ? walletAncestors(tree.data.value ?? [], String(route.params.id)).map((node) => ({
+        label: node.store.name,
+        to: { name: 'wallet', params: { id: node.store.id } },
+      }))
+    : []),
+])
 // Home says `No connection` in its own bar, with the rates' age (Currency-2 · 8); the red badge is for the other screens.
 const headerOnline = computed(() => isOnline.value || route.name === 'dashboard')
 /** A category's month (board 475463) is titled by the category: «Кафе». */
@@ -224,6 +233,7 @@ const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLEl
     <ConverterDialog />
     <HelpDialog />
     <QuickAddDialog v-model:open="quickAddOpen" />
+    <ReconcileEditHost />
     <SyncPairingDialog />
     <SyncPlanDialog />
     <EnrichmentConsentDialog v-model:open="settingsStore.enrichmentConsentOpen" />

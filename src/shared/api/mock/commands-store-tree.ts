@@ -4,7 +4,8 @@ import { mockTransactionFrom } from './ledger'
 import { mockImportSettings, mockTerminal } from './catalog'
 import { resolve } from './core'
 import type { MockCommands } from './core'
-import { mockDefaultPurpose, mockMarketBinding, mockPush, mockStores, mockTransactions, priceOf } from './demo'
+import { mockPush, mockStores, mockTransactions, priceOf } from './demo'
+import { mockDefaultPurpose, mockSubAccountBinding } from './store-defaults'
 import { mockAncestors, mockMoveTargets, mockPlacementError, mockStore, mockSubtreeIds, mockTree } from './tree'
 
 /** One shifted correction of a merge, the shape of `CorrectionShift` (the real maths lives in `money/store_change.rs`). */
@@ -53,12 +54,14 @@ export const storeTreeCommands: MockCommands = {
       contact_id: input.contact_id ?? null,
       liability: input.liability ?? null,
       sub_type: input.sub_type ?? null,
-      binding: input.binding ?? (input.sub_type ? mockMarketBinding(input.sub_type) : 'any'),
+      binding: input.sub_type ? mockSubAccountBinding(input.sub_type, input.binding) : (input.binding ?? 'any'),
       // Like the backend: the sub-account type's purpose, else the parent's, else the kind's.
       purpose: input.purpose ?? mockDefaultPurpose(input),
       custody: input.kind === 'crypto' && !input.parent_id ? (input.custody ?? 'hot') : null,
       property: input.property ?? null,
       secured_by: input.secured_by ?? null,
+      // Like the backend (Q72): the currency the account is kept in, upper-cased; a new bank with a card takes the card's.
+      currency: (input.currency?.trim() || input.card?.currency || '').toUpperCase() || undefined,
       // Like the backend: only a futures account keeps a margin coin.
       ...(input.sub_type === 'futures' && input.margin ? { margin: input.margin } : {}),
       exchange: input.provider

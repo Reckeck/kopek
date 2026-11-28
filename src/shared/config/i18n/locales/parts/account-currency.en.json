@@ -1,0 +1,9 @@
+{
+  "accountSettings.currency": "Currency",
+  "accountSettings.currencySaved": "Account currency saved",
+  "accountSettings.currencyFailed": "Could not change the account currency",
+  "whatsNew.accountCurrency.title": "An account in its own currency",
+  "whatsNew.accountCurrency.page": "An account in baht shows its sum, history and statement in ฿, with the amount in your main currency under the sum. A new empty account keeps the currency you chose.",
+  "whatsNew.accountCurrency.settings": "The account settings have a «Currency» row: the account is kept in it and Quick add starts in it.",
+  "whatsNew.accountCurrency.repeat": "«Repeat» keeps an operation's currency: a payment in baht repeats in baht."
+}

@@ -603,6 +603,7 @@ impl Executor<'_> {
                     mwt_base::calendar::iso(now + wait_seconds(hours)?)
                 };
                 Err(Halt::Wait(Box::new(WorkflowWait {
+                    as_of: None,
                     id: self.wait_id(node),
                     workflow_id: self.ctx.workflow_id.clone(),
                     run_id: self.ctx.run_id.clone(),
@@ -663,6 +664,7 @@ impl Executor<'_> {
                     ));
                 }
                 Err(Halt::Wait(Box::new(WorkflowWait {
+                    as_of: None,
                     id: self.wait_id(node),
                     workflow_id: self.ctx.workflow_id.clone(),
                     run_id: self.ctx.run_id.clone(),

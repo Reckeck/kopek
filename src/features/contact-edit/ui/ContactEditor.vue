@@ -30,8 +30,8 @@ import RequisiteDialog from './RequisiteDialog.vue'
  * 859394…860282, checked by `check_contact` before the save), a person a birthday, an exchanger a platform and P2P.
  */
 const open = defineModel<boolean>('open', { required: true })
-/** `name` starts a new contact with a name typed elsewhere (a picker's search). */
-const props = defineProps<{ contact?: Contact | null; name?: string }>()
+/** `name` starts a new contact with a name typed elsewhere (a picker's search), `kind` as that kind (an employer: a company). */
+const props = defineProps<{ contact?: Contact | null; name?: string; kind?: ContactKind }>()
 const emit = defineEmits<{ saved: [contact: Contact] }>()
 const { t } = useI18n()
 
@@ -48,6 +48,7 @@ watch(open, (now) => {
   draft.value = contactDraft(props.contact ?? null)
   sections.value = kindSections(props.contact ?? null, today)
   if (!props.contact && props.name) draft.value.name = props.name
+  if (!props.contact && props.kind) draft.value.kind = props.kind
   base = props.contact ? contactDraft(props.contact, today) : undefined
   check.reset()
 })

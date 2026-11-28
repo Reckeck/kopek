@@ -1,9 +1,7 @@
 /**
- * `What's new`: what changed for the user, newest first. Shown once after an
- * update (seen ids live in the app settings), and kept in the learning
- * centre. Every visible change of behaviour adds a point here — see the
- * `onboarding` skill. Texts: `whatsNew.<id>.title` and
- * `whatsNew.<id>.<point>` in both locales.
+ * `What's new`: what changed for the user, newest first. Shown once after an update (seen ids live in the app
+ * settings), and kept in the learning centre. Every visible change of behaviour adds a point here — see the
+ * `onboarding` skill. Texts: `whatsNew.<id>.title` and `whatsNew.<id>.<point>` in both locales.
  */
 import type { WhatsNewEntry } from './whats-new.types'
 // The extension lets tests/checks/onboarding.check.ts load this file.
@@ -35,10 +33,30 @@ import { WHATS_NEW_HELP } from './whats-new.help.ts'
 import { WHATS_NEW_ENTITY_LINKS } from './whats-new.entity-links.ts'
 import { WHATS_NEW_DIALOGS } from './whats-new.dialogs.ts'
 import { WHATS_NEW_Q58 } from './whats-new.q58.ts'
+import { WHATS_NEW_RECONCILE_EDIT } from './whats-new.reconcile-edit.ts'
+import { WHATS_NEW_BACKDATE } from './whats-new.backdate.ts'
+import { WHATS_NEW_GROUP_ONLY } from './whats-new.group-only.ts'
+import { WHATS_NEW_ACCOUNT_INLINE } from './whats-new.account-inline.ts'
+import { WHATS_NEW_SALARY_BONUS } from './whats-new.salary-bonus.ts'
+import { WHATS_NEW_QUICK_CURRENCY } from './whats-new.quick-currency.ts'
+import { WHATS_NEW_PROPERTY_KINDS } from './whats-new.property-kinds.ts'
+import { WHATS_NEW_TRANSFER_CONTACT } from './whats-new.transfer-contact.ts'
+import { WHATS_NEW_CHAIN_ATTACH } from './whats-new.chain-attach.ts'
+import { WHATS_NEW_EXCHANGE_VIA } from './whats-new.exchange-via.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_EXCHANGE_VIA,
+  ...WHATS_NEW_CHAIN_ATTACH,
+  ...WHATS_NEW_TRANSFER_CONTACT,
+  ...WHATS_NEW_PROPERTY_KINDS,
+  ...WHATS_NEW_ACCOUNT_INLINE,
+  ...WHATS_NEW_QUICK_CURRENCY,
+  ...WHATS_NEW_BACKDATE,
+  ...WHATS_NEW_GROUP_ONLY,
+  ...WHATS_NEW_RECONCILE_EDIT,
+  ...WHATS_NEW_SALARY_BONUS,
   ...WHATS_NEW_Q58,
   ...WHATS_NEW_DIALOGS,
   ...WHATS_NEW_ENTITY_LINKS,
@@ -275,11 +293,6 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       { key: 'month', route: 'money' },
       { key: 'automations', route: 'automations' },
     ],
-  },
-  {
-    id: 'vaultSetup',
-    date: '2026-10-22',
-    points: [{ key: 'currency' }],
   },
   ...WHATS_NEW_AUTUMN,
   ...WHATS_NEW_ARCHIVE,

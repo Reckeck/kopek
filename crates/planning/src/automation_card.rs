@@ -134,6 +134,10 @@ pub struct JournalEntry {
     pub wait_id: Option<String>,
     /// The reason or the error, as the run wrote it.
     pub note: String,
+    /// A run made «задним числом»: the moment (RFC3339) it ran as of.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub as_of: Option<String>,
 }
 
 /// The card of a scheme or a repeat.
@@ -171,7 +175,11 @@ pub(crate) fn whole(params: &Map<String, Value>, name: &str) -> Option<i64> {
     text(params, name)?.parse().ok()
 }
 
+/// An account field as the executor reads it: `{ "store": id }` or a bare store id (the templates write that).
 pub fn store_of(value: Option<&Value>) -> Option<String> {
+    if let Value::String(id) = value? {
+        return Some(id.trim().to_string()).filter(|id| !id.is_empty());
+    }
     let account: AccountRef = serde_json::from_value(value?.clone()).ok()?;
     account.store_id().map(str::to_string)
 }
@@ -188,6 +196,11 @@ pub fn workday_of(params: &Map<String, Value>) -> WorkdayShift {
 pub fn schedule_of(params: &Map<String, Value>) -> Option<Schedule> {
     let clamp = |value: i64, low: i64, high: i64| value.clamp(low, high);
     match text(params, "every").as_deref()? {
+        // Every third month: a quarter, its month from the phase (0 — January, April, July, October).
+        "month" if whole(params, "interval") == Some(3) => Some(Schedule::Quarterly {
+            day: clamp(whole(params, "day").unwrap_or(1), 1, 31) as u8,
+            month: (whole(params, "phase").unwrap_or(0).rem_euclid(3) + 1) as u8,
+        }),
         "month" => Some(Schedule::Monthly {
             day: clamp(whole(params, "day").unwrap_or(1), 1, 31) as u8,
         }),
@@ -265,6 +278,7 @@ pub fn journal_entry(
             .filter(|_| status == JournalStatus::Asking)
             .map(|wait| wait.id.clone()),
         note,
+        as_of: run.as_of.clone(),
     }
 }
 
@@ -291,6 +305,7 @@ pub fn notice_entries(notices: Vec<NoticeRecord>) -> Vec<JournalEntry> {
             money: CardMoney::default(),
             wait_id: None,
             note: notice.body,
+            as_of: None,
         });
     }
     out

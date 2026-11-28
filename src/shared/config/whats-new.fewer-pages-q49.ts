@@ -9,7 +9,7 @@ export const WHATS_NEW_FEWER_PAGES_Q49: WhatsNewEntry[] = [
       { key: 'operations', route: 'transactions-calendar' },
       { key: 'bonuses', route: 'transactions-bonuses' },
       { key: 'account', route: 'wallet' },
-      { key: 'settings', route: 'wallet-settings' },
+      { key: 'settings', route: 'wallet' },
     ],
   },
 ]

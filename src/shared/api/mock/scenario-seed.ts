@@ -127,7 +127,8 @@ function seedThing(symbol: string, name: string, comment: string): Transaction {
     amount: '1',
     fee: null,
     from: null,
-    details: STRESS_DETAILS,
+    // Like the core (V8): buying property names a unit price.
+    details: { ...STRESS_DETAILS, unit_price: String(priceOf(symbol) || 1) },
   }
   return mockTransactionFrom(input, priceOf)
 }

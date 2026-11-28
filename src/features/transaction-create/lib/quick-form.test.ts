@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { fiatRef } from '@/shared/lib/asset-ref'
+
 import {
   emptyQuickForm,
   nextInSeries,
@@ -7,6 +9,7 @@ import {
   quickAssetStoreId,
   quickErrors,
   quickFormToInput,
+  quickToAssetCode,
 } from './quick-form'
 
 const rub: AssetRef = { symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }
@@ -131,15 +134,59 @@ describe('quickFormToInput for an exchange', () => {
     expect(input.from).toMatchObject({ account: { store: 'a' }, amount: '100', asset: { symbol: 'RUB' } })
     expect(input.to).toMatchObject({ account: { store: 'b' }, amount: '92', asset: { symbol: 'USD' } })
   })
+
+  // Q80, Q81: «Через кого» is the exchange's contact; the user's own rate is kept, the market one is not stored.
+  it('carries «Через кого» and the own rate; the market rate stays unstored', () => {
+    const form = {
+      ...emptyQuickForm('convert', 'a'),
+      toStoreId: 'b',
+      amount: '45000',
+      toAmount: '480',
+      contactId: 'bybit',
+      rate: '93.75',
+    }
+    const input = quickFormToInput(form, rub, rub)
+    if (input.type !== 'convert') throw new Error('not an exchange')
+    expect(input.common.contact_id).toBe('bybit')
+    expect(input.rate_override).toBe('93.75')
+    const market = quickFormToInput({ ...form, rate: '' }, rub, rub)
+    expect(market.type === 'convert' && market.rate_override).toBeNull()
+  })
 })
 
-describe('the currency of a cash wallet', () => {
-  it('is carried by an expense or an income, and ignored by a transfer or an exchange', () => {
-    const form = { ...emptyQuickForm('payment', 'cash'), assetCode: 'USD' }
+describe('the currency of a wallet that takes any fiat', () => {
+  it('is carried by every kind on the wallet it was picked on', () => {
+    const form = { ...emptyQuickForm('payment', 'cash'), assetCode: 'USD', toAssetCode: 'THB' }
     expect(quickAssetCode(form)).toBe('USD')
     expect(quickAssetCode({ ...form, kind: 'topup' })).toBe('USD')
-    expect(quickAssetCode({ ...form, kind: 'transfer' })).toBe('')
-    expect(quickAssetCode({ ...form, kind: 'convert' })).toBe('')
+    expect(quickAssetCode({ ...form, kind: 'transfer' })).toBe('USD')
+    expect(quickAssetCode({ ...form, kind: 'convert' })).toBe('USD')
+  })
+
+  it('names the destination currency only for two wallets', () => {
+    const form = { ...emptyQuickForm('transfer', 'card'), toStoreId: 'bank', toAssetCode: 'THB' }
+    expect(quickToAssetCode(form)).toBe('THB')
+    expect(quickToAssetCode({ ...form, kind: 'convert' })).toBe('THB')
+    expect(quickToAssetCode({ ...form, kind: 'payment' })).toBe('')
+  })
+
+  it('follows a transfer from a contact to the destination wallet', () => {
+    const form = {
+      ...emptyQuickForm('transfer'),
+      fromContactId: 'kolya',
+      toStoreId: 'bank',
+      assetCode: 'RUB',
+      toAssetCode: 'THB',
+    }
+    expect(quickAssetStoreId(form)).toBe('bank')
+    expect(quickAssetCode(form)).toBe('THB')
+  })
+
+  it('writes a picked baht as a fiat asset, the only kind the core books on a bank', () => {
+    const form = { ...emptyQuickForm('payment', 'bank'), amount: '350', categories: ['food'] }
+    const input = quickFormToInput(form, fiatRef('THB'))
+    if (input.type !== 'payment') throw new Error('not an expense')
+    expect(input.asset).toMatchObject({ symbol: 'THB', chain: 'fiat' })
   })
 
   it('starts blank (the wallet’s own asset) and survives a series', () => {

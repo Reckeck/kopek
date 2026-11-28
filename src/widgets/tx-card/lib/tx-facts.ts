@@ -11,7 +11,7 @@ export interface TxFactLink {
  * (an account, a contact, each category), which the card shows as links instead of the text.
  */
 export interface TxFact {
-  key: 'account' | 'from' | 'to' | 'category' | 'payee' | 'payer' | 'contact' | 'note'
+  key: 'account' | 'from' | 'to' | 'category' | 'payee' | 'payer' | 'contact' | 'via' | 'note'
   value: string
   links?: TxFactLink[]
 }
@@ -30,7 +30,7 @@ const walletName = (names: TxFactNames, id: string) => names.storeName(id).repla
 /**
  * The card's rows (board 438825): `Счёт`, `Категория`, `Кому`, `Заметка` of a spending — only those
  * that have a value. An income says who paid (`От кого`); a move and an exchange name both ends
- * (`Откуда`, `Куда`); a counterparty the sides do not name follows as `Контакт`.
+ * (`Откуда`, `Куда`); a counterparty the sides do not name follows as `Контакт`, an exchange's as `Через кого` (Q80).
  */
 export function txFacts(tx: Transaction, names: TxFactNames): TxFact[] {
   const kind = txKind(tx)
@@ -77,7 +77,7 @@ export function txFacts(tx: Transaction, names: TxFactNames): TxFact[] {
   }
   if (meta.contact_id && !named.has(meta.contact_id))
     add(
-      kind === 'topup' ? 'payer' : kind === 'payment' ? 'payee' : 'contact',
+      kind === 'topup' ? 'payer' : kind === 'payment' ? 'payee' : kind === 'convert' ? 'via' : 'contact',
       names.contactName(meta.contact_id),
       contactLink(meta.contact_id),
     )

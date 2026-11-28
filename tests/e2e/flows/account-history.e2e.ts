@@ -25,22 +25,25 @@ test('the account sum opens its balance history, and «Все» there the statem
   expect(await app.exists('[data-tx-export]')).toBe(true)
 })
 
-test('the account settings open as a sheet over its page and close back to it (Q49)', async ({ app }) => {
+test('the account settings sit on its page in place of «О счёте», with no sheet and no «Настройки счёта» (Q68)', async ({
+  app,
+}) => {
   await app.unlock()
   for (const width of [1280, 390] as const) {
     await app.at('/capital?open=everyday', { width })
     await app.waitFor(`return document.querySelector('[data-store-row]') !== null`, 'an account row')
     await app.click('[data-store-row]')
-    await app.waitFor(`return document.querySelector('[data-account-card="about"]') !== null`, 'the account page')
-    await app.click('[data-account-card="about"] a')
     await app.waitFor(
-      `return document.querySelector('[data-overlay="wallet-settings"] [data-account-settings]') !== null`,
-      'the settings sheet',
+      `return document.querySelector('[data-account-page] [data-account-settings]') !== null`,
+      'the settings',
     )
-    expect(await app.page.eval(VIEW)).toBe('settings')
+    expect(await app.exists('[data-account-card="about"]')).toBe(false)
+    expect(await app.exists('[data-account-action="settings"]')).toBe(false)
+    expect(await app.exists('[data-account-automations]')).toBe(true)
+    await app.click('[data-account-change]')
+    await app.waitFor(`return document.querySelector('[data-overlay="account-change"]') !== null`, 'the change dialog')
     await app.press('Escape')
-    await app.waitFor(`return document.querySelector('[data-overlay="wallet-settings"]') === null`, 'the sheet closed')
+    await app.waitFor(`return document.querySelector('[data-overlay="account-change"]') === null`, 'the dialog closed')
     expect(await app.page.eval(VIEW)).toBeUndefined()
-    expect(await app.exists('[data-account-page]')).toBe(true)
   }
 })

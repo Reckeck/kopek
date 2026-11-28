@@ -142,6 +142,14 @@ the frontend does not duplicate it.
   timeframe, indicators, drawings per symbol ≤ 256 KB, layout). Keys are separate,
   in `VaultDoc.exchanges`, and are set only after `provider` is chosen (`PROVIDER_REQUIRED`).
 - `contact_id` — whose account this is (a bank, an exchanger); only on a root (R10).
+- `group_only` (`#[serde(default)]`, `false`) — a parent whose own balance ("Main") is switched off: only a group of its
+  sub-accounts (Q61). Set through `set_store_group_only` only with a live sub-account (`WALLET_NOT_APPLICABLE`) and
+  nothing of its own in any asset (`OWN_BALANCE_NOT_EMPTY`, R11); while set, no operation is booked on it — any side,
+  an automation, a bulk edit, a correction, a merge into it — `STORE_GROUP_ONLY` (V17). Turning it back on is always allowed.
+- `currency` (`#[serde(default)]`, `None`) — the currency the account is kept in (Q72), an upper-case code (`THB`):
+  set by `create_store` (`currency`, the form's choice) and by `set_store_currency` (account settings). It is what an
+  account with no money yet reads in — a zero opening balance books nothing; the totals stay in the base currency.
+  2–10 letters or digits, blank clears it (`INVALID_INPUT` otherwise).
 
 ### The tree: wallet → sub-account
 
@@ -150,7 +158,7 @@ Changing a wallet's kind, moving an account to a wallet of another kind, splitti
 `parent_id = None` — a wallet (root), otherwise a sub-account. `MAX_STORE_DEPTH = 1`:
 **two levels**. A sub-account is always of the same type as its parent and must have a
 `sub_type` from the catalog and a binding of the right shape. A node with sub-accounts also has its own
-funds and transactions ("Main" in the UI).
+funds and transactions ("Main" in the UI), unless its own balance is switched off (`group_only`).
 
 The rules are checked on write (`validate_placement`, `check_sub_account` in
 `service/mod.rs`); reading is tolerant.
@@ -166,6 +174,7 @@ The rules are checked on write (`validate_placement`, `check_sub_account` in
 | R7 | A sub-account is moved only to a wallet of its type | `SUB_TYPE_NOT_ALLOWED` |
 | R8 | Archiving cascades down; restoring does too, but not under an archived parent | `STORE_RESTORE_PARENT_FIRST` |
 | R9 | Deletion only without transactions and without sub-accounts; cash — never | `INVALID_INPUT` / `CASH_LOCKED` |
+| R11 | The own balance goes off (`group_only`) only with a live sub-account and a zero own balance in every asset | `WALLET_NOT_APPLICABLE` / `OWN_BALANCE_NOT_EMPTY` |
 
 ### Envelopes
 

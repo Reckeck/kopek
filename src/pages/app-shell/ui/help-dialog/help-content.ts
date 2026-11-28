@@ -49,6 +49,7 @@ export function helpShortcuts(): HelpShortcutGroup[] {
       rows: [
         { keys: ['Enter'], label: 'helpCenter.keys.saveClose' },
         { keys: [hotkeyLabel('saveAndNext')], label: 'helpCenter.keys.saveNext' },
+        { keys: [hotkeyLabel('saveAndLink')], label: 'helpCenter.keys.saveLink' },
       ],
     },
     {

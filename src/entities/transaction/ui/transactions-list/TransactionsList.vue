@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, ref, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventListener } from '@vueuse/core'
 import { ChevronRight } from 'lucide-vue-next'
@@ -21,6 +21,7 @@ import { DistributionParts } from '../distribution-parts'
 
 import { groupByDay, groupByMonth } from './group-by-day'
 import type { TransactionsListProps } from './transactions-list.types'
+import { useAutoMore } from './use-auto-more'
 import { useLinkedRows } from './use-linked-rows'
 import { useRowHold } from './use-row-hold'
 import { TX_TAG_CLASS } from '../transaction-row/transaction-row.constants'
@@ -83,6 +84,7 @@ const monthName = (key: string) => {
 }
 const words = computed(() => ({ today: t('ui.today'), yesterday: t('ui.yesterday') }))
 const rest = computed(() => props.total - props.transactions.length)
+useAutoMore(useTemplateRef<HTMLElement>('moreAnchor'), () => rest.value > 0 && !props.loadingMore, () => emit('more'))
 
 /** Something is picked: every row shows its box, a tap on a phone picks instead of opening. */
 const picking = computed(() => Boolean(props.selection?.active.value))
@@ -235,7 +237,7 @@ useEventListener(
       </Card>
       </div>
 
-      <div v-if="rest > 0" class="flex justify-center py-3">
+      <div v-if="rest > 0" ref="moreAnchor" class="flex justify-center py-3" data-tx-more>
         <Button variant="outline" size="sm" class="touch-min" :disabled="props.loadingMore" @click="emit('more')">
           {{ t('ui.showMore', { count: Math.min(rest, TX_PAGE) }) }}
         </Button>

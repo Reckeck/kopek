@@ -54,6 +54,7 @@ export async function onEvent<T>(event: string, handler: (payload: T) => void): 
  */
 export async function onBackButton(handler: (canGoBack: boolean) => void): Promise<UnlistenFn> {
   if (!isTauri) return () => {}
-  const listener = await onBackButtonPress(({ canGoBack }) => handler(canGoBack))
-  return () => void listener.unregister()
+  // Desktop builds have no back button: the app plugin refuses `registerListener` there.
+  const listener = await onBackButtonPress(({ canGoBack }) => handler(canGoBack)).catch(() => null)
+  return () => void listener?.unregister()
 }

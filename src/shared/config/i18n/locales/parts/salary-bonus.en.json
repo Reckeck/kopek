@@ -1,0 +1,18 @@
+{
+  "schedule.quarterlyOn": "Quarterly on day {day}: {months}",
+  "schedule.quarterMonths.1": "Jan, Apr, Jul, Oct",
+  "schedule.quarterMonths.2": "Feb, May, Aug, Nov",
+  "schedule.quarterMonths.3": "Mar, Jun, Sep, Dec",
+  "salary.bonus": "Bonus",
+  "salary.bonusSwitch": "A bonus once a quarter",
+  "salary.bonusHint": "An automation of its own: the day, the month of the quarter and the amount",
+  "salary.quarterMonth": "Month of the quarter",
+  "salary.quarterMonth.1": "First — Jan, Apr, Jul, Oct",
+  "salary.quarterMonth.2": "Second — Feb, May, Aug, Nov",
+  "salary.quarterMonth.3": "Third — Mar, Jun, Sep, Dec",
+  "whatsNew.salaryBonus.title": "A bonus once a quarter",
+  "whatsNew.salaryBonus.bonus": "The «Salary» template has a switch «A bonus once a quarter»: its own day, month of the quarter, the month it is for and the amount, as an automation of its own.",
+  "whatsNew.salaryBonus.edit": "«Edit» on an automation opens its form already filled with what was saved.",
+  "tour.salaryBonus.switch.title": "A bonus once a quarter",
+  "tour.salaryBonus.switch.body": "Turn it on if a bonus comes once a quarter: it becomes an automation of its own with its day, month of the quarter and amount."
+}

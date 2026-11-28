@@ -3,10 +3,11 @@ import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Info } from 'lucide-vue-next'
 
+import { txMeta } from '@/shared/lib/transactions'
 import { useStoreTree } from '@/shared/api/queries'
 import { decimalMark } from '@/shared/lib/decimal-mark'
 import { required, useFormValidation } from '@/shared/lib/form'
-import { currencySymbol, formatMoney } from '@/shared/lib/format'
+import { currencySymbol, formatDateTime, formatMoney } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
@@ -16,6 +17,8 @@ import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
 
 import { reconcileDiff, reconcileInput, reconcileLine, type ReconcileWay } from '../../lib/reconcile'
+import { adjustmentAfter, reconcileEditPlan } from '../../lib/reconcile-edit'
+import { useReconcileEdit } from '../../model/use-reconcile-edit'
 import { useReconcileDraft, useReconcileSave } from '../../model/use-reconcile'
 import { KeypadAmount } from '@/shared/ui/keypad-amount'
 import ReconcileWays from './ReconcileWays.vue'
@@ -27,12 +30,13 @@ import ReconcileWays from './ReconcileWays.vue'
  * A reconcile with no difference writes nothing and closes. On an account with sub-accounts the books are its own
  * balance (a bank statement is per account), and the line says so: «без субсчетов».
  */
-const props = defineProps<{ storeId: string; currency: string }>()
+const props = defineProps<{ storeId: string; currency: string; edit?: Transaction | null }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const phone = useIsPhone()
 
-const draft = useReconcileDraft(toRef(() => props.storeId), open)
+const editing = toRef(() => props.edit ?? null)
+const draft = useReconcileDraft(toRef(() => props.storeId), open, editing)
 const tree = useStoreTree()
 const hasSubAccounts = computed(() =>
   flattenStoreTree(tree.data.value ?? []).some((node) => node.store.id === props.storeId && node.children.some((child) => !child.store.archived)),
@@ -43,9 +47,9 @@ const way = ref<ReconcileWay>('record')
 const amount = ref<InstanceType<typeof KeypadAmount>>()
 watch(open, (now) => {
   if (!now) return
-  actual.value = ''
-  way.value = 'record'
-})
+  actual.value = editing.value ? adjustmentAfter(editing.value, props.currency) : ''
+  way.value = editing.value ? 'adjust' : 'record'
+}, { immediate: true })
 
 const diff = computed(() => reconcileDiff(line.value.before, actual.value))
 const code = computed(() => line.value.asset.symbol.toLowerCase())
@@ -58,9 +62,12 @@ const form = useFormValidation(() => ({ actual: required(actual.value) }), { res
 const HERO_DIGITS = '[&_input]:text-hero'
 const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
 const save = useReconcileSave(() => (open.value = false))
+const saveEdit = useReconcileEdit(() => (open.value = false))
+const saving = computed(() => save.isPending.value || saveEdit.isPending.value)
 
 function submit(event: Event) {
   form.submit(() => {
+    if (editing.value) return saveEdit.mutate(reconcileEditPlan(editing.value, line.value, actual.value))
     const input = reconcileInput(way.value, props.storeId, line.value, actual.value)
     if (input) save.mutate(input)
     else open.value = false
@@ -69,9 +76,12 @@ function submit(event: Event) {
 </script>
 
 <template>
-  <Dialog v-model:open="open" overlay="reconcile" size="sheet" :title="t('reconcile.title')">
+  <Dialog v-model:open="open" overlay="reconcile" size="sheet" :title="t(editing ? 'reconcile.editTitle' : 'reconcile.title')">
     <form id="reconcile" class="flex flex-col gap-2" @submit.prevent="submit">
       <p class="text-center text-sm text-muted-foreground" data-reconcile-ledger>{{ ledgerText }}</p>
+      <p v-if="editing" class="text-center text-xs text-muted-foreground" data-reconcile-date>
+        {{ t('reconcile.editDate', { date: formatDateTime(txMeta(editing).timestamp) }) }}
+      </p>
       <FormField for="reconcile-amount" :error="form.error('actual')">
         <KeypadAmount
           id="reconcile-amount"
@@ -89,7 +99,7 @@ function submit(event: Event) {
         <Info />
         <AlertDescription class="text-foreground!">{{ t('reconcile.diff', { amount: money(diff) }) }}</AlertDescription>
       </Alert>
-      <ReconcileWays v-model="way" :income="Boolean(diff && !diff.startsWith('-') && diff !== '0')" />
+      <ReconcileWays v-if="!editing" v-model="way" :income="Boolean(diff && !diff.startsWith('-') && diff !== '0')" />
       <p v-if="!phone" class="text-xs text-muted-foreground">{{ t('reconcile.keys') }}</p>
       <AmountKeypad
         :decimal-mark="decimalMark()"
@@ -99,7 +109,9 @@ function submit(event: Event) {
         @backspace="amount?.press({ kind: 'backspace' })"
         @operator="amount?.press({ kind: 'operator', value: $event })"
       />
-      <Button type="submit" class="h-11 w-full" :loading="save.isPending.value">{{ t('reconcile.submit') }}</Button>
+      <Button type="submit" class="h-11 w-full" :loading="saving">
+        {{ t(editing ? 'reconcile.editSubmit' : 'reconcile.submit') }}
+      </Button>
     </form>
   </Dialog>
 </template>

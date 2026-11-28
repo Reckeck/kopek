@@ -1037,6 +1037,7 @@ fn create_now(vault: &mut Session, id: &str) -> usize {
 
 fn retry(vault: &mut Session, id: &str) -> usize {
     let refused = crate::workflow::model::WorkflowRun {
+        as_of: None,
         id: "refused".into(),
         workflow_id: id.into(),
         trigger: "schedule 2026-11-20".into(),
@@ -1188,6 +1189,7 @@ fn a_retried_queued_refusal_keeps_the_notice_of_an_over_rule_once() {
         .doc
         .workflow_runs
         .push(crate::workflow::model::WorkflowRun {
+            as_of: None,
             id: "refused".into(),
             workflow_id: id.clone(),
             trigger: "answered".into(),

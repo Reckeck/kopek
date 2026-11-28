@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
@@ -11,7 +11,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { call } from '@/shared/api/ipc'
 import { PLANNING_KEYS, localDate } from '@/shared/lib/planning'
-import { useShownWhileOpen } from '@/shared/lib/close-reset'
+import { useFillOnOpen, useShownWhileOpen } from '@/shared/lib/close-reset'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { txLegs } from '@/shared/lib/transactions'
 import { firstError, integerInRange, required, sameData, useEditBase, useFormValidation } from '@/shared/lib/form'
@@ -62,9 +62,8 @@ const templateKey = ref(0)
 /** The stored template as a transaction the form can prefill from. */
 const template = computed(() => (source.value?.template as Transaction | undefined) ?? null)
 
-// Every opening starts from the automation as stored (or blank).
-watch(open, (isOpen) => {
-  if (!isOpen) return
+// Every opening starts from the automation as stored (or blank), also one created open by the address (Q66).
+useFillOnOpen(open, () => {
   const automation = props.automation
   source.value = automation
   // A property takes no money: a preset opened on it books to the everyday wallet and links the property.
@@ -88,7 +87,7 @@ watch(open, (isOpen) => {
     localDate(new Date()),
   )
   load(automation ? fieldsOfAutomation(automation, localDate(new Date())) : defaults)
-})
+}, () => props.automation?.id ?? null)
 
 /** The automation as the sync keeps it now (`['automations']` is re-read after `vault-synced`); the prop may be a stale copy. */
 const automations = useQuery({ queryKey: ['automations'], queryFn: () => call<Automation[]>('list_automations'), enabled: open })

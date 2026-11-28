@@ -1,0 +1,9 @@
+{
+  "accountSettings.currency": "Валюта",
+  "accountSettings.currencySaved": "Валюта счёта сохранена",
+  "accountSettings.currencyFailed": "Не удалось сменить валюту счёта",
+  "whatsNew.accountCurrency.title": "Счёт в своей валюте",
+  "whatsNew.accountCurrency.page": "Счёт в батах показывает сумму, историю и выписку в ฿, а под суммой — сколько это в основной валюте. Новый пустой счёт помнит выбранную валюту.",
+  "whatsNew.accountCurrency.settings": "В настройках счёта есть строка «Валюта»: в ней счёт ведётся и с неё начинается быстрое добавление.",
+  "whatsNew.accountCurrency.repeat": "«Повторить» операцию оставляет её валюту: платёж в батах повторяется в батах."
+}

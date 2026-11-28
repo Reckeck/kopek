@@ -24,6 +24,7 @@ mod rates;
 mod rebase_tests;
 mod search_tests;
 mod store_change;
+mod store_currency_tests;
 mod store_months;
 mod stores;
 mod subcategories;

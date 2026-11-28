@@ -5,10 +5,12 @@ import { call } from '@/shared/api/ipc'
 import { fiatRef } from '@/shared/lib/asset-ref'
 import { useSettingsStore } from '@/shared/store/settings'
 
+import { walletOwnAsset } from '../lib/quick-currency'
+
 /**
  * The asset a quick operation is written in: the one the wallet is bound to, else its largest
  * position, else the base currency (an empty bank or cash wallet). `null` while it is not known. A `code` (the
- * currency chosen on a cash wallet) wins over all of it.
+ * currency chosen on an unbound cash or bank wallet, `picksCurrency`) wins over all of it.
  */
 export function useQuickAsset(storeId: MaybeRefOrGetter<string>, code: MaybeRefOrGetter<string> = '') {
   const settings = useSettingsStore()
@@ -23,10 +25,6 @@ export function useQuickAsset(storeId: MaybeRefOrGetter<string>, code: MaybeRefO
     const chosen = toValue(code)
     if (chosen) return fiatRef(chosen)
     if (!overview.isSuccess.value) return null
-    const binding = overview.data.value?.store.binding
-    if (binding && typeof binding === 'object' && 'asset' in binding) return binding.asset
-    const held = overview.data.value?.positions[0]?.asset
-    if (held) return held
-    return settings.appLoaded ? fiatRef(settings.baseCurrency) : null
+    return walletOwnAsset(overview.data.value, settings.appLoaded ? settings.baseCurrency : null)
   })
 }

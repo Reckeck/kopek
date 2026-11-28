@@ -111,6 +111,7 @@ fn card_follows_the_salary_and_the_journal_shows_the_asked_share() {
     )])
     .unwrap();
     vault.doc.workflow_runs.push(WorkflowRun {
+        as_of: None,
         id: "run1".into(),
         workflow_id: scheme.clone(),
         trigger: "income".into(),
@@ -127,6 +128,7 @@ fn card_follows_the_salary_and_the_journal_shows_the_asked_share() {
         planned_date: None,
     });
     vault.doc.workflow_waits.push(WorkflowWait {
+        as_of: None,
         id: "wait1".into(),
         workflow_id: scheme.clone(),
         run_id: "run1".into(),
@@ -192,6 +194,7 @@ fn notice_entries_keep_reminders_and_alerts_and_newest_cuts_the_list() {
 fn nothing_was_answered_in_an_empty_document() {
     let doc = crate::model::vault::VaultDoc::default();
     let run = WorkflowRun {
+        as_of: None,
         id: "run".into(),
         workflow_id: "flow".into(),
         trigger: String::new(),

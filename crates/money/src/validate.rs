@@ -110,6 +110,17 @@ pub fn refuse_engine_wallet(store: &Store) -> Result<()> {
     Ok(())
 }
 
+/// V17: a parent switched to a group of its sub-accounts (`Store::group_only`)
+/// takes no operation on itself, whichever way it is reached: its money lives
+/// only in the sub-accounts, so an entry here would bring back the «Основной»
+/// balance the owner switched off.
+pub fn refuse_group_only(store: &Store) -> Result<()> {
+    if store.group_only {
+        return Err(Error::WalletRule(WalletRule::GroupOnly));
+    }
+    Ok(())
+}
+
 /// V7: a contact side names an existing contact, and an active account of it.
 pub fn check_account(doc: &VaultDoc, account: &AccountRef) -> Result<()> {
     match account {
@@ -285,6 +296,7 @@ pub fn validate_transaction_at(doc: &VaultDoc, tx: &Transaction, now_ms: i64) ->
     for id in store_sides(tx) {
         let store = live_store(doc, id)?;
         refuse_engine_wallet(store)?;
+        refuse_group_only(store)?;
         if !allowed_kinds(store.kind).contains(&kind) {
             return Err(invalid(format!(
                 "a {} is not possible on this kind of wallet",
@@ -295,7 +307,9 @@ pub fn validate_transaction_at(doc: &VaultDoc, tx: &Transaction, now_ms: i64) ->
     if let Transaction::AssetSell(inner) = tx
         && let Some(target) = &inner.proceeds_to
     {
-        refuse_engine_wallet(live_store(doc, target)?)?;
+        let proceeds = live_store(doc, target)?;
+        refuse_engine_wallet(proceeds)?;
+        refuse_group_only(proceeds)?;
     }
 
     // V3: what each kind of store may hold.

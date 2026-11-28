@@ -29,8 +29,14 @@ export function errorReason(err: unknown): string {
   return anyErrorMessage(err, translate)
 }
 
-/** A toast with a button to take the action back stays long enough to reach it. */
-const ACTION_TOAST_MS = 10_000
+/**
+ * How long a toast stays (owner, 29.11: 4 s at most, an error excepted — it stays until closed). The toaster
+ * draws the same time as a shrinking strip (`--toast-duration`, Sonner.vue).
+ */
+export const TOAST_MS = 4000
+/** An error stays until it is closed: it says what did not happen and why. */
+export const ERROR_TOAST_MS = Number.POSITIVE_INFINITY
+const ACTION_TOAST_MS = TOAST_MS
 let actionToastUntil = 0
 
 /**
@@ -50,7 +56,7 @@ function success(keyOrText: string, opts: NotifyOptions = {}): void {
     description: opts.description,
     action: opts.action,
     cancel: opts.cancel,
-    duration: opts.action ? ACTION_TOAST_MS : undefined,
+    duration: TOAST_MS,
   })
 }
 
@@ -66,7 +72,7 @@ function error(err: unknown, titleKey = 'toast.failed', opts: NotifyOptions = {}
     description: description || undefined,
     action: opts.action,
     cancel: opts.cancel,
-    duration: opts.sticky ? Number.POSITIVE_INFINITY : undefined,
+    duration: ERROR_TOAST_MS,
   })
 }
 

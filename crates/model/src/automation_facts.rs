@@ -71,6 +71,14 @@ pub fn when_params(when: &When<'_>) -> Map<String, Value> {
         Schedule::Weekly { weekday } => {
             json!({ "every": "week", "weekday": weekday, "time": time })
         }
+        // Every third month; the phase picks the quarter's month (0 — January, April, July, October).
+        Schedule::Quarterly { day, month } => json!({
+            "every": "month",
+            "interval": "3",
+            "phase": month.clamp(1, 3) - 1,
+            "day": day,
+            "time": time,
+        }),
         // Counted from the first date, as the form means it.
         Schedule::EveryNDays { days } => json!({
             "every": "day",
@@ -169,4 +177,25 @@ pub fn recent_average(doc: &VaultDoc, workflow_id: &str, count: usize) -> Option
     });
     let len = Amount::new(rust_decimal::Decimal::from(made.len()));
     Some(((total / len).round(2), symbol))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_quarterly_schedule_plans_every_third_month_from_its_month_of_the_quarter() {
+        let when = When {
+            schedule: Schedule::Quarterly { day: 15, month: 2 },
+            starts_at: "2026-01-01T00:00:00Z",
+            workday_shift: WorkdayShift::Back,
+            time: None,
+        };
+        let params = when_params(&when);
+        assert_eq!(params.get("every"), Some(&json!("month")));
+        assert_eq!(params.get("interval"), Some(&json!("3")));
+        assert_eq!(params.get("phase"), Some(&json!(1)));
+        assert_eq!(params.get("day"), Some(&json!(15)));
+        assert_eq!(params.get("workday"), Some(&json!("back")));
+    }
 }

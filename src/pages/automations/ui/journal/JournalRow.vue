@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Check, ChevronRight, Clock, Minus } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { formatDayMonth } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
@@ -20,8 +21,11 @@ const { t } = useI18n()
 const MARK_ICON = { wait: Clock, done: Check, skip: Minus, error: AlertTriangle } as const
 const mark = computed(() => runMark(props.entry))
 const outcome = computed(() => {
-  if (props.entry.wait_id) return t('automations.journal.asksYou')
-  return props.entry.note || t(`automations.status.${props.entry.status}`)
+  const said = props.entry.wait_id
+    ? t('automations.journal.asksYou')
+    : props.entry.note || t(`automations.status.${props.entry.status}`)
+  // Q62: a run made «задним числом» says as of which day.
+  return props.entry.as_of ? `${said} · ${t('backdate.asOf', { date: formatDayMonth(props.entry.as_of) })}` : said
 })
 const label = computed(() =>
   props.entry.wait_id ? t('automations.journal.confirmName', { name: props.entry.name }) : props.entry.name,
@@ -35,7 +39,7 @@ const label = computed(() =>
       focus-visible:ring-offset-0"
     :aria-label="label"
     :data-journal-row="props.entry.status"
-    :data-journal-confirm="props.entry.wait_id ? '' : undefined"
+    :data-journal-confirm="props.entry.wait_id || undefined"
     @click="emit('open')"
   >
     <IconBadge :icon="MARK_ICON[mark]" />

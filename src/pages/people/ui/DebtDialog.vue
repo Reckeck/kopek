@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { until } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -73,7 +74,10 @@ function pickDirection(value: unknown) {
 }
 
 function submit(event: Event) {
-  form.submit(() => {
+  form.submit(async () => {
+    // A wallet just picked may still be loading its currency: wait for it, never book in the fallback (Q63 — a bound
+    // card refuses any other asset).
+    await until(walletAsset).toBeTruthy({ timeout: 5000 })
     const name = (contacts.data.value ?? []).find((entry) => entry.id === contactId.value)?.name ?? ''
     record.mutate({
       draft: { effect: direction.value, storeId: storeId.value, contactId: contactId.value, asset: asset.value, amount: amount.value, day: day.value },

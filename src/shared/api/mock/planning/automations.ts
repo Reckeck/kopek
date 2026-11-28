@@ -23,6 +23,13 @@ import {
   uuid,
 } from './state'
 import type { PlanningMockContext } from './state'
+import { mockCheckTransaction } from '../core-rules'
+
+/** Like `check_automation`: the probe, dated at the start, against the core's rules (the start may be months ahead). */
+export function checkedDraft(tx: Transaction, startsAt: string): TransactionDraft {
+  mockCheckTransaction(tx, Math.max(Date.parse(startsAt) || 0, Date.now()))
+  return draftOf(tx)
+}
 
 /** Planning commands: Automations, budgets, goals and their simulation. `undefined` when `cmd` is not one. */
 export function planAutomations(
@@ -45,7 +52,7 @@ export function planAutomations(
         preset: input.preset ?? null,
         schedule: input.schedule,
         starts_at: input.starts_at,
-        template: draftOf(ctx.transactionFrom(input.template, input.starts_at)),
+        template: checkedDraft(ctx.transactionFrom(input.template, input.starts_at), input.starts_at),
         last_planned_at: null,
         created_at: iso(now()),
         amount_mode: input.amount_mode ?? 'fixed',
@@ -71,7 +78,10 @@ export function planAutomations(
           active: input.automation.active,
           schedule: input.automation.schedule,
           starts_at: input.automation.starts_at,
-          template: draftOf(ctx.transactionFrom(input.automation.template, input.automation.starts_at)),
+          template: checkedDraft(
+            ctx.transactionFrom(input.automation.template, input.automation.starts_at),
+            input.automation.starts_at,
+          ),
           amount_mode: input.automation.amount_mode ?? 'fixed',
           workday_shift: input.automation.workday_shift ?? 'none',
           property_id: input.automation.template.common.property_id ?? null,

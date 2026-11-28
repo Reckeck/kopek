@@ -32,7 +32,7 @@ const confirmDelete = () => remove.mutate(store.value.id, { onSuccess: leave })
 
 <template>
   <SettingsCard :title="t('accountSettings.danger')" data-tour="account-settings-danger">
-    <SettingsRow :label="t('accountSettings.change.row')" @click="emit('change')" />
+    <SettingsRow :label="t('accountSettings.change.row')" data-account-change @click="emit('change')" />
     <SettingsRow :label="t('accountSettings.archive.row')" @click="archiveOpen = true" />
     <SettingsRow
       :label="t('accountSettings.delete.row')"

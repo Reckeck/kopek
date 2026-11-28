@@ -22,9 +22,11 @@ import RegularModeField from './RegularModeField.vue'
  * «Регулярный платёж» (phone 482064, desktop 1029000): the sum in a box, then rows — «Что», «Со счёта», «Когда»,
  * «За какой период» (an income: the backend keeps the month only for one), «Если выходной» — how it is booked, whether
  * the sum differs, the next dates and «Сохранить». `automation` edits a stored repeat; without it a new expense is made.
+ * «От кого» of an income, «Кому» of a payment (Q76): the host fills `#contact` with its contact field as a row.
  */
 const props = withDefaults(defineProps<{ automation?: Automation | null }>(), { automation: null })
 const open = defineModel<boolean>('open', { required: true })
+defineSlots<{ contact?(props: { id: string; label: string; value: string; set: (id: string) => void }): unknown }>()
 const { t } = useI18n()
 const settings = useSettingsStore()
 const categories = useCategories()
@@ -91,6 +93,15 @@ const ROW = 'border-b border-border'
           :placeholder="t('regularPayment.pick')"
         />
       </FormField>
+      <div v-if="$slots.contact && view.kind.value !== 'transfer'" :class="ROW" data-tour="regular-contact">
+        <slot
+          name="contact"
+          id="regular-contact"
+          :label="t(view.kind.value === 'topup' ? 'salaryEmployer.from' : 'salaryEmployer.to')"
+          :value="fields.draft.contactId"
+          :set="(id: string) => (fields.draft.contactId = id)"
+        />
+      </div>
       <FormField v-if="view.kind.value === 'transfer'" :error="view.form.error('to')">
         <StoreNodeSelect
           v-model="fields.draft.to"

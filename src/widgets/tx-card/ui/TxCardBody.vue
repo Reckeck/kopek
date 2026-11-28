@@ -14,11 +14,13 @@ import { EntityLink } from '@/shared/ui/entity-link'
 import { txFacts } from '../lib/tx-facts'
 import { txWhen } from '../lib/tx-when'
 import TxCardActions from './TxCardActions.vue'
+import TxCardChain from './TxCardChain.vue'
 import TxCardParts from './TxCardParts.vue'
+import TxCardRate from './TxCardRate.vue'
 
 /**
  * The card's content (boards 438825, 438138): the signed amount as the row shows it, what and when,
- * the rows that have a value, the similar operations and the three actions.
+ * the rows that have a value, the similar operations, its chain (Q79) and the three actions.
  */
 const props = defineProps<{ tx: Transaction; similarTo: RouteLocationRaw | null; similarCount: number | null }>()
 const emit = defineEmits<{ close: [] }>()
@@ -77,6 +79,7 @@ function openSimilar() {
       </div>
     </dl>
 
+    <TxCardRate :tx="props.tx" />
     <TxCardParts :tx="props.tx" />
 
     <Button
@@ -92,6 +95,8 @@ function openSimilar() {
       </span>
       <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
     </Button>
+
+    <TxCardChain :tx="props.tx" />
 
     <TxCardActions :tx="props.tx" @close="emit('close')" />
   </div>

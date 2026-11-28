@@ -250,6 +250,7 @@ pub fn full_doc() -> VaultDoc {
         monthly_payment: Some(amount("5000")),
     });
     loan.contact_id = Some("contact".into());
+    loan.currency = Some("THB".into());
     let mut child = Store::new("Spot", StoreKind::Exchange, "#111");
     child.parent_id = Some(loan.id.clone());
     doc.stores = vec![loan, child, Store::new("Flat", StoreKind::Property, "#222")];
@@ -378,6 +379,7 @@ pub fn full_doc() -> VaultDoc {
         .into_iter()
         .enumerate()
         .map(|(index, outcome)| WorkflowRun {
+            as_of: None,
             id: format!("run-{index}"),
             workflow_id: "auto-0".into(),
             trigger: "schedule 2026-01-15T09:00:00Z".into(),

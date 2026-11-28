@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/button'
  * left, the value and a chevron on the right, a hairline under it. The row is the button that opens
  * its sheet, so it can be a picker's trigger. `tone="destructive"` paints the value red
  * («только пустой»); `fixed` is a value that cannot be changed here: no chevron, no click. `swatch` is a colour dot
- * before the value («Цвет и заметка»).
+ * before the value («Цвет и заметка»). The `value` slot takes a value with a sum in it (`<Money>`, «Объект › Покупка»).
  */
 const props = defineProps<{ label: string; value?: string; tone?: 'destructive'; disabled?: boolean; fixed?: boolean; swatch?: string }>()
 </script>
@@ -25,11 +25,11 @@ const props = defineProps<{ label: string; value?: string; tone?: 'destructive';
     <span class="flex min-w-0 items-center gap-2">
       <span v-if="props.swatch" class="size-3 shrink-0 rounded-full" :style="{ backgroundColor: props.swatch }" data-settings-swatch />
       <span
-        v-if="props.value"
+        v-if="props.value || $slots.value"
         class="truncate font-medium"
         :class="props.tone === 'destructive' ? 'text-destructive' : 'text-foreground'"
       >
-        {{ props.value }}
+        <slot name="value">{{ props.value }}</slot>
       </span>
       <ChevronRight v-if="!props.fixed" class="size-4.5 shrink-0 text-muted-foreground" />
     </span>

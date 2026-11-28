@@ -11,6 +11,7 @@ import { contactBalancesWithEvents } from './shared-events/view'
 import { applySharedEdit, cascadeSharedDelete, planSharedTxEdit } from './shared-events/ledger-sync'
 import { mockSharedEvents } from './shared-events/state'
 import { periodCommands } from './commands-period'
+import { mockCheckTransaction } from './core-rules'
 import { distributionCommands, prepareDelete, storeEdited } from './planning/distribution'
 import { templateCommands } from './planning/templates'
 import { emitMock } from '../mock-bus'
@@ -164,6 +165,7 @@ export const transactionsCommands: MockCommands = {
         mockBalanceOf,
       ),
     )
+    for (const tx of built) mockCheckTransaction(tx)
     return resolve(built.map(mockPush))
   },
   add_transaction: ({ args }) => {
@@ -172,7 +174,8 @@ export const transactionsCommands: MockCommands = {
     if (input.type === 'convert' && assetKey(input.from.asset as AssetRef) === assetKey(input.to.asset as AssetRef)) {
       return Promise.reject({ code: 'INVALID_INPUT', message: 'a conversion needs two different assets' })
     }
-    const tx = mockPush(mockTransactionFrom(input, priceOf, undefined, mockBalanceOf))
+    const built = mockTransactionFrom(input, priceOf, undefined, mockBalanceOf)
+    const tx = mockPush(built)
     mockLinkProperty(txId(tx), input.common.property_id)
     return resolve(tx)
   },
@@ -214,6 +217,7 @@ export const transactionsCommands: MockCommands = {
     const next = mockTransactionFrom(input.transaction, priceOf, kept, (storeId, symbol) =>
       mockBalanceOf(storeId, symbol, input.id),
     )
+    mockCheckTransaction(next)
     const followed = planSharedTxEdit(input.id, mockTransactions[index], next)
     if (typeof followed === 'string') return Promise.reject({ code: 'INVALID_INPUT', message: followed })
     storeEdited(mockTransactions[index], next)

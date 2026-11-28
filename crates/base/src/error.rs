@@ -227,6 +227,12 @@ pub enum WalletRule {
     ProviderRequired,
     #[error("this setting does not apply to this wallet")]
     NotApplicable,
+    /// V17: the wallet is only a group of its sub-accounts (`Store::group_only`).
+    #[error("this account is only a group of its sub-accounts and holds no money itself")]
+    GroupOnly,
+    /// Switching a wallet's own balance off while money still lies on it.
+    #[error("move the money on the account itself to a sub-account first")]
+    OwnBalanceNotEmpty,
 }
 
 impl WalletRule {
@@ -240,6 +246,8 @@ impl WalletRule {
             WalletRule::BindingMismatch => "BINDING_MISMATCH",
             WalletRule::ProviderRequired => "PROVIDER_REQUIRED",
             WalletRule::NotApplicable => "WALLET_NOT_APPLICABLE",
+            WalletRule::GroupOnly => "STORE_GROUP_ONLY",
+            WalletRule::OwnBalanceNotEmpty => "OWN_BALANCE_NOT_EMPTY",
         }
     }
 }

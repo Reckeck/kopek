@@ -2,16 +2,17 @@ import { computed, ref, watch } from 'vue'
 import { type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
+  Archive,
+  FolderOpen,
   Layers,
   Link,
   Lock,
   LogOut,
   Repeat,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
-  Smartphone,
   TriangleAlert,
-  Wrench,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
@@ -22,27 +23,26 @@ import { notify } from '@/shared/lib/notify'
 import { useIsPhone } from '@/shared/lib/phone'
 import { useVaultStore } from '@/shared/store/vault'
 
-import { type VaultActionId, vaultActionIds } from './vault-actions'
-import { navRowIds } from './vault-card'
+import { type MenuRowId, menuRowIds, vaultTitle } from './menu-rows'
+import { useVaultFacts } from './use-vault-facts'
 
 export interface ProfileEntry {
-  id: string
+  id: MenuRowId
   icon: Component
   label: string
   hint?: string
   /** The row leads somewhere further (a chevron at its end); an action in place has none. */
   leads?: boolean
+  /** The row's action in place is running (a spinner at its end). */
+  busy?: boolean
   run: () => void
 }
 
-const NAV_IDS = ['settings', 'rules', 'automations', 'sync', 'tools', 'lock'] as const
-type NavId = (typeof NAV_IDS)[number]
-
 /**
- * The profile menu's model (boards 961270 / 432122, vault actions 1040680; owner 27.11, Q18): the vault card's
- * actions — switch, send to another device, forget — then the navigation rows. A desktop leaves «Настройки» and
- * «Заблокировать» to its sidebar; a phone, which has no sidebar, lists them all. Every row leads to the new screens:
- * the settings page, «Категории и правила», «Регулярные», the sync section and «Инструменты».
+ * The profile menu's model (boards 961270 / 432122; owner 27.11 Q18, 29.11 Q70): one list of rows in one style — the
+ * places first (settings, categories, regular, sync and devices, a backup in place, tools), then the vault's own
+ * actions (raise the protection, switch, forget, lock). A desktop leaves «Настройки» and «Заблокировать» to its
+ * sidebar. The title is the vault's name, the subtitle its protection level.
  */
 export function useProfileMenu() {
   const { t } = useI18n()
@@ -54,6 +54,7 @@ export function useProfileMenu() {
 
   const open = ref(false)
   const sync = useSyncIndicator()
+  const facts = useVaultFacts(open)
   /** The profile button's dot: sync in trouble. */
   const attention = computed(() => sync.enabled.value && sync.unreliable.value)
 
@@ -65,14 +66,16 @@ export function useProfileMenu() {
   const current = computed(() => vault.recents.find((recent: RecentVault) => recent.path === vault.status?.path))
   const vaultName = computed(() => {
     if (vault.sandbox) return t('sandbox.sidebar')
-    return current.value?.display_name || (vault.status?.path ?? '').split(/[\\/]/).pop() || t('app.title')
+    return vaultTitle(current.value?.display_name || vault.status?.path || '') || t('sidebar.vault')
   })
-  /** «недавние: Семейное, Песочница»: the other vaults of the history, by name. */
+  /** The subtitle under the name: the protection level (the sandbox has none of its own). */
+  const vaultLevel = computed(() => (vault.sandbox ? '' : facts.level.value))
+  /** «недавние: Семья, Работа»: the other vaults of the history, by name. */
   const otherNames = computed(() =>
     vault.recents
       .filter((recent: RecentVault) => recent.path !== vault.status?.path)
       .slice(0, 2)
-      .map((recent: RecentVault) => recent.display_name || recent.path.split(/[\\/]/).pop() || '')
+      .map((recent: RecentVault) => vaultTitle(recent.display_name || recent.path))
       .filter(Boolean),
   )
 
@@ -81,14 +84,12 @@ export function useProfileMenu() {
     run()
   }
   const go = (to: RouteLocationRaw) => close(() => void router.push(to))
-  /** The sync settings: the section of «Настройки» (alone on a phone, Q33). */
-  const syncAt = (extra: Record<string, string> = {}): RouteLocationRaw => ({
-    name: 'settings',
-    query: { section: 'sync', ...extra },
-  })
   const rates = computed(() => favorites.codes.value.map((code) => code.toUpperCase()).join(', '))
+  function backUp() {
+    if (!facts.backupNow.isPending.value) facts.backupNow.mutate()
+  }
 
-  const nav = computed<Record<NavId, ProfileEntry>>(() => ({
+  const rows = computed<Record<MenuRowId, ProfileEntry>>(() => ({
     settings: {
       id: 'settings',
       icon: Settings,
@@ -113,45 +114,46 @@ export function useProfileMenu() {
       leads: true,
       run: () => go({ name: 'money-regular' }),
     },
+    // The sync section of «Настройки» (alone on a phone, Q33): the devices and «Добавить устройство» live there.
     sync: {
       id: 'sync',
       icon: attention.value ? TriangleAlert : Link,
       label: t('profile.sync'),
-      hint: sync.label.value,
+      hint: attention.value ? sync.label.value : facts.sync.value || sync.label.value,
       leads: true,
-      run: () => go(syncAt()),
+      run: () => go({ name: 'settings', query: { section: 'sync' } }),
+    },
+    backup: {
+      id: 'backup',
+      icon: Archive,
+      label: t('profile.menu.backup'),
+      hint: facts.backup.value || undefined,
+      busy: facts.backupNow.isPending.value,
+      run: backUp,
     },
     tools: {
       id: 'tools',
-      icon: Wrench,
+      icon: Layers,
       label: t('profile.tools'),
       hint: rates.value ? t('profile.toolsHintRates', { rates: rates.value }) : t('profile.toolsHintNow'),
       leads: true,
       run: () => go({ name: 'tools' }),
     },
-    lock: { id: 'lock', icon: Lock, label: t('auth.lock'), leads: true, run: () => close(() => void vault.lock()) },
-  }))
-  const entries = computed<ProfileEntry[]>(() =>
-    navRowIds(NAV_IDS, phone.value)
-      .filter((id) => id !== 'lock' || vault.encrypted)
-      .map((id) => nav.value[id as NavId]),
-  )
-
-  const vaultActions = computed<Record<VaultActionId, ProfileEntry>>(() => ({
+    raise: {
+      id: 'raise',
+      icon: ShieldCheck,
+      label: t('profile.menu.raise'),
+      hint: facts.nextLevelLabel.value ? t('profile.menu.raiseHint', { level: facts.nextLevelLabel.value }) : undefined,
+      leads: true,
+      run: () => go({ name: 'settings', query: { section: 'security', raise: '1' } }),
+    },
     switch: {
       id: 'switch',
-      icon: Layers,
+      icon: FolderOpen,
       label: t('profile.switch'),
       hint: otherNames.value.length ? t('profile.switchRecent', { names: otherNames.value.join(', ') }) : undefined,
       leads: true,
       run: () => close(() => void vault.lock()),
-    },
-    transfer: {
-      id: 'transfer',
-      icon: Smartphone,
-      label: t('profile.transfer'),
-      leads: true,
-      run: () => go(syncAt({ add: '1' })),
     },
     forget: {
       id: 'forget',
@@ -160,12 +162,18 @@ export function useProfileMenu() {
       hint: t('profile.forgetHint'),
       run: () => close(() => current.value && forget.mutate({ path: current.value.path, name: vaultName.value })),
     },
+    lock: { id: 'lock', icon: Lock, label: t('auth.lock'), leads: true, run: () => close(() => void vault.lock()) },
   }))
-  const vaultEntries = computed<ProfileEntry[]>(() =>
-    vault.sandbox ? [] : vaultActionIds(vault.encrypted, current.value).map((id) => vaultActions.value[id]),
-  )
-  /** «Повысить ›»: the raise flow of «Защита». */
-  const raise = () => go({ name: 'settings', query: { section: 'security', raise: '1' } })
 
-  return { open, attention, current, vaultName, entries, vaultEntries, raise, close }
+  const entries = computed<ProfileEntry[]>(() =>
+    menuRowIds({
+      phone: phone.value,
+      sandbox: vault.sandbox,
+      encrypted: vault.encrypted,
+      inHistory: current.value !== undefined,
+      canRaise: facts.canRaise.value,
+    }).map((id) => rows.value[id]),
+  )
+
+  return { open, attention, vaultName, vaultLevel, entries }
 }

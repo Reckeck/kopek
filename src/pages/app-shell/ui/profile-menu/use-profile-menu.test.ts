@@ -21,6 +21,16 @@ const syncState = {
 }
 vi.mock('@/features/vault-sync', () => ({ useSyncIndicator: () => syncState }))
 
+const facts = {
+  level: ref('Уровень 1 · пароль'),
+  canRaise: ref(true),
+  nextLevelLabel: ref('Уровень 2 · PIN'),
+  sync: ref(''),
+  backup: ref(''),
+  backupNow: { isPending: ref(false), mutate: vi.fn() },
+}
+vi.mock('./use-vault-facts', () => ({ useVaultFacts: () => facts }))
+
 const phone = ref(true)
 vi.mock('@/shared/lib/phone', () => ({ useIsPhone: () => phone }))
 
@@ -44,20 +54,44 @@ describe('useProfileMenu', () => {
     i18n.global.locale.value = 'ru'
   })
 
-  it('lists the six rows of the board on a phone, lock only with a password', () => {
+  it('lists one row per place and per vault action on a phone, lock and switch only with a password', () => {
     phone.value = true
     const menu = setup()
     const ids = () => menu.entries.value.map((entry) => entry.id)
-    expect(ids()).toEqual(['settings', 'rules', 'automations', 'sync', 'tools', 'lock'])
+    expect(ids()).toEqual(['settings', 'rules', 'automations', 'sync', 'backup', 'tools', 'raise', 'switch', 'lock'])
     useVaultStore().status = { encrypted: false } as VaultStatus
     expect(ids()).not.toContain('lock')
+    expect(ids()).not.toContain('switch')
   })
 
   it('leaves Settings and Lock to the sidebar on a desktop', () => {
     phone.value = false
     const menu = setup()
-    expect(menu.entries.value.map((entry) => entry.id)).toEqual(['rules', 'automations', 'sync', 'tools'])
+    expect(menu.entries.value.map((entry) => entry.id)).toEqual([
+      'rules',
+      'automations',
+      'sync',
+      'backup',
+      'tools',
+      'raise',
+      'switch',
+    ])
     phone.value = true
+  })
+
+  it('names the menu after the vault file without its extension, the level under it', () => {
+    const menu = setup()
+    useVaultStore().status = { encrypted: true, path: '/data/Семья.wallet' } as VaultStatus
+    expect(menu.vaultName.value).toBe('Семья')
+    expect(menu.vaultLevel.value).toBe('Уровень 1 · пароль')
+  })
+
+  it('saves a backup in place, keeping the menu open', () => {
+    const menu = setup()
+    menu.open.value = true
+    menu.entries.value.find((entry) => entry.id === 'backup')?.run()
+    expect(facts.backupNow.mutate).toHaveBeenCalledOnce()
+    expect(menu.open.value).toBe(true)
   })
 
   it('relabels the rows when the locale changes', () => {

@@ -4,7 +4,8 @@
  */
 
 import { mockTransactionFrom } from './ledger'
-import { mockMarketBinding, mockStores, mockTransactions, newStore, priceOf } from './demo'
+import { mockStores, mockTransactions, newStore, priceOf } from './demo'
+import { mockSubAccountBinding } from './store-defaults'
 import { STRESS_DETAILS } from './demo-year'
 
 type Coin = { symbol: string; name: string; chain: Chain | null }
@@ -69,7 +70,11 @@ function child(parent: Store, name: string, subType: SubType, coin: Coin, amount
     // A new sub-account has no colour of its own (the form creates it so).
     ...newStore(name, parent.kind, '', parent.id),
     sub_type: subType,
-    binding: mockMarketBinding(subType),
+    // Like the core: a market account is bound to its market, a card or a savings account to its currency.
+    binding: mockSubAccountBinding(
+      subType,
+      coin.chain === 'fiat' ? { asset: { ...asset(coin), quote: coin.symbol } } : null,
+    ),
     exchange: null,
   }
   mockStores.push(store)

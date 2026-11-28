@@ -1,0 +1,18 @@
+{
+  "schedule.quarterlyOn": "Раз в квартал, {day}-го: {months}",
+  "schedule.quarterMonths.1": "янв, апр, июл, окт",
+  "schedule.quarterMonths.2": "фев, май, авг, ноя",
+  "schedule.quarterMonths.3": "мар, июн, сен, дек",
+  "salary.bonus": "Премия",
+  "salary.bonusSwitch": "Премия раз в квартал",
+  "salary.bonusHint": "Своя автоматизация: день, месяц квартала и сумма",
+  "salary.quarterMonth": "Месяц квартала",
+  "salary.quarterMonth.1": "Первый — янв, апр, июл, окт",
+  "salary.quarterMonth.2": "Второй — фев, май, авг, ноя",
+  "salary.quarterMonth.3": "Третий — мар, июн, сен, дек",
+  "whatsNew.salaryBonus.title": "Премия раз в квартал",
+  "whatsNew.salaryBonus.bonus": "В шаблоне «Зарплата» — переключатель «Премия раз в квартал»: свой день, месяц квартала, за какой месяц и сумма, отдельной автоматизацией.",
+  "whatsNew.salaryBonus.edit": "«Изменить» у автоматизации сразу открывает форму с её сохранёнными данными.",
+  "tour.salaryBonus.switch.title": "Премия раз в квартал",
+  "tour.salaryBonus.switch.body": "Включите, если раз в квартал приходит премия: она станет отдельной автоматизацией со своим днём, месяцем квартала и суммой."
+}

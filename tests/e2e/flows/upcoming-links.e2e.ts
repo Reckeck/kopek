@@ -50,7 +50,10 @@ test('an unconfirmed run row opens the journal and a row has a right-click menu'
   await app.at('/', { width: 1280 })
   await app.waitFor(`return document.querySelector('${ROW('automation')}') !== null`, 'an automation row')
   const [left, top] = await app.page.eval<[number, number]>(
-    `const rect = document.querySelector('${ROW('automation')}').getBoundingClientRect()
+    `const row = document.querySelector('${ROW('automation')}')
+    // Earlier tests add rows to «Нужно сделать» above it: bring it into the viewport the mouse reaches.
+    row.scrollIntoView({ block: 'center' })
+    const rect = row.getBoundingClientRect()
     return [Math.round(rect.left + 40), Math.round(rect.top + rect.height / 2)]`,
   )
   await app.page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: left, y: top })

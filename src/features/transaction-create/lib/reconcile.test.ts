@@ -16,8 +16,13 @@ describe('reconcile', () => {
       type: 'payment',
       amount: '350',
       store_id: 'acc',
+      common: { categories: ['other'] },
     })
-    expect(reconcileInput('record', 'acc', line, '52500')).toMatchObject({ type: 'topup', amount: '500' })
+    expect(reconcileInput('record', 'acc', line, '52500')).toMatchObject({
+      type: 'topup',
+      amount: '500',
+      common: { categories: ['income_other'] },
+    })
   })
 
   it('a correction sets the actual balance; no difference writes nothing', () => {
@@ -32,6 +37,7 @@ describe('reconcile', () => {
     const usd = { ...line, asset: { ...rub, symbol: 'USD' } } as AdjustmentLine
     expect(reconcileLine([usd, line], 'rub')).toBe(line)
     expect(reconcileLine([usd], 'rub')).toBe(usd)
-    expect(reconcileLine([], 'rub')).toMatchObject({ asset: { symbol: 'RUB' }, before: '0' })
+    expect(reconcileLine([], 'rub')).toMatchObject({ asset: { symbol: 'RUB', chain: 'fiat' }, before: '0' })
+    expect(reconcileLine([], 'btc')).toMatchObject({ asset: { symbol: 'BTC', chain: null }, before: '0' })
   })
 })

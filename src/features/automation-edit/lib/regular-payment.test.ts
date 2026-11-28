@@ -11,10 +11,12 @@ describe('regular payment fields', () => {
       { monthly: { day: 22 } },
       { weekly: { weekday: 4 } },
       { every_n_days: { days: 14 } },
+      { quarterly: { day: 15, month: 2 } },
     ] as Schedule[])
       expect(scheduleOfWhen(whenOf(schedule))).toEqual(schedule)
     expect(scheduleOfWhen('m40')).toBeNull()
     expect(scheduleOfWhen('x')).toBeNull()
+    expect(scheduleOfWhen('q4-10')).toBeNull()
   })
 
   it("starts a new one as an expense that asks first, on today's day", () => {

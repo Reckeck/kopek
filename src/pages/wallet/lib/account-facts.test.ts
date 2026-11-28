@@ -27,4 +27,24 @@ describe('accountCurrency', () => {
     expect(accountCurrency(overview([position('USD', '10'), position('RUB', '90')]))).toBe('RUB')
     expect(accountCurrency(overview([]))).toBe('usd')
   })
+
+  it('a property reads in the currency it is valued in, never in its own thing (FLAT, CAR)', () => {
+    const flat = { asset: { symbol: 'FLAT', chain: null }, value_base: '9000000' } as unknown as StorePosition
+    const property = (currency: string) =>
+      ({
+        store: { kind: 'property', binding: 'any', property: { currency } },
+        positions: [flat],
+        subtree_positions: [flat],
+        base_currency: 'usd',
+      }) as unknown as StoreOverview
+    expect(accountCurrency(property('rub'))).toBe('RUB')
+    expect(accountCurrency(property(''))).toBe('usd')
+  })
+
+  it('takes the currency the account is kept in (Q72) while it holds nothing', () => {
+    const kept = (positions: StorePosition[]) =>
+      ({ ...overview(positions), store: { binding: 'any', currency: 'thb' } }) as unknown as StoreOverview
+    expect(accountCurrency(kept([]))).toBe('THB')
+    expect(accountCurrency(kept([position('RUB', '90')]))).toBe('RUB')
+  })
 })

@@ -97,5 +97,8 @@ export function useRuleWords(rule: Ref<RuleDraft>) {
     return `${when}, ${then}${draft.asks ? t('rule.say.asks') : ''}.`
   })
 
-  return { stores, events, actions, categoryChoices, days, money, summary }
+  /** The wallets and categories are read: the rows and the sentence show their final names (Q67). */
+  const ready = computed(() => !tree.isPending.value && !categories.isPending.value)
+
+  return { stores, events, actions, categoryChoices, days, money, summary, ready }
 }

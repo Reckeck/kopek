@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { type Component, computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, ChevronRight, CreditCard } from 'lucide-vue-next'
 
@@ -37,6 +37,9 @@ type Variant = 'field' | 'plate' | 'inline' | 'chip' | 'row'
  * A caller's own `#trigger` (one focusable element) replaces the button, e.g. a settings row.
  * `multiple` (the Operations filter, board 1084356): `v-model:scope` holds several wallets, every line has a tick box,
  * a tap ticks or unticks the wallet with its sub-accounts and the picker stays open; `emptyLabel` is «all».
+ * A `#section` (given the typed `search` and `close`) adds a second part under the wallets, e.g. the people and companies
+ * of a transfer's side (Q77): `walletsTitle` / `sectionTitle` head the two parts, and `other` is what the trigger shows
+ * while something of that section is picked instead of a wallet.
  */
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
@@ -53,8 +56,17 @@ const props = withDefaults(
     prefix?: string
     /** Several wallets through `v-model:scope` instead of one id. */
     multiple?: boolean
+    /** The sheet's title and the search field's label, when not the wallet's (a transfer side: «Куда»). */
+    title?: string
+    searchLabel?: string
+    /** The heading over the wallets when a `#section` follows them («Мои счета»). */
+    walletsTitle?: string
+    /** The heading over the `#section` («Люди и компании»). */
+    sectionTitle?: string
+    /** Picked in the `#section` instead of a wallet: its name, round mark and a note on the right of a `plate`. */
+    other?: { name: string; icon: Component; note?: string } | null
   }>(),
-  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined, rowLabel: '', prefix: '', multiple: false },
+  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined, rowLabel: '', prefix: '', multiple: false, other: null },
 )
 const model = defineModel<string>({ default: '' })
 const scope = defineModel<StoreScope>('scope', { default: () => ({ store_ids: [], include_children: true }) })
@@ -81,6 +93,10 @@ const entries = computed(() =>
 /** One wallet: the picked one; several: the only one named, if one. */
 const single = computed(() => (props.multiple ? (scope.value.store_ids.length === 1 ? scope.value.store_ids[0] : '') : model.value))
 const current = computed(() => entries.value.find((entry) => entry.row.id === single.value)?.row)
+/** What the trigger draws: the picked wallet, or the `#section`'s pick. */
+const shownPick = computed(() =>
+  current.value ? { icon: current.value.icon, note: current.value.balance } : props.other ? { icon: props.other.icon, note: props.other.note ?? '' } : null,
+)
 const checked = computed(() => (props.multiple ? checkedStores(props.nodes, scope.value) : null))
 /** What the list marks as picked: one id, or with several wallets `''` («all» ticked) and no single line otherwise. */
 const listPicked = computed(() => (props.multiple ? (scope.value.store_ids.length ? null : '') : model.value))
@@ -96,7 +112,7 @@ const captionText = computed(() =>
   typeof props.caption === 'function' ? (current.value ? props.caption(current.value.balance) : '') : (props.caption ?? ''),
 )
 const label = computed(() => {
-  const name = props.variant === 'plate' || props.variant === 'inline' ? current.value?.fullName : current.value?.title
+  const name = (props.variant === 'plate' || props.variant === 'inline' ? current.value?.fullName : current.value?.title) ?? props.other?.name
   if (props.prefix && props.variant === 'plate') return `${props.prefix} ${name ?? props.placeholder ?? t('quickAdd.pickStore')}`
   const many = props.multiple ? scope.value.store_ids.length : 0
   if (many > 1) return t('filter.storesCount', { n: many })
@@ -114,11 +130,14 @@ const INVALID_CLASS = { field: 'border-destructive', plate: 'ring-1 ring-destruc
 const triggerClass = computed(() =>
   cn(
     TRIGGER_CLASS[props.variant],
-    !current.value && props.variant !== 'chip' && props.variant !== 'row' && 'text-muted-foreground',
+    !shownPick.value && props.variant !== 'chip' && props.variant !== 'row' && 'text-muted-foreground',
     props.invalid && INVALID_CLASS[props.variant],
     attrs.class as string,
   ),
 )
+
+/** A part's heading: above the purpose headings of the tree, in the foreground. */
+const SECTION_TITLE = 'px-1.5 pt-3 pb-1 text-sm font-semibold text-foreground first:pt-1'
 
 function pick(id: string) {
   if (props.multiple) {
@@ -135,8 +154,8 @@ function pick(id: string) {
     v-model:open="open"
     v-model:search="search"
     overlay="store-select"
-    :title="props.placeholder ?? t('quickAdd.store')"
-    :search-label="t('quickAdd.searchStore')"
+    :title="props.title ?? props.placeholder ?? t('quickAdd.store')"
+    :search-label="props.searchLabel ?? t('quickAdd.searchStore')"
     :width="POPOVER_WIDTH"
   >
     <template #trigger>
@@ -161,22 +180,23 @@ function pick(id: string) {
             </span>
             <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
           </template>
-          <component :is="current.icon" v-else-if="current && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
+          <component :is="shownPick.icon" v-else-if="shownPick && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
           <CreditCard v-else-if="props.variant === 'chip'" class="size-5 shrink-0 text-muted-foreground" />
           <span v-if="props.variant === 'inline'" class="grid min-w-0">
             <span class="truncate text-sm font-medium">{{ label }}</span>
             <span v-if="captionText" class="truncate text-xs text-muted-foreground">{{ captionText }}</span>
           </span>
-          <span v-else-if="props.variant !== 'row'" class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && current && 'text-base font-medium'">
+          <span v-else-if="props.variant !== 'row'" class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && shownPick && 'text-base font-medium'">
             {{ label }}
           </span>
-          <span v-if="current && props.variant === 'plate'" class="shrink-0 text-sm text-muted-foreground tabular-nums">
-            {{ current.balance }}
+          <span v-if="shownPick && props.variant === 'plate'" class="shrink-0 text-sm text-muted-foreground tabular-nums">
+            {{ shownPick.note }}
           </span>
           <ChevronDown v-if="props.variant === 'field' || props.variant === 'plate'" class="size-4 shrink-0 text-muted-foreground" />
         </Button>
       </slot>
     </template>
+    <h3 v-if="$slots.section && props.walletsTitle" :class="SECTION_TITLE" data-picker-section="wallets">{{ props.walletsTitle }}</h3>
     <StoreTreeList
       :groups="groups"
       :picked="listPicked"
@@ -186,5 +206,9 @@ function pick(id: string) {
       :phone="phone"
       @pick="pick"
     />
+    <template v-if="$slots.section">
+      <h3 v-if="props.sectionTitle" :class="SECTION_TITLE" data-picker-section="other">{{ props.sectionTitle }}</h3>
+      <slot name="section" :search="search" :close="() => (open = false)" />
+    </template>
   </PickerSheet>
 </template>

@@ -248,6 +248,10 @@ pub struct CreateStoreInput {
     /// A new bank: its first card, created with it (a card is a bank account).
     #[serde(default)]
     pub card: Option<mwt_money::stores::FirstCard>,
+    /// Q72: the currency the account is kept in (`Store::currency`); blank = none.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub currency: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2257,6 +2261,7 @@ mod wire_tests {
         assert_eq!(json["delta"], serde_json::json!("-12.50"));
 
         let run = mwt_model::WorkflowRun {
+            as_of: None,
             id: "run".into(),
             workflow_id: "flow".into(),
             trigger: String::new(),
@@ -2874,6 +2879,11 @@ pub struct AnswerWorkflowWaitInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub stop_asking: bool,
+    /// «Да» with the amount the user put in (a repeat whose amount differs every time): booked
+    /// at it, no longer approximate. Refused with "no" and with «never ask again».
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub amount: Option<Amount>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -2882,6 +2892,41 @@ pub struct RunWorkflowInput {
     pub id: String,
     #[serde(default)]
     pub trigger_node: Option<String>,
+}
+
+/// «Запустить задним числом…»: the question «Записать?» of a workflow as of a past moment
+/// (RFC3339); nothing is booked until it is answered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct RunWorkflowAsOfInput {
+    pub id: String,
+    pub at: String,
+}
+
+/// «Догнать пропущенные»: a question for each chosen missed occurrence (RFC3339 moments).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CatchUpWorkflowInput {
+    pub id: String,
+    pub ats: Vec<String>,
+}
+
+/// The missed occurrences of a repeat after `from` (RFC3339) up to now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct MissedOccurrencesInput {
+    pub id: String,
+    pub from: String,
+}
+
+/// A planned moment of a repeat between a chosen day and now that never ran.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct MissedOccurrence {
+    /// RFC3339: the moment the schedule planned (the workday shift applied).
+    pub at: String,
+    /// The local date it was planned for, `YYYY-MM-DD`.
+    pub date: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -21,9 +21,11 @@ const emits = defineEmits<CalendarRootEmits>()
 
 const delegatedProps = reactiveOmit(props, "class", "layout", "placeholder")
 
+// The calendar opens on the picked day's month, not on today's (owner, 29.11: «календарь игнорирует выбранную дату»).
+const picked = Array.isArray(props.modelValue) ? props.modelValue[0] : props.modelValue
 const placeholder = useVModel(props, "placeholder", emits, {
   passive: true,
-  defaultValue: props.defaultPlaceholder ?? today(getLocalTimeZone()),
+  defaultValue: props.defaultPlaceholder ?? picked ?? today(getLocalTimeZone()),
 }) as Ref<DateValue>
 
 const formatter = useDateFormatter(props.locale ?? "en")

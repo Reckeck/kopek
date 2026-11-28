@@ -6,10 +6,12 @@ export const AUTOMATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'regular-views', key: 'fewerPages.regularViews', side: 'bottom' },
     { target: 'regular-summary', key: 'regularScreen.tour.summary', side: 'bottom' },
     { target: 'regular-list', key: 'regularScreen.tour.list', side: 'top' },
+    // Q76: «От кого / Кому» of a repeat; shown only while «Регулярный платёж» is open.
+    { target: 'regular-contact', key: 'salaryEmployer.row', side: 'top' },
   ],
   'money-utilities': [
     { target: 'utilities-bill', key: 'utilitiesScreen.tour.bill', side: 'bottom' },
-    { target: 'utilities-meters', key: 'utilitiesScreen.tour.meters', side: 'top' },
+    { target: 'utilities-open', key: 'propertyUtilities.tour.open', side: 'bottom' },
   ],
   'money-payments-calendar': [
     { target: 'payments-month', key: 'paymentsCalendar.tour.month', side: 'bottom' },

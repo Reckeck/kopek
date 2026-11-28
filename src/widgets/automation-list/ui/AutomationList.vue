@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import { AutomationBackdateDialog } from '@/features/automation-backdate'
 import { formatDayMonth } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
@@ -24,7 +26,13 @@ const { t } = useI18n()
 const { list, items, setActive } = useMine()
 const route = useRoute()
 const router = useRouter()
-const menuOf = useMineMenu()
+/** «Запустить задним числом…» from a row's menu. */
+const backdating = ref<MineItem | null>(null)
+const backdateOpen = ref(false)
+const menuOf = useMineMenu((item) => {
+  backdating.value = item
+  backdateOpen.value = true
+})
 
 /** A rule opens its card («Automation — done», board 478859; the editor from its «⋯»); a reminder and an alert lead to their lists. */
 function target(item: MineItem) {
@@ -106,5 +114,6 @@ function subtitle(item: MineItem): string {
         </EntityMenu>
       </ul>
     </SectionState>
+    <AutomationBackdateDialog v-if="backdating" v-model:open="backdateOpen" :automation-id="backdating.id" :name="backdating.name" />
   </Card>
 </template>

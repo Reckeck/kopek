@@ -749,6 +749,19 @@ pub struct Store {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub crypto_account_id: Option<String>,
+    /// A parent that holds no money of its own, only its sub-accounts do (the
+    /// «Основной» line switched off, Q61). The default `false` keeps the money
+    /// a wallet has always held on itself. While set, no operation is booked
+    /// on the wallet itself (V17); it is set only on an own balance of zero.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub group_only: bool,
+    /// Q72: the currency the account is kept in (an upper-case code, `THB`),
+    /// chosen when it was made or in its settings. It is what an empty account
+    /// reads in until money lands on it; `None` on wallets made before it.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub currency: Option<String>,
 }
 
 impl Store {
@@ -935,5 +948,45 @@ fn chain_key(chain: &Chain) -> &'static str {
     match chain {
         Chain::Fiat => "fiat",
         _ => chain.label(),
+    }
+}
+
+#[cfg(test)]
+mod group_only_tests {
+    use super::Store;
+
+    /// Rule 5: a wallet written before `group_only` existed keeps its own
+    /// money (JSON in debug, MessagePack with field names in release).
+    #[test]
+    fn a_wallet_stored_without_the_flag_holds_its_own_money() {
+        let old = serde_json::json!({
+            "id": "bank", "name": "Bank", "kind": "bank", "color": "#000",
+            "archived": false, "note": "", "contact_id": null, "liability": null,
+        });
+        let read: Store = serde_json::from_value(old.clone()).unwrap();
+        assert!(!read.group_only);
+        let packed = rmp_serde::to_vec_named(&old).unwrap();
+        let unpacked: Store = rmp_serde::from_slice(&packed).unwrap();
+        assert!(!unpacked.group_only);
+    }
+}
+
+#[cfg(test)]
+mod currency_tests {
+    use super::Store;
+
+    /// Rule 5: a wallet written before `currency` existed opens without one
+    /// (JSON in debug, MessagePack with field names in release).
+    #[test]
+    fn a_wallet_stored_without_a_currency_has_none() {
+        let old = serde_json::json!({
+            "id": "bank", "name": "Bank", "kind": "bank", "color": "#000",
+            "archived": false, "note": "", "contact_id": null, "liability": null,
+        });
+        let read: Store = serde_json::from_value(old.clone()).unwrap();
+        assert_eq!(read.currency, None);
+        let packed = rmp_serde::to_vec_named(&old).unwrap();
+        let unpacked: Store = rmp_serde::from_slice(&packed).unwrap();
+        assert_eq!(unpacked.currency, None);
     }
 }

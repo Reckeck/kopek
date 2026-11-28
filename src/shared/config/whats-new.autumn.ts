@@ -3,6 +3,11 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
   {
+    id: 'vaultSetup',
+    date: '2026-10-22',
+    points: [{ key: 'currency' }],
+  },
+  {
     id: 'dashboardNew',
     date: '2026-10-22',
     points: [
@@ -73,17 +78,17 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     id: 'propertyValuations',
     date: '2026-10-22',
     points: [
-      { key: 'history', route: 'wallet-settings' },
-      { key: 'rule', route: 'wallet-settings' },
-      { key: 'purchase', route: 'wallet-settings' },
+      { key: 'history', route: 'wallet' },
+      { key: 'rule', route: 'wallet' },
+      { key: 'purchase', route: 'wallet' },
     ],
   },
   {
     id: 'propertyTypes',
     date: '2026-10-22',
     points: [
-      { key: 'types', route: 'wallet-settings' },
-      { key: 'car', route: 'wallet-settings' },
+      { key: 'types', route: 'wallet' },
+      { key: 'car', route: 'wallet' },
       { key: 'taxes', route: 'automations-reminders' },
     ],
   },
@@ -100,7 +105,7 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     date: '2026-10-21',
     points: [
       { key: 'advisor', route: 'money-wealth' },
-      { key: 'wallet', route: 'wallet-settings' },
+      { key: 'wallet', route: 'wallet' },
       { key: 'networth', route: 'dashboard' },
     ],
   },
@@ -119,7 +124,7 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     date: '2026-10-21',
     points: [
       { key: 'essential', route: 'settings:accounting:categories' },
-      { key: 'fund', route: 'wallet-settings' },
+      { key: 'fund', route: 'wallet' },
     ],
   },
 ]

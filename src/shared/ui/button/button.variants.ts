@@ -47,6 +47,12 @@ export const buttonVariants = cva(
         'icon-sm': 'size-8 touch-hit-lg',
         /** The mockup's 44 px round top-bar button (Top bar · Search, Profile). */
         'icon-lg': 'size-11 rounded-full',
+        /**
+         * A form's foot (quick add, its edit): a 44 px action, and the square «⋯» of the same height beside it, so a row
+         * of `action` + `icon-action` buttons lines up (owner 29.11: no mixed heights in one row).
+         */
+        action: 'h-11 px-4.5 text-base',
+        'icon-action': 'size-11',
         /** A chip: compact pill with room for a count and a «×». */
         chip: 'h-8 gap-1.5 px-3 text-xs touch-min',
         /** A small «×» or icon inside a chip or a list row. */

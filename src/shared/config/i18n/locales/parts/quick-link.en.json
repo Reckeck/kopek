@@ -1,0 +1,15 @@
+{
+  "hotkey.saveAndLink": "Save and link to the next one",
+  "helpCenter.keys.saveLink": "Save and start the next one in the same chain",
+  "quickAdd.saveMenu": "More save options",
+  "quickAdd.saveLink": "Save and link",
+  "quickAdd.saveLinkHint": "The next operation opens as «Repeat» of this one and joins it in one chain",
+  "quickAdd.linkNext": "The next one goes into the same chain",
+  "quickAdd.inChain": "in a chain",
+  "quickAdd.linkFailed": "Could not link the operations into a chain",
+  "whatsNew.quickLink.title": "Save and link",
+  "whatsNew.quickLink.keys": "Ctrl Alt Enter in a new operation saves it and opens the next one at once — like «Repeat», on the same date.",
+  "whatsNew.quickLink.chain": "The operation saved next joins the first in one chain: the list shows them as one «Linked operations» row.",
+  "whatsNew.quickLink.touch": "On a phone: «⋯» next to the save button → «Save and link».",
+  "quickAdd.saveNext": "Save and add another"
+}

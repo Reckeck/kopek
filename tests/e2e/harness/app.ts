@@ -29,7 +29,7 @@ const APP = `const app = document.querySelector('#app').__vue_app__; const gp = 
 
 export interface App {
   page: Page
-  /** Open the app and unlock the mock vault (password `secret`). Safe to call again. */
+  /** Open the app and unlock the mock vault (password `secret`). Safe to call again; sets `locale` (default English) each time. */
   unlock(options?: { locale?: 'ru' | 'en' }): Promise<void>
   /** Go to a route (after `unlock`) and wait until it is the current one and has drawn. */
   at(route: string, options?: { width?: Width; theme?: 'dark' | 'light' }): Promise<void>
@@ -56,7 +56,10 @@ export interface App {
   cryptoModule(on: boolean): Promise<void>
 }
 
-function describeApp(page: Page, env: { url: string }): App {
+/** The language every test starts in; `unlock({ locale })` switches it for one test. */
+const DEFAULT_LOCALE = 'en'
+
+function describeApp(page: Page, env: { url: string }): App & { resetLocale(): Promise<void> } {
   const waitFor: App['waitFor'] = async (code, what, timeout = 15000) => {
     const ok = await page.eval<boolean>(`
       const deadline = Date.now() + ${timeout}
@@ -98,8 +101,17 @@ function describeApp(page: Page, env: { url: string }): App {
       )
       .catch(() => false)
 
-  const unlock: App['unlock'] = async ({ locale = 'en' } = {}) => {
-    if (await isUnlocked()) return
+  /** The UI language of a session already open: a test gets the one it asks for, whatever an earlier test chose. */
+  const setLocale = (locale: string) =>
+    page.eval(
+      `const { setLocalePreference } = await import('/src/shared/lib/locale.ts'); await setLocalePreference('${locale}'); return true`,
+    )
+
+  const unlock: App['unlock'] = async ({ locale = DEFAULT_LOCALE } = {}) => {
+    if (await isUnlocked()) {
+      await setLocale(locale)
+      return
+    }
     await page.goto(env.url)
     for (let attempt = 1; ; attempt++) {
       try {
@@ -132,6 +144,9 @@ function describeApp(page: Page, env: { url: string }): App {
   return {
     page,
     unlock,
+    resetLocale: async () => {
+      if (await isUnlocked()) await setLocale(DEFAULT_LOCALE)
+    },
     viewport,
     waitFor,
     cryptoModule,
@@ -206,7 +221,9 @@ export interface ConnectOptions {
  * Attach to the shared browser. The connection holds the emulation (viewport, touch), so a file that
  * needs it across tests (layout, links) connects once; the `app` fixture connects per test.
  */
-export async function connect({ animations = false }: ConnectOptions = {}): Promise<App & { close(): Promise<void> }> {
+export async function connect({
+  animations = false,
+}: ConnectOptions = {}): Promise<App & { close(): Promise<void>; resetLocale(): Promise<void> }> {
   const env = inject('e2e')
   const page = await attach(env.debugPort)
   let identifier: string | null = null
@@ -233,6 +250,8 @@ export async function connect({ animations = false }: ConnectOptions = {}): Prom
 export const test = base.extend<{ app: App }>({
   app: async ({ task }, use) => {
     const app = await connect()
+    // Order independence: a language an earlier test switched to does not leak into this one.
+    await app.resetLocale()
     let cryptoOn = false
     const fixture: App = {
       ...app,

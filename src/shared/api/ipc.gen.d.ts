@@ -138,7 +138,12 @@ yes: boolean,
  * «Больше не спрашивать» with "yes": the automation books without the
  * question from now on. Refused with "no".
  */
-stop_asking?: boolean, };
+stop_asking?: boolean, 
+/**
+ * «Да» with the amount the user put in (a repeat whose amount differs every time): booked
+ * at it, no longer approximate. Refused with "no" and with «never ask again».
+ */
+amount?: Amount, };
 
 /**
  * Preferences that follow the *user*, not the vault: they must survive opening
@@ -1162,6 +1167,11 @@ net: Amount,
  */
 income_by_money_date: Amount, };
 
+/**
+ * «Догнать пропущенные»: a question for each chosen missed occurrence (RFC3339 moments).
+ */
+type CatchUpWorkflowInput = { id: string, ats: Array<string>, };
+
 type CategoriesReport = { meta: ReportMeta, groups: Array<CategoryGroupBlock>, 
 /**
  * The five biggest spending categories of the period.
@@ -1765,7 +1775,8 @@ type ConvertSideInput = { account: AccountRef, asset: AssetIdent, amount: Amount
  */
 type ConvertTx = { meta: TxMeta, from: ConvertSide, to: ConvertSide, fee: Fee | null, 
 /**
- * Rate the user was actually given, `to` per `from`, when it should be kept.
+ * Rate the user was actually given, kept when set: the `from` amount paid per one unit of `to` (93.75 RUB per
+ * USDT); `None` means the market rate.
  */
 rate_override: Amount | null, };
 
@@ -1881,7 +1892,11 @@ opening: OpeningBalance | null,
 /**
  * A new bank: its first card, created with it (a card is a bank account).
  */
-card: FirstCard | null, };
+card: FirstCard | null, 
+/**
+ * Q72: the currency the account is kept in (`Store::currency`); blank = none.
+ */
+currency?: string, };
 
 type CreateVaultInput = { path: string, 
 /**
@@ -4800,7 +4815,11 @@ wait_id: string | null,
 /**
  * The reason or the error, as the run wrote it.
  */
-note: string, };
+note: string, 
+/**
+ * A run made «задним числом»: the moment (RFC3339) it ran as of.
+ */
+as_of?: string, };
 
 /**
  * How a run ended, as the journal says it.
@@ -5111,6 +5130,24 @@ description: string, };
  * What kind of thing fires.
  */
 type MineKind = "scheme" | "repeat" | "reminder" | "alert";
+
+/**
+ * A planned moment of a repeat between a chosen day and now that never ran.
+ */
+type MissedOccurrence = { 
+/**
+ * RFC3339: the moment the schedule planned (the workday shift applied).
+ */
+at: string, 
+/**
+ * The local date it was planned for, `YYYY-MM-DD`.
+ */
+date: string, };
+
+/**
+ * The missed occurrences of a repeat after `from` (RFC3339) up to now.
+ */
+type MissedOccurrencesInput = { id: string, from: string, };
 
 /**
  * The months of a period with what each left and what carried over.
@@ -6860,6 +6897,12 @@ event_runs: Array<WorkflowRun>,
  */
 edge_values: { [key in string]: string }, };
 
+/**
+ * «Запустить задним числом…»: the question «Записать?» of a workflow as of a past moment
+ * (RFC3339); nothing is booked until it is answered.
+ */
+type RunWorkflowAsOfInput = { id: string, at: string, };
+
 type RunWorkflowInput = { id: string, trigger_node: string | null, };
 
 /**
@@ -7002,7 +7045,7 @@ fact: Amount | null,
  */
 goal_id: string | null, };
 
-type Schedule = { "monthly": { day: number, } } | { "weekly": { weekday: number, } } | { "every_n_days": { days: number, } };
+type Schedule = { "monthly": { day: number, } } | { "weekly": { weekday: number, } } | { "every_n_days": { days: number, } } | { "quarterly": { day: number, month: number, } };
 
 /**
  * One entity the palette can find.
@@ -7713,7 +7756,20 @@ asset_class?: string,
  * field is what tells every screen and check which wallets those are
  * (decision P5 of 2026-11-11).
  */
-crypto_account_id?: string, };
+crypto_account_id?: string, 
+/**
+ * A parent that holds no money of its own, only its sub-accounts do (the
+ * «Основной» line switched off, Q61). The default `false` keeps the money
+ * a wallet has always held on itself. While set, no operation is booked
+ * on the wallet itself (V17); it is set only on an own balance of zero.
+ */
+group_only?: boolean, 
+/**
+ * Q72: the currency the account is kept in (an upper-case code, `THB`),
+ * chosen when it was made or in its settings. It is what an empty account
+ * reads in until money lands on it; `None` on wallets made before it.
+ */
+currency?: string, };
 
 type StoreBalanceChange = { id: string, name: string, before: Amount, after: Amount, currency: string, };
 
@@ -8363,7 +8419,7 @@ amount: Amount | null, };
 /**
  * What the strip asks the user to do.
  */
-type TodayTodoKind = "shortfall" | "rejected_run" | "unconfirmed_run" | "queued_workflow" | "pending_import" | "points_expire" | "insurance_ends" | "utility_overdue" | "reminder";
+type TodayTodoKind = "shortfall" | "rejected_run" | "unconfirmed_run" | "queued_workflow" | "question" | "pending_import" | "points_expire" | "insurance_ends" | "utility_overdue" | "reminder";
 
 /**
  * Identity of a token: its network and its contract address there.
@@ -10033,7 +10089,12 @@ trace: Array<TraceStep>, dry_run: boolean,
 /**
  * Local date an automation run was planned for; `None` on older records.
  */
-planned_date?: string | null, };
+planned_date?: string | null, 
+/**
+ * A run started by hand «задним числом»: the moment (RFC3339) it ran as of; its operations
+ * carry that date. `None` for every other run.
+ */
+as_of?: string, };
 
 /**
  * What a workflow's triggers last saw, so each fires once per occasion.
@@ -10116,7 +10177,11 @@ question: string,
 /**
  * When the run fell asleep (RFC3339).
  */
-created_at: string, };
+created_at: string, 
+/**
+ * The run fell asleep in a back-dated run: it goes on as of this moment (RFC3339).
+ */
+as_of?: string, };
 
 /**
  * Payload of `workflows-ran`: empty after a manual run, the counts after a

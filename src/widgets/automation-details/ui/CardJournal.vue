@@ -41,7 +41,9 @@ const LINK = `inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-
         <IconBadge :icon="icon" size="md" />
         <span class="min-w-0 flex-1">
           <span class="block text-base font-medium">{{ formatDayMonth(run.at) }}</span>
-          <span class="block truncate text-sm text-muted-foreground">{{ t(`automations.status.${run.status}`) }}</span>
+          <span class="block truncate text-sm text-muted-foreground">
+            {{ t(`automations.status.${run.status}`) }}<template v-if="run.as_of"> · {{ t('backdate.asOf', { date: formatDayMonth(run.as_of) }) }}</template>
+          </span>
         </span>
         <AutomationRunActions v-if="waiting" :run="waiting" :name="props.name" />
         <Money

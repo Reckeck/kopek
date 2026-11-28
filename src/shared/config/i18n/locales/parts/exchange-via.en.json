@@ -1,0 +1,20 @@
+{
+  "exchangeRate.label": "Rate",
+  "exchangeRate.own": "Own rate",
+  "exchangeRate.market": "Market rate",
+  "exchangeRate.deal": "From the amounts",
+  "exchangeRate.offMarket": "{percent} vs market",
+  "exchangeRate.none": "No market rate — enter both amounts or your own rate",
+  "exchangeRate.reset": "Reset to market",
+  "exchangeVia.label": "Through",
+  "exchangeVia.nobody": "Not set",
+  "opCard.fact.via": "Through",
+  "opCard.fact.rate": "Rate",
+  "opCard.rate.own": "own",
+  "opCard.rate.market": "market",
+  "tx.row.via": "via",
+  "whatsNew.exchangeThrough.title": "Exchange: through whom and your own rate",
+  "whatsNew.exchangeThrough.via": "An exchange has «Through»: an exchanger, a P2P platform or a person. «+ New contact» creates an exchanger right from the list; a P2P seller can go into the note.",
+  "whatsNew.exchangeThrough.rate": "«Rate» starts with the market rate of the exchange's date. Type your own and «Got» is recomputed from «Gave»; «Reset to market» brings the market back.",
+  "whatsNew.exchangeThrough.card": "The exchange card shows whom it went through and the rate — own or market, with its distance from the market; «Repeat» keeps both."
+}

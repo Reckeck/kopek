@@ -2,7 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Pencil, Play, Trash2 } from 'lucide-vue-next'
+import { CalendarClock, History, Pencil, Play, Trash2 } from 'lucide-vue-next'
+
+import { AutomationBackdateDialog, AutomationCatchUpDialog, defaultFrom, localInputToIso, useMissed } from '@/features/automation-backdate'
 
 import { AutomationSimulationDialog } from '@/features/automation-simulate'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
@@ -33,6 +35,12 @@ const details = useAutomationDetails(
 const card = details.current
 const checkOpen = ref(false)
 const confirmDelete = ref(false)
+const backdateOpen = ref(false)
+const catchUpOpen = ref(false)
+/** «Догнать пропущенные (N)»: the missed days of a repeat since the 1st two months ago. */
+const missedFrom = defaultFrom(new Date())
+const missed = useMissed(() => (props.open && card.value?.kind === 'repeat' && card.value.schedule ? card.value.id : null), localInputToIso(missedFrom))
+const missedCount = computed(() => (card.value?.kind === 'repeat' ? (missed.data.value?.length ?? 0) : 0))
 
 function edit() {
   if (!card.value) return
@@ -51,6 +59,8 @@ function removeIt() {
 const actions = computed<UiAction[]>(() => [
   { id: 'edit', label: t('actions.edit'), icon: Pencil, run: edit },
   { id: 'run', label: t('automationCard.runNow'), icon: Play, disabled: details.running.value, run: () => details.runNow() },
+  { id: 'backdate', label: t('backdate.menu'), icon: History, run: () => (backdateOpen.value = true) },
+  { id: 'catch-up', label: t('backdate.catchUpMenu', { count: missedCount.value }), icon: CalendarClock, hidden: !missedCount.value, run: () => (catchUpOpen.value = true) },
   { id: 'delete', label: t('actions.delete'), icon: Trash2, destructive: true, separated: true, run: () => (confirmDelete.value = true) },
 ])
 </script>
@@ -60,7 +70,7 @@ const actions = computed<UiAction[]>(() => [
   <SectionState :loading="details.card.isPending.value" :error="details.card.error.value" :empty="false" @retry="details.card.refetch()">
     <div v-if="card" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pt-1 pb-4 max-sm:flex-none max-sm:overflow-visible max-sm:px-4">
       <CardHero :card="card" :names="details.names" @check="checkOpen = true" @toggle="details.setActive(!card.active)" />
-      <CardSteps :card="card" :names="details.names" />
+      <CardSteps :card="card" :names="details.names" :contact="details.contact.value" />
       <CardJournal :runs="card.runs" :automation-id="card.kind === 'repeat' ? card.id : null" :name="card.name" />
     </div>
   </SectionState>
@@ -73,5 +83,7 @@ const actions = computed<UiAction[]>(() => [
     :pending="details.removing.value"
     @confirm="removeIt"
   />
+  <AutomationBackdateDialog v-if="card" v-model:open="backdateOpen" :automation-id="card.id" :name="card.name" />
+  <AutomationCatchUpDialog v-if="card" v-model:open="catchUpOpen" :automation-id="card.id" :name="card.name" :start="missedFrom" />
   <AutomationSimulationDialog v-if="card" v-model:open="checkOpen" :automation-id="card.id" :name="card.name" :inactive="!card.active" @enable="details.setActive(true)" />
 </template>

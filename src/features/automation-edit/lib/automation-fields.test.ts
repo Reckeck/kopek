@@ -14,12 +14,14 @@ const stored = (
 })
 
 describe('automation fields', () => {
-  it.each<Schedule>([{ monthly: { day: 15 } }, { weekly: { weekday: 3 } }, { every_n_days: { days: 10 } }])(
-    'round-trips the schedule %j',
-    (schedule) => {
-      expect(scheduleOfFields(fieldsOfAutomation(stored(schedule)))).toEqual(schedule)
-    },
-  )
+  it.each<Schedule>([
+    { monthly: { day: 15 } },
+    { weekly: { weekday: 3 } },
+    { every_n_days: { days: 10 } },
+    { quarterly: { day: 10, month: 2 } },
+  ])('round-trips the schedule %j', (schedule) => {
+    expect(scheduleOfFields(fieldsOfAutomation(stored(schedule)))).toEqual(schedule)
+  })
 
   it('keeps name, flags, date and shift', () => {
     expect(fieldsOfAutomation(stored({ monthly: { day: 1 } }))).toEqual({
@@ -27,6 +29,7 @@ describe('automation fields', () => {
       active: false,
       scheduleKind: 'monthly',
       day: '1',
+      quarterMonth: '',
       weekday: '0',
       everyDays: '7',
       startsAt: '2026-11-05',

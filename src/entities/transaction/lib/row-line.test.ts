@@ -105,3 +105,31 @@ describe('rowLineParts', () => {
     ])
   })
 })
+
+// Q80: an exchange's line says whom it went through: `Тинькофф → Bybit · через Bybit P2P`.
+describe('an exchange through a contact', () => {
+  const exchange = {
+    convert: {
+      meta: { ...meta, contact_id: 'Bybit P2P' },
+      from: { account: { store: 'Тинькофф' }, asset: { symbol: 'RUB' }, amount: '45000' },
+      to: { account: { store: 'Bybit' }, asset: { symbol: 'USDT' }, amount: '480' },
+      fee: null,
+      rate_override: null,
+    },
+  } as unknown as Transaction
+
+  it('ends the line with «через …» when the row knows the word', () => {
+    const input = { kind: 'convert' as const, title: 'Обмен на USDT', storeId: null, lead: '', via: 'через' }
+    expect(rowLine(exchange, input, names)).toBe('Тинькофф → Bybit · через Bybit P2P')
+    expect(rowLineParts(exchange, input, names).at(-1)).toEqual([
+      { text: 'через ' },
+      { text: 'Bybit P2P', target: { kind: 'contact', id: 'Bybit P2P' } },
+    ])
+  })
+
+  it('says nothing more without a contact', () => {
+    const plain = { convert: { ...(exchange as { convert: object }).convert, meta } } as unknown as Transaction
+    const input = { kind: 'convert' as const, title: 'Обмен на USDT', storeId: null, lead: '', via: 'через' }
+    expect(rowLine(plain, input, names)).toBe('Тинькофф → Bybit')
+  })
+})

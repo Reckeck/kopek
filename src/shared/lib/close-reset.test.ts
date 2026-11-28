@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref, watch } from 'vue'
 
-import { useHeldWhileClosed, useResetAfterClose, useShownWhileOpen } from './close-reset'
+import { useFillOnOpen, useHeldWhileClosed, useResetAfterClose, useShownWhileOpen } from './close-reset'
 import { EXIT_MS } from './late-portal'
 
 /** Runs a composable in its own effect scope, as a component would. */
@@ -100,5 +100,38 @@ describe('useShownWhileOpen', () => {
     open.value = false
     vi.advanceTimersByTime(EXIT_MS)
     expect(shown.value).toBe(false)
+  })
+})
+
+describe('useFillOnOpen', () => {
+  it('fills a layer created already open, before anything renders', () => {
+    const fill = vi.fn()
+    inScope(() => useFillOnOpen(ref(true), fill))
+    expect(fill).toHaveBeenCalledOnce()
+  })
+
+  it('fills on each opening, not on closing', async () => {
+    const open = ref(false)
+    const fill = vi.fn()
+    inScope(() => useFillOnOpen(open, fill))
+    expect(fill).not.toHaveBeenCalled()
+    open.value = true
+    await nextTick()
+    open.value = false
+    await nextTick()
+    open.value = true
+    await nextTick()
+    expect(fill).toHaveBeenCalledTimes(2)
+  })
+
+  it('fills again when the edited record arrives while open, but not on a refetch of the same one', async () => {
+    const id = ref<string | null>(null)
+    const fill = vi.fn()
+    inScope(() => useFillOnOpen(ref(true), fill, () => id.value))
+    id.value = 'salary'
+    await nextTick()
+    id.value = 'salary'
+    await nextTick()
+    expect(fill).toHaveBeenCalledTimes(2)
   })
 })

@@ -25,7 +25,8 @@ describe('view tours (Q33)', () => {
       name: 'transactions',
       query: { view: 'calendar', tour: 'transactions-calendar' },
     })
-    expect(tourIdOf('wallet', { view: 'settings' })).toBe('wallet-settings')
+    // The settings sit on the account itself (Q68): no view, no tour of their own.
+    expect(tourIdOf('wallet', { view: 'settings' })).toBe('wallet')
     expect(tourLocation('wallet-statement', 's1')).toEqual({
       name: 'wallet',
       params: { id: 's1' },

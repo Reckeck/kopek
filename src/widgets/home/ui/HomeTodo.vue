@@ -36,9 +36,9 @@ const sorting = ref(false)
       <div class="divide-y divide-border">
         <HomeRow
           v-for="todo in todos"
-          :key="`${todo.kind}:${todo.source_id}`"
+          :key="`${todo.kind}:${todo.source_id}:${todo.date}`"
           :title="t(`home.tasks.todo.${todo.kind}`, { name: todo.title })"
-          :subtitle="todo.date ? t('homeScreen.summary.until', { date: formatDayMonth(todo.date) }) : undefined"
+          :subtitle="todo.date ? t(todo.kind === 'question' ? 'backdate.forDay' : 'homeScreen.summary.until', { date: formatDayMonth(todo.date) }) : undefined"
           :icon="TODO_ICON[todo.kind]"
           :to="TODO_ROUTE[todo.kind]"
           :entity="todoEntity(todo)"

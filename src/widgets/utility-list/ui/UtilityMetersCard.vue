@@ -6,8 +6,8 @@ import { Money } from '@/entities/currency'
 import { formatQuantity } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
 
-import { utilityLink } from '../lib/utility-link'
 import { type MeterRow, meterIconOf } from '../lib/utility-rows'
+import { useUtilityLink } from '../model/use-utility-link'
 import { useUtilityOverview } from '../model/use-utility-overview'
 import UtilityCardHead from './UtilityCardHead.vue'
 import UtilityRow from './UtilityRow.vue'
@@ -17,7 +17,9 @@ import UtilityRow from './UtilityRow.vue'
  * «необычно много» when the month is far above the usual. A row opens the meter's card; «История ›» the readings.
  * Renders nothing without meters.
  */
-const props = defineProps<{ propertyId?: string }>()
+/** `inPlace`: the sheets open over the page the card is on (a home's page, Q74), not on «Коммунальные». */
+const props = defineProps<{ propertyId?: string; inPlace?: boolean }>()
+const link = useUtilityLink(props)
 const { t } = useI18n()
 const view = useUtilityOverview(() => props.propertyId)
 
@@ -34,12 +36,12 @@ function subtitle(row: MeterRow) {
 
 <template>
   <Card v-if="view.meters.value.length" flush class="overflow-hidden" data-utility-meters>
-    <UtilityCardHead :title="t('utilitiesScreen.meters.title')" :link="t('utilitiesScreen.meters.history')" :to="utilityLink({ history: '1' }, props.propertyId)" />
+    <UtilityCardHead :title="t('utilitiesScreen.meters.title')" :link="t('utilitiesScreen.meters.history')" :to="link({ history: '1' })" />
     <div class="divide-y divide-border">
       <UtilityRow
         v-for="row in view.meters.value"
         :key="row.item.id"
-        :to="utilityLink({ item: row.item.id }, props.propertyId)"
+        :to="link({ item: row.item.id })"
         :title="row.item.name"
         :subtitle="subtitle(row)"
         :icon="ICONS[meterIconOf(row.unit)]"

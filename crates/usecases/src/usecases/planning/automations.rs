@@ -246,8 +246,11 @@ pub fn simulate_automations(
     now: i64,
     zone: &str,
 ) -> Result<AutomationSimulation> {
-    if let Some(id) = automation_id {
-        automation(vault, id)?;
+    // A scheme is checked too (Q64): any workflow, not only a repeat.
+    if let Some(id) = automation_id
+        && !vault.doc.workflows.iter().any(|workflow| workflow.id == id)
+    {
+        return Err(Error::Missing(format!("automation {id}")));
     }
     let days = days.clamp(1, rules::MAX_SIMULATION_DAYS);
     let mut sandbox = vault.sandbox();

@@ -105,4 +105,22 @@ describe('txFacts', () => {
     expect(category?.value).toBe('Такси, food')
     expect(category?.links?.map((link) => link.target.id)).toEqual(['taxi', 'food'])
   })
+
+  // Q80: the contact of an exchange is whom it went through: «Через кого  Bybit P2P».
+  it('an exchange names both wallets and whom it went through', () => {
+    const tx = {
+      convert: {
+        meta: meta({ contact_id: 'oleg' }),
+        from: { account: { store: 'card' }, asset: RUB, amount: '45000' },
+        to: { account: { store: 'cash' }, asset: { symbol: 'USDT' }, amount: '480' },
+        fee: null,
+        rate_override: null,
+      },
+    } as unknown as Transaction
+    expect(txFacts(tx, NAMES).map((fact) => [fact.key, fact.value])).toEqual([
+      ['from', 'Тинькофф · Карта'],
+      ['to', 'Наличные'],
+      ['via', 'Олег'],
+    ])
+  })
 })

@@ -89,7 +89,7 @@ test('desktop: the exchange is two boxes, gave and got, with the deal rate under
   await app.click('#quick-to-store')
   await app.waitFor(`return document.querySelector('[role="dialog"] [aria-pressed]') !== null`, 'the wallet list')
   await app.page.eval(
-    `const rows = [...document.querySelectorAll('[aria-pressed]')].filter((row) => !row.closest('${DIALOG}') && !/₽/.test(row.textContent)); rows[0]?.click(); return rows.length > 0`,
+    `const rows = [...document.querySelectorAll('[data-tree-row][aria-pressed]')].filter((row) => !row.closest('${DIALOG}') && !/₽/.test(row.textContent)); rows[0]?.click(); return rows.length > 0`,
   )
   await app.waitFor(
     `return document.querySelectorAll('${DIALOG} [data-exchange-side]').length === 2`,

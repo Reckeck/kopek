@@ -2,7 +2,8 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Copy, Eye, Link, Pencil, Search, Trash2 } from 'lucide-vue-next'
 
-import { txEditRequest, txRepeatRequest } from '@/features/transaction-create'
+import { useChainActions } from '@/features/chain-attach'
+import { runTxEdit, txEditPlan, txRepeatRequest } from '@/features/transaction-create'
 import { useTxDelete } from '@/features/transaction-delete'
 import type { UiAction } from '@/shared/ui/context-menu'
 import { openQuickAdd } from '@/shared/lib/quick-add'
@@ -20,17 +21,19 @@ export interface TxRowMenuOptions {
 
 /**
  * The right-click menu of an operations row (board 373653): the same actions as the operation's
- * card — a glance, «Изменить», «Повторить» — then «Похожие операции», «Копировать сумму», «Связать с…» and the delete
- * last, in red, which asks nothing: the toast offers «Отменить» (board 373011).
+ * card — a glance, «Изменить», «Повторить» — then «Похожие операции», «Копировать сумму», «Связать с…», the chain items
+ * (Q79: «Добавить в цепочку…», or «Открыть цепочку» · «Перенести…» · «Убрать из цепочки») and the delete last, in red,
+ * which asks nothing: the toast offers «Отменить» (board 373011).
  */
 export function useTxRowMenu(options: TxRowMenuOptions = {}): (tx: Transaction) => UiAction[] {
   const { t } = useI18n()
   const router = useRouter()
   const remove = useTxDelete()
   const copyAmount = useCopyAmountAction()
+  const chainActions = useChainActions()
 
   return (tx) => {
-    const edit = txEditRequest(tx)
+    const edit = txEditPlan(tx)
     const repeat = txRepeatRequest(tx)
     const similar = similarLocation(tx)
     const copy = txCopyAmount(tx)
@@ -38,10 +41,10 @@ export function useTxRowMenu(options: TxRowMenuOptions = {}): (tx: Transaction) 
       { id: 'glance', label: t('tx.menu.glance'), icon: Eye, run: () => openTxDetails(tx) },
       {
         id: 'edit',
-        label: t('tx.menu.edit'),
+        label: t(edit.type === 'reconcile' ? 'tx.menu.editReconcile' : 'tx.menu.edit'),
         icon: Pencil,
-        disabled: edit ? false : t('opCard.cannotEdit'),
-        run: () => edit && openQuickAdd(edit),
+        disabled: edit.type === 'blocked' ? t(edit.reason) : false,
+        run: () => runTxEdit(edit),
       },
       {
         id: 'repeat',
@@ -65,6 +68,7 @@ export function useTxRowMenu(options: TxRowMenuOptions = {}): (tx: Transaction) 
         hidden: !copy,
       },
       { id: 'link', label: t('tx.menu.linkWith'), icon: Link, hidden: !options.pick, run: () => options.pick?.(tx) },
+      ...chainActions(tx),
       { id: 'delete', label: t('tx.menu.delete'), icon: Trash2, destructive: true, run: () => remove.mutate(tx) },
     ]
   }

@@ -44,9 +44,13 @@ export const LEDGER_KEYS = [
 
 export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const
 
-/** `Monthly, on the 15th` / `Every Monday` / `Every 3 days`. */
+/** `Monthly, on the 15th` / `Quarterly on day 15: Jan, Apr, Jul, Oct` / `Every Monday` / `Every 3 days`. */
 export function scheduleText(schedule: Schedule, t: Translate): string {
   if ('monthly' in schedule) return t('schedule.monthlyOn', { day: schedule.monthly.day })
+  if ('quarterly' in schedule) {
+    const { day, month } = schedule.quarterly
+    return t('schedule.quarterlyOn', { day, months: t(`schedule.quarterMonths.${month}`) })
+  }
   if ('weekly' in schedule) return t('schedule.weeklyOn', { weekday: t(`schedule.weekday.${schedule.weekly.weekday}`) })
   return t('schedule.everyNDays', { days: schedule.every_n_days.days })
 }

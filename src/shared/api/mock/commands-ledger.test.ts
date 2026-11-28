@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { mock } from './dispatch'
 import { mockBalanceOf, mockStores, mockTransactions, newStore } from './demo'
 
-const RUB: AssetIdent = { symbol: 'RUB', name: 'Russian Ruble', coingecko_id: null, chain: null, contract: null }
+const RUB: AssetIdent = { symbol: 'RUB', name: 'Russian Ruble', coingecko_id: null, chain: 'fiat', contract: null }
 /** The mock may refuse by throwing or by rejecting: both come back as the error. */
 const refusal = async (call: () => Promise<unknown>) => {
   try {

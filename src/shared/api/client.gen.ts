@@ -97,3 +97,11 @@ export function deleteWorkflowTest(input: DeleteWorkflowTestInput): Promise<Work
 export function runWorkflowTests(id: string): Promise<Array<WorkflowTestResult>> {
   return call<Array<WorkflowTestResult>>('run_workflow_tests', { id })
 }
+
+export function missedWorkflowOccurrences(input: MissedOccurrencesInput): Promise<Array<MissedOccurrence>> {
+  return call<Array<MissedOccurrence>>('missed_workflow_occurrences', { input })
+}
+
+export function undoBackdatedRuns(runIds: Array<string>): Promise<null> {
+  return call<null>('undo_backdated_runs', { runIds })
+}

@@ -631,6 +631,10 @@ fn merge_into(
     if target.archived {
         return Err(Error::Archived(target.id));
     }
+    // V17: the operations would land on a parent that holds no money itself.
+    if target.group_only {
+        return Err(Error::WalletRule(mwt_base::error::WalletRule::GroupOnly));
+    }
     let merge = merge_plan(&MergeInput {
         transactions: &doc.transactions,
         source_id: id,

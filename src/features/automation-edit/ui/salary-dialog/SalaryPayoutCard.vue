@@ -10,11 +10,12 @@ import { OptionPicker } from '@/shared/ui/option-picker'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import { WORKDAY_SHIFTS } from '../../automation-edit.constants'
-import type { SalaryForMonth, SalaryPayout } from '../../lib/salary-plan'
+import { QUARTER_MONTHS, type SalaryForMonth, type SalaryPayout } from '../../lib/salary-plan'
 
 /**
  * One payout of `Salary`: its name, the day, the month it is for, where a
- * day off moves it and the amount. The dialog shows it once or twice.
+ * day off moves it and the amount. The dialog shows it once or twice, and the
+ * quarterly bonus (Q65) with its month of the quarter.
  */
 const props = defineProps<{
   title: string
@@ -51,6 +52,14 @@ const day = computed({
   },
 })
 
+const quarterMonth = computed({
+  get: () => String(payout.value.quarterMonth ?? 1),
+  set: (value: string) => {
+    const month = QUARTER_MONTHS.find((entry) => String(entry) === value)
+    if (month) payout.value = { ...payout.value, quarterMonth: month }
+  },
+})
+
 const setMode = (value: unknown) => {
   if (value === 'fixed' || value === 'varies') payout.value = { ...payout.value, varies: value === 'varies' }
 }
@@ -76,6 +85,14 @@ const id = (part: string) => `${props.idPrefix}-${part}`
     </FormField>
     <FormField class="col-span-2 sm:col-span-1" :for="id('shift')" :label="t('salary.dayOff')">
       <OptionPicker :id="id('shift')" v-model="shift" :title="t('salary.dayOff')" :options="WORKDAY_SHIFTS.map((entry) => ({ value: entry, label: t(`salary.shift.${entry}`) }))" />
+    </FormField>
+    <FormField v-if="payout.quarterMonth" class="col-span-2" :for="id('quarter')" :label="t('salary.quarterMonth')" required>
+      <OptionPicker
+        :id="id('quarter')"
+        v-model="quarterMonth"
+        :title="t('salary.quarterMonth')"
+        :options="QUARTER_MONTHS.map((entry) => ({ value: String(entry), label: t(`salary.quarterMonth.${entry}`) }))"
+      />
     </FormField>
     <!-- The mode is wider than half a column: its own row, the usual amount takes the rest. -->
     <div class="col-span-2 grid items-start gap-x-4 gap-y-3 sm:grid-cols-[auto_1fr]">

@@ -71,7 +71,9 @@
       "loyalty": null,
       "deposit": null,
       "asset_class": null,
-      "crypto_account_id": null
+      "crypto_account_id": null,
+      "currency": null,
+      "group_only": false
     },
     {
       "id": "7f0408c6-c165-4663-bd8e-a9e992b81190",
@@ -94,7 +96,9 @@
       "loyalty": null,
       "deposit": null,
       "asset_class": null,
-      "crypto_account_id": null
+      "crypto_account_id": null,
+      "currency": null,
+      "group_only": false
     },
     {
       "id": "772ab662-d0ad-4d46-b5e5-a54944f44ac9",
@@ -117,7 +121,9 @@
       "loyalty": null,
       "deposit": null,
       "asset_class": null,
-      "crypto_account_id": null
+      "crypto_account_id": null,
+      "currency": null,
+      "group_only": false
     }
   ],
   "holdings": [

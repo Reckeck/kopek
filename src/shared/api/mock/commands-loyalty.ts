@@ -94,49 +94,6 @@ export const loyaltyDepositCommands: MockCommands = {
       programmes,
     } satisfies CashbackReport)
   },
-  set_deposit_terms: ({ body }) => {
-    const input = body as SetDepositTermsInput
-    const store = mockStores.find((entry) => entry.id === input.store_id)
-    if (!store) return Promise.reject({ code: 'MISSING', message: 'store' })
-    store.deposit = input.terms ?? undefined
-    return resolve(store)
-  },
-  get_deposit_report: ({ args }) => {
-    const store = mockStores.find((entry) => entry.id === args?.storeId)
-    const terms = store?.deposit
-    const rate = terms?.rates.at(-1)?.rate ?? null
-    const balance = mockOwnPositions(String(args?.storeId)).reduce(
-      (sum, position) => sum + Number(position.quantity),
-      0,
-    )
-    const yearly = rate ? (balance * Number(rate)) / 100 : 0
-    const today = new Date()
-    return resolve({
-      store_id: String(args?.storeId),
-      currency: 'rub',
-      balance: String(balance),
-      rate,
-      rate_since: terms?.rates.at(-1)?.from ?? null,
-      accrued_month: ((yearly / 365) * today.getDate()).toFixed(2),
-      accrued_year: ((yearly / 365) * (today.getMonth() * 30 + today.getDate())).toFixed(2),
-      posted_year: '0',
-      projected_year: yearly.toFixed(2),
-      matures_at: null,
-      at_maturity: null,
-      pds: terms?.pds
-        ? {
-            year: today.getFullYear(),
-            contributions: String(balance),
-            cofinancing: String(Math.min(36000, balance)),
-            to_full_cofinancing: String(Math.max(0, 36000 - balance)),
-            ratio: 1,
-            cofinancing_due: `${today.getFullYear() + 1}-08-31`,
-            ends_at: `${Number(terms.pds.first_contribution_at.slice(0, 4)) + 10}${terms.pds.first_contribution_at.slice(4)}`,
-            deduction: String(Math.min(balance, 400000) * 0.13),
-          }
-        : null,
-    } satisfies DepositReport)
-  },
   get_interest_tax: (_call) => {
     return resolve({
       year: new Date().getFullYear(),

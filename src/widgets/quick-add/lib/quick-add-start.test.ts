@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { rememberStore, startForm, startMore } from './quick-add-start'
+import { rememberStore, startForm, startMore, walletHere } from './quick-add-start'
 
 const NOW = '2026-11-26T10:00'
 
@@ -22,6 +22,14 @@ describe('startForm', () => {
     expect(startForm({ storeId: 'a' }, ['a', 'b'], NOW).storeId).toBe('a')
   })
 
+  it('starts in the asked currency (a repeat in baht, Q72)', () => {
+    expect(startForm({ storeId: 'a', assetCode: 'THB' }, ['a'], NOW)).toMatchObject({
+      assetCode: 'THB',
+      toAssetCode: '',
+    })
+    expect(startForm(null, ['a'], NOW).assetCode).toBe('')
+  })
+
   it('drops a wallet that is gone and a kind the form does not have', () => {
     rememberStore('gone')
     expect(startForm({ kind: 'trade_spot', amount: '100' }, ['a'], NOW)).toMatchObject({
@@ -29,6 +37,11 @@ describe('startForm', () => {
       kind: 'payment',
       amount: '100',
     })
+  })
+
+  it('starts on a parent that is not on offer when its own money is moved out (Q61)', () => {
+    expect(startForm({ kind: 'transfer', storeId: 'bank' }, ['card'], NOW).storeId).toBe('card')
+    expect(startForm({ kind: 'transfer', storeId: 'bank', ownMoney: true }, ['card'], NOW).storeId).toBe('bank')
   })
 
   it('opens on an exchange when asked', () => {
@@ -64,5 +77,33 @@ describe('startMore', () => {
       files: [],
     })
     expect(startMore(null).fee).toBe('')
+  })
+})
+
+describe('walletHere', () => {
+  const node = (id: string, children: StoreTreeNode[] = []) => ({ store: { id }, children }) as unknown as StoreTreeNode
+  const tree = [node('bank', [node('card'), node('savings')]), node('cash')]
+
+  it('starts on the page account when the form offers it', () => {
+    expect(walletHere('cash', tree, ['card', 'savings', 'cash'])).toBe('cash')
+    expect(walletHere('savings', tree, ['card', 'savings', 'cash'])).toBe('savings')
+  })
+
+  it('on a bank with sub-accounts starts on its first sub-account on offer', () => {
+    expect(walletHere('bank', tree, ['savings', 'cash'])).toBe('savings')
+  })
+
+  it('is empty off a wallet page or for an unknown account', () => {
+    expect(walletHere('', tree, ['cash'])).toBe('')
+    expect(walletHere('gone', tree, ['cash'])).toBe('')
+  })
+})
+
+describe('a repeat', () => {
+  beforeEach(() => localStorage.clear())
+  it('keeps the operation’s wallet even when the pickers do not offer it now', () => {
+    rememberStore('a')
+    expect(startForm({ repeat: true, storeId: 'parent' }, ['a', 'b'], NOW).storeId).toBe('parent')
+    expect(startForm({ storeId: 'parent' }, ['a', 'b'], NOW).storeId).toBe('a')
   })
 })

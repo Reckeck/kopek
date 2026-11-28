@@ -17,6 +17,8 @@ export interface RegularRow {
   flow: 'income' | 'expense' | undefined
   /** The amount differs every time: the sum is shown with «≈». */
   estimated: boolean
+  /** Who pays it or whom it pays (Q76): the contact of the repeat's template. */
+  contactId: string | null
 }
 
 export interface RegularLists {
@@ -26,8 +28,8 @@ export interface RegularLists {
   subscriptionsMonthly: number
 }
 
-function categoriesOf(automation: Automation | null): string[] {
-  if (!automation) return []
+function metaOf(automation: Automation | null) {
+  if (!automation) return null
   const draft = automation.template
   const tx =
     'payment' in draft
@@ -37,8 +39,10 @@ function categoriesOf(automation: Automation | null): string[] {
         : 'transfer' in draft
           ? draft.transfer
           : draft.convert
-  return tx.meta.categories
+  return tx.meta
 }
+
+const categoriesOf = (automation: Automation | null): string[] => metaOf(automation)?.categories ?? []
 
 function flowOf(item: MineItem): RegularRow['flow'] {
   if (item.from_store && item.to_store) return undefined
@@ -54,6 +58,7 @@ function rowOf(item: MineItem, automation: Automation | null): RegularRow {
     mode: varies ? 'varies' : item.asks ? 'asks' : 'self',
     flow: flowOf(item),
     estimated: varies,
+    contactId: metaOf(automation)?.contact_id ?? null,
   }
 }
 

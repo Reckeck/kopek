@@ -16,6 +16,8 @@ import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 import { createStoreInput, type NewAccountDraft, type NewAccountKindInfo } from '../lib/account-kinds'
+import { useNewProperty } from '../model/use-new-property'
+import NewPropertyFields from './NewPropertyFields.vue'
 
 /**
  * «Новый счёт — details» (boards 388875, 1024607): the name, how much is there now (0 is fine — a reconcile fixes it
@@ -47,9 +49,11 @@ const everyday = computed({
   set: (on) => (draft.value.purpose = on ? 'everyday' : 'savings'),
 })
 
-const form = useFormValidation(() => ({ name: required(draft.value.name.trim(), 'required') }))
+/** Property asks what it is and the facts of its kind (Q75); only the name is required. */
+const property = useNewProperty(() => props.info)
+const form = useFormValidation(() => ({ name: required(draft.value.name.trim(), 'required'), ...property.errors() }))
 function submit(event: Event) {
-  form.submit(() => emit('submit', createStoreInput(props.info, draft.value, fiatRef(draft.value.currency))), event)
+  form.submit(() => emit('submit', property.withProperty(createStoreInput(props.info, draft.value, fiatRef(draft.value.currency)))), event)
 }
 const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 text-body'
 const LINE = 'border-b border-border'
@@ -61,6 +65,7 @@ const ROW_FILL = 'hover:bg-transparent active:bg-transparent data-[state=open]:b
     <FormField for="new-account-name" :label="t('newAccount.name')" required :error="form.error('name')">
       <Input id="new-account-name" v-model="draft.name" autocomplete="off" :aria-invalid="Boolean(form.error('name')) || undefined" />
     </FormField>
+    <NewPropertyFields v-if="property.on.value" v-model="property.draft.value" :error="form.error" />
     <FormField v-if="props.info.opening" for="new-account-amount" :hint="t('newAccount.amountHint')">
       <AmountInput id="new-account-amount" v-model="draft.amount" size="box" placeholder="0" :calculator="false" :aria-label="t('newAccount.amount')">
         <template #suffix>{{ currencySymbol(draft.currency) }}</template>

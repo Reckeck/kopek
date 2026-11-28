@@ -17,6 +17,8 @@ export interface RowLineInput {
   lead: string
   /** The entity `lead` names (the row's own wallet), linked in the line; none in a wallet's own history. */
   leadTarget?: EntityRef | null
+  /** The word before whom an exchange went through (`через`, Q80); without it the line does not say so. */
+  via?: string
 }
 
 /** A run of the line's text; `target` — the account or the contact it names, which the row may link. */
@@ -59,6 +61,7 @@ export function rowLineParts(tx: Transaction, input: RowLineInput, names: RowLin
     ? [input.leadTarget ? { text: input.lead, target: input.leadTarget } : { text: input.lead }]
     : []
   const parts = lineParts(input, lead, from, to, label, contact)
+  if (input.kind === 'convert' && input.via && contact.length) parts.push([{ text: `${input.via} ` }, ...contact])
   const texts = parts.map(partText)
   return parts.filter(
     (_part, index) => texts[index] && texts.indexOf(texts[index]) === index && !same(texts[index], input.title),

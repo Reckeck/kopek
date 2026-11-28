@@ -206,11 +206,11 @@ Layers of the redesigned screens, all checked by `overlays.mjs` (`tests/e2e/layo
 
 | # | Layer (`data-overlay`) | Component | Inside | Entries | Desktop / phone | Selector | Check |
 |---|---|---|---|---|---|---|---|
-| 100 | `profile-menu` | `pages/app-shell/ui/profile-menu/ProfileMenu.vue` | the vault name, notifications, settings, lock | the profile button in the header (`data-profile-trigger`) | sheet | `data-overlay` | yes: both sizes |
+| 100 | `profile-menu` | `pages/app-shell/ui/profile-menu/ProfileMenu.vue` | the vault name and level, one list: places, a backup in place, the vault actions | the profile button in the header (`data-profile-trigger`) | sheet | `data-overlay` | yes: both sizes |
 | 101 | `goal-top-up` | `features/goal-edit/GoalTopUpDialog.vue` | the top-up form of a goal | «Пополнить» on the goal screen (`data-goal-top-up`) | sheet | `data-overlay` | yes: both sizes |
 | 102 | `goal` (entry `goal-edit`) | `features/goal-edit/GoalDialog.vue` | the goal form | «Изменить» on the goal screen (`data-goal-edit`); a new goal on Budget | sheet | `data-overlay` | yes: both sizes |
 | 103 | `tx-card` | `widgets/tx-card/TxCardSheet.vue` (a phone), `TxCardPanel.vue` (the inline panel of the desktop list) | the operation card, its chain | a row of the Operations list (`data-tx-open`), `?open=tx:id` | phone: a sheet; desktop: drawn inline beside the list | `data-overlay` | yes: 390 only |
-| 104 | `wallet-settings` | `pages/wallet/ui/settings/WalletSettingsSheet.vue` | the account's settings | «Изменить» in «О счёте» (`?view=settings`) | sheet | `data-overlay` | yes: both sizes |
+| 104 | `account-change`, `account-field`, `account-color-note`, `account-group`, `account-archive`, `account-delete`, `deposit-rates`, `deposit-term`, `deposit-pds` | `pages/wallet/ui/settings/*`, `pages/wallet/ui/deposit/*` | the account's settings rows (Q68: on the account page itself, no sheet and no `?view=settings`) and a savings account's terms (Q69) | rows of «Общее», «Условия», «Опасная зона»; «Проценты» head / «Указать ставку» | sheet | `data-overlay` | `account-change`: both sizes |
 | 105 | `budget-settings` | `pages/money/ui/settings/BudgetSettingsSheet.vue` | the budget's settings | «Настроить бюджет» (`data-budget-settings`) | sheet | `data-overlay` | yes: both sizes |
 | 106 | `category-details` | `pages/categories/ui/CategoriesPhone.vue` | a category's facts and actions | a category row on a phone (`data-category-row`; `?category=`) | phone only: a sheet; on desktop the detail panel stands beside the list | `data-overlay` | yes: 390 only |
 | 107 | `category-edit` | `features/category-edit/ui/CategoryEditDialog.vue` | the category form | «Изменить» in the detail panel (`data-category-edit`) | sheet | `data-overlay` | yes: both sizes |
@@ -220,6 +220,9 @@ Layers of the redesigned screens, all checked by `overlays.mjs` (`tests/e2e/layo
 | 111 | `automation-salary` | `features/automation-edit/ui/salary-dialog/SalaryDialog.vue` | the salary preset | `?new=salary` | sheet | `data-overlay` | yes: both sizes |
 | 112 | `automation-save-share` | `features/automation-edit/ui/save-share-dialog/SaveShareDialog.vue` | «save a share» preset | `?new=save_share` | sheet | `data-overlay` | yes: both sizes |
 | 113 | `regular-payment` | `features/automation-edit/ui/regular-payment-dialog/RegularPaymentDialog.vue` | a regular payment | `?edit=new` on «Регулярные» | sheet | `data-overlay` | yes: both sizes |
+| 114 | `property-edit` | `pages/wallet/ui/property/PropertyDialog.vue` | a property's kind and facts: address, area, purchase, a home's utilities pay day, a car's papers and service (Q75) | a row of «Объект» on a property page (`data-property-row`) | sheet | `data-overlay` | no |
+| 115 | `vehicle-mileage`, `vehicle-service` | `features/vehicle-service/ui/MileageDialog.vue`, `ServiceDoneDialog.vue` | a car's mileage; a service done (Q75) | «Обновить пробег» / «ТО пройдено» of «Пробег и ТО» on a car's page (`data-vehicle-mileage-update`, `data-vehicle-service-done`) | sheet | `data-overlay` | no |
+| 116 | `utility`, `utility-readings`, `utility-bill`, `utility-history` | `widgets/utility-list/ui/UtilitySheets.vue` (moved from `pages/regular`) | a home's utilities sheets, opened by the address (`?item=`, `?meter=1`, `?bill=1`, `?history=1`) over a home's page (Q74) or over «Регулярные › Коммунальные» | the cards of a home's page (`inPlace`), «Добавить коммунальные» (also the step after a new home), the overview's bill cards | sheet | `data-overlay` | no |
 
 ## 4. Suspicious
 
@@ -311,6 +314,8 @@ Rollout order: first `data-overlay` in the primitives, then 10–15 entries (sec
 ## 7. `overlays.mjs` coverage (stage 6¾)
 
 55 entries (1280: all except `phone: 'only'`; 390: those with `phone`) and 4 cross-cutting: `dialog-in-sheet` (item 6), `palette-over-dialog` (item 2), `toast-over-sheet`, `toast-over-glance` (item 4). Inventory rows covered: 57 of 98 (3.1: 22 of 23, 3.2: 4 of 6, 3.3: 8 of 12, 3.4: 4 of 17, 3.5: 6 of 12, 3.6: 7 of 16, 3.7: 3 of 7, 3.8: 3 of 5); 41 rows remain unchecked. `data-overlay` sits on all ~105 dialogs, sheets and popovers with the primitives above; an entry can be added to the list in one line wherever the layer can be opened without a special state.
+
+`steady` entries (Q67: `rule-panel`, `rule-panel-edit`, `regular-payment-edit`) are forms that read their data as they open: their box must be the same from the first frame they show, so a form waits for its record, wallets and categories instead of growing from defaults.
 
 `sync-plan` runs only at 390 (`phone: 'only'`): closing the window is a refusal, the mock writes a row to the journal and the "History" view on a phone shifts on load after that; at 1280 the same component is covered by the `sync-pairing` check and the window sizes. The run order: desktop layers after the desktop traversal, phone ones at the end, after the phone traversal.
 

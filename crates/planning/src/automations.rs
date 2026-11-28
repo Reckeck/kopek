@@ -216,6 +216,13 @@ pub fn check_draft_form(draft: &AutomationDraft) -> Result<()> {
         Schedule::EveryNDays { days: 0 } => {
             return Err(Error::InvalidInput("repeat at least every day".into()));
         }
+        Schedule::Quarterly { day, month }
+            if !(1..=31).contains(&day) || !(1..=3).contains(&month) =>
+        {
+            return Err(Error::InvalidInput(
+                "a quarter's day is 1–31, its month 1–3".into(),
+            ));
+        }
         _ => {}
     }
     if draft.amount_mode == AmountMode::Varies

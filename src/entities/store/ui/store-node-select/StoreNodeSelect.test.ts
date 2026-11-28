@@ -75,6 +75,31 @@ describe('StoreNodeSelect', () => {
     expect(rows().find((row) => row.dataset.treeKey === parent?.dataset.treeKey)?.dataset.treeOpen).toBe('false')
   })
 
+  it('adds a second part under the wallets and shows its pick on the trigger (Q77)', async () => {
+    const wrapper = mount(StoreNodeSelect, {
+      props: {
+        nodes: NODES,
+        modelValue: '',
+        variant: 'plate',
+        walletsTitle: 'Mine',
+        sectionTitle: 'People',
+        other: { name: 'Oleg', icon: { render: () => null }, note: 'Person' },
+      },
+      slots: { section: '<p data-extra>extra</p>' },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    expect(wrapper.find('button').text()).toContain('Oleg')
+    expect(wrapper.find('button').text()).toContain('Person')
+    await wrapper.find('button').trigger('click')
+    await flushPromises()
+    const titles = [...document.body.querySelectorAll('[data-picker-section]')].map((title) =>
+      title.textContent?.trim(),
+    )
+    expect(titles).toEqual(['Mine', 'People'])
+    expect(document.body.querySelector('[data-extra]')).not.toBeNull()
+  })
+
   describe.each([
     ['desktop', false],
     ['phone', true],

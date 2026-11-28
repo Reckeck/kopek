@@ -31,10 +31,14 @@ export interface QuickFormState {
   /** A free note. */
   note: string
   /**
-   * The currency of the amount on a cash wallet (one wallet, any fiat); blank = the wallet's own asset. Used by an
-   * expense or an income only (`quickAssetCode`).
+   * The currency of the amount on cash or an unbound bank account (any fiat, Q3/Q71); blank = the wallet's own asset.
+   * For a transfer or an exchange, the currency given from `storeId`.
    */
   assetCode: string
+  /** A transfer's or an exchange's currency received on `toStoreId` when it takes any fiat; blank = its own asset. */
+  toAssetCode: string
+  /** An exchange's own rate, given for one got (Q81); blank = the market's, which is not stored. */
+  rate: string
 }
 
 export type QuickField = 'amount' | 'storeId' | 'toStoreId' | 'toAmount' | 'category' | 'timestamp'
@@ -53,6 +57,8 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     contactId: '',
     note: '',
     assetCode: '',
+    toAssetCode: '',
+    rate: '',
   }
 }
 
@@ -67,9 +73,14 @@ export function quickAssetStoreId(form: QuickFormState): string {
   return form.kind === 'transfer' && form.fromContactId ? form.toStoreId : form.storeId
 }
 
-/** The currency the amount was typed in, or blank for the wallet's own asset: only an expense or an income picks one. */
+/** The currency the amount was typed in, or blank for the wallet's own asset; it belongs to `quickAssetStoreId`. */
 export function quickAssetCode(form: QuickFormState): string {
-  return isTwoWalletKind(form.kind) ? '' : form.assetCode
+  return form.kind === 'transfer' && form.fromContactId ? form.toAssetCode : form.assetCode
+}
+
+/** The currency received on a transfer's or an exchange's destination wallet, blank for its own asset. */
+export function quickToAssetCode(form: QuickFormState): string {
+  return isTwoWalletKind(form.kind) ? form.toAssetCode : ''
 }
 
 /** What a field lacks, by the rules of the kind (rule 13: said under the field on save). */
@@ -155,7 +166,7 @@ export function quickFormToInput(
         amount: form.toAmount.trim(),
       },
       fee: null,
-      rate_override: null,
+      rate_override: form.rate.trim() || null,
     }
   }
   if (form.kind === 'transfer') {

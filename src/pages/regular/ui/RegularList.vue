@@ -6,6 +6,7 @@ import { Play, Repeat } from 'lucide-vue-next'
 
 import { UtilityBillCard, UtilityMetersCard } from '@/widgets/utility-list'
 import { useMineMenu } from '@/widgets/automation-list'
+import { QuickContactField } from '@/widgets/quick-add'
 import { RegularPaymentDialog } from '@/features/automation-edit'
 import { Money } from '@/entities/currency'
 import { Card } from '@/shared/ui/card'
@@ -92,5 +93,9 @@ const addTo = computed(() => ({ query: { ...route.query, edit: 'new' } }))
     <UtilityBillCard data-regular-bill />
     <UtilityMetersCard data-regular-meters />
   </PageColumn>
-  <RegularPaymentDialog v-model:open="editOpen" :automation="editing" />
+  <RegularPaymentDialog v-model:open="editOpen" :automation="editing">
+    <template #contact="{ id, label, value, set }">
+      <QuickContactField :id="id" :label="label" :placeholder="t('salaryEmployer.nobody')" :model-value="value" @update:model-value="set" />
+    </template>
+  </RegularPaymentDialog>
 </template>

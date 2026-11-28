@@ -42,6 +42,13 @@ async function run(page, entry, touch) {
     const worst = Math.max(...samples.map((rect) => Math.max(Math.abs(centre(rect)[0] - finalX), Math.abs(centre(rect)[1] - finalY))))
     if (worst > 2) problems.push(`moves ${Math.round(worst)}px while it opens`)
   }
+  if (entry.steady) {
+    // A layer that reads its data as it opens: the first frame it shows has its final size (Q67). The place is not
+    // compared: a phone sheet slides up into it.
+    const size = (rect) => rect.slice(2)
+    const worst = Math.max(...samples.map((rect) => Math.max(...size(rect).map((value, at) => Math.abs(value - size(samples.at(-1))[at])))))
+    if (worst > 2) problems.push(`resizes ${Math.round(worst)}px while its data arrives: ${samples[0].join(',')} -> ${samples.at(-1).join(',')}`)
+  }
   await page.sleep(200)
   const later = await page.eval(LAYER(entry.layer))
   if (later && differs(later, samples.at(-1), 2)) problems.push(`moves after it settled: ${samples.at(-1).join(',')} -> ${later.join(',')}`)

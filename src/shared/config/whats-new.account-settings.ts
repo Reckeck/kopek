@@ -6,7 +6,7 @@ export const WHATS_NEW_ACCOUNT_SETTINGS: WhatsNewEntry[] = [
     id: 'accountSettings',
     date: '2026-11-27',
     points: [
-      { key: 'color', route: 'wallet-settings' },
+      { key: 'color', route: 'wallet' },
       { key: 'subAccount', route: 'wallet' },
       { key: 'cash', route: 'wallet' },
     ],

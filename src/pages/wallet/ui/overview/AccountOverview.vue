@@ -4,22 +4,30 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccount-create'
+import { takesDepositTerms } from '@/entities/store'
+import { isGroupOnly } from '@/shared/lib/store-group'
 import { SectionState } from '@/shared/ui/section-state'
 
+import { readingEquivalent } from '../../lib/account-reading'
 import { balanceLine } from '../../lib/balance-line'
 import { useAccount } from '../../model/use-account'
 import { useCashBreakdown } from '../../model/use-cash-wallet'
+import { usePropertyView } from '../../model/use-property-view'
 import { walletLocation } from '../../lib/wallet-views'
-import AccountAbout from '../AccountAbout.vue'
 import AccountActions from '../AccountActions.vue'
 import AccountBalance from '../AccountBalance.vue'
 import AccountOperations from '../AccountOperations.vue'
 import CashCurrencies from '../CashCurrencies.vue'
+import DepositCard from '../deposit/DepositCard.vue'
+import PropertyUtilities from '../property/PropertyUtilities.vue'
+import VehicleCard from '../property/VehicleCard.vue'
+import AccountSettings from '../settings/AccountSettings.vue'
 import SubAccounts from '../SubAccounts.vue'
 
 /**
  * The account's own view of its page (mockup «10 Accounts», «Account — Bank card»: boards 386151 desktop, 385143 phone):
- * the sum, the chips, the sub-accounts, the latest operations and «О счёте». One reading column on
+ * the sum, the chips, «Проценты» of a savings account, deposit or ПДС (Q69), the sub-accounts, the latest operations and
+ * the settings themselves in place of «О счёте» (Q68). One reading column on
  * a desktop and a phone alike (owner, 27.11; Q26), in the board's phone order. The account's note
  * («Цвет и заметка») is a quiet line under the title; no board draws it, so it leads the page. Cash shows its money
  * by currency in place of the sub-accounts.
@@ -27,7 +35,7 @@ import SubAccounts from '../SubAccounts.vue'
 const { t } = useI18n()
 const route = useRoute()
 const id = computed(() => String(route.params.id ?? ''))
-const { overview, recent, months } = useAccount(id)
+const { overview, recent, months, reading } = useAccount(id)
 
 const data = computed(() => overview.data.value)
 const store = computed(() => data.value?.store)
@@ -43,6 +51,11 @@ const showCash = computed(
     (cash.value.held.length + cash.value.archived.length > 1 || (data.value?.children.length ?? 0) > 0),
 )
 const history = computed(() => walletLocation(id.value, 'history'))
+/** Q72: an account in one currency of its own reads in it, the base equivalent under the figure. */
+const currency = computed(() => reading.value?.currency ?? data.value?.base_currency ?? '')
+const equivalent = computed(() => (reading.value ? readingEquivalent(reading.value) : null))
+/** A property shows its kind, a car its mileage and service, a home its utilities (Q74, Q75). */
+const property = usePropertyView(store)
 const kind = computed(() => {
   const value = store.value
   if (!value) return ''
@@ -57,23 +70,36 @@ const kind = computed(() => {
     skeleton="report"
     @retry="overview.refetch()"
   >
-    <!-- One reading column (owner, 27.11; Q26): balance → actions → sub-accounts or cash → operations → about. -->
+    <!-- One reading column (owner, 27.11; Q26): balance → actions → interest → sub-accounts or cash → operations → settings. -->
     <div v-if="data && store" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-account-page>
       <p v-if="store.note.trim()" class="line-clamp-3 px-1 text-sm whitespace-pre-line text-muted-foreground lg:-mb-2" data-account-note>
         {{ store.note.trim() }}
       </p>
-      <AccountBalance :label="`${store.name} · ${kind}`" :amount="data.subtree_base" :currency="data.base_currency" :line="line" :to="history" />
+      <AccountBalance
+        :label="property.label.value ?? `${store.name} · ${kind}`"
+        :icon="property.icon.value"
+        :amount="reading?.amount ?? data.subtree_base"
+        :currency="currency"
+        :equivalent="equivalent"
+        :line="line"
+        :to="history"
+      />
       <AccountActions
+        v-if="!isGroupOnly(store) || canAddSub"
         :store-id="store.id"
         :name="store.name"
-        :currency="data.base_currency"
-        :can-add-sub="canAddSub"
+        :currency="currency"
+        :can-add-sub="canAddSub && (showCash || !data.children.length)"
+        :group-only="isGroupOnly(store)"
         @add-sub="subOpen = true"
       />
+      <DepositCard v-if="takesDepositTerms(store)" :store="store" />
+      <VehicleCard v-if="property.isCar.value" :store="store" />
+      <PropertyUtilities v-if="property.isHome.value" :store-id="store.id" />
       <CashCurrencies v-if="showCash" :overview="data" :breakdown="cash" />
       <SubAccounts v-else-if="data.children.length" :overview="data" :can-add="canAddSub" @add="subOpen = true" />
       <AccountOperations :store-id="store.id" :query="recent" />
-      <AccountAbout :store="store" />
+      <AccountSettings :overview="data" />
       <NewSubAccountDialog v-model:open="subOpen" :parent="store" :templates="templates" />
     </div>
   </SectionState>

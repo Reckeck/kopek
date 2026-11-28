@@ -29,7 +29,8 @@ function whenLine(card: AutomationCard, names: Names, t: Translate, when: string
   return t(`automationCard.step.when.${kind}${store ? 'Store' : ''}${category ? 'Category' : ''}`, { store, category })
 }
 
-export function cardSteps(card: AutomationCard, names: Names, t: Translate, when: string): CardStep[] {
+/** `contact`: the name of the template's contact (Q76), said after an income («от …») or a payment («→ …»). */
+export function cardSteps(card: AutomationCard, names: Names, t: Translate, when: string, contact = ''): CardStep[] {
   const trigger = card.trigger
   const steps: CardStep[] = [
     {
@@ -60,12 +61,14 @@ export function cardSteps(card: AutomationCard, names: Names, t: Translate, when
       percent: action.percent ?? '',
     })
       .replace(/\s+/g, ' ')
+      .replace(/\s*→\s*$/, '')
       .trim()
+    const named = contact && (action.kind === 'topup' || action.kind === 'payment')
     steps.push({
       kind: 'do',
       icon: action.kind,
       title: t('automationCard.step.doTitle'),
-      line,
+      line: named ? `${line} ${t(`automationCard.step.contact.${action.kind}`, { name: contact })}` : line,
       amount: action.percent ? null : money.amount,
       currency: money.currency,
     })

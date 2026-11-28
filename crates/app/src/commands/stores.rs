@@ -56,6 +56,7 @@ pub async fn create_store(
         provider: input.provider,
         opening: input.opening,
         margin: input.margin,
+        currency: input.currency,
     };
     with_vault_mut(&state, |vault| match input.card {
         Some(card) if input.kind == StoreKind::Bank && input.parent_id.is_none() => {
@@ -105,6 +106,7 @@ pub async fn update_store(
                 provider: input.provider,
                 opening: None,
                 margin: None,
+                currency: None,
             },
         )
     })
@@ -142,6 +144,31 @@ pub async fn archive_store(
     state: State<'_, AppState>,
 ) -> Result<(), IpcError> {
     with_vault_mut(&state, |vault| stores::archive_store(vault, &id, archived))
+}
+
+/// Q61: a parent's own balance off (`group_only`: only a group of its
+/// sub-accounts) or back on. Off only with nothing of its own in any asset.
+#[tauri::command]
+pub async fn set_store_group_only(
+    id: String,
+    group_only: bool,
+    state: State<'_, AppState>,
+) -> Result<Store, IpcError> {
+    with_vault_mut(&state, |vault| {
+        stores::set_store_group_only(vault, &id, group_only)
+    })
+}
+
+/// Q72: the currency the account is kept in; `None` or blank clears it.
+#[tauri::command]
+pub async fn set_store_currency(
+    id: String,
+    currency: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Store, IpcError> {
+    with_vault_mut(&state, |vault| {
+        stores::set_store_currency(vault, &id, currency.as_deref())
+    })
 }
 
 #[tauri::command]
@@ -324,4 +351,4 @@ pub async fn property_set_revalue(
     })
 }
 
-ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, vehicle_update_mileage, vehicle_service_done, property_set_revalue]);
+ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, vehicle_update_mileage, vehicle_service_done, property_set_revalue]);

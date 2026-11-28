@@ -45,6 +45,8 @@ pub enum TodayTodoKind {
     UnconfirmedRun,
     /// Operations a workflow queued for confirmation.
     QueuedWorkflow,
+    /// A question «Записать?» an automation or a scheme waits on (one made «задним числом» too).
+    Question,
     /// Exchange fills fetched but not yet taken into the ledger.
     PendingImport,
     /// Bonus points that burn soon.
@@ -253,6 +255,37 @@ pub fn all_today_todos(
             amount: Some(Amount::from(
                 u32::try_from(queued.transactions.len()).unwrap_or(u32::MAX),
             )),
+        });
+    }
+    let cal = Calendar::new(zone);
+    for wait in books
+        .doc()
+        .workflow_waits
+        .iter()
+        .filter(|wait| wait.kind == mwt_model::WaitKind::Confirm)
+    {
+        let moment = wait.as_of.as_deref().unwrap_or(&wait.created_at);
+        let automation = books
+            .doc()
+            .workflows
+            .iter()
+            .find(|flow| flow.id == wait.workflow_id)
+            .is_some_and(|flow| flow.automation.is_some());
+        todos.push(TodayTodo {
+            kind: TodayTodoKind::Question,
+            date: cal
+                .date_of_iso(moment)
+                .map(|day| day.format("%Y-%m-%d").to_string()),
+            title: names
+                .get(wait.workflow_id.as_str())
+                .map_or_else(String::new, |name| (*name).to_owned()),
+            source_id: wait.workflow_id.clone(),
+            source_kind: Some(if automation {
+                EntityKind::Automation
+            } else {
+                EntityKind::Workflow
+            }),
+            amount: None,
         });
     }
     let mut pending: BTreeMap<&str, u32> = BTreeMap::new();

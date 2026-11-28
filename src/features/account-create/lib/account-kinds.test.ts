@@ -29,6 +29,14 @@ describe('createStoreInput', () => {
     ).toBeNull()
   })
 
+  it('keeps the chosen currency of a money account even at zero (Q72), none on other kinds', () => {
+    const draft = { name: 'Krungthai', amount: '0', currency: 'thb', purpose: null }
+    expect(createStoreInput(kind('card'), draft, rub)).toMatchObject({ currency: 'THB', opening: null })
+    expect(createStoreInput(kind('cash'), draft, rub).currency).toBe('THB')
+    expect(createStoreInput(kind('property'), draft, rub).currency).toBeUndefined()
+    expect(createStoreInput(kind('loyalty'), draft, rub).currency).toBeUndefined()
+  })
+
   it('never books an opening on property or a loan', () => {
     expect(
       createStoreInput(kind('property'), { name: 'Квартира', amount: '5', currency: 'rub', purpose: null }, rub),

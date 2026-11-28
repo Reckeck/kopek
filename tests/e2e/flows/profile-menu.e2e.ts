@@ -8,10 +8,12 @@ async function openMenu(app: App, width: Width) {
   await app.at('/', { width })
   await app.click('[data-profile-trigger]')
   await app.waitFor(
-    `return document.querySelector('[data-overlay="profile-menu"] [data-vault-card]') !== null`,
-    'the vault card',
+    `return document.querySelector('[data-overlay="profile-menu"] [data-profile-item="sync"]') !== null`,
+    'the menu rows',
   )
 }
+
+const SUBTITLE = (id: string) => `[data-overlay="profile-menu"] [data-profile-item="${id}"] [data-list-row-subtitle]`
 
 const rowIds = (app: App) =>
   app.page.eval<string[]>(
@@ -26,31 +28,36 @@ async function runRow(app: App, width: Width, id: string, route: string) {
   await app.waitFor(`return !document.querySelector('[data-overlay="profile-menu"]')`, 'the menu closed')
 }
 
-// Q18: the vault card on top, then the rows; a desktop leaves Settings and Lock to its sidebar.
-test('a desktop menu: the vault card with live facts, no rows the sidebar has, every row leads on', async ({ app }) => {
+// Q18, Q70: one list; the title is the vault's name, the level under it; a desktop leaves Settings and Lock to its sidebar.
+test('a desktop menu: the vault name and level, one row per place, every row leads on', async ({ app }) => {
   await app.unlock()
   await openMenu(app, 1280)
-  for (const fact of ['level', 'sync', 'backup']) expect(await app.exists(`[data-vault-fact="${fact}"]`)).toBe(true)
+  const title = await app.text('[data-overlay="profile-menu"] h2')
+  expect(title).not.toMatch(/\.wallet$/)
   await app.waitFor(
-    `return (document.querySelector('[data-vault-fact="backup"] [data-list-row-subtitle]')?.textContent.trim() ?? '—') !== '—'`,
+    `return /[0-9]/.test(document.querySelector('[data-overlay="profile-menu"] header p')?.textContent ?? '')`,
+    'the protection level under the name',
+  )
+  await app.waitFor(
+    `return (document.querySelector('${SUBTITLE('backup')}')?.textContent.trim() ?? '') !== ''`,
     'the last backup',
   )
   const ids = await rowIds(app)
   expect(ids).not.toContain('settings')
   expect(ids).not.toContain('lock')
-  expect(ids).toEqual(expect.arrayContaining(['rules', 'automations', 'sync', 'tools', 'transfer']))
+  expect(ids).not.toContain('transfer')
+  expect(ids.filter((id) => id === 'sync')).toHaveLength(1)
+  expect(ids).toEqual(expect.arrayContaining(['rules', 'automations', 'sync', 'backup', 'tools']))
+  const sizes = await app.page.eval<string[]>(
+    `return [...document.querySelectorAll('[data-overlay="profile-menu"] [data-list-row-title]')].map((node) => getComputedStyle(node).fontSize)`,
+  )
+  expect(new Set(sizes).size).toBe(1)
 
   await runRow(app, 1280, 'rules', 'money-categories')
   await runRow(app, 1280, 'automations', 'money-regular')
   await runRow(app, 1280, 'sync', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.section`)).toBe('sync')
   await runRow(app, 1280, 'tools', 'tools')
-  await runRow(app, 1280, 'transfer', 'settings')
-  await app.waitFor(
-    `return document.querySelector('[data-overlay="settings-add-device"]') !== null`,
-    'the add-device sheet',
-  )
-  await app.press('Escape')
 })
 
 test('a phone menu lists the board rows; Settings opens the settings page, not the old window', async ({ app }) => {
@@ -65,24 +72,24 @@ test('a phone menu lists the board rows; Settings opens the settings page, not t
   await runRow(app, 390, 'sync', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.section`)).toBe('sync')
   await runRow(app, 390, 'tools', 'tools')
-  await runRow(app, 390, 'transfer', 'settings')
-  await app.waitFor(
-    `return document.querySelector('[data-overlay="settings-add-device"]') !== null`,
-    'the add-device sheet',
-  )
 })
 
-test('«Сохранить копию» makes a backup; «Повысить» opens the raise flow below level 3', async ({ app }) => {
+test('the backup row saves a copy in place; «Повысить защиту» opens the raise flow below level 3', async ({ app }) => {
   await app.unlock()
   await app.cryptoModule(false)
   await openMenu(app, 1280)
-  const before = await app.text('[data-vault-fact="backup"] [data-list-row-subtitle]')
-  await app.click('[data-vault-backup]')
   await app.waitFor(
-    `return document.querySelector('[data-vault-fact="backup"] [data-list-row-subtitle]')?.textContent.trim() !== ${JSON.stringify(before)}`,
+    `return (document.querySelector('${SUBTITLE('backup')}')?.textContent.trim() ?? '') !== ''`,
+    'the last backup',
+  )
+  const before = await app.text(SUBTITLE('backup'))
+  await app.click('[data-overlay="profile-menu"] [data-profile-item="backup"]')
+  await app.waitFor(
+    `return document.querySelector('${SUBTITLE('backup')}')?.textContent.trim() !== ${JSON.stringify(before)}`,
     'the new backup time',
   )
-  await app.click('[data-vault-raise]')
+  expect(await app.exists('[data-overlay="profile-menu"]')).toBe(true)
+  await app.click('[data-overlay="profile-menu"] [data-profile-item="raise"]')
   await app.waitFor(
     `${ROUTE_NAME} === 'settings' && ${ROUTE.replace('return ', '')}.query.section === 'security'`,
     'the protection section',

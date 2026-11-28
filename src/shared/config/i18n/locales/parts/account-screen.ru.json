@@ -3,7 +3,6 @@
   "accountScreen.actions.reconcile": "Сверить",
   "accountScreen.actions.more": "Ещё",
   "accountScreen.menu.settings": "Настройки счёта",
-  "accountScreen.menu.operations": "Все операции счёта",
   "accountScreen.operations.title": "Операции",
   "accountScreen.operations.all": "Все",
   "accountScreen.operations.empty": "Операций по счёту пока нет",
@@ -62,5 +61,6 @@
   "whatsNew.accounts.page": "На странице счёта — сколько пришло и ушло за месяц, операции открывают карточку, видно число автоматизаций.",
   "whatsNew.accounts.history": "Нажмите на сумму счёта — откроется остаток по дням за месяц, квартал, год или всё время, и итог месяца.",
   "whatsNew.accounts.statement": "«Выписка»: приход и расход по месяцам, операции месяца по дням и выгрузка в файл.",
-  "accountScreen.history.title": "История остатка"
+  "accountScreen.history.title": "История остатка",
+  "accountScreen.operations.shown": "Показаны {shown} из {total}"
 }

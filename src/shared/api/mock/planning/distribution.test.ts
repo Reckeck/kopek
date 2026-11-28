@@ -8,7 +8,7 @@ const RUB: AssetRef = {
   symbol: 'RUB',
   name: 'Russian Ruble',
   coingecko_id: null,
-  chain: null,
+  chain: 'fiat',
   contract: null,
   quote: 'RUB',
 }
@@ -113,7 +113,7 @@ async function spendOnCard(parts: Fixture, spent: string) {
       common: {
         timestamp: '2026-11-06T09:00:00Z',
         comment: 'rent',
-        categories: ['rent'],
+        categories: ['rent_mortgage'],
         flow_id: null,
         contact_id: null,
         price_usd: null,

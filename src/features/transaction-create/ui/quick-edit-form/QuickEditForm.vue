@@ -14,7 +14,10 @@ import { FormField } from '@/shared/ui/form-field'
 
 import { quickAssetStoreId, type QuickField, type QuickFormState } from '../../lib/quick-form'
 import { useQuickAsset } from '../../model/use-quick-asset'
+import { useAmountCurrency } from '../../model/use-amount-currency'
 import { AccountRefPicker } from '../account-ref-picker'
+import { QuickCurrency } from '../quick-currency'
+import { TransferSideField } from '../transfer-side'
 import KindRow from './KindRow.vue'
 import TextRow from './TextRow.vue'
 
@@ -22,14 +25,20 @@ import TextRow from './TextRow.vue'
  * «Изменить операцию» (boards 466664, 467189): the same operation, every field a line — the amount on
  * top (the hero a tap opens the keyboard of, the box on a desktop), then «Вид», the wallet or the two
  * sides of a transfer, the category, whom, the date and time, the note; the rare fields come in `#more`
- * as the last line. Errors stay under the line (rule 13). An exchange or a contact side keeps the
- * quick form: they have no lines of their own yet.
+ * as the last line. Errors stay under the line (rule 13). A transfer's sides pick a wallet or a person / company
+ * (Q77); «Кому» / «От кого» of an expense or an income is the counterparty picker (`#counterparty`), the free-text
+ * payee a line under it. An exchange keeps the quick form. `asset` is what the operation is written in (its own while
+ * the wallet stays); on cash or an unbound bank account its currency can be changed with the chips (Q71).
  */
 defineSlots<{
   category(props: { options: CategoryOption[]; invalid: boolean }): unknown
+  /** «Кому» / «От кого» of an expense or an income: the contact picker (Q77, owner 29.11 «кому не селект»). */
+  counterparty(props: { label: string }): unknown
+  /** «Люди и компании» of a transfer side's picker, as in `QuickForm`. */
+  contact(props: { side: 'from' | 'to'; search: string; picked: string; pick: (id: string) => void; close: () => void }): unknown
   more(): unknown
 }>()
-const props = defineProps<{ errors: Partial<Record<QuickField, FieldError | undefined>> }>()
+const props = defineProps<{ errors: Partial<Record<QuickField, FieldError | undefined>>; asset?: AssetRef | null }>()
 const form = defineModel<QuickFormState>('form', { required: true })
 const payee = defineModel<string>('payee', { default: '' })
 const { t } = useI18n()
@@ -54,8 +63,11 @@ watch(options, (list) => {
   const kept = form.value.categories.filter((key) => list.some((option) => option.value === key))
   if (kept.length !== form.value.categories.length) form.value.categories = kept
 })
-const amountAsset = useQuickAsset(() => quickAssetStoreId(form.value))
+const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value))
+const amountAsset = computed(() => props.asset ?? walletAsset.value)
 const currency = computed(() => (amountAsset.value ? currencySymbol(amountAsset.value.symbol) : ''))
+const assetCode = computed({ get: () => form.value.assetCode, set: (code: string) => (form.value.assetCode = code) })
+const chips = useAmountCurrency(() => quickAssetStoreId(form.value), assetCode, () => amountAsset.value?.symbol)
 const moment = computed({
   get: () => form.value.timestamp,
   set: (value: string | null) => {
@@ -80,32 +92,40 @@ const moment = computed({
         <template v-if="currency" #suffix><span>{{ currency }}</span></template>
       </AmountInput>
     </FormField>
+    <QuickCurrency v-if="!transfer && chips.shown.value" v-model="chips.picked.value" :codes="chips.codes.value" />
     <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border">
       <KindRow v-model="kind" />
-      <FormField :error="(transfer ? null : props.errors.storeId) ?? undefined" class="gap-0">
+      <template v-if="transfer">
+        <TransferSideField id="quick-store" v-model:form="form" side="from" variant="row" :label="t('quickAdd.from')" :error="props.errors.storeId ?? undefined">
+          <template #contact="scope"><slot name="contact" side="from" v-bind="scope" /></template>
+        </TransferSideField>
+        <TransferSideField id="quick-to-store" v-model:form="form" side="to" variant="row" :label="t('quickAdd.to')" :error="props.errors.toStoreId ?? undefined">
+          <template #contact="scope"><slot name="contact" side="to" v-bind="scope" /></template>
+        </TransferSideField>
+      </template>
+      <FormField v-else :error="props.errors.storeId ?? undefined" class="gap-0">
         <AccountRefPicker
           id="quick-store"
           v-model="form.storeId"
           variant="row"
-          :row-label="transfer ? t('quickAdd.from') : t('quickAdd.accountRow')"
+          :row-label="t('quickAdd.accountRow')"
           :placeholder="t(kind === 'topup' ? 'quickAdd.toWhich' : 'quickAdd.fromWhich')"
           :invalid="Boolean(props.errors.storeId)"
         />
       </FormField>
-      <FormField v-if="transfer" :error="props.errors.toStoreId ?? undefined" class="gap-0">
-        <AccountRefPicker
-          id="quick-to-store"
-          v-model="form.toStoreId"
-          variant="row"
-          :row-label="t('quickAdd.to')"
-          :placeholder="t('quickAdd.toWhich')"
-          :invalid="Boolean(props.errors.toStoreId)"
-        />
-      </FormField>
-      <FormField v-else :error="props.errors.category ?? undefined" class="gap-0">
+      <FormField v-if="!transfer" :error="props.errors.category ?? undefined" class="gap-0">
         <slot name="category" :options="options" :invalid="Boolean(props.errors.category)" />
       </FormField>
-      <TextRow v-if="!transfer" id="quick-payee" v-model="payee" :label="t(kind === 'topup' ? 'quickAdd.fromWhomRow' : 'quickAdd.toWhomRow')" :maxlength="120" />
+      <template v-if="!transfer">
+        <slot name="counterparty" :label="t(kind === 'topup' ? 'quickAdd.fromWhomRow' : 'quickAdd.toWhomRow')" />
+        <TextRow
+          id="quick-payee"
+          v-model="payee"
+          :label="t(kind === 'topup' ? 'quickAdd.payerTextRow' : 'quickAdd.payeeTextRow')"
+          :placeholder="t('quickAdd.payeeTextHint')"
+          :maxlength="120"
+        />
+      </template>
       <FormField :error="props.errors.timestamp ?? undefined" class="gap-0">
         <DateTimePicker id="quick-date" v-model="moment" mode="datetime" required :row-label="t('quickAdd.dateRow')" :invalid="Boolean(props.errors.timestamp)" />
       </FormField>

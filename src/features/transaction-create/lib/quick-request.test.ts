@@ -113,11 +113,18 @@ describe('edit and repeat', () => {
     expect(txEditRequest(payment({}, { origin: { import: { exec_id: 'e1' } } } as Partial<TxMeta>))).toBeNull()
   })
 
-  it('a repeat is dated now and takes the wallets’ assets', () => {
+  // Owner, 29.11: «бери все данные из операции» — everything but the date, its wallets kept, saved as a new one.
+  it('a repeat carries everything of the operation, its date too', () => {
     const request = txRepeatRequest(payment())
-    expect(request?.timestamp).toBeUndefined()
-    expect(request?.asset).toBeUndefined()
+    expect(request?.timestamp).toBe('2026-11-17T19:14:37Z')
     expect(request?.edit).toBeUndefined()
+    expect(request).toMatchObject({ repeat: true, asset: RUB, categories: ['taxi'], note: 'Домой из аэропорта' })
+  })
+
+  it('a repeat starts in the operation’s own currency (Q72) and keeps a coin too', () => {
+    const baht = { ...RUB, symbol: 'THB', chain: 'fiat' } as AssetRef
+    expect(txRepeatRequest(payment({ asset: baht }))).toMatchObject({ assetCode: 'THB', toAssetCode: '' })
+    expect(txRepeatRequest(payment({ asset: USDT }))).toMatchObject({ assetCode: '', asset: USDT })
   })
 })
 
@@ -154,5 +161,44 @@ describe('editedInput', () => {
 
   it('takes a new moment', () => {
     expect(editedInput(input('2026-11-18T08:00:00.000Z'), payment()).common.timestamp).toBe('2026-11-18T08:00:00.000Z')
+  })
+})
+
+// Q80 «Через кого» and Q81 the own rate of an exchange: carried by «Изменить» and «Повторить».
+describe('an exchange through a contact, at its own rate', () => {
+  const exchange = (rate: string | null) =>
+    ({
+      convert: {
+        meta: meta({ categories: [], contact_id: 'bybit-p2p' }),
+        from: { account: { store: 'card' }, asset: RUB, amount: '45000', price: null },
+        to: { account: { store: 'bybit' }, asset: USDT, amount: '480', price: null },
+        fee: null,
+        rate_override: rate,
+      },
+    }) as unknown as Transaction
+
+  it('the request carries the contact and the own rate', () => {
+    expect(txQuickRequest(exchange('93.75'))).toMatchObject({ kind: 'convert', contactId: 'bybit-p2p', rate: '93.75' })
+  })
+
+  it('a repeat keeps the contact, and the rate only when it was set', () => {
+    expect(txRepeatRequest(exchange('93.75'))).toMatchObject({ contactId: 'bybit-p2p', rate: '93.75', repeat: true })
+    expect(txRepeatRequest(exchange(null))).toMatchObject({ contactId: 'bybit-p2p', rate: '' })
+  })
+
+  it('an edit saves the rate the form has, not the stored one', () => {
+    const input = (rate: string | null) =>
+      ({
+        type: 'convert',
+        common: { timestamp: null, comment: '', categories: [], flow_id: null, contact_id: 'bybit-p2p' },
+        from: { account: { store: 'card' }, asset: RUB, amount: '45000' },
+        to: { account: { store: 'bybit' }, asset: USDT, amount: '480' },
+        fee: null,
+        rate_override: rate,
+      }) as unknown as TransactionInput
+    const reset = editedInput(input(null), exchange('93.75'))
+    expect(reset.type === 'convert' && reset.rate_override).toBeNull()
+    const own = editedInput(input('94'), exchange(null))
+    expect(own.type === 'convert' && own.rate_override).toBe('94')
   })
 })

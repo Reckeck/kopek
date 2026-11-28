@@ -14,9 +14,9 @@ import { FormField } from '@/shared/ui/form-field'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import type { PadKey } from '@/shared/lib/keypad-text'
-import { isTwoWalletKind, quickAssetCode, quickAssetStoreId, type QuickField, type QuickFormState } from '../../lib/quick-form'
+import { isTwoWalletKind, quickAssetCode, quickAssetStoreId, quickToAssetCode, type QuickField, type QuickFormState } from '../../lib/quick-form'
 import { byUsage, useFrequentCategory } from '@/entities/category'
-import { useCashCurrencies } from '../../model/use-cash-currencies'
+import { useAmountCurrency } from '../../model/use-amount-currency'
 import { useQuickAsset } from '../../model/use-quick-asset'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ExchangeSide } from '../exchange-side'
@@ -34,13 +34,14 @@ import { TransferSideField } from '../transfer-side'
  * 460801): two boxes «отдал» and «получил», each a wallet and an amount, and the deal rate under them;
  * the keypad types the box last touched. It validates
  * nothing itself: it shows what the owner passes in `errors` (after a save was tried, rule 13). The
- * pieces of sibling features come in through slots: `#category`, `#contact` (a side of a transfer),
+ * pieces of sibling features come in through slots: `#category`, `#contact` (the «Люди и компании» part of a transfer side's picker, Q77),
  * `#exchange` (what was given and the two asset symbols), `#more` (the last chip of the row) and `#notice`.
  */
 defineSlots<{
   category(props: { options: CategoryOption[]; invalid: boolean }): unknown
-  contact(props: { side: 'from' | 'to'; id: string; invalid: boolean }): unknown
-  exchange(props: { gave: string; got: string; from: string; to: string }): unknown
+  contact(props: { side: 'from' | 'to'; search: string; picked: string; pick: (id: string) => void; close: () => void }): unknown
+  /** `places`: the got currency's decimals, for a got amount the rate recomputes (Q81). */
+  exchange(props: { gave: string; got: string; from: string; to: string; places: number }): unknown
   more(): unknown
   /** What the save would do, under the categories (the limit line of board 466320). */
   notice?(): unknown
@@ -63,27 +64,16 @@ const options = computed(() => {
   return kind === 'payment' || kind === 'topup' ? byUsage(categoryOptions(categories.data.value, t, GROUPS[kind]), usage.value) : []
 })
 const exchange = computed(() => form.value.kind === 'convert')
-const gaveAsset = useQuickAsset(() => form.value.storeId)
-const gotAsset = useQuickAsset(() => form.value.toStoreId)
+const gaveAsset = useQuickAsset(() => form.value.storeId, () => form.value.assetCode)
+const gotAsset = useQuickAsset(() => form.value.toStoreId, () => quickToAssetCode(form.value))
 const amountAsset = useQuickAsset(() => quickAssetStoreId(form.value), () => quickAssetCode(form.value))
-// One cash wallet holds any fiat: its currencies are chips under the amount, the wallet's own asset first.
-const cash = useCashCurrencies(() => quickAssetStoreId(form.value))
-const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value))
-const cashCodes = computed(() => {
-  const own = walletAsset.value?.symbol.toUpperCase()
-  return [...new Set([...(own ? [own] : []), ...cash.held.value])]
-})
-const showCurrency = computed(() => !isTwoWalletKind(form.value.kind) && cash.isCash.value && cashCodes.value.length > 0)
-const pickedCode = computed({
-  get: () => (form.value.assetCode || cashCodes.value[0] || '').toUpperCase(),
-  set: (code: string) => {
-    form.value.assetCode = code
-  },
-})
-// The currency belongs to the wallet it was chosen on.
-watch(() => form.value.storeId, () => {
-  form.value.assetCode = ''
-})
+// Cash and an unbound bank account hold any fiat (Q3, Q71): their currencies are chips under the amount or under each
+// side of a transfer; a bound card keeps its one currency without chips. A currency belongs to the wallet it was chosen on.
+const code = (field: 'assetCode' | 'toAssetCode') =>
+  computed({ get: () => form.value[field], set: (value: string) => (form.value[field] = value) })
+const gaveCurrency = useAmountCurrency(() => form.value.storeId, code('assetCode'))
+const gotCurrencyChips = useAmountCurrency(() => form.value.toStoreId, code('toAssetCode'))
+const amountCurrency = computed(() => (form.value.kind === 'transfer' && form.value.fromContactId ? gotCurrencyChips : gaveCurrency))
 const currency = computed(() => (amountAsset.value ? currencySymbol(amountAsset.value.symbol) : ''))
 const gotCurrency = computed(() => (gotAsset.value ? currencySymbol(gotAsset.value.symbol) : ''))
 const gaveCaption = (balance: string) => t('quickAdd.side.gave', { balance })
@@ -147,6 +137,7 @@ function pickTab(value: unknown) {
           @activate="typing = 'amount'"
         />
       </FormField>
+      <QuickCurrency v-if="gaveCurrency.shown.value" v-model="gaveCurrency.picked.value" :codes="gaveCurrency.codes.value" />
       <FormField :error="props.errors.toAmount ?? props.errors.toStoreId ?? undefined">
         <ExchangeSide
           ref="gotField"
@@ -163,7 +154,15 @@ function pickTab(value: unknown) {
           @activate="typing = 'got'"
         />
       </FormField>
-      <slot name="exchange" :gave="form.amount" :got="form.toAmount" :from="gaveAsset?.symbol.toLowerCase() ?? ''" :to="gotAsset?.symbol.toLowerCase() ?? ''" />
+      <QuickCurrency v-if="gotCurrencyChips.shown.value" v-model="gotCurrencyChips.picked.value" :codes="gotCurrencyChips.codes.value" />
+      <slot
+        name="exchange"
+        :gave="form.amount"
+        :got="form.toAmount"
+        :from="gaveAsset?.symbol.toLowerCase() ?? ''"
+        :to="gotAsset?.symbol.toLowerCase() ?? ''"
+        :places="gotAsset?.chain === 'fiat' ? 2 : 8"
+      />
     </template>
     <template v-else>
       <FormField :error="props.errors.amount ?? undefined">
@@ -173,7 +172,7 @@ function pickTab(value: unknown) {
           </template>
         </KeypadAmount>
       </FormField>
-      <QuickCurrency v-if="showCurrency" v-model="pickedCode" :codes="cashCodes" />
+      <QuickCurrency v-if="!isTwoWalletKind(form.kind) && amountCurrency.shown.value" v-model="amountCurrency.picked.value" :codes="amountCurrency.codes.value" />
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.storeId ?? undefined">
         <AccountRefPicker
           id="quick-store"
@@ -184,26 +183,14 @@ function pickTab(value: unknown) {
         />
       </FormField>
       <template v-else>
-        <TransferSideField
-          id="quick-store"
-          v-model:wallet="form.storeId"
-          v-model:contact="form.fromContactId"
-          :label="t('quickAdd.from')"
-          :can-contact="!form.toContactId"
-          :error="props.errors.storeId ?? undefined"
-        >
-          <template #contact="{ id, invalid }"><slot name="contact" side="from" :id="id" :invalid="invalid" /></template>
+        <TransferSideField id="quick-store" v-model:form="form" side="from" :label="t('quickAdd.from')" :error="props.errors.storeId ?? undefined">
+          <template #contact="scope"><slot name="contact" side="from" v-bind="scope" /></template>
         </TransferSideField>
-        <TransferSideField
-          id="quick-to-store"
-          v-model:wallet="form.toStoreId"
-          v-model:contact="form.toContactId"
-          :label="t('quickAdd.to')"
-          :can-contact="!form.fromContactId"
-          :error="props.errors.toStoreId ?? undefined"
-        >
-          <template #contact="{ id, invalid }"><slot name="contact" side="to" :id="id" :invalid="invalid" /></template>
+        <QuickCurrency v-if="!form.fromContactId && gaveCurrency.shown.value" v-model="gaveCurrency.picked.value" :codes="gaveCurrency.codes.value" />
+        <TransferSideField id="quick-to-store" v-model:form="form" side="to" :label="t('quickAdd.to')" :error="props.errors.toStoreId ?? undefined">
+          <template #contact="scope"><slot name="contact" side="to" v-bind="scope" /></template>
         </TransferSideField>
+        <QuickCurrency v-if="!form.toContactId && gotCurrencyChips.shown.value" v-model="gotCurrencyChips.picked.value" :codes="gotCurrencyChips.codes.value" />
         <FrequentTransfers v-model:from="form.storeId" v-model:to="form.toStoreId" />
       </template>
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.category ?? undefined">

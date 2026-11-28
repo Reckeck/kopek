@@ -1,13 +1,4 @@
 {
-  "profile.card.level": "Защита",
-  "profile.card.raise": "Повысить",
-  "profile.card.sync": "Синхронизация",
-  "profile.card.syncLine": "{when} · {devices}",
-  "profile.card.syncNever": "ещё не было",
-  "profile.card.syncOff": "выключена",
-  "profile.card.backup": "Резервная копия",
-  "profile.card.backupNone": "ещё не было",
-  "profile.card.backupNow": "Сохранить копию",
   "profile.regularHint": "Повторы, подписки, коммунальные",
   "profile.toolsHintRates": "Калькулятор, конвертер, курсы {rates}",
   "profile.toolsHintNow": "Калькулятор, конвертер, курсы",

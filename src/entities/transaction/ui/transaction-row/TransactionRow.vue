@@ -126,7 +126,7 @@ function openExplorer() {
 const lineParts = computed((): RowLinePart[] => {
   const own = shownLegs.value[0]?.store_id ?? split.value.given?.store_id ?? ''
   const leadTarget: EntityRef | null = own && !props.storeId ? { kind: 'store', id: own } : null
-  const input = { kind: kind.value, title: title.value.text, storeId: props.storeId, lead: context.storeName(own), leadTarget }
+  const input = { kind: kind.value, title: title.value.text, storeId: props.storeId, lead: context.storeName(own), leadTarget, via: t('tx.row.via') }
   const parts = rowLineParts(props.tx, input, context)
   if (props.dayLast) return [...parts, [{ text: formatDayMonth(meta.value.timestamp) }]]
   return props.dated && !phone.value ? [[{ text: formatDateTime(meta.value.timestamp) }], ...parts] : parts

@@ -38,7 +38,10 @@ export interface NewAccountDraft {
   purpose: Purpose | null
 }
 
-/** The `create_store` input of a filled form; the opening sum only when the kind takes one and it is not zero. */
+/**
+ * The `create_store` input of a filled form; the opening sum only when the kind takes one and it is not zero. A money
+ * account keeps the chosen currency even at zero (Q72: a bank made in baht reads in baht before its first operation).
+ */
 export function createStoreInput(
   info: NewAccountKindInfo,
   draft: NewAccountDraft,
@@ -64,5 +67,6 @@ export function createStoreInput(
     margin: null,
     opening: withOpening ? { asset: opening, amount } : null,
     card: null,
+    currency: info.group === 'money' && info.opening ? draft.currency.trim().toUpperCase() || undefined : undefined,
   }
 }

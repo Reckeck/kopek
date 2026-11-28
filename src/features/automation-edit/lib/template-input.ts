@@ -10,7 +10,6 @@ export interface TemplateKept {
   /** The asset the template is written in. */
   asset: AssetRef
   categories: string[]
-  contactId: string | null
   flowId: string | null
   price: PriceStamp
   fee: Fee | null
@@ -31,6 +30,8 @@ export interface TemplateDraft {
   comment: string
   /** The receiving wallet of a transfer. */
   to: string
+  /** «От кого» of an income, «Кому» of a payment (Q76); `''` — nobody. */
+  contactId: string
   /** Set when the draft starts from a stored template; a new template has none. */
   kept?: TemplateKept
 }
@@ -70,7 +71,15 @@ export function templateDraftOf(
   transaction: Transaction | null | undefined,
   initial?: Partial<TemplateDraft> | null,
 ): TemplateDraft {
-  const blank: TemplateDraft = { kind: 'payment', amount: '', category: '', comment: '', to: '', ...initial }
+  const blank: TemplateDraft = {
+    kind: 'payment',
+    amount: '',
+    category: '',
+    comment: '',
+    to: '',
+    contactId: '',
+    ...initial,
+  }
   const kind = templateKindOf(transaction)
   if (!transaction || !kind) return blank
   const body =
@@ -88,6 +97,7 @@ export function templateDraftOf(
     category: body.meta.categories[0] ?? '',
     comment: body.meta.comment,
     to: 'transfer' in transaction ? sideStore(transaction.transfer.to) : '',
+    contactId: body.meta.contact_id ?? '',
     kept: keptOf(transaction),
   }
 }
@@ -112,7 +122,6 @@ function keptFrom(
   return {
     asset: body.asset,
     categories: meta.categories,
-    contactId: meta.contact_id,
     flowId: meta.flow_id,
     price: body.price,
     fee: body.fee,
@@ -130,6 +139,8 @@ function keptFrom(
 export function templateRetyped(draft: TemplateDraft, kind: TemplateKind): void {
   draft.kind = kind
   draft.category = ''
+  // An income's payer is not a payment's payee.
+  draft.contactId = ''
   if (draft.kept)
     draft.kept = {
       ...draft.kept,
@@ -181,7 +192,7 @@ function commonOf(draft: TemplateDraft, propertyId: string): TxCommonInput {
     comment: draft.comment.trim(),
     categories,
     flow_id: kept?.flowId ?? null,
-    contact_id: kept?.contactId ?? null,
+    contact_id: draft.contactId || null,
     price_usd: kept?.price.price_usd ?? null,
     fx_override: kept?.price.fx_override ?? null,
     price: kept?.price.price_base ?? null,

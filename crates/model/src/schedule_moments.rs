@@ -46,6 +46,8 @@ pub fn schedule_moments_limited(
 ) -> (Vec<i64>, usize) {
     let every = json_field(params, "every").map_or_else(|| "month".to_string(), json_text);
     let interval = whole(json_field(params, "interval"), 1).max(1);
+    // Which month of each `interval` a monthly schedule takes: 0 — the one whose index divides by it.
+    let phase = whole(json_field(params, "phase"), 0).rem_euclid(interval);
     let day = whole(json_field(params, "day"), 1).clamp(1, 31) as u8;
     let weekday = whole(json_field(params, "weekday"), 4).clamp(0, 6);
     let (hour, minute) =
@@ -78,7 +80,7 @@ pub fn schedule_moments_limited(
             }
             _ => {
                 let month_index = i64::from(date.year()) * 12 + i64::from(date.month0());
-                date == clamp_day(date, day) && month_index.rem_euclid(interval) == 0
+                date == clamp_day(date, day) && month_index.rem_euclid(interval) == phase
             }
         }
     };
@@ -99,4 +101,54 @@ pub fn schedule_moments_limited(
     let skipped = out.len().saturating_sub(limit);
     out.drain(..skipped);
     (out, skipped)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn dates(params: &Value, after: &str, until: &str) -> Vec<String> {
+        let cal = Calendar::new("UTC");
+        let secs = |iso: &str| mwt_base::time::unix_secs(iso).unwrap_or_default();
+        let plan = params.as_object().cloned().unwrap_or_default();
+        let (moments, _) = schedule_moments_limited(&plan, &cal, secs(after), secs(until), 50);
+        moments
+            .iter()
+            .map(|moment| mwt_base::calendar::iso(*moment)[..10].to_string())
+            .collect()
+    }
+
+    #[test]
+    fn every_three_months_plans_the_first_month_of_each_quarter() {
+        let plan = json!({ "every": "month", "interval": "3", "day": 10 });
+        assert_eq!(
+            dates(&plan, "2026-01-01T00:00:00Z", "2026-12-31T23:00:00Z"),
+            vec!["2026-01-10", "2026-04-10", "2026-07-10", "2026-10-10"]
+        );
+    }
+
+    #[test]
+    fn a_phase_moves_the_quarter_to_its_second_or_third_month() {
+        let second = json!({ "every": "month", "interval": "3", "phase": 1, "day": 31 });
+        assert_eq!(
+            dates(&second, "2026-01-01T00:00:00Z", "2026-12-31T23:00:00Z"),
+            vec!["2026-02-28", "2026-05-31", "2026-08-31", "2026-11-30"]
+        );
+        let third = json!({ "every": "month", "interval": "3", "phase": 2, "day": 5 });
+        assert_eq!(
+            dates(&third, "2026-01-01T00:00:00Z", "2026-12-31T23:00:00Z"),
+            vec!["2026-03-05", "2026-06-05", "2026-09-05", "2026-12-05"]
+        );
+    }
+
+    #[test]
+    fn a_quarterly_date_on_a_day_off_moves_to_the_working_day_before() {
+        // 2026-01-10 is a Saturday; Friday the 9th is the first working day after the New Year holidays.
+        let plan = json!({ "every": "month", "interval": "3", "day": 10, "workday": "back" });
+        assert_eq!(
+            dates(&plan, "2026-01-01T00:00:00Z", "2026-04-30T23:00:00Z"),
+            vec!["2026-01-09", "2026-04-10"]
+        );
+    }
 }

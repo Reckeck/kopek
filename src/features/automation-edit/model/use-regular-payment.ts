@@ -5,8 +5,9 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { call } from '@/shared/api/ipc'
 import { useCategories, useStoreTree } from '@/shared/api/queries'
 import { categoryOptions } from '@/shared/lib/categories'
+import { useFillOnOpen } from '@/shared/lib/close-reset'
 import { useFormValidation } from '@/shared/lib/form'
-import { dateInputToIso, localDate } from '@/shared/lib/planning'
+import { dateInputToIso, localDate, scheduleText } from '@/shared/lib/planning'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { txLegs } from '@/shared/lib/transactions'
 import type { PickerOption } from '@/shared/ui/option-picker'
@@ -29,14 +30,18 @@ export function useRegularPayment(open: Ref<boolean>, automation: () => Automati
   const today = localDate(new Date())
   const fields = ref<RegularFields>(regularFieldsOf(null, '', today))
 
-  watch(open, (isOpen) => {
-    if (!isOpen) return
-    const stored = automation()
-    const template = stored ? (stored.template as unknown as Transaction) : null
-    const everyday = nodes.value.find((node) => node.store.purpose === 'everyday') ?? nodes.value[0]
-    const storeId = (template && txLegs(template)[0]?.store_id) || everyday?.store.id || ''
-    fields.value = regularFieldsOf(stored, storeId, today)
-  })
+  // Filled at the opening, also when the sheet is created open by `?edit=` with the automations already read (Q66).
+  useFillOnOpen(
+    open,
+    () => {
+      const stored = automation()
+      const template = stored ? (stored.template as unknown as Transaction) : null
+      const everyday = nodes.value.find((node) => node.store.purpose === 'everyday') ?? nodes.value[0]
+      const storeId = (template && txLegs(template)[0]?.store_id) || everyday?.store.id || ''
+      fields.value = regularFieldsOf(stored, storeId, today)
+    },
+    () => automation()?.id ?? null,
+  )
 
   // The wallets may come after the sheet opened: a new payment then takes the everyday one.
   watch(nodes, (list) => {
@@ -67,6 +72,7 @@ export function useRegularPayment(open: Ref<boolean>, automation: () => Automati
   })
   function whenText(value: Schedule): string {
     if ('monthly' in value) return t('regularPayment.when.monthly', { day: value.monthly.day })
+    if ('quarterly' in value) return scheduleText(value, t)
     if ('weekly' in value)
       return t('regularPayment.when.weekly', { weekday: t(`schedule.weekday.${value.weekly.weekday}`) })
     return t('schedule.everyNDays', { days: value.every_n_days.days })

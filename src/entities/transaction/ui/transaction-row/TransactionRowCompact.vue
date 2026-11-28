@@ -47,15 +47,16 @@ const legs = computed(() => {
  * on Home the wallet and the other side (`Тинькофф · Пятёрочка`, `Тинькофф → Наличные`): boards 386151, 459404.
  */
 const line = computed(() => {
+  const via = t('tx.row.via')
   const day = shortDay(meta.value.timestamp, { today: t('ui.today'), yesterday: t('ui.yesterday') })
   // A category's operations (board 475463) name the place first and end with the day: `Кофемания · сегодня`.
   if (props.dayLast) {
-    const place = rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: null, lead: '' }, context)
+    const place = rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: null, lead: '', via }, context)
     return [place, day].filter(Boolean).join(' · ')
   }
   // Under a day header (a statement's day, board 442759) the day is not repeated: `Пятёрочка`.
   const lead = props.storeId ? (props.dated ? day : '') : context.storeName(legs.value[0]?.store_id ?? '')
-  return rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: props.storeId ?? null, lead }, context)
+  return rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: props.storeId ?? null, lead, via }, context)
 })
 </script>
 

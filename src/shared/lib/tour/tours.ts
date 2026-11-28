@@ -46,7 +46,20 @@ export const TOURS: Record<string, TourStep[]> = {
     // «Счёт · История остатка · Выписка» (Q49): the account's views on one page.
     { target: 'wallet-views', key: 'walletViews.switch', side: 'bottom' },
     { target: 'account-actions', key: 'wallet.actions', side: 'bottom' },
-    { target: 'account-about', key: 'wallet.about', side: 'top' },
+    // Q61: «⋯» of «Основной» turns the own balance off; shown only on an account with sub-accounts.
+    { target: 'account-own-balance', key: 'wallet.ownBalance', side: 'bottom' },
+    // Q69: a savings account, deposit or ПДС — its interest.
+    { target: 'account-deposit', key: 'wallet.deposit', side: 'top' },
+    // Q74, Q75: a car's mileage and service, a home's utilities, a property's «Объект».
+    { target: 'account-vehicle', key: 'propertyPage.vehicle', side: 'top' },
+    { target: 'account-utilities', key: 'propertyPage.utilities', side: 'top' },
+    { target: 'account-property', key: 'propertyPage.property', side: 'top' },
+    // Q68: the settings sit on the page in place of «О счёте» and its sheet.
+    { target: 'account-settings-general', key: 'wallet.inlineSettings', side: 'top' },
+    { target: 'account-settings-terms', key: 'wallet.terms', side: 'top' },
+    { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'top' },
+    { target: 'account-settings-own-balance', key: 'walletSettings.ownBalance', side: 'top' },
+    { target: 'account-settings-danger', key: 'wallet.danger', side: 'top' },
   ],
   // The balance history: the range switch and the chart, a day under the finger shows its balance.
   'wallet-history': [
@@ -154,12 +167,6 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'events-list', key: 'eventScreen.events', side: 'top' },
   ],
   money: MONTH_STEPS,
-  // Account settings: the group decides the budget, the danger zone changes the kind or merges.
-  'wallet-settings': [
-    { target: 'account-settings-general', key: 'walletSettings.purpose', side: 'bottom' },
-    { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'left' },
-    { target: 'account-settings-danger', key: 'walletSettings.change', side: 'left' },
-  ],
   // Before a vault is open: the sandbox.
   unlock: [{ target: 'unlock-sandbox', key: 'unlock.sandbox', side: 'top' }],
 }
@@ -191,7 +198,7 @@ export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, str
   contacts: { key: 'view', tours: { contacts: 'contacts-list' } },
   wallet: {
     key: 'view',
-    tours: { history: 'wallet-history', statement: 'wallet-statement', settings: 'wallet-settings' },
+    tours: { history: 'wallet-history', statement: 'wallet-statement' },
   },
   transactions: {
     key: 'view',

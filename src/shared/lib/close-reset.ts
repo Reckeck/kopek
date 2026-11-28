@@ -70,3 +70,21 @@ export function useShownWhileOpen(open: MaybeRefOrGetter<boolean>): Readonly<Ref
   )
   return readonly(shown)
 }
+
+/**
+ * Fills a form each time its layer opens (owner, Q66): also when it is created already open (a dialog opened by the
+ * address, mounted with `open` true) and when the record it edits (`key`, e.g. its id) arrives or changes while it
+ * is open. A plain `watch(open)` misses the first two, and the form opens on its defaults. Runs before the first
+ * render, so the layer never shows the defaults first; a refetch of the same record does not wipe what was typed.
+ */
+export function useFillOnOpen(open: MaybeRefOrGetter<boolean>, fill: () => void, key: () => unknown = () => null) {
+  watch(
+    () => [toValue(open), key()] as const,
+    ([isOpen, current], previous) => {
+      if (!isOpen) return
+      if (previous?.[0] && previous[1] === current) return
+      fill()
+    },
+    { immediate: true },
+  )
+}

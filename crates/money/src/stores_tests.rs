@@ -94,3 +94,68 @@ fn moving_to_the_same_parent_is_a_stay() {
         Ok(StoreMove::Stay(_))
     ));
 }
+
+fn holding(store_id: &str, symbol: &str, quantity: &str) -> mwt_model::Holding {
+    mwt_model::Holding {
+        id: format!("{store_id}-{symbol}"),
+        store_id: store_id.into(),
+        asset: mwt_model::AssetRef::fiat(symbol, symbol),
+        quantity: mwt_base::Amount::parse(quantity).unwrap(),
+        avg_cost: None,
+    }
+}
+
+fn rule_of(result: mwt_base::Result<()>) -> WalletRule {
+    match result {
+        Err(Error::WalletRule(rule)) => rule,
+        other => panic!("expected a wallet rule, got {other:?}"),
+    }
+}
+
+/// Q61: a parent becomes a group of its sub-accounts only with nothing of its
+/// own in any asset; turning its own balance back on is always allowed.
+#[test]
+fn the_own_balance_goes_off_only_when_it_is_zero_in_every_asset() {
+    let mut doc = doc_with(vec![
+        wallet("bank", "Bank", None),
+        wallet("card", "Card", Some("bank")),
+    ]);
+    doc.holdings = vec![
+        holding("bank", "RUB", "0"),
+        holding("bank", "USD", "5"),
+        holding("card", "RUB", "100"),
+    ];
+    assert_eq!(
+        rule_of(check_group_only(&doc, "bank", true)),
+        WalletRule::OwnBalanceNotEmpty
+    );
+    doc.holdings.retain(|entry| entry.asset.symbol != "USD");
+    assert!(check_group_only(&doc, "bank", true).is_ok());
+    assert!(check_group_only(&doc, "bank", false).is_ok());
+}
+
+#[test]
+fn only_a_parent_with_a_live_sub_account_can_be_a_group() {
+    let mut doc = doc_with(vec![
+        wallet("bank", "Bank", None),
+        wallet("card", "Card", Some("bank")),
+        wallet("solo", "Solo", None),
+    ]);
+    assert_eq!(
+        rule_of(check_group_only(&doc, "solo", true)),
+        WalletRule::NotApplicable
+    );
+    assert_eq!(
+        rule_of(check_group_only(&doc, "card", true)),
+        WalletRule::NotApplicable
+    );
+    doc.stores[1].archived = true;
+    assert_eq!(
+        rule_of(check_group_only(&doc, "bank", true)),
+        WalletRule::NotApplicable
+    );
+    assert!(matches!(
+        check_group_only(&doc, "nope", true),
+        Err(Error::Missing(_))
+    ));
+}

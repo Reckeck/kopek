@@ -3,7 +3,6 @@
   "accountScreen.actions.reconcile": "Reconcile",
   "accountScreen.actions.more": "More",
   "accountScreen.menu.settings": "Account settings",
-  "accountScreen.menu.operations": "All account operations",
   "accountScreen.operations.title": "Operations",
   "accountScreen.operations.all": "All",
   "accountScreen.operations.empty": "No operations on this account yet",
@@ -62,5 +61,6 @@
   "whatsNew.accounts.page": "The account page shows the month in and out, operations open their card, and how many automations use it.",
   "whatsNew.accounts.history": "Tap the account sum for its balance by day over a month, quarter, year or all time, and the month summary.",
   "whatsNew.accounts.statement": "«Statement»: in and out by month, the month operations by day and an export to a file.",
-  "accountScreen.history.title": "Balance history"
+  "accountScreen.history.title": "Balance history",
+  "accountScreen.operations.shown": "Showing {shown} of {total}"
 }

@@ -211,9 +211,13 @@ export const overviewCommands: MockCommands = {
       rows,
     } satisfies AssetHoldings)
   },
-  // Like `store_months` in Rust: principal legs on the wallet, valued at their recorded price.
+  // Like `store_months` in Rust: principal legs on the wallet, valued at their recorded price — or, with `currency`
+  // (Q72), a leg in that fiat currency at its own amount.
   get_store_months: ({ args }) => {
     const storeId = String(args?.storeId ?? '')
+    const currency = String(args?.currency ?? '')
+      .trim()
+      .toUpperCase()
     const count = Number(args?.months ?? 6)
     const now = new Date()
     const rows: StoreMonthRow[] = Array.from({ length: count }, (_unused, index) => {
@@ -230,7 +234,8 @@ export const overviewCommands: MockCommands = {
       if (!row) continue
       row.tx_count += 1
       for (const leg of txLegs(tx).filter((entry) => entry.store_id === storeId && entry.role === 'principal')) {
-        const value = Math.abs(Number(leg.amount)) * Number(leg.price_usd ?? 1)
+        const own = currency !== '' && leg.asset.chain === 'fiat' && leg.asset.symbol.toUpperCase() === currency
+        const value = Math.abs(Number(leg.amount)) * (own ? 1 : Number(leg.price_usd ?? 1))
         if (Number(leg.amount) < 0) row.outflow = String(Number(row.outflow) + value)
         else row.inflow = String(Number(row.inflow) + value)
       }

@@ -11,7 +11,7 @@ export type RegularMode = 'self' | 'asks' | 'remind'
 export interface RegularFields {
   draft: TemplateDraft
   storeId: string
-  /** `m<day>` (monthly), `w<weekday>` (weekly) or `n<days>` (every N days): one picker for all three. */
+  /** `m<day>` (monthly), `q<month>-<day>` (quarterly), `w<weekday>` (weekly) or `n<days>` (every N days): one picker. */
   when: string
   /** An income only: `0` this month, `-1` the month before, `''` not set. */
   period: '' | '0' | '-1'
@@ -27,11 +27,17 @@ export const WEEKDAY_NUMBERS = [0, 1, 2, 3, 4, 5, 6]
 
 export function whenOf(schedule: Schedule): string {
   if ('monthly' in schedule) return `m${schedule.monthly.day}`
+  if ('quarterly' in schedule) return `q${schedule.quarterly.month}-${schedule.quarterly.day}`
   if ('weekly' in schedule) return `w${schedule.weekly.weekday}`
   return `n${schedule.every_n_days.days}`
 }
 
 export function scheduleOfWhen(when: string): Schedule | null {
+  const quarter = /^q([1-3])-(\d+)$/.exec(when)
+  if (quarter) {
+    const day = Number(quarter[2])
+    return day >= 1 && day <= 31 ? { quarterly: { day, month: Number(quarter[1]) } } : null
+  }
   const value = Number(when.slice(1))
   if (!Number.isInteger(value)) return null
   if (when.startsWith('m') && value >= 1 && value <= 31) return { monthly: { day: value } }
@@ -103,9 +109,11 @@ export function reminderInputOf(fields: RegularFields, schedule: Schedule, text:
   const repeat: ReminderRepeat =
     'monthly' in schedule
       ? { every: 1, unit: 'month' }
-      : 'weekly' in schedule
-        ? { every: 1, unit: 'week' }
-        : { every: schedule.every_n_days.days, unit: 'day' }
+      : 'quarterly' in schedule
+        ? { every: 3, unit: 'month' }
+        : 'weekly' in schedule
+          ? { every: 1, unit: 'week' }
+          : { every: schedule.every_n_days.days, unit: 'day' }
   return {
     text: text.trim(),
     due_at: dueAt,

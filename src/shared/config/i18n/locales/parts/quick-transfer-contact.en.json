@@ -1,0 +1,12 @@
+{
+  "quickAdd.sideWallets": "My accounts",
+  "quickAdd.sidePeople": "People and companies",
+  "whatsNew.transferContact.title": "A transfer to a person or a company",
+  "whatsNew.transferContact.pick": "A transfer's «From» and «To» are one list: «My accounts» and «People and companies». A picked contact makes it a transfer to or from them.",
+  "whatsNew.transferContact.create": "«+ New contact» right in the list: a name, «Person» or «Company» — and it takes its place in the transfer.",
+  "whatsNew.transferContact.debt": "With a contact, «More» still has «As a loan: it comes back later».",
+  "quickAdd.payeeTextRow": "Payee as text",
+  "quickAdd.payeeTextHint": "As on the receipt",
+  "quickAdd.payerTextRow": "Payer as text",
+  "quickAdd.sideSearch": "Find an account, a person or a company"
+}

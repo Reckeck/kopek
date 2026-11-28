@@ -105,10 +105,16 @@ const headDrop = {
 
 <template>
   <Card flush class="overflow-clip" data-categories-table data-tour="categories-spend">
-    <Table container-class="overflow-visible">
+    <!-- Fixed layout (Q73): the columns share the card's width, a long head or chip never pushes the table past it. -->
+    <Table container-class="overflow-visible" class="table-fixed">
       <TableHeader class="sticky -top-2 z-sticky bg-card">
         <TableRow class="hover:bg-transparent">
-          <SortHead :label="t('categoriesScreen.column.category')" :dir="view.dirOf('category')" :class="[HEAD, 'w-[38%] pl-4']" @sort="view.cycle('category')">
+          <SortHead
+            :label="t('categoriesScreen.column.category')"
+            :dir="view.dirOf('category')"
+            :class="[HEAD, 'pl-4', narrow ? 'w-[46%]' : 'w-[38%]']"
+            @sort="view.cycle('category')"
+          >
             <template #trail>
               <Button
                 variant="ghost"
@@ -123,7 +129,13 @@ const headDrop = {
             </template>
           </SortHead>
           <SortHead v-if="showKind" :label="t('categoriesScreen.edit.kind')" :dir="view.dirOf('kind')" :class="[HEAD, 'w-[20%]']" @sort="view.cycle('kind')" />
-          <SortHead v-if="view.isShown('mark')" :label="t('categoriesScreen.column.mark')" :dir="view.dirOf('mark')" :class="[HEAD, 'w-[18%]']" @sort="view.cycle('mark')" />
+          <SortHead
+            v-if="view.isShown('mark')"
+            :label="t('categoriesScreen.column.mark')"
+            :dir="view.dirOf('mark')"
+            :class="[HEAD, narrow ? 'w-[26%]' : 'w-[18%]']"
+            @sort="view.cycle('mark')"
+          />
           <SortHead
             v-if="view.isShown('rules')"
             :label="t('categoriesScreen.tab.rules')"
@@ -131,7 +143,7 @@ const headDrop = {
             :class="HEAD"
             @sort="view.cycle('rules')"
           />
-          <TableHead :class="[HEAD, 'w-12']"><span class="sr-only">{{ t('actions.more') }}</span></TableHead>
+          <TableHead :class="[HEAD, 'w-12 shadow-[inset_0_-1px_0_var(--color-border)]']"><span class="sr-only">{{ t('actions.more') }}</span></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody v-for="section in SECTIONS" :key="section.id" :data-categories-section="section.id">

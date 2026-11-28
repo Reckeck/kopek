@@ -15,7 +15,8 @@ for (const width of [1280, 390] as const) {
     await app.page.eval(`document.querySelector('[data-command-palette] input').focus(); return true`)
     await app.page.send('Input.insertText', { text: 'help' })
     await app.waitFor(`return document.querySelector('[data-palette-help]') !== null`, 'help found')
-    await app.press('Enter')
+    // The row itself, not Enter: «help» also finds the category «Family help», listed first once categories load.
+    await app.click('[data-palette-help]')
     await app.waitFor(`return document.querySelector('${HELP}') !== null`, 'the help dialog')
     expect(await app.text('[data-help-search]')).toContain('How to search')
     expect(await app.exists('[data-help-whats-new]')).toBe(true)

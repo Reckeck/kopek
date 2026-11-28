@@ -347,3 +347,45 @@ pub fn edited_binding(
     }
     Ok(Some(binding))
 }
+
+/// Q61: whether `id` may switch its own balance off (`on`, it becomes a group
+/// of its sub-accounts, `Store::group_only`) or back on. Off needs a live
+/// sub-account to hold the money and nothing left on the wallet itself in any
+/// asset; on is always allowed.
+pub fn check_group_only(doc: &VaultDoc, id: &str, on: bool) -> Result<()> {
+    let store = find_store(doc, id).ok_or_else(|| Error::Missing("store".into()))?;
+    if !on {
+        return Ok(());
+    }
+    if store.archived {
+        return Err(Error::Archived(id.into()));
+    }
+    if !children_of(doc, id).iter().any(|child| !child.archived) {
+        return Err(Error::WalletRule(WalletRule::NotApplicable));
+    }
+    let holds_own = doc
+        .holdings
+        .iter()
+        .any(|holding| holding.store_id == id && !holding.quantity.is_zero());
+    if holds_own {
+        return Err(Error::WalletRule(WalletRule::OwnBalanceNotEmpty));
+    }
+    Ok(())
+}
+
+/// Q72: the currency an account is kept in, as stored (`Store::currency`):
+/// trimmed and upper-case; blank clears it. A code is 2–10 letters or digits
+/// (fiat `THB`, a coin `USDT`), anything else is refused.
+pub fn normalize_store_currency(raw: Option<&str>) -> Result<Option<String>> {
+    let Some(code) = raw.map(str::trim).filter(|code| !code.is_empty()) else {
+        return Ok(None);
+    };
+    let fits = (2..=10).contains(&code.chars().count())
+        && code.chars().all(|char| char.is_ascii_alphanumeric());
+    if !fits {
+        return Err(Error::InvalidInput(format!(
+            "«{code}» is not a currency code"
+        )));
+    }
+    Ok(Some(code.to_ascii_uppercase()))
+}

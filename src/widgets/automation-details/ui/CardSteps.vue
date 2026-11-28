@@ -22,7 +22,8 @@ import { cardSteps } from '../lib/card-steps'
 import { cardWhen } from '../lib/card-view'
 
 /** «Что будет происходить» (boards 478859, 1032993): «Когда», «Спросить», «Сделать» with the sum. */
-const props = defineProps<{ card: AutomationCard; names: { store: (id: string) => string; category: (key: string) => string } }>()
+/** `contact`: who pays the repeat or whom it pays (Q76), said after its «Сделать». */
+const props = defineProps<{ card: AutomationCard; names: { store: (id: string) => string; category: (key: string) => string }; contact?: string }>()
 const { t } = useI18n()
 
 const ICONS: Record<string, Component> = {
@@ -37,7 +38,7 @@ const ICONS: Record<string, Component> = {
   notify: MessageSquare,
   reminder: Bell,
 }
-const steps = computed(() => cardSteps(props.card, props.names, t, cardWhen(props.card, t)))
+const steps = computed(() => cardSteps(props.card, props.names, t, cardWhen(props.card, t), props.contact))
 </script>
 
 <template>

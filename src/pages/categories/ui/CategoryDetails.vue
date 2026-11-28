@@ -42,7 +42,7 @@ const parentName = computed(() =>
 )
 const operations = computed(() => ({ name: 'transactions', query: txFilterToQuery(emptyTxFilter({ category: category.value.key })) }))
 
-const ROW = 'flex min-h-11 items-center justify-between gap-3 border-b border-border py-2.5 text-sm'
+const ROW = 'flex min-h-11 min-w-0 items-center justify-between gap-3 border-b border-border py-2.5 text-sm'
 const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`
 </script>
 
@@ -57,7 +57,8 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
         <span v-if="line" class="truncate text-xs text-muted-foreground">{{ line }}</span>
       </span>
     </div>
-    <div class="grid">
+    <!-- One shrinkable column: a long value truncates instead of widening the panel (owner, 29.11). -->
+    <div class="grid min-w-0 grid-cols-[minmax(0,1fr)]">
       <div :class="ROW">
         <span class="text-muted-foreground">{{ t('categoriesScreen.edit.kind') }}</span>
         <span class="truncate font-medium">{{ kind }}</span>
@@ -66,8 +67,8 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
         <span class="text-muted-foreground">{{ t('categoriesScreen.column.mark') }}</span>
         <span class="truncate font-medium">{{ mark ? t(`categoryTree.sub.${mark}`) : t('categoriesScreen.none') }}</span>
       </div>
-      <Button v-if="movable" variant="ghost" :class="[LINK, 'h-auto px-0 font-normal hover:bg-transparent']" data-category-parent @click="emit('move')">
-        <span class="text-muted-foreground">{{ t('subcatScreen.edit.parent') }}</span>
+      <Button v-if="movable" variant="ghost" :class="[LINK, 'h-auto w-full min-w-0 px-0 font-normal hover:bg-transparent']" data-category-parent @click="emit('move')">
+        <span class="shrink-0 text-muted-foreground">{{ t('subcatScreen.edit.parent') }}</span>
         <span class="flex min-w-0 items-center gap-2">
           <span class="truncate font-medium">{{ parentName }}</span><ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
         </span>

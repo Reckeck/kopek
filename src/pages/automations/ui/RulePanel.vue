@@ -22,11 +22,13 @@ const pick = (id: string | undefined) => void router.replace({ query: { ...route
 const save = () => editor.save((saved) => pick(saved.id))
 /** The cards sit flat inside the panel's own card. */
 const FLAT = 'border-0 bg-transparent py-0 shadow-none'
+/** Shown once the saved rule, the wallets and the categories are read: it opens at its final size, never on defaults (Q67). */
+const ready = computed(() => !editor.loading.value && words.ready.value)
 const title = computed(() => (picked.value === 'new' ? t('automations.mine.newRule') : t('actions.edit')))
 </script>
 
 <template>
-  <DetailPanel :aria-label="t('automations.mine.newRule')" data-rule-panel @close="pick(undefined)">
+  <DetailPanel v-if="ready" :aria-label="t('automations.mine.newRule')" data-rule-panel @close="pick(undefined)">
     <div class="grid gap-4 py-4">
       <h2 class="truncate px-4 pe-14 pt-1 text-lg font-semibold">{{ title }}</h2>
       <RuleLocked v-if="editor.locked.value" class="mx-4" />

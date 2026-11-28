@@ -9,6 +9,7 @@ import { AutomationDialog, AutomationWizard, SalaryDialog, SaveShareDialog, Temp
 import { PriceAlertDialog } from '@/features/price-alert-edit'
 import { ReminderDialog } from '@/features/reminder-edit'
 import { AutomationDetailsSheet } from '@/widgets/automation-details'
+import { QuickContactField } from '@/widgets/quick-add'
 import { call } from '@/shared/api/ipc'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { FormField } from '@/shared/ui/form-field'
@@ -112,6 +113,10 @@ function handoff(to: WizardHandoff) {
   <AutomationDetailsSheet v-model:open="cardOpen" :automation-id="cardShown" />
   <ReminderDialog v-model:open="reminderOpen" />
   <PriceAlertDialog v-model:open="alertOpen" />
-  <SalaryDialog v-model:open="salaryOpen" />
+  <SalaryDialog v-model:open="salaryOpen">
+    <template #contact="{ id, value, set }">
+      <QuickContactField :id="id" :model-value="value" kind="company" @update:model-value="set" />
+    </template>
+  </SalaryDialog>
   <SaveShareDialog v-model:open="shareOpen" />
 </template>

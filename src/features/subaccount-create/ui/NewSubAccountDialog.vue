@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { ChevronRight } from 'lucide-vue-next'
 
 import { CurrencyPicker, currencyName } from '@/entities/currency'
-import { required, useFormValidation } from '@/shared/lib/form'
+import { isDepositSubType, MAX_TERM_MONTHS, rateError } from '@/entities/store'
+import { integerInRange, required, useFormValidation } from '@/shared/lib/form'
 import { currencySymbol } from '@/shared/lib/format'
+import { localDate } from '@/shared/lib/planning'
 import { getSubTypeIcon } from '@/shared/lib/store-icons'
 import { useSettingsStore } from '@/shared/store/settings'
 import { Button } from '@/shared/ui/button'
@@ -14,23 +16,30 @@ import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { OptionPicker } from '@/shared/ui/option-picker'
 
-import { type SubAccountDraft, subAccountInput, takesCurrency } from '../lib/sub-account'
+import { emptyTermsDraft, type SubAccountDraft, subAccountInput, subAccountTerms, takesCurrency } from '../lib/sub-account'
 import { useSubAccountCreate } from '../model/use-subaccount-create'
+import TermsSection from './TermsSection.vue'
 
 /**
  * «Новый субсчёт» from «Субсчета · Новый» of the account page (board 386151) and its «Ещё»: the name, the template
  * (`sub_type`) the wallet's kind offers and, for a money template, its currency (the binding). No board draws the form
  * itself, so it is the short form of «Новый счёт» (388875) with these three rows. The sub-account appears in the card.
+ * A savings account, deposit or ПДС adds its «Условия» (Q69): the rate and the rest of its interest terms.
  */
 const props = defineProps<{ parent: Store; templates: SubTypeInfo[] }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t, locale } = useI18n()
 const settings = useSettingsStore()
 
-const draft = ref<SubAccountDraft>({ name: '', subType: '', currency: settings.baseCurrency })
+const today = () => localDate(new Date())
+const draft = ref<SubAccountDraft>({ name: '', subType: '', currency: settings.baseCurrency, terms: emptyTermsDraft(today()) })
 watch(open, (now) => {
-  if (now) draft.value = { name: '', subType: props.templates[0]?.sub_type ?? '', currency: settings.baseCurrency }
+  if (now) {
+    const subType = props.templates[0]?.sub_type ?? ''
+    draft.value = { name: '', subType, currency: settings.baseCurrency, terms: emptyTermsDraft(today()) }
+  }
 })
+const withTerms = computed(() => props.parent.kind === 'bank' && isDepositSubType(draft.value.subType))
 const template = computed(() => props.templates.find((entry) => entry.sub_type === draft.value.subType))
 const options = computed(() =>
   props.templates.map((entry) => ({ value: entry.sub_type, label: t(`subType.${entry.sub_type}`), icon: getSubTypeIcon(entry.sub_type) })),
@@ -48,12 +57,16 @@ const form = useFormValidation(
   () => ({
     name: required(draft.value.name.trim()),
     subType: template.value ? null : t('subAccount.pickTemplate'),
+    rate: withTerms.value && draft.value.terms.rate.trim() ? rateError(draft.value.terms.rate) : null,
+    months: withTerms.value && draft.value.subType === 'deposit' ? integerInRange(draft.value.terms.months, 1, MAX_TERM_MONTHS) : null,
   }),
   { resetOn: open },
 )
 const create = useSubAccountCreate(() => (open.value = false))
 function save() {
-  if (template.value) create.mutate(subAccountInput(props.parent, draft.value, template.value))
+  if (!template.value) return
+  const terms = withTerms.value ? subAccountTerms(draft.value, today()) : null
+  create.mutate({ input: subAccountInput(props.parent, draft.value, template.value), terms })
 }
 const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 border-b border-border text-body'
 const QUIET = 'focus-visible:border-foreground focus-visible:ring-0 focus-visible:ring-offset-0'
@@ -111,6 +124,12 @@ const QUIET = 'focus-visible:border-foreground focus-visible:ring-0 focus-visibl
           </template>
         </CurrencyPicker>
       </div>
+      <TermsSection
+        v-if="withTerms"
+        v-model="draft.terms"
+        :sub-type="draft.subType as SubType"
+        :errors="{ rate: form.error('rate'), months: form.error('months') }"
+      />
     </div>
   </FormDialog>
 </template>
