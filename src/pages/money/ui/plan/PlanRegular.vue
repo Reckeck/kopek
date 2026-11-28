@@ -25,9 +25,8 @@ const mine = useQuery({ queryKey: MINE_KEY, queryFn: () => call<MineItem[]>('lis
 const rows = computed(() => regularItems(mine.data.value ?? []))
 const router = useRouter()
 const menuOf = useMineMenu()
-/** A repeat opens «Регулярный платёж» on «Регулярные», as its row of Home's «Ближайшие 7 дней»; a scheme its card. */
-const cardOf = (item: MineItem) =>
-  item.kind === 'repeat' ? { name: 'money-regular', query: { edit: item.id } } : { name: 'automations', query: { card: item.id } }
+/** A row opens its card in «Автоматизации», as the Regular page and Home's «Ближайшие 7 дней» do. */
+const cardOf = (item: MineItem) => ({ name: 'automations', query: { card: item.id } })
 
 const day = (item: MineItem) => (item.next_at ? new Date(item.next_at).getDate() : null)
 </script>

@@ -9,11 +9,11 @@ use std::collections::HashSet;
 
 use super::automation_rules::{
     Confirmation, check_draft_moment, detach, manual_run_record, new_automation_workflow,
-    rewrite_automation, simulation_report,
+    rewrite_automation, simulation_report, template_rule_asks,
 };
 use crate::error::{Error, Result};
 use crate::kernel::events::{AutomationDeleted, AutomationRetried, DomainEvent};
-use crate::model::planning::{Automation, AutomationRun, draft_to_transaction};
+use crate::model::planning::{Automation, AutomationRun, AutomationSpec, draft_to_transaction};
 use crate::model::transaction::Transaction;
 use crate::model::vault::now_iso;
 use crate::planning::automation_plan as plan;
@@ -24,6 +24,7 @@ use crate::usecases::planning::distribution::{DistributionPreview, preview_rule}
 use crate::usecases::react::{ReactionFailure, react};
 use crate::usecases::workflow::runs::book_manual_run;
 use crate::workflow::automation as graph_of;
+use crate::workflow::exec::RunReport;
 use crate::workflow::model::{RunOutcome, Workflow};
 use crate::{Amount, calendar};
 use mwt_model::{OnOtherAmount, WaitKind};
@@ -124,6 +125,75 @@ pub fn update_automation_at(
         rewrite_automation(workflow, &draft, &now)
     })?;
     automation(vault, id)
+}
+
+/// «Записать?» → «Больше не спрашивать»: answer the question "yes", then the
+/// automation books without asking from now on (its graph is built again
+/// without the question). Refused up front, with the question left in place,
+/// when it is not an automation or its template's rule asks on every run.
+pub fn answer_and_stop_asking(
+    vault: &mut Session,
+    wait_id: &str,
+    now: i64,
+    zone: &str,
+) -> Result<RunReport> {
+    let workflow_id = vault
+        .doc
+        .workflow_waits
+        .iter()
+        .find(|wait| wait.id == wait_id && wait.kind == WaitKind::Confirm)
+        .map(|wait| wait.workflow_id.clone())
+        .ok_or_else(|| Error::Missing(format!("question {wait_id}")))?;
+    let spec = vault
+        .doc
+        .workflows
+        .iter()
+        .find(|workflow| workflow.id == workflow_id)
+        .and_then(|workflow| workflow.automation.clone())
+        .ok_or_else(|| {
+            Error::InvalidInput("only an automation can stop asking: edit the scheme".into())
+        })?;
+    if template_rule_asks(&vault.doc, &spec) {
+        return Err(Error::InvalidInput(
+            "the template's distribution rule asks on every run: change the rule".into(),
+        ));
+    }
+    let report =
+        crate::usecases::workflow::runs::answer_workflow_wait(vault, wait_id, true, now, zone)?;
+    let now_text = now_iso();
+    vault.transact(|tx| {
+        let workflow = tx
+            .doc_mut()
+            .workflows
+            .iter_mut()
+            .find(|workflow| workflow.id == workflow_id)
+            .ok_or_else(|| Error::Missing(format!("automation {workflow_id}")))?;
+        let draft = AutomationDraft {
+            asks: false,
+            ..draft_of(&workflow.name, workflow.active, &spec)
+        };
+        rewrite_automation(workflow, &draft, &now_text)
+    })?;
+    Ok(report)
+}
+
+/// The form's draft of a stored automation.
+fn draft_of(name: &str, active: bool, spec: &AutomationSpec) -> AutomationDraft {
+    AutomationDraft {
+        name: name.to_string(),
+        active,
+        preset: spec.preset,
+        schedule: spec.schedule,
+        starts_at: spec.starts_at.clone(),
+        template: spec.template.clone(),
+        amount_mode: spec.amount_mode,
+        workday_shift: spec.workday_shift,
+        property_id: spec.property_id.clone(),
+        time: spec.time.clone(),
+        asks: spec.asks,
+        for_month_offset: spec.for_month_offset,
+        operation_template_id: spec.operation_template_id.clone(),
+    }
 }
 
 /// Remove an automation and its run history. Transactions it created stay.

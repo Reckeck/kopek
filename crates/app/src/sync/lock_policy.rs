@@ -72,7 +72,7 @@ pub struct BackgroundInput {
 /// the old sync rule, untouched. With it on: no running sync means nothing to
 /// protect by staying open, so lock at once; a running sync decides by its own
 /// limit so it is not cut off, but with keys on the device never later than
-/// the autolock minutes.
+/// the autolock minutes; the autolock «on hide» (0 minutes) locks at once.
 pub fn background_limit(input: BackgroundInput) -> BackgroundLimit {
     let sync_limit = match input.sync_minutes {
         0 => BackgroundLimit::Never,
@@ -85,7 +85,8 @@ pub fn background_limit(input: BackgroundInput) -> BackgroundLimit {
             BackgroundLimit::Never
         };
     };
-    if !input.sync_armed {
+    // «Сразу при сворачивании» (0): the user asked for it, a sync does not hold it back.
+    if !input.sync_armed || autolock == 0 {
         return BackgroundLimit::Now;
     }
     match (sync_limit, input.has_device_keys) {
@@ -199,6 +200,16 @@ mod tests {
             Duration::ZERO,
             None
         ));
+    }
+
+    #[test]
+    fn on_hide_locks_at_once_even_with_a_running_sync() {
+        for keys in [false, true] {
+            assert_eq!(
+                background_limit(input(true, false, Some(0), keys)),
+                BackgroundLimit::Now
+            );
+        }
     }
 
     #[test]

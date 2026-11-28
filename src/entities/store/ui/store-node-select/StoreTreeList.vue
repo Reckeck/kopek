@@ -8,18 +8,23 @@ import { PickerAllRow } from '@/shared/ui/picker-all-row'
 
 import { visibleItems, type WalletTreeGroup } from '../../lib/wallet-tree'
 import StoreTreeRow from './StoreTreeRow.vue'
+import TickBox from './TickBox.vue'
 import { useTreeKeys } from './use-tree-keys'
 
 /**
  * The body of the wallet picker: the optional «All» row, then a section per purpose with a sticky heading (its name and
- * total) over the wallet tree. Each parent folds on its own; a search shows the matches with their parents.
+ * total) over the wallet tree. Each parent folds on its own; a search shows the matches with their parents. With
+ * `checked` (several wallets, board 1084356) every line carries a tick box instead of the one picked line.
  */
 const props = defineProps<{
   groups: (WalletTreeGroup & { totalText: string })[]
-  picked: string
+  /** The picked wallet, `''` for «all», `null` for none. */
+  picked: string | null
   search: string
   emptyLabel?: string
   phone: boolean
+  /** Several wallets: the ticked ones. */
+  checked?: Set<string> | null
 }>()
 const emit = defineEmits<{ pick: [id: string] }>()
 const { t } = useI18n()
@@ -43,6 +48,7 @@ const shown = computed(() =>
 /** Whether a parent's children show: always while searching, so a match is never folded away. */
 const openOf = (key: string, hasChildren: boolean) =>
   hasChildren ? !!props.search.trim() || !collapsed.value.has(key) : undefined
+const isPicked = (id: string | undefined) => (id === undefined ? false : props.checked ? props.checked.has(id) : id === props.picked)
 </script>
 
 <template>
@@ -55,7 +61,9 @@ const openOf = (key: string, hasChildren: boolean) =>
       compact
       @keydown="onKeydown"
       @pick="emit('pick', '')"
-    />
+    >
+      <TickBox v-if="props.checked" :on="props.picked === ''" />
+    </PickerAllRow>
     <p v-if="shown.length === 0" class="py-6 text-center text-sm text-muted-foreground">{{ t('quickAdd.noStore') }}</p>
     <section v-for="group in shown" :key="group.purpose" class="grid grid-cols-[minmax(0,1fr)] pb-1" :data-store-group="group.purpose">
       <!-- money: plain — the group total is preformatted by the picker -->
@@ -75,7 +83,8 @@ const openOf = (key: string, hasChildren: boolean) =>
         v-for="item in group.visible"
         :key="item.key"
         :item="item"
-        :picked="!!item.row && item.row.id === props.picked"
+        :picked="isPicked(item.row?.id)"
+        :multi="!!props.checked"
         :open="openOf(item.key, item.childKeys.length > 0)"
         :tree="tree"
         :search="props.search"

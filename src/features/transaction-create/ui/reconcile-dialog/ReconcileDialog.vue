@@ -3,10 +3,12 @@ import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Info } from 'lucide-vue-next'
 
+import { useStoreTree } from '@/shared/api/queries'
 import { decimalMark } from '@/shared/lib/decimal-mark'
 import { required, useFormValidation } from '@/shared/lib/form'
 import { currencySymbol, formatMoney } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
+import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { AmountKeypad } from '@/shared/ui/amount-keypad'
 import { Button } from '@/shared/ui/button'
@@ -22,7 +24,8 @@ import ReconcileWays from './ReconcileWays.vue'
  * «Сверить баланс» (boards 1025156 desktop, 389343 phone): how much the ledger holds, the amount
  * that is really there (the bold box on a desktop, the hero with the keypad on a phone), the
  * difference, and how to write it — a spend or an income with no category, or a correction.
- * A reconcile with no difference writes nothing and closes.
+ * A reconcile with no difference writes nothing and closes. On an account with sub-accounts the books are its own
+ * balance (a bank statement is per account), and the line says so: «без субсчетов».
  */
 const props = defineProps<{ storeId: string; currency: string }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -30,6 +33,10 @@ const { t } = useI18n()
 const phone = useIsPhone()
 
 const draft = useReconcileDraft(toRef(() => props.storeId), open)
+const tree = useStoreTree()
+const hasSubAccounts = computed(() =>
+  flattenStoreTree(tree.data.value ?? []).some((node) => node.store.id === props.storeId && node.children.some((child) => !child.store.archived)),
+)
 const line = computed(() => reconcileLine(draft.data.value?.lines ?? [], props.currency))
 const actual = ref('')
 const way = ref<ReconcileWay>('record')
@@ -44,6 +51,7 @@ const diff = computed(() => reconcileDiff(line.value.before, actual.value))
 const code = computed(() => line.value.asset.symbol.toLowerCase())
 // money: plain — the ledger balance and the difference are parts of a sentence
 const money = (value: string) => formatMoney(value, { currency: code.value })
+const ledgerText = computed(() => t(hasSubAccounts.value ? 'reconcile.ledgerOwn' : 'reconcile.ledger', { amount: money(line.value.before) }))
 const form = useFormValidation(() => ({ actual: required(actual.value) }), { resetOn: open })
 // The hero and keypad sizes lose to the input's and button's own `text-sm` in `cn` (tailwind-merge
 // does not know `text-hero`/`text-keypad` are font sizes), so they are set on the inner element here.
@@ -63,7 +71,7 @@ function submit(event: Event) {
 <template>
   <Dialog v-model:open="open" overlay="reconcile" size="sheet" :title="t('reconcile.title')">
     <form id="reconcile" class="flex flex-col gap-2" @submit.prevent="submit">
-      <p class="text-center text-sm text-muted-foreground">{{ t('reconcile.ledger', { amount: money(line.before) }) }}</p>
+      <p class="text-center text-sm text-muted-foreground" data-reconcile-ledger>{{ ledgerText }}</p>
       <FormField for="reconcile-amount" :error="form.error('actual')">
         <KeypadAmount
           id="reconcile-amount"

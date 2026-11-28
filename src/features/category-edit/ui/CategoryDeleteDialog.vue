@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Trash2 } from 'lucide-vue-next'
 
 import { CategorySelect } from '@/entities/category'
 import { parseError } from '@/shared/api/ipc'
@@ -132,7 +133,7 @@ function confirm() {
           data-category-delete-confirm
           @click="form.submit(confirm, $event)"
         >
-          {{ t('actions.delete') }}
+          <Trash2 />{{ t('actions.delete') }}
         </Button>
         <Button variant="outline" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
       </div>

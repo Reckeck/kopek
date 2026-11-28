@@ -192,6 +192,18 @@ pub struct AppSettings {
 pub const AUTOLOCK_MIN_MINUTES: u32 = 5;
 pub const AUTOLOCK_MAX_MINUTES: u32 = 60;
 pub const AUTOLOCK_DEFAULT_MINUTES: u32 = 15;
+/// «Сразу при сворачивании»: no idle timer, the vault locks once the window
+/// is minimised or hidden (on Android, once the app leaves the screen).
+pub const AUTOLOCK_ON_HIDE: u32 = 0;
+/// «Через 1 минуту»: the one choice under the 5-60 range.
+pub const AUTOLOCK_ONE_MINUTE: u32 = 1;
+
+/// Whether `minutes` is a choice the autolock takes: on hide, one minute, or 5-60.
+pub fn autolock_minutes_allowed(minutes: u32) -> bool {
+    minutes == AUTOLOCK_ON_HIDE
+        || minutes == AUTOLOCK_ONE_MINUTE
+        || (AUTOLOCK_MIN_MINUTES..=AUTOLOCK_MAX_MINUTES).contains(&minutes)
+}
 
 /// What a device that never chose gets: on, after 15 minutes.
 pub fn default_autolock() -> AutolockSettings {
@@ -201,16 +213,17 @@ pub fn default_autolock() -> AutolockSettings {
     }
 }
 
-/// Check what the user asked for. The minutes stay inside 5-60 even when the
-/// lock is off (the field keeps its place); turning it off is allowed only
-/// while the device holds no exchange keys.
+/// Check what the user asked for. The minutes stay a known choice (on hide,
+/// 1, or 5-60) even when the lock is off (the field keeps its place); turning
+/// it off is allowed only while the device holds no exchange keys.
 pub fn validate_autolock(
     input: &AutolockSettings,
     has_device_keys: bool,
 ) -> Result<AutolockSettings> {
-    if !(AUTOLOCK_MIN_MINUTES..=AUTOLOCK_MAX_MINUTES).contains(&input.minutes) {
+    if !autolock_minutes_allowed(input.minutes) {
         return Err(Error::InvalidInput(format!(
-            "autolock minutes must be {AUTOLOCK_MIN_MINUTES}-{AUTOLOCK_MAX_MINUTES}"
+            "autolock minutes must be {AUTOLOCK_ON_HIDE} (on hide), {AUTOLOCK_ONE_MINUTE} or \
+             {AUTOLOCK_MIN_MINUTES}-{AUTOLOCK_MAX_MINUTES}"
         )));
     }
     if !input.enabled && has_device_keys {
@@ -1251,11 +1264,11 @@ mod tests {
     }
 
     #[test]
-    fn autolock_range_is_five_to_sixty_minutes() {
-        for minutes in [0, 4, 61, 90] {
+    fn autolock_takes_on_hide_one_minute_or_five_to_sixty() {
+        for minutes in [2, 4, 61, 90] {
             assert!(validate_autolock(&autolock_of(true, minutes), false).is_err());
         }
-        for minutes in [5, 15, 60] {
+        for minutes in [AUTOLOCK_ON_HIDE, 1, 5, 15, 60] {
             assert_eq!(
                 validate_autolock(&autolock_of(true, minutes), false).expect("in range"),
                 autolock_of(true, minutes)

@@ -10,11 +10,11 @@ const overlay = (id) => `[data-overlay="${id}"]`
 export const NESTED = [
   {
     id: 'select-in-dialog',
-    route: '/automations/alerts',
-    open: [{ query: { new: 'alert' } }],
-    parent: overlay('price-alert'),
+    route: '/automations',
+    open: [{ query: { new: 'save_share' } }],
+    parent: overlay('automation-save-share'),
     child: overlay('option-picker'),
-    openChild: [{ click: `${overlay('price-alert')} [data-slot="option-picker"]` }],
+    openChild: [{ click: `${overlay('automation-save-share')} [data-slot="option-picker"]` }],
     inside: `${overlay('option-picker')} [aria-pressed]`,
     insideCloses: true,
   },

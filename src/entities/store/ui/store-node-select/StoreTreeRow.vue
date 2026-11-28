@@ -7,6 +7,7 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 
 import { highlightParts, type WalletTreeItem } from '../../lib/wallet-tree'
+import TickBox from './TickBox.vue'
 
 /**
  * One line of the wallet tree (owner, 27.11): a 36 px row on a desktop, 44 px on a phone; the fold chevron, a bare
@@ -22,6 +23,8 @@ const props = defineProps<{
   tree: boolean
   search: string
   phone: boolean
+  /** Several wallets: a tick box on the right instead of the check mark. */
+  multi?: boolean
 }>()
 const emit = defineEmits<{ pick: []; toggle: [] }>()
 const { t } = useI18n()
@@ -60,7 +63,7 @@ const ROW = 'min-w-0 flex-1 justify-start gap-2 rounded-sm px-1.5 text-left font
     <Button
       type="button"
       variant="ghost"
-      :class="cn(ROW, props.phone ? 'h-11 text-base' : 'h-9 text-sm', props.picked && 'bg-accent', !props.item.row && 'text-muted-foreground')"
+      :class="cn(ROW, props.phone ? 'h-11 text-base' : 'h-9 text-sm', props.picked && !props.multi && 'bg-accent', !props.item.row && 'text-muted-foreground')"
       :aria-pressed="props.item.row ? props.picked : undefined"
       :aria-expanded="props.item.row ? undefined : props.open"
       :data-tree-row="true"
@@ -80,7 +83,8 @@ const ROW = 'min-w-0 flex-1 justify-start gap-2 rounded-sm px-1.5 text-left font
       <span v-if="props.item.row" class="shrink-0 text-sm tabular-nums">
         {{ props.item.row.balance }}
       </span>
-      <Check v-if="props.picked" class="size-4 shrink-0" aria-hidden="true" />
+      <TickBox v-if="props.multi && props.item.row" :on="props.picked" />
+      <Check v-else-if="props.picked" class="size-4 shrink-0" aria-hidden="true" />
     </Button>
   </div>
 </template>

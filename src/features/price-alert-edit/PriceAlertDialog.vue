@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
@@ -8,22 +8,26 @@ import { AssetInput, resolveTicker } from '@/entities/asset'
 import { FormField } from '@/shared/ui/form-field'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
-import { AmountInput } from '@/shared/ui/amount-input'
-import { OptionPicker } from '@/shared/ui/option-picker'
-import { SwitchRow } from '@/shared/ui/switch-row'
+import { AmountKeypad } from '@/shared/ui/amount-keypad'
+import { KeypadAmount } from '@/shared/ui/keypad-amount'
+import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { positiveAmount, required, useEditBase, useFormValidation } from '@/shared/lib/form'
 import { call } from '@/shared/api/ipc'
+import { decimalMark } from '@/shared/lib/decimal-mark'
+import { formatPct } from '@/shared/lib/format'
+import { useIsPhone } from '@/shared/lib/phone'
 import { PLANNING_KEYS } from '@/shared/lib/planning'
 
 import type { PriceAlertDialogProps } from './price-alert-edit.types'
 import { alertInputOf, alertInputOfFields, fieldsOfAlert, type AlertFields } from './lib/alert-fields'
+import { targetDelta } from './lib/target-delta'
 import { useCurrentPrice } from './model/use-current-price'
 
 /**
- * `New price alert` (Auto-2 · 11): asset and condition side by side, the
- * level with its currency inside the field and today's price under it, and
- * whether it fires once or on every crossing.
+ * «Оповещение о цене BTC» (phone 383287): above / below, the level as a big amount with its currency and, on a phone,
+ * the calculator keypad; today's price and the distance to the level under it; «Один раз / Каждый раз» chips.
+ * The asset field shows only while the asset is not known (a new alert opened from Automations).
  */
 const props = withDefaults(defineProps<PriceAlertDialogProps>(), { alert: null, storeId: null, preset: null })
 const open = defineModel<boolean>('open', { required: true })
@@ -31,7 +35,17 @@ const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const queryClient = useQueryClient()
 
+const CONDITIONS: AlertCondition[] = ['above', 'below']
+const REPEATS = [
+  { value: 'once', label: 'alert.onceChip' },
+  { value: 'every', label: 'alert.everyChip' },
+] as const
+const phone = useIsPhone()
+const pad = ref<InstanceType<typeof KeypadAmount>>()
+
 const asset = ref<AssetRef | null>(null)
+/** The asset came with the dialog (an alert being edited, a preset, an asset page): it is the title, not a field. */
+const fixedAsset = ref(false)
 const condition = ref<AlertCondition>('above')
 const price = ref('')
 const currency = ref('usd')
@@ -55,6 +69,7 @@ const currentFields = (): AlertFields => ({
 
 watch(open, async (isOpen) => {
   if (!isOpen) return
+  fixedAsset.value = Boolean(props.alert || props.preset)
   const preset = props.alert ? null : props.preset
   load(
     props.alert
@@ -77,6 +92,17 @@ function refreshFromOtherDevice() {
 }
 
 const current = useCurrentPrice(asset, currency)
+const delta = computed(() => targetDelta(current.value, price.value))
+const deltaText = computed(() => formatPct(delta.value, { signed: true, decimals: 1 }))
+const title = computed(() =>
+  asset.value ? t('alert.titleAsset', { symbol: asset.value.symbol }) : t(props.alert ? 'alert.edit' : 'alert.newPrice'),
+)
+function pickRepeat(value: unknown) {
+  if (value === 'once' || value === 'every') once.value = value === 'once'
+}
+function pickCondition(value: unknown) {
+  if (value === 'above' || value === 'below') condition.value = value
+}
 
 const form = useFormValidation(
   () => ({
@@ -109,42 +135,69 @@ const save = useMutation({
 </script>
 
 <template>
-  <Dialog overlay="price-alert" v-model:open="open" :title="props.alert ? t('alert.edit') : t('alert.newPrice')" size="form">
-    <form id="price-alert-form" class="grid gap-4" @submit.prevent="form.submit(save.mutate, $event)">
+  <Dialog overlay="price-alert" v-model:open="open" :title="title" size="form">
+    <form id="price-alert-form" class="grid gap-3" data-price-alert @submit.prevent="form.submit(save.mutate, $event)">
       <SyncChangedBanner v-if="edit.changedElsewhere.value" @refresh="refreshFromOtherDevice" />
-      <div class="grid items-start gap-4 sm:grid-cols-2">
-        <AssetInput v-model="asset" :label="t('alert.asset')" required :error="form.error('asset')" />
-        <FormField for="alert-condition" :label="t('alert.condition')" required>
-          <OptionPicker
-            id="alert-condition"
-            v-model="condition"
-            :title="t('alert.condition')"
-            :options="[{ value: 'above', label: t('alert.priceAbove') }, { value: 'below', label: t('alert.priceBelow') }]"
-          />
-        </FormField>
-      </div>
-      <FormField
-        for="alert-price"
-        :label="t('alert.value')"
-        required
-        :error="form.error('price') ?? form.error('currency')"
+      <AssetInput v-if="!fixedAsset" v-model="asset" :label="t('alert.asset')" required :error="form.error('asset')" />
+      <ToggleGroup
+        type="single"
+        variant="segmented"
+        :spacing="1"
+        class="w-full"
+        :aria-label="t('alert.condition')"
+        :model-value="condition"
+        data-alert-condition
+        @update:model-value="pickCondition"
       >
-        <template v-if="current !== null" #hint>
-          <i18n-t keypath="alert.now">
-            <template #price><Money :amount="current" :currency="currency" /></template>
-          </i18n-t>
-        </template>
-        <AmountInput id="alert-price" v-model="price" size="lg">
-          <template #suffix>
-            <CurrencyPicker id="alert-currency" v-model="currency" label="" chip />
-          </template>
-        </AmountInput>
+        <ToggleGroupItem v-for="value in CONDITIONS" :key="value" :value="value" class="flex-1" :data-alert-condition-item="value">
+          {{ t(value === 'above' ? 'alert.priceAbove' : 'alert.priceBelow') }}
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <FormField for="alert-price" :error="form.error('price') ?? form.error('currency')">
+        <KeypadAmount
+          id="alert-price"
+          ref="pad"
+          v-model="price"
+          :size="phone ? 'hero' : 'box'"
+          :invalid="Boolean(form.error('price'))"
+          :aria-label="t('alert.level')"
+          :class="phone && '[&_input]:text-hero [&_input]:text-center'"
+        >
+          <template #suffix><CurrencyPicker id="alert-currency" v-model="currency" label="" chip /></template>
+        </KeypadAmount>
       </FormField>
-      <SwitchRow id="alert-once" v-model="once" :label="t('alert.once')" />
+      <p v-if="current !== null" class="text-center text-sm text-muted-foreground" data-alert-now>
+        <i18n-t keypath="alert.now">
+          <template #price><Money :amount="current" :currency="currency" /></template>
+        </i18n-t>
+        <template v-if="delta !== null"> · {{ t('alert.toTarget', { delta: deltaText }) }}</template>
+      </p>
+      <ToggleGroup
+        type="single"
+        variant="chip"
+        :spacing="2"
+        class="flex-wrap justify-start"
+        :aria-label="t('alert.repeat')"
+        :model-value="once ? 'once' : 'every'"
+        data-alert-repeat
+        @update:model-value="pickRepeat"
+      >
+        <ToggleGroupItem v-for="choice in REPEATS" :key="choice.value" :value="choice.value" class="h-10 px-4 text-sm">
+          {{ t(choice.label) }}
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <AmountKeypad
+        v-if="phone"
+        :decimal-mark="decimalMark()"
+        class="[&_button]:h-12 [&_button]:text-keypad"
+        @digit="pad?.press({ kind: 'digit', value: $event })"
+        @decimal="pad?.press({ kind: 'decimal' })"
+        @backspace="pad?.press({ kind: 'backspace' })"
+        @operator="pad?.press({ kind: 'operator', value: $event })"
+      />
     </form>
     <template #footer>
-      <Button variant="outline" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
-      <Button class="max-md:h-11 max-md:flex-1" form="price-alert-form" type="submit" :disabled="save.isPending.value">{{ t('actions.save') }}</Button>
+      <Button class="max-md:h-11 flex-1" form="price-alert-form" type="submit" :disabled="save.isPending.value">{{ t('actions.save') }}</Button>
     </template>
   </Dialog>
 </template>

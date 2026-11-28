@@ -242,7 +242,6 @@ const save = useMutation({
     </div>
 
     <template #footer>
-      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button :disabled="save.isPending.value" @click="trySave($event)">{{ t('actions.save') }}</Button>
     </template>
   </Dialog>

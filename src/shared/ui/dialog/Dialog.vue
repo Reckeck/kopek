@@ -96,7 +96,7 @@ function focusFirstField(event: Event) {
         <slot />
       </div>
 
-      <!-- Phone: the footer's buttons share one line (Q23); a «footer-start» group keeps its own width. -->
+      <!-- Phone: the footer's buttons share one line (Q23), the primary action first (Q56). -->
       <footer
         v-if="$slots.footer"
         class="flex items-center justify-end gap-2 px-4 pt-0 pb-2 [&>button]:h-11 [&>button]:min-w-0 [&>button]:flex-1"

@@ -74,10 +74,11 @@ const days = computed(() => dayPeriodLabel(filter.value, locale.value) || undefi
 
 const tree = useStoreTree()
 const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
-const storeId = computed<string>({
-  get: () => (filter.value.scope.store_ids.length === 1 ? filter.value.scope.store_ids[0] : ''),
-  set: (id) => {
-    filter.value = { ...filter.value, scope: { store_ids: id ? [id] : [], include_children: true } }
+/** The «Все счета» chip ticks several wallets, as the dialog's «Счета» line does (board 1084356). */
+const scope = computed<StoreScope>({
+  get: () => filter.value.scope,
+  set: (next) => {
+    filter.value = { ...filter.value, scope: next }
   },
 })
 
@@ -126,7 +127,7 @@ function show() {
     </div>
     <div v-else class="flex min-w-0 flex-wrap items-center gap-2">
       <PeriodPicker v-model="period" :default-range="thisMonth" look="chip" :label="days" />
-      <StoreNodeSelect v-model="storeId" :nodes="nodes" variant="chip" :empty-label="t('filter.allStores')" :placeholder="t('filter.stores')" />
+      <StoreNodeSelect v-model:scope="scope" multiple :nodes="nodes" variant="chip" :empty-label="t('filter.allStores')" :placeholder="t('filter.stores')" />
       <Button
         variant="ghost"
         class="relative h-9 gap-1.5 rounded-full border border-border bg-card px-3 font-medium hover:bg-muted"

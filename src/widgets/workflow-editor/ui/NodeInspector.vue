@@ -137,7 +137,7 @@ const fieldError = (name: string) => {
         <Power class="size-4" />
         {{ props.node.data?.disabled ? t('workflow.inspector.enable') : t('workflow.inspector.disable') }}
       </Button>
-      <Button variant="outline" size="sm" class="text-destructive" @click="emit('remove')">
+      <Button variant="destructive" size="sm" @click="emit('remove')">
         <Trash2 class="size-4" />
         {{ t('workflow.inspector.remove') }}
       </Button>

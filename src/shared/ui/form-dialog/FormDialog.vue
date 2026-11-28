@@ -3,17 +3,16 @@ import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
-import { useIsPhone } from '@/shared/lib/phone'
 
 import type { FormDialogProps } from './form-dialog.types'
 
 /**
  * A dialog whose body is one form: Enter saves, the save button stays enabled
- * (only a save in flight disables it, with a spinner), Cancel closes.
+ * (only a save in flight disables it, with a spinner), the «×» closes (`withCancel` adds «Отмена»).
  *
  * The caller checks the fields: `@submit="form.submit(save.mutate, $event)"`
  * with `useFormValidation`, so a failed save points at the field to fix.
- * Extra buttons on the left of the footer go in `#footer-start`.
+ * Extra buttons after the save button go in `#footer-end` (the primary action stays first, Q56).
  */
 const props = withDefaults(defineProps<FormDialogProps>(), {
   open: undefined,
@@ -21,14 +20,12 @@ const props = withDefaults(defineProps<FormDialogProps>(), {
   size: 'sheet',
   submitLabel: undefined,
   pending: false,
-  phoneSubmitOnly: false,
+  withCancel: false,
   overlay: undefined,
-  cancelVariant: 'outline',
 })
 const emit = defineEmits<{ 'update:open': [boolean]; submit: [Event] }>()
 
 const { t } = useI18n()
-const phone = useIsPhone()
 </script>
 
 <template>
@@ -45,15 +42,13 @@ const phone = useIsPhone()
     </form>
 
     <template #footer>
-      <div v-if="$slots['footer-start']" class="flex items-center gap-2">
-        <slot name="footer-start" />
-      </div>
-      <!-- Boards 1000421, 525360: 44 px buttons sharing the width (Dialog's footer). Order: «Отмена», then the save. -->
-      <Button v-if="!(props.phoneSubmitOnly && phone)" :variant="props.cancelVariant" type="button" @click="emit('update:open', false)">
-        {{ t('actions.cancel') }}
-      </Button>
-      <Button :form="props.formId" type="submit" :disabled="props.pending" :loading="props.pending">
+      <!-- Boards 995163, 1000421: 44 px buttons sharing the width (Dialog's footer); the save first. -->
+      <Button :form="props.formId" type="submit" :disabled="props.pending" :loading="props.pending" data-form-dialog-submit>
         {{ props.submitLabel ?? t('actions.save') }}
+      </Button>
+      <slot name="footer-end" />
+      <Button v-if="props.withCancel" variant="outline" type="button" @click="emit('update:open', false)">
+        {{ t('actions.cancel') }}
       </Button>
     </template>
   </Dialog>

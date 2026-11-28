@@ -146,7 +146,7 @@ function save(event: Event) {
           <CloudDownload class="size-4" />
           {{ t('sources.refresh') }}
         </Button>
-        <ConfirmButton show-label class="h-11 w-full text-destructive" :label="t('sources.delete')" :confirm-label="t('sources.deleteConfirm')" @confirm="remove">
+        <ConfirmButton show-label class="h-11 w-full" :label="t('sources.delete')" :confirm-label="t('sources.deleteConfirm')" @confirm="remove">
           <Trash2 class="size-4" />
         </ConfirmButton>
       </div>

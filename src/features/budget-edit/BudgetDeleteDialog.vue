@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { Trash2 } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
@@ -32,10 +33,10 @@ function confirm() {
   <Dialog overlay="budget-delete" v-model:open="open" size="sm" :title="t('budget.deleteTitle', { name: props.name })">
     <p class="px-4 pb-2 text-sm text-muted-foreground" data-budget-delete-text>{{ t('budget.deleteText') }}</p>
     <template #footer>
-      <Button variant="outline" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button variant="destructive" class="max-md:h-11" :disabled="remove.isPending.value" data-budget-delete-confirm @click="confirm">
-        {{ t('actions.delete') }}
+        <Trash2 />{{ t('actions.delete') }}
       </Button>
+      <Button variant="outline" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
   </Dialog>
 </template>

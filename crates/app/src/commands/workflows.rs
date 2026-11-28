@@ -16,6 +16,7 @@ use mwt_usecases::ipc_contract::{
     SetWorkflowVarInput, ValidateWorkflowInput, WorkflowFromTemplateInput,
 };
 use mwt_usecases::service::Session;
+use mwt_usecases::usecases::planning::automations;
 use mwt_usecases::usecases::workflow::{records, runs};
 use mwt_workflow::service::records::{SavedWorkflow, WorkflowImportPreview};
 use mwt_workflow::service::tests_def::WorkflowTestResult;
@@ -211,7 +212,17 @@ pub async fn answer_workflow_wait(
     let ru = crate::scheduler::russian(&app);
     let report = with_vault_mut::<_, IpcError>(&state, |vault| {
         vault.set_notice_language(ru);
-        runs::answer_workflow_wait(vault, &input.id, input.yes, now_secs(), &zone)
+        match (input.stop_asking, input.yes) {
+            (true, true) => {
+                automations::answer_and_stop_asking(vault, &input.id, now_secs(), &zone)
+            }
+            (true, false) => Err(mwt_base::error::Error::InvalidInput(
+                "«never ask again» books the answer: it goes with \"yes\"".into(),
+            )),
+            (false, _) => {
+                runs::answer_workflow_wait(vault, &input.id, input.yes, now_secs(), &zone)
+            }
+        }
     })?;
     crate::scheduler::deliver(&app, report.notices.clone(), false);
     if !report.run.created.is_empty() {

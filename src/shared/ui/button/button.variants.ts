@@ -13,10 +13,11 @@ export const buttonVariants = cva(
           'hover:bg-[color-mix(in_oklab,var(--primary),var(--primary-foreground)_14%)]',
           'active:bg-[color-mix(in_oklab,var(--primary),var(--primary-foreground)_24%)]',
         ],
+        /** «Удалить» and other destructive actions (boards 971380, 466943, 1041047): a soft red fill, red text. */
         destructive: [
-          'bg-destructive text-destructive-foreground',
-          'hover:bg-[color-mix(in_oklab,var(--destructive),var(--destructive-foreground)_12%)]',
-          'active:bg-[color-mix(in_oklab,var(--destructive),var(--destructive-foreground)_22%)]',
+          'bg-destructive-soft text-destructive hover:text-destructive',
+          'hover:bg-[color-mix(in_oklab,var(--destructive-soft),var(--destructive)_10%)]',
+          'active:bg-[color-mix(in_oklab,var(--destructive-soft),var(--destructive)_18%)]',
         ],
         outline: [
           'border border-border bg-background',

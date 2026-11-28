@@ -122,9 +122,9 @@ function throwAway() {
       size="form"
     >
       <template #footer>
-        <Button variant="outline" class="max-md:w-full" @click="leaveOpen = false">{{ t('workflow.leave.stay') }}</Button>
-        <Button variant="outline" class="max-md:w-full" @click="throwAway">{{ t('workflow.leave.discard') }}</Button>
         <Button v-if="editor?.canDraft" class="max-md:w-full" :disabled="keeping" @click="keepDraft">{{ t('workflow.leave.draft') }}</Button>
+        <Button variant="outline" class="max-md:w-full" @click="throwAway">{{ t('workflow.leave.discard') }}</Button>
+        <Button variant="outline" class="max-md:w-full" @click="leaveOpen = false">{{ t('workflow.leave.stay') }}</Button>
       </template>
     </Dialog>
   </div>

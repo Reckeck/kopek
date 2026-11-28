@@ -1,0 +1,8 @@
+{
+  "alert.titleAsset": "Оповещение о цене {symbol}",
+  "alert.toTarget": "до цели {delta}",
+  "alert.onceChip": "Один раз",
+  "alert.everyChip": "Каждый раз",
+  "alert.repeat": "Повтор",
+  "alert.level": "Уровень цены"
+}

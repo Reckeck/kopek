@@ -72,9 +72,8 @@ const actions = computed(() => (card.value && !card.value.missing ? actionsOf(ca
               <Button
                 v-for="action in actions"
                 :key="action.id"
-                variant="outline"
+                :variant="action.destructive ? 'destructive' : 'outline'"
                 size="sm"
-                :class="action.destructive && 'text-destructive hover:text-destructive'"
                 :data-entity-action="action.id"
                 @click="action.run?.()"
               >

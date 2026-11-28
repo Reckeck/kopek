@@ -6,17 +6,20 @@ import { useEventListener } from '@vueuse/core'
 import { ArrowLeft, ArrowRightLeft, ExternalLink, Plus, ShoppingCart, Target } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
-import { CommandEmpty, CommandGroup, CommandItem, CommandShortcut, useCommand } from '@/shared/ui/command'
+import { CommandEmpty, CommandGroup, CommandItem, useCommand } from '@/shared/ui/command'
 import { ENTITY_ICONS, useEntityActions } from '@/shared/ui/entity-link'
 import { spendingOfCategory } from '@/shared/lib/entity-actions'
 import { entityKey, entityLocation, parseEntityKey } from '@/shared/lib/entity-link'
 import { formatDayMonthShort, formatMoney, formatMonthKey } from '@/shared/lib/format'
 import { hotkeyLabel } from '@/shared/lib/hotkeys'
+import { useCoarsePointer } from '@/shared/lib/phone'
 import { openQuickAdd } from '@/shared/lib/quick-add'
-import { txId, txKind, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
+import { txId, txKind, txMeta, txPrincipalLegs, txStoreId } from '@/shared/lib/transactions'
 import { useTxContext } from '@/shared/lib/tx-context'
 
+import PaletteRow from './PaletteRow.vue'
 import PaletteStart from './PaletteStart.vue'
+import { usePaletteLines } from './use-palette-lines'
 import { usePaletteRecent } from './use-palette-recent'
 import { usePaletteSearch } from './use-palette-search'
 
@@ -41,6 +44,8 @@ const { filterState } = useCommand()
 const search = computed(() => filterState.search)
 const found = usePaletteSearch(toRef(props, 'open'), search)
 const recent = usePaletteRecent(found.recent)
+const coarse = useCoarsePointer()
+const lines = usePaletteLines(computed(() => props.open && Boolean(search.value)))
 
 const router = useRouter()
 const go = (to: RouteLocationRaw) => props.run(() => void router.push(to))
@@ -72,7 +77,8 @@ function txRow(tx: Transaction) {
     id: txId(tx),
     payment: txKind(tx) === 'payment',
     label: meta.comment || (category ? context.categoryName(category) : t('entity.kind.tx')),
-    day: formatDayMonthShort(meta.timestamp),
+    /** Board 432447: «17 ноября · Тинькофф», the amount on the right. */
+    line: [formatDayMonthShort(meta.timestamp), context.storeName(txStoreId(tx))].filter(Boolean).join(' · '),
     amount: leg?.amount ?? null,
     currency: leg?.asset.symbol.toLowerCase(),
   }
@@ -154,52 +160,54 @@ useEventListener(window, 'contextmenu', (event: MouseEvent) => {
 
     <!-- Entities are listed only while searching: a full list would bury the screens and wallets. -->
     <CommandGroup v-for="group in found.groups.value" :key="group.kind" :heading="t(`palette.group.${group.kind}`)">
-      <CommandItem
+      <PaletteRow
         v-for="hit in group.items"
         :key="hit.id"
         :value="hit.id"
+        :icon="ENTITY_ICONS[hit.target.kind]"
+        :title="hit.label"
+        :subtitle="lines.lineOf(hit)"
         :data-entity="entityKey(hit.target)"
         :data-title="hit.label"
         :class="hit.archived && 'opacity-60'"
         @select="openTarget(hit.target)"
       >
-        <component :is="ENTITY_ICONS[hit.target.kind]" />
-        <span class="min-w-0 flex-1 truncate">{{ hit.label }}</span>
-        <span v-if="hit.target.kind === 'category'" class="shrink-0 text-muted-foreground tabular-nums">{{ monthNote(hit.target.id) }}</span>
+        <span v-if="hit.target.kind === 'category'" class="shrink-0 text-sm tabular-nums">{{ monthNote(hit.target.id) }}</span>
         <span class="sr-only">{{ t(`entity.kind.${hit.target.kind}`) }}</span>
-      </CommandItem>
+      </PaletteRow>
     </CommandGroup>
 
     <CommandGroup v-if="transactions.length" :heading="t('palette.transactions')">
       <!-- Matched by amount or wallet too: the row carries the typed text so the list filter keeps it. -->
-      <CommandItem
+      <PaletteRow
         v-for="row in transactions"
         :key="`${search}|${row.id}`"
         :value="`tx-${row.id}`"
+        :icon="row.payment ? ShoppingCart : ArrowRightLeft"
+        :title="row.label"
+        :subtitle="row.line"
         :data-entity="entityKey({ kind: 'tx', id: row.id })"
         :data-title="row.label"
         @select="openTarget({ kind: 'tx', id: row.id })"
       >
-        <ShoppingCart v-if="row.payment" />
-        <ArrowRightLeft v-else />
-        <span class="min-w-0 flex-1 truncate">{{ row.label }} · {{ row.day }}</span>
-        <Money v-if="row.amount" class="shrink-0 text-muted-foreground" :amount="row.amount" :currency="row.currency" :convert="false" />
+        <Money v-if="row.amount" class="shrink-0 text-sm font-medium" :amount="row.amount" :currency="row.currency" :convert="false" />
         <span class="sr-only">{{ search }}</span>
-      </CommandItem>
+      </PaletteRow>
     </CommandGroup>
 
     <CommandGroup v-if="category" :heading="t('palette.actions')" data-palette-category-actions>
-      <CommandItem :value="`category-record-${category.target.id}`" @select="recordInto(category.target.id)">
-        <Plus />
-        <span class="min-w-0 flex-1 truncate">{{ t('palette.recordInto', { name: category.label }) }}</span>
-        <CommandShortcut class="tracking-normal">{{ hotkeyLabel('saveAndNext') }}</CommandShortcut>
+      <PaletteRow
+        :value="`category-record-${category.target.id}`"
+        :icon="Plus"
+        :title="t('palette.recordInto', { name: category.label })"
+        :subtitle="coarse ? undefined : hotkeyLabel('saveAndNext')"
+        @select="recordInto(category.target.id)"
+      >
         <span class="sr-only">{{ search }}</span>
-      </CommandItem>
-      <CommandItem :value="`category-limit-${category.target.id}`" @select="limitOn(category.target.id)">
-        <Target />
-        <span class="min-w-0 flex-1 truncate">{{ t('palette.limitOn', { name: category.label }) }}</span>
+      </PaletteRow>
+      <PaletteRow :value="`category-limit-${category.target.id}`" :icon="Target" :title="t('palette.limitOn', { name: category.label })" @select="limitOn(category.target.id)">
         <span class="sr-only">{{ search }}</span>
-      </CommandItem>
+      </PaletteRow>
     </CommandGroup>
   </template>
 

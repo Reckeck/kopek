@@ -16,6 +16,7 @@ import { useWorkflowActions } from '../../model/use-workflow-actions'
 /**
  * «Записать?» (phone 485343, desktop 1032085): what the rule offers — where the money goes, the day and the sum —
  * with «Да, записать» and «Пропустить». The run books the values it saved, so the sum is shown, not edited.
+ * «Больше не спрашивать» (an automation only, not a scheme) books it and switches the rule to book by itself.
  */
 const props = defineProps<{ entry: JournalEntry | null; storeName: (id: string) => string }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -33,10 +34,13 @@ const line = computed(() => [props.entry ? formatDayMonth(props.entry.at) : '', 
   .filter(Boolean)
   .join(' · '))
 
-function answer(yes: boolean) {
+/** A scheme's question is part of its graph: only an automation's form can drop it. */
+const canStopAsking = computed(() => props.entry?.kind === 'repeat')
+
+function answer(yes: boolean, stopAsking = false) {
   const id = props.entry?.wait_id
   if (!id) return
-  answerWait.mutate({ id, yes }, { onSuccess: () => (open.value = false) })
+  answerWait.mutate({ id, yes, stop_asking: stopAsking || undefined }, { onSuccess: () => (open.value = false) })
 }
 </script>
 
@@ -67,6 +71,16 @@ function answer(yes: boolean) {
           {{ t('automations.confirm.skipOnce') }}
         </Button>
       </div>
+      <Button
+        v-if="canStopAsking"
+        variant="ghost"
+        class="h-11 w-full text-base font-medium"
+        :disabled="answerWait.isPending.value"
+        data-automation-stop-asking
+        @click="answer(true, true)"
+      >
+        {{ t('automations.confirm.stopAsking') }}
+      </Button>
     </div>
   </Dialog>
 </template>

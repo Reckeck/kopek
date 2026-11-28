@@ -11,7 +11,7 @@ use crate::model::vault::now_iso;
 use crate::planning::envelopes::{
     EnvelopeDraft, GoalFunding, check_draft_against, check_draft_name, new_envelope,
     plan_fund_envelope, plan_fund_goal, plan_move_between_envelopes, plan_update_envelope,
-    settle_envelopes as settle,
+    plan_withdraw_goal, settle_envelopes as settle,
 };
 use crate::service::Session;
 use mwt_model::VaultDoc;
@@ -155,6 +155,19 @@ pub fn fund_goal(
     };
     fund_envelope(vault, &id, funding.take)?;
     Ok(funding.take)
+}
+
+/// «Вернуть из цели»: up to `amount` of what the goal holds in `store_id` goes
+/// back to the wallet's free money. Returns what was released.
+pub fn withdraw_from_goal(
+    vault: &mut Session,
+    goal_id: &str,
+    store_id: &StoreId,
+    amount: Amount,
+) -> Result<Amount> {
+    let withdrawal = plan_withdraw_goal(&vault.doc, goal_id, store_id, amount)?;
+    fund_envelope(vault, &withdrawal.envelope_id, -withdrawal.take)?;
+    Ok(withdrawal.take)
 }
 
 /// Give every envelope its opening entry and re-derive `allocated` from the

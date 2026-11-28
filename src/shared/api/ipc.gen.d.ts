@@ -133,7 +133,12 @@ type AnswerWorkflowWaitInput = { id: string,
 /**
  * "Yes" (true) or "No" (false).
  */
-yes: boolean, };
+yes: boolean, 
+/**
+ * «Больше не спрашивать» with "yes": the automation books without the
+ * question from now on. Refused with "no".
+ */
+stop_asking?: boolean, };
 
 /**
  * Preferences that follow the *user*, not the vault: they must survive opening
@@ -476,7 +481,12 @@ type AttachmentKind = "file" | "link";
 /**
  * Sleep and the lock screen always close the vault, so there is no field for them.
  */
-type AutolockSettings = { enabled: boolean, minutes: number, };
+type AutolockSettings = { enabled: boolean, 
+/**
+ * Idle minutes: 1 or 5-60; `0` = at once when the window is minimised or
+ * hidden (on Android, when the app leaves the screen), with no idle timer.
+ */
+minutes: number, };
 
 /**
  * An automation as the app shows it: a workflow built from an

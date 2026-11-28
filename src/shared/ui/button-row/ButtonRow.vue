@@ -3,8 +3,10 @@ import { cn } from '@/shared/lib/utils'
 
 /**
  * A row of actions meant as ONE line (Q23): equal columns that share the container's width, never a wrap.
- * Children are `Button`s of one look (all `outline`, or a filled primary + `outline`): a `ghost` one among filled
- * neighbours reads as a stray label (owner, 28.11) — a destructive action is `outline` + `text-destructive`, last.
+ * Children are `Button`s with a background (filled primary, `outline`, `destructive`): a `ghost` one among filled
+ * neighbours reads as a stray label (owner, 28.11). Order follows the boards (Q56): the primary action first, the
+ * secondary ones after it; «Удалить» is `destructive` (soft red fill, red text, trash icon) and stands where the board
+ * puts it — first in a confirmation («Удалить · Отмена»), after the primary elsewhere.
  * Text is cut with an ellipsis before it would wrap.
  * Too many or too long labels for the width: use `stack` (the first button full width, the rest in a row below)
  * or move the extras into a «⋯» menu instead of letting the row wrap.

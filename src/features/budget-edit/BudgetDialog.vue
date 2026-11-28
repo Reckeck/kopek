@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Trash2 } from 'lucide-vue-next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { Button } from '@/shared/ui/button'
@@ -208,12 +209,6 @@ function submit(event: Event) {
     </form>
 
     <template #footer>
-      <Button v-if="onePage" variant="outline" class="mr-auto text-destructive hover:text-destructive max-md:h-11" data-budget-delete @click="deleteOpen = true">
-        {{ t('budget.deleteEllipsis') }}
-      </Button>
-      <Button variant="outline" class="max-md:h-11" @click="step === 1 || onePage ? (open = false) : (step = 1)">
-        {{ step === 1 || onePage ? t('actions.cancel') : t('actions.back') }}
-      </Button>
       <Button
         form="budget-form"
         type="submit"
@@ -223,6 +218,10 @@ function submit(event: Event) {
         :data-wizard-save="step === 2 || onePage || undefined"
       >
         {{ step === 1 && !onePage ? t('actions.next') : t('actions.save') }}
+      </Button>
+      <Button v-if="step === 2 && !onePage" variant="outline" class="max-md:h-11" @click="step = 1">{{ t('actions.back') }}</Button>
+      <Button v-if="onePage" variant="destructive" class="max-md:h-11" data-budget-delete @click="deleteOpen = true">
+        <Trash2 />{{ t('budget.deleteEllipsis') }}
       </Button>
     </template>
   </Dialog>

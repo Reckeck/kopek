@@ -69,7 +69,6 @@ const QUIET = 'focus-visible:border-foreground focus-visible:ring-0 focus-visibl
     :description="t('subAccount.in', { name: props.parent.name })"
     :submit-label="t('subAccount.create')"
     :pending="create.isPending.value"
-    phone-submit-only
     @submit="form.submit(save, $event)"
   >
     <div class="grid gap-3" data-new-sub-account>

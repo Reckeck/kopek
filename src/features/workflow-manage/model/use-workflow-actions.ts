@@ -161,7 +161,7 @@ export function useWorkflowActions() {
   })
 
   const answerWait = useMutation({
-    mutationFn: (input: { id: string; yes: boolean }) => call<RunReport>('answer_workflow_wait', { input }),
+    mutationFn: (input: AnswerWorkflowWaitInput) => call<RunReport>('answer_workflow_wait', { input }),
     onSuccess: (report) => {
       announce(report, false)
       refresh(true)

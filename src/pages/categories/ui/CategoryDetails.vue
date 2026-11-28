@@ -95,7 +95,7 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
         <component :is="category.archived ? ArchiveRestore : Archive" class="size-4" />
         {{ t(category.archived ? 'categoriesScreen.actions.restore' : 'categoriesScreen.actions.archive') }}
       </Button>
-      <Button variant="outline" class="gap-1.5 text-destructive hover:text-destructive" data-category-delete @click="emit('delete')">
+      <Button variant="destructive" class="gap-1.5" data-category-delete @click="emit('delete')">
         <Trash2 class="size-4" />{{ t('actions.delete') }}
       </Button>
     </ButtonRow>

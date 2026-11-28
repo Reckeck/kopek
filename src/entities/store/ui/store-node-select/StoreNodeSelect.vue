@@ -11,6 +11,7 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
 
+import { checkedStores, toggleStore } from '../../lib/multi-scope'
 import { walletRow } from '../../lib/wallet-option'
 import { walletTreeGroups } from '../../lib/wallet-tree'
 import StoreTreeList from './StoreTreeList.vue'
@@ -34,6 +35,8 @@ type Variant = 'field' | 'plate' | 'inline' | 'chip' | 'row'
  * `nodes` is a flat list: a sub-account is listed only when the caller passes it.
  * `emptyLabel` makes the pick optional: a first row with that label clears it.
  * A caller's own `#trigger` (one focusable element) replaces the button, e.g. a settings row.
+ * `multiple` (the Operations filter, board 1084356): `v-model:scope` holds several wallets, every line has a tick box,
+ * a tap ticks or unticks the wallet with its sub-accounts and the picker stays open; `emptyLabel` is «all».
  */
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
@@ -48,10 +51,13 @@ const props = withDefaults(
     rowLabel?: string
     /** Before a picked wallet's name on a `plate` («На счёт: Тинькофф · Карта», board 849569). */
     prefix?: string
+    /** Several wallets through `v-model:scope` instead of one id. */
+    multiple?: boolean
   }>(),
-  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined, rowLabel: '', prefix: '' },
+  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined, rowLabel: '', prefix: '', multiple: false },
 )
 const model = defineModel<string>({ default: '' })
+const scope = defineModel<StoreScope>('scope', { default: () => ({ store_ids: [], include_children: true }) })
 const attrs = useAttrs()
 const { t } = useI18n()
 const settings = useSettingsStore()
@@ -72,7 +78,12 @@ const entries = computed(() =>
     kindIcon: storeIcon({ kind: node.store.kind, sub_type: null }),
   })),
 )
-const current = computed(() => entries.value.find((entry) => entry.row.id === model.value)?.row)
+/** One wallet: the picked one; several: the only one named, if one. */
+const single = computed(() => (props.multiple ? (scope.value.store_ids.length === 1 ? scope.value.store_ids[0] : '') : model.value))
+const current = computed(() => entries.value.find((entry) => entry.row.id === single.value)?.row)
+const checked = computed(() => (props.multiple ? checkedStores(props.nodes, scope.value) : null))
+/** What the list marks as picked: one id, or with several wallets `''` («all» ticked) and no single line otherwise. */
+const listPicked = computed(() => (props.multiple ? (scope.value.store_ids.length ? null : '') : model.value))
 const groups = computed(() =>
   walletTreeGroups(entries.value).map((group) => ({
     ...group,
@@ -87,6 +98,8 @@ const captionText = computed(() =>
 const label = computed(() => {
   const name = props.variant === 'plate' || props.variant === 'inline' ? current.value?.fullName : current.value?.title
   if (props.prefix && props.variant === 'plate') return `${props.prefix} ${name ?? props.placeholder ?? t('quickAdd.pickStore')}`
+  const many = props.multiple ? scope.value.store_ids.length : 0
+  if (many > 1) return t('filter.storesCount', { n: many })
   return name ?? props.emptyLabel ?? props.placeholder ?? t('quickAdd.pickStore')
 })
 /** One trigger for every look, so the field is never swapped for another control (rule 17). */
@@ -108,6 +121,10 @@ const triggerClass = computed(() =>
 )
 
 function pick(id: string) {
+  if (props.multiple) {
+    scope.value = id ? toggleStore(props.nodes, scope.value, id) : { store_ids: [], include_children: true }
+    return
+  }
   model.value = id
   open.value = false
 }
@@ -162,7 +179,8 @@ function pick(id: string) {
     </template>
     <StoreTreeList
       :groups="groups"
-      :picked="model"
+      :picked="listPicked"
+      :checked="checked"
       :search="search"
       :empty-label="props.emptyLabel"
       :phone="phone"

@@ -36,7 +36,7 @@ function confirm() {
 </script>
 
 <template>
-  <Button v-bind="$attrs" :variant="props.quiet ? 'ghost' : 'outline'" data-goal-delete @click="open = true">
+  <Button v-bind="$attrs" :variant="props.quiet ? 'ghost' : 'destructive'" data-goal-delete @click="open = true">
     <Trash2 v-if="!props.quiet" class="size-4" />
     {{ props.label ?? t('actions.delete') }}
   </Button>
@@ -50,10 +50,10 @@ function confirm() {
       <p class="text-muted-foreground">{{ rest }}</p>
     </div>
     <template #footer>
-      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button variant="destructive" :disabled="remove.isPending.value" data-goal-delete-confirm @click="confirm">
-        {{ t('goalDelete.confirm') }}
+        <Trash2 />{{ t('goalDelete.confirm') }}
       </Button>
+      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
   </Dialog>
 </template>

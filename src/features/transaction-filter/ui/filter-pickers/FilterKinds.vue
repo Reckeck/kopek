@@ -43,8 +43,8 @@ function toggle(kind: TxKind) {
       <Check v-if="kinds.includes(kind)" class="size-4 shrink-0" />
     </Button>
     <template #footer>
-      <Button type="button" variant="outline" size="sm" :disabled="kinds.length === 0" @click="kinds = []">{{ t('period.reset') }}</Button>
       <Button type="button" size="sm" @click="open = false">{{ t('period.done') }}</Button>
+      <Button type="button" variant="outline" size="sm" :disabled="kinds.length === 0" @click="kinds = []">{{ t('period.reset') }}</Button>
     </template>
   </AdaptivePanel>
 </template>

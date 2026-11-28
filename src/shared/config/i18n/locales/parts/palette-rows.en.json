@@ -1,0 +1,8 @@
+{
+  "palette.line.owesMe": "owes you {amount}",
+  "palette.line.iOwe": "you owe {amount}",
+  "palette.line.settled": "settled up",
+  "whatsNew.dialogsQ56.title": "Dialogs and search as in the mockup",
+  "whatsNew.dialogsQ56.buttons": "A dialog's main button comes first; forms close with the cross, without «Cancel»; «Delete» is a soft red button with a bin",
+  "whatsNew.dialogsQ56.search": "Ctrl+K: every row has its icon in a circle and a second line — an operation's date and account, a person's balance, a category's group, a page's section, a command's key"
+}

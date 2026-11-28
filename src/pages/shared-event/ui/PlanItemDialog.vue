@@ -73,7 +73,6 @@ function submit(event: Event) {
     :title="t('eventScreen.planAdd.title')"
     :submit-label="t('eventScreen.planAdd.submit')"
     :pending="add.isPending.value"
-    phone-submit-only
     @submit="submit"
   >
     <FormField for="event-plan-title" :label="t('eventScreen.purchase.what')" required :error="form.error('title')">

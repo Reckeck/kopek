@@ -249,6 +249,43 @@ pub fn plan_fund_goal(
     })
 }
 
+/// What `withdraw_from_goal` will do: the goal's envelope in the wallet and
+/// how much of it goes back to free money.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GoalWithdrawal {
+    pub envelope_id: String,
+    pub take: Amount,
+}
+
+/// Take up to `amount` back from what the goal holds in `store_id` («Вернуть
+/// из цели»): at most what its envelope there holds. A goal with nothing put
+/// aside in that wallet is refused.
+pub fn plan_withdraw_goal(
+    doc: &VaultDoc,
+    goal_id: &str,
+    store_id: &StoreId,
+    amount: Amount,
+) -> Result<GoalWithdrawal> {
+    if !amount.is_positive() {
+        return Err(Error::InvalidInput("the amount must be positive".into()));
+    }
+    if !doc.goals.iter().any(|goal| goal.id == goal_id) {
+        return Err(Error::Missing(format!("goal {goal_id}")));
+    }
+    doc.envelopes
+        .iter()
+        .find(|envelope| {
+            envelope.store_id == store_id.as_str()
+                && envelope.goal_id.as_deref() == Some(goal_id)
+                && envelope.allocated.is_positive()
+        })
+        .map(|envelope| GoalWithdrawal {
+            envelope_id: envelope.id.clone(),
+            take: amount.min(envelope.allocated),
+        })
+        .ok_or_else(|| Error::InvalidInput("the goal holds nothing in this wallet".into()))
+}
+
 /// Value of the envelopes linked to a goal, in `currency` at `now`.
 pub fn envelope_saved_for_goal(
     books: &Books<'_>,

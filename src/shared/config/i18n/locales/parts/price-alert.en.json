@@ -1,0 +1,8 @@
+{
+  "alert.titleAsset": "{symbol} price alert",
+  "alert.toTarget": "to target {delta}",
+  "alert.onceChip": "Once",
+  "alert.everyChip": "Every time",
+  "alert.repeat": "Repeat",
+  "alert.level": "Price level"
+}

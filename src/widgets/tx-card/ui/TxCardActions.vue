@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Trash2 } from 'lucide-vue-next'
 
 import { txEditRequest, txRepeatRequest } from '@/features/transaction-create'
 import { useTxDelete } from '@/features/transaction-delete'
-import { useIsPhone } from '@/shared/lib/phone'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
@@ -19,7 +19,6 @@ const props = defineProps<{ tx: Transaction }>()
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
-const phone = useIsPhone()
 const edit = computed(() => txEditRequest(props.tx))
 const repeat = computed(() => txRepeatRequest(props.tx))
 const remove = useTxDelete(() => emit('close'))
@@ -36,14 +35,8 @@ const OUTLINE = 'border-border-strong bg-card'
       <Button variant="outline" :class="[BUTTON, OUTLINE]" :disabled="!repeat" data-tx-card-repeat @click="repeat && openQuickAdd(repeat)">
         {{ t('txCard.repeat') }}
       </Button>
-      <Button
-        :variant="phone ? 'secondary' : 'outline'"
-        :class="[BUTTON, phone ? 'bg-destructive-soft text-destructive hover:bg-destructive-soft' : [OUTLINE, 'text-destructive hover:text-destructive']]"
-        :loading="remove.isPending.value"
-        data-tx-card-delete
-        @click="remove.mutate(props.tx)"
-      >
-        {{ t('actions.delete') }}
+      <Button variant="destructive" :class="BUTTON" :loading="remove.isPending.value" data-tx-card-delete @click="remove.mutate(props.tx)">
+        <Trash2 />{{ t('actions.delete') }}
       </Button>
     </ButtonRow>
     <p v-if="!edit" class="text-xs text-muted-foreground" data-tx-card-no-edit>{{ t('opCard.cannotEdit') }}</p>

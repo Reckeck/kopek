@@ -43,8 +43,8 @@ const clean = (value: string | number) => String(value).trim() || null
       </div>
     </div>
     <template #footer>
-      <Button type="button" variant="outline" size="sm" :disabled="!min && !max" @click="(min = null), (max = null)">{{ t('period.reset') }}</Button>
       <Button type="button" size="sm" @click="open = false">{{ t('period.done') }}</Button>
+      <Button type="button" variant="outline" size="sm" :disabled="!min && !max" @click="(min = null), (max = null)">{{ t('period.reset') }}</Button>
     </template>
   </AdaptivePanel>
 </template>

@@ -225,6 +225,23 @@ pub async fn fund_goal(
     })
 }
 
+/// «Вернуть из цели»: release up to `amount` of what the goal holds in a
+/// wallet back to its free money; returns what was released.
+#[tauri::command]
+pub async fn withdraw_goal(
+    input: FundGoalInput,
+    state: State<'_, AppState>,
+) -> Result<Amount, IpcError> {
+    with_vault_mut(&state, |vault| {
+        envelopes::withdraw_from_goal(
+            vault,
+            &input.goal_id,
+            &StoreId::from(input.store_id),
+            input.amount,
+        )
+    })
+}
+
 #[tauri::command]
 pub async fn move_between_envelopes(
     input: MoveEnvelopeInput,
@@ -307,4 +324,4 @@ pub async fn property_set_revalue(
     })
 }
 
-ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, vehicle_update_mileage, vehicle_service_done, property_set_revalue]);
+ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, vehicle_update_mileage, vehicle_service_done, property_set_revalue]);

@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/button'
 /**
  * The «all / any» row at the top of a picker sheet: the same indent and round icon as the item rows under it, so the
  * first row does not read as a stray line of text. `compact`: the 36 px row (44 px on touch) of a dense picker (the wallet tree)
- * with a 24 px circle.
+ * with a 24 px circle. The default slot goes on the right (a tick box).
  */
 const props = withDefaults(defineProps<{ label: string; active: boolean; icon?: Component; compact?: boolean }>(), {
   icon: () => Layers,
@@ -33,5 +33,7 @@ const emit = defineEmits<{ pick: [] }>()
       <component :is="props.icon" aria-hidden="true" />
     </span>
     <span class="truncate">{{ props.label }}</span>
+    <!-- What stands on the right of the row: the tick box of a several-wallets picker (board 1084356). -->
+    <span v-if="$slots.default" class="ms-auto flex shrink-0"><slot /></span>
   </Button>
 </template>

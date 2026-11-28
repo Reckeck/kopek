@@ -66,8 +66,12 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
   props.selection.clear()
 })
 
-const PHONE_BUTTON = 'h-11 flex-1 rounded-md border-border-strong bg-card px-3 text-base'
-const DESK_BUTTON = 'h-9 gap-2 rounded-sm border-border-strong bg-card px-3.5 font-medium [&_svg]:size-4.5'
+const PHONE_SIZE = 'h-11 flex-1 rounded-md px-3 text-base'
+const DESK_SIZE = 'h-9 gap-2 rounded-sm px-3.5 font-medium [&_svg]:size-4.5'
+/** The outline buttons sit on the bar: the card's fill, the strong rule; «Удалить» keeps its soft red fill (Q56). */
+const OUTLINE = 'border-border-strong bg-card'
+const PHONE_BUTTON = `${PHONE_SIZE} ${OUTLINE}`
+const DESK_BUTTON = `${DESK_SIZE} ${OUTLINE}`
 </script>
 
 <template>
@@ -83,13 +87,8 @@ const DESK_BUTTON = 'h-9 gap-2 rounded-sm border-border-strong bg-card px-3.5 fo
     <div class="flex gap-2">
       <Button variant="outline" :class="PHONE_BUTTON" @click="pick('category')">{{ t('bulk.category') }}</Button>
       <Button variant="outline" :class="PHONE_BUTTON" data-tx-bulk-more @click="menuOpen = true">{{ t('actions.more') }}</Button>
-      <Button
-        variant="outline"
-        :class="[PHONE_BUTTON, 'text-destructive hover:text-destructive']"
-        :loading="remove.isPending.value"
-        @click="remove.mutate(ids())"
-      >
-        {{ t('bulk.delete') }}
+      <Button variant="destructive" :class="PHONE_SIZE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
+        <Trash2 />{{ t('bulk.delete') }}
       </Button>
     </div>
     <TxBulkMenu v-model:open="menuOpen" :actions="actions" :title="menuTitle">
@@ -114,12 +113,7 @@ const DESK_BUTTON = 'h-9 gap-2 rounded-sm border-border-strong bg-card px-3.5 fo
     <Button variant="outline" :class="DESK_BUTTON" :disabled="count < 2" :loading="link.isPending.value" @click="link.mutate(ids())">
       <Link />{{ t('bulk.link') }}
     </Button>
-    <Button
-      variant="outline"
-      :class="[DESK_BUTTON, 'border-destructive/40 text-destructive hover:text-destructive']"
-      :loading="remove.isPending.value"
-      @click="remove.mutate(ids())"
-    >
+    <Button variant="destructive" :class="DESK_SIZE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
       <Trash2 />{{ t('bulk.delete') }}
     </Button>
     <Kbd>Esc</Kbd>

@@ -1,6 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+
+const phone = ref(false)
+vi.mock('@/shared/lib/phone', () => ({ useIsPhone: () => phone }))
 
 import StoreNodeSelect from './StoreNodeSelect.vue'
 
@@ -18,7 +22,7 @@ const NODES = [node('root', 'Bank', ['Bank']), node('child', 'Card', ['Bank', 'C
 /** Unmounted before the body is cleared: wiping the DOM under a live teleport made a later unmount throw. */
 const mounted: { unmount: () => void }[] = []
 
-async function open(props: { modelValue: string; emptyLabel?: string }) {
+async function open(props: { modelValue?: string; emptyLabel?: string; multiple?: boolean; nodes?: StoreTreeNode[] }) {
   const wrapper = mount(StoreNodeSelect, { props: { nodes: NODES, ...props }, attachTo: document.body })
   mounted.push(wrapper)
   await wrapper.find('button').trigger('click')
@@ -69,5 +73,44 @@ describe('StoreNodeSelect', () => {
     parent?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
     await flushPromises()
     expect(rows().find((row) => row.dataset.treeKey === parent?.dataset.treeKey)?.dataset.treeOpen).toBe('false')
+  })
+
+  describe.each([
+    ['desktop', false],
+    ['phone', true],
+  ])('a parent with children on a %s', (_name, isPhone) => {
+    const SUBS = [
+      node('bybit', 'Bybit', ['Bybit']),
+      node('futures', 'Futures', ['Bybit', 'Futures']),
+      node('earn', 'Earn', ['Bybit', 'Earn']),
+      node('funding', 'Funding', ['Bybit', 'Funding']),
+    ]
+    /** The same list as the goal dialog's: the parent and its children, plus a repeat of each child (a flattened tree). */
+    const REPEATED = [...SUBS, ...SUBS.slice(1)]
+    const keys = () =>
+      rows()
+        .filter((row) => row.dataset.treeKey)
+        .map((row) => row.dataset.treeKey)
+
+    beforeEach(() => {
+      phone.value = isPhone
+    })
+
+    it.each([
+      ['single', false],
+      ['multiple', true],
+    ])('lists every child once in %s mode', async (_mode, multiple) => {
+      await open({ nodes: SUBS, multiple })
+      expect(keys()).toHaveLength(4)
+      expect(new Set(keys()).size).toBe(4)
+    })
+
+    it.each([
+      ['single', false],
+      ['multiple', true],
+    ])('lists every child once in %s mode when the list repeats them', async (_mode, multiple) => {
+      await open({ nodes: REPEATED, multiple })
+      expect(keys()).toHaveLength(4)
+    })
   })
 })

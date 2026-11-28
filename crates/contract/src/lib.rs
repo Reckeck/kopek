@@ -2869,6 +2869,11 @@ pub struct AnswerWorkflowWaitInput {
     pub id: String,
     /// "Yes" (true) or "No" (false).
     pub yes: bool,
+    /// «Больше не спрашивать» with "yes": the automation books without the
+    /// question from now on. Refused with "no".
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub stop_asking: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

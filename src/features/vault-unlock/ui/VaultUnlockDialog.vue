@@ -109,7 +109,6 @@ watch(
     </form>
 
     <template #footer>
-      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button form="unlock-form" type="submit" :disabled="busy" :loading="busy">
         {{ t('auth.enter') }}
       </Button>

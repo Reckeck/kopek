@@ -265,6 +265,7 @@ applied as before (old frontends, the JSON editor). Nothing in the vault file ch
 | `update_envelope` | `UpdateEnvelopeInput { id, draft }` | `Envelope` |
 | `fund_envelope` | `FundEnvelopeInput { id, amount }` | `Envelope` — `>0` sets aside from the free remainder (`INSUFFICIENT_FUNDS` if short), `<0` returns |
 | `fund_goal` | `FundGoalInput { goal_id, store_id, amount }` | `Amount` — sets aside for a goal in its wallet up to `amount` in the goal's currency: the goal's envelope is created on the first contribution, only the free remainder is taken (may return less or `0`); a wallet without this currency — `INVALID_INPUT` |
+| `withdraw_goal` | `FundGoalInput { goal_id, store_id, amount }` | `Amount` — «Вернуть из цели»: releases up to `amount` of what the goal's envelope in that wallet holds back to free money and returns what was released; nothing put aside there — `INVALID_INPUT`, unknown goal — `MISSING` |
 | `move_between_envelopes` | `MoveEnvelopeInput { from, to, amount }` | — (one wallet and asset) |
 | `delete_envelope` | `id` | — |
 | `move_store` | `MoveStoreInput { id, parent_id? }` | `Store` — moving a sub-account; `parent_id: null` = "make a separate wallet"; a root is not moved |
@@ -643,7 +644,7 @@ The graph is stored in the vault as JSON (`WorkflowGraph { version, nodes, edges
 | `save_workflow_draft` | `SaveWorkflowDraftInput { id, graph }` | `Workflow` — puts the editor's unsaved edits aside into `draft { saved_at, graph }`; the saved graph and runs are not touched |
 | `discard_workflow_draft` | `id` | `Workflow` — deletes the draft; `save_workflow` deletes it by itself |
 | `list_workflow_waits` | — | `Vec<WorkflowWait>` — sleeping runs: `kind: timer` ("Wait") and `kind: confirm` (the "Wait for confirmation" question, `question`, `resume_at` — the deadline or empty) |
-| `answer_workflow_wait` | `AnswerWorkflowWaitInput { id, yes }` | `RunReport` — an answer to the question: the run continues at once along the "Yes"/"No" branch; sends `workflows-ran` |
+| `answer_workflow_wait` | `AnswerWorkflowWaitInput { id, yes, stop_asking? }` | `RunReport` — an answer to the question: the run continues at once along the "Yes"/"No" branch; sends `workflows-ran`. `stop_asking` (with `yes` only, «Больше не спрашивать»): the automation then books without the question (its graph is rebuilt with `asks: false`); refused up front for a scheme or while its template's distribution rule asks |
 | `confirm_workflow_queued` | `id` | `Vec<Transaction>` — all transactions of the batch together or none |
 | `discard_workflow_queued` | `id` | `()` |
 | `list_workflow_vars` | — | `Vec<WorkflowVar { scope, name, value (WfValue JSON), updated_at }>` |
@@ -687,7 +688,7 @@ with crypto data below level 3, or the external copy is protected more cheaply),
 | Command | Input | Output |
 |---|---|---|
 | `security_state` | — | `SecurityState { level, min_allowed_level, has_device_keys, autolock, biometric, pin_retry_after_secs? }`; the level is not stored, it comes from the vault container (a locked vault: the selected file's header, `min_allowed_level` = `level`); `pin_retry_after_secs` only at level 2 while a wait is due; `biometric` is `unavailable` below level 3 and where the OS has no hardware-bound store (Linux, Android, Windows for now) |
-| `set_autolock` | `AutolockSettings { enabled, minutes }` | `AutolockSettings`; sleep and the lock screen always close the vault, there is no field for that |
+| `set_autolock` | `AutolockSettings { enabled, minutes }` | `AutolockSettings`; `minutes` is 1 or 5-60, or `0` = at once when the window is minimised or hidden (Android: when the app leaves the screen, even with a running sync); sleep and the lock screen always close the vault, there is no field for that |
 | `autolock_activity` | — | `()` — the user is active, the idle timer starts over |
 | `autolock_hold_for_picker` | — | `()` — a webview file input or camera is about to open: for at most 5 minutes (or until the app is back in the foreground) the Android background lock does not count the app as left |
 | `raise_to_crypto_level` | `RaiseToCryptoInput { current_password, new_password, backup_path }` | `RaiseToCryptoReport { level, backup_path }`; progress goes to the `security-raise-progress` event. `backup_path` must be empty (the backup is made next to the vault and re-sealed under the new key at the end); a wrong PIN is `SECRET` (a vault without a password goes straight to level 3, `current_password` is ignored and its plain copies are re-sealed or deleted), a weak password `PASSWORD_TOO_WEAK`, a vault already at level 3 `INVALID_INPUT`, the sandbox `SANDBOX` |

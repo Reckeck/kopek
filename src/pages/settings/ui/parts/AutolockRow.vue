@@ -15,6 +15,7 @@ const open = ref(false)
 const value = computed(() => {
   const lock = security.autolock.value
   if (!lock.enabled) return t('settingsScreen.autolock.valueNever')
+  if (lock.minutes === 0) return t('settingsScreen.autolock.valueOnHide')
   return t(`settingsScreen.autolock.value.${pluralForm(lock.minutes, locale.value)}`, { count: lock.minutes })
 })
 </script>

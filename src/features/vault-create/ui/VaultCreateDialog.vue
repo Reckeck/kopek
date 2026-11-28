@@ -116,12 +116,10 @@ function onSubmit(event: Event) {
     </form>
 
     <template #footer>
-      <Button variant="outline" @click="step === 1 ? (open = false) : (step = 1)">
-        {{ step === 1 ? t('actions.cancel') : t('actions.back') }}
-      </Button>
       <Button form="create-form" type="submit" :disabled="busy" :loading="busy">
         {{ step < lastStep ? t('actions.next') : t('auth.createVaultButton') }}
       </Button>
+      <Button v-if="step !== 1" variant="outline" @click="step = 1">{{ t('actions.back') }}</Button>
     </template>
   </Dialog>
 </template>

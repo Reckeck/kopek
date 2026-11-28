@@ -24,12 +24,6 @@ const { t } = useI18n()
 
 const tree = useStoreTree()
 const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
-const storeId = computed<string>({
-  get: () => (draft.value.scope.store_ids.length === 1 ? draft.value.scope.store_ids[0] : ''),
-  set: (id) => {
-    draft.value = { ...draft.value, scope: { store_ids: id ? [id] : [], include_children: true } }
-  },
-})
 
 function field<Key extends keyof TxFilter>(key: Key) {
   return computed<TxFilter[Key]>({
@@ -39,6 +33,8 @@ function field<Key extends keyof TxFilter>(key: Key) {
     },
   })
 }
+/** Several wallets with tick boxes (board 1084356). */
+const scope = field('scope')
 const kinds = field('kinds')
 const category = field('category')
 const contact = field('contact_id')
@@ -51,7 +47,8 @@ const amountMax = field('amount_max')
     <FilterPeriod v-model="draft" />
     <div class="grid divide-y divide-border">
       <StoreNodeSelect
-        v-model="storeId"
+        v-model:scope="scope"
+        multiple
         :nodes="nodes"
         variant="row"
         :placeholder="t('filter.stores')"

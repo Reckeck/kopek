@@ -87,7 +87,7 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
         </p>
       </div>
     </HomeTile>
-    <HomeTile class="p-5" data-home-tile="low">
+    <HomeTile :to="{ name: 'money-pace' }" class="p-5" data-home-tile="low">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.low') }}</p>
         <p class="figure">

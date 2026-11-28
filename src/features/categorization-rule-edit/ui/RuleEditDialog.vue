@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Trash2 } from 'lucide-vue-next'
 
 import { CategorySelect } from '@/entities/category'
 import { useCategories } from '@/shared/api/queries'
@@ -81,18 +82,17 @@ function drop() {
       <Button
         v-if="props.rule"
         type="button"
-        variant="ghost"
-        class="justify-self-start px-0 text-destructive hover:bg-transparent hover:text-destructive"
+        variant="destructive"
+        class="justify-self-start"
         :disabled="remove.isPending.value"
         data-rule-delete
         @click="drop"
       >
-        {{ t('categoriesScreen.rule.delete') }}
+        <Trash2 />{{ t('categoriesScreen.rule.delete') }}
       </Button>
     </form>
     <template #footer>
       <Button type="submit" form="rule-edit" class="h-11 flex-1" :disabled="pending" :loading="pending">{{ t('actions.save') }}</Button>
-      <Button type="button" variant="outline" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
   </Dialog>
 </template>

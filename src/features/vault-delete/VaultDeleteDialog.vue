@@ -1,16 +1,27 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Trash2 } from 'lucide-vue-next'
+import { CircleAlert, Trash2 } from 'lucide-vue-next'
 
+import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
+import { Checkbox } from '@/shared/ui/checkbox'
 import { Dialog } from '@/shared/ui/dialog'
-import { formatDayMonthShort } from '@/shared/lib/format'
+import { FormField } from '@/shared/ui/form-field'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { useFormValidation } from '@/shared/lib/form'
 import { useIsPhone } from '@/shared/lib/phone'
 
+import { typedWordMatches } from './lib/typed-word'
 import { useVaultDelete } from './model/use-vault-delete'
 
+/**
+ * «Удалить хранилище?» (boards 1041047 desktop, 398436 phone): the red warning, «Сначала сохранить копию в файл»
+ * (on by default: the system save dialog opens first, and closing it stops the delete), and the word to type. The
+ * board's password field is left out: the file deleted here is never the open vault, so checking a password would
+ * mean decrypting another vault in full (and a PIN-level vault needs its device key) — the typed word guards it.
+ */
 const props = defineProps<{
   /** The history row to erase; `null` keeps the dialog closed. */
   recent: RecentVault | null
@@ -23,52 +34,59 @@ const { erase, saveCopy } = useVaultDelete()
 
 const name = computed(() => props.recent?.display_name || props.recent?.path || '')
 const title = computed(() => t(isPhone.value ? 'vaultDelete.titleNamed' : 'vaultDelete.title', { name: name.value }))
-/** What the history knows of the file: it lives in the app, last opened on this day. */
-const detail = computed(() => {
-  const opened = Number(props.recent?.last_opened)
-  if (!Number.isFinite(opened) || opened <= 0) return t('vaultDelete.inApp')
-  return `${t('vaultDelete.inApp')} · ${formatDayMonthShort(new Date(opened * 1000).toISOString())}`
+const word = computed(() => t('vaultDelete.word'))
+const typed = ref('')
+const copyFirst = ref(true)
+watch(open, (isOpen) => {
+  if (!isOpen) return
+  typed.value = ''
+  copyFirst.value = true
 })
+const form = useFormValidation<'word'>(
+  () => ({ word: typedWordMatches(typed.value, word.value) ? null : t('vaultDelete.wordWrong', { word: word.value }) }),
+  { resetOn: open },
+)
+const pending = computed(() => saveCopy.isPending.value || erase.isPending.value)
 
-function copy() {
-  if (props.recent) saveCopy.mutate(props.recent.path)
-}
-
-function remove() {
-  if (!props.recent) return
-  erase.mutate(props.recent.path, { onSuccess: () => (open.value = false) })
+async function remove() {
+  const path = props.recent?.path
+  if (!path) return
+  // The copy first: a closed save dialog (`null`) or a failed copy keeps the vault.
+  if (copyFirst.value && !(await saveCopy.mutateAsync(path).catch(() => null))) return
+  erase.mutate(path, { onSuccess: () => (open.value = false) })
 }
 </script>
 
 <template>
   <Dialog overlay="vault-delete" v-model:open="open" :title="title" size="sheet">
-    <div class="grid gap-3">
-      <p class="text-sm">{{ t('vaultDelete.body') }}</p>
-      <Button
-        v-if="isPhone"
-        variant="link"
-        class="justify-start px-0"
-        :loading="saveCopy.isPending.value"
-        data-vault-copy
-        @click="copy"
-      >
-        {{ t('vaultDelete.copyFirst') }}
-      </Button>
-      <Card>
-        <p class="truncate text-sm font-medium">{{ name }}</p>
-        <p class="truncate text-xs text-muted-foreground">{{ detail }}</p>
-      </Card>
-    </div>
+    <form id="vault-delete-form" class="grid gap-3" @submit.prevent="form.submit(remove, $event)">
+      <Alert variant="destructive" data-vault-delete-warning>
+        <CircleAlert />
+        <AlertDescription>{{ t('vaultDelete.warning') }}</AlertDescription>
+      </Alert>
+      <div class="flex items-center justify-between gap-3 border-b border-border pb-3">
+        <Label for="vault-delete-copy" class="text-base font-medium">{{ t('vaultDelete.copyFirstFile') }}</Label>
+        <Checkbox id="vault-delete-copy" v-model="copyFirst" data-vault-copy-first />
+      </div>
+      <FormField for="vault-delete-word" :label="t('vaultDelete.typeWord', { word })" required :error="form.error('word')">
+        <Input
+          id="vault-delete-word"
+          v-model="typed"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          :aria-invalid="Boolean(form.error('word'))"
+          data-vault-delete-word
+        />
+      </FormField>
+    </form>
 
     <template #footer>
-      <Button v-if="!isPhone" variant="outline" class="mr-auto" :loading="saveCopy.isPending.value" data-vault-copy @click="copy">
-        {{ t('vaultDelete.saveCopy') }}
-      </Button>
-      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
-      <Button variant="destructive" :loading="erase.isPending.value" data-vault-erase @click="remove">
+      <Button variant="destructive" type="submit" form="vault-delete-form" :loading="pending" data-vault-erase>
         <Trash2 class="size-4" />
         {{ t('actions.delete') }}
       </Button>
+      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
   </Dialog>
 </template>

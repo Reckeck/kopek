@@ -9,8 +9,8 @@ const item = (kind: UpcomingKind, sourceId = 'x1', storeId: string | null = null
 })
 
 describe('upcomingLink', () => {
-  it('sends an automation to its regular payment', () => {
-    expect(upcomingLink(item('automation', 'a1'))).toEqual({ route: { name: 'money-regular', query: { edit: 'a1' } } })
+  it('sends an automation to its card in «Автоматизации»', () => {
+    expect(upcomingLink(item('automation', 'a1'))).toEqual({ route: { name: 'automations', query: { card: 'a1' } } })
   })
 
   it('opens a reminder, a loan and a debt as cards', () => {

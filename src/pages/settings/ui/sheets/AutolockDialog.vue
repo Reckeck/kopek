@@ -5,19 +5,21 @@ import { useI18n } from 'vue-i18n'
 import { pluralForm } from '@/shared/lib/format'
 import { Dialog } from '@/shared/ui/dialog'
 
-import { AUTOLOCK_MINUTES, AUTOLOCK_NEVER } from '../../lib/autolock'
+import { AUTOLOCK_MINUTES, AUTOLOCK_NEVER, AUTOLOCK_ON_HIDE } from '../../lib/autolock'
 import { useSecurity } from '../../model/use-security'
 import ChoiceList from '../parts/ChoiceList.vue'
 
 /**
- * «Автоблокировка» (board 395222): after how long the vault closes by itself. «Никогда» is closed while the device
- * holds exchange keys. A pick is saved at once and closes the sheet.
+ * «Автоблокировка» (boards 395222, 1037783): after how long the vault closes by itself — at once on minimising, after
+ * 1 minute or 5-60. «Никогда» is closed while the device holds exchange keys. A pick is saved at once and closes the
+ * sheet. The app keeps 30 and 60 minutes the board drops, so a saved choice stays visible.
  */
 const open = defineModel<boolean>('open', { required: true })
 const { t, locale } = useI18n()
 const security = useSecurity()
 
 const choices = computed(() => [
+  { value: AUTOLOCK_ON_HIDE, label: t('settingsScreen.autolock.onHide') },
   ...AUTOLOCK_MINUTES.map((minutes) => ({
     value: String(minutes),
     label: t(`settingsScreen.autolock.minutes.${pluralForm(minutes, locale.value)}`, { count: minutes }),

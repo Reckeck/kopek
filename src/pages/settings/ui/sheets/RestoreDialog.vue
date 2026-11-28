@@ -29,9 +29,8 @@ function restore() {
       </p>
       <div class="grid grid-cols-2 gap-2">
         <Button
-          variant="secondary"
+          variant="destructive"
           size="lg"
-          class="bg-destructive-soft text-destructive"
           :loading="backups.restore.isPending.value"
           @click="restore"
         >

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Trash2 } from 'lucide-vue-next'
 
 import { CurrencyPicker } from '@/entities/currency'
 import { required, useFormValidation } from '@/shared/lib/form'
@@ -54,7 +55,6 @@ function remove() {
     :title="t('contactEditor.requisite.title')"
     :submit-label="t('contactEditor.requisite.done')"
     overlay="contact-requisite"
-    phone-submit-only
     @submit="submit"
   >
     <FormField for="contact-requisite-value" :label="t('contactEditor.requisite.value')" required :error="form.error('value')" :hint="kindHint">
@@ -64,9 +64,9 @@ function remove() {
       <Input id="contact-requisite-label" v-model="label" :placeholder="t('contactEditor.requisite.labelPlaceholder')" />
     </FormField>
     <CurrencyPicker id="contact-requisite-currency" v-model="currency" :label="t('contactEditor.requisite.currency')" allow-empty />
-    <template v-if="props.account" #footer-start>
-      <Button type="button" variant="outline" class="text-destructive hover:text-destructive" data-requisite-remove @click="remove">
-        {{ t('contactEditor.requisite.remove') }}
+    <template v-if="props.account" #footer-end>
+      <Button type="button" variant="destructive" data-requisite-remove @click="remove">
+        <Trash2 />{{ t('contactEditor.requisite.remove') }}
       </Button>
     </template>
   </FormDialog>

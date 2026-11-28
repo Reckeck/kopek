@@ -67,10 +67,10 @@ function decide(accept: boolean) {
       <p class="text-xs text-muted-foreground">{{ t('sync.plan.declineHint') }}</p>
     </div>
     <template #footer>
-      <Button variant="outline" @click="decide(false)">{{ t('sync.plan.decline') }}</Button>
       <Button class="gap-2" :disabled="decidePlan.isPending.value" @click="decide(true)" :loading="decidePlan.isPending.value">
         {{ t('sync.plan.apply') }}
       </Button>
+      <Button variant="outline" @click="decide(false)">{{ t('sync.plan.decline') }}</Button>
     </template>
   </Dialog>
 </template>

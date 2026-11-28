@@ -14,11 +14,15 @@ import { AmountKeypad } from '@/shared/ui/amount-keypad'
 import { FormDialog } from '@/shared/ui/form-dialog'
 import { FormField } from '@/shared/ui/form-field'
 import { KeypadAmount } from '@/shared/ui/keypad-amount'
+import { Tabs } from '@/shared/ui/tabs'
+
+import { goalAfter, type GoalMoneyWay } from './lib/goal-money-way'
 
 /**
- * `Put aside` (boards 994333 desktop, 528269 phone): the bold amount (the hero and the keypad on a phone), what the
- * goal will hold after it, the keyboard hint on a desktop. The sum (goal currency) goes aside in the goal's wallet;
- * the core caps it at the wallet's free balance and answers with what was taken, so the toast names the real amount.
+ * `Put aside` (boards 994333 desktop, 528269 phone): «Отложить / Вернуть» on top, the bold amount (the hero and the
+ * keypad on a phone), what the goal will hold after it, the keyboard hint on a desktop. «Отложить» sets the sum (goal
+ * currency) aside in the goal's wallet, capped at its free balance (`fund_goal`); «Вернуть» gives back up to what the
+ * goal holds there (`withdraw_goal`). The core answers with what it moved.
  */
 const props = withDefaults(defineProps<{ goal: Goal; storeId: string; saved?: string | null }>(), { saved: null })
 const open = defineModel<boolean>('open', { required: true })
@@ -27,10 +31,17 @@ const { t } = useI18n()
 const phone = useIsPhone()
 const queryClient = useQueryClient()
 const amount = ref('')
+const way = ref<GoalMoneyWay>('put')
+const ways = computed(() => [
+  { value: 'put', label: t('goalCard.topUp') },
+  { value: 'take', label: t('goalCard.withdraw') },
+])
 const field = ref<InstanceType<typeof KeypadAmount>>()
 const form = useFormValidation<'amount'>(() => ({ amount: positiveAmount(amount.value) }), { resetOn: [open] })
 watch(open, (isOpen) => {
-  if (isOpen) amount.value = ''
+  if (!isOpen) return
+  amount.value = ''
+  way.value = 'put'
 })
 
 // The hero and keypad sizes lose to the input's and button's own `text-sm` in `cn`, so they go on the inner element.
@@ -39,21 +50,29 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
 
 /** «После этого в цели будет 17 000 из 90 000 ₽» once a sum is typed. */
 const after = computed(() => {
-  const typed = Number(parseDecimal(amount.value) ?? 0)
-  if (!(typed > 0) || props.saved === null) return null
+  const held = goalAfter(way.value, props.saved, Number(parseDecimal(amount.value) ?? 0))
+  if (held === null) return null
   const money = (value: number | string) => formatMoney(String(value), { decimals: 0, currency: props.goal.currency })
-  return t('goalCard.topUpAfter', { amount: money(Number(props.saved) + typed), target: money(props.goal.target_amount) })
+  return t('goalCard.topUpAfter', { amount: money(held), target: money(props.goal.target_amount) })
 })
 
-const save = useMutation({
-  mutationFn: () =>
-    call<string>('fund_goal', { input: { goal_id: props.goal.id, store_id: props.storeId, amount: amount.value.trim() } }),
-  onSuccess: () => {
-    for (const queryKey of [...PLANNING_KEYS, ['envelopes']]) void queryClient.invalidateQueries({ queryKey })
-    open.value = false
-  },
+function moved() {
+  for (const queryKey of [...PLANNING_KEYS, ['envelopes']]) void queryClient.invalidateQueries({ queryKey })
+  open.value = false
+}
+const input = () => ({ input: { goal_id: props.goal.id, store_id: props.storeId, amount: amount.value.trim() } })
+const put = useMutation({
+  mutationFn: () => call<string>('fund_goal', input()),
+  onSuccess: moved,
   meta: { error: 'goalCard.topUpFailed', success: 'goalCard.topUpDone' },
 })
+const take = useMutation({
+  mutationFn: () => call<string>('withdraw_goal', input()),
+  onSuccess: moved,
+  meta: { error: 'goalCard.withdrawFailed', success: 'goalCard.withdrawDone' },
+})
+const pending = computed(() => put.isPending.value || take.isPending.value)
+const submitLabel = computed(() => t(way.value === 'take' ? 'goalCard.withdraw' : 'goalCard.topUp'))
 </script>
 
 <template>
@@ -62,11 +81,12 @@ const save = useMutation({
     overlay="goal-top-up"
     form-id="goal-top-up-form"
     :title="t('goalCard.topUpTitle', { name: props.goal.name })"
-    :submit-label="t('goalCard.topUp')"
-    :pending="save.isPending.value"
-    @submit="form.submit(save.mutate, $event)"
+    :submit-label="submitLabel"
+    :pending="pending"
+    @submit="form.submit(() => (way === 'take' ? take : put).mutate(), $event)"
   >
     <div class="grid gap-3">
+      <Tabs v-model="way" :tabs="ways" look="segmented" fill data-goal-money-way />
       <FormField for="goal-top-up-amount" :error="form.error('amount')">
         <KeypadAmount
           id="goal-top-up-amount"

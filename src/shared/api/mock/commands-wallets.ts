@@ -88,6 +88,19 @@ export const walletsCommands: MockCommands = {
     recordEnvelopeMove(envelope, take)
     return resolve(String(take))
   },
+  // «Вернуть из цели», as `withdraw_from_goal`: at most what the goal's envelope in the wallet holds.
+  withdraw_goal: ({ body }) => {
+    const input = body as FundGoalInput
+    if (!(Number(input.amount) > 0)) throw { code: 'INVALID_INPUT', message: 'the amount must be positive' }
+    if (!goals.some((entry) => entry.id === input.goal_id)) throw { code: 'MISSING', message: `goal ${input.goal_id}` }
+    const envelope = mockEnvelopes.find(
+      (entry) => entry.store_id === input.store_id && entry.goal_id === input.goal_id && Number(entry.allocated) > 0,
+    )
+    if (!envelope) throw { code: 'INVALID_INPUT', message: 'the goal holds nothing in this wallet' }
+    const take = Math.min(Number(input.amount), Number(envelope.allocated))
+    recordEnvelopeMove(envelope, -take)
+    return resolve(String(take))
+  },
   move_between_envelopes: ({ body }) => {
     const input = body as MoveEnvelopeInput
     const from = mockEnvelopes.find((entry) => entry.id === input.from)

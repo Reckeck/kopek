@@ -39,7 +39,7 @@ export const MARKUP_RULES = [
     id: 'ghost-in-button-group',
     vueOnly: true,
     find: ghostInGroup,
-    say: 'a ghost text button in a button group — make it outline (destructive: outline + text-destructive hover:text-destructive)',
+    say: 'a ghost text button in a button group — make it outline (a delete: variant="destructive" — soft red fill + trash icon)',
   },
   {
     // WebKitGTK (the Linux window) recomputes every blur layer per frame; on lists it froze the app.
