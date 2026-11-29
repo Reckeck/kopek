@@ -37,14 +37,13 @@ test('a scheme that moves money of an account is listed under it, and a new rule
   await app.waitFor(`return document.querySelectorAll('[data-mine-page] [data-mine-row]').length === 2`, 'two rows')
   expect((await app.page.eval<string[]>(rowNames('[data-mine-page]'))).sort()).toEqual(['Раздача Q113', 'Расход Q113'])
 
+  // Q116: «+ Автоматизация» → a goal; its form starts on the account of the «Счёт» chip.
   await app.click('[data-mine-create]')
+  await app.waitFor(`return document.querySelector('[data-goal-picker]') !== null`, 'the goal picker')
+  await app.click('[data-goal-card="regular"]')
   await app.waitFor(
-    `return document.querySelector('[data-rule-panel] [data-tour="rule-when"]') !== null`,
-    'the rule panel',
-  )
-  await app.waitFor(
-    `return document.querySelector('[data-rule-panel] [data-tour="rule-when"]')?.textContent.includes('Карта Q113')`,
-    'the new rule on the account',
+    `return document.querySelector('[data-automation-editor="goal"] [data-goal-store]')?.textContent.includes('Карта Q113')`,
+    'the new automation on the account',
   )
 
   await app.at(`/stores/${accountId}`, { width: 1280 })

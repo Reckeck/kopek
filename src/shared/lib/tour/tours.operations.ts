@@ -65,20 +65,32 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
   ]),
   'transactions-bonuses': operations([{ target: 'bonuses-cashback', key: 'bonuses.cashback', side: 'top' }]),
   'crypto-operations': operations([{ target: 'crypto-operations', key: 'cryptoOperations.list', side: 'top' }]),
+  // Q116: «+ Автоматизация» (the goal picker), «⋯», the «Счёт» chip, the groups, the app's own lines.
   automations: workflows([
-    { target: 'automations-create', key: 'automationsMine.create', side: 'bottom' },
-    { target: 'automations-import', key: 'automationsMine.import', side: 'bottom' },
-    // «Правила и схемы» (Q33): one list, a row opens its card in the panel; the lessons at the end.
-    { target: 'automations-list', key: 'fewerPages.mineList', side: 'top' },
+    { target: 'automations-create', key: 'automationsManager.create', side: 'bottom' },
+    { target: 'automations-more', key: 'automationsManager.more', side: 'bottom' },
     // Q103: «Счёт: …» narrows the list to one account and its sub-accounts.
     { target: 'automations-account-filter', key: 'accountAutomations.filter', side: 'bottom' },
-    // Q62, Q88: «Задним числом…» in a row's and a card's menu.
+    { target: 'automations-list', key: 'automationsManager.groups', side: 'top' },
+    // Q62, Q88: «Задним числом…» in a row's menu.
     { target: 'automations-list', key: 'backdate.tourMenu', side: 'top' },
-    // Q65: «Премия раз в квартал» in «Зарплата»; shown only while that form is open.
+    { target: 'automations-app', key: 'automationsManager.app', side: 'top' },
+    // Shown only while the picker is open.
+    { target: 'automations-goals', key: 'automationsManager.goals', side: 'left' },
+    // Q116 step B: shown only while a goal form is open.
+    { target: 'goal-regular-kind', key: 'automationGoals.tour.kind', side: 'left' },
+    { target: 'goal-regular-category', key: 'automationGoals.tour.category', side: 'left' },
+    { target: 'goal-regular-when', key: 'automationGoals.tour.when', side: 'left' },
+    { target: 'goal-regular-mode', key: 'automationGoals.tour.mode', side: 'left' },
+    { target: 'goal-set-aside-share', key: 'automationGoals.tour.share', side: 'left' },
+    { target: 'goal-remind-text', key: 'automationGoals.tour.remind', side: 'left' },
+    { target: 'goal-watch-mode', key: 'automationGoals.tour.watch', side: 'left' },
+    { target: 'goal-name', key: 'automationGoals.tour.name', side: 'left' },
+    { target: 'goal-actions', key: 'automationGoals.tour.actions', side: 'top' },
+    { target: 'goal-runs', key: 'automationGoals.tour.runs', side: 'top' },
+    // Q65, Q76: shown only while «Зарплата» is open.
     { target: 'salary-bonus', key: 'salaryBonus.switch', side: 'top' },
-    // Q76: «От кого» — the employer of the whole salary; shown only while that form is open.
     { target: 'salary-employer', key: 'salaryEmployer.field', side: 'top' },
-    { target: 'workflow-lessons', key: 'workflows.lessons', side: 'top' },
   ]),
   'automation-rule': [
     { target: 'rule-when', key: 'rule.when', side: 'bottom' },

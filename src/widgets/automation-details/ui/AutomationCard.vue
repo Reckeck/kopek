@@ -46,7 +46,7 @@ function edit() {
   const { id, kind } = card.value
   if (kind !== 'repeat' && props.editRule) return props.editRule(id)
   emit('close')
-  if (kind === 'repeat') void router.push({ name: 'money-regular', query: { edit: id } })
+  if (kind === 'repeat') void router.push({ name: 'automations', query: { edit: id, kind } })
   else void router.push({ name: 'automation-rule', params: { id } })
 }
 function removeIt() {

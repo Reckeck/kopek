@@ -57,10 +57,14 @@ import { WHATS_NEW_CHAIN_ATTACH } from './whats-new.chain-attach.ts'
 import { WHATS_NEW_EXCHANGE_VIA } from './whats-new.exchange-via.ts'
 import { WHATS_NEW_TX_ORIGIN } from './whats-new.tx-origin.ts'
 import { WHATS_NEW_OCTOBER } from './whats-new.october.ts'
+import { WHATS_NEW_AUTOMATIONS_MANAGER } from './whats-new.automations-manager.ts'
+import { WHATS_NEW_BUDGET_NO_LIMITS } from './whats-new.budget-no-limits.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_BUDGET_NO_LIMITS,
+  ...WHATS_NEW_AUTOMATIONS_MANAGER,
   ...WHATS_NEW_INTEREST_CHECK,
   ...WHATS_NEW_TX_ORIGIN,
   ...WHATS_NEW_LEFTOVERS_29,

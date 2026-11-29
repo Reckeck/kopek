@@ -18,7 +18,7 @@ import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { useSettingsStore } from '@/shared/store/settings'
 import type { PickerOption } from '@/shared/ui/option-picker'
 
-import { RULE_ACTIONS, RULE_EVENTS, type RuleDraft, type RuleEvent } from '../lib/rule-graph'
+import { RULE_ACTIONS, RULE_EVENTS, type RuleDraft, type RuleEvent } from '@/shared/lib/rule-graph'
 
 const EVENT_ICON = { payment: ArrowUpRight, topup: ArrowDownLeft, schedule: CalendarDays, balance: CreditCard }
 const EVENT_GROUP: Record<RuleEvent, string> = {

@@ -17,10 +17,13 @@ export interface RuleDraft {
   category: string
   /** «Если» of a schedule: the day of the month. */
   day: string
-  /** «Если» of a balance: below this. */
+  /** «Если» of a balance: below (or above, Q116 «Следить») this. */
   threshold: string
+  above: boolean
   action: RuleAction
   amount: string
+  /** A transfer on an income: this percent of the income instead of `amount` (Q116 «Откладывать»); `''` — a sum. */
+  share: string
   /** «Куда» of a transfer: a wallet… */
   target: string
   /** …or a person or a company (Q87, like quick add's Q77); one of the two is set. */
@@ -38,8 +41,10 @@ export const blankRule = (): RuleDraft => ({
   category: '',
   day: '1',
   threshold: '',
+  above: false,
   action: 'transfer',
   amount: '',
+  share: '',
   target: '',
   targetContact: '',
   spend: '',
@@ -51,6 +56,11 @@ type Params = Record<string, unknown>
 const WHEN = 'when'
 const ASK = 'ask'
 const THEN = 'then'
+const SHARE = 'share'
+
+/** A percent of the income is only drawn for a transfer on an income. */
+const sharesIncome = (rule: RuleDraft) =>
+  rule.event === 'topup' && rule.action === 'transfer' && rule.share.trim() !== ''
 
 function node(id: string, kind: string, column: number, params: Params): WorkflowNode {
   return { id, kind, params, position: { x: column * 300, y: 0 }, disabled: false, label: '' }
@@ -76,7 +86,7 @@ function triggerOf(rule: RuleDraft): WorkflowNode {
   if (rule.event === 'balance')
     return node(WHEN, 'trigger.balance', 0, {
       store: storeRef(rule.store),
-      condition: 'below',
+      condition: rule.above ? 'above' : 'below',
       value: rule.threshold || '0',
     })
   return node(WHEN, 'trigger.transaction', 0, {
@@ -107,6 +117,17 @@ export function graphOfRule(rule: RuleDraft, currency = ''): WorkflowGraph {
   const then = actionOf(rule, rule.asks ? 2 : 1, currency)
   const nodes = rule.asks ? [when, node(ASK, 'action.confirm', 1, {}), then] : [when, then]
   const edges = rule.asks ? [wire(WHEN, 'out', ASK), wire(ASK, 'true', THEN)] : [wire(WHEN, 'out', THEN)]
+  if (sharesIncome(rule)) {
+    // «10% с зарплаты»: the income's amount through «B % от A» into the transfer's amount; it keeps the income's currency.
+    nodes.push({
+      ...node(SHARE, 'logic.math', 1, { op: 'percent', b: rule.share.trim(), round: '2' }),
+      position: { x: 300, y: 200 },
+    })
+    edges.push(
+      { id: `${WHEN}.amount-${SHARE}.a`, from: WHEN, from_port: 'amount', to: SHARE, to_port: 'a' },
+      { id: `${SHARE}.result-${THEN}.amount`, from: SHARE, from_port: 'result', to: THEN, to_port: 'amount' },
+    )
+  }
   return { version: GRAPH_VERSION, nodes, edges, comments: [] }
 }
 
@@ -121,13 +142,17 @@ const contactOf = (value: unknown) => {
     : ''
 }
 
-function eventOf(trigger: WorkflowNode): Pick<RuleDraft, 'event' | 'store' | 'category' | 'day' | 'threshold'> | null {
+function eventOf(
+  trigger: WorkflowNode,
+): Pick<RuleDraft, 'event' | 'store' | 'category' | 'day' | 'threshold' | 'above'> | null {
   const params = trigger.params
-  const base = { store: storeOf(params.store), category: '', day: '1', threshold: '' }
+  const base = { store: storeOf(params.store), category: '', day: '1', threshold: '', above: false }
   if (trigger.kind === 'trigger.schedule')
     return params.every === 'month' ? { ...base, event: 'schedule', day: text(params.day) || '1' } : null
   if (trigger.kind === 'trigger.balance')
-    return params.condition === 'below' ? { ...base, event: 'balance', threshold: text(params.value) } : null
+    return params.condition === 'below' || params.condition === 'above'
+      ? { ...base, event: 'balance', threshold: text(params.value), above: params.condition === 'above' }
+      : null
   if (trigger.kind !== 'trigger.transaction' || (params.tx_kind !== 'payment' && params.tx_kind !== 'topup'))
     return null
   return { ...base, event: params.tx_kind, category: text(params.category) }
@@ -135,9 +160,9 @@ function eventOf(trigger: WorkflowNode): Pick<RuleDraft, 'event' | 'store' | 'ca
 
 function doingOf(
   action: WorkflowNode,
-): Pick<RuleDraft, 'action' | 'amount' | 'target' | 'targetContact' | 'spend' | 'text'> | null {
+): Pick<RuleDraft, 'action' | 'amount' | 'share' | 'target' | 'targetContact' | 'spend' | 'text'> | null {
   const params = action.params
-  const base = { amount: '', target: '', targetContact: '', spend: '', text: text(params.text) }
+  const base = { amount: '', share: '', target: '', targetContact: '', spend: '', text: text(params.text) }
   if (action.kind === 'action.reminder') return { ...base, action: 'remind' }
   if (action.kind === 'action.notify') return { ...base, action: 'notify' }
   if (action.kind !== 'action.transaction') return null
@@ -152,6 +177,36 @@ function doingOf(
  * nothing else. A bigger scheme is `null`: it stays in the graph editor («Открыть схемой»).
  */
 export function ruleOfGraph(graph: WorkflowGraph): RuleDraft | null {
+  const shared = shareOf(graph)
+  if (shared === null) return null
+  const rule = lineRuleOf({
+    ...graph,
+    nodes: graph.nodes.filter((entry) => entry !== shared.node),
+    edges: graph.edges.filter((edge) => !shared.edges.includes(edge)),
+  })
+  if (!rule || !shared.node) return rule
+  return rule.event === 'topup' && rule.action === 'transfer' ? { ...rule, share: shared.percent, amount: '' } : null
+}
+
+/**
+ * The «B % от A» between an income and its transfer (Q116 «Откладывать»): `node` is undefined when there is none,
+ * `null` comes back when a math node is there but wired otherwise (a scheme).
+ */
+function shareOf(graph: WorkflowGraph): { node?: WorkflowNode; edges: WorkflowEdge[]; percent: string } | null {
+  const math = graph.nodes.filter((entry) => !entry.disabled && entry.kind === 'logic.math')
+  if (!math.length) return { edges: [], percent: '' }
+  const share = math[0]
+  if (math.length > 1 || share.params.op !== 'percent') return null
+  const into = graph.edges.filter((edge) => edge.to === share.id)
+  const out = graph.edges.filter((edge) => edge.from === share.id)
+  const trigger = graph.nodes.find((entry) => entry.kind === 'trigger.transaction')
+  const fromIncome =
+    into.length === 1 && into[0].from === trigger?.id && into[0].from_port === 'amount' && into[0].to_port === 'a'
+  const toAmount = out.length === 1 && out[0].from_port === 'result' && out[0].to_port === 'amount'
+  return fromIncome && toAmount ? { node: share, edges: [...into, ...out], percent: text(share.params.b) } : null
+}
+
+function lineRuleOf(graph: WorkflowGraph): RuleDraft | null {
   const live = graph.nodes.filter((entry) => !entry.disabled)
   const trigger = live.find((entry) => entry.kind.startsWith('trigger.'))
   const ask = live.find((entry) => entry.kind === 'action.confirm')

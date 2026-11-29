@@ -6,7 +6,7 @@ import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 
 import { type AccountAutomation, accountAutomations } from '../lib/account-automations'
-import { type StandingLine, accountStanding } from '../lib/account-standing'
+import { type StandingLine, accountStanding, everyStanding } from '../lib/account-standing'
 import { useMine } from './use-mine'
 
 /**
@@ -25,12 +25,14 @@ export function useAccountAutomations(account: Ref<string>) {
   return { list, rows, pending }
 }
 
-/** Q107: what runs for an account without an automation of its own — auto interest, utility bills paid from it. */
+/** Q107: what runs for an account without an automation of its own — auto interest, utility bills paid from it; every account's for ''. */
 export function useAccountStanding(account: Ref<string>) {
   const tree = useStoreTree()
   const utilities = useQuery({ queryKey: ['utilities'], queryFn: () => call<UtilityItem[]>('list_utility_items') })
   return computed<StandingLine[]>(() =>
-    accountStanding(tree.data.value ?? [], utilities.data.value ?? [], account.value),
+    account.value
+      ? accountStanding(tree.data.value ?? [], utilities.data.value ?? [], account.value)
+      : everyStanding(tree.data.value ?? [], utilities.data.value ?? []),
   )
 }
 

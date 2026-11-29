@@ -8,6 +8,7 @@ import { txId, txMeta } from '@/shared/lib/transactions'
 import { mockNotices, mockStores, mockTransactions } from '../demo'
 import { runs as workflowRuns, waits } from '../workflows/state'
 import { bookRun } from './automation-run'
+import { localDay, takenDaySet } from './backdate-days'
 import { schemeAsRepeat } from './backdate-scheme'
 import { listed } from './automation-workflow'
 import { forMonthKey } from './salary-seed'
@@ -18,9 +19,6 @@ export const asOfRuns = new Map<string, string>()
 
 const MAX_MISSED = 120
 const OPENING = 'opening_balance'
-
-const localDay = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 /** `05.09.2026`, as the core words the question. */
 const dayLabel = (at: string) => localDay(new Date(at)).split('-').reverse().join('.')
@@ -178,20 +176,20 @@ export function missedOccurrences(id: string, from: string): MissedOccurrence[] 
     .map((date) => ({ at: date.toISOString(), date: localDay(date) }))
 }
 
-/** The local days after `from` a repeat already ran, asked or was answered for, oldest first (core `taken_days`). */
+/** The local days after `from` a repeat really covers, oldest first (core `taken_days`). */
 export function takenDays(id: string, from: string): string[] {
   automationOf(id)
   const first = localDay(new Date(from))
   const last = localDay(now())
-  return [...ranDays(id)].filter((day) => day >= first && day <= last).sort()
+  return [...takenDaySet(id)].filter((day) => day >= first && day <= last).sort()
 }
 
-/** One past moment (core `run_workflow_as_of`): refused on a day the repeat already ran, asked or was answered for. */
+/** One past moment (core `run_workflow_as_of`): refused on a day the repeat really covers (`takenDaySet`). */
 function runAsOf(id: string, at: string): RunReport {
   checkFuture(at)
   const automation = automationOf(id)
   const day = localDay(new Date(at))
-  if (ranDays(id).has(day)) fail(`as_of_already: ${day} already run`)
+  if (takenDaySet(id).has(day)) fail(`as_of_already: ${day} already run`)
   checkAccount(automation, at)
   return ask(automation, at)
 }

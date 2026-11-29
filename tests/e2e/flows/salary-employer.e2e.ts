@@ -73,7 +73,7 @@ test('a salary from a new employer books its income from that contact', async ({
     return [made[0]?.id, contact.id]`)
   expect(id).toBeTruthy()
 
-  await app.at(`/automations?card=${id}`, { width: 1280 })
+  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
   await app.waitFor(
     `return document.querySelector('[data-automation-step="do"]')?.textContent.includes('от ООО Ромашка')`,
     'the card names the employer',
@@ -115,7 +115,7 @@ test('a salary from a new employer books its income from that contact', async ({
 })
 
 // Q76: the row of «Регулярные» says who pays the salary, and «Изменить» opens «Регулярный платёж» with it filled in.
-test('a salary from a contact shows «от …» in its row and keeps the contact when edited', async ({ app }) => {
+test('a salary from a contact keeps the contact when edited in «Автоматизации»', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   const id = await app.page.eval<string>(`${CALL}
     const { mockStores } = await import('/src/shared/api/mock/demo.ts')
@@ -128,20 +128,16 @@ test('a salary from a contact shows «от …» in its row and keeps the contac
     return made.id`)
   const name = await app.page.eval<string>(`${CALL}
     return (await call('list_contacts')).find((contact) => contact.id === 'mock-contact-sergey').name`)
-  await app.at('/money/regular')
+  // Q116: the payments list of «Регулярные» moved to «Автоматизации»; its row opens the goal form (D6).
+  await app.at('/automations', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-mine-id=${JSON.stringify(id)}]') !== null`, 'the row')
+  await app.click(`[data-mine-id=${JSON.stringify(id)}] a`)
   await app.waitFor(
-    `return [...document.querySelectorAll('[data-regular-row]')].some((row) => row.textContent.includes('Зарплата Q76') && row.textContent.includes('от ${name}'))`,
-    'the row names the payer',
-  )
-
-  await app.at(`/money/regular?edit=${id}`)
-  await app.waitFor(
-    `return document.querySelector('#regular-contact')?.textContent.includes(${JSON.stringify(name)})`,
+    `return document.querySelector('#goal-regular-contact')?.textContent.includes(${JSON.stringify(name)})`,
     'the contact filled in',
   )
-  expect(await app.text('#regular-contact')).toMatch(/От кого/)
-  await app.click('[data-regular-save]')
-  await app.waitFor(`return document.querySelector('[data-regular-payment]') === null`, 'the sheet closed')
+  await app.click('[data-automation-editor] [data-goal-save]')
+  await app.waitFor(`return document.querySelector('[data-automation-editor]') === null`, 'the panel closed')
   const kept = await app.page.eval<string | null>(`${CALL}
     return (await call('list_automations')).find((entry) => entry.id === ${JSON.stringify(id)}).template.topup.meta.contact_id`)
   expect(kept).toBe('mock-contact-sergey')

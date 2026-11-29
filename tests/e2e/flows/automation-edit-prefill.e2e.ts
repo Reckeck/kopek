@@ -28,15 +28,15 @@ test('«Изменить» on a salary opens «Регулярный платёж
   await app.at('/automations')
   const [id, , amount] = await app.page.eval<[string, string, string]>(salary)
   // The card's «Изменить» comes here with the automations already read: «Автоматизации» reads them.
-  await app.page.eval(catchFirstValue('#regular-amount'))
-  await app.page.eval(push(`{ name: 'money-regular', query: { edit: ${JSON.stringify(id)} } }`))
-  await app.waitFor(`return document.querySelector('#regular-amount') !== null`, 'the regular payment form')
+  await app.page.eval(catchFirstValue('#goal-regular-amount'))
+  await app.page.eval(push(`{ name: 'automations', query: { edit: ${JSON.stringify(id)}, kind: 'repeat' } }`))
+  await app.waitFor(`return document.querySelector('#goal-regular-amount') !== null`, 'the regular payment form')
   expect((await app.page.eval<string>('return window.__firstValue')).replace(/\s/g, '')).toBe(amount)
 })
 
-test('«Изменить» on a repeat in «Автоматизации» opens its form with the saved name at once', async ({ app }) => {
+test('«Изменить» on a repeat over the journal opens its form with the saved name at once', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/automations')
+  await app.at('/automations/journal')
   const [id, name] = await app.page.eval<[string, string, string]>(salary)
   await app.page.eval(catchFirstValue('#automation-name'))
   await app.page.eval(push(`{ query: { edit: ${JSON.stringify(id)} } }`))

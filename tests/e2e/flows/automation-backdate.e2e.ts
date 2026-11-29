@@ -83,7 +83,7 @@ test('a salary run as of a past start asks for every payday since then and books
     `${CALL} return call('missed_workflow_occurrences', { input: { id: ${JSON.stringify(id)}, from: ${JSON.stringify(start)} } })`,
   )
   expect(missed.length).toBeGreaterThanOrEqual(1)
-  await app.at(`/automations?card=${id}`, { width: 1280 })
+  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
   await cardMenu(app, '^Задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
@@ -142,7 +142,7 @@ test('a salary made today catches up its missed paydays as questions, answered o
   expect(missed.length).toBeGreaterThanOrEqual(2)
   for (const { date } of missed) expect([0, 6]).not.toContain(new Date(`${date}T12:00`).getDay())
 
-  await app.at(`/automations?card=${salaryId}`, { width: 1280 })
+  await app.at(`/automations/journal?card=${salaryId}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
   // Q88: one «Задним числом (N)» instead of «Догнать пропущенные (N)»; it starts at the earliest missed day.
   await cardMenu(app, `^Задним числом \\(${missed.length}\\)`)
@@ -224,7 +224,7 @@ test('the back-dated run dialog shows the bonus schedule and «Изменить 
     const { queryClient } = await import('/src/app/providers/query/index.ts')
     await queryClient.invalidateQueries()
     return made`)
-  await app.at(`/automations?card=${id}`, { width: 1280 })
+  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
   await cardMenu(app, '^Задним числом')
   await app.waitFor(
@@ -233,8 +233,9 @@ test('the back-dated run dialog shows the bonus schedule and «Изменить 
   )
   await app.click('[data-backdate-edit-schedule]')
   await app.waitFor(
+    // Q116: the repeat's editor is its goal form in «Автоматизации».
     `const shown = [...document.querySelectorAll('[data-overlay]')].map((el) => el.dataset.overlay)
-    return shown.includes('regular-payment') && !shown.includes('automation-backdate')`,
+    return document.querySelector('[data-automation-editor="edit"]') !== null && !shown.includes('automation-backdate')`,
     'the edit form instead of the dialog',
   )
 })
