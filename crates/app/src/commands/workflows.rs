@@ -217,6 +217,19 @@ pub fn missed_workflow_occurrences(
     backdate::missed_occurrences(vault, &input.id, from, now_secs(), &current_zone(app))
 }
 
+/// The local days after `from` a repeat already ran, asked or was answered for (Q109).
+#[ipc(read)]
+pub fn taken_workflow_days(
+    vault: &Session,
+    app: &AppHandle,
+    input: MissedOccurrencesInput,
+) -> mwt_base::Result<Vec<String>> {
+    let from = mwt_base::time::unix_secs(&input.from).ok_or_else(|| {
+        mwt_base::error::Error::InvalidInput(format!("«{}» is not a moment", input.from))
+    })?;
+    backdate::taken_days(vault, &input.id, from, now_secs(), &current_zone(app))
+}
+
 /// The undo of a back-dated run or a catch-up: its questions (and anything already booked) go.
 #[ipc(write)]
 pub fn undo_backdated_runs(vault: &mut Session, run_ids: Vec<String>) -> mwt_base::Result<()> {
@@ -402,7 +415,7 @@ pub fn run_workflow_tests(
     runs::run_workflow_tests(vault, &id, now_secs(), &current_zone(app))
 }
 
-ipc_commands!(workflows_commands, WORKFLOWS_NAMES, commands::workflows: [workflow_node_catalog, validate_workflow, list_workflows, get_workflow, save_workflow, save_workflow_draft, discard_workflow_draft, set_workflow_active, delete_workflow, restore_workflow_version, dry_run_workflow, run_workflow_now, run_workflow_as_of, catch_up_workflow, missed_workflow_occurrences, undo_backdated_runs, list_workflow_runs, list_workflow_queue, confirm_workflow_queued, discard_workflow_queued, list_workflow_waits, answer_workflow_wait, list_workflow_vars, set_workflow_var, delete_workflow_var, export_workflow, import_workflow, preview_workflow_import, workflow_templates, workflow_from_template, save_workflow_test, delete_workflow_test, run_workflow_tests]);
+ipc_commands!(workflows_commands, WORKFLOWS_NAMES, commands::workflows: [workflow_node_catalog, validate_workflow, list_workflows, get_workflow, save_workflow, save_workflow_draft, discard_workflow_draft, set_workflow_active, delete_workflow, restore_workflow_version, dry_run_workflow, run_workflow_now, run_workflow_as_of, catch_up_workflow, missed_workflow_occurrences, taken_workflow_days, undo_backdated_runs, list_workflow_runs, list_workflow_queue, confirm_workflow_queued, discard_workflow_queued, list_workflow_waits, answer_workflow_wait, list_workflow_vars, set_workflow_var, delete_workflow_var, export_workflow, import_workflow, preview_workflow_import, workflow_templates, workflow_from_template, save_workflow_test, delete_workflow_test, run_workflow_tests]);
 
 #[cfg(test)]
 mod tests {

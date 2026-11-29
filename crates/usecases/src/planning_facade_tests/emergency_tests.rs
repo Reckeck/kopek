@@ -249,6 +249,8 @@ fn coverage_surplus_interest_and_goal_overlap() {
             term_months: None,
             topup_months: None,
             auto_accrue: false,
+            interest_day: None,
+            interest_check: None,
             pds: None,
         }),
     )

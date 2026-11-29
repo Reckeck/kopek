@@ -67,7 +67,8 @@ pub mod device_secrets {
 
 pub mod deposit {
     pub use mwt_model::{
-        Capitalization, DepositTerms, IncomeBracket, KeyRatePoint, PdsTerms, RatePeriod,
+        Capitalization, DepositTerms, IncomeBracket, InterestCheck, InterestDay, KeyRatePoint,
+        PdsTerms, RatePeriod,
     };
 }
 

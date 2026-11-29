@@ -45,7 +45,11 @@ const query = (key: string) => (typeof route.query[key] === 'string' ? (route.qu
 const ruleId = computed(() => query('rule'))
 const cardId = computed(() => (ruleId.value ? null : query('card')))
 const open = (patch: Record<string, string | undefined>) => void router.replace({ query: { ...route.query, ...patch } })
-const create = () => (phone.value ? void router.push({ name: 'automation-rule' }) : open({ card: undefined, rule: 'new' }))
+/** A new rule starts on the account the «Счёт: …» chip shows (Q113): the panel reads `?account=` beside it, the phone page gets it. */
+const create = () =>
+  phone.value
+    ? void router.push({ name: 'automation-rule', query: account.value ? { account: account.value } : {} })
+    : open({ card: undefined, rule: 'new' })
 /** «Изменить» in the card: a builder rule opens in the panel, a hand-built scheme in the node editor. */
 const editRule = (id: string) =>
   schemes.value.has(id) ? void router.push({ name: 'workflow-edit', params: { id } }) : open({ card: undefined, rule: id })
@@ -99,6 +103,7 @@ const journal = { name: 'automations-journal', query: { show: 'waiting' } }
         v-model="account"
         variant="chip"
         :nodes="nodes"
+        :prefix="t('accountAutomations.chipPrefix')"
         :empty-label="t('accountAutomations.anyAccount')"
         :placeholder="t('accountAutomations.anyAccount')"
       />

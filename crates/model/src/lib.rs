@@ -75,7 +75,8 @@ pub use datasource::{
     SourceOutput, SourceStatus, SourceValue, TableRow,
 };
 pub use deposit::{
-    Capitalization, DepositTerms, IncomeBracket, KeyRatePoint, PdsTerms, RatePeriod,
+    Capitalization, DepositTerms, IncomeBracket, InterestCheck, InterestDay, KeyRatePoint,
+    PdsTerms, RatePeriod,
 };
 pub use device_secrets::{BlockscoutKey, DeviceKey, DeviceSecrets, NetworkEndpoints};
 pub use enrichment::{EnrichmentData, EnrichmentRecord, EnrichmentSource, EnrichmentStatus};

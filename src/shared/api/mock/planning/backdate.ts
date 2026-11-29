@@ -8,6 +8,7 @@ import { txId, txMeta } from '@/shared/lib/transactions'
 import { mockNotices, mockStores, mockTransactions } from '../demo'
 import { runs as workflowRuns, waits } from '../workflows/state'
 import { bookRun } from './automation-run'
+import { schemeAsRepeat } from './backdate-scheme'
 import { listed } from './automation-workflow'
 import { forMonthKey } from './salary-seed'
 import { automations, fail, iso, now, plannedDates, runs, uuid } from './state'
@@ -46,8 +47,11 @@ function checkAccount(automation: Automation, at: string) {
   }
 }
 
+/** The repeat, or the rule on a schedule read as one (Q114). */
 const automationOf = (id: string) =>
-  automations.find((entry) => entry.id === id) ?? fail('as_of_no_schedule: only a repeat on a schedule catches up')
+  automations.find((entry) => entry.id === id) ??
+  schemeAsRepeat(id) ??
+  fail('as_of_no_schedule: only a workflow on a schedule catches up')
 
 /** The operation a repeat books as of `at`, at the amount put in (else its estimate, marked approximate). */
 function operationAsOf(automation: Automation, at: string, amount: string | null, runId: string): Transaction {
@@ -174,9 +178,20 @@ export function missedOccurrences(id: string, from: string): MissedOccurrence[] 
     .map((date) => ({ at: date.toISOString(), date: localDay(date) }))
 }
 
+/** The local days after `from` a repeat already ran, asked or was answered for, oldest first (core `taken_days`). */
+export function takenDays(id: string, from: string): string[] {
+  automationOf(id)
+  const first = localDay(new Date(from))
+  const last = localDay(now())
+  return [...ranDays(id)].filter((day) => day >= first && day <= last).sort()
+}
+
+/** One past moment (core `run_workflow_as_of`): refused on a day the repeat already ran, asked or was answered for. */
 function runAsOf(id: string, at: string): RunReport {
   checkFuture(at)
   const automation = automationOf(id)
+  const day = localDay(new Date(at))
+  if (ranDays(id).has(day)) fail(`as_of_already: ${day} already run`)
   checkAccount(automation, at)
   return ask(automation, at)
 }
@@ -252,6 +267,8 @@ export function mockBackdate(cmd: string, args: Record<string, unknown> | undefi
       return runAsOf(String(input?.id), String(input?.at))
     case 'missed_workflow_occurrences':
       return missedOccurrences(String(input?.id), String(input?.from))
+    case 'taken_workflow_days':
+      return takenDays(String(input?.id), String(input?.from))
     case 'catch_up_workflow':
       return catchUp(String(input?.id), (input?.ats as string[]) ?? [])
     case 'undo_backdated_runs':

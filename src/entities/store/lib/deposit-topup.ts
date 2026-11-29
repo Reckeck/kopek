@@ -46,3 +46,31 @@ export function topupClosedSince(terms: TopupWindow): string | null {
   const [year, month, date] = until.split('-').map(Number) as [number, number, number]
   return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10)
 }
+
+/** A wallet a money-in picker may mark: a deposit's window lives in its terms. */
+interface TopupWallet {
+  id: string
+  deposit?: TopupWindow | null
+}
+
+/**
+ * Q106: the wallets that no longer take money in on `day` (`YYYY-MM-DD`, the form's date), each with `reason` for the
+ * first closed day, for the `marks` of a «Куда» picker; shown disabled, never hidden.
+ */
+export function topupMarks(
+  wallets: readonly TopupWallet[],
+  day: string,
+  reason: (since: string) => string,
+): Record<string, { disabled: string }> {
+  const marks: Record<string, { disabled: string }> = {}
+  for (const wallet of wallets) {
+    const since = wallet.deposit && topupClosed(wallet.deposit, day) ? topupClosedSince(wallet.deposit) : null
+    if (since) marks[wallet.id] = { disabled: reason(since) }
+  }
+  return marks
+}
+
+/** Q106: the window outlasts the term (both set); the core refuses such terms. */
+export function topupTooLong(topupMonths: number | null | undefined, termMonths: number | null | undefined): boolean {
+  return topupMonths != null && termMonths != null && topupMonths > termMonths
+}

@@ -76,11 +76,15 @@ const subtitles = computed(() => ({
   merge: mergeTarget.value ? t('accountSettings.change.mergeTo', { name: nameOf(mergeTarget.value) }) : t('accountSettings.change.mergeHint'),
 }))
 const planError = computed(() => plan.data.value?.error ?? plan.data.value?.conflicts[0]?.message ?? null)
+/** What the change does: the backup and the moved operations, the transfers a merge deletes, the undo. */
 const backup = computed(() => {
   const moved = plan.data.value?.moved_transactions ?? 0
-  return moved > 0
-    ? t('accountSettings.change.backupMoved', { count: moved })
-    : t('accountSettings.change.backup', { count: props.txCount })
+  const deleted = plan.data.value?.deleted_transfers ?? 0
+  return [
+    moved > 0 ? t('accountSettings.change.backupMoved', { count: moved }) : t('accountSettings.change.backup', { count: props.txCount }),
+    deleted > 0 ? t('accountSettings.change.deletedTransfers', { count: deleted }) : '',
+    t('accountSettings.change.undoHint'),
+  ].filter(Boolean)
 })
 const form = useFormValidation(
   () => ({
@@ -143,7 +147,9 @@ function applyChange(picked: StoreChange) {
       </Alert>
       <Alert v-else class="border-transparent bg-muted text-foreground">
         <Info />
-        <AlertDescription class="text-foreground">{{ backup }}</AlertDescription>
+        <AlertDescription class="text-foreground" data-change-summary>
+          <p v-for="line in backup" :key="line">{{ line }}</p>
+        </AlertDescription>
       </Alert>
       <FormField for="account-change-confirm" :error="form.error('confirm')">
         <template #label>

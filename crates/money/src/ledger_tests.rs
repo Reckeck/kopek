@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 use mwt_base::Amount;
 use mwt_base::error::Result;
 use mwt_model::{
-    AdjustmentLine, AdjustmentTx, AssetRef, CryptoHistory, DeviceSecrets, KindDetails, OpPeriod,
-    PaymentTx, PeriodKind, PriceStamp, Store, StoreKind, TopupTx, Transaction, TxMeta, VaultDoc,
+    AccountRef, AdjustmentLine, AdjustmentTx, AssetRef, CryptoHistory, DeviceSecrets, KindDetails,
+    OpPeriod, PaymentTx, PeriodKind, PriceStamp, Store, StoreKind, TopupTx, Transaction,
+    TransferTx, TxMeta, VaultDoc,
 };
 
 use super::*;
@@ -168,6 +169,24 @@ fn payment(id: &str, store: &str, symbol: &str) -> Transaction {
     })
 }
 
+fn transfer_between(id: &str, from: &str, to: &str) -> Transaction {
+    let mut meta = TxMeta::new("move");
+    meta.id = id.into();
+    meta.timestamp = "2026-11-10T09:00:00Z".into();
+    Transaction::Transfer(TransferTx {
+        meta,
+        from: AccountRef::Store(from.into()),
+        to: AccountRef::Store(to.into()),
+        asset: AssetRef::fiat("RUB", "RUB"),
+        amount: Amount::parse("3").unwrap(),
+        fee: None,
+        network: None,
+        tx_hash: None,
+        debt: None,
+        price: PriceStamp::default(),
+    })
+}
+
 fn cash_source() -> Source {
     let stores = ["cash", "card"].map(|id| {
         let mut store = Store::new(id, StoreKind::Bank, "#000");
@@ -223,9 +242,9 @@ fn an_asset_with_a_wallet_means_that_wallets_currency() {
 
 /// Owner, 29.11: «Без категории · 1 из 23» offered a correction, and saving a category on it failed
 /// («a correction is neither income nor spending»). A correction never takes a category, so it is
-/// not «without a category» either.
+/// not «without a category» either; nor is a transfer, whose form has no category.
 #[test]
-fn without_a_category_leaves_out_corrections() {
+fn without_a_category_leaves_out_corrections_and_transfers() {
     let mut uncategorized = payment("plain", "card", "RUB");
     uncategorized.meta_mut().categories.clear();
     let mut meta = TxMeta::new("fix");
@@ -242,11 +261,18 @@ fn without_a_category_leaves_out_corrections() {
         }],
         fee: None,
     });
-    let mut store = Store::new("card", StoreKind::Bank, "#000");
-    store.id = "card".into();
+    let stores = ["card", "cash"].map(|id| {
+        let mut store = Store::new(id, StoreKind::Bank, "#000");
+        store.id = id.into();
+        store
+    });
     let source = Source(VaultDoc {
-        stores: vec![store],
-        transactions: vec![uncategorized, correction],
+        stores: stores.to_vec(),
+        transactions: vec![
+            uncategorized,
+            correction,
+            transfer_between("move", "card", "cash"),
+        ],
         ..VaultDoc::default()
     });
     let books = Books::new(&source);

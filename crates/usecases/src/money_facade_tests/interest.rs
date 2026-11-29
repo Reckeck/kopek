@@ -13,11 +13,11 @@ use crate::service::StoreExtras;
 use crate::service::test_support::*;
 use chrono::NaiveDate;
 
-fn date(raw: &str) -> NaiveDate {
+pub(super) fn date(raw: &str) -> NaiveDate {
     day_of(raw).unwrap()
 }
 
-fn terms(rates: &[(&str, &str)]) -> DepositTerms {
+pub(super) fn terms(rates: &[(&str, &str)]) -> DepositTerms {
     DepositTerms {
         rates: rates
             .iter()
@@ -31,11 +31,13 @@ fn terms(rates: &[(&str, &str)]) -> DepositTerms {
         term_months: None,
         topup_months: None,
         auto_accrue: true,
+        interest_day: None,
+        interest_check: None,
         pds: None,
     }
 }
 
-fn amount_str(raw: &str) -> Amount {
+pub(super) fn amount_str(raw: &str) -> Amount {
     Amount::parse(raw).unwrap()
 }
 
@@ -60,7 +62,7 @@ fn empty_savings(vault: &mut Session, sub_type: SubType) -> String {
 }
 
 /// A ruble savings account with 100 000 ₽ from the 1st of January 2026.
-fn savings(vault: &mut Session, sub_type: SubType) -> String {
+pub(super) fn savings(vault: &mut Session, sub_type: SubType) -> String {
     let account = empty_savings(vault, sub_type);
     let mut seed = income_of(
         &account,

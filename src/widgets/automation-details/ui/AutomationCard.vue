@@ -71,7 +71,12 @@ const actions = computed<UiAction[]>(() => [
 <template>
   <slot name="head" :title="card?.name ?? t('automationCard.title')" :menu="card ? actions : []" />
   <SectionState :loading="details.card.isPending.value" :error="details.card.error.value" :empty="false" @retry="details.card.refetch()">
-    <div v-if="card" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pt-1 pb-4 max-sm:flex-none max-sm:overflow-visible max-sm:px-4">
+    <!-- The cards keep their height (owner, 29.11: the steps and the journal were cut at the bottom). -->
+    <div
+      v-if="card"
+      class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pt-1 pb-6 [&>*]:shrink-0
+        max-sm:flex-none max-sm:overflow-visible max-sm:px-4"
+    >
       <CardHero :card="card" :names="details.names" @check="checkOpen = true" @toggle="details.setActive(!card.active)" />
       <CardSteps :card="card" :names="details.names" :contact="details.contact.value" />
       <CardJournal :runs="card.runs" :automation-id="card.kind === 'repeat' ? card.id : null" :name="card.name" />

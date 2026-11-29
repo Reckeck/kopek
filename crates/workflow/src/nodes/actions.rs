@@ -274,6 +274,13 @@ impl Executor<'_> {
         Ok(tx)
     }
 
+    fn account_currency(&self, account: Option<&AccountRef>) -> Option<String> {
+        match account? {
+            AccountRef::Store(store_id) => self.host.store_currency(store_id),
+            _ => None,
+        }
+    }
+
     fn build_transaction(&mut self, node: &Node) -> Result<Transaction, String> {
         let template = self.text_param(node, "template");
         if !template.trim().is_empty() {
@@ -286,10 +293,15 @@ impl Executor<'_> {
         let amount = positive(amount_value.as_number(), "the amount")?;
         let asset = match self.asset_input(node, "asset")? {
             Some(asset) => asset,
-            None => match amount_value.currency() {
-                Some(code) => self.host.wf_asset(&code),
-                None => return Err("choose the asset".into()),
-            },
+            None => {
+                // A rule of the rule editor (Q114) names no asset: the amount's currency, else the
+                // account's own currency, else the base currency.
+                let code = amount_value
+                    .currency()
+                    .or_else(|| self.account_currency(account.as_ref()))
+                    .unwrap_or_else(|| self.host.base_currency());
+                self.host.wf_asset(&code)
+            }
         };
         let category = self.category_input(node)?;
         let comment = self.input(node, "comment")?.as_text();

@@ -9,10 +9,10 @@ import { capitalHealth } from './health'
 import { plannedBalance, simulate } from './invest-calc'
 import { fail, goals, iso, now, runs } from './state'
 import { planUtilities } from './utilities'
+import { mockInterestTodos } from '../deposit-interest'
 import { waits, workflows } from '../workflows/state'
 import type { PlanningMockContext } from './state'
 
-const TODAY_TODOS = 3
 const TODAY_HORIZON_DAYS = 14
 
 /** Properties past their pay day with a utility unpaid this month, as in core. */
@@ -102,9 +102,12 @@ function todos(ctx: PlanningMockContext, settings: Settings, currency: string): 
       ...todoSource(item),
       amount: item.shortfall,
     }))
-  return [...items, ...questions(), ...overdueUtilities(ctx, settings, currency)].sort((left, right) =>
-    (left.date ?? '').localeCompare(right.date ?? ''),
-  )
+  return [
+    ...items,
+    ...questions(),
+    ...mockInterestTodos(ctx.stores),
+    ...overdueUtilities(ctx, settings, currency),
+  ].sort((left, right) => (left.date ?? '').localeCompare(right.date ?? ''))
 }
 
 function dashboardToday(ctx: PlanningMockContext, settings: Settings, period: DashPeriod): DashboardToday {
@@ -118,7 +121,7 @@ function dashboardToday(ctx: PlanningMockContext, settings: Settings, period: Da
     health: capitalHealth(ctx, settings).color,
     left_today: budget.left_today,
     budget_currency: budget.currency,
-    todos: all.slice(0, TODAY_TODOS),
+    todos: all,
     todos_total: all.length,
   }
 }

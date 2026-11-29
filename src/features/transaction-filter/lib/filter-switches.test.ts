@@ -16,6 +16,13 @@ describe('filter switches', () => {
     expect(withSwitch(emptyTxFilter({ category: 'cafe' }), 'no_category', false).category).toBe('cafe')
   })
 
+  it('keeps «made automatically» and «by hand» apart', () => {
+    const auto = withSwitch(emptyTxFilter(), 'auto_only', true)
+    const manual = withSwitch(auto, 'manual_only', true)
+    expect([switchOn(manual, 'manual_only'), switchOn(manual, 'auto_only')]).toEqual([true, false])
+    expect(switchOn(withSwitch(manual, 'auto_only', true), 'manual_only')).toBe(false)
+  })
+
   it('sets a plain flag', () => {
     expect(switchOn(withSwitch(emptyTxFilter(), 'with_fee', true), 'with_fee')).toBe(true)
   })

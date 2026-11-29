@@ -21,6 +21,7 @@ const props = defineProps<{
   preferred?: string[]
   kinds?: MoneyInputProps['kinds']
   fixed?: boolean
+  unavailable?: MoneyInputProps['unavailable']
 }>()
 const model = defineModel<string>({ required: true })
 const { t } = useI18n()
@@ -44,16 +45,19 @@ const chip = computed(() =>
 </script>
 
 <template>
-  <!-- One currency: the chip's text without its frame or chevron, so it reads as the field's currency (Q98). -->
+  <!-- One currency: the same chip as the picker's, filled and without a chevron — owner, 29.11: the bare text looked
+       stray beside the amount. -->
   <span
     v-if="locked"
-    :class="cn(chip, 'font-medium text-muted-foreground')"
+    :class="cn(chip, 'border border-transparent bg-muted font-medium text-muted-foreground')"
     :aria-label="t('moneyInput.currencyFixed', { code })"
     :data-money-currency="code"
     data-money-currency-fixed
   >
     <span v-if="symbol" class="text-foreground">{{ symbol }}</span>
     <span>{{ code }}</span>
+    <!-- The chevron's room: a fixed and a changeable currency take the same width. -->
+    <span class="size-4 shrink-0" aria-hidden="true" />
   </span>
   <CurrencyPicker
     v-else
@@ -62,6 +66,7 @@ const chip = computed(() =>
     :kinds="props.kinds ?? ['fiat']"
     :only="props.currencies"
     :preferred="props.preferred"
+    :unavailable="props.unavailable"
     :notice="false"
     class="w-auto"
   >

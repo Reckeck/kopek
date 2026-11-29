@@ -264,7 +264,7 @@ mod tests {
         assert!(crate::money::tree::find_store(&vault.doc, &first).is_none());
         assert_eq!(holding_of(&vault, &second, &rub()), amount("150"));
 
-        // A transfer between the two would land on one account: refused.
+        // A transfer between the two would land on one account: deleted (Q104).
         let third = sub(
             &mut vault,
             &bank,
@@ -286,7 +286,8 @@ mod tests {
             &vault,
             &change(&third, StoreChange::MergeInto { target_id: second }),
         );
-        assert_eq!(plan.conflicts.len(), 1);
+        assert!(plan.conflicts.is_empty(), "{plan:?}");
+        assert_eq!(plan.deleted_transfers, 1);
     }
 
     #[test]

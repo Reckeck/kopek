@@ -76,7 +76,7 @@ test('a scheme from «Заплати себе первым»: its card switches,
       `return document.querySelector('[data-automation-hero]')?.textContent.includes('Заплати себе первым')`,
       'the card',
     )
-    const transfers = `return [...document.querySelectorAll('[data-automation-step="do"]')].map((el) => [...el.querySelectorAll('span.block')].map((line) => line.textContent.trim()).join(' '))`
+    const transfers = `return [...document.querySelectorAll('[data-automation-step="do"]')].map((el) => [...el.querySelectorAll('[data-list-row-title], [data-list-row-subtitle]')].map((line) => line.textContent.trim()).join(' '))`
     const expected = ['Сделать перевод → Подушка', 'Сделать перевод → Наличные']
     await app.waitFor(
       `${transfers.replace('return ', 'return JSON.stringify(')}) === ${JSON.stringify(JSON.stringify(expected))}`,

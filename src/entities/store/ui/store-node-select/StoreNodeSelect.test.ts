@@ -100,6 +100,15 @@ describe('StoreNodeSelect', () => {
     expect(document.body.querySelector('[data-extra]')).not.toBeNull()
   })
 
+  it('puts the prefix before a chip’s picked wallet, not before its empty label (Q107)', async () => {
+    const props = { nodes: NODES, variant: 'chip' as const, prefix: 'Account:', emptyLabel: 'Any account' }
+    const picked = mount(StoreNodeSelect, { props: { ...props, modelValue: 'child' } })
+    const empty = mount(StoreNodeSelect, { props: { ...props, modelValue: '' } })
+    mounted.push(picked, empty)
+    expect(picked.find('button').text()).toContain('Account: Card')
+    expect(empty.find('button').text().trim()).toBe('Any account')
+  })
+
   describe.each([
     ['desktop', false],
     ['phone', true],

@@ -96,6 +96,7 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
     if (filter.realized && !['trade_spot', 'asset_sell'].includes(txKind(tx))) return false
     const origin = txMeta(tx).origin
     if (filter.auto_only && (origin === 'manual' || 'import' in origin)) return false
+    if (filter.manual_only && origin !== 'manual') return false
     if (filter.debt_only && !('transfer' in tx && tx.transfer.debt)) return false
     if (filter.amount_min || filter.amount_max) {
       const value = usdValueOf(tx)
@@ -110,8 +111,8 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
     const exact = filter.category_exact ?? false
     if (filter.category !== null && !matchesCategory(txMeta(tx).categories, filter.category, exact, mockCategories))
       return false
-    // Like the core: a correction never takes a category, so it is not «without» one either.
-    if (filter.category === '' && txKind(tx) === 'adjustment') return false
+    // Like the core: only a spending or an income needs a category; a transfer, an exchange or a correction is not «without» one.
+    if (filter.category === '' && !['payment', 'topup'].includes(txKind(tx))) return false
     if (!needle) return true
     const files = liveAttachments()
       .filter((item) => item.owner.kind === 'tx' && item.owner.id === txId(tx))

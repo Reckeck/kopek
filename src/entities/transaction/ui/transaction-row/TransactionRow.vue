@@ -13,7 +13,6 @@ import { call } from '@/shared/api/ipc'
 import { formatDateTime, formatDayMonth } from '@/shared/lib/format'
 import { txForMonthLabel } from '@/shared/lib/transactions'
 import {
-  txAutomation,
   txDebt,
   txExplorerUrl,
   txFee,
@@ -33,7 +32,7 @@ import { useCoarsePointer, useIsPhone } from '@/shared/lib/phone'
 import { txRowIcon, txRowLook } from '../../lib/row-icon'
 import TransactionRowIcon from './TransactionRowIcon.vue'
 import { type RowLinePart, exchangeLegs, rowLineParts } from '../../lib/row-line'
-import { txIsImported } from '../../lib/tx-imported'
+import { TxOriginBadge } from '../tx-origin-badge'
 import { useRowOperationMenu } from '../../lib/tx-row-menu'
 import { useTxTitle } from '../../lib/tx-title'
 import TransactionRowAmounts from './TransactionRowAmounts.vue'
@@ -63,8 +62,6 @@ const emit = defineEmits<{ open: [tx: Transaction]; pick: [range: boolean] }>()
  */
 const slots = defineSlots<{
   actions?(props: { tx: Transaction }): unknown
-  /** `Auto` of a booked one: the list may make it the automation's glance (Paths 2 · 10). */
-  origin?(props: { tx: Transaction; automationId: string; runId: string | null }): unknown
   /** A control beside the title (the list's «разложено на 3»): above the row's open button. */
   tag?(): unknown
 }>()
@@ -94,11 +91,9 @@ const legs = computed(() => txPrincipalLegs(props.tx))
 const attached = computed(() => context.attachmentCount(txId(props.tx)))
 const internal = computed(() => txIsInternal(props.tx, context.rootOf))
 const debt = computed(() => txDebt(props.tx))
-const automation = computed(() => txAutomation(props.tx))
 const fee = computed(() => txFee(props.tx))
 /** `for September`: an income recorded for a month other than its date's. */
 const forMonth = computed(() => txForMonthLabel(props.tx))
-const imported = computed(() => txIsImported(props.tx))
 
 /** In a wallet's history only its own side; in the full list every principal leg, a move's once, an exchange's received one. */
 const split = computed(() => {
@@ -196,12 +191,7 @@ const line = computed(() => lineParts.value.map((part) => part.map((piece) => pi
           <EntityLink :target="{ kind: 'category', id: badge.key }" :label="badge.label" plain :menu="false" class="min-w-0 truncate" />
         </Badge>
         <Badge v-if="forMonth" variant="secondary" :class="TX_TAG_CLASS" data-tx-for-month>{{ t('tx.forMonth', { month: forMonth }) }}</Badge>
-        <Badge v-if="imported" variant="secondary" :class="TX_TAG_CLASS">{{ t('tx.imported') }}</Badge>
-        <span v-if="automation" class="pointer-events-auto relative shrink-0" data-tx-auto>
-          <slot name="origin" :tx="props.tx" :automation-id="automation.id" :run-id="automation.runId">
-            <Badge variant="secondary" :class="TX_TAG_CLASS">{{ t('glance.auto.badge') }}</Badge>
-          </slot>
-        </span>
+        <TxOriginBadge :tx="props.tx" />
         <Badge v-if="internal" variant="secondary" :class="TX_TAG_CLASS">{{ t('tx.internal') }}</Badge>
         <Badge v-if="debt" variant="secondary" :class="TX_TAG_CLASS" data-tx-debt>{{ t(`debt.${debt}`) }}</Badge>
         <Badge v-if="txHasNoPrice(props.tx)" variant="secondary" :class="TX_TAG_CLASS">{{ t('tx.noPrice') }}</Badge>

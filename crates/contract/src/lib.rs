@@ -1751,6 +1751,16 @@ pub struct SetDepositTermsInput {
     pub terms: Option<mwt_model::DepositTerms>,
 }
 
+/// Q110: the answer to «are the booked interest right?» — the operation gets
+/// `amount` and the check `confirmed` (undo: the earlier sum, `false`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CheckInterestInput {
+    pub store_id: String,
+    pub amount: Amount,
+    pub confirmed: bool,
+}
+
 /// Create the missing Funding / Unified / Earn sub-accounts of a Bybit wallet.
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

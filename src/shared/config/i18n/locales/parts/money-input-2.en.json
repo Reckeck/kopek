@@ -1,0 +1,6 @@
+{
+  "quickAdd.transferCurrency.notInSource": "Not on the source account",
+  "quickAdd.transferCurrency.onlyInTarget": "The destination takes only {code}",
+  "whatsNew.moneyInput.transfer": "A transfer picks its currency in the amount field too: what the source lacks or the destination refuses is greyed out with the reason",
+  "whatsNew.moneyInput.forms": "The budget limit, debts, a regular payment, utility items and a new account's opening sum work the same way"
+}

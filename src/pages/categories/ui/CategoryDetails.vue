@@ -12,6 +12,7 @@ import { categoryIcon } from '@/shared/lib/category-icons'
 import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
+import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { markOf, rulesOf } from '../lib/category-rules'
 import CategoryChildren from './CategoryChildren.vue'
@@ -49,9 +50,7 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
 <template>
   <div class="grid min-w-0 content-start gap-5" data-category-details>
     <div v-if="!props.bare" class="flex min-w-0 items-center gap-3 pr-12">
-      <span class="grid size-12 shrink-0 place-items-center rounded-full bg-muted [&_svg]:size-6">
-        <component :is="categoryIcon(category.key, category.parent)" aria-hidden="true" />
-      </span>
+      <IconBadge :icon="categoryIcon(category.key, category.parent)" size="lg" />
       <span class="grid min-w-0">
         <span class="truncate text-xl font-semibold" data-category-details-name>{{ label }}</span>
         <span v-if="line" class="truncate text-xs text-muted-foreground">{{ line }}</span>

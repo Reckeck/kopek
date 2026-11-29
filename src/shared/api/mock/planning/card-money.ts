@@ -12,6 +12,12 @@ export const noMoney = (): CardMoney => ({
   category: null,
 })
 
+/** An account field: `{ store: id }` or a bare store id (the templates write that). */
+export function storeOf(value: unknown): string | null {
+  if (typeof value === 'string') return value || null
+  return (value as { store?: string } | null)?.store ?? null
+}
+
 /** A transfer's side that is a saved contact (Q91). */
 export const contactOf = (value: unknown): string | null =>
   (value as { contact?: { contact_id?: string } } | null)?.contact?.contact_id ?? null

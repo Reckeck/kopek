@@ -1,4 +1,5 @@
 import { parseError } from '@/shared/api/ipc'
+import { formatDayMonth } from '@/shared/lib/format'
 import { ruleWhenText } from '@/shared/lib/planning'
 
 /** The refusals the core words with a token first (`usecases::workflow::backdate`), and their texts. */
@@ -7,6 +8,7 @@ const REFUSALS: Record<string, string> = {
   as_of_before_account: 'backdate.error.beforeAccount',
   as_of_not_missed: 'backdate.error.notMissed',
   as_of_no_schedule: 'backdate.error.noSchedule',
+  as_of_already: 'backdate.error.already',
 }
 
 /** The token a core refusal starts with (`as_of_future`, …); empty for an error without one. */
@@ -28,7 +30,9 @@ export function refusalText(
   const key = REFUSALS[refusalToken(error)]
   if (!key) return null
   const { message } = parseError(error)
-  return t(key, { name: message.slice(message.indexOf(':') + 1).trim() })
+  const name = message.slice(message.indexOf(':') + 1).trim()
+  // `as_of_already: 2026-11-05 already run` → «За 5 ноября уже записано…»
+  return t(key, { name: refusalToken(error) === 'as_of_already' ? formatDayMonth(name.split(' ')[0]) : name })
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')

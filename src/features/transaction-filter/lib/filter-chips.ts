@@ -71,6 +71,7 @@ export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => Fi
     add('fee', filter.with_fee, () => t('filter.withFee'), { with_fee: false })
     add('realized', filter.realized, () => t('filter.realized'), { realized: false })
     add('auto', filter.auto_only, () => t('filter.chipShort.auto'), { auto_only: false })
+    add('manual', filter.manual_only, () => t('filter.chipShort.manual'), { manual_only: false })
     add('debt', filter.debt_only, () => t('filter.chipShort.debt'), { debt_only: false })
     add('files', filter.with_attachments, () => t('filter.chipShort.files'), { with_attachments: false })
     add('internal', filter.hide_internal, () => t('filter.chipShort.internal'), { hide_internal: false })

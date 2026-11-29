@@ -27,6 +27,8 @@ export interface CurrencyPickerProps {
   only?: string[]
   /** Codes shown first in a group of their own (what the account holds), before the favourites. */
   preferred?: string[]
+  /** Codes listed but not choosable, each with the reason read in its row instead of the name. */
+  unavailable?: Record<string, string>
   /** The catalog notice under the control; off when the trigger sits inside another field. */
   notice?: boolean
 }

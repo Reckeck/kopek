@@ -50,6 +50,10 @@ pub const AS_OF_BEFORE_ACCOUNT: &str = "as_of_before_account";
 /// The error of a catch-up moment that is not a missed occurrence (already run or asked, or not
 /// planned).
 pub const AS_OF_NOT_MISSED: &str = "as_of_not_missed";
+/// The error of a single moment the automation already covers: a run of it on that local day
+/// (done, waiting for its answer or answered «нет»), or for a scheme a run as of that minute:
+/// `as_of_already: <date> already run`.
+pub const AS_OF_ALREADY: &str = "as_of_already";
 /// The error of a catch-up for a workflow that is not a repeat on a schedule.
 pub const AS_OF_NO_SCHEDULE: &str = "as_of_no_schedule";
 /// Most missed occurrences one listing (and one catch-up) holds.
@@ -389,6 +393,10 @@ fn ask_as_of(
                 iso(*at)
             )));
         }
+    } else {
+        for at in &ats {
+            check_not_taken(vault, &target, *at, &zone)?;
+        }
     }
     trial(&*vault, &target, &ats, now, &zone)?;
     let mut pass = WorkflowPass::default();
@@ -404,6 +412,68 @@ fn ask_as_of(
         )?;
     }
     Ok(reports)
+}
+
+/// Refuse a single moment already covered: for an automation, a run (or an operation it booked) on
+/// the moment's local day — a planned occurrence or an extra one, one per day; for a scheme, a
+/// run as of the same minute.
+fn check_not_taken(vault: &Session, target: &Target, at: i64, zone: &str) -> Result<()> {
+    let workflow_id = &target.workflow.id;
+    if target.workflow.automation.is_some() {
+        let cal = Calendar::new(zone);
+        let date = cal.date_of(at);
+        if ran_dates(vault, workflow_id, &cal).contains(&date) {
+            return Err(Error::InvalidInput(format!(
+                "{AS_OF_ALREADY}: {} already run",
+                date.format("%Y-%m-%d")
+            )));
+        }
+        return Ok(());
+    }
+    let minute = at.div_euclid(60);
+    let taken = vault.doc.workflow_runs.iter().any(|run| {
+        run.workflow_id == *workflow_id
+            && !run.dry_run
+            && !never_ran(run)
+            && run
+                .as_of
+                .as_deref()
+                .and_then(unix_secs)
+                .is_some_and(|secs| secs.div_euclid(60) == minute)
+    });
+    if taken {
+        return Err(Error::InvalidInput(format!(
+            "{AS_OF_ALREADY}: {} already run",
+            iso(at)
+        )));
+    }
+    Ok(())
+}
+
+/// The local dates after `from` up to now a repeat already ran, asked or was answered for, oldest
+/// first: «Задним числом» marks them «уже записано» and refuses them.
+pub fn taken_days(
+    vault: &Session,
+    id: &str,
+    from: i64,
+    now: i64,
+    zone: &str,
+) -> Result<Vec<String>> {
+    let target = target(vault, id)?;
+    if target.workflow.automation.is_none() && target.trigger.kind != "trigger.schedule" {
+        return Ok(Vec::new());
+    }
+    let cal = Calendar::new(&schedule_zone(vault, zone));
+    let (first, last) = (cal.date_of(from), cal.date_of(now));
+    let mut days: Vec<_> = ran_dates(vault, id, &cal)
+        .into_iter()
+        .filter(|date| *date >= first && *date <= last)
+        .collect();
+    days.sort_unstable();
+    Ok(days
+        .into_iter()
+        .map(|date| date.format("%Y-%m-%d").to_string())
+        .collect())
 }
 
 /// «Да» to a question with the amount the user put in (a repeat whose amount differs every
@@ -462,9 +532,10 @@ fn missed_of(
     now: i64,
     zone: &str,
 ) -> Result<Vec<MissedOccurrence>> {
-    if target.workflow.automation.is_none() || target.trigger.kind != "trigger.schedule" {
+    // A repeat, or a scheme started by a schedule (a rule of «Новое правило», Q114).
+    if target.trigger.kind != "trigger.schedule" {
         return Err(Error::InvalidInput(format!(
-            "{AS_OF_NO_SCHEDULE}: only a repeat on a schedule catches up"
+            "{AS_OF_NO_SCHEDULE}: only a workflow on a schedule catches up"
         )));
     }
     let cal = Calendar::new(zone);
@@ -515,11 +586,11 @@ fn ran_dates(vault: &Session, workflow_id: &str, cal: &Calendar) -> HashSet<chro
                 planned_at: Some(at),
                 ..
             } => Some(at.clone()),
+            // A back-dated run's trigger reads «schedule as of <moment>»: its `as_of` is the moment.
             _ => run
-                .trigger
-                .strip_prefix("schedule ")
-                .map(str::to_string)
-                .or_else(|| run.as_of.clone()),
+                .as_of
+                .clone()
+                .or_else(|| run.trigger.strip_prefix("schedule ").map(str::to_string)),
         };
         if let Some(date) = run
             .planned_date

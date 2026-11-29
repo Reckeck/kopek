@@ -6,5 +6,7 @@
   "accountSettings.change.mergeFiat": "не криптосчёт",
   "accountSettings.change.mergeCurrency": "только {currency}",
   "accountSettings.change.mergeOwn": "на самом счёте",
-  "accountSettings.change.mergeOwnBank": "на самом банке"
+  "accountSettings.change.mergeOwnBank": "на самом банке",
+  "accountSettings.change.deletedTransfers": "Будет удалено переводов между этими счетами: {count}.",
+  "accountSettings.change.undoHint": "Можно отменить сразу после."
 }

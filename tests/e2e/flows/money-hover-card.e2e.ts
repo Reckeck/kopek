@@ -14,6 +14,9 @@ test('a hover on a sum in a link shows its card, which stays under the pointer a
   await app.at('/capital', { width: 1280 })
   const sum = '[data-store-row] [data-money-convertible]'
   await app.waitFor(`return document.querySelector(${JSON.stringify(sum)}) !== null`, 'a sum in an account row')
+  // Other flows add accounts to the shared demo vault: the row may start below the fold.
+  await app.page.eval(`document.querySelector(${JSON.stringify(sum)}).scrollIntoView({ block: 'center' }); return true`)
+  await app.page.eval(`await new Promise((done) => setTimeout(done, 300)); return true`)
   const from = await app.page.eval<{ x: number; y: number }>(centre(sum))
   await app.page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y })
   await app.waitFor(`return document.querySelector('[data-money-hover-card]') !== null`, 'the card on hover')

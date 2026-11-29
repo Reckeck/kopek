@@ -1,9 +1,12 @@
 import { type Ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useQuery } from '@tanstack/vue-query'
 
+import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 
 import { type AccountAutomation, accountAutomations } from '../lib/account-automations'
+import { type StandingLine, accountStanding } from '../lib/account-standing'
 import { useMine } from './use-mine'
 
 /**
@@ -20,6 +23,15 @@ export function useAccountAutomations(account: Ref<string>) {
   )
   const pending = computed(() => list.isPending.value || (Boolean(account.value) && tree.isPending.value))
   return { list, rows, pending }
+}
+
+/** Q107: what runs for an account without an automation of its own — auto interest, utility bills paid from it. */
+export function useAccountStanding(account: Ref<string>) {
+  const tree = useStoreTree()
+  const utilities = useQuery({ queryKey: ['utilities'], queryFn: () => call<UtilityItem[]>('list_utility_items') })
+  return computed<StandingLine[]>(() =>
+    accountStanding(tree.data.value ?? [], utilities.data.value ?? [], account.value),
+  )
 }
 
 /** The automations page's «Счёт» filter: `?account=<id>` in the address, so «Назад» brings it back; '' for every account. */

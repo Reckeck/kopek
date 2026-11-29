@@ -19,7 +19,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
 /** Opened as a chain (boards 371443, 372261): the chain's title and the chain whole. */
-const chain = useTxChain()
+const chain = useTxChain(() => props.txId)
 </script>
 
 <template>

@@ -29,5 +29,10 @@
   "backdate.scheduleLine": "По расписанию правила: {when}",
   "backdate.editSchedule": "Изменить расписание",
   "whatsNew.backdate.schedule": "Над списком дней — расписание правила, например «раз в квартал, 5-го: фев, май, авг, ноя», и ссылка «Изменить расписание», если дни не те.",
-  "backdate.menuMissed": "Задним числом ({count})"
+  "backdate.menuMissed": "Задним числом ({count})",
+  "backdate.error.already": "За {name} уже записано — откройте её в журнале",
+  "backdate.taken": "уже записано",
+  "backdate.takenDays": "Уже записано: {days}",
+  "backdate.answerIn": "Ответьте в «Нужно сделать» на главной — «Да» запишет операцию той датой",
+  "backdate.openTodo": "Нужно сделать ›"
 }

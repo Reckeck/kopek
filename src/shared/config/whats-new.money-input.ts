@@ -1,4 +1,4 @@
-/** `What's new` of the currency inside the amount field (owner queue Q98). */
+/** `What's new` of the currency inside the amount field (owner queue Q98, the second pass Q105). */
 import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_MONEY_INPUT: WhatsNewEntry[] = [
@@ -8,6 +8,8 @@ export const WHATS_NEW_MONEY_INPUT: WhatsNewEntry[] = [
     points: [
       { key: 'field', route: 'dashboard' },
       { key: 'reconcile', route: 'wallet' },
+      { key: 'transfer', route: 'dashboard' },
+      { key: 'forms', route: 'money' },
     ],
   },
 ]

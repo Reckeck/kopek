@@ -62,6 +62,7 @@ function pickContact(id: string, close: () => void) {
       :wallets-title="t('quickAdd.sideWallets')"
       :section-title="t('quickAdd.sidePeople')"
       :other="other"
+      :topup-on="props.side === 'to' ? form.timestamp : undefined"
       :data-transfer-contact="other ? picked : undefined"
     >
       <template v-if="takesContact" #section="{ search, close }">

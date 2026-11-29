@@ -5,6 +5,7 @@ import { Check, ChevronRight, Minus } from 'lucide-vue-next'
 import { EDIT_ROW } from '@/features/transaction-create'
 import { AdaptivePanel } from '@/shared/ui/adaptive-panel'
 import { Button } from '@/shared/ui/button'
+import { IconBadge } from '@/shared/ui/icon-badge'
 import { PickerAllRow } from '@/shared/ui/picker-all-row'
 
 /** One choice of the list: the name and what tells it apart under it. */
@@ -52,9 +53,7 @@ function pick(value: string) {
       :aria-pressed="option.value === model"
       @click="pick(option.value)"
     >
-      <span class="grid size-10 shrink-0 place-items-center rounded-full bg-muted [&_svg]:size-5">
-        <component :is="props.icon" aria-hidden="true" />
-      </span>
+      <IconBadge :icon="props.icon" size="md" />
       <span class="grid min-w-0 flex-1">
         <span class="truncate text-base">{{ option.label }}</span>
         <span v-if="option.detail" class="truncate text-xs font-normal text-muted-foreground">{{ option.detail }}</span>

@@ -3,6 +3,7 @@ import type { Component } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
+import { IconBadge } from '@/shared/ui/icon-badge'
 
 /**
  * One way of board «Сменить вид или перенести» (1025591): a 40 px icon circle, the title, what it
@@ -19,9 +20,7 @@ const props = defineProps<{ icon: Component; title: string; subtitle: string; pi
     class="h-auto w-full justify-start gap-3 rounded-none border-b border-border px-0 py-3 last:border-b-0 text-left font-normal
       hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent hover:text-foreground"
   >
-    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-muted [&_svg]:size-5">
-      <component :is="props.icon" />
-    </span>
+    <IconBadge :icon="props.icon" size="md" />
     <span class="grid min-w-0 flex-1">
       <span class="truncate text-base font-medium">{{ props.title }}</span>
       <span class="truncate text-sm" :class="props.picked ? 'text-foreground' : 'text-muted-foreground'">{{ props.subtitle }}</span>

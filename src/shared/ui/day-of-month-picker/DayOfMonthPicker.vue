@@ -15,14 +15,18 @@ import type { DayOfMonthPickerProps } from './day-of-month-picker.types'
  * shared calendar's look (a popover on a desktop, a bottom sheet on a phone; Esc and «Назад» close it). Arrows move
  * between days like a calendar (← → by one, ↑ ↓ by a week), Enter or a click picks.
  */
-const props = withDefaults(defineProps<DayOfMonthPickerProps>(), { id: undefined, title: '', invalid: false })
+const props = withDefaults(defineProps<DayOfMonthPickerProps>(), { id: undefined, title: '', invalid: false, text: undefined })
+/** `extra`: choices under the days (Q110 «в день открытия», «последний день»); `close` shuts the panel after a pick. */
+defineSlots<{ extra?(props: { close: () => void }): unknown }>()
 const model = defineModel<number | null>({ default: null })
 const { t } = useI18n()
 const open = ref(false)
 const active = ref(1)
 const grid = useTemplateRef<HTMLElement>('grid')
 
-const value = computed(() => (model.value ? t('dayOfMonth.value', { day: model.value }) : t('dayOfMonth.placeholder')))
+const value = computed(
+  () => props.text ?? (model.value ? t('dayOfMonth.value', { day: model.value }) : t('dayOfMonth.placeholder')),
+)
 
 async function focusDay(day: number) {
   active.value = day
@@ -52,7 +56,7 @@ const CELL =
         :id="props.id"
         type="button"
         variant="ghost"
-        :class="cn('h-9 justify-end gap-1 px-2 text-body font-medium', !model && 'text-muted-foreground', props.invalid && 'text-destructive')"
+        :class="cn('h-9 justify-end gap-1 px-2 text-body font-medium', !model && !props.text && 'text-muted-foreground', props.invalid && 'text-destructive')"
         :aria-invalid="props.invalid || undefined"
         data-day-of-month
       >
@@ -76,6 +80,9 @@ const CELL =
       >
         {{ day }}
       </Button>
+    </div>
+    <div v-if="$slots.extra" class="grid gap-1 border-t border-border p-1 pt-2" data-day-extra>
+      <slot name="extra" :close="() => (open = false)" />
     </div>
   </AdaptivePanel>
 </template>

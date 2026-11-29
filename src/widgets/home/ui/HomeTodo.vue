@@ -4,9 +4,11 @@ import { useI18n } from 'vue-i18n'
 
 import { PenLine } from 'lucide-vue-next'
 
+import { InterestCheckDialog } from '@/features/interest-check'
 import { SortOutSheet } from '@/features/transaction-sort-out'
 import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
@@ -20,13 +22,25 @@ const props = defineProps<{ home: HomeData }>()
 const { t } = useI18n()
 
 const query = computed(() => props.home.summary)
-const todos = computed(() => query.value.data.value?.todos ?? [])
+/** The first three, then «Ещё N» opens the rest in place (owner, 29.11: hidden questions were out of reach). */
+const HOME_TODOS = 3
+const expanded = ref(false)
+const allTodos = computed(() => query.value.data.value?.todos ?? [])
+const todos = computed(() => (expanded.value ? allTodos.value : allTodos.value.slice(0, HOME_TODOS)))
 /** Operations still without a category: one more row, «разобрать за минуту», opening the filtered list. */
 const uncategorized = computed(() => props.home.uncategorized.data.value?.total ?? 0)
 const total = computed(() => (query.value.data.value?.todos_total ?? 0) + (uncategorized.value > 0 ? 1 : 0))
 const shown = computed(() => todos.value.length + (uncategorized.value > 0 ? 1 : 0))
 /** «разобрать за минуту»: the sheet of board 373155 over Home, one operation at a time. */
 const sorting = ref(false)
+/** Q110 «Проценты … — верно?»: the row asks over Home instead of leading away. */
+const checking = ref<TodayTodo | null>(null)
+const checkOpen = computed({
+  get: () => checking.value !== null,
+  set: (isOpen: boolean) => {
+    if (!isOpen) checking.value = null
+  },
+})
 </script>
 
 <template>
@@ -34,19 +48,31 @@ const sorting = ref(false)
     <HomeCardHeader :title="t('homeScreen.todo.title', { count: total })" />
     <SectionState :loading="query.isPending.value" :error="query.error.value" :rows="2" @retry="query.refetch()">
       <div class="divide-y divide-border">
-        <HomeRow
-          v-for="todo in todos"
-          :key="`${todo.kind}:${todo.source_id}:${todo.date}`"
-          :title="t(`home.tasks.todo.${todo.kind}`, { name: todo.title })"
-          :subtitle="todo.date ? t(todo.kind === 'question' ? 'backdate.forDay' : 'homeScreen.summary.until', { date: formatDayMonth(todo.date) }) : undefined"
-          :icon="TODO_ICON[todo.kind]"
-          :to="TODO_ROUTE[todo.kind]"
-          :entity="todoEntity(todo)"
-          :open-row="todo.kind !== 'reminder'"
-          data-home-todo
-        >
-          <template v-if="todo.amount" #value>≈ <Money :amount="Math.abs(Number(todo.amount))" :decimals="0" /></template>
-        </HomeRow>
+        <template v-for="todo in todos" :key="`${todo.kind}:${todo.source_id}:${todo.date}`">
+          <HomeRow
+            v-if="todo.kind === 'interest_check'"
+            :title="t('home.tasks.todo.interest_check', { name: todo.title })"
+            :subtitle="todo.date ? formatDayMonth(todo.date) : undefined"
+            :icon="TODO_ICON[todo.kind]"
+            :entity="todoEntity(todo)"
+            action
+            data-home-todo
+            data-home-interest-check
+            @open="checking = todo"
+          />
+          <HomeRow
+            v-else
+            :title="t(`home.tasks.todo.${todo.kind}`, { name: todo.title })"
+            :subtitle="todo.date ? t(todo.kind === 'question' ? 'backdate.forDay' : 'homeScreen.summary.until', { date: formatDayMonth(todo.date) }) : undefined"
+            :icon="TODO_ICON[todo.kind]"
+            :to="TODO_ROUTE[todo.kind]"
+            :entity="todoEntity(todo)"
+            :open-row="todo.kind !== 'reminder'"
+            data-home-todo
+          >
+            <template v-if="todo.amount" #value>≈ <Money :amount="Math.abs(Number(todo.amount))" :decimals="0" /></template>
+          </HomeRow>
+        </template>
         <HomeRow
           v-if="uncategorized > 0"
           :title="t('homeScreen.todo.uncategorized', uncategorized)"
@@ -58,10 +84,18 @@ const sorting = ref(false)
           @open="sorting = true"
         />
       </div>
-      <p v-if="total > shown" class="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+      <Button
+        v-if="total > shown"
+        variant="ghost"
+        size="sm"
+        class="w-full justify-start rounded-none border-t border-border px-4 text-xs font-normal text-muted-foreground"
+        data-home-todo-more
+        @click="expanded = true"
+      >
         {{ t('home.tasks.more', { count: total - shown }) }}
-      </p>
+      </Button>
     </SectionState>
     <SortOutSheet v-model:open="sorting" />
+    <InterestCheckDialog v-if="checking" v-model:open="checkOpen" :store-id="checking.source_id" :name="checking.title" />
   </Card>
 </template>

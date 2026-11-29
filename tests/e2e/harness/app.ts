@@ -59,7 +59,13 @@ export interface App {
 /** The language every test starts in; `unlock({ locale })` switches it for one test. */
 const DEFAULT_LOCALE = 'en'
 
-function describeApp(page: Page, env: { url: string }): App & { resetLocale(): Promise<void> } {
+/** What the `app` fixture does between tests, beyond the `App` a test drives. */
+interface Between {
+  resetLocale(): Promise<void>
+  leaveScreen(): Promise<void>
+}
+
+function describeApp(page: Page, env: { url: string }): App & Between {
   const waitFor: App['waitFor'] = async (code, what, timeout = 15000) => {
     const ok = await page.eval<boolean>(`
       const deadline = Date.now() + ${timeout}
@@ -147,6 +153,19 @@ function describeApp(page: Page, env: { url: string }): App & { resetLocale(): P
     resetLocale: async () => {
       if (await isUnlocked()) await setLocale(DEFAULT_LOCALE)
     },
+    /**
+     * Order independence: the screen a test ends on goes away with its open dialogs, half-filled forms and steps, so
+     * the next test's `at()` of the same route mounts it afresh (a «Новый счёт» left on its property step by one test
+     * was what the next one found on «Капитал»). From Home the way goes through Operations, so Home mounts anew too.
+     */
+    leaveScreen: async () => {
+      if (!(await isUnlocked())) return
+      await page.eval(`${APP}
+        if (gp.$route.path === '/') await gp.$router.push('/transactions')
+        await gp.$router.push('/')
+        return true`)
+      await waitFor(`${APP} return gp.$route.fullPath === '/'`, 'Home between tests')
+    },
     viewport,
     waitFor,
     cryptoModule,
@@ -223,7 +242,7 @@ export interface ConnectOptions {
  */
 export async function connect({
   animations = false,
-}: ConnectOptions = {}): Promise<App & { close(): Promise<void>; resetLocale(): Promise<void> }> {
+}: ConnectOptions = {}): Promise<App & Between & { close(): Promise<void> }> {
   const env = inject('e2e')
   const page = await attach(env.debugPort)
   let identifier: string | null = null
@@ -247,9 +266,20 @@ export async function connect({
   }
 }
 
+/** The flow file the shared page last ran; a new file starts on a fresh demo vault. */
+let lastFile: string | null = null
+
 export const test = base.extend<{ app: App }>({
   app: async ({ task }, use) => {
     const app = await connect()
+    // Order independence: the demo vault lives in the page's memory, so every flow FILE starts from a reload — what
+    // one file created (accounts, chains, questions, a «Q96 blue» account dated today) never shapes another's screens.
+    // Tests inside one file may build on each other, so they share it.
+    const file = task.file?.filepath ?? task.file?.name ?? null
+    if (file !== lastFile) {
+      lastFile = file
+      await app.page.goto(inject('e2e').url)
+    }
     // Order independence: a language an earlier test switched to does not leak into this one.
     await app.resetLocale()
     let cryptoOn = false
@@ -270,6 +300,7 @@ export const test = base.extend<{ app: App }>({
       }
     } finally {
       if (cryptoOn) await app.cryptoModule(false).catch(() => {})
+      await app.leaveScreen().catch(() => {})
       await app.close()
     }
   },

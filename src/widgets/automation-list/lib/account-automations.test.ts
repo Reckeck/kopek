@@ -37,4 +37,17 @@ describe('accountAutomations', () => {
     expect(accountAutomations(items, roots, 'card').map((row) => row.item.id)).toEqual([])
     expect(accountAutomations(items, roots, 'missing')).toEqual([])
   })
+
+  it('takes a scheme by every account it names in `stores`: a distribution target, a watched account (Q113)', () => {
+    const split = { ...item('split', null, null), kind: 'scheme', stores: ['cash', 'save'] } as MineItem
+    expect(accountAutomations([split], roots, 'bank').map((row) => [row.item.id, row.via])).toEqual([
+      ['split', 'Копилка'],
+    ])
+    expect(accountAutomations([split], roots, 'cash').map((row) => row.via)).toEqual([null])
+  })
+
+  it('reads `stores` before the two sides when the list has them', () => {
+    const moved = { ...item('moved', 'bank', null), stores: ['cash'] } as MineItem
+    expect(accountAutomations([moved], roots, 'cash').map((row) => row.item.id)).toEqual(['moved'])
+  })
 })

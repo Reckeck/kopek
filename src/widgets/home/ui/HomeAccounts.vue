@@ -8,6 +8,7 @@ import { Money } from '@/entities/currency'
 import { rentedFigureLabel, StoreRowLink } from '@/entities/store'
 import { useIsPhone } from '@/shared/lib/phone'
 import { storeIcon } from '@/shared/lib/store-icons'
+import { storeColor, tintStyle } from '@/shared/lib/store-tint'
 import { Card } from '@/shared/ui/card'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
@@ -65,7 +66,13 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
           class="grid w-[150px] shrink-0 snap-start gap-2.5 rounded-lg border border-border bg-card p-3.5"
         >
           <span class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-            <component :is="storeIcon(node.store)" class="size-4.5 shrink-0" />
+            <component
+              :is="storeIcon(node.store)"
+              class="size-4.5 shrink-0"
+              :class="storeColor(node.store) && 'store-tint'"
+              :style="tintStyle(storeColor(node.store))"
+              :data-store-color="storeColor(node.store) || undefined"
+            />
             <span class="truncate">{{ node.store.name }}</span>
           </span>
           <span class="truncate text-base font-medium tabular-nums">

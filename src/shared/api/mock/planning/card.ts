@@ -5,9 +5,10 @@ import { mockNotices, mockTransactions } from '../demo'
 import { runs as workflowRuns, waits, workflows } from '../workflows/state'
 import { nextScheme } from './mine'
 import { asOfRuns } from './backdate'
+import { schemeAsRepeat } from './backdate-scheme'
 import { fund } from './emergency'
 import { automations, fail, iso, now, plannedDates, runs } from './state'
-import { contactOf, moneyOf, noMoney } from './card-money'
+import { contactOf, moneyOf, noMoney, storeOf } from './card-money'
 
 const LOOKAHEAD_DAYS = 400
 const RUNS_ON_CARD = 5
@@ -15,11 +16,6 @@ const RUNS_ON_CARD = 5
 const moneyOfTx = (id: string | undefined) => {
   const tx = id ? mockTransactions.find((entry) => txId(entry) === id) : undefined
   return tx ? moneyOf(tx) : noMoney()
-}
-
-function storeOf(value: unknown): string | null {
-  if (typeof value === 'string') return value || null
-  return (value as { store?: string } | null)?.store ?? null
 }
 
 const text = (params: Record<string, unknown>, name: string) => {
@@ -253,8 +249,10 @@ function schemeCard(workflow: Workflow): AutomationCard {
     next_at: nextScheme(graph),
     runs: [],
   }
-  if (trigger?.kind === 'trigger.schedule') card.trigger = { kind: 'schedule' }
-  else if (trigger?.kind === 'trigger.transaction') {
+  if (trigger?.kind === 'trigger.schedule') {
+    card.trigger = { kind: 'schedule' }
+    card.schedule = schemeAsRepeat(workflow.id)?.schedule ?? null
+  } else if (trigger?.kind === 'trigger.transaction') {
     const category = text(trigger.params, 'category')
     card.trigger = {
       kind: 'transaction',

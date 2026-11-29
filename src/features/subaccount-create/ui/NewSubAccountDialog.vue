@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ChevronRight } from 'lucide-vue-next'
 
 import { CurrencyPicker, currencyName } from '@/entities/currency'
-import { isDepositSubType, MAX_TERM_MONTHS, rateError } from '@/entities/store'
+import { isDepositSubType, MAX_TERM_MONTHS, rateError, topupTooLong } from '@/entities/store'
 import { integerInRange, required, useFormValidation } from '@/shared/lib/form'
 import { currencySymbol } from '@/shared/lib/format'
 import { localDate } from '@/shared/lib/planning'
@@ -60,6 +60,10 @@ const form = useFormValidation(
     subType: template.value ? null : t('subAccount.pickTemplate'),
     rate: withTerms.value && draft.value.terms.rate.trim() ? rateError(draft.value.terms.rate) : null,
     months: withTerms.value && draft.value.subType === 'deposit' ? integerInRange(draft.value.terms.months, 1, MAX_TERM_MONTHS) : null,
+    topup:
+      withTerms.value && draft.value.subType === 'deposit' && topupTooLong(draft.value.terms.topupMonths, Number(draft.value.terms.months) || null)
+        ? t('depositTopup.tooLong')
+        : null,
   }),
   { resetOn: open },
 )
@@ -130,7 +134,7 @@ const QUIET = 'focus-visible:border-foreground focus-visible:ring-0 focus-visibl
         v-if="withTerms"
         v-model="draft.terms"
         :sub-type="draft.subType as SubType"
-        :errors="{ rate: form.error('rate'), months: form.error('months') }"
+        :errors="{ rate: form.error('rate'), months: form.error('months'), topup: form.error('topup') }"
       />
     </div>
   </FormDialog>

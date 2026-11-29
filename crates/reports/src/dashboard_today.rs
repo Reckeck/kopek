@@ -27,7 +27,8 @@ use mwt_planning::goals::store_values_usd;
 use mwt_planning::scenarios::{find_calc_scenario, planned_balance};
 use mwt_planning::upcoming::upcoming;
 
-/// The strip lists at most this many things to do.
+/// The strip shows this many things to do before «Ещё N»; the rest open in place (owner, 29.11: the hidden
+/// questions were out of reach), so every to-do is sent.
 pub const TODAY_TODOS: usize = 3;
 /// How far ahead the strip looks for payments and expiring things.
 const TODAY_HORIZON_DAYS: u32 = 14;
@@ -57,6 +58,8 @@ pub enum TodayTodoKind {
     UtilityOverdue,
     /// A reminder due today or already past.
     Reminder,
+    /// Q110: interest the app booked by itself, waiting for «верно?».
+    InterestCheck,
 }
 
 /// One thing to do, with what it is about.
@@ -334,11 +337,49 @@ pub fn all_today_todos(
             });
         }
     }
+    todos.extend(interest_checks(books, &cal));
     todos.extend(overdue_utilities(books, now, zone, currency));
     // Undated things are due already; the sort is stable, so the order
     // above breaks ties.
     todos.sort_by(|left, right| left.date.cmp(&right.date));
     todos
+}
+
+/// Q110: the interest the app booked on a deposit and the user has not checked
+/// yet: the account's name, the booking's day and sum.
+fn interest_checks(books: &Books, cal: &Calendar) -> Vec<TodayTodo> {
+    let doc = books.doc();
+    doc.stores
+        .iter()
+        .filter(|store| !store.archived)
+        .filter_map(|store| {
+            let check = store
+                .deposit
+                .as_ref()?
+                .interest_check
+                .as_ref()
+                .filter(|check| !check.confirmed)?;
+            let tx = doc
+                .transactions
+                .iter()
+                .find(|tx| tx.meta().id == check.tx_id)?;
+            let amount = tx
+                .legs()
+                .into_iter()
+                .find(|leg| leg.store_id == store.id && leg.amount.is_positive())
+                .map(|leg| leg.amount);
+            Some(TodayTodo {
+                kind: TodayTodoKind::InterestCheck,
+                date: cal
+                    .date_of_iso(&tx.meta().timestamp)
+                    .map(|day| day.format("%Y-%m-%d").to_string()),
+                title: store.name.clone(),
+                source_id: store.id.clone(),
+                source_kind: Some(EntityKind::Store),
+                amount,
+            })
+        })
+        .collect()
 }
 
 /// Properties whose pay day has passed this month with nothing paid for some
@@ -407,7 +448,7 @@ pub fn dashboard_today(books: &Books, period: DashPeriod, now: i64, zone: &str) 
             .map(|report| report.color),
         left_today: budget.left_today,
         todos_total: u32::try_from(todos.len()).unwrap_or(u32::MAX),
-        todos: todos.into_iter().take(TODAY_TODOS).collect(),
+        todos,
         budget_currency: budget.currency,
     }
 }

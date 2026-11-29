@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useStoreTree } from '@/shared/api/queries'
 import { Button } from '@/shared/ui/button'
+import { StoreDot } from '@/shared/ui/store-dot'
 
 import { quickWalletNodes } from '../../lib/quick-wallets'
 import { useFrequentTransfers } from '../../model/use-frequent-transfers'
@@ -11,7 +12,7 @@ import { useFrequentTransfers } from '../../model/use-frequent-transfers'
 /**
  * «Частые переводы» under the two sides of a transfer (boards 532158, 534325): the wallet pairs money
  * moved between most lately as chips «Тинькофф → Наличные»; a tap fills both sides, the pair on the
- * form is dark. Nothing shows until there is a history.
+ * form is dark. Nothing shows until there is a history. Each wallet wears its colour as a dot (Q96).
  */
 const from = defineModel<string>('from', { required: true })
 const to = defineModel<string>('to', { required: true })
@@ -43,7 +44,7 @@ function pick(pair: { from: string; to: string }) {
         :aria-pressed="pair.from === from && pair.to === to"
         @click="pick(pair)"
       >
-        {{ name(pair.from) }} → {{ name(pair.to) }}
+        <span><StoreDot :store-id="pair.from" />{{ name(pair.from) }} → <StoreDot :store-id="pair.to" />{{ name(pair.to) }}</span>
       </Button>
     </div>
   </section>

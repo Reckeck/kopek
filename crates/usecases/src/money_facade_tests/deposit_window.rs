@@ -28,6 +28,8 @@ fn window_terms(topup_months: Option<u32>) -> DepositTerms {
         term_months: Some(12),
         topup_months,
         auto_accrue: false,
+        interest_day: None,
+        interest_check: None,
         pds: None,
     }
 }
@@ -155,4 +157,26 @@ fn moving_an_operation_past_the_window_is_refused() {
         ),
         "2026-02-10",
     );
+}
+
+#[test]
+fn the_window_may_not_outlast_the_term() {
+    let (_dir, mut vault) = empty_vault();
+    let (_card, saving) = deposit(&mut vault, Some(1));
+    let saving = StoreId::from(saving.as_str());
+    let set = |vault: &mut Session, topup: Option<u32>, term: Option<u32>| {
+        let terms = DepositTerms {
+            term_months: term,
+            ..window_terms(topup)
+        };
+        crate::usecases::money::interest::set_deposit_terms(vault, &saving, Some(terms))
+    };
+    match set(&mut vault, Some(13), Some(12)) {
+        Err(Error::InvalidInput(message)) => {
+            assert_eq!(message, "the top-up window is longer than the term");
+        }
+        other => panic!("expected INVALID_INPUT, got {other:?}"),
+    }
+    set(&mut vault, Some(12), Some(12)).unwrap();
+    set(&mut vault, Some(24), None).unwrap();
 }

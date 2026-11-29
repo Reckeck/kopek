@@ -22,6 +22,8 @@ const props = defineProps<{
   active: boolean
   storeInvalid?: boolean
   amountInvalid?: boolean
+  /** The receiving side's date (Q106): deposits closed for top-ups by then are disabled. */
+  topupOn?: string | null
 }>()
 const emit = defineEmits<{ activate: [] }>()
 const wallet = defineModel<string>('wallet', { default: '' })
@@ -48,7 +50,7 @@ defineExpose({ press: (key: PadKey) => field.value?.press(key) })
     @focusin="emit('activate')"
     @pointerdown="emit('activate')"
   >
-    <AccountRefPicker :id="props.storeId" v-model="wallet" variant="inline" :caption="props.caption" :invalid="props.storeInvalid" class="max-w-[60%]" />
+    <AccountRefPicker :id="props.storeId" v-model="wallet" variant="inline" :caption="props.caption" :invalid="props.storeInvalid" :topup-on="props.topupOn" class="max-w-[60%]" />
     <MoneyInput
       :id="props.amountId"
       ref="field"

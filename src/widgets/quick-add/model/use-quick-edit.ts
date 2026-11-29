@@ -18,6 +18,8 @@ import type { QuickMore } from '../lib/quick-more'
 export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, close: () => void) {
   const queryClient = useQueryClient()
   const request = ref<QuickAddRequest | null>(null)
+  /** The property the edited operation is linked to, read on opening: «Отменить» links it back. */
+  const baseProperty = ref<string | null>(null)
   const base = computed(() => request.value?.edit ?? null)
   /** Its wallets (or the parent of `ownMoney`) stay on offer in the pickers even when they hold sub-accounts now. */
   const keptWallets = computed(() =>
@@ -33,6 +35,7 @@ export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, cl
   async function start(next: QuickAddRequest | null) {
     // A parent's own money moved out (Q61) and a repeat keep their wallets on offer like an edit does; nothing to load.
     request.value = next?.edit || next?.ownMoney || next?.repeat ? next : null
+    baseProperty.value = null
     const tx = next?.edit
     if (!tx) return
     const links = await queryClient.fetchQuery({
@@ -40,6 +43,7 @@ export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, cl
       queryFn: () => call<TxProperty[]>('tx_property_links'),
     })
     const link = links.find((row) => row.tx_id === txId(tx))
+    if (request.value?.edit === tx) baseProperty.value = link?.property_id ?? null
     if (link && request.value?.edit === tx && !more.value.propertyId)
       more.value = { ...more.value, propertyId: link.property_id }
   }
@@ -57,7 +61,7 @@ export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, cl
   function save(input: TransactionInput) {
     const tx = base.value
     if (!tx) return
-    update.mutate({ id: txId(tx), transaction: editedInput(input, tx), base: tx })
+    update.mutate({ id: txId(tx), transaction: editedInput(input, tx), base: tx, baseProperty: baseProperty.value })
   }
 
   return { base, keptWallets, start, stop, asset, toAsset, save, pending: update.isPending }

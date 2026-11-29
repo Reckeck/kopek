@@ -175,7 +175,8 @@ test('Q91: «Куда» → «+ Новый контакт» a company → the ru
   await app.click(`${PANEL} [data-tour="rule-actions"] button`)
   const id = await app.page.eval<string>(`${IPC}
     const contacts = await call('list_contacts')
-    const company = contacts.find((entry) => entry.name === 'ООО Ромашка' && entry.kind === 'company')
+    // Another file (salary-employer) may have made an «ООО Ромашка» company earlier in the run: this test's is the newest.
+    const company = contacts.filter((entry) => entry.name === 'ООО Ромашка' && entry.kind === 'company').at(-1)
     for (let tries = 0; tries < 50; tries++) {
       const all = await call('list_workflows')
       const flow = company && all.find((entry) => entry.graph.includes(company.id) && entry.graph.includes('30000'))

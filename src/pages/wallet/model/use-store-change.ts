@@ -36,7 +36,18 @@ export function useMoveTargets(storeId: Ref<string>, enabled: Ref<boolean>) {
   })
 }
 
-/** Makes the change (`apply_store_change`; the backend copies the vault to `.bak` first). */
+/** Puts the vault back as it was before the change (`undo_store_change`, by the token the change returned). */
+export function undoStoreChange(data: unknown) {
+  const token = (data as StoreChangePlan).undo_token
+  if (!token) return
+  const input: UndoStoreChangeInput = { token }
+  return call<null>('undo_store_change', { input })
+}
+
+/**
+ * Makes the change (`apply_store_change`; the backend copies the vault to `.bak` first). The toast's
+ * «Отменить» puts everything back while nothing changed since (Q104).
+ */
 export function useStoreChangeApply() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -44,6 +55,6 @@ export function useStoreChangeApply() {
     onSuccess: () => {
       for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
     },
-    meta: { success: 'accountSettings.change.done', error: 'accountSettings.change.failed' },
+    meta: { success: 'accountSettings.change.done', error: 'accountSettings.change.failed', undo: undoStoreChange },
   })
 }

@@ -61,6 +61,8 @@ export const TOURS: Record<string, TourStep[]> = {
     // Q68: the settings sit on the page in place of «О счёте» and its sheet.
     { target: 'account-settings-general', key: 'wallet.inlineSettings', side: 'top' },
     { target: 'account-settings-terms', key: 'wallet.terms', side: 'top' },
+    // Q110: the payout day, shown while «Начислять проценты сами» is on.
+    { target: 'account-interest-day', key: 'wallet.interestDay', side: 'top' },
     { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'top' },
     // Q103: the account's own automations in place of a jump to all of them.
     { target: 'account-automations', key: 'accountAutomations.card', side: 'top' },

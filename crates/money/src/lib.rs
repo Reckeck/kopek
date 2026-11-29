@@ -19,6 +19,7 @@ pub mod inflation;
 #[cfg(test)]
 mod inflation_props;
 pub mod interest;
+pub mod interest_payout;
 #[cfg(test)]
 mod interest_props;
 #[cfg(test)]
@@ -38,6 +39,7 @@ pub mod shared_ratios;
 pub mod shared_split;
 pub mod store_change;
 pub mod store_months;
+pub mod store_undo;
 pub mod stores;
 #[cfg(test)]
 mod stores_tests;

@@ -11,6 +11,8 @@ export interface SubAccountTermsDraft {
   /** A deposit's top-up window (Q99): `null` no limit, `0` none, `N` months from the opening. */
   topupMonths: number | null
   autoAccrue: boolean
+  /** Q110: the day the bank pays the interest; `null` — the 1st. */
+  interestDay: InterestDay | null
   /** A ПДС: the first contribution and the income bracket. */
   pdsFirst: string
   bracket: IncomeBracket
@@ -33,6 +35,7 @@ export function emptyTermsDraft(today: string): SubAccountTermsDraft {
     months: String(DEFAULT_TERM_MONTHS),
     topupMonths: null,
     autoAccrue: false,
+    interestDay: null,
     pdsFirst: today,
     bracket: 'low',
   }
@@ -54,6 +57,7 @@ export function subAccountTerms(draft: SubAccountDraft, today: string): DepositT
     term_months: months,
     ...(deposit && terms.topupMonths != null ? { topup_months: terms.topupMonths } : {}),
     auto_accrue: terms.autoAccrue,
+    ...(terms.interestDay ? { interest_day: terms.interestDay } : {}),
     pds:
       draft.subType === 'pds' && terms.pdsFirst
         ? { first_contribution_at: terms.pdsFirst, income_bracket: terms.bracket }

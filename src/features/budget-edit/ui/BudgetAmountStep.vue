@@ -2,9 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { CurrencyPicker, Money } from '@/entities/currency'
+import { Money, MoneyInput } from '@/entities/currency'
 import type { FormValidation } from '@/shared/lib/form'
-import { AmountInput } from '@/shared/ui/amount-input'
 import { FormField } from '@/shared/ui/form-field'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
@@ -45,12 +44,17 @@ const farAbove = computed(() => {
 
 <template>
   <div class="grid gap-4">
-    <FormField for="budget-limit" :label="t(`budget.howMuch.${props.period}`)" required :error="props.form.error('limit') ?? props.form.error('currency')">
-      <AmountInput id="budget-limit" v-model="limit" size="lg" v-bind="focusAttrs">
-        <template #suffix>
-          <CurrencyPicker id="budget-currency" v-model="currency" label="" compact :error="props.form.error('currency')" class="h-9 w-24" />
-        </template>
-      </AmountInput>
+    <FormField for="budget-limit" :label="t(`budget.howMuch.${props.period}`)" required>
+      <!-- The limit and its currency are one field (Q105); the error is said under it by the field itself. -->
+      <MoneyInput
+        id="budget-limit"
+        v-model:amount="limit"
+        v-model:currency="currency"
+        size="lg"
+        :kinds="['fiat', 'crypto']"
+        :error="props.form.error('limit') ?? props.form.error('currency') ?? undefined"
+        v-bind="focusAttrs"
+      />
       <p v-if="props.spending" class="text-xs text-muted-foreground">
         <template v-if="props.spending.average">
           <i18n-t keypath="budget.usual" tag="span">

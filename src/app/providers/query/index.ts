@@ -42,6 +42,8 @@ const mutationCache = new MutationCache({
                   .catch((err: unknown) => notify.error(err))
               },
             },
+            // A link beside the undo (Q114: «Нужно сделать ›») is the quieter second button.
+            cancel: meta.action?.(data, variables),
           }
         : { description, action: meta.action?.(data, variables) },
     )

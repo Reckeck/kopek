@@ -23,6 +23,10 @@ describe('back-dated runs', () => {
     expect(refusalText({ code: 'INVALID_INPUT', message: 'as_of_before_account: Карта RUB' }, t)).toBe(
       'backdate.error.beforeAccount|Карта RUB',
     )
+    // Q109: a day already recorded is named the way the screen says dates.
+    expect(refusalText({ code: 'INVALID_INPUT', message: 'as_of_already: 2026-11-05 already run' }, t)).toMatch(
+      /^backdate\.error\.already\|(5 ноября|November 5)$/,
+    )
     expect(refusalText({ code: 'INSUFFICIENT_FUNDS', message: 'short' }, t)).toBeNull()
     expect(refusalText(null, t)).toBeNull()
   })

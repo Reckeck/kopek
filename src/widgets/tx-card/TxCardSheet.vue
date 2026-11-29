@@ -17,7 +17,6 @@ const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
 /** Opened as a chain (boards 371443, 372261): the chain's title and the chain whole. */
-const chain = useTxChain()
 /** The closing sheet keeps its operation on screen while it slides away. */
 const shownId = ref(props.txId)
 watch(
@@ -26,6 +25,7 @@ watch(
     if (id) shownId.value = id
   },
 )
+const chain = useTxChain(shownId)
 </script>
 
 <template>

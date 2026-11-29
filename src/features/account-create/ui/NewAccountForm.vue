@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight } from 'lucide-vue-next'
 
-import { CurrencyPicker, currencyName } from '@/entities/currency'
+import { MoneyInput } from '@/entities/currency'
 import { fiatRef } from '@/shared/lib/asset-ref'
 import { localDay } from '@/shared/lib/datetime'
 import { required, useFormValidation } from '@/shared/lib/form'
-import { currencySymbol } from '@/shared/lib/format'
 import { useSettingsStore } from '@/shared/store/settings'
-import { AmountInput } from '@/shared/ui/amount-input'
 import { Button } from '@/shared/ui/button'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormField } from '@/shared/ui/form-field'
@@ -31,7 +28,7 @@ import NewPropertyPurchase from './NewPropertyPurchase.vue'
  */
 const props = defineProps<{ info: NewAccountKindInfo; pending: boolean }>()
 const emit = defineEmits<{ submit: [input: CreateStoreInput] }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const settings = useSettingsStore()
 
 const today = localDay()
@@ -42,10 +39,6 @@ watch(
   (info) => (draft.value = fresh(info)),
 )
 const withSum = computed(() => props.info.opening && draft.value.amount.trim() !== '' && Number(draft.value.amount) !== 0)
-const currencyLabel = computed(() => {
-  const name = currencyName(draft.value.currency, locale.value)
-  return name.charAt(0).toUpperCase() + name.slice(1)
-})
 const PURPOSES: Purpose[] = ['everyday', 'savings', 'investment', 'transit']
 const purposeOptions = computed(() => PURPOSES.map((value) => ({ value, label: t(`purpose.${value}`), hint: t(`purpose.${value}Hint`) })))
 const purpose = computed({
@@ -70,7 +63,6 @@ function submit(event: Event) {
 }
 const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 text-body'
 const LINE = 'border-b border-border'
-const ROW_FILL = 'hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
 </script>
 
 <template>
@@ -81,9 +73,17 @@ const ROW_FILL = 'hover:bg-transparent active:bg-transparent data-[state=open]:b
     <NewPropertyFields v-if="property.on.value" v-model="property.draft.value" :error="form.error" />
     <NewPropertyPurchase v-if="property.priced.value" v-model="property.purchase.value" v-model:currency="property.draft.value.currency" :error="form.error('purchaseFrom')" />
     <FormField v-if="props.info.opening" for="new-account-amount" :hint="t('newAccount.amountHint')">
-      <AmountInput id="new-account-amount" v-model="draft.amount" size="box" placeholder="0" :calculator="false" :aria-label="t('newAccount.amount')">
-        <template #suffix>{{ currencySymbol(draft.currency) }}</template>
-      </AmountInput>
+      <!-- The opening sum and the account's currency are one field (Q105); the currency stays even with no sum. -->
+      <MoneyInput
+        id="new-account-amount"
+        v-model:amount="draft.amount"
+        v-model:currency="draft.currency"
+        size="box"
+        placeholder="0"
+        :calculator="false"
+        :kinds="['fiat']"
+        :aria-label="t('newAccount.amount')"
+      />
     </FormField>
     <div class="grid">
       <template v-if="withSum">
@@ -92,23 +92,6 @@ const ROW_FILL = 'hover:bg-transparent active:bg-transparent data-[state=open]:b
         </InfoRow>
         <p v-if="form.error('at')" class="pt-1 text-xs text-destructive" role="alert">{{ form.error('at') }}</p>
       </template>
-      <CurrencyPicker v-if="props.info.opening" v-model="draft.currency" label="" :kinds="['fiat']">
-        <template #trigger="{ open }">
-          <Button
-            type="button"
-            variant="ghost"
-            :class="[ROW, props.info.purpose && LINE, 'h-auto rounded-none px-0 font-normal', ROW_FILL]"
-            data-new-account-currency
-            @click="open"
-          >
-            <span class="text-muted-foreground">{{ t('newAccount.currency') }}</span>
-            <span class="ml-auto inline-flex min-w-0 items-center gap-1 font-medium">
-              <span class="truncate">{{ currencySymbol(draft.currency) }} {{ currencyLabel }}</span>
-              <ChevronRight class="size-4 shrink-0 text-tertiary" />
-            </span>
-          </Button>
-        </template>
-      </CurrencyPicker>
       <OptionPicker
         v-if="props.info.purpose"
         v-model="purpose"

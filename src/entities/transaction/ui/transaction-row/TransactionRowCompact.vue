@@ -10,9 +10,11 @@ import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { shortDay } from '../../lib/day-heading'
 import { txRowIcon, txRowLook } from '../../lib/row-icon'
-import { rowLine } from '../../lib/row-line'
+import { type RowLinePart, rowLineParts } from '../../lib/row-line'
 import { useTxTitle } from '../../lib/tx-title'
+import { TxOriginBadge } from '../tx-origin-badge'
 import TransactionRowAmounts from './TransactionRowAmounts.vue'
+import TransactionRowLine from './TransactionRowLine.vue'
 import { TX_TAG_CLASS } from './transaction-row.constants'
 import type { TransactionRowProps } from './transaction-row.types'
 
@@ -46,17 +48,19 @@ const legs = computed(() => {
  * Under the title: in a wallet's card the day and the other side (`сегодня · Пятёрочка`, `17 ноября · → Наличные`),
  * on Home the wallet and the other side (`Тинькофф · Пятёрочка`, `Тинькофф → Наличные`): boards 386151, 459404.
  */
-const line = computed(() => {
+const line = computed((): RowLinePart[] => {
   const via = t('tx.row.via')
   const day = shortDay(meta.value.timestamp, { today: t('ui.today'), yesterday: t('ui.yesterday') })
   // A category's operations (board 475463) name the place first and end with the day: `Кофемания · сегодня`.
   if (props.dayLast) {
-    const place = rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: null, lead: '', via }, context)
-    return [place, day].filter(Boolean).join(' · ')
+    const place = rowLineParts(props.tx, { kind: kind.value, title: title.value.text, storeId: null, lead: '', via }, context)
+    return day ? [...place, [{ text: day }]] : place
   }
   // Under a day header (a statement's day, board 442759) the day is not repeated: `Пятёрочка`.
-  const lead = props.storeId ? (props.dated ? day : '') : context.storeName(legs.value[0]?.store_id ?? '')
-  return rowLine(props.tx, { kind: kind.value, title: title.value.text, storeId: props.storeId ?? null, lead, via }, context)
+  const own = legs.value[0]?.store_id ?? ''
+  const lead = props.storeId ? (props.dated ? day : '') : context.storeName(own)
+  const leadTarget: EntityRef | null = own && !props.storeId ? { kind: 'store', id: own } : null
+  return rowLineParts(props.tx, { kind: kind.value, title: title.value.text, storeId: props.storeId ?? null, lead, leadTarget, via }, context)
 })
 </script>
 
@@ -82,8 +86,9 @@ const line = computed(() => {
         <Badge v-if="forMonth" variant="secondary" :class="TX_TAG_CLASS" data-tx-for-month>
           {{ t('tx.forMonth', { month: forMonth }) }}
         </Badge>
+        <TxOriginBadge :tx="props.tx" />
       </div>
-      <p class="truncate text-xs text-muted-foreground">{{ line }}</p>
+      <TransactionRowLine :parts="line" :linked="false" :phone="false" />
     </div>
     <TransactionRowAmounts
       class="pointer-events-none relative"

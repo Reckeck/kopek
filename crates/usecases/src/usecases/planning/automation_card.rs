@@ -59,7 +59,7 @@ fn percent_of(graph: &Graph, node: &Node) -> Option<(Amount, String)> {
     ))
 }
 
-fn action_of(graph: &Graph, node: &Node) -> CardAction {
+pub(crate) fn action_of(graph: &Graph, node: &Node) -> CardAction {
     let params = &node.params;
     let mut action = CardAction {
         kind: node.kind.clone(),
@@ -103,6 +103,32 @@ fn action_of(graph: &Graph, node: &Node) -> CardAction {
         action.kind = short.to_string();
     }
     action
+}
+
+/// The wallets one node names: the account a trigger watches, where an
+/// operation's money leaves and comes, a distribution's source and targets.
+pub(crate) fn node_stores(graph: &Graph, node: &Node) -> Vec<String> {
+    let params = &node.params;
+    let mut stores = Vec::new();
+    if node.kind.starts_with("trigger.") {
+        stores.extend(first_store(params));
+        stores.extend(store_of(params.get("account")));
+    } else if matches!(
+        node.kind.as_str(),
+        "action.transaction" | "action.distribute"
+    ) {
+        let money = action_of(graph, node).money;
+        stores.extend(money.from_store);
+        stores.extend(money.to_store);
+        if let Some(serde_json::Value::Array(targets)) = params.get("targets") {
+            stores.extend(
+                targets
+                    .iter()
+                    .filter_map(|target| store_of(target.get("account"))),
+            );
+        }
+    }
+    stores
 }
 
 /// The money a sleeping run will move, from what it computed before it slept.

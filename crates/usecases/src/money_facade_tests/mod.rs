@@ -14,6 +14,7 @@ mod enrichment;
 mod inflation;
 mod inflation_tests;
 mod interest;
+mod interest_check;
 mod investments_tests;
 mod ledger;
 mod month_balance;

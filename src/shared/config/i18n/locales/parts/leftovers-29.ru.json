@@ -1,0 +1,11 @@
+{
+  "whatsNew.leftovers29.title": "Календарь, отмена правки и автоматизации счёта",
+  "whatsNew.leftovers29.shares": "В панели дня календаря есть «Доля в общих тратах»: ваша часть события, за которое платил другой участник. Строка открывает событие.",
+  "whatsNew.leftovers29.editUndo": "После «Изменить» операции в уведомлении есть «Отменить»: операция вернётся такой, какой была до правки.",
+  "whatsNew.leftovers29.accountAutomations": "Карточка автоматизаций счёта показывает и начисление процентов по вкладу, и платежи ЖКХ с этого счёта.",
+  "accountAutomations.chipPrefix": "Счёт:",
+  "accountStanding.interest": "Проценты по вкладу: {day}-го числа",
+  "accountStanding.utility": "ЖКХ: {property}",
+  "accountStanding.utilityOn": "ЖКХ: {property}, {day}-го",
+  "accountStanding.self": "Делает приложение — по условиям счёта"
+}

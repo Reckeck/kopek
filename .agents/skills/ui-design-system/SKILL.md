@@ -146,7 +146,7 @@ yourself.
 | currency | `CurrencyPicker` | `entities/currency` |
 | a trading pair `BTCUSDT` | `PairInput` (`quotes`, `kind="futures"`) | `entities/asset` |
 | chart currency: base or favourite | `ChartCurrencySwitch` | `entities/currency` |
-| an amount in the base and favourite currencies | `MoneyConversions` (the body of the `Money` tooltip) | `entities/currency` |
+| an amount in the base and favourite currencies | `MoneyCard` (the body of the `Money` tooltip and card) | `entities/currency` |
 | favourites: read, add, order | `useFavoriteCurrencies`, the button — `FavoriteStarButton` | `entities/currency`, `features/currency-favorite` |
 | wallet positions (price, 24h, source, P&L) | `StorePositions` (`clickable`, `@open`) | `entities/store` |
 | a whole asset: price, chart, alerts, wallets | `AssetDetailsSheet` | `widgets/asset-details` |

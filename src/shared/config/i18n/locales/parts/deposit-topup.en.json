@@ -10,5 +10,6 @@
   "depositTopup.none": "No top-ups",
   "errors.DEPOSIT_TOPUP_CLOSED": "The deposit «{name}» takes top-ups until {date}",
   "whatsNew.depositTopup.title": "Deposit: top-up window",
-  "whatsNew.depositTopup.window": "A deposit's terms have «Top-ups»: no limit, until a day or none. After that day no money can be put on it — only interest and closing; the deposit's page shows «Top-ups closed»."
+  "whatsNew.depositTopup.window": "A deposit's terms have «Top-ups»: no limit, until a day or none. After that day no money can be put on it — only interest and closing; the deposit's page shows «Top-ups closed».",
+  "depositTopup.tooLong": "Top-ups cannot run past the deposit term"
 }

@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { Users } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { ListRow } from '@/shared/ui/list-row'
 
 /**
  * Q101: spending of the day with no operation of mine behind it — my part of what another participant of a shared
@@ -14,22 +15,19 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="grid border-t border-border" data-day-shares>
+  <div class="grid border-t border-border" data-day-shares data-tour="calendar-shares">
     <p class="px-4 pt-3 pb-1 text-sm text-muted-foreground">{{ t('calendarShares.title') }}</p>
     <div class="divide-y divide-border">
       <RouterLink
         v-for="(share, index) in props.shares"
         :key="`${share.event_id}-${index}`"
         :to="{ name: 'money-together-event', params: { id: share.event_id } }"
-        class="flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        class="block px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
         data-day-share
       >
-        <Users class="size-4 shrink-0 text-muted-foreground" />
-        <span class="grid min-w-0 flex-1">
-          <span class="truncate font-medium">{{ share.title }}</span>
-          <span class="truncate text-xs text-muted-foreground">{{ t('calendarShares.hint') }}</span>
-        </span>
-        <Money :amount="-Number(share.amount)" :currency="props.currency" :decimals="0" :convert="false" class="shrink-0 tabular-nums" />
+        <ListRow :title="share.title" :subtitle="t('calendarShares.hint')" :icon="Users">
+          <template #value><Money :amount="-Number(share.amount)" :currency="props.currency" :decimals="0" :convert="false" /></template>
+        </ListRow>
       </RouterLink>
     </div>
   </div>

@@ -23,6 +23,7 @@ export const FILTER_PERIODS: { preset: PeriodPreset; label: string }[] = [
 
 type SwitchField =
   | 'auto_only'
+  | 'manual_only'
   | 'debt_only'
   | 'with_attachments'
   | 'hide_internal'
@@ -39,6 +40,7 @@ export const FILTER_SWITCHES: { field: SwitchField; label: string }[] = [
   { field: 'no_category', label: 'filter.noCategory' },
   { field: 'with_attachments', label: 'filter.withFiles' },
   { field: 'auto_only', label: 'filter.autoWritten' },
+  { field: 'manual_only', label: 'filter.manualOnly' },
   { field: 'debt_only', label: 'filter.debtOnly' },
   { field: 'unpriced', label: 'filter.unpriced' },
   { field: 'with_fee', label: 'filter.withFee' },

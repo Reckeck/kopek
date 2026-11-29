@@ -10,11 +10,13 @@ import { txIsMove, txKind, txMeta, txPrincipalLegs } from '@/shared/lib/transact
 import { useTxContext } from '@/shared/lib/tx-context'
 import { Button } from '@/shared/ui/button'
 import { EntityLink } from '@/shared/ui/entity-link'
+import { StoreDot } from '@/shared/ui/store-dot'
 
 import { txFacts } from '../lib/tx-facts'
 import { txWhen } from '../lib/tx-when'
 import TxCardActions from './TxCardActions.vue'
 import TxCardChain from './TxCardChain.vue'
+import TxCardOrigin from './TxCardOrigin.vue'
 import TxCardParts from './TxCardParts.vue'
 import TxCardRate from './TxCardRate.vue'
 
@@ -72,13 +74,17 @@ function openSimilar() {
         <dt class="shrink-0 text-muted-foreground">{{ t(`opCard.fact.${fact.key}`) }}</dt>
         <dd v-if="fact.links" class="flex min-w-0 flex-wrap justify-end gap-x-1 text-right font-medium" data-tx-card-fact-links>
           <template v-for="(link, at) in fact.links" :key="`${link.target.kind}:${link.target.id}`">
-            <EntityLink :target="link.target" :label="link.label" plain class="touch-hit" /><span v-if="at < fact.links.length - 1" aria-hidden="true">,</span>
+            <span v-if="link.target.kind === 'store'" class="inline-flex min-w-0 items-center" data-tx-card-store>
+              <StoreDot :store-id="link.target.id" /><EntityLink :target="link.target" :label="link.label" plain class="touch-hit" />
+            </span>
+            <EntityLink v-else :target="link.target" :label="link.label" plain class="touch-hit" /><span v-if="at < fact.links.length - 1" aria-hidden="true">,</span>
           </template>
         </dd>
         <dd v-else class="min-w-0 break-words text-right font-medium">{{ fact.value }}</dd>
       </div>
     </dl>
 
+    <TxCardOrigin :tx="props.tx" />
     <TxCardRate :tx="props.tx" />
     <TxCardParts :tx="props.tx" />
 

@@ -21,7 +21,6 @@ import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 import { useRatesFrom } from './model/use-rates-from'
 import { useSaveUtility } from './model/use-save-utility'
 import { provideUtilityForm } from './model/use-utility-form'
-import { CurrencyRow } from './ui/currency-row'
 import { ItemRow } from './ui/item-row'
 import { MeterFields } from './ui/meter-fields'
 import { RatesFromField, RatesHistory } from './ui/rates-from'
@@ -92,7 +91,6 @@ function toggleActive() {
       <Button v-if="editing" type="button" variant="ghost" class="h-11 justify-self-start px-0 text-body" data-utility-backdate-open @click="openBackdate">
         <CalendarClock class="size-4" />{{ t('utilityBackdate.action') }}
       </Button>
-      <CurrencyRow />
       <template v-if="editing">
         <ItemRow :label="t('utilitiesScreen.item.average')">
           <Money v-if="trend.data.value?.average" :amount="trend.data.value.average" :currency="currency" :decimals="0" />

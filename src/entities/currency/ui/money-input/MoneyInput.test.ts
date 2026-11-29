@@ -79,6 +79,34 @@ describe('MoneyInput', () => {
     expect(after).toEqual(before)
   })
 
+  it('says its error under the field, links it to the amount and turns the field red', async () => {
+    const { wrapper, input } = setup({ error: 'Enter an amount' })
+    const message = wrapper.find('[data-money-error]')
+    expect(message.text()).toBe('Enter an amount')
+    expect(message.attributes('role')).toBe('alert')
+    expect(input.attributes('aria-invalid')).toBe('true')
+    expect(input.attributes('aria-describedby')).toBe(message.attributes('id'))
+    await wrapper.setProps({ error: undefined })
+    expect(wrapper.find('[data-money-error]').exists()).toBe(false)
+    expect(input.attributes('aria-invalid')).toBeUndefined()
+    expect(input.attributes('aria-describedby')).toBeUndefined()
+  })
+
+  it('takes a message with markup in the error slot', () => {
+    const wrapper = mount(MoneyInput, {
+      props: { amount: '', currency: 'RUB' },
+      slots: { error: '<b>Too much</b>' },
+      global: { plugins: [VueQueryPlugin] },
+    })
+    expect(wrapper.find('[data-money-error] b').text()).toBe('Too much')
+  })
+
+  it('hands the codes that cannot be picked, with their reasons, to the picker', () => {
+    const unavailable = { USD: 'Not in the card' }
+    const { wrapper } = setup({ currencies: ['rub', 'usd'], unavailable })
+    expect(wrapper.findComponent(CurrencyPicker).props('unavailable')).toEqual(unavailable)
+  })
+
   it('reads the symbol when the currency has one, else the code', () => {
     expect(currencyLabel('usdt')).toBe('USDT')
     expect(currencyLabel('')).toBe('')

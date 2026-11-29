@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { DEFAULT_TERM_MONTHS, DepositCloseRow, DepositTopupRow, depositTermsOf, MAX_TERM_MONTHS } from '@/entities/store'
+import { DEFAULT_TERM_MONTHS, DepositCloseRow, DepositTopupRow, depositTermsOf, MAX_TERM_MONTHS, topupTooLong } from '@/entities/store'
 import { firstError, integerInRange, required, useFormValidation } from '@/shared/lib/form'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormDialog } from '@/shared/ui/form-dialog'
@@ -29,10 +29,13 @@ watch(open, (now) => {
   months.value = terms.term_months ? String(terms.term_months) : terms.opened_at ? String(DEFAULT_TERM_MONTHS) : ''
   topupMonths.value = terms.topup_months ?? null
 })
+/** The term as a number, or null while blank or not a number. */
+const termMonths = () => (months.value.trim() && Number.isInteger(Number(months.value)) ? Number(months.value) : null)
 const form = useFormValidation(
   () => ({
     openedAt: months.value.trim() ? required(openedAt.value) : null,
     months: firstError(openedAt.value ? required(months.value) : null, integerInRange(months.value, 1, MAX_TERM_MONTHS)),
+    topup: topupTooLong(topupMonths.value, termMonths()) ? t('depositTopup.tooLong') : null,
   }),
   { resetOn: open },
 )
@@ -70,7 +73,7 @@ function submit() {
         <DepositCloseRow id="deposit-closes" v-model="months" :opened-at="openedAt" :invalid="Boolean(form.error('months'))" />
         <p v-if="form.error('months')" class="text-xs text-destructive" role="alert">{{ form.error('months') }}</p>
       </div>
-      <DepositTopupRow id="deposit-topup-until" v-model="topupMonths" :opened-at="openedAt" />
+      <DepositTopupRow id="deposit-topup-until" v-model="topupMonths" :opened-at="openedAt" :term-months="termMonths()" :error="form.error('topup')" />
     </div>
   </FormDialog>
 </template>

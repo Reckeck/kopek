@@ -194,6 +194,13 @@ pub struct StoreChangeInput {
     pub change: StoreChange,
 }
 
+/// Undo an applied change: the token its plan carried.
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct UndoStoreChangeInput {
+    pub token: String,
+}
+
 /// One account the change touches.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -233,6 +240,13 @@ pub struct StoreChangePlan {
     /// account held at that moment.
     #[serde(default)]
     pub corrections: Vec<CorrectionShift>,
+    /// Merge: transfers between the two accounts, deleted (they would go
+    /// from the target to itself).
+    #[serde(default)]
+    pub deleted_transfers: u32,
+    /// Set by an applied change: hands the change back to `undo_store_change`.
+    #[serde(default)]
+    pub undo_token: Option<String>,
     /// Why the change cannot be made at all.
     pub error: Option<String>,
 }
@@ -349,7 +363,19 @@ pub fn change_in_memory(
         }
     };
     match result {
-        Ok(affected) => plan.conflicts = conflicts_on(doc, &affected),
+        Ok(affected) => {
+            let found = conflicts_on(doc, &affected);
+            let known: HashSet<String> = plan
+                .conflicts
+                .iter()
+                .map(|item| item.tx_id.clone())
+                .collect();
+            plan.conflicts.extend(
+                found
+                    .into_iter()
+                    .filter(|item| !known.contains(&item.tx_id)),
+            );
+        }
         Err(err) => plan.error = Some(format!("{}: {err}", err.code())),
     }
     plan
@@ -643,9 +669,12 @@ fn merge_into(
         target_name: &target.name,
         created,
     });
-    plan.moved_transactions = merge.moved_transactions;
+    // The shifts are worked out with the transfers in place: a correction's
+    // "really" was measured after them.
     write_shifted_corrections(doc, &merge.shifts);
     plan.corrections = merge.shifts;
+    plan.deleted_transfers = drop_transfers_between(doc, id, target_id, plan);
+    plan.moved_transactions = merge.moved_transactions - plan.deleted_transfers;
     // Drop the account itself, then point every reference at the target.
     doc.stores.retain(|store| store.id != id);
     doc.exchanges.bybit.retain(|keys| keys.store_id != id);
@@ -655,6 +684,55 @@ fn merge_into(
         .map_err(|err| Error::Deserialize(err.to_string()))?;
     plan.kept.push(item(&source, source.sub_type));
     Ok(HashSet::from([target_id.to_string()]))
+}
+
+/// Delete the plain transfers between `one` and `other`; returns how many.
+/// One with a fee (deleting it gives the fee back) or made by an income's
+/// distribution stays, listed as a conflict.
+fn drop_transfers_between(
+    doc: &mut VaultDoc,
+    one: &str,
+    other: &str,
+    plan: &mut StoreChangePlan,
+) -> u32 {
+    let between = |tx: &Transaction| match tx {
+        Transaction::Transfer(inner) => {
+            let sides = (inner.from.store_id(), inner.to.store_id());
+            sides == (Some(one), Some(other)) || sides == (Some(other), Some(one))
+        }
+        _ => false,
+    };
+    let mut dropped: HashSet<String> = HashSet::new();
+    for tx in doc.transactions.iter().filter(|tx| between(tx)) {
+        let Transaction::Transfer(inner) = tx else {
+            continue;
+        };
+        let reason = if inner.fee.as_ref().is_some_and(|fee| !fee.amount.is_zero()) {
+            Some("a transfer between these accounts has a fee: remove the fee first")
+        } else if tx.meta().income_ref.is_some() {
+            Some("a transfer between these accounts belongs to an income's distribution")
+        } else {
+            None
+        };
+        match reason {
+            Some(message) => plan.conflicts.push(StoreChangeConflict {
+                tx_id: tx.meta().id.clone(),
+                timestamp: tx.meta().timestamp.clone(),
+                comment: tx.meta().comment.clone(),
+                message: message.to_string(),
+            }),
+            None => {
+                dropped.insert(tx.meta().id.clone());
+            }
+        }
+    }
+    doc.transactions
+        .retain(|tx| !dropped.contains(&tx.meta().id));
+    doc.tx_properties
+        .retain(|link| !dropped.contains(&link.tx_id));
+    doc.enrichments
+        .retain(|record| !dropped.contains(&record.tx_id));
+    dropped.len() as u32
 }
 
 /// Set the counted balance of every shifted correction line.

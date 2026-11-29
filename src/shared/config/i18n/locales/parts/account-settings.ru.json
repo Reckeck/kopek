@@ -45,8 +45,6 @@
   "accountSettings.leftToday": "В «Можно потратить»",
   "accountSettings.home": "Показывать на Главной",
   "accountSettings.capital": "Учитывать в капитале",
-  "accountSettings.automations": "Автоматизации счёта",
-  "accountSettings.rules": "{count} правило | {count} правила | {count} правил",
   "tour.walletSettings.accounting.title": "Где учитывается счёт",
   "tour.walletSettings.accounting.body": "«Можно потратить», Главная и капитал следуют из группы счёта. Здесь же — автоматизации, которые с ним работают.",
   "accountSettings.color": "Цвет",

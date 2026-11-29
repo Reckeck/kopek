@@ -7,7 +7,7 @@ use mwt_model::StoreId;
 use mwt_model::{Store, StoreKind};
 use mwt_money::portfolio;
 use mwt_money::portfolio::{StoreOverview, StoreTreeNode};
-use mwt_money::store_change::{StoreChangeInput, StoreChangePlan};
+use mwt_money::store_change::{StoreChangeInput, StoreChangePlan, UndoStoreChangeInput};
 use mwt_planning::envelopes as envelope_reads;
 use mwt_planning::envelopes::{EnvelopeDraft, EnvelopeView};
 use mwt_usecases::ipc_contract::{
@@ -318,6 +318,18 @@ pub async fn apply_store_change(
     })
 }
 
+/// Undo the last applied store change by its token: refused once the accounts
+/// changed after it. The vault file is copied to `.bak` first.
+#[tauri::command]
+pub async fn undo_store_change(
+    input: UndoStoreChangeInput,
+    state: State<'_, AppState>,
+) -> Result<(), IpcError> {
+    with_vault_mut(&state, |vault| {
+        store_change::undo_store_change(vault, &input.token)
+    })
+}
+
 // -- cars ---------------------------------------------------------------------------
 
 /// The odometer of a car, read today.
@@ -360,4 +372,4 @@ pub async fn property_set_revalue(
     })
 }
 
-ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, vehicle_update_mileage, vehicle_service_done, property_set_revalue]);
+ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, undo_store_change, vehicle_update_mileage, vehicle_service_done, property_set_revalue]);

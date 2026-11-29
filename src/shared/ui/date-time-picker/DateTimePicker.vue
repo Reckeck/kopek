@@ -33,6 +33,8 @@ const props = withDefaults(defineProps<DateTimePickerProps>(), {
   rowLabel: undefined,
   rowHint: undefined,
   presets: undefined,
+  disabledDays: undefined,
+  disabledNote: undefined,
 })
 const model = defineModel<string | null>({ default: '' })
 
@@ -106,6 +108,8 @@ const triggerClass = computed(() =>
         :required="props.required"
         :min="props.min"
         :max="props.max"
+        :disabled-days="props.disabledDays"
+        :disabled-note="props.disabledNote"
         :time-id="String(attrs.id ?? 'dt')"
         @close="open = false"
       />
@@ -149,6 +153,8 @@ const triggerClass = computed(() =>
         :required="props.required"
         :min="props.min"
         :max="props.max"
+        :disabled-days="props.disabledDays"
+        :disabled-note="props.disabledNote"
         :time-id="String(attrs.id ?? 'dt')"
         @close="open = false"
       />

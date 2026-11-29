@@ -183,6 +183,15 @@ fn filters_by_value_origin_and_debt() {
         ..TxFilter::default()
     };
     assert_eq!(list(&vault, auto_only), 1);
+    let manual_only = TxFilter {
+        manual_only: true,
+        ..TxFilter::default()
+    };
+    assert_eq!(
+        list(&vault, manual_only),
+        list(&vault, TxFilter::default()) - 1,
+        "everything but what the automation wrote"
+    );
 
     let debt_only = TxFilter {
         debt_only: true,

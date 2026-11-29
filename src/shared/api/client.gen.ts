@@ -102,6 +102,10 @@ export function missedWorkflowOccurrences(input: MissedOccurrencesInput): Promis
   return call<Array<MissedOccurrence>>('missed_workflow_occurrences', { input })
 }
 
+export function takenWorkflowDays(input: MissedOccurrencesInput): Promise<Array<string>> {
+  return call<Array<string>>('taken_workflow_days', { input })
+}
+
 export function undoBackdatedRuns(runIds: Array<string>): Promise<null> {
   return call<null>('undo_backdated_runs', { runIds })
 }

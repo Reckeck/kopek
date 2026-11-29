@@ -141,6 +141,8 @@ pub struct Session {
     /// Notices a booking made while a run was in progress (an income booked undistributed);
     /// the run's caller takes them into its pass.
     pub(crate) run_notices: Vec<crate::model::notify::NoticeRecord>,
+    /// The last store change, kept for its undo (see `usecases::money::store_change`).
+    pub(crate) store_undo: Option<crate::usecases::money::store_change::StoreUndo>,
 }
 
 impl Session {
@@ -218,6 +220,7 @@ impl Session {
             device_keys: exchange_keys::DeviceKeys::default(),
             confirmation: None,
             run_notices: Vec::new(),
+            store_undo: None,
         };
         crate::usecases::sync::peer_sync::start_tracking(&mut vault)?;
         crate::usecases::money::stores::ensure_cash_wallet(&mut vault, "Cash")?;
@@ -250,6 +253,7 @@ impl Session {
             device_keys: exchange_keys::DeviceKeys::default(),
             confirmation: None,
             run_notices: Vec::new(),
+            store_undo: None,
         }
     }
 
@@ -321,6 +325,7 @@ impl Session {
             device_keys: exchange_keys::DeviceKeys::default(),
             confirmation: None,
             run_notices: Vec::new(),
+            store_undo: None,
         };
         if let Some(device_id) = device_id {
             crate::usecases::sync::peer_sync::set_device(&mut vault, device_id);
@@ -446,6 +451,7 @@ impl Session {
             device_keys: exchange_keys::DeviceKeys::default(),
             confirmation: None,
             run_notices: Vec::new(),
+            store_undo: None,
         }
     }
 

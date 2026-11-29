@@ -14,7 +14,8 @@ const route = useRoute()
 const router = useRouter()
 const phone = useIsPhone()
 const ruleId = computed(() => (typeof route.params.id === 'string' && route.params.id ? route.params.id : null))
-const editor = useRuleEditor(ruleId)
+/** `?account=`: a new rule starts on that wallet (the «Счёт: …» filter of the list, Q113). */
+const editor = useRuleEditor(ruleId, () => (typeof route.query.account === 'string' ? route.query.account : null))
 const words = useRuleWords(editor.rule)
 /** Drawn once the saved rule, the wallets and the categories are read: no defaults first, no rows that grow (Q67). */
 const ready = computed(() => !editor.loading.value && words.ready.value)

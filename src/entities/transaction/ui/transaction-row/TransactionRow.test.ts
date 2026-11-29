@@ -18,6 +18,8 @@ vi.mock('@/shared/lib/tx-context', () => ({
   }),
 }))
 
+import { registerStoreTreeColors } from '@/shared/lib/store-tint'
+
 import TransactionRow from './TransactionRow.vue'
 
 const payment = (comment: string) =>
@@ -49,5 +51,26 @@ describe('TransactionRow', () => {
       global: { stubs: { Money: true } },
     })
     expect(wrapper.find('[data-tx-line]').text()).toBe('cash')
+  })
+
+  it('puts the account colour as a dot before its name (Q96)', () => {
+    const node = (id: string, color: string) =>
+      ({ store: { id, color, parent_id: null }, children: [] }) as unknown as StoreTreeNode
+    registerStoreTreeColors([node('cash', '#26d')])
+    const wrapper = mount(TransactionRow, {
+      props: { tx: payment(''), dated: false },
+      global: { stubs: { Money: true } },
+    })
+    expect(wrapper.find('[data-tx-line] [data-store-dot]').attributes('data-store-color')).toBe('#26d')
+    registerStoreTreeColors([node('cash', '')])
+  })
+
+  it('draws no dot for an account without a colour', () => {
+    registerStoreTreeColors([])
+    const wrapper = mount(TransactionRow, {
+      props: { tx: payment(''), dated: false },
+      global: { stubs: { Money: true } },
+    })
+    expect(wrapper.find('[data-store-dot]').exists()).toBe(false)
   })
 })

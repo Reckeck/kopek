@@ -9,13 +9,13 @@ const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 const COLOR = '#2f6fdb'
 
 /** A coloured bank with a card of no colour of its own: the card wears the bank's (Q96). */
-async function colouredBank(app: App, name: string): Promise<string> {
-  return app.page.eval<string>(`${CALL}
+async function colouredBank(app: App, name: string): Promise<{ bank: string; card: string }> {
+  return app.page.eval<{ bank: string; card: string }>(`${CALL}
     const bank = await call('create_store', { input: { kind: 'bank', color: '${COLOR}', note: '', name: '${name}', opening: { asset: ${RUB}, amount: '500' } } })
-    await call('create_store', { input: { kind: 'bank', color: '', note: '', name: '${name} card', parent_id: bank.id, sub_type: 'card', binding: { asset: ${RUB} } } })
+    const card = await call('create_store', { input: { kind: 'bank', color: '', note: '', name: '${name} card', parent_id: bank.id, sub_type: 'card', binding: { asset: ${RUB} } } })
     const { queryClient } = await import('/src/app/providers/query/index.ts')
     await queryClient.invalidateQueries()
-    return bank.id`)
+    return { bank: bank.id, card: card.id }`)
 }
 
 /** The badge of the first row matching `rows` whose text has `name`: its colour variable and computed colours. */
@@ -62,4 +62,33 @@ test('an account colour tints its icon on «Капитал» and in the account 
   const row = await app.page.eval<{ color: string; ink: string }>(picker)
   expect(row.color).toBe(COLOR)
   expect(row.ink).not.toBe('rgb(0, 0, 0)')
+})
+
+test('an operation row names its account with the colour dot; Home «Счета» tints the account', async ({ app }) => {
+  await app.unlock()
+  const { card } = await colouredBank(app, 'Q96 dot')
+  await app.page.eval(`${CALL}
+    const common = { timestamp: new Date().toISOString(), comment: 'Q96 dot payment', categories: ['groceries'], flow_id: null, contact_id: null,
+      price_usd: null, fx_override: null, price: null, price_currency: null }
+    await call('add_transaction', { input: { type: 'payment', common, store_id: '${card}', asset: ${RUB}, amount: '120', fee: null,
+      to: null, details: { cash_breakdown: null, unit_price: null, network: null, tx_hash: null } } })
+    const { queryClient } = await import('/src/app/providers/query/index.ts')
+    await queryClient.invalidateQueries()
+    return true`)
+
+  for (const theme of ['light', 'dark'] as const) {
+    await app.at('/transactions', { width: 1280, theme })
+    const dot = look('[data-tx-line]', '[data-store-dot]', 'Q96 dot card')
+    await app.waitFor(`return (() => { ${dot} })() !== null`, `the coloured dot in the operations list (${theme})`)
+    const row = await app.page.eval<{ color: string; wash: string }>(dot)
+    expect(row.color).toBe(COLOR)
+    expect(row.wash).not.toBe('rgba(0, 0, 0, 0)')
+  }
+
+  await app.at('/', { width: 1280 })
+  const home = look('[data-home-card="accounts"] [data-store-row]', '[data-store-badge]', 'Q96 dot')
+  await app.waitFor(`return (() => { ${home} })() !== null`, 'the coloured account on Home')
+  const tile = await app.page.eval<{ color: string; wash: string }>(home)
+  expect(tile.color).toBe(COLOR)
+  expect(tile.wash).not.toBe('rgba(0, 0, 0, 0)')
 })

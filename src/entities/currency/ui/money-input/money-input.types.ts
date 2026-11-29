@@ -17,6 +17,11 @@ export interface MoneyInputProps {
   /** Typed with the form's on-screen keypad (`press` is exposed); quick add and reconcile. */
   keypad?: boolean
   invalid?: boolean
+  /** The message under the field after a failed save (rule 13); turns the field red. Inside a `FormField` that
+   * already shows the error, pass `invalid` instead. The `error` slot takes a message with markup. */
+  error?: string
+  /** Codes offered but not choosable here, with the reason shown in their row (a transfer's side lacks them). */
+  unavailable?: Record<string, string>
   id?: string
   ariaLabel?: string
   placeholder?: string

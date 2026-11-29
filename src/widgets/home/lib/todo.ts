@@ -9,6 +9,7 @@ import {
   Flag,
   Inbox,
   PenLine,
+  Percent,
   ShieldAlert,
   Workflow,
 } from 'lucide-vue-next'
@@ -25,6 +26,7 @@ export const TODO_ROUTE: Record<TodayTodoKind, RouteLocationRaw> = {
   pending_import: { name: 'transactions' },
   points_expire: { name: 'transactions', query: { view: 'bonuses' } },
   insurance_ends: { name: 'money' },
+  interest_check: { name: 'money' },
 }
 
 export const TODO_ICON: Record<TodayTodoKind, Component> = {
@@ -38,6 +40,7 @@ export const TODO_ICON: Record<TodayTodoKind, Component> = {
   pending_import: Inbox,
   points_expire: PenLine,
   insurance_ends: ShieldAlert,
+  interest_check: Percent,
 }
 
 /**

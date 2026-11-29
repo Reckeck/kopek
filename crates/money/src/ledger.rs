@@ -123,6 +123,10 @@ pub struct TxFilter {
     /// Only what an automation or a workflow wrote.
     #[serde(default)]
     pub auto_only: bool,
+    /// Only what the user entered by hand: no automation, workflow or import.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub manual_only: bool,
     /// Only transfers that opened or settled a personal debt.
     #[serde(default)]
     pub debt_only: bool,
@@ -519,6 +523,7 @@ fn filtered<'doc>(
             !filter.auto_only
                 || !matches!(tx.meta().origin, TxOrigin::Manual | TxOrigin::Import { .. })
         })
+        .filter(|tx| !filter.manual_only || matches!(tx.meta().origin, TxOrigin::Manual))
         .filter(|tx| {
             !filter.debt_only
                 || matches!(tx, Transaction::Transfer(transfer) if transfer.debt.is_some())
@@ -534,8 +539,11 @@ fn filtered<'doc>(
             filter.category.as_deref().is_none_or(|key| {
                 let carried = &tx.meta().categories;
                 match key {
-                    // A correction never takes a category, so it is not «without» one either.
-                    "" => carried.is_empty() && tx.kind() != TxKind::Adjustment,
+                    // Only a spending or an income needs a category (V5); a transfer, an exchange or a
+                    // correction is not «without» one (owner, 29.11: «Почему переводу нужна категория?»).
+                    "" => {
+                        carried.is_empty() && matches!(tx.kind(), TxKind::Payment | TxKind::Topup)
+                    }
                     _ if filter.category_exact => tree.exact(key, carried),
                     _ => tree.covers(key, carried),
                 }

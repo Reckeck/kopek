@@ -2,12 +2,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { StoreNodeSelect } from '@/entities/store'
+import { MoneyInput } from '@/entities/currency'
+import { StoreNodeSelect, useTopupMarks } from '@/entities/store'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
-import { currencySymbol, formatDayMonth } from '@/shared/lib/format'
+import { formatDayMonth } from '@/shared/lib/format'
 import { useSettingsStore } from '@/shared/store/settings'
-import { AmountInput } from '@/shared/ui/amount-input'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
@@ -37,6 +37,8 @@ const asset = computed(() => templateAssetOf((props.automation?.template as unkn
 const currency = computed(() => asset.value?.symbol ?? settings.baseCurrency)
 const save = useRegularPaymentSave(() => (open.value = false))
 
+/** Q106: the money lands on the first next date; a deposit closed for top-ups by then is disabled in «Куда». */
+const topupMarks = useTopupMarks(view.nodes, () => view.dates.data.value?.[0] ?? '')
 const nextDates = computed(() => (view.dates.data.value ?? []).slice(0, 3).map((date) => formatDayMonth(date)).join(', '))
 const name = () =>
   props.automation?.name ||
@@ -59,16 +61,17 @@ const ROW = 'border-b border-border'
   <Dialog overlay="regular-payment" v-model:open="open" plain size="sheet" :title="t('regularPayment.title')">
     <form id="regular-payment-form" class="grid" data-regular-payment @submit.prevent="submit">
       <FormField for="regular-amount" :error="view.form.error('amount')" class="pb-1">
-        <AmountInput
+        <!-- The account's currency, static in the sum (Q105): the account picked below decides it. -->
+        <MoneyInput
           id="regular-amount"
-          v-model="fields.draft.amount"
+          v-model:amount="fields.draft.amount"
+          :currency="currency"
+          fixed
           size="box"
           :calculator="false"
           :aria-label="t('regularPayment.amount')"
-          :aria-invalid="Boolean(view.form.error('amount'))"
-        >
-          <template #suffix>{{ currencySymbol(currency) }}</template>
-        </AmountInput>
+          :invalid="Boolean(view.form.error('amount'))"
+        />
       </FormField>
       <FormField v-if="view.kind.value !== 'transfer'" :error="view.form.error('category')">
         <OptionPicker
@@ -90,6 +93,7 @@ const ROW = 'border-b border-border'
           :class="ROW"
           :row-label="t(view.kind.value === 'topup' ? 'regularPayment.toStore' : 'regularPayment.fromStore')"
           :nodes="view.nodes.value"
+          :marks="view.kind.value === 'topup' ? topupMarks : undefined"
           :placeholder="t('regularPayment.pick')"
         />
       </FormField>
@@ -109,6 +113,7 @@ const ROW = 'border-b border-border'
           :class="ROW"
           :row-label="t('regularPayment.where')"
           :nodes="view.nodes.value"
+          :marks="topupMarks"
           :placeholder="t('regularPayment.pick')"
         />
       </FormField>

@@ -54,7 +54,7 @@ const props = withDefaults(
     emptyLabel?: string
     /** The name on the left of a `row`; the `placeholder` when not given. */
     rowLabel?: string
-    /** Before a picked wallet's name on a `plate` («На счёт: Тинькофф · Карта», board 849569). */
+    /** Before a picked wallet's name on a `plate` («На счёт: Тинькофф · Карта», board 849569) or a `chip` («Счёт: Т-Банк»). */
     prefix?: string
     /** Several wallets through `v-model:scope` instead of one id. */
     multiple?: boolean
@@ -139,6 +139,8 @@ const captionText = computed(() =>
 const label = computed(() => {
   const name = (props.variant === 'plate' || props.variant === 'inline' ? current.value?.fullName : current.value?.title) ?? props.other?.name
   if (props.prefix && props.variant === 'plate') return `${props.prefix} ${name ?? props.placeholder ?? t('quickAdd.pickStore')}`
+  // A chip names the picked wallet with its prefix; nothing picked reads as the empty label alone («Любой счёт»).
+  if (props.prefix && props.variant === 'chip' && name && !props.multiple) return `${props.prefix} ${name}`
   const many = props.multiple ? scope.value.store_ids.length : 0
   if (many > 1) return t('filter.storesCount', { n: many })
   return name ?? props.emptyLabel ?? props.placeholder ?? t('quickAdd.pickStore')

@@ -38,10 +38,11 @@ test('Q72: a bank made in baht with zero reads 0 ฿, and quick add starts in ba
   await app.click('[data-new-account]')
   await app.click('[data-new-account-kind="card"]')
   await app.type('#new-account-name', 'Krugthai Q72')
-  await app.click('[data-new-account-currency]')
+  // Q105: the currency is the button inside the opening sum's field.
+  await app.click(':has(> #new-account-amount) button[data-money-currency]')
   await pickCurrency(app, 'thb', 'thb\\s*таиланд')
   await app.waitFor(
-    `return document.querySelector('[data-new-account-currency]')?.textContent.includes('฿')`,
+    `return document.querySelector('#new-account-amount')?.parentElement?.textContent.includes('฿')`,
     'baht chosen',
   )
   await app.click('[data-new-account-save]')

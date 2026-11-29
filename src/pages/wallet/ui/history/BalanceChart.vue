@@ -7,6 +7,7 @@ import { Money } from '@/entities/currency'
 import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
 import { formatDayAbbr } from '@/shared/lib/date-range'
 import { formatDayMonth, numberFormat } from '@/shared/lib/format'
+import { tintStyle } from '@/shared/lib/store-tint'
 import { useSpanDrag } from '@/shared/lib/use-span-drag'
 import { ChartSpanShade } from '@/shared/ui/chart-span'
 
@@ -16,14 +17,16 @@ import { BALANCE_CHART, type BalanceDay, balanceDayAt, balanceGeometry } from '.
  * Chart/Balance (boards 442549, 443248): the account's balance by day as a line over a soft fill, round ticks and
  * four dates; the readout names a day (the last one at rest, the day under the pointer or finger otherwise) with
  * its change against the day before. Drawn at the card's own width, so the 11 px labels stay 11 px. A drag across it
- * picks a span of days (`span`), shaded with its edge dates.
+ * picks a span of days (`span`), shaded with its edge dates. With the account's `color` (Q96) the line, its fill and the
+ * marker wear it (`store-tint`: mixed toward black on the light theme so a yellow still reads).
  */
-const props = defineProps<{ days: BalanceDay[]; currency?: string }>()
+const props = defineProps<{ days: BalanceDay[]; currency?: string; color?: string }>()
 const span = defineModel<ChartSpan | null>('span', { default: null })
 const { t, locale } = useI18n()
 
 const box = useTemplateRef<HTMLElement>('box')
 const { width } = useElementSize(box)
+const tint = computed(() => tintStyle(props.color))
 const geometry = computed(() => balanceGeometry(props.days, Math.round(width.value) || BALANCE_CHART.width))
 
 function tickLabel(value: number) {
@@ -80,13 +83,16 @@ const readoutLeft = computed(() => {
       :height="BALANCE_CHART.height"
       :viewBox="`0 0 ${geometry.width} ${BALANCE_CHART.height}`"
       class="block touch-pan-y select-none"
+      :class="tint && 'store-tint'"
+      :style="tint"
+      :data-store-color="tint?.['--store-color']"
       aria-hidden="true"
       v-on="drag.handlers"
     >
       <defs>
         <linearGradient id="balance-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" class="[stop-color:var(--color-strong)]" stop-opacity="0.9" />
-          <stop offset="1" class="[stop-color:var(--color-strong)]" stop-opacity="0.05" />
+          <stop offset="0" :class="tint ? '[stop-color:currentColor]' : '[stop-color:var(--color-strong)]'" :stop-opacity="tint ? 0.3 : 0.9" />
+          <stop offset="1" :class="tint ? '[stop-color:currentColor]' : '[stop-color:var(--color-strong)]'" stop-opacity="0.05" />
         </linearGradient>
       </defs>
       <g v-for="tick in geometry.ticks" :key="tick.value">
@@ -102,7 +108,7 @@ const readoutLeft = computed(() => {
       </g>
       <path :d="geometry.area" fill="url(#balance-fill)" />
       <ChartSpanShade v-if="shade" v-bind="shade" />
-      <path :d="geometry.line" fill="none" class="stroke-foreground" stroke-width="2" stroke-linejoin="round" />
+      <path :d="geometry.line" fill="none" :class="tint ? 'stroke-current' : 'stroke-foreground'" stroke-width="2" stroke-linejoin="round" />
       <template v-if="readout">
         <line
           :x1="readout.spot.x"
@@ -114,7 +120,7 @@ const readoutLeft = computed(() => {
           stroke-dasharray="2 3"
         />
         <circle :cx="readout.spot.x" :cy="readout.spot.y" r="7" class="fill-card" />
-        <circle :cx="readout.spot.x" :cy="readout.spot.y" r="5" class="fill-foreground" />
+        <circle :cx="readout.spot.x" :cy="readout.spot.y" r="5" :class="tint ? 'fill-current' : 'fill-foreground'" />
       </template>
       <g v-for="(tick, position) in geometry.dates" :key="tick.index">
         <line :x1="tick.x" :x2="tick.x" :y1="geometry.zero" :y2="geometry.zero + 4" class="stroke-strong" stroke-width="1" />

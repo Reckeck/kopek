@@ -2,21 +2,19 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { Money } from '@/entities/currency'
+import { Money, MoneyInput } from '@/entities/currency'
 import { StoreNodeSelect } from '@/entities/store'
 import { QuickNote, quickWalletNodes } from '@/features/transaction-create'
 import { useStoreTree } from '@/shared/api/queries'
 import { fiatRef } from '@/shared/lib/asset-ref'
 import { decimalMark } from '@/shared/lib/decimal-mark'
 import { positiveAmount, required, useFormValidation } from '@/shared/lib/form'
-import { currencySymbol } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { AmountKeypad } from '@/shared/ui/amount-keypad'
 import { Button } from '@/shared/ui/button'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
-import { KeypadAmount } from '@/shared/ui/keypad-amount'
 
 import { returnEffect, walletFor } from '../lib/debt-input'
 import type { ContactDebt } from '../model/use-contact-debt'
@@ -58,7 +56,7 @@ watch([open, wallets], () => {
 const whole = computed(() => Number(amount.value) === Number(full.value))
 
 const form = useFormValidation(() => ({ amount: positiveAmount(amount.value), store: required(storeId.value, 'pickStore') }), { resetOn: open })
-const pad = ref<InstanceType<typeof KeypadAmount>>()
+const pad = ref<InstanceType<typeof MoneyInput>>()
 const record = useDebtRecord(() => (open.value = false))
 
 function submit(event: Event) {
@@ -85,17 +83,19 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
   <Dialog v-model:open="open" plain size="sheet" overlay="people-settle" :title="t('peopleScreen.settleSheet.title', { name })">
     <form id="people-settle-form" class="grid gap-3" data-people-settle @submit.prevent="submit">
       <FormField for="people-settle-amount" :error="form.error('amount')">
-        <KeypadAmount
+        <!-- One currency, the wallet's or the debt's: shown static in the amount field (Q105). -->
+        <MoneyInput
           id="people-settle-amount"
           ref="pad"
-          v-model="amount"
+          v-model:amount="amount"
+          :currency="asset.symbol"
+          fixed
+          keypad
           :size="phone ? 'hero' : 'box'"
           :invalid="Boolean(form.error('amount'))"
           :aria-label="t('peopleScreen.debtSheet.amount')"
           :class="phone && '[&_input]:text-hero [&_input]:text-center'"
-        >
-          <template #suffix>{{ currencySymbol(asset.symbol) }}</template>
-        </KeypadAmount>
+        />
       </FormField>
       <div class="flex flex-wrap gap-2" data-settle-mode>
         <Button type="button" size="sm" :class="PILL" :variant="whole ? 'default' : 'outline'" :aria-pressed="whole" data-settle-whole @click="amount = full">

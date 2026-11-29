@@ -485,6 +485,7 @@ impl WorkflowHost for LockedHost {
         fn wf_mark(&self, workflow_id: &str, key: &str) -> Option<String>;
         fn wf_var(&self, scope: &VarScope, name: &str) -> Option<WfValue>;
         fn store_name(&self, store_id: &str) -> Option<String>;
+        fn store_currency(&self, store_id: &str) -> Option<String>;
         fn contact_name(&self, contact_id: &str) -> Option<String>;
         fn callee(&self, workflow_id: &str) -> Option<Workflow>;
         fn funds_shortfall(&self, tx: &Transaction, secs: i64) -> Option<RejectReason>;

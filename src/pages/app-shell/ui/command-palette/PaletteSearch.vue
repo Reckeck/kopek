@@ -6,6 +6,7 @@ import { useEventListener } from '@vueuse/core'
 import { ArrowLeft, ArrowRightLeft, ExternalLink, Plus, ShoppingCart, Target } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { TxOriginBadge } from '@/entities/transaction'
 import { CommandEmpty, CommandGroup, CommandItem, useCommand } from '@/shared/ui/command'
 import { ENTITY_ICONS, useEntityActions } from '@/shared/ui/entity-link'
 import { spendingOfCategory } from '@/shared/lib/entity-actions'
@@ -74,6 +75,7 @@ function txRow(tx: Transaction) {
   const leg = txPrincipalLegs(tx)[0]
   const category = meta.categories[0]
   return {
+    tx,
     id: txId(tx),
     payment: txKind(tx) === 'payment',
     label: meta.comment || (category ? context.categoryName(category) : t('entity.kind.tx')),
@@ -190,6 +192,7 @@ useEventListener(window, 'contextmenu', (event: MouseEvent) => {
         :data-title="row.label"
         @select="openTarget({ kind: 'tx', id: row.id })"
       >
+        <TxOriginBadge :tx="row.tx" />
         <Money v-if="row.amount" class="shrink-0 text-sm font-medium" :amount="row.amount" :currency="row.currency" :convert="false" />
         <span class="sr-only">{{ search }}</span>
       </PaletteRow>

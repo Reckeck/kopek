@@ -1,5 +1,6 @@
 import { type MaybeRefOrGetter, computed, toValue } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
@@ -26,6 +27,17 @@ export function useMissed(id: MaybeRefOrGetter<string | null>, from: MaybeRefOrG
   })
 }
 
+/** The local days after `from` the repeat already ran, asked or was answered for (Q109): «уже записано». */
+export function useTakenDays(id: MaybeRefOrGetter<string | null>, from: MaybeRefOrGetter<string | null>) {
+  return useQuery({
+    queryKey: computed(() => [...WORKFLOW_KEYS.list, 'taken', toValue(id), toValue(from)]),
+    queryFn: () => call<string[]>('taken_workflow_days', { input: { id: toValue(id), from: toValue(from) } }),
+    enabled: computed(() => Boolean(toValue(id) && toValue(from))),
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+}
+
 /** The rule's card, for its schedule (Q86); the same key as the card's own, so an open card serves it. */
 export function useRuleCard(id: MaybeRefOrGetter<string | null>) {
   return useQuery({
@@ -46,7 +58,10 @@ const undoRuns = (reports: unknown) => call<null>('undo_backdated_runs', { runId
  */
 export function useBackdateActions() {
   const { t } = useI18n()
+  const router = useRouter()
   const queryClient = useQueryClient()
+  /** The questions wait in «Нужно сделать» on Home (Q114): the toast leads there. */
+  const toTodo = () => ({ label: t('backdate.openTodo'), onClick: () => void router.push({ name: 'dashboard' }) })
   function refresh() {
     for (const queryKey of [
       WORKFLOW_KEYS.list,
@@ -68,8 +83,9 @@ export function useBackdateActions() {
     onError: failed,
     meta: {
       silent: 'a refusal is shown under the date field; onError toasts any other error',
-      success: 'backdate.done',
+      success: () => ({ text: t('backdate.done'), description: t('backdate.answerIn') }),
       undo: undoRuns,
+      action: toTodo,
     },
   })
 
@@ -79,8 +95,12 @@ export function useBackdateActions() {
     onError: failed,
     meta: {
       silent: 'a refusal is shown under the list; onError toasts any other error',
-      success: (data) => t('backdate.caughtUp', { count: (data as RunReport[]).length }),
+      success: (data) => ({
+        text: t('backdate.caughtUp', { count: (data as RunReport[]).length }),
+        description: t('backdate.answerIn'),
+      }),
       undo: undoRuns,
+      action: toTodo,
     },
   })
 

@@ -120,3 +120,51 @@ test('Q71: a card bound to one currency shows it without chips', async ({ app })
   expect(await app.exists(CURRENCY)).toBe(false)
   expect(await app.exists(`${DIALOG} [data-money-currency-fixed][data-money-currency="THB"]`)).toBe(true)
 })
+
+test('Q105: a transfer picks its currency in the amount field; the destination card refuses the others', async ({
+  app,
+}) => {
+  await app.unlock({ locale: 'ru' })
+  // Cash with ₽ and ฿, and a card bound to roubles.
+  const ids = await app.page.eval<{ cash: string; card: string }>(
+    `${IPC}
+     const rub = { symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }
+     const base = { color: '', note: '', parent_id: null, sub_type: null, binding: null, purpose: null, liability: null,
+       contact_id: null, custody: null, property: null, secured_by: null, provider: null, margin: null }
+     const cash = await call('create_store', { input: { ...base, name: 'Cash Q105', kind: 'cash', opening: { asset: rub, amount: '5000' },
+       card: null, currency: 'RUB' } })
+     const { emptyQuickForm, quickFormToInput } = await import('/src/features/transaction-create/lib/quick-form.ts')
+     const { fiatRef } = await import('/src/shared/lib/asset-ref.ts')
+     const form = { ...emptyQuickForm('topup', cash.id), amount: '900', categories: ['salary'] }
+     await call('add_transaction', { input: quickFormToInput(form, fiatRef('THB')) })
+     const bank = await call('create_store', { input: { ...base, name: 'Bank Q105', kind: 'bank', opening: null,
+       card: { name: '', currency: 'rub' } } })
+     const { queryClient } = await import('/src/app/providers/query/index.ts')
+     await queryClient.invalidateQueries()
+     const tree = await call('get_store_tree')
+     const flat = (nodes) => nodes.flatMap((node) => [node, ...flat(node.children)])
+     return { cash: cash.id, card: flat(tree).find((node) => node.store.parent_id === bank.id)?.store.id ?? '' }`,
+  )
+  expect(ids.card).not.toBe('')
+  await app.at('/')
+  await app.page.eval(
+    `const { openQuickAdd } = await import('/src/shared/lib/quick-add.ts');
+     openQuickAdd({ kind: 'transfer', storeId: '${ids.cash}', toStoreId: '${ids.card}', assetCode: 'RUB' }); return true`,
+  )
+  await app.waitFor(`return document.querySelector('${DIALOG} #quick-to-store') !== null`, 'the transfer')
+  // No currency chips under the sides any more: one button inside the amount.
+  expect(await app.exists(`${DIALOG} [data-quick-currency]`)).toBe(false)
+  await app.waitFor(
+    `return document.querySelector('${DIALOG} button[data-money-currency="RUB"]') !== null`,
+    'RUB on the button',
+  )
+  await app.click(`${DIALOG} button[data-money-currency]`)
+  await app.waitFor(`return document.querySelectorAll('[role="option"]').length >= 2`, 'the transfer currencies')
+  const thb = await app.page.eval<{ disabled: boolean; text: string }>(
+    `const row = [...document.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('thb'));
+     return { disabled: row?.hasAttribute('data-disabled') ?? false, text: row?.textContent ?? '' }`,
+  )
+  expect(thb.disabled).toBe(true)
+  expect(thb.text).toContain('Счёт зачисления — только RUB')
+  await app.screenshot('q105-transfer-currency')
+})

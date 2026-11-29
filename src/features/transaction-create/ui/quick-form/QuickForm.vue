@@ -17,11 +17,11 @@ import { isTwoWalletKind, quickAssetCode, quickAssetStoreId, quickToAssetCode, t
 import { byUsage, useFrequentCategory } from '@/entities/category'
 import { useAmountCurrency } from '../../model/use-amount-currency'
 import { useQuickAsset } from '../../model/use-quick-asset'
+import { useTransferCurrency } from '../../model/use-transfer-currency'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ExchangeSide } from '../exchange-side'
 import { FrequentTransfers } from '../frequent-transfers'
 import { MoneyInput } from '@/entities/currency'
-import { QuickCurrency } from '../quick-currency'
 import { QuickDateChips } from '../quick-date'
 import { TransferSideField } from '../transfer-side'
 
@@ -66,19 +66,25 @@ const exchange = computed(() => form.value.kind === 'convert')
 const gaveAsset = useQuickAsset(() => form.value.storeId, () => form.value.assetCode)
 const gotAsset = useQuickAsset(() => form.value.toStoreId, () => quickToAssetCode(form.value))
 const amountAsset = useQuickAsset(() => quickAssetStoreId(form.value), () => quickAssetCode(form.value))
-// Cash and an unbound bank account hold any fiat (Q3, Q71): their currencies are chips under the amount or under each
-// side of a transfer; a bound card keeps its one currency without chips. A currency belongs to the wallet it was chosen on.
+// Cash and an unbound bank account hold any fiat (Q3, Q71): their currency is picked with the button in the amount field
+// (Q98, Q105 for a transfer); a bound card keeps its one currency static. A currency belongs to the wallet it was chosen on.
 const code = (field: 'assetCode' | 'toAssetCode') =>
   computed({ get: () => form.value[field], set: (value: string) => (form.value[field] = value) })
 const gaveCurrency = useAmountCurrency(() => form.value.storeId, code('assetCode'))
 const gotCurrencyChips = useAmountCurrency(() => form.value.toStoreId, code('toAssetCode'))
 const amountCurrency = computed(() => (form.value.kind === 'transfer' && form.value.fromContactId ? gotCurrencyChips : gaveCurrency))
-// The amount's own currency button (Q98) picks the currency of an expense or an income; a transfer keeps its sides' chips.
-const picksAmountCurrency = computed(() => !isTwoWalletKind(form.value.kind) && amountCurrency.value.shown.value)
+// The amount's own currency button picks the currency of an expense or an income (Q98) and of a transfer (Q105).
+const transferCurrency = useTransferCurrency(form, { gave: gaveCurrency, got: gotCurrencyChips }, { gave: gaveAsset, got: gotAsset })
+const transfer = computed(() => isTwoWalletKind(form.value.kind))
+const picksAmountCurrency = computed(() => (transfer.value ? !transferCurrency.fixed.value : amountCurrency.value.shown.value))
 const amountCode = computed({
-  get: () => (picksAmountCurrency.value ? amountCurrency.value.picked.value : (amountAsset.value?.symbol ?? '')),
+  get: () => {
+    if (transfer.value) return transferCurrency.code.value
+    return picksAmountCurrency.value ? amountCurrency.value.picked.value : (amountAsset.value?.symbol ?? '')
+  },
   set: (code: string) => {
-    if (picksAmountCurrency.value) amountCurrency.value.picked.value = code
+    if (transfer.value) transferCurrency.code.value = code
+    else if (picksAmountCurrency.value) amountCurrency.value.picked.value = code
   },
 })
 const gaveCaption = (balance: string) => t('quickAdd.side.gave', { balance })
@@ -158,6 +164,7 @@ function pickTab(value: unknown) {
           :label="t('quickAdd.got')"
           :active="typing === 'got'"
           :store-invalid="Boolean(props.errors.toStoreId)"
+          :topup-on="form.timestamp"
           :amount-invalid="Boolean(props.errors.toAmount)"
           @activate="typing = 'got'"
         />
@@ -181,7 +188,9 @@ function pickTab(value: unknown) {
           keypad
           :size="phone ? 'hero' : 'box'"
           :fixed="!picksAmountCurrency"
-          :preferred="amountCurrency.codes.value"
+          :currencies="transfer ? transferCurrency.only.value : undefined"
+          :preferred="transfer ? transferCurrency.preferred.value : amountCurrency.codes.value"
+          :unavailable="transfer ? transferCurrency.reasons.value : undefined"
           :invalid="Boolean(props.errors.amount)"
           :aria-label="t('form.sum')"
         />
@@ -193,17 +202,16 @@ function pickTab(value: unknown) {
           variant="plate"
           :placeholder="t(form.kind === 'topup' ? 'quickAdd.toWhich' : 'quickAdd.fromWhich')"
           :invalid="Boolean(props.errors.storeId)"
+          :topup-on="form.kind === 'topup' ? form.timestamp : undefined"
         />
       </FormField>
       <template v-else>
         <TransferSideField id="quick-store" v-model:form="form" side="from" :label="t('quickAdd.from')" :error="props.errors.storeId ?? undefined">
           <template #contact="scope"><slot name="contact" side="from" v-bind="scope" /></template>
         </TransferSideField>
-        <QuickCurrency v-if="!form.fromContactId && gaveCurrency.shown.value" v-model="gaveCurrency.picked.value" :codes="gaveCurrency.codes.value" />
         <TransferSideField id="quick-to-store" v-model:form="form" side="to" :label="t('quickAdd.to')" :error="props.errors.toStoreId ?? undefined">
           <template #contact="scope"><slot name="contact" side="to" v-bind="scope" /></template>
         </TransferSideField>
-        <QuickCurrency v-if="!form.toContactId && gotCurrencyChips.shown.value" v-model="gotCurrencyChips.picked.value" :codes="gotCurrencyChips.codes.value" />
         <FrequentTransfers v-model:from="form.storeId" v-model:to="form.toStoreId" />
       </template>
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.category ?? undefined">

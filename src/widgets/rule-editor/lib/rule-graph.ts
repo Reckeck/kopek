@@ -86,19 +86,25 @@ function triggerOf(rule: RuleDraft): WorkflowNode {
   })
 }
 
-function actionOf(rule: RuleDraft, column: number): WorkflowNode {
+function actionOf(rule: RuleDraft, column: number, currency: string): WorkflowNode {
   if (rule.action === 'remind') return node(THEN, 'action.reminder', column, { text: rule.text })
   if (rule.action === 'notify') return node(THEN, 'action.notify', column, { text: rule.text, title: '' })
-  const base = { tx_kind: rule.action, account: storeRef(rule.store), amount: rule.amount || '0' }
+  // The amount is a bare number: the operation's currency is written beside it (Q114).
+  const base = {
+    tx_kind: rule.action,
+    account: storeRef(rule.store),
+    amount: rule.amount || '0',
+    ...(currency ? { asset: currency } : {}),
+  }
   return rule.action === 'transfer'
     ? node(THEN, 'action.transaction', column, { ...base, to: targetRef(rule) })
     : node(THEN, 'action.transaction', column, { ...base, category: rule.spend || null })
 }
 
-/** The scheme a rule is saved as. */
-export function graphOfRule(rule: RuleDraft): WorkflowGraph {
+/** The scheme a rule is saved as; `currency` is the money's (the wallet's own, else the base one). */
+export function graphOfRule(rule: RuleDraft, currency = ''): WorkflowGraph {
   const when = triggerOf(rule)
-  const then = actionOf(rule, rule.asks ? 2 : 1)
+  const then = actionOf(rule, rule.asks ? 2 : 1, currency)
   const nodes = rule.asks ? [when, node(ASK, 'action.confirm', 1, {}), then] : [when, then]
   const edges = rule.asks ? [wire(WHEN, 'out', ASK), wire(ASK, 'true', THEN)] : [wire(WHEN, 'out', THEN)]
   return { version: GRAPH_VERSION, nodes, edges, comments: [] }

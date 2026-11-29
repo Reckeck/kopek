@@ -8,9 +8,10 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
-import { useAccountAutomations } from '../model/use-account-automations'
+import { useAccountAutomations, useAccountStanding } from '../model/use-account-automations'
 import { useMineMenu } from '../model/use-mine-menu'
 import AutomationRow from './AutomationRow.vue'
+import StandingRow from './StandingRow.vue'
 
 /**
  * «Автоматизации» of an account's page (owner Q103, 29.11): in place of a jump to the whole list, the automations of
@@ -24,6 +25,9 @@ const { t } = useI18n()
 const route = useRoute()
 const { list, rows, pending } = useAccountAutomations(toRef(() => props.accountId))
 const menuOf = useMineMenu()
+/** Q107: the auto interest and the utility bills of this account, read-only lines after its automations. */
+const standing = useAccountStanding(toRef(() => props.accountId))
+const count = computed(() => rows.value.length + standing.value.length)
 
 const target = (item: MineItem) => ({ query: { ...route.query, card: item.id } })
 const create = computed(() => ({ name: 'automations', query: { new: 'blank', store: props.accountId } }))
@@ -35,7 +39,7 @@ const all = computed(() => ({ name: 'automations', query: { account: props.accou
     <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-1">
       <h3 class="truncate text-base font-medium">
         {{ t('accountAutomations.title') }}
-        <span v-if="rows.length" class="text-muted-foreground" data-account-automations-count>· {{ rows.length }}</span>
+        <span v-if="count" class="text-muted-foreground" data-account-automations-count>· {{ count }}</span>
       </h3>
       <RouterLink
         :to="all"
@@ -50,7 +54,7 @@ const all = computed(() => ({ name: 'automations', query: { account: props.accou
     <SectionState
       :loading="pending"
       :error="list.error.value"
-      :empty="!rows.length"
+      :empty="!count"
       :empty-title="t('accountAutomations.empty')"
       :empty-description="t('accountAutomations.emptyHint')"
       :rows="2"
@@ -72,7 +76,14 @@ const all = computed(() => ({ name: 'automations', query: { account: props.accou
           :actions="menuOf(row.item)"
           :picked="route.query.card === row.item.id"
         />
+        <StandingRow v-for="line in standing" :key="`${line.kind}-${line.kind === 'interest' ? line.storeId : line.propertyId}`" :line="line" />
       </ul>
+      <!-- Only interest or utilities, no rule yet: the way to make one stays (the empty state is not shown then). -->
+      <div v-if="!rows.length" class="px-4 pb-4">
+        <Button as-child variant="outline" size="sm" data-account-automations-create>
+          <RouterLink :to="create"><Plus class="size-4" />{{ t('accountAutomations.create') }}</RouterLink>
+        </Button>
+      </div>
     </SectionState>
   </Card>
 </template>

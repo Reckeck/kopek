@@ -1421,6 +1421,12 @@ type ChangePasswordInput = { current_password: string, new_password: string, };
 type Channel = "prod" | "dev";
 
 /**
+ * Q110: the answer to «are the booked interest right?» — the operation gets
+ * `amount` and the check `confirmed` (undo: the earlier sum, `false`).
+ */
+type CheckInterestInput = { store_id: string, amount: Amount, confirmed: boolean, };
+
+/**
  * What happens to the subcategories when their parent is deleted.
  */
 type ChildrenOnDelete = "lift" | "merge";
@@ -3374,7 +3380,11 @@ projected_year: Amount,
 /**
  * Term deposits: the last day and the balance then.
  */
-matures_at: string | null, at_maturity: Amount | null, pds: PdsReport | null, };
+matures_at: string | null, at_maturity: Amount | null, pds: PdsReport | null, 
+/**
+ * Q110: the last interest the app booked by itself and its check.
+ */
+last_interest: LastInterest | null, };
 
 /**
  * Terms of a savings account or a term deposit.
@@ -3395,9 +3405,18 @@ opened_at: string | null, term_months: number | null,
  */
 topup_months?: number, 
 /**
- * Book the month's interest as a top-up on the 1st of the next month.
+ * Book the interest as a top-up on the payout day (`interest_day`).
  */
-auto_accrue: boolean, pds: PdsTerms | null, };
+auto_accrue: boolean, 
+/**
+ * Q110: when the bank pays the interest; `None` — the 1st, for the month before.
+ */
+interest_day?: InterestDay, 
+/**
+ * Q110: the last interest booked by the app, kept by the core: terms
+ * saved from a form leave it as it was.
+ */
+interest_check?: InterestCheck, pds: PdsTerms | null, };
 
 type DetailKind = "iban" | "account" | "crypto_address" | "card" | "phone" | "url" | "other";
 
@@ -4662,6 +4681,26 @@ notice: string | null, };
 type InstallKind = "app_image" | "windows_nsis" | "windows_msi" | "deb" | "rpm" | "pacman" | "flatpak" | "android" | "mac_app" | "unknown";
 
 /**
+ * Q110: the last interest the app booked by itself and whether the user said
+ * it matches the bank.
+ */
+type InterestCheck = { 
+/**
+ * The top-up that booked it.
+ */
+tx_id: string, 
+/**
+ * What the app worked out; the operation holds the real sum once corrected.
+ */
+booked: Amount, confirmed: boolean, };
+
+/**
+ * Q110: the day of the month the bank pays the interest in; the app books
+ * it that day for the period from the previous payout up to the day before.
+ */
+type InterestDay = { "day": number } | "opening" | "last_day";
+
+/**
  * The tax on deposit interest for a year.
  */
 type InterestTaxReport = { year: number, 
@@ -4920,6 +4959,15 @@ source_store_id?: string,
 for_month?: string, };
 
 /**
+ * The last interest the app booked on an account, for its «Условия» card.
+ */
+type LastInterest = { 
+/**
+ * The operation's moment (ISO), its sum now and what the app worked out.
+ */
+timestamp: string, amount: Amount, booked: Amount, confirmed: boolean, };
+
+/**
  * What a leg represents inside its transaction.
  */
 type LegRole = "principal" | "fee" | "pnl" | "adjustment";
@@ -5167,6 +5215,13 @@ from_store: string | null,
  * The wallet the money comes to.
  */
 to_store: string | null, 
+/**
+ * Every wallet it touches, in order: where the money leaves and comes,
+ * and for a scheme every account its live nodes name (a distribution's
+ * targets, a trigger's watched account). An account's automations are
+ * the rows that name it here (Q113).
+ */
+stores?: Array<string>, 
 /**
  * It asks "yes" before it does anything.
  */
@@ -7884,6 +7939,15 @@ moved_transactions: number,
  */
 corrections: Array<CorrectionShift>, 
 /**
+ * Merge: transfers between the two accounts, deleted (they would go
+ * from the target to itself).
+ */
+deleted_transfers: number, 
+/**
+ * Set by an applied change: hands the change back to `undo_store_change`.
+ */
+undo_token: string | null, 
+/**
  * Why the change cannot be made at all.
  */
 error: string | null, };
@@ -8486,7 +8550,7 @@ amount: Amount | null, };
 /**
  * What the strip asks the user to do.
  */
-type TodayTodoKind = "shortfall" | "rejected_run" | "unconfirmed_run" | "queued_workflow" | "question" | "pending_import" | "points_expire" | "insurance_ends" | "utility_overdue" | "reminder";
+type TodayTodoKind = "shortfall" | "rejected_run" | "unconfirmed_run" | "queued_workflow" | "question" | "pending_import" | "points_expire" | "insurance_ends" | "utility_overdue" | "reminder" | "interest_check";
 
 /**
  * Identity of a token: its network and its contract address there.
@@ -8908,6 +8972,10 @@ amount_max: Amount | null,
  */
 auto_only: boolean, 
 /**
+ * Only what the user entered by hand: no automation, workflow or import.
+ */
+manual_only?: boolean, 
+/**
  * Only transfers that opened or settled a personal debt.
  */
 debt_only: boolean, 
@@ -9108,6 +9176,11 @@ type UndoReport = { restored: number,
  * Labels of records changed again since the batch: left as they are.
  */
 skipped: Array<string>, };
+
+/**
+ * Undo an applied change: the token its plan carried.
+ */
+type UndoStoreChangeInput = { token: string, };
 
 type UnlockInput = { path: string, password: string, };
 

@@ -12,6 +12,8 @@ mod automation_card_tests;
 mod automation_distribution_tests;
 mod automation_scheme_card_tests;
 mod automations_tests;
+mod backdate_once_tests;
+mod backdate_rule_tests;
 mod backdate_tests;
 mod budget_tests;
 mod conversion_tests;

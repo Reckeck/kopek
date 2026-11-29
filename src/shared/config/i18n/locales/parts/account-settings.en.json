@@ -45,8 +45,6 @@
   "accountSettings.leftToday": "In «Left to spend»",
   "accountSettings.home": "Show on Home",
   "accountSettings.capital": "Count in capital",
-  "accountSettings.automations": "Account automations",
-  "accountSettings.rules": "{count} rule | {count} rules",
   "tour.walletSettings.accounting.title": "Where the account counts",
   "tour.walletSettings.accounting.body": "«Left to spend», Home and capital follow the account's group. Its automations are here too.",
   "accountSettings.color": "Colour",

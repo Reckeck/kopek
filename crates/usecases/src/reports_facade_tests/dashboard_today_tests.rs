@@ -126,6 +126,8 @@ fn the_strip_keeps_three_todos_due_first() {
     );
     assert_eq!(today.todos.len(), TODAY_TODOS);
     assert_eq!(today.todos_total, 3);
+    // Every to-do is sent; Home shows the first TODAY_TODOS and opens the rest on «Ещё N».
+    assert_eq!(today.todos.len() as u32, today.todos_total);
 }
 
 #[test]

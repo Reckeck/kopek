@@ -5,6 +5,9 @@ import { useRouter } from 'vue-router'
 
 import { useWorkflowActions } from '@/features/workflow-manage'
 import { call } from '@/shared/api/ipc'
+import { useStoreTree } from '@/shared/api/queries'
+import { flattenStoreTree } from '@/shared/lib/store-tree'
+import { useSettingsStore } from '@/shared/store/settings'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 
 import { blankRule, graphOfRule, ruleOfGraph, type RuleDraft } from '../lib/rule-graph'
@@ -13,8 +16,9 @@ import { blankRule, graphOfRule, ruleOfGraph, type RuleDraft } from '../lib/rule
  * The rule open in the editor: a new one (`id` null) or a saved scheme read back into the rows.
  * A scheme bigger than one event and one action is `locked`: the rows give way to a note and the
  * editor offers the scheme instead. A repeat is never opened here (its card has its own form).
+ * `account` prefills a new rule's wallet (the page's «Счёт: …» filter, Q113).
  */
-export function useRuleEditor(id: MaybeRefOrGetter<string | null>) {
+export function useRuleEditor(id: MaybeRefOrGetter<string | null>, account: MaybeRefOrGetter<string | null> = null) {
   const { t } = useI18n()
   const actions = useWorkflowActions()
   const router = useRouter()
@@ -42,12 +46,21 @@ export function useRuleEditor(id: MaybeRefOrGetter<string | null>) {
   watch(
     [current, read],
     () => {
-      rule.value = read.value ? { ...read.value } : blankRule()
+      rule.value = read.value ? { ...read.value } : { ...blankRule(), store: toValue(account) ?? '' }
     },
     { immediate: true },
   )
 
-  const graph = () => JSON.stringify(graphOfRule(rule.value))
+  const settings = useSettingsStore()
+  const tree = useStoreTree()
+  /** The money's currency: the wallet's own (Q72), else the base one; the core needs it beside a bare amount (Q114). */
+  const currency = () => {
+    const store = flattenStoreTree(tree.data.value ?? []).find((entry) => entry.store.id === rule.value.store)?.store
+    const bound =
+      store?.binding && typeof store.binding === 'object' && 'asset' in store.binding ? store.binding.asset.symbol : ''
+    return (bound || store?.currency || settings.baseCurrency).toUpperCase()
+  }
+  const graph = () => JSON.stringify(graphOfRule(rule.value, currency()))
   const name = () =>
     workflow.data.value?.name || `${t(`rule.event.${rule.value.event}`)} → ${t(`rule.action.${rule.value.action}`)}`
 

@@ -115,6 +115,7 @@ const moment = computed({
           :row-label="t('quickAdd.accountRow')"
           :placeholder="t(kind === 'topup' ? 'quickAdd.toWhich' : 'quickAdd.fromWhich')"
           :invalid="Boolean(props.errors.storeId)"
+          :topup-on="kind === 'topup' ? form.timestamp : undefined"
         />
       </FormField>
       <FormField v-if="!transfer" :error="props.errors.category ?? undefined" class="gap-0">

@@ -4,24 +4,11 @@ import { mockTransactionFrom } from './ledger'
 import { mockImportSettings, mockTerminal } from './catalog'
 import { resolve } from './core'
 import type { MockCommands } from './core'
-import { mockPush, mockStores, mockTransactions, priceOf } from './demo'
+import { mockPush, mockStores, priceOf } from './demo'
 import { mockRecordPurchase } from './property-purchase'
+import { mockApplyStoreChange, mockPlanStoreChange, mockUndoStoreChange } from './store-change'
 import { mockDefaultPurpose, mockSubAccountBinding } from './store-defaults'
 import { mockAncestors, mockMoveTargets, mockPlacementError, mockStore, mockSubtreeIds, mockTree } from './tree'
-
-/** One shifted correction of a merge, the shape of `CorrectionShift` (the real maths lives in `money/store_change.rs`). */
-function mockCorrectionShift(store: Store): CorrectionShift {
-  return {
-    tx_id: `${store.id}-correction`,
-    timestamp: '2025-03-01T00:00:00Z',
-    from_store_id: store.id,
-    from_store_name: store.name,
-    asset: { symbol: 'USD', name: 'US Dollar', coingecko_id: null, chain: null, contract: null, quote: 'usd' },
-    after_old: '80',
-    after_new: '1080',
-    other_balance: '1000',
-  }
-}
 
 /** Commands: the wallet tree: create, move, change, archive. */
 export const storeTreeCommands: MockCommands = {
@@ -132,84 +119,9 @@ export const storeTreeCommands: MockCommands = {
     }
     return resolve(store)
   },
-  plan_store_change: ({ cmd, body }) => {
-    // A thin stand-in for `store_change.rs`: no conflict checks, the shape only.
-    const input = body as StoreChangeInput
-    const store = mockStore(input.store_id)
-    if (!store) throw { code: 'MISSING', message: 'store' }
-    const item = (entry: Store, before: SubType | null) => ({
-      store_id: entry.id,
-      name: entry.name,
-      kind_after: entry.kind,
-      sub_type_before: before,
-      sub_type_after: entry.sub_type,
-    })
-    const touching = mockTransactions.filter((tx) => JSON.stringify(tx).includes(store.id)).length
-    const plan: StoreChangePlan = {
-      store_id: store.id,
-      kept: [item(store, store.sub_type)],
-      archived: [],
-      conflicts: [],
-      corrections: typeof input.change === 'object' && 'merge_into' in input.change ? [mockCorrectionShift(store)] : [],
-      moved_transactions: typeof input.change === 'object' && 'merge_into' in input.change ? touching : 0,
-      error: null,
-    }
-    if (cmd === 'plan_store_change') return resolve(plan)
-    const change = input.change
-    if (change === 'detach') Object.assign(store, { parent_id: null, sub_type: null, binding: 'any' })
-    else if ('change_kind' in change) {
-      store.kind = change.change_kind.kind
-      for (const child of mockStores.filter((entry) => entry.parent_id === store.id)) child.kind = store.kind
-    } else if ('move_to' in change) {
-      const parent = mockStore(change.move_to.parent_id)
-      if (parent) Object.assign(store, { parent_id: parent.id, kind: parent.kind })
-    } else if ('merge_into' in change) {
-      const target = change.merge_into.target_id
-      mockStores.splice(mockStores.indexOf(store), 1)
-      const moved = JSON.parse(JSON.stringify(mockTransactions).replaceAll(store.id, target)) as Transaction[]
-      mockTransactions.splice(0, mockTransactions.length, ...moved)
-    }
-    return resolve(plan)
-  },
-  apply_store_change: ({ cmd, body }) => {
-    // A thin stand-in for `store_change.rs`: no conflict checks, the shape only.
-    const input = body as StoreChangeInput
-    const store = mockStore(input.store_id)
-    if (!store) throw { code: 'MISSING', message: 'store' }
-    const item = (entry: Store, before: SubType | null) => ({
-      store_id: entry.id,
-      name: entry.name,
-      kind_after: entry.kind,
-      sub_type_before: before,
-      sub_type_after: entry.sub_type,
-    })
-    const touching = mockTransactions.filter((tx) => JSON.stringify(tx).includes(store.id)).length
-    const plan: StoreChangePlan = {
-      store_id: store.id,
-      kept: [item(store, store.sub_type)],
-      archived: [],
-      conflicts: [],
-      corrections: typeof input.change === 'object' && 'merge_into' in input.change ? [mockCorrectionShift(store)] : [],
-      moved_transactions: typeof input.change === 'object' && 'merge_into' in input.change ? touching : 0,
-      error: null,
-    }
-    if (cmd === 'plan_store_change') return resolve(plan)
-    const change = input.change
-    if (change === 'detach') Object.assign(store, { parent_id: null, sub_type: null, binding: 'any' })
-    else if ('change_kind' in change) {
-      store.kind = change.change_kind.kind
-      for (const child of mockStores.filter((entry) => entry.parent_id === store.id)) child.kind = store.kind
-    } else if ('move_to' in change) {
-      const parent = mockStore(change.move_to.parent_id)
-      if (parent) Object.assign(store, { parent_id: parent.id, kind: parent.kind })
-    } else if ('merge_into' in change) {
-      const target = change.merge_into.target_id
-      mockStores.splice(mockStores.indexOf(store), 1)
-      const moved = JSON.parse(JSON.stringify(mockTransactions).replaceAll(store.id, target)) as Transaction[]
-      mockTransactions.splice(0, mockTransactions.length, ...moved)
-    }
-    return resolve(plan)
-  },
+  plan_store_change: ({ body }) => mockPlanStoreChange(body as StoreChangeInput),
+  apply_store_change: ({ body }) => mockApplyStoreChange(body as StoreChangeInput),
+  undo_store_change: ({ body }) => mockUndoStoreChange(body as UndoStoreChangeInput),
   update_store: ({ body }) => {
     const input = body as UpdateStoreInput
     const store = mockStore(input.id)

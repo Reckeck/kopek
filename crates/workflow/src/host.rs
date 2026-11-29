@@ -102,6 +102,8 @@ pub trait WorkflowHost {
     fn wf_mark(&self, workflow_id: &str, key: &str) -> Option<String>;
     fn wf_var(&self, scope: &VarScope, name: &str) -> Option<WfValue>;
     fn store_name(&self, store_id: &str) -> Option<String>;
+    /// The currency an account is kept in: the one a sub-account is bound to, else `Store::currency`.
+    fn store_currency(&self, store_id: &str) -> Option<String>;
     fn contact_name(&self, contact_id: &str) -> Option<String>;
     /// The workflow a "Call scheme" node names.
     fn callee(&self, workflow_id: &str) -> Option<Workflow>;

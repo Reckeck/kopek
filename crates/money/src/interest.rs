@@ -85,15 +85,6 @@ fn month_start(day: NaiveDate) -> NaiveDate {
     day.with_day(1).unwrap_or(day)
 }
 
-fn next_month(day: NaiveDate) -> NaiveDate {
-    let start = month_start(day);
-    if start.month() == 12 {
-        NaiveDate::from_ymd_opt(start.year() + 1, 1, 1).unwrap_or(start)
-    } else {
-        NaiveDate::from_ymd_opt(start.year(), start.month() + 1, 1).unwrap_or(start)
-    }
-}
-
 /// Where an account stands and what it will earn.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -117,6 +108,8 @@ pub struct DepositReport {
     pub matures_at: Option<String>,
     pub at_maturity: Option<Amount>,
     pub pds: Option<PdsReport>,
+    /// Q110: the last interest the app booked by itself and its check.
+    pub last_interest: Option<crate::interest_payout::LastInterest>,
 }
 
 /// The ПДС year at a glance.
@@ -210,6 +203,22 @@ pub fn plan_deposit_terms(
             "opened {opened}: expected YYYY-MM-DD"
         )));
     }
+    if let (Some(topup), Some(term)) = (terms.topup_months, terms.term_months)
+        && topup > term
+    {
+        return Err(Error::InvalidInput(
+            "the top-up window is longer than the term".into(),
+        ));
+    }
+    if let Some(mwt_model::InterestDay::Day(day)) = terms.interest_day
+        && !(1..=31).contains(&day)
+    {
+        return Err(Error::InvalidInput("the interest day is 1–31".into()));
+    }
+    terms.interest_check = store
+        .deposit
+        .as_ref()
+        .and_then(|known| known.interest_check.clone());
     if terms.pds.is_some() && sub_type != Some(SubType::Pds) {
         return Err(Error::InvalidInput(
             "co-financing terms belong to a ПДС account".into(),
@@ -363,6 +372,8 @@ pub fn deposit_report(
         term_months: None,
         topup_months: None,
         auto_accrue: false,
+        interest_day: None,
+        interest_check: None,
         pds: None,
     });
     let today_raw = today.format("%Y-%m-%d").to_string();
@@ -404,6 +415,7 @@ pub fn deposit_report(
             .unwrap_or(Amount::ZERO),
         matures_at: matures.map(|day| day.format("%Y-%m-%d").to_string()),
         at_maturity,
+        last_interest: crate::interest_payout::last_interest(doc, &store),
         pds: terms.pds.as_ref().map(|pds| {
             pds_report(
                 doc,
@@ -566,19 +578,19 @@ pub fn interest_tax(books: &Books<'_>, year: i32) -> InterestTaxReport {
 
 // -- posting interest -------------------------------------------------------
 
-/// The top-ups that book last month's interest on every account that asks
-/// for it and has not got it yet. Only the month just ended is posted: older
-/// months may already be in the ledger by hand, and guessing them would count
-/// them twice.
+/// The top-ups that book the latest interest payout (`interest_payout`) on
+/// every account that asks for it and has not got it yet. Only that payout is
+/// posted: older ones may already be in the ledger by hand, and guessing them
+/// would count them twice.
 pub fn plan_due_interest(books: &Books<'_>, today: NaiveDate) -> Vec<Transaction> {
     let doc = books.doc();
-    let last_month = month_start(month_start(today) - Duration::days(1));
-    let period = last_month.format("%Y-%m").to_string();
     let mut drafts = Vec::new();
     for store in doc.stores.iter().filter(|store| !store.archived) {
         let Some(terms) = store.deposit.as_ref().filter(|terms| terms.auto_accrue) else {
             continue;
         };
+        let payout = crate::interest_payout::last_payout(terms, today);
+        let period = payout.key.clone();
         let tag = format!("{INTEREST_ORIGIN_PREFIX}{}", store.id);
         let posted = doc.transactions.iter().any(|tx| {
             matches!(&tx.meta().origin, TxOrigin::Automation { automation_id, planned_at } if *automation_id == tag && *planned_at == period)
@@ -586,20 +598,14 @@ pub fn plan_due_interest(books: &Books<'_>, today: NaiveDate) -> Vec<Transaction
         if posted {
             continue;
         }
-        let earned = interest_between(
-            books,
-            store,
-            terms,
-            last_month,
-            next_month(last_month) - Duration::days(1),
-        );
+        let earned = interest_between(books, store, terms, payout.from, payout.to);
         if !earned.is_positive() {
             continue;
         }
         let asset = deposit_asset(books, store);
         let mut meta = TxMeta::new(&format!("% {period}"));
         meta.categories = vec![INTEREST_CATEGORY.to_string()];
-        meta.timestamp = format!("{}T09:00:00Z", next_month(last_month).format("%Y-%m-%d"));
+        meta.timestamp = format!("{}T09:00:00Z", payout.day.format("%Y-%m-%d"));
         meta.origin = TxOrigin::Automation {
             automation_id: tag,
             planned_at: period.clone(),

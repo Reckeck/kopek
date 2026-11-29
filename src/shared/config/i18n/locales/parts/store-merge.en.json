@@ -6,5 +6,7 @@
   "accountSettings.change.mergeFiat": "not a crypto account",
   "accountSettings.change.mergeCurrency": "{currency} only",
   "accountSettings.change.mergeOwn": "on the account itself",
-  "accountSettings.change.mergeOwnBank": "on the bank itself"
+  "accountSettings.change.mergeOwnBank": "on the bank itself",
+  "accountSettings.change.deletedTransfers": "Transfers between these accounts to delete: {count}.",
+  "accountSettings.change.undoHint": "You can undo it right after."
 }

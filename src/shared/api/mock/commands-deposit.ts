@@ -2,6 +2,7 @@
 
 import { resolve } from './core'
 import type { MockCommands } from './core'
+import { interestCheckCommands, mockLastInterest } from './deposit-interest'
 import { mockStores } from './demo'
 import { mockOwnPositions } from './tree'
 
@@ -33,9 +34,16 @@ function planTerms(store: Store, terms: DepositTerms | null): DepositTerms | nul
     .sort((left, right) => left.from.localeCompare(right.from))
     .filter((period, index, all) => index === 0 || all[index - 1].from !== period.from)
   if (terms.opened_at && !DAY.test(terms.opened_at)) return `opened ${terms.opened_at}: expected YYYY-MM-DD`
+  if (terms.topup_months != null && terms.term_months != null && terms.topup_months > terms.term_months)
+    return 'the top-up window is longer than the term'
   if (terms.pds && store.sub_type !== 'pds') return 'co-financing terms belong to a ПДС account'
   if (terms.pds && !DAY.test(terms.pds.first_contribution_at)) return 'first contribution: expected YYYY-MM-DD'
-  return { ...terms, rates }
+  const day = terms.interest_day
+  if (day && typeof day === 'object' && !(day.day >= 1 && day.day <= 31)) return 'the interest day is 1–31'
+  // Q110: the check of the last booked interest is the core's own; what a form sends is ignored.
+  const { interest_check: _sent, ...rest } = terms
+  const kept = store.deposit?.interest_check
+  return { ...rest, rates, ...(kept ? { interest_check: kept } : {}) }
 }
 
 function pdsReport(pds: PdsTerms, balance: number, today: Date): PdsReport {
@@ -54,6 +62,7 @@ function pdsReport(pds: PdsTerms, balance: number, today: Date): PdsReport {
 }
 
 export const depositCommands: MockCommands = {
+  ...interestCheckCommands,
   set_deposit_terms: ({ body }) => {
     const input = body as SetDepositTermsInput
     const store = mockStores.find((entry) => entry.id === input.store_id)
@@ -99,6 +108,7 @@ export const depositCommands: MockCommands = {
       matures_at: matures ? isoDay(matures) : null,
       at_maturity: matures && left > 0 && rate !== null ? grow(balance, rate, left, capitalization).toFixed(2) : null,
       pds: terms?.pds ? pdsReport(terms.pds, balance, today) : null,
+      last_interest: mockLastInterest(store),
     } satisfies DepositReport)
   },
 }

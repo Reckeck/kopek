@@ -29,5 +29,10 @@
   "backdate.scheduleLine": "On the rule's schedule: {when}",
   "backdate.editSchedule": "Change the schedule",
   "whatsNew.backdate.schedule": "Above the list of days — the rule's schedule, e.g. «quarterly on day 5: Feb, May, Aug, Nov», and a link «Change the schedule» when the days are wrong.",
-  "backdate.menuMissed": "As of a past date ({count})"
+  "backdate.menuMissed": "As of a past date ({count})",
+  "backdate.error.already": "{name} is already recorded — open it in the journal",
+  "backdate.taken": "already recorded",
+  "backdate.takenDays": "Already recorded: {days}",
+  "backdate.answerIn": "Answer them in «To do» on Home — «Yes» books the operation on that day",
+  "backdate.openTodo": "To do ›"
 }

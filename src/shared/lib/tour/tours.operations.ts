@@ -60,6 +60,8 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     // Shown only while a day is open: its panel.
     { target: 'calendar-day', key: 'transactionsCalendar.day', side: 'left' },
     { target: 'calendar-balance', key: 'transactionsCalendar.balance', side: 'left' },
+    // Shown only when the open day has my part of a shared event someone else paid (Q101).
+    { target: 'calendar-shares', key: 'transactionsCalendar.shares', side: 'left' },
   ]),
   'transactions-bonuses': operations([{ target: 'bonuses-cashback', key: 'bonuses.cashback', side: 'top' }]),
   'crypto-operations': operations([{ target: 'crypto-operations', key: 'cryptoOperations.list', side: 'top' }]),

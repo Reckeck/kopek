@@ -21,10 +21,11 @@ export const txCardInline = ref(false)
 export const txDetailsList = ref<Transaction[]>([])
 
 /**
- * The chain (`flow_id`) the open card shows whole instead of its one operation (boards 371443, 372261):
- * set by `openTxChain`, cleared by any other opening.
+ * The chain (`flow_id`) the card of operation `txId` shows whole instead of that one operation (boards 371443, 372261):
+ * set by `openTxChain`, cleared by `openTxDetails`. Tied to its operation: a card of another operation opened any
+ * other way (`openEntity`, an address) shows that operation, not a chain left from before.
  */
-export const txDetailsChain = ref<string | null>(null)
+export const txDetailsChain = ref<{ flowId: string; txId: string } | null>(null)
 
 /**
  * `replace`: ‹ › step to a neighbour in the same place of the card stack, no `Back` appears. Opened from a list
@@ -41,5 +42,5 @@ export function openTxDetails(tx: Transaction, list?: Transaction[], mode?: Open
 /** Opens the card of a chain: its newest operation's card, drawn as the whole chain. */
 export function openTxChain(tx: Transaction, flowId: string) {
   openTxDetails(tx, undefined, 'swap')
-  txDetailsChain.value = flowId
+  txDetailsChain.value = { flowId, txId: txId(tx) }
 }

@@ -25,6 +25,25 @@ describe('rule graph', () => {
     ])
   })
 
+  it('writes the currency beside the bare amount of an operation (Q114)', () => {
+    const internet: RuleDraft = {
+      ...blankRule(),
+      event: 'schedule',
+      day: '21',
+      store: 'card',
+      action: 'payment',
+      amount: '99',
+      spend: 'internet',
+    }
+    expect(graphOfRule(internet, 'RUB').nodes.at(-1)?.params).toMatchObject({
+      asset: 'RUB',
+      amount: '99',
+      category: 'internet',
+    })
+    expect(graphOfRule(internet).nodes.at(-1)?.params).not.toHaveProperty('asset')
+    expect(ruleOfGraph(graphOfRule(internet, 'RUB'))).toMatchObject({ amount: '99', spend: 'internet', day: '21' })
+  })
+
   it('reads back every rule it writes', () => {
     const rules: RuleDraft[] = [
       salary,

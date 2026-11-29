@@ -61,6 +61,34 @@ pub struct PdsTerms {
     pub income_bracket: IncomeBracket,
 }
 
+/// Q110: the day of the month the bank pays the interest in; the app books
+/// it that day for the period from the previous payout up to the day before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum InterestDay {
+    /// This day number, 1–31, moved to the month's last day when it is shorter.
+    Day(u8),
+    /// The number of the day the deposit was opened (`opened_at`), the 1st without it.
+    Opening,
+    /// The month's last day.
+    LastDay,
+}
+
+/// Q110: the last interest the app booked by itself and whether the user said
+/// it matches the bank.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct InterestCheck {
+    /// The top-up that booked it.
+    pub tx_id: String,
+    /// What the app worked out; the operation holds the real sum once corrected.
+    pub booked: Amount,
+    pub confirmed: bool,
+}
+
 /// Terms of a savings account or a term deposit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -81,9 +109,18 @@ pub struct DepositTerms {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub topup_months: Option<u32>,
-    /// Book the month's interest as a top-up on the 1st of the next month.
+    /// Book the interest as a top-up on the payout day (`interest_day`).
     #[serde(default)]
     pub auto_accrue: bool,
+    /// Q110: when the bank pays the interest; `None` — the 1st, for the month before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub interest_day: Option<InterestDay>,
+    /// Q110: the last interest booked by the app, kept by the core: terms
+    /// saved from a form leave it as it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub interest_check: Option<InterestCheck>,
     #[serde(default)]
     pub pds: Option<PdsTerms>,
 }

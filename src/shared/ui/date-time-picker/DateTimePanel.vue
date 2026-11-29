@@ -22,6 +22,10 @@ const { t } = useI18n()
 const value = computed(() => model.value ?? '')
 const day = computed(() => toCalendarDate(value.value))
 const time = computed(() => timeOf(value.value))
+const disabled = computed(() => new Set(props.disabledDays ?? []))
+// One function for the calendar's whole life: reka reads `isDateDisabled` once, the set behind it may arrive later.
+const isDisabled = (date: DateValue) => disabled.value.has(date.toString())
+const dayNote = (date: DateValue) => (isDisabled(date) ? props.disabledNote : undefined)
 const weekStartsOn = computed(() => (activeLocale.value.startsWith('en') ? 0 : 1))
 
 function pickDay(picked: DateValue | undefined) {
@@ -70,6 +74,8 @@ function clear() {
       :week-starts-on="weekStartsOn"
       :min-value="boundedDate(props.min, 'min')"
       :max-value="boundedDate(props.max, 'max')"
+      :is-date-disabled="isDisabled"
+      :day-note="dayNote"
       layout="month-and-year"
       @update:model-value="pickDay"
     />

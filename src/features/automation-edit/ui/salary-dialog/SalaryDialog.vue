@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
-import { StoreNodeSelect } from '@/entities/store'
+import { StoreNodeSelect, useTopupMarks } from '@/entities/store'
 import { Button } from '@/shared/ui/button'
 import { OptionPicker, type PickerOption } from '@/shared/ui/option-picker'
 import { Dialog } from '@/shared/ui/dialog'
@@ -55,6 +55,8 @@ const nodes = computed(() => withoutLoyalty(tree.data.value ?? []))
 const flat = computed(() => flattenStoreTree(nodes.value))
 /** Every live wallet, sub-accounts too. */
 const pickable = computed(() => flat.value.filter((node) => !node.store.archived))
+/** Q106: the salary comes in from today on; a deposit closed for top-ups is disabled. */
+const topupMarks = useTopupMarks(pickable, '')
 /** Where «10 %» goes: the first cash wallet; without one there is no switch. */
 const cash = computed(() => flat.value.find((node) => node.store.kind === 'cash' && !node.store.archived)?.store ?? null)
 const incomes = computed(() => (categories.data.value ?? []).filter((entry) => entry.group === 'income' && !entry.archived))
@@ -194,7 +196,7 @@ const save = useMutation({
           <OptionPicker id="salary-source" v-model="category" :title="t('salary.source')" :options="options" />
         </FormField>
         <FormField for="salary-store" :label="t('salary.store')" required :error="form.error('store')">
-          <StoreNodeSelect id="salary-store" v-model="storeId" :nodes="pickable" class="w-full" />
+          <StoreNodeSelect id="salary-store" v-model="storeId" :nodes="pickable" :marks="topupMarks" class="w-full" />
         </FormField>
         <FormField v-if="$slots.contact" class="sm:col-span-2" for="salary-contact" :label="t('salaryEmployer.label')" :hint="t('salaryEmployer.hint')" data-tour="salary-employer">
           <slot name="contact" id="salary-contact" :value="contactId" :set="(id: string) => (contactId = id)" />

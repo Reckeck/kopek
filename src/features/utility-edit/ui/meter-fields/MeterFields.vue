@@ -2,18 +2,17 @@
 import { computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { Money } from '@/entities/currency'
-import { AmountInput } from '@/shared/ui/amount-input'
+import { Money, MoneyInput } from '@/entities/currency'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { OptionPicker } from '@/shared/ui/option-picker'
-import { currencySymbol, formatQuantity } from '@/shared/lib/format'
+import { formatQuantity } from '@/shared/lib/format'
 import { fillFormula, prettyFormula } from '@/shared/lib/utility-formula'
 
 import { FORMULA_VARIABLES, type MeterMode } from '../../meter-formula'
 import { useUtilityForm } from '../../model/use-utility-form'
 import { ZONE_COUNTS, type ZoneCount } from '../../utility-edit.constants'
-import { ItemRow } from '../item-row'
+import { ItemRow, MONEY_ROW } from '../item-row'
 
 /**
  * A meter's rows of the item sheet (board 482971): the unit, the zones, the tariff, and how the sum is made —
@@ -102,9 +101,8 @@ const INLINE = 'h-9 w-32 border-transparent bg-transparent text-right shadow-non
     :error="form.error('tariff')"
     :info="t('utilityEdit.info.tariff')"
   >
-    <AmountInput id="utility-tariff" v-model="tariff" placeholder="0" :class="['w-32 border-transparent shadow-none hover:border-input', '[&_input]:text-right']">
-      <template #suffix><span class="pe-2 text-sm">{{ currencySymbol(currency) }}</span></template>
-    </AmountInput>
+    <!-- The item's currency is picked in its tariff (Q105): one field for the price and its currency. -->
+    <MoneyInput id="utility-tariff" v-model:amount="tariff" v-model:currency="currency" placeholder="0" :kinds="['fiat', 'crypto']" :class="MONEY_ROW" />
   </ItemRow>
   <ItemRow for="utility-mode" :label="t('utilitiesScreen.item.sum')" :info="t('utilityEdit.info.sum')" data-utility-mode>
     <OptionPicker id="utility-mode" :model-value="meterMode" :title="t('utilitiesScreen.item.sum')" :options="modeOptions" class="h-9 w-40" @update:model-value="onMode" />

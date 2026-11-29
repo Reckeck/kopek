@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { CAPITALIZATIONS, depositTermsOf, rateOn, topupClosed, topupClosedSince, topupModeOf, topupUntil } from '@/entities/store'
+import { CAPITALIZATIONS, InterestDayRow, depositTermsOf, rateOn, topupClosed, topupClosedSince, topupModeOf, topupUntil } from '@/entities/store'
 import { formatDate } from '@/shared/lib/format'
 import { localDate } from '@/shared/lib/planning'
 import { InfoRow } from '@/shared/ui/info-row'
@@ -12,13 +12,15 @@ import { SwitchRow } from '@/shared/ui/switch-row'
 import { useDepositTermsSave } from '../../model/use-deposit'
 import SettingsCard from '../settings/SettingsCard.vue'
 import SettingsRow from '../settings/SettingsRow.vue'
+import InterestLastRow from './InterestLastRow.vue'
 import PdsDialog from './PdsDialog.vue'
 import RatesDialog from './RatesDialog.vue'
 import TermDialog from './TermDialog.vue'
 
 /**
- * Q69 «Условия» among the account's settings (a savings account, deposit or ПДС): the rate with its history, the
- * capitalization and the auto-accrual (saved at once), a deposit's term and top-up window (Q99), the ПДС co-financing; rows open their dialogs.
+ * Q69 «Условия» among the account's settings (a savings account, deposit or ПДС): the rate with its history,
+ * the capitalization and the auto-accrual with its payout day (Q110) and the last booked interest (saved at
+ * once), a deposit's term and top-up window (Q99), the ПДС co-financing; rows open their dialogs.
  */
 const props = defineProps<{ store: Store }>()
 const { t } = useI18n()
@@ -63,6 +65,10 @@ const autoAccrue = computed({
   get: () => terms.value.auto_accrue,
   set: (on: boolean) => change({ auto_accrue: on }),
 })
+const interestDay = computed({
+  get: () => terms.value.interest_day ?? null,
+  set: (day: InterestDay | null) => change({ interest_day: day ?? undefined }),
+})
 </script>
 
 <template>
@@ -105,6 +111,15 @@ const autoAccrue = computed({
       :info="t('depositInfo.autoAccrue')"
       :disabled="save.isPending.value"
     />
+    <InterestDayRow
+      v-if="terms.auto_accrue"
+      id="deposit-interest-day"
+      v-model="interestDay"
+      :opening="props.store.sub_type === 'deposit'"
+      :disabled="save.isPending.value"
+      data-tour="account-interest-day"
+    />
+    <InterestLastRow :store="props.store" />
     <RatesDialog v-model:open="ratesOpen" :store="props.store" />
     <TermDialog v-if="props.store.sub_type === 'deposit'" v-model:open="termOpen" :store="props.store" />
     <PdsDialog v-if="props.store.sub_type === 'pds'" v-model:open="pdsOpen" :store="props.store" />

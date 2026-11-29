@@ -14,6 +14,7 @@ import {
 } from '@/shared/lib/chart-span'
 import { formatPct } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
+import { storeColorById } from '@/shared/lib/store-tint'
 import { Card } from '@/shared/ui/card'
 import { ChartRangeSwitch, ChartSpanHead, ChartSpanLink } from '@/shared/ui/chart-span'
 
@@ -105,7 +106,7 @@ const spanned = computed(() => {
       data-balance-range
       @update:model-value="(value) => (range = value as ChartRange<BalanceRange>)"
     />
-    <BalanceChart v-model:span="span" :days="props.days" :currency="props.currency" />
+    <BalanceChart v-model:span="span" :days="props.days" :currency="props.currency" :color="storeColorById(props.storeId)" />
     <ChartSpanLink v-if="spanned" :to="spanned.to" class="-my-1" />
   </Card>
 </template>

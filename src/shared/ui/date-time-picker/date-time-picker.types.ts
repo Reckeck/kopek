@@ -24,6 +24,9 @@ export interface DateTimePickerProps {
   rowLabel?: string
   /** A line under the value of a row («через 12 мес.» under the day a deposit closes, Q95). */
   rowHint?: string
+  /** Days (`2026-11-05`) the calendar shows but does not let pick, each titled `disabledNote` («уже записано»). */
+  disabledDays?: string[]
+  disabledNote?: string
   /** Quick picks above the calendar («3 мес.», «12 мес.»): a tap sets the value and closes it. */
   presets?: DateTimePreset[]
   /** A chip's mark instead of the calendar (board 849307: the bell of «Вернуть до…»). */

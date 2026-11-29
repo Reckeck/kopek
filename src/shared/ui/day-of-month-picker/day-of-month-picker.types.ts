@@ -5,4 +5,6 @@ export interface DayOfMonthPickerProps {
   title?: string
   /** A failed save marks the field. */
   invalid?: boolean
+  /** The field's text in place of «N-е число», when the value is not a day number (Q110 «Последний день»). */
+  text?: string
 }

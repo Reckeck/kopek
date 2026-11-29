@@ -19,7 +19,7 @@ import {
   scheduleLine,
   toLocalInput,
 } from '../lib/backdate'
-import { useBackdateActions, useMissed, useRuleCard } from '../model/use-backdate'
+import { useBackdateActions, useMissed, useRuleCard, useTakenDays } from '../model/use-backdate'
 
 /**
  * «Задним числом…» (Q62, Q82; one action with «Догнать пропущенные» since Q88, 29.11): the chosen date is a start —
@@ -67,6 +67,19 @@ const missed = useMissed(() => (open.value ? props.automationId : null), from)
 const manual = computed(() => hasNoSchedule(missed.error.value))
 const occurrences = computed(() => (manual.value ? [] : (missed.data.value ?? [])))
 const days = computed(() => occurrences.value.map((entry) => formatDayMonth(entry.date)).join(', '))
+/** The days already run, asked or answered (Q109): not pickable in the calendar, listed as done under the missed ones. */
+const takenFrom = computed(() => {
+  const probeFrom = defaultFrom(new Date())
+  return localInputToIso(fromDay.value && fromDay.value < probeFrom ? fromDay.value : probeFrom)
+})
+const taken = useTakenDays(() => (open.value && !manual.value ? props.automationId : null), takenFrom)
+const takenDays = computed(() => (manual.value ? [] : (taken.data.value ?? [])))
+const takenSince = computed(() =>
+  takenDays.value
+    .filter((day) => day >= fromDay.value)
+    .map((day) => formatDayMonth(day))
+    .join(', '),
+)
 const rule = useRuleCard(() => (open.value ? props.automationId : null))
 const schedule = computed(() => {
   const card = rule.data.value?.id === props.automationId ? rule.data.value : null
@@ -127,6 +140,8 @@ function submit() {
         required
         :max="now.slice(0, 10)"
         :invalid="Boolean(fieldError)"
+        :disabled-days="takenDays"
+        :disabled-note="t('backdate.taken')"
         data-backdate-from
         @update:model-value="pick"
       />
@@ -141,5 +156,6 @@ function submit() {
       {{ t('backdate.createAsk', { count: occurrences.length }) }}
     </p>
     <p v-if="occurrences.length" class="text-sm text-muted-foreground" data-backdate-days>{{ days }}</p>
+    <p v-if="takenSince" class="text-sm text-muted-foreground" data-backdate-taken>{{ t('backdate.takenDays', { days: takenSince }) }}</p>
   </FormDialog>
 </template>

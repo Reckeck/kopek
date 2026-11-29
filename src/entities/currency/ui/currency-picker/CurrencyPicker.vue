@@ -43,6 +43,7 @@ const props = withDefaults(defineProps<CurrencyPickerProps>(), {
   error: undefined,
   only: undefined,
   preferred: () => [],
+  unavailable: undefined,
   notice: true,
 })
 
@@ -110,6 +111,9 @@ const options = computed(() => {
   }
   return props.allowEmpty ? [EMPTY, ...groups] : groups
 })
+
+/** Why a code cannot be picked here, or `''` (the codes of `unavailable` are matched in any case). */
+const reason = (code: string) => props.unavailable?.[code] ?? props.unavailable?.[code.toUpperCase()] ?? ''
 
 const selectedName = computed(() => options.value.find((row) => row.code === selected.value)?.name ?? '')
 
@@ -200,15 +204,17 @@ function retryCatalog() {
             >
               {{ option.name }}
             </ComboboxItem>
-            <ComboboxItem v-else :value="option.code" class="h-8 w-full cursor-pointer">
+            <ComboboxItem v-else :value="option.code" :disabled="Boolean(reason(option.code))" :title="reason(option.code) || undefined" class="h-8 w-full cursor-pointer">
               <Check v-if="option.code === picked" class="size-3.5 text-primary" aria-hidden="true" />
               <Star v-else-if="option.favorite" class="size-3.5 fill-warning text-warning" aria-hidden="true" />
               <span v-else class="size-3.5 shrink-0" aria-hidden="true" />
               <span v-if="option.favorite" class="sr-only">{{ t('currency.favoriteMark') }}</span>
               <template v-if="option.code !== NONE">
                 <span class="w-14 shrink-0 font-medium uppercase">{{ option.code }}</span>
-                <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{ option.name }}</span>
-                <span class="shrink-0 text-2xs uppercase text-muted-foreground">
+                <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground" :data-currency-unavailable="reason(option.code) ? '' : undefined">
+                  {{ reason(option.code) || option.name }}
+                </span>
+                <span v-if="!reason(option.code)" class="shrink-0 text-2xs uppercase text-muted-foreground">
                   {{ t(`currency.kind.${option.kind}`) }}
                 </span>
               </template>

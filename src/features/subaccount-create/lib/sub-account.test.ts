@@ -83,6 +83,17 @@ describe('sub-account terms (Q69)', () => {
     })
   })
 
+  it('keeps the interest payout day only when it is not the 1st (Q110)', () => {
+    const draft = (interestDay: InterestDay | null) => ({
+      name: 'S',
+      subType: 'savings' as const,
+      currency: 'rub',
+      terms: { ...terms, rate: '16', interestDay },
+    })
+    expect(subAccountTerms(draft({ day: 15 }), TODAY)?.interest_day).toEqual({ day: 15 })
+    expect(subAccountTerms(draft(null), TODAY)).not.toHaveProperty('interest_day')
+  })
+
   it('runs a deposit’s first rate from its opening, with its term; a ПДС keeps its co-financing', () => {
     const deposit = { ...terms, rate: '18,5', openedAt: '2026-11-01', months: '12' }
     expect(subAccountTerms({ name: 'D', subType: 'deposit', currency: 'rub', terms: deposit }, TODAY)).toMatchObject({

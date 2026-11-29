@@ -39,6 +39,7 @@ const CLIENT_COMMANDS: &[&CommandMeta] = &[
     &workflows::__IPC_META_delete_workflow_test,
     &workflows::__IPC_META_run_workflow_tests,
     &workflows::__IPC_META_missed_workflow_occurrences,
+    &workflows::__IPC_META_taken_workflow_days,
     &workflows::__IPC_META_undo_backdated_runs,
 ];
 

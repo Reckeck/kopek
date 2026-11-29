@@ -16,7 +16,7 @@ import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ContextMenu, type UiAction } from '@/shared/ui/context-menu'
-import { IconBadge } from '@/shared/ui/icon-badge'
+import { ListRow } from '@/shared/ui/list-row'
 
 import { statusTone } from '../lib/card-view'
 import { runNeedsAction } from '../lib/run-records'
@@ -79,35 +79,34 @@ const LINK = `inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-
     </div>
     <p v-if="!rows.length" class="px-4 pb-4 text-sm text-muted-foreground">{{ t('automationCard.noRuns') }}</p>
     <ul class="divide-y divide-border">
-      <li v-for="row in rows" :key="row.run.id" class="flex items-center gap-2 pr-4" data-automation-run :data-journal-row="row.run.status">
+      <li v-for="row in rows" :key="row.run.id" class="flex items-center gap-2" :class="row.waiting && 'pr-4'" data-automation-run :data-journal-row="row.run.status">
         <ContextMenu :actions="() => actions(row.run)">
           <Button
             variant="ghost"
-            class="h-auto min-w-0 flex-1 justify-start gap-3 rounded-none py-3 pr-0 pl-4 text-left font-normal whitespace-normal
+            class="h-auto min-w-0 flex-1 justify-start gap-3 rounded-none py-0 pl-4 text-left font-normal whitespace-normal
               focus-visible:ring-inset focus-visible:ring-offset-0"
+            :class="row.waiting ? 'pr-0' : 'pr-4'"
             :aria-label="`${row.title} · ${row.subtitle}`"
             :aria-disabled="row.link.kind === 'rule' || undefined"
             :data-journal-link="row.link.kind"
             @click="open(row.run)"
           >
-            <IconBadge :icon="iconOf(row.run)" size="md" />
-            <span class="min-w-0 flex-1">
-              <span class="block truncate text-base font-medium">{{ row.title }}</span>
-              <span class="block truncate text-sm text-muted-foreground">{{ row.subtitle }}</span>
-            </span>
-            <Money
-              v-if="!row.waiting && row.run.money.amount && row.run.money.currency"
-              class="shrink-0 text-base font-medium"
-              :class="row.run.status === 'done' && 'text-success'"
-              :amount="row.run.money.amount"
-              :currency="row.run.money.currency"
-              :decimals="Number.isInteger(Number(row.run.money.amount)) ? 0 : 2"
-              :at="row.run.at"
-            />
+            <ListRow :title="row.title" :subtitle="row.subtitle" :icon="iconOf(row.run)" size="large" class="min-w-0 flex-1">
+              <template v-if="!row.waiting && row.run.money.amount && row.run.money.currency" #value>
+                <Money
+                  :class="row.run.status === 'done' && 'text-success'"
+                  :amount="row.run.money.amount"
+                  :currency="row.run.money.currency"
+                  :decimals="Number.isInteger(Number(row.run.money.amount)) ? 0 : 2"
+                  :at="row.run.at"
+                />
+              </template>
+            </ListRow>
+            <!-- Inside the row's button: the hover fills the whole row, the chevron included (owner, 29.11). -->
+            <ChevronRight v-if="!row.waiting" class="size-4 shrink-0 text-muted-foreground" :class="row.link.kind === 'rule' && 'invisible'" />
           </Button>
         </ContextMenu>
         <AutomationRunActions v-if="row.waiting" :run="row.waiting" :name="props.name" />
-        <ChevronRight v-else-if="row.link.kind !== 'rule'" class="size-4 shrink-0 text-muted-foreground" />
       </li>
     </ul>
   </Card>
