@@ -4,7 +4,8 @@ import { afterEach } from 'vitest'
 
 import { connect, expect, test, type App } from '../harness/app'
 
-const PANEL = '[data-rule-panel]'
+// Q116: the panel of «Автоматизации» holds the goal forms now; the rule builder is its own page.
+const PANEL = '[data-rule-page]'
 const PICKER = '[data-overlay="option-picker"]'
 const STORES = '[data-overlay="store-select"]'
 const IPC = `const { call } = await import('/src/shared/api/ipc.ts');`
@@ -80,7 +81,7 @@ for (const width of [1440, 1100]) {
     app,
   }) => {
     await russian(app)
-    await app.at('/automations?rule=new')
+    await app.at('/automations/rule')
     await app.page.viewport(width, 900, false)
     await app.waitFor(`return document.querySelector('${PANEL} [data-tour="rule-actions"]') !== null`, 'the rule panel')
     const start = await measure(app)
@@ -107,7 +108,7 @@ for (const width of [1440, 1100]) {
 
 test('Q87: «Куда» opens its picker; the picked wallet is shown and saved into the rule', async ({ app }) => {
   await russian(app)
-  await app.at('/automations?rule=new')
+  await app.at('/automations/rule')
   await app.page.viewport(1440, 900, false)
   await choose(app, 'Событие', 'Пришёл доход')
   await chooseStore(app, 'На счёт', 'Карта RUB')
@@ -127,7 +128,7 @@ test('Q87: «Куда» offers «Люди и компании»; a contact is sh
   app,
 }) => {
   await russian(app)
-  await app.at('/automations?rule=new')
+  await app.at('/automations/rule')
   await app.page.viewport(1440, 900, false)
   await choose(app, 'Событие', 'Пришёл доход')
   await chooseStore(app, 'На счёт', 'Карта RUB')
@@ -156,7 +157,7 @@ test('Q91: «Куда» → «+ Новый контакт» a company → the ru
   app,
 }) => {
   await russian(app)
-  await app.at('/automations?rule=new')
+  await app.at('/automations/rule')
   await app.page.viewport(1440, 900, false)
   await choose(app, 'Событие', 'Пришёл доход')
   await chooseStore(app, 'На счёт', 'Карта RUB')
@@ -185,7 +186,7 @@ test('Q91: «Куда» → «+ Новый контакт» a company → the ru
     }
     return ''`)
   expect(id).not.toBe('')
-  await app.at(`/automations?card=${id}`, { width: 1280 })
+  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
   await app.waitFor(
     `return document.querySelector('[data-automation-step="do"]')?.textContent.includes('→ ООО Ромашка')`,
     'the card names the company',

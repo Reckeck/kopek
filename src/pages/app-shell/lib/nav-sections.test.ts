@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { NAV_SECTIONS, PROFILE_MENU_ROUTES, sectionOfRoute } from './nav-sections'
+import { AUTOMATIONS_NAV, NAV_SECTIONS, PROFILE_MENU_ROUTES, sectionOfRoute } from './nav-sections'
 
 const routerDir = join(process.cwd(), 'src/app/providers/router')
 
@@ -40,5 +40,9 @@ describe('nav sections', () => {
   it('opens a route of its own section from the root', () => {
     for (const section of NAV_SECTIONS) expect(section.routes).toContain(section.root)
     expect(sectionOfRoute('money-together-event')?.id).toBe('people')
+  })
+
+  it('keeps the sidebar «Автоматизации» on routes of the profile menu', () => {
+    for (const name of AUTOMATIONS_NAV.routes) expect(PROFILE_MENU_ROUTES).toContain(name)
   })
 })

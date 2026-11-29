@@ -6,7 +6,8 @@ import { afterEach } from 'vitest'
 
 import { type App, connect, expect, test } from '../harness/app'
 
-const PANEL = '[data-rule-panel]'
+// Q116: the panel of «Автоматизации» holds the goal forms now; the rule builder is its own page.
+const PANEL = '[data-rule-page]'
 const PICKER = '[data-overlay="option-picker"]'
 const STORES = '[data-overlay="store-select"]'
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
@@ -82,7 +83,7 @@ test('Q114: a rule on the 21st backdated from the 1st of last month asks for eac
   await app.page.eval(
     `const { setLocalePreference } = await import('/src/shared/lib/locale.ts'); await setLocalePreference('ru'); return true`,
   )
-  await app.at('/automations?rule=new')
+  await app.at('/automations/rule')
   await app.page.viewport(1440, 900, false)
   await choose(app, 'Событие', 'По расписанию')
   await chooseStore(app, 'Со счёта', 'Карта RUB')
@@ -113,7 +114,7 @@ test('Q114: a rule on the 21st backdated from the 1st of last month asks for eac
     return [first.getFullYear() + '-' + pad(first.getMonth() + 1) + '-01', days]`)
 
   await app.unlock({ locale: 'ru' })
-  await app.at(`/automations?card=${id}`, { width: 1280 })
+  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
   await press(
     app,

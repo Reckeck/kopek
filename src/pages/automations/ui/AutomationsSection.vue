@@ -10,12 +10,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { useIsPhone } from '@/shared/lib/phone'
 
 import { NewAutomation } from './new-automation'
-import TemplatesGallery from './TemplatesGallery.vue'
 
 /**
  * «Automations»: each screen draws its own head (the boards have no tab strip). The forms open over
  * any screen by the address: `?new=`, `?edit=`, `?card=`, the variables sheet `?vars=1`, the import `?import=1`, the
- * ready-made starts «Из шаблона» `?templates=1` (a page of their own before Q33), the scheme lessons `?lessons=1`.
+ * scheme lessons `?lessons=1` (the ready-made starts are variants inside the goal forms now, Q116).
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -28,7 +27,6 @@ const flag = (key: string) =>
   })
 const varsOpen = flag('vars')
 const importOpen = flag('import')
-const templatesOpen = flag('templates')
 const lessonsOpen = flag('lessons')
 const phone = useIsPhone()
 </script>
@@ -38,15 +36,6 @@ const phone = useIsPhone()
     <RouterView />
     <NewAutomation />
     <WorkflowImportDialog v-model:open="importOpen" @imported="(workflow) => router.push({ name: 'workflow-edit', params: { id: workflow.id } })" />
-    <Sheet v-model:open="templatesOpen">
-      <SheetContent overlay="rule-templates" :side="phone ? 'bottom' : 'right'" :class="[phone && 'max-h-[90dvh]', 'w-full overflow-y-auto sm:max-w-xl']">
-        <SheetHeader>
-          <SheetTitle>{{ t('automations.templates.title') }}</SheetTitle>
-          <SheetDescription>{{ t('fewerPages.templates.hint') }}</SheetDescription>
-        </SheetHeader>
-        <div class="px-4 pb-4"><TemplatesGallery @picked="templatesOpen = false" /></div>
-      </SheetContent>
-    </Sheet>
     <Sheet v-model:open="lessonsOpen">
       <SheetContent overlay="scheme-lessons" :side="phone ? 'bottom' : 'right'" :class="[phone && 'max-h-[90dvh]', 'w-full overflow-y-auto sm:max-w-xl']">
         <SheetHeader>

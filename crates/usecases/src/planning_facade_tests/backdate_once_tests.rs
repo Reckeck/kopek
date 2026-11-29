@@ -1,6 +1,7 @@
-//! «Задним числом» once (Q109): a single past moment is refused when the automation already ran,
-//! asked or was answered «нет» on that local day (one per day per automation); a scheme runs once
-//! per moment.
+//! «Задним числом» once (Q109, Q118): a single past moment is refused when the automation has a
+//! live operation it booked, an open question or a run that did its job without an operation on
+//! that local day (one per day per automation); a day answered «нет», refused for want of money or
+//! whose operation was deleted is free again. A scheme runs once per moment.
 
 use serde_json::json;
 
@@ -12,10 +13,13 @@ use crate::model::transaction::{TopupTx, Transaction};
 use crate::planning::automations::AutomationDraft;
 use crate::service::Session;
 use crate::service::test_support::*;
+use crate::usecases::money::bulk::delete_transactions;
 use crate::usecases::planning::automations::create_automation;
-use crate::usecases::workflow::backdate::{AS_OF_ALREADY, missed_occurrences, run_workflow_as_of};
+use crate::usecases::workflow::backdate::{
+    AS_OF_ALREADY, missed_occurrences, run_workflow_as_of, taken_days,
+};
 use crate::usecases::workflow::runs::answer_workflow_wait;
-use crate::workflow::model::WaitKind;
+use crate::workflow::model::{RunOutcome, WaitKind};
 use crate::workflow::service::records::WorkflowDraft;
 
 const DAY: i64 = 86_400;
@@ -115,17 +119,100 @@ fn a_planned_day_still_waiting_for_an_answer_is_refused() {
     assert_eq!(asked_count(&vault), 1);
 }
 
+fn day_of(at: i64) -> String {
+    calendar::Calendar::new(ZONE)
+        .date_of(at)
+        .format("%Y-%m-%d")
+        .to_string()
+}
+
+fn taken(vault: &Session, id: &str, now: i64) -> Vec<String> {
+    taken_days(vault, id, now - 70 * DAY, now, ZONE).unwrap()
+}
+
 #[test]
-fn a_planned_day_answered_no_is_refused() {
+fn a_planned_day_answered_no_is_free_again() {
     let (_dir, mut vault) = empty_vault();
     let id = salary(&mut vault);
     let now = calendar::now_secs();
     let at = planned(&vault, &id, now);
     run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap();
     answer(&mut vault, false, now);
-    let error = run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap_err();
-    assert!(refusal(error).starts_with(AS_OF_ALREADY));
-    assert_eq!(asked_count(&vault), 0);
+    let runs = vault.doc.workflow_runs.len();
+    assert!(!taken(&vault, &id, now).contains(&day_of(at)));
+    run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap();
+    assert_eq!(asked_count(&vault), 1);
+    // The «нет» run stays in the journal as it was.
+    assert_eq!(vault.doc.workflow_runs.len(), runs + 1);
+}
+
+#[test]
+fn the_catch_up_does_not_offer_a_day_answered_no() {
+    let (_dir, mut vault) = empty_vault();
+    let id = salary(&mut vault);
+    let now = calendar::now_secs();
+    let at = planned(&vault, &id, now);
+    run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap();
+    answer(&mut vault, false, now);
+    let missed = missed_occurrences(&vault, &id, now - 70 * DAY, now, ZONE).unwrap();
+    assert!(
+        missed
+            .iter()
+            .all(|occurrence| occurrence.date != day_of(at))
+    );
+}
+
+#[test]
+fn a_planned_day_whose_operation_was_deleted_is_free_again() {
+    let (_dir, mut vault) = empty_vault();
+    let id = salary(&mut vault);
+    let now = calendar::now_secs();
+    let at = planned(&vault, &id, now);
+    run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap();
+    answer(&mut vault, true, now);
+    assert_eq!(taken(&vault, &id, now), vec![day_of(at)]);
+    let booked: Vec<String> = vault
+        .doc
+        .workflow_runs
+        .iter()
+        .flat_map(|run| run.created.clone())
+        .collect();
+    assert!(!booked.is_empty());
+    delete_transactions(&mut vault, &booked).unwrap();
+    assert!(taken(&vault, &id, now).is_empty());
+    run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap();
+    assert_eq!(asked_count(&vault), 1);
+}
+
+#[test]
+fn a_planned_day_refused_for_want_of_money_is_free_again() {
+    let (_dir, mut vault) = empty_vault();
+    let id = salary(&mut vault);
+    let now = calendar::now_secs();
+    let at = planned(&vault, &id, now);
+    run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap();
+    let run = vault.doc.workflow_runs.last_mut().unwrap();
+    run.outcome = RunOutcome::Rejected {
+        reason: crate::model::planning::RejectReason::Invalid {
+            message: "no free balance".into(),
+        },
+        trigger_node: crate::workflow::automation::TRIGGER.into(),
+        planned_at: Some(crate::calendar::iso(at)),
+    };
+    vault.doc.workflow_waits.clear();
+    assert!(!taken(&vault, &id, now).contains(&day_of(at)));
+    run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap();
+    assert_eq!(asked_count(&vault), 1);
+}
+
+#[test]
+fn an_open_question_is_listed_as_taken() {
+    let (_dir, mut vault) = empty_vault();
+    let id = salary(&mut vault);
+    let now = calendar::now_secs();
+    let at = planned(&vault, &id, now);
+    run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap();
+    assert_eq!(taken(&vault, &id, now), vec![day_of(at)]);
 }
 
 #[test]

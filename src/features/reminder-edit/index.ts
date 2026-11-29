@@ -1,3 +1,7 @@
 export { default as ReminderDialog } from './ReminderDialog.vue'
 export * from './reminder-edit.types'
 export * from './reminder-edit.constants'
+export { ReminderWhenRow } from './ui/reminder-when-row'
+export { ReminderPayField } from './ui/reminder-pay-field'
+export { type ReminderFields, dueAtOfFields, fieldsOfReminder, reminderInputOfFields } from './lib/reminder-fields'
+export { WHEN_PRESETS, type WhenPreset } from './lib/when-presets'

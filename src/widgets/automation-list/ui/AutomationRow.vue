@@ -32,9 +32,14 @@ const { setActive } = useMine()
 /** «само · 5 ноября», «ждёт «да»», «выключено». */
 function subtitle(item: MineItem): string {
   if (!item.active) return t('automations.mine.off')
+  // A price alert (Q116): «BTC выше» beside its price «90 000 $» — the price is in `currency`, the asset is watched.
+  if (item.kind === 'alert' && item.asset && item.condition)
+    return t('automationsManager.alertLine', { asset: item.asset.symbol, condition: t(`alert.${item.condition}`) })
   const mode = item.kind === 'alert' ? t('automations.mine.byPrice') : item.asks ? t('automations.mine.asks') : t('automations.mine.self')
   return item.next_at ? `${mode} · ${t('automations.mine.next', { date: formatDayMonth(item.next_at) })}` : mode
 }
+/** The amount's unit: an alert's price is in its `currency`, an operation's in its asset. */
+const currencyOf = (item: MineItem) => (item.kind === 'alert' && item.currency ? item.currency : (item.asset?.symbol ?? undefined))
 const decimals = (amount: string) => (Number.isInteger(Number(amount)) ? 0 : 2)
 </script>
 
@@ -64,7 +69,7 @@ const decimals = (amount: string) => (Number.isInteger(Number(amount)) ? 0 : 2)
         v-if="props.item.amount && props.item.asset"
         class="shrink-0 text-sm font-medium"
         :amount="props.item.amount"
-        :currency="props.item.asset.symbol"
+        :currency="currencyOf(props.item)"
         :decimals="decimals(props.item.amount)"
         data-mine-amount
       />

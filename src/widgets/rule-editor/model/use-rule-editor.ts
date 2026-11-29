@@ -10,7 +10,7 @@ import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { useSettingsStore } from '@/shared/store/settings'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 
-import { blankRule, graphOfRule, ruleOfGraph, type RuleDraft } from '../lib/rule-graph'
+import { blankRule, graphOfRule, ruleOfGraph, type RuleDraft } from '@/shared/lib/rule-graph'
 
 /**
  * The rule open in the editor: a new one (`id` null) or a saved scheme read back into the rows.

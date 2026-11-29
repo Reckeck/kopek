@@ -101,4 +101,36 @@ describe('isRuleGraph', () => {
     expect(isRuleGraph(JSON.stringify({ nodes: [], edges: [] }))).toBe(false)
     expect(isRuleGraph('{')).toBe(false)
   })
+
+  it('sets aside a percent of the income through «B % от A» and reads it back (Q116)', () => {
+    const tenth: RuleDraft = { ...salary, amount: '', share: '10' }
+    const graph = graphOfRule(tenth, 'RUB')
+    expect(graph.nodes.map((node) => node.kind)).toContain('logic.math')
+    expect(graph.edges.map((edge) => `${edge.from}.${edge.from_port}>${edge.to}.${edge.to_port}`)).toEqual(
+      expect.arrayContaining(['when.amount>share.a', 'share.result>then.amount']),
+    )
+    expect(ruleOfGraph(graph)).toMatchObject({ event: 'topup', action: 'transfer', share: '10', target: 'cushion' })
+  })
+
+  it('keeps a percent wired elsewhere a scheme', () => {
+    const graph = graphOfRule({ ...salary, share: '10' })
+    const bent = {
+      ...graph,
+      edges: graph.edges.map((edge) => (edge.to_port === 'a' ? { ...edge, from_port: 'out' } : edge)),
+    }
+    expect(ruleOfGraph(bent)).toBeNull()
+  })
+
+  it('watches a balance above a line too (Q116 «Следить»)', () => {
+    const graph = graphOfRule({
+      ...blankRule(),
+      event: 'balance',
+      store: 'card',
+      threshold: '5000',
+      above: true,
+      action: 'notify',
+    })
+    expect(graph.nodes[0]?.params).toMatchObject({ condition: 'above', value: '5000' })
+    expect(ruleOfGraph(graph)).toMatchObject({ event: 'balance', above: true, threshold: '5000', action: 'notify' })
+  })
 })

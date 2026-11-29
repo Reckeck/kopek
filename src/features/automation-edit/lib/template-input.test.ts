@@ -9,7 +9,15 @@ import {
   templateToInput,
 } from './template-input'
 
-const draft = { kind: 'payment' as const, amount: '12,5', category: 'food', comment: ' lunch ', to: '', contactId: '' }
+const draft = {
+  kind: 'payment' as const,
+  amount: '12,5',
+  category: 'food',
+  comment: ' lunch ',
+  to: '',
+  toContactId: '',
+  contactId: '',
+}
 
 describe('template input', () => {
   it('builds a payment with a dot decimal and a trimmed note', () => {
@@ -23,6 +31,44 @@ describe('template input', () => {
     const input = templateToInput({ ...draft, kind: 'transfer', to: 'other' }, 'wallet', null, 'rub')
     expect(input).toMatchObject({ type: 'transfer', from: { store: 'wallet' }, to: { store: 'other' } })
     expect(input.common.categories).toEqual([])
+  })
+
+  it('builds a transfer to a contact when no wallet is picked on that side (Q120)', () => {
+    const input = templateToInput({ ...draft, kind: 'transfer', toContactId: 'mom' }, 'wallet', null, 'rub')
+    expect(input).toMatchObject({
+      type: 'transfer',
+      from: { store: 'wallet' },
+      to: { contact: { contact_id: 'mom', account_id: null } },
+      amount: '12.5',
+    })
+    expect(templateErrors({ ...draft, kind: 'transfer', category: '', toContactId: 'mom' }, 'wallet')).toEqual({})
+    const wallet = templateToInput(
+      { ...draft, kind: 'transfer', to: 'other', toContactId: 'mom' },
+      'wallet',
+      null,
+      'rub',
+    )
+    expect(wallet).toMatchObject({ to: { store: 'other' } })
+  })
+
+  it('reads a stored transfer to a contact back into the draft (Q120)', () => {
+    const input = templateToInput({ ...draft, kind: 'transfer', toContactId: 'mom' }, 'wallet', null, 'rub')
+    if (input.type !== 'transfer') throw new Error('not a transfer')
+    const stored = {
+      transfer: {
+        meta: { categories: [], comment: '', contact_id: null, flow_id: null },
+        asset: { symbol: 'RUB' },
+        amount: '30000',
+        fee: null,
+        price: {},
+        from: input.from,
+        to: input.to,
+        network: null,
+        tx_hash: null,
+        debt: null,
+      },
+    } as unknown as Transaction
+    expect(templateDraftOf(stored)).toMatchObject({ kind: 'transfer', to: '', toContactId: 'mom', amount: '30000' })
   })
 
   it('asks for an amount, a wallet and a category', () => {

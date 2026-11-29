@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { ChartPie, House, List, TrendingUp, Users } from 'lucide-vue-next'
+import { ChartPie, House, List, TrendingUp, Users, Zap } from 'lucide-vue-next'
 
 export interface NavSection {
   id: 'home' | 'operations' | 'budget' | 'people' | 'capital'
@@ -56,6 +56,26 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     ],
   },
 ]
+
+/**
+ * «Автоматизации» in the desktop sidebar under the five sections (Q116): its routes stay the profile menu's (the
+ * phone reaches it there, its bar keeps five sections), the row is active on any of them.
+ */
+export const AUTOMATIONS_NAV = {
+  id: 'automations',
+  icon: Zap,
+  key: 'nav.automations',
+  root: 'automations',
+  routes: [
+    'automations',
+    'automations-journal',
+    'automations-alerts',
+    'automation-rule',
+    'automation-source',
+    'workflow-new',
+    'workflow-edit',
+  ],
+} as const
 
 /** The routes at a section's top level: each root and the screens its switch opens (boards 439319, 439483). */
 export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((section) => [

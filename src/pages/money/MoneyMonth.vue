@@ -11,6 +11,8 @@ import LimitEditors from './ui/month/LimitEditors.vue'
 import MonthCategories from './ui/month/MonthCategories.vue'
 import MonthEmpty from './ui/month/MonthEmpty.vue'
 import MonthHero from './ui/month/MonthHero.vue'
+import MonthHeroPlain from './ui/month/MonthHeroPlain.vue'
+import MonthSpending from './ui/month/MonthSpending.vue'
 import PlanGoals from './ui/plan/PlanGoals.vue'
 import PlanRegular from './ui/plan/PlanRegular.vue'
 import BudgetSettingsSheet from './ui/settings/BudgetSettingsSheet.vue'
@@ -21,13 +23,29 @@ import WhereLines from './ui/where/WhereLines.vue'
  * (what is left and the pace), the limits by category edited in place, the regular payments, the goals with what a
  * month brings them, and «Куда ушло». Envelopes, the emergency fund, the carry-over and the rest sit in «Настроить
  * бюджет» from the head. A closed month (`?month=`) shows its result and its limits read-only; the plan has no history,
- * so the regular payments and the goals are left out there. With no limits at all it is the empty screen
- * (boards 1047842, 400909).
+ * so the regular payments and the goals are left out there. Without limits (Q117) the page is the same, the limits
+ * replaced by the spending by category with a limit per row and the invitation to set them; only a month with no
+ * spending at all is the empty screen (boards 1047842, 400909).
  */
 const shown = useBudgetMonth()
 const view = useMonthView(shown)
 const where = useWhereView(() => view.drawnMonth.value)
-const empty = computed(() => view.budgets.empty.value)
+/** No limits at all: the spending by category stands in for them. */
+const noLimits = computed(() => view.budgets.empty.value)
+/**
+ * Without limits the page waits for the month's categories and the summary's figures too: the full page or the empty
+ * screen, and the summary's lines and mark, never appear one after another (rule 17).
+ */
+const plainPending = computed(
+  () =>
+    where.tree.report.isPending.value ||
+    view.calendar.isPending.value ||
+    view.pace.isPending.value ||
+    view.daily.isPending.value,
+)
+const loading = computed(() => view.budgets.loading.value || (noLimits.value && plainPending.value))
+/** Nothing spent and no limits (a new vault): the empty screen with the first step (rule 12). */
+const empty = computed(() => noLimits.value && !where.categories.value.length)
 const past = computed(() => view.isPast.value)
 const editors = ref<InstanceType<typeof LimitEditors> | null>(null)
 const settingsOpen = ref(false)
@@ -40,11 +58,13 @@ const limitsDrawn = ref(false)
     <BudgetHeader :shown="shown" @settings="settingsOpen = true" />
     <!-- Until the limits are known nothing is drawn below the head: the page is either the empty screen or the full
          one, and swapping one for the other after load would move it (rule 17). -->
-    <template v-if="view.budgets.loading.value" />
+    <template v-if="loading" />
     <MonthEmpty v-else-if="empty" :view="view" @add="editors?.openNew()" />
     <template v-else>
-      <MonthHero :view="view" />
-      <MonthCategories v-model:drawn="limitsDrawn" :view="view" @edit="editors?.openEdit($event)" @add="editors?.openNew()" />
+      <MonthHeroPlain v-if="noLimits" :view="view" />
+      <MonthHero v-else :view="view" />
+      <MonthSpending v-if="noLimits" v-model:drawn="limitsDrawn" :view="view" :screen="where" @add="editors?.openNew($event)" />
+      <MonthCategories v-else v-model:drawn="limitsDrawn" :view="view" @edit="editors?.openEdit($event)" @add="editors?.openNew()" />
       <template v-if="limitsDrawn">
         <template v-if="!past">
           <PlanRegular />

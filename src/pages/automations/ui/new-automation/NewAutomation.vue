@@ -13,7 +13,6 @@ import { QuickContactField } from '@/widgets/quick-add'
 import { call } from '@/shared/api/ipc'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { FormField } from '@/shared/ui/form-field'
-import { useIsPhone } from '@/shared/lib/phone'
 
 /**
  * `?new=blank` opens `New automation` (`&store=<id>`: on that wallet, an account's «Создать для этого счёта»). What the wizard does not make itself opens in its own
@@ -45,16 +44,16 @@ watch(
   },
   { immediate: true },
 )
+/** On «Автоматизации» itself `?edit=` is the goal form's (Q116, D6): the old dialog serves the other screens. */
 const editOpen = computed({
-  get: () => typeof route.query.edit === 'string' && editing.value?.id === route.query.edit,
+  get: () => route.name !== 'automations' && typeof route.query.edit === 'string' && editing.value?.id === route.query.edit,
   set: (open: boolean) => {
     if (!open && route.query.edit !== undefined) without('edit')
   },
 })
 
-/** On a desktop «Правила и схемы» shows the card in its detail panel; the sheet serves the phone and the other screens. */
-const phone = useIsPhone()
-const cardInPanel = computed(() => !phone.value && route.name === 'automations')
+/** «Автоматизации» opens a row's editor for `?card=` itself (Q116, D6); the sheet serves the other screens. */
+const cardInPanel = computed(() => route.name === 'automations')
 const cardId = computed(() => (typeof route.query.card === 'string' && !cardInPanel.value ? route.query.card : null))
 const cardOpen = computed({
   get: () => cardId.value !== null,

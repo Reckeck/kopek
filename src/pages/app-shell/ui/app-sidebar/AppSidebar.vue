@@ -21,7 +21,7 @@ import { hotkeyLabel } from '@/shared/lib/hotkeys'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { useVaultStore } from '@/shared/store/vault'
 
-import { NAV_SECTIONS, sectionOfRoute } from '../../lib/nav-sections'
+import { AUTOMATIONS_NAV, NAV_SECTIONS, sectionOfRoute } from '../../lib/nav-sections'
 
 /**
  * Shell · 7 (board 459404): the brand block, «New operation», the five sections, then settings and
@@ -50,7 +50,12 @@ watch(
   },
 )
 
-const activeSection = computed(() => sectionOfRoute(String(route.name ?? ''))?.id)
+const activeSection = computed(() => {
+  const name = String(route.name ?? '')
+  return (AUTOMATIONS_NAV.routes as readonly string[]).includes(name) ? AUTOMATIONS_NAV.id : sectionOfRoute(name)?.id
+})
+/** The five sections, then «Автоматизации» (Q116). */
+const NAV_ROWS = [...NAV_SECTIONS, AUTOMATIONS_NAV]
 
 /** Section ids whose tour anchor stays on the item. */
 const TOUR_TARGETS: Partial<Record<string, string>> = { people: 'open-contacts' }
@@ -102,7 +107,7 @@ const NAV_ITEM = 'h-10 gap-3 rounded-sm px-3 font-medium [&>svg]:size-5'
                 <span class="group-data-[collapsible=icon]:hidden">{{ t('quickAdd.title') }}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem v-for="section in NAV_SECTIONS" :key="section.id">
+            <SidebarMenuItem v-for="section in NAV_ROWS" :key="section.id">
               <SidebarMenuButton
                 as-child
                 :class="NAV_ITEM"

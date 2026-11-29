@@ -19,6 +19,9 @@ const MONTH_STEPS: TourStep[] = [
   { target: 'budget-links', key: 'budgetOne.links', side: 'bottom' },
   { target: 'budget-figures', key: 'money.monthLeft', side: 'bottom' },
   { target: 'budget-categories', key: 'budgetOne.limits', side: 'top' },
+  // Q117: without limits the spending by category and the invitation stand in for the limits.
+  { target: 'budget-spending', key: 'budgetNoLimits.spending', side: 'top' },
+  { target: 'budget-limits-invite', key: 'budgetNoLimits.invite', side: 'bottom' },
   { target: 'plan-regular', key: 'budgetScreen.regular', side: 'top' },
   { target: 'plan-goals', key: 'planningGoals.content', side: 'top' },
   { target: 'budget-where', key: 'budgetOne.where', side: 'top' },

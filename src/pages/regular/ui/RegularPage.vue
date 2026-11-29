@@ -10,21 +10,20 @@ import { Tabs } from '@/shared/ui/tabs'
 
 import { REGULAR_VIEWS, type RegularView, regularViewOf } from '../lib/regular-views'
 import PaymentsCalendarPage from './calendar/PaymentsCalendarPage.vue'
-import RegularList from './RegularList.vue'
 import UtilitiesPage from './utilities/UtilitiesPage.vue'
 
 /**
- * «Регулярные» as one page (owner, 27.11, Q33): a switch over «Платежи» (the repeats, subscriptions and the bill),
- * «Календарь» (the payments by day), «Коммунальные» (a property's bill and meters) and «Напоминания». The view is
- * `?view=`; the old addresses of the calendar, the utilities and the reminders redirect here.
+ * «Регулярные» as one page (owner, 27.11, Q33): a switch over «Календарь» (the payments by day), «Коммунальные» (a
+ * property's bill and meters) and «Напоминания». The view is `?view=`. The payments list lives in «Автоматизации»
+ * (Q116, D1), the first link below.
  */
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const view = computed<RegularView>({
   get: () => regularViewOf(route.query.view),
-  // A view starts clean: the list's `?edit=`, the calendar's `?day=` or a utility sheet belong to the view they were in.
-  set: (next) => void router.replace({ query: next === 'list' ? {} : { view: next } }),
+  // A view starts clean: the calendar's `?day=` or a utility sheet belong to the view they were in.
+  set: (next) => void router.replace({ query: next === 'calendar' ? {} : { view: next } }),
 })
 const tabs = computed(() => REGULAR_VIEWS.map((value) => ({ value, label: t(`fewerPages.regular.${value}`) })))
 /** `?new=reminder` (it opened over «Автоматизации» before Q33) opens a new reminder here. */
@@ -43,7 +42,7 @@ const LINKS = [
   { key: 'automations', to: { name: 'automations' }, label: 'nav.automations' },
   { key: 'journal', to: { name: 'automations-journal' }, label: 'automations.tab.journal' },
 ] as const
-const VIEWS = { list: RegularList, calendar: PaymentsCalendarPage, utilities: UtilitiesPage, reminders: ReminderList }
+const VIEWS = { calendar: PaymentsCalendarPage, utilities: UtilitiesPage, reminders: ReminderList }
 </script>
 
 <template>

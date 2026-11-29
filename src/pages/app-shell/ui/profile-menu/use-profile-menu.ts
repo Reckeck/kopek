@@ -109,10 +109,10 @@ export function useProfileMenu() {
     automations: {
       id: 'automations',
       icon: Repeat,
-      label: t('profile.automations'),
-      hint: t('profile.regularHint'),
+      label: t('nav.automations'),
+      hint: t('automationsManager.profileHint'),
       leads: true,
-      run: () => go({ name: 'money-regular' }),
+      run: () => go({ name: 'automations' }),
     },
     // The sync section of «Настройки» (alone on a phone, Q33): the devices and «Добавить устройство» live there.
     sync: {

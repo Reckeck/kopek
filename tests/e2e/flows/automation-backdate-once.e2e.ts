@@ -33,7 +33,7 @@ test('a payday already recorded cannot be back-dated again', async ({ app }) => 
     } catch (error) { return String(error?.message ?? error) }`)
   expect(refused).toMatch(/as_of_already/)
 
-  await app.at(`/automations?card=${id}`, { width: 1280 })
+  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
   await app.click('[data-automation-card] header button[aria-haspopup="menu"]')
   await app.clickText('[role="menuitem"]', '^Задним числом')
@@ -49,4 +49,28 @@ test('a payday already recorded cannot be back-dated again', async ({ app }) => 
     `const el = document.querySelector('${cell}'); return el?.hasAttribute('data-disabled') && el.dataset.dayNote === 'уже записано'`,
     'the recorded day disabled «уже записано»',
   )
+})
+
+// Q118 (owner 30.11): a day whose back-dated operation was deleted is free again — «Задним числом» asks once more.
+test('a payday whose operation was deleted can be back-dated again', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  const outcome = await app.page.eval<string>(`${CALL}
+    const { mockStores } = await import('/src/shared/api/mock/demo.ts')
+    const { defaultPayout, salaryInput } = await import('/src/features/automation-edit/lib/salary-plan.ts')
+    const card = ${CARD}
+    const draft = { ...defaultPayout('salary', 'Зарплата Q118', 'rub'), category: 'salary', storeId: card.id, amount: '90000' }
+    const made = (await call('create_automation', { input: salaryInput(draft) })).id
+    const now = new Date()
+    const from = new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString()
+    const missed = await call('missed_workflow_occurrences', { input: { id: made, from } })
+    const last = missed[missed.length - 1]
+    const report = await call('run_workflow_as_of', { input: { id: made, at: last.at } })
+    const wait = (await call('list_workflow_waits')).find((entry) => entry.run_id === report.run.id)
+    const booked = await call('answer_workflow_wait', { input: { id: wait.id, yes: true } })
+    const { txId } = await import('/src/shared/lib/transactions/index.ts')
+    if (!booked.transactions.length) return 'nothing booked'
+    for (const tx of booked.transactions) await call('delete_transaction', { id: txId(tx) })
+    const again = await call('run_workflow_as_of', { input: { id: made, at: last.at } })
+    return again.run.id ? 'asked' : 'nothing'`)
+  expect(outcome).toBe('asked')
 })

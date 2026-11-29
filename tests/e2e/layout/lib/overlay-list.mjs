@@ -90,7 +90,7 @@ export const OVERLAYS = [
   { id: 'category-move', route: '/money/categories?category=taxi', open: [{ click: '[data-category-parent]' }], layer: overlay('category-move') },
   { id: 'calc-compare', route: '/tools/calculator', phone: true, open: [{ click: '[data-calc-compare]' }], layer: overlay('calc-compare') },
   { id: 'sync-pairing', route: '/', phone: true, open: [{ eval: SYNC_SESSION('pairing'), wait: 600 }], layer: overlay('sync-pairing'), cleanup: SYNC_RESET },
-  { id: 'entity-automation', route: '/automations', phone: 'only', open: [{ query: { card: '{automation}' } }], layer: '[data-automation-card]', keys: ['card'] },
+  { id: 'entity-automation', route: '/automations/journal', phone: 'only', open: [{ query: { card: '{automation}' } }], layer: '[data-automation-card]', keys: ['card'] },
 
   // Automations
   { id: 'automation-wizard', route: '/automations', phone: true, open: [{ query: { new: 'blank' } }], layer: overlay('automation-wizard'), keys: ['new'] },
@@ -98,12 +98,12 @@ export const OVERLAYS = [
   { id: 'automation-save-share', route: '/automations', phone: true, open: [{ query: { new: 'save_share' } }], layer: overlay('automation-save-share'), keys: ['new'] },
   { id: 'reminder', route: '/money/regular?view=reminders', phone: true, open: [{ query: { new: 'reminder' } }], layer: overlay('reminder'), keys: ['new'] },
   { id: 'price-alert', route: '/automations/alerts', phone: true, open: [{ query: { new: 'alert' } }], layer: overlay('price-alert'), keys: ['new'] },
-  { id: 'automation-edit', route: '/automations?edit={automation}', phone: true, fresh: true, open: [{ wait: 900 }], layer: overlay('automation-edit'), keys: ['edit'] },
-  { id: 'regular-payment', route: '/money/regular', phone: true, open: [{ query: { edit: 'new' } }], layer: overlay('regular-payment'), keys: ['edit'] },
-  { id: 'regular-payment-edit', route: '/money/regular', phone: true, open: [{ query: { edit: '{automation}' } }], layer: overlay('regular-payment'), keys: ['edit'], steady: true },
+  { id: 'automation-edit', route: '/automations/journal?edit={automation}', phone: true, fresh: true, open: [{ wait: 900 }], layer: overlay('automation-edit'), keys: ['edit'] },
+  // Q116: «Автоматизации» open the goal picker and a row's editor in the detail panel (a sheet on a phone).
+  { id: 'automation-picker', route: '/automations', phone: 'only', open: [{ click: '[data-mine-create]' }], layer: '[data-automation-editor-sheet]', keys: ['new'] },
+  { id: 'automation-editor', route: '/automations', phone: 'only', open: [{ query: { edit: '{automation}' } }], layer: '[data-automation-editor-sheet]', keys: ['edit'] },
+  { id: 'automation-editor-panel', route: '/automations', open: [{ query: { edit: '{automation}' } }], layer: '[data-automation-editor-panel]', keys: ['edit'], focus: false, steady: true },
   // «Новое правило» / «Изменить» in the desktop detail panel (Q67): opens at its final size, not on defaults that grow.
-  { id: 'rule-panel', route: '/automations', open: [{ query: { rule: 'new' } }], layer: '[data-rule-panel]', keys: ['rule'], focus: false, steady: true },
-  { id: 'rule-panel-edit', route: '/automations', open: [{ query: { rule: '{automation}' } }], layer: '[data-rule-panel]', keys: ['rule'], focus: false, steady: true },
   { id: 'confirm', route: '/automations/alerts', phone: true, open: [{ click: '[data-slot="confirm-button"]' }], layer: overlay('confirm') },
   { id: 'workflow-import', route: '/automations', open: [{ query: { import: '1' } }], layer: overlay('workflow-import'), keys: ['import'] },
   { id: 'workflow-vars', route: '/automations', phone: true, open: [{ query: { vars: '1' } }], layer: overlay('workflow-vars'), keys: ['vars'] },

@@ -84,8 +84,10 @@ test('the data sources of rules live in Settings › «Источники дан
 test('«Регулярные» switches between its views in the address', async ({ app }) => {
   await app.unlock()
   for (const width of [1280, 390] as const) {
+    // Q116: the payments list moved to «Автоматизации»; the calendar is the first view.
     await app.at('/money/regular', { width })
-    await app.waitFor(`return document.querySelector('[data-regular-page]') !== null`, 'the payments list')
+    await app.waitFor(`return document.querySelector('[data-tour="payments-month"]') !== null`, 'the calendar first')
+    expect(await app.exists('[data-regular-page]')).toBe(false)
     await app.at('/money/regular?view=calendar', { width })
     await app.waitFor(`return document.querySelector('[data-tour="payments-month"]') !== null`, 'the calendar')
     await app.at('/money/regular?view=utilities', { width })
@@ -95,22 +97,21 @@ test('«Регулярные» switches between its views in the address', async
   }
 })
 
-test('«Правила и схемы»: one list, a row opens its card in the panel, the builder only on demand', async ({ app }) => {
+test('«Автоматизации»: one list, a row opens its editor in the panel, the picker on demand (Q116)', async ({ app }) => {
   await app.unlock()
   await app.at('/automations', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-mine-row]') !== null`, 'the automations list')
-  expect(await app.exists('[data-rule-panel]')).toBe(false)
-  await app.click('[data-mine-row="scheme"] a')
+  expect(await app.exists('[data-automation-editor-panel]')).toBe(false)
+  await app.click('[data-mine-row="repeat"] a')
   await app.waitFor(
-    `return document.querySelector('[data-detail-panel][data-automation-card] [data-automation-hero]') !== null`,
-    'the card panel',
+    `return document.querySelector('[data-automation-editor-panel] [data-automation-editor="edit"]') !== null`,
+    'the editor panel',
   )
   await app.click('[data-mine-create]')
-  await app.waitFor(`return document.querySelector('[data-rule-panel]') !== null`, 'the builder in the panel')
-  await app.click('[data-mine-templates]')
-  await app.waitFor(`return document.querySelector('[data-templates-page]') !== null`, 'the templates sheet')
-  await app.press('Escape')
-  await app.at('/automations', { width: 390 })
-  await app.click('[data-mine-lessons]')
+  await app.waitFor(
+    `return document.querySelector('[data-automation-editor-panel] [data-goal-picker]') !== null`,
+    'the picker in the panel',
+  )
+  await app.at('/automations?lessons=1', { width: 390 })
   await app.waitFor(`return document.querySelector('[data-tour="workflow-lessons"] ol') !== null`, 'the lessons sheet')
 })

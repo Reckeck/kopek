@@ -25,8 +25,8 @@ const mine = useQuery({ queryKey: MINE_KEY, queryFn: () => call<MineItem[]>('lis
 const rows = computed(() => regularItems(mine.data.value ?? []))
 const router = useRouter()
 const menuOf = useMineMenu()
-/** A row opens its card in «Автоматизации», as the Regular page and Home's «Ближайшие 7 дней» do. */
-const cardOf = (item: MineItem) => ({ name: 'automations', query: { card: item.id } })
+/** A row opens its editor in «Автоматизации» (Q116, D6); the head leads there, «Добавить» to a new regular payment. */
+const cardOf = (item: MineItem) => ({ name: 'automations', query: { edit: item.id, kind: item.kind } })
 
 const day = (item: MineItem) => (item.next_at ? new Date(item.next_at).getDate() : null)
 </script>
@@ -35,9 +35,9 @@ const day = (item: MineItem) => (item.next_at ? new Date(item.next_at).getDate()
   <Card flush class="overflow-hidden" data-tour="plan-regular">
     <BudgetCardHeader
       :title="t('budgetScreen.regular')"
-      :title-to="{ name: 'money-regular' }"
+      :title-to="{ name: 'automations' }"
       :link="t('budgetScreen.add')"
-      :to="{ name: 'money-regular', query: { edit: 'new' } }"
+      :to="{ name: 'automations', query: { new: 'regular' } }"
     />
     <SectionState
       :loading="mine.isPending.value"

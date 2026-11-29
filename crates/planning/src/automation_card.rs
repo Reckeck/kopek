@@ -326,7 +326,7 @@ pub fn journal_entry(
 }
 
 /// A run that went on from a «Нет» answer and booked nothing: for the user it was skipped.
-fn answered_no(run: &WorkflowRun) -> bool {
+pub fn answered_no(run: &WorkflowRun) -> bool {
     run.trigger.ends_with(" → no") && run.created.is_empty() && run.queued == 0
 }
 

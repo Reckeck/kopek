@@ -100,13 +100,28 @@ function groupItems(entries: WalletEntry[]): WalletTreeItem[] {
 }
 
 /**
+ * One tree without sections still reads everyday money first (owner, 30.11): a top wallet ranks by the most everyday
+ * purpose in its subtree, then savings, investment, transit; the callers' order stays within a rank and a subtree.
+ */
+function everydayFirst(entries: WalletEntry[]): WalletEntry[] {
+  const rank = new Map<string, number>()
+  for (const entry of entries) {
+    const top = entry.path[0] ?? ''
+    const own = PURPOSES.indexOf(entry.purpose)
+    rank.set(top, Math.min(rank.get(top) ?? PURPOSES.length, own < 0 ? PURPOSES.length : own))
+  }
+  const rankOf = (entry: WalletEntry) => rank.get(entry.path[0] ?? '') ?? PURPOSES.length
+  return [...entries].sort((left, right) => rankOf(left) - rankOf(right))
+}
+
+/**
  * The wallets grouped by what the money is for (the picker's sections), each group a tree. `byPurpose: false` makes
  * one tree in the callers' order, so a parent shows once with every sub-account under it whatever their purposes.
  */
 export function walletTreeGroups(entries: WalletEntry[], byPurpose = true): WalletTreeGroup[] {
   if (!byPurpose) {
     const total = entries.reduce((sum, entry) => decimalAdd(sum, entry.base) ?? sum, '0')
-    return entries.length ? [{ purpose: null, total, items: groupItems(entries) }] : []
+    return entries.length ? [{ purpose: null, total, items: groupItems(everydayFirst(entries)) }] : []
   }
   return PURPOSES.map((purpose) => {
     const mine = entries.filter((entry) => entry.purpose === purpose)

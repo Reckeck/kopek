@@ -23,7 +23,20 @@ function payDay(property: Store | undefined, items: UtilityItem[]): number | nul
 
 /** The interest and utility lines of an account and its sub-accounts, interest first; one utility line per property. */
 export function accountStanding(roots: StoreTreeNode[], utilities: UtilityItem[], accountId: string): StandingLine[] {
-  const scope = accountScope(roots, accountId)
+  return standingIn(roots, utilities, accountScope(roots, accountId))
+}
+
+/** The same lines for every account (the automations page without a «Счёт» filter): each names its account. */
+export function everyStanding(roots: StoreTreeNode[], utilities: UtilityItem[]): StandingLine[] {
+  const scope = new Map(flattenStoreTree(roots).map((node) => [node.store.id, node.store.name] as const))
+  return standingIn(roots, utilities, scope)
+}
+
+function standingIn(
+  roots: StoreTreeNode[],
+  utilities: UtilityItem[],
+  scope: Map<string, string | null>,
+): StandingLine[] {
   const stores = new Map(flattenStoreTree(roots).map((node) => [node.store.id, node.store]))
   const interest: StandingLine[] = [...scope].flatMap(([storeId, via]) =>
     stores.get(storeId)?.deposit?.auto_accrue ? [{ kind: 'interest' as const, storeId, via, day: INTEREST_DAY }] : [],

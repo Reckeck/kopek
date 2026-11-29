@@ -54,7 +54,7 @@ test('a desktop menu: the vault name and level, one row per place, every row lea
   expect(new Set(sizes).size).toBe(1)
 
   await runRow(app, 1280, 'rules', 'money-categories')
-  await runRow(app, 1280, 'automations', 'money-regular')
+  await runRow(app, 1280, 'automations', 'automations')
   await runRow(app, 1280, 'sync', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.section`)).toBe('sync')
   await runRow(app, 1280, 'tools', 'tools')
@@ -68,7 +68,7 @@ test('a phone menu lists the board rows; Settings opens the settings page, not t
   await runRow(app, 390, 'settings', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.settings ?? null`)).toBe(null)
   await runRow(app, 390, 'rules', 'money-categories')
-  await runRow(app, 390, 'automations', 'money-regular')
+  await runRow(app, 390, 'automations', 'automations')
   await runRow(app, 390, 'sync', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.section`)).toBe('sync')
   await runRow(app, 390, 'tools', 'tools')

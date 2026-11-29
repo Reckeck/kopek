@@ -1,7 +1,6 @@
 import { type App, expect, test } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
-const overlays = `return [...document.querySelectorAll('[data-overlay]')].map((el) => el.dataset.overlay)`
 
 /** A real mouse click in the middle of the first element matching `selector`: what covers it gets the click. */
 async function press(app: App, selector: string) {
@@ -47,31 +46,19 @@ test('a scheme from «Заплати себе первым»: its card switches,
   await app.unlock({ locale: 'ru' })
   const fund = await cushion(app, null)
   try {
-    await app.at('/automations?templates=1', { width: 1280 })
-    await app.waitFor(
-      `return !document.querySelector('[data-template="payYourself"] button').disabled`,
-      'the templates',
-    )
-    // The sheet slides in first: a press during its animation lands nowhere, so press until the form opens.
-    for (let attempt = 1; ; attempt++) {
-      await press(app, '[data-template="payYourself"] button')
-      const opened = await app.waitFor(`${overlays}.includes('template-dialog')`, 'the template form', 1500).then(
-        () => true,
-        () => false,
-      )
-      if (opened) break
-      if (attempt === 3) throw new Error('the template form did not open')
-    }
-    await press(app, '#template-target')
-    await app.waitFor(`${overlays}.includes('store-select')`, 'the account picker')
-    await app.page.eval(
-      `[...document.querySelectorAll('[data-overlay="store-select"] button')].find((el) => el.textContent.includes('Наличные')).click(); return true`,
-    )
-    await press(app, 'button[form="workflow-template-form"]')
-    await app.waitFor(`return location.pathname.startsWith('/automations/workflows/')`, 'the new scheme')
-    const id = await app.page.eval<string>(`return location.pathname.split('/').at(-1)`)
+    // Q116: the templates sheet is gone (its starts are variants inside the goals); the scheme is made from the
+    // same template by its command, the card is the one over the journal.
+    const id = await app.page.eval<string>(`${CALL}
+      const template = (await call('workflow_templates')).find((entry) => entry.id === 'pay_yourself_first')
+      const cash = (await call('list_stores')).find((store) => store.name === 'Наличные')
+      const params = Object.fromEntries(template.fields.map((field) => [field.key, field.default ?? '']))
+      params.target = cash.id
+      const saved = await call('workflow_from_template', { input: { template_id: template.id, params } })
+      const { queryClient } = await import('/src/app/providers/query/index.ts')
+      await queryClient.invalidateQueries()
+      return saved.workflow.id`)
 
-    await app.at(`/automations?card=${id}`, { width: 1280 })
+    await app.at(`/automations/journal?card=${id}`, { width: 1280 })
     await app.waitFor(
       `return document.querySelector('[data-automation-hero]')?.textContent.includes('Заплати себе первым')`,
       'the card',

@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { OptionPicker } from '@/shared/ui/option-picker'
 
-import type { RuleDraft } from '../lib/rule-graph'
+import type { RuleDraft } from '@/shared/lib/rule-graph'
 import type { useRuleWords } from '../model/use-rule-words'
 import RuleValueRow from './RuleValueRow.vue'
 

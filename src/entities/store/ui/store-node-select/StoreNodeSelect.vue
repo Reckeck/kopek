@@ -69,7 +69,7 @@ const props = withDefaults(
     other?: { name: string; icon: Component; note?: string } | null
     /** Per wallet id: a note after the name, a reason it cannot be picked (shown disabled), a balance of its own. */
     marks?: Record<string, { note?: string; disabled?: string; balance?: string }>
-    /** `false`: one tree in the order of `nodes`, not split by purpose (the merge picker, Q102). */
+    /** `true`: sections by purpose; the default is one tree in the order of `nodes` (owner, 30.11). */
     byPurpose?: boolean
     /** The desktop popover stays inside this element (a dialog's body) instead of the window. */
     boundary?: HTMLElement | null
@@ -84,7 +84,7 @@ const props = withDefaults(
     multiple: false,
     other: null,
     marks: undefined,
-    byPurpose: true,
+    byPurpose: false,
     boundary: null,
   },
 )

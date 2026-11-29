@@ -76,14 +76,13 @@ test('an account without automations offers «Создать для этого �
   await app.at(`/stores/${accountId}`, { width: 390 })
   await app.waitFor(`return document.querySelector('[data-account-automations-create]') !== null`, 'the empty card')
   await app.click('[data-account-automations-create]')
+  // Q116: the goal picker with this account set (`?new=&account=`); the goal's form starts on it.
   await app.waitFor(
-    `return location.pathname === '/automations' && location.search.includes('store=')`,
-    'the wizard address',
+    `return location.pathname === '/automations' && location.search.includes('account=') && location.search.includes('new=')`,
+    'the picker address',
   )
-  await app.waitFor(`return document.querySelector('[data-overlay="automation-wizard"]') !== null`, 'the wizard')
-  await app.click('[data-wizard-next]')
   await app.waitFor(
-    `return document.querySelector('#automation-wizard-store')?.textContent.includes('Пустой Q103')`,
-    'the wizard on this account',
+    `return document.querySelector('[data-automation-editor-sheet] [data-goal-picker]') !== null`,
+    'the goal picker',
   )
 })

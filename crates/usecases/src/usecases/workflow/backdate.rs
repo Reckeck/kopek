@@ -40,7 +40,7 @@ use crate::workflow::validate::validate;
 use crate::workflow::{IssueLevel, automation};
 
 use super::runs::{commit_applied, forget_wait, keep_run, link_to_property};
-use crate::planning::automation_card::CANCELLED_REASON;
+use crate::planning::automation_card::{CANCELLED_REASON, answered_no};
 
 /// The error of a moment after now; the message starts with it (the screen words it).
 pub const AS_OF_FUTURE: &str = "as_of_future";
@@ -50,8 +50,9 @@ pub const AS_OF_BEFORE_ACCOUNT: &str = "as_of_before_account";
 /// The error of a catch-up moment that is not a missed occurrence (already run or asked, or not
 /// planned).
 pub const AS_OF_NOT_MISSED: &str = "as_of_not_missed";
-/// The error of a single moment the automation already covers: a run of it on that local day
-/// (done, waiting for its answer or answered «нет»), or for a scheme a run as of that minute:
+/// The error of a single moment the automation already covers on that local day (a live operation
+/// it booked, an open question, or a run that did its job without an operation), or for a scheme
+/// the same as of that minute:
 /// `as_of_already: <date> already run`.
 pub const AS_OF_ALREADY: &str = "as_of_already";
 /// The error of a catch-up for a workflow that is not a repeat on a schedule.
@@ -414,15 +415,16 @@ fn ask_as_of(
     Ok(reports)
 }
 
-/// Refuse a single moment already covered: for an automation, a run (or an operation it booked) on
-/// the moment's local day — a planned occurrence or an extra one, one per day; for a scheme, a
-/// run as of the same minute.
+/// Refuse a single moment already covered (see [`holds_day`]): for an automation, on the moment's
+/// local day — a planned occurrence or an extra one, one per day; for a scheme, as of the same
+/// minute. A day answered «нет», refused for want of money or whose operations were deleted is
+/// free again (Q118).
 fn check_not_taken(vault: &Session, target: &Target, at: i64, zone: &str) -> Result<()> {
     let workflow_id = &target.workflow.id;
     if target.workflow.automation.is_some() {
         let cal = Calendar::new(zone);
         let date = cal.date_of(at);
-        if ran_dates(vault, workflow_id, &cal).contains(&date) {
+        if taken_dates(vault, workflow_id, &cal).contains(&date) {
             return Err(Error::InvalidInput(format!(
                 "{AS_OF_ALREADY}: {} already run",
                 date.format("%Y-%m-%d")
@@ -434,7 +436,7 @@ fn check_not_taken(vault: &Session, target: &Target, at: i64, zone: &str) -> Res
     let taken = vault.doc.workflow_runs.iter().any(|run| {
         run.workflow_id == *workflow_id
             && !run.dry_run
-            && !never_ran(run)
+            && holds_day(vault, run)
             && run
                 .as_of
                 .as_deref()
@@ -450,7 +452,7 @@ fn check_not_taken(vault: &Session, target: &Target, at: i64, zone: &str) -> Res
     Ok(())
 }
 
-/// The local dates after `from` up to now a repeat already ran, asked or was answered for, oldest
+/// The local dates after `from` up to now a repeat really covers (see [`taken_dates`]), oldest
 /// first: «Задним числом» marks them «уже записано» and refuses them.
 pub fn taken_days(
     vault: &Session,
@@ -465,7 +467,7 @@ pub fn taken_days(
     }
     let cal = Calendar::new(&schedule_zone(vault, zone));
     let (first, last) = (cal.date_of(from), cal.date_of(now));
-    let mut days: Vec<_> = ran_dates(vault, id, &cal)
+    let mut days: Vec<_> = taken_dates(vault, id, &cal)
         .into_iter()
         .filter(|date| *date >= first && *date <= last)
         .collect();
@@ -570,36 +572,80 @@ fn never_ran(run: &WorkflowRun) -> bool {
     }
 }
 
-/// The local dates a repeat already ran (or asked) for: booked by an operation or by a run.
+/// The local dates a repeat already ran (or asked) for: booked by an operation or by a run. The
+/// catch-up goes by it, so a day answered «нет» or refused is not offered again by itself.
 fn ran_dates(vault: &Session, workflow_id: &str, cal: &Calendar) -> HashSet<chrono::NaiveDate> {
+    dates_of(vault, workflow_id, cal, |run| !never_ran(run))
+}
+
+/// The local dates «Задним числом» refuses: a live operation the repeat booked, or a run that
+/// holds the day ([`holds_day`]).
+fn taken_dates(vault: &Session, workflow_id: &str, cal: &Calendar) -> HashSet<chrono::NaiveDate> {
+    dates_of(vault, workflow_id, cal, |run| holds_day(vault, run))
+}
+
+/// A run that still covers its day for an explicit back-dated run: an open question or wait, a
+/// run with a live operation, or one that did its job without an operation by design (a
+/// reminder). A run answered «нет», refused, failed, dropped or whose operations are all deleted
+/// does not; the journal keeps it as it was.
+fn holds_day(vault: &Session, run: &WorkflowRun) -> bool {
+    let live = || run.created.iter().any(|id| find_tx(vault, id).is_some());
+    match &run.outcome {
+        // The asleep run keeps its outcome after the answer (the answer is a run of its own), so
+        // only a wait still open holds the day.
+        RunOutcome::Asking { .. } | RunOutcome::Waiting { .. } => vault
+            .doc
+            .workflow_waits
+            .iter()
+            .any(|wait| wait.run_id == run.id),
+        RunOutcome::Done => {
+            if run.created.is_empty() {
+                !answered_no(run)
+            } else {
+                live()
+            }
+        }
+        RunOutcome::Partial { .. } => live(),
+        _ => false,
+    }
+}
+
+fn dates_of(
+    vault: &Session,
+    workflow_id: &str,
+    cal: &Calendar,
+    counts: impl Fn(&WorkflowRun) -> bool,
+) -> HashSet<chrono::NaiveDate> {
     let mut dates: HashSet<_> = booked_moments(&vault.doc)
         .into_iter()
         .filter(|(id, ..)| id == workflow_id)
         .filter_map(|(_, date, moment)| date.or_else(|| cal.date_of_iso(&moment)))
         .collect();
     for run in &vault.doc.workflow_runs {
-        if run.workflow_id != workflow_id || run.dry_run || never_ran(run) {
+        if run.workflow_id != workflow_id || run.dry_run || !counts(run) {
             continue;
         }
-        let planned = match &run.outcome {
-            RunOutcome::Rejected {
-                planned_at: Some(at),
-                ..
-            } => Some(at.clone()),
-            // A back-dated run's trigger reads «schedule as of <moment>»: its `as_of` is the moment.
-            _ => run
-                .as_of
-                .clone()
-                .or_else(|| run.trigger.strip_prefix("schedule ").map(str::to_string)),
-        };
-        if let Some(date) = run
-            .planned_date
-            .or_else(|| planned.and_then(|at| cal.date_of_iso(&at)))
-        {
+        if let Some(date) = run_date(run, cal) {
             dates.insert(date);
         }
     }
     dates
+}
+
+fn run_date(run: &WorkflowRun, cal: &Calendar) -> Option<chrono::NaiveDate> {
+    let planned = match &run.outcome {
+        RunOutcome::Rejected {
+            planned_at: Some(at),
+            ..
+        } => Some(at.clone()),
+        // A back-dated run's trigger reads «schedule as of <moment>»: its `as_of` is the moment.
+        _ => run
+            .as_of
+            .clone()
+            .or_else(|| run.trigger.strip_prefix("schedule ").map(str::to_string)),
+    };
+    run.planned_date
+        .or_else(|| planned.and_then(|at| cal.date_of_iso(&at)))
 }
 
 /// Take back back-dated runs (the undo of «Запустить задним числом» and of a catch-up): their

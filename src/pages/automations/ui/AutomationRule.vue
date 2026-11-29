@@ -19,8 +19,8 @@ const editor = useRuleEditor(ruleId, () => (typeof route.query.account === 'stri
 const words = useRuleWords(editor.rule)
 /** Drawn once the saved rule, the wallets and the categories are read: no defaults first, no rows that grow (Q67). */
 const ready = computed(() => !editor.loading.value && words.ready.value)
-// «Сохранить» → the rule's card («Automation — done», board 478859).
-const save = () => editor.save((saved) => void router.replace({ name: 'automations', query: { card: saved.id } }))
+// «Сохранить» → the list of «Автоматизации» with the rule open in its editor (Q116, D6).
+const save = () => editor.save((saved) => void router.replace({ name: 'automations', query: { edit: saved.id, kind: 'scheme' } }))
 </script>
 
 <template>

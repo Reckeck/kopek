@@ -17,7 +17,7 @@ import StandingRow from './StandingRow.vue'
  * «Автоматизации» of an account's page (owner Q103, 29.11): in place of a jump to the whole list, the automations of
  * this account and its sub-accounts (`accountAutomations`, the same answer as the automations page's «Счёт» filter),
  * each in the shared row; a sub-account's one carries that sub-account's name. A row opens its card over the page
- * (`?card=`, the page hosts the sheet). Empty: «Создать для этого счёта» — the wizard with this account as the source.
+ * (`?card=`, the page hosts the sheet). Empty: «Создать для этого счёта» — the goal picker with this account set (Q116).
  * «Все автоматизации ›» opens the automations page filtered by this account.
  */
 const props = defineProps<{ accountId: string }>()
@@ -30,7 +30,7 @@ const standing = useAccountStanding(toRef(() => props.accountId))
 const count = computed(() => rows.value.length + standing.value.length)
 
 const target = (item: MineItem) => ({ query: { ...route.query, card: item.id } })
-const create = computed(() => ({ name: 'automations', query: { new: 'blank', store: props.accountId } }))
+const create = computed(() => ({ name: 'automations', query: { new: '', account: props.accountId } }))
 const all = computed(() => ({ name: 'automations', query: { account: props.accountId } }))
 </script>
 

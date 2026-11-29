@@ -106,3 +106,20 @@ describe('highlightParts', () => {
     expect(highlightParts('Bybit', ' ')).toEqual([{ text: 'Bybit', hit: false }])
   })
 })
+
+describe('one tree without sections (owner, 30.11)', () => {
+  it('shows a parent once and puts everyday money first, keeping the order inside a subtree', () => {
+    const [group, ...rest] = walletTreeGroups(
+      [
+        entry(['Bybit', 'Futures'], 'investment'),
+        entry(['Т-Банк', 'Подушка'], 'savings'),
+        entry(['Т-Банк', 'Карта RUB'], 'everyday'),
+        entry(['Cash'], 'everyday'),
+      ],
+      false,
+    )
+    expect(rest).toEqual([])
+    expect(group.purpose).toBeNull()
+    expect(group.items.map((item) => item.name)).toEqual(['Т-Банк', 'Подушка', 'Карта RUB', 'Cash', 'Bybit', 'Futures'])
+  })
+})

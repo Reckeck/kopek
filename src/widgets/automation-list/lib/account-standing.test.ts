@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { accountStanding } from './account-standing'
+import { accountStanding, everyStanding } from './account-standing'
 
 const node = (store: Partial<Store> & { id: string; name: string }, children: StoreTreeNode[] = []) =>
   ({ store, children }) as unknown as StoreTreeNode
@@ -53,5 +53,12 @@ describe('accountStanding', () => {
       { kind: 'interest', storeId: 'save', via: 'Накопительный', day: 1 },
     ])
     expect(accountStanding(roots, items, 'term')).toEqual([])
+  })
+
+  it('lists every account’s lines, each naming its account, without a filter', () => {
+    expect(everyStanding(roots, [utility('water', 'cash')])).toEqual([
+      { kind: 'interest', storeId: 'save', via: 'Накопительный', day: 1 },
+      { kind: 'utility', propertyId: 'flat', property: 'Квартира', via: 'Наличные', day: 10 },
+    ])
   })
 })
