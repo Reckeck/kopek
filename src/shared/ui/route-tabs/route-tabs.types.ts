@@ -24,4 +24,6 @@ export interface RouteTabsProps {
    * default, all of it with `true`, or what the function returns.
    */
   keepQuery?: boolean | ((query: LocationQuery) => LocationQuery)
+  /** `pill` (default) or `segmented`: a muted track with equal bordered segments (Operations boards). */
+  look?: 'pill' | 'segmented'
 }

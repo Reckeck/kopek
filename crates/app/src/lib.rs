@@ -192,6 +192,9 @@ pub fn run() {
             // Whose window has focus decides where a notification shows.
             if let WindowEvent::Focused(focused) = event {
                 sync::set_focus(window.app_handle(), *focused);
+                if !*focused {
+                    autolock::on_focus_lost(window.app_handle());
+                }
             }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 // A device setting: kept in the app config, not in the vault.

@@ -10,6 +10,7 @@ use mwt_money::books::Books;
 use super::items::utility_item;
 use super::month::{metered_amount, monthly_readings, out_of_order_ids, readings_of};
 use super::payments::{paid_by_month, payments_by_month};
+use super::rates::item_at;
 use super::types::{TREND_MONTHS, UtilityMonth, UtilityTrend, ZoneMonth};
 
 pub(super) fn hundred() -> Amount {
@@ -59,7 +60,7 @@ pub fn meter_trend(books: &Books<'_>, item_id: &str, zone: &str) -> Result<Utili
                         reading: Some(month.end),
                         consumption,
                         // A formula that cannot be worked out (÷ 0) bills nothing.
-                        amount: metered_amount(&item, &month)
+                        amount: metered_amount(&item_at(&item, &period), &month)
                             .ok()
                             .flatten()
                             .unwrap_or(Amount::ZERO),

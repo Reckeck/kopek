@@ -26,6 +26,12 @@ const MONTHLY: Spend[] = [
   ['entertainment', 'Кино и кафе', 1500, 3200, 2],
 ]
 
+/**
+ * Some groceries carry subcategories (spec «Subcategories»): by the payment's number in the month, «Вода», «Хлеб» and
+ * one with both. The parent's totals stay the same, so Home and the Budget keep their numbers.
+ */
+const GROCERY_SUBCATEGORIES: Record<number, string[]> = { 1: ['water'], 3: ['bread'], 5: ['water', 'bread'] }
+
 /** Months with a spike (0 = January): December gifts, an August trip. */
 const SPIKES: Record<number, Spend[]> = {
   11: [
@@ -69,10 +75,10 @@ export function yearInputs(bankId: string, now: Date, scale = 1): TransactionInp
   const random = seeded(20261023)
   const between = (low: number, high: number) => Math.round((low + (high - low) * random()) / 10) * 10
   const inputs: TransactionInput[] = []
-  const payment = (at: Date, [category, comment]: Spend, amount: number) =>
+  const payment = (at: Date, [category, comment]: Spend, amount: number, index: number) =>
     inputs.push({
       type: 'payment',
-      common: common(at, comment, [category]),
+      common: common(at, comment, (category === 'groceries' && GROCERY_SUBCATEGORIES[index]) || [category]),
       store_id: bankId,
       asset: RUB,
       amount: String(amount * scale),
@@ -103,7 +109,7 @@ export function yearInputs(bankId: string, now: Date, scale = 1): TransactionInp
       for (let index = 0; index < times; index++) {
         const at = day(1 + Math.floor(((index + random()) * days) / times), 9 + Math.floor(random() * 12))
         if (at > now) continue
-        payment(at, spend, between(low, high))
+        payment(at, spend, between(low, high), index)
       }
     }
   }

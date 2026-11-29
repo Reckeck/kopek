@@ -10,7 +10,7 @@ const RUB: AssetRef = {
   symbol: 'RUB',
   name: 'Russian Ruble',
   coingecko_id: null,
-  chain: null,
+  chain: 'fiat',
   contract: null,
   quote: 'RUB',
 }

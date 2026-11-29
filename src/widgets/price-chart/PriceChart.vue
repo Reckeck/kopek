@@ -48,7 +48,7 @@ function pickStep(value: unknown) {
 </script>
 
 <template>
-  <Card class="grid gap-4 p-4 md:p-6" data-price-chart>
+  <Card class="grid gap-4" data-price-chart>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-base font-semibold">{{ t('cryptoTrack.chart.title') }}</h2>
       <div class="flex flex-wrap gap-2">

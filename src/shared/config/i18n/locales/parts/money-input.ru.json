@@ -1,0 +1,9 @@
+{
+  "currency.group.held": "На счёте",
+  "moneyInput.currencyChange": "Валюта суммы: {code}. Сменить",
+  "moneyInput.currencyFixed": "Валюта суммы: {code}",
+  "moneyInput.currencyPick": "Валюта",
+  "whatsNew.moneyInput.title": "Валюта прямо в поле суммы",
+  "whatsNew.moneyInput.field": "Валюта суммы стоит справа в поле — нажмите, чтобы сменить; у карты с одной валютой она просто подписана",
+  "whatsNew.moneyInput.reconcile": "В сверке кнопка валюты выбирает, какую валюту счёта сверить: «В учёте» показывает её остаток"
+}

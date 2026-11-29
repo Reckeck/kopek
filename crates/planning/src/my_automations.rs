@@ -58,6 +58,13 @@ pub struct MineItem {
     pub from_store: Option<String>,
     /// The wallet the money comes to.
     pub to_store: Option<String>,
+    /// Every wallet it touches, in order: where the money leaves and comes,
+    /// and for a scheme every account its live nodes name (a distribution's
+    /// targets, a trigger's watched account). An account's automations are
+    /// the rows that name it here (Q113).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<Vec<String>>"))]
+    pub stores: Vec<String>,
     /// It asks "yes" before it does anything.
     pub asks: bool,
     /// It only notifies: a reminder, an alert, a scheme without operations.
@@ -81,11 +88,19 @@ impl MineItem {
             asset: None,
             from_store: None,
             to_store: None,
+            stores: Vec::new(),
             asks: false,
             notifies: false,
             condition: None,
             currency: None,
             description: String::new(),
+        }
+    }
+
+    /// One more wallet it touches; each is named once.
+    pub fn touch(&mut self, store: &str) {
+        if !store.is_empty() && !self.stores.iter().any(|known| known == store) {
+            self.stores.push(store.to_string());
         }
     }
 
@@ -96,6 +111,12 @@ impl MineItem {
         let into = legs.iter().find(|leg| leg.amount.is_positive());
         self.from_store = out.map(|leg| leg.store_id.clone());
         self.to_store = into.map(|leg| leg.store_id.clone());
+        for store in [self.from_store.clone(), self.to_store.clone()]
+            .into_iter()
+            .flatten()
+        {
+            self.touch(&store);
+        }
         if let Some(leg) = into.or(out) {
             self.amount = Some(leg.amount);
             self.asset = Some(leg.asset.clone());
@@ -104,19 +125,28 @@ impl MineItem {
     }
 }
 
-/// The row of a repeat: its next operation, when it has one.
+/// The row of a repeat: its next operation, when it has one; without one
+/// (none inside the lookahead) the money of its own template, so it still
+/// belongs to its accounts.
 pub fn repeat_item(automation: &Automation, next: Option<(i64, Transaction)>) -> MineItem {
-    let mut item = MineItem::new(
+    let item = MineItem::new(
         MineKind::Repeat,
         &automation.id,
         &automation.name,
         automation.active,
     );
-    if let Some((moment, tx)) = next {
-        item.next_at = Some(calendar::iso(moment));
-        item = item.with_operation(&tx);
+    match next {
+        Some((moment, tx)) => MineItem {
+            next_at: Some(calendar::iso(moment)),
+            ..item.with_operation(&tx)
+        },
+        None => item.with_operation(&mwt_model::draft_to_transaction(
+            &automation.template,
+            "",
+            "",
+            "",
+        )),
     }
-    item
 }
 
 /// The rows of the reminders that are not done.

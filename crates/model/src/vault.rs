@@ -136,6 +136,11 @@ pub struct Settings {
     /// The user's usual monthly spending, same rule.
     #[serde(default)]
     pub manual_expenses: Option<Amount>,
+    /// «Предупредить, если ниже»: the everyday balance the 30-day money
+    /// forecast should not fall under, in the budget currency; `None` = no
+    /// threshold (redesign «Деньги на 30 дней»).
+    #[serde(default)]
+    pub forecast_floor: Option<Amount>,
     /// The last batch of built-in categories this vault has received
     /// ([`crate::model::category::CATEGORY_ADDITIONS`]): each batch is added
     /// once, so a category the user deleted does not come back.
@@ -172,6 +177,11 @@ pub struct Settings {
     /// that was cut short here (`sync::registry::SETTINGS_SCOPE`).
     #[serde(default)]
     pub crypto_raise_pending: bool,
+    /// The user switched the crypto module off (Settings › «Модули»): its
+    /// screens are hidden, its data stays. Only meaningful at level 3, where
+    /// the module works at all; below it the module is hidden anyway.
+    #[serde(default)]
+    pub crypto_module_off: bool,
     /// One-time fixups already run on this vault, by name (spec M6, Q14).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
@@ -253,6 +263,7 @@ impl Default for Settings {
             inflation_adopted: false,
             manual_income: None,
             manual_expenses: None,
+            forecast_floor: None,
             categories_rev: crate::category::CATEGORIES_REV,
             freedom_rate: None,
             carry_since: None,
@@ -261,6 +272,7 @@ impl Default for Settings {
             onboarding_checklist_hidden: false,
             schedule_timezone: None,
             crypto_raise_pending: false,
+            crypto_module_off: false,
             migrations_done: Vec::new(),
         }
     }

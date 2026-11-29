@@ -3,4 +3,6 @@ export interface AutomationSimulationDialogProps {
   automationId?: string | null
   /** Title of that automation, for the header. */
   name?: string
+  /** The automation is off: the dialog offers «Включить правило» (emits `enable`). */
+  inactive?: boolean
 }

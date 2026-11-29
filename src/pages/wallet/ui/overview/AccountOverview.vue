@@ -1,0 +1,110 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+
+import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccount-create'
+import { rentedFigureLabel, takesDepositTerms } from '@/entities/store'
+import { isGroupOnly } from '@/shared/lib/store-group'
+import { storeIcon } from '@/shared/lib/store-icons'
+import { storeColor } from '@/shared/lib/store-tint'
+import { SectionState } from '@/shared/ui/section-state'
+
+import { readingEquivalent } from '../../lib/account-reading'
+import { balanceLine } from '../../lib/balance-line'
+import { useAccount } from '../../model/use-account'
+import { useCashBreakdown } from '../../model/use-cash-wallet'
+import { usePropertyView } from '../../model/use-property-view'
+import { walletLocation } from '../../lib/wallet-views'
+import AccountActions from '../AccountActions.vue'
+import AccountBalance from '../AccountBalance.vue'
+import AccountOperations from '../AccountOperations.vue'
+import CashCurrencies from '../CashCurrencies.vue'
+import DepositCard from '../deposit/DepositCard.vue'
+import PropertyUtilities from '../property/PropertyUtilities.vue'
+import VehicleCard from '../property/VehicleCard.vue'
+import AccountSettings from '../settings/AccountSettings.vue'
+import SubAccounts from '../SubAccounts.vue'
+
+/**
+ * The account's own view of its page (mockup «10 Accounts», «Account — Bank card»: boards 386151 desktop, 385143 phone):
+ * the sum, the chips, «Проценты» of a savings account, deposit or ПДС (Q69), the sub-accounts, the latest operations and
+ * the settings themselves in place of «О счёте» (Q68). One reading column on
+ * a desktop and a phone alike (owner, 27.11; Q26), in the board's phone order. The account's note
+ * («Цвет и заметка») is a quiet line under the title; no board draws it, so it leads the page. Cash shows its money
+ * by currency in place of the sub-accounts.
+ */
+const { t } = useI18n()
+const route = useRoute()
+const id = computed(() => String(route.params.id ?? ''))
+const { overview, recent, months, reading } = useAccount(id)
+
+const data = computed(() => overview.data.value)
+const store = computed(() => data.value?.store)
+const line = computed(() => (store.value ? balanceLine(store.value, months.data.value ?? []) : null))
+const templates = useSubAccountTemplates(store, computed(() => data.value?.can_add_child ?? false))
+const canAddSub = computed(() => templates.value.length > 0)
+const subOpen = ref(false)
+/** Cash is one wallet by currency: its rows replace the sub-accounts once there is more than one currency, or old pockets. */
+const cash = useCashBreakdown(data)
+const showCash = computed(
+  () =>
+    store.value?.kind === 'cash' &&
+    (cash.value.held.length + cash.value.archived.length > 1 || (data.value?.children.length ?? 0) > 0),
+)
+const history = computed(() => walletLocation(id.value, 'history'))
+/** Q72: an account in one currency of its own reads in it, the base equivalent under the figure. */
+const currency = computed(() => reading.value?.currency ?? data.value?.base_currency ?? '')
+const equivalent = computed(() => (reading.value ? readingEquivalent(reading.value) : null))
+/** A property shows its kind, a car its mileage and service, a home its utilities (Q74, Q75). */
+const property = usePropertyView(store)
+const kind = computed(() => {
+  const value = store.value
+  if (!value) return ''
+  return value.sub_type ? t(`subType.${value.sub_type}`) : t(`stores.kind.${value.kind}`)
+})
+</script>
+
+<template>
+  <SectionState
+    :loading="overview.isPending.value || months.isPending.value"
+    :error="overview.error.value"
+    skeleton="report"
+    @retry="overview.refetch()"
+  >
+    <!-- One reading column (owner, 27.11; Q26): balance → actions → interest → sub-accounts or cash → operations → settings. -->
+    <div v-if="data && store" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-account-page>
+      <p v-if="store.note.trim()" class="line-clamp-3 px-1 text-sm whitespace-pre-line text-muted-foreground lg:-mb-2" data-account-note>
+        {{ store.note.trim() }}
+      </p>
+      <AccountBalance
+        :label="property.label.value ?? `${store.name} · ${kind}`"
+        :icon="property.icon.value ?? storeIcon(store)"
+        :color="storeColor(store)"
+        :amount="reading?.amount ?? data.subtree_base"
+        :currency="currency"
+        :equivalent="equivalent"
+        :line="line"
+        :figure-label="rentedFigureLabel(store, t)"
+        :to="history"
+      />
+      <AccountActions
+        v-if="!isGroupOnly(store) || canAddSub"
+        :store-id="store.id"
+        :name="store.name"
+        :currency="currency"
+        :can-add-sub="canAddSub && (showCash || !data.children.length)"
+        :group-only="isGroupOnly(store)"
+        @add-sub="subOpen = true"
+      />
+      <DepositCard v-if="takesDepositTerms(store)" :store="store" />
+      <VehicleCard v-if="property.isCar.value" :store="store" />
+      <PropertyUtilities v-if="property.isHome.value" :store-id="store.id" />
+      <CashCurrencies v-if="showCash" :overview="data" :breakdown="cash" />
+      <SubAccounts v-else-if="data.children.length" :overview="data" :can-add="canAddSub" @add="subOpen = true" />
+      <AccountOperations :store-id="store.id" :query="recent" />
+      <AccountSettings :overview="data" />
+      <NewSubAccountDialog v-model:open="subOpen" :parent="store" :templates="templates" />
+    </div>
+  </SectionState>
+</template>

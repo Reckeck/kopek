@@ -164,6 +164,11 @@ pub struct WorkflowRun {
     #[cfg_attr(feature = "ts", ts(type = "string | null", optional))]
     #[cfg_attr(feature = "schema", schemars(with = "Option<String>"))]
     pub planned_date: Option<mwt_base::time::LocalDate>,
+    /// A run started by hand «задним числом»: the moment (RFC3339) it ran as of; its operations
+    /// carry that date. `None` for every other run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub as_of: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -264,6 +269,10 @@ pub struct WorkflowWait {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub graph: String,
+    /// The run fell asleep in a back-dated run: it goes on as of this moment (RFC3339).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub as_of: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

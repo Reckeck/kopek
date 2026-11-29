@@ -13,10 +13,11 @@ export const buttonVariants = cva(
           'hover:bg-[color-mix(in_oklab,var(--primary),var(--primary-foreground)_14%)]',
           'active:bg-[color-mix(in_oklab,var(--primary),var(--primary-foreground)_24%)]',
         ],
+        /** «Удалить» and other destructive actions (boards 971380, 466943, 1041047): a soft red fill, red text. */
         destructive: [
-          'bg-destructive text-destructive-foreground',
-          'hover:bg-[color-mix(in_oklab,var(--destructive),var(--destructive-foreground)_12%)]',
-          'active:bg-[color-mix(in_oklab,var(--destructive),var(--destructive-foreground)_22%)]',
+          'bg-destructive-soft text-destructive hover:text-destructive',
+          'hover:bg-[color-mix(in_oklab,var(--destructive-soft),var(--destructive)_10%)]',
+          'active:bg-[color-mix(in_oklab,var(--destructive-soft),var(--destructive)_18%)]',
         ],
         outline: [
           'border border-border bg-background',
@@ -44,6 +45,14 @@ export const buttonVariants = cva(
         lg: 'h-10 rounded-md px-8',
         icon: 'size-9 touch-min-square',
         'icon-sm': 'size-8 touch-hit-lg',
+        /** The mockup's 44 px round top-bar button (Top bar · Search, Profile). */
+        'icon-lg': 'size-11 rounded-full',
+        /**
+         * A form's foot (quick add, its edit): a 44 px action, and the square «⋯» of the same height beside it, so a row
+         * of `action` + `icon-action` buttons lines up (owner 29.11: no mixed heights in one row).
+         */
+        action: 'h-11 px-4.5 text-base',
+        'icon-action': 'size-11',
         /** A chip: compact pill with room for a count and a «×». */
         chip: 'h-8 gap-1.5 px-3 text-xs touch-min',
         /** A small «×» or icon inside a chip or a list row. */
@@ -73,4 +82,9 @@ export interface ButtonProps {
    * spinner, so the button keeps its width (rule 17); it is disabled meanwhile.
    */
   loading?: boolean
+  /**
+   * Render the one child (a `RouterLink`, a trigger) with the button's look instead of a `<button>` around it: the
+   * child takes the classes and attributes, so a link styled as a button stays a link.
+   */
+  asChild?: boolean
 }

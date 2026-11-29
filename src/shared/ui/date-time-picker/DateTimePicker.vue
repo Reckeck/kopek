@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarDays } from 'lucide-vue-next'
+import { CalendarDays, ChevronRight } from 'lucide-vue-next'
 
 import { activeLocale } from '@/shared/lib/locale'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -28,6 +28,13 @@ const props = withDefaults(defineProps<DateTimePickerProps>(), {
   chip: false,
   min: undefined,
   max: undefined,
+  icon: undefined,
+  label: undefined,
+  rowLabel: undefined,
+  rowHint: undefined,
+  presets: undefined,
+  disabledDays: undefined,
+  disabledNote: undefined,
 })
 const model = defineModel<string | null>({ default: '' })
 
@@ -37,11 +44,22 @@ const open = ref(false)
 const phone = useIsPhone()
 
 const shown = computed(() => formatValue(props.mode, model.value ?? '', activeLocale.value))
+const text = computed(() => (shown.value && props.label) || shown.value || props.placeholder || t(`ui.pick.${props.mode}`))
+/** A row also with an empty name: the name then stands outside, e.g. with its ⓘ (Q95). */
+const row = computed(() => props.rowLabel !== undefined)
+function pickPreset(value: string) {
+  model.value = value
+  open.value = false
+}
 const triggerClass = computed(() =>
   cn(
-    props.chip ? 'h-9 w-auto max-w-full justify-start gap-2 rounded-full px-3 font-normal' : 'w-full justify-start gap-2 px-3 font-normal',
-    !shown.value && 'text-muted-foreground',
-    props.invalid && 'border-destructive',
+    row.value
+      ? 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
+      : props.chip
+        ? 'h-9 w-auto max-w-full justify-start gap-2 rounded-full px-3 font-normal'
+        : 'w-full justify-start gap-2 px-3 font-normal',
+    !shown.value && !row.value && 'text-muted-foreground',
+    props.invalid && (row.value ? 'text-destructive' : 'border-destructive'),
     attrs.class as string,
   ),
 )
@@ -50,15 +68,39 @@ const triggerClass = computed(() =>
 <template>
   <Sheet v-if="phone" v-model:open="open">
     <SheetTrigger as-child>
-      <Button variant="outline" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
-        <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
-        <span class="truncate">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+      <Button :variant="row ? 'ghost' : 'outline'" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
+        <template v-if="row">
+          <span v-if="props.rowLabel" class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel }}</span>
+          <span v-if="props.rowHint" class="ml-auto grid min-w-0 text-right">
+            <span class="truncate text-body font-medium">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+            <span class="truncate text-xs font-normal text-muted-foreground" data-date-row-hint>{{ props.rowHint }}</span>
+          </span>
+          <span v-else class="ml-auto min-w-0 truncate text-right text-body font-medium">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+        </template>
+        <template v-else>
+          <component :is="props.icon ?? CalendarDays" class="size-4 shrink-0" :class="!props.icon && 'text-muted-foreground'" />
+          <span class="truncate">{{ text }}</span>
+        </template>
       </Button>
     </SheetTrigger>
     <SheetContent side="bottom" overlay="date-time-picker" class="max-h-[85dvh] gap-3 px-4 pt-4" :aria-describedby="undefined">
       <SheetHeader class="p-0">
         <SheetTitle>{{ t(`ui.pick.${props.mode}`) }}</SheetTitle>
       </SheetHeader>
+      <div v-if="props.presets?.length" class="flex flex-wrap gap-2" data-date-presets>
+        <Button
+          v-for="preset in props.presets"
+          :key="preset.value"
+          type="button"
+          size="sm"
+          variant="outline"
+          :aria-pressed="preset.value === model"
+          @click="pickPreset(preset.value)"
+        >
+          {{ preset.label }}
+        </Button>
+      </div>
       <DateTimePanel
         v-model="model"
         class="min-h-0 flex-1 overflow-y-auto"
@@ -66,6 +108,8 @@ const triggerClass = computed(() =>
         :required="props.required"
         :min="props.min"
         :max="props.max"
+        :disabled-days="props.disabledDays"
+        :disabled-note="props.disabledNote"
         :time-id="String(attrs.id ?? 'dt')"
         @close="open = false"
       />
@@ -73,18 +117,44 @@ const triggerClass = computed(() =>
   </Sheet>
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child>
-      <Button variant="outline" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
-        <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
-        <span class="truncate">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+      <Button :variant="row ? 'ghost' : 'outline'" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
+        <template v-if="row">
+          <span v-if="props.rowLabel" class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel }}</span>
+          <span v-if="props.rowHint" class="ml-auto grid min-w-0 text-right">
+            <span class="truncate text-body font-medium">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+            <span class="truncate text-xs font-normal text-muted-foreground" data-date-row-hint>{{ props.rowHint }}</span>
+          </span>
+          <span v-else class="ml-auto min-w-0 truncate text-right text-body font-medium">{{ shown || props.placeholder || t(`ui.pick.${props.mode}`) }}</span>
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+        </template>
+        <template v-else>
+          <component :is="props.icon ?? CalendarDays" class="size-4 shrink-0" :class="!props.icon && 'text-muted-foreground'" />
+          <span class="truncate">{{ text }}</span>
+        </template>
       </Button>
     </PopoverTrigger>
-    <PopoverContent class="w-auto p-0" align="start">
+    <PopoverContent class="w-auto p-0">
+      <div v-if="props.presets?.length" class="flex flex-wrap gap-2 px-3 pt-3" data-date-presets>
+        <Button
+          v-for="preset in props.presets"
+          :key="preset.value"
+          type="button"
+          size="sm"
+          variant="outline"
+          :aria-pressed="preset.value === model"
+          @click="pickPreset(preset.value)"
+        >
+          {{ preset.label }}
+        </Button>
+      </div>
       <DateTimePanel
         v-model="model"
         :mode="props.mode"
         :required="props.required"
         :min="props.min"
         :max="props.max"
+        :disabled-days="props.disabledDays"
+        :disabled-note="props.disabledNote"
         :time-id="String(attrs.id ?? 'dt')"
         @close="open = false"
       />

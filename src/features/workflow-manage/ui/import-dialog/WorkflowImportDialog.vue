@@ -99,7 +99,6 @@ useEventListener(zone, 'drop', (event: DragEvent) => {
       </FormField>
     </form>
     <template #footer>
-      <Button variant="ghost" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button class="max-md:h-11 max-md:flex-1" form="workflow-import" type="submit" :disabled="pending">{{ t('workflow.import.submit') }}</Button>
     </template>
   </Dialog>

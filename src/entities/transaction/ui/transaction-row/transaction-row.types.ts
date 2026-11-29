@@ -8,9 +8,17 @@ export interface TransactionRowProps {
   openable?: boolean
   /** The row names its date and time: off under a day header, which already does. */
   dated?: boolean
+  /** A flat result with no day headers (boards 437954, 409005): the line ends with the day, `Яндекс Go · 17 ноября`. */
+  dayLast?: boolean
   /**
-   * Picking rows on a phone (Ops-1 · 4): a round mark takes the kind's place,
-   * `true` filled. `null` — not picking.
+   * Picking rows (boards 372546, 373452): a box before the icon, `true` ticked. `null` — not picking.
    */
   selected?: boolean | null
+  /** Not picking yet, on a computer: the box shows over the icon on hover (board 373452 note). */
+  pickable?: boolean
+  /**
+   * `compact` — the short row of a card (Home «Recent», a wallet's «Operations»; boards 459404, 386151):
+   * `today · Pyaterochka` under the title, no route, no time, no menu column. `default` — the journal's row.
+   */
+  density?: 'default' | 'compact'
 }

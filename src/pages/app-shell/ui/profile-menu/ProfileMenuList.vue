@@ -1,60 +1,37 @@
 <script setup lang="ts">
+import { ChevronRight } from 'lucide-vue-next'
+
 import { Button } from '@/shared/ui/button'
-import { Separator } from '@/shared/ui/separator'
-import { cn } from '@/shared/lib/utils'
+import { ListRow } from '@/shared/ui/list-row'
+import { Spinner } from '@/shared/ui/spinner'
 
 import type { ProfileEntry } from './use-profile-menu'
 
-/** The rows of the profile menu, one list for the popover and the sheet: a row is a button, never hover-only. */
-defineProps<{
-  vaultName: string
-  vaultEntries: ProfileEntry[]
-  statusEntries: ProfileEntry[]
-  appEntries: ProfileEntry[]
-}>()
+/**
+ * The rows of the profile menu (the mockup's `List row`, Leading=Icon): a round icon, a title over a hint, a chevron
+ * when the row leads further, a spinner while an action in place runs, a rule under every row. Every row has the
+ * same size (Q70). The hover and press fill runs edge to edge of the sheet (owner, Q18 c), never cut at the text.
+ */
+const props = withDefaults(defineProps<{ entries: ProfileEntry[]; compact?: boolean }>(), { compact: false })
+
+const ROW = 'gap-3 rounded-none py-0.5 -mx-4 w-[calc(100%+2rem)] px-4 md:-mx-6 md:w-[calc(100%+3rem)] md:px-6'
 </script>
 
 <template>
-  <div class="grid gap-1" data-profile-menu>
-    <p class="truncate px-2 pt-1 text-sm font-semibold" data-profile-vault>{{ vaultName }}</p>
-    <template v-if="vaultEntries.length">
+  <ul class="grid grid-cols-[minmax(0,1fr)]" data-profile-menu>
+    <li v-for="entry in props.entries" :key="entry.id" class="border-b border-border last:border-b-0">
       <Button
-        v-for="entry in vaultEntries"
-        :key="entry.id"
         variant="ghost"
-        :class="cn('h-auto min-h-11 w-full justify-start gap-3 px-2 py-1.5 text-left text-sm font-normal', entry.destructive && 'text-destructive hover:text-destructive')"
+        size="block"
+        :class="ROW"
+        :aria-busy="entry.busy || undefined"
         :data-profile-item="entry.id"
         @click="entry.run()"
       >
-        <component :is="entry.icon" class="size-4 shrink-0" />
-        <span class="grid min-w-0 flex-1">
-          <span class="truncate">{{ entry.label }}</span>
-          <span v-if="entry.hint" class="truncate text-xs text-muted-foreground">{{ entry.hint }}</span>
-        </span>
+        <ListRow :icon="entry.icon" :title="entry.label" :subtitle="entry.hint" :size="props.compact ? 'default' : 'large'" class="min-w-0 flex-1" />
+        <Spinner v-if="entry.busy" class="size-4.5 shrink-0 text-muted-foreground" />
+        <ChevronRight v-else-if="entry.leads" class="size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Button>
-      <Separator />
-    </template>
-    <template v-for="(group, index) in [statusEntries, appEntries]" :key="index">
-      <Button
-        v-for="entry in group"
-        :key="entry.id"
-        variant="ghost"
-        class="h-auto min-h-11 w-full justify-start gap-3 px-2 py-1.5 text-left text-sm font-normal"
-        :data-profile-item="entry.id"
-        @click="entry.run()"
-      >
-        <component :is="entry.icon" :class="cn('size-4 shrink-0', entry.iconClass ?? 'text-muted-foreground')" />
-        <span class="grid min-w-0 flex-1">
-          <span class="truncate">{{ entry.label }}</span>
-          <span v-if="entry.hint" class="truncate text-xs text-muted-foreground">{{ entry.hint }}</span>
-        </span>
-        <span
-          v-if="entry.count"
-          class="shrink-0 rounded-full bg-destructive px-1.5 text-xs font-medium text-destructive-foreground tabular-nums"
-          data-profile-count
-        >{{ entry.count }}</span>
-      </Button>
-      <Separator v-if="index === 0" />
-    </template>
-  </div>
+    </li>
+  </ul>
 </template>

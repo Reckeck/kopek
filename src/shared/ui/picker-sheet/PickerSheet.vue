@@ -1,22 +1,33 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
-import { Search, X } from 'lucide-vue-next'
-
+import { useResetAfterClose } from '@/shared/lib/close-reset'
 import { AdaptivePanel } from '@/shared/ui/adaptive-panel'
+import { PickerSearch } from '@/shared/ui/picker-search'
 
 /**
  * Choosing one item (Picker, board 1097003): a borderless search row over a hairline, then the
  * list in the default slot (`PickerSection`, `PickerRow`). A bottom sheet on a phone (boards
  * 532847, 532506), a popover under the trigger on a desktop, as wide as the trigger between
  * 320 and 420 px. `searchable: false` drops the search row (a short list). The trigger goes in
- * the `trigger` slot.
+ * the `trigger` slot. `width`: the desktop popover's width classes (a list that sizes itself to its
+ * content up to a maximum). `boundary`: the element the desktop popover keeps inside (a dialog). ↓ in the search field moves to the first row of the list.
  */
-const props = withDefaults(defineProps<{ title: string; searchLabel: string; overlay: string; searchable?: boolean }>(), {
-  searchable: true,
-})
+const props = withDefaults(
+  defineProps<{ title: string; searchLabel: string; overlay: string; width?: string; boundary?: HTMLElement | null; searchable?: boolean }>(),
+  { width: 'w-(--reka-popover-trigger-width) min-w-80 max-w-[420px]', boundary: null, searchable: true },
+)
 const open = defineModel<boolean>('open', { default: false })
 const search = defineModel<string>('search', { default: '' })
-const { t } = useI18n()
+/** Each opening starts with an empty search; the closing list keeps what was typed while it slides away. */
+useResetAfterClose(open, () => (search.value = ''))
+
+/** The first row of the list below the search: a pick row (`aria-pressed`) or a line of a tree. */
+function focusFirstRow(event: KeyboardEvent) {
+  const panel = (event.currentTarget as HTMLElement).closest('[data-slot="popover-content"], [role="dialog"]')
+  const row = panel?.querySelector<HTMLElement>('button[aria-pressed], [data-tree-row]')
+  if (!row) return
+  event.preventDefault()
+  row.focus()
+}
 </script>
 
 <template>
@@ -25,30 +36,12 @@ const { t } = useI18n()
     surface="picker"
     :title="props.title"
     :overlay="props.overlay"
-    width="w-(--reka-popover-trigger-width) min-w-80 max-w-[420px]"
+    :width="props.width"
+    :boundary="props.boundary"
   >
     <template #trigger><slot name="trigger" /></template>
     <template v-if="props.searchable" #header>
-      <div class="flex h-11 shrink-0 items-center gap-2 border-b border-border px-2.5 md:h-9">
-        <Search class="size-4 shrink-0 text-tertiary" aria-hidden="true" />
-        <input
-          v-model="search"
-          type="search"
-          :aria-label="props.searchLabel"
-          :placeholder="props.searchLabel"
-          autocomplete="off"
-          class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
-        />
-        <button
-          type="button"
-          class="grid size-5 shrink-0 place-items-center rounded-full text-tertiary hover:text-foreground"
-          :class="!search && 'invisible'"
-          :aria-label="t('ui.clear')"
-          @click="search = ''"
-        >
-          <X class="size-3.5" aria-hidden="true" />
-        </button>
-      </div>
+      <PickerSearch v-model="search" :label="props.searchLabel" class="shrink-0 px-2.5" @keydown.down="focusFirstRow" />
     </template>
     <slot />
   </AdaptivePanel>

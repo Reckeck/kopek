@@ -3182,6 +3182,7 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "mwt-base",
+ "proptest",
  "rmp-serde",
  "rust_decimal",
  "schemars 1.2.3",

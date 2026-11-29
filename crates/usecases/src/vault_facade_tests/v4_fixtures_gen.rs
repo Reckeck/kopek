@@ -179,6 +179,7 @@ fn old_graph(graph: &str) -> String {
 /// A run asleep at a "Wait for confirmation" node, carrying a graph of version 2.
 fn wait(graph: &str) -> mwt_model::WorkflowWait {
     mwt_model::WorkflowWait {
+        as_of: None,
         id: "wait-1".into(),
         workflow_id: "auto-0".into(),
         run_id: "run-0".into(),

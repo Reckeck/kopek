@@ -5,10 +5,13 @@ import { isFiatCode } from '@/shared/lib/format'
 import { txContactIds, txId, txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockContactSummaries, mockContacts, mockKindsFor, mockTransactionFrom, mockTurnover } from './ledger'
 import { mockDebtTerms } from './catalog'
+import { mockPlanCompany } from './contacts-company'
+import { mockPlanExchanger, mockPlanPerson } from './contacts-kinds'
 import { contactBalancesWithEvents } from './shared-events/view'
 import { applySharedEdit, cascadeSharedDelete, planSharedTxEdit } from './shared-events/ledger-sync'
 import { mockSharedEvents } from './shared-events/state'
 import { periodCommands } from './commands-period'
+import { mockCheckTransaction } from './core-rules'
 import { distributionCommands, prepareDelete, storeEdited } from './planning/distribution'
 import { templateCommands } from './planning/templates'
 import { emitMock } from '../mock-bus'
@@ -51,6 +54,10 @@ export const contactsCommands: MockCommands = {
       })),
       archived: false,
       created_at: new Date().toISOString(),
+      company: mockPlanCompany(null, input.kind, input.name.trim(), input.company),
+      not_duplicates: [],
+      person: mockPlanPerson(null, input.kind, input.person),
+      exchanger: mockPlanExchanger(null, input.kind, input.exchanger),
     }
     mockContacts.push(contact)
     return resolve(contact)
@@ -59,7 +66,11 @@ export const contactsCommands: MockCommands = {
     const input = body as UpdateContactInput
     const contact = mockContacts.find((entry) => entry.id === input.id)
     if (!contact) throw { code: 'MISSING', message: 'contact' }
+    const company = mockPlanCompany(contact, input.contact.kind, input.contact.name.trim(), input.contact.company)
     Object.assign(contact, {
+      company,
+      person: mockPlanPerson(contact, input.contact.kind, input.contact.person),
+      exchanger: mockPlanExchanger(contact, input.contact.kind, input.contact.exchanger),
       name: input.contact.name.trim(),
       kind: input.contact.kind,
       note: input.contact.note,
@@ -154,6 +165,7 @@ export const transactionsCommands: MockCommands = {
         mockBalanceOf,
       ),
     )
+    for (const tx of built) mockCheckTransaction(tx)
     return resolve(built.map(mockPush))
   },
   add_transaction: ({ args }) => {
@@ -162,7 +174,8 @@ export const transactionsCommands: MockCommands = {
     if (input.type === 'convert' && assetKey(input.from.asset as AssetRef) === assetKey(input.to.asset as AssetRef)) {
       return Promise.reject({ code: 'INVALID_INPUT', message: 'a conversion needs two different assets' })
     }
-    const tx = mockPush(mockTransactionFrom(input, priceOf, undefined, mockBalanceOf))
+    const built = mockTransactionFrom(input, priceOf, undefined, mockBalanceOf)
+    const tx = mockPush(built)
     mockLinkProperty(txId(tx), input.common.property_id)
     return resolve(tx)
   },
@@ -204,6 +217,7 @@ export const transactionsCommands: MockCommands = {
     const next = mockTransactionFrom(input.transaction, priceOf, kept, (storeId, symbol) =>
       mockBalanceOf(storeId, symbol, input.id),
     )
+    mockCheckTransaction(next)
     const followed = planSharedTxEdit(input.id, mockTransactions[index], next)
     if (typeof followed === 'string') return Promise.reject({ code: 'INVALID_INPUT', message: followed })
     storeEdited(mockTransactions[index], next)

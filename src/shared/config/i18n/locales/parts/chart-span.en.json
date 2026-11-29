@@ -1,0 +1,14 @@
+{
+  "chartSpan.over": "over {range}",
+  "chartSpan.clear": "Clear the span",
+  "chartSpan.operations": "Operations in the span",
+  "chartSpan.period": "Period…",
+  "chartSpan.pickPeriod": "Chart period",
+  "chartSpan.range": "Chart period",
+  "tour.chartSpan.drag.title": "A span on the chart",
+  "tour.chartSpan.drag.body": "Drag across the chart with the mouse or a finger to pick a span: the change over it and a link to its operations. «×» or Esc clears it, «Period…» sets dates of your own.",
+  "whatsNew.chartSpan.title": "Spans on charts",
+  "whatsNew.chartSpan.drag": "Drag across the net worth, account balance, category, debt or goal chart to pick a span; the card's change and sum then read for it.",
+  "whatsNew.chartSpan.operations": "«Operations in the span ›» opens the operations of those dates: of the chart's account, category or person.",
+  "whatsNew.chartSpan.period": "The 1M · 3M · 1Y · All switch has «Period…»: pick dates of your own in the calendar."
+}

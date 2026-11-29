@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown, Hash } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { Badge } from '@/shared/ui/badge'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
 import { ListRow } from '@/shared/ui/list-row'
+import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
+import { copyText } from '@/shared/lib/clipboard'
 import { formatDateTime } from '@/shared/lib/format'
 import { type MoneyFlow, flowOfAmount } from '@/shared/lib/money-flow'
 
@@ -21,6 +23,24 @@ const props = defineProps<{ row: CryptoOpRow }>()
 const { t } = useI18n()
 
 const title = computed(() => opTitle(props.row, t))
+const expanded = ref(false)
+const openAction = useOpenAction()
+const copyAmount = useCopyAmountAction()
+/** A right click (a long press on touch): open the chain under the row, copy its sum, copy its hash or fill id. */
+const actions = () => {
+  const leg = props.row.legs[0]
+  return [
+    { ...openAction(() => (expanded.value = !expanded.value)), label: t(expanded.value ? 'actions.close' : 'actions.open') },
+    { ...copyAmount(leg ? legAmount(leg) : 0, { currency: leg?.symbol }), hidden: !leg },
+    {
+      id: 'copy-reference',
+      label: t(props.row.exchange ? 'cryptoTrack.operations.copyFill' : 'cryptoTrack.operations.copyHash'),
+      icon: Hash,
+      hidden: !props.row.reference,
+      run: () => void copyText(props.row.reference ?? ''),
+    },
+  ]
+}
 const incoming = computed(() => props.row.legs[0]?.direction === 'in')
 /** The other side: the contact when one is known, else its address, with the direction's word. */
 const other = computed(() => {
@@ -38,7 +58,8 @@ const reference = computed(() =>
 </script>
 
 <template>
-  <Collapsible v-slot="{ open }" :data-crypto-op="props.row.id">
+  <RowMenu :actions="actions" :sheet="{ title, description: subtitle }">
+  <Collapsible v-slot="{ open }" v-model:open="expanded" :data-crypto-op="props.row.id">
     <CollapsibleTrigger class="flex w-full items-center gap-2 px-1 text-left" data-crypto-op-open>
       <ListRow class="min-w-0 flex-1" :title="title" :subtitle="subtitle" :icon="cryptoOpIcon(props.row)">
         <template #value>
@@ -73,4 +94,5 @@ const reference = computed(() =>
       </div>
     </CollapsibleContent>
   </Collapsible>
+  </RowMenu>
 </template>

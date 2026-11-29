@@ -1,0 +1,6 @@
+{
+  "rule.say.transferToContact": " → {name}",
+  "whatsNew.rulePanel.title": "Rules: transfers to people and companies",
+  "whatsNew.rulePanel.contact": "In a rule's «Then → Transfer», the «Where» row offers «People and companies» besides your accounts: the rule sends the money to that person or company.",
+  "whatsNew.rulePanel.steady": "The rule panel no longer jumps: every row is one line, a long name ends in «…», the rule's sentence always takes three lines and «Save» stays in place."
+}

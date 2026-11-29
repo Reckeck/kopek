@@ -64,7 +64,7 @@ function later() {
         <Button v-if="primaryLabel" size="sm" :loading="restart.isPending.value" @click="run(view.action, view.url)">
           {{ primaryLabel }}
         </Button>
-        <Button size="sm" variant="ghost" @click="later">{{ t('update.action.later') }}</Button>
+        <Button size="sm" variant="outline" @click="later">{{ t('update.action.later') }}</Button>
       </div>
     </AlertDescription>
   </Alert>

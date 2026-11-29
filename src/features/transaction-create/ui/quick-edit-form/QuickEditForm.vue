@@ -1,0 +1,141 @@
+<script setup lang="ts">
+import { computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+import { byUsage, useFrequentCategory } from '@/entities/category'
+import { MoneyInput } from '@/entities/currency'
+import { useCategories } from '@/shared/api/queries'
+import { type CategoryOption, categoryOptions } from '@/shared/lib/categories'
+import type { FieldError } from '@/shared/lib/form'
+import { useIsPhone } from '@/shared/lib/phone'
+import { DateTimePicker } from '@/shared/ui/date-time-picker'
+import { FormField } from '@/shared/ui/form-field'
+
+import { quickAssetStoreId, type QuickField, type QuickFormState } from '../../lib/quick-form'
+import { useQuickAsset } from '../../model/use-quick-asset'
+import { useAmountCurrency } from '../../model/use-amount-currency'
+import { AccountRefPicker } from '../account-ref-picker'
+import { TransferSideField } from '../transfer-side'
+import KindRow from './KindRow.vue'
+import TextRow from './TextRow.vue'
+
+/**
+ * «Изменить операцию» (boards 466664, 467189): the same operation, every field a line — the amount on
+ * top (the hero a tap opens the keyboard of, the box on a desktop), then «Вид», the wallet or the two
+ * sides of a transfer, the category, whom, the date and time, the note; the rare fields come in `#more`
+ * as the last line. Errors stay under the line (rule 13). A transfer's sides pick a wallet or a person / company
+ * (Q77); «Кому» / «От кого» of an expense or an income is the counterparty picker (`#counterparty`), the free-text
+ * payee a line under it. An exchange keeps the quick form. `asset` is what the operation is written in (its own while
+ * the wallet stays); on cash or an unbound bank account its currency can be changed with the chips (Q71).
+ */
+defineSlots<{
+  category(props: { options: CategoryOption[]; invalid: boolean }): unknown
+  /** «Кому» / «От кого» of an expense or an income: the contact picker (Q77, owner 29.11 «кому не селект»). */
+  counterparty(props: { label: string }): unknown
+  /** «Люди и компании» of a transfer side's picker, as in `QuickForm`. */
+  contact(props: { side: 'from' | 'to'; search: string; picked: string; pick: (id: string) => void; close: () => void }): unknown
+  more(): unknown
+}>()
+const props = defineProps<{ errors: Partial<Record<QuickField, FieldError | undefined>>; asset?: AssetRef | null }>()
+const form = defineModel<QuickFormState>('form', { required: true })
+const payee = defineModel<string>('payee', { default: '' })
+const { t } = useI18n()
+const phone = useIsPhone()
+
+type EditKind = 'payment' | 'topup' | 'transfer'
+const kind = computed<EditKind>({
+  get: () => (form.value.kind === 'convert' ? 'transfer' : form.value.kind),
+  set: (value) => {
+    form.value.kind = value
+  },
+})
+const transfer = computed(() => kind.value === 'transfer')
+const categories = useCategories()
+const GROUPS = { payment: ['daily', 'fixed', 'savings'], topup: ['income', 'savings'] } as const
+const usage = useFrequentCategory(() => (form.value.kind === 'topup' ? 'topup' : 'payment')).usage
+const options = computed(() =>
+  kind.value === 'transfer' ? [] : byUsage(categoryOptions(categories.data.value, t, GROUPS[kind.value]), usage.value),
+)
+// A category of the other kind does not carry over.
+watch(options, (list) => {
+  const kept = form.value.categories.filter((key) => list.some((option) => option.value === key))
+  if (kept.length !== form.value.categories.length) form.value.categories = kept
+})
+const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value))
+const amountAsset = computed(() => props.asset ?? walletAsset.value)
+const assetCode = computed({ get: () => form.value.assetCode, set: (code: string) => (form.value.assetCode = code) })
+const chips = useAmountCurrency(() => quickAssetStoreId(form.value), assetCode, () => amountAsset.value?.symbol)
+// The amount's currency button (Q98): cash or an unbound bank account change it; otherwise it only shows it.
+const picksCurrency = computed(() => !transfer.value && chips.shown.value)
+const amountCode = computed({
+  get: () => (picksCurrency.value ? chips.picked.value : (amountAsset.value?.symbol ?? '')),
+  set: (code: string) => {
+    if (picksCurrency.value) chips.picked.value = code
+  },
+})
+const moment = computed({
+  get: () => form.value.timestamp,
+  set: (value: string | null) => {
+    form.value.timestamp = value ?? ''
+  },
+})
+</script>
+
+<template>
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-2" data-quick-edit>
+    <FormField :error="props.errors.amount ?? undefined">
+      <MoneyInput
+        id="quick-amount"
+        v-model:amount="form.amount"
+        v-model:currency="amountCode"
+        :size="phone ? 'hero' : 'box'"
+        :calculator="false"
+        :fixed="!picksCurrency"
+        :preferred="chips.codes.value"
+        :invalid="Boolean(props.errors.amount)"
+        :aria-label="t('form.sum')"
+        data-quick-amount
+      />
+    </FormField>
+    <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border">
+      <KindRow v-model="kind" />
+      <template v-if="transfer">
+        <TransferSideField id="quick-store" v-model:form="form" side="from" variant="row" :label="t('quickAdd.from')" :error="props.errors.storeId ?? undefined">
+          <template #contact="scope"><slot name="contact" side="from" v-bind="scope" /></template>
+        </TransferSideField>
+        <TransferSideField id="quick-to-store" v-model:form="form" side="to" variant="row" :label="t('quickAdd.to')" :error="props.errors.toStoreId ?? undefined">
+          <template #contact="scope"><slot name="contact" side="to" v-bind="scope" /></template>
+        </TransferSideField>
+      </template>
+      <FormField v-else :error="props.errors.storeId ?? undefined" class="gap-0">
+        <AccountRefPicker
+          id="quick-store"
+          v-model="form.storeId"
+          variant="row"
+          :row-label="t('quickAdd.accountRow')"
+          :placeholder="t(kind === 'topup' ? 'quickAdd.toWhich' : 'quickAdd.fromWhich')"
+          :invalid="Boolean(props.errors.storeId)"
+          :topup-on="kind === 'topup' ? form.timestamp : undefined"
+        />
+      </FormField>
+      <FormField v-if="!transfer" :error="props.errors.category ?? undefined" class="gap-0">
+        <slot name="category" :options="options" :invalid="Boolean(props.errors.category)" />
+      </FormField>
+      <template v-if="!transfer">
+        <slot name="counterparty" :label="t(kind === 'topup' ? 'quickAdd.fromWhomRow' : 'quickAdd.toWhomRow')" />
+        <TextRow
+          id="quick-payee"
+          v-model="payee"
+          :label="t(kind === 'topup' ? 'quickAdd.payerTextRow' : 'quickAdd.payeeTextRow')"
+          :placeholder="t('quickAdd.payeeTextHint')"
+          :maxlength="120"
+        />
+      </template>
+      <FormField :error="props.errors.timestamp ?? undefined" class="gap-0">
+        <DateTimePicker id="quick-date" v-model="moment" mode="datetime" required :row-label="t('quickAdd.dateRow')" :invalid="Boolean(props.errors.timestamp)" />
+      </FormField>
+      <TextRow id="quick-note" v-model="form.note" :label="t('quickAdd.note')" :placeholder="t('quickAdd.notePlaceholder')" />
+      <slot name="more" />
+    </div>
+  </div>
+</template>

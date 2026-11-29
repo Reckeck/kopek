@@ -28,7 +28,7 @@ function recognize() {
   <Dialog
     v-model:open="open"
     overlay="crypto-token-review"
-    size="confirm"
+    size="sheet"
     :title="t('cryptoTrack.review.title', { symbol: props.row?.symbol ?? '' })"
     :description="t('cryptoTrack.review.description')"
   >
@@ -48,10 +48,10 @@ function recognize() {
       </div>
     </div>
     <template #footer>
-      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button :loading="confirm.isPending.value" :disabled="confirm.isPending.value" data-review-confirm @click="recognize">
         {{ t('cryptoTrack.quarantine.recognize') }}
       </Button>
+      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
   </Dialog>
 </template>

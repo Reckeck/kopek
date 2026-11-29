@@ -1,4 +1,4 @@
-import { categoryKeyLabel } from '@/shared/lib/categories'
+import { categoriesText } from '@/shared/lib/categories'
 import { formatMoney } from '@/shared/lib/format'
 import { txKind, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 
@@ -13,10 +13,10 @@ export function savedText(tx: Transaction, categories: Category[] | undefined, t
   const leg = txPrincipalLegs(tx)[0]
   // money: plain — the toast after a save is text
   const amount = leg ? formatMoney(Math.abs(Number(leg.amount)), { currency: leg.asset.symbol }) : ''
-  const category = txMeta(tx).categories[0]
+  const keys = txMeta(tx).categories
   const what = [
     [said === 'other' ? '' : t(`tx.kindTab.${kind}`), amount].filter(Boolean).join(' '),
-    category ? categoryKeyLabel(category, categories, t) : '',
+    keys.length ? categoriesText(keys, categories, t) : '',
   ]
     .filter(Boolean)
     .join(' · ')

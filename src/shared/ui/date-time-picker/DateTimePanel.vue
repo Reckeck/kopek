@@ -7,11 +7,11 @@ import { clampToDateBounds } from '@/shared/lib/limits'
 import { activeLocale } from '@/shared/lib/locale'
 import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/calendar'
+import { MonthGrid } from '@/shared/ui/month-grid'
 import { TimeInput } from '@/shared/ui/time-input'
 
 import type { DateTimePickerProps } from './date-time-picker.types'
 import { boundedDate, fromParts, nowValue, timeOf, toCalendarDate } from './date-value'
-import MonthGrid from './MonthGrid.vue'
 
 /** The calendar, clock and «today / clear / done» row of the date picker; the same in a popover and a sheet. */
 const props = defineProps<DateTimePickerProps & { timeId: string }>()
@@ -22,6 +22,10 @@ const { t } = useI18n()
 const value = computed(() => model.value ?? '')
 const day = computed(() => toCalendarDate(value.value))
 const time = computed(() => timeOf(value.value))
+const disabled = computed(() => new Set(props.disabledDays ?? []))
+// One function for the calendar's whole life: reka reads `isDateDisabled` once, the set behind it may arrive later.
+const isDisabled = (date: DateValue) => disabled.value.has(date.toString())
+const dayNote = (date: DateValue) => (isDisabled(date) ? props.disabledNote : undefined)
 const weekStartsOn = computed(() => (activeLocale.value.startsWith('en') ? 0 : 1))
 
 function pickDay(picked: DateValue | undefined) {
@@ -55,14 +59,14 @@ function clear() {
 
 <template>
   <div>
-    <MonthGrid
-      v-if="props.mode === 'month'"
-      :value="value"
-      :locale="activeLocale"
-      :min="clampToDateBounds(props.min, 'min')"
-      :max="clampToDateBounds(props.max, 'max')"
-      @pick="pickMonth"
-    />
+    <div v-if="props.mode === 'month'" class="w-[20.5rem] max-w-full p-3">
+      <MonthGrid
+        :model-value="value"
+        :min="clampToDateBounds(props.min, 'min').slice(0, 7)"
+        :max="clampToDateBounds(props.max, 'max').slice(0, 7)"
+        @pick="pickMonth"
+      />
+    </div>
     <Calendar
       v-else
       :model-value="day"
@@ -70,6 +74,8 @@ function clear() {
       :week-starts-on="weekStartsOn"
       :min-value="boundedDate(props.min, 'min')"
       :max-value="boundedDate(props.max, 'max')"
+      :is-date-disabled="isDisabled"
+      :day-note="dayNote"
       layout="month-and-year"
       @update:model-value="pickDay"
     />
@@ -83,10 +89,10 @@ function clear() {
       />
     </div>
     <div class="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
-      <Button variant="ghost" size="sm" @click="setNow">
+      <Button variant="outline" size="sm" @click="setNow">
         {{ props.mode === 'datetime' ? t('ui.now') : props.mode === 'month' ? t('ui.thisMonth') : t('ui.today') }}
       </Button>
-      <Button v-if="!props.required && value" variant="ghost" size="sm" class="text-muted-foreground" @click="clear">
+      <Button v-if="!props.required && value" variant="outline" size="sm" class="text-muted-foreground" @click="clear">
         {{ t('ui.clear') }}
       </Button>
       <Button v-if="props.mode === 'datetime'" size="sm" @click="emit('close')">{{ t('ui.done') }}</Button>

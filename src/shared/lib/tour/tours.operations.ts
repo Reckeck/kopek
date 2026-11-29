@@ -46,36 +46,60 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
   transactions: operations([
     { target: 'tx-filter', key: 'transactions.filter', side: 'bottom' },
     { target: 'section-content', key: 'transactions.list', side: 'top' },
+    // Shown only when the list has them: a result by month, a distributed income, a chain.
+    { target: 'tx-result', key: 'transactions.result', side: 'bottom' },
+    { target: 'tx-parts', key: 'transactions.parts', side: 'bottom' },
+    { target: 'tx-chain', key: 'transactions.chain', side: 'bottom' },
+    // Shown while an operation's or a chain's card is open beside the list (Q79).
+    { target: 'tx-card-chain', key: 'transactions.chainAttach', side: 'left' },
+    { target: 'tx-chain-add', key: 'transactions.chainAdd', side: 'left' },
   ]),
   'transactions-calendar': operations([
-    { target: 'section-content', key: 'transactionsCalendar.content', side: 'top' },
-    { target: 'calendar-balance', key: 'transactionsCalendar.balance', side: 'bottom' },
+    { target: 'calendar-grid', key: 'transactionsCalendar.content', side: 'bottom' },
+    { target: 'calendar-metric', key: 'transactionsCalendar.metric', side: 'bottom' },
+    // Shown only while a day is open: its panel.
+    { target: 'calendar-day', key: 'transactionsCalendar.day', side: 'left' },
+    { target: 'calendar-balance', key: 'transactionsCalendar.balance', side: 'left' },
+    // Shown only when the open day has my part of a shared event someone else paid (Q101).
+    { target: 'calendar-shares', key: 'transactionsCalendar.shares', side: 'left' },
   ]),
   'transactions-bonuses': operations([{ target: 'bonuses-cashback', key: 'bonuses.cashback', side: 'top' }]),
   'crypto-operations': operations([{ target: 'crypto-operations', key: 'cryptoOperations.list', side: 'top' }]),
   automations: workflows([
     { target: 'automations-create', key: 'automationsMine.create', side: 'bottom' },
     { target: 'automations-import', key: 'automationsMine.import', side: 'bottom' },
+    // «Правила и схемы» (Q33): one list, a row opens its card in the panel; the lessons at the end.
+    { target: 'automations-list', key: 'fewerPages.mineList', side: 'top' },
+    // Q103: «Счёт: …» narrows the list to one account and its sub-accounts.
+    { target: 'automations-account-filter', key: 'accountAutomations.filter', side: 'bottom' },
+    // Q62, Q88: «Задним числом…» in a row's and a card's menu.
+    { target: 'automations-list', key: 'backdate.tourMenu', side: 'top' },
+    // Q65: «Премия раз в квартал» in «Зарплата»; shown only while that form is open.
+    { target: 'salary-bonus', key: 'salaryBonus.switch', side: 'top' },
+    // Q76: «От кого» — the employer of the whole salary; shown only while that form is open.
+    { target: 'salary-employer', key: 'salaryEmployer.field', side: 'top' },
+    { target: 'workflow-lessons', key: 'workflows.lessons', side: 'top' },
   ]),
+  'automation-rule': [
+    { target: 'rule-when', key: 'rule.when', side: 'bottom' },
+    { target: 'rule-then', key: 'rule.then', side: 'top' },
+    { target: 'rule-summary', key: 'rule.summary', side: 'top' },
+    { target: 'rule-actions', key: 'rule.actions', side: 'top' },
+  ],
   'automations-journal': workflows([
     { target: 'automations-journal', key: 'workflows.runs', side: 'top' },
     { target: 'journal-confirm', key: 'workflows.questions', side: 'left' },
     { target: 'workflow-queue', key: 'workflows.queue', side: 'top' },
   ]),
-  'automations-workflows': workflows([
-    { target: 'workflow-lessons', key: 'workflows.lessons', side: 'bottom' },
-    { target: 'workflow-new', key: 'workflows.new', side: 'left' },
-    { target: 'workflow-vars-open', key: 'workflows.vars', side: 'left' },
-  ]),
-  'automations-reminders': planning([{ target: 'section-content', key: 'planningReminders.content', side: 'top' }]),
+  // «Регулярные › Напоминания» (Q33): the reminders and «Новое».
+  'automations-reminders': [{ target: 'reminder-new', key: 'planningReminders.content', side: 'bottom' }],
   'automations-alerts': planning([{ target: 'section-content', key: 'planningAlerts.content', side: 'top' }]),
-  'automations-sources': planning([
-    { target: 'section-content', key: 'planningSources.content', side: 'top' },
+  'automation-source': [
     { target: 'source-url', key: 'planningSources.url', side: 'bottom' },
     { target: 'source-picker', key: 'planningSources.picker', side: 'top' },
     { target: 'source-method', key: 'planningSources.method', side: 'top' },
     { target: 'source-test', key: 'planningSources.test', side: 'top' },
     { target: 'source-uses', key: 'planningSources.uses', side: 'top' },
-  ]),
+  ],
   'workflow-new': WORKFLOW_EDITOR,
 }

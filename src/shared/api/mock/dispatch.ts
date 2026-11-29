@@ -4,6 +4,7 @@ import { mockCategories, mockTransactionFrom } from './ledger'
 import { mockPlanning } from './planning'
 import { mockWorkflows } from './workflows'
 import { appSettingsOutsideCommands, notificationsCommands, vaultCommands } from './commands-app'
+import { categoryCommands } from './commands-categories'
 import { devReportCommands } from './commands-dev'
 import { bybitImportStagingCommands, exchangeAccountsCommands, exchangeReadOnlyCommands } from './commands-exchange'
 import { attachmentCommands } from './commands-attachments'
@@ -19,7 +20,9 @@ import { cryptoTokensCommands } from './commands-crypto-tokens'
 import { cryptoTransitionCommands } from './commands-crypto-transition'
 import { cryptoWipeCommands } from './commands-crypto-wipe'
 import { contactsCommands, transactionsCommands } from './commands-ledger'
+import { contactsCompanyCommands } from './commands-contacts-company'
 import { loyaltyDepositCommands } from './commands-loyalty'
+import { depositCommands } from './commands-deposit'
 import { sharedEventCommands } from './commands-shared-events'
 import { sharedMoneyCommands } from './commands-shared-money'
 import { sharedSettleCommands } from './commands-shared-settle'
@@ -27,6 +30,8 @@ import { ratesCommands } from './commands-rates'
 import { updatesCommands } from './commands-updates'
 import { sourcesCommands } from './commands-sources'
 import { storeTreeCommands } from './commands-store-tree'
+import { groupOnlyCommands } from './commands-group-only'
+import { storeCurrencyCommands } from './commands-store-currency'
 import { valuationCommands } from './commands-valuation'
 import { vehicleCommands } from './commands-vehicle'
 import { syncCommands } from './commands-sync'
@@ -52,6 +57,7 @@ import { mockScenario } from './scenario'
 /** Every command the browser mock answers, by name. */
 const MOCK_COMMANDS: MockCommands = {
   ...vaultCommands,
+  ...categoryCommands,
   ...vaultFilesCommands,
   ...vaultBackupsCommands,
   ...vaultPasswordCommands,
@@ -61,6 +67,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...notificationsCommands,
   ...appSettingsOutsideCommands,
   ...contactsCommands,
+  ...contactsCompanyCommands,
   ...transactionsCommands,
   ...bulkCommands,
   ...attachmentCommands,
@@ -68,10 +75,13 @@ const MOCK_COMMANDS: MockCommands = {
   ...bybitImportStagingCommands,
   ...walletsCommands,
   ...storeTreeCommands,
+  ...groupOnlyCommands,
+  ...storeCurrencyCommands,
   ...vehicleCommands,
   ...valuationCommands,
   ...overviewCommands,
   ...loyaltyDepositCommands,
+  ...depositCommands,
   ...sharedEventCommands,
   ...sharedSettleCommands,
   ...sharedMoneyCommands,
@@ -100,7 +110,13 @@ const MOCK_COMMANDS: MockCommands = {
 
 /** What still answers in the `error` scenario: enough to unlock and reach the screen. */
 const BOOT_COMMANDS = new Set(
-  Object.keys({ ...vaultCommands, ...vaultFilesCommands, ...appSettingsOutsideCommands, ...notificationsCommands }),
+  Object.keys({
+    ...vaultCommands,
+    ...categoryCommands,
+    ...vaultFilesCommands,
+    ...appSettingsOutsideCommands,
+    ...notificationsCommands,
+  }),
 )
 
 export function mock(cmd: string, rawArgs?: Record<string, unknown>): Promise<unknown> {

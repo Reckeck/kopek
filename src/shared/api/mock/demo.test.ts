@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { txKind, txMeta } from '@/shared/lib/transactions'
+
 import { demoTransactions } from './demo'
 
 describe('demoTransactions', () => {
@@ -28,5 +30,18 @@ describe('demoTransactions', () => {
     const utcMonth = now.toISOString().slice(0, 7)
     if (`${now.getFullYear()}-${now.getMonth()}` === `${now.getUTCFullYear()}-${now.getUTCMonth()}`)
       for (const stamp of recent) expect(stamp.toISOString().slice(0, 7)).toBe(utcMonth)
+  })
+
+  it('seeds a plain chain and an exchange chain with a funding move and an unrelated operation', () => {
+    const flows = new Map<string, Transaction[]>()
+    for (const tx of demoTransactions()) {
+      const flow = txMeta(tx).flow_id
+      if (flow) flows.set(flow, [...(flows.get(flow) ?? []), tx])
+    }
+    const [plain, exchange] = ['mock-flow-cash-out', 'mock-flow-rub-usdt'].map((id) =>
+      (flows.get(id) ?? []).map(txKind),
+    )
+    expect(plain).toEqual(['transfer', 'payment'])
+    expect(exchange).toEqual(['transfer', 'convert', 'payment'])
   })
 })

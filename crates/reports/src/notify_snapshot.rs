@@ -178,6 +178,8 @@ impl NotificationSnapshot {
         } else {
             body.to_string()
         };
+        // A snapshot written by an older build may hold a link of a merged page.
+        let link = link.as_deref().map(mwt_base::routes::current_link);
         notice(category, key.to_string(), title, body, link, at.to_string())
     }
 }
@@ -218,7 +220,7 @@ pub fn notification_snapshot(
                 category,
                 title: notice_title(category, ru).to_string(),
                 body: reminder.text.clone(),
-                link: Some(mwt_base::routes::AUTOMATIONS_REMINDERS.into()),
+                link: Some(mwt_base::routes::REGULAR_REMINDERS.into()),
                 at: at.clone(),
             });
             let Some(next) = reminder

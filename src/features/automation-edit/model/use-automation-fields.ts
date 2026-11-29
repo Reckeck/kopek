@@ -9,6 +9,7 @@ export function useAutomationFields() {
   const active = ref(true)
   const scheduleKind = ref<ScheduleKind>('monthly')
   const day = ref('1')
+  const quarterMonth = ref('')
   const weekday = ref('0')
   const everyDays = ref('7')
   const startsAt = ref('')
@@ -20,6 +21,7 @@ export function useAutomationFields() {
     active.value = fields.active
     scheduleKind.value = fields.scheduleKind
     day.value = fields.day
+    quarterMonth.value = fields.quarterMonth
     weekday.value = fields.weekday
     everyDays.value = fields.everyDays
     startsAt.value = fields.startsAt
@@ -31,6 +33,7 @@ export function useAutomationFields() {
     active: active.value,
     scheduleKind: scheduleKind.value,
     day: day.value,
+    quarterMonth: quarterMonth.value,
     weekday: weekday.value,
     everyDays: everyDays.value,
     startsAt: startsAt.value,

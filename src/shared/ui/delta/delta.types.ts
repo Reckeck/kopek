@@ -5,4 +5,8 @@ export interface DeltaProps {
   text?: string
   /** For a figure where a rise is bad (expenses): flips which direction is green. */
   inverse?: boolean
+  /** A pill (Chart/Delta of the boards: 11 Medium, padding 2/6, soft fill by tone) instead of bare text. */
+  chip?: boolean
+  /** A change smaller than this, in absolute value, reads as neutral (`+2 %` in a muted pill). */
+  calm?: number
 }

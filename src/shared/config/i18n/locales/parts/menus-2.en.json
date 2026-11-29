@@ -1,0 +1,13 @@
+{
+  "entityDelete.goal": "The goal goes away with its files and links. Money set aside stays in the wallets. You can bring it back with «Undo» in the notice.",
+  "entityDelete.reminder": "The reminder goes away. It cannot be brought back.",
+  "entityDelete.alert": "The alert goes away. It cannot be brought back.",
+  "entityDelete.workflow": "The scheme is deleted. Operations it already made stay. It cannot be brought back.",
+  "entityDelete.automation": "The rule is deleted. Operations it already made stay. It cannot be brought back.",
+  "tx.menu.copyAmount": "Copy amount",
+  "tx.menu.amountCopied": "Amount copied",
+  "cryptoTrack.operations.copyHash": "Copy hash",
+  "cryptoTrack.operations.copyFill": "Copy fill id",
+  "budgetCategory.allOperations": "All operations of the category",
+  "budgetWhere.allMoves": "All transfers of the month"
+}

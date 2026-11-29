@@ -8,7 +8,8 @@ import type { EmptyStateProps } from './empty-state.types'
 
 /**
  * The one empty state of the app: what is missing, what will be here, and the
- * button that starts it (default slot). Built on shadcn `Empty`.
+ * button that starts it (default slot). A description with a `<Money>` in it goes in the `description` slot.
+ * Built on shadcn `Empty`.
  */
 const props = withDefaults(defineProps<EmptyStateProps>(), {
   title: undefined,
@@ -21,13 +22,15 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Empty :class="cn('border border-solid border-border bg-card', props.compact ? 'gap-3 p-4 md:p-6' : 'p-6 md:p-8')">
+  <Empty :class="cn(props.compact ? 'gap-3 p-4 md:p-6' : 'border border-solid border-border bg-card p-6 md:p-8')">
     <EmptyHeader>
       <EmptyMedia v-if="props.icon" variant="icon" class="size-14 rounded-full">
         <component :is="props.icon" />
       </EmptyMedia>
       <EmptyTitle class="text-base">{{ props.title ?? t('ui.empty') }}</EmptyTitle>
-      <EmptyDescription v-if="props.description">{{ props.description }}</EmptyDescription>
+      <EmptyDescription v-if="props.description || $slots.description">
+        <slot name="description">{{ props.description }}</slot>
+      </EmptyDescription>
     </EmptyHeader>
     <EmptyContent v-if="$slots.default">
       <div class="flex flex-wrap items-center justify-center gap-2">

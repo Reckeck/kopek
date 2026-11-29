@@ -10,6 +10,7 @@
 
 import { type MockCommands, resolve } from './core'
 import { ACCOUNT } from './crypto-operations-seed'
+import { positionsValueHistory } from './crypto-positions-history'
 
 const ETH = 'ethereum|native'
 const USDC = 'ethereum|0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
@@ -164,4 +165,12 @@ const positions: CryptoPositionView[] = [
 
 export const cryptoPositionsCommands: MockCommands = {
   crypto_list_positions: () => resolve(positions),
+  crypto_positions_value_history: ({ args }) =>
+    resolve(
+      positionsValueHistory(
+        positions,
+        args?.positionId as string | undefined,
+        `${new Date().toISOString().slice(0, 19)}Z`,
+      ),
+    ),
 }

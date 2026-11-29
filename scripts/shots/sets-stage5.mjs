@@ -137,7 +137,7 @@ export const stage5 = [
   },
   {
     name: 'auto-import',
-    route: '/automations/workflows',
+    route: '/automations',
     steps: [
       { click: '[data-workflow-import]' },
       { wait: 500 },

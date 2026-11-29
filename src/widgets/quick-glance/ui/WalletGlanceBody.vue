@@ -3,10 +3,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Money } from '@/entities/currency'
+import { StoreBadge } from '@/entities/store'
 import { formatDayMonthShort } from '@/shared/lib/format'
-import { getStoreIcon, storeIcon } from '@/shared/lib/store-icons'
+import { getStoreIcon } from '@/shared/lib/store-icons'
 import { txLegForStore, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
+import { IconBadge } from '@/shared/ui/icon-badge'
 import { Separator } from '@/shared/ui/separator'
+import { StoreDot } from '@/shared/ui/store-dot'
 
 import { useWalletGlance } from '../model/use-wallet-glance'
 import type { WalletGlanceBodyProps } from '../quick-glance.types'
@@ -39,14 +42,13 @@ const recent = computed(() =>
   }),
 )
 
-const icon = computed(() => (glance.store.value ? storeIcon(glance.store.value) : getStoreIcon('bank')))
+const fallbackIcon = getStoreIcon('bank')
 </script>
 
 <template>
   <div class="flex items-start gap-3">
-    <span class="grid size-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-      <component :is="icon" class="size-4" aria-hidden="true" />
-    </span>
+    <StoreBadge v-if="glance.store.value" :store="glance.store.value" size="sm" />
+    <IconBadge v-else :icon="fallbackIcon" size="sm" />
     <div class="flex min-w-0 flex-1 flex-col">
       <b class="truncate">{{ props.name }}</b>
       <span v-if="subtitle" class="truncate text-xs text-muted-foreground">{{ subtitle }}</span>
@@ -55,7 +57,7 @@ const icon = computed(() => (glance.store.value ? storeIcon(glance.store.value) 
   </div>
   <div v-if="glance.children.value.length" class="grid grid-cols-2 gap-2">
     <div v-for="child in glance.children.value" :key="child.store.id" class="flex min-w-0 flex-col rounded-lg border px-2.5 py-2">
-      <span class="truncate text-xs text-muted-foreground">{{ child.store.name }}</span>
+      <span class="truncate text-xs text-muted-foreground"><StoreDot :store-id="child.store.id" />{{ child.store.name }}</span>
       <b class="tabular-nums"><Money :amount="child.subtree_base" :currency="glance.currency.value" /></b>
     </div>
   </div>

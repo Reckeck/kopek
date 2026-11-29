@@ -46,7 +46,7 @@ const why = computed(() => {
 
 function toWallets() {
   open.value = false
-  void router.push({ name: 'stores' })
+  void router.push({ name: 'money-wealth' })
 }
 </script>
 

@@ -1,0 +1,23 @@
+{
+  "automations.status.cancelled": "отменено",
+  "journalRun.answeredNo": "пропущено — вы ответили «нет»",
+  "journalRun.dropped.off": "пропущено: правило было выключено",
+  "journalRun.dropped.node_removed": "пропущено: шаг удалён из правила",
+  "journalRun.dropped.rate_limit": "пропущено: слишком много запусков за час",
+  "journalRun.dropped.skipped": "пропущено",
+  "journalRun.skippedBecause": "пропущено: {reason}",
+  "journalRun.noMoney": "пропущено: не хватило денег",
+  "journalRun.unmet": "пропущено: условие не выполнено",
+  "journalRun.error": "ошибка: {reason}",
+  "journalRun.recorded": "записано {date} · задним числом",
+  "journalRun.forDay": "за {date}",
+  "journalRun.open": "Открыть",
+  "journalRun.openTx": "Открыть операцию",
+  "journalRun.openQuestion": "Ответить «Записать?»",
+  "journalRun.openRule": "Открыть правило",
+  "automations.journal.shows.done": "Выполнено",
+  "automations.journal.shows.skipped": "Пропущено",
+  "whatsNew.journalLinks.title": "Журнал ведёт к операциям",
+  "whatsNew.journalLinks.open": "Строка журнала ведёт дальше: к операции, которую записал запуск, к вопросу «Записать?» или к правилу; правый клик — меню с тем же.",
+  "whatsNew.journalLinks.skipped": "Отменённые, пропущенные и отклонённые запуски тоже остаются в журнале — с причиной; на странице журнала есть фильтр «Выполнено / Пропущено»."
+}

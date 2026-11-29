@@ -10,6 +10,8 @@ export interface NavSection {
   root: string
   /** Every route name that belongs to the section (the active state matches these). */
   routes: readonly string[]
+  /** Routes drawn at the root's level, one switch away from it (the operations calendar): no Back, the «+» stays. */
+  tops?: readonly string[]
 }
 
 /** The five sections (spec D4) and the route names under each; names and paths are unchanged. */
@@ -20,42 +22,61 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     icon: List,
     key: 'nav.section.operations',
     root: 'transactions',
-    routes: ['transactions', 'transactions-calendar', 'transactions-bonuses', 'crypto-operations'],
+    // The calendar, the bonuses and the crypto operations are its `?view=` (Q49): the phone's bar has no Back there.
+    routes: ['transactions'],
   },
   {
     id: 'budget',
     icon: ChartPie,
     key: 'nav.section.budget',
     root: 'money',
-    routes: ['money', 'money-month', 'money-plan', 'money-where', 'money-calculator', 'money-health'],
+    routes: ['money', 'money-pace', 'money-category', 'money-goal', 'money-where', 'money-regular', 'money-categories'],
   },
   {
     id: 'people',
     icon: Users,
     key: 'nav.section.people',
     root: 'contacts',
-    routes: ['contacts', 'money-together', 'money-together-event'],
+    routes: ['contacts', 'people-contact', 'people-contact-requisites', 'money-together', 'money-together-event'],
   },
   {
     id: 'capital',
     icon: TrendingUp,
     key: 'nav.section.capital',
-    root: 'stores',
-    routes: ['stores', 'wallet', 'wallet-settings', 'money-wealth', 'money-investments', 'crypto-positions'],
+    root: 'money-wealth',
+    routes: [
+      'money-wealth',
+      'wallet',
+      'capital-crypto',
+      'crypto-positions',
+      'capital-asset',
+      'capital-position',
+      // The crypto module hidden (owner, Q17): its explain screen sits in Capital, like the module's screens.
+      'crypto-module',
+    ],
   },
 ]
 
-/** Routes reached from the profile menu, not from a section (settings, automations, the vault screen). */
+/** The routes at a section's top level: each root and the screens its switch opens (boards 439319, 439483). */
+export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((section) => [
+  section.root,
+  ...(section.tops ?? []),
+])
+
+/** Routes reached from the profile menu, not from a section (settings, automations, the tools, the vault screen). */
 export const PROFILE_MENU_ROUTES: readonly string[] = [
   'automations',
   'automations-journal',
-  'automations-workflows',
-  'automations-reminders',
   'automations-alerts',
-  'automations-sources',
+  'automation-rule',
+  'automation-source',
   'workflow-new',
   'workflow-edit',
   'settings',
+  'settings-rates',
+  'tools',
+  'tools-converter',
+  'money-calculator',
   'unlock',
 ]
 

@@ -24,6 +24,7 @@ import { flattenStoreTree } from '@/shared/lib/store-tree'
 import GoalCalendarTable from './GoalCalendarTable.vue'
 import { ProgressBar } from '@/shared/ui/progress-bar'
 import { EntityLink } from '@/shared/ui/entity-link'
+import { EntityMenu } from '@/shared/ui/entity-menu'
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
@@ -65,6 +66,8 @@ function issueText(issue: RealismIssue, currency: string): SumPart[] {
 }
 
 const nav = useEntityNav()
+/** The right click on a goal's card: the card's «Изменить» after the goal's own actions (deleting asks, so it stays on the card). */
+const ownActions = (goal: Goal) => [{ id: 'edit', label: t('goal.edit'), icon: Pencil, run: () => openEdit(goal) }]
 
 const dialogOpen = ref(false)
 const editing = ref<Goal | null>(null)
@@ -98,7 +101,8 @@ const pct = (value: string | undefined) => Math.min(100, Math.max(0, Number(valu
     </EmptyState>
 
     <div class="grid grid-cols-1 gap-4 @wide:grid-cols-2">
-      <Card v-for="{ goal, entry } in rows" :key="goal.id" :data-focus-row="goal.id" :class="!goal.active && 'opacity-70'">
+      <EntityMenu v-for="{ goal, entry } in rows" :key="goal.id" :target="{ kind: 'goal', id: goal.id }" :title="goal.name" :actions="ownActions(goal)">
+      <Card :data-focus-row="goal.id" :class="!goal.active && 'opacity-70'">
         <div class="grid gap-3">
           <div class="flex items-start justify-between gap-2">
             <div class="grid min-w-0 gap-1">
@@ -203,6 +207,7 @@ const pct = (value: string | undefined) => Math.min(100, Math.max(0, Number(valu
           </template>
         </div>
       </Card>
+      </EntityMenu>
     </div>
 
     <GoalCalendarTable v-if="!empty" />

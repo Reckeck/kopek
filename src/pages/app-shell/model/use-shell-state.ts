@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { usePriceRefresh } from '@/features/price-refresh'
 import { call } from '@/shared/api/ipc'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
-import { reachable } from '@/shared/lib/notice-link'
+import { noticeRoute, reachable } from '@/shared/lib/notice-link'
 import { quickAddOpen } from '@/shared/lib/quick-add'
 import { settingsQuery } from '@/shared/lib/settings-link'
 import { tourIdOf, useTour } from '@/shared/lib/tour'
@@ -28,7 +28,7 @@ export function useConnectivity() {
 export function useTourAutostart() {
   const route = useRoute()
   const tour = useTour()
-  const routeTour = computed(() => tourIdOf(String(route.name ?? '')))
+  const routeTour = computed(() => tourIdOf(String(route.name ?? ''), route.query))
   /** The screen whose tour the banner offers now. */
   const offer = ref<string | null>(null)
   let tourTimer: ReturnType<typeof setTimeout> | undefined
@@ -66,6 +66,8 @@ export function useNativeMenuBlock() {
   useEventListener(window, 'contextmenu', (event: MouseEvent) => {
     const target = event.target as HTMLElement | null
     if (target?.closest('input, textarea, [contenteditable="true"], .cm-editor')) return
+    // An app menu opens a tick after the event and only when nothing prevented it: it prevents it itself.
+    if (target?.closest('[data-context-trigger]')) return
     event.preventDefault()
   })
 }
@@ -95,7 +97,10 @@ export function useShellActions() {
   })
   useBackendEvent<string>('tray-navigate', (target) => {
     if (target === 'settings') openSettings()
-    else void router.push(reachable(router, { name: target }))
+    else {
+      const to = noticeRoute(target)
+      if (to) void router.push(reachable(router, to))
+    }
   })
   const priceRefresh = usePriceRefresh()
   useBackendEvent('refresh-prices', () => priceRefresh.mutate())

@@ -551,6 +551,7 @@ pub(crate) fn open_copy(vault: &Session, remote: &[u8], password: &str) -> Resul
         device_keys: Default::default(),
         confirmation: None,
         run_notices: Vec::new(),
+        store_undo: None,
     })
 }
 

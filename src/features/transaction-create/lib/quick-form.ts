@@ -22,14 +22,23 @@ export interface QuickFormState {
   amount: string
   /** An exchange's received amount, in the destination wallet's currency. */
   toAmount: string
-  /** The one category of an expense or income. */
-  category: string
+  /** The categories of an expense or income: one, or several subcategories (owner 27.11). */
+  categories: string[]
   /** Local `YYYY-MM-DDTHH:mm`; blank means now. */
   timestamp: string
   /** The counterparty's contact id; blank means nobody. */
   contactId: string
   /** A free note. */
   note: string
+  /**
+   * The currency of the amount on cash or an unbound bank account (any fiat, Q3/Q71); blank = the wallet's own asset.
+   * For a transfer or an exchange, the currency given from `storeId`.
+   */
+  assetCode: string
+  /** A transfer's or an exchange's currency received on `toStoreId` when it takes any fiat; blank = its own asset. */
+  toAssetCode: string
+  /** An exchange's own rate, given for one got (Q81); blank = the market's, which is not stored. */
+  rate: string
 }
 
 export type QuickField = 'amount' | 'storeId' | 'toStoreId' | 'toAmount' | 'category' | 'timestamp'
@@ -43,10 +52,13 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     fromContactId: '',
     amount: '',
     toAmount: '',
-    category: '',
+    categories: [],
     timestamp: '',
     contactId: '',
     note: '',
+    assetCode: '',
+    toAssetCode: '',
+    rate: '',
   }
 }
 
@@ -59,6 +71,16 @@ export interface QuickAssets {
 /** The wallet that names the asset of the operation: a transfer from a contact is written in the destination's. */
 export function quickAssetStoreId(form: QuickFormState): string {
   return form.kind === 'transfer' && form.fromContactId ? form.toStoreId : form.storeId
+}
+
+/** The currency the amount was typed in, or blank for the wallet's own asset; it belongs to `quickAssetStoreId`. */
+export function quickAssetCode(form: QuickFormState): string {
+  return form.kind === 'transfer' && form.fromContactId ? form.toAssetCode : form.assetCode
+}
+
+/** The currency received on a transfer's or an exchange's destination wallet, blank for its own asset. */
+export function quickToAssetCode(form: QuickFormState): string {
+  return isTwoWalletKind(form.kind) ? form.toAssetCode : ''
 }
 
 /** What a field lacks, by the rules of the kind (rule 13: said under the field on save). */
@@ -75,11 +97,12 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
     }
   }
   return {
-    amount: positiveAmount(form.amount),
+    // The board's own words under the hero (531451): «Введите сумму», then the number's rules.
+    amount: required(form.amount, 'enterAmount') ?? positiveAmount(form.amount),
     storeId: transfer && form.fromContactId ? null : required(form.storeId, 'pickStore'),
     toStoreId,
     toAmount: form.kind === 'convert' ? positiveAmount(form.toAmount) : null,
-    category: twoWallets ? null : required(form.category, 'pick'),
+    category: twoWallets ? null : required(form.categories.length ? 'picked' : '', 'pickCategory'),
     timestamp: dateBoundsError(form.timestamp),
   }
 }
@@ -106,9 +129,11 @@ export function quickFormToInput(
   toAsset: AssetRef | null = null,
 ): TransactionInput {
   const common: TxCommonInput = {
-    timestamp: keepOriginalMoment(form.timestamp, null),
+    // The field shows minutes; left on the current minute, the exact moment is saved, so an operation added now
+    // stands above one added earlier within the same minute (owner, 29.11).
+    timestamp: keepOriginalMoment(form.timestamp, new Date().toISOString()),
     comment: form.note.trim(),
-    categories: isTwoWalletKind(form.kind) || !form.category ? [] : [form.category],
+    categories: isTwoWalletKind(form.kind) ? [] : [...form.categories],
     flow_id: null,
     contact_id: form.contactId || null,
     price_usd: null,
@@ -143,7 +168,7 @@ export function quickFormToInput(
         amount: form.toAmount.trim(),
       },
       fee: null,
-      rate_override: null,
+      rate_override: form.rate.trim() || null,
     }
   }
   if (form.kind === 'transfer') {

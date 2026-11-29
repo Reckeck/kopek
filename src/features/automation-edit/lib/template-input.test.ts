@@ -9,7 +9,7 @@ import {
   templateToInput,
 } from './template-input'
 
-const draft = { kind: 'payment' as const, amount: '12,5', category: 'food', comment: ' lunch ', to: '' }
+const draft = { kind: 'payment' as const, amount: '12,5', category: 'food', comment: ' lunch ', to: '', contactId: '' }
 
 describe('template input', () => {
   it('builds a payment with a dot decimal and a trimmed note', () => {
@@ -110,6 +110,17 @@ describe('template start', () => {
         to: { raw: 'Landlord' },
         details: { cash_breakdown: null, unit_price: '5', network: null, tx_hash: null },
       })
+    })
+
+    // Q76: «От кого / Кому» of a repeat is edited in place; a template without one starts with nobody.
+    it('starts with its stored contact and writes the one picked instead', () => {
+      const edited = templateDraftOf(stored)
+      expect(edited.contactId).toBe('landlord')
+      edited.contactId = 'romashka'
+      expect(templateToInput(edited, 'wallet', null, 'rub').common.contact_id).toBe('romashka')
+      edited.contactId = ''
+      expect(templateToInput(edited, 'wallet', null, 'rub').common.contact_id).toBeNull()
+      expect(templateDraftOf(null).contactId).toBe('')
     })
 
     it('keeps the list of categories until another one is picked, and drops the other side with the kind', () => {

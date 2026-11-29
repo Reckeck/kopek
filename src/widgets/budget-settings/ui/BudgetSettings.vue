@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
 
 import { FormField } from '@/shared/ui/form-field'
 import { AmountInput } from '@/shared/ui/amount-input'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { PLANNING_KEYS } from '@/shared/lib/planning'
 import { useSettingsStore } from '@/shared/store/settings'
 import { notify } from '@/shared/lib/notify'
@@ -70,6 +70,14 @@ const zones = (() => {
   }
 })()
 const systemZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+const zoneOptions = computed(() => [
+  { value: '', label: t('settings.timezoneSystem', { zone: systemZone }) },
+  ...zones.map((zone) => ({ value: zone, label: zone })),
+])
+const dailyModeOptions = computed(() => [
+  { value: 'month', label: t('settings.dailyBudget.month') },
+  { value: 'until_income', label: t('settings.dailyBudget.until_income') },
+])
 
 async function saveZone(zone: string) {
   try {
@@ -114,21 +122,23 @@ function saveRate() {
     </div>
 
     <FormField for="daily-budget-mode" :label="t('settings.dailyBudgetMode')" :hint="t('settings.dailyBudgetHint')">
-      <Select
+      <OptionPicker
         id="daily-budget-mode"
         :model-value="settings.vault?.daily_budget_mode ?? 'month'"
+        :title="t('settings.dailyBudgetMode')"
+        :options="dailyModeOptions"
         @update:model-value="(value) => persist({ daily_budget_mode: value as DailyBudgetMode })"
-      >
-        <SelectItem value="month">{{ t('settings.dailyBudget.month') }}</SelectItem>
-        <SelectItem value="until_income">{{ t('settings.dailyBudget.until_income') }}</SelectItem>
-      </Select>
+      />
     </FormField>
 
     <FormField for="timezone" :label="t('settings.timezone')" :hint="t('settings.timezoneHint')">
-      <Select id="timezone" :model-value="settings.app?.timezone ?? ''" @update:model-value="(value) => saveZone(String(value))">
-        <SelectItem value="">{{ t('settings.timezoneSystem', { zone: systemZone }) }}</SelectItem>
-        <SelectItem v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</SelectItem>
-      </Select>
+      <OptionPicker
+        id="timezone"
+        :model-value="settings.app?.timezone ?? ''"
+        :title="t('settings.timezone')"
+        :options="zoneOptions"
+        @update:model-value="(value) => saveZone(value)"
+      />
     </FormField>
   </section>
 </template>

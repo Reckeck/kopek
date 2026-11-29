@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 
-export type IconBadgeSize = 'sm' | 'md' | 'lg'
+/** `row` is the 36 px circle of an operations row (board 438602). */
+export type IconBadgeSize = 'sm' | 'row' | 'md' | 'lg'
 export type IconBadgeTone = 'neutral' | 'positive'
 
 export interface IconBadgeProps {
@@ -9,4 +10,6 @@ export interface IconBadgeProps {
   size?: IconBadgeSize
   /** `positive` (soft green) marks income; `neutral` is the sunken surface. */
   tone?: IconBadgeTone
+  /** An account's colour (`storeColor`, Q96): a soft wash of it behind the glyph in the colour; wins over `tone`. */
+  color?: string
 }

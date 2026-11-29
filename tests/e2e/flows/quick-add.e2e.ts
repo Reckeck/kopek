@@ -89,7 +89,7 @@ test('desktop: the exchange is two boxes, gave and got, with the deal rate under
   await app.click('#quick-to-store')
   await app.waitFor(`return document.querySelector('[role="dialog"] [aria-pressed]') !== null`, 'the wallet list')
   await app.page.eval(
-    `const rows = [...document.querySelectorAll('[aria-pressed]')].filter((row) => !row.closest('${DIALOG}') && !/₽/.test(row.textContent)); rows[0]?.click(); return rows.length > 0`,
+    `const rows = [...document.querySelectorAll('[data-tree-row][aria-pressed]')].filter((row) => !row.closest('${DIALOG}') && !/₽/.test(row.textContent)); rows[0]?.click(); return rows.length > 0`,
   )
   await app.waitFor(
     `return document.querySelectorAll('${DIALOG} [data-exchange-side]').length === 2`,
@@ -147,4 +147,45 @@ test('phone: a sheet with the keypad that types the amount', async ({ app }) => 
   await app.click('[data-quick-add-submit]')
   await app.waitFor(`return document.querySelector('${DIALOG} [data-invalid]') !== null`, 'the category message')
   expect(await app.exists(DIALOG)).toBe(true)
+})
+
+// Owner, 28.11: in phone width a hardware keyboard (a tablet's, a narrow desktop window) still types the amount;
+// only the system keyboard stays away (`inputmode="none"`), the form's keypad is the touch way in.
+test('phone width: a hardware keyboard types the amount', async ({ app }) => {
+  await app.unlock()
+  await app.at('/', { width: 390 })
+  await app.page.eval(
+    `const { quickAddOpen } = await import('/src/shared/lib/quick-add.ts'); quickAddOpen.value = true; return true`,
+  )
+  await app.waitFor(`return document.querySelector('${DIALOG} ${AMOUNT}') !== null`, 'the phone quick add')
+  expect(await app.page.eval(`return document.querySelector('${DIALOG} ${AMOUNT}').inputMode`)).toBe('none')
+  await app.type(`${DIALOG} ${AMOUNT}`, '250')
+  await app.waitFor(`return /250/.test(document.querySelector('${DIALOG} ${AMOUNT}').value)`, 'the typed amount')
+})
+
+// Q43: «Ещё» opens the full picker inside the form's flow — under the chip row, never over the amount.
+test('desktop: «Ещё» opens the full category picker below the amount', async ({ app }) => {
+  await app.unlock()
+  await app.at('/')
+  await openQuickAdd(app)
+  await app.waitFor(`return document.querySelector('${DIALOG} #quick-category') !== null`, 'the «Ещё» chip')
+  // The chips stay on one row: every chip of the strip shares its top.
+  const rows = await app.page.eval<number>(
+    `const tops = new Set([...document.querySelectorAll('${DIALOG} [data-category-strip] > button')].map((chip) => Math.round(chip.getBoundingClientRect().top))); return tops.size`,
+  )
+  expect(rows).toBe(1)
+  await app.click(`${DIALOG} #quick-category`)
+  await app.waitFor(
+    `return document.querySelector('[data-overlay="category-select"] [data-picker-search] input') !== null`,
+    'the picker with its search',
+  )
+  const clear = await app.page.eval<boolean>(
+    `const panel = document.querySelector('[data-overlay="category-select"]').getBoundingClientRect(); const amount = document.querySelector('${AMOUNT}').getBoundingClientRect(); return panel.top >= amount.bottom || panel.bottom <= amount.top || panel.left >= amount.right`,
+  )
+  expect(clear).toBe(true)
+  // Arrow down from the search walks the rows.
+  await app.page.eval(
+    `document.querySelector('[data-picker-search] input').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); return true`,
+  )
+  await app.waitFor(`return document.activeElement?.hasAttribute('data-category-row')`, 'a focused row')
 })

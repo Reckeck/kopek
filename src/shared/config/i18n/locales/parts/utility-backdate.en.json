@@ -1,0 +1,21 @@
+{
+  "utilityBackdate.action": "Past months…",
+  "utilityBackdate.title": "{name} · past months",
+  "utilityBackdate.description": "Move your data over: readings or amounts by month. Months already paid are skipped.",
+  "utilityBackdate.from": "From month",
+  "utilityBackdate.paid": "paid",
+  "utilityBackdate.readingsOnly": "Readings only, no operations",
+  "utilityBackdate.readingsOnlyInfo": "Only the meter readings are recorded — e.g. when the payments are already in another app or your bank.",
+  "utilityBackdate.store": "Paid from",
+  "utilityBackdate.storeRequired": "Pick the account you paid from",
+  "utilityBackdate.save": "Record",
+  "utilityBackdate.done": "Recorded {count} month | Recorded {count} months",
+  "utilityBackdate.nothing": "Nothing to record: these months are already there",
+  "utilityBackdate.failed": "Could not record the past months",
+  "utilityBackdate.positive": "Enter a number above zero",
+  "utilityBackdate.below": "Below the previous reading ({value})",
+  "tour.utilityBackdate.tour.title": "Past months",
+  "tour.utilityBackdate.tour.body": "Pick the first month and type the readings or amounts — the operations are dated in those months.",
+  "whatsNew.utility-backdate.title": "Utilities back-dated",
+  "whatsNew.utility-backdate.past": "Moving from another app: in a utility's menu pick «Past months…». Readings and payments are dated in their months at the price of that time, months already paid are skipped, and the run can be undone."
+}

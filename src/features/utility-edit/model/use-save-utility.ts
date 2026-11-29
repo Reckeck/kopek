@@ -1,3 +1,4 @@
+import type { Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
@@ -8,8 +9,13 @@ import { utilityInputOf } from '../lib/utility-fields'
 import type { UtilityDialogProps } from '../utility-edit.types'
 import type { UtilityForm } from './use-utility-form'
 
-/** Creates or updates the item; an edited one keeps whether it is on. */
-export function useSaveUtility(props: UtilityDialogProps, state: UtilityForm, done: () => void) {
+/** Creates or updates the item; an edited one keeps whether it is on, a changed price holds from `ratesFrom` (Q93). */
+export function useSaveUtility(
+  props: UtilityDialogProps,
+  state: UtilityForm,
+  ratesFrom: Readonly<Ref<string | undefined>>,
+  done: () => void,
+) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
   return useMutation({
@@ -21,6 +27,7 @@ export function useSaveUtility(props: UtilityDialogProps, state: UtilityForm, do
               id: props.item.id,
               item: input,
               base: state.editBase.value && utilityInputOf(state.editBase.value),
+              rates_from: ratesFrom.value,
             },
           })
         : call<UtilityItem>('create_utility_item', { input })

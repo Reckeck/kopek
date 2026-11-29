@@ -1,0 +1,6 @@
+{
+  "calendarShares.title": "Share of shared spending",
+  "calendarShares.hint": "Another participant paid — there is no operation",
+  "tour.transactionsCalendar.shares.title": "Your part of shared spending",
+  "tour.transactionsCalendar.shares.body": "When another participant paid for a shared event, your part is spending of that day too, though you have no operation of your own. It counts in the day's total and is listed here; a row opens the event."
+}

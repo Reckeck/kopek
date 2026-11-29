@@ -2,22 +2,24 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { Pencil, Plus, Repeat, Trash2 } from 'lucide-vue-next'
+import { ChevronRight } from 'lucide-vue-next'
 
 import { ReminderDialog } from '@/features/reminder-edit'
-import { Button } from '@/shared/ui/button'
 import { call } from '@/shared/api/ipc'
-import { formatDateTime } from '@/shared/lib/format'
 import { PLANNING_KEYS } from '@/shared/lib/planning'
-import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { Checkbox } from '@/shared/ui/checkbox'
-import { ConfirmButton } from '@/shared/ui/confirm-button'
 import { SectionState } from '@/shared/ui/section-state'
 
-import { dueOf, groupReminders, repeatLabel } from '../lib/reminder'
+import { groupReminders } from '../lib/reminder'
+import AutoReminders from './AutoReminders.vue'
+import ReminderRow from './ReminderRow.vue'
 
-/** Reminders under their headings: overdue, today, later, done. «Done» is a checkbox; delete asks first. */
+/**
+ * «Напоминания» (boards 1030089 desktop, 483179 phone): «Сегодня и скоро» — what is late, due today
+ * and later — then the switches of «Сами из данных». A row opens its reminder (done and delete are
+ * there); what is done waits in its own card under them (the board has no done state).
+ */
 const { t } = useI18n()
 const queryClient = useQueryClient()
 const reminders = useQuery({
@@ -26,18 +28,12 @@ const reminders = useQuery({
   placeholderData: keepPreviousData,
 })
 const groups = computed(() => groupReminders(reminders.data.value ?? []))
+const active = computed(() => groups.value.filter((group) => group.key !== 'done'))
+const done = computed(() => groups.value.find((group) => group.key === 'done'))
 const refresh = () => {
   for (const queryKey of PLANNING_KEYS) void queryClient.invalidateQueries({ queryKey })
 }
 
-const setDone = useMutation({
-  mutationFn: (reminder: Reminder) => call<Reminder>('set_reminder_done', { id: reminder.id, done: !reminder.done }),
-  onSuccess: refresh,
-  meta: {
-    error: 'reminder.saveFailed',
-    success: (_data, reminder) => ((reminder as Reminder).done ? t('reminder.reopened') : t('reminder.done')),
-  },
-})
 const remove = useMutation({
   mutationFn: (id: string) => call('delete_reminder', { id }),
   onSuccess: refresh,
@@ -53,61 +49,50 @@ function openDialog(reminder: Reminder | null) {
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <p class="text-sm text-muted-foreground">{{ t('reminder.intro') }}</p>
-      <Button size="sm" data-tour="reminder-new" @click="openDialog(null)">
-        <Plus class="size-4" />
-        {{ t('reminder.new') }}
-      </Button>
-    </div>
-    <SectionState
-      :loading="reminders.isPending.value"
-      :error="reminders.error.value"
-      :empty="!groups.length"
-      :empty-title="t('reminder.empty')"
-      :rows="4"
-      @retry="reminders.refetch()"
-    >
-      <section v-for="group in groups" :key="group.key" class="grid grid-cols-[minmax(0,1fr)] gap-1.5" :data-reminder-group="group.key">
-        <h3 class="text-xs font-medium text-muted-foreground">{{ t(`reminder.group.${group.key}`) }}</h3>
-        <Card size="sm">
-          <ul class="divide-y divide-border">
-            <li v-for="reminder in group.items" :key="reminder.id" class="flex min-h-14 items-center gap-3 py-2">
-              <Checkbox
-                :model-value="reminder.done"
-                :aria-label="t('reminder.done')"
-                @update:model-value="setDone.mutate(reminder)"
-              />
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium" :class="reminder.done && 'text-muted-foreground line-through'">
-                  {{ reminder.text }}
-                </p>
-                <p
-                  class="flex items-center gap-1 truncate text-xs"
-                  :class="group.key === 'overdue' ? 'text-destructive' : 'text-muted-foreground'"
-                >
-                  <Repeat v-if="reminder.repeat" class="size-3" />
-                  {{ formatDateTime(dueOf(reminder)) }}
-                  <template v-if="reminder.repeat">· {{ repeatLabel(reminder.repeat) }}</template>
-                </p>
-              </div>
-              <Badge v-if="reminder.source" variant="secondary">{{ t('reminder.auto') }}</Badge>
-              <Button variant="ghost" size="icon-sm" :aria-label="t('reminder.edit')" @click="openDialog(reminder)">
-                <Pencil class="size-4" />
-              </Button>
-              <ConfirmButton
-                :label="t('reminder.delete')"
-                :confirm-label="t('actions.confirmDelete')"
-                @confirm="remove.mutate(reminder.id)"
-              >
-                <Trash2 class="size-4" />
-              </ConfirmButton>
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6">
+    <Card flush class="overflow-hidden" data-reminders-soon>
+      <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+        <h2 class="text-base font-medium">{{ t('reminder.soon.title') }}</h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="shrink-0 gap-0.5 px-2 text-sm text-muted-foreground hover:text-foreground"
+          :aria-label="t('reminder.new')"
+          data-tour="reminder-new"
+          @click="openDialog(null)"
+        >
+          {{ t('reminder.soon.new') }}
+          <ChevronRight class="size-4" />
+        </Button>
+      </div>
+      <SectionState
+        :loading="reminders.isPending.value"
+        :error="reminders.error.value"
+        :empty="!active.length"
+        :empty-title="t('reminder.empty')"
+        :empty-description="t('reminder.intro')"
+        :rows="3"
+        skeleton="operations"
+        @retry="reminders.refetch()"
+      >
+        <ul class="divide-y divide-border pb-1">
+          <template v-for="group in active" :key="group.key">
+            <li v-for="reminder in group.items" :key="reminder.id">
+              <ReminderRow :reminder="reminder" :group="group.key" @open="openDialog(reminder)" @remove="remove.mutate(reminder.id)" />
             </li>
-          </ul>
-        </Card>
-      </section>
-    </SectionState>
+          </template>
+        </ul>
+      </SectionState>
+    </Card>
+    <AutoReminders />
+    <Card v-if="done" flush class="overflow-hidden" data-reminders-done>
+      <h2 class="px-4 pt-4 pb-2 text-base font-medium">{{ t('reminder.group.done') }}</h2>
+      <ul class="divide-y divide-border pb-1">
+        <li v-for="reminder in done.items" :key="reminder.id">
+          <ReminderRow :reminder="reminder" group="done" @open="openDialog(reminder)" @remove="remove.mutate(reminder.id)" />
+        </li>
+      </ul>
+    </Card>
     <ReminderDialog v-model:open="dialogOpen" :reminder="editing" />
   </div>
 </template>

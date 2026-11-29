@@ -6,4 +6,6 @@ export interface DateRangePickerProps {
   /** Red border, as for a field with an error under it. */
   invalid?: boolean
   disabled?: boolean
+  /** A line of a form card: this name on the left, the dates and `›` on the right. */
+  rowLabel?: string
 }

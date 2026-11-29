@@ -121,6 +121,12 @@
   /* 13px: the canvas's `.sm` — subtitles under a sum, phone buttons. */
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.125rem;
+  /* 15px: a card's head over its own list (Operations «18 ноября», «Впереди»; board 375046). */
+  --text-lead: 0.9375rem;
+  --text-lead--line-height: 1.375rem;
+  /* 15px: the canvas's body line — a settings row's label and value, a switch row's name. */
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
   --container-mid: 44rem;
   --container-wide: 52rem;
   /* A page's widest: on a 4K screen rows stretched to 3000px and the eye lost the line. */
@@ -140,6 +146,10 @@
   --safe-right: max(env(safe-area-inset-right, 0px), var(--native-inset-right, 0px));
   --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-inset-bottom, 0px));
   --safe-left: max(env(safe-area-inset-left, 0px), var(--native-inset-left, 0px));
+  /* The sides of every page (PageContainer: the top bar, the sandbox bar, the page). The start side is 4 px
+     less beside the sidebar, which keeps 4 px of its own: the page sits as far from it as from the window. */
+  --page-gutter: 1rem;
+  --page-gutter-start: var(--page-gutter);
   --background: #F3F0E8;
   --foreground: #1B1E1C;
   --card: #FDFCF8;
@@ -172,6 +182,11 @@
   --ring: #1B1E1C;
   --surface-inverse: #1B1E1C;
   --inverse-foreground: #F3F0E8;
+  /* The toasts' kinds on the inverse surface (dark here): the dark theme's shades. */
+  --toast-success: #73D6A0;
+  --toast-warning: #F0C064;
+  --toast-error: #FF8F85;
+  --toast-info: #8DB8F0;
   --success-soft: #DCEBDD;
   --warning-soft: #F6E7C3;
   --destructive-soft: #F6DFDA;
@@ -185,6 +200,27 @@
   --chart-reference: #B9B2A1;
   --chart-bank: #2E8B62;
   --chart-crypto: #C98A1B;
+  /* Category icon backgrounds (boards «Category icon»): a token name is what the core stores; -ink is its glyph. */
+  --category-neutral: var(--muted);
+  --category-neutral-ink: var(--muted-foreground);
+  --category-mint: #DDEBE0;
+  --category-mint-ink: #1F5F43;
+  --category-sand: #F3E7C0;
+  --category-sand-ink: #7A5410;
+  --category-rose: #F5DDDA;
+  --category-rose-ink: #8C2A22;
+  --category-green: #2E8B62;
+  --category-green-ink: #FFFFFF;
+  --category-amber: #CC8A1A;
+  --category-amber-ink: #FFFFFF;
+  --category-slate: #6B7A95;
+  --category-slate-ink: #FFFFFF;
+  --category-purple: #8A5FAA;
+  --category-purple-ink: #FFFFFF;
+  --category-red: #B8261E;
+  --category-red-ink: #FFFFFF;
+  --category-ink: #1B1E1C;
+  --category-ink-ink: #FFFFFF;
   --chart-property: #6B7A8F;
   --chart-accent: #8A5FA8;
   --chart-income: #2E8B62;
@@ -281,6 +317,11 @@
   --ring: #ECE9E1;
   --surface-inverse: #ECE9E1;
   --inverse-foreground: #1B1E1C;
+  /* The inverse surface is light in the dark theme: the light theme's shades. */
+  --toast-success: #0B6E45;
+  --toast-warning: #855600;
+  --toast-error: #B3261E;
+  --toast-info: #1F5FA8;
   --success-soft: #1A3024;
   --warning-soft: #382D12;
   --destructive-soft: #3B1E1B;
@@ -293,6 +334,26 @@
   --chart-reference: #5A615C;
   --chart-bank: #5FC591;
   --chart-crypto: #E0B050;
+  --category-neutral: var(--muted);
+  --category-neutral-ink: var(--muted-foreground);
+  --category-mint: #24372D;
+  --category-mint-ink: #9AD7B6;
+  --category-sand: #3D3521;
+  --category-sand-ink: #E3C987;
+  --category-rose: #432A28;
+  --category-rose-ink: #F0A8A1;
+  --category-green: #3F9F76;
+  --category-green-ink: #FFFFFF;
+  --category-amber: #C78A22;
+  --category-amber-ink: #FFFFFF;
+  --category-slate: #7C8BA6;
+  --category-slate-ink: #FFFFFF;
+  --category-purple: #9A72BA;
+  --category-purple-ink: #FFFFFF;
+  --category-red: #C8453D;
+  --category-red-ink: #FFFFFF;
+  --category-ink: #ECE9E1;
+  --category-ink-ink: #1B1E1C;
   --chart-property: #94A3B8;
   --chart-accent: #B08AD6;
   --chart-income: #5FC591;
@@ -422,6 +483,16 @@
   bottom: var(--safe-bottom);
   left: var(--safe-left);
 }
+@media (width >= 48rem) {
+  :root {
+    --page-gutter-start: calc(var(--page-gutter) - 0.25rem);
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --page-gutter: 1.5rem;
+  }
+}
 /* A scroller whose scrollbar coming and going does not move its content (rule 17). */
 @utility scrollbar-stable {
   scrollbar-gutter: stable;
@@ -443,6 +514,15 @@
   color: var(--store-color, currentColor);
   :root:not(.dark) & {
     color: color-mix(in oklab, var(--store-color, currentColor) 70%, black);
+  }
+}
+/* An account's icon in its colour (Q96): the glyph as `store-tint`, on a wash of the colour over the theme's
+   surface, so the circle stays soft on white and on the dark card alike. */
+@utility store-badge {
+  color: var(--store-color);
+  background-color: color-mix(in oklab, var(--store-color) 16%, transparent);
+  :root:not(.dark) & {
+    color: color-mix(in oklab, var(--store-color) 70%, black);
   }
 }
 /* A finger needs ~40px: on a touch screen a control's hit area grows past its box by
@@ -588,6 +668,40 @@ body:has([data-slot='sheet-content'][data-state='open']) [data-sonner-toaster][d
 }
 :root[data-engine='webkitgtk'] [data-sonner-toast] {
   transition: none !important;
+}
+
+/* Toasts by kind (owner, 29.11): a stripe on the left and the icon in the kind's colour; the time left runs out as a
+   strip along the bottom (`--toast-duration`), paused while the pointer is over the toasts, as their timer is.
+   An error and a spinner have no strip: an error stays until closed. Both strips are background layers, so nothing
+   in the toast moves. */
+[data-sonner-toast][data-type='success'] { --toast-accent: var(--toast-success); }
+[data-sonner-toast][data-type='warning'] { --toast-accent: var(--toast-warning); }
+[data-sonner-toast][data-type='error'] { --toast-accent: var(--toast-error); }
+[data-sonner-toast][data-type='info'] { --toast-accent: var(--toast-info); }
+[data-sonner-toast][data-styled='true'] {
+  --toast-accent-on: var(--toast-accent, var(--inverse-foreground));
+  box-shadow: inset 4px 0 0 var(--toast-accent-on);
+  background-image: linear-gradient(var(--toast-accent-on), var(--toast-accent-on));
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 100% 3px;
+  animation: toast-time-left var(--toast-duration, 4000ms) linear forwards;
+}
+[data-sonner-toast][data-styled='true'] [data-icon] {
+  color: var(--toast-accent-on);
+}
+[data-sonner-toast][data-type='error'],
+[data-sonner-toast][data-type='loading'],
+[data-sonner-toast][data-promise='true'] {
+  background-image: none;
+  animation: none;
+}
+[data-sonner-toaster]:hover [data-sonner-toast] {
+  animation-play-state: paused;
+}
+@keyframes toast-time-left {
+  from { background-size: 100% 3px; }
+  to { background-size: 0% 3px; }
 }
 
 

@@ -57,7 +57,7 @@ function ariaLabel(key: KeypadKey): string {
         :key="key.id"
         type="button"
         :variant="key.kind === 'digit' ? 'outline' : 'secondary'"
-        class="text-keypad h-14 min-w-10"
+        :class="['h-12 min-w-10 rounded-md text-2xl font-normal tabular-nums', key.kind === 'digit' && 'bg-card']"
         :aria-label="ariaLabel(key)"
         :data-pad-key="key.id"
         @click="press(key)"

@@ -133,5 +133,7 @@
   "cryptoTrack.operations.ruleRemoved": "The contract rule is off",
   "cryptoTrack.operations.detail.rule": "Contract rule:",
   "cryptoTrack.operations.detail.ruleContactOnly": "only the counterparty is set",
-  "cryptoTrack.operations.detail.removeRule": "Remove the rule"
+  "cryptoTrack.operations.detail.removeRule": "Remove the rule",
+  "cryptoTrack.operations.filter.allNetworks": "All networks",
+  "cryptoTrack.operations.filter.allKinds": "All kinds"
 }

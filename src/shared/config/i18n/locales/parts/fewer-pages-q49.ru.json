@@ -1,0 +1,12 @@
+{
+  "opsViews.bonuses": "Бонусы",
+  "opsViews.crypto": "Крипто",
+  "walletViews.account": "Счёт",
+  "whatsNew.onePageViews.title": "Меньше вложенных страниц",
+  "whatsNew.onePageViews.operations": "Календарь, бонусы и крипто-операции — теперь переключатель на странице «Операции»",
+  "whatsNew.onePageViews.bonuses": "Бонусы и кешбэк открываются там же, без отдельной страницы",
+  "whatsNew.onePageViews.account": "Счёт, история остатка и выписка — одна страница счёта с переключателем",
+  "whatsNew.onePageViews.settings": "Настройки счёта открываются листом поверх его страницы",
+  "tour.walletViews.switch.title": "Счёт, история и выписка",
+  "tour.walletViews.switch.body": "Переключайте вид счёта здесь: сам счёт, история остатка по дням и выписка за месяц."
+}

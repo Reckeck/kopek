@@ -7,7 +7,7 @@ import { Money } from '@/entities/currency'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
 import { FormField } from '@/shared/ui/form-field'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
@@ -25,6 +25,7 @@ const { t } = useI18n()
 const form = props.calc.form
 const error = props.calc.validation.error
 const summary = computed(() => advancedSummary(form, t))
+const freqOptions = computed(() => FREQS.map((freq) => ({ value: freq, label: t(`invest.freqValue.${freq}`) })))
 
 const wrong = computed(() => Boolean(error('taxPct') || error('inflation') || error('indexation') || error('withdrawal')))
 /** Opens by itself for withdrawals (they change the answer) and when a check points inside. */
@@ -89,9 +90,7 @@ function pickTaxMode(value: unknown) {
           <AmountInput id="calc-withdrawal-from" v-model="form.withdrawal.fromYear" :decimals="0" />
         </FormField>
         <FormField :label="t('invest.freq')" class="@max-md:col-span-2">
-          <Select v-model="form.withdrawal.freq">
-            <SelectItem v-for="freq in FREQS" :key="freq" :value="freq">{{ t(`invest.freqValue.${freq}`) }}</SelectItem>
-          </Select>
+          <OptionPicker v-model="form.withdrawal.freq" :title="t('invest.freq')" :options="freqOptions" />
         </FormField>
         <SwitchRow
           id="calc-withdrawal-indexed"

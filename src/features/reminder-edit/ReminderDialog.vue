@@ -2,19 +2,18 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { Trash2 } from 'lucide-vue-next'
 
 import { FormField } from '@/shared/ui/form-field'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
-import { TimeInput } from '@/shared/ui/time-input'
-import { Label } from '@/shared/ui/label'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { ConfirmButton } from '@/shared/ui/confirm-button'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { required, useEditBase, useFormValidation } from '@/shared/lib/form'
 import { call } from '@/shared/api/ipc'
 import { PLANNING_KEYS } from '@/shared/lib/planning'
-import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { formatDayMonth, formatWeekday } from '@/shared/lib/format'
 
 import { REPEAT_UNITS } from './reminder-edit.constants'
@@ -26,8 +25,9 @@ import {
   reminderBaseOf,
   reminderInputOfFields,
 } from './lib/reminder-fields'
-import { WHEN_PRESETS, type WhenPreset } from './lib/when-presets'
+import { QUICK_DUES, type QuickDue, WHEN_PRESETS, type WhenPreset, quickDue } from './lib/when-presets'
 import { ReminderPayField } from './ui/reminder-pay-field'
+import { ReminderWhenRow } from './ui/reminder-when-row'
 
 const props = withDefaults(defineProps<ReminderDialogProps>(), { reminder: null })
 const open = defineModel<boolean>('open', { required: true })
@@ -81,6 +81,12 @@ function refreshFromOtherDevice() {
   edit.refresh(currentFields, load)
 }
 
+function pickQuick(kind: QuickDue) {
+  const due = quickDue(kind)
+  date.value = due.date
+  time.value = due.time
+}
+
 const dueAt = computed(() => dueAtOfFields({ date: date.value, time: time.value }))
 
 /** `Every 10th`, `Every week · Fri`: the day comes from the date. */
@@ -90,6 +96,11 @@ function presetLabel(entry: WhenPreset) {
   return t(`reminder.when.${entry}`, { day: day.getDate(), weekday: formatWeekday(day), date: formatDayMonth(date.value) })
 }
 
+const presetOptions = computed(() =>
+  WHEN_PRESETS.map((entry) => ({ value: entry, label: entry === 'once' ? t('reminder.sheet.noRepeat') : presetLabel(entry) })),
+)
+const unitOptions = computed(() => REPEAT_UNITS.map((entry) => ({ value: entry, label: t(`reminder.unit.${entry}`, Number(every.value) || 1) })))
+
 const form = useFormValidation(
   () => ({
     text: required(text.value),
@@ -98,6 +109,30 @@ const form = useFormValidation(
   }),
   { resetOn: open },
 )
+
+const refresh = () => {
+  for (const queryKey of PLANNING_KEYS) void queryClient.invalidateQueries({ queryKey })
+}
+/** Done and delete live here: the list's row only opens the reminder (board 1030089). */
+const setDone = useMutation({
+  mutationFn: (reminder: Reminder) => call<Reminder>('set_reminder_done', { id: reminder.id, done: !reminder.done }),
+  onSuccess: () => {
+    refresh()
+    open.value = false
+  },
+  meta: {
+    error: 'reminder.saveFailed',
+    success: (_data, reminder) => ((reminder as Reminder).done ? t('reminder.reopened') : t('reminder.done')),
+  },
+})
+const remove = useMutation({
+  mutationFn: (id: string) => call('delete_reminder', { id }),
+  onSuccess: () => {
+    refresh()
+    open.value = false
+  },
+  meta: { error: 'reminder.deleteFailed', success: 'reminder.deleted' },
+})
 
 const save = useMutation({
   mutationFn: () => {
@@ -109,7 +144,7 @@ const save = useMutation({
       : call<Reminder>('create_reminder', { input })
   },
   onSuccess: () => {
-    for (const queryKey of PLANNING_KEYS) void queryClient.invalidateQueries({ queryKey })
+    refresh()
     open.value = false
   },
   meta: { error: 'reminder.saveFailed', success: () => props.reminder ? t('reminder.saved') : t('reminder.created') },
@@ -117,48 +152,51 @@ const save = useMutation({
 </script>
 
 <template>
-  <Dialog overlay="reminder" v-model:open="open" size="form" :title="props.reminder ? t('reminder.edit') : t('reminder.new')">
-    <form id="reminder-form" class="grid gap-4" @submit.prevent="form.submit(save.mutate, $event)">
-      <SyncChangedBanner v-if="edit.changedElsewhere.value" @refresh="refreshFromOtherDevice" />
-      <FormField for="reminder-text" :label="t('reminder.text')" required :error="form.error('text')">
-        <Input id="reminder-text" v-model="text" />
+  <Dialog overlay="reminder" v-model:open="open" plain size="sheet" :title="t('reminder.sheet.title')">
+    <form id="reminder-form" class="grid" data-reminder-form @submit.prevent="form.submit(save.mutate, $event)">
+      <SyncChangedBanner v-if="edit.changedElsewhere.value" class="mb-3" @refresh="refreshFromOtherDevice" />
+      <FormField for="reminder-text" :label="t('reminder.sheet.about')" required :error="form.error('text')" class="pb-1">
+        <Input id="reminder-text" v-model="text" class="h-12 text-base" />
       </FormField>
-      <div class="grid gap-4 sm:grid-cols-2" data-tour="reminder-repeat">
-        <FormField for="reminder-when" :label="t('reminder.dueAt')" required>
-          <Select id="reminder-when" v-model="preset">
-            <SelectItem v-for="entry in WHEN_PRESETS" :key="entry" :value="entry">{{ presetLabel(entry) }}</SelectItem>
-          </Select>
-        </FormField>
-        <FormField for="reminder-time" :label="t('reminder.time')" required :error="form.error('time')">
-          <TimeInput id="reminder-time" v-model="time" :invalid="Boolean(form.error('time'))" />
-        </FormField>
+      <FormField :error="form.error('date') ?? form.error('time')">
+        <ReminderWhenRow v-model:date="date" v-model:time="time" :invalid="Boolean(form.error('date') ?? form.error('time'))" />
+      </FormField>
+      <OptionPicker
+        v-model="preset"
+        variant="row"
+        class="border-b border-border"
+        :label="t('reminder.sheet.repeat')"
+        :title="t('reminder.sheet.repeat')"
+        :options="presetOptions"
+        data-tour="reminder-repeat"
+      />
+      <div v-if="preset === 'custom'" class="flex items-center gap-2 border-b border-border py-2">
+        <span class="shrink-0 text-sm text-muted-foreground">{{ t('reminder.every') }}</span>
+        <Input v-model="every" type="text" inputmode="numeric" class="w-16" :aria-label="t('reminder.everyCount')" />
+        <OptionPicker id="reminder-unit" v-model="unit" class="flex-1" :title="t('reminder.repeat')" :options="unitOptions" />
       </div>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <FormField
-          for="reminder-date"
-          :label="preset === 'once' ? t('reminder.date') : t('reminder.firstDate')"
-          required
-          :error="form.error('date')"
+      <ReminderPayField v-model="pay" rows />
+      <div class="flex flex-wrap gap-2 pt-3" data-reminder-quick>
+        <Button v-for="kind in QUICK_DUES" :key="kind" type="button" variant="outline" size="sm" class="rounded-full" @click="pickQuick(kind)">
+          {{ t(`reminder.sheet.quick.${kind}`) }}
+        </Button>
+      </div>
+      <p v-if="props.reminder?.source" class="pt-2 text-xs text-muted-foreground">{{ t('reminder.autoEditHint') }}</p>
+      <Button type="submit" class="mt-3 h-11 w-full text-base" :loading="save.isPending.value" data-reminder-save>{{ t('actions.save') }}</Button>
+      <div v-if="props.reminder" class="flex flex-wrap items-center justify-center gap-2 pt-2">
+        <Button type="button" variant="outline" :disabled="setDone.isPending.value" data-reminder-done @click="setDone.mutate(props.reminder)">
+          {{ props.reminder.done ? t('reminder.reopen') : t('reminder.done') }}
+        </Button>
+        <ConfirmButton
+          show-label
+          :label="t('reminder.delete')"
+          :confirm-label="t('actions.confirmDelete')"
+          :disabled="remove.isPending.value"
+          @confirm="remove.mutate(props.reminder.id)"
         >
-          <DateTimePicker id="reminder-date" v-model="date" />
-        </FormField>
-        <div v-if="preset === 'custom'" class="grid gap-1.5">
-          <Label for="reminder-unit">{{ t('reminder.repeat') }}</Label>
-          <div class="flex items-center gap-2">
-            <span class="shrink-0 text-sm text-muted-foreground">{{ t('reminder.every') }}</span>
-            <Input v-model="every" type="text" inputmode="numeric" class="w-16" :aria-label="t('reminder.everyCount')" />
-            <Select id="reminder-unit" v-model="unit" class="flex-1">
-              <SelectItem v-for="entry in REPEAT_UNITS" :key="entry" :value="entry">{{ t(`reminder.unit.${entry}`, Number(every) || 1) }}</SelectItem>
-            </Select>
-          </div>
-        </div>
+          <Trash2 class="size-4" />
+        </ConfirmButton>
       </div>
-      <ReminderPayField v-model="pay" />
-      <p v-if="props.reminder?.source" class="text-xs text-muted-foreground">{{ t('reminder.autoEditHint') }}</p>
     </form>
-    <template #footer>
-      <Button variant="ghost" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
-      <Button class="max-md:h-11 max-md:flex-1" form="reminder-form" type="submit" :disabled="save.isPending.value">{{ t('actions.save') }}</Button>
-    </template>
   </Dialog>
 </template>

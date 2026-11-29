@@ -9,30 +9,23 @@ const overlay = (id) => `[data-overlay="${id}"]`
 // The pairs of the screens that are rebuilt; the rest come back with their W4 tasks (T72).
 export const NESTED = [
   {
-    id: 'confirm-in-goal-sheet',
-    route: '/money/plan',
-    open: [{ query: { open: 'goal:{goal}' } }],
-    parent: '[data-goal-card]',
-    child: overlay('goal-delete'),
-    openChild: [{ click: '[data-goal-delete]' }],
-  },
-  {
     id: 'select-in-dialog',
-    route: '/automations/alerts',
-    open: [{ query: { new: 'alert' } }],
-    parent: overlay('price-alert'),
-    child: '[role="listbox"]',
-    openChild: [{ click: `${overlay('price-alert')} [data-slot="select-trigger"]` }],
-    inside: '[role="option"]',
+    route: '/automations',
+    open: [{ query: { new: 'save_share' } }],
+    parent: overlay('automation-save-share'),
+    child: overlay('option-picker'),
+    openChild: [{ click: `${overlay('automation-save-share')} [data-slot="option-picker"]` }],
+    inside: `${overlay('option-picker')} [aria-pressed]`,
     insideCloses: true,
   },
   {
-    id: 'confirm-in-sheet',
+    // The rule's card (board 478859) has no confirm in place: its «Проверить» opens the check over it.
+    id: 'check-in-sheet',
     route: '/automations',
     open: [{ query: { card: '{automation}' } }],
     parent: '[data-automation-card]',
-    child: overlay('confirm'),
-    openChild: [{ click: '[data-automation-card] [data-slot="confirm-button"]' }],
+    child: overlay('automation-simulate'),
+    openChild: [{ click: '[data-automation-card] [data-automation-check]' }],
   },
 ]
 

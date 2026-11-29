@@ -22,6 +22,9 @@ fn a_failed_batch_leaves_document_and_tracker_as_they_were() {
             note: String::new(),
             accounts: Vec::new(),
             group: String::new(),
+            company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap();

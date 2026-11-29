@@ -1,6 +1,6 @@
 // What check-layout visits and what it measures on each view.
 import { pointOf, press } from './overlay-steps.mjs'
-import { DAY_BAND_GAP, DUPLICATE_SECTIONS, DIALOG_RECT, INSTALL_OBSERVERS, NARROW_FIELDS, OVERFLOW, READ_OBSERVERS, RESET_OBSERVERS, ROW_RECTS, SIBLING_OVERLAP, TOUCH } from './probes.mjs'
+import { BUTTON_ROW_WRAPS, DAY_BAND_GAP, DUPLICATE_SECTIONS, DIALOG_RECT, INSTALL_OBSERVERS, NARROW_FIELDS, OVERFLOW, PAGE_BOTTOM, READ_OBSERVERS, RESET_OBSERVERS, ROW_RECTS, SIBLING_OVERLAP, TOUCH } from './probes.mjs'
 
 export const DESKTOP = [
   [1920, 1080],
@@ -24,18 +24,21 @@ export const PHONE = [
 const ROUTES = [
   '/',
   '/transactions',
-  '/transactions/calendar',
-  '/transactions/bonuses',
-  '/transactions/crypto',
-  '/money/month',
-  '/money/plan',
-  '/money/calculator',
+  '/transactions?view=calendar',
+  '/transactions?view=bonuses',
+  '/transactions?view=crypto',
+  '/money',
+  '/money/where',
+  '/tools',
+  '/tools/calculator',
+  '/tools/converter',
+  '/settings/rates',
+  '/money/categories',
   '/automations',
-  '/automations/reminders',
+  '/money/regular?view=reminders',
   '/automations/alerts',
-  '/automations/workflows',
   '/automations/journal',
-  '/automations/sources',
+  '/settings?section=sources',
 ]
 
 const APP = `const app = document.querySelector('#app').__vue_app__; const gp = app.config.globalProperties;`
@@ -85,6 +88,9 @@ async function loginOnce(page) {
     const settings = gp.$pinia._s.get('settings')
     await settings.loadApp()
     await settings.updateApp({ completed_tours: Object.keys(TOURS), seen_whats_new: WHATS_NEW.map((entry) => entry.id) })
+    // The crypto module (its operations are one of the views) shows only at protection level 3 (owner, Q17).
+    const security = await import('/src/shared/api/mock/commands-security-state.ts')
+    security.mockSecurityLevel.value = 'crypto'
     await gp.$pinia._s.get('vault').unlock('/tmp/mock.wallet', 'secret')
     // Russian labels are the longer ones: overflow shows up there first.
     const { setLocalePreference } = await import('/src/shared/lib/locale.ts')
@@ -153,7 +159,7 @@ export async function open(page, view) {
 }
 
 export async function measureView(page, touch) {
-  const problems = [...(await page.eval(OVERFLOW)), ...(await page.eval(NARROW_FIELDS)), ...(await page.eval(DAY_BAND_GAP)), ...(await page.eval(DUPLICATE_SECTIONS)), ...(await page.eval(SIBLING_OVERLAP))]
+  const problems = [...(await page.eval(OVERFLOW)), ...(await page.eval(NARROW_FIELDS)), ...(await page.eval(DAY_BAND_GAP)), ...(await page.eval(DUPLICATE_SECTIONS)), ...(await page.eval(SIBLING_OVERLAP)), ...(await page.eval(PAGE_BOTTOM)), ...(await page.eval(BUTTON_ROW_WRAPS))]
   const seen = await page.eval(READ_OBSERVERS)
   if (seen.cls > 0.01) problems.push(`layout shift ${seen.cls.toFixed(3)}: ${seen.shifts.slice(0, 3).join(', ')}`)
   if (seen.cls > 0.01) problems.push(...seen.details.slice(0, 3).map((line) => `  ${line}`))
@@ -246,10 +252,10 @@ export async function backCloses(page) {
 
 /** A confirm button opens its question beside itself: the button keeps its box and its place, the layer does not cover it, Esc closes it. */
 export async function confirmStable(page) {
-  await page.eval(`${APP} await gp.$router.push('/automations/reminders'); return true`)
+  await page.eval(`${APP} await gp.$router.push('/money/regular?view=reminders'); return true`)
   await page.sleep(700)
   const at = await pointOf(page, '[data-slot="confirm-button"]')
-  if (!at) return ['no [data-slot="confirm-button"] on /automations/reminders']
+  if (!at) return ['no [data-slot="confirm-button"] on /money/regular?view=reminders']
   const box = `const b = document.querySelector('[data-slot="confirm-button"][data-armed]') ?? [...document.querySelectorAll('[data-slot="confirm-button"]')].find((el) => el.getBoundingClientRect().width); const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]`
   const before = await page.eval(box)
   await page.mouse(at[0], at[1])

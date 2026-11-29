@@ -16,10 +16,10 @@ const SCREENS: [(&str, &str, &str, &str); 6] = [
         "Dashboard",
     ),
     (
-        "nav_stores",
-        mwt_base::routes::STORES,
-        "Кошельки",
-        "Wallets",
+        "nav_capital",
+        mwt_base::routes::CAPITAL,
+        "Капитал",
+        "Capital",
     ),
     (
         "nav_transactions",

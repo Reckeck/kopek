@@ -34,7 +34,7 @@ const source = computed(() => props.source ?? DEFAULT_SOURCE_LABEL)
 </script>
 
 <template>
-  <Card class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 p-4 md:p-6" data-tour="crypto-overview" data-crypto-address-card>
+  <Card class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3" data-tour="crypto-overview" data-crypto-address-card>
     <div class="flex min-w-0 flex-col gap-1.5">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-lg font-semibold">{{ props.name }}</span>

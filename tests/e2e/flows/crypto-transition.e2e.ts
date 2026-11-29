@@ -10,6 +10,7 @@ const ADDRESS = '0x52908400098527886E0F7030069857D2E4169EE7'
 for (const width of [1280, 390] as const) {
   test(`connecting an address retires the hand-kept wallet and the address is shown, ${width}px`, async ({ app }) => {
     await app.unlock()
+    await app.cryptoModule(true)
     const plan = await app.page.eval<{ names: string[]; total: string; archived: boolean; connected: boolean }>(
       `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
        const { call } = await import(urlOf('shared/api/ipc.ts'))

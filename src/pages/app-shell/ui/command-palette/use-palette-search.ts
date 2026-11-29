@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { useReport } from '@/entities/report'
 import { call } from '@/shared/api/ipc'
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { currentMonth } from '@/shared/lib/period'
 import { entityKey, sameEntity } from '@/shared/lib/entity-link'
 import { recentEntities } from '@/shared/lib/recent-entities'
@@ -45,6 +46,8 @@ export interface PaletteRecentHit extends PaletteHit {
 export function usePaletteSearch(open: Ref<boolean>, search: Ref<string>) {
   const { t } = useI18n()
   const context = useTxContext()
+  /** A coin's card is the crypto module's screen: no asset hits while it is hidden (owner, Q17). */
+  const crypto = useCryptoModule()
 
   const index = useQuery({
     queryKey: ['search-index'],
@@ -70,12 +73,14 @@ export function usePaletteSearch(open: Ref<boolean>, search: Ref<string>) {
   }
 
   const hits = computed<PaletteHit[]>(() =>
-    (index.data.value ?? []).map((entry) => ({
-      id: `entity-${entityKey(entry.target)}`,
-      target: entry.target,
-      label: labelOf(entry),
-      archived: entry.archived,
-    })),
+    (index.data.value ?? [])
+      .filter((entry) => crypto.on.value || entry.target.kind !== 'asset')
+      .map((entry) => ({
+        id: `entity-${entityKey(entry.target)}`,
+        target: entry.target,
+        label: labelOf(entry),
+        archived: entry.archived,
+      })),
   )
   const groups = computed(() =>
     KIND_ORDER.map((kind) => ({ kind, items: hits.value.filter((hit) => hit.target.kind === kind) })).filter(

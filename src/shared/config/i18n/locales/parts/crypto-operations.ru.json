@@ -133,5 +133,7 @@
   "cryptoTrack.operations.ruleRemoved": "Правило контракта снято",
   "cryptoTrack.operations.detail.rule": "Правило контракта:",
   "cryptoTrack.operations.detail.ruleContactOnly": "задан только контрагент",
-  "cryptoTrack.operations.detail.removeRule": "Убрать правило"
+  "cryptoTrack.operations.detail.removeRule": "Убрать правило",
+  "cryptoTrack.operations.filter.allNetworks": "Все сети",
+  "cryptoTrack.operations.filter.allKinds": "Все виды"
 }

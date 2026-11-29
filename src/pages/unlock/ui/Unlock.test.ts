@@ -1,3 +1,4 @@
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,7 +26,12 @@ describe('Unlock', () => {
       if (command === 'recent_vaults') return new Promise((resolve) => (answer = resolve)) as never
       return Promise.resolve(null) as never
     })
-    const wrapper = mount(Unlock, { global: { stubs: { RecentVaults: true, VaultCreateDialog: true } } })
+    const wrapper = mount(Unlock, {
+      global: {
+        plugins: [VueQueryPlugin],
+        stubs: { RecentVaults: true, VaultCreateDialog: true, VaultUnlockDialog: true },
+      },
+    })
     mounted.push(wrapper)
     await flushPromises()
     expect(wrapper.find('[data-unlock-title]').exists()).toBe(false)
@@ -36,7 +42,7 @@ describe('Unlock', () => {
     answer([])
     await loading
     await flushPromises()
-    expect(wrapper.get('[data-unlock-title]').text()).toContain('Добро пожаловать')
+    expect(wrapper.get('[data-unlock-title]').text()).toContain('Тихая бухгалтерия')
   })
 })
 
@@ -45,7 +51,12 @@ describe('Unlock after a failed read', () => {
     vi.mocked(call).mockImplementation((command: string) =>
       command === 'recent_vaults' ? (Promise.reject(new Error('boom')) as never) : (Promise.resolve(null) as never),
     )
-    const wrapper = mount(Unlock, { global: { stubs: { RecentVaults: true, VaultCreateDialog: true } } })
+    const wrapper = mount(Unlock, {
+      global: {
+        plugins: [VueQueryPlugin],
+        stubs: { RecentVaults: true, VaultCreateDialog: true, VaultUnlockDialog: true },
+      },
+    })
     mounted.push(wrapper)
     await expect(useVaultStore().loadRecents()).rejects.toThrow('boom')
     await flushPromises()

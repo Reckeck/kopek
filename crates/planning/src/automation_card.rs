@@ -29,14 +29,27 @@ pub struct CardMoney {
     pub currency: Option<String>,
     pub from_store: Option<String>,
     pub to_store: Option<String>,
+    /// The saved contact the money goes to, when it leaves the user's wallets.
+    #[serde(default)]
+    pub to_contact: Option<String>,
+    /// The saved contact the money comes from.
+    #[serde(default)]
+    pub from_contact: Option<String>,
     /// The category key a payment goes to (the «where» of money that leaves).
     #[serde(default)]
     pub category: Option<String>,
 }
 
 impl CardMoney {
-    pub(crate) fn of(tx: &Transaction) -> Self {
+    pub fn of(tx: &Transaction) -> Self {
         let legs = tx.legs();
+        let (from_contact, to_contact) = match tx {
+            Transaction::Transfer(transfer) => (
+                transfer.from.contact_id().map(str::to_string),
+                transfer.to.contact_id().map(str::to_string),
+            ),
+            _ => (None, None),
+        };
         let out = legs.iter().find(|leg| leg.amount.is_negative());
         let into = legs.iter().find(|leg| leg.amount.is_positive());
         let main = into.or(out);
@@ -45,6 +58,8 @@ impl CardMoney {
             currency: main.map(|leg| leg.asset.symbol.to_lowercase()),
             from_store: out.map(|leg| leg.store_id.clone()),
             to_store: into.map(|leg| leg.store_id.clone()),
+            to_contact,
+            from_contact,
             category: tx.meta().categories.first().cloned(),
         }
     }
@@ -56,6 +71,8 @@ impl CardMoney {
         self.currency = self.currency.take().or(from_template.currency);
         self.from_store = self.from_store.take().or(from_template.from_store);
         self.to_store = self.to_store.take().or(from_template.to_store);
+        self.to_contact = self.to_contact.take().or(from_template.to_contact);
+        self.from_contact = self.from_contact.take().or(from_template.from_contact);
         self.category = self.category.take().or(from_template.category);
     }
 }
@@ -113,7 +130,14 @@ pub enum JournalStatus {
     Skipped,
     /// A reminder or an alert that was shown.
     Shown,
+    /// A back-dated run taken back by «Отменить»: what it booked or asked is gone.
+    Cancelled,
 }
+
+/// The reason of a back-dated run taken back by «Отменить» (`RunOutcome::Dropped`).
+pub const CANCELLED_REASON: &str = "cancelled";
+/// The note of a run that went on from a «Нет» answer and did nothing.
+pub const ANSWERED_NO: &str = "answered_no";
 
 /// One row of the journal: a run or a notice shown.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -134,6 +158,13 @@ pub struct JournalEntry {
     pub wait_id: Option<String>,
     /// The reason or the error, as the run wrote it.
     pub note: String,
+    /// A run made «задним числом»: the moment (RFC3339) it ran as of.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub as_of: Option<String>,
+    /// The operations the run booked that still exist: the row opens them.
+    #[serde(default)]
+    pub tx_ids: Vec<String>,
 }
 
 /// The card of a scheme or a repeat.
@@ -171,9 +202,19 @@ pub(crate) fn whole(params: &Map<String, Value>, name: &str) -> Option<i64> {
     text(params, name)?.parse().ok()
 }
 
+/// An account field as the executor reads it: `{ "store": id }` or a bare store id (the templates write that).
 pub fn store_of(value: Option<&Value>) -> Option<String> {
+    if let Value::String(id) = value? {
+        return Some(id.trim().to_string()).filter(|id| !id.is_empty());
+    }
     let account: AccountRef = serde_json::from_value(value?.clone()).ok()?;
     account.store_id().map(str::to_string)
+}
+
+/// An account field that names a saved contact: `{ "contact": { "contact_id": … } }`.
+pub fn contact_of(value: Option<&Value>) -> Option<String> {
+    let account: AccountRef = serde_json::from_value(value?.clone()).ok()?;
+    account.contact_id().map(str::to_string)
 }
 
 pub fn workday_of(params: &Map<String, Value>) -> WorkdayShift {
@@ -188,6 +229,11 @@ pub fn workday_of(params: &Map<String, Value>) -> WorkdayShift {
 pub fn schedule_of(params: &Map<String, Value>) -> Option<Schedule> {
     let clamp = |value: i64, low: i64, high: i64| value.clamp(low, high);
     match text(params, "every").as_deref()? {
+        // Every third month: a quarter, its month from the phase (0 — January, April, July, October).
+        "month" if whole(params, "interval") == Some(3) => Some(Schedule::Quarterly {
+            day: clamp(whole(params, "day").unwrap_or(1), 1, 31) as u8,
+            month: (whole(params, "phase").unwrap_or(0).rem_euclid(3) + 1) as u8,
+        }),
         "month" => Some(Schedule::Monthly {
             day: clamp(whole(params, "day").unwrap_or(1), 1, 31) as u8,
         }),
@@ -222,7 +268,11 @@ pub fn journal_entry(
     asked: impl Fn(&str, &str) -> CardMoney,
 ) -> JournalEntry {
     let (status, note) = match &run.outcome {
+        RunOutcome::Done if answered_no(run) => (JournalStatus::Skipped, ANSWERED_NO.into()),
         RunOutcome::Done => (JournalStatus::Done, String::new()),
+        RunOutcome::Dropped { reason } if reason == CANCELLED_REASON => {
+            (JournalStatus::Cancelled, String::new())
+        }
         RunOutcome::Asking { question, .. } => (JournalStatus::Asking, question.clone()),
         RunOutcome::Waiting { until } => (JournalStatus::Waiting, until.clone()),
         RunOutcome::Partial { failed } => (JournalStatus::Partial, failed.join("; ")),
@@ -265,7 +315,19 @@ pub fn journal_entry(
             .filter(|_| status == JournalStatus::Asking)
             .map(|wait| wait.id.clone()),
         note,
+        as_of: run.as_of.clone(),
+        tx_ids: run
+            .created
+            .iter()
+            .filter(|id| doc.transactions.iter().any(|tx| tx.meta().id == **id))
+            .cloned()
+            .collect(),
     }
+}
+
+/// A run that went on from a «Нет» answer and booked nothing: for the user it was skipped.
+fn answered_no(run: &WorkflowRun) -> bool {
+    run.trigger.ends_with(" → no") && run.created.is_empty() && run.queued == 0
 }
 
 /// The reminders and alerts that were shown, as journal rows.
@@ -291,6 +353,8 @@ pub fn notice_entries(notices: Vec<NoticeRecord>) -> Vec<JournalEntry> {
             money: CardMoney::default(),
             wait_id: None,
             note: notice.body,
+            as_of: None,
+            tx_ids: Vec::new(),
         });
     }
     out

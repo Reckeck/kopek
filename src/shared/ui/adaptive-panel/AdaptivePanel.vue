@@ -1,21 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { X } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
-import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
+import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/shared/ui/drawer'
 
 /**
- * A panel opened from a button: a bottom sheet on a phone (rule 16), a popover next to the trigger
+ * A panel opened from a button: a bottom sheet on a phone (rule 16; the dialogs' `Drawer` — a grab handle, a swipe down closes it), a popover next to the trigger
  * on a desktop, so a short list or a few fields do not stretch across the whole screen. `header`
  * goes above the scrolling body (a search field), `footer` below it. The body keeps a 4 px inset
- * so focus rings of its fields are not clipped by the scroller.
- * `surface="picker"` is the Picker of board 1097003: a sheet with a grabber, a 20/28 title and a
- * 44 px close button (boards 532847, 532506); a popover with a 6 px inset, radius 12 and the
- * popover shadow, its rows edge to edge.
+ * so focus rings of its fields are not clipped by the scroller. The popover centres on its trigger (owner, 27.11); a
+ * row at the window's edge passes `align="end"`. `anchor` points the popover at another element (a whole field instead of the small
+ * trigger) and `side` fixes the side without flipping — a picker that must never cover the field above it; `sheet` forces the
+ * bottom sheet where a popover would not fit (a short window).
+ * `surface="picker"` is the Picker of board 1097003: the sheet body runs edge to edge; the popover has a 6 px inset,
+ * radius 12 and the popover shadow, its rows edge to edge.
  */
 const props = withDefaults(
   defineProps<{
@@ -24,53 +26,55 @@ const props = withDefaults(
     width?: string
     showTitle?: boolean
     align?: 'start' | 'center' | 'end'
+    anchor?: HTMLElement | null
+    side?: 'top' | 'bottom'
+    sheet?: boolean
+    /** The element the popover keeps inside instead of the window (a picker in a dialog stays within the dialog). */
+    boundary?: HTMLElement | null
     surface?: 'panel' | 'picker'
   }>(),
-  { width: 'w-96', showTitle: false, align: 'start', surface: 'panel' },
+  { width: 'w-96', showTitle: false, align: 'center', anchor: null, side: undefined, sheet: false, boundary: null, surface: 'panel' },
 )
 const open = defineModel<boolean>('open', { default: false })
 const phone = useIsPhone()
 const { t } = useI18n()
+const asSheet = computed(() => phone.value || props.sheet)
 const picker = computed(() => props.surface === 'picker')
 </script>
 
 <template>
-  <Sheet v-if="phone" v-model:open="open">
-    <SheetTrigger as-child><slot name="trigger" /></SheetTrigger>
-    <SheetContent
-      side="bottom"
-      :overlay="props.overlay"
-      :hide-close="picker"
-      :class="picker ? 'max-h-[85dvh] gap-3 rounded-t-xl px-4 pt-2 pb-[calc(1.75rem+var(--safe-bottom))]' : 'max-h-[85dvh] gap-3 px-4 pt-4'"
-      :aria-describedby="undefined"
-    >
-      <template v-if="picker">
-        <span class="mx-auto h-1 w-9 shrink-0 rounded-full bg-strong" aria-hidden="true" />
-        <SheetHeader class="flex-row items-center justify-between gap-2 p-0">
-          <SheetTitle class="text-xl font-semibold">{{ props.title }}</SheetTitle>
-          <SheetClose class="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-hover">
-            <X class="size-5" aria-hidden="true" />
-            <span class="sr-only">{{ t('actions.close') }}</span>
-          </SheetClose>
-        </SheetHeader>
-      </template>
-      <SheetHeader v-else class="p-0">
-        <SheetTitle>{{ props.title }}</SheetTitle>
-      </SheetHeader>
+  <Drawer v-if="asSheet" v-model:open="open">
+    <DrawerTrigger as-child><slot name="trigger" /></DrawerTrigger>
+    <DrawerContent :layer="props.overlay" class="max-h-[85dvh] gap-3 px-4 pt-1" :aria-describedby="undefined">
+      <!-- The mockup's `Sheet` head (boards 32774, 1084764): a handle, a 20 px title and a 44 px round «×» on one line. -->
+      <DrawerHeader class="flex-row items-center gap-3 p-0 text-left">
+        <DrawerTitle class="min-w-0 flex-1 truncate heading-section">{{ props.title }}</DrawerTitle>
+        <DrawerClose
+          class="-mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent"
+          :class="'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'"
+        >
+          <X class="size-5" />
+          <span class="sr-only">{{ t('actions.close') }}</span>
+        </DrawerClose>
+      </DrawerHeader>
       <slot name="header" />
-      <div :class="picker ? 'min-h-0 flex-1 overflow-y-auto' : '-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2'">
+      <div :class="picker ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2' : '-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2'">
         <slot />
       </div>
-      <SheetFooter v-if="$slots.footer" class="p-0 pb-2">
+      <DrawerFooter v-if="$slots.footer" class="p-0 pb-2">
         <slot name="footer" />
-      </SheetFooter>
-    </SheetContent>
-  </Sheet>
+      </DrawerFooter>
+    </DrawerContent>
+  </Drawer>
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child><slot name="trigger" /></PopoverTrigger>
+    <PopoverAnchor v-if="props.anchor" class="hidden" :reference="props.anchor" />
     <PopoverContent
       :overlay="props.overlay"
       :align="props.align"
+      :side="props.side"
+      :avoid-collisions="props.side === undefined"
+      :collision-boundary="props.boundary ?? undefined"
       :aria-label="props.title"
       :class="
         cn(

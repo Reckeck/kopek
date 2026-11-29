@@ -13,17 +13,21 @@ import { boundedDate } from '@/shared/ui/date-time-picker/date-value'
 import { Select, SelectItem } from '@/shared/ui/select'
 import { CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell, CalendarHeader, CalendarHeading, CalendarNextButton, CalendarPrevButton } from '.'
 
-const props = withDefaults(defineProps<CalendarRootProps & { class?: HTMLAttributes["class"], layout?: LayoutTypes, yearRange?: DateValue[] }>(), {
+/** `dayNote`: the title of a day cell («уже записано» on a disabled day). */
+type DayNote = (date: DateValue) => string | undefined
+const props = withDefaults(defineProps<CalendarRootProps & { class?: HTMLAttributes["class"], layout?: LayoutTypes, yearRange?: DateValue[], dayNote?: DayNote }>(), {
   modelValue: undefined,
   layout: undefined,
 })
 const emits = defineEmits<CalendarRootEmits>()
 
-const delegatedProps = reactiveOmit(props, "class", "layout", "placeholder")
+const delegatedProps = reactiveOmit(props, "class", "layout", "placeholder", "dayNote")
 
+// The calendar opens on the picked day's month, not on today's (owner, 29.11: «календарь игнорирует выбранную дату»).
+const picked = Array.isArray(props.modelValue) ? props.modelValue[0] : props.modelValue
 const placeholder = useVModel(props, "placeholder", emits, {
   passive: true,
-  defaultValue: props.defaultPlaceholder ?? today(getLocalTimeZone()),
+  defaultValue: props.defaultPlaceholder ?? picked ?? today(getLocalTimeZone()),
 }) as Ref<DateValue>
 
 const formatter = useDateFormatter(props.locale ?? "en")
@@ -146,6 +150,8 @@ const { t } = useI18n()
               <CalendarCellTrigger
                 :day="weekDate"
                 :month="month.value"
+                :title="dayNote?.(weekDate)"
+                :data-day-note="dayNote?.(weekDate) || undefined"
               />
             </CalendarCell>
           </CalendarGridRow>

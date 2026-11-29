@@ -1,6 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { emptyQuickForm, nextInSeries, quickAssetStoreId, quickErrors, quickFormToInput } from './quick-form'
+import { fiatRef } from '@/shared/lib/asset-ref'
+import { toLocalInput } from '@/shared/lib/datetime'
+
+import {
+  emptyQuickForm,
+  nextInSeries,
+  quickAssetCode,
+  quickAssetStoreId,
+  quickErrors,
+  quickFormToInput,
+  quickToAssetCode,
+} from './quick-form'
 
 const rub: AssetRef = { symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }
 
@@ -48,7 +59,7 @@ describe('quickErrors', () => {
   })
 
   it('refuses a zero amount and a date out of range', () => {
-    const form = { ...emptyQuickForm('payment', 'a'), category: 'food', amount: '0', timestamp: '1800-01-01T10:00' }
+    const form = { ...emptyQuickForm('payment', 'a'), categories: ['food'], amount: '0', timestamp: '1800-01-01T10:00' }
     expect(quickErrors(form).amount).toBeTruthy()
     expect(quickErrors(form).timestamp).toBeTruthy()
     expect(Object.values(quickErrors({ ...form, amount: '1.5', timestamp: '' })).some(Boolean)).toBe(false)
@@ -57,7 +68,7 @@ describe('quickErrors', () => {
 
 describe('quickFormToInput', () => {
   it('builds each kind', () => {
-    const base = { ...emptyQuickForm('payment', 's1'), amount: '10', category: 'food' }
+    const base = { ...emptyQuickForm('payment', 's1'), amount: '10', categories: ['food'] }
     expect(quickFormToInput(base, rub)).toMatchObject({
       type: 'payment',
       store_id: 's1',
@@ -86,14 +97,25 @@ describe('quickFormToInput contacts', () => {
 
 describe('nextInSeries', () => {
   it('keeps everything but the amount', () => {
-    const form = { ...emptyQuickForm('payment', 's1'), amount: '10', category: 'food', timestamp: '2026-01-01T10:00' }
+    const form = {
+      ...emptyQuickForm('payment', 's1'),
+      amount: '10',
+      categories: ['food'],
+      timestamp: '2026-01-01T10:00',
+    }
     expect(nextInSeries(form)).toEqual({ ...form, amount: '' })
   })
 })
 
 describe('quickFormToInput counterparty and note', () => {
   it('carries the contact and the trimmed note of an expense', () => {
-    const form = { ...emptyQuickForm('payment', 'a'), category: 'food', amount: '5', contactId: 'c1', note: ' lunch ' }
+    const form = {
+      ...emptyQuickForm('payment', 'a'),
+      categories: ['food'],
+      amount: '5',
+      contactId: 'c1',
+      note: ' lunch ',
+    }
     const input = quickFormToInput(form, rub)
     expect(input.common.contact_id).toBe('c1')
     expect(input.common.comment).toBe('lunch')
@@ -112,5 +134,87 @@ describe('quickFormToInput for an exchange', () => {
     if (input.type !== 'convert') throw new Error('not an exchange')
     expect(input.from).toMatchObject({ account: { store: 'a' }, amount: '100', asset: { symbol: 'RUB' } })
     expect(input.to).toMatchObject({ account: { store: 'b' }, amount: '92', asset: { symbol: 'USD' } })
+  })
+
+  // Q80, Q81: «Через кого» is the exchange's contact; the user's own rate is kept, the market one is not stored.
+  it('carries «Через кого» and the own rate; the market rate stays unstored', () => {
+    const form = {
+      ...emptyQuickForm('convert', 'a'),
+      toStoreId: 'b',
+      amount: '45000',
+      toAmount: '480',
+      contactId: 'bybit',
+      rate: '93.75',
+    }
+    const input = quickFormToInput(form, rub, rub)
+    if (input.type !== 'convert') throw new Error('not an exchange')
+    expect(input.common.contact_id).toBe('bybit')
+    expect(input.rate_override).toBe('93.75')
+    const market = quickFormToInput({ ...form, rate: '' }, rub, rub)
+    expect(market.type === 'convert' && market.rate_override).toBeNull()
+  })
+})
+
+describe('the currency of a wallet that takes any fiat', () => {
+  it('is carried by every kind on the wallet it was picked on', () => {
+    const form = { ...emptyQuickForm('payment', 'cash'), assetCode: 'USD', toAssetCode: 'THB' }
+    expect(quickAssetCode(form)).toBe('USD')
+    expect(quickAssetCode({ ...form, kind: 'topup' })).toBe('USD')
+    expect(quickAssetCode({ ...form, kind: 'transfer' })).toBe('USD')
+    expect(quickAssetCode({ ...form, kind: 'convert' })).toBe('USD')
+  })
+
+  it('names the destination currency only for two wallets', () => {
+    const form = { ...emptyQuickForm('transfer', 'card'), toStoreId: 'bank', toAssetCode: 'THB' }
+    expect(quickToAssetCode(form)).toBe('THB')
+    expect(quickToAssetCode({ ...form, kind: 'convert' })).toBe('THB')
+    expect(quickToAssetCode({ ...form, kind: 'payment' })).toBe('')
+  })
+
+  it('follows a transfer from a contact to the destination wallet', () => {
+    const form = {
+      ...emptyQuickForm('transfer'),
+      fromContactId: 'kolya',
+      toStoreId: 'bank',
+      assetCode: 'RUB',
+      toAssetCode: 'THB',
+    }
+    expect(quickAssetStoreId(form)).toBe('bank')
+    expect(quickAssetCode(form)).toBe('THB')
+  })
+
+  it('writes a picked baht as a fiat asset, the only kind the core books on a bank', () => {
+    const form = { ...emptyQuickForm('payment', 'bank'), amount: '350', categories: ['food'] }
+    const input = quickFormToInput(form, fiatRef('THB'))
+    if (input.type !== 'payment') throw new Error('not an expense')
+    expect(input.asset).toMatchObject({ symbol: 'THB', chain: 'fiat' })
+  })
+
+  it('starts blank (the wallet’s own asset) and survives a series', () => {
+    expect(emptyQuickForm('payment', 'cash').assetCode).toBe('')
+    expect(nextInSeries({ ...emptyQuickForm('payment', 'cash'), assetCode: 'EUR', amount: '5' }).assetCode).toBe('EUR')
+  })
+})
+
+describe('the moment saved', () => {
+  afterEach(() => vi.useRealTimers())
+  const rub = fiatRef('RUB')
+  const form = (timestamp: string) => ({
+    ...emptyQuickForm('payment', 's1'),
+    amount: '10',
+    categories: ['food'],
+    timestamp,
+  })
+
+  it('left on the current minute, it is the exact moment, so a new operation stands above one of the same minute', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-29T10:14:37.123Z') })
+    const now = toLocalInput(new Date().toISOString())
+    expect(quickFormToInput(form(now), rub).common.timestamp).toBe('2026-11-29T10:14:37.123Z')
+  })
+
+  it('a minute the user picked is saved as that minute', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-29T10:14:37.123Z') })
+    const picked = toLocalInput('2026-11-20T08:00:00.000Z')
+    expect(quickFormToInput(form(picked), rub).common.timestamp).toBe('2026-11-20T08:00:00.000Z')
   })
 })

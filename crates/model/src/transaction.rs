@@ -600,7 +600,8 @@ pub struct ConvertTx {
     pub from: ConvertSide,
     pub to: ConvertSide,
     pub fee: Option<Fee>,
-    /// Rate the user was actually given, `to` per `from`, when it should be kept.
+    /// Rate the user was actually given, kept when set: the `from` amount paid per one unit of `to` (93.75 RUB per
+    /// USDT); `None` means the market rate.
     pub rate_override: Option<Amount>,
 }
 

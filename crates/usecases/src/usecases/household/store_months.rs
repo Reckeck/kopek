@@ -15,7 +15,23 @@ pub fn store_months(
     now: i64,
     zone: &str,
 ) -> Vec<StoreMonthRow> {
+    store_months_in(vault, store_id, include_children, months, now, zone, None)
+}
+
+/// [`store_months`] valued in `currency` instead of the base one (Q72: a baht
+/// account reads its months in baht; a leg in that currency is its own amount).
+/// `None` or blank keeps the base currency.
+pub fn store_months_in(
+    vault: &Session,
+    store_id: &StoreId,
+    include_children: bool,
+    months: u32,
+    now: i64,
+    zone: &str,
+    currency: Option<&str>,
+) -> Vec<StoreMonthRow> {
     let books = vault.books();
+    let chosen = currency.map(str::trim).filter(|code| !code.is_empty());
     monthly_rows(
         &books,
         store_id,
@@ -23,6 +39,8 @@ pub fn store_months(
         months,
         now,
         zone,
-        |leg, currency, secs| Session::leg_value_in(books.rate_book(), leg, currency, secs),
+        |leg, base, secs| {
+            Session::leg_value_in(books.rate_book(), leg, chosen.unwrap_or(base), secs)
+        },
     )
 }

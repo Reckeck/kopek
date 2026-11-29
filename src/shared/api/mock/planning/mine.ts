@@ -2,6 +2,7 @@
 
 import { txLegs } from '@/shared/lib/transactions'
 import { workflows } from '../workflows/state'
+import { schemeMoney } from './mine-scheme'
 import { alerts, automations, iso, now, plannedDates, reminders } from './state'
 
 const LOOKAHEAD_DAYS = 400
@@ -17,6 +18,7 @@ function item(kind: MineKind, id: string, name: string, active: boolean): MineIt
     asset: null,
     from_store: null,
     to_store: null,
+    stores: [],
     asks: false,
     notifies: false,
     condition: null,
@@ -35,6 +37,7 @@ function withOperation(row: MineItem, tx: Transaction): MineItem {
     ...row,
     from_store: out?.store_id ?? null,
     to_store: into?.store_id ?? null,
+    stores: [...new Set([out?.store_id, into?.store_id].filter((id): id is string => Boolean(id)))],
     amount: leg?.amount ?? null,
     asset: leg?.asset ?? null,
   }
@@ -77,6 +80,7 @@ export function myAutomations(): MineItem[] {
     )
     rows.push({
       ...item('scheme', workflow.id, workflow.name, workflow.active),
+      ...schemeMoney(live),
       description: workflow.description,
       next_at: nextScheme(graph),
       asks: live.some((node) => node.kind === 'action.confirm'),

@@ -142,7 +142,7 @@ const qty = (value: string, symbol: string) => `${formatQuantity(value)} ${symbo
             <Plus class="size-4" />
             {{ t('envelope.fund') }}
           </Button>
-          <Button size="sm" variant="ghost" :disabled="fund.isPending.value" @click="apply(view.envelope.id, -1)">
+          <Button size="sm" variant="outline" :disabled="fund.isPending.value" @click="apply(view.envelope.id, -1)">
             <Minus class="size-4" />
             {{ t('envelope.release') }}
           </Button>

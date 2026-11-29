@@ -35,11 +35,16 @@ const props = withDefaults(defineProps<CurrencyPickerProps>(), {
   kinds: () => ['fiat', 'crypto'],
   allowEmpty: false,
   extra: () => [],
+  exclude: () => [],
   compact: false,
   chip: false,
   id: '',
   required: false,
   error: undefined,
+  only: undefined,
+  preferred: () => [],
+  unavailable: undefined,
+  notice: true,
 })
 
 const selected = defineModel<string>({ default: '' })
@@ -71,11 +76,16 @@ watch(open, (isOpen) => {
 })
 
 /** The stored value stays selectable even when the catalog is short or still loading. */
-const extra = computed(() => [...props.extra, ...(selected.value ? [selected.value] : [])])
-const { filter } = useCurrencyOptions(() => props.kinds, extra)
+const extra = computed(() => [...props.extra, ...(props.only ?? []), ...props.preferred, ...(selected.value ? [selected.value] : [])])
+const lowered = (codes: string[]) => new Set(codes.map((code) => code.toLowerCase()))
+const { filter } = useCurrencyOptions(
+  () => props.kinds,
+  extra,
+  () => props.exclude.filter((code) => code.toLowerCase() !== selected.value.toLowerCase()),
+)
 
 const EMPTY: CurrencyOption = { code: NONE, kind: 'fiat', name: '', favorite: false }
-const header = (group: 'favorites' | CurrencyKind): CurrencyOption => ({
+const header = (group: 'held' | 'favorites' | CurrencyKind): CurrencyOption => ({
   code: `${GROUP_PREFIX}${group}`,
   kind: 'fiat',
   name: t(`currency.group.${group}`),
@@ -85,17 +95,25 @@ const header = (group: 'favorites' | CurrencyKind): CurrencyOption => ({
 
 /** With no search the list is grouped: favourites (the base first), then currencies, then crypto. */
 const options = computed(() => {
-  const rows = filter(search.value)
-  if (search.value.trim()) return rows
-  const favorites = rows.filter((row) => row.favorite)
+  const allowed = props.only ? lowered(props.only) : null
+  const rows = filter(search.value).filter((row) => !allowed || allowed.has(row.code))
+  // A short list of what an account holds needs no group titles.
+  if (search.value.trim() || allowed) return rows
+  const first = lowered(props.preferred)
+  const held = rows.filter((row) => first.has(row.code))
+  const favorites = rows.filter((row) => row.favorite && !first.has(row.code))
   const groups: CurrencyOption[] = []
+  if (held.length) groups.push(header('held'), ...held)
   if (favorites.length) groups.push(header('favorites'), ...favorites)
   for (const kind of ['fiat', 'crypto'] as const) {
-    const rest = rows.filter((row) => !row.favorite && row.kind === kind)
+    const rest = rows.filter((row) => !row.favorite && !first.has(row.code) && row.kind === kind)
     if (rest.length) groups.push(header(kind), ...rest)
   }
   return props.allowEmpty ? [EMPTY, ...groups] : groups
 })
+
+/** Why a code cannot be picked here, or `''` (the codes of `unavailable` are matched in any case). */
+const reason = (code: string) => props.unavailable?.[code] ?? props.unavailable?.[code.toUpperCase()] ?? ''
 
 const selectedName = computed(() => options.value.find((row) => row.code === selected.value)?.name ?? '')
 
@@ -159,7 +177,7 @@ function retryCatalog() {
       </ComboboxAnchor>
 
       <!-- Above dialogs (z-50): the picker opens inside forms in dialogs. -->
-      <ComboboxList class="z-[60] w-[var(--reka-combobox-trigger-width)] min-w-[min(14rem,calc(100vw-2rem))]" align="start">
+      <ComboboxList class="z-[60] w-[var(--reka-combobox-trigger-width)] min-w-[min(14rem,calc(100vw-2rem))]">
         <ComboboxInput
           v-model="search"
           auto-focus
@@ -186,15 +204,17 @@ function retryCatalog() {
             >
               {{ option.name }}
             </ComboboxItem>
-            <ComboboxItem v-else :value="option.code" class="h-8 w-full cursor-pointer">
+            <ComboboxItem v-else :value="option.code" :disabled="Boolean(reason(option.code))" :title="reason(option.code) || undefined" class="h-8 w-full cursor-pointer">
               <Check v-if="option.code === picked" class="size-3.5 text-primary" aria-hidden="true" />
               <Star v-else-if="option.favorite" class="size-3.5 fill-warning text-warning" aria-hidden="true" />
               <span v-else class="size-3.5 shrink-0" aria-hidden="true" />
               <span v-if="option.favorite" class="sr-only">{{ t('currency.favoriteMark') }}</span>
               <template v-if="option.code !== NONE">
                 <span class="w-14 shrink-0 font-medium uppercase">{{ option.code }}</span>
-                <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{ option.name }}</span>
-                <span class="shrink-0 text-2xs uppercase text-muted-foreground">
+                <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground" :data-currency-unavailable="reason(option.code) ? '' : undefined">
+                  {{ reason(option.code) || option.name }}
+                </span>
+                <span v-if="!reason(option.code)" class="shrink-0 text-2xs uppercase text-muted-foreground">
                   {{ t(`currency.kind.${option.kind}`) }}
                 </span>
               </template>
@@ -210,7 +230,7 @@ function retryCatalog() {
     </ComboboxRoot>
 
     <p v-if="props.error" class="text-xs text-destructive" role="alert">{{ props.error }}</p>
-    <p v-else-if="catalogNotice" class="text-xs text-muted-foreground">
+    <p v-else-if="catalogNotice && props.notice" class="text-xs text-muted-foreground">
       {{ catalogNotice }}
       <Button
         variant="link"

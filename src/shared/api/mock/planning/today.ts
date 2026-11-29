@@ -7,11 +7,12 @@ import { dailyBudget, money, upcoming } from './budget-calc'
 import { scenarios } from './calculator'
 import { capitalHealth } from './health'
 import { plannedBalance, simulate } from './invest-calc'
-import { fail, goals, iso, now } from './state'
+import { fail, goals, iso, now, runs } from './state'
 import { planUtilities } from './utilities'
+import { mockInterestTodos } from '../deposit-interest'
+import { waits, workflows } from '../workflows/state'
 import type { PlanningMockContext } from './state'
 
-const TODAY_TODOS = 3
 const TODAY_HORIZON_DAYS = 14
 
 /** Properties past their pay day with a utility unpaid this month, as in core. */
@@ -36,9 +37,52 @@ function overdueUtilities(ctx: PlanningMockContext, settings: Settings, currency
     const sum =
       unpaid.reduce((total, line) => total + Number(line.amount) / rate(line.item.currency), 0) * rate(currency)
     return [
-      { kind: 'utility_overdue', date: due, title: store.name, source_id: store.id, amount: known ? money(sum) : null },
+      {
+        kind: 'utility_overdue',
+        date: due,
+        title: store.name,
+        source_id: store.id,
+        source_kind: 'store',
+        amount: known ? money(sum) : null,
+      },
     ]
   })
+}
+
+const UPCOMING_SOURCE: Partial<Record<UpcomingKind, EntityKind>> = {
+  automation: 'automation',
+  reminder: 'reminder',
+  loan_payment: 'store',
+  debt: 'contact',
+  unconfirmed_run: 'tx',
+}
+
+/** What a to-do opens, as the core names it: a rejected run points at its automation. */
+function todoSource(item: UpcomingItem): Pick<TodayTodo, 'source_id' | 'source_kind'> {
+  if (item.kind === 'rejected_run') {
+    const run = runs.find((entry) => entry.id === item.source_id)
+    return run ? { source_id: run.automation_id, source_kind: 'automation' } : { source_id: item.source_id }
+  }
+  return { source_id: item.source_id, source_kind: UPCOMING_SOURCE[item.kind] }
+}
+
+/** Each question «Записать?» a run waits on, on its day (a back-dated one on the day it is for). */
+function questions(): TodayTodo[] {
+  return waits
+    .filter((wait) => wait.kind === 'confirm')
+    .map((wait) => {
+      const workflow = workflows.find((entry) => entry.id === wait.workflow_id)
+      const moment = new Date(wait.as_of ?? wait.created_at)
+      const date = `${moment.getFullYear()}-${String(moment.getMonth() + 1).padStart(2, '0')}-${String(moment.getDate()).padStart(2, '0')}`
+      return {
+        kind: 'question',
+        date,
+        title: workflow?.name ?? '',
+        source_id: wait.workflow_id,
+        source_kind: workflow?.automation ? 'automation' : 'workflow',
+        amount: null,
+      }
+    })
 }
 
 function todos(ctx: PlanningMockContext, settings: Settings, currency: string): TodayTodo[] {
@@ -55,12 +99,15 @@ function todos(ctx: PlanningMockContext, settings: Settings, currency: string): 
       kind: item.shortfall !== null ? 'shortfall' : (item.kind as TodayTodoKind),
       date: item.date,
       title: item.title,
-      source_id: item.source_id,
+      ...todoSource(item),
       amount: item.shortfall,
     }))
-  return [...items, ...overdueUtilities(ctx, settings, currency)].sort((left, right) =>
-    (left.date ?? '').localeCompare(right.date ?? ''),
-  )
+  return [
+    ...items,
+    ...questions(),
+    ...mockInterestTodos(ctx.stores),
+    ...overdueUtilities(ctx, settings, currency),
+  ].sort((left, right) => (left.date ?? '').localeCompare(right.date ?? ''))
 }
 
 function dashboardToday(ctx: PlanningMockContext, settings: Settings, period: DashPeriod): DashboardToday {
@@ -74,7 +121,7 @@ function dashboardToday(ctx: PlanningMockContext, settings: Settings, period: Da
     health: capitalHealth(ctx, settings).color,
     left_today: budget.left_today,
     budget_currency: budget.currency,
-    todos: all.slice(0, TODAY_TODOS),
+    todos: all,
     todos_total: all.length,
   }
 }

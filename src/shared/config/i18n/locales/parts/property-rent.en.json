@@ -1,0 +1,12 @@
+{
+  "propertyRent.toggle": "Rented",
+  "propertyRent.info": "You rent this home — it is not part of your capital, has no purchase price or valuation; the address, utilities and rent payment stay",
+  "propertyRent.locked": "It has a purchase operation — delete it first",
+  "propertyRent.addPayment": "Add a rent payment",
+  "tour.propertyPage.rent.title": "Rented",
+  "tour.propertyPage.rent.body": "A rented home is not part of your capital: no purchase, no valuation, and it reads «Rented» instead of a sum. The row opens a new utilities item with «Rent» already picked: the amount, pay day and its regular payment; once added, the row shows it.",
+  "whatsNew.propertyRent.title": "Rented homes",
+  "whatsNew.propertyRent.toggle": "A home now has a «Rented» switch: a rented home is not part of your capital and has no purchase price or valuation — the address, utilities and rent payment stay.",
+  "whatsNew.propertyRent.other": "Property of the kind «Other» no longer has an address field.",
+  "whatsNew.propertyRent.payment": "A rented home reads «Rented» instead of «0 ₽» — in the account header, in Capital and in the account picker. «Add a rent payment» opens an item with «Rent» picked, and the added payment shows in the row: «45 000 ₽ · on the 5»."
+}

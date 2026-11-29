@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/shared/ui/button'
@@ -19,6 +19,8 @@ import { WizardWhen } from '../wizard-when'
  * each other.
  */
 const open = defineModel<boolean>('open', { required: true })
+/** The wallet the operation starts on (an account's «Создать для этого счёта», Q103). */
+const props = defineProps<{ store?: string | null }>()
 const emit = defineEmits<{ handoff: [to: WizardHandoff]; created: [automation: Automation] }>()
 defineSlots<{ operation(props: WizardOperationSlot): unknown }>()
 
@@ -27,6 +29,7 @@ const { step, stepNumber, create, goNext, goBack } = provideAutomationWizard(
   open,
   (to) => emit('handoff', to),
   (automation) => emit('created', automation),
+  toRef(() => props.store),
 )
 
 const titles = computed(() => [t('automationWizard.step.what'), t('automationWizard.step.do'), t('automationWizard.step.when')])
@@ -45,9 +48,6 @@ const isLast = computed(() => step.value === 'when')
     </div>
 
     <template #footer>
-      <Button variant="outline" class="max-md:h-12" @click="step === 'what' ? (open = false) : goBack()">
-        {{ step === 'what' ? t('actions.cancel') : t('actions.back') }}
-      </Button>
       <Button
         class="max-md:h-12 max-md:flex-1"
         :loading="create.isPending.value"
@@ -57,6 +57,7 @@ const isLast = computed(() => step.value === 'when')
       >
         {{ isLast ? t('automationWizard.create') : t('actions.next') }}
       </Button>
+      <Button v-if="step !== 'what'" variant="outline" class="max-md:h-12" @click="goBack()">{{ t('actions.back') }}</Button>
     </template>
   </Dialog>
 </template>

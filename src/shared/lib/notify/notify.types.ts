@@ -19,7 +19,7 @@ export interface MutationNotice extends Record<string, unknown> {
   silent?: string
   /** Offers `Undo` in the success toast; runs this to put things back. */
   undo?: (data: unknown, variables: unknown) => Promise<unknown> | unknown
-  /** A button in the success toast that is not an undo (`Open again`); `undo` wins when both are set. */
+  /** A button in the success toast that is not an undo (`Open again`); beside an `undo` it is the second, quieter one. */
   action?: (data: unknown, variables: unknown) => { label: string; onClick: () => void }
 }
 

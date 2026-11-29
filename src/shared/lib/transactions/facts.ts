@@ -75,19 +75,6 @@ export function txDebt(tx: Transaction): DebtEffect | null {
   return txKind(tx) === 'transfer' ? body(tx, 'transfer').debt : null
 }
 
-/**
- * The automation or workflow that booked it (`Auto` in the row, Paths 2 · 10);
- * `null` for one entered by hand or imported. An automation runs as a workflow
- * of the same id, so both origins name it the same way.
- */
-export function txAutomation(tx: Transaction): { id: string; runId: string | null } | null {
-  const origin = txMeta(tx).origin
-  if (typeof origin !== 'object') return null
-  if ('automation' in origin) return { id: origin.automation.automation_id, runId: null }
-  if ('workflow' in origin) return { id: origin.workflow.workflow_id, runId: origin.workflow.run_id }
-  return null
-}
-
 /** «YYYY-MM» of the month an income is for when that is not its date's own month; `null` otherwise. */
 export function txForMonth(tx: Transaction): string | null {
   if (txKind(tx) !== 'topup') return null

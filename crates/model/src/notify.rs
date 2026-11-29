@@ -136,7 +136,7 @@ pub struct NoticeRecord {
     pub category: NoticeCategory,
     pub title: String,
     pub body: String,
-    /// In-app route the notice opens, e.g. `/automations/reminders`.
+    /// In-app route the notice opens, e.g. `money-regular?view=reminders` (`mwt_base::routes`).
     pub link: Option<String>,
     /// RFC3339: when it was due.
     pub at: String,

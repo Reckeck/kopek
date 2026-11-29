@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/shared/lib/phone', async () => {
   const { ref } = await import('vue')
-  return { useIsPhone: () => ref(false) }
+  return { useIsPhone: () => ref(false), useCoarsePointer: () => ref(false) }
 })
 vi.mock('@/shared/lib/tx-context', () => ({
   useTxContext: () => ({
@@ -12,9 +12,13 @@ vi.mock('@/shared/lib/tx-context', () => ({
     contactName: (id: string) => id,
     sideLabel: () => '',
     categoryName: (key: string) => key,
+    categoriesName: (keys: string[]) => keys.join(', '),
+    categoryParent: () => null,
     attachmentCount: () => 0,
   }),
 }))
+
+import { registerStoreTreeColors } from '@/shared/lib/store-tint'
 
 import TransactionRow from './TransactionRow.vue'
 
@@ -41,11 +45,32 @@ const payment = (comment: string) =>
   }) as unknown as Transaction
 
 describe('TransactionRow', () => {
-  it('shows the notes in the second line on desktop', () => {
+  it('keeps the line to the wallet: no note tail (board 438602)', () => {
     const wrapper = mount(TransactionRow, {
-      props: { tx: payment('paid in cash') },
+      props: { tx: payment('paid in cash'), dated: false },
       global: { stubs: { Money: true } },
     })
-    expect(wrapper.find('[data-tx-notes]').text()).toContain('paid in cash')
+    expect(wrapper.find('[data-tx-line]').text()).toBe('cash')
+  })
+
+  it('puts the account colour as a dot before its name (Q96)', () => {
+    const node = (id: string, color: string) =>
+      ({ store: { id, color, parent_id: null }, children: [] }) as unknown as StoreTreeNode
+    registerStoreTreeColors([node('cash', '#26d')])
+    const wrapper = mount(TransactionRow, {
+      props: { tx: payment(''), dated: false },
+      global: { stubs: { Money: true } },
+    })
+    expect(wrapper.find('[data-tx-line] [data-store-dot]').attributes('data-store-color')).toBe('#26d')
+    registerStoreTreeColors([node('cash', '')])
+  })
+
+  it('draws no dot for an account without a colour', () => {
+    registerStoreTreeColors([])
+    const wrapper = mount(TransactionRow, {
+      props: { tx: payment(''), dated: false },
+      global: { stubs: { Money: true } },
+    })
+    expect(wrapper.find('[data-store-dot]').exists()).toBe(false)
   })
 })

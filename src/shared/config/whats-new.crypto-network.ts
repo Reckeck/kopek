@@ -32,7 +32,7 @@ export const WHATS_NEW_CRYPTO_NETWORK: WhatsNewEntry[] = [
     id: 'cryptoEngine',
     date: '2026-11-14',
     points: [
-      { key: 'follow', route: 'stores' },
+      { key: 'follow', route: 'money-wealth' },
       { key: 'tokens', route: 'wallet' },
     ],
   },

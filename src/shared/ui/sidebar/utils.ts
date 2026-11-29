@@ -19,9 +19,11 @@ export function writeSidebarOpen(open: boolean): void {
     // Storage blocked: the state just won't survive a restart.
   }
 }
-export const SIDEBAR_WIDTH = '16rem'
+/** 15.5rem: the floating card (4 px clear of the window) keeps the board's 240 px panel inside. */
+export const SIDEBAR_WIDTH = '15.5rem'
 export const SIDEBAR_WIDTH_MOBILE = '18rem'
-export const SIDEBAR_WIDTH_ICON = '3rem'
+/** The folded rail (no board draws it): the board's 40 px items with its 12 px sides. */
+export const SIDEBAR_WIDTH_ICON = '4rem'
 /** Below this width the sidebar folds to icons by itself (Shell · 7). */
 export const NARROW_QUERY = '(max-width: 1099px)'
 

@@ -1,6 +1,7 @@
 /** Analytics mock context, months of a filter and money flows. */
 
 import { txLegs, txMeta } from '@/shared/lib/transactions'
+import { countedKeys, rootKeys } from '../category-count'
 import { monthShares } from '../period'
 import type { MockBasis } from '../period'
 
@@ -10,6 +11,10 @@ export interface AnalyticsMockContext {
   stores: Store[]
   priceOf: (symbol: string) => number
   currency: string
+  /** The factor from the flows' USD into `currency` when a report asks for its own currency (`inReportTerms`). */
+  scale?: number
+  /** The wallets a report covers (`inReportTerms`); none = every wallet. */
+  scope?: ReadonlySet<string>
 }
 
 export const money = (value: number) => String(Math.round(value * 100) / 100)
@@ -34,7 +39,14 @@ export interface MockFlow {
   month: string
   date: string
   group: CategoryGroup | null
+  /** The first category: what a label that shows one category reads. */
   key: string
+  /** The categories it carries. */
+  carried: string[]
+  /** Every category it counts in: the carried ones and their parents (spec «Subcategories»). */
+  counted: string[]
+  /** The top-level categories of the carried ones, each once; `['']` without a category. */
+  roots: string[]
   value: number
   incoming: boolean
   txId: string
@@ -47,23 +59,57 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
   return ctx.transactions.flatMap((tx) => {
     const meta = txMeta(tx)
     const key = meta.categories[0] ?? ''
+    const carried = [...meta.categories]
+    const counted = countedKeys(carried, ctx.categories)
+    const roots = rootKeys(carried, ctx.categories)
     const group = ctx.categories.find((entry) => entry.key === key)?.group ?? null
     if (!('topup' in tx) && !('payment' in tx)) return []
     const leg = txLegs(tx).find((entry) => entry.role === 'principal')
     if (!leg) return []
     const price = Number(leg.price_usd) || ctx.priceOf(leg.asset.symbol)
-    const value = Math.abs(Number(leg.amount)) * price
+    if (ctx.scope && !ctx.scope.has(leg.store_id)) return []
+    const value = Math.abs(Number(leg.amount)) * price * (ctx.scale ?? 1)
     return monthShares(meta.period, meta.spread, meta.timestamp.slice(0, 7), value, basis).map((share) => ({
       month: share.month,
       date: meta.timestamp.slice(0, 10),
       group,
       key,
+      carried,
+      counted,
+      roots,
       value: share.value,
       incoming: 'topup' in tx,
       txId: meta.id,
       unpriced: price ? null : leg.asset.symbol.toUpperCase(),
     }))
   })
+}
+
+/**
+ * The context a cash-flow or categories report is built in, as the backend reads its filter: amounts in
+ * `filter.currency` when one is asked (the flows are in USD), only the wallets of `filter.scope` (with their
+ * sub-wallets when `include_children`).
+ */
+export function inReportTerms(ctx: AnalyticsMockContext, filter: ReportFilter): AnalyticsMockContext {
+  let out = ctx
+  const asked = filter.currency?.toLowerCase()
+  const rate = asked ? ctx.priceOf(asked.toUpperCase()) : 0
+  if (asked && rate && asked !== ctx.currency.toLowerCase()) out = { ...out, currency: asked, scale: 1 / rate }
+  const ids = filter.scope?.store_ids ?? []
+  if (ids.length) {
+    const covered = new Set(ids)
+    for (let grew = filter.scope.include_children; grew; ) {
+      grew = false
+      for (const store of ctx.stores) {
+        if (store.parent_id && covered.has(store.parent_id) && !covered.has(store.id)) {
+          covered.add(store.id)
+          grew = true
+        }
+      }
+    }
+    out = { ...out, scope: covered }
+  }
+  return out
 }
 
 export function meta(ctx: AnalyticsMockContext, months: string[], filter: ReportFilter): ReportMeta {

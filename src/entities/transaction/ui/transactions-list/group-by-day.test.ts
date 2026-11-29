@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { groupByDay } from './group-by-day'
+import { groupByDay, groupByMonth } from './group-by-day'
 
 const asset = { symbol: 'USD', kind: 'fiat' }
 const meta = (id: string, timestamp: string) => ({
@@ -80,5 +80,25 @@ describe('groupByDay', () => {
     )
     expect(day.partial).toBe(true)
     expect(day.totalBase).toBe(-4)
+  })
+})
+
+describe('groupByMonth', () => {
+  it('folds the days of one month into one group with their totals', () => {
+    const months = groupByMonth(
+      groupByDay(
+        [
+          payment('a', noon('2026-11-26'), '10', '1'),
+          payment('b', noon('2026-11-03'), '5', null),
+          payment('c', noon('2026-10-31'), '7', '1'),
+        ],
+        1,
+        rootOf,
+      ),
+    )
+    expect(months.map((month) => [month.date, month.txs.length, month.totalBase, month.partial])).toEqual([
+      ['2026-11', 2, -10, true],
+      ['2026-10', 1, -7, false],
+    ])
   })
 })

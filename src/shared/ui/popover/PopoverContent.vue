@@ -19,8 +19,10 @@ defineOptions({
 const props = withDefaults(
   defineProps<PopoverContentProps & { class?: HTMLAttributes['class']; overlay?: string }>(),
   {
+    // Centred on the anchor and kept 8 px off the window's edges (owner, 27.11); «⋯» and edge menus pass `align="end"`.
     align: 'center',
     sideOffset: 4,
+    collisionPadding: 8,
   },
 )
 const emits = defineEmits<PopoverContentEmits>()

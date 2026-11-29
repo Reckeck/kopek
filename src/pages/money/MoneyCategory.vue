@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { LimitEditor, OverspendDialog } from '@/features/budget-edit'
+import { useIsPhone } from '@/shared/lib/phone'
+import { PageColumn } from '@/shared/ui/page-container'
+
+import { monthFromQuery } from './lib/budget-month'
+import { useCategoryView } from './model/use-category-view'
+import { useOverspend } from './model/use-overspend'
+import CategoryActions from './ui/category/CategoryActions.vue'
+import CategoryHero from './ui/category/CategoryHero.vue'
+import CategoryLimit from './ui/category/CategoryLimit.vue'
+import CategoryMonths from './ui/category/CategoryMonths.vue'
+import CategoryOperations from './ui/category/CategoryOperations.vue'
+import CategoryPlaces from './ui/category/CategoryPlaces.vue'
+import CategorySubcategories from './ui/category/CategorySubcategories.vue'
+
+/**
+ * A category's month (phone 475463, desktop 476072), from a category row of the Budget: the burn-up against the
+ * limit, the actions, the last six months, where it was spent and its operations. The desktop reads one column (owner,
+ * 27.11): hero → limit → operations → subcategories → months → actions. «Изменить лимит» opens the limit's
+ * editor, «Перенести из другой» the overspend sheet (board 475736), which lands on the Budget with its toast.
+ * A row of a closed month carries `?month=`: the screen shows that month, and an overspend there is history, not moved.
+ */
+const route = useRoute()
+const router = useRouter()
+const isPhone = useIsPhone()
+const view = useCategoryView(() => String(route.params.key ?? ''), monthFromQuery(route.query.month))
+const editOpen = ref(false)
+const moveOpen = ref(false)
+const overspend = useOverspend(view, moveOpen)
+const over = computed(() => !view.isPast && view.over.value > 0 && overspend.target.value !== null)
+/** A parent's month lists its subcategories (board 524515). */
+const hasChildren = computed(() => view.children.value.length > 0)
+const moved = () => void router.push({ name: 'money' })
+</script>
+
+<template>
+  <div v-if="isPhone" class="grid grid-cols-1 gap-4" data-money-category>
+    <CategoryHero :view="view" />
+    <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
+    <CategorySubcategories v-if="hasChildren" :view="view" />
+    <CategoryMonths :view="view" />
+    <CategoryPlaces :view="view" />
+    <CategoryOperations :view="view" />
+  </div>
+  <PageColumn v-else data-money-category>
+    <CategoryHero :view="view" />
+    <CategoryLimit :view="view" @edit="editOpen = true" />
+    <CategoryOperations :view="view" />
+    <CategorySubcategories v-if="hasChildren" :view="view" />
+    <CategoryMonths :view="view" />
+    <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
+  </PageColumn>
+  <LimitEditor v-model:open="editOpen" :budget="view.budget.value" :category="view.category.value" />
+  <OverspendDialog
+    v-if="overspend.target.value"
+    v-model:open="moveOpen"
+    :target="overspend.target.value"
+    :candidates="overspend.candidates.value"
+    :days-left="overspend.daysLeft.value"
+    :left="overspend.left.value"
+    :free="overspend.free.value"
+    :pool-currency="overspend.poolCurrency.value"
+    :carry="view.carry.value"
+    @done="moved"
+  />
+</template>

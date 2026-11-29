@@ -86,6 +86,8 @@ pub struct StoreExtras {
     pub opening: Option<OpeningBalance>,
     /// Create only: an exchange's futures sub-account keeps its margin in it.
     pub margin: Option<AssetRef>,
+    /// Create only: the currency the account is kept in (Q72, `Store::currency`).
+    pub currency: Option<String>,
 }
 
 /// Upper bound on staged imports held in the vault. A background poll must not
@@ -139,6 +141,8 @@ pub struct Session {
     /// Notices a booking made while a run was in progress (an income booked undistributed);
     /// the run's caller takes them into its pass.
     pub(crate) run_notices: Vec<crate::model::notify::NoticeRecord>,
+    /// The last store change, kept for its undo (see `usecases::money::store_change`).
+    pub(crate) store_undo: Option<crate::usecases::money::store_change::StoreUndo>,
 }
 
 impl Session {
@@ -216,6 +220,7 @@ impl Session {
             device_keys: exchange_keys::DeviceKeys::default(),
             confirmation: None,
             run_notices: Vec::new(),
+            store_undo: None,
         };
         crate::usecases::sync::peer_sync::start_tracking(&mut vault)?;
         crate::usecases::money::stores::ensure_cash_wallet(&mut vault, "Cash")?;
@@ -248,6 +253,7 @@ impl Session {
             device_keys: exchange_keys::DeviceKeys::default(),
             confirmation: None,
             run_notices: Vec::new(),
+            store_undo: None,
         }
     }
 
@@ -319,6 +325,7 @@ impl Session {
             device_keys: exchange_keys::DeviceKeys::default(),
             confirmation: None,
             run_notices: Vec::new(),
+            store_undo: None,
         };
         if let Some(device_id) = device_id {
             crate::usecases::sync::peer_sync::set_device(&mut vault, device_id);
@@ -444,6 +451,7 @@ impl Session {
             device_keys: exchange_keys::DeviceKeys::default(),
             confirmation: None,
             run_notices: Vec::new(),
+            store_undo: None,
         }
     }
 
@@ -518,10 +526,14 @@ impl Session {
         &mut self,
         input: crate::ipc_contract::UpdateSettingsInput,
     ) -> Result<Settings> {
-        if [input.manual_income, input.manual_expenses]
-            .iter()
-            .flatten()
-            .any(|value| value.is_negative())
+        if [
+            input.manual_income,
+            input.manual_expenses,
+            input.forecast_floor,
+        ]
+        .iter()
+        .flatten()
+        .any(|value| value.is_negative())
         {
             return Err(Error::InvalidInput(
                 "the monthly income and spending cannot be negative".into(),
@@ -565,6 +577,9 @@ impl Session {
         if let Some(hidden) = input.onboarding_checklist_hidden {
             settings.onboarding_checklist_hidden = hidden;
         }
+        if let Some(off) = input.crypto_module_off {
+            settings.crypto_module_off = off;
+        }
         // `input.crypto` is read for compatibility and ignored: the answer is derived (spec E14).
         if let Some(interval) = input.fx_refresh_interval_sec {
             settings.fx_refresh_interval_sec = interval.clamp(30, 3600);
@@ -580,6 +595,9 @@ impl Session {
         }
         if let Some(expenses) = input.manual_expenses {
             settings.manual_expenses = expenses.is_positive().then_some(expenses);
+        }
+        if let Some(floor) = input.forecast_floor {
+            settings.forecast_floor = floor.is_positive().then_some(floor);
         }
         if let Some(mode) = input.daily_budget_mode {
             settings.daily_budget_mode = mode;
@@ -3173,6 +3191,7 @@ mod persist_tests {
             inflation_adopted: true,
             manual_income: Some(Amount::parse("1500").unwrap()),
             manual_expenses: Some(Amount::parse("1100").unwrap()),
+            forecast_floor: Some(Amount::parse("20000").unwrap()),
             categories_rev: 7,
             freedom_rate: Some(Amount::parse("12").unwrap()),
             carry_since: None,
@@ -3186,6 +3205,7 @@ mod persist_tests {
             onboarding_checklist_hidden: true,
             schedule_timezone: Some("Asia/Bangkok".into()),
             crypto_raise_pending: true,
+            crypto_module_off: true,
             migrations_done: vec!["m6".into()],
         };
 
@@ -3197,6 +3217,33 @@ mod persist_tests {
         assert_eq!(
             reopened.settings, edited,
             "settings reverted across a restart"
+        );
+    }
+
+    #[test]
+    fn the_crypto_module_switch_keeps_the_module_data() {
+        let (_dir, mut vault) = crate::service::test_support::empty_vault();
+        assert!(!vault.doc.settings.crypto_module_off, "on by default");
+        let switch = |off: bool| crate::ipc_contract::UpdateSettingsInput {
+            crypto_module_off: Some(off),
+            ..Default::default()
+        };
+        let accounts = vault.doc.crypto_accounts.clone();
+        assert!(
+            vault
+                .update_settings(switch(true))
+                .unwrap()
+                .crypto_module_off
+        );
+        assert_eq!(
+            vault.doc.crypto_accounts, accounts,
+            "switching off deletes nothing"
+        );
+        assert!(
+            !vault
+                .update_settings(switch(false))
+                .unwrap()
+                .crypto_module_off
         );
     }
 

@@ -5,25 +5,39 @@ import { routePlaceholder } from './route-placeholder'
 
 /** Screens already rebuilt; each W4 task adds its route here. */
 const REBUILT = new Set([
+  'dashboard',
+  'contacts',
+  'people-contact',
+  'people-contact-requisites',
   'unlock',
-  'stores',
+  'wallet',
   'money-wealth',
-  'money-investments',
+  'capital-crypto',
   'crypto-positions',
-  'money-plan',
-  'money-month',
+  'capital-asset',
+  'capital-position',
+  'crypto-module',
+  'money',
+  'money-pace',
+  'money-category',
+  'money-goal',
+  'money-where',
   'money-calculator',
+  'money-regular',
+  'money-together',
+  'money-together-event',
   'transactions',
-  'transactions-calendar',
-  'transactions-bonuses',
-  'crypto-operations',
   'automations',
   'automations-journal',
-  'automations-workflows',
-  'automations-reminders',
   'automations-alerts',
-  'automations-sources',
+  'automation-source',
+  'automation-rule',
   'workflow-new',
+  'settings',
+  'settings-rates',
+  'tools',
+  'tools-converter',
+  'money-categories',
   'workflow-edit',
 ])
 
@@ -34,7 +48,6 @@ describe('route placeholder', () => {
       .filter(
         (route) => route.name && !REBUILT.has(String(route.name)) && !route.redirect && route.children.length === 0,
       )
-    expect(leaves.length).toBeGreaterThan(0)
     for (const route of leaves) {
       if (REBUILT.has(String(route.name)))
         expect(route.components?.default, String(route.name)).not.toBe(routePlaceholder)

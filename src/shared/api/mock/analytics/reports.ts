@@ -5,6 +5,8 @@ import type { AnalyticsMockContext, MockFlow } from './flows'
 import { mockNetWorth } from '../market'
 import { ledgerWorth } from './worth-split'
 
+export { categories } from './categories-report'
+
 export function cashflow(ctx: AnalyticsMockContext, months: string[], filter: ReportFilter): CashflowReport {
   const all = flows(ctx, filter.basis ?? 'period')
   const byDate = flows(ctx, 'money_date')
@@ -77,54 +79,6 @@ export function yearReport(ctx: AnalyticsMockContext, months: string[], filter: 
     best_month: byFact[0]?.month ?? null,
     worst_month: byFact[byFact.length - 1]?.month ?? null,
   }
-}
-
-export function categories(ctx: AnalyticsMockContext, months: string[], filter: ReportFilter): CategoriesReport {
-  const all = flows(ctx, filter.basis ?? 'period').filter((flow) => months.includes(flow.month))
-  const groups: CategoryGroupBlock[] = []
-  for (const group of ['income', 'fixed', 'daily', 'savings'] as CategoryGroup[]) {
-    const keys = [...new Set(all.filter((flow) => (flow.group ?? 'daily') === group).map((flow) => flow.key))]
-    if (!keys.length) continue
-    const rows = keys.map((key): CategoryRow => {
-      const cells = months.map((month) =>
-        all.filter((flow) => flow.month === month && flow.key === key).reduce((sum, flow) => sum + flow.value, 0),
-      )
-      const total = cells.reduce((sum, cell) => sum + cell, 0)
-      return {
-        key,
-        group,
-        cells: cells.map(money),
-        total: money(total),
-        average: money(total / months.length),
-        share: '0',
-        delta_pct: null,
-        unpriced: all.filter((flow) => flow.key === key && flow.unpriced).length,
-      }
-    })
-    const total = rows.reduce((sum, row) => sum + Number(row.total), 0)
-    for (const row of rows) row.share = money(total ? (Number(row.total) / total) * 100 : 0)
-    rows.sort((left, right) => Number(right.total) - Number(left.total))
-    groups.push({
-      group,
-      rows,
-      totals: months.map((_month, index) => money(rows.reduce((sum, row) => sum + Number(row.cells[index]), 0))),
-      total: money(total),
-    })
-  }
-  const top = groups
-    .filter((block) => block.group === 'fixed' || block.group === 'daily')
-    .flatMap((block) => block.rows)
-    .sort((left, right) => Number(right.total) - Number(left.total))
-    .slice(0, 5)
-  const missing = all.filter(
-    (flow) => flow.unpriced && !flow.incoming && (flow.group === 'fixed' || flow.group === 'daily'),
-  )
-  const unpriced: UnpricedSpending = {
-    count: missing.length,
-    days: [...new Set(missing.map((flow) => flow.date))].sort(),
-    currencies: [...new Set(missing.map((flow) => flow.unpriced ?? ''))].sort(),
-  }
-  return { meta: meta(ctx, months, filter), groups, top, unpriced }
 }
 
 export function networth(ctx: AnalyticsMockContext, months: string[], filter: ReportFilter): NetworthReport {

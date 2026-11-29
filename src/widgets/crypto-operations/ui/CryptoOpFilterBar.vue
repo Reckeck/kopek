@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Search } from 'lucide-vue-next'
+import { ListFilter, Network, Search } from 'lucide-vue-next'
 
 import { CHAIN_LABELS } from '@/shared/lib/chains'
 import { Input } from '@/shared/ui/input'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 /**
@@ -16,21 +16,29 @@ const props = defineProps<{ modelValue: CryptoOpFilter; facets: CryptoOpFacets }
 const emit = defineEmits<{ 'update:modelValue': [CryptoOpFilter] }>()
 const { t } = useI18n()
 
-const ALL = 'all'
 const KINDS: CryptoTxKind[] = ['transfer', 'swap', 'approve', 'stake', 'unstake', 'claim', 'bridge', 'contract', 'unknown']
 const patch = (change: Partial<CryptoOpFilter>) => emit('update:modelValue', { ...props.modelValue, ...change })
 const address = computed({
   get: () => props.modelValue.address ?? '',
   set: (value: string) => patch({ address: value.trim() || undefined }),
 })
+/** The empty value is the «all» row of a picker: it clears the filter. */
 const chain = computed({
-  get: () => props.modelValue.chain ?? ALL,
-  set: (value: string) => patch({ chain: value === ALL ? undefined : (value as Chain) }),
+  get: () => props.modelValue.chain ?? '',
+  set: (value: string) => patch({ chain: value ? (value as Chain) : undefined }),
 })
 const kind = computed({
-  get: () => props.modelValue.kind ?? ALL,
-  set: (value: string) => patch({ kind: value === ALL ? undefined : (value as CryptoTxKind) }),
+  get: () => props.modelValue.kind ?? '',
+  set: (value: string) => patch({ kind: value ? (value as CryptoTxKind) : undefined }),
 })
+const chainOptions = computed(() => [
+  { value: '', label: t('cryptoTrack.operations.filter.allNetworks') },
+  ...props.facets.chains.map((item) => ({ value: item, label: CHAIN_LABELS[item] })),
+])
+const kindOptions = computed(() => [
+  { value: '', label: t('cryptoTrack.operations.filter.allKinds') },
+  ...KINDS.map((item) => ({ value: item, label: t(`cryptoTrack.operations.kind.${item}`) })),
+])
 </script>
 
 <template>
@@ -45,14 +53,26 @@ const kind = computed({
         data-crypto-filter-address
       />
     </div>
-    <Select v-model="chain" class="w-40" :aria-label="t('cryptoTrack.operations.filter.network')">
-      <SelectItem :value="ALL">{{ t('cryptoTrack.operations.filter.network') }}</SelectItem>
-      <SelectItem v-for="item in props.facets.chains" :key="item" :value="item">{{ CHAIN_LABELS[item] }}</SelectItem>
-    </Select>
-    <Select v-model="kind" class="w-40" :aria-label="t('cryptoTrack.operations.filter.kind')">
-      <SelectItem :value="ALL">{{ t('cryptoTrack.operations.filter.kind') }}</SelectItem>
-      <SelectItem v-for="item in KINDS" :key="item" :value="item">{{ t(`cryptoTrack.operations.kind.${item}`) }}</SelectItem>
-    </Select>
+    <OptionPicker
+      v-model="chain"
+      variant="chip"
+      :icon="Network"
+      :options="chainOptions"
+      :title="t('cryptoTrack.operations.filter.network')"
+      :placeholder="t('cryptoTrack.operations.filter.network')"
+      :aria-pressed="Boolean(chain)"
+      data-crypto-filter-chain
+    />
+    <OptionPicker
+      v-model="kind"
+      variant="chip"
+      :icon="ListFilter"
+      :options="kindOptions"
+      :title="t('cryptoTrack.operations.filter.kind')"
+      :placeholder="t('cryptoTrack.operations.filter.kind')"
+      :aria-pressed="Boolean(kind)"
+      data-crypto-filter-kind
+    />
     <SwitchRow
       id="crypto-filter-hidden"
       plain

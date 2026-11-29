@@ -2,42 +2,85 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { SandboxOpenButton } from '@/features/sandbox-open'
+import { useSandboxOpen } from '@/features/sandbox-open'
 import { VaultCreateDialog } from '@/features/vault-create'
-import { Skeleton } from '@/shared/ui/skeleton'
-import { BrandMark } from '@/shared/ui/brand-mark'
+import { VaultUnlockDialog } from '@/features/vault-unlock'
 import { useVaultStore } from '@/shared/store/vault'
+import { Button } from '@/shared/ui/button'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { RecentVaults } from '@/widgets/recent-vaults'
 
 /**
- * The way in: the Display title, the recent vaults as rows, the password (and biometrics) of the chosen one,
- * then `Create new` and the sandbox. The app shell is not mounted on this public route.
+ * The way in (mockup page 12). A first run (nothing opened here yet) is the welcome — «Тихая бухгалтерия», create,
+ * «У меня уже есть», the example (boards 394501, 1037291). Otherwise the last vault with its password (394375,
+ * 394690) and the links under it: another vault, a new one, the sandbox (a phone keeps only «Другое хранилище»;
+ * the other two are in its sheet). The app shell is not mounted on this public route.
  */
 const { t } = useI18n()
 const vault = useVaultStore()
+const sandbox = useSandboxOpen()
 const createOpen = ref(false)
+const fileOpen = ref(false)
+const listOpen = ref(false)
 /** A first run: the list came back empty, i.e. nothing was opened here yet, so the page welcomes instead of asking for a password. */
 const firstRun = computed(() => vault.recentsLoaded && vault.recents.length === 0)
+const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
 </script>
 
 <template>
-  <div class="flex h-full flex-col items-center overflow-y-auto bg-background px-4 pt-safe pb-safe md:px-6">
-    <main class="grid w-full max-w-sm justify-items-start gap-6 py-8 md:my-auto">
-      <header v-if="vault.recentsLoaded" class="grid gap-3">
-        <BrandMark class="size-10" />
-        <h1 class="text-hero text-balance md:text-display" data-unlock-title>{{ t(firstRun ? 'unlock.welcomeTitle' : 'auth.card.title') }}</h1>
-        <p class="text-sm text-muted-foreground">{{ t(firstRun ? 'unlock.welcomeHint' : 'auth.card.hint') }}</p>
-      </header>
-      <!-- Same height as the header: the title is not known before the list is, and must not jump. -->
-      <div v-else class="grid gap-3" data-unlock-skeleton>
-        <BrandMark class="size-10" />
-        <Skeleton class="h-10 w-[min(16rem,100vw-2rem)]" />
-        <Skeleton class="h-5 w-48" />
+  <div class="flex h-full flex-col overflow-y-auto bg-background px-6 pt-safe pb-safe">
+    <main
+      v-if="firstRun"
+      class="mx-auto flex w-full max-w-sm flex-1 flex-col pt-[20dvh] pb-6 md:max-w-105 md:justify-center md:pt-6"
+      data-unlock-welcome
+    >
+      <div class="grid gap-3">
+        <h1 class="text-hero font-medium text-balance md:text-display" data-unlock-title>{{ t('unlockScreen.welcomeTitle') }}</h1>
+        <p class="text-sm text-muted-foreground">{{ t('unlockScreen.welcomeHint') }}</p>
       </div>
-      <RecentVaults @create="createOpen = true">
-        <template #footer><SandboxOpenButton /></template>
+      <div class="mt-auto grid gap-3 pt-8 md:mt-4 md:pt-0">
+        <Button size="lg" class="w-full" data-unlock-create @click="createOpen = true">{{ t('unlockScreen.welcomeCreate') }}</Button>
+        <Button variant="outline" size="lg" class="w-full bg-card" data-recents-other @click="fileOpen = true">
+          {{ t('unlockScreen.welcomeHave') }}
+        </Button>
+        <Button variant="outline" size="lg" class="w-full" data-tour="unlock-sandbox" data-sandbox-open :loading="sandbox.isPending.value" @click="sandbox.mutate()">
+          {{ t('unlockScreen.welcomeExample') }}
+        </Button>
+      </div>
+    </main>
+
+    <main v-else class="mx-auto flex w-full max-w-sm flex-1 flex-col items-center pt-24 pb-6 md:max-w-105 md:justify-center md:pt-6">
+      <div v-if="!ready" class="grid w-full justify-items-center gap-4" data-unlock-skeleton>
+        <Skeleton class="size-12 rounded-full md:size-16" />
+        <Skeleton class="h-7 w-1/2" />
+        <Skeleton class="h-5 w-2/3" />
+      </div>
+      <RecentVaults v-show="ready" v-model:list-open="listOpen">
+        <template #sheet>
+          <div class="grid gap-1 border-t border-border pt-2">
+            <Button variant="ghost" class="min-h-10 justify-start" data-unlock-sheet-create @click="listOpen = false; createOpen = true">{{ t('unlockScreen.create') }}</Button>
+            <Button variant="ghost" class="min-h-10 justify-start" :loading="sandbox.isPending.value" @click="sandbox.mutate()">
+              {{ t('unlockScreen.sandbox') }}
+            </Button>
+          </div>
+        </template>
       </RecentVaults>
+      <nav v-show="ready" class="mt-auto flex flex-wrap justify-center gap-x-2 pt-6 md:mt-4 md:pt-2" data-unlock-links>
+        <Button variant="ghost" data-unlock-other @click="listOpen = true">{{ t('unlockScreen.other') }}</Button>
+        <Button variant="ghost" class="max-md:hidden" data-unlock-create @click="createOpen = true">{{ t('unlockScreen.create') }}</Button>
+        <Button
+          variant="ghost"
+          class="max-md:hidden"
+          data-tour="unlock-sandbox"
+          data-sandbox-open
+          :loading="sandbox.isPending.value"
+          @click="sandbox.mutate()"
+        >
+          {{ t('unlockScreen.sandbox') }}
+        </Button>
+      </nav>
     </main>
     <VaultCreateDialog v-model:open="createOpen" />
+    <VaultUnlockDialog v-model:open="fileOpen" :path="null" />
   </div>
 </template>

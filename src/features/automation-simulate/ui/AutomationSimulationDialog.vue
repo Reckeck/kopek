@@ -1,142 +1,109 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
-import { FlaskConical } from 'lucide-vue-next'
+import { ArrowLeftRight, Info } from 'lucide-vue-next'
+
 import { Money } from '@/entities/currency'
-
-import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
-import { EntityLink } from '@/shared/ui/entity-link'
-import { Dialog } from '@/shared/ui/dialog'
-import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
-import { call } from '@/shared/api/ipc'
-import { formatDate } from '@/shared/lib/format'
-import { rejectText } from '@/shared/lib/planning'
-import { flattenStoreTree } from '@/shared/lib/store-tree'
-import { amountClass, txLegs } from '@/shared/lib/transactions'
-
-import { SIMULATION_HORIZONS } from '../automation-simulate.constants'
-import type { AutomationSimulationDialogProps } from '../automation-simulate.types'
-import { keepPreviousFor } from '@/shared/lib/query'
 import { useStoreTree } from '@/shared/api/queries'
+import { call } from '@/shared/api/ipc'
+import { formatDayMonth } from '@/shared/lib/format'
+import { rejectText } from '@/shared/lib/planning'
+import { keepPreviousFor } from '@/shared/lib/query'
+import { flattenStoreTree } from '@/shared/lib/store-tree'
+import { Alert } from '@/shared/ui/alert'
+import { Button } from '@/shared/ui/button'
+import { Dialog } from '@/shared/ui/dialog'
+import { IconBadge } from '@/shared/ui/icon-badge'
+import { Skeleton } from '@/shared/ui/skeleton'
+
+import type { AutomationSimulationDialogProps } from '../automation-simulate.types'
+import { simulationRows, simulationTotal } from '../lib/simulation-view'
 
 /**
- * `Test`: what the automations would do over the next days, played out
- * on a copy of the vault. Nothing is written, so it is safe to try anything.
+ * «Проверка за 90 дней» (phone 484850, desktop 1031530): what the rule would do over the next 90 days, played out on a
+ * copy of the vault — how often and how much, each run with its day and sum, the balances it moves, «ничего не
+ * записано», and «Включить правило» for a rule that is off.
  */
-const props = withDefaults(defineProps<AutomationSimulationDialogProps>(), { automationId: null, name: '' })
+const DAYS = 90
+const props = withDefaults(defineProps<AutomationSimulationDialogProps>(), { automationId: null, name: '', inactive: false })
 const open = defineModel<boolean>('open', { required: true })
-
+const emit = defineEmits<{ enable: [] }>()
 const { t } = useI18n()
-const days = ref<number>(90)
 
 const tree = useStoreTree()
-const storeName = (id: string) =>
-  flattenStoreTree(tree.data.value ?? []).find((node) => node.store.id === id)?.path.join(' › ') ?? id
+const storeName = (id: string) => flattenStoreTree(tree.data.value ?? []).find((node) => node.store.id === id)?.store.name ?? id
 
 const simulation = useQuery({
-  queryKey: computed(() => ['automation-simulation', props.automationId, days.value]),
+  queryKey: computed(() => ['automation-simulation', props.automationId, DAYS]),
   placeholderData: keepPreviousFor(() => props.automationId),
   queryFn: () =>
     call<AutomationSimulation>('simulate_automations', {
-      input: { automation_id: props.automationId, days: days.value } satisfies SimulateAutomationsInput,
+      input: { automation_id: props.automationId, days: DAYS } satisfies SimulateAutomationsInput,
     }),
   enabled: open,
   staleTime: 0,
 })
-
-function pickDays(value: unknown) {
-  if (typeof value === 'string' && value) days.value = Number(value)
+const rows = computed(() => simulationRows(simulation.data.value?.runs ?? []))
+const total = computed(() => simulationTotal(rows.value))
+const title = (row: (typeof rows.value)[number]) =>
+  row.to ? `${storeName(row.from)} → ${storeName(row.to)}` : row.from ? storeName(row.from) : row.run.automation_name
+const line = (row: (typeof rows.value)[number]) => {
+  const outcome = row.run.outcome
+  const reason =
+    typeof outcome === 'object' && 'rejected' in outcome
+      ? rejectText(outcome.rejected.reason, t, storeName)
+      : outcome === 'skipped'
+        ? t('automation.run.outcome.skipped')
+        : ''
+  const name = props.automationId ? '' : row.run.automation_name
+  return [formatDayMonth(row.run.planned_at), name, reason].filter(Boolean).join(' · ')
 }
-
-/** A run as a row: the leg of the operation it would create («+1 000 USD · Card»), else the words. */
-function runRow(run: SimulatedRun) {
-  const failed = typeof run.outcome === 'object' && 'rejected' in run.outcome
-  const leg = failed || run.outcome === 'skipped' || !run.transaction ? null : (txLegs(run.transaction)[0] ?? null)
-  let text = ''
-  if (!leg) {
-    if (run.outcome === 'skipped') text = t('automation.run.outcome.skipped')
-    else if (typeof run.outcome === 'object' && 'rejected' in run.outcome) text = rejectText(run.outcome.rejected.reason, t, storeName)
-    else text = t('automation.run.outcome.created')
-  }
-  return { run, key: `${run.automation_id}:${run.planned_at}`, failed, leg, text, store: leg ? storeName(leg.store_id) : '' }
+/** «Включить правило» for a rule that is off, else «Закрыть». */
+function finish() {
+  if (props.inactive) emit('enable')
+  open.value = false
 }
-const rows = computed(() => (simulation.data.value?.runs ?? []).map(runRow))
 </script>
 
 <template>
-  <Dialog overlay="automation-simulate"
-    v-model:open="open"
-    :title="props.name ? t('simulation.titleFor', { name: props.name }) : t('simulation.title')"
-    :description="t('simulation.hint')"
-    size="lg"
-  >
-    <div class="grid gap-4">
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        class="justify-start"
-        :spacing="1"
-        :model-value="String(days)"
-        @update:model-value="pickDays"
-      >
-        <ToggleGroupItem v-for="entry in SIMULATION_HORIZONS" :key="entry" :value="String(entry)">
-          {{ t('simulation.days', { count: entry }) }}
-        </ToggleGroupItem>
-      </ToggleGroup>
-
-      <p v-if="simulation.isFetching.value && !simulation.data.value" class="text-sm text-muted-foreground">
-        {{ t('simulation.running') }}
-      </p>
+  <Dialog overlay="automation-simulate" v-model:open="open" plain size="sheet" :title="t('simulation.checkTitle', { days: DAYS })">
+    <div class="grid gap-3" data-simulation>
+      <Skeleton v-if="simulation.isPending.value" class="h-40 w-full" />
       <template v-else-if="simulation.data.value">
-        <div class="flex flex-wrap items-center gap-2 text-sm">
-          <FlaskConical class="size-4 text-muted-foreground" />
-          <Badge variant="secondary">{{ t('simulation.created', { count: simulation.data.value.created }) }}</Badge>
-          <Badge :variant="simulation.data.value.rejected ? 'destructive' : 'outline'">
-            {{ t('simulation.rejected', { count: simulation.data.value.rejected }) }}
-          </Badge>
-        </div>
-
-        <p v-if="!simulation.data.value.runs.length" class="text-sm text-muted-foreground">{{ t('simulation.nothing') }}</p>
-        <ul v-else class="grid max-h-80 gap-1 overflow-y-auto">
-          <li
-            v-for="row in rows"
-            :key="row.key"
-            class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-2 rounded-md bg-muted/40 px-3 py-1.5 text-sm"
-          >
-            <span class="tabular-nums text-muted-foreground">{{ formatDate(row.run.planned_at) }}</span>
-            <span class="min-w-0">
-              <span v-if="!props.automationId" class="font-medium">{{ row.run.automation_name }} · </span>
-              <span v-if="row.leg">
-                <Money :amount="row.leg.amount" :currency="row.leg.asset.symbol" signed :at="row.run.planned_at" />
-                · {{ row.store }}
-              </span>
-              <span v-else :class="row.failed && 'text-destructive'">{{ row.text }}</span>
+        <p class="text-sm text-muted-foreground">
+          <template v-if="!total.count">{{ t('simulation.nothing') }}</template>
+          <template v-else>
+            {{ t('simulation.lead', { n: total.count }) }}
+            <Money :amount="total.amount" :currency="total.currency ?? undefined" :decimals="0" />:
+          </template>
+        </p>
+        <ul v-if="rows.length" class="grid max-h-80 divide-y divide-border overflow-y-auto">
+          <li v-for="row in rows" :key="row.key" class="flex min-h-14 items-center gap-3 py-2" data-simulation-run>
+            <IconBadge :icon="ArrowLeftRight" size="md" />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium">{{ title(row) }}</span>
+              <span class="block truncate text-xs" :class="row.failed ? 'text-destructive' : 'text-muted-foreground'">{{ line(row) }}</span>
             </span>
+            <Money v-if="row.amount" class="shrink-0 text-sm font-medium" :amount="row.amount" :currency="row.currency ?? undefined" :decimals="0" />
           </li>
         </ul>
-
-        <div v-if="simulation.data.value.balances.length" class="grid gap-1">
-          <p class="text-xs font-medium text-muted-foreground">{{ t('simulation.balances') }}</p>
-          <p
-            v-for="row in simulation.data.value.balances"
-            :key="`${row.store_id}:${row.asset.symbol}`"
-            class="flex flex-wrap items-baseline justify-between gap-2 text-sm"
-          >
-            <EntityLink class="min-w-0 truncate" :target="{ kind: 'store', id: row.store_id }" :label="storeName(row.store_id)" plain :menu="false" />
-            <span class="tabular-nums">
-              <span class="text-muted-foreground"><Money :amount="row.before" :currency="row.asset.symbol" /></span>
-              →
-              <span :class="amountClass(row.after)"><Money :amount="row.after" :currency="row.asset.symbol" /></span>
-            </span>
-          </p>
-        </div>
+        <p
+          v-for="row in simulation.data.value.balances"
+          :key="`${row.store_id}:${row.asset.symbol}`"
+          class="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border pt-3 text-sm text-muted-foreground"
+        >
+          {{ t('simulation.balanceLine', { store: storeName(row.store_id), days: DAYS }) }}
+          <span class="font-medium text-foreground tabular-nums">
+            <Money :amount="row.before" :currency="row.asset.symbol" :decimals="0" bare /> →
+            <Money :amount="row.after" :currency="row.asset.symbol" :decimals="0" />
+          </span>
+        </p>
       </template>
+      <Alert variant="success" class="text-foreground"><Info />{{ t('simulation.nothingWritten') }}</Alert>
+      <Button :variant="props.inactive ? 'default' : 'outline'" class="h-11 w-full text-base" data-simulation-close @click="finish">
+        {{ props.inactive ? t('simulation.enable') : t('actions.close') }}
+      </Button>
     </div>
-    <template #footer>
-      <Button variant="ghost" @click="open = false">{{ t('actions.close') }}</Button>
-    </template>
   </Dialog>
 </template>

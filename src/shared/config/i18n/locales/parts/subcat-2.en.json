@@ -1,0 +1,5 @@
+{
+  "subcatScreen.move.budget": "In the budget {amount} will go into “{name}”.",
+  "subcatScreen.edit.limit": "Own limit",
+  "subcatScreen.edit.noLimit": "none"
+}

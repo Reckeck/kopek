@@ -19,7 +19,7 @@ mock in headless Chromium).
   pointer-fine:group-hover:opacity-100`. Without `pointer-fine:` a finger will
   not see the button. -> `hover-only`, `check-layout` ("invisible on touch")
 - **A tooltip does not recreate its trigger.** A heavy body
-  (`MoneyConversions`) is lazy inside the open `TooltipContent`; the open
+  (`MoneyCard`) is lazy inside the open `TooltipContent`; the open
   delay is shared (300 ms), zero only for the collapsed sidebar's menu.
 
 ## A control changes state, not itself

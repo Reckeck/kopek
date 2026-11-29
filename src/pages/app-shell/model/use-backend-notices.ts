@@ -7,7 +7,7 @@ import { call } from '@/shared/api/ipc'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
 import { formatDate, formatDateTime } from '@/shared/lib/format'
 import { noticeReminderId, noticeRoute, reachable } from '@/shared/lib/notice-link'
-import { notify } from '@/shared/lib/notify'
+import { ERROR_TOAST_MS, notify, TOAST_MS } from '@/shared/lib/notify'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { rejectText } from '@/shared/lib/planning'
 import { isFreshBudgetNotice } from '@/shared/lib/planning-fresh'
@@ -42,7 +42,7 @@ export function useBackendNotices() {
         .catch((err) => notify.error(err, 'automation.run.retryFailed'))
     toast.error(t('automation.event.rejected', { name: payload.name, date: formatDate(payload.planned_at) }), {
       description: rejectText(payload.reason, t, storeName),
-      duration: 30_000,
+      duration: ERROR_TOAST_MS,
       action: { label: t('automation.run.retry'), onClick: () => void settle('retry_automation_run') },
       cancel: { label: t('automation.run.skip'), onClick: () => void settle('skip_automation_run') },
     })
@@ -83,7 +83,7 @@ export function useBackendNotices() {
     if (isFreshBudgetNotice(record.key)) return
     toast.info(record.title, {
       description: record.body,
-      duration: reminderId ? 60_000 : 8_000,
+      duration: TOAST_MS,
       action: pay
         ? { label: t('reminder.payAction'), onClick: payNow }
         : reminderId

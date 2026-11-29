@@ -19,3 +19,15 @@ describe('IconBadge', () => {
     expect(wrapper.find('svg').classes()).toContain('size-4')
   })
 })
+
+describe('IconBadge colour', () => {
+  it('wears an account colour as a tint and stays neutral without one', () => {
+    const tinted = mount(IconBadge, { props: { icon: Wallet, color: '#2F6FDB' } })
+    expect(tinted.classes()).toContain('store-badge')
+    expect(tinted.classes()).not.toContain('bg-muted')
+    expect(tinted.attributes('style')).toContain('--store-color: #2f6fdb')
+    const plain = mount(IconBadge, { props: { icon: Wallet, color: '' } })
+    expect(plain.classes()).toContain('bg-muted')
+    expect(plain.attributes('style')).toBeUndefined()
+  })
+})

@@ -1,6 +1,6 @@
 /** Prices, FX, losses, flows and net worth; asset search and candles are in `market-assets`. */
 
-import { txId, txLegs, txMeta } from '@/shared/lib/transactions'
+import { txId, txLegs, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 import { mockCategories, mockContactBalances } from './ledger'
 import { mockStores, mockTransactions, priceOf } from './demo'
 import { MOCK_PER_USD } from './fx-rates'
@@ -41,6 +41,31 @@ export function mockLossOf(id: string): TxLoss {
   }
 }
 
+/**
+ * What a chain gave and got, as the Rust `list_flows` reads it: what the first operation took from the
+ * user's wallets, what the later ones brought in of another asset; valued at the stamped price in the base.
+ */
+function flowEnds(links: Transaction[]): Pick<FlowSummary, 'gave' | 'got' | 'gave_value' | 'got_value'> {
+  const rate = MOCK_PER_USD[mockAppSettings.base_currency.toLowerCase()] ?? 1
+  const amount = (leg: { asset: AssetRef; amount: string; price_usd: string | null }) => ({
+    asset: leg.asset,
+    amount: leg.amount.replace(/^-/, ''),
+    value: String(Math.abs(Number(leg.amount)) * Number(leg.price_usd ?? 0) * rate),
+  })
+  const gave = links.length
+    ? txPrincipalLegs(links[0])
+        .filter((leg) => Number(leg.amount) < 0)
+        .map(amount)
+    : []
+  const given = new Set(gave.map((entry) => entry.asset.symbol))
+  const got = links
+    .slice(1)
+    .flatMap((tx) => txPrincipalLegs(tx).filter((leg) => Number(leg.amount) > 0 && !given.has(leg.asset.symbol)))
+    .map(amount)
+  const total = (list: FlowAmount[]) => String(list.reduce((sum, entry) => sum + Number(entry.value), 0))
+  return { gave, got, gave_value: total(gave), got_value: total(got) }
+}
+
 export function mockFlows(): FlowSummary[] {
   const groups = new Map<string, Transaction[]>()
   for (const tx of mockTransactions) {
@@ -56,10 +81,7 @@ export function mockFlows(): FlowSummary[] {
       links: links.map((tx) => ({ tx, loss: mockLossOf(txId(tx)) })),
       started_at: txMeta(links[0]).timestamp,
       ended_at: txMeta(links[links.length - 1]).timestamp,
-      gave: [],
-      got: [],
-      gave_value: '0',
-      got_value: '0',
+      ...flowEnds(links),
       loss: String(loss),
       difference: String(loss),
     }

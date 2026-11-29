@@ -34,20 +34,56 @@ export function emptyQuickMore(): QuickMore {
   return { fee: '', payee: '', propertyId: '', network: '', txHash: '', asDebt: false, eventId: '', files: [] }
 }
 
+/** What the operation's wallets allow (owner, 27.11: «Ещё» follows the picked data). */
+export interface MoreContext {
+  /** Only cash takes part: cash has no fee. */
+  cashOnly: boolean
+  /** The vault has a property wallet to link to. */
+  property: boolean
+}
+
+/** No wallet known yet: every field the kind has. */
+export const OPEN_CONTEXT: MoreContext = { cashOnly: false, property: true }
+
+/** The context of the wallets taking part (`kinds`, unknown ones left out). */
+export function moreContextOf(kinds: readonly StoreKind[], property: boolean): MoreContext {
+  if (!kinds.length) return { ...OPEN_CONTEXT, property }
+  return {
+    cashOnly: kinds.every((kind) => kind === 'cash'),
+    property,
+  }
+}
+
 /**
  * Which rare fields a kind has: a payee only where money meets someone, a loan only on a transfer
- * with a contact on one side (`contactSide`), an event only on an expense.
+ * with a contact on one side (`contactSide`), an event only on an expense; then the wallets decide
+ * (`context`): a fee not for cash alone, a property only when one exists. No network or tx hash: crypto operations
+ * come from the address and exchange sync, nobody types them in (owner, 27.11).
  */
-export function moreFieldsOf(kind: QuickKind, contactSide = false): QuickMoreField[] {
+export function moreFieldsOf(
+  kind: QuickKind,
+  contactSide = false,
+  context: MoreContext = OPEN_CONTEXT,
+): QuickMoreField[] {
+  return kindFields(kind, contactSide).filter(
+    (field) => (field !== 'fee' || !context.cashOnly) && (field !== 'property' || context.property),
+  )
+}
+
+function kindFields(kind: QuickKind, contactSide: boolean): QuickMoreField[] {
   if (kind === 'convert') return ['fee', 'property', 'files']
-  if (kind === 'transfer')
-    return contactSide ? ['fee', 'network', 'debt', 'property', 'files'] : ['fee', 'network', 'property', 'files']
-  if (kind === 'payment') return ['fee', 'payee', 'network', 'property', 'event', 'files']
-  return ['fee', 'payee', 'network', 'property', 'files']
+  if (kind === 'transfer') return contactSide ? ['fee', 'debt', 'property', 'files'] : ['fee', 'property', 'files']
+  if (kind === 'payment') return ['fee', 'payee', 'property', 'event', 'files']
+  return ['fee', 'payee', 'property', 'files']
 }
 
 /** How many rare fields hold a value: the badge of the «More» button. */
-export function filledMoreCount(more: QuickMore, kind: QuickKind, contactSide = false): number {
+export function filledMoreCount(
+  more: QuickMore,
+  kind: QuickKind,
+  contactSide = false,
+  context: MoreContext = OPEN_CONTEXT,
+): number {
   const filled: Record<QuickMoreField, boolean> = {
     fee: more.fee.trim() !== '',
     payee: more.payee.trim() !== '',
@@ -57,7 +93,7 @@ export function filledMoreCount(more: QuickMore, kind: QuickKind, contactSide = 
     event: more.eventId !== '',
     files: more.files.length > 0,
   }
-  return moreFieldsOf(kind, contactSide).filter((field) => filled[field]).length
+  return moreFieldsOf(kind, contactSide, context).filter((field) => filled[field]).length
 }
 
 /** What is wrong in the rare fields (said on save, rule 13); `null` when all is well. */
@@ -71,8 +107,9 @@ export function applyMore(
   more: QuickMore,
   asset: AssetRef,
   form: QuickFormState,
+  context: MoreContext = OPEN_CONTEXT,
 ): TransactionInput {
-  const fields = moreFieldsOf(form.kind, quickContactSide(form))
+  const fields = moreFieldsOf(form.kind, quickContactSide(form), context)
   const has = (field: QuickMoreField) => fields.includes(field)
   const ident: AssetIdent = {
     symbol: asset.symbol,

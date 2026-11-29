@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays } from 'lucide-vue-next'
+import { CalendarDays, ChevronRight } from 'lucide-vue-next'
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -32,37 +32,58 @@ const open = ref(false)
 const shown = computed(() => formatDateRange(model.value, activeLocale.value))
 const hint = computed(() => props.placeholder || t(props.range ? 'ui.pick.dateRange' : 'ui.pick.date'))
 const TRIGGER = 'w-full justify-start gap-2 px-3 font-normal'
+/** `rowLabel`: a line of a form card — the name on the left, the dates and `›` on the right (board 850259 «Даты»). */
+const ROW = 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
+const triggerClass = computed(() =>
+  props.rowLabel
+    ? cn(ROW, props.invalid && 'text-destructive', attrs.class as string)
+    : cn(TRIGGER, !shown.value && 'text-muted-foreground', props.invalid && 'border-destructive', attrs.class as string),
+)
 </script>
 
 <template>
   <Popover v-if="!phone" v-model:open="open">
     <PopoverTrigger as-child>
       <Button
-        variant="outline"
+        :variant="props.rowLabel ? 'ghost' : 'outline'"
         :disabled="props.disabled"
         :aria-invalid="props.invalid || undefined"
         v-bind="attrs"
-        :class="cn(TRIGGER, !shown && 'text-muted-foreground', props.invalid && 'border-destructive', attrs.class as string)"
+        :class="triggerClass"
       >
-        <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
-        <span class="truncate">{{ shown || hint }}</span>
+        <template v-if="props.rowLabel">
+          <span class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel }}</span>
+          <span class="ml-auto min-w-0 truncate text-right text-body font-medium" :class="!shown && 'text-muted-foreground'">{{ shown || hint }}</span>
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+        </template>
+        <template v-else>
+          <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
+          <span class="truncate">{{ shown || hint }}</span>
+        </template>
       </Button>
     </PopoverTrigger>
-    <PopoverContent class="w-auto p-0" align="start">
+    <PopoverContent class="w-auto p-0">
       <DateRangePickerPanel v-model="model" :range="props.range ?? false" @done="open = false" />
     </PopoverContent>
   </Popover>
   <template v-else>
     <Button
-      variant="outline"
+      :variant="props.rowLabel ? 'ghost' : 'outline'"
       :disabled="props.disabled"
       :aria-invalid="props.invalid || undefined"
       v-bind="attrs"
-      :class="cn(TRIGGER, !shown && 'text-muted-foreground', props.invalid && 'border-destructive', attrs.class as string)"
+      :class="triggerClass"
       @click="open = true"
     >
-      <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
-      <span class="truncate">{{ shown || hint }}</span>
+      <template v-if="props.rowLabel">
+        <span class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel }}</span>
+        <span class="ml-auto min-w-0 truncate text-right text-body font-medium" :class="!shown && 'text-muted-foreground'">{{ shown || hint }}</span>
+        <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
+      </template>
+      <template v-else>
+        <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
+        <span class="truncate">{{ shown || hint }}</span>
+      </template>
     </Button>
     <Drawer v-model:open="open">
       <DrawerContent class="gap-1 px-2 pt-2 pb-5">

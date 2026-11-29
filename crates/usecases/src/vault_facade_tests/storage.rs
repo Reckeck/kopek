@@ -98,6 +98,39 @@ fn a_v2_pack_payload_tolerates_a_missing_defaulted_field() {
     assert_eq!(out.contacts, doc.contacts);
 }
 
+/// A category written before subcategories has no `parent`: it reads as a
+/// top-level one in both formats.
+#[test]
+fn a_category_without_a_parent_field_reads_as_top_level() {
+    let doc = full_doc();
+    assert!(
+        doc.categories
+            .iter()
+            .any(|category| category.parent.is_some())
+    );
+    let mut json: Json = serde_json::to_value(&doc).unwrap();
+    for category in json["categories"].as_array_mut().unwrap() {
+        category.as_object_mut().unwrap().remove("parent");
+    }
+    let payloads = [
+        (SnapshotFormat::Json, serde_json::to_vec(&json).unwrap()),
+        (
+            SnapshotFormat::Pack,
+            rmp_serde::to_vec_named(&json).unwrap(),
+        ),
+    ];
+    for (fmt, bytes) in payloads {
+        let out = decode(&bytes, fmt).unwrap();
+        assert!(
+            out.categories
+                .iter()
+                .all(|category| category.parent.is_none()),
+            "{fmt:?}"
+        );
+        assert_eq!(out.categories.len(), doc.categories.len());
+    }
+}
+
 #[test]
 fn a_full_document_from_an_old_build_opens_in_every_format() {
     let dir = tempfile::tempdir().unwrap();

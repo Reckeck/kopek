@@ -1,6 +1,10 @@
-/** Gallery templates for `pnpm dev`: the real graphs are built in core, here a trigger and a notice stand in. */
+/**
+ * Gallery templates for `pnpm dev`: the real graphs are built in core. «Заплати себе первым» mirrors its graph (the
+ * card reads it); for the rest a trigger and a notice stand in.
+ */
 
 import { save } from './state'
+import { payYourselfFirstGraph } from './template-pay-yourself'
 
 const field = (key: string, kind: TemplateFieldKind, fallback = ''): TemplateField => ({
   key,
@@ -51,17 +55,20 @@ export function fromTemplate(input: WorkflowFromTemplateInput): SavedWorkflow {
   if (!template) throw { code: 'NOT_FOUND', message: `template ${input.template_id}` }
   const missing = template.fields.find((entry) => entry.required && !input.params[entry.key]?.trim())
   if (missing) throw { code: 'INVALID_INPUT', message: `${missing.key}: required` }
-  const graph = {
-    version: 1,
-    nodes: [
-      node('when', 'trigger.schedule', 0, { every: 'day', interval: '1', time: '10:00' }),
-      node('tell', 'action.notify', 1, { title: template.id, text: template.id }),
-    ],
-    edges: [{ id: 'when.out-tell.in', from: 'when', from_port: 'out', to: 'tell', to_port: 'in' }],
-    comments: [],
-  }
+  const real = template.id === 'pay_yourself_first'
+  const graph = real
+    ? payYourselfFirstGraph(input.params)
+    : {
+        version: 1,
+        nodes: [
+          node('when', 'trigger.schedule', 0, { every: 'day', interval: '1', time: '10:00' }),
+          node('tell', 'action.notify', 1, { title: template.id, text: template.id }),
+        ],
+        edges: [{ id: 'when.out-tell.in', from: 'when', from_port: 'out', to: 'tell', to_port: 'in' }],
+        comments: [],
+      }
   return save(null, {
-    name: template.id,
+    name: real ? 'Заплати себе первым' : template.id,
     description: '',
     active: true,
     graph: JSON.stringify(graph),

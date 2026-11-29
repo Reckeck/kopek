@@ -52,10 +52,14 @@ pub fn notices_enabled(doc: &VaultDoc, category: NoticeCategory) -> bool {
     doc.settings.notifications.category(category).enabled
 }
 
-/// Every notice shown so far, newest first.
+/// Every notice shown so far, newest first. A link of an older build to a page merged into another leads to that
+/// page now (`routes::current_link`); the log itself keeps what was written.
 pub fn notifications(doc: &VaultDoc) -> Vec<NoticeRecord> {
     let mut out = doc.notification_log.clone();
     out.reverse();
+    for record in &mut out {
+        record.link = record.link.as_deref().map(mwt_base::routes::current_link);
+    }
     out
 }
 
@@ -222,4 +226,54 @@ pub fn budget_notices(
         ));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn logged(key: &str, link: Option<&str>) -> NoticeRecord {
+        NoticeRecord {
+            key: key.into(),
+            category: NoticeCategory::Reminder,
+            title: String::new(),
+            body: String::new(),
+            link: link.map(Into::into),
+            at: "2026-11-01T07:00:00Z".into(),
+            delivered_at: "2026-11-01T07:00:00Z".into(),
+            read: false,
+        }
+    }
+
+    #[test]
+    fn old_links_in_the_log_lead_to_the_merged_pages() {
+        let doc = VaultDoc {
+            notification_log: vec![
+                logged("a", Some("automations-reminders")),
+                logged("b", Some("money-health")),
+                logged("c", Some("stores")),
+                logged("d", Some("wallet:s1")),
+                logged("e", None),
+            ],
+            ..VaultDoc::default()
+        };
+        let links: Vec<_> = notifications(&doc)
+            .into_iter()
+            .map(|record| record.link)
+            .collect();
+        assert_eq!(
+            links,
+            [
+                None,
+                Some("wallet:s1".into()),
+                Some(mwt_base::routes::CAPITAL.into()),
+                Some(mwt_base::routes::MONEY.into()),
+                Some(mwt_base::routes::REGULAR_REMINDERS.into()),
+            ]
+        );
+        assert_eq!(
+            doc.notification_log[0].link.as_deref(),
+            Some("automations-reminders")
+        );
+    }
 }

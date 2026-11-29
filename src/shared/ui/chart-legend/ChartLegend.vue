@@ -2,10 +2,15 @@
 import { cn } from '@/shared/lib/utils'
 
 import { LEGEND_SWATCH_CLASS } from './chart-legend.constants'
-import type { ChartLegendProps } from './chart-legend.types'
+import type { ChartLegendItem, ChartLegendProps } from './chart-legend.types'
 
 /** The legend of a chart with several series: a swatch and a label each; a dashed swatch for a reference line. */
 const props = defineProps<ChartLegendProps>()
+
+function swatchShape(item: ChartLegendItem): string {
+  if (item.dashed) return 'h-0 w-3 border-t-2 border-dashed bg-transparent'
+  return item.line ? 'h-0 w-3 border-t-2 bg-transparent' : 'size-2 rounded-full'
+}
 </script>
 
 <template>
@@ -13,7 +18,7 @@ const props = defineProps<ChartLegendProps>()
     <li v-for="item in props.items" :key="item.label" class="flex min-w-0 items-center gap-1.5">
       <span
         aria-hidden="true"
-        :class="cn('inline-block shrink-0', item.dashed ? 'h-0 w-3 border-t-2 border-dashed bg-transparent' : 'size-2 rounded-full', LEGEND_SWATCH_CLASS[item.tone])"
+        :class="cn('inline-block shrink-0', swatchShape(item), LEGEND_SWATCH_CLASS[item.tone])"
       />
       <span class="truncate">{{ item.label }}</span>
     </li>

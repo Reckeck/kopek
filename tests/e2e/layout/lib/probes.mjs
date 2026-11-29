@@ -254,3 +254,68 @@ export const SIBLING_OVERLAP = `
   }
   return [...new Set(out)].slice(0, 12)
 `
+
+/**
+ * The page's bottom (owner, 27.11; Q38): at most 30 px of padding under the last block, on top of what covers the
+ * scroller's bottom (`--page-bottom-inset`: the phone's «+», the gesture bar); and a page whose blocks fit does not
+ * scroll by more than that padding pushes it (a `min-h-full` body plus padding outside it scrolled every page).
+ */
+export const PAGE_BOTTOM = `
+  const scroller = document.querySelector('[data-page-scroller]')
+  const body = scroller?.firstElementChild
+  if (!body || getComputedStyle(scroller).overflowY !== 'auto') return []
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--page-bottom-inset,0px)'
+  scroller.appendChild(probe)
+  const inset = probe.getBoundingClientRect().height
+  probe.remove()
+  const pad = parseFloat(getComputedStyle(body).paddingBottom)
+  const out = []
+  if (pad - inset > 30.5) out.push('page bottom padding ' + Math.round(pad - inset) + 'px over its inset (30 px at most)')
+  const origin = scroller.getBoundingClientRect().top - scroller.scrollTop
+  let bottom = 0
+  for (const child of body.children) {
+    const cs = getComputedStyle(child)
+    if (cs.position === 'fixed' || cs.position === 'absolute' || cs.display === 'none') continue
+    bottom = Math.max(bottom, child.getBoundingClientRect().bottom - origin)
+  }
+  const room = scroller.clientHeight
+  const extra = scroller.scrollHeight - room
+  if (bottom <= room && extra > Math.max(0, bottom + pad - room) + 1) out.push('the page scrolls by ' + extra + 'px though its blocks fit')
+  // Q44: at the end of the scroll the last block ends above the floating «+» (when the shell shows one), never under it.
+  const fab = document.querySelector('[data-bottom-fab]')
+  if (fab && extra > 0) {
+    const was = scroller.scrollTop
+    scroller.scrollTop = scroller.scrollHeight
+    let end = 0
+    for (const child of body.children) {
+      const cs = getComputedStyle(child)
+      if (cs.position === 'fixed' || cs.display === 'none') continue
+      end = Math.max(end, child.getBoundingClientRect().bottom)
+    }
+    const fabTop = fab.getBoundingClientRect().top
+    scroller.scrollTop = was
+    if (end > fabTop + 0.5) out.push('the last block ends ' + Math.round(end - fabTop) + 'px under the floating «+»')
+  }
+  return out
+`
+
+/** A button row (`[data-button-row]`, Q23) meant as one line: its children on one line, none with a wrapped label. */
+export const BUTTON_ROW_WRAPS = `
+  ${DESCRIBE}
+  const out = []
+  for (const row of document.querySelectorAll('[data-button-row]')) {
+    if (row.closest('[data-layout-ignore], [aria-hidden="true"]') || !row.getClientRects().length) continue
+    const kids = [...row.children].filter((el) => el.getClientRects().length)
+    if (row.hasAttribute('data-button-row-stack')) continue
+    const tops = kids.map((el) => Math.round(el.getBoundingClientRect().top))
+    if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 4) out.push('button row wraps onto a second line: ' + describe(row))
+    for (const kid of kids) {
+      const range = document.createRange()
+      range.selectNodeContents(kid)
+      const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0 && rect.height < 40).map((rect) => Math.round(rect.top / 6)))
+      if (lines.size > 1) out.push('button label wraps in a button row: ' + describe(kid))
+    }
+  }
+  return [...new Set(out)].slice(0, 12)
+`

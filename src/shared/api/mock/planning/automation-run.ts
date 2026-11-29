@@ -21,6 +21,7 @@ import {
 } from './distribution-rule'
 import { automations, fail, iso, now, runs, uuid } from './state'
 import { findTemplate } from './template-store'
+import { mockCheckTransaction } from '../core-rules'
 
 interface Waiting {
   automationId: string
@@ -169,6 +170,7 @@ function noticeOver(automation: Automation, income: TopupTx, runId: string, over
  * Books `tx` at the head of `list`; returns `true` when the rule asks and nothing is booked yet.
  */
 export function bookRun(automation: Automation, tx: Transaction, runId: string, list: Transaction[]): boolean {
+  mockCheckTransaction(tx)
   const template = automation.operation_template_id ? findTemplate(automation.operation_template_id) : null
   const meta = txMeta(tx)
   if (template?.period_rule && ('topup' in tx || 'payment' in tx)) {

@@ -1984,3 +1984,44 @@ fn the_confirm_delegate_equals_the_scenario() {
     );
     assert!(!by_case.meta().origin.is_estimated());
 }
+
+#[test]
+fn a_quarterly_bonus_comes_once_a_quarter_in_its_month_on_a_working_day() {
+    let (_dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    let mut draft = monthly_draft("Bonus", 10, salary_draft(&card, "50000"));
+    draft.schedule = Schedule::Quarterly { day: 10, month: 1 };
+    draft.workday_shift = WorkdayShift::Back;
+    draft.for_month_offset = Some(-1);
+    let bonus =
+        crate::usecases::planning::automations::create_automation(&mut vault, draft).unwrap();
+    assert_eq!(bonus.schedule, Schedule::Quarterly { day: 10, month: 1 });
+    assert_eq!(bonus.for_month_offset, Some(-1));
+    let dates: Vec<String> = vault
+        .automation_occurrences(
+            &bonus,
+            &Calendar::new("UTC"),
+            secs("2026-01-01T00:00:00Z"),
+            // Not to the year's end: 10 Jan 2027 is a Sunday after the holidays and moves back to 31 Dec.
+            secs("2026-12-15T23:00:00Z"),
+        )
+        .into_iter()
+        .map(|(moment, _)| calendar::iso(moment)[..10].to_string())
+        .collect();
+    // 10 Jan and 10 Oct 2026 are Saturdays: the working day before.
+    assert_eq!(
+        dates,
+        vec!["2026-01-09", "2026-04-10", "2026-07-10", "2026-10-09"]
+    );
+}
+
+#[test]
+fn a_quarterly_schedule_is_checked_like_a_monthly_one() {
+    let mut draft = monthly_draft("Bonus", 10, salary_draft("x", "100"));
+    draft.schedule = Schedule::Quarterly { day: 31, month: 3 };
+    assert!(check_draft_form(&draft).is_ok());
+    draft.schedule = Schedule::Quarterly { day: 0, month: 1 };
+    assert!(check_draft_form(&draft).is_err());
+    draft.schedule = Schedule::Quarterly { day: 10, month: 4 };
+    assert!(check_draft_form(&draft).is_err());
+}

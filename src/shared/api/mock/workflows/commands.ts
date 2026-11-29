@@ -5,6 +5,8 @@ import { fakeRun, keepQuestion, validate } from './engine'
 import { catalog, find, now, queue, runs, sameScope, save, uuid, vars, waits, workflows } from './state'
 import { fromTemplate, templates } from './templates'
 import { exportWorkflow, importWorkflow, previewImport } from './transfer'
+import { automations } from '../planning/state'
+import { answerBackdated } from '../planning/backdate'
 
 /** Answer a workflow command, or `undefined` when `cmd` is not one. */
 export function mockWorkflows(cmd: string, args: Record<string, unknown> | undefined): unknown {
@@ -67,10 +69,18 @@ export function mockWorkflows(cmd: string, args: Record<string, unknown> | undef
     case 'list_workflow_waits':
       return waits
     case 'answer_workflow_wait': {
+      const backdated = answerBackdated(input as unknown as AnswerWorkflowWaitInput)
+      if (backdated) return backdated
       const index = waits.findIndex((entry) => entry.id === input?.id && entry.kind === 'confirm')
       if (index < 0) throw { code: 'MISSING', message: `question ${String(input?.id)}` }
+      const stopAsking = Boolean(input?.stop_asking)
+      if (stopAsking && !input?.yes) throw { code: 'INVALID_INPUT', message: '«never ask again» goes with "yes"' }
+      if (stopAsking && !find(waits[index].workflow_id).automation)
+        throw { code: 'INVALID_INPUT', message: 'only an automation can stop asking: edit the scheme' }
       const [wait] = waits.splice(index, 1)
       const workflow = find(wait.workflow_id)
+      // «Больше не спрашивать» (core `answer_and_stop_asking`): the automation books without the question from now on.
+      if (stopAsking) stopAskingAutomation(workflow)
       const port = input?.yes ? 'true' : 'false'
       const report = fakeRun(parseGraph(workflow.graph), workflow.id, null, false, {}, { nodeId: wait.node_id, port })
       runs.unshift(report.run)
@@ -146,4 +156,11 @@ export function mockWorkflows(cmd: string, args: Record<string, unknown> | undef
     default:
       return undefined
   }
+}
+
+/** The automation behind `workflow` stops asking "yes" before it books. */
+function stopAskingAutomation(workflow: Workflow) {
+  if (workflow.automation) workflow.automation = { ...workflow.automation, asks: false }
+  const automation = automations.find((entry) => entry.id === workflow.id)
+  if (automation) automation.asks = false
 }

@@ -5,7 +5,7 @@ import { GP } from './steps.mjs'
 const toWallet = (name) => `
   ${GP}
   localStorage.removeItem('wallets-expanded')
-  await gp.$router.push('/stores'); await new Promise((done) => setTimeout(done, 700))
+  await gp.$router.push('/capital'); await new Promise((done) => setTimeout(done, 700))
   const link = [...document.querySelectorAll('a[href^="/stores/"]')].find((a) => a.textContent.includes('${name}'))
   if (link) await gp.$router.push(link.getAttribute('href'))
   await new Promise((done) => setTimeout(done, 1200)); return true`
@@ -16,8 +16,8 @@ const UNFOLD = `
 const FOLD = `localStorage.removeItem('wallets-expanded'); return true`
 
 export const subaccounts = [
-  { name: 'tinkoff', route: '/stores', steps: [{ eval: toWallet('Тинькофф') }] },
-  { name: 'bybit', route: '/stores', steps: [{ eval: toWallet('Bybit') }] },
-  { name: 'table-folded', route: '/stores', steps: [{ eval: FOLD }, { wait: 600 }] },
-  { name: 'table-open', route: '/stores', steps: [{ eval: UNFOLD }, { wait: 300 }] },
+  { name: 'tinkoff', route: '/capital', steps: [{ eval: toWallet('Тинькофф') }] },
+  { name: 'bybit', route: '/capital', steps: [{ eval: toWallet('Bybit') }] },
+  { name: 'table-folded', route: '/capital', steps: [{ eval: FOLD }, { wait: 600 }] },
+  { name: 'table-open', route: '/capital', steps: [{ eval: UNFOLD }, { wait: 300 }] },
 ]

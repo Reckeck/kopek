@@ -1842,3 +1842,145 @@ fn a_quantity_only_an_adapter_reported_has_no_invented_cost() {
     assert_eq!(after.quantity, amount("6"));
     assert_eq!(after.avg_cost, None);
 }
+
+// -- the value over time --------------------------------------------------------
+
+fn history(
+    vault: &Session,
+    live: &[PositionReading],
+    position_id: Option<&str>,
+) -> Vec<crate::ipc_contract::cryptotrack::positions::PositionValuePoint> {
+    let books = vault.books();
+    let views = crate::usecases::cryptotrack::positions::crypto_list_positions(&books, live, LATER);
+    crate::usecases::cryptotrack::position_history::crypto_positions_value_history(
+        &books,
+        &views,
+        LATER,
+        position_id,
+    )
+}
+
+fn stored_supply(
+    vault: &mut Session,
+    name: &str,
+    supplied: &[(u32, CryptoTxKind, &str)],
+    now: &str,
+) -> PositionReading {
+    let key = PositionKey::new("aave-v3", Chain::Ethereum, name);
+    let operations: Vec<CryptoTx> = supplied
+        .iter()
+        .enumerate()
+        .map(|(index, (day, kind, quantity))| {
+            let side = if *kind == CryptoTxKind::Stake {
+                CryptoDirection::Out
+            } else {
+                CryptoDirection::In
+            };
+            operation(
+                &format!("ev-{name}-{index}"),
+                &key,
+                *day,
+                *kind,
+                vec![leg(side, token(USDC), quantity)],
+                None,
+            )
+        })
+        .collect();
+    let live = reading(
+        &key,
+        PositionKind::Lending,
+        vec![leg(CryptoDirection::In, token(USDC), now)],
+        FeeReading::none_earned(),
+    );
+    crate::usecases::cryptotrack::positions::crypto_apply_positions(
+        vault,
+        ACCOUNT,
+        std::slice::from_ref(&live),
+        &operations,
+        &[],
+    )
+    .expect("the reading is stored");
+    live
+}
+
+#[test]
+fn a_position_series_follows_its_deposits_and_ends_at_the_value_now() {
+    let (_dir, mut vault, _wallet) = followed();
+    known(&mut vault, USDC, "USDC");
+    priced_then(&mut vault, &token(USDC), "1");
+    priced_now(&mut vault, &token(USDC), "1");
+    let live = stored_supply(
+        &mut vault,
+        "usdc",
+        &[
+            (1, CryptoTxKind::Stake, "1000"),
+            (10, CryptoTxKind::Stake, "500"),
+            (20, CryptoTxKind::Unstake, "300"),
+        ],
+        "1250",
+    );
+
+    let points = history(&vault, &[live], Some("cacc-1|aave-v3|ethereum|usdc"));
+    let seen: Vec<(&str, Amount, Amount)> = points
+        .iter()
+        .map(|point| (point.at.as_str(), point.value_usd, point.invested_usd))
+        .collect();
+    assert_eq!(
+        seen,
+        vec![
+            ("2026-03-01T10:00:00Z", amount("1000"), amount("1000")),
+            ("2026-03-10T10:00:00Z", amount("1500"), amount("1500")),
+            ("2026-03-20T10:00:00Z", amount("1200"), amount("1200")),
+            // The closing point is the real value now: 50 accrued on top.
+            (LATER, amount("1250"), amount("1200")),
+        ]
+    );
+}
+
+#[test]
+fn all_positions_add_up_what_each_held_at_every_moment() {
+    let (_dir, mut vault, _wallet) = followed();
+    known(&mut vault, USDC, "USDC");
+    priced_then(&mut vault, &token(USDC), "1");
+    priced_now(&mut vault, &token(USDC), "1");
+    let first = stored_supply(
+        &mut vault,
+        "one",
+        &[(1, CryptoTxKind::Stake, "1000")],
+        "1000",
+    );
+    let second = stored_supply(&mut vault, "two", &[(5, CryptoTxKind::Stake, "200")], "200");
+
+    let points = history(&vault, &[first, second], None);
+    let values: Vec<(&str, Amount)> = points
+        .iter()
+        .map(|point| (point.at.as_str(), point.value_usd))
+        .collect();
+    assert_eq!(
+        values,
+        vec![
+            ("2026-03-01T10:00:00Z", amount("1000")),
+            ("2026-03-05T10:00:00Z", amount("1200")),
+            (LATER, amount("1200")),
+        ]
+    );
+}
+
+#[test]
+fn a_day_without_a_price_makes_a_gap_not_a_zero() {
+    let (_dir, mut vault, _wallet) = followed();
+    known(&mut vault, USDC, "USDC");
+    // No price history at all: only the value now is known.
+    priced_now(&mut vault, &token(USDC), "1");
+    let live = stored_supply(
+        &mut vault,
+        "usdc",
+        &[(1, CryptoTxKind::Stake, "1000")],
+        "1000",
+    );
+
+    let points = history(&vault, &[live], None);
+    assert_eq!(points.len(), 1);
+    assert_eq!(points[0].at, LATER);
+    assert_eq!(points[0].value_usd, amount("1000"));
+}

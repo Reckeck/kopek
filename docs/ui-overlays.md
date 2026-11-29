@@ -24,7 +24,7 @@ The host of address layers (query parsing):
 
 | Key | What it opens | Who parses it |
 |---|---|---|
-| `?open=kind:id~…` | an entity card. Kinds: `store, tx, category, contact, goal, budget, automation, workflow, reminder, alert, asset, scenario`; for `store/workflow/scenario` a page (`entityPage`) is used instead of a card | `EntityHost` in `AppShell`, `use-entity-host.ts`; `tx/goal/automation` have their own sheets, the rest use `EntitySheet` |
+| `?open=kind:id~…` | an entity card. Kinds: `store, tx, category, contact, goal, budget, automation, workflow, reminder, alert, asset, scenario, defi_position`; for `store/workflow/scenario/goal/asset/defi_position` a page (`entityPage`) is used instead of a card | `EntityHost` in `AppShell`, `use-entity-host.ts`; `tx/goal/automation` have their own sheets, the rest use `EntitySheet` |
 | `?settings=<group>[&section=]` | the settings window (`list` — the group list on a phone) | `SettingsShell`, `use-settings-nav.ts`; links — `settings-link.ts` |
 | `?new=blank` | the automation wizard | `NewAutomation.vue:24` |
 | `?new=reminder\|alert\|salary\|save_share` | a dialog on the automations page, the key is removed immediately | `NewAutomation.vue:39` |
@@ -142,7 +142,8 @@ Legend. "Selector": **shared** — only Reka's `[role="dialog"]` (`Dialog` on de
 | # | Layer | Component | Inside | Entries | Desktop / phone | Selector | Check |
 |---|---|---|---|---|---|---|---|
 | 59 | `category-sheet` | `pages/money/ui/category-sheet/CategorySheet.vue` | a category: transactions, limit | `?category=`; a click on a category in "Spending" | a `Sheet`, on a phone a screen | exists: `data-tour="category-sheet"`, `data-category-sheet-limit` | no |
-| 60 | `budget` | `features/budget-edit/BudgetDialog.vue` | a limit | "Limit" on "Plan" (`data-plan-limit`), `?new=limit`, Ctrl K, the glance "Set a limit", `SpendingCategories` | sheet | shared | no |
+| 60 | `budget` | `features/budget-edit/BudgetDialog.vue` | a limit on all spending or a wallet, a new one of any kind | "Limit" on "Plan" (`data-plan-limit`), `?new=limit`, Ctrl K | sheet | shared | no |
+| 60a | `limit` | `features/budget-edit/LimitEditor.vue` | a category's limit on the keypad (boards 527781, 993833) | a category row of the limits, `?new=limit&category=`, the glance "Set a limit", a category card | sheet | shared | no |
 | 61 | `goal` | `features/goal-edit/GoalDialog.vue` | a goal | "Plan", "Where the money is", the calculator, a wallet, a wallet card | sheet | shared | no |
 | 62 | `goal-delete` | `features/goal-delete/ui/GoalDelete.vue` | confirmation, inside `GoalDetailsSheet` | the goal card | a dialog over a sheet | shared | no |
 | 63 | `plan-calculator` | `features/plan-calculator/PlanCalculatorDialog.vue` | the plan calculator | a wallet | sheet | shared | no |
@@ -198,6 +199,30 @@ Row 94 is a reference, not counted as a layer.
 | 97 | `vault-delete` | `features/vault-delete/VaultDeleteDialog.vue` (`size=confirm`) | forget/delete | `RecentVaults` | sheet | shared | no |
 | 98 | `recent-vaults` | `widgets/recent-vaults/RecentVaults.vue` | the recents list; "Other" (`data-recents-other`) | the list button (`data-tour="unlock-recents"`) | desktop: a `Popover`; phone: a `Drawer` (split by `isPhone`) | exists: `data-recents-other`, `data-tour` | no |
 | 99 | `app-settings-unlock` | `widgets/app-settings/ui/AppSettingsDialog.vue` | settings before sign-in | `Unlock` | sheet | shared | no |
+
+### 3.9 Redesign layers (added after the first inventory)
+
+Layers of the redesigned screens, all checked by `overlays.mjs` (`tests/e2e/layout/lib/overlay-list.mjs`). Numbers continue the table above; paths relative to `src/`.
+
+| # | Layer (`data-overlay`) | Component | Inside | Entries | Desktop / phone | Selector | Check |
+|---|---|---|---|---|---|---|---|
+| 100 | `profile-menu` | `pages/app-shell/ui/profile-menu/ProfileMenu.vue` | the vault name and level, one list: places, a backup in place, the vault actions | the profile button in the header (`data-profile-trigger`) | sheet | `data-overlay` | yes: both sizes |
+| 101 | `goal-top-up` | `features/goal-edit/GoalTopUpDialog.vue` | the top-up form of a goal | «Пополнить» on the goal screen (`data-goal-top-up`) | sheet | `data-overlay` | yes: both sizes |
+| 102 | `goal` (entry `goal-edit`) | `features/goal-edit/GoalDialog.vue` | the goal form | «Изменить» on the goal screen (`data-goal-edit`); a new goal on Budget | sheet | `data-overlay` | yes: both sizes |
+| 103 | `tx-card` | `widgets/tx-card/TxCardSheet.vue` (a phone), `TxCardPanel.vue` (the inline panel of the desktop list) | the operation card, its chain | a row of the Operations list (`data-tx-open`), `?open=tx:id` | phone: a sheet; desktop: drawn inline beside the list | `data-overlay` | yes: 390 only |
+| 104 | `account-change`, `account-field`, `account-color-note`, `account-group`, `account-archive`, `account-delete`, `deposit-rates`, `deposit-term`, `deposit-pds` | `pages/wallet/ui/settings/*`, `pages/wallet/ui/deposit/*` | the account's settings rows (Q68: on the account page itself, no sheet and no `?view=settings`) and a savings account's terms (Q69) | rows of «Общее», «Условия», «Опасная зона»; «Проценты» head / «Указать ставку» | sheet | `data-overlay` | `account-change`: both sizes |
+| 105 | `budget-settings` | `pages/money/ui/settings/BudgetSettingsSheet.vue` | the budget's settings | «Настроить бюджет» (`data-budget-settings`) | sheet | `data-overlay` | yes: both sizes |
+| 106 | `category-details` | `pages/categories/ui/CategoriesPhone.vue` | a category's facts and actions | a category row on a phone (`data-category-row`; `?category=`) | phone only: a sheet; on desktop the detail panel stands beside the list | `data-overlay` | yes: 390 only |
+| 107 | `category-edit` | `features/category-edit/ui/CategoryEditDialog.vue` | the category form | «Изменить» in the detail panel (`data-category-edit`) | sheet | `data-overlay` | yes: both sizes |
+| 108 | `rule-edit` | `features/categorization-rule-edit/ui/RuleEditDialog.vue` | a categorisation rule | «Добавить правило» / a rule row (`data-category-rule-add`) | sheet | `data-overlay` | yes: both sizes |
+| 109 | `category-delete` | `features/category-edit/ui/CategoryDeleteDialog.vue` | the question with where its operations go (`size=sm`) | «Удалить» in the detail panel (`data-category-delete`) | sheet | `data-overlay` | yes: both sizes |
+| 110 | `category-move` | `features/category-edit/ui/CategoryMoveDialog.vue` | the new parent of a subcategory (`size=sm`) | «Родитель» of a subcategory (`data-category-parent`) | sheet | `data-overlay` | yes: both sizes |
+| 111 | `automation-salary` | `features/automation-edit/ui/salary-dialog/SalaryDialog.vue` | the salary preset | `?new=salary` | sheet | `data-overlay` | yes: both sizes |
+| 112 | `automation-save-share` | `features/automation-edit/ui/save-share-dialog/SaveShareDialog.vue` | «save a share» preset | `?new=save_share` | sheet | `data-overlay` | yes: both sizes |
+| 113 | `regular-payment` | `features/automation-edit/ui/regular-payment-dialog/RegularPaymentDialog.vue` | a regular payment | `?edit=new` on «Регулярные» | sheet | `data-overlay` | yes: both sizes |
+| 114 | `property-edit` | `pages/wallet/ui/property/PropertyDialog.vue` | a property's kind and facts: address, area, purchase, a home's utilities pay day, a car's papers and service (Q75) | a row of «Объект» on a property page (`data-property-row`) | sheet | `data-overlay` | no |
+| 115 | `vehicle-mileage`, `vehicle-service` | `features/vehicle-service/ui/MileageDialog.vue`, `ServiceDoneDialog.vue` | a car's mileage; a service done (Q75) | «Обновить пробег» / «ТО пройдено» of «Пробег и ТО» on a car's page (`data-vehicle-mileage-update`, `data-vehicle-service-done`) | sheet | `data-overlay` | no |
+| 116 | `utility`, `utility-readings`, `utility-bill`, `utility-history` | `widgets/utility-list/ui/UtilitySheets.vue` (moved from `pages/regular`) | a home's utilities sheets, opened by the address (`?item=`, `?meter=1`, `?bill=1`, `?history=1`) over a home's page (Q74) or over «Регулярные › Коммунальные» | the cards of a home's page (`inPlace`), «Добавить коммунальные» (also the step after a new home), the overview's bill cards | sheet | `data-overlay` | no |
 
 ## 4. Suspicious
 
@@ -275,7 +300,7 @@ export const OVERLAYS = [
     layer: '[data-glance]' },
   { id: 'budget-from-link', route: '/money/plan', phone: true,
     open: [{ query: { new: 'limit', category: 'food' } }],
-    layer: '[data-overlay="budget"]' },
+    layer: '[data-overlay="limit"]' },
   { id: 'password-set', route: '/?settings=vault', phone: true,
     open: [{ click: '[data-overlay-open="password-set"]' }],
     layer: '[data-overlay="password-set"]' },
@@ -289,6 +314,8 @@ Rollout order: first `data-overlay` in the primitives, then 10–15 entries (sec
 ## 7. `overlays.mjs` coverage (stage 6¾)
 
 55 entries (1280: all except `phone: 'only'`; 390: those with `phone`) and 4 cross-cutting: `dialog-in-sheet` (item 6), `palette-over-dialog` (item 2), `toast-over-sheet`, `toast-over-glance` (item 4). Inventory rows covered: 57 of 98 (3.1: 22 of 23, 3.2: 4 of 6, 3.3: 8 of 12, 3.4: 4 of 17, 3.5: 6 of 12, 3.6: 7 of 16, 3.7: 3 of 7, 3.8: 3 of 5); 41 rows remain unchecked. `data-overlay` sits on all ~105 dialogs, sheets and popovers with the primitives above; an entry can be added to the list in one line wherever the layer can be opened without a special state.
+
+`steady` entries (Q67: `rule-panel`, `rule-panel-edit`, `regular-payment-edit`) are forms that read their data as they open: their box must be the same from the first frame they show, so a form waits for its record, wallets and categories instead of growing from defaults.
 
 `sync-plan` runs only at 390 (`phone: 'only'`): closing the window is a refusal, the mock writes a row to the journal and the "History" view on a phone shifts on load after that; at 1280 the same component is covered by the `sync-pairing` check and the window sizes. The run order: desktop layers after the desktop traversal, phone ones at the end, after the phone traversal.
 

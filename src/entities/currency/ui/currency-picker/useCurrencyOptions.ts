@@ -9,7 +9,8 @@ import type { CurrencyKind, CurrencyOption } from './currency-picker.types'
 
 /** `Intl.DisplayNames` is costly to build; one per locale is enough. */
 const namers = new Map<string, Intl.DisplayNames | null>()
-function currencyName(code: string, locale: string): string {
+/** A fiat currency's name in the locale («российский рубль»); empty when the catalog has none. */
+export function currencyName(code: string, locale: string): string {
   if (!namers.has(locale)) {
     try {
       namers.set(locale, new Intl.DisplayNames([locale], { type: 'currency' }))
@@ -29,7 +30,11 @@ function currencyName(code: string, locale: string): string {
  * The catalog as picker rows: favourites and the base currency first, then fiat,
  * then crypto. Fiat rows carry a localized name, so "ruble" finds RUB.
  */
-export function useCurrencyOptions(kinds: MaybeRefOrGetter<CurrencyKind[]>, extra: MaybeRefOrGetter<string[]>) {
+export function useCurrencyOptions(
+  kinds: MaybeRefOrGetter<CurrencyKind[]>,
+  extra: MaybeRefOrGetter<string[]>,
+  exclude: MaybeRefOrGetter<string[]> = [],
+) {
   const settings = useSettingsStore()
   const favoriteCodes = useFavoriteCurrencies()
 
@@ -38,7 +43,7 @@ export function useCurrencyOptions(kinds: MaybeRefOrGetter<CurrencyKind[]>, extr
     const order = favoriteCodes.withBase.value
     const favorites = new Set(order)
     const locale = activeLocale.value
-    const seen = new Set<string>()
+    const seen = new Set<string>(toValue(exclude).map((code) => code.toLowerCase()))
     const rows: CurrencyOption[] = []
     const push = (code: string, kind: CurrencyKind) => {
       const lower = code.toLowerCase()

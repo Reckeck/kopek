@@ -1,10 +1,8 @@
 /** Commands: the vault itself, notifications, app settings outside the vault. */
 
-import { txMeta } from '@/shared/lib/transactions'
-import { mockCategories, mockRules } from './ledger'
 import { resolve } from './core'
 import type { MockCommands } from './core'
-import { mockAutostart, mockNotices, mockTransactions } from './demo'
+import { mockAutostart, mockNotices } from './demo'
 import { mockConflict, mockRecents } from './commands-vault-files'
 import { leaveSandbox } from './sandbox-state'
 import {
@@ -125,7 +123,7 @@ export const notificationsCommands: MockCommands = {
       if (value !== null && value !== undefined) Object.assign(settings, { [key]: value })
     }
     // Zero clears a hand-entered month, as in the core.
-    for (const key of ['manual_income', 'manual_expenses'] as const) {
+    for (const key of ['manual_income', 'manual_expenses', 'forecast_floor'] as const) {
       if (input[key] !== null && Number(input[key]) <= 0) settings[key] = null
     }
     if (input.inflation_manual) settings.inflation_manual = keptRates(input.inflation_manual, before)
@@ -211,83 +209,5 @@ export const appSettingsOutsideCommands: MockCommands = {
   },
   get_supported_currencies: (_call) => {
     return resolve({ catalog: mockCurrencies, notice: null })
-  },
-  list_categories: (_call) => {
-    return resolve(mockCategories)
-  },
-  create_category: ({ body }) => {
-    const input = body as CreateCategoryInput
-    const key =
-      (input.key || input.name)
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '_') || `cat_${Date.now()}`
-    const category: Category = {
-      key,
-      name: input.name.trim(),
-      group: input.group,
-      archived: false,
-      essential: null,
-      passive: null,
-    }
-    mockCategories.push(category)
-    return resolve(category)
-  },
-  update_category: ({ body }) => {
-    const input = body as UpdateCategoryInput
-    const category = mockCategories.find((entry) => entry.key === input.key)
-    if (!category) throw { code: 'MISSING', message: 'category' }
-    Object.assign(category, { name: input.name?.trim() || null, group: input.group })
-    if (input.essential !== null && input.essential !== undefined) category.essential = input.essential
-    if (input.passive !== null && input.passive !== undefined) category.passive = input.passive
-    return resolve(category)
-  },
-  archive_category: ({ args }) => {
-    const category = mockCategories.find((entry) => entry.key === String(args?.key))
-    if (category) category.archived = Boolean(args?.archived)
-    return resolve({})
-  },
-  delete_category: ({ args }) => {
-    const key = String(args?.key)
-    if (mockTransactions.some((tx) => txMeta(tx).categories.includes(key)))
-      throw { code: 'INVALID_INPUT', message: 'the category is in use; archive it instead' }
-    mockCategories.splice(
-      mockCategories.findIndex((entry) => entry.key === key),
-      1,
-    )
-    return resolve({})
-  },
-  list_categorization_rules: (_call) => {
-    return resolve([...mockRules].sort((left, right) => left.order - right.order))
-  },
-  create_categorization_rule: ({ body }) => {
-    const input = body as CreateRuleInput
-    const rule = {
-      id: crypto.randomUUID(),
-      pattern: input.pattern,
-      category: input.category,
-      active: true,
-      order: mockRules.length,
-    }
-    mockRules.push(rule)
-    return resolve(rule)
-  },
-  update_categorization_rule: ({ body }) => {
-    const input = body as UpdateRuleInput
-    const rule = mockRules.find((entry) => entry.id === input.id)
-    if (rule) Object.assign(rule, { pattern: input.pattern, category: input.category, active: input.active })
-    return resolve(rule)
-  },
-  delete_categorization_rule: ({ args }) => {
-    mockRules.splice(
-      mockRules.findIndex((entry) => entry.id === String(args?.id)),
-      1,
-    )
-    return resolve({})
-  },
-  reorder_categorization_rules: ({ args }) => {
-    const ids = (args?.ids as string[]) ?? []
-    for (const rule of mockRules) rule.order = ids.indexOf(rule.id) >= 0 ? ids.indexOf(rule.id) : ids.length
-    return resolve({})
   },
 }

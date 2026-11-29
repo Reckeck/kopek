@@ -20,3 +20,18 @@ export function repeatOf(preset: WhenPreset, custom: ReminderRepeat): ReminderRe
     return { every: Math.max(1, Math.min(999, Math.round(custom.every) || 1)), unit: custom.unit }
   return { every: 1, unit: preset }
 }
+
+/** The sheet's quick picks (board 483316): «Через 10 минут», «Через час», «Завтра в 9:00». */
+export const QUICK_DUES = ['tenMinutes', 'hour', 'tomorrow'] as const
+export type QuickDue = (typeof QUICK_DUES)[number]
+
+const pad = (value: number) => String(value).padStart(2, '0')
+const dayOf = (moment: Date) => `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`
+
+/** The local date and time a quick pick sets, from `now`. */
+export function quickDue(kind: QuickDue, now: Date = new Date()): { date: string; time: string } {
+  if (kind === 'tomorrow')
+    return { date: dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), time: '09:00' }
+  const moment = new Date(now.getTime() + (kind === 'hour' ? 60 : 10) * 60_000)
+  return { date: dayOf(moment), time: `${pad(moment.getHours())}:${pad(moment.getMinutes())}` }
+}

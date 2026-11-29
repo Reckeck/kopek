@@ -1,0 +1,12 @@
+{
+  "opsViews.bonuses": "Bonuses",
+  "opsViews.crypto": "Crypto",
+  "walletViews.account": "Account",
+  "whatsNew.onePageViews.title": "Fewer nested pages",
+  "whatsNew.onePageViews.operations": "The calendar, bonuses and crypto operations are now a switch on the Operations page",
+  "whatsNew.onePageViews.bonuses": "Bonuses and cashback open right there, without a page of their own",
+  "whatsNew.onePageViews.account": "An account, its balance history and statement are one account page with a switch",
+  "whatsNew.onePageViews.settings": "Account settings open as a sheet over its page",
+  "tour.walletViews.switch.title": "Account, history and statement",
+  "tour.walletViews.switch.body": "Switch the account's view here: the account itself, its balance by day and the month's statement."
+}

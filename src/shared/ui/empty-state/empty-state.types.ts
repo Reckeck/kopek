@@ -7,6 +7,6 @@ export interface EmptyStateProps {
   description?: string
   /** A lucide icon shown above the title. */
   icon?: Component
-  /** Tighter padding for a block inside a card or a widget. */
+  /** For a block inside a card or a widget: tighter padding, no frame of its own (no card in a card). */
   compact?: boolean
 }

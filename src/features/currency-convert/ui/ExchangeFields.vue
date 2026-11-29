@@ -16,14 +16,19 @@ import { exchangeQuote } from '../lib/exchange-math'
  * given currency, the market rate, and what the deal lost (a warning) or saved over the market.
  * `from` is the given currency, `to` the got one; the amounts are the form's.
  */
-const props = defineProps<{ gave: string; got: string; from: string; to: string }>()
+const props = defineProps<{ gave: string; got: string; from: string; to: string; at?: string }>()
+/** The market of the operation's moment, as the «Курс» row reads it (Q81); blank — now. */
+const moment = computed(() => {
+  const parsed = props.at ? new Date(props.at) : null
+  return parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : null
+})
 const { t } = useI18n()
 
 const enabled = computed(() => Boolean(props.from && props.to && props.from !== props.to && exchangeQuote(props.gave, props.got, null)))
 const market = useQuery({
-  queryKey: computed(() => ['convert', props.from, props.to, props.gave, '']),
+  queryKey: computed(() => ['convert', props.from, props.to, props.gave, moment.value ?? '']),
   placeholderData: keepPreviousData,
-  queryFn: () => call<ConvertedAmount>('convert_amount', { input: { from: props.from, to: props.to, amount: props.gave, at: null } }),
+  queryFn: () => call<ConvertedAmount>('convert_amount', { input: { from: props.from, to: props.to, amount: props.gave, at: moment.value } }),
   enabled,
 })
 const quote = computed(() => (enabled.value ? exchangeQuote(props.gave, props.got, market.data.value?.amount ?? null) : null))
@@ -36,7 +41,8 @@ const line = computed(() => {
   // money: plain — the rate, the market and the loss sit inside one sentence of the plate
   const money = (amount: string, decimals: number) => formatMoney(amount, { currency: props.from, decimals })
   const rate = t('tx.quick.rateLine', { to: props.to.toUpperCase(), rate: money(value.rate, 2) })
-  if (!value.market || !value.loss || !value.percent || decimalCmp(value.loss, '0') === 0) return rate
+  // The rate alone is the «Курс» row's (Q81): the plate speaks only when the deal is off the market.
+  if (!value.market || !value.loss || !value.percent || decimalCmp(value.loss, '0') === 0) return ''
   const market = t('tx.quick.marketLine', { market: money(value.market, 2) })
   const amount = money(value.loss.replace('-', ''), 0)
   const percent = formatPct(value.percent.replace('-', ''), { decimals: 1 })

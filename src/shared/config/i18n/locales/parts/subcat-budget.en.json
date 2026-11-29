@@ -1,0 +1,23 @@
+{
+  "subcatBudget.direct": "No subcategory",
+  "subcatBudget.directHint": "recorded right in “{name}”",
+  "subcatBudget.share": "{pct} % of the category",
+  "subcatBudget.ownLimit": "own limit",
+  "subcatBudget.childrenOverlap": "Subcategories add up to more than “{name}”: some operations are in several at once.",
+  "subcatBudget.fold": "Hide subcategories",
+  "subcatBudget.unfold": "Show subcategories",
+  "subcatBudget.title": "Subcategories",
+  "subcatBudget.inside": "Within the {amount} limit",
+  "subcatBudget.empty": "Nothing in subcategories this month",
+  "subcatBudget.whereTitle": "Where the money went",
+  "subcatBudget.whereEmpty": "No spending this month",
+  "subcatBudget.foldAll": "Collapse",
+  "subcatBudget.unfoldAll": "Expand",
+  "subcatBudget.overlap": "Categories add up to more than the total: some operations are in several categories at once.",
+  "subcatBudget.parentLimit": "“{name}” limit",
+  "subcatBudget.withLimits": "Subcategories with limits:",
+  "subcatBudget.rest": "The others share what is left:",
+  "subcatBudget.tooHigh": "It cannot be more than {amount}: a subcategory’s limit cannot exceed the “{name}” limit.",
+  "subcatBudget.removeOwn": "No own limit",
+  "subcatBudget.covers": "covers subcategories"
+}

@@ -10,6 +10,19 @@ describe('anyErrorMessage', () => {
     expect(text).toBe(i18n.global.t('errors.CONTACT_IN_USE'))
     expect(text).not.toContain('the contact is used')
   })
+
+  it('Q99: names the deposit and the last top-up day, never the raw key', () => {
+    const translate = (key: string, params?: Record<string, unknown>) =>
+      params ? i18n.global.t(key, params) : i18n.global.t(key)
+    const text = anyErrorMessage(
+      { code: 'DEPOSIT_TOPUP_CLOSED', message: 'the deposit takes top-ups only until 2026-12-29: Подушка' },
+      translate,
+    )
+    expect(text).toContain('Подушка')
+    expect(text).toContain('2026')
+    expect(text).not.toContain('errors.')
+    expect(text).not.toContain('2026-12-29')
+  })
 })
 
 describe('vaultErrorMessage', () => {

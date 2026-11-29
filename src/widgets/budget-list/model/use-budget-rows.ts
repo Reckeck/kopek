@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
 import { useCategories, useStoreTree } from '@/shared/api/queries'
-import { categoryKeyLabel } from '@/shared/lib/categories'
+import { CATEGORY_PATH_SEPARATOR, categoryKeyLabel } from '@/shared/lib/categories'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 
 /** The limits with their status: each budget matched once to its spent figure, and a readable name for its target. */
@@ -17,7 +17,12 @@ export function useBudgetRows() {
 
   function targetText(target: BudgetTarget): string {
     if (target === 'total') return t('budget.targetKind.total')
-    if ('category' in target) return categoryKeyLabel(target.category, categories.data.value, t)
+    if ('category' in target) {
+      // A subcategory's limit names its parent too: «Продукты › Вода».
+      const name = categoryKeyLabel(target.category, categories.data.value, t)
+      const parent = categories.data.value?.find((entry) => entry.key === target.category)?.parent
+      return parent ? `${categoryKeyLabel(parent, categories.data.value, t)}${CATEGORY_PATH_SEPARATOR}${name}` : name
+    }
     const id = target.store.store_ids[0] ?? ''
     return (
       flattenStoreTree(tree.data.value ?? [])

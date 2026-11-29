@@ -11,6 +11,8 @@ export interface AutomationFields {
   active: boolean
   scheduleKind: ScheduleKind
   day: string
+  /** A quarterly schedule (a bonus) keeps its month of the quarter, `1`–`3`; `''` — every month. */
+  quarterMonth: string
   weekday: string
   everyDays: string
   startsAt: string
@@ -29,6 +31,7 @@ export function fieldsOfAutomation(
     active: automation.active,
     scheduleKind: 'monthly',
     day: '1',
+    quarterMonth: '',
     weekday: '0',
     everyDays: '7',
     startsAt: isoToDateInput(automation.starts_at) || fallbackStart,
@@ -37,6 +40,9 @@ export function fieldsOfAutomation(
   }
   if ('monthly' in schedule) {
     fields.day = String(schedule.monthly.day)
+  } else if ('quarterly' in schedule) {
+    fields.day = String(schedule.quarterly.day)
+    fields.quarterMonth = String(schedule.quarterly.month)
   } else if ('weekly' in schedule) {
     fields.scheduleKind = 'weekly'
     fields.weekday = String(schedule.weekly.weekday)
@@ -51,7 +57,10 @@ export function fieldsOfAutomation(
 export function scheduleOfFields(fields: AutomationFields): Schedule | null {
   if (fields.scheduleKind === 'monthly') {
     const value = Number(fields.day)
-    return value >= 1 && value <= 31 ? { monthly: { day: value } } : null
+    if (value < 1 || value > 31) return null
+    return fields.quarterMonth
+      ? { quarterly: { day: value, month: Number(fields.quarterMonth) } }
+      : { monthly: { day: value } }
   }
   if (fields.scheduleKind === 'weekly') return { weekly: { weekday: Number(fields.weekday) } }
   const value = Number(fields.everyDays)

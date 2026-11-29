@@ -1,0 +1,20 @@
+{
+  "txOrigin.badge.automation": "авто",
+  "txOrigin.badge.interest": "начислено",
+  "txOrigin.badge.import": "импорт",
+  "txOrigin.title.automation": "Создано автоматизацией",
+  "txOrigin.title.interest": "Проценты начислило приложение",
+  "txOrigin.title.import": "Импорт с биржи",
+  "txOrigin.card.automation": "Создано автоматизацией «{name}»",
+  "txOrigin.card.automationUnnamed": "Создано автоматизацией",
+  "txOrigin.card.backdated": "задним числом",
+  "txOrigin.card.for": "за {day}",
+  "txOrigin.card.interest": "Проценты начислены автоматически",
+  "txOrigin.card.import": "Импортировано с биржи",
+  "filter.manualOnly": "Только внесённые вручную",
+  "filter.chipShort.manual": "Вручную",
+  "whatsNew.txOrigin.title": "Видно, что записало приложение",
+  "whatsNew.txOrigin.rows": "Операции, которые записала автоматизация, помечены «авто» во всех списках, проценты по вкладу — «начислено», импорт с биржи — «импорт».",
+  "whatsNew.txOrigin.card": "В карточке такой операции есть строка «Создано автоматизацией …» со ссылкой на неё; запуск задним числом так и подписан.",
+  "whatsNew.txOrigin.filter": "В фильтре операций можно оставить только созданные автоматически или только внесённые вручную."
+}

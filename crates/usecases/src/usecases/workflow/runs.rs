@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use chrono::{Datelike, Duration};
 
+use super::backdate;
 use super::records::{RunClosing, SKIPPED, book_and_close, mark_skipped};
 use crate::Amount;
 use crate::calendar::{Calendar, first_of_month};
@@ -253,7 +254,7 @@ pub fn wf_outflow_in(books: &Books<'_>, tx: &Transaction, currency: &str) -> Opt
 
 /// The host applied the run's effects straight to the document: one touched
 /// transaction commits them.
-fn commit_applied(vault: &mut Session) -> Result<()> {
+pub(super) fn commit_applied(vault: &mut Session) -> Result<()> {
     vault.transact(|tx| {
         tx.touch();
         Ok(())
@@ -262,14 +263,14 @@ fn commit_applied(vault: &mut Session) -> Result<()> {
 
 /// Take a run out of the journal as a deletion that reaches the other devices
 /// (a tombstone). Not committed: the caller's commit writes it.
-fn forget_run(vault: &mut Session, run_id: &str) -> Result<()> {
+pub(super) fn forget_run(vault: &mut Session, run_id: &str) -> Result<()> {
     vault
         .run(|tx| tx.collection::<WorkflowRun>().remove(run_id).map(drop))
         .map(drop)
 }
 
 /// Take a wait out. Not committed: the caller's commit writes it.
-fn forget_wait(vault: &mut Session, wait_id: &str) -> Result<()> {
+pub(super) fn forget_wait(vault: &mut Session, wait_id: &str) -> Result<()> {
     vault
         .run(|tx| tx.collection::<WorkflowWait>().remove(wait_id).map(drop))
         .map(drop)
@@ -788,7 +789,15 @@ pub fn answer_workflow_wait(
             "the question's node was removed from the workflow; the run is dropped".into(),
         ));
     }
-    let mut ctx = RunContext::new(&workflow.id, &workflow.name, &wait.node_id, now, zone);
+    // A question of a run made «задним числом» books as of that run's moment.
+    let as_of = backdate::wait_as_of(&wait);
+    let mut ctx = RunContext::new(
+        &workflow.id,
+        &workflow.name,
+        &wait.node_id,
+        as_of.unwrap_or(now),
+        zone,
+    );
     ctx.set_cap(&workflow);
     ctx.trigger_label = format!("{} → {}", wait.trigger, if yes { "yes" } else { "no" });
     ctx.run_key = Some(run_key);
@@ -798,7 +807,11 @@ pub fn answer_workflow_wait(
         memo: wait.memo.clone(),
     });
     let mut pass = WorkflowPass::default();
-    let report = exec::run(vault, &graph, &ctx);
+    let mut report = exec::run(vault, &graph, &ctx);
+    if let Some(at) = as_of {
+        backdate::stamp_report(&mut report, at, now);
+        backdate::stamp_answered(vault, &mut report, zone);
+    }
     keep_run(vault, &report, &mut pass)?;
     run_events(vault, report.events.clone(), now, zone, &mut pass)?;
     crate::usecases::money::portfolio::recompute_holdings(vault);
@@ -985,7 +998,7 @@ fn fire_due_automations(
 
 /// What an automation books belongs to its property (plan G4): the operations
 /// the run created get the link (not the transfers its distribution booked beside them).
-fn link_to_property(vault: &mut Session, workflow: &Workflow, created: &[String]) {
+pub(super) fn link_to_property(vault: &mut Session, workflow: &Workflow, created: &[String]) {
     let Some(property) = workflow
         .automation
         .as_ref()

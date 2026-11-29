@@ -3,16 +3,15 @@ import { txId, txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockTransactionFrom } from './ledger'
 import { seedUtilityDemo } from './planning'
 import { mockImportSettings, mockTerminal } from './catalog'
-import { mockStore } from './tree'
+import { mockCheckTransaction } from './core-rules'
 import { priceOf } from './prices'
+import { demoChains } from './demo-chains'
 import { demoContactDebts } from './demo-contacts'
 
 /** Demo history: a salary, a payment, a trade, a debt and a conversion via an exchanger. */
 export function demoTransactions(): Transaction[] {
   const now = Date.now()
-  // The recent history is up to 240 hours deep (older exchanges stay as they are); in the first days of a month it is squeezed (order kept) so that
-  // everything still lies in the current month, whose screens (Money, spending) are what the demo shows. The pages ask for the local month and the
-  // mock's analytics cut months from the UTC timestamp, so the squeeze starts at the later of the two month starts.
+  // Up to 240 h of history, squeezed (order kept) into the current month early in it: pages ask for the local month, the mock cuts by UTC, so it starts at the later month start.
   const today = new Date(now)
   const monthStart = Math.max(
     new Date(today.getFullYear(), today.getMonth(), 1).getTime(),
@@ -32,7 +31,7 @@ export function demoTransactions(): Transaction[] {
     price: null,
     price_currency: null,
   })
-  const [, binance, ledger, futures, bank] = mockStores
+  const [cash, binance, ledger, futures, bank] = mockStores
   const btc = { symbol: 'BTC', name: 'Bitcoin', coingecko_id: 'bitcoin', chain: 'bitcoin' as Chain, contract: null }
   const usdt = { symbol: 'USDT', name: 'Tether', coingecko_id: 'tether', chain: null, contract: null }
   const rub = { symbol: 'RUB', name: 'Рубль', coingecko_id: null, chain: 'fiat' as Chain, contract: null }
@@ -140,6 +139,7 @@ export function demoTransactions(): Transaction[] {
       rate_override: '93.75',
     },
     ...demoContactDebts(common, bank.id, rub, usd),
+    ...demoChains(common, { cash: cash.id, bank: bank.id, exchange: binance.id }, rub, usdt),
   ]
   return inputs.map((input) => mockTransactionFrom(input, priceOf))
 }
@@ -171,19 +171,6 @@ export const newStore = (
       ? { provider: 'bybit', import_interval_sec: 900, terminal: mockTerminal(), import: mockImportSettings() }
       : null,
 })
-export function mockMarketBinding(subType: SubType): Binding {
-  if (['spot', 'futures', 'earn', 'funding', 'unified'].includes(subType)) return { market: subType as MarketKind }
-  return 'any'
-}
-
-export function mockDefaultPurpose(input: CreateStoreInput): Purpose {
-  if (input.sub_type === 'deposit' || input.sub_type === 'savings') return 'savings'
-  if (input.sub_type && ['card', 'credit_card', 'account', 'pocket'].includes(input.sub_type)) return 'everyday'
-  const parent = input.parent_id ? mockStore(input.parent_id) : undefined
-  if (parent) return parent.purpose
-  return input.kind === 'cash' || input.kind === 'bank' ? 'everyday' : 'investment'
-}
-
 export const mockStores: Store[] = [
   newStore('Наличные', 'cash', '#16a34a'),
   newStore('Bybit', 'exchange', '#f0b90b', null, 'Фьючи'),
@@ -265,7 +252,7 @@ export const mockNotices: NoticeRecord[] = [
     category: 'reminder',
     title: 'Сегодня должна прийти зарплата',
     body: 'Запишите этот перевод',
-    link: 'automations-reminders',
+    link: 'money-regular?view=reminders',
     at: daysAgo(3, 9),
     delivered_at: daysAgo(3, 9),
     read: true,
@@ -284,7 +271,9 @@ export const mockNotices: NoticeRecord[] = [
 /** Reassigned by commands: a holder, since an imported binding cannot be assigned. */
 export const mockAutostart: { value: boolean } = { value: false }
 
+/** Store what a command books, refused like the core would (Q63, `core-rules.ts`). */
 export function mockPush(tx: Transaction): Transaction {
+  mockCheckTransaction(tx)
   mockTransactions.push(tx)
   return tx
 }

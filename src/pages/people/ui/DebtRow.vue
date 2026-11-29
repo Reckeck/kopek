@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ChevronRight } from 'lucide-vue-next'
+import { RouterLink, useRouter } from 'vue-router'
+
+import { Money } from '@/entities/currency'
+import { formatDayMonthShort } from '@/shared/lib/format'
+import { Button } from '@/shared/ui/button'
+import { EntityMenu } from '@/shared/ui/entity-menu'
+import { InitialsAvatar } from '@/shared/ui/initials-avatar'
+import { ListRow } from '@/shared/ui/list-row'
+
+import { type DebtRow, debtSide, debtTone } from '../lib/people-balances'
+
+/**
+ * A person on «Балансы» (board 847604, list row «Leading=Avatar»: padding 12/16, avatar 40, title 16, line 14, sum 16,
+ * chevron 18). The line says which way the debt goes and what it is for; the board's «должен вам» needs the person's
+ * gender, so it reads «вам должны»; the contacts list passes its own `line`. A link to the person, or with `select` a button that picks them for the panel.
+ * `compact` (owner 27.11, Q34 «Люди»): a 56 px row, avatar 36, Body 14 / Caption 12, no chevron beside the coloured sum;
+ * `picked` marks the person open in the panel.
+ */
+const props = defineProps<{ row: DebtRow; currency: string; select?: boolean; line?: string; compact?: boolean; picked?: boolean }>()
+const emit = defineEmits<{ select: [id: string] }>()
+const { t } = useI18n()
+
+const subtitle = computed(() => {
+  if (props.line !== undefined) return props.line
+  const side = t(`peopleScreen.side.${debtSide(props.row.net)}`)
+  const due = props.row.due ? t('peopleScreen.until', { date: formatDayMonthShort(`${props.row.due}T12:00:00`) }) : ''
+  const detail = props.row.note || due
+  return detail ? `${side} · ${detail}` : side
+})
+/** A contact with no debt either way (the contacts list) shows no sum. */
+const hasDebt = computed(() => props.row.receivable !== 0 || props.row.payable !== 0)
+const router = useRouter()
+/** The right click: «Открыть» does what the row does — picks the person for the panel or opens their page. */
+function openRow() {
+  if (props.select) emit('select', props.row.id)
+  else void router.push({ name: 'people-contact', params: { id: props.row.id } })
+}
+const size = computed(() => (props.compact ? 'default' : 'large'))
+const avatar = computed(() => (props.compact ? 'md' : 'row'))
+const ROW_CLASS = 'flex w-full items-center gap-3 px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none'
+</script>
+
+<template>
+  <EntityMenu :target="{ kind: 'contact', id: props.row.id }" :title="props.row.name" :description="subtitle" :open="openRow">
+  <Button
+    v-if="props.select"
+    variant="ghost"
+    size="block"
+    :class="[ROW_CLASS, 'rounded-none py-0', props.picked && 'bg-muted/60']"
+    :aria-current="props.picked || undefined"
+    :data-debt-row="props.row.id"
+    @click="emit('select', props.row.id)"
+  >
+    <ListRow class="min-w-0 flex-1 text-left" :size="size" :title="props.row.name" :subtitle="subtitle" :tone="debtTone(props.row.net)">
+      <template #leading><InitialsAvatar :name="props.row.name" :size="avatar" /></template>
+      <template v-if="hasDebt" #value><Money :amount="Math.abs(props.row.net)" :currency="props.currency" :decimals="0" /></template>
+    </ListRow>
+    <ChevronRight v-if="!props.compact" class="size-4.5 shrink-0 text-muted-foreground" />
+  </Button>
+  <RouterLink v-else :to="{ name: 'people-contact', params: { id: props.row.id } }" :class="ROW_CLASS" :data-debt-row="props.row.id">
+    <ListRow class="min-w-0 flex-1" :size="size" :title="props.row.name" :subtitle="subtitle" :tone="debtTone(props.row.net)">
+      <template #leading><InitialsAvatar :name="props.row.name" :size="avatar" /></template>
+      <template v-if="hasDebt" #value><Money :amount="Math.abs(props.row.net)" :currency="props.currency" :decimals="0" /></template>
+    </ListRow>
+    <ChevronRight v-if="!props.compact" class="size-4.5 shrink-0 text-muted-foreground" />
+  </RouterLink>
+  </EntityMenu>
+</template>

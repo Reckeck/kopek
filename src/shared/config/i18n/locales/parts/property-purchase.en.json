@@ -1,0 +1,14 @@
+{
+  "propertyPurchase.record": "Record the purchase",
+  "propertyPurchase.pay.wallet": "From an account",
+  "propertyPurchase.pay.none": "Don't debit, just count it",
+  "propertyPurchase.noneInfo": "The purchase was earlier and the money is already gone — the value is counted without a debit.",
+  "propertyPurchase.from": "Paid from",
+  "propertyPurchase.recorded": "The purchase is an operation",
+  "propertyPurchase.change": "Change",
+  "tour.propertyPage.purchase.title": "Purchase",
+  "tour.propertyPage.purchase.body": "The purchase is an operation: the row opens its card, where the price and date are changed. No purchase price, no row.",
+  "whatsNew.propertyPurchase.title": "A property's purchase is an operation",
+  "whatsNew.propertyPurchase.create": "A new property with a purchase price gets its purchase operation at once: from an account the money is debited, «Don't debit, just count it» counts the value without a debit. A price of 0 makes no operation.",
+  "whatsNew.propertyPurchase.card": "In the «Property» card the «Purchase» row opens that operation: the price and date are changed there, and «bought for» follows it."
+}

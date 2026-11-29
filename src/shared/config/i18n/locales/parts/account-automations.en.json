@@ -1,0 +1,15 @@
+{
+  "accountAutomations.title": "Automations",
+  "accountAutomations.all": "All automations",
+  "accountAutomations.empty": "No automations on this account",
+  "accountAutomations.emptyHint": "A regular payment, salary or transfer from or to this account shows up here.",
+  "accountAutomations.create": "Create for this account",
+  "accountAutomations.anyAccount": "All accounts",
+  "tour.accountAutomations.card.title": "Account automations",
+  "tour.accountAutomations.card.body": "Everything that takes money from this account or brings it here on its own, with its sub-accounts (such a row names the sub-account). A row opens its card; a right click or long press gives its menu. «All automations ›» opens the full list filtered by this account.",
+  "tour.accountAutomations.filter.title": "Filter by account",
+  "tour.accountAutomations.filter.body": "Leaves the automations of one account and its sub-accounts — the same ones as the «Automations» card on the account page.",
+  "whatsNew.accountAutomations.title": "Automations on the account page",
+  "whatsNew.accountAutomations.card": "The account page has an «Automations» card: the regular payments, transfers and schemes of this account and its sub-accounts, with their menu, and «Create for this account» when there are none.",
+  "whatsNew.accountAutomations.filter": "The «Automations» page filters by account; «All automations ›» on an account page opens the list already filtered."
+}

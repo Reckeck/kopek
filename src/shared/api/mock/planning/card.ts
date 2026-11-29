@@ -1,39 +1,21 @@
 /** The automation card and the journal (Auto-1 · 3–4), as `get_automation_card` and `list_automation_journal` give them. */
 
-import { txId, txLegs, txMeta } from '@/shared/lib/transactions'
+import { txId, txMeta } from '@/shared/lib/transactions'
 import { mockNotices, mockTransactions } from '../demo'
 import { runs as workflowRuns, waits, workflows } from '../workflows/state'
 import { nextScheme } from './mine'
+import { asOfRuns } from './backdate'
+import { schemeAsRepeat } from './backdate-scheme'
+import { fund } from './emergency'
 import { automations, fail, iso, now, plannedDates, runs } from './state'
+import { contactOf, moneyOf, noMoney, storeOf } from './card-money'
 
 const LOOKAHEAD_DAYS = 400
 const RUNS_ON_CARD = 5
 
-const noMoney = (): CardMoney => ({ amount: null, currency: null, from_store: null, to_store: null, category: null })
-
-/** Where the money leaves, where it comes, how much: by what arrives, else by what leaves. */
-function moneyOf(tx: Transaction): CardMoney {
-  const legs = txLegs(tx).filter((leg) => leg.role === 'principal')
-  const out = legs.find((leg) => Number(leg.amount) < 0)
-  const into = legs.find((leg) => Number(leg.amount) > 0)
-  const leg = into ?? out
-  return {
-    amount: leg ? String(Math.abs(Number(leg.amount))) : null,
-    currency: leg ? leg.asset.symbol.toLowerCase() : null,
-    from_store: out?.store_id ?? null,
-    to_store: into?.store_id ?? null,
-    category: txMeta(tx).categories[0] ?? null,
-  }
-}
-
 const moneyOfTx = (id: string | undefined) => {
   const tx = id ? mockTransactions.find((entry) => txId(entry) === id) : undefined
   return tx ? moneyOf(tx) : noMoney()
-}
-
-function storeOf(value: unknown): string | null {
-  if (typeof value === 'string') return value || null
-  return (value as { store?: string } | null)?.store ?? null
 }
 
 const text = (params: Record<string, unknown>, name: string) => {
@@ -55,6 +37,13 @@ function percentOf(graph: WorkflowGraph, node: WorkflowNode) {
   return share ? { share, math } : null
 }
 
+/** A template keeps its asset as a code or as `{ symbol }` (a backdated question's graph): the card names it by its code. */
+function assetCode(asset: unknown): string | null {
+  if (typeof asset === 'string') return asset.toLowerCase()
+  if (asset && typeof asset === 'object' && 'symbol' in asset) return String(asset.symbol).toLowerCase()
+  return null
+}
+
 function actionOf(graph: WorkflowGraph, node: WorkflowNode): CardAction {
   const params = node.params
   const action: CardAction = { kind: node.kind, percent: null, money: noMoney(), title: '' }
@@ -64,9 +53,13 @@ function actionOf(graph: WorkflowGraph, node: WorkflowNode): CardAction {
     action.percent = percentOf(graph, node)?.share ?? null
     action.money = {
       amount: text(params, 'amount'),
-      currency: text(params, 'asset')?.toLowerCase() ?? null,
-      to_store: storeOf(params.to),
+      currency: assetCode(params.asset),
+      to_store:
+        storeOf(params.to) ??
+        (source(graph, node.id, 'to')?.node.kind === 'data.emergency_gap' ? (fund.scope.store_ids[0] ?? null) : null),
       category: text(params, 'category'),
+      to_contact: contactOf(params.to),
+      from_contact: contactOf(params.account),
       from_store:
         storeOf(params.account) ?? (account?.kind === 'trigger.transaction' ? storeOf(account.params.store) : null),
     }
@@ -94,6 +87,9 @@ function askedMoney(graph: WorkflowGraph, memo: string): CardMoney {
     money.amount = String((Number(got.value.amount) * Number(percent.share)) / 100)
     money.currency = got.value.currency
   }
+  // The template keeps its asset as `{ symbol }`; the card names the currency by its code.
+  const asset = money.currency as unknown
+  if (asset && typeof asset === 'object' && 'symbol' in asset) money.currency = String(asset.symbol)
   return money
 }
 
@@ -114,7 +110,9 @@ function schemeEntry(workflow: Workflow, run: WorkflowRun): JournalEntry {
                 ? ['stopped', outcome.stopped.reason]
                 : 'rejected' in outcome
                   ? ['rejected', '']
-                  : ['skipped', outcome.dropped.reason]
+                  : outcome.dropped.reason === 'cancelled'
+                    ? ['cancelled', '']
+                    : ['skipped', outcome.dropped.reason]
   const wait = waits.find((entry) => entry.run_id === run.id)
   const money = run.created[0]
     ? moneyOfTx(run.created[0])
@@ -132,6 +130,8 @@ function schemeEntry(workflow: Workflow, run: WorkflowRun): JournalEntry {
     money,
     wait_id: status === 'asking' ? (wait?.id ?? null) : null,
     note,
+    ...(run.as_of ? { as_of: run.as_of } : {}),
+    tx_ids: run.created.filter((id) => mockTransactions.some((tx) => txMeta(tx).id === id)),
   }
 }
 
@@ -149,6 +149,8 @@ function repeatEntry(automation: Automation, run: AutomationRun): JournalEntry {
     money: moneyOfTx(created),
     wait_id: null,
     note: '',
+    tx_ids: created ? [created] : [],
+    ...(asOfRuns.has(run.id) ? { as_of: asOfRuns.get(run.id) } : {}),
   }
 }
 
@@ -174,6 +176,7 @@ export function automationJournal(limit = 100): JournalEntry[] {
       money: noMoney(),
       wait_id: null,
       note: notice.body,
+      tx_ids: [],
     })
   }
   return out.sort((left, right) => right.at.localeCompare(left.at)).slice(0, Math.min(limit, 500))
@@ -246,8 +249,10 @@ function schemeCard(workflow: Workflow): AutomationCard {
     next_at: nextScheme(graph),
     runs: [],
   }
-  if (trigger?.kind === 'trigger.schedule') card.trigger = { kind: 'schedule' }
-  else if (trigger?.kind === 'trigger.transaction') {
+  if (trigger?.kind === 'trigger.schedule') {
+    card.trigger = { kind: 'schedule' }
+    card.schedule = schemeAsRepeat(workflow.id)?.schedule ?? null
+  } else if (trigger?.kind === 'trigger.transaction') {
     const category = text(trigger.params, 'category')
     card.trigger = {
       kind: 'transaction',

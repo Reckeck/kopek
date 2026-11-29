@@ -29,7 +29,8 @@ const portalled = useLatePortal(injectDrawerRootContext().open)
 
 <template>
   <DrawerPortal v-if="portalled">
-    <DrawerOverlay v-if="props.overlay" />
+    <!-- `force-render`: Reka draws no backdrop for a nested drawer; the sheet under a nested one dims too (owner 28.11, Q56). -->
+    <DrawerOverlay v-if="props.overlay" force-render />
     <DrawerContent
       data-slot="drawer-content"
       :data-overlay="props.layer"

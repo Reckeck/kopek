@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { ChevronRight } from 'lucide-vue-next'
+import type { RouteLocationRaw } from 'vue-router'
+import { RouterLink } from 'vue-router'
+
+import { Button } from '@/shared/ui/button'
+
+/**
+ * One row of a settings card (board 394733 «Field row»): the name on the left in grey, the value in ink and `›` on
+ * the right. With `to` the row is a link, else a button that opens its sheet. `fixed` is a value that is only shown:
+ * no chevron, no click; `muted` greys the value («выключено», «скоро»).
+ */
+const props = defineProps<{ label: string; value?: string; to?: RouteLocationRaw; fixed?: boolean; muted?: boolean }>()
+const emit = defineEmits<{ click: [] }>()
+const link = computed(() => Boolean(props.to) && !props.fixed)
+/** The one element of the row: a link, or a button (disabled while fixed). */
+const target = computed(() => (link.value ? { is: RouterLink, to: props.to } : { is: 'button', type: 'button', disabled: props.fixed }))
+</script>
+
+<template>
+  <Button
+    as-child
+    variant="ghost"
+    class="h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-sm font-normal hover:bg-transparent
+      active:bg-transparent data-[state=open]:bg-transparent disabled:opacity-100"
+    @click="!link && emit('click')"
+  >
+    <component :is="target.is" v-bind="{ ...target, is: undefined }" data-settings-row>
+      <span class="truncate text-muted-foreground">{{ props.label }}</span>
+      <span class="flex min-w-0 items-center gap-2">
+        <span v-if="props.value" class="truncate font-medium" :class="props.muted ? 'text-muted-foreground' : 'text-foreground'">
+          {{ props.value }}
+        </span>
+        <ChevronRight v-if="!props.fixed" class="size-4.5 shrink-0 text-muted-foreground" />
+      </span>
+    </component>
+  </Button>
+</template>

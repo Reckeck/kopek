@@ -7,7 +7,7 @@ expression: sent
   "category": "health",
   "title": "Чекап капитала",
   "body": "Светофор капитала: жёлтый. Подушка безопасности не выбрана",
-  "link": "money-health",
+  "link": "money",
   "at": "2026-05-03T10:00:00Z",
   "delivered_at": "[now]",
   "read": false

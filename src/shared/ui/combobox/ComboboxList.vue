@@ -13,6 +13,7 @@ const props = withDefaults(defineProps<ComboboxContentProps & { class?: HTMLAttr
   position: "popper",
   align: "center",
   sideOffset: 4,
+  collisionPadding: 8,
 })
 const emits = defineEmits<ComboboxContentEmits>()
 

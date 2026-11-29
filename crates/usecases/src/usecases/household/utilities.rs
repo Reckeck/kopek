@@ -5,9 +5,10 @@
 
 use crate::error::Result;
 use crate::household::utilities::{
-    BillPlan, PayUtilityBillInput, PropertySummary, ReadingInput, UtilityBill, UtilityDraft,
-    UtilityPaymentDraft, plan_add_reading, plan_create_utility, plan_delete_utility,
-    plan_pay_utility_bill, plan_update_reading, plan_update_utility, require_reading,
+    BackdateContext, BackdateUtilityInput, BackdateUtilityResult, BillPlan, PayUtilityBillInput,
+    PropertySummary, ReadingInput, UtilityBill, UtilityDraft, UtilityPaymentDraft,
+    plan_add_reading, plan_backdate_utility, plan_create_utility, plan_delete_utility,
+    plan_pay_utility_bill, plan_update_reading, plan_update_utility_from, require_reading,
     utility_bill as bill_of, utility_payment_draft as draft_of,
 };
 use crate::kernel::tx::Tx;
@@ -71,7 +72,18 @@ pub fn update_utility_item(
     id: &str,
     draft: UtilityDraft,
 ) -> Result<UtilityItem> {
-    let item = plan_update_utility(&vault.doc, id, draft, &automation_known(vault))?;
+    update_utility_item_from(vault, id, draft, None)
+}
+
+/// Update an item whose new price holds from month `from` (`YYYY-MM`);
+/// `None` corrects the price in force now. Booked payments stay as they are.
+pub fn update_utility_item_from(
+    vault: &mut Session,
+    id: &str,
+    draft: UtilityDraft,
+    from: Option<&str>,
+) -> Result<UtilityItem> {
+    let item = plan_update_utility_from(&vault.doc, id, draft, &automation_known(vault), from)?;
     vault.transact(|tx| {
         tx.collection::<UtilityItem>().update(id, |stored| {
             *stored = item.clone();
@@ -175,6 +187,72 @@ pub fn pay_utility_bill(
         Ok(())
     })?;
     Ok(saved)
+}
+
+/// Enter an item's past months at once (Q93b): readings and one payment per
+/// month not paid yet, dated in it. All or nothing; a second run writes nothing.
+pub fn backdate_utility(
+    vault: &mut Session,
+    input: BackdateUtilityInput,
+    zone: &str,
+) -> Result<BackdateUtilityResult> {
+    let now = now_iso();
+    let plan = plan_backdate_utility(
+        &vault.doc,
+        &input,
+        &BackdateContext {
+            prepare: &|tx| crate::usecases::money::transactions::prepare_transaction(vault, tx),
+            name: &reading_id,
+            zone,
+            now_iso: &now,
+            now_secs: calendar::now_secs(),
+        },
+    )?;
+    let done = BackdateUtilityResult {
+        readings: plan.readings.clone(),
+        payments: plan.payments.clone(),
+    };
+    if done.readings.is_empty() && done.payments.is_empty() {
+        return Ok(done);
+    }
+    vault.run(|tx| write_bill(tx, plan))?;
+    crate::usecases::money::portfolio::recompute_holdings(vault);
+    vault.transact(|tx| {
+        tx.touch();
+        Ok(())
+    })?;
+    Ok(done)
+}
+
+/// Take back a back-dated run: exactly the operations and readings it wrote
+/// (`ids` from its result); ids already gone are passed over.
+pub fn undo_utility_backdate(vault: &mut Session, ids: &[String]) -> Result<()> {
+    let payments: Vec<String> = vault
+        .doc
+        .transactions
+        .iter()
+        .map(|tx| tx.meta().id.clone())
+        .filter(|id| ids.contains(id))
+        .collect();
+    if !payments.is_empty() {
+        crate::usecases::money::bulk::delete_transactions(vault, &payments)?;
+    }
+    let readings: Vec<String> = vault
+        .doc
+        .meter_readings
+        .iter()
+        .map(|reading| reading.id.clone())
+        .filter(|id| ids.contains(id))
+        .collect();
+    if readings.is_empty() {
+        return Ok(());
+    }
+    vault.transact(|tx| {
+        for id in &readings {
+            tx.collection::<MeterReading>().remove(id)?;
+        }
+        Ok(())
+    })
 }
 
 fn write_bill(tx: &mut Tx<'_>, plan: BillPlan) -> Result<()> {

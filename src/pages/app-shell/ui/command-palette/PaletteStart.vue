@@ -2,7 +2,7 @@
 import type { Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router'
-import { ArrowLeftRight, ArrowRight, History, Plus, WalletCards } from 'lucide-vue-next'
+import { ArrowLeftRight, ArrowRight, CircleHelp, History, Plus, WalletCards } from 'lucide-vue-next'
 
 import { CommandGroup, CommandItem, CommandShortcut } from '@/shared/ui/command'
 import { ENTITY_ICONS } from '@/shared/ui/entity-link'
@@ -10,6 +10,7 @@ import { entityKey, entityLocation } from '@/shared/lib/entity-link'
 import { SECTION_HOTKEYS, hotkeyLabel } from '@/shared/lib/hotkeys'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 
+import { useHelp } from '../../model/use-help'
 import { NAV_SECTIONS, sectionOfRoute } from '../../lib/nav-sections'
 import type { RecentRow } from './use-palette-recent'
 
@@ -22,6 +23,7 @@ const props = defineProps<{ recent: RecentRow[]; run: (action: () => void) => vo
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const help = useHelp()
 const go = (to: RouteLocationRaw) => props.run(() => void router.push(to))
 
 const RECORD: { kind: TxKind; icon: Component; key: string; hotkey?: boolean }[] = [
@@ -80,4 +82,13 @@ function openRow(row: RecentRow) {
       <CommandShortcut v-if="entry.hotkey" class="tracking-normal">{{ hotkeyLabel('quickAdd') }}</CommandShortcut>
     </CommandItem>
   </CommandGroup>
+  <CommandGroup :heading="t('helpCenter.title')" data-palette-help-group>
+    <CommandItem value="action-help" data-palette-help @select="props.run(() => help.show())">
+      <CircleHelp />
+      <span class="min-w-0 flex-1 truncate">{{ t('helpCenter.title') }}</span>
+      <span class="sr-only">{{ t('palette.keywords.help') }}</span>
+      <CommandShortcut class="tracking-normal">?</CommandShortcut>
+    </CommandItem>
+  </CommandGroup>
+  <p class="px-4 pt-1 pb-3 text-xs text-muted-foreground" data-palette-howto>{{ t('helpCenter.palette.howto') }}</p>
 </template>

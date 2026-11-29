@@ -1,0 +1,4 @@
+{
+  "goalCard.topUpAfter": "После этого в цели будет {amount} из {target}",
+  "goalCard.topUpKeys": "Сумма с клавиатуры: цифры и + − × ÷ · Enter — сохранить · Tab — следующее поле · Esc — закрыть"
+}

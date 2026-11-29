@@ -7,7 +7,7 @@ import { mockStores, newStore } from './demo'
 import { mock } from './dispatch'
 import { periodOfRule } from './period'
 
-const RUB: AssetIdent = { symbol: 'RUB', name: 'Russian Ruble', coingecko_id: null, chain: null, contract: null }
+const RUB: AssetIdent = { symbol: 'RUB', name: 'Russian Ruble', coingecko_id: null, chain: 'fiat', contract: null }
 /** The mock may refuse by throwing or by rejecting: both come back as the error. */
 const refusal = async (call: () => Promise<unknown>) => {
   try {
@@ -148,7 +148,7 @@ describe('A8 the month summary reads money date or period (R2, T29)', () => {
       start: '2026-10-16',
       end: '2026-10-31',
     })
-    await add('payment', '10000', '2026-11-10T09:00:00Z', 'food')
+    await add('payment', '10000', '2026-11-10T09:00:00Z', 'groceries')
     // The amounts are in roubles, the summary in the budget currency: compare in units of the 30 000.
     const unit = (await income('2026-11', 'period')) - before.novPeriod
     expect(unit).toBeGreaterThan(0)
@@ -192,7 +192,7 @@ describe('R3, R4 a budget status follows the basis only for a Month budget (T53)
         common: {
           timestamp: today.toISOString(),
           comment: '',
-          categories: ['food'],
+          categories: ['groceries'],
           flow_id: null,
           contact_id: null,
           price_usd: null,

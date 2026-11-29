@@ -1,0 +1,6 @@
+{
+  "quickAdd.transferCurrency.notInSource": "Нет на счёте списания",
+  "quickAdd.transferCurrency.onlyInTarget": "Счёт зачисления — только {code}",
+  "whatsNew.moneyInput.transfer": "В переводе валюта тоже в поле суммы: чего нет на счёте списания или что не примет счёт зачисления, видно серым с причиной",
+  "whatsNew.moneyInput.forms": "Так же устроены лимит бюджета, долги, регулярный платёж, статьи ЖКХ и начальная сумма нового счёта"
+}

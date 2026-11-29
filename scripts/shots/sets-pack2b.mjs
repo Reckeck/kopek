@@ -1,11 +1,11 @@
 /** Pack 2 · Money and `More`: bonuses and investments on a phone, the calculator, the month labels, the menu descriptions. */
 export const pack2b = [
-  { name: 'p2b-bonuses', route: '/transactions/bonuses', steps: [{ wait: 900 }] },
-  { name: 'p2b-invest', route: '/money/investments', steps: [{ wait: 900 }] },
-  { name: 'p2b-calc', route: '/money/calculator', steps: [{ wait: 1500 }, { eval: `document.querySelector('[data-calc-result]')?.scrollIntoView({ block: 'center' }); return true` }, { wait: 300 }] },
+  { name: 'p2b-bonuses', route: '/transactions?view=bonuses', steps: [{ wait: 900 }] },
+  { name: 'p2b-invest', route: '/capital?open=invest', steps: [{ wait: 900 }] },
+  { name: 'p2b-calc', route: '/tools/calculator', steps: [{ wait: 1500 }, { eval: `document.querySelector('[data-calc-result]')?.scrollIntoView({ block: 'center' }); return true` }, { wait: 300 }] },
   {
     name: 'p2b-calc-withdrawal',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [
       { wait: 900 },
       { click: '[data-calc-advanced] button' },

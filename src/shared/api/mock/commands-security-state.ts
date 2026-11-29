@@ -4,10 +4,14 @@ import { resolve, type MockCommands } from './core'
 import { mockBiometric } from './commands-security-biometric'
 import { mockAppSettings, mockPassword } from './vault-data'
 
-/** The level the mock vault was raised to; `null` follows the password (a PIN or none). */
+const params = new URLSearchParams(globalThis.location?.search ?? '')
+
+/**
+ * The level the mock vault was raised to; `null` follows the password (a PIN or none). `?level=crypto` previews level
+ * 3 (the crypto module shows only there); `?biometric=…` previews the biometric screens, which exist at level 3 only.
+ */
 export const mockSecurityLevel: { value: SecurityLevel | null } = {
-  // `?biometric=…` previews the biometric screens, which exist at level 3 only.
-  value: new URLSearchParams(globalThis.location?.search ?? '').has('biometric') ? 'crypto' : null,
+  value: params.get('level') === 'crypto' || params.has('biometric') ? 'crypto' : null,
 }
 
 const DEFAULT_AUTOLOCK: AutolockSettings = { enabled: true, minutes: 15 }

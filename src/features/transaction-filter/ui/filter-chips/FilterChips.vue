@@ -4,15 +4,19 @@ import { X } from 'lucide-vue-next'
 
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { emptyTxFilter } from '@/shared/lib/tx-filter'
 
 import { useFilterChips } from '../../lib/filter-chips'
 
-/** Every set filter but the search as a chip that takes itself off. */
+/** Every set filter but the search as a chip that takes itself off; `omit` leaves out the ones shown elsewhere. */
+const props = withDefaults(defineProps<{ omit?: string[] }>(), { omit: () => [] })
 const filter = defineModel<TxFilter>({ required: true })
 
 const { t } = useI18n()
-const chipsOf = useFilterChips()
+const allChips = useFilterChips()
+const chipsOf = (value: TxFilter) => allChips(value).filter((chip) => !props.omit.includes(chip.key))
+function clearAll() {
+  filter.value = Object.assign({}, filter.value, ...chipsOf(filter.value).map((chip) => chip.clear))
+}
 </script>
 
 <template>
@@ -32,7 +36,7 @@ const chipsOf = useFilterChips()
       </Badge>
     </li>
     <li v-if="chipsOf(filter).length > 1">
-      <Button variant="link" size="sm" class="h-auto p-0 text-xs text-muted-foreground" @click="filter = emptyTxFilter({ text: filter.text })">
+      <Button variant="link" size="sm" class="h-auto p-0 text-xs text-muted-foreground" @click="clearAll">
         {{ t('period.reset') }}
       </Button>
     </li>

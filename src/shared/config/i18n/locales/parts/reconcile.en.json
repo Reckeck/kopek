@@ -1,0 +1,16 @@
+{
+  "reconcile.title": "Reconcile balance",
+  "reconcile.ledger": "The books say {amount}. How much is really there?",
+  "reconcile.amount": "How much is really there",
+  "reconcile.diff": "Difference {amount}",
+  "reconcile.recordSpend": "Record as a spend in «Other»",
+  "reconcile.recordIncome": "Record as an income in «Other income»",
+  "reconcile.adjust": "Just correct the balance",
+  "reconcile.adjustHint": "a correction, stays out of the budget",
+  "reconcile.keys": "Type the amount: digits and + − × ÷ · Enter — save · Tab — next field · Esc — close",
+  "reconcile.submit": "Reconcile",
+  "reconcile.saved": "Balance reconciled",
+  "reconcile.failed": "Could not reconcile the balance",
+  "reconcile.split": "Split across spends",
+  "reconcile.splitHint": "I know where, not how much"
+}

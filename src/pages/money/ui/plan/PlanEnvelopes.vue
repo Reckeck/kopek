@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 
-import { ComboStoreNodeSelect } from '@/entities/store'
+import { StoreNodeSelect } from '@/entities/store'
 import { EnvelopeManager } from '@/features/envelope-manage'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
@@ -15,7 +15,7 @@ import { SectionState } from '@/shared/ui/section-state'
 
 import { envelopeAssets, hasEnvelopes } from '../../lib/envelope-assets'
 
-/** Envelopes put money aside inside one wallet, so the section first asks which wallet. */
+/** Envelopes, opened from the plan's «⋯», put money aside inside one wallet, so the section first asks which wallet. */
 const { t } = useI18n()
 const settings = useSettingsStore()
 const tree = useStoreTree()
@@ -44,16 +44,15 @@ const assets = computed(() =>
 </script>
 
 <template>
-  <section class="grid content-start gap-3 rounded-lg border border-border bg-card p-4" data-tour="plan-envelopes">
-    <h2 class="heading-section">{{ t('money.plan.envelopes') }}</h2>
+  <div class="grid content-start gap-3">
     <SectionState :loading="tree.isPending.value" :error="tree.error.value" skeleton="list" compact @retry="tree.refetch()">
       <EmptyState v-if="!wallets.length" compact :title="t('money.plan.envelopesNoWallets')" />
       <div v-else class="grid gap-3">
         <FormField for="envelope-wallet" :label="t('money.plan.envelopesWallet')">
-          <ComboStoreNodeSelect id="envelope-wallet" v-model="storeId" :nodes="wallets" />
+          <StoreNodeSelect id="envelope-wallet" v-model="storeId" :nodes="wallets" class="w-full" />
         </FormField>
         <EnvelopeManager v-if="overview.data.value" :key="storeId" :store-id="storeId" :assets="assets" />
       </div>
     </SectionState>
-  </section>
+  </div>
 </template>

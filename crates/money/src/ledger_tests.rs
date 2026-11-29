@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 use mwt_base::Amount;
 use mwt_base::error::Result;
 use mwt_model::{
-    AssetRef, CryptoHistory, DeviceSecrets, KindDetails, OpPeriod, PeriodKind, PriceStamp, Store,
-    StoreKind, TopupTx, Transaction, TxMeta, VaultDoc,
+    AccountRef, AdjustmentLine, AdjustmentTx, AssetRef, CryptoHistory, DeviceSecrets, KindDetails,
+    OpPeriod, PaymentTx, PeriodKind, PriceStamp, Store, StoreKind, TopupTx, Transaction,
+    TransferTx, TxMeta, VaultDoc,
 };
 
 use super::*;
@@ -150,4 +151,169 @@ fn the_list_stays_in_money_date_order() {
         ids(&span("2026-09-01", "2026-11-30")),
         ["plain", "late", "old"]
     );
+}
+
+fn payment(id: &str, store: &str, symbol: &str) -> Transaction {
+    let mut meta = TxMeta::new("pay");
+    meta.id = id.into();
+    meta.timestamp = "2026-11-10T09:00:00Z".into();
+    Transaction::Payment(PaymentTx {
+        meta,
+        store_id: store.into(),
+        asset: AssetRef::fiat(symbol, symbol),
+        amount: Amount::parse("5").unwrap(),
+        fee: None,
+        to: None,
+        details: KindDetails::default(),
+        price: PriceStamp::default(),
+    })
+}
+
+fn transfer_between(id: &str, from: &str, to: &str) -> Transaction {
+    let mut meta = TxMeta::new("move");
+    meta.id = id.into();
+    meta.timestamp = "2026-11-10T09:00:00Z".into();
+    Transaction::Transfer(TransferTx {
+        meta,
+        from: AccountRef::Store(from.into()),
+        to: AccountRef::Store(to.into()),
+        asset: AssetRef::fiat("RUB", "RUB"),
+        amount: Amount::parse("3").unwrap(),
+        fee: None,
+        network: None,
+        tx_hash: None,
+        debt: None,
+        price: PriceStamp::default(),
+    })
+}
+
+fn cash_source() -> Source {
+    let stores = ["cash", "card"].map(|id| {
+        let mut store = Store::new(id, StoreKind::Bank, "#000");
+        store.id = id.into();
+        store
+    });
+    Source(VaultDoc {
+        stores: stores.to_vec(),
+        transactions: vec![
+            payment("cash-usd", "cash", "USD"),
+            payment("cash-rub", "cash", "RUB"),
+            payment("card-usd", "card", "USD"),
+        ],
+        ..VaultDoc::default()
+    })
+}
+
+fn cash_ids(filter: &TxFilter) -> Vec<String> {
+    let source = cash_source();
+    let books = Books::new(&source);
+    let mut found: Vec<String> = list_transactions(&books, &NoSources, filter, "UTC")
+        .unwrap()
+        .iter()
+        .map(|tx| tx.meta().id.clone())
+        .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn an_asset_keeps_operations_with_a_leg_in_it_any_case() {
+    let usd = TxFilter {
+        asset: Some("usd".into()),
+        ..TxFilter::default()
+    };
+    assert_eq!(cash_ids(&usd), ["card-usd", "cash-usd"]);
+}
+
+#[test]
+fn an_asset_with_a_wallet_means_that_wallets_currency() {
+    let filter = TxFilter {
+        scope: StoreScope::store("cash", true),
+        asset: Some("USD".into()),
+        ..TxFilter::default()
+    };
+    assert_eq!(cash_ids(&filter), ["cash-usd"]);
+    let empty = TxFilter {
+        asset: Some(String::new()),
+        ..TxFilter::default()
+    };
+    assert_eq!(cash_ids(&empty).len(), 3, "an empty asset is no filter");
+}
+
+/// Owner, 29.11: «Без категории · 1 из 23» offered a correction, and saving a category on it failed
+/// («a correction is neither income nor spending»). A correction never takes a category, so it is
+/// not «without a category» either; nor is a transfer, whose form has no category.
+#[test]
+fn without_a_category_leaves_out_corrections_and_transfers() {
+    let mut uncategorized = payment("plain", "card", "RUB");
+    uncategorized.meta_mut().categories.clear();
+    let mut meta = TxMeta::new("fix");
+    meta.id = "fix".into();
+    meta.timestamp = "2026-11-10T09:00:00Z".into();
+    let correction = Transaction::Adjustment(AdjustmentTx {
+        meta,
+        store_id: "card".into(),
+        lines: vec![AdjustmentLine {
+            asset: AssetRef::fiat("RUB", "RUB"),
+            before: Amount::parse("10").unwrap(),
+            after: Amount::parse("7").unwrap(),
+            price: PriceStamp::default(),
+        }],
+        fee: None,
+    });
+    let stores = ["card", "cash"].map(|id| {
+        let mut store = Store::new(id, StoreKind::Bank, "#000");
+        store.id = id.into();
+        store
+    });
+    let source = Source(VaultDoc {
+        stores: stores.to_vec(),
+        transactions: vec![
+            uncategorized,
+            correction,
+            transfer_between("move", "card", "cash"),
+        ],
+        ..VaultDoc::default()
+    });
+    let books = Books::new(&source);
+    let filter = TxFilter {
+        category: Some(String::new()),
+        ..TxFilter::default()
+    };
+    let found: Vec<String> = list_transactions(&books, &NoSources, &filter, "UTC")
+        .unwrap()
+        .iter()
+        .map(|tx| tx.meta().id.clone())
+        .collect();
+    assert_eq!(found, ["plain"]);
+}
+
+mod newest_first {
+    use super::*;
+
+    fn at(id: &str, timestamp: &str) -> Transaction {
+        let mut tx = payment(id, "card", "RUB");
+        tx.meta_mut().timestamp = timestamp.into();
+        tx
+    }
+
+    #[test]
+    fn the_same_minute_puts_the_one_added_later_first() {
+        let mut txs = vec![
+            at("first", "2026-11-29T10:14:00.000Z"),
+            at("second", "2026-11-29T10:14:00.000Z"),
+        ];
+        sort_newest_first(&mut txs);
+        assert_eq!(txs[0].meta().id, "second");
+    }
+
+    #[test]
+    fn milliseconds_compare_as_time_not_as_text() {
+        let mut txs = vec![
+            at("later", "2026-11-29T10:14:37.123Z"),
+            at("earlier", "2026-11-29T10:14:37Z"),
+        ];
+        sort_newest_first(&mut txs);
+        assert_eq!(txs[0].meta().id, "later");
+    }
 }

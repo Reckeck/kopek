@@ -18,6 +18,8 @@ import { pack2b } from './sets-pack2b.mjs'
 import { together } from './sets-together.mjs'
 import { defi } from './sets-defi.mjs'
 import { themes } from './sets-themes.mjs'
+import { budget } from './sets-budget.mjs'
+import { accounts } from './sets-accounts.mjs'
 
 
 /** The device goes offline: `navigator.onLine` false and the event `useOnline` listens to. */
@@ -35,7 +37,7 @@ const SEED_RECENT = `
   ${GP}
   const wait = () => new Promise((done) => setTimeout(done, 600))
   await gp.$router.push('/money?from=2026-10&to=2026-10'); await wait()
-  await gp.$router.push('/stores'); await wait()
+  await gp.$router.push('/capital'); await wait()
   const wallet = document.querySelector('a[href^="/stores/"]')?.getAttribute('href')
   if (wallet) { await gp.$router.push(wallet); await wait() }
   await gp.$router.push('/'); await wait(); return true`
@@ -43,14 +45,14 @@ const SEED_RECENT = `
 /** The Bybit wallet's own page: `Trade · Bybit` opens from its header (OpForm-2 · 9–11). */
 const TO_BYBIT = `
   ${GP}
-  await gp.$router.push('/stores'); await new Promise((done) => setTimeout(done, 700))
+  await gp.$router.push('/capital'); await new Promise((done) => setTimeout(done, 700))
   const link = [...document.querySelectorAll('a[href^="/stores/"]')].find((a) => a.textContent.includes('Bybit'))
   if (link) await gp.$router.push(link.getAttribute('href'))
   await new Promise((done) => setTimeout(done, 900)); return true`
 /** A wallet's own page by the name in the wallets list. */
 const toWallet = (name, tab = '') => `
   ${GP}
-  await gp.$router.push('/stores'); await new Promise((done) => setTimeout(done, 700))
+  await gp.$router.push('/capital'); await new Promise((done) => setTimeout(done, 700))
   const link = [...document.querySelectorAll('a[href^="/stores/"]')].find((a) => a.textContent.includes('${name}'))
   if (link) await gp.$router.push(link.getAttribute('href') + '${tab ? `?tab=${tab}` : ''}')
   await new Promise((done) => setTimeout(done, 900)); return true`
@@ -85,13 +87,13 @@ const ALL = ['year', 'empty', 'stress', 'slow', 'error']
 /** The interface as it is before the redesign: what the new one is compared with. */
 const before = [
   { name: 'home', route: '/', scenarios: ALL, canvas: { board: 'Home', frame: '1.' } },
-  { name: 'stores', route: '/stores', scenarios: ['year', 'empty', 'stress'] },
+  { name: 'stores', route: '/capital', scenarios: ['year', 'empty', 'stress'] },
   { name: 'transactions', route: '/transactions', scenarios: ['year', 'empty'], canvas: { board: 'Ops-1', frame: '1.' } },
-  { name: 'calendar', route: '/transactions/calendar', canvas: { board: 'Ops-1', frame: '5.' } },
+  { name: 'calendar', route: '/transactions?view=calendar', canvas: { board: 'Ops-1', frame: '5.' } },
   { name: 'flow', route: '/money/where', scenarios: ['year', 'stress'], canvas: { board: 'Money-1', frame: '1.' } },
-  { name: 'saldo', route: '/money/month', canvas: { board: 'Money-3', frame: '15.' } },
-  { name: 'wealth', route: '/money/wealth' },
-  { name: 'budgets', route: '/money/plan' },
+  { name: 'saldo', route: '/money', canvas: { board: 'Money-3', frame: '15.' } },
+  { name: 'wealth', route: '/capital' },
+  { name: 'budgets', route: '/money' },
   { name: 'automations', route: '/automations', scenarios: ['year', 'empty'] },
   { name: 'palette', route: '/', steps: PALETTE, canvas: { board: 'Shell', frame: '4.' } },
   { name: 'quick-add', route: '/', steps: QUICK_ADD, phone: false },
@@ -105,7 +107,7 @@ const PERIOD = [{ click: '[data-period-trigger]' }]
 /** The mock keeps its settings between shots of a run: run these two as separate `--only` runs, each starts from «off» and presses the switch. */
 const CARRY_ON = [
   { eval: `const data = await import('/src/shared/api/mock/vault-data.ts'); data.mockSettings.carry_since = null; return true` },
-  { eval: `${GP} await gp.$router.push('/'); await gp.$router.push('/money/month'); return true` },
+  { eval: `${GP} await gp.$router.push('/'); await gp.$router.push('/money'); return true` },
   { wait: 900 },
   { click: '#carry-over' },
   { wait: 900 },
@@ -114,10 +116,10 @@ const stage1 = [
   { name: 'home', route: '/', scenarios: ['year', 'empty'] },
   { name: 'spending', route: '/money', scenarios: ALL, canvas: { board: 'Money-1', frame: '1.' } },
   { name: 'period', route: '/money', steps: PERIOD, canvas: { board: 'Period', frame: '1.' } },
-  { name: 'month', route: '/money/month', scenarios: ['year', 'empty', 'stress'], canvas: { board: 'Money-3', frame: '15.' } },
+  { name: 'month', route: '/money', scenarios: ['year', 'empty', 'stress'], canvas: { board: 'Money-3', frame: '15.' } },
   // The carry switched on with the real switch (it refreshes the queries): the line `Carried on` in `By month`, `total since September` in the answer.
-  { name: 'month-carry', route: '/money/month', steps: [...CARRY_ON, { wait: 900 }] },
-  { name: 'spending-carry', route: '/money/month', steps: [...CARRY_ON, { eval: `${GP} await gp.$router.push('/money'); return true` }, { wait: 900 }] },
+  { name: 'month-carry', route: '/money', steps: [...CARRY_ON, { wait: 900 }] },
+  { name: 'spending-carry', route: '/money', steps: [...CARRY_ON, { eval: `${GP} await gp.$router.push('/money'); return true` }, { wait: 900 }] },
   { name: 'money-more', route: '/money', steps: [{ click: '[data-tour="route-tabs-more"]' }] },
   { name: 'automations', route: '/automations', scenarios: ['year', 'empty'] },
   { name: 'palette', route: '/money', steps: PALETTE, canvas: { board: 'Shell', frame: '4.' } },
@@ -148,15 +150,15 @@ const stage2b = [
   { name: 'goal-1', route: '/money/where', steps: GOAL, canvas: { board: 'Money-1', frame: '7.' } },
   { name: 'goal-1-errors', route: '/money/where', steps: [...GOAL, { click: '[data-wizard-save]' }], canvas: { board: 'Money-1', frame: '7.' } },
   { name: 'goal-2', route: '/money/where', steps: GOAL_NEXT, canvas: { board: 'Money-2', frame: '8.' } },
-  { name: 'plan', route: '/money/plan', scenarios: ['year', 'empty', 'stress'], canvas: { board: 'Money-2', frame: '10.' } },
+  { name: 'plan', route: '/money', scenarios: ['year', 'empty', 'stress'], canvas: { board: 'Money-2', frame: '10.' } },
   {
     name: 'plan-full',
-    route: '/money/plan',
+    route: '/money',
     steps: [{ click: '[data-plan-limit-top]' }, { click: '[data-wizard-next]' }, { fill: ['#budget-limit', '500'] }, { click: '[data-wizard-save]' }],
     canvas: { board: 'Money-2', frame: '10.' },
   },
   { name: 'more-menu', route: '/money', steps: [{ click: '[data-route-tabs-more]' }], canvas: { board: 'Money-2', frame: '11.' } },
-  { name: 'wealth', route: '/money/wealth', scenarios: ['year', 'empty', 'stress'], canvas: { board: 'Money-2', frame: '12.' } },
+  { name: 'wealth', route: '/capital', scenarios: ['year', 'empty', 'stress'], canvas: { board: 'Money-2', frame: '12.' } },
   { name: 'health', route: '/money/health', scenarios: ['year', 'empty'], canvas: { board: 'Money-3', frame: '16.' } },
   {
     name: 'fund-setup',
@@ -164,10 +166,10 @@ const stage2b = [
     steps: [{ click: '[data-health-fund-setup]' }, { wait: 400 }],
     canvas: { board: 'Money-3', frame: '17.' },
   },
-  { name: 'calc', route: '/money/calculator', steps: [{ wait: 1500 }], canvas: { board: 'Money-3', frame: '18.' } },
+  { name: 'calc', route: '/tools/calculator', steps: [{ wait: 1500 }], canvas: { board: 'Money-3', frame: '18.' } },
   {
     name: 'calc-compare',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [
       { wait: 1200 },
       { click: '[data-calc-compare]' },
@@ -181,25 +183,25 @@ const stage2b = [
   },
   {
     name: 'calc-compare-menu',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [{ wait: 1200 }, { click: '[data-calc-compare]' }, { click: '[data-calc-compare-menu] label:nth-of-type(1)' }, { wait: 800 }],
     canvas: { board: 'Money-4', frame: '22.' },
   },
   {
     name: 'calc-contribution',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [{ click: '[data-calc-mode="contribution"]' }, { fill: ['#calc-target', '20000'] }, { wait: 900 }],
     canvas: { board: 'Money-3', frame: '19.' },
   },
   {
     name: 'calc-prefill',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [{ click: '[data-calc-prefill] button' }, { wait: 300 }],
     phone: false,
   },
   {
     name: 'calc-withdrawal',
-    route: '/money/calculator',
+    route: '/tools/calculator',
     steps: [
       { click: '[data-calc-advanced] button' },
       { click: '#calc-withdrawal-on' },
@@ -208,23 +210,23 @@ const stage2b = [
     ],
     canvas: { board: 'Money-3', frame: '21.' },
   },
-  { name: 'calc-goal', route: '/money/calculator', steps: [{ click: '[data-calc-goal]' }, { wait: 400 }], phone: false },
-  { name: 'investments', route: '/money/investments', scenarios: ['year', 'empty'], canvas: { board: 'Money-2', frame: '13.' } },
+  { name: 'calc-goal', route: '/tools/calculator', steps: [{ click: '[data-calc-goal]' }, { wait: 400 }], phone: false },
+  { name: 'investments', route: '/capital?open=invest', scenarios: ['year', 'empty'], canvas: { board: 'Money-2', frame: '13.' } },
   {
     name: 'trade-record',
-    route: '/money/investments',
+    route: '/capital?open=invest',
     steps: [{ click: '[data-invest-record]' }, { wait: 400 }],
     canvas: { board: 'Money-2', frame: '14.' },
   },
   {
     name: 'trade-record-errors',
-    route: '/money/investments',
+    route: '/capital?open=invest',
     steps: [{ click: '[data-invest-record]' }, { wait: 400 }, { click: 'button[form="trade-record"]' }, { wait: 200 }],
     phone: false,
   },
   {
     name: 'trade-record-filled',
-    route: '/money/investments',
+    route: '/capital?open=invest',
     steps: [
       { click: '[data-invest-record]' },
       { wait: 400 },
@@ -236,7 +238,7 @@ const stage2b = [
   },
   {
     name: 'trade-calc',
-    route: '/money/investments',
+    route: '/capital?open=invest',
     steps: [
       { click: '[data-invest-calc]' },
       { wait: 400 },
@@ -251,7 +253,7 @@ const stage2b = [
     ],
     canvas: { board: 'Money-4', frame: '23.' },
   },
-  { name: 'trade-calc-empty', route: '/money/investments', steps: [{ click: '[data-invest-calc]' }, { wait: 400 }], phone: false },
+  { name: 'trade-calc-empty', route: '/capital?open=invest', steps: [{ click: '[data-invest-calc]' }, { wait: 400 }], phone: false },
   { name: 'goal-2-errors', route: '/money/where', steps: [...GOAL_NEXT, { click: '[data-wizard-save]' }], canvas: { board: 'Money-2', frame: '8.' } },
 ]
 
@@ -336,9 +338,9 @@ const stage3 = [
   { name: 'ops-select', route: '/transactions', steps: [{ wait: 600 }, ...PICK_TWO], canvas: { board: 'Ops-1', frame: '4.' } },
   { name: 'ops-select-category', route: '/transactions', steps: [{ wait: 600 }, ...PICK_TWO, { desktop: [{ click: { text: 'Категория', within: '[data-tx-bulk]' } }] }, { phone: [{ click: '[data-tx-bulk] button[aria-label="Изменить"]' }, { wait: 300 }, { click: { text: 'Категория', within: '[role="dialog"]' } }] }, { wait: 400 }] },
   { name: 'ops-select-deleted', route: '/transactions', steps: [{ wait: 600 }, ...PICK_TWO, { desktop: [{ click: { text: 'Удалить', within: '[data-tx-bulk]' } }] }, { phone: [{ click: '[data-tx-bulk] button[aria-label="Удалить"]' }] }, { wait: 600 }] },
-  { name: 'ops-calendar', route: '/transactions/calendar', canvas: { board: 'Ops-1', frame: '5.' } },
+  { name: 'ops-calendar', route: '/transactions?view=calendar', canvas: { board: 'Ops-1', frame: '5.' } },
   { name: 'ops-contacts', route: '/contacts', steps: [{ wait: 600 }], canvas: { board: 'Ops-1', frame: '6.' } },
-  { name: 'ops-bonuses', route: '/transactions/bonuses', canvas: { board: 'Ops-2', frame: '12.' } },
+  { name: 'ops-bonuses', route: '/transactions?view=bonuses', canvas: { board: 'Ops-2', frame: '12.' } },
   { name: 'ops-contact-menu', route: '/contacts?contact=mock-contact-mom', steps: [{ desktop: [{ click: '[data-contact-account] button[aria-label="Ещё"]' }] }], canvas: { board: 'Ops-2', frame: '7.' } },
   {
     name: 'ops-contact-paste',
@@ -352,13 +354,13 @@ const stage3 = [
     canvas: { board: 'Ops-2', frame: '9.' } },
   {
     name: 'ops-bonus-new',
-    route: '/transactions/bonuses',
+    route: '/transactions?view=bonuses',
     steps: [{ wait: 400 }, { click: '[data-tour="bonuses-add"]' }, { fill: ['#program-name', 'Тинькофф кешбэк'] }, { wait: 300 }],
     canvas: { board: 'Ops-2', frame: '13.' },
   },
   {
     name: 'ops-bonus-step2',
-    route: '/transactions/bonuses',
+    route: '/transactions?view=bonuses',
     steps: [
       { wait: 400 },
       { click: '[data-tour="bonuses-add"]' },
@@ -494,10 +496,10 @@ const stage3 = [
     ],
     canvas: ATTACH('7.'),
   },
-  { name: 'goal-new-errors', route: '/money/plan', steps: [{ click: '[data-plan-goal]' }, { wait: 300 }, { fill: ['#goal-target', '0'] }, { click: '[data-wizard-save]' }, { wait: 300 }], canvas: { board: 'New-Goal', frame: '2.' } },
-  { name: 'goal-card', route: '/money/plan', steps: [{ click: '[data-entity^="goal:"]' }, { wait: 500 }], canvas: { board: 'New-Goal', frame: '3.' } },
-  { name: 'goal-delete', route: '/money/plan', steps: [{ click: '[data-entity^="goal:"]' }, { wait: 500 }, { click: '[data-goal-delete]' }, { wait: 400 }], canvas: { board: 'New-Goal', frame: '5.' } },
-  { name: 'goal-edit', route: '/money/plan', steps: [{ click: '[data-entity^="goal:"]' }, { wait: 500 }, { click: '[data-goal-edit]' }, { wait: 500 }], canvas: { board: 'New-Goal', frame: '4.' } },
+  { name: 'goal-new-errors', route: '/money', steps: [{ click: '[data-plan-goal]' }, { wait: 300 }, { fill: ['#goal-target', '0'] }, { click: '[data-wizard-save]' }, { wait: 300 }], canvas: { board: 'New-Goal', frame: '2.' } },
+  { name: 'goal-card', route: '/money', steps: [{ click: '[data-entity^="goal:"]' }, { wait: 500 }], canvas: { board: 'New-Goal', frame: '3.' } },
+  { name: 'goal-delete', route: '/money', steps: [{ click: '[data-entity^="goal:"]' }, { wait: 500 }, { click: '[data-goal-delete]' }, { wait: 400 }], canvas: { board: 'New-Goal', frame: '5.' } },
+  { name: 'goal-edit', route: '/money', steps: [{ click: '[data-entity^="goal:"]' }, { wait: 500 }, { click: '[data-goal-edit]' }, { wait: 500 }], canvas: { board: 'New-Goal', frame: '4.' } },
 ]
 
 /** Opens `New wallet` from the wallets header. */
@@ -505,24 +507,24 @@ const CREATE_STORE = [{ wait: 600 }, { click: '[data-tour="stores-create"]' }, {
 
 /** Stage 4: wallets and currencies. */
 const stage4 = [
-  { name: 'stores', route: '/stores', scenarios: ['year', 'empty'], canvas: { board: 'Wallets-1', frame: '1.' } },
-  { name: 'stores-currency', route: '/stores', canvas: { board: 'Currency-1', frame: '2.' } },
-  { name: 'wallet-bank', route: '/stores', steps: [{ eval: toWallet('Тинькофф') }], canvas: { board: 'Wallets-1', frame: '5.' } },
-  { name: 'wallet-crypto', route: '/stores', steps: [{ eval: toWallet('Ledger') }], canvas: { board: 'Wallets-1', frame: '6.' } },
-  { name: 'wallet-exchange', route: '/stores', steps: [{ eval: toWallet('Bybit') }], canvas: { board: 'Wallets-1', frame: '7.' } },
-  { name: 'wallet-exchange-import', route: '/stores', steps: [{ eval: toWallet('Bybit', 'import') }], canvas: { board: 'Wallets-2', frame: '8.' } },
+  { name: 'stores', route: '/capital', scenarios: ['year', 'empty'], canvas: { board: 'Wallets-1', frame: '1.' } },
+  { name: 'stores-currency', route: '/capital', canvas: { board: 'Currency-1', frame: '2.' } },
+  { name: 'wallet-bank', route: '/capital', steps: [{ eval: toWallet('Тинькофф') }], canvas: { board: 'Wallets-1', frame: '5.' } },
+  { name: 'wallet-crypto', route: '/capital', steps: [{ eval: toWallet('Ledger') }], canvas: { board: 'Wallets-1', frame: '6.' } },
+  { name: 'wallet-exchange', route: '/capital', steps: [{ eval: toWallet('Bybit') }], canvas: { board: 'Wallets-1', frame: '7.' } },
+  { name: 'wallet-exchange-import', route: '/capital', steps: [{ eval: toWallet('Bybit', 'import') }], canvas: { board: 'Wallets-2', frame: '8.' } },
   {
     name: 'wallet-exchange-sub',
-    route: '/stores',
+    route: '/capital',
     steps: [{ eval: toWallet('Bybit') }, { click: '[data-tour="wallet-gear"]' }, { wait: 300 }, { click: '[data-gear="sub-account"]' }, { wait: 500 }],
     canvas: { board: 'Wallets-2', frame: '9.' },
   },
-  { name: 'wallet-property', route: '/stores', steps: [{ eval: toWallet('Квартира') }], canvas: { board: 'Wallets-2', frame: '10.' } },
-  { name: 'wallet-utility-zones', route: '/stores', steps: [{ eval: toWallet('Квартира') }, { eval: openLine('Электр') }], canvas: { board: 'Wallets-2', frame: '11.' } },
-  { name: 'wallet-utility-formula', route: '/stores', steps: [{ eval: toWallet('Квартира') }, { eval: openLine('Горяч') }], canvas: { board: 'Wallets-2', frame: '12.' } },
+  { name: 'wallet-property', route: '/capital', steps: [{ eval: toWallet('Квартира') }], canvas: { board: 'Wallets-2', frame: '10.' } },
+  { name: 'wallet-utility-zones', route: '/capital', steps: [{ eval: toWallet('Квартира') }, { eval: openLine('Электр') }], canvas: { board: 'Wallets-2', frame: '11.' } },
+  { name: 'wallet-utility-formula', route: '/capital', steps: [{ eval: toWallet('Квартира') }, { eval: openLine('Горяч') }], canvas: { board: 'Wallets-2', frame: '12.' } },
   {
     name: 'wallet-utility-bill',
-    route: '/stores',
+    route: '/capital',
     steps: [
       { eval: toWallet('Квартира') },
       { eval: PAY_BILL },
@@ -532,16 +534,16 @@ const stage4 = [
     ],
     canvas: { board: 'Wallets-2', frame: '13.' },
   },
-  { name: 'utility-new-kind', route: '/stores', steps: [{ eval: toWallet('Квартира') }, { eval: NEW_ITEM }], canvas: { board: 'Wallets-3', frame: '14.' } },
+  { name: 'utility-new-kind', route: '/capital', steps: [{ eval: toWallet('Квартира') }, { eval: NEW_ITEM }], canvas: { board: 'Wallets-3', frame: '14.' } },
   {
     name: 'utility-new-meter',
-    route: '/stores',
+    route: '/capital',
     steps: [...itemStep2('Холодная вода'), { fill: ['#utility-tariff', '49'] }, { wait: 900 }],
     canvas: { board: 'Wallets-3', frame: '15.' },
   },
   {
     name: 'utility-new-formula',
-    route: '/stores',
+    route: '/capital',
     steps: [
       ...itemStep2('Холодная вода'),
       { click: '[data-utility-mode] button:nth-child(2)' },
@@ -552,36 +554,36 @@ const stage4 = [
   },
   {
     name: 'utility-new-rent',
-    route: '/stores',
+    route: '/capital',
     steps: [...itemStep2('Аренда', 3), { fill: ['#utility-amount', '35000'] }, { fill: ['#utility-due', '10'] }, { wait: 500 }],
     canvas: { board: 'Wallets-3', frame: '17.' },
   },
   {
     // a new vault: the `Cash` it comes with, nothing in it
     name: 'wallet-cash-empty',
-    route: '/stores',
+    route: '/capital',
     scenarios: ['fresh'],
     steps: [{ eval: toWallet('Наличные') }],
     canvas: { board: 'Wallets-3', frame: '18.' },
   },
-  { name: 'wallet-settings', route: '/stores', steps: [{ eval: toWallet('Bybit') }, ...gear('settings')], canvas: { board: 'Wallets-3', frame: '19.' } },
+  { name: 'wallet-settings', route: '/capital', steps: [{ eval: toWallet('Bybit') }, ...gear('settings')], canvas: { board: 'Wallets-3', frame: '19.' } },
   {
     name: 'wallet-adjust',
-    route: '/stores',
+    route: '/capital',
     // one currency: the short form (Tinkoff holds RUB and USD in the mock, so it gets the table)
     steps: [{ eval: toWallet('Наличные') }, ...gear('adjust'), { fill: ['#adjustment-actual', '95400'] }, { wait: 400 }],
     canvas: { board: 'Wallets-3', frame: '20.' },
   },
   {
     name: 'wallet-cash-balance',
-    route: '/stores',
+    route: '/capital',
     scenarios: ['fresh'],
     steps: [{ eval: toWallet('Наличные') }, { click: '[data-wallet-balance]' }, { wait: 600 }],
     canvas: { board: 'Wallets-3', frame: '20.' },
   },
   {
     name: 'property-sell',
-    route: '/stores',
+    route: '/capital',
     steps: [
       { eval: toWallet('Машина') },
       { desktop: [{ click: '[data-wallet-sell]' }] },
@@ -678,18 +680,18 @@ const stage4 = [
     steps: [{ wait: 600 }, ...PALETTE, { wait: 300 }, { type: ['[data-command-palette] input', '0.01 btc в thb'] }, { wait: 1200 }],
     canvas: { board: 'Currency-2', frame: '10.' },
   },
-  { name: 'wallet-bank-currency', route: '/stores', steps: [{ eval: toWallet('Тинькофф') }], canvas: { board: 'Currency-1', frame: '3.' } },
-  { name: 'wallet-exchange-currency', route: '/stores', steps: [{ eval: toWallet('Bybit') }], canvas: { board: 'Currency-1', frame: '4.' } },
-  { name: 'store-new-kind', route: '/stores', steps: CREATE_STORE, canvas: { board: 'Wallets-1', frame: '2.' } },
+  { name: 'wallet-bank-currency', route: '/capital', steps: [{ eval: toWallet('Тинькофф') }], canvas: { board: 'Currency-1', frame: '3.' } },
+  { name: 'wallet-exchange-currency', route: '/capital', steps: [{ eval: toWallet('Bybit') }], canvas: { board: 'Currency-1', frame: '4.' } },
+  { name: 'store-new-kind', route: '/capital', steps: CREATE_STORE, canvas: { board: 'Wallets-1', frame: '2.' } },
   {
     name: 'store-new-name',
-    route: '/stores',
+    route: '/capital',
     steps: [...CREATE_STORE, { click: '[data-wizard-next]' }, { wait: 400 }, { fill: ['#store-name', 'Тинькофф'] }],
     canvas: { board: 'Wallets-1', frame: '3.' },
   },
   {
     name: 'store-new-opening',
-    route: '/stores',
+    route: '/capital',
     steps: [
       ...CREATE_STORE,
       { click: '[data-wizard-next]' },
@@ -745,4 +747,4 @@ const redesignComponents = [
   { name: 'rc-empty-state', route: '/transactions', scenarios: ['empty'], steps: [{ wait: 900 }] },
 ]
 
-export const SETS = { 'redesign-components': redesignComponents, themes, defi, together, pack2b, pack2c, fixx3, fixx2, salary, before, stage1, stage2, stage2b, paths, stage3, stage4, stage5, stage6, links, money, moneyScreens, encrypt, samecur, subaccounts, 'home-changes': homeChanges, batch3, report }
+export const SETS = { regular, accounts, budget, 'redesign-components': redesignComponents, themes, defi, together, pack2b, pack2c, fixx3, fixx2, salary, before, stage1, stage2, stage2b, paths, stage3, stage4, stage5, stage6, links, money, moneyScreens, encrypt, samecur, subaccounts, 'home-changes': homeChanges, batch3, report }

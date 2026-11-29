@@ -1,7 +1,7 @@
 import { type Ref, ref, watch } from 'vue'
 
 /** Longer than the exit animation of a popover or a drawer. */
-const EXIT_MS = 400
+export const EXIT_MS = 400
 
 /**
  * Keeps a layer's portal in the page only while the layer is open (and while it slides out).

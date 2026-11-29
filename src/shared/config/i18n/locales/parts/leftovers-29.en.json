@@ -1,0 +1,11 @@
+{
+  "whatsNew.leftovers29.title": "Calendar, undoing an edit and account automations",
+  "whatsNew.leftovers29.shares": "The calendar's day panel has «Your part of shared spending»: your share of an event another participant paid for. A row opens the event.",
+  "whatsNew.leftovers29.editUndo": "After «Edit» of an operation the notification offers «Undo»: the operation goes back to how it was before the edit.",
+  "whatsNew.leftovers29.accountAutomations": "An account's automations card also shows deposit interest accrual and utility payments made from this account.",
+  "accountAutomations.chipPrefix": "Account:",
+  "accountStanding.interest": "Deposit interest: on day {day}",
+  "accountStanding.utility": "Utilities: {property}",
+  "accountStanding.utilityOn": "Utilities: {property}, on day {day}",
+  "accountStanding.self": "Done by the app — from the account's terms"
+}

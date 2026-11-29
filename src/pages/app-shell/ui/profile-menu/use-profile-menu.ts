@@ -1,75 +1,64 @@
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  Bell,
-  Copy,
-  EyeOff,
-  GraduationCap,
+  Archive,
+  FolderOpen,
+  Layers,
+  Link,
   Lock,
-  RefreshCw,
+  LogOut,
   Repeat,
   Settings,
+  ShieldCheck,
+  SlidersHorizontal,
   TriangleAlert,
-  Workflow,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
-import { useVaultDelete } from '@/features/vault-delete'
+import { useFavoriteCurrencies } from '@/entities/currency'
 import { useVaultForget } from '@/features/vault-forget'
 import { useSyncIndicator } from '@/features/vault-sync'
-import { pluralForm } from '@/shared/lib/format'
 import { notify } from '@/shared/lib/notify'
-import { settingsQuery } from '@/shared/lib/settings-link'
+import { useIsPhone } from '@/shared/lib/phone'
 import { useVaultStore } from '@/shared/store/vault'
 
-import { type VaultActionId, vaultActionIds } from './vault-actions'
+import { type MenuRowId, menuRowIds, vaultTitle } from './menu-rows'
+import { useVaultFacts } from './use-vault-facts'
 
 export interface ProfileEntry {
-  id: string
+  id: MenuRowId
   icon: Component
   label: string
   hint?: string
-  destructive?: boolean
-  /** A small number beside the label. */
-  count?: number
-  /** Colour of the icon, for a state (sync trouble). */
-  iconClass?: string
+  /** The row leads somewhere further (a chevron at its end); an action in place has none. */
+  leads?: boolean
+  /** The row's action in place is running (a spinner at its end). */
+  busy?: boolean
   run: () => void
 }
 
-export interface ProfileMenuOptions {
-  /** This screen has a tour, and how many steps it has. */
-  tour: () => { available: boolean; steps: number }
-  startTour: () => void
-  allTours: () => void
-}
-
 /**
- * The profile menu's model: the vault actions of the open vault, then the status rows that left the
- * top bar (sync, tours), Automations, Reminders and Settings. Every entry goes where
- * it went before (spec D10): the same routes, the settings window, the lock.
+ * The profile menu's model (boards 961270 / 432122; owner 27.11 Q18, 29.11 Q70): one list of rows in one style — the
+ * places first (settings, categories, regular, sync and devices, a backup in place, tools), then the vault's own
+ * actions (raise the protection, switch, forget, lock). A desktop leaves «Настройки» and «Заблокировать» to its
+ * sidebar. The title is the vault's name, the subtitle its protection level.
  */
-export function useProfileMenu(options: ProfileMenuOptions) {
-  const { t, locale } = useI18n()
+export function useProfileMenu() {
+  const { t } = useI18n()
   const router = useRouter()
   const vault = useVaultStore()
+  const phone = useIsPhone()
+  const favorites = useFavoriteCurrencies()
   const { forget } = useVaultForget()
-  const { saveCopy } = useVaultDelete()
 
   const open = ref(false)
   const sync = useSyncIndicator()
-  /** Icon and colour of the sync row: busy, then unreliable clock, then connected devices. */
-  function syncLook(): { icon: Component; iconClass?: string } {
-    if (sync.busy.value) return { icon: RefreshCw, iconClass: 'animate-spin' }
-    if (sync.unreliable.value) return { icon: TriangleAlert, iconClass: 'text-warning' }
-    if (sync.connected.value) return { icon: RefreshCw, iconClass: 'text-success' }
-    return { icon: RefreshCw }
-  }
+  const facts = useVaultFacts(open)
   /** The profile button's dot: sync in trouble. */
   const attention = computed(() => sync.enabled.value && sync.unreliable.value)
 
-  // The history is read when the menu opens: the row of the open vault gives forget and copy; the open vault is never deleted from here (the backend refuses it).
+  // The history is read on every opening: the row of the open vault gives forget and the recent names.
   watch(open, (isOpen) => {
     if (isOpen && !vault.sandbox) void vault.loadRecents().catch((err: unknown) => notify.error(err))
   })
@@ -77,99 +66,114 @@ export function useProfileMenu(options: ProfileMenuOptions) {
   const current = computed(() => vault.recents.find((recent: RecentVault) => recent.path === vault.status?.path))
   const vaultName = computed(() => {
     if (vault.sandbox) return t('sandbox.sidebar')
-    return current.value?.display_name || (vault.status?.path ?? '').split(/[\\/]/).pop() || t('app.title')
+    return vaultTitle(current.value?.display_name || vault.status?.path || '') || t('sidebar.vault')
   })
+  /** The subtitle under the name: the protection level (the sandbox has none of its own). */
+  const vaultLevel = computed(() => (vault.sandbox ? '' : facts.level.value))
+  /** «недавние: Семья, Работа»: the other vaults of the history, by name. */
+  const otherNames = computed(() =>
+    vault.recents
+      .filter((recent: RecentVault) => recent.path !== vault.status?.path)
+      .slice(0, 2)
+      .map((recent: RecentVault) => vaultTitle(recent.display_name || recent.path))
+      .filter(Boolean),
+  )
 
   function close(run: () => void) {
     open.value = false
     run()
   }
-  const vaultActions = computed<Record<VaultActionId, ProfileEntry>>(() => ({
-    lock: {
-      id: 'lock',
-      icon: Lock,
-      label: t('auth.lock'),
-      hint: t('nav.moreItem.lock'),
-      run: () => close(() => void vault.lock()),
+  const go = (to: RouteLocationRaw) => close(() => void router.push(to))
+  const rates = computed(() => favorites.codes.value.map((code) => code.toUpperCase()).join(', '))
+  function backUp() {
+    if (!facts.backupNow.isPending.value) facts.backupNow.mutate()
+  }
+
+  const rows = computed<Record<MenuRowId, ProfileEntry>>(() => ({
+    settings: {
+      id: 'settings',
+      icon: Settings,
+      label: t('settingsShell.title'),
+      hint: t('profile.settingsHint'),
+      leads: true,
+      run: () => go({ name: 'settings' }),
+    },
+    rules: {
+      id: 'rules',
+      icon: SlidersHorizontal,
+      label: t('profile.rules'),
+      hint: t('profile.rulesHint'),
+      leads: true,
+      run: () => go({ name: 'money-categories' }),
+    },
+    automations: {
+      id: 'automations',
+      icon: Repeat,
+      label: t('profile.automations'),
+      hint: t('profile.regularHint'),
+      leads: true,
+      run: () => go({ name: 'money-regular' }),
+    },
+    // The sync section of «Настройки» (alone on a phone, Q33): the devices and «Добавить устройство» live there.
+    sync: {
+      id: 'sync',
+      icon: attention.value ? TriangleAlert : Link,
+      label: t('profile.sync'),
+      hint: attention.value ? sync.label.value : facts.sync.value || sync.label.value,
+      leads: true,
+      run: () => go({ name: 'settings', query: { section: 'sync' } }),
+    },
+    backup: {
+      id: 'backup',
+      icon: Archive,
+      label: t('profile.menu.backup'),
+      hint: facts.backup.value || undefined,
+      busy: facts.backupNow.isPending.value,
+      run: backUp,
+    },
+    tools: {
+      id: 'tools',
+      icon: Layers,
+      label: t('profile.tools'),
+      hint: rates.value ? t('profile.toolsHintRates', { rates: rates.value }) : t('profile.toolsHintNow'),
+      leads: true,
+      run: () => go({ name: 'tools' }),
+    },
+    raise: {
+      id: 'raise',
+      icon: ShieldCheck,
+      label: t('profile.menu.raise'),
+      hint: facts.nextLevelLabel.value ? t('profile.menu.raiseHint', { level: facts.nextLevelLabel.value }) : undefined,
+      leads: true,
+      run: () => go({ name: 'settings', query: { section: 'security', raise: '1' } }),
     },
     switch: {
       id: 'switch',
-      icon: Repeat,
+      icon: FolderOpen,
       label: t('profile.switch'),
-      hint: t('profile.switchHint'),
+      hint: otherNames.value.length ? t('profile.switchRecent', { names: otherNames.value.join(', ') }) : undefined,
+      leads: true,
       run: () => close(() => void vault.lock()),
-    },
-    saveCopy: {
-      id: 'saveCopy',
-      icon: Copy,
-      label: t('vaultDelete.saveCopy'),
-      run: () => close(() => current.value && saveCopy.mutate(current.value.path)),
     },
     forget: {
       id: 'forget',
-      icon: EyeOff,
+      icon: LogOut,
       label: t('profile.forget'),
       hint: t('profile.forgetHint'),
       run: () => close(() => current.value && forget.mutate({ path: current.value.path, name: vaultName.value })),
     },
+    lock: { id: 'lock', icon: Lock, label: t('auth.lock'), leads: true, run: () => close(() => void vault.lock()) },
   }))
 
-  const vaultEntries = computed<ProfileEntry[]>(() =>
-    vault.sandbox ? [] : vaultActionIds(vault.encrypted, current.value).map((id) => vaultActions.value[id]),
+  const entries = computed<ProfileEntry[]>(() =>
+    menuRowIds({
+      phone: phone.value,
+      sandbox: vault.sandbox,
+      encrypted: vault.encrypted,
+      inHistory: current.value !== undefined,
+      canRaise: facts.canRaise.value,
+    }).map((id) => rows.value[id]),
   )
-  const statusEntries = computed<ProfileEntry[]>(() => {
-    const entries: ProfileEntry[] = []
-    if (sync.enabled.value) {
-      entries.push({
-        id: 'sync',
-        ...syncLook(),
-        label: t('sync.title'),
-        hint: sync.label.value,
-        run: () => close(() => void router.push({ query: settingsQuery(router.currentRoute.value.query, 'sync') })),
-      })
-    }
-    const tour = options.tour()
-    if (tour.available) {
-      const count = tour.steps
-      entries.push({
-        id: 'tour',
-        icon: GraduationCap,
-        label: t('tour.menuShow'),
-        hint: t(`tour.menuShowHint.${pluralForm(count, locale.value)}`, { count }),
-        run: () => close(options.startTour),
-      })
-    }
-    entries.push({
-      id: 'tours',
-      icon: GraduationCap,
-      label: t('tour.menuAll'),
-      hint: t('tour.menuAllHint'),
-      run: () => close(options.allTours),
-    })
-    return entries
-  })
-  const appEntries = computed<ProfileEntry[]>(() => [
-    {
-      id: 'automations',
-      icon: Workflow,
-      label: t('nav.automations'),
-      hint: t('profile.automationsHint'),
-      run: () => close(() => void router.push({ name: 'automations' })),
-    },
-    {
-      id: 'reminders',
-      icon: Bell,
-      label: t('planning.tab.reminders'),
-      run: () => close(() => void router.push({ name: 'automations-reminders' })),
-    },
-    {
-      id: 'settings',
-      icon: Settings,
-      label: t('settingsShell.title'),
-      hint: t('nav.moreItem.settings'),
-      run: () => close(() => void router.push({ query: settingsQuery(router.currentRoute.value.query, 'list') })),
-    },
-  ])
 
-  return { open, attention, current, vaultName, vaultEntries, statusEntries, appEntries }
+  return { open, attention, vaultName, vaultLevel, entries }
 }

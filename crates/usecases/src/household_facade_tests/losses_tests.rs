@@ -326,6 +326,57 @@ fn empty_or_unreadable_flow_bounds_stay_open() {
     }
 }
 
+/// Q79: linking into a given chain adds to it and moves a link out of the chain it was in.
+#[test]
+fn linking_into_a_given_chain_moves_a_link_from_another() {
+    let (_dir, mut vault, card, wallet, baht) = setup();
+    let mut add = |from: (&str, AssetRef, &str), to: (&str, AssetRef, &str), at: &str| {
+        crate::usecases::money::transactions::add_transaction(
+            &mut vault,
+            convert(from, to, None, at),
+        )
+        .unwrap()
+        .meta()
+        .id
+        .clone()
+    };
+    let first = add(
+        (&card, rub(), "10000"),
+        (&wallet, usdt(), "98"),
+        "2026-02-01T10:00:00Z",
+    );
+    let second = add(
+        (&wallet, usdt(), "98"),
+        (&baht, thb(), "3400"),
+        "2026-02-01T12:00:00Z",
+    );
+    let third = add(
+        (&card, rub(), "5000"),
+        (&wallet, usdt(), "49"),
+        "2026-02-02T10:00:00Z",
+    );
+    let losses = crate::usecases::household::losses::link_transactions;
+    let one = losses(&mut vault, &[first.clone(), second.clone()], None).unwrap();
+    let other = losses(&mut vault, std::slice::from_ref(&third), None).unwrap();
+    assert_ne!(one, other);
+
+    assert_eq!(
+        losses(&mut vault, std::slice::from_ref(&second), Some(&other)).unwrap(),
+        other
+    );
+    let flows = crate::usecases::household::losses::list_flows(&vault, None, None, &[]);
+    let links = |flow: &str| -> Vec<String> {
+        let chain = flows.iter().find(|chain| chain.flow_id == flow).unwrap();
+        chain
+            .links
+            .iter()
+            .map(|link| link.tx.meta().id.clone())
+            .collect()
+    };
+    assert_eq!(links(&one), vec![first]);
+    assert_eq!(links(&other), vec![second, third]);
+}
+
 #[test]
 fn a_chain_is_joined_when_one_link_is_in_it() {
     let (mut doc, id) = bare_doc_with_convert();

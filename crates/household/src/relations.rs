@@ -272,6 +272,11 @@ pub fn entity_card_head(doc: &VaultDoc, target: &EntityRef, store_worth: StoreWo
                 .map(|result| result.final_nominal);
             card.currency = Some(scenario.input.currency.clone());
         }),
+        EntityKind::DefiPosition => doc
+            .crypto_positions
+            .iter()
+            .find(|position| position.id == id)
+            .map(|position| card.title = position.name.clone()),
     };
     card.missing = found.is_none();
     card
@@ -292,6 +297,7 @@ pub fn relations(doc: &VaultDoc, target: &EntityRef) -> Vec<RelationGroup> {
         EntityKind::Alert => alert_relations(doc, id),
         EntityKind::Asset => asset_relations(doc, id),
         EntityKind::Scenario => scenario_relations(doc, id),
+        EntityKind::DefiPosition => Vec::new(),
     };
     groups.into_iter().flatten().collect()
 }
@@ -548,10 +554,12 @@ fn category_relations(doc: &VaultDoc, key: &str) -> Vec<Option<RelationGroup>> {
             item
         })
         .collect();
+    // A parent's card lists its subcategories' operations too.
+    let tree = mwt_model::CategoryTree::new(&doc.categories);
     let txs = newest_first(
         doc.transactions
             .iter()
-            .filter(|tx| tx.meta().categories.iter().any(|used| used == key))
+            .filter(|tx| tree.covers(key, &tx.meta().categories))
             .collect(),
     );
     let [automations, workflows] = workflows_where(doc, |workflow| quoted_in(workflow, key));

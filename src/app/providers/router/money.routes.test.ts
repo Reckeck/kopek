@@ -16,11 +16,13 @@ describe('money routes', () => {
     const frame = moneyRoutes.children?.find((child) => child.children?.length)
     const tabs = (frame?.children ?? []).map((child) => child.name)
     expect(tabs).toEqual(budgetSectionRoutes())
-    expect(tabs).toHaveLength(6)
+    // The calculator moved to «Инструменты» (Q18); the month, plan, utilities and calendar pages left (Q33), «Здоровье» too (Q49).
+    expect(tabs).toHaveLength(7)
+    expect(tabs).not.toContain('money-calculator')
   })
 
   it('leaves the capital and people routes outside the frame', () => {
     const outside = (moneyRoutes.children ?? []).filter((child) => !child.children).map((child) => child.name)
-    expect(outside).toEqual(['money-wealth', 'money-investments', 'money-together', 'money-together-event'])
+    expect(outside).toEqual(['money-together', 'money-together-event'])
   })
 })

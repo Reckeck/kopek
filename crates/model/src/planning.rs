@@ -28,6 +28,12 @@ pub enum Schedule {
     EveryNDays {
         days: u16,
     },
+    /// Once a quarter (a bonus): `day` of the quarter's `month` — 1 for
+    /// January, April, July and October, 2 and 3 for the months after them.
+    Quarterly {
+        day: u8,
+        month: u8,
+    },
 }
 
 /// The transaction an automation creates. `meta.id`, `meta.timestamp`,
@@ -753,6 +759,29 @@ pub struct UtilityItem {
     pub store_id: Option<String>,
     /// Category key.
     pub category: String,
+    /// The price history, oldest first: each entry holds from its month on.
+    /// Empty = the values in `kind` hold for every month (an older vault).
+    /// When not empty, `kind` carries the last entry's values.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<UtilityRate>>", optional))]
+    pub rates: Vec<UtilityRate>,
+}
+
+/// The price of a utility from a month on: a meter's tariff and formula, a
+/// fixed amount or the rent. A bill for a month uses the entry in force then.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct UtilityRate {
+    /// `YYYY-MM`; empty = from the very beginning.
+    pub from: String,
+    #[serde(default)]
+    pub tariff: Option<Amount>,
+    #[serde(default)]
+    pub formula: Option<String>,
+    /// A fixed bill's amount or the rent.
+    #[serde(default)]
+    pub amount: Option<Amount>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

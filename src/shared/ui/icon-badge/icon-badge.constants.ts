@@ -3,6 +3,7 @@ import type { IconBadgeSize, IconBadgeTone } from './icon-badge.types'
 /** Circle size and glyph size per step; the glyph stroke is 1.75 on every step (v2 Icons). */
 export const ICON_BADGE_SIZE_CLASS: Record<IconBadgeSize, { circle: string; glyph: string }> = {
   sm: { circle: 'size-8', glyph: 'size-4' },
+  row: { circle: 'size-9', glyph: 'size-4.5' },
   md: { circle: 'size-10', glyph: 'size-5' },
   lg: { circle: 'size-12', glyph: 'size-6' },
 }

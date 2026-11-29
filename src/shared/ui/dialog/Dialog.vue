@@ -21,7 +21,7 @@ import { keepOpenOnToast } from '@/shared/lib/toast-outside'
 
 const props = withDefaults(
   defineProps<DialogProps>(),
-  { size: 'md' },
+  { size: 'sheet' },
 )
 
 const emit = defineEmits<{ 'update:open': [boolean] }>()
@@ -58,6 +58,12 @@ function focusFirstField(event: Event) {
   // A field that is not drawn (a `hidden` file input behind a button) cannot take focus: skip it.
   const drawn = (node: HTMLElement) => node.getClientRects().length > 0
   const field = marked ?? [...(panel?.querySelectorAll<HTMLElement>(`[data-dialog-body] :is(${FIELD})`) ?? [])].find(drawn)
+  // A plain sheet without fields (a menu): the panel, not the first row or the title's button, so nothing lights up on open.
+  if (!field && props.plain) {
+    event.preventDefault()
+    panel?.focus()
+    return
+  }
   if (!field) return
   event.preventDefault()
   field.focus()
@@ -72,25 +78,30 @@ function focusFirstField(event: Event) {
       :layer="props.overlay"
       @open-auto-focus="focusFirstField"
     >
-      <header class="flex items-start gap-3 border-b border-border px-4 pt-2 pb-3">
+      <!-- The mockup's `Sheet` (board 32774): no rules, a 20 px title, a 44 px round «×». -->
+      <header class="flex items-center gap-3 px-4 pt-3 pb-1">
         <div class="min-w-0 flex-1">
-          <!-- A 40px line, the height of the «×»: the title sits on its axis. -->
-          <DrawerTitle class="truncate py-2.5 leading-5">{{ props.title }}</DrawerTitle>
-          <DrawerDescription v-if="props.description" class="-mt-2">{{ props.description }}</DrawerDescription>
+          <DrawerTitle class="truncate heading-section"><slot name="title">{{ props.title }}</slot></DrawerTitle>
+          <DrawerDescription v-if="props.description" class="mt-1 text-sm text-muted-foreground">{{ props.description }}</DrawerDescription>
         </div>
         <DrawerClose
-          class="-mr-1 flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="-mr-1 flex size-11 shrink-0 self-start rounded-full text-foreground [&>svg]:size-5 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X class="size-4" />
           <span class="sr-only">{{ t('actions.close') }}</span>
         </DrawerClose>
       </header>
 
-      <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+      <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-4">
         <slot />
       </div>
 
-      <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2 border-t border-border p-4">
+      <!-- Phone: the footer's buttons share one line (Q23), the primary action first (Q56). -->
+      <footer
+        v-if="$slots.footer"
+        class="flex items-center justify-end gap-2 px-4 pt-0 pb-2 [&>button]:h-11 [&>button]:min-w-0 [&>button]:flex-1"
+        data-button-row
+      >
         <slot name="footer" />
       </footer>
     </DrawerContent>
@@ -103,31 +114,37 @@ function focusFirstField(event: Event) {
         class="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(90dvh-var(--safe-top)-var(--safe-bottom))] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-clip rounded-xl border border-border bg-card text-card-foreground focus:outline-none data-[state=open]:animate-panel-in data-[state=closed]:animate-panel-out"
         :class="widths[props.size]"
         :data-overlay="props.overlay"
+        tabindex="-1"
         v-bind="props.description ? {} : { 'aria-describedby': undefined }"
         @open-auto-focus="focusFirstField"
         @pointer-down-outside="keepOpenOnToast"
         @interact-outside="keepOpenOnToast"
       >
-        <header class="flex items-start gap-3 border-b border-border p-4">
+        <header class="flex items-center gap-3 px-6 pt-5 pb-1">
           <div class="min-w-0 flex-1">
-            <DialogTitle class="truncate font-semibold">{{ props.title }}</DialogTitle>
-            <DialogDescription v-if="props.description" class="mt-0.5 text-sm text-muted-foreground">
+            <DialogTitle class="truncate heading-section"><slot name="title">{{ props.title }}</slot></DialogTitle>
+            <DialogDescription v-if="props.description" class="mt-1 text-sm text-muted-foreground">
               {{ props.description }}
             </DialogDescription>
           </div>
           <DialogClose
-            class="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="-mr-2 flex size-11 shrink-0 self-start rounded-full text-foreground [&>svg]:size-5 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X class="size-4" />
             <span class="sr-only">{{ t('actions.close') }}</span>
           </DialogClose>
         </header>
 
-        <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto p-4">
+        <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto px-6 pt-3 pb-6">
           <slot />
         </div>
 
-        <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2 border-t border-border p-4">
+        <!-- Boards 971380, 1000421: the footer's buttons are 44 px tall and share the width (Q23, as on a phone). -->
+        <footer
+          v-if="$slots.footer"
+          class="flex items-center justify-end gap-2 px-6 pt-0 pb-6 [&>button]:h-11 [&>button]:min-w-0 [&>button]:flex-1"
+          data-button-row
+        >
           <slot name="footer" />
         </footer>
       </DialogContent>

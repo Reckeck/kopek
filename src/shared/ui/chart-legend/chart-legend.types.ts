@@ -6,6 +6,8 @@ export interface ChartLegendItem {
   tone: ChartLegendTone
   /** A dashed swatch: the series is drawn as a dashed reference line. */
   dashed?: boolean
+  /** A short solid line instead of a dot: the series is drawn as a line (Chart/Legend · Mark=Line). */
+  line?: boolean
 }
 
 export interface ChartLegendProps {

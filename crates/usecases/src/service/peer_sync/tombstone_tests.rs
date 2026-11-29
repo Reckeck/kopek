@@ -33,6 +33,9 @@ fn deleted_long_ago(left: &mut Session, right: &mut Session, age_days: u64) -> S
             note: String::new(),
             accounts: Vec::new(),
             group: String::new(),
+            company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap();
