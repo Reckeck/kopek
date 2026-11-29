@@ -4,15 +4,17 @@ import { AdaptivePanel } from '@/shared/ui/adaptive-panel'
 import { PickerSearch } from '@/shared/ui/picker-search'
 
 /**
- * Choosing one item: a search field, then the list in the default slot. A bottom sheet on a phone,
- * a popover under the trigger and at least as wide as it on a desktop (`AdaptivePanel`). The
- * trigger goes in the `trigger` slot. `width`: the desktop popover's width classes (a list that sizes itself to its
+ * Choosing one item (Picker, board 1097003): a borderless search row over a hairline, then the
+ * list in the default slot (`PickerSection`, `PickerRow`). A bottom sheet on a phone (boards
+ * 532847, 532506), a popover under the trigger on a desktop, as wide as the trigger between
+ * 320 and 420 px. `searchable: false` drops the search row (a short list). The trigger goes in
+ * the `trigger` slot. `width`: the desktop popover's width classes (a list that sizes itself to its
  * content up to a maximum). `boundary`: the element the desktop popover keeps inside (a dialog). ↓ in the search field moves to the first row of the list.
  */
-const props = withDefaults(defineProps<{ title: string; searchLabel: string; overlay: string; width?: string; boundary?: HTMLElement | null }>(), {
-  width: 'w-(--reka-popover-trigger-width) min-w-80',
-  boundary: null,
-})
+const props = withDefaults(
+  defineProps<{ title: string; searchLabel: string; overlay: string; width?: string; boundary?: HTMLElement | null; searchable?: boolean }>(),
+  { width: 'w-(--reka-popover-trigger-width) min-w-80 max-w-[420px]', boundary: null, searchable: true },
+)
 const open = defineModel<boolean>('open', { default: false })
 const search = defineModel<string>('search', { default: '' })
 /** Each opening starts with an empty search; the closing list keeps what was typed while it slides away. */
@@ -29,10 +31,17 @@ function focusFirstRow(event: KeyboardEvent) {
 </script>
 
 <template>
-  <AdaptivePanel v-model:open="open" :title="props.title" :overlay="props.overlay" :width="props.width" :boundary="props.boundary">
+  <AdaptivePanel
+    v-model:open="open"
+    surface="picker"
+    :title="props.title"
+    :overlay="props.overlay"
+    :width="props.width"
+    :boundary="props.boundary"
+  >
     <template #trigger><slot name="trigger" /></template>
-    <template #header>
-      <PickerSearch v-model="search" :label="props.searchLabel" @keydown.down="focusFirstRow" />
+    <template v-if="props.searchable" #header>
+      <PickerSearch v-model="search" :label="props.searchLabel" class="shrink-0 px-2.5" @keydown.down="focusFirstRow" />
     </template>
     <slot />
   </AdaptivePanel>

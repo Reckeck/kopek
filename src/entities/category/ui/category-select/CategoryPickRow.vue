@@ -19,13 +19,13 @@ const emit = defineEmits<{ pick: [] }>()
   <Button
     type="button"
     variant="ghost"
-    class="h-auto min-h-12 w-full justify-start gap-3 rounded-sm px-2 py-1.5 text-left text-sm font-medium"
-    :class="props.picked && 'bg-foreground/4'"
+    class="h-auto min-h-12 w-full justify-start gap-2.5 rounded-sm px-2 py-1 text-left text-sm font-medium hover:bg-hover focus-visible:bg-hover md:min-h-10"
+    :class="props.picked && 'bg-selected'"
     :aria-pressed="props.picked"
     data-category-row
     @click="emit('pick')"
   >
-    <span class="grid size-8 shrink-0 place-items-center rounded-full bg-muted [&_svg]:size-5">
+    <span class="grid size-8 shrink-0 place-items-center rounded-full bg-muted md:size-7 [&_svg]:size-5">
       <component :is="props.icon" aria-hidden="true" />
     </span>
     <span class="grid min-w-0 flex-1">

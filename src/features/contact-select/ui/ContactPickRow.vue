@@ -17,8 +17,8 @@ const ICONS = { company: Building2, exchanger: Repeat } as const
   <Button
     type="button"
     variant="ghost"
-    class="h-12 w-full justify-start gap-3 rounded-sm px-2 text-left text-sm font-medium"
-    :class="props.picked && 'bg-foreground/4'"
+    class="h-12 w-full justify-start gap-2.5 rounded-sm px-2 text-left text-sm font-medium hover:bg-hover focus-visible:bg-hover md:h-10"
+    :class="props.picked && 'bg-selected'"
     :aria-pressed="props.picked"
     :data-contact-pick="props.contact.id"
     @click="emit('pick')"

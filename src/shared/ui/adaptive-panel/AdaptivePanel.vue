@@ -16,6 +16,8 @@ import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerT
  * row at the window's edge passes `align="end"`. `anchor` points the popover at another element (a whole field instead of the small
  * trigger) and `side` fixes the side without flipping — a picker that must never cover the field above it; `sheet` forces the
  * bottom sheet where a popover would not fit (a short window).
+ * `surface="picker"` is the Picker of board 1097003: the sheet body runs edge to edge; the popover has a 6 px inset,
+ * radius 12 and the popover shadow, its rows edge to edge.
  */
 const props = withDefaults(
   defineProps<{
@@ -29,13 +31,15 @@ const props = withDefaults(
     sheet?: boolean
     /** The element the popover keeps inside instead of the window (a picker in a dialog stays within the dialog). */
     boundary?: HTMLElement | null
+    surface?: 'panel' | 'picker'
   }>(),
-  { width: 'w-96', showTitle: false, align: 'center', anchor: null, side: undefined, sheet: false, boundary: null },
+  { width: 'w-96', showTitle: false, align: 'center', anchor: null, side: undefined, sheet: false, boundary: null, surface: 'panel' },
 )
 const open = defineModel<boolean>('open', { default: false })
 const phone = useIsPhone()
 const { t } = useI18n()
 const asSheet = computed(() => phone.value || props.sheet)
+const picker = computed(() => props.surface === 'picker')
 </script>
 
 <template>
@@ -54,7 +58,7 @@ const asSheet = computed(() => phone.value || props.sheet)
         </DrawerClose>
       </DrawerHeader>
       <slot name="header" />
-      <div class="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2">
+      <div :class="picker ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2' : '-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2'">
         <slot />
       </div>
       <DrawerFooter v-if="$slots.footer" class="p-0 pb-2">
@@ -72,11 +76,17 @@ const asSheet = computed(() => phone.value || props.sheet)
       :avoid-collisions="props.side === undefined"
       :collision-boundary="props.boundary ?? undefined"
       :aria-label="props.title"
-      :class="cn('flex max-h-[min(32rem,var(--reka-popover-content-available-height))] flex-col gap-2 overflow-hidden p-2', props.width)"
+      :class="
+        cn(
+          'flex max-h-[min(32rem,var(--reka-popover-content-available-height))] flex-col overflow-hidden',
+          picker ? 'max-h-[min(23.25rem,var(--reka-popover-content-available-height))] gap-0.5 rounded-md p-1.5 shadow-popover' : 'gap-2 p-2',
+          props.width,
+        )
+      "
     >
       <p v-if="props.showTitle" class="px-1 pt-1 text-sm font-semibold">{{ props.title }}</p>
       <slot name="header" />
-      <div class="min-h-0 flex-1 overflow-y-auto p-1 [scrollbar-gutter:stable]">
+      <div :class="picker ? 'min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]' : 'min-h-0 flex-1 overflow-y-auto p-1 [scrollbar-gutter:stable]'">
         <slot />
       </div>
       <div v-if="$slots.footer" class="flex justify-end gap-2 px-1 pb-1">

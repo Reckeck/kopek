@@ -18,6 +18,8 @@ export interface WalletRow {
   subtitle: string
   /** The balance in the wallet's own currency when it holds one, else in the base currency. */
   balance: string
+  /** `≈ 220 700 ₽` under a balance in another currency than the base one (board 984555); empty otherwise. */
+  baseHint: string
   icon: Component
   /** The account's colour, its parent's when it has none (Q96); tints the icon. */
   color: string | undefined
@@ -53,6 +55,7 @@ export function walletRow(node: StoreTreeNode, t: (key: string) => string, baseC
     fullName: node.path.join(' · '),
     subtitle: binding,
     balance,
+    baseHint: only && only.asset.symbol.toLowerCase() !== baseCurrency.toLowerCase() ? `≈ ${baseBalance}` : '',
     icon: storeIcon(node.store),
     color: storeColor(node.store) || undefined,
     haystack: `${node.path.join(' ')} ${binding}`.toLowerCase().trim(),

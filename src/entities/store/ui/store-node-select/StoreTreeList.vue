@@ -71,9 +71,8 @@ const isPicked = (id: string | undefined) => (id === undefined ? false : props.c
         v-if="group.purpose"
         :class="
           cn(
-            'sticky z-sticky flex h-8 items-center justify-between gap-3 px-1.5 text-xs font-medium text-muted-foreground',
-            // The popover's scroller has a 4 px inset on top: the heading sticks over it, so no row peeks out above.
-            props.phone ? 'top-0 bg-card' : '-top-1 bg-popover',
+            'sticky top-0 z-sticky flex h-8 items-center justify-between gap-3 px-1.5 text-xs font-medium text-muted-foreground',
+            props.phone ? 'bg-card' : 'bg-popover',
           )
         "
       >
