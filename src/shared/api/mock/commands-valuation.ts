@@ -2,6 +2,7 @@
 
 import { resolve } from './core'
 import type { MockCommands } from './core'
+import { mockPurchaseOf } from './property-purchase'
 import { mockOwnPositions, mockStore } from './tree'
 
 const valuations: Valuation[] = []
@@ -22,10 +23,18 @@ function propertyValueOf(storeId: string, position: StorePosition): PropertyValu
   const points = valuations
     .filter((row) => row.store_id === storeId && row.asset_key === key)
     .sort((left, right) => left.date.localeCompare(right.date))
-  const buyPrice = position.avg_cost ?? info.purchase_price
-  const purchase: PropertyPurchase | null = buyPrice
-    ? { date: info.purchased_at ?? today(), unit_price: buyPrice, currency: 'usd', from_operation: !!position.avg_cost }
-    : null
+  const bought = mockPurchaseOf(storeId)
+  const buyPrice = bought?.unit_price ?? position.avg_cost ?? info.purchase_price
+  const purchase: PropertyPurchase | null =
+    bought ??
+    (buyPrice
+      ? {
+          date: info.purchased_at ?? today(),
+          unit_price: buyPrice,
+          currency: 'usd',
+          from_operation: !!position.avg_cost,
+        }
+      : null)
   const last = points.at(-1)
   const price = last?.unit_price ?? position.price_base
   const change = purchase && price ? Number(price) - Number(purchase.unit_price) : null

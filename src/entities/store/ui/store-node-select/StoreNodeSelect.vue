@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { type Component, computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, ChevronRight, CreditCard } from 'lucide-vue-next'
+import { ChevronDown, CreditCard } from 'lucide-vue-next'
 
 import { formatMoney } from '@/shared/lib/format'
 import { storeIcon } from '@/shared/lib/store-icons'
+import { storeColorById, tintStyle } from '@/shared/lib/store-tint'
 import { useIsPhone } from '@/shared/lib/phone'
 import { useSettingsStore } from '@/shared/store/settings'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
+import { SettingRow } from '@/shared/ui/setting-row'
 
 import { checkedStores, toggleStore } from '../../lib/multi-scope'
 import { walletRow } from '../../lib/wallet-option'
@@ -65,8 +67,26 @@ const props = withDefaults(
     sectionTitle?: string
     /** Picked in the `#section` instead of a wallet: its name, round mark and a note on the right of a `plate`. */
     other?: { name: string; icon: Component; note?: string } | null
+    /** Per wallet id: a note after the name, a reason it cannot be picked (shown disabled), a balance of its own. */
+    marks?: Record<string, { note?: string; disabled?: string; balance?: string }>
+    /** `false`: one tree in the order of `nodes`, not split by purpose (the merge picker, Q102). */
+    byPurpose?: boolean
+    /** The desktop popover stays inside this element (a dialog's body) instead of the window. */
+    boundary?: HTMLElement | null
   }>(),
-  { variant: 'field', placeholder: undefined, caption: undefined, emptyLabel: undefined, rowLabel: '', prefix: '', multiple: false, other: null },
+  {
+    variant: 'field',
+    placeholder: undefined,
+    caption: undefined,
+    emptyLabel: undefined,
+    rowLabel: '',
+    prefix: '',
+    multiple: false,
+    other: null,
+    marks: undefined,
+    byPurpose: true,
+    boundary: null,
+  },
 )
 const model = defineModel<string>({ default: '' })
 const scope = defineModel<StoreScope>('scope', { default: () => ({ store_ids: [], include_children: true }) })
@@ -86,8 +106,9 @@ const entries = computed(() =>
     purpose: node.store.purpose,
     base: node.subtree_base,
     path: node.path,
-    row: walletRow(node, t, settings.baseCurrency),
+    row: { ...walletRow(node, t, settings.baseCurrency), ...props.marks?.[node.store.id] },
     kindIcon: storeIcon({ kind: node.store.kind, sub_type: null }),
+    parentColor: storeColorById(node.store.parent_id) || undefined,
   })),
 )
 /** One wallet: the picked one; several: the only one named, if one. */
@@ -95,13 +116,17 @@ const single = computed(() => (props.multiple ? (scope.value.store_ids.length ==
 const current = computed(() => entries.value.find((entry) => entry.row.id === single.value)?.row)
 /** What the trigger draws: the picked wallet, or the `#section`'s pick. */
 const shownPick = computed(() =>
-  current.value ? { icon: current.value.icon, note: current.value.balance } : props.other ? { icon: props.other.icon, note: props.other.note ?? '' } : null,
+  current.value
+    ? { icon: current.value.icon, note: current.value.balance, color: current.value.color }
+    : props.other
+      ? { icon: props.other.icon, note: props.other.note ?? '', color: undefined }
+      : null,
 )
 const checked = computed(() => (props.multiple ? checkedStores(props.nodes, scope.value) : null))
 /** What the list marks as picked: one id, or with several wallets `''` («all» ticked) and no single line otherwise. */
 const listPicked = computed(() => (props.multiple ? (scope.value.store_ids.length ? null : '') : model.value))
 const groups = computed(() =>
-  walletTreeGroups(entries.value).map((group) => ({
+  walletTreeGroups(entries.value, props.byPurpose).map((group) => ({
     ...group,
     // money: plain — the total on the right of a group heading
     totalText: formatMoney(group.total, { currency: settings.baseCurrency }),
@@ -124,7 +149,7 @@ const TRIGGER_CLASS: Record<Variant, string> = {
   plate: 'h-13 w-full justify-start gap-3 rounded-xl bg-muted px-3.5 text-left font-normal hover:bg-muted/80',
   inline: 'h-auto min-w-0 justify-start gap-3 px-1 py-1 text-left font-normal',
   chip: 'h-9 min-w-0 gap-1.5 rounded-full border border-border bg-card px-3 font-medium text-foreground hover:bg-muted',
-  row: 'h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-left font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent',
+  row: '',
 }
 const INVALID_CLASS = { field: 'border-destructive', plate: 'ring-1 ring-destructive', inline: 'text-destructive', chip: 'border-destructive', row: 'text-destructive' }
 const triggerClass = computed(() =>
@@ -157,10 +182,21 @@ function pick(id: string) {
     :title="props.title ?? props.placeholder ?? t('quickAdd.store')"
     :search-label="props.searchLabel ?? t('quickAdd.searchStore')"
     :width="POPOVER_WIDTH"
+    :boundary="props.boundary"
   >
     <template #trigger>
       <slot name="trigger">
+        <SettingRow
+          v-if="props.variant === 'row'"
+          v-bind="attrs"
+          :label="props.rowLabel || props.placeholder || ''"
+          :value="label"
+          :full="current?.fullName"
+          :muted="!shownPick && Boolean(props.rowLabel)"
+          :invalid="props.invalid"
+        />
         <Button
+          v-else
           type="button"
           :variant="props.variant === 'field' ? 'outline' : 'ghost'"
           v-bind="attrs"
@@ -169,24 +205,20 @@ function pick(id: string) {
           :aria-invalid="props.invalid || undefined"
           :class="triggerClass"
         >
-          <template v-if="props.variant === 'row'">
-            <span class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel || props.placeholder }}</span>
-            <span
-              class="ml-auto min-w-0 truncate text-right text-body font-medium"
-              :class="current || !props.rowLabel ? 'text-foreground' : 'text-muted-foreground'"
-              data-store-row-value
-            >
-              {{ label }}
-            </span>
-            <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
-          </template>
-          <component :is="shownPick.icon" v-else-if="shownPick && props.variant !== 'field'" class="size-5 shrink-0 text-muted-foreground" />
+          <component
+            :is="shownPick.icon"
+            v-if="shownPick && props.variant !== 'field'"
+            class="size-5 shrink-0"
+            :class="shownPick.color ? 'store-tint' : 'text-muted-foreground'"
+            :style="tintStyle(shownPick.color)"
+            :data-store-color="shownPick.color"
+          />
           <CreditCard v-else-if="props.variant === 'chip'" class="size-5 shrink-0 text-muted-foreground" />
           <span v-if="props.variant === 'inline'" class="grid min-w-0">
             <span class="truncate text-sm font-medium">{{ label }}</span>
             <span v-if="captionText" class="truncate text-xs text-muted-foreground">{{ captionText }}</span>
           </span>
-          <span v-else-if="props.variant !== 'row'" class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && shownPick && 'text-base font-medium'">
+          <span v-else class="min-w-0 flex-1 truncate" :class="props.variant === 'plate' && shownPick && 'text-base font-medium'">
             {{ label }}
           </span>
           <span v-if="shownPick && props.variant === 'plate'" class="shrink-0 text-sm text-muted-foreground tabular-nums">

@@ -1,0 +1,12 @@
+{
+  "utilityRates.question": "Apply from which month?",
+  "utilityRates.hint": "Bills before that month and operations already booked stay as they are.",
+  "utilityRates.next": "From the {month} bill",
+  "utilityRates.pick": "Pick a month",
+  "utilityRates.tariffFrom": "Tariff from the {month} bill:",
+  "utilityRates.amountFrom": "Amount from the {month} bill:",
+  "utilityRates.before": "before that",
+  "utilityRates.byFormula": "by formula",
+  "whatsNew.utility-rates.title": "A tariff changes from its own month",
+  "whatsNew.utility-rates.from": "Changed a utility's tariff, formula or amount? The app asks which month it applies from: earlier bills and booked operations stay as they were. The item shows the history: «Tariff from the March 2026 bill: 6.5 ฿; before that 6 ฿»."
+}

@@ -81,6 +81,7 @@ describe('toPaceDay', () => {
       notices: [],
       lead_category: 'cafe',
       lead_kind: null,
+      shared: [],
     } satisfies CalendarDay
     expect(toPaceDay(calendarDay)).toEqual({
       date: '2026-11-01',

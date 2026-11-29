@@ -3,6 +3,7 @@ import { onMounted, onUpdated, useId, useSlots, useTemplateRef, watch } from 'vu
 
 import { Field, FieldDescription, FieldError } from '@/shared/ui/field'
 import { Label } from '@/shared/ui/label'
+import { PropertyInfo } from '@/shared/ui/property-info'
 
 import type { FormFieldProps } from './form-field.types'
 
@@ -21,6 +22,7 @@ const props = withDefaults(defineProps<FormFieldProps>(), {
   required: false,
   error: undefined,
   hint: undefined,
+  info: undefined,
 })
 
 /**
@@ -38,7 +40,8 @@ const CONTROL = 'input:not([type="hidden"]), textarea, select, [role="combobox"]
 function link() {
   const box = root.value?.$el
   if (!box) return
-  const control = (props.for && box.querySelector(`#${CSS.escape(props.for)}`)) || box.querySelector(CONTROL)
+  const own = [...box.querySelectorAll(CONTROL)].find((element) => !element.closest('[data-property-info]'))
+  const control = (props.for && box.querySelector(`#${CSS.escape(props.for)}`)) || own
   if (!control) return
   if (props.error) control.setAttribute('aria-invalid', 'true')
   else control.removeAttribute('aria-invalid')
@@ -52,7 +55,8 @@ watch(() => [props.error, props.hint], link, { flush: 'post' })
 
 <template>
   <Field ref="root" class="content-start gap-1.5" :data-invalid="props.error ? 'true' : undefined">
-    <Label v-if="props.label" :for="props.for" :required="props.required">{{ props.label }}</Label>
+    <PropertyInfo v-if="props.label && props.info" :label="props.label" :info="props.info" :for="props.for" :required="props.required" />
+    <Label v-else-if="props.label" :for="props.for" :required="props.required">{{ props.label }}</Label>
     <slot name="label" />
     <slot />
     <FieldError v-if="props.error" :id="messageId" class="text-xs">{{ props.error }}</FieldError>

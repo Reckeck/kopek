@@ -80,7 +80,7 @@ test('a salary from a new employer books its income from that contact', async ({
   )
 
   // Q62b/Q82: a back-dated run from a start leaves the questions «Записать?»; answered «да», one books the income on its day.
-  await cardMenu(app, '^Запустить задним числом')
+  await cardMenu(app, '^Задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
   await app.waitFor(`return document.querySelector('[data-backdate-days]') !== null`, 'the paydays to ask for')
   await app.click('button[form="automation-backdate-form"]')

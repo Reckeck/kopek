@@ -24,6 +24,8 @@ export interface BulkMove {
   ids: string[]
   storeId: string
   name: string
+  /** Picked operations left where they are: transfers, exchanges, reconciles. */
+  skipped?: number
 }
 
 /**
@@ -70,8 +72,11 @@ export function useTransactionBulk(onDone: () => void) {
     onSuccess: refresh,
     meta: {
       error: 'bulk.moveFailed',
-      success: (_data, change) =>
-        counted('bulk.moved', (change as BulkMove).ids.length, { name: (change as BulkMove).name }),
+      success: (_data, change) => {
+        const { ids, name, skipped = 0 } = change as BulkMove
+        const moved = counted('bulk.moved', ids.length, { name })
+        return skipped ? `${moved} · ${counted('bulk.movedSkipped', skipped)}` : moved
+      },
       undo: (data) => call('move_transactions', { changes: data as TxStore[] }),
     },
   })

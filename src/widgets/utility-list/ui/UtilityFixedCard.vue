@@ -36,6 +36,7 @@ function subtitle(item: UtilityItem) {
         v-for="item in view.fixed.value"
         :key="item.id"
         :to="link({ item: item.id })"
+        :backdate="link({ backdate: item.id })"
         :title="item.name"
         :subtitle="subtitle(item)"
         :icon="House"

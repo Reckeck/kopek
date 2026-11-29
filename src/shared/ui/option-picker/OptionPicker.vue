@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, ChevronDown, ChevronRight } from 'lucide-vue-next'
+import { Check, ChevronDown } from 'lucide-vue-next'
 
 import { useResetAfterClose } from '@/shared/lib/close-reset'
 import { cn } from '@/shared/lib/utils'
 import { PickerSearch } from '@/shared/ui/picker-search'
 import { AdaptivePanel } from '@/shared/ui/adaptive-panel'
 import { Button } from '@/shared/ui/button'
+import { SettingRow } from '@/shared/ui/setting-row'
 
 import type { OptionPickerProps, PickerOption } from './option-picker.types'
 
@@ -59,23 +60,16 @@ function pick(value: string) {
 <template>
   <AdaptivePanel v-model:open="open" :title="props.title" overlay="option-picker" width="w-(--reka-popover-trigger-width) min-w-64">
     <template #trigger>
-      <Button
+      <SettingRow
         v-if="row"
-        type="button"
-        variant="ghost"
         v-bind="attrs"
         data-slot="option-picker"
+        :label="props.label"
+        :value="current?.label ?? props.placeholder ?? ''"
+        :muted="!current"
+        :invalid="props.invalid"
         :disabled="props.disabled"
-        :aria-invalid="props.invalid || undefined"
-        :class="cn('h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-sm font-normal hover:bg-transparent',
-          'active:bg-transparent data-[state=open]:bg-transparent', attrs.class as string)"
-      >
-        <span class="shrink-0 text-muted-foreground">{{ props.label }}</span>
-        <span class="ml-auto min-w-0 truncate text-right font-medium" :class="!current && 'text-muted-foreground'">
-          {{ current?.label ?? props.placeholder ?? '' }}
-        </span>
-        <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
-      </Button>
+      />
       <Button
         v-else-if="props.variant === 'chip'"
         type="button"

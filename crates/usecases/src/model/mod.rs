@@ -101,8 +101,8 @@ pub mod planning {
         CalcScenario, CategorizationRule, EmergencyFund, Envelope, EnvelopeMove, Goal, HealthColor,
         HealthReasonCode, HealthSnapshot, MeterReading, PriceAlert, RejectReason, Reminder,
         ReminderPay, ReminderRepeat, ReminderSource, ReminderSourceKind, RepeatUnit,
-        ScenarioSource, Schedule, TransactionDraft, UtilityItem, UtilityKind, WorkdayShift,
-        describe_reject, draft_to_transaction,
+        ScenarioSource, Schedule, TransactionDraft, UtilityItem, UtilityKind, UtilityRate,
+        WorkdayShift, describe_reject, draft_to_transaction,
     };
 }
 

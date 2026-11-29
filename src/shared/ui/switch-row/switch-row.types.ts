@@ -9,4 +9,6 @@ export interface SwitchRowProps {
   plain?: boolean
   /** Extra classes of the name, e.g. a larger size in a settings card. */
   labelClass?: string
+  /** What the setting means (an ⓘ beside the name, Q95). */
+  info?: string
 }

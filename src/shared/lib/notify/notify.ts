@@ -9,7 +9,8 @@ import type { NotifyOptions } from './notify.types'
 const REPEAT_WINDOW_MS = 1500
 const recent = new Map<string, number>()
 
-const translate = (key: string): string => i18n.global.t(key)
+const translate = (key: string, params?: Record<string, unknown>): string =>
+  params ? i18n.global.t(key, params) : i18n.global.t(key)
 
 /** An i18n key becomes its text; anything that is not a known key is shown as it is. */
 export function textOf(keyOrText: string): string {

@@ -12,6 +12,8 @@ export const AUTOMATIONS_TOURS: Record<string, TourStep[]> = {
   'money-utilities': [
     { target: 'utilities-bill', key: 'utilitiesScreen.tour.bill', side: 'bottom' },
     { target: 'utilities-open', key: 'propertyUtilities.tour.open', side: 'bottom' },
+    // Q93b: «За прошлые месяцы…»; shown only while its sheet is open.
+    { target: 'utility-backdate', key: 'utilityBackdate.tour', side: 'top' },
   ],
   'money-payments-calendar': [
     { target: 'payments-month', key: 'paymentsCalendar.tour.month', side: 'bottom' },

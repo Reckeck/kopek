@@ -16,7 +16,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { useIsPhone } from '@/shared/lib/phone'
 
 /**
- * `?new=blank` opens `New automation`. What the wizard does not make itself opens in its own
+ * `?new=blank` opens `New automation` (`&store=<id>`: on that wallet, an account's «Создать для этого счёта»). What the wizard does not make itself opens in its own
  * form: a reminder, a price alert, a scheme on the canvas, a ready-made start by its `?new=`.
  * `?edit=<id>` opens an automation's form, `?card=<id>` its card. Step 2 gets the operation
  * form from here: the wizard's feature cannot import it.
@@ -31,7 +31,7 @@ const without = (key: string) => void router.replace({ query: { ...route.query, 
 const wizardOpen = computed({
   get: () => route.query.new === 'blank',
   set: (open: boolean) => {
-    if (!open && route.query.new === 'blank') without('new')
+    if (!open && route.query.new === 'blank') void router.replace({ query: { ...route.query, new: undefined, store: undefined } })
   },
 })
 
@@ -92,7 +92,7 @@ function handoff(to: WizardHandoff) {
 </script>
 
 <template>
-  <AutomationWizard v-model:open="wizardOpen" @handoff="handoff">
+  <AutomationWizard v-model:open="wizardOpen" :store="typeof route.query.store === 'string' ? route.query.store : null" @handoff="handoff">
     <template #operation="{ storeId, nodes, initial, formKey, bind, submit, changeStore }">
       <TemplateFields :key="formKey" :ref="bind" :store-id="storeId" :initial="initial" @submit="submit">
         <template #store>

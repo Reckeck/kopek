@@ -80,3 +80,34 @@ test('a new rate from a day joins the history, and the auto-accrual switch saves
     'auto-accrual on',
   )
 })
+
+// Owner Q95: «Сделай календарём» — a deposit's «Закрывается» is a day from the calendar (12 months by default, quick
+// terms inside), stored as the whole months from «Открыт»; the term reads under the day.
+test('«Вклад» closes 12 months after «Открыт» by default, «24 мес.» in the calendar stores 24 months', async ({
+  app,
+}) => {
+  await app.unlock()
+  const id = await bank(app, 'Q95 bank')
+  await app.at(`/stores/${id}`, { width: 1280 })
+  await app.click('[data-account-action="sub-account"]')
+  await app.waitFor(`return document.querySelector('[data-new-sub-account]') !== null`, 'the new sub-account form')
+  await app.click('[data-new-sub-account-template]')
+  await app.clickText('[data-overlay="option-picker"] button', '^Deposit')
+  await app.waitFor(`return document.querySelector('[data-deposit-closes]') !== null`, '«Закрывается»')
+  expect(await app.exists('#new-sub-account-months')).toBe(false)
+  expect(await app.text('[data-deposit-closes] [data-date-row-hint]')).toContain('1 year')
+  await app.type('#new-sub-account-name', 'Q95 deposit')
+  await app.type('#new-sub-account-rate', '17')
+  await app.click('#new-sub-account-closes')
+  await app.waitFor(`return document.querySelector('[data-date-presets]') !== null`, 'the quick terms')
+  await app.clickText('[data-date-presets] button', '^24')
+  await app.waitFor(`return document.querySelector('[data-date-presets]') === null`, 'the calendar closed')
+  expect(await app.text('[data-deposit-closes] [data-date-row-hint]')).toMatch(/2 year/)
+  await app.screenshot('q95-new-deposit-1280')
+  await app.click('[data-overlay="new-sub-account"] [data-form-dialog-submit]')
+  await app.waitFor(`return document.querySelector('[data-overlay="new-sub-account"]') === null`, 'the form closed')
+  const months = await app.page.eval<number | null>(
+    `${CALL} return (await call('list_stores')).find((store) => store.name === 'Q95 deposit')?.deposit?.term_months ?? null`,
+  )
+  expect(months).toBe(24)
+})

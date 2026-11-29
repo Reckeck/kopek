@@ -9,6 +9,7 @@ import type { MockCommands } from './core'
 import { mockFilterTxs, mockStores } from './demo'
 import { mockHistory, mockNetWorth, mockSummary } from './market'
 import { mockInvestments } from './investments'
+import { mockStoreHistory } from './store-history'
 import { mockAncestors, mockExploreCtx, mockOverview, mockOwnPositions, mockStore } from './tree'
 import { prepareEnvelopeDelete } from './planning/distribution'
 import { goals } from './planning/state'
@@ -242,8 +243,8 @@ export const overviewCommands: MockCommands = {
     }
     return resolve(rows)
   },
-  get_store_history: (_call) => {
-    return resolve(mockHistory)
+  get_store_history: ({ args }) => {
+    return resolve(mockStoreHistory(String(args?.storeId ?? ''), args?.baseCurrency ? String(args.baseCurrency) : null))
   },
   get_store_pnl: (_call) => {
     return resolve({ total_base: '1234.56', fees_base: '4.5', legs: [] })

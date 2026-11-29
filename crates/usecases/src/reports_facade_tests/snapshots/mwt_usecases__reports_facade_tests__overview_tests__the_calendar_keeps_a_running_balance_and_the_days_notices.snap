@@ -25,7 +25,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": "salary",
-      "lead_kind": "topup"
+      "lead_kind": "topup",
+      "shared": []
     },
     {
       "date": "2026-03-02",
@@ -39,7 +40,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-03",
@@ -53,7 +55,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": "utilities",
-      "lead_kind": "payment"
+      "lead_kind": "payment",
+      "shared": []
     },
     {
       "date": "2026-03-04",
@@ -67,7 +70,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": "utilities",
-      "lead_kind": "payment"
+      "lead_kind": "payment",
+      "shared": []
     },
     {
       "date": "2026-03-05",
@@ -89,7 +93,8 @@ expression: month
         }
       ],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-06",
@@ -103,7 +108,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-07",
@@ -117,7 +123,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-08",
@@ -131,7 +138,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-09",
@@ -145,7 +153,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-10",
@@ -159,7 +168,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-11",
@@ -173,7 +183,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-12",
@@ -187,7 +198,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-13",
@@ -201,7 +213,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-14",
@@ -215,7 +228,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-15",
@@ -229,7 +243,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-16",
@@ -243,7 +258,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-17",
@@ -257,7 +273,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-18",
@@ -271,7 +288,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-19",
@@ -285,7 +303,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": "groceries",
-      "lead_kind": "payment"
+      "lead_kind": "payment",
+      "shared": []
     },
     {
       "date": "2026-03-20",
@@ -299,7 +318,8 @@ expression: month
       "forecast": false,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-21",
@@ -313,7 +333,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-22",
@@ -327,7 +348,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-23",
@@ -341,7 +363,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-24",
@@ -355,7 +378,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-25",
@@ -369,7 +393,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-26",
@@ -383,7 +408,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-27",
@@ -397,7 +423,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-28",
@@ -411,7 +438,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-29",
@@ -425,7 +453,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-30",
@@ -439,7 +468,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     },
     {
       "date": "2026-03-31",
@@ -453,7 +483,8 @@ expression: month
       "forecast": true,
       "notices": [],
       "lead_category": null,
-      "lead_kind": null
+      "lead_kind": null,
+      "shared": []
     }
   ],
   "upcoming": []

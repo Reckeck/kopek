@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/button'
 import { FormDialog } from '@/shared/ui/form-dialog'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
+import { InfoRow } from '@/shared/ui/info-row'
 import { OptionPicker } from '@/shared/ui/option-picker'
 
 import { emptyTermsDraft, type SubAccountDraft, subAccountInput, subAccountTerms, takesCurrency } from '../lib/sub-account'
@@ -95,16 +96,17 @@ const QUIET = 'focus-visible:border-foreground focus-visible:ring-0 focus-visibl
         />
       </FormField>
       <div class="grid">
-        <OptionPicker
-          v-model="subType"
-          variant="row"
-          :class="ROW"
-          :label="t('subAccount.template')"
-          :title="t('subAccount.template')"
-          :options="options"
-          :invalid="Boolean(form.error('subType'))"
-          data-new-sub-account-template
-        />
+        <InfoRow :label="t('subAccount.template')" :info="props.parent.kind === 'bank' ? t('depositInfo.template') : undefined">
+          <OptionPicker
+            v-model="subType"
+            variant="row"
+            label=""
+            :title="t('subAccount.template')"
+            :options="options"
+            :invalid="Boolean(form.error('subType'))"
+            data-new-sub-account-template
+          />
+        </InfoRow>
         <p v-if="form.error('subType')" class="pt-1 text-xs text-destructive" role="alert">{{ form.error('subType') }}</p>
         <CurrencyPicker v-if="takesCurrency(template)" v-model="draft.currency" label="" :kinds="['fiat']">
           <template #trigger="{ open: openPicker }">

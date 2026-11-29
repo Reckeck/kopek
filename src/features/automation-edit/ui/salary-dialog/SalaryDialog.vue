@@ -18,7 +18,7 @@ import { PLANNING_KEYS } from '@/shared/lib/planning'
 import { flattenStoreTree, withoutLoyalty } from '@/shared/lib/store-tree'
 import { useSettingsStore } from '@/shared/store/settings'
 
-import { SALARY_SHARE_PCT, defaultBonus, defaultPayout, salaryInput, type SalaryPayout } from '../../lib/salary-plan'
+import { SALARY_SHARE_PCT, defaultBonus, defaultPayout, missingQuarterMonth, salaryInput, type SalaryPayout } from '../../lib/salary-plan'
 import SalaryPayoutCard from './SalaryPayoutCard.vue'
 
 /**
@@ -111,6 +111,7 @@ const form = useFormValidation(
     for (const { payout, at } of shown.value) {
       rules[`name${at}`] = required(payout.name)
       rules[`amount${at}`] = positiveAmount(payout.amount)
+      if (missingQuarterMonth(payout)) rules[`quarter${at}`] = t('salary.quarterMonthRequired')
     }
     return rules
   },
@@ -184,6 +185,7 @@ const save = useMutation({
           :id-prefix="`salary-${BONUS}`"
           :name-error="form.error(`name${BONUS}`)"
           :amount-error="form.error(`amount${BONUS}`)"
+          :quarter-error="form.error(`quarter${BONUS}`)"
           @update:model-value="setPayout(BONUS, $event)"
         />
       </div>

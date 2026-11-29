@@ -3,13 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
-import { CurrencyPicker, Money } from '@/entities/currency'
+import { Money, MoneyInput } from '@/entities/currency'
 import { AssetInput, resolveTicker } from '@/entities/asset'
 import { FormField } from '@/shared/ui/form-field'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { AmountKeypad } from '@/shared/ui/amount-keypad'
-import { KeypadAmount } from '@/shared/ui/keypad-amount'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { positiveAmount, required, useEditBase, useFormValidation } from '@/shared/lib/form'
@@ -41,7 +40,7 @@ const REPEATS = [
   { value: 'every', label: 'alert.everyChip' },
 ] as const
 const phone = useIsPhone()
-const pad = ref<InstanceType<typeof KeypadAmount>>()
+const pad = ref<InstanceType<typeof MoneyInput>>()
 
 const asset = ref<AssetRef | null>(null)
 /** The asset came with the dialog (an alert being edited, a preset, an asset page): it is the title, not a field. */
@@ -154,17 +153,18 @@ const save = useMutation({
         </ToggleGroupItem>
       </ToggleGroup>
       <FormField for="alert-price" :error="form.error('price') ?? form.error('currency')">
-        <KeypadAmount
+        <MoneyInput
           id="alert-price"
           ref="pad"
-          v-model="price"
+          v-model:amount="price"
+          v-model:currency="currency"
+          keypad
           :size="phone ? 'hero' : 'box'"
+          :kinds="['fiat', 'crypto']"
           :invalid="Boolean(form.error('price'))"
           :aria-label="t('alert.level')"
           :class="phone && '[&_input]:text-hero [&_input]:text-center'"
-        >
-          <template #suffix><CurrencyPicker id="alert-currency" v-model="currency" label="" chip /></template>
-        </KeypadAmount>
+        />
       </FormField>
       <p v-if="current !== null" class="text-center text-sm text-muted-foreground" data-alert-now>
         <i18n-t keypath="alert.now">

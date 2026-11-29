@@ -53,6 +53,7 @@ async function insert(word: string) {
   field?.focus()
   field?.setSelectionRange(caret, caret)
 }
+const units = computed(() => t('utilityEdit.units').split(', '))
 const zoneOptions = computed(() => ZONE_COUNTS.map((count) => ({ value: count, label: t(`utilityEdit.zoneCount.${count}`) })))
 const modeOptions = computed(() => [
   { value: 'tariff', label: t('utilitiesScreen.item.byTariff') },
@@ -66,37 +67,50 @@ const INLINE = 'h-9 w-32 border-transparent bg-transparent text-right shadow-non
 </script>
 
 <template>
-  <ItemRow for="utility-unit" :label="t('utilities.unit')" required :error="form.error('unit')">
-    <Input id="utility-unit" v-model="unit" :class="INLINE" placeholder="—" />
+  <ItemRow for="utility-unit" :label="t('utilities.unit')" required :error="form.error('unit')" :info="t('utilityEdit.info.unit')">
+    <Input id="utility-unit" v-model="unit" :class="INLINE" :placeholder="t('utilityEdit.unitPlaceholder')" autocomplete="off" />
   </ItemRow>
-  <div class="border-b border-border" :data-invalid="form.invalidAttr('zones')">
+  <fieldset class="m-0 flex min-w-0 flex-wrap items-center justify-end gap-1.5 border-0 border-b border-border p-0 py-2" data-utility-units>
+    <legend class="sr-only">{{ t('utilityEdit.unitPick') }}</legend>
+    <Button
+      v-for="choice in units"
+      :key="choice"
+      type="button"
+      variant="outline"
+      size="sm"
+      class="h-7 px-2 text-xs font-normal touch-hit"
+      :aria-pressed="unit.trim() === choice"
+      @click="unit = choice"
+    >
+      {{ choice }}
+    </Button>
+  </fieldset>
+  <ItemRow for="utility-zones" :label="t('utilitiesScreen.item.zones')" :error="form.error('zones')" :info="t('utilityEdit.info.zones')">
     <OptionPicker
+      id="utility-zones"
       :model-value="zoneCount ?? ''"
-      variant="row"
-      :label="t('utilitiesScreen.item.zones')"
       :title="t('utilitiesScreen.item.zones')"
       :options="zoneOptions"
+      class="h-9 w-40"
       @update:model-value="onZones"
     />
-    <p v-if="form.error('zones')" class="pb-1 text-right text-xs text-destructive" role="alert">{{ form.error('zones') }}</p>
-  </div>
-  <ItemRow for="utility-tariff" :label="t('utilityEdit.tariff')" :required="meterMode === 'tariff'" :error="form.error('tariff')">
+  </ItemRow>
+  <ItemRow
+    for="utility-tariff"
+    :label="t('utilityEdit.tariff')"
+    :required="meterMode === 'tariff'"
+    :error="form.error('tariff')"
+    :info="t('utilityEdit.info.tariff')"
+  >
     <AmountInput id="utility-tariff" v-model="tariff" placeholder="0" :class="['w-32 border-transparent shadow-none hover:border-input', '[&_input]:text-right']">
       <template #suffix><span class="pe-2 text-sm">{{ currencySymbol(currency) }}</span></template>
     </AmountInput>
   </ItemRow>
-  <div class="border-b border-border" data-utility-mode>
-    <OptionPicker
-      :model-value="meterMode"
-      variant="row"
-      :label="t('utilitiesScreen.item.sum')"
-      :title="t('utilitiesScreen.item.sum')"
-      :options="modeOptions"
-      @update:model-value="onMode"
-    />
-  </div>
+  <ItemRow for="utility-mode" :label="t('utilitiesScreen.item.sum')" :info="t('utilityEdit.info.sum')" data-utility-mode>
+    <OptionPicker id="utility-mode" :model-value="meterMode" :title="t('utilitiesScreen.item.sum')" :options="modeOptions" class="h-9 w-40" @update:model-value="onMode" />
+  </ItemRow>
   <template v-if="meterMode === 'formula'">
-    <ItemRow for="utility-formula" :label="t('utilities.formula')" required :error="form.error('formula')">
+    <ItemRow for="utility-formula" :label="t('utilities.formula')" required :error="form.error('formula')" :info="t('utilityEdit.info.formula')">
       <Input id="utility-formula" v-model="formula" class="h-9 w-48 text-right" :placeholder="t('utilities.formulaPlaceholder')" autocomplete="off" spellcheck="false" />
     </ItemRow>
     <div class="flex flex-wrap items-center gap-1.5 py-2" data-formula-names>

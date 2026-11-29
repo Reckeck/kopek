@@ -1,0 +1,6 @@
+{
+  "bulk.movedSkipped.one": "{count} transfer or exchange stayed on its account",
+  "bulk.movedSkipped.other": "{count} transfers, exchanges and reconciles stayed on their accounts",
+  "bulk.movedSkipped.few": "{count} transfers, exchanges and reconciles stayed on their accounts",
+  "bulk.movedSkipped.many": "{count} transfers, exchanges and reconciles stayed on their accounts"
+}

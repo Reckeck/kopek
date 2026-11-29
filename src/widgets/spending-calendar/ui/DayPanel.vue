@@ -15,12 +15,14 @@ import { SectionState } from '@/shared/ui/section-state'
 
 import { weekdayIndex, weekdayRatio } from '../lib/day-heat'
 import CalendarAhead from './CalendarAhead.vue'
+import DayShares from './DayShares.vue'
 
 /**
  * The chosen day in the calendar's panel (boards 375046 and 409200 in one, owner 27.11: no separate day page):
  * «Суббота, 14 ноября», what it spent, how that compares with the usual day of its weekday and the day's limit, what
  * each day may still spend («можно 802 ›», the month's rest); a day ahead lists what is planned on it; then
- * «Операции дня 3 ›» (the list cut to the day) and the day's operations, cut by the list's filters.
+ * «Операции дня 3 ›» (the list cut to the day) and every operation of the day, like the cell counts them (`tx_count`,
+ * Q101: no list filter), then my shares of shared events the day spent with no operation of mine.
  */
 const props = defineProps<{
   date: string
@@ -30,7 +32,6 @@ const props = defineProps<{
   transactions: Transaction[] | undefined
   loading: boolean
   error: unknown
-  filter?: TxFilter
 }>()
 const emit = defineEmits<{ retry: [] }>()
 const { t } = useI18n()
@@ -59,9 +60,10 @@ const compare = computed(() => {
   return t('dayScreen.usual', { weekday })
 })
 const rows = computed(() => props.transactions ?? [])
+const shares = computed(() => props.day?.shared ?? [])
 
 function openList() {
-  const filter = emptyTxFilter({ ...(props.filter ?? {}), from: props.date, to: props.date })
+  const filter = emptyTxFilter({ from: props.date, to: props.date })
   void router.push({ name: 'transactions', query: txFilterToQuery(filter) })
 }
 </script>
@@ -93,11 +95,20 @@ function openList() {
         <span class="text-base font-medium">{{ t('dayScreen.ops') }}</span>
         <span class="flex items-center gap-1 text-sm text-muted-foreground tabular-nums">{{ rows.length }}<ChevronRight class="size-4" /></span>
       </Button>
-      <SectionState :loading="props.loading" :error="props.error" :empty="!rows.length" :empty-title="t('calendar.dayEmpty')" compact :rows="3" @retry="emit('retry')">
+      <SectionState
+        :loading="props.loading"
+        :error="props.error"
+        :empty="!rows.length && !shares.length"
+        :empty-title="t('calendar.dayEmpty')"
+        compact
+        :rows="3"
+        @retry="emit('retry')"
+      >
         <div class="divide-y divide-border">
           <TransactionRow v-for="tx in rows" :key="txId(tx)" class="px-4" :tx="tx" :dated="false" openable @open="openTxDetails(tx, rows)" />
         </div>
       </SectionState>
+      <DayShares v-if="shares.length && !props.loading" :shares="shares" :currency="currency" />
     </template>
   </div>
 </template>

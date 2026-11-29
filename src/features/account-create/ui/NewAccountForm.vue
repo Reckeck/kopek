@@ -5,35 +5,43 @@ import { ChevronRight } from 'lucide-vue-next'
 
 import { CurrencyPicker, currencyName } from '@/entities/currency'
 import { fiatRef } from '@/shared/lib/asset-ref'
+import { localDay } from '@/shared/lib/datetime'
 import { required, useFormValidation } from '@/shared/lib/form'
 import { currencySymbol } from '@/shared/lib/format'
 import { useSettingsStore } from '@/shared/store/settings'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { Button } from '@/shared/ui/button'
+import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormField } from '@/shared/ui/form-field'
+import { InfoRow } from '@/shared/ui/info-row'
 import { Input } from '@/shared/ui/input'
 import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
-import { createStoreInput, type NewAccountDraft, type NewAccountKindInfo } from '../lib/account-kinds'
+import { createStoreInput, type NewAccountDraft, type NewAccountKindInfo, openingDayError } from '../lib/account-kinds'
 import { useNewProperty } from '../model/use-new-property'
 import NewPropertyFields from './NewPropertyFields.vue'
+import NewPropertyPurchase from './NewPropertyPurchase.vue'
 
 /**
  * «Новый счёт — details» (boards 388875, 1024607): the name, how much is there now (0 is fine — a reconcile fixes it
  * later), the currency, the group and whether it counts in «Можно потратить» — the same thing as the everyday group,
  * so the switch moves the account between «Повседневные» and «Накопления». Property and loans start without a sum.
+ * «На дату» (Q97) under a sum: the day it was there, so the history starts then; today by default, never ahead.
  */
 const props = defineProps<{ info: NewAccountKindInfo; pending: boolean }>()
 const emit = defineEmits<{ submit: [input: CreateStoreInput] }>()
 const { t, locale } = useI18n()
 const settings = useSettingsStore()
 
-const draft = ref<NewAccountDraft>({ name: '', amount: '', currency: settings.baseCurrency, purpose: props.info.purpose })
+const today = localDay()
+const fresh = (info: NewAccountKindInfo): NewAccountDraft => ({ name: '', amount: '', currency: settings.baseCurrency, purpose: info.purpose, at: today })
+const draft = ref<NewAccountDraft>(fresh(props.info))
 watch(
   () => props.info,
-  (info) => (draft.value = { name: '', amount: '', currency: settings.baseCurrency, purpose: info.purpose }),
+  (info) => (draft.value = fresh(info)),
 )
+const withSum = computed(() => props.info.opening && draft.value.amount.trim() !== '' && Number(draft.value.amount) !== 0)
 const currencyLabel = computed(() => {
   const name = currencyName(draft.value.currency, locale.value)
   return name.charAt(0).toUpperCase() + name.slice(1)
@@ -51,9 +59,14 @@ const everyday = computed({
 
 /** Property asks what it is and the facts of its kind (Q75); only the name is required. */
 const property = useNewProperty(() => props.info)
-const form = useFormValidation(() => ({ name: required(draft.value.name.trim(), 'required'), ...property.errors() }))
+const atError = computed(() => {
+  const key = withSum.value ? openingDayError(draft.value.at, today) : null
+  return key ? t(key) : null
+})
+const form = useFormValidation(() => ({ name: required(draft.value.name.trim(), 'required'), at: atError.value, ...property.errors() }))
 function submit(event: Event) {
-  form.submit(() => emit('submit', property.withProperty(createStoreInput(props.info, draft.value, fiatRef(draft.value.currency)))), event)
+  const input = createStoreInput(props.info, draft.value, fiatRef(draft.value.currency), today)
+  form.submit(() => emit('submit', property.withProperty(input)), event)
 }
 const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 text-body'
 const LINE = 'border-b border-border'
@@ -66,12 +79,19 @@ const ROW_FILL = 'hover:bg-transparent active:bg-transparent data-[state=open]:b
       <Input id="new-account-name" v-model="draft.name" autocomplete="off" :aria-invalid="Boolean(form.error('name')) || undefined" />
     </FormField>
     <NewPropertyFields v-if="property.on.value" v-model="property.draft.value" :error="form.error" />
+    <NewPropertyPurchase v-if="property.priced.value" v-model="property.purchase.value" v-model:currency="property.draft.value.currency" :error="form.error('purchaseFrom')" />
     <FormField v-if="props.info.opening" for="new-account-amount" :hint="t('newAccount.amountHint')">
       <AmountInput id="new-account-amount" v-model="draft.amount" size="box" placeholder="0" :calculator="false" :aria-label="t('newAccount.amount')">
         <template #suffix>{{ currencySymbol(draft.currency) }}</template>
       </AmountInput>
     </FormField>
     <div class="grid">
+      <template v-if="withSum">
+        <InfoRow :label="t('newAccount.at')" :info="t('newAccount.atInfo')" for="new-account-at" data-new-account-at>
+          <DateTimePicker id="new-account-at" v-model="draft.at" row-label="" :max="today" :invalid="Boolean(form.error('at'))" />
+        </InfoRow>
+        <p v-if="form.error('at')" class="pt-1 text-xs text-destructive" role="alert">{{ form.error('at') }}</p>
+      </template>
       <CurrencyPicker v-if="props.info.opening" v-model="draft.currency" label="" :kinds="['fiat']">
         <template #trigger="{ open }">
           <Button

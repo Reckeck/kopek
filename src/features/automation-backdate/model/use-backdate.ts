@@ -26,11 +26,21 @@ export function useMissed(id: MaybeRefOrGetter<string | null>, from: MaybeRefOrG
   })
 }
 
+/** The rule's card, for its schedule (Q86); the same key as the card's own, so an open card serves it. */
+export function useRuleCard(id: MaybeRefOrGetter<string | null>) {
+  return useQuery({
+    queryKey: computed(() => WORKFLOW_KEYS.card(toValue(id))),
+    queryFn: () => call<AutomationCard>('get_automation_card', { id: toValue(id) }),
+    enabled: computed(() => Boolean(toValue(id))),
+    // no placeholder: another rule's schedule must not show under this one's name
+  })
+}
+
 /** Undo of a back-dated run or a catch-up: its questions go, the days count as missed again. */
 const undoRuns = (reports: unknown) => call<null>('undo_backdated_runs', { runIds: runIdsOf(reports as RunReport[]) })
 
 /**
- * «Запустить задним числом…» and «Догнать пропущенные»: a question «Записать?» per day is created (nothing is booked
+ * «Задним числом…» (one action since Q88): a question «Записать?» per day is created (nothing is booked
  * until it is answered), the toast says how many and offers «Отменить». A refusal the dialog words itself (a date in the future, before the account) is shown under
  * its field; any other error goes to a toast.
  */

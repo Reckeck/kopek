@@ -2,11 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { CAPITALIZATIONS, INCOME_BRACKETS } from '@/entities/store'
+import { CAPITALIZATIONS, DepositCloseRow, DepositTopupRow, INCOME_BRACKETS } from '@/entities/store'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormField } from '@/shared/ui/form-field'
-import { Input } from '@/shared/ui/input'
+import { InfoRow } from '@/shared/ui/info-row'
 import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
@@ -14,7 +14,8 @@ import type { SubAccountTermsDraft } from '../lib/sub-account'
 
 /**
  * Q69 «Условия» of «Новый субсчёт» for a savings account, deposit or ПДС: the rate, capitalization, a deposit's opening
- * and term, a ПДС's first contribution and income, the auto-accrual. All may wait: the account's page edits them too.
+ * and the day it closes (Q95, a calendar; the core keeps whole months), a ПДС's first contribution and income, the
+ * auto-accrual, a deposit's top-up window (Q99). All may wait: the account's page edits them too. The non-obvious rows carry an ⓘ (owner, 29.11).
  */
 const props = defineProps<{ subType: SubType; errors: { rate?: string; months?: string } }>()
 const terms = defineModel<SubAccountTermsDraft>({ required: true })
@@ -36,37 +37,39 @@ const ROW = 'min-h-13 border-b border-border text-body'
 <template>
   <section class="grid gap-3" data-new-sub-account-terms>
     <h3 class="pt-1 text-sm font-medium">{{ t('depositTerms.title') }}</h3>
-    <FormField for="new-sub-account-rate" :label="t('deposit.rates')" :error="props.errors.rate" :hint="t('depositTerms.createHint')">
+    <FormField
+      for="new-sub-account-rate"
+      :label="t('deposit.rates')"
+      :info="t('depositInfo.rate')"
+      :error="props.errors.rate"
+      :hint="t('depositTerms.createHint')"
+    >
       <AmountInput id="new-sub-account-rate" v-model="terms.rate" :decimals="3" :calculator="false">
         <template #suffix>%</template>
       </AmountInput>
     </FormField>
     <div class="grid">
-      <OptionPicker
-        v-model="capitalization"
-        variant="row"
-        :class="ROW"
-        :label="t('deposit.capitalization')"
-        :title="t('deposit.capitalization')"
-        :options="capitalizations"
-      />
+      <InfoRow :label="t('deposit.capitalization')" :info="t('depositInfo.capitalization')">
+        <OptionPicker v-model="capitalization" variant="row" label="" :title="t('deposit.capitalization')" :options="capitalizations" />
+      </InfoRow>
       <template v-if="props.subType === 'deposit'">
-        <DateTimePicker v-model="terms.openedAt" :row-label="t('deposit.openedAt')" required />
+        <DateTimePicker v-model="terms.openedAt" :row-label="t('deposit.openedAt')" :class="ROW" required />
+        <DepositCloseRow id="new-sub-account-closes" v-model="terms.months" :opened-at="terms.openedAt" :invalid="Boolean(props.errors.months)" />
+        <p v-if="props.errors.months" class="pt-1 text-xs text-destructive" role="alert">{{ props.errors.months }}</p>
+        <DepositTopupRow id="new-sub-account-topup-until" v-model="terms.topupMonths" :opened-at="terms.openedAt" />
       </template>
       <template v-if="props.subType === 'pds'">
         <DateTimePicker v-model="terms.pdsFirst" :row-label="t('deposit.pds.firstContribution')" required />
         <OptionPicker v-model="bracket" variant="row" :class="ROW" :label="t('deposit.pds.bracket')" :title="t('deposit.pds.bracket')" :options="brackets" />
       </template>
     </div>
-    <FormField v-if="props.subType === 'deposit'" for="new-sub-account-months" :label="t('deposit.termMonths')" :error="props.errors.months">
-      <Input id="new-sub-account-months" v-model="terms.months" inputmode="numeric" autocomplete="off" />
-    </FormField>
     <SwitchRow
       id="new-sub-account-auto-accrue"
       v-model="terms.autoAccrue"
       plain
       :label="t('depositTerms.autoAccrue')"
       :hint="t('depositTerms.autoAccrueHint')"
+      :info="t('depositInfo.autoAccrue')"
     />
   </section>
 </template>

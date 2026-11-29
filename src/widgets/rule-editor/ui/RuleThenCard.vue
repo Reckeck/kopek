@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus } from 'lucide-vue-next'
+import { Building2, Plus, Repeat, User } from 'lucide-vue-next'
+
+import { NewContactEditor } from '@/features/contact-edit'
+import { ContactPickList } from '@/features/contact-select'
 
 import { StoreNodeSelect } from '@/entities/store'
 import { Button } from '@/shared/ui/button'
+import { useContacts } from '@/shared/api/queries'
 import { Card } from '@/shared/ui/card'
 import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
@@ -20,6 +25,28 @@ const props = defineProps<{ words: ReturnType<typeof useRuleWords>; disabled?: b
 const rule = defineModel<RuleDraft>({ required: true })
 const emit = defineEmits<{ more: [] }>()
 const { t } = useI18n()
+const contacts = useContacts()
+
+/** «Куда»: a wallet or, in the picker's «Люди и компании», a person or a company (Q87); picking one clears the other. */
+const wallet = computed({
+  get: () => rule.value.target,
+  set: (id: string) => (rule.value = { ...rule.value, target: id, targetContact: '' }),
+})
+const ICONS: Record<ContactKind, typeof User> = { person: User, company: Building2, exchanger: Repeat }
+const other = computed(() => {
+  const contact = (contacts.data.value ?? []).find((item) => item.id === rule.value.targetContact)
+  return contact ? { name: contact.name, icon: ICONS[contact.kind] } : null
+})
+function pickContact(id: string, close: () => void) {
+  rule.value = { ...rule.value, target: '', targetContact: id }
+  close()
+}
+/** «+ Новый контакт» (Q91): the picker closes, the editor opens for the typed name, the saved contact is the destination. */
+const newContact = ref<string | null>(null)
+function createContact(name: string, close: () => void) {
+  newContact.value = name
+  close()
+}
 </script>
 
 <template>
@@ -38,12 +65,31 @@ const { t } = useI18n()
           />
           <StoreNodeSelect
             v-if="rule.action === 'transfer'"
-            v-model="rule.target"
+            v-model="wallet"
             variant="row"
             :row-label="t('rule.row.target')"
             :nodes="props.words.stores.value"
             :placeholder="t('rule.pickStore')"
-          />
+            :title="t('rule.row.target')"
+            :search-label="t('quickAdd.sideSearch')"
+            :wallets-title="t('quickAdd.sideWallets')"
+            :section-title="t('quickAdd.sidePeople')"
+            :other="other"
+            data-rule-target
+          >
+            <template #section="{ search, close }">
+              <div class="grid grid-cols-[minmax(0,1fr)]" data-side-contacts="to">
+                <ContactPickList
+                  :picked="rule.targetContact"
+                  :search="search"
+                  :recent="false"
+                  creatable
+                  @pick="(id) => pickContact(id, close)"
+                  @create="(name) => createContact(name, close)"
+                />
+              </div>
+            </template>
+          </StoreNodeSelect>
           <OptionPicker
             v-else
             v-model="rule.spend"
@@ -68,5 +114,6 @@ const { t } = useI18n()
       </Button>
       <SwitchRow v-if="props.ask" id="rule-asks-inline" v-model="rule.asks" plain class="border-t border-border py-3" :label="t('rule.asks')" label-class="text-body!" />
     </fieldset>
+    <NewContactEditor v-model:name="newContact" @saved="(contact) => pickContact(contact.id, () => {})" />
   </Card>
 </template>

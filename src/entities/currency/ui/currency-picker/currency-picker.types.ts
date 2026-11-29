@@ -23,6 +23,12 @@ export interface CurrencyPickerProps {
   required?: boolean
   /** Message under the control after a failed save (see `useFormValidation`). */
   error?: string
+  /** Only these codes are offered (what an account holds); the whole catalog when omitted. */
+  only?: string[]
+  /** Codes shown first in a group of their own (what the account holds), before the favourites. */
+  preferred?: string[]
+  /** The catalog notice under the control; off when the trigger sits inside another field. */
+  notice?: boolean
 }
 
 export interface CurrencyOption {

@@ -7,7 +7,7 @@ import { txMeta } from '@/shared/lib/transactions'
 import { useStoreTree } from '@/shared/api/queries'
 import { decimalMark } from '@/shared/lib/decimal-mark'
 import { required, useFormValidation } from '@/shared/lib/form'
-import { currencySymbol, formatDateTime, formatMoney } from '@/shared/lib/format'
+import { formatDateTime, formatMoney } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
@@ -16,11 +16,12 @@ import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
 
-import { reconcileDiff, reconcileInput, reconcileLine, type ReconcileWay } from '../../lib/reconcile'
+import { MoneyInput } from '@/entities/currency'
+
+import { reconcileCurrencies, reconcileCurrency, reconcileDiff, reconcileInput, reconcileLine, type ReconcileWay } from '../../lib/reconcile'
 import { adjustmentAfter, reconcileEditPlan } from '../../lib/reconcile-edit'
 import { useReconcileEdit } from '../../model/use-reconcile-edit'
 import { useReconcileDraft, useReconcileSave } from '../../model/use-reconcile'
-import { KeypadAmount } from '@/shared/ui/keypad-amount'
 import ReconcileWays from './ReconcileWays.vue'
 
 /**
@@ -41,12 +42,22 @@ const tree = useStoreTree()
 const hasSubAccounts = computed(() =>
   flattenStoreTree(tree.data.value ?? []).some((node) => node.store.id === props.storeId && node.children.some((child) => !child.store.archived)),
 )
-const line = computed(() => reconcileLine(draft.data.value?.lines ?? [], props.currency))
+/** Which of the account's currencies is checked (Q98): cash with ₽ and ฿ picks one in the amount's own button. */
+const picked = ref(props.currency)
+const held = computed(() => reconcileCurrencies(draft.data.value?.lines ?? [], props.currency))
+const chosen = computed({
+  get: () => reconcileCurrency(held.value, picked.value),
+  set: (code: string) => {
+    picked.value = code
+  },
+})
+const line = computed(() => reconcileLine(draft.data.value?.lines ?? [], chosen.value))
 const actual = ref('')
 const way = ref<ReconcileWay>('record')
-const amount = ref<InstanceType<typeof KeypadAmount>>()
+const amount = ref<InstanceType<typeof MoneyInput>>()
 watch(open, (now) => {
   if (!now) return
+  picked.value = props.currency
   actual.value = editing.value ? adjustmentAfter(editing.value, props.currency) : ''
   way.value = editing.value ? 'adjust' : 'record'
 }, { immediate: true })
@@ -83,17 +94,19 @@ function submit(event: Event) {
         {{ t('reconcile.editDate', { date: formatDateTime(txMeta(editing).timestamp) }) }}
       </p>
       <FormField for="reconcile-amount" :error="form.error('actual')">
-        <KeypadAmount
+        <MoneyInput
           id="reconcile-amount"
           ref="amount"
-          v-model="actual"
+          v-model:amount="actual"
+          v-model:currency="chosen"
+          keypad
           :size="phone ? 'hero' : 'box'"
+          :currencies="held"
+          :fixed="Boolean(editing)"
           :invalid="Boolean(form.error('actual'))"
           :aria-label="t('reconcile.amount')"
           :class="phone && HERO_DIGITS"
-        >
-          <template #suffix>{{ currencySymbol(line.asset.symbol) }}</template>
-        </KeypadAmount>
+        />
       </FormField>
       <Alert v-if="diff && diff !== '0'" variant="warning">
         <Info />

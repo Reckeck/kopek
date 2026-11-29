@@ -5,7 +5,8 @@ import { afterEach } from 'vitest'
 import { connect, expect, test, type App } from '../harness/app'
 
 const DIALOG = '[data-overlay="quick-add"]'
-const CHIPS = `${DIALOG} [data-quick-currency]`
+// Q98: the amount's currency is a button inside the amount field.
+const CURRENCY = `${DIALOG} button[data-money-currency]`
 const IPC = `const { call } = await import('/src/shared/api/ipc.ts');`
 
 afterEach(async () => {
@@ -43,11 +44,11 @@ test('Q71: an empty bank account takes the amount in baht, and stays in baht', a
   const storeId = await createBank(app, 'Krugthai')
   await openQuickAdd(app)
   await app.click(`${DIALOG} [data-kind="topup"]`)
-  // On the account's page quick add starts on it; an unbound bank account offers the currency chips.
-  await app.waitFor(`return document.querySelector('${CHIPS}') !== null`, 'the currency chips')
-  expect(await app.exists(`${CHIPS} [data-currency-chip="THB"]`)).toBe(false)
+  // On the account's page quick add starts on it; an unbound bank account offers the currency button in the field.
+  await app.waitFor(`return document.querySelector('${CURRENCY}') !== null`, 'the currency button')
+  expect(await app.exists(`${DIALOG} [data-money-currency="THB"]`)).toBe(false)
 
-  await app.click(`${CHIPS} [data-currency-other]`)
+  await app.click(CURRENCY)
   await app.waitFor(`return document.querySelector('[role="option"]') !== null`, 'the currency picker')
   // The picker's search box has no id of its own: give it one to type into.
   await app.page.eval(
@@ -57,8 +58,8 @@ test('Q71: an empty bank account takes the amount in baht, and stays in baht', a
   // A row reads «THB таиландский бат фиат» (a favourite starts with a hidden mark).
   await app.clickText('[role="option"]', 'thb\\s*таиланд')
   await app.waitFor(
-    `return document.querySelector('${CHIPS} [data-currency-chip="THB"][aria-pressed="true"]') !== null`,
-    'THB lit',
+    `return document.querySelector('${DIALOG} button[data-money-currency="THB"]') !== null`,
+    'THB on the button',
   )
   expect(await suffix(app)).toContain('฿')
 
@@ -80,7 +81,7 @@ test('Q71: an empty bank account takes the amount in baht, and stays in baht', a
   // The next operation on it starts in baht by itself.
   await openQuickAdd(app)
   await app.waitFor(
-    `return document.querySelector('${CHIPS} [data-currency-chip="THB"][aria-pressed="true"]') !== null`,
+    `return document.querySelector('${DIALOG} button[data-money-currency="THB"]') !== null`,
     'THB by default',
   )
   expect(await suffix(app)).toContain('฿')
@@ -116,5 +117,6 @@ test('Q71: a card bound to one currency shows it without chips', async ({ app })
     `return document.querySelector('${DIALOG} #quick-amount')?.parentElement?.textContent.includes('฿')`,
     'baht',
   )
-  expect(await app.exists(CHIPS)).toBe(false)
+  expect(await app.exists(CURRENCY)).toBe(false)
+  expect(await app.exists(`${DIALOG} [data-money-currency-fixed][data-money-currency="THB"]`)).toBe(true)
 })

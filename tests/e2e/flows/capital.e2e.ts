@@ -14,26 +14,29 @@ test('the backend-linked Capital name opens «Капитал»', async ({ app })
   expect(await app.exists('[data-route-placeholder]')).toBe(false)
 })
 
-test('a class opens in place to its accounts and closes again', async ({ app }) => {
+// Owner, 29.11: «Из чего состоит» opens by default — every class shows its accounts; a closed one stays closed in the URL.
+test('every class is open by default, closes in place and opens again', async ({ app }) => {
   await app.unlock()
   await app.at('/capital')
   await app.waitFor(
-    `return document.querySelector('[data-capital-class="everyday"] [data-capital-class-toggle]') !== null`,
-    'the classes',
-  )
-  expect(await app.exists('[data-capital-class="everyday"] [data-store-row]')).toBe(false)
-  await app.click('[data-capital-class="everyday"] [data-capital-class-toggle]')
-  await app.waitFor(
     `return document.querySelector('[data-capital-class="everyday"] [data-store-row]') !== null`,
-    'its accounts',
+    'the accounts of an open class',
   )
-  // Sub-accounts sit under their parent, one step in; the open class is kept in the URL for Back.
+  // Sub-accounts sit under their parent, one step in.
   expect(await app.exists('[data-capital-class="everyday"] [data-store-row][data-depth="1"]')).toBe(true)
-  await app.waitFor(`${ROUTE}.query.open === 'everyday'`, 'the open class in the URL')
   await app.click('[data-capital-class="everyday"] [data-capital-class-toggle]')
   await app.waitFor(
     `return document.querySelector('[data-capital-class="everyday"] [data-store-row]') === null`,
     'the class closed',
+  )
+  await app.waitFor(
+    `${ROUTE}.query.open !== undefined && !${ROUTE.replace('return ', '')}.query.open.split(',').includes('everyday')`,
+    'the closed class kept in the URL',
+  )
+  await app.click('[data-capital-class="everyday"] [data-capital-class-toggle]')
+  await app.waitFor(
+    `return document.querySelector('[data-capital-class="everyday"] [data-store-row]') !== null`,
+    'the class open again',
   )
 })
 

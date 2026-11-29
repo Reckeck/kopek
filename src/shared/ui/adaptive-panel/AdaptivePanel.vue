@@ -27,8 +27,10 @@ const props = withDefaults(
     anchor?: HTMLElement | null
     side?: 'top' | 'bottom'
     sheet?: boolean
+    /** The element the popover keeps inside instead of the window (a picker in a dialog stays within the dialog). */
+    boundary?: HTMLElement | null
   }>(),
-  { width: 'w-96', showTitle: false, align: 'center', anchor: null, side: undefined, sheet: false },
+  { width: 'w-96', showTitle: false, align: 'center', anchor: null, side: undefined, sheet: false, boundary: null },
 )
 const open = defineModel<boolean>('open', { default: false })
 const phone = useIsPhone()
@@ -68,6 +70,7 @@ const asSheet = computed(() => phone.value || props.sheet)
       :align="props.align"
       :side="props.side"
       :avoid-collisions="props.side === undefined"
+      :collision-boundary="props.boundary ?? undefined"
       :aria-label="props.title"
       :class="cn('flex max-h-[min(32rem,var(--reka-popover-content-available-height))] flex-col gap-2 overflow-hidden p-2', props.width)"
     >

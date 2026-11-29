@@ -33,8 +33,13 @@ const phone = useIsPhone()
 
 const picked = computed(() => props.transactions.filter((tx) => props.selection.has(txId(tx))))
 const ids = () => [...props.selection.ids.value]
-/** A transfer or an exchange has two wallets: it cannot move to one. */
-const cantMove = computed(() => (picked.value.every(movable) ? false : t('bulk.cantMove')))
+/**
+ * A transfer or an exchange has two wallets, a reconcile belongs to its own: they stay where they are. The
+ * rest of the pick moves (owner, 29.11: «Нельзя сменить счёт» with one exchange among 17 operations);
+ * only a pick with nothing movable turns the action off.
+ */
+const movableIds = computed(() => picked.value.filter(movable).map(txId))
+const cantMove = computed(() => (movableIds.value.length ? false : t('bulk.cantMove')))
 const count = computed(() => props.selection.count.value)
 
 const { remove, categorize, move, link } = useTransactionBulk(() => props.selection.clear())
@@ -51,7 +56,7 @@ const toChain = () => openChainPick(picked.value, { done: () => props.selection.
 function apply(value: string, name: string) {
   const done = { onSuccess: () => (pickOpen.value = false) }
   if (pickKind.value === 'category') categorize.mutate({ ids: ids(), category: value, name }, done)
-  else move.mutate({ ids: ids(), storeId: value, name }, done)
+  else move.mutate({ ids: movableIds.value, storeId: value, name, skipped: count.value - movableIds.value.length }, done)
 }
 
 /** The phone sheet's rows; the computer's bar shows the same actions as buttons. */

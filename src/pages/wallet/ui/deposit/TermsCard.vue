@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { CAPITALIZATIONS, depositTermsOf, rateOn } from '@/entities/store'
+import { CAPITALIZATIONS, depositTermsOf, rateOn, topupClosed, topupClosedSince, topupModeOf, topupUntil } from '@/entities/store'
 import { formatDate } from '@/shared/lib/format'
 import { localDate } from '@/shared/lib/planning'
+import { InfoRow } from '@/shared/ui/info-row'
 import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
@@ -17,7 +18,7 @@ import TermDialog from './TermDialog.vue'
 
 /**
  * Q69 «Условия» among the account's settings (a savings account, deposit or ПДС): the rate with its history, the
- * capitalization and the auto-accrual (saved at once), a deposit's term, the ПДС co-financing; rows open their dialogs.
+ * capitalization and the auto-accrual (saved at once), a deposit's term and top-up window (Q99), the ПДС co-financing; rows open their dialogs.
  */
 const props = defineProps<{ store: Store }>()
 const { t } = useI18n()
@@ -36,6 +37,14 @@ const termText = computed(() => {
   const { opened_at: opened, term_months: months } = terms.value
   if (!months) return t('accountSettings.none')
   return opened ? t('depositTerms.termFrom', { months, date: formatDate(opened) }) : t('depositTerms.months', { months })
+})
+const topupText = computed(() => {
+  const until = topupUntil(terms.value)
+  if (topupModeOf(terms.value.topup_months) === 'none') return t('depositTopup.none')
+  if (!until) return t('depositTopup.mode.any')
+  if (topupClosed(terms.value, localDate(new Date())))
+    return t('depositTopup.closedSince', { date: formatDate(topupClosedSince(terms.value)) })
+  return t('depositTopup.until', { date: formatDate(until) })
 })
 const pdsText = computed(() => {
   const pds = terms.value.pds
@@ -59,20 +68,29 @@ const autoAccrue = computed({
 <template>
   <SettingsCard :title="t('depositTerms.title')" data-account-terms data-tour="account-settings-terms">
     <SettingsRow :label="t('deposit.rate')" :value="rateText" data-terms-rate @click="ratesOpen = true" />
-    <OptionPicker
-      v-model="capitalization"
-      variant="row"
-      :label="t('deposit.capitalization')"
-      :title="t('deposit.capitalization')"
-      :options="capitalizations"
-      :disabled="save.isPending.value"
-      data-terms-capitalization
-    />
+    <InfoRow :label="t('deposit.capitalization')" :info="t('depositInfo.capitalization')">
+      <OptionPicker
+        v-model="capitalization"
+        variant="row"
+        label=""
+        :title="t('deposit.capitalization')"
+        :options="capitalizations"
+        :disabled="save.isPending.value"
+        data-terms-capitalization
+      />
+    </InfoRow>
     <SettingsRow
       v-if="props.store.sub_type === 'deposit'"
       :label="t('depositTerms.term')"
       :value="termText"
       data-terms-term
+      @click="termOpen = true"
+    />
+    <SettingsRow
+      v-if="props.store.sub_type === 'deposit'"
+      :label="t('depositTopup.label')"
+      :value="topupText"
+      data-terms-topup
       @click="termOpen = true"
     />
     <SettingsRow v-if="props.store.sub_type === 'pds'" :label="t('deposit.pds.title')" :value="pdsText" data-terms-pds @click="pdsOpen = true" />
@@ -84,6 +102,7 @@ const autoAccrue = computed({
       class="py-3"
       :label="t('depositTerms.autoAccrue')"
       :hint="t('depositTerms.autoAccrueHint')"
+      :info="t('depositInfo.autoAccrue')"
       :disabled="save.isPending.value"
     />
     <RatesDialog v-model:open="ratesOpen" :store="props.store" />

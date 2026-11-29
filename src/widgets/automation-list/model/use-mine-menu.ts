@@ -16,7 +16,7 @@ export function mineEntity(item: MineItem): EntityRef {
 /**
  * A row's own actions for its right click (owner, 27.11), next to its card's: switch it on or off, as its switch
  * does, and run a scheme or a repeat now, as its card does. Deleting asks first, so it stays in the card.
- * `backdate` (a list that hosts the dialog) adds «Запустить задним числом…» (Q62).
+ * `backdate` (a list that hosts the dialog) adds «Задним числом…» (Q62, Q88).
  */
 export function useMineMenu(backdate?: (item: MineItem) => void) {
   const { t } = useI18n()

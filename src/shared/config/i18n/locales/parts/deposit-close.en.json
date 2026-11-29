@@ -1,0 +1,11 @@
+{
+  "depositClose.label": "Closes",
+  "depositClose.in": "in {term}",
+  "depositClose.info": "When the deposit pays the money back; the term counts from «Opened». E.g. opened on 1 March for 6 mo. — closes on 1 September.",
+  "depositInfo.template": "Deposit — for a term, an early withdrawal loses the interest; Savings — take out and top up any day; Card — everyday spending.",
+  "depositInfo.rate": "% a year before tax, e.g. 16.5. You can add it later.",
+  "depositInfo.capitalization": "Interest is added to the sum and earns interest itself: every month or at the end of the term.",
+  "depositInfo.autoAccrue": "On the 1st the app books last month's interest as a top-up, e.g. «+1,250 ₽ interest for November».",
+  "whatsNew.depositClose.title": "Deposit: the closing day from a calendar",
+  "whatsNew.depositClose.close": "«Term, months» became «Closes»: a day from the calendar with quick 3 / 6 / 12 / 24 mo., the term shown under the day. Non-obvious term fields have an ⓘ."
+}

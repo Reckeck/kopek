@@ -1,0 +1,6 @@
+{
+  "bulk.movedSkipped.one": "{count} перевод или обмен остался на своём счёте",
+  "bulk.movedSkipped.few": "{count} перевода, обмена или сверки остались на своих счетах",
+  "bulk.movedSkipped.many": "{count} переводов, обменов и сверок остались на своих счетах",
+  "bulk.movedSkipped.other": "{count} перевода, обмена или сверки остались на своих счетах"
+}

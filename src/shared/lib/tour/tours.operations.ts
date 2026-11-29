@@ -68,7 +68,9 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'automations-import', key: 'automationsMine.import', side: 'bottom' },
     // «Правила и схемы» (Q33): one list, a row opens its card in the panel; the lessons at the end.
     { target: 'automations-list', key: 'fewerPages.mineList', side: 'top' },
-    // Q62: «Запустить задним числом…» and «Догнать пропущенные» in a row's and a card's menu.
+    // Q103: «Счёт: …» narrows the list to one account and its sub-accounts.
+    { target: 'automations-account-filter', key: 'accountAutomations.filter', side: 'bottom' },
+    // Q62, Q88: «Задним числом…» in a row's and a card's menu.
     { target: 'automations-list', key: 'backdate.tourMenu', side: 'top' },
     // Q65: «Премия раз в квартал» in «Зарплата»; shown only while that form is open.
     { target: 'salary-bonus', key: 'salaryBonus.switch', side: 'top' },

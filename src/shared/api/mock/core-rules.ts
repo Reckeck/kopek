@@ -6,6 +6,7 @@
  */
 
 import { txLegs, txMeta } from '@/shared/lib/transactions'
+import { mockCheckDepositWindow } from './deposit-window'
 import { mockCategories, mockContacts } from './ledger'
 import { mockStore } from './tree'
 
@@ -183,6 +184,7 @@ export function mockCheckTransaction(tx: Transaction, now = Date.now()): void {
     checkHolding(leg.store_id, leg.asset)
   checkBody(tx)
   checkLegsApart(legs)
+  mockCheckDepositWindow(tx)
   const meta = txMeta(tx)
   checkMoment(meta.timestamp, now)
   for (const part of ('topup' in tx && tx.topup.parts) || []) if (part.timestamp) checkMoment(part.timestamp, now)

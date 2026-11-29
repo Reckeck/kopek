@@ -3,12 +3,11 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { byUsage, useFrequentCategory } from '@/entities/category'
+import { MoneyInput } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { type CategoryOption, categoryOptions } from '@/shared/lib/categories'
-import { currencySymbol } from '@/shared/lib/format'
 import type { FieldError } from '@/shared/lib/form'
 import { useIsPhone } from '@/shared/lib/phone'
-import { AmountInput } from '@/shared/ui/amount-input'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormField } from '@/shared/ui/form-field'
 
@@ -16,7 +15,6 @@ import { quickAssetStoreId, type QuickField, type QuickFormState } from '../../l
 import { useQuickAsset } from '../../model/use-quick-asset'
 import { useAmountCurrency } from '../../model/use-amount-currency'
 import { AccountRefPicker } from '../account-ref-picker'
-import { QuickCurrency } from '../quick-currency'
 import { TransferSideField } from '../transfer-side'
 import KindRow from './KindRow.vue'
 import TextRow from './TextRow.vue'
@@ -65,9 +63,16 @@ watch(options, (list) => {
 })
 const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value))
 const amountAsset = computed(() => props.asset ?? walletAsset.value)
-const currency = computed(() => (amountAsset.value ? currencySymbol(amountAsset.value.symbol) : ''))
 const assetCode = computed({ get: () => form.value.assetCode, set: (code: string) => (form.value.assetCode = code) })
 const chips = useAmountCurrency(() => quickAssetStoreId(form.value), assetCode, () => amountAsset.value?.symbol)
+// The amount's currency button (Q98): cash or an unbound bank account change it; otherwise it only shows it.
+const picksCurrency = computed(() => !transfer.value && chips.shown.value)
+const amountCode = computed({
+  get: () => (picksCurrency.value ? chips.picked.value : (amountAsset.value?.symbol ?? '')),
+  set: (code: string) => {
+    if (picksCurrency.value) chips.picked.value = code
+  },
+})
 const moment = computed({
   get: () => form.value.timestamp,
   set: (value: string | null) => {
@@ -79,20 +84,19 @@ const moment = computed({
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-2" data-quick-edit>
     <FormField :error="props.errors.amount ?? undefined">
-      <AmountInput
+      <MoneyInput
         id="quick-amount"
-        v-model="form.amount"
+        v-model:amount="form.amount"
+        v-model:currency="amountCode"
         :size="phone ? 'hero' : 'box'"
         :calculator="false"
+        :fixed="!picksCurrency"
+        :preferred="chips.codes.value"
+        :invalid="Boolean(props.errors.amount)"
         :aria-label="t('form.sum')"
-        :aria-invalid="Boolean(props.errors.amount) || undefined"
-        :class="props.errors.amount && 'border-destructive'"
         data-quick-amount
-      >
-        <template v-if="currency" #suffix><span>{{ currency }}</span></template>
-      </AmountInput>
+      />
     </FormField>
-    <QuickCurrency v-if="!transfer && chips.shown.value" v-model="chips.picked.value" :codes="chips.codes.value" />
     <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border">
       <KindRow v-model="kind" />
       <template v-if="transfer">

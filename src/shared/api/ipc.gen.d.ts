@@ -695,6 +695,31 @@ for_month_offset?: number,
  */
 operation_template_id?: string, };
 
+type BackdateUtilityInput = { item_id: string, rows: Array<BackdateUtilityRow>, 
+/**
+ * Record the readings only, book no payment.
+ */
+readings_only: boolean, 
+/**
+ * The wallet to pay from when the item has none of its own.
+ */
+store_id: string | null, };
+
+/**
+ * What a back-dated run wrote: the ids its undo takes back.
+ */
+type BackdateUtilityResult = { readings: Array<MeterReading>, payments: Array<Transaction>, };
+
+/**
+ * One past month as typed: the meter's reading (or one per zone), or the
+ * amount of a fixed bill or the rent (empty = the price in force then).
+ */
+type BackdateUtilityRow = { 
+/**
+ * `YYYY-MM`.
+ */
+period: string, reading: Amount | null, zone_readings: Array<ZoneReadingInput>, amount: Amount | null, };
+
 /**
  * The bank side of the requisites; each country uses some of the fields.
  */
@@ -979,7 +1004,12 @@ lead_category: string | null,
 /**
  * The kind of the day's first transaction: the label when no category leads.
  */
-lead_kind: TxKind | null, };
+lead_kind: TxKind | null, 
+/**
+ * Spending of the day with no operation of mine behind it (Q101): my part of
+ * what another participant of a shared event paid, or what I wrote off.
+ */
+shared: Array<CalendarShare>, };
 
 type CalendarMonth = { 
 /**
@@ -1033,6 +1063,11 @@ planned_fixed: Amount,
  * The savings plan: income × the savings rate.
  */
 savings: Amount, };
+
+/**
+ * My part of a shared event on a calendar day, in the calendar's currency.
+ */
+type CalendarShare = { event_id: string, title: string, category: string | null, amount: Amount, };
 
 /**
  * Why a fiat operation looks like the payment for a crypto one.
@@ -1125,6 +1160,14 @@ amount: Amount | null,
  * Lowercase code: `usd`, `usdt`.
  */
 currency: string | null, from_store: string | null, to_store: string | null, 
+/**
+ * The saved contact the money goes to, when it leaves the user's wallets.
+ */
+to_contact: string | null, 
+/**
+ * The saved contact the money comes from.
+ */
+from_contact: string | null, 
 /**
  * The category key a payment goes to (the «where» of money that leaves).
  */
@@ -1896,7 +1939,12 @@ card: FirstCard | null,
 /**
  * Q72: the currency the account is kept in (`Store::currency`); blank = none.
  */
-currency?: string, };
+currency?: string, 
+/**
+ * Q94: a property with a purchase price — the wallet it was paid from;
+ * none = recorded without taking money from any wallet.
+ */
+purchase_from?: string, };
 
 type CreateVaultInput = { path: string, 
 /**
@@ -3340,6 +3388,12 @@ rates: Array<RatePeriod>, capitalization: Capitalization,
  * Term deposits: `YYYY-MM-DD` it was opened and how long it runs.
  */
 opened_at: string | null, term_months: number | null, 
+/**
+ * Q99: how many months from `opened_at` the deposit takes money in;
+ * `Some(0)` — only on the day it opens, `None` — no limit. Interest and
+ * the payout are never limited.
+ */
+topup_months?: number, 
 /**
  * Book the month's interest as a top-up on the 1st of the next month.
  */
@@ -6315,7 +6369,12 @@ car?: CarInfo,
 /**
  * How the value moves after the last valuation (plan G3); none = it stays.
  */
-revalue?: RevalueRule, };
+revalue?: RevalueRule, 
+/**
+ * A home the user rents (owner Q100): not an asset, so no purchase,
+ * valuation or revaluation; only a home can be rented.
+ */
+rented?: boolean, };
 
 /**
  * Ready-made automations of one property type.
@@ -6333,7 +6392,11 @@ date: string, unit_price: Amount, currency: string,
 /**
  * The first "Acquire" operation, else the old form fields.
  */
-from_operation: boolean, };
+from_operation: boolean, 
+/**
+ * The purchase operation itself (Q94): the property page links to it.
+ */
+tx_id?: string, };
 
 /**
  * One property at a glance: what it is worth, what is owed on it and what
@@ -9370,7 +9433,12 @@ type UpdateUtilityInput = { id: string, item: UtilityInput,
  * applied onto the current document (an edit never overwrites a remote change to another
  * field); `None` keeps the whole-input behaviour.
  */
-base?: UtilityInput, };
+base?: UtilityInput, 
+/**
+ * `YYYY-MM`: the month a changed price (tariff, formula, amount, rent)
+ * holds from; earlier months keep theirs. `None` corrects the price in force now.
+ */
+rates_from?: string, };
 
 /**
  * Every active utility of a property for one month, to be paid at once.
@@ -9476,7 +9544,13 @@ store_id: string | null,
 /**
  * Category key.
  */
-category: string, };
+category: string, 
+/**
+ * The price history, oldest first: each entry holds from its month on.
+ * Empty = the values in `kind` hold for every month (an older vault).
+ * When not empty, `kind` carries the last entry's values.
+ */
+rates?: Array<UtilityRate>, };
 
 type UtilityKind = { "metered": { unit: string, tariff: Amount, 
 /**
@@ -9548,6 +9622,20 @@ consumption: Amount | null,
  * Housing: the deposit is part of this (first) payment.
  */
 includes_deposit: boolean, };
+
+/**
+ * The price of a utility from a month on: a meter's tariff and formula, a
+ * fixed amount or the rent. A bill for a month uses the entry in force then.
+ */
+type UtilityRate = { 
+/**
+ * `YYYY-MM`; empty = from the very beginning.
+ */
+from: string, tariff: Amount | null, formula: string | null, 
+/**
+ * A fixed bill's amount or the rent.
+ */
+amount: Amount | null, };
 
 type UtilityTrend = { item_id: string, currency: string, 
 /**

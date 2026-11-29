@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
 import { cn } from '@/shared/lib/utils'
 
-import { cardIf, cardNext } from '../lib/card-view'
+import { type Names, cardIf, cardNext } from '../lib/card-view'
 
 /**
  * The head of a rule's card (boards 478859, 1032993): «Правило включено», its name, when it fires next,
@@ -14,7 +14,7 @@ import { cardIf, cardNext } from '../lib/card-view'
  */
 const props = defineProps<{
   card: AutomationCard
-  names: { store: (id: string) => string; category: (key: string) => string }
+  names: Names
 }>()
 const emit = defineEmits<{ check: []; toggle: [] }>()
 const { t } = useI18n()

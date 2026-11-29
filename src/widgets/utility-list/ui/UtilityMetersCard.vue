@@ -42,6 +42,7 @@ function subtitle(row: MeterRow) {
         v-for="row in view.meters.value"
         :key="row.item.id"
         :to="link({ item: row.item.id })"
+        :backdate="link({ backdate: row.item.id })"
         :title="row.item.name"
         :subtitle="subtitle(row)"
         :icon="ICONS[meterIconOf(row.unit)]"

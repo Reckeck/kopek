@@ -25,6 +25,21 @@ describe('regular payment fields', () => {
     expect(regularFieldsOf(null, 's1', '2026-11-30').when).toBe('m28')
   })
 
+  // Q86: a stored bonus opens with its own month of the quarter; a new repeat never picks a quarter by itself.
+  it('keeps the month of a stored quarterly bonus when it is edited', () => {
+    const bonus = {
+      schedule: { quarterly: { day: 5, month: 2 } },
+      template: { type: 'topup' },
+      for_month_offset: -1,
+      workday_shift: 'back',
+      asks: false,
+      amount_mode: 'varies',
+      starts_at: '2026-11-01T00:00:00Z',
+    } as unknown as Automation
+    expect(regularFieldsOf(bonus, 's1', '2026-11-22').when).toBe('q2-5')
+    expect(regularFieldsOf(null, 's1', '2026-11-22').when).toMatch(/^m/)
+  })
+
   it('sends the month only for an income and asks only in that mode', () => {
     const fields = { ...regularFieldsOf(null, 's1', '2026-11-22'), period: '-1' as const, varies: true }
     const expense = regularInputOf(fields, { monthly: { day: 22 } }, template, kept)

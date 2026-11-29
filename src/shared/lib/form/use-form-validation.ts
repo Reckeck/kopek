@@ -53,7 +53,9 @@ export function useFormValidation<Field extends string>(
   async function focusFirstInvalid(root: ParentNode) {
     await nextTick()
     const field = root.querySelector<HTMLElement>('[data-invalid]')
-    const control = field?.querySelector<HTMLElement>('input, select, textarea, button, [tabindex]') ?? field
+    // The ⓘ beside a label (`PropertyInfo`) is a button too: the focus goes past it to the control.
+    const controls = [...(field?.querySelectorAll<HTMLElement>('input, select, textarea, button, [tabindex]') ?? [])]
+    const control = controls.find((element) => !element.closest('[data-property-info]')) ?? field
     control?.focus()
     field?.scrollIntoView({ block: 'nearest' })
   }

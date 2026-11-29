@@ -61,8 +61,8 @@ async function questions(app: App, id: string): Promise<[string, string][]> {
       .sort((left, right) => left[0].localeCompare(right[0]))`)
 }
 
-// Q82 (owner 29.11): «Запустить задним числом…» takes the chosen date as a start: a salary made today, started from the
-// 1st of last month, gets the question «Записать?» for every payday its schedule would have run since then — never one
+// Q82 (owner 29.11): «Задним числом…» takes the chosen date as a start: a salary made today, started from the
+// 1st two months ago, gets the question «Записать?» for every payday its schedule would have run since then — never one
 // on the start day itself; nothing is booked, the journal marks them «задним числом». A second run finds nothing left.
 test('a salary run as of a past start asks for every payday since then and books nothing', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
@@ -76,7 +76,8 @@ test('a salary run as of a past start asks for every payday since then and books
     await queryClient.invalidateQueries()
     return made`)
   const start = await app.page.eval<string>(
-    `const now = new Date(); return new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString()`,
+    // Q88: the dialog starts at the earliest day missed since the 1st two months ago.
+    `const now = new Date(); return new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString()`,
   )
   const missed = await app.page.eval<{ at: string; date: string }[]>(
     `${CALL} return call('missed_workflow_occurrences', { input: { id: ${JSON.stringify(id)}, from: ${JSON.stringify(start)} } })`,
@@ -84,7 +85,7 @@ test('a salary run as of a past start asks for every payday since then and books
   expect(missed.length).toBeGreaterThanOrEqual(1)
   await app.at(`/automations?card=${id}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
-  await cardMenu(app, '^Запустить задним числом')
+  await cardMenu(app, '^Задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
   await app.waitFor(
     `return document.querySelector('[data-backdate-question]')?.textContent.includes('Создать ${missed.length} напоминани')`,
@@ -103,7 +104,7 @@ test('a salary run as of a past start asks for every payday since then and books
     'the journal marks the run',
   )
 
-  await cardMenu(app, '^Запустить задним числом')
+  await cardMenu(app, '^Задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the dialog again')
   await app.click('button[form="automation-backdate-form"]')
   await app.waitFor(`return document.body.textContent.includes('С этой даты пропусков нет')`, 'nothing left to create')
@@ -111,7 +112,7 @@ test('a salary run as of a past start asks for every payday since then and books
 })
 
 // Q62, the owner's acceptance (reworked 29.11): «Зарплата» on the 5th and «Аванс» on the 20th, amount «Меняется —
-// спрашивать», to «Карта RUB», made today. «Догнать пропущенные» from 1 September asks «Создать N напоминаний с …?»
+// спрашивать», to «Карта RUB», made today. «Задним числом (N)» starts at the earliest missed day, asks «Создать N напоминаний: …»
 // and leaves one question per missed payday (the workday shift applied), each dated that day, on Home and in the
 // journal; nothing is booked. Answering one with the amount typed in books it on its day; the rest stay.
 test('a salary made today catches up its missed paydays as questions, answered one by one', async ({ app }) => {
@@ -143,14 +144,18 @@ test('a salary made today catches up its missed paydays as questions, answered o
 
   await app.at(`/automations?card=${salaryId}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
-  await cardMenu(app, `^Догнать пропущенные \\(${missed.length}\\)`)
-  await app.waitFor(`${overlays}.includes('automation-catch-up')`, 'the catch-up dialog')
+  // Q88: one «Задним числом (N)» instead of «Догнать пропущенные (N)»; it starts at the earliest missed day.
+  await cardMenu(app, `^Задним числом \\(${missed.length}\\)`)
+  await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
+  const firstMissed = await app.page.eval<string>(`const { formatDayMonth } = await import('/src/shared/lib/format.ts')
+    return formatDayMonth(${JSON.stringify(missed[0].date)})`)
   await app.waitFor(
-    `return document.querySelector('[data-catch-up-question]')?.textContent.includes('Создать ${missed.length} напоминани')`,
-    'the short confirm',
+    `return document.querySelector('[data-backdate-question]')?.textContent.includes('Создать ${missed.length} напоминани')
+      && document.querySelector('[data-backdate-days]')?.textContent.startsWith(${JSON.stringify(firstMissed)})`,
+    'the list from the earliest missed day',
   )
-  await app.click('button[form="automation-catch-up-form"]')
-  await app.waitFor(`return !(${overlays.replace('return ', '')}).includes('automation-catch-up')`, 'the dialog closes')
+  await app.click('button[form="automation-backdate-form"]')
+  await app.waitFor(`return !(${overlays.replace('return ', '')}).includes('automation-backdate')`, 'the dialog closes')
   await app.waitFor(`return document.body.textContent.includes('Создано ${missed.length} напоминани')`, 'the toast')
 
   expect((await questions(app, salaryId)).map(([at]) => at)).toEqual(missed.map(({ at }) => at))
@@ -203,4 +208,33 @@ test('a salary made today catches up its missed paydays as questions, answered o
   )
   expect(await booked(app, salaryId)).toEqual([[missed[0].at, '90000', 'salary', store]])
   expect((await questions(app, salaryId)).map(([at]) => at)).toEqual(missed.slice(1).map(({ at }) => at))
+})
+
+// Q86 (owner 29.11): «Задним числом…» says the rule's schedule above the list and leads to its edit form.
+test('the back-dated run dialog shows the bonus schedule and «Изменить расписание» opens its edit form', async ({
+  app,
+}) => {
+  await app.unlock({ locale: 'ru' })
+  const id = await app.page.eval<string>(`${CALL}
+    const { mockStores } = await import('/src/shared/api/mock/demo.ts')
+    const { defaultBonus, salaryInput } = await import('/src/features/automation-edit/lib/salary-plan.ts')
+    const card = ${CARD}
+    const draft = { ...defaultBonus('Премия Q86', 'rub'), quarterMonth: 2, day: 5, category: 'salary', storeId: card.id, amount: '50000' }
+    const made = (await call('create_automation', { input: salaryInput(draft) })).id
+    const { queryClient } = await import('/src/app/providers/query/index.ts')
+    await queryClient.invalidateQueries()
+    return made`)
+  await app.at(`/automations?card=${id}`, { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
+  await cardMenu(app, '^Задним числом')
+  await app.waitFor(
+    `return document.querySelector('[data-backdate-schedule]')?.textContent.includes('По расписанию правила: раз в квартал, 5-го: фев, май, авг, ноя')`,
+    'the schedule line',
+  )
+  await app.click('[data-backdate-edit-schedule]')
+  await app.waitFor(
+    `const shown = [...document.querySelectorAll('[data-overlay]')].map((el) => el.dataset.overlay)
+    return shown.includes('regular-payment') && !shown.includes('automation-backdate')`,
+    'the edit form instead of the dialog',
+  )
 })

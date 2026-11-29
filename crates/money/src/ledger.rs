@@ -534,7 +534,8 @@ fn filtered<'doc>(
             filter.category.as_deref().is_none_or(|key| {
                 let carried = &tx.meta().categories;
                 match key {
-                    "" => carried.is_empty(),
+                    // A correction never takes a category, so it is not «without» one either.
+                    "" => carried.is_empty() && tx.kind() != TxKind::Adjustment,
                     _ if filter.category_exact => tree.exact(key, carried),
                     _ => tree.covers(key, carried),
                 }

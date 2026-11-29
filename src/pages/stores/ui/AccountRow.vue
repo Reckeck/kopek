@@ -5,9 +5,9 @@ import { RouterLink } from 'vue-router'
 import { ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { rentedFigureLabel, StoreBadge } from '@/entities/store'
 import { pageEntityKey } from '@/shared/lib/entity-link'
 import { assetCodes } from '@/shared/lib/store-binding'
-import { storeIcon } from '@/shared/lib/store-icons'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { ListRow } from '@/shared/ui/list-row'
 
@@ -31,6 +31,8 @@ const subtitle = computed(() => {
 })
 /** 16 px of the card's side, then 52 px a level: the child's icon starts under its parent's name. */
 const indent = computed(() => ({ paddingLeft: `${1 + props.depth * 3.25}rem` }))
+/** Q100b: a rented home reads «Аренда», not «0 ₽». */
+const rent = computed(() => rentedFigureLabel(props.node.store, t))
 const tone = computed(() => (Number(props.node.subtree_base) < 0 ? 'negative' : 'ink'))
 </script>
 
@@ -46,8 +48,12 @@ const tone = computed(() => (Number(props.node.subtree_base) < 0 ? 'negative' : 
     data-store-row
     :data-depth="props.depth"
   >
-    <ListRow class="min-w-0 flex-1" :title="props.node.store.name" :subtitle="subtitle" :icon="storeIcon(props.node.store)" :tone="tone">
-      <template #value><Money :amount="props.node.subtree_base" :currency="props.currency" :decimals="0" /></template>
+    <ListRow class="min-w-0 flex-1" :title="props.node.store.name" :subtitle="subtitle" :tone="tone">
+      <template #leading><StoreBadge :store="props.node.store" data-list-row-icon /></template>
+      <template #value>
+        <span v-if="rent" class="font-normal text-muted-foreground" data-store-row-rent>{{ rent }}</span>
+        <Money v-else :amount="props.node.subtree_base" :currency="props.currency" :decimals="0" />
+      </template>
     </ListRow>
     <ChevronRight class="size-4.5 shrink-0 text-tertiary" />
   </RouterLink>

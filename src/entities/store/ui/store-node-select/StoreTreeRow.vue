@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, ChevronRight } from 'lucide-vue-next'
 
+import { tintStyle } from '@/shared/lib/store-tint'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 
@@ -70,14 +71,26 @@ const ROW = 'min-w-0 flex-1 justify-start gap-2 rounded-sm px-1.5 text-left font
       :data-tree-key="props.item.key"
       :data-tree-parent="props.item.parentKey ?? undefined"
       :data-tree-open="props.open === undefined ? undefined : String(props.open)"
+      :disabled="!!props.item.row?.disabled"
+      :data-tree-disabled="props.item.row?.disabled ? true : undefined"
       @click="props.item.row ? emit('pick') : emit('toggle')"
     >
-      <component :is="props.item.icon" class="size-5 shrink-0" :style="props.item.color ? { color: props.item.color } : undefined" aria-hidden="true" />
+      <component
+        :is="props.item.icon"
+        class="size-5 shrink-0"
+        :class="props.item.color && 'store-tint'"
+        :style="tintStyle(props.item.color)"
+        :data-store-color="props.item.color"
+        aria-hidden="true"
+      />
       <span class="min-w-0 flex-1 truncate" :class="props.item.row && 'font-medium'" :title="props.item.row?.fullName ?? props.item.name">
         <template v-for="(part, index) in parts" :key="index">
           <mark v-if="part.hit" class="rounded-[2px] bg-warning/25 text-inherit">{{ part.text }}</mark>
           <template v-else>{{ part.text }}</template>
         </template>
+      </span>
+      <span v-if="props.item.row?.note || props.item.row?.disabled" class="max-w-[45%] shrink truncate text-xs text-muted-foreground" data-tree-note>
+        {{ props.item.row?.disabled ?? props.item.row?.note }}
       </span>
       <!-- money: plain — the balance is preformatted in `walletRow` (loyalty reads «N бонусов») -->
       <span v-if="props.item.row" class="shrink-0 text-sm tabular-nums">

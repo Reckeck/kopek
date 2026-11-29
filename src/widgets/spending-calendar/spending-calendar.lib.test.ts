@@ -52,6 +52,7 @@ describe('spendingCells', () => {
     notices: [],
     lead_category: null,
     lead_kind: null,
+    shared: [],
   })
   const month = (allowance: string | null): CalendarMonth => ({
     month: '2026-11',

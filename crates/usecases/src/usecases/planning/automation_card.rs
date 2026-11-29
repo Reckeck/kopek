@@ -11,7 +11,7 @@ use crate::model::planning::{TransactionDraft, WorkdayShift};
 use crate::model::workflow::{Workflow, WorkflowRun};
 use crate::planning::automation_card::{
     self as rules, AutomationCard, CARD_RUNS, CardAction, CardMoney, CardTrigger, JournalEntry,
-    first_store, schedule_of, store_of, text, workday_of,
+    contact_of, first_store, schedule_of, store_of, text, workday_of,
 };
 use crate::planning::my_automations::{MineKind, lookahead_until};
 use crate::service::Session;
@@ -74,6 +74,8 @@ fn action_of(graph: &Graph, node: &Node) -> CardAction {
             action.money.amount = text(params, "amount").and_then(|raw| Amount::parse(&raw).ok());
             action.money.currency = text(params, "asset").map(|code| code.to_lowercase());
             action.money.to_store = store_of(params.get("to"));
+            action.money.to_contact = contact_of(params.get("to"));
+            action.money.from_contact = contact_of(params.get("account"));
             action.money.from_store = store_of(params.get("account")).or_else(|| {
                 match source(graph, &node.id, "account") {
                     Some((from, _)) if from.kind == "trigger.transaction" => {
@@ -145,9 +147,17 @@ fn asked_money(graph: &Graph, memo: &str) -> CardMoney {
     }
     if let Some(WfValue::Account(account)) = wired("account") {
         money.from_store = account.store_id().map(str::to_string).or(money.from_store);
+        money.from_contact = account
+            .contact_id()
+            .map(str::to_string)
+            .or(money.from_contact);
     }
     if let Some(WfValue::Account(account)) = wired("to") {
         money.to_store = account.store_id().map(str::to_string).or(money.to_store);
+        money.to_contact = account
+            .contact_id()
+            .map(str::to_string)
+            .or(money.to_contact);
     }
     money
 }

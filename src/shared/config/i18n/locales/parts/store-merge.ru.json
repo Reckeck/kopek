@@ -1,0 +1,10 @@
+{
+  "accountSettings.change.mergeSelf": "этот счёт",
+  "accountSettings.change.mergeArchived": "в архиве",
+  "accountSettings.change.mergeEngine": "ведётся автоматически",
+  "accountSettings.change.mergeCrypto": "криптосчёт",
+  "accountSettings.change.mergeFiat": "не криптосчёт",
+  "accountSettings.change.mergeCurrency": "только {currency}",
+  "accountSettings.change.mergeOwn": "на самом счёте",
+  "accountSettings.change.mergeOwnBank": "на самом банке"
+}

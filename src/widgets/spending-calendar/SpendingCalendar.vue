@@ -28,7 +28,7 @@ import MetricSwitch from './ui/MetricSwitch.vue'
 const props = defineProps<{ filter?: TxFilter; aside?: string }>()
 const { t } = useI18n()
 const phone = useIsPhone()
-const view = useSpendingCalendar(() => props.filter)
+const view = useSpendingCalendar()
 const { day, month, metric, span, calendar, dayQuery } = view
 
 const spanSum = computed(() => {
@@ -88,7 +88,6 @@ function pick(date: string) {
           :transactions="dayQuery.data.value"
           :loading="dayQuery.isPending.value"
           :error="dayQuery.error.value"
-          :filter="props.filter"
           @retry="dayQuery.refetch()"
         />
       </DetailPanel>

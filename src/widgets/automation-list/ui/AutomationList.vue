@@ -5,34 +5,40 @@ import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { AutomationBackdateDialog } from '@/features/automation-backdate'
-import { formatDayMonth } from '@/shared/lib/format'
-import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
-import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
-import { Switch } from '@/shared/ui/switch'
 
-import { useMine } from '../model/use-mine'
-import { mineEntity, useMineMenu } from '../model/use-mine-menu'
+import { useAccountAutomations, useAccountFilter } from '../model/use-account-automations'
+import { useMineMenu } from '../model/use-mine-menu'
+import AutomationRow from './AutomationRow.vue'
 
 /**
  * «Мои автоматизации» (board 485854; owner, 28.11): everything that fires on its own, once each — a name, one line of
  * how it runs and a switch; a small «схема» mark on a hand-built node scheme (`schemes`). A rule or a repeat opens its
  * card (`?card=<id>`: the desktop's detail panel, the phone's sheet; the open row `aria-current`); a reminder and an
- * alert lead to their lists. `journalLink` puts «Журнал ›» in the head.
+ * alert lead to their lists. `journalLink` puts «Журнал ›» in the head. The «Счёт» chip (`?account=`, Q103) leaves the
+ * automations of that account and its sub-accounts, each of a sub-account marked with its name.
  */
 const props = defineProps<{ journalLink?: boolean; schemes?: ReadonlySet<string> }>()
 const { t } = useI18n()
-const { list, items, setActive } = useMine()
+const account = useAccountFilter()
+const { list, rows, pending } = useAccountAutomations(account)
 const route = useRoute()
 const router = useRouter()
-/** «Запустить задним числом…» from a row's menu. */
+/** «Задним числом…» from a row's menu. */
 const backdating = ref<MineItem | null>(null)
 const backdateOpen = ref(false)
 const menuOf = useMineMenu((item) => {
   backdating.value = item
   backdateOpen.value = true
 })
+/** «Изменить расписание» of the dialog (Q86): the card's «Изменить» — a repeat in «Регулярный платёж», a scheme on its page. */
+function editBackdating() {
+  const item = backdating.value
+  if (!item) return
+  if (item.kind === 'repeat') void router.push({ name: 'money-regular', query: { edit: item.id } })
+  else void router.push({ name: 'automation-rule', params: { id: item.id } })
+}
 
 /** A rule opens its card («Automation — done», board 478859; the editor from its «⋯»); a reminder and an alert lead to their lists. */
 function target(item: MineItem) {
@@ -44,12 +50,6 @@ function target(item: MineItem) {
 /** The automation whose card is open. */
 const picked = (item: MineItem) => (item.kind === 'scheme' || item.kind === 'repeat') && route.query.card === item.id
 
-/** «само · 5 ноября», «ждёт «да»», «выключено». */
-function subtitle(item: MineItem): string {
-  if (!item.active) return t('automations.mine.off')
-  const mode = item.kind === 'alert' ? t('automations.mine.byPrice') : item.asks ? t('automations.mine.asks') : t('automations.mine.self')
-  return item.next_at ? `${mode} · ${t('automations.mine.next', { date: formatDayMonth(item.next_at) })}` : mode
-}
 </script>
 
 <template>
@@ -68,9 +68,9 @@ function subtitle(item: MineItem): string {
       </RouterLink>
     </div>
     <SectionState
-      :loading="list.isPending.value"
+      :loading="pending"
       :error="list.error.value"
-      :empty="!items.length"
+      :empty="!rows.length"
       :empty-title="t('automations.mine.empty.title')"
       :empty-description="t('automations.mine.empty.phone')"
       :rows="4"
@@ -78,42 +78,18 @@ function subtitle(item: MineItem): string {
     >
       <ul class="px-4 pb-1.5">
         <!-- A right click (a long press on touch): «Открыть» as the row, on/off, run now, then the card's actions. -->
-        <EntityMenu
-          v-for="item in items"
-          :key="`${item.kind}-${item.id}`"
-          :target="mineEntity(item)"
-          :title="item.name"
-          :description="subtitle(item)"
-          :actions="menuOf(item)"
-          :open="() => void router.push(target(item))"
-        >
-        <li
-          class="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0"
-          :data-mine-row="item.kind"
-          :aria-current="picked(item) ? 'true' : undefined"
-        >
-          <RouterLink
-            :to="target(item)"
-            class="grid min-w-0 flex-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <span class="flex min-w-0 items-center gap-2">
-              <span class="truncate text-base font-medium">{{ item.name }}</span>
-              <Badge v-if="props.schemes?.has(item.id)" variant="neutral" class="shrink-0" data-mine-scheme-mark>
-                {{ t('fewerPages.mine.scheme') }}
-              </Badge>
-            </span>
-            <span class="text-sm text-muted-foreground">{{ subtitle(item) }}</span>
-          </RouterLink>
-          <Switch
-            class="shrink-0"
-            :model-value="item.active"
-            :aria-label="t('automations.mine.toggle', { name: item.name })"
-            @update:model-value="(value) => setActive(item, value)"
-          />
-        </li>
-        </EntityMenu>
+        <AutomationRow
+          v-for="row in rows"
+          :key="`${row.item.kind}-${row.item.id}`"
+          :item="row.item"
+          :via="row.via"
+          :to="target(row.item)"
+          :actions="menuOf(row.item)"
+          :scheme="props.schemes?.has(row.item.id)"
+          :picked="picked(row.item)"
+        />
       </ul>
     </SectionState>
-    <AutomationBackdateDialog v-if="backdating" v-model:open="backdateOpen" :automation-id="backdating.id" :name="backdating.name" />
+    <AutomationBackdateDialog v-if="backdating" v-model:open="backdateOpen" :automation-id="backdating.id" :name="backdating.name" :edit-schedule="editBackdating" />
   </Card>
 </template>

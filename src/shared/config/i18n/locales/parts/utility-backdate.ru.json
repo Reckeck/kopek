@@ -1,0 +1,21 @@
+{
+  "utilityBackdate.action": "За прошлые месяцы…",
+  "utilityBackdate.title": "{name} · за прошлые месяцы",
+  "utilityBackdate.description": "Перенесите данные: показания или суммы по месяцам. Оплаченные месяцы пропускаются.",
+  "utilityBackdate.from": "С какого месяца",
+  "utilityBackdate.paid": "оплачено",
+  "utilityBackdate.readingsOnly": "Только показания, без операций",
+  "utilityBackdate.readingsOnlyInfo": "Запишутся только показания счётчика — например, если оплаты уже есть в другом приложении или банке.",
+  "utilityBackdate.store": "Счёт оплаты",
+  "utilityBackdate.storeRequired": "Выберите счёт, с которого платили",
+  "utilityBackdate.save": "Записать",
+  "utilityBackdate.done": "Записан {count} месяц | Записано {count} месяца | Записано {count} месяцев",
+  "utilityBackdate.nothing": "Нечего записывать: эти месяцы уже есть",
+  "utilityBackdate.failed": "Не удалось записать прошлые месяцы",
+  "utilityBackdate.positive": "Введите число больше нуля",
+  "utilityBackdate.below": "Меньше прошлого показания ({value})",
+  "tour.utilityBackdate.tour.title": "За прошлые месяцы",
+  "tour.utilityBackdate.tour.body": "Выберите первый месяц и внесите показания или суммы — операции запишутся датами тех месяцев.",
+  "whatsNew.utility-backdate.title": "ЖКХ задним числом",
+  "whatsNew.utility-backdate.past": "Переносите данные из другого приложения: в меню статьи ЖКХ — «За прошлые месяцы…». Показания и оплаты запишутся датами своих месяцев по тарифу того времени, уже оплаченные месяцы пропускаются, а запись можно отменить."
+}

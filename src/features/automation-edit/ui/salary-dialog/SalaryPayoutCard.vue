@@ -2,8 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { CurrencyPicker } from '@/entities/currency'
-import { AmountInput } from '@/shared/ui/amount-input'
+import { MoneyInput } from '@/entities/currency'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { OptionPicker } from '@/shared/ui/option-picker'
@@ -23,6 +22,8 @@ const props = defineProps<{
   idPrefix: string
   nameError?: string
   amountError?: string
+  /** A bonus only: «Выберите месяцы выплаты» while its month of the quarter is not picked (Q86). */
+  quarterError?: string
 }>()
 const payout = defineModel<SalaryPayout>({ required: true })
 
@@ -53,7 +54,7 @@ const day = computed({
 })
 
 const quarterMonth = computed({
-  get: () => String(payout.value.quarterMonth ?? 1),
+  get: () => (payout.value.quarterMonth ? String(payout.value.quarterMonth) : ''),
   set: (value: string) => {
     const month = QUARTER_MONTHS.find((entry) => String(entry) === value)
     if (month) payout.value = { ...payout.value, quarterMonth: month }
@@ -86,11 +87,13 @@ const id = (part: string) => `${props.idPrefix}-${part}`
     <FormField class="col-span-2 sm:col-span-1" :for="id('shift')" :label="t('salary.dayOff')">
       <OptionPicker :id="id('shift')" v-model="shift" :title="t('salary.dayOff')" :options="WORKDAY_SHIFTS.map((entry) => ({ value: entry, label: t(`salary.shift.${entry}`) }))" />
     </FormField>
-    <FormField v-if="payout.quarterMonth" class="col-span-2" :for="id('quarter')" :label="t('salary.quarterMonth')" required>
+    <FormField v-if="payout.quarterMonth !== undefined" class="col-span-2" :for="id('quarter')" :label="t('salary.quarterMonth')" required :error="props.quarterError">
       <OptionPicker
         :id="id('quarter')"
         v-model="quarterMonth"
         :title="t('salary.quarterMonth')"
+        :placeholder="t('salary.quarterMonthPick')"
+        :invalid="Boolean(props.quarterError)"
         :options="QUARTER_MONTHS.map((entry) => ({ value: String(entry), label: t(`salary.quarterMonth.${entry}`) }))"
       />
     </FormField>
@@ -109,11 +112,7 @@ const id = (part: string) => `${props.idPrefix}-${part}`
         :hint="payout.varies ? t('salary.usualHint') : undefined"
         :error="props.amountError"
       >
-        <AmountInput :id="id('amount')" v-model="amount">
-          <template #suffix>
-            <CurrencyPicker :id="id('currency')" v-model="currency" label="" chip />
-          </template>
-        </AmountInput>
+        <MoneyInput :id="id('amount')" v-model:amount="amount" v-model:currency="currency" :kinds="['fiat', 'crypto']" />
       </FormField>
     </div>
   </section>

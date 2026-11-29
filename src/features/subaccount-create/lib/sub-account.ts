@@ -1,4 +1,4 @@
-import { isDepositSubType, rateValue } from '@/entities/store'
+import { DEFAULT_TERM_MONTHS, isDepositSubType, rateValue } from '@/entities/store'
 import { fiatRef } from '@/shared/lib/asset-ref'
 
 /** Q69 «Условия» of a new savings account, deposit or ПДС: the first rate and the rest of `DepositTerms`. */
@@ -8,6 +8,8 @@ export interface SubAccountTermsDraft {
   /** A deposit: the day it opens (the first rate runs from it) and its months. */
   openedAt: string
   months: string
+  /** A deposit's top-up window (Q99): `null` no limit, `0` none, `N` months from the opening. */
+  topupMonths: number | null
   autoAccrue: boolean
   /** A ПДС: the first contribution and the income bracket. */
   pdsFirst: string
@@ -22,13 +24,14 @@ export interface SubAccountDraft {
   terms: SubAccountTermsDraft
 }
 
-/** The terms a new form starts with: no rate, monthly capitalization, today. */
+/** The terms a new form starts with: no rate, monthly capitalization, today, a deposit closing in 12 months (Q95). */
 export function emptyTermsDraft(today: string): SubAccountTermsDraft {
   return {
     rate: '',
     capitalization: 'monthly',
     openedAt: today,
-    months: '',
+    months: String(DEFAULT_TERM_MONTHS),
+    topupMonths: null,
     autoAccrue: false,
     pdsFirst: today,
     bracket: 'low',
@@ -49,6 +52,7 @@ export function subAccountTerms(draft: SubAccountDraft, today: string): DepositT
     capitalization: terms.capitalization,
     opened_at: deposit && terms.openedAt ? terms.openedAt : null,
     term_months: months,
+    ...(deposit && terms.topupMonths != null ? { topup_months: terms.topupMonths } : {}),
     auto_accrue: terms.autoAccrue,
     pds:
       draft.subType === 'pds' && terms.pdsFirst

@@ -485,6 +485,12 @@ pub fn full_doc() -> VaultDoc {
             property_id: "flat".into(),
             store_id: Some("bank".into()),
             category: "utilities".into(),
+            rates: vec![crate::model::planning::UtilityRate {
+                from: "2026-03".into(),
+                tariff: Some(amount("6.5")),
+                formula: Some("used * tariff".into()),
+                amount: Some(amount("1200")),
+            }],
         })
         .collect();
     doc.meter_readings = vec![MeterReading {

@@ -361,6 +361,7 @@ pub fn deposit_report(
         capitalization: Capitalization::Monthly,
         opened_at: None,
         term_months: None,
+        topup_months: None,
         auto_accrue: false,
         pds: None,
     });

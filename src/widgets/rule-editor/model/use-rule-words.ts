@@ -11,7 +11,7 @@ import {
   Plus,
 } from 'lucide-vue-next'
 
-import { useCategories, useStoreTree } from '@/shared/api/queries'
+import { useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
 import { categoryOptions } from '@/shared/lib/categories'
 import { formatMoney } from '@/shared/lib/format'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
@@ -36,6 +36,7 @@ export function useRuleWords(rule: Ref<RuleDraft>) {
   const settings = useSettingsStore()
   const tree = useStoreTree()
   const categories = useCategories()
+  const contacts = useContacts()
 
   const stores = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
   const categoryList = computed(() => categoryOptions(categories.data.value, t))
@@ -59,6 +60,7 @@ export function useRuleWords(rule: Ref<RuleDraft>) {
   const days = computed<PickerOption[]>(() => DAYS.map((day) => ({ value: day, label: t('rule.dayOf', { day }) })))
 
   const storeName = (id: string) => stores.value.find((node) => node.store.id === id)?.store.name ?? ''
+  const contactName = (id: string) => (contacts.data.value ?? []).find((contact) => contact.id === id)?.name ?? ''
   const categoryName = (key: string) => categoryList.value.find((option) => option.value === key)?.label ?? ''
   // money: plain — a row's value and the summary sentence are one line of text
   const money = (amount: string) => (amount ? formatMoney(amount, { currency: settings.baseCurrency }) : '')
@@ -88,7 +90,9 @@ export function useRuleWords(rule: Ref<RuleDraft>) {
       draft.action === 'transfer'
         ? t('rule.say.transfer') +
           part('rule.say.transferAmount', amount, 'amount') +
-          part('rule.say.transferTo', storeName(draft.target), 'target')
+          (draft.targetContact
+            ? part('rule.say.transferToContact', contactName(draft.targetContact), 'name')
+            : part('rule.say.transferTo', storeName(draft.target), 'target'))
         : draft.action === 'payment'
           ? t('rule.say.payment') +
             part('rule.say.paymentAmount', amount, 'amount') +
@@ -98,7 +102,7 @@ export function useRuleWords(rule: Ref<RuleDraft>) {
   })
 
   /** The wallets and categories are read: the rows and the sentence show their final names (Q67). */
-  const ready = computed(() => !tree.isPending.value && !categories.isPending.value)
+  const ready = computed(() => !tree.isPending.value && !categories.isPending.value && !contacts.isPending.value)
 
   return { stores, events, actions, categoryChoices, days, money, summary, ready }
 }

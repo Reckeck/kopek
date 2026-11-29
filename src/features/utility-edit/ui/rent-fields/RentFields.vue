@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 
 import { AmountInput } from '@/shared/ui/amount-input'
-import { Input } from '@/shared/ui/input'
+import { DayOfMonthPicker } from '@/shared/ui/day-of-month-picker'
 import { OptionPicker } from '@/shared/ui/option-picker'
 import { call } from '@/shared/api/ipc'
 import { useContacts } from '@/shared/api/queries'
@@ -35,6 +35,8 @@ const pickerOptions = computed(() => [
   { value: '', label: t('utilities.noAutomation') },
   ...options.value.map((entry) => ({ value: entry.id, label: entry.label })),
 ])
+/** The picker holds a number, the form a string (as typed before Q92). */
+const day = computed({ get: () => Number(dueDay.value) || null, set: (next: number | null) => (dueDay.value = next ? String(next) : '') })
 const AMOUNT = ['w-36 border-transparent shadow-none hover:border-input', '[&_input]:text-right']
 </script>
 
@@ -45,15 +47,15 @@ const AMOUNT = ['w-36 border-transparent shadow-none hover:border-input', '[&_in
     </AmountInput>
   </ItemRow>
   <template v-if="rent">
-    <ItemRow for="utility-deposit" :label="t('utilities.deposit')" :error="form.error('deposit')">
+    <ItemRow for="utility-deposit" :label="t('utilities.deposit')" :error="form.error('deposit')" :info="t('utilityEdit.info.deposit')">
       <AmountInput id="utility-deposit" v-model="deposit" :class="AMOUNT">
         <template #suffix><span class="pe-2 text-sm">{{ currencySymbol(currency) }}</span></template>
       </AmountInput>
     </ItemRow>
     <ItemRow for="utility-due" :label="t('utilities.dueDay')" required :error="form.error('dueDay')">
-      <Input id="utility-due" v-model="dueDay" inputmode="numeric" class="h-9 w-20 border-transparent text-right shadow-none hover:border-input" />
+      <DayOfMonthPicker id="utility-due" v-model="day" :title="t('utilities.dueDay')" :invalid="Boolean(form.error('dueDay'))" />
     </ItemRow>
-    <ItemRow for="utility-automation" :label="t('utilityEdit.automation')">
+    <ItemRow for="utility-automation" :label="t('utilityEdit.automation')" :info="t('utilityEdit.info.automation')">
       <OptionPicker id="utility-automation" v-model="automationId" :title="t('utilityEdit.automation')" :options="pickerOptions" class="h-9 w-48" />
     </ItemRow>
   </template>

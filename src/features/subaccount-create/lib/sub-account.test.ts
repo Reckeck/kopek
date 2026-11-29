@@ -90,6 +90,13 @@ describe('sub-account terms (Q69)', () => {
       opened_at: '2026-11-01',
       term_months: 12,
     })
+    const window = { ...deposit, topupMonths: 1 }
+    expect(
+      subAccountTerms({ name: 'D', subType: 'deposit', currency: 'rub', terms: window }, TODAY)?.topup_months,
+    ).toBe(1)
+    expect(
+      subAccountTerms({ name: 'D', subType: 'deposit', currency: 'rub', terms: deposit }, TODAY),
+    ).not.toHaveProperty('topup_months')
     const pds = { ...terms, rate: '10', pdsFirst: '2026-01-15', bracket: 'mid' as const }
     expect(subAccountTerms({ name: 'P', subType: 'pds', currency: 'rub', terms: pds }, TODAY)?.pds).toEqual({
       first_contribution_at: '2026-01-15',

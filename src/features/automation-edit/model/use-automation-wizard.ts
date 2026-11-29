@@ -36,6 +36,8 @@ function createWizard(
   open: Ref<boolean>,
   handoff: (to: WizardHandoff) => void,
   created: (automation: Automation) => void,
+  /** The wallet the operation starts on («Создать для этого счёта» of an account, Q103); the everyday one when unset. */
+  preferred: Ref<string | null | undefined> = ref(null),
 ) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
@@ -44,7 +46,9 @@ function createWizard(
   const storeName = (id: string) => nodes.value.find((node) => node.store.id === id)?.store.name ?? ''
 
   const everyday = () =>
-    (nodes.value.find((node) => node.store.purpose === 'everyday') ?? nodes.value[0])?.store.id ?? ''
+    nodes.value.find((node) => node.store.id === preferred.value)?.store.id ??
+    (nodes.value.find((node) => node.store.purpose === 'everyday') ?? nodes.value[0])?.store.id ??
+    ''
 
   const step = ref<WizardStep>('what')
   const type = ref<WizardType>('repeat')
@@ -67,7 +71,7 @@ function createWizard(
   const asks = ref(false)
   const schedule = computed(() => wizardSchedule(frequency.value, day.value, weekday.value))
 
-  // Each opening starts over, on the everyday wallet.
+  // Each opening starts over, on the preferred wallet or the everyday one.
   watch(
     open,
     (isOpen) => {

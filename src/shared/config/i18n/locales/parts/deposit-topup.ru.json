@@ -1,0 +1,14 @@
+{
+  "depositTopup.label": "Пополнение",
+  "depositTopup.info": "После этой даты деньги на вклад положить нельзя — только проценты и закрытие.",
+  "depositTopup.mode.any": "Без ограничений",
+  "depositTopup.mode.until": "До даты",
+  "depositTopup.mode.none": "Без пополнений",
+  "depositTopup.untilLabel": "Пополнять до",
+  "depositTopup.until": "до {date}",
+  "depositTopup.closedSince": "Пополнение закрыто с {date}",
+  "depositTopup.none": "Без пополнений",
+  "errors.DEPOSIT_TOPUP_CLOSED": "Вклад «{name}» принимает пополнения до {date}",
+  "whatsNew.depositTopup.title": "Вклад: срок пополнения",
+  "whatsNew.depositTopup.window": "В условиях вклада — «Пополнение»: без ограничений, до даты или без пополнений. После этой даты деньги на вклад положить нельзя — только проценты и закрытие; на странице вклада видно «Пополнение закрыто»."
+}

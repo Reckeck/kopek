@@ -9,6 +9,7 @@ use mwt_model::VaultDoc;
 use mwt_model::{UtilityItem, UtilityKind};
 use mwt_money::tree::find_store;
 
+use super::rates::next_rates;
 use super::types::UtilityDraft;
 
 pub fn utility_items(doc: &VaultDoc) -> Vec<UtilityItem> {
@@ -149,6 +150,7 @@ fn item_of(id: String, mut draft: UtilityDraft) -> UtilityItem {
         property_id: draft.property_id,
         store_id: draft.store_id,
         category: draft.category,
+        rates: Vec::new(),
     }
 }
 
@@ -169,9 +171,24 @@ pub fn plan_update_utility(
     draft: UtilityDraft,
     known_automation: &dyn Fn(&str) -> bool,
 ) -> Result<UtilityItem> {
+    plan_update_utility_from(doc, id, draft, known_automation, None)
+}
+
+/// What item `id` becomes under a draft whose new price holds from month
+/// `from` (`YYYY-MM`); `None` corrects the price in force now. Months
+/// before `from` keep their price; booked payments are never touched.
+pub fn plan_update_utility_from(
+    doc: &VaultDoc,
+    id: &str,
+    draft: UtilityDraft,
+    known_automation: &dyn Fn(&str) -> bool,
+    from: Option<&str>,
+) -> Result<UtilityItem> {
     check_utility(doc, &draft, known_automation)?;
-    utility_item(doc, id)?;
-    Ok(item_of(id.to_string(), draft))
+    let stored = utility_item(doc, id)?;
+    let mut item = item_of(id.to_string(), draft);
+    item.rates = next_rates(stored, &item.kind, from);
+    Ok(item)
 }
 
 /// The ids of the readings that go with item `id` when it is deleted;

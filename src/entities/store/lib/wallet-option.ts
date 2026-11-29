@@ -2,6 +2,9 @@ import type { Component } from 'vue'
 
 import { formatMoney } from '@/shared/lib/format'
 import { storeIcon } from '@/shared/lib/store-icons'
+import { storeColor } from '@/shared/lib/store-tint'
+
+import { rentedFigureLabel } from './rented-figure'
 
 /** A wallet as a row of a picker or the search: the name, and what tells it apart under it. */
 export interface WalletRow {
@@ -16,9 +19,14 @@ export interface WalletRow {
   /** The balance in the wallet's own currency when it holds one, else in the base currency. */
   balance: string
   icon: Component
+  /** The account's colour, its parent's when it has none (Q96); tints the icon. */
   color: string | undefined
   /** Lower-case text a search looks in. */
   haystack: string
+  /** A short mark after the name («основной»). */
+  note?: string
+  /** Why the line cannot be picked, shown after the name; the line stays in place, disabled. */
+  disabled?: string
 }
 
 /** One wallet of the store tree as a two-line row, the same in «To» of an operation and in the search. */
@@ -34,16 +42,19 @@ export function walletRow(node: StoreTreeNode, t: (key: string) => string, baseC
   const baseBalance = formatMoney(node.subtree_base, { currency: baseCurrency })
   const only = node.balances.length === 1 ? node.balances[0] : undefined
   // money: plain — the right-hand text of a sheet row and of the wallet plate
-  const balance = only ? formatMoney(only.quantity, { currency: only.asset.symbol.toLowerCase() }) : baseBalance
+  const money = only ? formatMoney(only.quantity, { currency: only.asset.symbol.toLowerCase() }) : baseBalance
+  // Q100b: a rented home is not an asset — «Аренда» in place of «0 ₽»
+  const rent = rentedFigureLabel(node.store, t)
+  const balance = rent ?? money
   return {
     id: node.store.id,
     title: node.store.name,
-    detail: [parent || t(`stores.kind.${node.store.kind}`), binding, baseBalance].filter(Boolean).join(' · '),
+    detail: [parent || t(`stores.kind.${node.store.kind}`), binding, rent ?? baseBalance].filter(Boolean).join(' · '),
     fullName: node.path.join(' · '),
     subtitle: binding,
     balance,
     icon: storeIcon(node.store),
-    color: node.store.color || undefined,
+    color: storeColor(node.store) || undefined,
     haystack: `${node.path.join(' ')} ${binding}`.toLowerCase().trim(),
   }
 }

@@ -41,6 +41,9 @@ const props = withDefaults(defineProps<CurrencyPickerProps>(), {
   id: '',
   required: false,
   error: undefined,
+  only: undefined,
+  preferred: () => [],
+  notice: true,
 })
 
 const selected = defineModel<string>({ default: '' })
@@ -72,7 +75,8 @@ watch(open, (isOpen) => {
 })
 
 /** The stored value stays selectable even when the catalog is short or still loading. */
-const extra = computed(() => [...props.extra, ...(selected.value ? [selected.value] : [])])
+const extra = computed(() => [...props.extra, ...(props.only ?? []), ...props.preferred, ...(selected.value ? [selected.value] : [])])
+const lowered = (codes: string[]) => new Set(codes.map((code) => code.toLowerCase()))
 const { filter } = useCurrencyOptions(
   () => props.kinds,
   extra,
@@ -80,7 +84,7 @@ const { filter } = useCurrencyOptions(
 )
 
 const EMPTY: CurrencyOption = { code: NONE, kind: 'fiat', name: '', favorite: false }
-const header = (group: 'favorites' | CurrencyKind): CurrencyOption => ({
+const header = (group: 'held' | 'favorites' | CurrencyKind): CurrencyOption => ({
   code: `${GROUP_PREFIX}${group}`,
   kind: 'fiat',
   name: t(`currency.group.${group}`),
@@ -90,13 +94,18 @@ const header = (group: 'favorites' | CurrencyKind): CurrencyOption => ({
 
 /** With no search the list is grouped: favourites (the base first), then currencies, then crypto. */
 const options = computed(() => {
-  const rows = filter(search.value)
-  if (search.value.trim()) return rows
-  const favorites = rows.filter((row) => row.favorite)
+  const allowed = props.only ? lowered(props.only) : null
+  const rows = filter(search.value).filter((row) => !allowed || allowed.has(row.code))
+  // A short list of what an account holds needs no group titles.
+  if (search.value.trim() || allowed) return rows
+  const first = lowered(props.preferred)
+  const held = rows.filter((row) => first.has(row.code))
+  const favorites = rows.filter((row) => row.favorite && !first.has(row.code))
   const groups: CurrencyOption[] = []
+  if (held.length) groups.push(header('held'), ...held)
   if (favorites.length) groups.push(header('favorites'), ...favorites)
   for (const kind of ['fiat', 'crypto'] as const) {
-    const rest = rows.filter((row) => !row.favorite && row.kind === kind)
+    const rest = rows.filter((row) => !row.favorite && !first.has(row.code) && row.kind === kind)
     if (rest.length) groups.push(header(kind), ...rest)
   }
   return props.allowEmpty ? [EMPTY, ...groups] : groups
@@ -215,7 +224,7 @@ function retryCatalog() {
     </ComboboxRoot>
 
     <p v-if="props.error" class="text-xs text-destructive" role="alert">{{ props.error }}</p>
-    <p v-else-if="catalogNotice" class="text-xs text-muted-foreground">
+    <p v-else-if="catalogNotice && props.notice" class="text-xs text-muted-foreground">
       {{ catalogNotice }}
       <Button
         variant="link"

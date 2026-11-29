@@ -170,6 +170,7 @@ fn build_store(
         store.custody = extras.custody.or(store.custody);
         store.property = extras
             .property
+            .map(PropertyInfo::normalized)
             .or_else(|| (kind == StoreKind::Property).then(PropertyInfo::default));
         // New objects start with the rule of their type (plan §11.4).
         if let Some(info) = store
@@ -177,6 +178,7 @@ fn build_store(
             .as_mut()
             .filter(|_| kind == StoreKind::Property)
             && info.revalue.is_none()
+            && !info.is_rented()
         {
             info.revalue = initial_rule(info.category);
         }
@@ -365,7 +367,7 @@ impl StoreEdit {
                     .property
                     .as_ref()
                     .and_then(|info| info.revalue.clone());
-                store.property = Some(next);
+                store.property = Some(next.normalized());
             }
             if let Some(provider) = extras.provider {
                 let profile = store.exchange.get_or_insert_with(|| ExchangeProfile {
@@ -379,6 +381,18 @@ impl StoreEdit {
         }
         store.secured_by = extras.secured_by;
     }
+}
+
+/// A home with its purchase operation is owned (Q100): it becomes rented only
+/// after that operation is deleted, so the value never lingers on a rental.
+fn check_rented_edit(doc: &VaultDoc, id: &str, next: Option<&PropertyInfo>) -> Result<()> {
+    let renting = next.is_some_and(PropertyInfo::is_rented);
+    if renting && crate::usecases::money::property_purchase::purchase_tx_id(doc, id).is_some() {
+        return Err(Error::InvalidInput(
+            "a home with a purchase operation is owned: delete the purchase first".into(),
+        ));
+    }
+    Ok(())
 }
 
 fn plan_edit(
@@ -405,6 +419,7 @@ fn plan_edit(
         is_root,
         &claims(&extras),
     )?;
+    check_rented_edit(doc, id, extras.property.as_ref())?;
     let binding = edited_binding(
         doc,
         id,

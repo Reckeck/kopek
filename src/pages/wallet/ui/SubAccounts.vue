@@ -5,14 +5,13 @@ import { RouterLink } from 'vue-router'
 import { ChevronRight, PowerOff } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { StoreBadge } from '@/entities/store'
 import { pageEntityKey } from '@/shared/lib/entity-link'
 import { isGroupOnly } from '@/shared/lib/store-group'
 import { boundCurrency } from '@/shared/lib/store-binding'
-import { storeIcon } from '@/shared/lib/store-icons'
 import { ActionMenu } from '@/shared/ui/action-menu'
 import { Card } from '@/shared/ui/card'
 import { EntityMenu } from '@/shared/ui/entity-menu'
-import { IconBadge } from '@/shared/ui/icon-badge'
 import { ListRow } from '@/shared/ui/list-row'
 
 import { accountReading, readingValue } from '../lib/account-reading'
@@ -30,7 +29,6 @@ import OwnBalanceHint from './OwnBalanceHint.vue'
 const props = defineProps<{ overview: StoreOverview; canAdd?: boolean }>()
 const emit = defineEmits<{ add: [] }>()
 const { t } = useI18n()
-const tint = (store: Store) => (store.color ? { color: store.color } : undefined)
 
 function kindOf(store: Store): string {
   const kind = store.sub_type ? t(`subType.${store.sub_type}`) : t(`stores.kind.${store.kind}`)
@@ -43,6 +41,8 @@ const { set: setGroupOnly, blocked, moveOut } = useGroupOnly(toRef(() => props.o
 const reading = computed(() => accountReading(props.overview))
 const inReading = (base: string) => readingValue(Number(base), reading.value)
 const ownActions = computed(() => [{ id: 'group-only', icon: PowerOff, label: t('groupOnly.turnOff'), run: () => setGroupOnly(true) }])
+/** Kopecks when the sum is not whole, as the balance figure (`AccountBalance`, owner 29.11). */
+const exact = (amount: string | number) => (Number.isInteger(Number(amount)) ? 0 : 2)
 </script>
 
 <template>
@@ -56,8 +56,8 @@ const ownActions = computed(() => [{ id: 'group-only', icon: PowerOff, label: t(
       <p v-if="groupOnly" class="px-4 py-3 text-sm text-muted-foreground" data-sub-only>{{ t('groupOnly.only') }}</p>
       <div v-else class="flex items-center gap-1 pr-2 pl-4" data-sub-own data-tour="account-own-balance">
         <ListRow class="min-w-0 flex-1" size="large" :title="t('accountScreen.sub.own')">
-          <template #leading><IconBadge :icon="storeIcon(props.overview.store)" size="md" :style="tint(props.overview.store)" data-list-row-icon /></template>
-          <template #value><Money :amount="inReading(props.overview.own_base)" :currency="reading.currency" :decimals="0" /></template>
+          <template #leading><StoreBadge :store="props.overview.store" data-list-row-icon /></template>
+          <template #value><Money :amount="inReading(props.overview.own_base)" :currency="reading.currency" :decimals="exact(inReading(props.overview.own_base))" /></template>
         </ListRow>
         <ActionMenu :actions="ownActions" :label="t('groupOnly.menu')" :sheet="{ title: t('accountScreen.sub.own') }" />
       </div>
@@ -70,8 +70,8 @@ const ownActions = computed(() => [{ id: 'group-only', icon: PowerOff, label: t(
           pointer-fine:hover:bg-muted/50"
       >
         <ListRow class="min-w-0 flex-1" size="large" :title="child.store.name" :subtitle="kindOf(child.store)">
-          <template #leading><IconBadge :icon="storeIcon(child.store)" size="md" :style="tint(child.store)" data-list-row-icon /></template>
-          <template #value><Money :amount="inReading(child.subtree_base)" :currency="reading.currency" :decimals="0" /></template>
+          <template #leading><StoreBadge :store="child.store" data-list-row-icon /></template>
+          <template #value><Money :amount="inReading(child.subtree_base)" :currency="reading.currency" :decimals="exact(inReading(child.subtree_base))" /></template>
         </ListRow>
         <ChevronRight class="size-4.5 shrink-0 text-tertiary" />
       </RouterLink>

@@ -1,0 +1,12 @@
+{
+  "utilityRates.question": "С какого месяца применить?",
+  "utilityRates.hint": "Счета до этого месяца и уже записанные операции не изменятся.",
+  "utilityRates.next": "Со счёта за {month}",
+  "utilityRates.pick": "Выбрать месяц",
+  "utilityRates.tariffFrom": "Тариф со счёта за {month}:",
+  "utilityRates.amountFrom": "Сумма со счёта за {month}:",
+  "utilityRates.before": "до этого",
+  "utilityRates.byFormula": "по формуле",
+  "whatsNew.utility-rates.title": "Тариф меняется со своего месяца",
+  "whatsNew.utility-rates.from": "Изменили тариф, формулу или сумму статьи ЖКХ — приложение спросит, с какого месяца применить: счета до него и уже записанные операции не меняются. Под статьёй видна история: «Тариф со счёта за март 2026: 6,5 ฿; до этого 6 ฿»."
+}

@@ -1,0 +1,18 @@
+{
+  "fieldInfo.label": "About this field",
+  "utilityEdit.units": "kWh, m³, Gcal, unit",
+  "utilityEdit.unitPlaceholder": "kWh",
+  "utilityEdit.unitPick": "Pick a unit",
+  "utilityEdit.unitIsNumber": "Unit — e.g. kWh; put the price in «Tariff»",
+  "utilityEdit.info.unit": "What the use is counted in: kWh, m³, Gcal. Not the price — that goes in «Tariff»",
+  "utilityEdit.info.zones": "How many rates the meter has: one zone, day/night or three zones. Each zone has its own reading",
+  "utilityEdit.info.tariff": "The price of one unit, e.g. 6.5 ฿ per kWh. With your own formula it may stay 0",
+  "utilityEdit.info.sum": "How the payment is counted: use × tariff, or your own formula",
+  "utilityEdit.info.formula": "Your own rule. Names: current, previous, used, tariff, days. E.g. used × tariff + 50",
+  "utilityEdit.info.deposit": "The deposit: added to the first payment. Optional",
+  "utilityEdit.info.automation": "An automation that already pays the rent. Then the bill does not count it twice",
+  "utilityEdit.currency": "Currency",
+  "dayOfMonth.title": "Day of the month",
+  "dayOfMonth.value": "day {day}",
+  "dayOfMonth.placeholder": "Pick a day"
+}

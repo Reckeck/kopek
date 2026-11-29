@@ -4,10 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { GitMerge, Info, Layers, Pencil } from 'lucide-vue-next'
 
-import { liveRoots, StoreNodeSelect } from '@/entities/store'
+import { StoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
 import { useFormValidation } from '@/shared/lib/form'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
+import { useSettingsStore } from '@/shared/store/settings'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
@@ -15,6 +16,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 
+import { mergeTargets } from '../../model/merge-targets'
 import { type ChangeWay, storeChange, useMoveTargets, useStoreChangeApply, useStoreChangePlan } from '../../model/use-store-change'
 import ChangeOption from './ChangeOption.vue'
 import KindPicker from './KindPicker.vue'
@@ -54,12 +56,11 @@ const storeId = toRef(() => props.store.id)
 const tree = useStoreTree(open)
 const targets = useMoveTargets(storeId, open)
 const nameOf = (id: string) => flattenStoreTree(tree.data.value ?? []).find((node) => node.store.id === id)?.store.name ?? ''
-const mergeNodes = computed(() => {
-  const all = flattenStoreTree(liveRoots(tree.data.value ?? []))
-  const self = all.find((node) => node.store.id === props.store.id)
-  const inside = new Set(flattenStoreTree(self?.children ?? []).map((node) => node.store.id))
-  return all.filter((node) => node.store.id !== props.store.id && !inside.has(node.store.id))
-})
+const settings = useSettingsStore()
+/** One tree of every account, the source in place and disabled, its bank's own balance first (Q102). */
+const merge = computed(() => mergeTargets(tree.data.value ?? [], props.store.id, settings.baseCurrency, t))
+/** The picker opens inside the dialog, never past its edge. */
+const body = ref<HTMLElement | null>(null)
 
 const target = computed(() => (way.value ? picks[way.value].value : ''))
 const change = computed(() => storeChange(way.value, target.value))
@@ -112,7 +113,7 @@ function applyChange(picked: StoreChange) {
 
 <template>
   <Dialog v-model:open="open" overlay="account-change" size="confirm" :title="t('accountSettings.change.title')">
-    <form class="flex flex-col gap-3" @submit.prevent="proceed">
+    <form ref="body" class="flex flex-col gap-3" @submit.prevent="proceed">
       <div class="flex flex-col">
         <KindPicker v-model="kind" :current="props.store.kind">
           <ChangeOption :icon="Pencil" :title="t('accountSettings.change.kind')" :subtitle="subtitles.kind" :picked="way === 'kind'" />
@@ -122,9 +123,16 @@ function applyChange(picked: StoreChange) {
             <ChangeOption :icon="Layers" :title="t('accountSettings.change.move')" :subtitle="subtitles.move" :picked="way === 'move'" />
           </template>
         </StoreNodeSelect>
-        <StoreNodeSelect v-model="mergeTarget" :nodes="mergeNodes" :placeholder="t('accountSettings.change.merge')">
+        <StoreNodeSelect
+          v-model="mergeTarget"
+          :nodes="merge.nodes"
+          :marks="merge.marks"
+          :by-purpose="false"
+          :boundary="body"
+          :placeholder="t('accountSettings.change.merge')"
+        >
           <template #trigger>
-            <ChangeOption :icon="GitMerge" :title="t('accountSettings.change.merge')" :subtitle="subtitles.merge" :picked="way === 'merge'" />
+            <ChangeOption data-change-way="merge" :icon="GitMerge" :title="t('accountSettings.change.merge')" :subtitle="subtitles.merge" :picked="way === 'merge'" />
           </template>
         </StoreNodeSelect>
       </div>

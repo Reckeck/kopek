@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccount-create'
-import { takesDepositTerms } from '@/entities/store'
+import { rentedFigureLabel, takesDepositTerms } from '@/entities/store'
 import { isGroupOnly } from '@/shared/lib/store-group'
+import { storeIcon } from '@/shared/lib/store-icons'
+import { storeColor } from '@/shared/lib/store-tint'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { readingEquivalent } from '../../lib/account-reading'
@@ -77,11 +79,13 @@ const kind = computed(() => {
       </p>
       <AccountBalance
         :label="property.label.value ?? `${store.name} · ${kind}`"
-        :icon="property.icon.value"
+        :icon="property.icon.value ?? storeIcon(store)"
+        :color="storeColor(store)"
         :amount="reading?.amount ?? data.subtree_base"
         :currency="currency"
         :equivalent="equivalent"
         :line="line"
+        :figure-label="rentedFigureLabel(store, t)"
         :to="history"
       />
       <AccountActions

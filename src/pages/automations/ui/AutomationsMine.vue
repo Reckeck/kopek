@@ -5,13 +5,16 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { BellRing, ChevronRight, Clock, Download, GraduationCap, Info, MoreHorizontal, Plus, Variable } from 'lucide-vue-next'
 
 import { AutomationDetailsPanel } from '@/widgets/automation-details'
-import { AutomationList, useMine } from '@/widgets/automation-list'
+import { AutomationList, useAccountFilter, useMine } from '@/widgets/automation-list'
+import { StoreNodeSelect } from '@/entities/store'
 import { WORKFLOW_LESSONS, lessonsDone } from '@/entities/workflow'
 import { ActionMenu } from '@/shared/ui/action-menu'
 import { Button } from '@/shared/ui/button'
 import type { UiAction } from '@/shared/ui/context-menu'
 import { PageColumn } from '@/shared/ui/page-container'
+import { useStoreTree } from '@/shared/api/queries'
 import { useIsPhone } from '@/shared/lib/phone'
+import { flattenStoreTree } from '@/shared/lib/store-tree'
 
 import { useHandSchemes } from '../model/use-hand-schemes'
 import { useWaiting } from '../model/use-waiting'
@@ -20,7 +23,7 @@ import RulePanel from './RulePanel.vue'
 /**
  * «Правила и схемы» (boards 485768 desktop, 483917 phone; owner, 28.11). One column, the same order on both:
  * «Новое правило» · «Из шаблона» (a sheet, `?templates=1`) · «⋯» (import, variables, the journal, the price alerts);
- * «N ждёт вашего решения» only when something waits; ONE list «Мои автоматизации» (rules and schemes once each, a
+ * «N ждёт вашего решения» only when something waits; the «Счёт: …» chip (`?account=`, Q103); ONE list «Мои автоматизации» (rules and schemes once each, a
  * hand-built scheme marked); a row «Уроки · N из 6 ›» (a sheet, `?lessons=1`). On a desktop a row opens its card in the
  * detail panel (`?card=`), «Новое правило» and «Изменить» the builder there (`?rule=new` / `?rule=<id>`); a phone opens
  * the card as a sheet and the builder as its page. The builder is never on the page itself.
@@ -33,6 +36,10 @@ const waiting = useWaiting()
 const schemes = useHandSchemes()
 /** The lessons row waits for the list, so the rows above it never push it down while they load (rule 17). */
 const mine = useMine()
+/** «Счёт: …» (Q103): `?account=` leaves the automations of that account and its sub-accounts. */
+const account = useAccountFilter()
+const tree = useStoreTree()
+const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived || node.store.id === account.value))
 
 const query = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : null)
 const ruleId = computed(() => query('rule'))
@@ -86,6 +93,15 @@ const journal = { name: 'automations-journal', query: { show: 'waiting' } }
       <Info class="size-5 shrink-0 text-muted-foreground" />
       <span class="min-w-0 flex-1">{{ t('automations.mine.waiting', waiting) }}</span>
       <RouterLink :to="journal" class="shrink-0 font-medium">{{ t('automations.mine.open') }}</RouterLink>
+    </div>
+    <div v-if="waiting !== null" class="flex min-w-0" data-mine-account-filter data-tour="automations-account-filter">
+      <StoreNodeSelect
+        v-model="account"
+        variant="chip"
+        :nodes="nodes"
+        :empty-label="t('accountAutomations.anyAccount')"
+        :placeholder="t('accountAutomations.anyAccount')"
+      />
     </div>
     <AutomationList v-if="waiting !== null" :schemes="schemes" />
     <Button

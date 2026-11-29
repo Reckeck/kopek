@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { setCategoryLooks } from '@/shared/lib/category-look'
 import { registerStoreTreePrograms } from '@/shared/lib/loyalty-programs'
+import { registerStoreTreeColors } from '@/shared/lib/store-tint'
 import { STORE_TREE_QUERY_KEY } from '@/shared/lib/store-tree'
 
 import { call } from './ipc'
@@ -19,6 +20,7 @@ export const useStoreTree = (enabled: MaybeRefOrGetter<boolean> = true) =>
     queryFn: async () => {
       const tree = await call<StoreTreeNode[]>('get_store_tree')
       registerStoreTreePrograms(tree)
+      registerStoreTreeColors(tree)
       return tree
     },
     enabled: toRef(enabled),

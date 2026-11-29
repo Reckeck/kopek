@@ -110,6 +110,8 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
     const exact = filter.category_exact ?? false
     if (filter.category !== null && !matchesCategory(txMeta(tx).categories, filter.category, exact, mockCategories))
       return false
+    // Like the core: a correction never takes a category, so it is not «without» one either.
+    if (filter.category === '' && txKind(tx) === 'adjustment') return false
     if (!needle) return true
     const files = liveAttachments()
       .filter((item) => item.owner.kind === 'tx' && item.owner.id === txId(tx))

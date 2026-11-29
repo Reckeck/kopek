@@ -47,6 +47,14 @@ describe('rule graph', () => {
     }
   })
 
+  it('sends a transfer to a person or a company and reads it back (Q87)', () => {
+    const toOleg: RuleDraft = { ...salary, target: '', targetContact: 'oleg' }
+    const graph = graphOfRule(toOleg)
+    expect(graph.nodes[2]?.params.to).toEqual({ contact: { contact_id: 'oleg', account_id: null } })
+    expect(ruleOfGraph(graph)).toMatchObject({ target: '', targetContact: 'oleg' })
+    expect(ruleOfGraph(graphOfRule(salary))).toMatchObject({ target: 'cushion', targetContact: '' })
+  })
+
   it('leaves a bigger scheme to the graph editor', () => {
     const graph = graphOfRule(salary)
     expect(

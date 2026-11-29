@@ -19,7 +19,7 @@ use mwt_usecases::service::StoreExtras;
 use mwt_usecases::usecases::household::{envelopes, vehicle};
 use mwt_usecases::usecases::money::rebase::{rebase_envelope_input, rebase_store_input};
 use mwt_usecases::usecases::money::stores::StoreMoveTargets;
-use mwt_usecases::usecases::money::{store_change, stores, valuation};
+use mwt_usecases::usecases::money::{property_purchase, store_change, stores, valuation};
 
 use crate::commands::AppState;
 use crate::commands::app_settings::current_zone;
@@ -59,6 +59,15 @@ pub async fn create_store(
         currency: input.currency,
     };
     with_vault_mut(&state, |vault| match input.card {
+        // Q94: a property with a purchase price gets its purchase operation.
+        _ if input.kind == StoreKind::Property && input.parent_id.is_none() => {
+            property_purchase::create_property_with_purchase(
+                vault,
+                (&input.name, &input.color, &input.note),
+                extras,
+                input.purchase_from,
+            )
+        }
         Some(card) if input.kind == StoreKind::Bank && input.parent_id.is_none() => {
             stores::create_bank_with_card(
                 vault,

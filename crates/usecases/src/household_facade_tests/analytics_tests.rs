@@ -202,3 +202,57 @@ fn budgets_see_my_part_not_the_whole_payment() {
     assert_eq!(status.spent, amount("1060"));
     let _ = &mut scenario;
 }
+
+/// Q101: a friend paid a dinner of the event, so the day holds my share of it with
+/// no operation of mine. The calendar counts it; the day lists it as a share.
+#[test]
+fn a_share_paid_by_another_shows_on_the_calendar_day_with_no_operation() {
+    let (_dir, mut vault) = empty_vault();
+    vault.set_base_currency("rub");
+    let created = crate::usecases::household::shared_events::create_shared_event(
+        &mut vault,
+        SharedEventDraft {
+            title: "Ужин".into(),
+            currency: "rub".into(),
+            participants: vec![guest("A")],
+            category_id: Some("groceries".into()),
+            ..SharedEventDraft::default()
+        },
+    )
+    .unwrap()
+    .event;
+    let friend = created.participants[0].id.clone();
+    let mut paid_by_friend = dinner("", &friend, "3000");
+    paid_by_friend.store_id = None;
+    crate::usecases::household::shared_events::add_shared_purchase(
+        &mut vault,
+        &created.id,
+        paid_by_friend,
+    )
+    .unwrap();
+    let now = secs_or_now("2026-10-20T12:00:00Z");
+    let month =
+        crate::reports::overview::calendar_month(&vault.books(), "2026-10", now, "UTC").unwrap();
+    let day = month
+        .days
+        .iter()
+        .find(|day| day.date == "2026-10-03")
+        .unwrap();
+    let listed = crate::usecases::household::ledger::list_transactions(
+        &vault,
+        &crate::money::ledger::TxFilter {
+            from: Some("2026-10-03".into()),
+            to: Some("2026-10-03".into()),
+            ..Default::default()
+        },
+        "UTC",
+    )
+    .unwrap();
+    assert_eq!(day.spent, amount("1500"));
+    assert!(listed.is_empty());
+    assert_eq!(day.tx_count, 0);
+    assert_eq!(day.shared.len(), 1);
+    assert_eq!(day.shared[0].event_id, created.id);
+    assert_eq!(day.shared[0].title, "Ужин");
+    assert_eq!(day.shared[0].amount, amount("1500"));
+}

@@ -1,32 +1,16 @@
 /** The automation card and the journal (Auto-1 · 3–4), as `get_automation_card` and `list_automation_journal` give them. */
 
-import { txId, txLegs, txMeta } from '@/shared/lib/transactions'
+import { txId, txMeta } from '@/shared/lib/transactions'
 import { mockNotices, mockTransactions } from '../demo'
 import { runs as workflowRuns, waits, workflows } from '../workflows/state'
 import { nextScheme } from './mine'
 import { asOfRuns } from './backdate'
 import { fund } from './emergency'
 import { automations, fail, iso, now, plannedDates, runs } from './state'
+import { contactOf, moneyOf, noMoney } from './card-money'
 
 const LOOKAHEAD_DAYS = 400
 const RUNS_ON_CARD = 5
-
-const noMoney = (): CardMoney => ({ amount: null, currency: null, from_store: null, to_store: null, category: null })
-
-/** Where the money leaves, where it comes, how much: by what arrives, else by what leaves. */
-function moneyOf(tx: Transaction): CardMoney {
-  const legs = txLegs(tx).filter((leg) => leg.role === 'principal')
-  const out = legs.find((leg) => Number(leg.amount) < 0)
-  const into = legs.find((leg) => Number(leg.amount) > 0)
-  const leg = into ?? out
-  return {
-    amount: leg ? String(Math.abs(Number(leg.amount))) : null,
-    currency: leg ? leg.asset.symbol.toLowerCase() : null,
-    from_store: out?.store_id ?? null,
-    to_store: into?.store_id ?? null,
-    category: txMeta(tx).categories[0] ?? null,
-  }
-}
 
 const moneyOfTx = (id: string | undefined) => {
   const tx = id ? mockTransactions.find((entry) => txId(entry) === id) : undefined
@@ -78,6 +62,8 @@ function actionOf(graph: WorkflowGraph, node: WorkflowNode): CardAction {
         storeOf(params.to) ??
         (source(graph, node.id, 'to')?.node.kind === 'data.emergency_gap' ? (fund.scope.store_ids[0] ?? null) : null),
       category: text(params, 'category'),
+      to_contact: contactOf(params.to),
+      from_contact: contactOf(params.account),
       from_store:
         storeOf(params.account) ?? (account?.kind === 'trigger.transaction' ? storeOf(account.params.store) : null),
     }

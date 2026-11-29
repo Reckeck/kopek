@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { CalendarClock } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { ComboStoreNodeSelect } from '@/entities/store'
@@ -16,10 +18,13 @@ import { Input } from '@/shared/ui/input'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
+import { useRatesFrom } from './model/use-rates-from'
 import { useSaveUtility } from './model/use-save-utility'
 import { provideUtilityForm } from './model/use-utility-form'
+import { CurrencyRow } from './ui/currency-row'
 import { ItemRow } from './ui/item-row'
 import { MeterFields } from './ui/meter-fields'
+import { RatesFromField, RatesHistory } from './ui/rates-from'
 import { RentFields } from './ui/rent-fields'
 import { UTILITY_KINDS, type UtilityKindName } from './utility-edit.constants'
 import type { UtilityDialogProps } from './utility-edit.types'
@@ -35,7 +40,8 @@ const { t } = useI18n()
 
 const state = provideUtilityForm(props, open)
 const { editing, name, kind, storeId, category, active, nodes, form, trend, currency, changedElsewhere, refreshFromOtherDevice } = state
-const save = useSaveUtility(props, state, () => (open.value = false))
+const ratesFrom = useRatesFrom(() => props.item, () => state.utilityKind.value, () => trend.data.value?.months, open)
+const save = useSaveUtility(props, state, ratesFrom.ratesFrom, () => (open.value = false))
 
 const categories = useCategories()
 const categoryOptions = computed(() =>
@@ -48,6 +54,12 @@ const nextMonth = computed(() => {
   const [year, month] = last.split('-').map(Number)
   return formatMonthKey(`${month === 12 ? year + 1 : year}-${String((month % 12) + 1).padStart(2, '0')}`, { month: 'long' }).toLowerCase()
 })
+const route = useRoute()
+const router = useRouter()
+/** «За прошлые месяцы…» (Q93b): this sheet gives way to the item's past months. */
+function openBackdate() {
+  if (props.item) void router.replace({ query: { ...route.query, item: undefined, backdate: props.item.id } })
+}
 function onKind(value: unknown) {
   if (value) kind.value = value as UtilityKindName
 }
@@ -66,6 +78,7 @@ function toggleActive() {
   <Dialog overlay="utility" v-model:open="open" plain size="sheet" :title="title">
     <form id="utility-form" class="grid [&>:nth-last-child(2)]:border-b-0" data-utility-item @submit.prevent="submit($event)">
       <SyncChangedBanner v-if="changedElsewhere" class="mb-3" @refresh="refreshFromOtherDevice" />
+      <p v-if="form.error('property')" class="mb-2 text-xs text-destructive" role="alert" data-invalid>{{ form.error('property') }}</p>
       <ToggleGroup :model-value="kind" type="single" variant="segmented" :spacing="1" class="mb-1 grid w-full grid-cols-3" @update:model-value="onKind">
         <ToggleGroupItem v-for="entry in UTILITY_KINDS" :key="entry" :value="entry">{{ t(`utilitiesScreen.item.kind.${entry}`) }}</ToggleGroupItem>
       </ToggleGroup>
@@ -74,6 +87,12 @@ function toggleActive() {
       </ItemRow>
       <MeterFields v-if="kind === 'metered'" />
       <RentFields v-else />
+      <RatesHistory v-if="editing && props.item" :item="props.item" />
+      <RatesFromField v-if="editing && ratesFrom.changed.value" :state="ratesFrom" />
+      <Button v-if="editing" type="button" variant="ghost" class="h-11 justify-self-start px-0 text-body" data-utility-backdate-open @click="openBackdate">
+        <CalendarClock class="size-4" />{{ t('utilityBackdate.action') }}
+      </Button>
+      <CurrencyRow />
       <template v-if="editing">
         <ItemRow :label="t('utilitiesScreen.item.average')">
           <Money v-if="trend.data.value?.average" :amount="trend.data.value.average" :currency="currency" :decimals="0" />

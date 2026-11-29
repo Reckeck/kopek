@@ -1,6 +1,8 @@
 import type { Component } from 'vue'
 import { Banknote, CreditCard, Gift, House, KeyRound, Landmark, Link2, Vault } from 'lucide-vue-next'
 
+import { localDay } from '@/shared/lib/datetime'
+
 /** The choices of «Новый счёт» (boards 388581, 1024267), in the board's order. */
 export type NewAccountKind = 'card' | 'cash' | 'deposit' | 'exchange' | 'address' | 'property' | 'loyalty' | 'loan'
 
@@ -36,6 +38,20 @@ export interface NewAccountDraft {
   amount: string
   currency: string
   purpose: Purpose | null
+  /** «На дату» (Q97): the day the opening sum was there, `YYYY-MM-DD`; empty or today — now. */
+  at?: string
+}
+
+/** «На дату» may not lie ahead (Q97): the i18n key of its error, or `null`. */
+export function openingDayError(day: string | undefined, today: string): string | null {
+  return day && day > today ? 'newAccount.atFuture' : null
+}
+
+/** The opening's `at`: a past day at its local noon (no zone moves it to a neighbouring day), today or none — now. */
+export function openingAt(day: string | undefined, today: string): string | undefined {
+  if (!day || day >= today) return undefined
+  const moment = new Date(`${day}T12:00:00`)
+  return Number.isNaN(moment.getTime()) ? undefined : moment.toISOString()
 }
 
 /**
@@ -46,8 +62,10 @@ export function createStoreInput(
   info: NewAccountKindInfo,
   draft: NewAccountDraft,
   opening: AssetRef | null,
+  today = localDay(),
 ): CreateStoreInput {
   const amount = draft.amount.trim()
+  const at = openingAt(draft.at, today)
   const withOpening = info.opening && opening && amount !== '' && Number(amount) !== 0
   return {
     name: draft.name.trim(),
@@ -65,7 +83,7 @@ export function createStoreInput(
     secured_by: null,
     provider: null,
     margin: null,
-    opening: withOpening ? { asset: opening, amount } : null,
+    opening: withOpening ? { asset: opening, amount, ...(at && { at }) } : null,
     card: null,
     currency: info.group === 'money' && info.opening ? draft.currency.trim().toUpperCase() || undefined : undefined,
   }

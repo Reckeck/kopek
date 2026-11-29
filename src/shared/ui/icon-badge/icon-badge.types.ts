@@ -10,4 +10,6 @@ export interface IconBadgeProps {
   size?: IconBadgeSize
   /** `positive` (soft green) marks income; `neutral` is the sunken surface. */
   tone?: IconBadgeTone
+  /** An account's colour (`storeColor`, Q96): a soft wash of it behind the glyph in the colour; wins over `tone`. */
+  color?: string
 }

@@ -506,6 +506,15 @@
     color: color-mix(in oklab, var(--store-color, currentColor) 70%, black);
   }
 }
+/* An account's icon in its colour (Q96): the glyph as `store-tint`, on a wash of the colour over the theme's
+   surface, so the circle stays soft on white and on the dark card alike. */
+@utility store-badge {
+  color: var(--store-color);
+  background-color: color-mix(in oklab, var(--store-color) 16%, transparent);
+  :root:not(.dark) & {
+    color: color-mix(in oklab, var(--store-color) 70%, black);
+  }
+}
 /* A finger needs ~40px: on a touch screen a control's hit area grows past its box by
    an invisible ::after, so dense desktop layouts keep their look (rule 16). Nothing
    changes with a mouse. -6px for 28-36px controls (neighbours share the gap), -8px for 24-32px, -12px for 16-20px

@@ -24,6 +24,21 @@ export function reconcileLine(lines: AdjustmentLine[], currency: string): Pick<A
   return { asset: isFiatCode(currency) ? fiatRef(currency) : tickerRef(currency), before: '0' }
 }
 
+/**
+ * The currencies a reconcile can check on an account (lower case): what it holds, its own currency first when held;
+ * an empty account offers its own currency only.
+ */
+export function reconcileCurrencies(lines: AdjustmentLine[], currency: string): string[] {
+  const own = currency.toLowerCase()
+  const held = lines.map((line) => line.asset.symbol.toLowerCase())
+  if (held.length === 0) return own ? [own] : []
+  return [...new Set(held.includes(own) ? [own, ...held] : held)]
+}
+
+/** The currency a reconcile checks: the one picked when the account holds it, else the first it offers. */
+export const reconcileCurrency = (offered: string[], picked: string): string =>
+  offered.includes(picked.toLowerCase()) ? picked.toLowerCase() : (offered[0] ?? picked.toLowerCase())
+
 export const identOf = (asset: AssetRef): AssetIdent => ({
   symbol: asset.symbol,
   name: asset.name,

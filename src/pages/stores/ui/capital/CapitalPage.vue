@@ -36,14 +36,21 @@ const creating = ref(false)
 const crypto = useCryptoModule()
 const attention = useCapitalAttention(capital.roots, capital.currency, crypto.on)
 
-/** The opened classes live in the URL (`?open=crypto,property`), so Back from an account finds them open. */
+/**
+ * The opened classes live in the URL (`?open=crypto,property`), so Back from an account finds them open. Without the
+ * parameter every class is open (owner, 29.11: «Из чего состоит» opens by default); all closed is `?open=none`.
+ */
 const opened = computed<CapitalClassKey[]>({
   get: () => {
-    const raw = typeof route.query.open === 'string' ? route.query.open.split(',') : []
-    return CAPITAL_CLASS_ORDER.filter((key) => raw.includes(key))
+    const raw = route.query.open
+    if (typeof raw !== 'string') return [...CAPITAL_CLASS_ORDER]
+    const keys = raw.split(',')
+    return CAPITAL_CLASS_ORDER.filter((key) => keys.includes(key))
   },
   set: (keys) => {
-    void router.replace({ query: { ...route.query, open: keys.length ? keys.join(',') : undefined } })
+    const all = CAPITAL_CLASS_ORDER.every((key) => keys.includes(key))
+    const open = all ? undefined : keys.length ? keys.join(',') : 'none'
+    void router.replace({ query: { ...route.query, open } })
   },
 })
 const cryptoLink = computed(() =>

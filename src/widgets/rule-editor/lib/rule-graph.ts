@@ -21,8 +21,10 @@ export interface RuleDraft {
   threshold: string
   action: RuleAction
   amount: string
-  /** «Куда» of a transfer. */
+  /** «Куда» of a transfer: a wallet… */
   target: string
+  /** …or a person or a company (Q87, like quick add's Q77); one of the two is set. */
+  targetContact: string
   /** «На что» of a recorded expense. */
   spend: string
   /** What a reminder or a notification says. */
@@ -39,6 +41,7 @@ export const blankRule = (): RuleDraft => ({
   action: 'transfer',
   amount: '',
   target: '',
+  targetContact: '',
   spend: '',
   text: '',
   asks: true,
@@ -58,6 +61,9 @@ function wire(from: string, fromPort: string, to: string): WorkflowEdge {
 }
 
 const storeRef = (id: string) => (id ? { store: id } : null)
+/** «Куда»: the contact when one is picked, else the wallet (`AccountRef`). */
+const targetRef = (rule: RuleDraft) =>
+  rule.targetContact ? { contact: { contact_id: rule.targetContact, account_id: null } } : storeRef(rule.target)
 
 function triggerOf(rule: RuleDraft): WorkflowNode {
   if (rule.event === 'schedule')
@@ -85,7 +91,7 @@ function actionOf(rule: RuleDraft, column: number): WorkflowNode {
   if (rule.action === 'notify') return node(THEN, 'action.notify', column, { text: rule.text, title: '' })
   const base = { tx_kind: rule.action, account: storeRef(rule.store), amount: rule.amount || '0' }
   return rule.action === 'transfer'
-    ? node(THEN, 'action.transaction', column, { ...base, to: storeRef(rule.target) })
+    ? node(THEN, 'action.transaction', column, { ...base, to: targetRef(rule) })
     : node(THEN, 'action.transaction', column, { ...base, category: rule.spend || null })
 }
 
@@ -101,6 +107,13 @@ export function graphOfRule(rule: RuleDraft): WorkflowGraph {
 const text = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
 const storeOf = (value: unknown) =>
   value && typeof value === 'object' && 'store' in value ? text((value as { store: unknown }).store) : ''
+const contactOf = (value: unknown) => {
+  const contact =
+    value && typeof value === 'object' && 'contact' in value ? (value as { contact: unknown }).contact : null
+  return contact && typeof contact === 'object' && 'contact_id' in contact
+    ? text((contact as { contact_id: unknown }).contact_id)
+    : ''
+}
 
 function eventOf(trigger: WorkflowNode): Pick<RuleDraft, 'event' | 'store' | 'category' | 'day' | 'threshold'> | null {
   const params = trigger.params
@@ -114,14 +127,17 @@ function eventOf(trigger: WorkflowNode): Pick<RuleDraft, 'event' | 'store' | 'ca
   return { ...base, event: params.tx_kind, category: text(params.category) }
 }
 
-function doingOf(action: WorkflowNode): Pick<RuleDraft, 'action' | 'amount' | 'target' | 'spend' | 'text'> | null {
+function doingOf(
+  action: WorkflowNode,
+): Pick<RuleDraft, 'action' | 'amount' | 'target' | 'targetContact' | 'spend' | 'text'> | null {
   const params = action.params
-  const base = { amount: '', target: '', spend: '', text: text(params.text) }
+  const base = { amount: '', target: '', targetContact: '', spend: '', text: text(params.text) }
   if (action.kind === 'action.reminder') return { ...base, action: 'remind' }
   if (action.kind === 'action.notify') return { ...base, action: 'notify' }
   if (action.kind !== 'action.transaction') return null
   const amount = text(params.amount)
-  if (params.tx_kind === 'transfer') return { ...base, action: 'transfer', amount, target: storeOf(params.to) }
+  if (params.tx_kind === 'transfer')
+    return { ...base, action: 'transfer', amount, target: storeOf(params.to), targetContact: contactOf(params.to) }
   return params.tx_kind === 'payment' ? { ...base, action: 'payment', amount, spend: text(params.category) } : null
 }
 

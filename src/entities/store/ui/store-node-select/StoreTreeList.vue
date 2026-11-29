@@ -65,9 +65,10 @@ const isPicked = (id: string | undefined) => (id === undefined ? false : props.c
       <TickBox v-if="props.checked" :on="props.picked === ''" />
     </PickerAllRow>
     <p v-if="shown.length === 0" class="py-6 text-center text-sm text-muted-foreground">{{ t('quickAdd.noStore') }}</p>
-    <section v-for="group in shown" :key="group.purpose" class="grid grid-cols-[minmax(0,1fr)] pb-1" :data-store-group="group.purpose">
+    <section v-for="group in shown" :key="group.purpose ?? 'all'" class="grid grid-cols-[minmax(0,1fr)] pb-1" :data-store-group="group.purpose ?? 'all'">
       <!-- money: plain — the group total is preformatted by the picker -->
       <h3
+        v-if="group.purpose"
         :class="
           cn(
             'sticky z-sticky flex h-8 items-center justify-between gap-3 px-1.5 text-xs font-medium text-muted-foreground',
@@ -89,7 +90,7 @@ const isPicked = (id: string | undefined) => (id === undefined ? false : props.c
         :tree="tree"
         :search="props.search"
         :phone="props.phone"
-        @pick="item.row && emit('pick', item.row.id)"
+        @pick="item.row && !item.row.disabled && emit('pick', item.row.id)"
         @toggle="toggle(item.key, collapsed.has(item.key))"
         @keydown="onKeydown"
       />

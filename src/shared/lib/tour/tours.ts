@@ -54,10 +54,16 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-vehicle', key: 'propertyPage.vehicle', side: 'top' },
     { target: 'account-utilities', key: 'propertyPage.utilities', side: 'top' },
     { target: 'account-property', key: 'propertyPage.property', side: 'top' },
+    // Q94: the purchase row opens its operation.
+    { target: 'account-property-purchase', key: 'propertyPage.purchase', side: 'top' },
+    // Q100: a rented home has «Аренда» in place of the purchase.
+    { target: 'account-property-rent', key: 'propertyPage.rent', side: 'top' },
     // Q68: the settings sit on the page in place of «О счёте» and its sheet.
     { target: 'account-settings-general', key: 'wallet.inlineSettings', side: 'top' },
     { target: 'account-settings-terms', key: 'wallet.terms', side: 'top' },
     { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'top' },
+    // Q103: the account's own automations in place of a jump to all of them.
+    { target: 'account-automations', key: 'accountAutomations.card', side: 'top' },
     { target: 'account-settings-own-balance', key: 'walletSettings.ownBalance', side: 'top' },
     { target: 'account-settings-danger', key: 'wallet.danger', side: 'top' },
   ],

@@ -17,9 +17,44 @@ export const propertyKindOf = (category: PropertyCategory | null | undefined): P
 export const isHomeProperty = (info: PropertyInfo | null | undefined) =>
   Boolean(info) && propertyKindOf(info?.category) === 'flat'
 
+/** The fields a property form shows. */
+export interface PropertyFieldSet {
+  /** The «Аренда» switch: only a home can be rented. */
+  rentable: boolean
+  address: boolean
+  area: boolean
+  payDay: boolean
+  /** The purchase date and price (or the link to the purchase operation). */
+  purchase: boolean
+  car: boolean
+}
+
+/**
+ * Which fields fit a kind (owner Q100, 29.11): a home has the address, area, utilities pay day and the purchase — a
+ * rented one (`rented`) only the address, area and pay day, it is not an asset; land the address, area and purchase;
+ * a car its own fields and the purchase; «Другое» only the purchase (no address).
+ */
+export function propertyFieldsOf(kind: PropertyKind, rented: boolean): PropertyFieldSet {
+  const home = kind === 'flat'
+  const renting = home && rented
+  return {
+    rentable: home,
+    address: home || kind === 'land',
+    area: home || kind === 'land',
+    payDay: home,
+    purchase: !renting,
+    car: kind === 'car',
+  }
+}
+
+/** Whether a saved property is a rented home (Q100). */
+export const isRentedProperty = (info: PropertyInfo | null | undefined) => isHomeProperty(info) && Boolean(info?.rented)
+
 /** The form's copy of `PropertyInfo`: every value as typed. */
 export interface PropertyDraft {
   category: PropertyCategory
+  /** A rented home (Q100). */
+  rented: boolean
   address: string
   area: string
   purchasedAt: string
@@ -41,6 +76,7 @@ export interface PropertyDraft {
 export function emptyPropertyDraft(currency: string, category: PropertyCategory = 'flat'): PropertyDraft {
   return {
     category,
+    rented: false,
     address: '',
     area: '',
     purchasedAt: '',
@@ -68,6 +104,7 @@ export function propertyDraftOf(info: PropertyInfo | null | undefined, currency:
   const car = info.car
   return {
     category: info.category,
+    rented: Boolean(info.rented),
     address: info.address,
     area: text(info.area),
     purchasedAt: text(info.purchased_at),
@@ -120,18 +157,21 @@ function carInfoOf(draft: PropertyDraft, before: CarInfo | null | undefined): Ca
  */
 export function propertyInfoOf(draft: PropertyDraft, before?: PropertyInfo | null): PropertyInfo {
   const kind = propertyKindOf(draft.category)
-  const payDay = kind === 'flat' ? wholeOrNull(draft.payDay) : null
+  const fields = propertyFieldsOf(kind, draft.rented)
+  const payDay = fields.payDay ? wholeOrNull(draft.payDay) : null
   const info: PropertyInfo = {
     category: draft.category,
+    // «Другое» shows no address (Q100) but keeps the one an older form saved.
     address: kind === 'car' ? '' : draft.address.trim(),
-    area: kind === 'flat' || kind === 'land' ? amountOrNull(draft.area) : null,
-    purchased_at: orNull(draft.purchasedAt),
-    purchase_price: amountOrNull(draft.purchasePrice),
+    area: fields.area ? amountOrNull(draft.area) : null,
+    purchased_at: fields.purchase ? orNull(draft.purchasedAt) : null,
+    purchase_price: fields.purchase ? amountOrNull(draft.purchasePrice) : null,
     currency: draft.currency,
   }
   if (payDay !== null) info.utilities_pay_day = payDay
-  if (kind === 'car') info.car = carInfoOf(draft, before?.car)
-  if (before?.revalue) info.revalue = before.revalue
+  if (fields.car) info.car = carInfoOf(draft, before?.car)
+  if (fields.rentable && draft.rented) info.rented = true
+  else if (before?.revalue) info.revalue = before.revalue
   return info
 }
 
@@ -161,7 +201,7 @@ export function propertyErrors(draft: PropertyDraft, checks: PropertyChecks): Re
   const skip = (on: boolean, error: () => string | null) => (on ? error() : null)
   return {
     area: skip(kind === 'flat' || kind === 'land', () => checks.amount(draft.area)),
-    purchasePrice: checks.amount(draft.purchasePrice),
+    purchasePrice: skip(propertyFieldsOf(kind, draft.rented).purchase, () => checks.amount(draft.purchasePrice)),
     payDay: skip(kind === 'flat', () => checks.whole(draft.payDay, 1, 31)),
     year: skip(car, () => checks.whole(draft.year, 1900, 2100)),
     mileage: skip(car, () => checks.whole(draft.mileage, 0, PROPERTY_KM_MAX)),

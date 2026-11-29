@@ -9,4 +9,6 @@ export interface FormFieldProps {
   error?: string
   /** Hint under the field, hidden while an error is shown. */
   hint?: string
+  /** What the field means: an ⓘ after the label shows it (tooltip on hover/focus, popover on tap). */
+  info?: string
 }

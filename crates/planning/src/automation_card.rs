@@ -29,14 +29,27 @@ pub struct CardMoney {
     pub currency: Option<String>,
     pub from_store: Option<String>,
     pub to_store: Option<String>,
+    /// The saved contact the money goes to, when it leaves the user's wallets.
+    #[serde(default)]
+    pub to_contact: Option<String>,
+    /// The saved contact the money comes from.
+    #[serde(default)]
+    pub from_contact: Option<String>,
     /// The category key a payment goes to (the «where» of money that leaves).
     #[serde(default)]
     pub category: Option<String>,
 }
 
 impl CardMoney {
-    pub(crate) fn of(tx: &Transaction) -> Self {
+    pub fn of(tx: &Transaction) -> Self {
         let legs = tx.legs();
+        let (from_contact, to_contact) = match tx {
+            Transaction::Transfer(transfer) => (
+                transfer.from.contact_id().map(str::to_string),
+                transfer.to.contact_id().map(str::to_string),
+            ),
+            _ => (None, None),
+        };
         let out = legs.iter().find(|leg| leg.amount.is_negative());
         let into = legs.iter().find(|leg| leg.amount.is_positive());
         let main = into.or(out);
@@ -45,6 +58,8 @@ impl CardMoney {
             currency: main.map(|leg| leg.asset.symbol.to_lowercase()),
             from_store: out.map(|leg| leg.store_id.clone()),
             to_store: into.map(|leg| leg.store_id.clone()),
+            to_contact,
+            from_contact,
             category: tx.meta().categories.first().cloned(),
         }
     }
@@ -56,6 +71,8 @@ impl CardMoney {
         self.currency = self.currency.take().or(from_template.currency);
         self.from_store = self.from_store.take().or(from_template.from_store);
         self.to_store = self.to_store.take().or(from_template.to_store);
+        self.to_contact = self.to_contact.take().or(from_template.to_contact);
+        self.from_contact = self.from_contact.take().or(from_template.from_contact);
         self.category = self.category.take().or(from_template.category);
     }
 }
@@ -192,6 +209,12 @@ pub fn store_of(value: Option<&Value>) -> Option<String> {
     }
     let account: AccountRef = serde_json::from_value(value?.clone()).ok()?;
     account.store_id().map(str::to_string)
+}
+
+/// An account field that names a saved contact: `{ "contact": { "contact_id": … } }`.
+pub fn contact_of(value: Option<&Value>) -> Option<String> {
+    let account: AccountRef = serde_json::from_value(value?.clone()).ok()?;
+    account.contact_id().map(str::to_string)
 }
 
 pub fn workday_of(params: &Map<String, Value>) -> WorkdayShift {

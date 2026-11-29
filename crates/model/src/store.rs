@@ -451,6 +451,31 @@ pub struct PropertyInfo {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub revalue: Option<RevalueRule>,
+    /// A home the user rents (owner Q100): not an asset, so no purchase,
+    /// valuation or revaluation; only a home can be rented.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub rented: bool,
+}
+
+impl PropertyInfo {
+    /// A rented home (only a home can be one).
+    pub fn is_rented(&self) -> bool {
+        self.rented && self.category.is_home()
+    }
+
+    /// What is kept of the facts as saved: a rented home drops its purchase
+    /// and revaluation, any other kind is never rented.
+    pub fn normalized(mut self) -> Self {
+        if self.is_rented() {
+            self.purchase_price = None;
+            self.purchased_at = None;
+            self.revalue = None;
+        } else {
+            self.rented = false;
+        }
+        self
+    }
 }
 
 /// Automatic revaluation from the last valuation onwards, month by month.

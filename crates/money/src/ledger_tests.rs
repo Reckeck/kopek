@@ -5,8 +5,8 @@ use std::collections::{HashMap, HashSet};
 use mwt_base::Amount;
 use mwt_base::error::Result;
 use mwt_model::{
-    AssetRef, CryptoHistory, DeviceSecrets, KindDetails, OpPeriod, PaymentTx, PeriodKind,
-    PriceStamp, Store, StoreKind, TopupTx, Transaction, TxMeta, VaultDoc,
+    AdjustmentLine, AdjustmentTx, AssetRef, CryptoHistory, DeviceSecrets, KindDetails, OpPeriod,
+    PaymentTx, PeriodKind, PriceStamp, Store, StoreKind, TopupTx, Transaction, TxMeta, VaultDoc,
 };
 
 use super::*;
@@ -219,6 +219,47 @@ fn an_asset_with_a_wallet_means_that_wallets_currency() {
         ..TxFilter::default()
     };
     assert_eq!(cash_ids(&empty).len(), 3, "an empty asset is no filter");
+}
+
+/// Owner, 29.11: «Без категории · 1 из 23» offered a correction, and saving a category on it failed
+/// («a correction is neither income nor spending»). A correction never takes a category, so it is
+/// not «without a category» either.
+#[test]
+fn without_a_category_leaves_out_corrections() {
+    let mut uncategorized = payment("plain", "card", "RUB");
+    uncategorized.meta_mut().categories.clear();
+    let mut meta = TxMeta::new("fix");
+    meta.id = "fix".into();
+    meta.timestamp = "2026-11-10T09:00:00Z".into();
+    let correction = Transaction::Adjustment(AdjustmentTx {
+        meta,
+        store_id: "card".into(),
+        lines: vec![AdjustmentLine {
+            asset: AssetRef::fiat("RUB", "RUB"),
+            before: Amount::parse("10").unwrap(),
+            after: Amount::parse("7").unwrap(),
+            price: PriceStamp::default(),
+        }],
+        fee: None,
+    });
+    let mut store = Store::new("card", StoreKind::Bank, "#000");
+    store.id = "card".into();
+    let source = Source(VaultDoc {
+        stores: vec![store],
+        transactions: vec![uncategorized, correction],
+        ..VaultDoc::default()
+    });
+    let books = Books::new(&source);
+    let filter = TxFilter {
+        category: Some(String::new()),
+        ..TxFilter::default()
+    };
+    let found: Vec<String> = list_transactions(&books, &NoSources, &filter, "UTC")
+        .unwrap()
+        .iter()
+        .map(|tx| tx.meta().id.clone())
+        .collect();
+    assert_eq!(found, ["plain"]);
 }
 
 mod newest_first {

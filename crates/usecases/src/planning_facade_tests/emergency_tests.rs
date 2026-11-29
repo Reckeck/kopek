@@ -247,6 +247,7 @@ fn coverage_surplus_interest_and_goal_overlap() {
             capitalization: Capitalization::Monthly,
             opened_at: None,
             term_months: None,
+            topup_months: None,
             auto_accrue: false,
             pds: None,
         }),

@@ -2,16 +2,18 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { depositTermsOf, MAX_TERM_MONTHS } from '@/entities/store'
+import { DEFAULT_TERM_MONTHS, DepositCloseRow, DepositTopupRow, depositTermsOf, MAX_TERM_MONTHS } from '@/entities/store'
 import { firstError, integerInRange, required, useFormValidation } from '@/shared/lib/form'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormDialog } from '@/shared/ui/form-dialog'
 import { FormField } from '@/shared/ui/form-field'
-import { Input } from '@/shared/ui/input'
 
 import { useDepositTermsSave } from '../../model/use-deposit'
 
-/** Q69 «Срок» of a term deposit: the day it was opened and how many months it runs; «Проценты» then shows its end. */
+/**
+ * Q69 «Срок» of a term deposit: the day it was opened and the day it closes (Q95, a calendar; the core keeps the whole
+ * months between them) and its top-up window (Q99); «Проценты» then shows its end. A deposit without a term starts on 12 months once it has a day.
+ */
 const props = defineProps<{ store: Store }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
@@ -19,11 +21,13 @@ const save = useDepositTermsSave()
 
 const openedAt = ref('')
 const months = ref('')
+const topupMonths = ref<number | null>(null)
 watch(open, (now) => {
   if (!now) return
   const terms = depositTermsOf(props.store)
   openedAt.value = terms.opened_at ?? ''
-  months.value = terms.term_months ? String(terms.term_months) : ''
+  months.value = terms.term_months ? String(terms.term_months) : terms.opened_at ? String(DEFAULT_TERM_MONTHS) : ''
+  topupMonths.value = terms.topup_months ?? null
 })
 const form = useFormValidation(
   () => ({
@@ -35,7 +39,12 @@ const form = useFormValidation(
 
 function submit() {
   const terms = depositTermsOf(props.store)
-  const next = { ...terms, opened_at: openedAt.value || null, term_months: months.value.trim() ? Number(months.value) : null }
+  const next = {
+    ...terms,
+    opened_at: openedAt.value || null,
+    term_months: months.value.trim() ? Number(months.value) : null,
+    topup_months: topupMonths.value ?? undefined,
+  }
   save.mutate(
     { input: { store_id: props.store.id, terms: next }, before: props.store.deposit ?? null },
     { onSuccess: () => (open.value = false) },
@@ -57,9 +66,11 @@ function submit() {
       <FormField for="deposit-opened" :label="t('deposit.openedAt')" :error="form.error('openedAt')">
         <DateTimePicker id="deposit-opened" v-model="openedAt" :invalid="Boolean(form.error('openedAt'))" />
       </FormField>
-      <FormField for="deposit-months" :label="t('deposit.termMonths')" :error="form.error('months')">
-        <Input id="deposit-months" v-model="months" inputmode="numeric" autocomplete="off" />
-      </FormField>
+      <div class="grid gap-1.5">
+        <DepositCloseRow id="deposit-closes" v-model="months" :opened-at="openedAt" :invalid="Boolean(form.error('months'))" />
+        <p v-if="form.error('months')" class="text-xs text-destructive" role="alert">{{ form.error('months') }}</p>
+      </div>
+      <DepositTopupRow id="deposit-topup-until" v-model="topupMonths" :opened-at="openedAt" />
     </div>
   </FormDialog>
 </template>

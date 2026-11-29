@@ -84,7 +84,7 @@ function submit() {
           </Button>
         </div>
       </div>
-      <FormField for="deposit-rate" :label="rateLabel" :required="!history.length" :error="form.error('rate')" :hint="t('deposit.ratesHint')">
+      <FormField for="deposit-rate" :label="rateLabel" :info="t('depositInfo.rate')" :required="!history.length" :error="form.error('rate')" :hint="t('deposit.ratesHint')">
         <AmountInput id="deposit-rate" v-model="rate" :decimals="3" :calculator="false">
           <template #suffix>%</template>
         </AmountInput>

@@ -5,6 +5,7 @@ import { mockImportSettings, mockTerminal } from './catalog'
 import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockPush, mockStores, mockTransactions, priceOf } from './demo'
+import { mockRecordPurchase } from './property-purchase'
 import { mockDefaultPurpose, mockSubAccountBinding } from './store-defaults'
 import { mockAncestors, mockMoveTargets, mockPlacementError, mockStore, mockSubtreeIds, mockTree } from './tree'
 
@@ -74,6 +75,7 @@ export const storeTreeCommands: MockCommands = {
         : null,
     }
     mockStores.push(store)
+    if (store.kind === 'property' && !store.parent_id) mockRecordPurchase(store, input.purchase_from)
     // Like `create_bank_with_card`: a new bank gets its first card, and the
     // opening balance goes on it.
     let openingStoreId = store.id
@@ -214,6 +216,9 @@ export const storeTreeCommands: MockCommands = {
     if (!store) throw { code: 'MISSING', message: 'store' }
     const failure = mockPlacementError(input.id, store.parent_id, input.name)
     if (failure?.code === 'STORE_NAME_TAKEN') throw failure
+    // Like the backend (`edited_binding`): only a sub-account takes a binding.
+    if (input.binding && !store.parent_id)
+      throw { code: 'WALLET_NOT_APPLICABLE', message: 'this setting does not apply to this wallet' }
     Object.assign(store, {
       name: input.name,
       color: input.color,

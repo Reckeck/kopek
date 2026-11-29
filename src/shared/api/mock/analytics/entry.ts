@@ -147,7 +147,8 @@ export function mockCalendar(month: string, ctx: AnalyticsMockContext): Calendar
       if (date === today && perDay !== null) anchor = { index, rest: left, share: perDay }
     }
     const ofDayTxs = ctx.transactions
-      .filter((tx) => txMeta(tx).timestamp.slice(0, 10) === date)
+      // Like the backend: the day of the local calendar, the one `list_transactions` cuts by.
+      .filter((tx) => localDate(txMeta(tx).timestamp) === date)
       .sort((left, right) => txMeta(left).timestamp.localeCompare(txMeta(right).timestamp))
     const lead = ofDay.filter((flow) => flow.key).sort((left, right) => right.value - left.value)[0]
     return {
@@ -165,6 +166,7 @@ export function mockCalendar(month: string, ctx: AnalyticsMockContext): Calendar
       notices: mockNotices
         .filter((record) => localDate(record.at) === date)
         .map(({ key, category, title, at, link }) => ({ key, category, title, at, link })),
+      shared: [],
     }
   })
   const coming = upcoming(62).filter((item) => item.date.startsWith(month))

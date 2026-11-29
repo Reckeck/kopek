@@ -252,6 +252,11 @@ pub struct CreateStoreInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub currency: Option<String>,
+    /// Q94: a property with a purchase price — the wallet it was paid from;
+    /// none = recorded without taking money from any wallet.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub purchase_from: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2184,6 +2189,11 @@ pub struct UpdateUtilityInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub base: Option<UtilityInput>,
+    /// `YYYY-MM`: the month a changed price (tariff, formula, amount, rent)
+    /// holds from; earlier months keep theirs. `None` corrects the price in force now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rates_from: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

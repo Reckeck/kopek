@@ -1,8 +1,11 @@
+import { normalizeColor } from '@/shared/lib/store-tint'
 import { getTheme } from '@/shared/lib/theme/registry'
 import type { ThemeToken } from '@/shared/lib/theme/tokens'
 
 /** The board's tones, as tokens: bank, crypto, property, accent, over. */
 const TONES: ThemeToken[] = ['--chart-bank', '--chart-crypto', '--chart-property', '--chart-accent', '--chart-over']
+
+export { normalizeColor }
 
 /**
  * The colours of «Цвет и заметка». The mockup draws the colour row once, on the category icon sheet (board 525572,
@@ -20,10 +23,4 @@ export const ACCOUNT_COLORS: readonly string[] = [
 export function accountSwatches(current: string): string[] {
   const own = normalizeColor(current)
   return own && !ACCOUNT_COLORS.includes(own) ? [...ACCOUNT_COLORS, own] : [...ACCOUNT_COLORS]
-}
-
-/** A stored colour as the palette writes it: trimmed, lower-case; anything but a 3- or 6-digit hex is «none». */
-export function normalizeColor(color: string): string {
-  const value = color.trim().toLowerCase()
-  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(value) ? value : ''
 }

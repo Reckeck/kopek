@@ -12,6 +12,8 @@ export interface WalletEntry {
   row: WalletRow
   /** The icon of the wallet's kind, for a parent that is not on offer (a sub-account's own icon is its template's). */
   kindIcon?: Component
+  /** The colour of the wallet's parent (Q96), for that parent drawn as a heading. */
+  parentColor?: string
 }
 
 /**
@@ -31,7 +33,8 @@ export interface WalletTreeItem {
 }
 
 export interface WalletTreeGroup {
-  purpose: Purpose
+  /** `null`: one tree of every wallet, not split by purpose (the merge picker, Q102). */
+  purpose: Purpose | null
   /** Sum of the offered wallets in the base currency. */
   total: string
   /** Every line in tree order: a parent, then its whole subtree. */
@@ -63,7 +66,7 @@ function groupItems(entries: WalletEntry[]): WalletTreeItem[] {
         parentKey: level > 1 ? keyOf(prefix.slice(0, -1)) : null,
         childKeys: [],
         icon: entry.kindIcon ?? entry.row.icon,
-        color: undefined,
+        color: level === entry.path.length - 1 ? entry.parentColor : undefined,
       })
     }
     const key = keyOf(entry.path)
@@ -96,8 +99,15 @@ function groupItems(entries: WalletEntry[]): WalletTreeItem[] {
   return ordered
 }
 
-/** The wallets grouped by what the money is for (the picker's sections), each group a tree. */
-export function walletTreeGroups(entries: WalletEntry[]): WalletTreeGroup[] {
+/**
+ * The wallets grouped by what the money is for (the picker's sections), each group a tree. `byPurpose: false` makes
+ * one tree in the callers' order, so a parent shows once with every sub-account under it whatever their purposes.
+ */
+export function walletTreeGroups(entries: WalletEntry[], byPurpose = true): WalletTreeGroup[] {
+  if (!byPurpose) {
+    const total = entries.reduce((sum, entry) => decimalAdd(sum, entry.base) ?? sum, '0')
+    return entries.length ? [{ purpose: null, total, items: groupItems(entries) }] : []
+  }
   return PURPOSES.map((purpose) => {
     const mine = entries.filter((entry) => entry.purpose === purpose)
     return {

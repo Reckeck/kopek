@@ -15,8 +15,11 @@ export const QUARTER_MONTHS: QuarterMonth[] = [1, 2, 3]
 export interface SalaryPayout {
   name: string
   day: number
-  /** A bonus only: once a quarter, in this month of it; without it the payout is monthly. */
-  quarterMonth?: QuarterMonth
+  /**
+   * A bonus only: once a quarter, in this month of it; `null` — a bonus whose month is not picked yet (Q86: the form
+   * asks it, no silent default); without it the payout is monthly.
+   */
+  quarterMonth?: QuarterMonth | null
   forMonth: SalaryForMonth
   shift: WorkdayShift
   /** `Varies — ask`: the amount is asked at each confirmation, `amount` is the usual one. */
@@ -46,16 +49,22 @@ export function defaultPayout(kind: 'salary' | 'advance', name: string, currency
   }
 }
 
-/** The quarterly bonus (Q65): the 15th of the quarter's first month, for the month before, the amount asked. */
+/**
+ * The quarterly bonus (Q65): the 15th, for the month before, the amount asked. Its month of the quarter starts empty
+ * (Q86, owner 29.11): a default «янв, апр, июл, окт» silently ran a bonus paid in фев, май, авг, ноя in the wrong months.
+ */
 export function defaultBonus(name: string, currency: string): SalaryPayout {
-  return { ...defaultPayout('salary', name, currency), day: 15, quarterMonth: 1 }
+  return { ...defaultPayout('salary', name, currency), day: 15, quarterMonth: null }
 }
 
-/** When a payout comes: every month on its day, a bonus once a quarter. */
+/** A bonus whose month of the quarter is not picked: the form shows «Выберите месяцы выплаты» under the field. */
+export const missingQuarterMonth = (payout: Pick<SalaryPayout, 'quarterMonth'>) => payout.quarterMonth === null
+
+/** When a payout comes: every month on its day, a bonus once a quarter; a bonus without its month cannot be booked. */
 export function salarySchedule(payout: Pick<SalaryPayout, 'day' | 'quarterMonth'>): Schedule {
-  return payout.quarterMonth
-    ? { quarterly: { day: payout.day, month: payout.quarterMonth } }
-    : { monthly: { day: payout.day } }
+  if (payout.quarterMonth === undefined) return { monthly: { day: payout.day } }
+  if (payout.quarterMonth === null) throw new Error('a quarterly bonus needs its month of the quarter')
+  return { quarterly: { day: payout.day, month: payout.quarterMonth } }
 }
 
 /** Part of the salary `Pay yourself first` moves to cash after it comes. */

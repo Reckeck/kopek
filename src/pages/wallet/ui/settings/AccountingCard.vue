@@ -1,23 +1,19 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 
-import { useStoreAutomations } from '@/entities/store'
 import { Switch } from '@/shared/ui/switch'
 
 import { accountFacts } from '../../lib/account-facts'
 import OwnBalanceSwitch from './OwnBalanceSwitch.vue'
 import SettingsCard from './SettingsCard.vue'
-import SettingsRow from './SettingsRow.vue'
 
 /**
- * «Учёт» of board 1025421: where the account counts and its automations. The vault keeps no switch
+ * «Учёт» of board 1025421: where the account counts. Its automations have a card of their own below (Q103). The vault keeps no switch
  * of its own for these yet, so each shows what the group already implies and cannot be flipped here.
  */
 const props = defineProps<{ store: Store; overview?: StoreOverview }>()
 const { t } = useI18n()
-const router = useRouter()
 
 const facts = computed(() => accountFacts(props.store))
 const switches = computed(() => [
@@ -25,11 +21,7 @@ const switches = computed(() => [
   { key: 'home', on: facts.value.home },
   { key: 'capital', on: facts.value.capital },
 ])
-const automations = useStoreAutomations(toRef(() => props.store.id))
 const ownSwitch = computed(() => Boolean(props.overview && (props.overview.children.length || props.store.group_only)))
-const rules = computed(() =>
-  automations.value ? t('accountSettings.rules', { count: automations.value }, automations.value) : t('accountSettings.none'),
-)
 </script>
 
 <template>
@@ -48,11 +40,5 @@ const rules = computed(() =>
         class="disabled:cursor-default disabled:opacity-100"
       />
     </div>
-    <SettingsRow
-      :label="t('accountSettings.automations')"
-      :value="rules"
-      data-account-automations
-      @click="router.push({ name: 'automations' })"
-    />
   </SettingsCard>
 </template>

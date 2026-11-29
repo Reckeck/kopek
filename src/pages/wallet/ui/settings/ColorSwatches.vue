@@ -37,7 +37,7 @@ const { t } = useI18n()
       </Button>
     </div>
     <div class="flex items-center gap-3 rounded-lg border border-border px-3 py-2" data-account-color-preview>
-      <IconBadge :icon="storeIcon(props.store)" size="md" :style="model ? { color: model } : undefined" />
+      <IconBadge :icon="storeIcon(props.store)" size="md" :color="model" />
       <span class="min-w-0 truncate text-base font-medium">{{ props.store.name }}</span>
     </div>
   </div>

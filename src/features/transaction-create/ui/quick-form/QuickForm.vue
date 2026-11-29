@@ -6,7 +6,6 @@ import { useCategories } from '@/shared/api/queries'
 import { assetKey } from '@/shared/lib/asset-ref'
 import { type CategoryOption, categoryOptions } from '@/shared/lib/categories'
 import { decimalMark } from '@/shared/lib/decimal-mark'
-import { currencySymbol } from '@/shared/lib/format'
 import type { FieldError } from '@/shared/lib/form'
 import { useIsPhone } from '@/shared/lib/phone'
 import { AmountKeypad } from '@/shared/ui/amount-keypad'
@@ -21,7 +20,7 @@ import { useQuickAsset } from '../../model/use-quick-asset'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ExchangeSide } from '../exchange-side'
 import { FrequentTransfers } from '../frequent-transfers'
-import { KeypadAmount } from '@/shared/ui/keypad-amount'
+import { MoneyInput } from '@/entities/currency'
 import { QuickCurrency } from '../quick-currency'
 import { QuickDateChips } from '../quick-date'
 import { TransferSideField } from '../transfer-side'
@@ -74,8 +73,14 @@ const code = (field: 'assetCode' | 'toAssetCode') =>
 const gaveCurrency = useAmountCurrency(() => form.value.storeId, code('assetCode'))
 const gotCurrencyChips = useAmountCurrency(() => form.value.toStoreId, code('toAssetCode'))
 const amountCurrency = computed(() => (form.value.kind === 'transfer' && form.value.fromContactId ? gotCurrencyChips : gaveCurrency))
-const currency = computed(() => (amountAsset.value ? currencySymbol(amountAsset.value.symbol) : ''))
-const gotCurrency = computed(() => (gotAsset.value ? currencySymbol(gotAsset.value.symbol) : ''))
+// The amount's own currency button (Q98) picks the currency of an expense or an income; a transfer keeps its sides' chips.
+const picksAmountCurrency = computed(() => !isTwoWalletKind(form.value.kind) && amountCurrency.value.shown.value)
+const amountCode = computed({
+  get: () => (picksAmountCurrency.value ? amountCurrency.value.picked.value : (amountAsset.value?.symbol ?? '')),
+  set: (code: string) => {
+    if (picksAmountCurrency.value) amountCurrency.value.picked.value = code
+  },
+})
 const gaveCaption = (balance: string) => t('quickAdd.side.gave', { balance })
 const gotCaption = computed(() => t(form.value.amount && form.value.toAmount ? 'quickAdd.side.gotRated' : 'quickAdd.side.got'))
 
@@ -129,7 +134,9 @@ function pickTab(value: unknown) {
           store-id="quick-store"
           amount-id="quick-amount"
           :caption="gaveCaption"
-          :currency="currency"
+          v-model:code="gaveCurrency.picked.value"
+          :currency="gaveAsset?.symbol ?? ''"
+          :codes="gaveCurrency.shown.value ? gaveCurrency.codes.value : undefined"
           :label="t('form.sum')"
           :active="typing === 'amount'"
           :store-invalid="Boolean(props.errors.storeId)"
@@ -137,7 +144,6 @@ function pickTab(value: unknown) {
           @activate="typing = 'amount'"
         />
       </FormField>
-      <QuickCurrency v-if="gaveCurrency.shown.value" v-model="gaveCurrency.picked.value" :codes="gaveCurrency.codes.value" />
       <FormField :error="props.errors.toAmount ?? props.errors.toStoreId ?? undefined">
         <ExchangeSide
           ref="gotField"
@@ -146,7 +152,9 @@ function pickTab(value: unknown) {
           store-id="quick-to-store"
           amount-id="quick-got"
           :caption="gotCaption"
-          :currency="gotCurrency"
+          v-model:code="gotCurrencyChips.picked.value"
+          :currency="gotAsset?.symbol ?? ''"
+          :codes="gotCurrencyChips.shown.value ? gotCurrencyChips.codes.value : undefined"
           :label="t('quickAdd.got')"
           :active="typing === 'got'"
           :store-invalid="Boolean(props.errors.toStoreId)"
@@ -154,7 +162,6 @@ function pickTab(value: unknown) {
           @activate="typing = 'got'"
         />
       </FormField>
-      <QuickCurrency v-if="gotCurrencyChips.shown.value" v-model="gotCurrencyChips.picked.value" :codes="gotCurrencyChips.codes.value" />
       <slot
         name="exchange"
         :gave="form.amount"
@@ -166,13 +173,19 @@ function pickTab(value: unknown) {
     </template>
     <template v-else>
       <FormField :error="props.errors.amount ?? undefined">
-        <KeypadAmount ref="amountField" id="quick-amount" v-model="form.amount" :size="phone ? 'hero' : 'box'" :invalid="Boolean(props.errors.amount)" :aria-label="t('form.sum')">
-          <template v-if="currency" #suffix>
-            <span>{{ currency }}</span>
-          </template>
-        </KeypadAmount>
+        <MoneyInput
+          id="quick-amount"
+          ref="amountField"
+          v-model:amount="form.amount"
+          v-model:currency="amountCode"
+          keypad
+          :size="phone ? 'hero' : 'box'"
+          :fixed="!picksAmountCurrency"
+          :preferred="amountCurrency.codes.value"
+          :invalid="Boolean(props.errors.amount)"
+          :aria-label="t('form.sum')"
+        />
       </FormField>
-      <QuickCurrency v-if="!isTwoWalletKind(form.kind) && amountCurrency.shown.value" v-model="amountCurrency.picked.value" :codes="amountCurrency.codes.value" />
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.storeId ?? undefined">
         <AccountRefPicker
           id="quick-store"

@@ -1,4 +1,4 @@
-import { computed, type MaybeRefOrGetter, toValue } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
@@ -18,10 +18,11 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 /**
  * The spending calendar's state, kept in the address so Back and a reload keep it (rule 12 of the UI skill): the month
  * (`?month=`, the running one by default), the chosen day (`?day=`, none: the panel is closed), the metric
- * (`?metric=`) and the dragged span (`?span=from..to`). The month's calendar and the chosen day's operations, cut by
- * the list's `filter`, are queried here.
+ * (`?metric=`) and the dragged span (`?span=from..to`). The month's calendar and the chosen day's operations are queried
+ * here. The day's list is every operation of that day, as the cells count them: `get_calendar` takes no list filter, so
+ * a filter kept from the list would empty a day that the cell shows spent (Q101).
  */
-export function useSpendingCalendar(filter: MaybeRefOrGetter<TxFilter | undefined>) {
+export function useSpendingCalendar() {
   const route = useRoute()
   const today = dayKey()
   const set = useQueryPatch()
@@ -60,11 +61,11 @@ export function useSpendingCalendar(filter: MaybeRefOrGetter<TxFilter | undefine
   })
   const dayQuery = useQuery({
     // no placeholder: another day's operations under this day's title
-    queryKey: computed(() => ['transactions', 'day', day.value, toValue(filter)]),
+    queryKey: computed(() => ['transactions', 'day', day.value]),
     enabled: computed(() => day.value !== null),
     queryFn: () =>
       call<Transaction[]>('list_transactions', {
-        filter: { ...(toValue(filter) ?? emptyTxFilter()), from: day.value, to: day.value },
+        filter: emptyTxFilter({ from: day.value, to: day.value }),
       }),
   })
   const cells = computed(() => (calendar.data.value ? spendingCells(calendar.data.value, metric.value, today) : {}))

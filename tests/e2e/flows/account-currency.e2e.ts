@@ -5,7 +5,6 @@ import { afterEach } from 'vitest'
 import { connect, expect, test, type App } from '../harness/app'
 
 const DIALOG = '[data-overlay="quick-add"]'
-const CHIPS = `${DIALOG} [data-quick-currency]`
 const IPC = `const { call } = await import('/src/shared/api/ipc.ts');`
 
 afterEach(async () => {
@@ -64,7 +63,7 @@ test('Q72: a bank made in baht with zero reads 0 ฿, and quick add starts in ba
 
   await app.click('[data-tour="quick-add"]')
   await app.waitFor(
-    `return document.querySelector('${CHIPS} [data-currency-chip="THB"][aria-pressed="true"]') !== null`,
+    `return document.querySelector('${DIALOG} button[data-money-currency="THB"]') !== null`,
     'THB by default on the empty account',
   )
   expect(
@@ -115,7 +114,7 @@ test('Q72: «Повторить» of a baht operation starts in baht on a dollar
     `const { openQuickAdd } = await import('/src/shared/lib/quick-add.ts'); openQuickAdd({ storeId: '${bank}' }); return true`,
   )
   await app.waitFor(
-    `return document.querySelector('${CHIPS} [data-currency-chip="USD"][aria-pressed="true"]') !== null`,
+    `return document.querySelector('${DIALOG} button[data-money-currency="USD"]') !== null`,
     'USD by default',
   )
   await app.page.eval(
@@ -130,7 +129,7 @@ test('Q72: «Повторить» of a baht operation starts in baht on a dollar
      openQuickAdd(request); return true`,
   )
   await app.waitFor(
-    `return document.querySelector('${CHIPS} [data-currency-chip="THB"][aria-pressed="true"]') !== null`,
+    `return document.querySelector('${DIALOG} button[data-money-currency="THB"]') !== null`,
     'the repeat in baht',
   )
 })

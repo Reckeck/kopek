@@ -29,6 +29,7 @@ fn terms(rates: &[(&str, &str)]) -> DepositTerms {
         capitalization: Capitalization::Monthly,
         opened_at: None,
         term_months: None,
+        topup_months: None,
         auto_accrue: true,
         pds: None,
     }

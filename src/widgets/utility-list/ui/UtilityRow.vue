@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 import { RouterLink, type RouteLocationRaw, useRouter } from 'vue-router'
-import { ChevronRight } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
+import { CalendarClock, ChevronRight } from 'lucide-vue-next'
 
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
@@ -15,15 +16,21 @@ const props = defineProps<{
   negative?: boolean
   /** The sum the row shows: «Копировать сумму» in its menu. */
   sum?: { amount: string | number; currency: string } | null
+  /** «За прошлые месяцы…» (Q93b): where its sheet opens. */
+  backdate?: RouteLocationRaw
 }>()
 defineSlots<{ value(): unknown }>()
 const router = useRouter()
+const { t } = useI18n()
 const openAction = useOpenAction()
 const copyAmount = useCopyAmountAction()
-/** A right click (a long press on touch): open the item, copy its sum. */
+/** A right click (a long press on touch): open the item, copy its sum, enter past months. */
 const actions = () => [
   openAction(() => void router.push(props.to)),
   ...(props.sum ? [copyAmount(props.sum.amount, { currency: props.sum.currency, decimals: 0 })] : []),
+  ...(props.backdate
+    ? [{ id: 'backdate', label: t('utilityBackdate.action'), icon: CalendarClock, run: () => void router.push(props.backdate as RouteLocationRaw) }]
+    : []),
 ]
 </script>
 

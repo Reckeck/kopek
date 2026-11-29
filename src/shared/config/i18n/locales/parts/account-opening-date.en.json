@@ -1,0 +1,7 @@
+{
+  "newAccount.at": "As of",
+  "newAccount.atInfo": "The day this sum was already on the account — its history and charts start from that date",
+  "newAccount.atFuture": "The date cannot be in the future",
+  "whatsNew.accountOpeningDate.title": "An account from a past date",
+  "whatsNew.accountOpeningDate.form": "«New account» has an «As of» row under the sum: pick the day the money was already there, and the account's history and charts start from that day."
+}

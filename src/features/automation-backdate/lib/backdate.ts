@@ -1,4 +1,5 @@
 import { parseError } from '@/shared/api/ipc'
+import { ruleWhenText } from '@/shared/lib/planning'
 
 /** The refusals the core words with a token first (`usecases::workflow::backdate`), and their texts. */
 const REFUSALS: Record<string, string> = {
@@ -16,7 +17,7 @@ export function refusalToken(error: unknown): string {
   return (separator < 0 ? message : message.slice(0, separator)).trim()
 }
 
-/** The rule has no schedule (manual or trigger only): «Запустить задним числом…» asks once, on the chosen moment. */
+/** The rule has no schedule (manual or trigger only): «Задним числом…» asks once, on the chosen moment. */
 export const hasNoSchedule = (error: unknown) => refusalToken(error) === 'as_of_no_schedule'
 
 /** A known refusal of a back-dated run as its text; `null` for any other error (the toast says it). */
@@ -44,15 +45,38 @@ export function localInputToIso(value: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
-/** «Запустить задним числом…» opens on the 1st of last month at 09:00 (a rule without a schedule), its day for a repeat. */
+/** «Задним числом…» opens on the 1st of last month at 09:00 (a rule without a schedule), its day for a repeat. */
 export function defaultAsOf(now: Date): string {
   return toLocalInput(new Date(now.getFullYear(), now.getMonth() - 1, 1, 9, 0))
 }
 
-/** «Догнать пропущенные» looks back from the 1st of the month two months ago: this month and the two before. */
+/** The missed days are counted from the 1st of the month two months ago: this month and the two before. */
 export function defaultFrom(now: Date): string {
   return toLocalInput(new Date(now.getFullYear(), now.getMonth() - 2, 1)).slice(0, 10)
 }
 
+/**
+ * «Начиная с» of «Задним числом…» (Q88): the earliest missed day when there are missed ones (what «Догнать
+ * пропущенные» started from), else the 1st of last month.
+ */
+export function defaultStart(missed: readonly MissedOccurrence[] | undefined, now: Date): string {
+  const earliest = missed?.length ? [...missed].sort((left, right) => left.at.localeCompare(right.at))[0] : null
+  return earliest ? earliest.date.slice(0, 10) : defaultAsOf(now).slice(0, 10)
+}
+
 /** The ids of the runs made, for the undo. */
 export const runIdsOf = (reports: RunReport[]) => reports.map((report) => report.run.id)
+
+/**
+ * «По расписанию правила: раз в квартал, 5-го: янв, апр, июл, окт» above the list (Q86): the card's «Когда» words, so a
+ * wrong month shows before anything is created; `null` for a rule without a schedule.
+ */
+export function scheduleLine(
+  schedule: Schedule | null | undefined,
+  workday: WorkdayShift,
+  t: (key: string, named?: Record<string, unknown>) => string,
+): string | null {
+  if (!schedule) return null
+  const when = ruleWhenText(schedule, workday, t)
+  return t('backdate.scheduleLine', { when: when.charAt(0).toLocaleLowerCase() + when.slice(1) })
+}

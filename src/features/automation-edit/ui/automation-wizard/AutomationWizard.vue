@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/shared/ui/button'
@@ -19,6 +19,8 @@ import { WizardWhen } from '../wizard-when'
  * each other.
  */
 const open = defineModel<boolean>('open', { required: true })
+/** The wallet the operation starts on (an account's «Создать для этого счёта», Q103). */
+const props = defineProps<{ store?: string | null }>()
 const emit = defineEmits<{ handoff: [to: WizardHandoff]; created: [automation: Automation] }>()
 defineSlots<{ operation(props: WizardOperationSlot): unknown }>()
 
@@ -27,6 +29,7 @@ const { step, stepNumber, create, goNext, goBack } = provideAutomationWizard(
   open,
   (to) => emit('handoff', to),
   (automation) => emit('created', automation),
+  toRef(() => props.store),
 )
 
 const titles = computed(() => [t('automationWizard.step.what'), t('automationWizard.step.do'), t('automationWizard.step.when')])

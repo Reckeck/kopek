@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { defaultBonus, defaultPayout, salaryInput } from './salary-plan'
+import { defaultBonus, defaultPayout, missingQuarterMonth, salaryInput } from './salary-plan'
 
 describe('salaryInput', () => {
   // The core keeps only fiat on a card or cash account: a bare ticker (no chain) was refused (owner, 29.11).
@@ -25,10 +25,22 @@ describe('the quarterly bonus (Q65)', () => {
     expect(input.template).toMatchObject({ type: 'topup', asset: { symbol: 'RUB', chain: 'fiat' } })
   })
 
-  it('starts in the first month of the quarter, for the month before, asking the amount', () => {
-    const input = salaryInput(draft)
+  it('starts on the 15th, for the month before, asking the amount', () => {
+    const input = salaryInput({ ...draft, quarterMonth: 1 })
     expect(input.schedule).toEqual({ quarterly: { day: 15, month: 1 } })
     expect([input.for_month_offset, input.amount_mode, input.workday_shift]).toEqual([-1, 'varies', 'back'])
+  })
+
+  // Q86 (owner, 29.11): a silent «янв, апр, июл, окт» made a bonus paid in фев, май, авг, ноя run in the wrong months.
+  it('a new bonus has no month of the quarter until one is picked', () => {
+    expect(draft.quarterMonth).toBeNull()
+    expect(missingQuarterMonth(draft)).toBe(true)
+    expect(() => salaryInput(draft)).toThrow()
+  })
+
+  it('a picked month counts, and a monthly payout never asks it', () => {
+    expect(missingQuarterMonth({ ...draft, quarterMonth: 2 })).toBe(false)
+    expect(missingQuarterMonth(defaultPayout('salary', 'Зарплата', 'rub'))).toBe(false)
   })
 
   it('a salary or an advance stays monthly', () => {
@@ -42,7 +54,7 @@ describe('the employer of a salary (Q76)', () => {
   const payouts = [
     defaultPayout('salary', 'Зарплата', 'rub'),
     defaultPayout('advance', 'Аванс', 'rub'),
-    defaultBonus('Премия', 'rub'),
+    { ...defaultBonus('Премия', 'rub'), quarterMonth: 2 as const },
   ]
 
   it('goes to the template of the salary, the advance and the bonus alike', () => {

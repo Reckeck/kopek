@@ -35,11 +35,21 @@ import { WHATS_NEW_DIALOGS } from './whats-new.dialogs.ts'
 import { WHATS_NEW_Q58 } from './whats-new.q58.ts'
 import { WHATS_NEW_RECONCILE_EDIT } from './whats-new.reconcile-edit.ts'
 import { WHATS_NEW_BACKDATE } from './whats-new.backdate.ts'
+import { WHATS_NEW_ACCOUNT_AUTOMATIONS } from './whats-new.account-automations.ts'
+import { WHATS_NEW_UTILITY_BACKDATE } from './whats-new.utility-backdate.ts'
+import { WHATS_NEW_UTILITY_RATES } from './whats-new.utility-rates.ts'
+import { WHATS_NEW_OPS } from './whats-new.ops.ts'
 import { WHATS_NEW_GROUP_ONLY } from './whats-new.group-only.ts'
 import { WHATS_NEW_ACCOUNT_INLINE } from './whats-new.account-inline.ts'
 import { WHATS_NEW_SALARY_BONUS } from './whats-new.salary-bonus.ts'
 import { WHATS_NEW_QUICK_CURRENCY } from './whats-new.quick-currency.ts'
+import { WHATS_NEW_MONEY_INPUT } from './whats-new.money-input.ts'
 import { WHATS_NEW_PROPERTY_KINDS } from './whats-new.property-kinds.ts'
+import { WHATS_NEW_PROPERTY_PURCHASE } from './whats-new.property-purchase.ts'
+import { WHATS_NEW_PROPERTY_RENT } from './whats-new.property-rent.ts'
+import { WHATS_NEW_DEPOSIT_CLOSE } from './whats-new.deposit-close.ts'
+import { WHATS_NEW_DEPOSIT_TOPUP } from './whats-new.deposit-topup.ts'
+import { WHATS_NEW_ACCOUNT_OPENING_DATE } from './whats-new.account-opening-date.ts'
 import { WHATS_NEW_TRANSFER_CONTACT } from './whats-new.transfer-contact.ts'
 import { WHATS_NEW_CHAIN_ATTACH } from './whats-new.chain-attach.ts'
 import { WHATS_NEW_EXCHANGE_VIA } from './whats-new.exchange-via.ts'
@@ -47,12 +57,21 @@ import { WHATS_NEW_EXCHANGE_VIA } from './whats-new.exchange-via.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_ACCOUNT_AUTOMATIONS,
+  ...WHATS_NEW_DEPOSIT_TOPUP,
+  ...WHATS_NEW_ACCOUNT_OPENING_DATE,
+  ...WHATS_NEW_DEPOSIT_CLOSE,
+  ...WHATS_NEW_PROPERTY_PURCHASE,
+  ...WHATS_NEW_PROPERTY_RENT,
+  ...WHATS_NEW_UTILITY_RATES,
+  ...WHATS_NEW_UTILITY_BACKDATE,
   ...WHATS_NEW_EXCHANGE_VIA,
   ...WHATS_NEW_CHAIN_ATTACH,
   ...WHATS_NEW_TRANSFER_CONTACT,
   ...WHATS_NEW_PROPERTY_KINDS,
   ...WHATS_NEW_ACCOUNT_INLINE,
   ...WHATS_NEW_QUICK_CURRENCY,
+  ...WHATS_NEW_MONEY_INPUT,
   ...WHATS_NEW_BACKDATE,
   ...WHATS_NEW_GROUP_ONLY,
   ...WHATS_NEW_RECONCILE_EDIT,
@@ -81,28 +100,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_ASSET_SCREEN,
   ...WHATS_NEW_GOAL_SCREEN,
   ...WHATS_NEW_BUDGET_LIMITS,
-  {
-    id: 'opsMore',
-    date: '2026-11-27',
-    points: [
-      { key: 'chart', route: 'transactions' },
-      { key: 'parts', route: 'transactions' },
-      { key: 'chain', route: 'transactions' },
-      { key: 'day', route: 'transactions-calendar' },
-      { key: 'planned', route: 'transactions-calendar' },
-    ],
-  },
-  {
-    id: 'opsPick',
-    date: '2026-11-27',
-    points: [
-      { key: 'pick', route: 'transactions' },
-      { key: 'menu', route: 'transactions' },
-      { key: 'result', route: 'transactions' },
-      { key: 'export', route: 'transactions' },
-      { key: 'sortOut', route: 'dashboard' },
-    ],
-  },
+  ...WHATS_NEW_OPS,
   {
     id: 'opCard',
     date: '2026-11-27',

@@ -22,8 +22,18 @@ export interface DateTimePickerProps {
   chip?: boolean
   /** A line of a form card: this name on the left, the value and `›` on the right (board 851634 «Срок возврата»). */
   rowLabel?: string
+  /** A line under the value of a row («через 12 мес.» under the day a deposit closes, Q95). */
+  rowHint?: string
+  /** Quick picks above the calendar («3 мес.», «12 мес.»): a tap sets the value and closes it. */
+  presets?: DateTimePreset[]
   /** A chip's mark instead of the calendar (board 849307: the bell of «Вернуть до…»). */
   icon?: Component
   /** A chip's own text for a picked value («Вернуть до 1 декабря»); the value itself when not given. */
   label?: string
+}
+
+/** One quick pick of the calendar: its text and the value it sets. */
+export interface DateTimePreset {
+  label: string
+  value: string
 }

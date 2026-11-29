@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createStoreInput, NEW_ACCOUNT_KINDS } from './account-kinds'
+import { createStoreInput, NEW_ACCOUNT_KINDS, openingDayError } from './account-kinds'
 
 const kind = (id: string) => NEW_ACCOUNT_KINDS.find((info) => info.id === id) ?? NEW_ACCOUNT_KINDS[0]
 const rub = { symbol: 'RUB', name: 'Рубль', coingecko_id: null, contract: null } as unknown as AssetRef
@@ -47,5 +47,29 @@ describe('createStoreInput', () => {
     expect(
       createStoreInput(kind('loan'), { name: 'Ипотека', amount: '5', currency: 'rub', purpose: null }, rub).kind,
     ).toBe('liability')
+  })
+})
+
+describe('«На дату» of the opening sum (Q97)', () => {
+  const draft = { name: 'Карта', amount: '50000', currency: 'rub', purpose: null }
+
+  it('books a past day at its local noon', () => {
+    const input = createStoreInput(kind('card'), { ...draft, at: '2026-09-01' }, rub, '2026-11-29')
+    expect(input.opening?.at).toBe(new Date('2026-09-01T12:00:00').toISOString())
+    expect(input.opening).toMatchObject({ asset: rub, amount: '50000' })
+  })
+
+  it('leaves today or an empty day to the core (now)', () => {
+    expect(
+      createStoreInput(kind('card'), { ...draft, at: '2026-11-29' }, rub, '2026-11-29').opening?.at,
+    ).toBeUndefined()
+    expect(createStoreInput(kind('card'), { ...draft, at: '' }, rub, '2026-11-29').opening).not.toHaveProperty('at')
+  })
+
+  it('refuses a day ahead, under the field', () => {
+    expect(openingDayError('2026-11-30', '2026-11-29')).toBe('newAccount.atFuture')
+    expect(openingDayError('2026-11-29', '2026-11-29')).toBeNull()
+    expect(openingDayError('2026-09-01', '2026-11-29')).toBeNull()
+    expect(openingDayError('', '2026-11-29')).toBeNull()
   })
 })

@@ -55,6 +55,16 @@ export function scheduleText(schedule: Schedule, t: Translate): string {
   return t('schedule.everyNDays', { days: schedule.every_n_days.days })
 }
 
+/**
+ * «Когда» of a rule's card: `5-го; в выходной — в пятницу перед ним`, `Раз в квартал, 5-го: янв, апр, июл, окт`. The card
+ * and «Задним числом…» (Q86) say a schedule in these same words.
+ */
+export function ruleWhenText(schedule: Schedule, workday: WorkdayShift, t: Translate): string {
+  const base =
+    'monthly' in schedule ? t('automationCard.when.monthly', { day: schedule.monthly.day }) : scheduleText(schedule, t)
+  return workday === 'none' ? base : `${base}; ${t(`automationCard.when.${workday}`)}`
+}
+
 /** Why a run created nothing, in words. `storeName` resolves store ids. */
 export function rejectText(reason: RejectReason, t: Translate, storeName: (id: string) => string): string {
   if ('insufficient_funds' in reason) {

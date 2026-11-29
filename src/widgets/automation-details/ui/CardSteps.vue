@@ -19,11 +19,11 @@ import { Card } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { cardSteps } from '../lib/card-steps'
-import { cardWhen } from '../lib/card-view'
+import { type Names, cardWhen } from '../lib/card-view'
 
 /** «Что будет происходить» (boards 478859, 1032993): «Когда», «Спросить», «Сделать» with the sum. */
 /** `contact`: who pays the repeat or whom it pays (Q76), said after its «Сделать». */
-const props = defineProps<{ card: AutomationCard; names: { store: (id: string) => string; category: (key: string) => string }; contact?: string }>()
+const props = defineProps<{ card: AutomationCard; names: Names; contact?: string }>()
 const { t } = useI18n()
 
 const ICONS: Record<string, Component> = {

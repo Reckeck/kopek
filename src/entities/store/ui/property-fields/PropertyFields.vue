@@ -8,9 +8,10 @@ import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { SwitchRow } from '@/shared/ui/switch-row'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
-import { PROPERTY_KINDS, type PropertyDraft, type PropertyKind, propertyKindOf } from '../../lib/property-draft'
+import { PROPERTY_KINDS, type PropertyDraft, type PropertyKind, propertyFieldsOf, propertyKindOf } from '../../lib/property-draft'
 import type { PropertyFieldsProps } from './property-fields.types'
 import PropertyCarFields from './PropertyCarFields.vue'
 
@@ -19,13 +20,21 @@ import PropertyCarFields from './PropertyCarFields.vue'
  * that fit it; all of them may stay blank («Можно заполнить позже»). A home: the address, area, purchase and the
  * utilities pay day; a car: make and model, plate, mileage, papers and service; land and the rest: the address and
  * the purchase. The purchase currency is the consumer's `CurrencyPicker` in the `currency` slot (an entity does not
- * import another entity).
+ * import another entity). A purchase recorded as an operation (Q94) is edited there: `purchaseRecorded` puts the
+ * consumer's `purchase` slot (a link to the operation) in place of the price and date. A home may be «Аренда» (Q100):
+ * then it has no purchase; «Другое» has no address (`propertyFieldsOf`).
  */
-const props = withDefaults(defineProps<PropertyFieldsProps>(), { idPrefix: 'property', kindLocked: false })
+const props = withDefaults(defineProps<PropertyFieldsProps>(), {
+  idPrefix: 'property',
+  kindLocked: false,
+  purchaseRecorded: false,
+  rentLocked: false,
+})
 const draft = defineModel<PropertyDraft>({ required: true })
 const { t } = useI18n()
 
 const kind = computed(() => propertyKindOf(draft.value.category))
+const fields = computed(() => propertyFieldsOf(kind.value, draft.value.rented))
 function pick(value: unknown) {
   // A legacy house stays one while it is still a home.
   if (typeof value !== 'string' || value === kind.value) return
@@ -60,19 +69,30 @@ const areaLabel = computed(() => (kind.value === 'land' ? t('property.areaSotki'
       </ToggleGroup>
       <p class="text-xs text-muted-foreground">{{ t('propertyForm.later') }}</p>
     </div>
-    <PropertyCarFields v-if="kind === 'car'" v-model="draft" :id-prefix="props.idPrefix" :error="props.error" />
-    <FormField v-else :for="id('address')" :label="t('property.address')">
+    <SwitchRow
+      v-if="fields.rentable"
+      :id="id('rented')"
+      v-model="draft.rented"
+      :label="t('propertyRent.toggle')"
+      :info="t('propertyRent.info')"
+      :hint="props.rentLocked ? t('propertyRent.locked') : undefined"
+      :disabled="props.rentLocked"
+      data-property-rented
+    />
+    <PropertyCarFields v-if="fields.car" v-model="draft" :id-prefix="props.idPrefix" :error="props.error" />
+    <FormField v-if="fields.address" :for="id('address')" :label="t('property.address')">
       <Input :id="id('address')" v-model="draft.address" autocomplete="off" :placeholder="t('propertyForm.addressPlaceholder')" data-property-address />
     </FormField>
-    <div v-if="kind === 'flat' || kind === 'land'" class="grid grid-cols-2 gap-3">
+    <div v-if="fields.area" class="grid grid-cols-2 gap-3">
       <FormField :for="id('area')" :label="areaLabel" :error="props.error('area')">
         <Input :id="id('area')" v-model="draft.area" inputmode="decimal" autocomplete="off" />
       </FormField>
-      <FormField v-if="kind === 'flat'" :for="id('pay-day')" :label="t('utilities.payDay')" :error="props.error('payDay')">
+      <FormField v-if="fields.payDay" :for="id('pay-day')" :label="t('utilities.payDay')" :error="props.error('payDay')">
         <Input :id="id('pay-day')" v-model="draft.payDay" inputmode="numeric" autocomplete="off" :placeholder="t('utilities.payDayHint')" />
       </FormField>
     </div>
-    <div class="grid grid-cols-2 gap-3">
+    <slot v-if="fields.purchase && props.purchaseRecorded" name="purchase" />
+    <div v-else-if="fields.purchase" class="grid grid-cols-2 gap-3">
       <FormField :for="id('purchased-at')" :label="t('propertyForm.purchasedAt')">
         <DateTimePicker :id="id('purchased-at')" v-model="draft.purchasedAt" />
       </FormField>

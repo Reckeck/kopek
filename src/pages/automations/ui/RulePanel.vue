@@ -20,8 +20,8 @@ const editor = useRuleEditor(() => (picked.value === 'new' ? null : picked.value
 const words = useRuleWords(editor.rule)
 const pick = (id: string | undefined) => void router.replace({ query: { ...route.query, rule: id } })
 const save = () => editor.save((saved) => pick(saved.id))
-/** The cards sit flat inside the panel's own card. */
-const FLAT = 'border-0 bg-transparent py-0 shadow-none'
+/** The cards sit flat inside the panel's own card, without their bottom inset: the panel's gap alone parts «Когда» and «Тогда» (Q87). */
+const FLAT = 'border-0 bg-transparent py-0 shadow-none [&_fieldset]:pb-0'
 /** Shown once the saved rule, the wallets and the categories are read: it opens at its final size, never on defaults (Q67). */
 const ready = computed(() => !editor.loading.value && words.ready.value)
 /** The panel mounts once the first rule is ready and stays while another one is picked: only its content swaps (Q85). */

@@ -75,6 +75,12 @@ pub struct DepositTerms {
     pub opened_at: Option<String>,
     #[serde(default)]
     pub term_months: Option<u32>,
+    /// Q99: how many months from `opened_at` the deposit takes money in;
+    /// `Some(0)` — only on the day it opens, `None` — no limit. Interest and
+    /// the payout are never limited.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub topup_months: Option<u32>,
     /// Book the month's interest as a top-up on the 1st of the next month.
     #[serde(default)]
     pub auto_accrue: bool,
@@ -83,6 +89,16 @@ pub struct DepositTerms {
 }
 
 impl DepositTerms {
+    /// Q99: the last day (`YYYY-MM-DD`) the deposit takes money in, or `None`
+    /// when it has no window (or no opening day to count it from).
+    pub fn topup_until(&self) -> Option<String> {
+        let months = self.topup_months?;
+        let opened =
+            chrono::NaiveDate::parse_from_str(self.opened_at.as_deref()?, "%Y-%m-%d").ok()?;
+        let until = opened.checked_add_months(chrono::Months::new(months))?;
+        Some(until.format("%Y-%m-%d").to_string())
+    }
+
     /// The rate in force on `day` (`YYYY-MM-DD`), percent.
     pub fn rate_on(&self, day: &str) -> Option<Amount> {
         self.rates

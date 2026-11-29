@@ -94,8 +94,8 @@ pub use planning::{
     CalcScenario, CategorizationRule, EmergencyFund, Envelope, EnvelopeMove, Goal, HealthColor,
     HealthReasonCode, HealthSnapshot, MeterReading, PriceAlert, RejectReason, Reminder,
     ReminderPay, ReminderRepeat, ReminderSource, ReminderSourceKind, RepeatUnit, ScenarioSource,
-    Schedule, TransactionDraft, UtilityItem, UtilityKind, WorkdayShift, describe_reject,
-    draft_to_transaction,
+    Schedule, TransactionDraft, UtilityItem, UtilityKind, UtilityRate, WorkdayShift,
+    describe_reject, draft_to_transaction,
 };
 pub use rate_index::RateIndex;
 pub use record::{Record, RecordKind, level3_collections, record_kinds};

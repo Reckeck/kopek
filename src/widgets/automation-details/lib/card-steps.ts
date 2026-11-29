@@ -2,7 +2,7 @@
  * «Что будет происходить» of a rule's card (boards 478859, 1032993): «Когда», «Спросить» and one «Сделать» per
  * action, each a row with its line under the name and the sum at the end.
  */
-import type { Names } from './card-view'
+import { type Names, fromPlace, toPlace } from './card-view'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
@@ -55,8 +55,8 @@ export function cardSteps(card: AutomationCard, names: Names, t: Translate, when
     const { money } = action
     const verb = (ACTION_LINES as readonly string[]).includes(action.kind) ? action.kind : 'other'
     const line = t(`automationCard.step.do.${verb}`, {
-      from: money.from_store ? names.store(money.from_store) : '',
-      to: money.to_store ? names.store(money.to_store) : '',
+      from: fromPlace(money, names),
+      to: toPlace(money, names),
       title: action.title,
       percent: action.percent ?? '',
     })

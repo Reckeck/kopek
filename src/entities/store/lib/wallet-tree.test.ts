@@ -36,6 +36,27 @@ describe('walletTreeGroups', () => {
     expect(group.items[0].row).toBeNull()
   })
 
+  it('without purposes shows a parent once with every sub-account, whatever their purposes', () => {
+    const groups = walletTreeGroups(
+      [
+        entry(['Bank'], 'everyday'),
+        entry(['Bank', 'Card'], 'everyday'),
+        entry(['Cash'], 'everyday'),
+        entry(['Bank', 'Pillow'], 'savings'),
+      ],
+      false,
+    )
+    expect(groups).toHaveLength(1)
+    expect(groups[0].purpose).toBeNull()
+    expect(groups[0].items.map((item) => [item.name, item.depth])).toEqual([
+      ['Bank', 0],
+      ['Card', 1],
+      ['Pillow', 1],
+      ['Cash', 0],
+    ])
+    expect(groups[0].items.filter((item) => item.name === 'Bank')).toHaveLength(1)
+  })
+
   it('groups by purpose in the fixed order and sums each group', () => {
     const groups = walletTreeGroups([
       entry(['Bybit'], 'investment', '5'),

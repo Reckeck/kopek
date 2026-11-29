@@ -478,6 +478,45 @@ pub struct CalendarDay {
     /// The kind of the day's first transaction: the label when no category leads.
     #[serde(default)]
     pub lead_kind: Option<mwt_model::TxKind>,
+    /// Spending of the day with no operation of mine behind it (Q101): my part of
+    /// what another participant of a shared event paid, or what I wrote off.
+    #[serde(default)]
+    pub shared: Vec<CalendarShare>,
+}
+
+/// My part of a shared event on a calendar day, in the calendar's currency.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CalendarShare {
+    pub event_id: String,
+    pub title: String,
+    pub category: Option<String>,
+    pub amount: Amount,
+}
+
+/// The shared-event spending among a day's flows: the flows with no operation
+/// of mine are tagged `shared:<event>:<entry>` (`shared_extra_flows`).
+fn day_shares(books: &Books, flows: &[Flow], date: NaiveDate) -> Vec<CalendarShare> {
+    flows
+        .iter()
+        .filter(|flow| {
+            flow.date == date && matches!(flow.class, FlowClass::Fixed | FlowClass::Daily)
+        })
+        .filter_map(|flow| {
+            let event_id = flow.tx_id.strip_prefix("shared:")?.split(':').next()?;
+            let event = books
+                .doc()
+                .shared_events
+                .iter()
+                .find(|event| event.id == event_id)?;
+            Some(CalendarShare {
+                event_id: event.id.clone(),
+                title: event.title.clone(),
+                category: flow.categories.first().cloned(),
+                amount: flow.value,
+            })
+        })
+        .collect()
 }
 
 /// One notification of the log, placed on the day it was due.
@@ -1596,6 +1635,7 @@ pub fn calendar_month(books: &Books, month: &str, now: i64, zone: &str) -> Resul
             notices: day_notices,
             lead_category,
             lead_kind: first_kinds.get(&date).map(|(_, kind)| *kind),
+            shared: day_shares(books, &flows, date),
         });
         date += Duration::days(1);
     }

@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { CalendarClock, History, Pencil, Play, Trash2 } from 'lucide-vue-next'
+import { History, Pencil, Play, Trash2 } from 'lucide-vue-next'
 
-import { AutomationBackdateDialog, AutomationCatchUpDialog, defaultFrom, localInputToIso, useMissed } from '@/features/automation-backdate'
+import { AutomationBackdateDialog, defaultFrom, localInputToIso, useMissed } from '@/features/automation-backdate'
 
 import { AutomationSimulationDialog } from '@/features/automation-simulate'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
@@ -36,8 +36,7 @@ const card = details.current
 const checkOpen = ref(false)
 const confirmDelete = ref(false)
 const backdateOpen = ref(false)
-const catchUpOpen = ref(false)
-/** «Догнать пропущенные (N)»: the missed days of a repeat since the 1st two months ago. */
+/** «Задним числом (N)» (Q88): the missed days of a repeat since the 1st two months ago; the dialog starts at the earliest. */
 const missedFrom = defaultFrom(new Date())
 const missed = useMissed(() => (props.open && card.value?.kind === 'repeat' && card.value.schedule ? card.value.id : null), localInputToIso(missedFrom))
 const missedCount = computed(() => (card.value?.kind === 'repeat' ? (missed.data.value?.length ?? 0) : 0))
@@ -59,8 +58,12 @@ function removeIt() {
 const actions = computed<UiAction[]>(() => [
   { id: 'edit', label: t('actions.edit'), icon: Pencil, run: edit },
   { id: 'run', label: t('automationCard.runNow'), icon: Play, disabled: details.running.value, run: () => details.runNow() },
-  { id: 'backdate', label: t('backdate.menu'), icon: History, run: () => (backdateOpen.value = true) },
-  { id: 'catch-up', label: t('backdate.catchUpMenu', { count: missedCount.value }), icon: CalendarClock, hidden: !missedCount.value, run: () => (catchUpOpen.value = true) },
+  {
+    id: 'backdate',
+    label: missedCount.value ? t('backdate.menuMissed', { count: missedCount.value }) : t('backdate.menu'),
+    icon: History,
+    run: () => (backdateOpen.value = true),
+  },
   { id: 'delete', label: t('actions.delete'), icon: Trash2, destructive: true, separated: true, run: () => (confirmDelete.value = true) },
 ])
 </script>
@@ -83,7 +86,6 @@ const actions = computed<UiAction[]>(() => [
     :pending="details.removing.value"
     @confirm="removeIt"
   />
-  <AutomationBackdateDialog v-if="card" v-model:open="backdateOpen" :automation-id="card.id" :name="card.name" />
-  <AutomationCatchUpDialog v-if="card" v-model:open="catchUpOpen" :automation-id="card.id" :name="card.name" :start="missedFrom" />
+  <AutomationBackdateDialog v-if="card" v-model:open="backdateOpen" :automation-id="card.id" :name="card.name" :edit-schedule="edit" />
   <AutomationSimulationDialog v-if="card" v-model:open="checkOpen" :automation-id="card.id" :name="card.name" :inactive="!card.active" @enable="details.setActive(true)" />
 </template>

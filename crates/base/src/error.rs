@@ -121,6 +121,11 @@ pub enum Error {
     #[error("this device does not have enough memory to open the vault: {0}")]
     VaultTooHeavy(String),
 
+    /// Q99: money comes into a term deposit after its top-up window closed;
+    /// `until` is the window's last day (`YYYY-MM-DD`), `store` the deposit's name.
+    #[error("the deposit takes top-ups only until {until}: {store}")]
+    DepositTopupClosed { store: String, until: String },
+
     /// The action needs security level 3 (exchange API keys live only there).
     #[error("this needs security level 3")]
     SecurityLevelRequired,
@@ -354,6 +359,7 @@ impl Error {
             Error::ExchangeKeyNotReadOnly => "EXCHANGE_KEY_NOT_READ_ONLY",
             Error::ExchangeKeyRejected(_) => "EXCHANGE_KEY_REJECTED",
             Error::PinRetryLater { .. } => "PIN_RETRY_LATER",
+            Error::DepositTopupClosed { .. } => "DEPOSIT_TOPUP_CLOSED",
             Error::PinFormat => "PIN_FORMAT",
             Error::PasswordTooWeak => "PASSWORD_TOO_WEAK",
             Error::SecurityDowngradeRefused => "SECURITY_DOWNGRADE_REFUSED",

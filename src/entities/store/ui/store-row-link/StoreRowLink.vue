@@ -4,10 +4,10 @@ import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 import { pageEntityKey } from '@/shared/lib/entity-link'
-import { storeIcon } from '@/shared/lib/store-icons'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { ListRow } from '@/shared/ui/list-row'
 
+import StoreBadge from '../store-badge/StoreBadge.vue'
 import type { StoreRowLinkProps } from './store-row-link.types'
 
 /** An account as a list row that opens its page: icon, name, its kind (and sub-accounts) under it, the sum at the end (the `#value` slot, a `<Money>`). */
@@ -36,7 +36,8 @@ const tone = computed(() => (Number(props.node.subtree_base) < 0 ? 'negative' : 
     :class="props.size === 'large' ? 'px-4 focus-visible:ring-inset' : 'rounded-md px-1'"
     data-store-row
   >
-    <ListRow :title="props.node.store.name" :subtitle="subtitle" :icon="storeIcon(props.node.store)" :tone="tone" :size="props.size === 'large' ? 'large' : undefined">
+    <ListRow :title="props.node.store.name" :subtitle="subtitle" :tone="tone" :size="props.size === 'large' ? 'large' : undefined">
+      <template #leading><StoreBadge :store="props.node.store" data-list-row-icon /></template>
       <template #value><slot name="value" /></template>
     </ListRow>
   </RouterLink>
