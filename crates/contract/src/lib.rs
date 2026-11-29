@@ -248,6 +248,15 @@ pub struct CreateStoreInput {
     /// A new bank: its first card, created with it (a card is a bank account).
     #[serde(default)]
     pub card: Option<mwt_money::stores::FirstCard>,
+    /// Q72: the currency the account is kept in (`Store::currency`); blank = none.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub currency: Option<String>,
+    /// Q94: a property with a purchase price — the wallet it was paid from;
+    /// none = recorded without taking money from any wallet.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub purchase_from: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1461,6 +1470,23 @@ pub struct ContactTurnoverInput {
     pub account_id: Option<String>,
 }
 
+/// `dismiss_contact_duplicate`: «Это разные» for one pair.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DismissContactDuplicateInput {
+    pub contact_id: String,
+    pub other_id: String,
+}
+
+/// `get_contact_requisites_at`: the company requisites in effect on a day.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct ContactRequisitesAtInput {
+    pub contact_id: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+}
+
 // -- attachments (Full-New-Attach) ------------------------------------------------
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1516,6 +1542,36 @@ pub struct CreateCategoryInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub period_rule: Option<mwt_model::PeriodRule>,
+    /// Create it as a subcategory of this top-level category (same group).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub parent: Option<String>,
+}
+
+/// Put a category under a parent, or at the top level with no `parent`.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct MoveCategoryInput {
+    pub key: String,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub parent: Option<String>,
+}
+
+/// Set the icon and its background colour of a category (`set_category_look`):
+/// both are replaced as given, so no `icon` clears the icon and no `color`
+/// the colour.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SetCategoryLookInput {
+    pub key: String,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub icon: Option<mwt_model::CategoryIcon>,
+    /// One of `CATEGORY_COLORS`.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub color: Option<String>,
 }
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1693,6 +1749,16 @@ pub struct AdjustPointsInput {
 pub struct SetDepositTermsInput {
     pub store_id: String,
     pub terms: Option<mwt_model::DepositTerms>,
+}
+
+/// Q110: the answer to «are the booked interest right?» — the operation gets
+/// `amount` and the check `confirmed` (undo: the earlier sum, `false`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CheckInterestInput {
+    pub store_id: String,
+    pub amount: Amount,
+    pub confirmed: bool,
 }
 
 /// Create the missing Funding / Unified / Earn sub-accounts of a Bybit wallet.
@@ -2133,6 +2199,11 @@ pub struct UpdateUtilityInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub base: Option<UtilityInput>,
+    /// `YYYY-MM`: the month a changed price (tariff, formula, amount, rent)
+    /// holds from; earlier months keep theirs. `None` corrects the price in force now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rates_from: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -2210,6 +2281,7 @@ mod wire_tests {
         assert_eq!(json["delta"], serde_json::json!("-12.50"));
 
         let run = mwt_model::WorkflowRun {
+            as_of: None,
             id: "run".into(),
             workflow_id: "flow".into(),
             trigger: String::new(),
@@ -2257,10 +2329,16 @@ pub struct UpdateSettingsInput {
     /// Usual monthly spending while there is no history; zero clears it.
     #[serde(default)]
     pub manual_expenses: Option<Amount>,
+    /// The 30-day forecast's threshold; zero clears it.
+    #[serde(default)]
+    pub forecast_floor: Option<Amount>,
     #[serde(default)]
     pub dashboard_period: Option<mwt_model::DashPeriod>,
     #[serde(default)]
     pub onboarding_checklist_hidden: Option<bool>,
+    /// Switches the crypto module off (`true`) or back on; its data is kept either way.
+    #[serde(default)]
+    pub crypto_module_off: Option<bool>,
     /// Replaces the flat inflation table of the group, percent by currency
     /// code. Currencies whose value did not change are not stamped.
     #[serde(default)]
@@ -2816,6 +2894,16 @@ pub struct AnswerWorkflowWaitInput {
     pub id: String,
     /// "Yes" (true) or "No" (false).
     pub yes: bool,
+    /// «Больше не спрашивать» with "yes": the automation books without the
+    /// question from now on. Refused with "no".
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub stop_asking: bool,
+    /// «Да» with the amount the user put in (a repeat whose amount differs every time): booked
+    /// at it, no longer approximate. Refused with "no" and with «never ask again».
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub amount: Option<Amount>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -2824,6 +2912,41 @@ pub struct RunWorkflowInput {
     pub id: String,
     #[serde(default)]
     pub trigger_node: Option<String>,
+}
+
+/// «Запустить задним числом…»: the question «Записать?» of a workflow as of a past moment
+/// (RFC3339); nothing is booked until it is answered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct RunWorkflowAsOfInput {
+    pub id: String,
+    pub at: String,
+}
+
+/// «Догнать пропущенные»: a question for each chosen missed occurrence (RFC3339 moments).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CatchUpWorkflowInput {
+    pub id: String,
+    pub ats: Vec<String>,
+}
+
+/// The missed occurrences of a repeat after `from` (RFC3339) up to now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct MissedOccurrencesInput {
+    pub id: String,
+    pub from: String,
+}
+
+/// A planned moment of a repeat between a chosen day and now that never ran.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct MissedOccurrence {
+    /// RFC3339: the moment the schedule planned (the workday shift applied).
+    pub at: String,
+    /// The local date it was planned for, `YYYY-MM-DD`.
+    pub date: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -9,7 +9,7 @@ import { AmountInput } from '@/shared/ui/amount-input'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { firstError, integerInRange, required, useFormValidation } from '@/shared/lib/form'
@@ -35,6 +35,8 @@ const goalId = ref('')
 
 const nodes = computed(() => withoutLoyalty(tree.data.value ?? []))
 const flat = computed(() => flattenStoreTree(nodes.value))
+/** Every live wallet, sub-accounts too. */
+const pickable = computed(() => flat.value.filter((node) => !node.store.archived))
 /** Goals that have a wallet to put the share in. */
 const targets = computed(() => (goals.data.value ?? []).filter((goal) => goal.active && goal.scope.store_ids.length > 0))
 /** The usual salary, for `From salary 1,575 $ → 157.50 $ a month`. */
@@ -102,12 +104,16 @@ const save = useMutation({
       </FormField>
       <div class="grid items-start gap-4 sm:grid-cols-2">
         <FormField for="save-share-source" :label="t('saveShare.source')" required :error="form.error('source')">
-          <StoreNodeSelect id="save-share-source" v-model="source" :nodes="nodes" class="w-full" />
+          <StoreNodeSelect id="save-share-source" v-model="source" :nodes="pickable" class="w-full" />
         </FormField>
         <FormField for="save-share-goal" :label="t('saveShare.goal')" required :hint="targets.length ? undefined : t('saveShare.noGoals')" :error="form.error('goal')">
-          <Select id="save-share-goal" v-model="goalId" :disabled="!targets.length">
-            <SelectItem v-for="goal in targets" :key="goal.id" :value="goal.id">{{ goal.name }}</SelectItem>
-          </Select>
+          <OptionPicker
+            id="save-share-goal"
+            v-model="goalId"
+            :disabled="!targets.length"
+            :title="t('saveShare.goal')"
+            :options="targets.map((goal) => ({ value: goal.id, label: goal.name }))"
+          />
         </FormField>
       </div>
       <p v-if="share" class="flex flex-wrap items-baseline justify-between gap-2 rounded-md bg-muted px-3 py-2 text-sm" data-save-share-line>
@@ -120,7 +126,6 @@ const save = useMutation({
       </p>
     </form>
     <template #footer>
-      <Button variant="ghost" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button class="max-md:h-11 max-md:flex-1" form="save-share-form" type="submit" :disabled="save.isPending.value">{{ t('actions.save') }}</Button>
     </template>
   </Dialog>

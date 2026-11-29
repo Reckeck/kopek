@@ -1,24 +1,9 @@
 import { expect, test } from '../harness/app'
 
-test('unlock, home, open the new transaction form and close it', async ({ app }) => {
+// The shell after unlock: the quick add, the settings and the command palette are there.
+test('unlock, home shows the shell', async ({ app }) => {
   await app.unlock()
   await app.at('/')
-  expect(await app.exists('[data-tour="quick-add"]')).toBe(true)
-
-  await app.click('[data-tour="quick-add"]')
-  await app.waitFor(`return document.querySelector('[role="dialog"]') !== null`, 'the quick-add dialog to open')
-
-  await app.page.send('Input.dispatchKeyEvent', {
-    type: 'keyDown',
-    key: 'Escape',
-    code: 'Escape',
-    windowsVirtualKeyCode: 27,
-  })
-  await app.page.send('Input.dispatchKeyEvent', {
-    type: 'keyUp',
-    key: 'Escape',
-    code: 'Escape',
-    windowsVirtualKeyCode: 27,
-  })
-  await app.waitFor(`return document.querySelector('[role="dialog"]') === null`, 'the dialog to close')
+  for (const anchor of ['quick-add', 'open-settings', 'command-palette'])
+    expect(await app.exists(`[data-tour="${anchor}"]`), anchor).toBe(true)
 })

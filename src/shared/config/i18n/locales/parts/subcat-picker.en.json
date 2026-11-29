@@ -1,0 +1,21 @@
+{
+  "subcatPicker.similar": "Similar",
+  "subcatPicker.createIn": "Create “{name}” in “{parent}”",
+  "subcatPicker.createInHint": "new subcategory",
+  "subcatPicker.createTop": "Create category “{name}”",
+  "subcatPicker.createTopHint": "as a category of its own",
+  "subcatPicker.enter": "Enter",
+  "subcatPicker.pathHint": "A colon means “inside a category”: “Groceries:Water”. Or just “water”: we find it if it is already there.",
+  "subcatPicker.search": "Find or create",
+  "subcatPicker.newChild": "New subcategory in “{parent}”",
+  "subcatPicker.newChildPlaceholder": "Subcategory name",
+  "subcatPicker.newChildHint": "Enter — create and pick",
+  "subcatPicker.children.one": "has {count} subcategory",
+  "subcatPicker.children.few": "has {count} subcategories",
+  "subcatPicker.children.many": "has {count} subcategories",
+  "subcatPicker.children.other": "has {count} subcategories",
+  "subcatPicker.monthSum": "{sum} {month}",
+  "subcatPicker.done": "Done",
+  "subcatPicker.created": "Category created",
+  "subcatPicker.createFailed": "Could not create the category"
+}

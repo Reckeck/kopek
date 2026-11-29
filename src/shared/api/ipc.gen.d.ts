@@ -133,13 +133,36 @@ type AnswerWorkflowWaitInput = { id: string,
 /**
  * "Yes" (true) or "No" (false).
  */
-yes: boolean, };
+yes: boolean, 
+/**
+ * «Больше не спрашивать» with "yes": the automation books without the
+ * question from now on. Refused with "no".
+ */
+stop_asking?: boolean, 
+/**
+ * «Да» with the amount the user put in (a repeat whose amount differs every time): booked
+ * at it, no longer approximate. Refused with "no" and with «never ask again».
+ */
+amount?: Amount, };
 
 /**
  * Preferences that follow the *user*, not the vault: they must survive opening
  * a different vault, so they are stored next to the app, not inside the doc.
  */
-type AppSettings = { theme: Theme, locale: Locale, 
+type AppSettings = { theme: Theme, 
+/**
+ * Colour theme picked for this device (any mode); `None` = the default.
+ * Device-only: never part of the vault doc.
+ */
+theme_id: string | null, 
+/**
+ * Theme used while the resolved mode is light; `None` = follow `theme_id`.
+ */
+theme_light_id: string | null, 
+/**
+ * Theme used while the resolved mode is dark; `None` = follow `theme_id`.
+ */
+theme_dark_id: string | null, locale: Locale, 
 /**
  * ISO 4217 code the whole portfolio is valued in (e.g. `usd`, `rub`).
  */
@@ -463,7 +486,12 @@ type AttachmentKind = "file" | "link";
 /**
  * Sleep and the lock screen always close the vault, so there is no field for them.
  */
-type AutolockSettings = { enabled: boolean, minutes: number, };
+type AutolockSettings = { enabled: boolean, 
+/**
+ * Idle minutes: 1 or 5-60; `0` = at once when the window is minimised or
+ * hidden (on Android, when the app leaves the screen), with no idle timer.
+ */
+minutes: number, };
 
 /**
  * An automation as the app shows it: a workflow built from an
@@ -666,6 +694,60 @@ for_month_offset?: number,
  * uses; `None` — the old behaviour (spec T5).
  */
 operation_template_id?: string, };
+
+type BackdateUtilityInput = { item_id: string, rows: Array<BackdateUtilityRow>, 
+/**
+ * Record the readings only, book no payment.
+ */
+readings_only: boolean, 
+/**
+ * The wallet to pay from when the item has none of its own.
+ */
+store_id: string | null, };
+
+/**
+ * What a back-dated run wrote: the ids its undo takes back.
+ */
+type BackdateUtilityResult = { readings: Array<MeterReading>, payments: Array<Transaction>, };
+
+/**
+ * One past month as typed: the meter's reading (or one per zone), or the
+ * amount of a fixed bill or the rent (empty = the price in force then).
+ */
+type BackdateUtilityRow = { 
+/**
+ * `YYYY-MM`.
+ */
+period: string, reading: Amount | null, zone_readings: Array<ZoneReadingInput>, amount: Amount | null, };
+
+/**
+ * The bank side of the requisites; each country uses some of the fields.
+ */
+type BankRequisites = { bank_name: string, 
+/**
+ * A local account number: р/с, ИИК, tekući račun, a US account.
+ */
+account: string, iban: string, 
+/**
+ * A national bank code: БИК in Russia, Kazakhstan, Belarus.
+ */
+bic: string, 
+/**
+ * SWIFT / BIC for international payments.
+ */
+swift: string, 
+/**
+ * Корр. счёт (Russia).
+ */
+correspondent_account: string, 
+/**
+ * КБе (Kazakhstan): the beneficiary code.
+ */
+beneficiary_code: string, 
+/**
+ * The correspondent bank of a USD transfer.
+ */
+correspondent_bank: string, };
 
 /**
  * What a dashboard number is measured against (plan H1, decision 57): the
@@ -922,7 +1004,12 @@ lead_category: string | null,
 /**
  * The kind of the day's first transaction: the label when no category leads.
  */
-lead_kind: TxKind | null, };
+lead_kind: TxKind | null, 
+/**
+ * Spending of the day with no operation of mine behind it (Q101): my part of
+ * what another participant of a shared event paid, or what I wrote off.
+ */
+shared: Array<CalendarShare>, };
 
 type CalendarMonth = { 
 /**
@@ -976,6 +1063,11 @@ planned_fixed: Amount,
  * The savings plan: income × the savings rate.
  */
 savings: Amount, };
+
+/**
+ * My part of a shared event on a calendar day, in the calendar's currency.
+ */
+type CalendarShare = { event_id: string, title: string, category: string | null, amount: Amount, };
 
 /**
  * Why a fiat operation looks like the payment for a crypto one.
@@ -1069,6 +1161,14 @@ amount: Amount | null,
  */
 currency: string | null, from_store: string | null, to_store: string | null, 
 /**
+ * The saved contact the money goes to, when it leaves the user's wallets.
+ */
+to_contact: string | null, 
+/**
+ * The saved contact the money comes from.
+ */
+from_contact: string | null, 
+/**
  * The category key a payment goes to (the «where» of money that leaves).
  */
 category: string | null, };
@@ -1109,6 +1209,11 @@ net: Amount,
  * the report's basis); equal to it under the `money_date` basis.
  */
 income_by_money_date: Amount, };
+
+/**
+ * «Догнать пропущенные»: a question for each chosen missed occurrence (RFC3339 moments).
+ */
+type CatchUpWorkflowInput = { id: string, ats: Array<string>, };
 
 type CategoriesReport = { meta: ReportMeta, groups: Array<CategoryGroupBlock>, 
 /**
@@ -1166,15 +1271,35 @@ passive: boolean | null,
  * The default «за причину» of an operation in this category (spec D1);
  * applied at creation only.
  */
-period_rule?: PeriodRule, };
+period_rule?: PeriodRule, 
+/**
+ * The parent's key when this is a subcategory («Продукты › Вода»); `None`
+ * at the top level. One level only: a parent never has a parent itself.
+ */
+parent?: string, 
+/**
+ * The icon the user chose; `None` shows the built-in one of the key.
+ */
+icon?: CategoryIcon, 
+/**
+ * The background colour of the icon, one of [`CATEGORY_COLORS`]; `None`
+ * is the neutral default.
+ */
+color?: string, };
 
 type CategoryGroup = "income" | "fixed" | "daily" | "savings" | "service";
 
 type CategoryGroupBlock = { group: CategoryGroup | null, rows: Array<CategoryRow>, 
 /**
- * Group total per month.
+ * Group total per month: each operation once, however many of the
+ * group's categories it carries.
  */
-totals: Array<Amount>, total: Amount, };
+totals: Array<Amount>, total: Amount, 
+/**
+ * The top-level rows add up to more than `total`: an operation in
+ * several top-level categories counts in each of them.
+ */
+overlap?: boolean, };
 
 /**
  * A spending category that grew against the same date of the last month.
@@ -1185,11 +1310,55 @@ type CategoryGrowth = {
  */
 category: string, value: Amount, base: Amount, };
 
+/**
+ * The icon a user gave a category: a kind and its value.
+ */
+type CategoryIcon = { kind: CategoryIconKind, value: string, };
+
+/**
+ * What kind of mark a category's icon is.
+ */
+type CategoryIconKind = "lucide" | "emoji" | "symbol";
+
+/**
+ * A finished category delete: enough to undo it.
+ */
+type CategoryRemoval = { 
+/**
+ * The categories that were dropped.
+ */
+categories: Array<Category>, 
+/**
+ * Subcategories that were lifted to the top level, as they were.
+ */
+lifted: Array<Category>, 
+/**
+ * Operations whose categories changed, with the categories they had.
+ */
+transactions: Array<TxCategories>, 
+/**
+ * Rules that were re-pointed, as they were.
+ */
+rules: Array<CategorizationRule>, 
+/**
+ * Limits that were re-pointed or dropped, as they were.
+ */
+budgets: Array<Budget>, 
+/**
+ * Utility lines that were re-pointed, as they were.
+ */
+utility_items: Array<UtilityItem>, };
+
 type CategoryRow = { 
 /**
  * Category key; empty = without a category.
  */
-key: string, group: CategoryGroup | null, 
+key: string, 
+/**
+ * The parent's key when the row is a subcategory; its row comes right
+ * before its subcategories' rows.
+ */
+parent?: string, group: CategoryGroup | null, 
 /**
  * One per report month.
  */
@@ -1206,7 +1375,17 @@ delta_pct: Amount | null,
 /**
  * Operations of the period left out of `total`: a side had no rate.
  */
-unpriced: number, };
+unpriced: number, 
+/**
+ * A parent's operations without any of its subcategories («Без
+ * подкатегории»), over the period; zero for a row without subcategories.
+ */
+direct?: Amount, 
+/**
+ * The subcategory rows add up to more than this parent: an operation
+ * with several of its subcategories counts once here, once in each of them.
+ */
+children_overlap?: boolean, };
 
 /**
  * Supported blockchain networks + a pseudo `Fiat` variant.
@@ -1242,6 +1421,17 @@ type ChangePasswordInput = { current_password: string, new_password: string, };
 type Channel = "prod" | "dev";
 
 /**
+ * Q110: the answer to «are the booked interest right?» — the operation gets
+ * `amount` and the check `confirmed` (undo: the earlier sum, `false`).
+ */
+type CheckInterestInput = { store_id: string, amount: Amount, confirmed: boolean, };
+
+/**
+ * What happens to the subcategories when their parent is deleted.
+ */
+type ChildrenOnDelete = "lift" | "merge";
+
+/**
  * The part of the financial capital in one basket; `class_id: None` is
  * what is in no basket.
  */
@@ -1260,6 +1450,85 @@ type CollectionChanges = { collection: string, added: number, updated: number, d
  * The first `MAX_ITEMS` of `sync::plan` changes, for the list under the summary.
  */
 items: Array<ChangeItem>, };
+
+/**
+ * The company part of a contact form. The history is not sent: the core
+ * keeps it, and a changed `(name, requisites)` becomes a new version.
+ */
+type CompanyDraft = { client: boolean, supplier: boolean, requisites: CompanyRequisites, 
+/**
+ * `YYYY-MM-DD` the changed requisites take effect («действует с»);
+ * `None` = today (UTC) on an edit, «always» on a new contact.
+ */
+changes_from?: string, contact_person: string, docs_email: string, defaults: DocumentDefaults, };
+
+/**
+ * The business side of a company contact. It counts only while the contact's
+ * kind is `company`; a kind switch keeps it.
+ */
+type CompanyProfile = { 
+/**
+ * «Клиент»: documents are issued to it.
+ */
+client: boolean, 
+/**
+ * «Поставщик»: it is paid, so its bank details are needed.
+ */
+supplier: boolean, 
+/**
+ * The current version of the requisites.
+ */
+requisites: CompanyRequisites, 
+/**
+ * `YYYY-MM-DD` the current version took effect; `None` = always.
+ */
+requisites_from: string | null, 
+/**
+ * Earlier versions, oldest first. The past is never rewritten.
+ */
+history: Array<RequisitesVersion>, 
+/**
+ * «Контактное лицо».
+ */
+contact_person: string, 
+/**
+ * Where documents are sent («Почта»).
+ */
+docs_email: string, 
+/**
+ * What a new document for this contact starts with.
+ */
+defaults: DocumentDefaults, };
+
+/**
+ * The requisites of one company as one version: what a document issued on a
+ * day carries. Which fields apply depends on `country` (its requisite set).
+ */
+type CompanyRequisites = { 
+/**
+ * ISO 3166-1 alpha-2, upper case (`RU`, `DE`); empty = not chosen yet.
+ */
+country: string, 
+/**
+ * The party's number: ИНН, VAT ID, БИН / ИИН, УНП, ს/ნ, PIB, EIN.
+ */
+tax_id: string, 
+/**
+ * КПП (Russia, organisations only).
+ */
+kpp: string, 
+/**
+ * ОГРН / ОГРНИП, Handelsregister, matični broj, an EU registration number.
+ */
+registration_number: string, legal_address: string, bank: BankRequisites, 
+/**
+ * «В лице»: who signs, as documents write it ("директора Соколовой Е. В.").
+ */
+signer: string, 
+/**
+ * «Основание»: what the signer acts on ("Устав", "Satzung").
+ */
+basis: string, };
 
 type CompareKind = "base" | "more_rate" | "more_contribution";
 
@@ -1334,7 +1603,28 @@ type Contact = { id: string, name: string, kind: ContactKind, accounts: Array<Co
 /**
  * Group the directory lists it under ("Family", «P2P»); empty = by kind.
  */
-group: string, };
+group: string, 
+/**
+ * The business profile of a «Компания / ИП»: roles, requisites of its
+ * country and their history. Counts only while `kind` is `company`; a kind
+ * switch keeps it. `None` on contacts written before typed contacts.
+ */
+company?: CompanyProfile, 
+/**
+ * Contacts the user marked «Это разные» against this one: never offered
+ * as its duplicates again.
+ */
+not_duplicates?: Array<string>, 
+/**
+ * The own fields of a «Человек» (a birthday). Counts only while `kind` is
+ * `person`; a kind switch keeps it.
+ */
+person?: PersonProfile, 
+/**
+ * The own fields of an «Обменник» (platform, P2P). Counts only while
+ * `kind` is `exchanger`; a kind switch keeps it.
+ */
+exchanger?: ExchangerProfile, };
 
 /**
  * One saved account of a contact: an IBAN, a card, a USDT address.
@@ -1367,13 +1657,39 @@ active: boolean, };
 type ContactBalance = { contact_id: string, asset: AssetRef, receivable: Amount, payable: Amount, };
 
 /**
+ * What `check_contact` finds in a form: every refused field and what a
+ * client or supplier still lacks.
+ */
+type ContactCheck = { problems: Array<RequisiteViolation>, missing: Array<RequisiteField>, };
+
+/**
  * What the UI sends to create or edit a contact. Accounts without an id are new.
  */
 type ContactDraft = { name: string, kind: ContactKind, note: string, accounts: Array<ContactAccount>, 
 /**
  * Directory group ("Family", «P2P»); empty = grouped by kind.
  */
-group: string, };
+group: string, 
+/**
+ * The business profile of a company («Компания / ИП»). `None` keeps what is
+ * stored (and an older form never sends it); ignored for other kinds.
+ */
+company?: CompanyDraft, 
+/**
+ * A person's own fields (a birthday). `None` keeps what is stored;
+ * ignored for other kinds.
+ */
+person?: PersonProfile, 
+/**
+ * An exchanger's own fields (platform, P2P). `None` keeps what is stored;
+ * ignored for other kinds.
+ */
+exchanger?: ExchangerProfile, };
+
+/**
+ * Two contacts that look like one: `contact_id` is the older one.
+ */
+type ContactDuplicate = { contact_id: string, other_id: string, reason: DuplicateReason, };
 
 /**
  * What one event does to one contact's debt with me.
@@ -1384,7 +1700,45 @@ type ContactEventBalance = { event_id: string, title: string, starts_on: string 
  */
 amount: Amount, due_at: string | null, };
 
+/**
+ * The chips of the contacts list. Every condition that is set must hold.
+ */
+type ContactFilter = { kind?: ContactKind, 
+/**
+ * «Клиенты» / «Поставщики»: companies with that role.
+ */
+role?: ContactRole, 
+/**
+ * «Дозаполнить»: only contacts that lack a required field.
+ */
+missing_only: boolean, 
+/**
+ * Archived contacts are left out unless asked for.
+ */
+include_archived: boolean, };
+
 type ContactKind = "person" | "company" | "exchanger";
+
+/**
+ * One row of the contacts list with the company columns (Страна, ИНН/VAT)
+ * and what it lacks.
+ */
+type ContactOverview = { contact_id: string, name: string, kind: ContactKind, group: string, archived: boolean, 
+/**
+ * Empty for a person or an exchanger.
+ */
+country: string, tax_id: string, client: boolean, supplier: boolean, missing: Array<RequisiteField>, };
+
+/**
+ * `get_contact_requisites_at`: the company requisites in effect on a day.
+ */
+type ContactRequisitesAtInput = { contact_id: string, 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, };
+
+type ContactRole = "client" | "supplier";
 
 /**
  * One row of the contacts table: activity and debts in the base currency.
@@ -1470,7 +1824,8 @@ type ConvertSideInput = { account: AccountRef, asset: AssetIdent, amount: Amount
  */
 type ConvertTx = { meta: TxMeta, from: ConvertSide, to: ConvertSide, fee: Fee | null, 
 /**
- * Rate the user was actually given, `to` per `from`, when it should be kept.
+ * Rate the user was actually given, kept when set: the `from` amount paid per one unit of `to` (93.75 RUB per
+ * USDT); `None` means the market rate.
  */
 rate_override: Amount | null, };
 
@@ -1515,7 +1870,11 @@ key: string | null, name: string, group: CategoryGroup,
 /**
  * The period an operation of the category gets when it has none (spec D3).
  */
-period_rule?: PeriodRule, };
+period_rule?: PeriodRule, 
+/**
+ * Create it as a subcategory of this top-level category (same group).
+ */
+parent?: string, };
 
 /**
  * Quick-add from a template; every field left out comes from the template.
@@ -1582,7 +1941,16 @@ opening: OpeningBalance | null,
 /**
  * A new bank: its first card, created with it (a card is a bank account).
  */
-card: FirstCard | null, };
+card: FirstCard | null, 
+/**
+ * Q72: the currency the account is kept in (`Store::currency`); blank = none.
+ */
+currency?: string, 
+/**
+ * Q94: a property with a purchase price — the wallet it was paid from;
+ * none = recorded without taking money from any wallet.
+ */
+purchase_from?: string, };
 
 type CreateVaultInput = { path: string, 
 /**
@@ -2141,6 +2509,28 @@ type CryptoPositionKind = "pool" | "lending" | "staking";
  * Whether the position is still open.
  */
 type CryptoPositionStatus = "open" | "closed";
+
+/**
+ * One reading of the positions' value over time (`crypto_positions_value_history`).
+ *
+ * Rebuilt from the positions' own operations priced on the day they happened
+ * (principal as it was moved: accrued interest and fees show only in the
+ * closing point, which is the position's real value now, or a real `"0"` at
+ * the day a closed one was closed). A day with an unknown price gives no point.
+ */
+type CryptoPositionValuePoint = { 
+/**
+ * RFC3339 UTC.
+ */
+at: string, 
+/**
+ * What the position (or all of them) held at that moment.
+ */
+value_usd: Amount, 
+/**
+ * Capital still in at that moment: what went in minus what came back out.
+ */
+invested_usd: Amount, };
 
 /**
  * One DeFi position as the screen reads it (spec D5).
@@ -2990,7 +3380,11 @@ projected_year: Amount,
 /**
  * Term deposits: the last day and the balance then.
  */
-matures_at: string | null, at_maturity: Amount | null, pds: PdsReport | null, };
+matures_at: string | null, at_maturity: Amount | null, pds: PdsReport | null, 
+/**
+ * Q110: the last interest the app booked by itself and its check.
+ */
+last_interest: LastInterest | null, };
 
 /**
  * Terms of a savings account or a term deposit.
@@ -3005,9 +3399,24 @@ rates: Array<RatePeriod>, capitalization: Capitalization,
  */
 opened_at: string | null, term_months: number | null, 
 /**
- * Book the month's interest as a top-up on the 1st of the next month.
+ * Q99: how many months from `opened_at` the deposit takes money in;
+ * `Some(0)` — only on the day it opens, `None` — no limit. Interest and
+ * the payout are never limited.
  */
-auto_accrue: boolean, pds: PdsTerms | null, };
+topup_months?: number, 
+/**
+ * Book the interest as a top-up on the payout day (`interest_day`).
+ */
+auto_accrue: boolean, 
+/**
+ * Q110: when the bank pays the interest; `None` — the 1st, for the month before.
+ */
+interest_day?: InterestDay, 
+/**
+ * Q110: the last interest booked by the app, kept by the core: terms
+ * saved from a form leave it as it was.
+ */
+interest_check?: InterestCheck, pds: PdsTerms | null, };
 
 type DetailKind = "iban" | "account" | "crypto_address" | "card" | "phone" | "url" | "other";
 
@@ -3026,6 +3435,11 @@ type DiscardPendingImportsInput = {
 exec_ids: Array<string>, };
 
 type DiscardPendingImportsOutput = { discarded: number, };
+
+/**
+ * `dismiss_contact_duplicate`: «Это разные» for one pair.
+ */
+type DismissContactDuplicateInput = { contact_id: string, other_id: string, };
 
 /**
  * What the user (or the rule) asked for in a distribution part (spec S6).
@@ -3109,6 +3523,27 @@ type DistributionRule = { rows: Array<DistributionRow>, on_other_amount: OnOther
 keep_on_card_min?: Amount, };
 
 /**
+ * What a new document for the contact starts with.
+ */
+type DocumentDefaults = { 
+/**
+ * Language codes of the document, `"ru"`, `"en+ru"`; empty = the set's.
+ */
+language: string, 
+/**
+ * Currency code, lowercase; `None` = the set's.
+ */
+currency: string | null, 
+/**
+ * «Срок оплаты» in days.
+ */
+payment_days: number | null, 
+/**
+ * The document template id; empty = the set's default.
+ */
+template: string, };
+
+/**
  * Emulate a graph — saved or still in the editor — on a copy of the vault.
  */
 type DryRunWorkflowInput = { 
@@ -3125,6 +3560,8 @@ trigger_node: string | null,
  * without one pauses the emulation (outcome `asking`).
  */
 answers?: { [key in string]: boolean }, };
+
+type DuplicateReason = "same_tax_id" | "similar_name";
 
 /**
  * The record a distribution part produced; a back-pointer for integrity checks (spec S6).
@@ -3311,7 +3748,7 @@ transaction?: Transaction, };
 /**
  * A kind of thing the app can open a card of.
  */
-type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario";
+type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario" | "defi_position";
 
 /**
  * The address of one entity: what the `?open=kind:id` link carries.
@@ -3471,6 +3908,19 @@ type ExchangeProviderInfo = { provider: ExchangeProvider,
 supported: boolean, };
 
 /**
+ * The own fields of an «Обменник».
+ */
+type ExchangerProfile = { 
+/**
+ * Where it trades: «Bybit P2P», «Telegram», «офис на Арбате».
+ */
+platform: string, 
+/**
+ * A P2P trader (a person on a platform) rather than an exchange office.
+ */
+p2p: boolean, };
+
+/**
  * Input to save a copy of a vault file elsewhere.
  */
 type ExportVaultCopyInput = { 
@@ -3515,6 +3965,13 @@ field: string, before: string | null, after: string | null,
  * shows them with `<Money>`.
  */
 money_currency: string | null, };
+
+/**
+ * One field of a set: the editor shows it; `required` puts an empty one in
+ * «Дозаполнить» for a client or supplier. `supplier_required` marks the bank
+ * details needed to pay; since 27.11 they are `required` for a client too.
+ */
+type FieldSpec = { field: RequisiteField, required: boolean, supplier_required: boolean, };
 
 type FileFormat = "csv" | "xlsx";
 
@@ -4224,6 +4681,26 @@ notice: string | null, };
 type InstallKind = "app_image" | "windows_nsis" | "windows_msi" | "deb" | "rpm" | "pacman" | "flatpak" | "android" | "mac_app" | "unknown";
 
 /**
+ * Q110: the last interest the app booked by itself and whether the user said
+ * it matches the bank.
+ */
+type InterestCheck = { 
+/**
+ * The top-up that booked it.
+ */
+tx_id: string, 
+/**
+ * What the app worked out; the operation holds the real sum once corrected.
+ */
+booked: Amount, confirmed: boolean, };
+
+/**
+ * Q110: the day of the month the bank pays the interest in; the app books
+ * it that day for the period from the previous payout up to the day before.
+ */
+type InterestDay = { "day": number } | "opening" | "last_day";
+
+/**
  * The tax on deposit interest for a year.
  */
 type InterestTaxReport = { year: number, 
@@ -4431,12 +4908,20 @@ wait_id: string | null,
 /**
  * The reason or the error, as the run wrote it.
  */
-note: string, };
+note: string, 
+/**
+ * A run made «задним числом»: the moment (RFC3339) it ran as of.
+ */
+as_of?: string, 
+/**
+ * The operations the run booked that still exist: the row opens them.
+ */
+tx_ids: Array<string>, };
 
 /**
  * How a run ended, as the journal says it.
  */
-type JournalStatus = "done" | "asking" | "waiting" | "partial" | "failed" | "stopped" | "rejected" | "skipped" | "shown";
+type JournalStatus = "done" | "asking" | "waiting" | "partial" | "failed" | "stopped" | "rejected" | "skipped" | "shown" | "cancelled";
 
 /**
  * The Bank of Russia key rate from a day on, percent.
@@ -4472,6 +4957,15 @@ source_store_id?: string,
  * of its date (a salary paid on the 5th for the month before).
  */
 for_month?: string, };
+
+/**
+ * The last interest the app booked on an account, for its «Условия» card.
+ */
+type LastInterest = { 
+/**
+ * The operation's moment (ISO), its sum now and what the app worked out.
+ */
+timestamp: string, amount: Amount, booked: Amount, confirmed: boolean, };
 
 /**
  * What a leg represents inside its transaction.
@@ -4722,6 +5216,13 @@ from_store: string | null,
  */
 to_store: string | null, 
 /**
+ * Every wallet it touches, in order: where the money leaves and comes,
+ * and for a scheme every account its live nodes name (a distribution's
+ * targets, a trigger's watched account). An account's automations are
+ * the rows that name it here (Q113).
+ */
+stores?: Array<string>, 
+/**
  * It asks "yes" before it does anything.
  */
 asks: boolean, 
@@ -4742,6 +5243,24 @@ description: string, };
  * What kind of thing fires.
  */
 type MineKind = "scheme" | "repeat" | "reminder" | "alert";
+
+/**
+ * A planned moment of a repeat between a chosen day and now that never ran.
+ */
+type MissedOccurrence = { 
+/**
+ * RFC3339: the moment the schedule planned (the workday shift applied).
+ */
+at: string, 
+/**
+ * The local date it was planned for, `YYYY-MM-DD`.
+ */
+date: string, };
+
+/**
+ * The missed occurrences of a repeat after `from` (RFC3339) up to now.
+ */
+type MissedOccurrencesInput = { id: string, from: string, };
 
 /**
  * The months of a period with what each left and what carried over.
@@ -4972,6 +5491,11 @@ not_executed: number,
  */
 complete: boolean, };
 
+/**
+ * Put a category under a parent, or at the top level with no `parent`.
+ */
+type MoveCategoryInput = { key: string, parent?: string, };
+
 type MoveEnvelopeInput = { from: string, to: string, amount: Amount, };
 
 /**
@@ -5171,7 +5695,7 @@ type NoticeRecord = {
  */
 key: string, category: NoticeCategory, title: string, body: string, 
 /**
- * In-app route the notice opens, e.g. `/automations/reminders`.
+ * In-app route the notice opens, e.g. `money-regular?view=reminders` (`mwt_base::routes`).
  */
 link: string | null, 
 /**
@@ -5584,6 +6108,15 @@ half?: RuleHalf, } };
 type PersonKind = "me" | "contact" | "guest";
 
 /**
+ * The own fields of a «Человек».
+ */
+type PersonProfile = { 
+/**
+ * `YYYY-MM-DD`; `None` = not known.
+ */
+birthday?: string, };
+
+/**
  * One row of the people table.
  */
 type PersonView = { 
@@ -5891,7 +6424,12 @@ car?: CarInfo,
 /**
  * How the value moves after the last valuation (plan G3); none = it stays.
  */
-revalue?: RevalueRule, };
+revalue?: RevalueRule, 
+/**
+ * A home the user rents (owner Q100): not an asset, so no purchase,
+ * valuation or revaluation; only a home can be rented.
+ */
+rented?: boolean, };
 
 /**
  * Ready-made automations of one property type.
@@ -5909,7 +6447,11 @@ date: string, unit_price: Amount, currency: string,
 /**
  * The first "Acquire" operation, else the old form fields.
  */
-from_operation: boolean, };
+from_operation: boolean, 
+/**
+ * The purchase operation itself (Q94): the property page links to it.
+ */
+tx_id?: string, };
 
 /**
  * One property at a glance: what it is worth, what is owed on it and what
@@ -6336,6 +6878,66 @@ type ReportOverview = { currency: string,
  */
 month: string, previous_month: string, year: number, flow: OverviewFlow, wealth: OverviewWealth, investments: OverviewInvestments, savings: OverviewYear, };
 
+/**
+ * One field of a company contact that a check or «Дозаполнить» names.
+ */
+type RequisiteField = "country" | "tax_id" | "kpp" | "registration_number" | "legal_address" | "account" | "iban" | "bic" | "swift" | "correspondent_account" | "beneficiary_code" | "docs_email" | "requisites_from";
+
+/**
+ * What `get_requisite_fields` answers: the set of a country and its fields,
+ * in the editor's order. Name, signer, basis and the defaults are in every set.
+ */
+type RequisiteFieldSet = { country: string, set: RequisiteSet, fields: Array<FieldSpec>, };
+
+/**
+ * Why a filled field is refused.
+ */
+type RequisiteProblem = "format" | "checksum" | "mismatch" | "date";
+
+/**
+ * The group of countries that share one set of requisites.
+ */
+type RequisiteSet = "ru" | "kz" | "by" | "ge" | "rs" | "eu" | "other";
+
+/**
+ * A filled requisite that a save refuses: which field and why.
+ */
+type RequisiteViolation = { field: RequisiteField, problem: RequisiteProblem, };
+
+/**
+ * The requisites in effect on one day.
+ */
+type RequisitesSnapshot = { name: string, requisites: CompanyRequisites, 
+/**
+ * `YYYY-MM-DD`; `None` = from the start.
+ */
+valid_from: string | null, 
+/**
+ * The last day, `YYYY-MM-DD`; `None` = still in effect.
+ */
+valid_until: string | null, 
+/**
+ * It is the newest version (what the editor shows).
+ */
+current: boolean, };
+
+/**
+ * An earlier version of a company's requisites, kept as it was.
+ */
+type RequisitesVersion = { 
+/**
+ * `YYYY-MM-DD` it took effect; `None` = from the start.
+ */
+valid_from: string | null, 
+/**
+ * The contact's name while this version was in effect.
+ */
+name: string, requisites: CompanyRequisites, 
+/**
+ * When a newer version replaced it (ISO timestamp).
+ */
+replaced_at: string, };
+
 type ResolveVaultConflictInput = { path: string, keep: ConflictSide, 
 /**
  * The vault's password: keeping the remote copy trial-opens it first.
@@ -6416,6 +7018,12 @@ event_runs: Array<WorkflowRun>,
  * Data wire id → the value that went along it, for the editor.
  */
 edge_values: { [key in string]: string }, };
+
+/**
+ * «Запустить задним числом…»: the question «Записать?» of a workflow as of a past moment
+ * (RFC3339); nothing is booked until it is answered.
+ */
+type RunWorkflowAsOfInput = { id: string, at: string, };
 
 type RunWorkflowInput = { id: string, trigger_node: string | null, };
 
@@ -6559,7 +7167,7 @@ fact: Amount | null,
  */
 goal_id: string | null, };
 
-type Schedule = { "monthly": { day: number, } } | { "weekly": { weekday: number, } } | { "every_n_days": { days: number, } };
+type Schedule = { "monthly": { day: number, } } | { "weekly": { weekday: number, } } | { "every_n_days": { days: number, } } | { "quarterly": { day: number, month: number, } };
 
 /**
  * One entity the palette can find.
@@ -6591,6 +7199,17 @@ type SelectVaultInput = { path: string, };
  * One row of a series value.
  */
 type SeriesPoint = { label: string, value: Amount, };
+
+/**
+ * Set the icon and its background colour of a category (`set_category_look`):
+ * both are replaced as given, so no `icon` clears the icon and no `color`
+ * the colour.
+ */
+type SetCategoryLookInput = { key: string, icon?: CategoryIcon, 
+/**
+ * One of `CATEGORY_COLORS`.
+ */
+color?: string, };
 
 /**
  * Set or clear the interest terms of a savings account, deposit or PDS (a Russian long-term savings programme).
@@ -6743,6 +7362,12 @@ manual_income: Amount | null,
  */
 manual_expenses: Amount | null, 
 /**
+ * «Предупредить, если ниже»: the everyday balance the 30-day money
+ * forecast should not fall under, in the budget currency; `None` = no
+ * threshold (redesign «Деньги на 30 дней»).
+ */
+forecast_floor: Amount | null, 
+/**
  * The last batch of built-in categories this vault has received
  * ([`crate::model::category::CATEGORY_ADDITIONS`]): each batch is added
  * once, so a category the user deleted does not come back.
@@ -6786,6 +7411,12 @@ schedule_timezone: string | null,
  * that was cut short here (`sync::registry::SETTINGS_SCOPE`).
  */
 crypto_raise_pending: boolean, 
+/**
+ * The user switched the crypto module off (Settings › «Модули»): its
+ * screens are hidden, its data stays. Only meaningful at level 3, where
+ * the module works at all; below it the module is hidden anyway.
+ */
+crypto_module_off: boolean, 
 /**
  * One-time fixups already run on this vault, by name (spec M6, Q14).
  */
@@ -7247,7 +7878,20 @@ asset_class?: string,
  * field is what tells every screen and check which wallets those are
  * (decision P5 of 2026-11-11).
  */
-crypto_account_id?: string, };
+crypto_account_id?: string, 
+/**
+ * A parent that holds no money of its own, only its sub-accounts do (the
+ * «Основной» line switched off, Q61). The default `false` keeps the money
+ * a wallet has always held on itself. While set, no operation is booked
+ * on the wallet itself (V17); it is set only on an own balance of zero.
+ */
+group_only?: boolean, 
+/**
+ * Q72: the currency the account is kept in (an upper-case code, `THB`),
+ * chosen when it was made or in its settings. It is what an empty account
+ * reads in until money lands on it; `None` on wallets made before it.
+ */
+currency?: string, };
 
 type StoreBalanceChange = { id: string, name: string, before: Amount, after: Amount, currency: string, };
 
@@ -7294,6 +7938,15 @@ moved_transactions: number,
  * account held at that moment.
  */
 corrections: Array<CorrectionShift>, 
+/**
+ * Merge: transfers between the two accounts, deleted (they would go
+ * from the target to itself).
+ */
+deleted_transfers: number, 
+/**
+ * Set by an applied change: hands the change back to `undo_store_change`.
+ */
+undo_token: string | null, 
 /**
  * Why the change cannot be made at all.
  */
@@ -7882,9 +8535,13 @@ date: string | null,
  */
 title: string, 
 /**
- * The store, run, operation or queue it is about.
+ * The store, automation, operation or queue it is about; a rejected run points at its automation.
  */
 source_id: string, 
+/**
+ * What `source_id` is, when the row can open it as a card; `None`: the row only leads to its page.
+ */
+source_kind?: EntityKind, 
 /**
  * Missing money, points or operations count, by kind.
  */
@@ -7893,7 +8550,7 @@ amount: Amount | null, };
 /**
  * What the strip asks the user to do.
  */
-type TodayTodoKind = "shortfall" | "rejected_run" | "unconfirmed_run" | "queued_workflow" | "pending_import" | "points_expire" | "insurance_ends" | "utility_overdue" | "reminder";
+type TodayTodoKind = "shortfall" | "rejected_run" | "unconfirmed_run" | "queued_workflow" | "question" | "pending_import" | "points_expire" | "insurance_ends" | "utility_overdue" | "reminder" | "interest_check";
 
 /**
  * Identity of a token: its network and its contract address there.
@@ -8278,9 +8935,21 @@ hide_internal: boolean,
  */
 text: string | null, 
 /**
- * The main category key, as reports group by it; `""` = without a category.
+ * Operations that count in this category, as reports count them: they
+ * carry it or one of its subcategories; `""` = without a category.
  */
 category: string | null, 
+/**
+ * With `category`: only operations in the category itself, without any
+ * of its subcategories («Без подкатегории»).
+ */
+category_exact?: boolean, 
+/**
+ * Currency or asset symbol, case-insensitive: only operations with a leg
+ * in it. Together with `scope` the leg must also sit in a scoped wallet
+ * («the cash wallet's dollars»).
+ */
+asset?: string, 
 /**
  * Only transactions that paid a fee (what "Losses" are made of).
  */
@@ -8302,6 +8971,10 @@ amount_max: Amount | null,
  * Only what an automation or a workflow wrote.
  */
 auto_only: boolean, 
+/**
+ * Only what the user entered by hand: no automation, workflow or import.
+ */
+manual_only?: boolean, 
 /**
  * Only transfers that opened or settled a personal debt.
  */
@@ -8504,6 +9177,11 @@ type UndoReport = { restored: number,
  */
 skipped: Array<string>, };
 
+/**
+ * Undo an applied change: the token its plan carried.
+ */
+type UndoStoreChangeInput = { token: string, };
+
 type UnlockInput = { path: string, password: string, };
 
 /**
@@ -8563,7 +9241,11 @@ type UpdateAccountInput = { account_id: string, name?: string, note?: string, ar
 /**
  * Partial update: only the fields present in the payload are touched.
  */
-type UpdateAppSettingsInput = { theme: Theme | null, locale: Locale | null, base_currency: string | null, 
+type UpdateAppSettingsInput = { theme: Theme | null, 
+/**
+ * Theme ids: an empty string clears the choice.
+ */
+theme_id: string | null, theme_light_id: string | null, theme_dark_id: string | null, locale: Locale | null, base_currency: string | null, 
 /**
  * Marks the base currency as picked without changing it.
  */
@@ -8747,7 +9429,15 @@ manual_income: Amount | null,
 /**
  * Usual monthly spending while there is no history; zero clears it.
  */
-manual_expenses: Amount | null, dashboard_period: DashPeriod | null, onboarding_checklist_hidden: boolean | null, 
+manual_expenses: Amount | null, 
+/**
+ * The 30-day forecast's threshold; zero clears it.
+ */
+forecast_floor: Amount | null, dashboard_period: DashPeriod | null, onboarding_checklist_hidden: boolean | null, 
+/**
+ * Switches the crypto module off (`true`) or back on; its data is kept either way.
+ */
+crypto_module_off: boolean | null, 
 /**
  * Replaces the flat inflation table of the group, percent by currency
  * code. Currencies whose value did not change are not stamped.
@@ -8816,7 +9506,12 @@ type UpdateUtilityInput = { id: string, item: UtilityInput,
  * applied onto the current document (an edit never overwrites a remote change to another
  * field); `None` keeps the whole-input behaviour.
  */
-base?: UtilityInput, };
+base?: UtilityInput, 
+/**
+ * `YYYY-MM`: the month a changed price (tariff, formula, amount, rent)
+ * holds from; earlier months keep theirs. `None` corrects the price in force now.
+ */
+rates_from?: string, };
 
 /**
  * Every active utility of a property for one month, to be paid at once.
@@ -8922,7 +9617,13 @@ store_id: string | null,
 /**
  * Category key.
  */
-category: string, };
+category: string, 
+/**
+ * The price history, oldest first: each entry holds from its month on.
+ * Empty = the values in `kind` hold for every month (an older vault).
+ * When not empty, `kind` carries the last entry's values.
+ */
+rates?: Array<UtilityRate>, };
 
 type UtilityKind = { "metered": { unit: string, tariff: Amount, 
 /**
@@ -8994,6 +9695,20 @@ consumption: Amount | null,
  * Housing: the deposit is part of this (first) payment.
  */
 includes_deposit: boolean, };
+
+/**
+ * The price of a utility from a month on: a meter's tariff and formula, a
+ * fixed amount or the rent. A bill for a month uses the entry in force then.
+ */
+type UtilityRate = { 
+/**
+ * `YYYY-MM`; empty = from the very beginning.
+ */
+from: string, tariff: Amount | null, formula: string | null, 
+/**
+ * A fixed bill's amount or the rent.
+ */
+amount: Amount | null, };
 
 type UtilityTrend = { item_id: string, currency: string, 
 /**
@@ -9374,7 +10089,12 @@ items: Array<WhereItem>,
 /**
  * Some of it had no price.
  */
-partial: boolean, };
+partial: boolean, 
+/**
+ * The items add up to more than `value`: an operation in several
+ * categories counts once in the row and once in each of them.
+ */
+overlap?: boolean, };
 
 /**
  * Regular withdrawals; they stop once the balance runs out.
@@ -9534,7 +10254,12 @@ trace: Array<TraceStep>, dry_run: boolean,
 /**
  * Local date an automation run was planned for; `None` on older records.
  */
-planned_date?: string | null, };
+planned_date?: string | null, 
+/**
+ * A run started by hand «задним числом»: the moment (RFC3339) it ran as of; its operations
+ * carry that date. `None` for every other run.
+ */
+as_of?: string, };
 
 /**
  * What a workflow's triggers last saw, so each fires once per occasion.
@@ -9617,7 +10342,11 @@ question: string,
 /**
  * When the run fell asleep (RFC3339).
  */
-created_at: string, };
+created_at: string, 
+/**
+ * The run fell asleep in a back-dated run: it goes on as of this moment (RFC3339).
+ */
+as_of?: string, };
 
 /**
  * Payload of `workflows-ran`: empty after a manual run, the counts after a

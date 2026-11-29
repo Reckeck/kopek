@@ -2,7 +2,7 @@
 
 import { txMeta } from '@/shared/lib/transactions'
 import type { MockBasis } from '../period'
-import { currentMonth, dailyBudget, goalProgress, money, monthSummary, monthTotals } from './budget-calc'
+import { categorySpent, currentMonth, dailyBudget, goalProgress, money, monthSummary, monthTotals } from './budget-calc'
 import { dropWorkflow, listed, mainOf, syncWorkflow } from './automation-workflow'
 import { deleteGoal, restoreGoal } from './goal-delete'
 import { forMonthKey } from './salary-seed'
@@ -23,6 +23,13 @@ import {
   uuid,
 } from './state'
 import type { PlanningMockContext } from './state'
+import { mockCheckTransaction } from '../core-rules'
+
+/** Like `check_automation`: the probe, dated at the start, against the core's rules (the start may be months ahead). */
+export function checkedDraft(tx: Transaction, startsAt: string): TransactionDraft {
+  mockCheckTransaction(tx, Math.max(Date.parse(startsAt) || 0, Date.now()))
+  return draftOf(tx)
+}
 
 /** Planning commands: Automations, budgets, goals and their simulation. `undefined` when `cmd` is not one. */
 export function planAutomations(
@@ -45,7 +52,7 @@ export function planAutomations(
         preset: input.preset ?? null,
         schedule: input.schedule,
         starts_at: input.starts_at,
-        template: draftOf(ctx.transactionFrom(input.template, input.starts_at)),
+        template: checkedDraft(ctx.transactionFrom(input.template, input.starts_at), input.starts_at),
         last_planned_at: null,
         created_at: iso(now()),
         amount_mode: input.amount_mode ?? 'fixed',
@@ -71,7 +78,10 @@ export function planAutomations(
           active: input.automation.active,
           schedule: input.automation.schedule,
           starts_at: input.automation.starts_at,
-          template: draftOf(ctx.transactionFrom(input.automation.template, input.automation.starts_at)),
+          template: checkedDraft(
+            ctx.transactionFrom(input.automation.template, input.automation.starts_at),
+            input.automation.starts_at,
+          ),
           amount_mode: input.automation.amount_mode ?? 'fixed',
           workday_shift: input.automation.workday_shift ?? 'none',
           property_id: input.automation.template.common.property_id ?? null,
@@ -152,7 +162,13 @@ export function planAutomations(
         .filter((budget) => budget.active)
         .map((budget): BudgetStatus => {
           const totals = budget.period === 'month' ? monthly : byDate
-          const spent = totals.fixed + totals.daily
+          const target = budget.target
+          const spentUsd =
+            typeof target === 'object' && 'category' in target
+              ? categorySpent(ctx, currentMonth(), target.category, budget.period === 'month' ? basis : 'money_date')
+              : totals.fixed + totals.daily
+          // The totals are in USD; a limit counts in its own currency.
+          const spent = Math.round(spentUsd / (ctx.priceOf(budget.currency.toUpperCase()) || 1))
           const limit = Number(budget.limit)
           return {
             budget,

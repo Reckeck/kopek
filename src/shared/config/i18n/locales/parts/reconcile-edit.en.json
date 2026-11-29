@@ -1,0 +1,16 @@
+{
+  "opCard.cannotEdit.trade": "A trade cannot be edited here: the quick form has none of its fields (price, size, fee, exchange). Delete it and record it again.",
+  "opCard.cannotEdit.defi": "A DeFi operation cannot be edited here: the quick form has none of its fields (protocol, pool, network, hash).",
+  "opCard.cannotEdit.import": "An imported operation cannot be edited here: its sums come from the source and stay as they are.",
+  "opCard.cannotEdit.parts": "An income in parts cannot be edited here: the quick form has no split into parts.",
+  "opCard.cannotEdit.assetSell": "An asset sale cannot be edited here: the quick form has no unit price or account to credit.",
+  "opCard.cannotEdit.fields": "This operation cannot be edited here: it has something the quick form lacks (a cash breakdown, a unit price, a fee in another asset, a contact's account).",
+  "tx.menu.editReconcile": "Edit reconcile",
+  "reconcile.editTitle": "Edit reconcile",
+  "reconcile.editDate": "Reconcile on {date}",
+  "reconcile.editSubmit": "Save",
+  "reconcile.editSaved": "Reconcile changed",
+  "whatsNew.reconcileEdit.title": "Reconciles can be edited",
+  "whatsNew.reconcileEdit.edit": "A correction has «Edit reconcile» in its operation menu and on its card: the new amount replaces the correction, and with no difference it is deleted.",
+  "whatsNew.reconcileEdit.reasons": "When an operation cannot be edited, the hint names the reason: a trade, DeFi, an import, an income in parts."
+}

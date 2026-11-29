@@ -155,6 +155,69 @@ fn funding_a_goal_takes_only_what_is_free() {
     );
 }
 
+/// «Вернуть из цели» (boards 994333, 528269): what was put aside goes back to free money, at most
+/// what the goal's envelope in that wallet holds; a goal with nothing there refuses.
+#[test]
+fn withdrawing_from_a_goal_frees_at_most_what_it_holds() {
+    use crate::model::store::StoreScope;
+    use crate::planning::goals::GoalDraft;
+    let (_dir, mut vault) = empty_vault();
+    let cash = store(&mut vault, "Cash", StoreKind::Cash, None);
+    let bank = store(&mut vault, "Bank", StoreKind::Bank, None);
+    crate::usecases::money::transactions::add_transaction(&mut vault, income(&cash, "100", "pay"))
+        .unwrap();
+    let goal = crate::usecases::planning::goals::create_goal(
+        &mut vault,
+        GoalDraft {
+            name: "Cushion".into(),
+            active: true,
+            target_amount: amount("500"),
+            currency: "usd".into(),
+            starts_at: "2026-01-01T00:00:00Z".into(),
+            deadline: None,
+            priority: 3,
+            monthly_commitment: None,
+            scope: StoreScope {
+                store_ids: vec![cash.clone()],
+                include_children: true,
+            },
+            scenario_id: None,
+            expected_return: None,
+        },
+    )
+    .unwrap();
+    let cash_id = StoreId::from(&cash);
+    assert!(matches!(
+        scenarios::withdraw_from_goal(&mut vault, &goal.id, &cash_id, amount("10")),
+        Err(Error::InvalidInput(_))
+    ));
+    scenarios::fund_goal(&mut vault, &goal.id, &cash_id, amount("70")).unwrap();
+
+    assert_eq!(
+        scenarios::withdraw_from_goal(&mut vault, &goal.id, &cash_id, amount("20")).unwrap(),
+        amount("20")
+    );
+    assert_eq!(earmarked(&vault.doc, &cash_id, &usd().key()), amount("50"));
+    assert_eq!(free_balance(&vault.doc, &cash_id, &usd()), amount("50"));
+    // More than the goal holds: only what it holds comes back.
+    assert_eq!(
+        scenarios::withdraw_from_goal(&mut vault, &goal.id, &cash_id, amount("80")).unwrap(),
+        amount("50")
+    );
+    assert_eq!(earmarked(&vault.doc, &cash_id, &usd().key()), Amount::ZERO);
+    for refused in [amount("0"), amount("-5")] {
+        assert!(scenarios::withdraw_from_goal(&mut vault, &goal.id, &cash_id, refused).is_err());
+    }
+    assert!(matches!(
+        scenarios::withdraw_from_goal(&mut vault, &goal.id, &StoreId::from(&bank), amount("5")),
+        Err(Error::InvalidInput(_))
+    ));
+    assert!(matches!(
+        scenarios::withdraw_from_goal(&mut vault, "nope", &cash_id, amount("5")),
+        Err(Error::Missing(_))
+    ));
+}
+
 #[test]
 fn allocated_is_the_sum_of_moves() {
     use crate::model::store::StoreScope;

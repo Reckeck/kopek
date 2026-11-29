@@ -1,9 +1,10 @@
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Pin, PinOff } from 'lucide-vue-next'
+import { Pin, PinOff, Trash2 } from 'lucide-vue-next'
 
 import { usePins } from '@/shared/api/pins'
 import { entityActions, requestEntityDialog } from '@/shared/lib/entity-actions'
+import { isEntityDeletable, requestEntityDelete } from '@/shared/lib/entity-delete'
 import type { UiAction } from '@/shared/ui/context-menu'
 
 /** The registry as menu items for a card or a link's menu. */
@@ -25,5 +26,18 @@ export function useEntityActions() {
     pins.isPinned(target)
       ? { id: 'unpin', label: t('pins.unpin'), icon: PinOff, separated: true, run: () => pins.toggle(target) }
       : { id: 'pin', label: t('pins.pin'), icon: Pin, separated: true, run: () => pins.toggle(target) },
+    // Asks first, so it works the same from a card, a row's menu and a long press on the phone.
+    ...(isEntityDeletable(target.kind)
+      ? [
+          {
+            id: 'delete',
+            label: t('actions.delete'),
+            icon: Trash2,
+            destructive: true,
+            separated: true,
+            run: () => requestEntityDelete({ target, title }),
+          },
+        ]
+      : []),
   ]
 }

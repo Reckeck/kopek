@@ -15,7 +15,12 @@ use mwt_usecases::ipc_contract::{
     SaveWorkflowDraftInput, SaveWorkflowInput, SaveWorkflowTestInput, SetWorkflowActiveInput,
     SetWorkflowVarInput, ValidateWorkflowInput, WorkflowFromTemplateInput,
 };
+use mwt_usecases::ipc_contract::{
+    CatchUpWorkflowInput, MissedOccurrence, MissedOccurrencesInput, RunWorkflowAsOfInput,
+};
 use mwt_usecases::service::Session;
+use mwt_usecases::usecases::planning::automations;
+use mwt_usecases::usecases::workflow::backdate;
 use mwt_usecases::usecases::workflow::{records, runs};
 use mwt_workflow::service::records::{SavedWorkflow, WorkflowImportPreview};
 use mwt_workflow::service::tests_def::WorkflowTestResult;
@@ -154,6 +159,83 @@ pub async fn run_workflow_now(
     Ok(report)
 }
 
+/// «Запустить задним числом…»: the question «Записать?» as of a past moment; its notice is shown
+/// like any other.
+#[tauri::command]
+pub async fn run_workflow_as_of(
+    input: RunWorkflowAsOfInput,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<RunReport, IpcError> {
+    let zone = current_zone(&app);
+    let ru = crate::scheduler::russian(&app);
+    let report = with_vault_mut::<_, IpcError>(&state, |vault| {
+        vault.set_notice_language(ru);
+        let at = backdate::moment(&input.at)?;
+        backdate::run_workflow_as_of(vault, &input.id, at, now_secs(), &zone)
+    })?;
+    crate::scheduler::deliver(&app, report.notices.clone(), false);
+    let _ = WorkflowsRan::emit(&app, &WorkflowsRanPayload::default());
+    Ok(report)
+}
+
+/// «Догнать пропущенные»: a question for each chosen missed occurrence, as of its own moment.
+#[tauri::command]
+pub async fn catch_up_workflow(
+    input: CatchUpWorkflowInput,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<RunReport>, IpcError> {
+    let zone = current_zone(&app);
+    let ru = crate::scheduler::russian(&app);
+    let reports = with_vault_mut::<_, IpcError>(&state, |vault| {
+        vault.set_notice_language(ru);
+        let ats = input
+            .ats
+            .iter()
+            .map(|at| backdate::moment(at))
+            .collect::<mwt_base::Result<Vec<_>>>()?;
+        backdate::catch_up_workflow(vault, &input.id, ats, now_secs(), &zone)
+    })?;
+    for report in &reports {
+        crate::scheduler::deliver(&app, report.notices.clone(), false);
+    }
+    let _ = WorkflowsRan::emit(&app, &WorkflowsRanPayload::default());
+    Ok(reports)
+}
+
+/// The planned moments of a repeat after `from` that never ran.
+#[ipc(read)]
+pub fn missed_workflow_occurrences(
+    vault: &Session,
+    app: &AppHandle,
+    input: MissedOccurrencesInput,
+) -> mwt_base::Result<Vec<MissedOccurrence>> {
+    let from = mwt_base::time::unix_secs(&input.from).ok_or_else(|| {
+        mwt_base::error::Error::InvalidInput(format!("«{}» is not a moment", input.from))
+    })?;
+    backdate::missed_occurrences(vault, &input.id, from, now_secs(), &current_zone(app))
+}
+
+/// The local days after `from` a repeat already ran, asked or was answered for (Q109).
+#[ipc(read)]
+pub fn taken_workflow_days(
+    vault: &Session,
+    app: &AppHandle,
+    input: MissedOccurrencesInput,
+) -> mwt_base::Result<Vec<String>> {
+    let from = mwt_base::time::unix_secs(&input.from).ok_or_else(|| {
+        mwt_base::error::Error::InvalidInput(format!("«{}» is not a moment", input.from))
+    })?;
+    backdate::taken_days(vault, &input.id, from, now_secs(), &current_zone(app))
+}
+
+/// The undo of a back-dated run or a catch-up: its questions (and anything already booked) go.
+#[ipc(write)]
+pub fn undo_backdated_runs(vault: &mut Session, run_ids: Vec<String>) -> mwt_base::Result<()> {
+    backdate::undo_backdated_runs(vault, &run_ids)
+}
+
 #[ipc(read)]
 pub fn list_workflow_runs(
     vault: &Session,
@@ -211,7 +293,25 @@ pub async fn answer_workflow_wait(
     let ru = crate::scheduler::russian(&app);
     let report = with_vault_mut::<_, IpcError>(&state, |vault| {
         vault.set_notice_language(ru);
-        runs::answer_workflow_wait(vault, &input.id, input.yes, now_secs(), &zone)
+        if let Some(amount) = input.amount {
+            if !input.yes || input.stop_asking {
+                return Err(mwt_base::error::Error::InvalidInput(
+                    "an amount goes with a plain \"yes\"".into(),
+                ));
+            }
+            return backdate::answer_with_amount(vault, &input.id, amount, now_secs(), &zone);
+        }
+        match (input.stop_asking, input.yes) {
+            (true, true) => {
+                automations::answer_and_stop_asking(vault, &input.id, now_secs(), &zone)
+            }
+            (true, false) => Err(mwt_base::error::Error::InvalidInput(
+                "«never ask again» books the answer: it goes with \"yes\"".into(),
+            )),
+            (false, _) => {
+                runs::answer_workflow_wait(vault, &input.id, input.yes, now_secs(), &zone)
+            }
+        }
     })?;
     crate::scheduler::deliver(&app, report.notices.clone(), false);
     if !report.run.created.is_empty() {
@@ -315,7 +415,7 @@ pub fn run_workflow_tests(
     runs::run_workflow_tests(vault, &id, now_secs(), &current_zone(app))
 }
 
-ipc_commands!(workflows_commands, WORKFLOWS_NAMES, commands::workflows: [workflow_node_catalog, validate_workflow, list_workflows, get_workflow, save_workflow, save_workflow_draft, discard_workflow_draft, set_workflow_active, delete_workflow, restore_workflow_version, dry_run_workflow, run_workflow_now, list_workflow_runs, list_workflow_queue, confirm_workflow_queued, discard_workflow_queued, list_workflow_waits, answer_workflow_wait, list_workflow_vars, set_workflow_var, delete_workflow_var, export_workflow, import_workflow, preview_workflow_import, workflow_templates, workflow_from_template, save_workflow_test, delete_workflow_test, run_workflow_tests]);
+ipc_commands!(workflows_commands, WORKFLOWS_NAMES, commands::workflows: [workflow_node_catalog, validate_workflow, list_workflows, get_workflow, save_workflow, save_workflow_draft, discard_workflow_draft, set_workflow_active, delete_workflow, restore_workflow_version, dry_run_workflow, run_workflow_now, run_workflow_as_of, catch_up_workflow, missed_workflow_occurrences, taken_workflow_days, undo_backdated_runs, list_workflow_runs, list_workflow_queue, confirm_workflow_queued, discard_workflow_queued, list_workflow_waits, answer_workflow_wait, list_workflow_vars, set_workflow_var, delete_workflow_var, export_workflow, import_workflow, preview_workflow_import, workflow_templates, workflow_from_template, save_workflow_test, delete_workflow_test, run_workflow_tests]);
 
 #[cfg(test)]
 mod tests {

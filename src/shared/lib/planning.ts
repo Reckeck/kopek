@@ -28,6 +28,8 @@ export const LEDGER_KEYS = [
   ['store'],
   ['store-history'],
   ['store-pnl'],
+  // An account's inflow and outflow by month (its page and statement, board 442759).
+  ['store-months'],
   ['summary'],
   ['stores'],
   ['history'],
@@ -42,11 +44,25 @@ export const LEDGER_KEYS = [
 
 export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const
 
-/** `Monthly, on the 15th` / `Every Monday` / `Every 3 days`. */
+/** `Monthly, on the 15th` / `Quarterly on day 15: Jan, Apr, Jul, Oct` / `Every Monday` / `Every 3 days`. */
 export function scheduleText(schedule: Schedule, t: Translate): string {
   if ('monthly' in schedule) return t('schedule.monthlyOn', { day: schedule.monthly.day })
+  if ('quarterly' in schedule) {
+    const { day, month } = schedule.quarterly
+    return t('schedule.quarterlyOn', { day, months: t(`schedule.quarterMonths.${month}`) })
+  }
   if ('weekly' in schedule) return t('schedule.weeklyOn', { weekday: t(`schedule.weekday.${schedule.weekly.weekday}`) })
   return t('schedule.everyNDays', { days: schedule.every_n_days.days })
+}
+
+/**
+ * «Когда» of a rule's card: `5-го; в выходной — в пятницу перед ним`, `Раз в квартал, 5-го: янв, апр, июл, окт`. The card
+ * and «Задним числом…» (Q86) say a schedule in these same words.
+ */
+export function ruleWhenText(schedule: Schedule, workday: WorkdayShift, t: Translate): string {
+  const base =
+    'monthly' in schedule ? t('automationCard.when.monthly', { day: schedule.monthly.day }) : scheduleText(schedule, t)
+  return workday === 'none' ? base : `${base}; ${t(`automationCard.when.${workday}`)}`
 }
 
 /** Why a run created nothing, in words. `storeName` resolves store ids. */

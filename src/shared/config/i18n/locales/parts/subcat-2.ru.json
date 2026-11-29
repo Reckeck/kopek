@@ -1,0 +1,5 @@
+{
+  "subcatScreen.move.budget": "В бюджете {amount} войдут в «{name}».",
+  "subcatScreen.edit.limit": "Свой лимит",
+  "subcatScreen.edit.noLimit": "нет"
+}

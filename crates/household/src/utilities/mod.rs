@@ -8,23 +8,30 @@
 //! `household::property_links`, which counts the same bills in the property's
 //! year, so this module depends on it and not the other way round.
 
+mod backdate;
 mod bill;
 mod formula;
 mod items;
 mod month;
 mod pay;
 mod payments;
+mod rates;
 mod readings;
 mod summary;
 mod trend;
 mod types;
 
+pub use backdate::{
+    BackdateContext, BackdateUtilityInput, BackdateUtilityResult, BackdateUtilityRow,
+    plan_backdate_utility,
+};
 pub use bill::{utility_bill, utility_payment_draft};
 pub use formula::{
     FormulaZoneReading, UtilityFormulaInput, UtilityFormulaPreview, preview_utility_formula,
 };
 pub use items::{
-    plan_create_utility, plan_delete_utility, plan_update_utility, utility_item, utility_items,
+    plan_create_utility, plan_delete_utility, plan_update_utility, plan_update_utility_from,
+    utility_item, utility_items,
 };
 pub use month::{MonthReadings, monthly_readings, out_of_order_ids, readings_of};
 pub use pay::{BillPlan, plan_pay_utility_bill};

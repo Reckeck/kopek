@@ -9,7 +9,8 @@ use mwt_base::calendar::now_secs;
 use mwt_household::loyalty::{CashbackReport, cashback_report};
 use mwt_household::utilities as utility_reads;
 use mwt_household::utilities::{
-    PayUtilityBillInput, PropertySummary, UtilityBill, UtilityPaymentDraft, UtilityTrend,
+    BackdateUtilityInput, BackdateUtilityResult, PayUtilityBillInput, PropertySummary, UtilityBill,
+    UtilityPaymentDraft, UtilityTrend,
 };
 use mwt_model::StoreId;
 use mwt_model::Transaction;
@@ -31,13 +32,14 @@ use mwt_planning::{
     goals as goal_reads, upcoming as upcoming_reads,
 };
 use mwt_usecases::ipc_contract::{
-    AdjustPointsInput, AssetIdent, AutomationInput, BudgetInput, ConfirmDistributionInput,
-    ConfirmEstimatedInput, CreateFromTemplateInput, CreateLoyaltyProgramInput, DistributionPreview,
-    GoalInput, MeterReadingInput, OperationTemplateInput, PeriodEffect, PriceAlertInput,
-    ReminderInput, SetDepositTermsInput, SetLoyaltyInfoInput, SimulateAutomationsInput,
-    SnoozeReminderInput, TemplateOperation, UpdateAutomationInput, UpdateBudgetInput,
-    UpdateGoalInput, UpdateMeterReadingInput, UpdateOperationTemplateInput, UpdatePriceAlertInput,
-    UpdateReminderInput, UpdateUtilityInput, UtilityInput,
+    AdjustPointsInput, AssetIdent, AutomationInput, BudgetInput, CheckInterestInput,
+    ConfirmDistributionInput, ConfirmEstimatedInput, CreateFromTemplateInput,
+    CreateLoyaltyProgramInput, DistributionPreview, GoalInput, MeterReadingInput,
+    OperationTemplateInput, PeriodEffect, PriceAlertInput, ReminderInput, SetDepositTermsInput,
+    SetLoyaltyInfoInput, SimulateAutomationsInput, SnoozeReminderInput, TemplateOperation,
+    UpdateAutomationInput, UpdateBudgetInput, UpdateGoalInput, UpdateMeterReadingInput,
+    UpdateOperationTemplateInput, UpdatePriceAlertInput, UpdateReminderInput, UpdateUtilityInput,
+    UtilityInput,
 };
 use mwt_usecases::service::Session;
 use mwt_usecases::usecases::household::{loyalty, utilities};
@@ -733,6 +735,22 @@ pub async fn set_deposit_terms(
     })
 }
 
+/// Q110: answer whether the interest the app booked matches the bank.
+#[tauri::command]
+pub async fn check_interest(
+    input: CheckInterestInput,
+    state: State<'_, AppState>,
+) -> Result<mwt_model::Store, IpcError> {
+    with_vault_mut(&state, |vault| {
+        interest::check_interest(
+            vault,
+            &StoreId::from(input.store_id.as_str()),
+            input.amount,
+            input.confirmed,
+        )
+    })
+}
+
 /// Rate, interest earned and ahead, ПДС co-financing of one account (today in the user's zone).
 #[tauri::command]
 pub async fn get_deposit_report(
@@ -847,7 +865,12 @@ pub async fn update_utility_item(
 ) -> Result<UtilityItem, IpcError> {
     with_vault_mut(&state, |vault| {
         let input = rebase::rebase_utility_input(&vault.doc, input)?;
-        utilities::update_utility_item(vault, &input.id, input.item.into())
+        utilities::update_utility_item_from(
+            vault,
+            &input.id,
+            input.item.into(),
+            input.rates_from.as_deref(),
+        )
     })
 }
 
@@ -919,6 +942,30 @@ pub async fn pay_utility_bill(
     })
 }
 
+/// Enter an item's past months (Q93b): readings and one payment per month not paid yet.
+#[tauri::command]
+pub async fn backdate_utility(
+    input: BackdateUtilityInput,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<BackdateUtilityResult, IpcError> {
+    let zone = current_zone(&app);
+    with_vault_mut(&state, |vault| {
+        utilities::backdate_utility(vault, input, &zone)
+    })
+}
+
+/// The undo of `backdate_utility`: removes exactly the given operations and readings.
+#[tauri::command]
+pub async fn undo_utility_backdate(
+    ids: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<(), IpcError> {
+    with_vault_mut(&state, |vault| {
+        utilities::undo_utility_backdate(vault, &ids)
+    })
+}
+
 #[tauri::command]
 pub async fn delete_meter_reading(id: String, state: State<'_, AppState>) -> Result<(), IpcError> {
     with_vault_mut(&state, |vault| utilities::delete_meter_reading(vault, &id))
@@ -974,4 +1021,4 @@ pub async fn get_utility_payment_draft(
     })
 }
 
-ipc_commands!(planning_commands, PLANNING_NAMES, commands::planning: [list_automations, create_automation, update_automation, delete_automation, run_automation, simulate_automations, list_automation_runs, retry_automation_run, skip_automation_run, confirm_estimated_amount, detach_automation, list_budgets, create_budget, update_budget, delete_budget, get_budget_status, get_daily_budget, get_month_summary, resolve_period_rule, preview_spread, preview_period_change, preview_distribution_rule, confirm_distribution, list_operation_templates, create_operation_template, update_operation_template, archive_operation_template, delete_operation_template, create_transaction_from_template, list_goals, create_goal, update_goal, delete_goal, restore_goal, get_goal_progress, get_goal_calendar, goal_from_scenario, emergency_fund_get, emergency_fund_set, emergency_fund_toggle, list_reminders, create_reminder, update_reminder, delete_reminder, set_reminder_done, finish_reminder_series, snooze_reminder, list_price_alerts, create_price_alert, update_price_alert, delete_price_alert, get_upcoming, list_my_automations, set_my_automation_active, get_automation_card, preview_automation_dates, list_automation_journal, set_loyalty_info, create_loyalty_program, adjust_points, get_cashback_report, set_deposit_terms, get_deposit_report, get_interest_tax, list_utility_items, create_utility_item, update_utility_item, delete_utility_item, add_meter_reading, delete_meter_reading, update_meter_reading, get_utility_bill, pay_utility_bill, preview_utility_formula, get_meter_trend, get_property_summary, get_utility_payment_draft]);
+ipc_commands!(planning_commands, PLANNING_NAMES, commands::planning: [list_automations, create_automation, update_automation, delete_automation, run_automation, simulate_automations, list_automation_runs, retry_automation_run, skip_automation_run, confirm_estimated_amount, detach_automation, list_budgets, create_budget, update_budget, delete_budget, get_budget_status, get_daily_budget, get_month_summary, resolve_period_rule, preview_spread, preview_period_change, preview_distribution_rule, confirm_distribution, list_operation_templates, create_operation_template, update_operation_template, archive_operation_template, delete_operation_template, create_transaction_from_template, list_goals, create_goal, update_goal, delete_goal, restore_goal, get_goal_progress, get_goal_calendar, goal_from_scenario, emergency_fund_get, emergency_fund_set, emergency_fund_toggle, list_reminders, create_reminder, update_reminder, delete_reminder, set_reminder_done, finish_reminder_series, snooze_reminder, list_price_alerts, create_price_alert, update_price_alert, delete_price_alert, get_upcoming, list_my_automations, set_my_automation_active, get_automation_card, preview_automation_dates, list_automation_journal, set_loyalty_info, create_loyalty_program, adjust_points, get_cashback_report, set_deposit_terms, check_interest, get_deposit_report, get_interest_tax, list_utility_items, create_utility_item, update_utility_item, delete_utility_item, add_meter_reading, delete_meter_reading, update_meter_reading, get_utility_bill, pay_utility_bill, backdate_utility, undo_utility_backdate, preview_utility_formula, get_meter_trend, get_property_summary, get_utility_payment_draft]);

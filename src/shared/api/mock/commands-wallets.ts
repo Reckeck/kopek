@@ -9,6 +9,7 @@ import type { MockCommands } from './core'
 import { mockFilterTxs, mockStores } from './demo'
 import { mockHistory, mockNetWorth, mockSummary } from './market'
 import { mockInvestments } from './investments'
+import { mockStoreHistory } from './store-history'
 import { mockAncestors, mockExploreCtx, mockOverview, mockOwnPositions, mockStore } from './tree'
 import { prepareEnvelopeDelete } from './planning/distribution'
 import { goals } from './planning/state'
@@ -86,6 +87,19 @@ export const walletsCommands: MockCommands = {
     }
     const take = Math.max(0, Math.min(Number(input.amount), Number(mockEnvelopeView(envelope).free)))
     recordEnvelopeMove(envelope, take)
+    return resolve(String(take))
+  },
+  // «Вернуть из цели», as `withdraw_from_goal`: at most what the goal's envelope in the wallet holds.
+  withdraw_goal: ({ body }) => {
+    const input = body as FundGoalInput
+    if (!(Number(input.amount) > 0)) throw { code: 'INVALID_INPUT', message: 'the amount must be positive' }
+    if (!goals.some((entry) => entry.id === input.goal_id)) throw { code: 'MISSING', message: `goal ${input.goal_id}` }
+    const envelope = mockEnvelopes.find(
+      (entry) => entry.store_id === input.store_id && entry.goal_id === input.goal_id && Number(entry.allocated) > 0,
+    )
+    if (!envelope) throw { code: 'INVALID_INPUT', message: 'the goal holds nothing in this wallet' }
+    const take = Math.min(Number(input.amount), Number(envelope.allocated))
+    recordEnvelopeMove(envelope, -take)
     return resolve(String(take))
   },
   move_between_envelopes: ({ body }) => {
@@ -198,9 +212,13 @@ export const overviewCommands: MockCommands = {
       rows,
     } satisfies AssetHoldings)
   },
-  // Like `store_months` in Rust: principal legs on the wallet, valued at their recorded price.
+  // Like `store_months` in Rust: principal legs on the wallet, valued at their recorded price — or, with `currency`
+  // (Q72), a leg in that fiat currency at its own amount.
   get_store_months: ({ args }) => {
     const storeId = String(args?.storeId ?? '')
+    const currency = String(args?.currency ?? '')
+      .trim()
+      .toUpperCase()
     const count = Number(args?.months ?? 6)
     const now = new Date()
     const rows: StoreMonthRow[] = Array.from({ length: count }, (_unused, index) => {
@@ -217,15 +235,16 @@ export const overviewCommands: MockCommands = {
       if (!row) continue
       row.tx_count += 1
       for (const leg of txLegs(tx).filter((entry) => entry.store_id === storeId && entry.role === 'principal')) {
-        const value = Math.abs(Number(leg.amount)) * Number(leg.price_usd ?? 1)
+        const own = currency !== '' && leg.asset.chain === 'fiat' && leg.asset.symbol.toUpperCase() === currency
+        const value = Math.abs(Number(leg.amount)) * (own ? 1 : Number(leg.price_usd ?? 1))
         if (Number(leg.amount) < 0) row.outflow = String(Number(row.outflow) + value)
         else row.inflow = String(Number(row.inflow) + value)
       }
     }
     return resolve(rows)
   },
-  get_store_history: (_call) => {
-    return resolve(mockHistory)
+  get_store_history: ({ args }) => {
+    return resolve(mockStoreHistory(String(args?.storeId ?? ''), args?.baseCurrency ? String(args.baseCurrency) : null))
   },
   get_store_pnl: (_call) => {
     return resolve({ total_base: '1234.56', fees_base: '4.5', legs: [] })

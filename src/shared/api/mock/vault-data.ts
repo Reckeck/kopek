@@ -44,6 +44,7 @@ export const mockSettings: Settings = {
   inflation_manual: {},
   inflation_adopted: false,
   crypto_raise_pending: false,
+  crypto_module_off: false,
   fx_refresh_interval_sec: 300,
   minimize_to_tray: true,
   savings_rate: '0.10',
@@ -54,6 +55,7 @@ export const mockSettings: Settings = {
   onboarding_skipped: [],
   manual_income: null,
   manual_expenses: null,
+  forecast_floor: null,
   freedom_rate: null,
   carry_since: null,
   pinned: [],
@@ -73,6 +75,9 @@ export const mockFlatInflation = (): Record<string, string> => ({
 /** Mirrors what `app_settings.json` would hold. */
 export const mockAppSettings: AppSettings = {
   theme: 'dark',
+  theme_id: null,
+  theme_light_id: null,
+  theme_dark_id: null,
   locale: 'auto',
   base_currency: 'usd',
   // A fresh install: the create and open forms ask for the base currency.

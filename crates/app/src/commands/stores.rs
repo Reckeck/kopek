@@ -7,7 +7,7 @@ use mwt_model::StoreId;
 use mwt_model::{Store, StoreKind};
 use mwt_money::portfolio;
 use mwt_money::portfolio::{StoreOverview, StoreTreeNode};
-use mwt_money::store_change::{StoreChangeInput, StoreChangePlan};
+use mwt_money::store_change::{StoreChangeInput, StoreChangePlan, UndoStoreChangeInput};
 use mwt_planning::envelopes as envelope_reads;
 use mwt_planning::envelopes::{EnvelopeDraft, EnvelopeView};
 use mwt_usecases::ipc_contract::{
@@ -19,7 +19,7 @@ use mwt_usecases::service::StoreExtras;
 use mwt_usecases::usecases::household::{envelopes, vehicle};
 use mwt_usecases::usecases::money::rebase::{rebase_envelope_input, rebase_store_input};
 use mwt_usecases::usecases::money::stores::StoreMoveTargets;
-use mwt_usecases::usecases::money::{store_change, stores, valuation};
+use mwt_usecases::usecases::money::{property_purchase, store_change, stores, valuation};
 
 use crate::commands::AppState;
 use crate::commands::app_settings::current_zone;
@@ -56,8 +56,18 @@ pub async fn create_store(
         provider: input.provider,
         opening: input.opening,
         margin: input.margin,
+        currency: input.currency,
     };
     with_vault_mut(&state, |vault| match input.card {
+        // Q94: a property with a purchase price gets its purchase operation.
+        _ if input.kind == StoreKind::Property && input.parent_id.is_none() => {
+            property_purchase::create_property_with_purchase(
+                vault,
+                (&input.name, &input.color, &input.note),
+                extras,
+                input.purchase_from,
+            )
+        }
         Some(card) if input.kind == StoreKind::Bank && input.parent_id.is_none() => {
             stores::create_bank_with_card(
                 vault,
@@ -105,6 +115,7 @@ pub async fn update_store(
                 provider: input.provider,
                 opening: None,
                 margin: None,
+                currency: None,
             },
         )
     })
@@ -142,6 +153,31 @@ pub async fn archive_store(
     state: State<'_, AppState>,
 ) -> Result<(), IpcError> {
     with_vault_mut(&state, |vault| stores::archive_store(vault, &id, archived))
+}
+
+/// Q61: a parent's own balance off (`group_only`: only a group of its
+/// sub-accounts) or back on. Off only with nothing of its own in any asset.
+#[tauri::command]
+pub async fn set_store_group_only(
+    id: String,
+    group_only: bool,
+    state: State<'_, AppState>,
+) -> Result<Store, IpcError> {
+    with_vault_mut(&state, |vault| {
+        stores::set_store_group_only(vault, &id, group_only)
+    })
+}
+
+/// Q72: the currency the account is kept in; `None` or blank clears it.
+#[tauri::command]
+pub async fn set_store_currency(
+    id: String,
+    currency: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Store, IpcError> {
+    with_vault_mut(&state, |vault| {
+        stores::set_store_currency(vault, &id, currency.as_deref())
+    })
 }
 
 #[tauri::command]
@@ -225,6 +261,23 @@ pub async fn fund_goal(
     })
 }
 
+/// «Вернуть из цели»: release up to `amount` of what the goal holds in a
+/// wallet back to its free money; returns what was released.
+#[tauri::command]
+pub async fn withdraw_goal(
+    input: FundGoalInput,
+    state: State<'_, AppState>,
+) -> Result<Amount, IpcError> {
+    with_vault_mut(&state, |vault| {
+        envelopes::withdraw_from_goal(
+            vault,
+            &input.goal_id,
+            &StoreId::from(input.store_id),
+            input.amount,
+        )
+    })
+}
+
 #[tauri::command]
 pub async fn move_between_envelopes(
     input: MoveEnvelopeInput,
@@ -262,6 +315,18 @@ pub async fn apply_store_change(
 ) -> Result<StoreChangePlan, IpcError> {
     with_vault_mut(&state, |vault| {
         store_change::apply_store_change(vault, &input)
+    })
+}
+
+/// Undo the last applied store change by its token: refused once the accounts
+/// changed after it. The vault file is copied to `.bak` first.
+#[tauri::command]
+pub async fn undo_store_change(
+    input: UndoStoreChangeInput,
+    state: State<'_, AppState>,
+) -> Result<(), IpcError> {
+    with_vault_mut(&state, |vault| {
+        store_change::undo_store_change(vault, &input.token)
     })
 }
 
@@ -307,4 +372,4 @@ pub async fn property_set_revalue(
     })
 }
 
-ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, vehicle_update_mileage, vehicle_service_done, property_set_revalue]);
+ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, undo_store_change, vehicle_update_mileage, vehicle_service_done, property_set_revalue]);

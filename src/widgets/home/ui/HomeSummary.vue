@@ -1,0 +1,107 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+
+import { Money } from '@/entities/currency'
+import { formatDayMonthRange } from '@/shared/lib/date-range'
+import { formatDayMonth } from '@/shared/lib/format'
+import { upcomingLocation } from '@/shared/lib/upcoming-link'
+
+import { belowFloor } from '../lib/forecast'
+import { HERO_TONE_CLASS, heroState } from '../lib/hero-tone'
+import type { HomeData } from '../model/use-home'
+import HomeTile from './HomeTile.vue'
+
+/** The four tiles over the columns (board 459404: padding 20, line gap 2, Figure 28/34 Medium): left today, capital, next payment, the month's low point. */
+const props = defineProps<{ home: HomeData }>()
+const { t, locale } = useI18n()
+const route = useRoute()
+
+const daily = computed(() => props.home.daily.data.value)
+const burn = computed(() =>
+  (props.home.calendar.data.value?.days ?? []).map((day) => ({ date: day.date, left: Number(day.left ?? 0) })),
+)
+/** The same green / amber / red as the phone's hero (boards 1049287, 1049541). */
+const state = computed(() => (daily.value ? heroState(daily.value, burn.value, props.home.today) : null))
+const capital = computed(() => props.home.capital.value)
+const change = computed(() => {
+  const value = capital.value
+  if (!value?.base) return null
+  return Number(value.value) - Number(value.base)
+})
+const currency = computed(() => props.home.summary.data.value?.currency)
+const next = computed(() => props.home.nextPayment.value)
+/** The next payment leads to its item (a regular payment, a reminder, a loan's account), as its row of «Ближайшие 7 дней». */
+const nextTo = computed(() => (next.value ? upcomingLocation(next.value, route.query) : null))
+const low = computed(() => props.home.forecast.value?.min ?? null)
+const lowBelowZero = computed(() => (low.value?.balance ?? 0) < 0)
+const floor = computed(() => props.home.floor.value)
+/** Days under «Предупредить, если ниже»: the tile says «ниже 20 000 ₽ · 1–4 декабря» instead of the low. */
+const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.forecast.value, floor.value) : null))
+</script>
+
+<template>
+  <!-- Four in a row only where each tile keeps its figure on one line (content ≥ 56rem); 2×2 below. -->
+  <div class="grid grid-cols-2 gap-3 lg:gap-6 @4xl:grid-cols-4" data-tour="home-figures">
+    <HomeTile :to="{ name: 'money-pace' }" class="border-transparent p-5" :class="HERO_TONE_CLASS[state?.tone ?? 'pace'].card" data-home-tile="today">
+      <div class="grid gap-0.5">
+        <p class="text-sm text-muted-foreground">{{ t('home.figures.leftToday') }}</p>
+        <p class="figure">
+          <Money v-if="daily && state" :amount="state.today" :currency="daily.currency" :decimals="0" />
+          <template v-else>—</template>
+        </p>
+        <i18n-t v-if="daily && state?.tone === 'short'" keypath="homeScreen.hero.shortPill" tag="p" class="truncate text-sm font-medium text-destructive">
+          <template #amount><Money :amount="state.shortfall" :currency="daily.currency" :decimals="0" /></template>
+        </i18n-t>
+        <p v-else-if="daily" class="truncate text-sm font-medium text-muted-foreground">
+          {{ t('homeScreen.summary.pace') }} ·
+          <Money :amount="daily.per_day" :currency="daily.currency" :decimals="0" />
+          {{ t('homeScreen.summary.perDay') }}
+        </p>
+      </div>
+    </HomeTile>
+    <HomeTile :to="{ name: 'money-wealth' }" class="p-5" data-home-tile="capital">
+      <div class="grid gap-0.5">
+        <p class="text-sm text-muted-foreground">{{ t('home.figures.capital') }}</p>
+        <p class="figure">
+          <Money v-if="capital" :amount="capital.value" :currency="currency" :decimals="0" />
+          <template v-else>—</template>
+        </p>
+        <p v-if="change !== null" class="flex min-w-0 items-baseline gap-1 text-sm font-medium">
+          <Money :amount="change" :currency="currency" :decimals="0" colored />
+          <span class="truncate" :class="change >= 0 ? 'text-success' : 'text-destructive'">{{ t('homeScreen.summary.perMonth') }}</span>
+        </p>
+      </div>
+    </HomeTile>
+    <HomeTile :to="nextTo" class="p-5" data-home-tile="next">
+      <div class="grid gap-0.5">
+        <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.next') }}</p>
+        <p class="figure">
+          <template v-if="next">≈ <Money :amount="Math.abs(Number(next.amount))" :currency="next.asset?.symbol" :decimals="0" /></template>
+          <template v-else>—</template>
+        </p>
+        <p class="truncate text-sm font-medium text-muted-foreground">
+          <template v-if="next">{{ next.title }} · {{ t('homeScreen.summary.until', { date: formatDayMonth(next.date) }) }}</template>
+          <template v-else>{{ t('homeScreen.summary.noPayments') }}</template>
+        </p>
+      </div>
+    </HomeTile>
+    <HomeTile :to="{ name: 'money-pace' }" class="p-5" data-home-tile="low">
+      <div class="grid gap-0.5">
+        <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.low') }}</p>
+        <p class="figure">
+          <i18n-t v-if="under && floor !== null" keypath="homeScreen.summary.below">
+            <template #floor><Money :amount="floor" :currency="currency" :decimals="0" /></template>
+          </i18n-t>
+          <Money v-else-if="low" :amount="low.balance" :currency="currency" :decimals="0" />
+          <template v-else>—</template>
+        </p>
+        <p v-if="under" class="truncate text-sm font-medium text-destructive">{{ formatDayMonthRange(under, locale) }}</p>
+        <p v-else-if="low" :class="['truncate text-sm font-medium', lowBelowZero ? 'text-destructive' : 'text-muted-foreground']">
+          {{ formatDayMonth(low.date) }}
+        </p>
+      </div>
+    </HomeTile>
+  </div>
+</template>

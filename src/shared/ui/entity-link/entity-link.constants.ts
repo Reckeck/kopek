@@ -6,6 +6,7 @@ import {
   CalendarClock,
   Coins,
   Gauge,
+  Layers,
   Tag,
   Target,
   User,
@@ -28,6 +29,7 @@ export const ENTITY_ICONS: Record<EntityKind, Component> = {
   alert: Bell,
   asset: Coins,
   scenario: Calculator,
+  defi_position: Layers,
 }
 
 /** The link itself: inline, truncating, underlined on hover; the caller may add a colour. */

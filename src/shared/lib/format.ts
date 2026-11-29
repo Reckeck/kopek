@@ -1,5 +1,6 @@
 // check-ui-ignore intl-cache: the one place that builds Intl formatters, each cached below
 import { activeLocale } from '@/shared/lib/locale'
+import { loyaltyUnitOf, loyaltyUnitWord } from '@/shared/lib/loyalty-units'
 
 const numberFormats = new Map<string, Intl.NumberFormat>()
 const dateFormats = new Map<string, Intl.DateTimeFormat>()
@@ -93,18 +94,28 @@ export function moneyParts(
   if (value === null || value === undefined || value === '') return { number: '—', symbol: '' }
   const { currency, signed = false, compact = false } = opts
   const numeric = typeof value === 'string' ? Number(value) : value
-  if (!Number.isFinite(numeric)) return { number: String(value), symbol: currency ? currencySymbol(currency) : '' }
+  const unit = loyaltyUnitOf(currency)
+  const symbol = unit ? '' : currency ? currencySymbol(currency) : ''
+  if (!Number.isFinite(numeric)) return { number: String(value), symbol }
+  if (unit) {
+    const loyalty = numberFormat({
+      notation: opts.compact ? 'compact' : 'standard',
+      signDisplay: opts.signed ? 'exceptZero' : 'negative',
+      maximumFractionDigits: opts.decimals ?? 2,
+      minimumFractionDigits: opts.decimals ?? 0,
+    })
+    return { number: loyalty.format(numeric).replace('-', '\u2212'), symbol: loyaltyUnitWord(unit, numeric) }
+  }
   const crypto = !!currency && !isFiatCode(currency)
   const decimals = opts.decimals ?? (crypto ? undefined : 2)
   const fmt = numberFormat({
     notation: compact ? 'compact' : 'standard',
-    // 'negative', not 'auto': -0 and -0.001 read «0,00», not «−0,00».
-    signDisplay: signed ? 'exceptZero' : 'negative',
+    signDisplay: signed ? 'exceptZero' : 'negative', // not 'auto': -0 and -0.001 read «0,00», not «−0,00»
     ...(decimals === undefined
       ? { maximumFractionDigits: Math.abs(numeric) >= 1 ? 4 : 8, minimumFractionDigits: 0 }
       : { minimumFractionDigits: compact ? 0 : decimals, maximumFractionDigits: decimals }),
   })
-  return { number: fmt.format(numeric), symbol: currency ? currencySymbol(currency) : '' }
+  return { number: fmt.format(numeric).replace('-', '\u2212'), symbol }
 }
 
 /**
@@ -277,23 +288,4 @@ export function useMoney() {
   }
 }
 
-const pluralRules = new Map<string, Intl.PluralRules>()
-
-/**
- * The CLDR form of a count for a locale: `one`, `few`, `many` or `other`.
- * Messages that agree with a number are keyed `<key>.<form>` — vue-i18n's
- * «a | b | c» has no Russian rules.
- */
-export function pluralForm(count: number, locale: string): Intl.LDMLPluralRule {
-  let rule = pluralRules.get(locale)
-  if (!rule) {
-    rule = new Intl.PluralRules(locale)
-    pluralRules.set(locale, rule)
-  }
-  return rule.select(count)
-}
-
-/** `3 and 5`, `3, 5 and 9`: a short list joined the way the UI language joins it. */
-export function formatList(items: string[], locale: string = activeLocale.value): string {
-  return new Intl.ListFormat(locale, { type: 'conjunction' }).format(items)
-}
+export { formatList, pluralForm } from './plural-form'

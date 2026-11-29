@@ -1,0 +1,8 @@
+{
+  "settingsScreen.currency.count.one": "{count} валюта",
+  "settingsScreen.currency.count.few": "{count} валюты",
+  "settingsScreen.currency.count.many": "{count} валют",
+  "settingsScreen.currency.count.other": "{count} валюты",
+  "settingsScreen.raise.runningPercent": "идёт · {percent} %",
+  "eventScreen.pay.keys": "Сумма с клавиатуры: цифры и + − × ÷ · Enter — сохранить · Tab — следующее поле · Esc — закрыть"
+}

@@ -4,6 +4,7 @@ import { txId } from '@/shared/lib/transactions'
 import { mockDebtTerms } from './catalog'
 import { mockPrices, mockTransactions } from './demo'
 import { mockTransactionFrom } from './ledger'
+import { mockCheckTransaction } from './core-rules'
 import { resolve } from './core'
 import type { MockCommands } from './core'
 import { eventOrFail, viewOf } from './commands-shared-events'
@@ -86,6 +87,7 @@ export const sharedMoneyCommands: MockCommands = {
         },
         (symbol) => mockPrices[symbol.toUpperCase()] ?? 0,
       )
+      mockCheckTransaction(tx)
       mockTransactions.push(tx)
       settlement.kind = 'transfer'
       settlement.tx_id = txId(tx)

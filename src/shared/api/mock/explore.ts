@@ -5,6 +5,8 @@
  */
 
 import { liveAttachments, mockAttachedTxIds } from './attachments'
+import { matchesCategory } from './category-count'
+import { mockCategories } from './ledger/seed'
 import { priceOf } from './prices'
 import { txContactIds, txId, txKind, txLegs, txMeta, txSearchText, txSides } from '@/shared/lib/transactions'
 
@@ -77,6 +79,14 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
   return ctx.transactions.filter((tx) => {
     if (ids && !storesOf(tx).some((id) => ids.has(id))) return false
     if (filter.kinds.length && !filter.kinds.includes(txKind(tx))) return false
+    // As the core: a leg in that currency, and with a wallet scope the leg sits in a scoped wallet.
+    if (filter.asset) {
+      const symbol = filter.asset.toLowerCase()
+      const inAsset = txLegs(tx).some(
+        (leg) => leg.asset.symbol.toLowerCase() === symbol && (!ids || ids.has(leg.store_id)),
+      )
+      if (!inAsset) return false
+    }
     if (filter.contact_id && !txContactIds(tx).includes(filter.contact_id)) return false
     if (filter.flow_id && txMeta(tx).flow_id !== filter.flow_id) return false
     if (filter.with_fee && !txLegs(tx).some((leg) => leg.role === 'fee')) return false
@@ -86,6 +96,7 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
     if (filter.realized && !['trade_spot', 'asset_sell'].includes(txKind(tx))) return false
     const origin = txMeta(tx).origin
     if (filter.auto_only && (origin === 'manual' || 'import' in origin)) return false
+    if (filter.manual_only && origin !== 'manual') return false
     if (filter.debt_only && !('transfer' in tx && tx.transfer.debt)) return false
     if (filter.amount_min || filter.amount_max) {
       const value = usdValueOf(tx)
@@ -96,7 +107,12 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
     if (filter.from && day < filter.from) return false
     if (filter.to && day > filter.to) return false
     if (filter.hide_internal && isInternal(tx, ctx.tree)) return false
-    if (filter.category !== null && (txMeta(tx).categories[0] ?? '') !== filter.category) return false
+    // The category or one of its subcategories; `category_exact` — only the category itself (spec «Subcategories»).
+    const exact = filter.category_exact ?? false
+    if (filter.category !== null && !matchesCategory(txMeta(tx).categories, filter.category, exact, mockCategories))
+      return false
+    // Like the core: only a spending or an income needs a category; a transfer, an exchange or a correction is not «without» one.
+    if (filter.category === '' && !['payment', 'topup'].includes(txKind(tx))) return false
     if (!needle) return true
     const files = liveAttachments()
       .filter((item) => item.owner.kind === 'tx' && item.owner.id === txId(tx))
@@ -111,7 +127,11 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
 }
 
 export function mockListTxs(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
-  return filtered(filter, ctx).sort((left, right) => txMeta(right).timestamp.localeCompare(txMeta(left).timestamp))
+  // Like the core's `sort_newest_first`: by the moment as time; the same moment puts the one added later first.
+  const moment = (tx: Transaction) => Date.parse(txMeta(tx).timestamp)
+  return filtered(filter, ctx)
+    .reverse()
+    .sort((left, right) => moment(right) - moment(left))
 }
 
 export function mockTxGraph(filter: TxFilter, collapsed: string[], ctx: ExploreMockContext): TxGraph {

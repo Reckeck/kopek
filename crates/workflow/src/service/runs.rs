@@ -480,6 +480,7 @@ fn dropped_entry(
     text_en: String,
 ) -> WorkflowRun {
     WorkflowRun {
+        as_of: None,
         id,
         workflow_id: workflow_id.to_string(),
         trigger: trigger.to_string(),

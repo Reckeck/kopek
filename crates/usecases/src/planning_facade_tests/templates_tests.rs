@@ -75,6 +75,10 @@ fn add_contact(vault: &mut Session, id: &str) {
         archived: false,
         created_at: "2026-11-25T00:00:00Z".into(),
         group: String::new(),
+        company: None,
+        person: None,
+        exchanger: None,
+        not_duplicates: Vec::new(),
     });
 }
 

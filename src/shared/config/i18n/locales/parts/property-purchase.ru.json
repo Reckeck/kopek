@@ -1,0 +1,14 @@
+{
+  "propertyPurchase.record": "Записать покупку",
+  "propertyPurchase.pay.wallet": "Со счёта",
+  "propertyPurchase.pay.none": "Не списывать, просто учесть",
+  "propertyPurchase.noneInfo": "Покупка была раньше, деньги уже ушли — стоимость учтётся без списания.",
+  "propertyPurchase.from": "Счёт оплаты",
+  "propertyPurchase.recorded": "Покупка записана операцией",
+  "propertyPurchase.change": "Изменить",
+  "tour.propertyPage.purchase.title": "Покупка",
+  "tour.propertyPage.purchase.body": "Покупка — это операция: строка открывает её карточку, там меняются цена и дата. Без цены покупки строки нет.",
+  "whatsNew.propertyPurchase.title": "Покупка имущества — операцией",
+  "whatsNew.propertyPurchase.create": "Новое имущество с ценой покупки сразу получает операцию покупки: со счёта — деньги списываются, «Не списывать, просто учесть» — стоимость учтётся без списания. При цене 0 операции нет.",
+  "whatsNew.propertyPurchase.card": "В карточке «Объект» строка «Покупка» открывает эту операцию: цену и дату меняют там, и «куплено за» следует за ней."
+}

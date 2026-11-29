@@ -1,6 +1,6 @@
 import { type InjectionKey, computed, inject, provide } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { categoryKeyLabelOrDeleted } from '@/shared/lib/categories'
+import { categoriesText, categoryKeyLabelOrDeleted } from '@/shared/lib/categories'
 import { nameOrDeleted } from '@/shared/lib/deleted-record'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { useAllAttachments, useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
@@ -80,6 +80,10 @@ function buildTxContext() {
   }
 
   const categoryName = (key: string) => categoryKeyLabelOrDeleted(key, categories.data.value, t)
+  /** The parent of a subcategory (its icon stands in for its own). */
+  const categoryParent = (key: string) => categories.data.value?.find((entry) => entry.key === key)?.parent ?? null
+  /** Every category of an operation in one line: «Продукты › Вода, Хлеб». */
+  const categoriesName = (keys: readonly string[]) => categoriesText(keys, categories.data.value, t)
 
   /** Files and links of each owner, counted once per list. */
   const attachmentCounts = computed(() => {
@@ -89,5 +93,5 @@ function buildTxContext() {
   })
   const attachmentCount = (id: string) => attachmentCounts.value.get(id) ?? 0
 
-  return { storeName, rootOf, contactName, sideLabel, categoryName, attachmentCount }
+  return { storeName, rootOf, contactName, sideLabel, categoryName, categoriesName, categoryParent, attachmentCount }
 }

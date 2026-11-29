@@ -6,13 +6,31 @@
 use crate::calendar::{self, Calendar};
 use crate::error::Result;
 use crate::model::vault::VaultDoc;
+use crate::planning::automation_card::text;
 use crate::planning::my_automations::{self as rules, MineItem, MineKind};
 use crate::service::Session;
-use crate::workflow::graph::Graph;
+use crate::usecases::planning::automation_card::{action_of, node_stores};
+use crate::workflow::graph::{Graph, Node};
 use crate::workflow::nodes::triggers::schedule_moments_limited;
 
+/// The money of a scheme's first operation with a fixed amount, signed as it
+/// moves (a payment leaves, the rest arrive); without a currency of its own
+/// it is in the base currency, as the rule editor shows it.
+fn scheme_money(item: &mut MineItem, doc: &VaultDoc, base: &str, graph: &Graph, node: &Node) {
+    let money = action_of(graph, node).money;
+    item.from_store = money.from_store;
+    item.to_store = money.to_store;
+    let Some(amount) = money.amount.filter(|amount| !amount.is_zero()) else {
+        return;
+    };
+    let payment = text(&node.params, "tx_kind").as_deref() == Some("payment");
+    item.amount = Some(if payment { -amount } else { amount });
+    let code = money.currency.unwrap_or_else(|| base.to_string());
+    item.asset = Some(crate::workflow::service::vars::asset(doc, &code));
+}
+
 /// The rows of the workflows that are not automations: schemes the user drew.
-fn scheme_items(doc: &VaultDoc, cal: &Calendar, now: i64, until: i64) -> Vec<MineItem> {
+fn scheme_items(doc: &VaultDoc, base: &str, cal: &Calendar, now: i64, until: i64) -> Vec<MineItem> {
     let mut out = Vec::new();
     for workflow in doc
         .workflows
@@ -45,6 +63,12 @@ fn scheme_items(doc: &VaultDoc, cal: &Calendar, now: i64, until: i64) -> Vec<Min
                     "action.transaction" | "action.distribute"
                 )
             });
+            for store in live().flat_map(|node| node_stores(&graph, node)) {
+                item.touch(&store);
+            }
+            if let Some(node) = live().find(|node| node.kind == "action.transaction") {
+                scheme_money(&mut item, doc, base, &graph, node);
+            }
             item.notifies = !operates
                 && live()
                     .any(|node| matches!(node.kind.as_str(), "action.notify" | "action.reminder"));
@@ -69,7 +93,13 @@ pub fn my_automations(vault: &Session, now: i64, zone: &str) -> Vec<MineItem> {
             rules::repeat_item(automation, next)
         })
         .collect();
-    out.extend(scheme_items(&vault.doc, &cal, now, until));
+    out.extend(scheme_items(
+        &vault.doc,
+        vault.base_currency(),
+        &cal,
+        now,
+        until,
+    ));
     out.extend(rules::reminder_items(&vault.doc));
     out.extend(rules::alert_items(&vault.doc));
     rules::sort_items(&mut out);

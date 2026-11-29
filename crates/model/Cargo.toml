@@ -29,3 +29,4 @@ schemars = { workspace = true, optional = true }
 
 [dev-dependencies]
 rmp-serde.workspace = true
+proptest.workspace = true

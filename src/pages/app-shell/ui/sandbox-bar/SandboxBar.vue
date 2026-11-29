@@ -12,12 +12,18 @@ import { useSandboxBar } from './use-sandbox-bar'
 /**
  * Full-New-Sandbox 2: a bar above the header while the sandbox is open, on every
  * screen. The warning token of the theme; the top inset is its own (the header
- * below it drops it). A phone says only `Sandbox`.
+ * below it drops it). A phone says only `Sandbox`. On a desktop it is a card lined up with the page
+ * (the owner's wish, 27.11); a phone keeps it edge to edge.
  */
 const { t } = useI18n()
 const isPhone = useIsPhone()
 const { reset, exit } = useSandboxBar()
 const resetOpen = ref(false)
+/** Phone-only side insets: the bar keeps clear of the notch in landscape; `md:px-4` takes over above. */
+const insetClass = 'pl-[calc(0.75rem+var(--safe-left))] pr-[calc(0.75rem+var(--safe-right))]'
+
+/** A desktop card in the page's box (AppShell wraps it in PageContainer); a phone's bar keeps a rule under it. */
+const CARD_CLASS = 'max-md:border-b md:min-h-10 md:rounded-md md:border md:px-4'
 
 function confirmReset() {
   reset.mutate(undefined, { onSuccess: () => (resetOpen.value = false) })
@@ -26,7 +32,8 @@ function confirmReset() {
 
 <template>
   <div
-    class="box-content flex min-h-11 shrink-0 items-center gap-3 border-b border-warning/40 bg-warning/15 px-3 pt-safe md:min-h-10 md:px-6"
+    class="box-content flex min-h-11 shrink-0 items-center gap-3 border-warning/40 bg-warning/15 pt-safe"
+    :class="[insetClass, CARD_CLASS]"
     role="status"
     data-sandbox-bar
   >

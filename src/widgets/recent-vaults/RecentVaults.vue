@@ -1,38 +1,36 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronsUpDown, FolderOpen, ShieldOff, Smartphone } from 'lucide-vue-next'
+import { FolderOpen, Lock } from 'lucide-vue-next'
 
 import { VaultDeleteDialog } from '@/features/vault-delete'
 import { useVaultForget, useVaultRelocate } from '@/features/vault-forget'
 import { VaultUnlockDialog, VaultUnlockForm } from '@/features/vault-unlock'
-import { Badge } from '@/shared/ui/badge'
 import { cn } from '@/shared/lib/utils'
-import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
-import { Drawer, DrawerContent, DrawerTitle } from '@/shared/ui/drawer'
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
-import { useIsPhone } from '@/shared/lib/phone'
 import { useVaultStore } from '@/shared/store/vault'
+import { Button } from '@/shared/ui/button'
+import { Dialog } from '@/shared/ui/dialog'
 
+import { openedAt } from './lib/opened-at'
 import RecentVaultList from './RecentVaultList.vue'
 import RecentVaultMissing from './RecentVaultMissing.vue'
-import { shortDir } from './lib/short-path'
 
-const { t } = useI18n()
+/**
+ * The way in (boards 394375 phone, 394690 desktop): the lock in a circle — red after a wrong password (394467) —
+ * the vault's name and when it was opened here, its password and «Открыть». The other vaults of the history are one
+ * tap away, in the «Хранилища» sheet; the page puts the links («Другое хранилище», create, sandbox) under it.
+ */
+const { t, locale } = useI18n()
 const vault = useVaultStore()
-const isPhone = useIsPhone()
 const { forget, clear } = useVaultForget()
 const relocate = useVaultRelocate()
-
-const emit = defineEmits<{ create: []; receive: [] }>()
 
 const unlockOpen = ref(false)
 /** The vault the dialog opens; `null` lets the user pick any file. */
 const unlockPath = ref<string | null>(null)
-/** Open list (popover or sheet). */
-const listOpen = ref(false)
 const picked = ref<string | null>(null)
+const listOpen = defineModel<boolean>('listOpen', { default: false })
+const failed = ref(false)
 /** The in-app vault the question `Delete vault` is about. */
 const deleteTarget = ref<RecentVault | null>(null)
 const deleteOpen = ref(false)
@@ -40,58 +38,51 @@ const deleteOpen = ref(false)
 onMounted(async () => {
   // `status` doubles as "is the default location free?" for the create dialog.
   await vault.refreshStatus().catch(() => {})
-  await vault.loadRecents()
+  await load()
 })
 
-/** The vault in the field: the one picked, else the last opened whose file is still there. */
+/** A failed read shows the error with a retry, never the first-run welcome. */
+async function load() {
+  await vault.loadRecents().catch(() => {})
+}
+
+/** The vault on the screen: the one picked, else the last opened whose file is still there, else the last one. */
 const current = computed(
   () =>
     vault.recents.find((recent: RecentVault) => recent.path === picked.value) ??
     vault.recents.find((recent: RecentVault) => recent.exists) ??
+    vault.recents[0] ??
     null,
 )
-
-/** The vault in the field has no file any more. */
 const missing = computed(() => current.value !== null && !current.value.exists)
-
-/** The vault in the field has no password: the card shows no field for it. */
 const plain = computed(() => current.value !== null && !current.value.encrypted)
+const name = computed(() => (current.value ? nameOf(current.value) : ''))
+const opened = computed(() => {
+  const when = current.value ? openedAt(current.value.last_opened, locale.value) : ''
+  return when ? t('unlockScreen.opened', { when }) : ''
+})
 
 function nameOf(recent: RecentVault): string {
-  return recent.display_name || recent.path
+  return recent.display_name || recent.path.split(/[\\/]/).pop() || recent.path
 }
-
 function pick(path: string) {
   picked.value = path
+  failed.value = false
   listOpen.value = false
 }
-
-const listBindings = computed(() => ({ selected: current.value?.path ?? null }))
-const listHandlers = {
-  pick: (path: string) => pick(path),
-  forget: (recent: RecentVault) => forgetRow(recent),
-  remove: (recent: RecentVault) => askDelete(recent),
-  clear: () => clearHistory(),
-  other: () => openUnlock(null),
-}
-
 function openUnlock(path: string | null) {
   listOpen.value = false
   unlockPath.value = path
   unlockOpen.value = true
 }
-
 function forgetRow(recent: RecentVault) {
   forget.mutate({ path: recent.path, name: nameOf(recent) })
 }
-
 function askDelete(recent: RecentVault) {
-  listOpen.value = false
   deleteTarget.value = recent
   deleteOpen.value = true
 }
-
-/** `Find file…`: the row points at the file found, which the field then shows. */
+/** `Find file…`: the row points at the file found, which the screen then shows. */
 function findFile(recent: RecentVault) {
   relocate.mutate(recent.path, {
     onSuccess: (found) => {
@@ -99,8 +90,7 @@ function findFile(recent: RecentVault) {
     },
   })
 }
-
-/** Everything but the vault in the field goes; the list stays open. */
+/** Everything but the vault on the screen goes; the list stays open. */
 function clearHistory() {
   const keep = current.value?.path
   const rest = vault.recents
@@ -111,89 +101,55 @@ function clearHistory() {
 </script>
 
 <template>
-  <!-- One card for the way in (Full-New-Encrypt 3): the vault, its password, `Open`, then `Create new`. -->
-  <Card class="w-full max-w-80" data-unlock-card data-tour="unlock-card">
-    <template #header>
-      <h1 class="text-lg font-semibold">{{ t('auth.card.title') }}</h1>
-      <p class="text-sm text-muted-foreground">{{ t('auth.card.hint') }}</p>
+  <section class="grid w-full max-w-sm justify-items-center gap-4 md:max-w-105" data-unlock-card data-tour="unlock-card">
+    <template v-if="current">
+      <span
+        :class="cn('grid size-12 place-items-center rounded-full md:size-16', failed ? 'bg-destructive-soft text-destructive' : 'bg-muted text-muted-foreground')"
+        aria-hidden="true"
+      >
+        <Lock class="size-5 md:size-6" :stroke-width="1.75" />
+      </span>
+      <div class="grid justify-items-center gap-3 text-center">
+        <h1 class="text-xl font-medium" data-unlock-title>{{ name }}</h1>
+        <p v-if="opened && !failed" class="text-sm text-muted-foreground">{{ opened }}</p>
+      </div>
+      <RecentVaultMissing
+        v-if="missing"
+        class="w-full"
+        :recent="current"
+        card
+        :finding="relocate.isPending.value"
+        @find="findFile(current)"
+        @forget="forgetRow(current)"
+      />
+      <VaultUnlockForm class="w-full" :path="current.path" :plain="plain" :disabled="missing" @failed="failed = $event" />
     </template>
 
-    <div class="grid gap-3">
-      <template v-if="vault.recents.length">
-        <div class="grid min-w-0 gap-1.5" data-tour="unlock-recents">
-          <span class="text-sm font-medium">{{ t('vaultForget.field') }}</span>
-          <!-- One list, two holders: a popover under the field, a bottom sheet on a phone. -->
-          <Popover :open="!isPhone && listOpen" @update:open="listOpen = $event">
-            <PopoverTrigger as-child>
-              <Button
-                variant="outline"
-                :class="cn('h-auto min-h-11 w-full min-w-0 justify-between gap-2 px-3 py-2 text-left', missing && 'border-destructive ring-2 ring-destructive/20')"
-                data-recents-field
-              >
-                <span class="min-w-0 flex-1 truncate text-sm font-medium">
-                  {{ current ? nameOf(current) : t('vaultForget.choose') }}
-                  <span v-if="current && !current.in_app_folder" class="font-normal text-muted-foreground">
-                    · {{ shortDir(current.path) }}
-                  </span>
-                </span>
-                <Badge v-if="current && !current.encrypted" variant="warning" class="shrink-0 gap-1 font-normal" data-recents-plain>
-                  <ShieldOff class="size-3" />
-                  {{ t('vaultForget.plain') }}
-                </Badge>
-                <ChevronsUpDown class="size-4 shrink-0 text-muted-foreground" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent overlay="recent-vaults" align="start" class="w-(--reka-popover-trigger-width) p-1">
-              <RecentVaultList v-bind="listBindings" v-on="listHandlers" />
-            </PopoverContent>
-          </Popover>
-          <Drawer :open="isPhone && listOpen" @update:open="listOpen = $event">
-            <DrawerContent layer="recent-vaults" class="gap-2 px-3 pt-2 pb-5">
-              <DrawerTitle class="px-2 text-base font-semibold">{{ t('vaultForget.sheetTitle') }}</DrawerTitle>
-              <RecentVaultList v-bind="listBindings" sheet v-on="listHandlers" />
-              <div class="border-t border-border px-1 pt-3">
-                <Button variant="outline" class="h-12 w-full gap-2" data-recents-other @click="openUnlock(null)">
-                  <FolderOpen class="size-4" />
-                  {{ t(vault.appStorage ? 'vaultForget.addFromFile' : 'vaultForget.otherFile') }}
-                </Button>
-              </div>
-            </DrawerContent>
-          </Drawer>
-        </div>
-        <RecentVaultMissing
-          v-if="missing && current"
-          :recent="current"
-          :card="isPhone"
-          :finding="relocate.isPending.value"
-          @find="findFile(current)"
-          @forget="forgetRow(current)"
-        />
-        <VaultUnlockForm v-if="current" :path="current.path" :plain="plain" :disabled="missing" />
+    <div v-else class="grid w-full justify-items-start gap-2">
+      <template v-if="vault.recentsError">
+        <p class="text-sm text-destructive" data-recents-error>{{ t('auth.recentsFailed') }}</p>
+        <Button variant="outline" data-recents-retry @click="load">{{ t('actions.retry') }}</Button>
       </template>
-
-      <template v-else>
-        <p class="text-sm text-muted-foreground">{{ t('auth.noRecentVaults') }}</p>
-        <Button variant="outline" class="w-full justify-start gap-2" @click="openUnlock(null)">
-          <FolderOpen class="size-4" />
-          {{ t(vault.appStorage ? 'auth.importFile' : 'auth.openOther') }}
-        </Button>
-      </template>
-
-      <div class="flex flex-wrap items-center justify-between gap-x-3 pt-1 text-sm">
-        <span class="text-muted-foreground">{{ t('auth.noVaultYet') }}</span>
-        <Button variant="link" class="h-auto min-h-10 px-0" data-unlock-create @click="emit('create')">
-          {{ t('auth.createNew') }}
-        </Button>
-      </div>
-      <Button variant="ghost" class="w-full gap-2 text-muted-foreground" data-unlock-receive @click="emit('receive')">
-        <Smartphone class="size-4" />
-        {{ t('transfer.receive.cardButton') }}
+      <Button variant="outline" class="w-full justify-start gap-2" @click="openUnlock(null)">
+        <FolderOpen class="size-4" />
+        {{ t(vault.appStorage ? 'auth.importFile' : 'auth.openOther') }}
       </Button>
-      <!-- The page puts `Open the sandbox` (Full-New-Sandbox 1) here. -->
-      <slot name="footer" />
     </div>
-  </Card>
+  </section>
 
+  <Dialog v-model:open="listOpen" :title="t('unlockScreen.vaults')" size="sheet" plain overlay="unlock-vaults">
+    <div class="grid gap-3" data-tour="unlock-recents">
+      <RecentVaultList
+        :selected="current?.path ?? null"
+        @pick="pick"
+        @forget="forgetRow"
+        @remove="askDelete"
+        @clear="clearHistory"
+        @other="openUnlock(null)"
+      />
+      <slot name="sheet" />
+    </div>
+  </Dialog>
   <VaultUnlockDialog v-model:open="unlockOpen" :path="unlockPath" />
   <VaultDeleteDialog v-model:open="deleteOpen" :recent="deleteTarget" />
 </template>

@@ -12,7 +12,77 @@ function fixedTracksRem(template) {
   return rem
 }
 
+/** Regions where buttons sit side by side as one group: ButtonRow, a `#footer` slot, Dialog/Sheet footers. */
+const BUTTON_GROUPS = [
+  /<ButtonRow\b[\s\S]*?<\/ButtonRow>/g,
+  /<template #footer(?:-start)?>[\s\S]*?<\/template>/g,
+  /<(DialogFooter|SheetFooter)\b[\s\S]*?<\/\1>/g,
+]
+
+/** A text `ghost` Button inside a button group (icon-only ones are fine). */
+function ghostInGroup(text) {
+  const found = []
+  for (const group of BUTTON_GROUPS) {
+    for (const region of text.matchAll(group)) {
+      for (const tag of region[0].matchAll(/<Button\b[^>]*\bvariant="ghost"[^>]*>/gs)) {
+        if (/\bsize="icon/.test(tag[0])) continue
+        found.push(Object.assign([tag[0]], { index: region.index + tag.index }))
+      }
+    }
+  }
+  return found
+}
+
+/**
+ * Q112: own icon circles that stay, each with the reason; every other `grid size-N place-items-center rounded-full
+ * bg-muted` is an IconBadge (`sm` 8/4, `row` 9/4.5, `md` 10/5, `lg` 12/6).
+ */
+const ICON_CIRCLE_ALLOW = new Map([
+  ['src/entities/category/ui/category-select/CategoryPickRow.vue', 'a 32 px circle with a 20 px glyph — no IconBadge step'],
+  ['src/features/contact-select/ui/ContactPickRow.vue', 'a 32 px circle with an 18 px glyph beside initials — no IconBadge step'],
+  ['src/features/category-edit/ui/icon-dialog/CategoryIconDialog.vue', 'a 36 px circle with a 20 px glyph — no IconBadge step'],
+  ['src/pages/app-shell/ui/command-palette/PaletteRow.vue', 'the glyph wears the entity colour through iconStyle, not a tinted circle'],
+  ['src/pages/categories/ui/CategoryTableRow.vue', 'nested rows use a 28/14 px circle — no IconBadge step'],
+  ['src/widgets/recent-vaults/RecentVaults.vue', 'the unlock mark: destructive tone and 48→64 px by breakpoint'],
+  ['src/features/transaction-filter/ui/filter-pickers/FilterCategory.vue', 'Q111 owns the file now — make it an IconBadge md after'],
+])
+
 export const MARKUP_RULES = [
+  {
+    // Q112: a native <select> is neither the project's picker nor a bottom sheet on a phone.
+    id: 'raw-select',
+    vueOnly: true,
+    find: (text) => [...text.matchAll(/<select\b/g)],
+    say: '<select> by hand — use the project picker (OptionPicker, StoreNodeSelect, CategorySelect, CurrencyPicker, PickerSheet)',
+  },
+  {
+    // Q112: a number formatted in a component skips the locale, currency and precision rules of shared/lib/format.
+    id: 'number-format',
+    vueOnly: true,
+    find: (text) => [...text.matchAll(/\.toLocaleString\(|\bIntl\.NumberFormat\b/g)],
+    say: 'toLocaleString / Intl.NumberFormat in a component — draw <Money> / <PnlText>, or use formatMoney/formatPct/formatQuantity',
+  },
+  {
+    id: 'hand-icon-badge',
+    vueOnly: true,
+    skip: (file) => ICON_CIRCLE_ALLOW.has(file),
+    find: (text) =>
+      classAttrs(text).filter(
+        (match) =>
+          /(?<![\w:-])rounded-full\b/.test(match[1]) &&
+          /(?<![\w:-])bg-muted(?![\w/-])/.test(match[1]) &&
+          /(?<![\w:-])place-items-center\b/.test(match[1]) &&
+          /(?<![\w:-])size-(?:8|9|10|12)\b/.test(match[1]),
+      ),
+    say: 'an icon circle by hand — use IconBadge (size sm/row/md/lg, tone, color)',
+  },
+  {
+    // Owner, 28.11: a ghost text button among filled/outlined neighbours reads as a stray label.
+    id: 'ghost-in-button-group',
+    vueOnly: true,
+    find: ghostInGroup,
+    say: 'a ghost text button in a button group — make it outline (a delete: variant="destructive" — soft red fill + trash icon)',
+  },
   {
     // WebKitGTK (the Linux window) recomputes every blur layer per frame; on lists it froze the app.
     id: 'backdrop-blur',

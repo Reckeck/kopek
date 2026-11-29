@@ -1,0 +1,9 @@
+{
+  "currency.group.held": "In the account",
+  "moneyInput.currencyChange": "Amount currency: {code}. Change",
+  "moneyInput.currencyFixed": "Amount currency: {code}",
+  "moneyInput.currencyPick": "Currency",
+  "whatsNew.moneyInput.title": "The currency sits in the amount field",
+  "whatsNew.moneyInput.field": "The amount's currency sits on the right of its field — tap it to change; a card with one currency just shows it",
+  "whatsNew.moneyInput.reconcile": "In a reconcile the currency button picks which of the account's currencies to check; «In the books» shows its balance"
+}

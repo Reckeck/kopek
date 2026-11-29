@@ -1,39 +1,66 @@
-import { formatQuantity, isFiatCode } from '@/shared/lib/format'
-import type { SumPart } from '@/shared/lib/money-parts'
+/**
+ * «Куда делись» (board 450765): the month's income split into what was spent, moved to own wallets, lent or lost, and
+ * what stayed on the accounts — the where-it-went report read as the board's rows and bar.
+ */
 
-/** A sum in the units it moved in: «5 000 ₽» (a `<Money>`), «0,04 BTC» (words). */
-export function unitPart(qty: string, unit: string): SumPart {
-  if (isFiatCode(unit)) return { amount: Math.abs(Number(qty)), currency: unit, decimals: 0 }
-  return { text: `${formatQuantity(Math.abs(Number(qty)))} ${unit.toUpperCase()}` }
+/** A row of «Куда делись 150 000 ₽»: the direction and its sum. */
+export interface WhereLine {
+  key: 'spending' | 'moved' | 'invested' | 'lent' | 'losses' | 'left'
+  value: number
 }
 
-/** «4 500 USDT → 0,05 BTC», or only what left. */
-export function exchangeParts(item: WhereItem): SumPart[] {
-  const sent = unitPart(item.qty, item.unit)
-  return item.got_qty && item.got_unit && item.got_unit !== item.unit
-    ? [sent, { text: ' → ' }, unitPart(item.got_qty, item.got_unit)]
-    : [sent]
+/** A segment of the bar under the figure: its colour key and its share of the whole, percent. */
+export interface WhereSegment {
+  key: 'spending' | 'moved' | 'other' | 'left'
+  value: number
+  share: number
 }
 
-/** The one unit every item of a row moved in, if they share one. */
-export function sharedUnit(row: WhereRow): string | null {
-  const units = new Set(row.items.map((item) => item.unit.toLowerCase()))
-  return units.size === 1 ? row.items[0].unit : null
+export interface WhereView {
+  income: number
+  spending: number
+  /** Moved to own wallets: «Себе». */
+  moved: number
+  lines: WhereLine[]
+  segments: WhereSegment[]
+  /** The moves between own wallets, biggest first. */
+  movedItems: WhereItem[]
 }
 
-/** The rows that open on the spot (Paths 2 · 9): their items are operations, not category totals. */
-export const WHERE_OPENS: readonly WhereKind[] = ['lent', 'moved', 'invested']
+const rowValue = (report: WhereReport, kind: WhereKind) =>
+  Number(report.rows.find((row) => row.kind === kind)?.value ?? 0)
 
-/** The kinds the operations list filters by to show a row's operations. */
-export const WHERE_TX_KINDS: Partial<Record<WhereKind, TxKind[]>> = {
-  lent: ['transfer'],
-  moved: ['transfer', 'convert'],
-  invested: ['trade_spot'],
-}
-
-/** One operation of an opened row: `Oct 21 · Tinkoff → Bybit · 45,000 ₽ → 480 USDT`. */
-export function whereItemRoute(kind: WhereKind, item: WhereItem): string {
-  if (kind === 'lent') return [item.comment || item.label, item.to].filter(Boolean).join(', ')
-  if (kind === 'invested') return item.label
-  return `${item.label} → ${item.to ?? ''}`
+/**
+ * The board's figures from the report: spending first, then the moves, the investments (only when there were any), the
+ * loans, the exchange losses and what is left; the bar takes spending, «себе», debts with losses, and the rest.
+ */
+export function whereView(report: WhereReport | null | undefined): WhereView | null {
+  if (!report) return null
+  const income = Number(report.income)
+  const spending = rowValue(report, 'spending')
+  const moved = rowValue(report, 'moved')
+  const invested = rowValue(report, 'invested')
+  const lent = rowValue(report, 'lent')
+  const losses = rowValue(report, 'losses')
+  const left = Number(report.left)
+  const lines: WhereLine[] = [
+    { key: 'spending', value: spending },
+    { key: 'moved', value: moved },
+    ...(invested ? [{ key: 'invested' as const, value: invested }] : []),
+    { key: 'lent', value: lent },
+    { key: 'losses', value: losses },
+    { key: 'left', value: left },
+  ]
+  const parts = [
+    { key: 'spending' as const, value: spending },
+    { key: 'moved' as const, value: moved + invested },
+    { key: 'other' as const, value: lent + losses },
+    { key: 'left' as const, value: Math.max(0, left) },
+  ]
+  const whole = parts.reduce((sum, part) => sum + Math.max(0, part.value), 0)
+  const segments = parts
+    .filter((part) => part.value > 0)
+    .map((part) => ({ ...part, share: whole > 0 ? (part.value / whole) * 100 : 0 }))
+  const movedItems = report.rows.find((row) => row.kind === 'moved')?.items ?? []
+  return { income, spending, moved, lines, segments, movedItems }
 }

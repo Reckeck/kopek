@@ -76,7 +76,7 @@ function apply() {
           {{ t('filter.more') }}
           <Badge v-if="props.moreActive" variant="secondary" class="h-5 px-1.5 tabular-nums">{{ props.moreActive }}</Badge>
         </Button>
-        <Button v-if="props.active > 0" variant="ghost" class="shrink-0" @click="emit('reset')">
+        <Button v-if="props.active > 0" variant="outline" class="shrink-0" @click="emit('reset')">
           <X class="size-4" />
           {{ t('filter.reset', { count: props.active }) }}
         </Button>
@@ -88,14 +88,14 @@ function apply() {
     <slot name="below" />
 
     <!-- A computer: the folded filters open under the row, not over the list. -->
-    <div v-if="!phone && open && $slots.more" class="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-xs" data-filter-panel>
+    <div v-if="!phone && open && $slots.more" class="grid gap-3 rounded-lg border border-border bg-card p-4" data-filter-panel>
       <div class="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @4xl:grid-cols-4">
         <slot name="more" />
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <slot name="switches" />
         <span class="flex-1" />
-        <Button variant="ghost" size="sm" class="text-muted-foreground" @click="emit('clear')">{{ t('period.reset') }}</Button>
+        <Button variant="outline" size="sm" class="text-muted-foreground" @click="emit('clear')">{{ t('period.reset') }}</Button>
         <Button size="sm" data-filter-apply @click="apply">{{ props.applyLabel }}</Button>
       </div>
     </div>

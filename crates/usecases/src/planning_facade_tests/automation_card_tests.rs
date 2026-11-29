@@ -111,6 +111,7 @@ fn card_follows_the_salary_and_the_journal_shows_the_asked_share() {
     )])
     .unwrap();
     vault.doc.workflow_runs.push(WorkflowRun {
+        as_of: None,
         id: "run1".into(),
         workflow_id: scheme.clone(),
         trigger: "income".into(),
@@ -127,6 +128,7 @@ fn card_follows_the_salary_and_the_journal_shows_the_asked_share() {
         planned_date: None,
     });
     vault.doc.workflow_waits.push(WorkflowWait {
+        as_of: None,
         id: "wait1".into(),
         workflow_id: scheme.clone(),
         run_id: "run1".into(),
@@ -192,6 +194,7 @@ fn notice_entries_keep_reminders_and_alerts_and_newest_cuts_the_list() {
 fn nothing_was_answered_in_an_empty_document() {
     let doc = crate::model::vault::VaultDoc::default();
     let run = WorkflowRun {
+        as_of: None,
         id: "run".into(),
         workflow_id: "flow".into(),
         trigger: String::new(),
@@ -204,4 +207,69 @@ fn nothing_was_answered_in_an_empty_document() {
         planned_date: None,
     };
     assert!(!answered_question(&doc, &run));
+}
+
+#[test]
+fn card_of_a_rule_paying_a_contact_names_the_contact() {
+    let (_dir, mut vault) = empty_vault();
+    let card_store = store(&mut vault, "Card", StoreKind::Bank, None);
+    let graph = json!({
+        "version": 1,
+        "nodes": [
+            { "id": "start", "kind": "trigger.manual", "params": {} },
+            { "id": "pay", "kind": "action.transaction", "params": {
+                "tx_kind": "transfer", "amount": "30000", "asset": "RUB",
+                "account": { "store": card_store },
+                "to": { "contact": { "contact_id": "anya", "account_id": null } } } },
+            { "id": "back", "kind": "action.transaction", "params": {
+                "tx_kind": "transfer", "amount": "100", "asset": "RUB",
+                "account": { "contact": { "contact_id": "boss", "account_id": null } },
+                "to": { "store": card_store } } },
+        ],
+        "edges": [
+            { "id": "e1", "from": "start", "from_port": "out", "to": "pay", "to_port": "in" },
+            { "id": "e2", "from": "pay", "from_port": "out", "to": "back", "to_port": "in" },
+        ],
+    });
+    let draft = WorkflowDraft {
+        name: "Pay Anya".into(),
+        description: String::new(),
+        active: true,
+        graph: graph.to_string(),
+        react_to_workflows: false,
+        max_amount: None,
+        max_amount_currency: None,
+    };
+    let now = unix_secs("2026-10-24T12:00:00Z").unwrap();
+    let scheme = crate::usecases::workflow::records::save_workflow(&mut vault, None, draft, now)
+        .unwrap()
+        .workflow
+        .id;
+
+    let card =
+        crate::usecases::planning::automation_card::automation_card(&vault, &scheme, now, "UTC")
+            .unwrap();
+    let pay = &card.actions[0].money;
+    assert_eq!(pay.to_contact.as_deref(), Some("anya"));
+    assert_eq!(pay.to_store, None);
+    assert_eq!(pay.from_store.as_deref(), Some(card_store.as_str()));
+    let back = &card.actions[1].money;
+    assert_eq!(back.from_contact.as_deref(), Some("boss"));
+    assert_eq!(back.to_store.as_deref(), Some(card_store.as_str()));
+}
+
+#[test]
+fn money_of_a_transfer_to_a_contact_names_the_contact() {
+    let (_dir, mut vault) = empty_vault();
+    let card_store = store(&mut vault, "Card", StoreKind::Bank, None);
+    let Transaction::Transfer(mut transfer) = transfer(&card_store, "x", "10") else {
+        unreachable!()
+    };
+    transfer.to = crate::model::transaction::AccountRef::Contact {
+        contact_id: "anya".into(),
+        account_id: None,
+    };
+    let money = CardMoney::of(&Transaction::Transfer(transfer));
+    assert_eq!(money.to_contact.as_deref(), Some("anya"));
+    assert_eq!(money.from_store.as_deref(), Some(card_store.as_str()));
 }

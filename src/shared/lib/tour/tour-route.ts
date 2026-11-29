@@ -1,7 +1,9 @@
 import type { RouteLocationRaw } from 'vue-router'
 
-/** Routes that show one wallet: a tour there needs a wallet to show. */
-const WALLET_ROUTES = new Set(['wallet', 'wallet-settings'])
+import { VIEW_TOURS } from './tours'
+
+/** The route that shows one wallet (its history, statement and settings are its views, Q49): a tour needs a wallet. */
+const WALLET_ROUTE = 'wallet'
 /** A What's-new point may open a settings group instead of a screen. */
 const SETTINGS_PREFIX = 'settings:'
 
@@ -15,9 +17,17 @@ export function tourLocation(route: string, walletId: string | null): RouteLocat
     const [group, section] = route.slice(SETTINGS_PREFIX.length).split(':')
     return { query: section ? { settings: group, section } : { settings: group } }
   }
-  // The sign-in tour belongs to the screen before a vault is open; the settings one starts in its window.
-  if (route === 'unlock' || route === 'settings') return null
-  if (WALLET_ROUTES.has(route)) {
+  // The sign-in tour belongs to the screen before a vault is open.
+  if (route === 'unlock') return null
+  // A view's tour (Q33) opens its page on that view.
+  for (const [page, views] of Object.entries(VIEW_TOURS)) {
+    const view = Object.entries(views.tours).find(([, id]) => id === route)?.[0]
+    if (!view) continue
+    const query = { [views.key]: view, tour: route }
+    if (page !== WALLET_ROUTE) return { name: page, query }
+    return walletId ? { name: page, params: { id: walletId }, query } : null
+  }
+  if (route === WALLET_ROUTE) {
     return walletId ? { name: route, params: { id: walletId }, query: { tour: route } } : null
   }
   return { name: route, query: { tour: route } }

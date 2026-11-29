@@ -12,4 +12,6 @@ export interface TabsProps {
   moreLabel?: string
   /** The strip spans the whole width and the tabs share it equally. */
   fill?: boolean
+  /** `segmented`: the Operations switch's look (boards 438602, 375046), as `RouteTabs` has it. */
+  look?: 'pill' | 'segmented'
 }

@@ -85,6 +85,7 @@ fn pace_totals(
     basis: Basis,
 ) -> PaceTotals {
     let mut totals = PaceTotals::default();
+    let tree = mwt_model::CategoryTree::new(&books.doc().categories);
     for flow in flows_for_basis(
         books,
         cal,
@@ -97,8 +98,9 @@ fn pace_totals(
             FlowClass::Income => totals.income += flow.value,
             FlowClass::Fixed | FlowClass::Daily => {
                 totals.spent += flow.value;
-                if let Some(key) = flow.categories.first() {
-                    *totals.by_category.entry(key.clone()).or_default() += flow.value;
+                // Each top-level category once per operation (spec «Subcategories»).
+                for key in tree.roots(&flow.categories) {
+                    *totals.by_category.entry(key).or_default() += flow.value;
                 }
             }
             _ => {}

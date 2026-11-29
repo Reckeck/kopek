@@ -12,7 +12,7 @@ import { useGoalDelete } from '../model/use-goal-delete'
 
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<GoalDeleteProps>()
+const props = withDefaults(defineProps<GoalDeleteProps>(), { label: undefined, quiet: false })
 const emit = defineEmits<{ deleted: [] }>()
 
 const { t } = useI18n()
@@ -36,12 +36,12 @@ function confirm() {
 </script>
 
 <template>
-  <Button v-bind="$attrs" variant="outline" data-goal-delete @click="open = true">
-    <Trash2 class="size-4" />
+  <Button v-bind="$attrs" :variant="props.quiet ? 'ghost' : 'destructive'" data-goal-delete @click="open = true">
+    <Trash2 v-if="!props.quiet" class="size-4" />
     {{ props.label ?? t('actions.delete') }}
   </Button>
-  <Dialog overlay="goal-delete" v-model:open="open" size="sm" :title="t('goalDelete.title', { name: props.progress.goal.name })">
-    <div class="grid gap-3 px-4 pb-2 text-sm" data-goal-delete-text>
+  <Dialog overlay="goal-delete" v-model:open="open" :title="t('goalDelete.title', { name: props.progress.goal.name })">
+    <div class="grid gap-3 text-sm" data-goal-delete-text>
       <i18n-t v-if="keeps" keypath="goalDelete.money" tag="p">
         <template #wallet>{{ props.wallet }}</template>
         <template #saved><Money :amount="props.progress.saved" :currency="props.progress.goal.currency" :decimals="0" /></template>
@@ -50,10 +50,10 @@ function confirm() {
       <p class="text-muted-foreground">{{ rest }}</p>
     </div>
     <template #footer>
-      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button variant="destructive" :disabled="remove.isPending.value" data-goal-delete-confirm @click="confirm">
-        {{ t('goalDelete.confirm') }}
+        <Trash2 />{{ t('goalDelete.confirm') }}
       </Button>
+      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
   </Dialog>
 </template>

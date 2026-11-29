@@ -9,9 +9,12 @@ mod automation_facts;
 mod bybit;
 mod bybit_staging;
 mod category;
+mod category_tree;
 mod chain;
 mod coins;
 mod contact;
+mod contact_company;
+mod contact_kinds;
 mod crypto_history;
 mod cryptotrack;
 mod datasource;
@@ -47,12 +50,18 @@ pub use automation_facts::{
 pub use bybit::{BybitCategory, EarnYield, Execution, InterTransfer, TradePrefill};
 pub use bybit_staging::PendingImportExt;
 pub use category::{
-    CATEGORIES_REV, CATEGORY_ADDITIONS, Category, CategoryGroup, DEFAULT_ESSENTIAL,
-    DEFAULT_PASSIVE, EXCHANGE_IMPORT_CATEGORY, default_categories, is_passive_key,
+    CATEGORIES_REV, CATEGORY_ADDITIONS, CATEGORY_COLORS, Category, CategoryGroup, CategoryIcon,
+    CategoryIconKind, ChildrenOnDelete, DEFAULT_ESSENTIAL, DEFAULT_PASSIVE,
+    EXCHANGE_IMPORT_CATEGORY, default_categories, is_passive_key,
 };
+pub use category_tree::CategoryTree;
 pub use chain::{ALL_CHAINS, Chain, ChainInfo};
 pub use coins::{is_usd_stablecoin, well_known_coin, well_known_coins};
 pub use contact::{Contact, ContactAccount, ContactKind, DebtTerms, DetailKind};
+pub use contact_company::{
+    BankRequisites, CompanyProfile, CompanyRequisites, DocumentDefaults, RequisitesVersion,
+};
+pub use contact_kinds::{ExchangerProfile, PersonProfile};
 pub use crypto_history::CryptoHistory;
 pub use cryptotrack::{
     CryptoAccount, CryptoAsset, CryptoCursor, CryptoDirection, CryptoFee, CryptoLeg,
@@ -66,7 +75,8 @@ pub use datasource::{
     SourceOutput, SourceStatus, SourceValue, TableRow,
 };
 pub use deposit::{
-    Capitalization, DepositTerms, IncomeBracket, KeyRatePoint, PdsTerms, RatePeriod,
+    Capitalization, DepositTerms, IncomeBracket, InterestCheck, InterestDay, KeyRatePoint,
+    PdsTerms, RatePeriod,
 };
 pub use device_secrets::{BlockscoutKey, DeviceKey, DeviceSecrets, NetworkEndpoints};
 pub use enrichment::{EnrichmentData, EnrichmentRecord, EnrichmentSource, EnrichmentStatus};
@@ -85,8 +95,8 @@ pub use planning::{
     CalcScenario, CategorizationRule, EmergencyFund, Envelope, EnvelopeMove, Goal, HealthColor,
     HealthReasonCode, HealthSnapshot, MeterReading, PriceAlert, RejectReason, Reminder,
     ReminderPay, ReminderRepeat, ReminderSource, ReminderSourceKind, RepeatUnit, ScenarioSource,
-    Schedule, TransactionDraft, UtilityItem, UtilityKind, WorkdayShift, describe_reject,
-    draft_to_transaction,
+    Schedule, TransactionDraft, UtilityItem, UtilityKind, UtilityRate, WorkdayShift,
+    describe_reject, draft_to_transaction,
 };
 pub use rate_index::RateIndex;
 pub use record::{Record, RecordKind, level3_collections, record_kinds};

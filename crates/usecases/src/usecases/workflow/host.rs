@@ -80,6 +80,14 @@ impl WorkflowHost for Session {
         crate::money::tree::find_store(&self.doc, store_id).map(|store| store.name.clone())
     }
 
+    fn store_currency(&self, store_id: &str) -> Option<String> {
+        let store = crate::money::tree::find_store(&self.doc, store_id)?;
+        match &store.binding {
+            crate::model::store::Binding::Asset(asset) => Some(asset.symbol.clone()),
+            _ => store.currency.clone(),
+        }
+    }
+
     fn contact_name(&self, contact_id: &str) -> Option<String> {
         self.doc
             .contacts

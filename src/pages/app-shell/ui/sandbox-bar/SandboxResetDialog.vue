@@ -19,11 +19,11 @@ const { t } = useI18n()
       <p class="text-muted-foreground">{{ t('sandbox.resetReal') }}</p>
     </div>
     <template #footer>
-      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button :loading="loading" data-sandbox-reset-confirm @click="emit('confirm')">
         <RotateCcw class="size-4" aria-hidden="true" />
         {{ t('sandbox.reset') }}
       </Button>
+      <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
   </Dialog>
 </template>

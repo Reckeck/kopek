@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { FormField } from '@/shared/ui/form-field'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { decimal, firstError, required, useFormValidation } from '@/shared/lib/form'
 
 import { useWorkflowActions } from '../../model/use-workflow-actions'
@@ -76,6 +76,7 @@ function submit() {
     { onSuccess: () => (open.value = false) },
   )
 }
+const kindOptions = computed(() => (['number', 'money', 'text', 'bool'] as const).map((option) => ({ value: option, label: t(`workflow.vars.kinds.${option}`) })))
 </script>
 
 <template>
@@ -91,17 +92,16 @@ function submit() {
         <Input id="workflow-var-name" v-model="name" :disabled="Boolean(props.variable)" />
       </FormField>
       <FormField :label="t('workflow.vars.kind')" for="workflow-var-kind">
-        <Select id="workflow-var-kind" v-model="kind">
-          <SelectItem v-for="option in ['number', 'money', 'text', 'bool']" :key="option" :value="option">
-            {{ t(`workflow.vars.kinds.${option}`) }}
-          </SelectItem>
-        </Select>
+        <OptionPicker id="workflow-var-kind" v-model="kind" :title="t('workflow.vars.kind')" :options="kindOptions" />
       </FormField>
       <FormField :label="t('workflow.vars.value')" for="workflow-var-value" :required="numeric" :error="form.error('value')">
-        <Select v-if="kind === 'bool'" id="workflow-var-value" v-model="value">
-          <SelectItem value="true">{{ t('workflow.vars.yes') }}</SelectItem>
-          <SelectItem value="false">{{ t('workflow.vars.no') }}</SelectItem>
-        </Select>
+        <OptionPicker
+          v-if="kind === 'bool'"
+          id="workflow-var-value"
+          v-model="value"
+          :title="t('workflow.vars.value')"
+          :options="[{ value: 'true', label: t('workflow.vars.yes') }, { value: 'false', label: t('workflow.vars.no') }]"
+        />
         <Input v-else id="workflow-var-value" v-model="value" :inputmode="kind === 'text' ? 'text' : 'decimal'" />
       </FormField>
       <CurrencyPicker

@@ -5,7 +5,7 @@ import { onScopeDispose } from 'vue'
  * what a hint shows («Ctrl K»). A slice binds its key with `useHotkey`; the
  * list here is only the names and the combos.
  */
-export type HotkeyId = 'palette' | 'quickAdd' | 'sidebar' | 'saveAndNext' | SectionHotkey
+export type HotkeyId = 'palette' | 'quickAdd' | 'sidebar' | 'saveAndNext' | 'saveAndLink' | SectionHotkey
 
 /** Alt 1…5: a main section without the search (Paths 1 · 7). */
 export type SectionHotkey = 'section1' | 'section2' | 'section3' | 'section4' | 'section5'
@@ -27,6 +27,8 @@ export const HOTKEYS: Record<HotkeyId, Hotkey> = {
   quickAdd: { id: 'quickAdd', combo: 'mod+n', key: 'hotkey.quickAdd', listed: true },
   palette: { id: 'palette', combo: 'mod+k', key: 'hotkey.palette', listed: true },
   saveAndNext: { id: 'saveAndNext', combo: 'mod+enter', key: 'hotkey.saveAndNext', listed: true },
+  /** Q78: save and start the next operation linked to it in a chain. */
+  saveAndLink: { id: 'saveAndLink', combo: 'mod+alt+enter', key: 'hotkey.saveAndLink', listed: true },
   sidebar: { id: 'sidebar', combo: 'mod+b', key: 'hotkey.sidebar', listed: true, desktopOnly: true },
   section1: { id: 'section1', combo: 'alt+1', key: 'hotkey.section1' },
   section2: { id: 'section2', combo: 'alt+2', key: 'hotkey.section2' },

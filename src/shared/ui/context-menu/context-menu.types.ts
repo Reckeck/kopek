@@ -27,8 +27,12 @@ export interface UiAction {
   children?: UiAction[]
 }
 
+/** A list, or a function the menu calls only when it opens (rows of a long list build nothing until then). */
+export type UiActionSource = UiAction[] | (() => UiAction[])
+
 export interface ContextMenuProps {
-  actions: UiAction[]
+  /** A function counts as `lazy`: it is called when the menu opens. */
+  actions: UiActionSource
   /** Turns the menu off (the native one stays off too). */
   disabled?: boolean
   /**

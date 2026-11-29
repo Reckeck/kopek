@@ -92,9 +92,21 @@ pub struct TxFilter {
     /// Words to find in the comment, categories, assets, stores, contacts or hash.
     #[serde(default)]
     pub text: Option<String>,
-    /// The main category key, as reports group by it; `""` = without a category.
+    /// Operations that count in this category, as reports count them: they
+    /// carry it or one of its subcategories; `""` = without a category.
     #[serde(default)]
     pub category: Option<String>,
+    /// With `category`: only operations in the category itself, without any
+    /// of its subcategories («Без подкатегории»).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub category_exact: bool,
+    /// Currency or asset symbol, case-insensitive: only operations with a leg
+    /// in it. Together with `scope` the leg must also sit in a scoped wallet
+    /// («the cash wallet's dollars»).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub asset: Option<String>,
     /// Only transactions that paid a fee (what "Losses" are made of).
     #[serde(default)]
     pub with_fee: bool,
@@ -111,6 +123,10 @@ pub struct TxFilter {
     /// Only what an automation or a workflow wrote.
     #[serde(default)]
     pub auto_only: bool,
+    /// Only what the user entered by hand: no automation, workflow or import.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub manual_only: bool,
     /// Only transfers that opened or settled a personal debt.
     #[serde(default)]
     pub debt_only: bool,
@@ -196,6 +212,15 @@ pub struct TxGraph {
     pub columns: u32,
 }
 
+/// Newest first by the moment itself (formats with and without milliseconds compare as time, not as text); the
+/// same moment puts the one added later first, so a new operation saved within the minute of another stands above it.
+pub fn sort_newest_first<T: std::borrow::Borrow<Transaction>>(txs: &mut [T]) {
+    txs.reverse();
+    txs.sort_by_key(|tx| {
+        std::cmp::Reverse(mwt_model::iso_to_millis(&tx.borrow().meta().timestamp))
+    });
+}
+
 /// The filtered transactions, newest first.
 pub fn list_transactions(
     books: &Books,
@@ -204,7 +229,7 @@ pub fn list_transactions(
     zone: &str,
 ) -> Result<Vec<Transaction>> {
     let mut out = filtered(books, sources, filter, zone)?;
-    out.sort_by(|left, right| right.meta().timestamp.cmp(&left.meta().timestamp));
+    sort_newest_first(&mut out);
     Ok(out.into_iter().cloned().collect())
 }
 
@@ -268,7 +293,7 @@ pub fn list_transactions_page(
     zone: &str,
 ) -> Result<TxPage> {
     let mut out = filtered(books, sources, filter, zone)?;
-    out.sort_by(|left, right| right.meta().timestamp.cmp(&left.meta().timestamp));
+    sort_newest_first(&mut out);
     let total = u32::try_from(out.len()).unwrap_or(u32::MAX);
     let items = out
         .into_iter()
@@ -437,6 +462,8 @@ fn filtered<'doc>(
         .filter(|text| !text.is_empty());
     let contact = filter.contact_id.as_deref().filter(|id| !id.is_empty());
     let flow = filter.flow_id.as_deref().filter(|id| !id.is_empty());
+    let asset = filter.asset.as_deref().filter(|symbol| !symbol.is_empty());
+    let tree = mwt_model::CategoryTree::new(&doc.categories);
     // The P&L replay of the same wallets says which transactions realized something.
     let realized = filter
         .realized
@@ -465,6 +492,14 @@ fn filtered<'doc>(
                 .is_none_or(|ids| ids.iter().any(|id| tx.touches(id)))
         })
         .filter(|tx| filter.kinds.is_empty() || filter.kinds.contains(&tx.kind()))
+        .filter(|tx| {
+            asset.is_none_or(|symbol| {
+                tx.legs().iter().any(|leg| {
+                    leg.asset.symbol.eq_ignore_ascii_case(symbol)
+                        && ids.as_ref().is_none_or(|ids| ids.contains(&leg.store_id))
+                })
+            })
+        })
         .filter(|tx| contact.is_none_or(|id| tx.contact_ids().contains(&id)))
         .filter(|tx| flow.is_none_or(|id| tx.meta().flow_id.as_deref() == Some(id)))
         .filter(|tx| {
@@ -488,6 +523,7 @@ fn filtered<'doc>(
             !filter.auto_only
                 || !matches!(tx.meta().origin, TxOrigin::Manual | TxOrigin::Import { .. })
         })
+        .filter(|tx| !filter.manual_only || matches!(tx.meta().origin, TxOrigin::Manual))
         .filter(|tx| {
             !filter.debt_only
                 || matches!(tx, Transaction::Transfer(transfer) if transfer.debt.is_some())
@@ -500,10 +536,18 @@ fn filtered<'doc>(
             })
         })
         .filter(|tx| {
-            filter
-                .category
-                .as_deref()
-                .is_none_or(|key| tx.meta().categories.first().map_or("", String::as_str) == key)
+            filter.category.as_deref().is_none_or(|key| {
+                let carried = &tx.meta().categories;
+                match key {
+                    // Only a spending or an income needs a category (V5); a transfer, an exchange or a
+                    // correction is not «without» one (owner, 29.11: «Почему переводу нужна категория?»).
+                    "" => {
+                        carried.is_empty() && matches!(tx.kind(), TxKind::Payment | TxKind::Topup)
+                    }
+                    _ if filter.category_exact => tree.exact(key, carried),
+                    _ => tree.covers(key, carried),
+                }
+            })
         })
         .filter(|tx| {
             needle

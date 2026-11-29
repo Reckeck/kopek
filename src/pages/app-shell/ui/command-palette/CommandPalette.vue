@@ -80,22 +80,23 @@ function openFromPeek(target: EntityRef) {
 }
 
 const width = computed(() => (peek.item.value ? 'w-[min(860px,calc(100vw-2rem))]' : 'w-[min(620px,calc(100vw-2rem))]'))
-const TRIGGER_PHONE = { variant: 'ghost', size: 'icon' } as const
-const TRIGGER_WIDE = { variant: 'outline', class: 'w-full justify-start gap-2 px-2 font-normal text-muted-foreground' } as const
+const TRIGGER_PHONE = { variant: 'ghost', size: 'icon-lg' } as const
+const TRIGGER_WIDE = { variant: 'secondary', class: 'h-10 w-full justify-start gap-2.5 rounded-md px-3 font-normal text-muted-foreground' } as const
 </script>
 
 <template>
-  <div :class="phone ? 'shrink-0' : 'w-40 min-w-0 sm:w-56 xl:w-72'" data-tour="command-palette">
+  <div :class="phone ? 'shrink-0' : 'w-40 min-w-0 sm:w-64 lg:w-90'" data-tour="command-palette">
     <Button
       v-bind="phone ? TRIGGER_PHONE : TRIGGER_WIDE"
       :aria-label="phone ? t('palette.title') : undefined"
       data-command-palette-trigger
       @click="show"
     >
-      <Search class="size-4 shrink-0" />
+      <Search :class="phone ? 'size-5.5 shrink-0' : 'size-4.5 shrink-0'" />
       <template v-if="!phone">
         <span class="min-w-0 flex-1 truncate text-left">{{ t('palette.trigger') }}</span>
-        <Kbd class="hidden shrink-0 lg:inline-flex">{{ hotkeyLabel('palette') }}</Kbd>
+        <!-- Keyboard shortcut 1108334: card fill, border-strong, radius 6, padding 2/6, Mono 12 Regular. -->
+        <Kbd class="hidden h-5.5 shrink-0 rounded-[6px] border border-border-strong bg-card px-1.5 font-mono font-normal lg:inline-flex">{{ hotkeyLabel('palette') }}</Kbd>
       </template>
     </Button>
   </div>
@@ -108,7 +109,7 @@ const TRIGGER_WIDE = { variant: 'outline', class: 'w-full justify-start gap-2 px
         role="dialog"
         :aria-label="t('palette.title')"
         class="fixed z-overlay flex flex-col overflow-hidden bg-popover text-popover-foreground"
-        :class="phone ? 'inset-0 pt-(--safe-top) pb-(--safe-bottom)' : `left-1/2 top-[90px] max-h-[calc(100dvh-120px)] -translate-x-1/2 rounded-xl border shadow-2xl ${width}`"
+        :class="phone ? 'inset-0 pt-(--safe-top) pb-(--safe-bottom)' : `left-1/2 top-[90px] max-h-[calc(100dvh-120px)] -translate-x-1/2 rounded-lg border shadow-lg ${width}`"
         data-command-palette
         data-open="true"
       >

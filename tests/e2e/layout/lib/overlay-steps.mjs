@@ -6,7 +6,10 @@ export const PAGE = `
   const main = document.querySelector('main') ?? document.body
   const rect = main.getBoundingClientRect()
   const root = document.documentElement
-  return [root.scrollWidth, root.scrollHeight, root.clientWidth, Math.round(rect.left), Math.round(rect.top), Math.round(rect.width), Math.round(rect.height)]
+  // Scrolling is not a change: a trigger below the fold is scrolled to when it is clicked, so the top is measured in the content.
+  let scrolled = 0
+  for (let node = main.parentElement; node; node = node.parentElement) scrolled += node.scrollTop
+  return [root.scrollWidth, root.scrollHeight, root.clientWidth, Math.round(rect.left), Math.round(rect.top + scrolled), Math.round(rect.width), Math.round(rect.height)]
 `
 
 /** Placeholders in routes and query values: {goal}, {automation}, {store:<kind>}, {event:seed|others} (the seed event; an event somebody else leads). */
@@ -123,7 +126,7 @@ export async function openLayer(page, entry) {
   await page.mouse(2, 2)
   await page.eval(`document.activeElement?.blur(); return true`)
   // `fresh`: the layer opens when its page mounts (?edit=, a tour): arrive from another page.
-  if (entry.fresh) await page.eval(`${APP} await gp.$router.push('/stores'); return true`)
+  if (entry.fresh) await page.eval(`${APP} await gp.$router.push('/capital'); return true`)
   await page.eval(`${APP} await gp.$router.push(${JSON.stringify(await fill(page, entry.route))}); return true`)
   await page.sleep(400)
   await page.eval(`

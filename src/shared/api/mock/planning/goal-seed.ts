@@ -11,7 +11,7 @@ const USD: AssetRef = {
   symbol: 'USD',
   name: 'US Dollar',
   coingecko_id: null,
-  chain: null,
+  chain: 'fiat',
   contract: null,
   quote: 'usd',
 }

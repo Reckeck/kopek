@@ -149,6 +149,8 @@ export const WORKFLOW_KEYS = {
   catalog: ['workflow-catalog'],
   list: ['workflows'],
   one: (id: string) => ['workflow', id],
+  /** A rule's card (`get_automation_card`): under `list`, so every workflow write refreshes it. */
+  card: (id: string | null) => ['workflows', 'card', id],
   runs: ['workflow-runs'],
   queue: ['workflow-queue'],
   waits: ['workflow-waits'],

@@ -6,15 +6,21 @@ export interface LeafGroup {
   leaves: StoreTreeNode[]
 }
 
-/** Every node with no sub-accounts, in tree order, under the path of its parent. */
+/**
+ * Every node with no sub-accounts, in tree order, under the path of its parent. `roots` may be the nested tree or an
+ * already flattened list (the goal dialog passes the flat one): a wallet is listed once either way, by its id.
+ */
 export function leafGroups(roots: StoreTreeNode[], search: string): LeafGroup[] {
   const needle = search.trim().toLowerCase()
   const groups = new Map<string, LeafGroup>()
+  const seen = new Set<string>()
   const visit = (node: StoreTreeNode) => {
     if (node.children.length) {
       node.children.forEach(visit)
       return
     }
+    if (seen.has(node.store.id)) return
+    seen.add(node.store.id)
     const heading = node.path.slice(0, -1).join(' › ')
     if (needle && !node.path.join(' ').toLowerCase().includes(needle)) return
     const group = groups.get(heading) ?? { key: heading, heading, leaves: [] }

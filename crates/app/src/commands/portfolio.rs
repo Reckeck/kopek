@@ -77,17 +77,19 @@ pub async fn get_store_months(
     store_id: String,
     include_children: Option<bool>,
     months: Option<u32>,
+    currency: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Vec<StoreMonthRow>, IpcError> {
     let zone = current_zone(&app);
     with_vault(&state, |vault| {
-        Ok(store_months::store_months(
+        Ok(store_months::store_months_in(
             vault,
             &StoreId::from(store_id),
             include_children.unwrap_or(true),
             months.unwrap_or(6).clamp(1, 36),
             now_secs(),
             &zone,
+            currency.as_deref(),
         ))
     })
 }

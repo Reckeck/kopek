@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 
 import { useStoreTree } from '@/shared/api/queries'
 import { Money } from '@/entities/currency'
-import { StoreNodeSelect } from '@/entities/store'
+import { ComboStoreNodeSelect } from '@/entities/store'
 import { formatMoney, formatQuantity } from '@/shared/lib/format'
+import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { AdvancedFields } from '@/shared/ui/advanced-fields'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { FormDialog } from '@/shared/ui/form-dialog'
@@ -29,6 +30,13 @@ const { storeIds, targetMonths, avgMonths, makeGoal, goal, form, set, save } = u
   open,
 )
 
+/** The fund takes savings accounts only, each by its full path. */
+const accounts = computed(() =>
+  flattenStoreTree(tree.data.value ?? []).filter(
+    (node) => node.store.purpose === 'savings' || storeIds.value.includes(node.store.id),
+  ),
+)
+
 // money: plain — the hint under the field is a string prop of FormField
 const money = (amount: string, currency: string) => formatMoney(amount, { currency, decimals: 0 })
 /** `Monthly spending: 1,265 $ — averaged over 3 months`; the general advice until spending is known. */
@@ -44,7 +52,6 @@ const monthsHint = computed(() => {
 
 <template>
   <FormDialog overlay="emergency-fund"
-    cancel-variant="outline"
     v-model:open="open"
     :title="t('emergency.dialog.title')"
     form-id="emergency-fund-form"
@@ -64,13 +71,13 @@ const monthsHint = computed(() => {
       :error="form.error('accounts')"
       required
     >
-      <StoreNodeSelect
+      <ComboStoreNodeSelect
         id="emergency-accounts"
-        v-model:ids="storeIds"
-        :nodes="tree.data.value ?? []"
-        purpose="savings"
+        v-model="storeIds"
+        :nodes="accounts"
         multiple
         :placeholder="t('emergency.dialog.none')"
+        :empty-label="t('emergency.dialog.none')"
       />
     </FormField>
     <template v-if="goal">

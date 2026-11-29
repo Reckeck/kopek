@@ -16,16 +16,16 @@ import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { useSettingsStore } from '@/shared/store/settings'
 
-import { utilityInputOf } from '../lib/utility-fields'
+import { unitIssue, utilityInputOf } from '../lib/utility-fields'
 import { type MeterMode, useFormulaPreview, zoneKey } from '../meter-formula'
 import type { UtilityKindName, ZoneCount } from '../utility-edit.constants'
 import type { UtilityDialogProps } from '../utility-edit.types'
 import { lastReadings } from './last-readings'
 
 /**
- * Everything the item dialog holds (Wallets-3 · 14–17): the name and kind of
- * step 1, the fields of the kind on step 2, and the checks of the step on
- * screen. Editing skips step 1: the kind stays, the name sits on top of step 2.
+ * Everything the item sheet holds (boards 482971, 1029880): the name, the kind,
+ * the fields of the kind, whether it is on, and their checks. The sheet is one form; it fills itself as soon as it
+ * is open — also when it mounts open (a page opened at `?item=new`, Q89: it used to stay blank and refuse silently).
  */
 function setup(props: UtilityDialogProps, open: Ref<boolean>) {
   const { t, locale } = useI18n()
@@ -38,7 +38,6 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
   )
 
   const editing = computed(() => Boolean(props.item))
-  const step = ref<1 | 2>(1)
   const name = ref('')
   const kind = ref<UtilityKindName>('metered')
   const unit = ref('')
@@ -55,6 +54,8 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
   const storeId = ref('')
   const propertyId = ref('')
   const category = ref('utilities')
+  /** Whether the item is on; «Сделать неактивной» turns it off and saves. */
+  const active = ref(true)
 
   const zoneCount = computed<ZoneCount | null>(() =>
     zoneNames.value.length === 0
@@ -74,9 +75,15 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
   function fill(item: UtilityInput | null) {
     name.value = item?.name ?? ''
     const current = item?.kind ?? null
-    kind.value = !current || 'metered' in current ? 'metered' : 'static' in current ? 'static' : 'housing'
+    kind.value = !current
+      ? (props.kind ?? 'metered')
+      : 'metered' in current
+        ? 'metered'
+        : 'static' in current
+          ? 'static'
+          : 'housing'
     const meter = current && 'metered' in current ? current.metered : null
-    unit.value = meter?.unit ?? (item ? '' : t('utilityEdit.defaultUnit'))
+    unit.value = meter?.unit ?? ''
     tariff.value = meter?.tariff ?? ''
     formula.value = meter?.formula ?? ''
     meterMode.value = formula.value ? 'formula' : 'tariff'
@@ -89,28 +96,45 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
           : ''
     const rent = current && 'housing' in current ? current.housing : null
     deposit.value = rent?.deposit ?? ''
-    dueDay.value = rent ? String(rent.due_day) : ''
     automationId.value = rent?.automation_id ?? ''
-    currency.value = item?.currency ?? propertyCurrency.value
     storeId.value = item?.store_id ?? ''
     propertyId.value = item?.property_id || props.propertyId || properties.value[0]?.store.id || ''
-    category.value = item?.category ?? 'utilities'
+    // Q100b: a new rent starts on the home's pay day
+    dueDay.value = rent ? String(rent.due_day) : !item && kind.value === 'housing' ? homePayDay() : ''
+    category.value = item?.category ?? (kind.value === 'housing' ? 'rent_mortgage' : 'utilities')
+    active.value = item?.active ?? true
+    // Last: the default reads the property and the wallet just set.
+    currency.value = item?.currency ?? propertyCurrency.value
   }
-  watch(open, (isOpen) => {
-    if (!isOpen) return
-    step.value = props.item ? 2 : 1
-    fill(props.item ? utilityInputOf(props.item) : null)
-  })
-  /** A new item is in the money of the property's other items (Wallets-3 · 17), else the budget's. */
+  const homePayDay = () => {
+    const day = nodes.value.find((node) => node.store.id === propertyId.value)?.store.property?.utilities_pay_day
+    return day ? String(day) : ''
+  }
+  /** A new item is in the paying wallet's money (Q89: Cash in ฿ bills in ฿), else the property's, its other items', the budget's. */
   const items = useQuery({
     queryKey: ['utilities'],
     queryFn: () => call<UtilityItem[]>('list_utility_items'),
     enabled: open,
   })
-  const propertyCurrency = computed(
-    () =>
-      items.data.value?.find((entry) => entry.property_id === propertyId.value)?.currency ??
-      (settings.vault?.budget_currency || settings.baseCurrency),
+  const propertyCurrency = computed(() => {
+    const store = nodes.value.find((node) => node.store.id === propertyId.value)?.store
+    const wallet = nodes.value.find((node) => node.store.id === storeId.value)?.store
+    return (
+      wallet?.currency ||
+      store?.currency ||
+      store?.property?.currency ||
+      items.data.value?.find((entry) => entry.property_id === propertyId.value)?.currency ||
+      settings.vault?.budget_currency ||
+      settings.baseCurrency
+    )
+  })
+  // Also once the edited item arrives: a page opened at `?item=<id>` has the list still loading.
+  watch(
+    [open, () => props.item?.id],
+    ([isOpen]) => {
+      if (isOpen) fill(props.item ? utilityInputOf(props.item) : null)
+    },
+    { immediate: true },
   )
   watch([propertyCurrency, open], () => {
     if (open.value && !editing.value) currency.value = propertyCurrency.value
@@ -118,7 +142,6 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
   watch(kind, (next) => {
     if (editing.value) return
     category.value = next === 'housing' ? 'rent_mortgage' : 'utilities'
-    if (next === 'metered' && !unit.value) unit.value = t('utilityEdit.defaultUnit')
   })
 
   /** An edited meter checks its formula on its last real readings. */
@@ -126,7 +149,7 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
     // no placeholder: another item's readings must not check this one
     queryKey: computed(() => ['utility-trend', props.item?.id]),
     queryFn: () => call<UtilityTrend>('get_meter_trend', { itemId: props.item?.id }),
-    enabled: computed(() => open.value && Boolean(props.item) && kind.value === 'metered'),
+    enabled: computed(() => open.value && Boolean(props.item)),
   })
   const sample = computed(() => (props.item ? lastReadings(trend.data.value, zoneNames.value) : null))
   const preview = useFormulaPreview({ tariff, mode: meterMode, formula, zones: zoneNames, sample })
@@ -154,10 +177,10 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
     }
   })
 
-  /** The item as the form would save it; `active` is not on the form, an edited item keeps it. */
+  /** The item as the form would save it. */
   const currentInput = (): UtilityInput => ({
     name: name.value.trim(),
-    active: props.item?.active ?? true,
+    active: active.value,
     kind: utilityKind.value,
     currency: currency.value,
     property_id: propertyId.value,
@@ -192,12 +215,13 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
   const form = useFormValidation(
     () => {
       const first = { name: required(name.value), property: required(propertyId.value, 'pick') }
-      if (step.value === 1) return first
       const metered = kind.value === 'metered'
       const rent = kind.value === 'housing'
       return {
-        ...(editing.value ? first : {}),
-        unit: metered ? required(unit.value) : null,
+        ...first,
+        unit: metered
+          ? firstError(required(unit.value), unitIssue(unit.value) ? t('utilityEdit.unitIsNumber') : null)
+          : null,
         tariff: metered && meterMode.value === 'tariff' ? positiveAmount(tariff.value) : null,
         zones: metered ? zonesError.value : null,
         formula:
@@ -207,7 +231,7 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
         dueDay: rent ? firstError(required(dueDay.value), integerInRange(dueDay.value, 1, 31)) : null,
       }
     },
-    { resetOn: [open, step] },
+    { resetOn: open },
   )
 
   const propertyName = computed(
@@ -216,7 +240,6 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
 
   return {
     editing,
-    step,
     name,
     kind,
     unit,
@@ -234,6 +257,8 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
     storeId,
     propertyId,
     category,
+    active,
+    trend,
     sample,
     preview,
     utilityKind,

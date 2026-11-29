@@ -6,7 +6,7 @@ use crate::commands::app_settings;
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
 
-/// Save this device's autolock. The range is 5-60 minutes; the lock can only
+/// Save this device's autolock: on hide (0), 1 or 5-60 minutes; the lock can only
 /// be turned off while the device holds no exchange keys.
 #[tauri::command]
 pub async fn set_autolock(

@@ -1,3 +1,5 @@
+import { scheduleText } from '@/shared/lib/planning'
+
 type T = (key: string, values?: Record<string, unknown>) => string
 
 /**
@@ -14,9 +16,11 @@ export function automationLabel(
   const when =
     'monthly' in schedule
       ? t('utilityEdit.onDay', { day: schedule.monthly.day })
-      : 'weekly' in schedule
-        ? t('schedule.weeklyOn', { weekday: t(`schedule.weekday.${schedule.weekly.weekday}`) }).toLowerCase()
-        : t('schedule.everyNDays', { days: schedule.every_n_days.days }).toLowerCase()
+      : 'quarterly' in schedule
+        ? scheduleText(schedule, t).toLowerCase()
+        : 'weekly' in schedule
+          ? t('schedule.weeklyOn', { weekday: t(`schedule.weekday.${schedule.weekly.weekday}`) }).toLowerCase()
+          : t('schedule.everyNDays', { days: schedule.every_n_days.days }).toLowerCase()
   const head = `«${automation.name}» · ${when}`
   if (!('payment' in template)) return head
   const { store_id, to } = template.payment

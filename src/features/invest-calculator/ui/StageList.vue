@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus, X } from 'lucide-vue-next'
 
 import { AmountInput } from '@/shared/ui/amount-input'
 import { Button } from '@/shared/ui/button'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 
 import { FREQS, newStage } from '../model/calc-form'
 import type { InvestCalc } from '../model/use-invest-calc'
@@ -18,6 +19,8 @@ const props = defineProps<{ calc: InvestCalc }>()
 
 const { t } = useI18n()
 const form = props.calc.form
+const freqOptions = computed(() => FREQS.map((freq) => ({ value: freq, label: t(`invest.freqShort.${freq}`) })))
+const timingOptions = computed(() => (['start', 'end'] as const).map((timing) => ({ value: timing, label: t(`invest.timingShort.${timing}`) })))
 
 function addStage() {
   const last = form.stages.at(-1)
@@ -30,7 +33,7 @@ function addStage() {
   <fieldset class="grid gap-2" data-tour="calc-stages">
     <div class="flex items-center justify-between gap-2">
       <legend class="text-sm font-medium">{{ t('invest.stages') }}</legend>
-      <Button variant="link" size="sm" class="h-auto px-0 touch-hit-xl" @click="addStage">
+      <Button variant="link" size="sm" class="h-auto px-0 touch-hit-xl pointer-coarse:min-h-10" @click="addStage">
         <Plus class="size-3.5" />{{ t('invest.addStageShort') }}
       </Button>
     </div>
@@ -75,13 +78,8 @@ function addStage() {
       >
         <X class="size-4" />
       </Button>
-      <Select v-model="stage.freq" :aria-label="t('invest.freq')">
-        <SelectItem v-for="freq in FREQS" :key="freq" :value="freq">{{ t(`invest.freqShort.${freq}`) }}</SelectItem>
-      </Select>
-      <Select v-model="stage.timing" :aria-label="t('invest.timing')">
-        <SelectItem value="start">{{ t('invest.timingShort.start') }}</SelectItem>
-        <SelectItem value="end">{{ t('invest.timingShort.end') }}</SelectItem>
-      </Select>
+      <OptionPicker v-model="stage.freq" :title="t('invest.freq')" :aria-label="t('invest.freq')" :options="freqOptions" />
+      <OptionPicker v-model="stage.timing" :title="t('invest.timing')" :aria-label="t('invest.timing')" :options="timingOptions" />
     </div>
     <p v-if="props.calc.validation.error('stages')" class="text-xs text-destructive">{{ props.calc.validation.error('stages') }}</p>
   </fieldset>

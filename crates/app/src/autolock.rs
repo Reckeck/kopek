@@ -23,6 +23,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
+use mwt_usecases::appconfig::AUTOLOCK_ON_HIDE;
 use mwt_usecases::ipc_contract::security::AutolockSettings;
 use tauri::AppHandle;
 
@@ -36,6 +37,8 @@ mod windows;
 
 /// How often the idle and sleep checks run.
 const TICK: Duration = Duration::from_secs(5);
+/// After a focus loss, how long the window state takes to say "minimised".
+const HIDE_SETTLE: Duration = Duration::from_millis(300);
 /// Two ticks further apart than this mean the machine slept in between.
 const SLEEP_GAP: Duration = Duration::from_secs(60);
 
@@ -46,6 +49,8 @@ pub enum LockReason {
     Sleep,
     ScreenLock,
     Background,
+    /// «Сразу при сворачивании»: the window was minimised or hidden.
+    Hidden,
 }
 
 /// A reading of both clocks. The monotonic one can stop in sleep and the wall
@@ -95,6 +100,8 @@ pub struct TickInput<'a> {
     pub in_background: bool,
     /// Treat a long gap between ticks as a sleep (desktop).
     pub detect_sleep: bool,
+    /// Desktop: the main window is minimised or hidden (to the tray).
+    pub hidden: bool,
 }
 
 /// The idle timer and the sleep detector.
@@ -139,6 +146,9 @@ impl Watch {
         }
         if input.in_background || !input.settings.enabled {
             return None;
+        }
+        if input.settings.minutes == AUTOLOCK_ON_HIDE {
+            return input.hidden.then_some(LockReason::Hidden);
         }
         let limit = Duration::from_secs(u64::from(input.settings.minutes) * 60);
         let idle = self
@@ -356,11 +366,40 @@ pub fn spawn(app: AppHandle) {
                     settings: &settings,
                     in_background: IN_BACKGROUND.load(Ordering::SeqCst),
                     detect_sleep: cfg!(desktop),
+                    hidden: main_window_hidden(&app),
                 },
             );
             if let Some(reason) = reason {
                 lock(&app, reason);
             }
+        }
+    });
+}
+
+/// Desktop: the main window is minimised or hidden to the tray. Android has
+/// no such window state: there the background poll decides.
+pub fn main_window_hidden(app: &AppHandle) -> bool {
+    if cfg!(not(desktop)) {
+        return false;
+    }
+    app.get_webview_window("main").is_some_and(|window| {
+        window.is_minimized().unwrap_or(false) || !window.is_visible().unwrap_or(true)
+    })
+}
+
+/// The window lost focus: with «Сразу при сворачивании» a minimised or hidden
+/// window locks a moment later (the window state settles first) instead of on
+/// the next tick, off the UI thread because locking writes the vault.
+pub fn on_focus_lost(app: &AppHandle) {
+    let settings = app_settings::current_settings(app).autolock();
+    if !settings.enabled || settings.minutes != AUTOLOCK_ON_HIDE {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(HIDE_SETTLE).await;
+        if main_window_hidden(&app) && vault_open(&app) {
+            lock(&app, LockReason::Hidden);
         }
     });
 }
@@ -434,7 +473,53 @@ mod tests {
             settings,
             in_background: false,
             detect_sleep: false,
+            hidden: false,
         }
+    }
+
+    fn hidden(settings: &AutolockSettings) -> TickInput<'_> {
+        TickInput {
+            hidden: true,
+            ..input(settings)
+        }
+    }
+
+    #[test]
+    fn on_hide_locks_once_the_window_is_hidden() {
+        let clock = FakeClock::new();
+        let config = settings(true, 0);
+        let mut watch = opened(&clock, &config);
+        clock.advance(TICK);
+        assert_eq!(watch.tick(&clock, &input(&config)), None);
+        assert_eq!(
+            watch.tick(&clock, &hidden(&config)),
+            Some(LockReason::Hidden)
+        );
+    }
+
+    #[test]
+    fn on_hide_has_no_idle_timer() {
+        let clock = FakeClock::new();
+        let config = settings(true, 0);
+        let mut watch = opened(&clock, &config);
+        clock.advance(MINUTE * 600);
+        assert_eq!(watch.tick(&clock, &input(&config)), None);
+    }
+
+    #[test]
+    fn a_hidden_window_waits_for_the_minutes_and_an_off_lock_ignores_it() {
+        let clock = FakeClock::new();
+        let minutes = settings(true, 1);
+        let mut watch = opened(&clock, &minutes);
+        assert_eq!(watch.tick(&clock, &hidden(&minutes)), None);
+        clock.advance(MINUTE);
+        assert_eq!(
+            watch.tick(&clock, &hidden(&minutes)),
+            Some(LockReason::Idle)
+        );
+        let off = settings(false, 0);
+        let mut watch = opened(&clock, &off);
+        assert_eq!(watch.tick(&clock, &hidden(&off)), None);
     }
 
     fn with_sleep_detection(settings: &AutolockSettings) -> TickInput<'_> {

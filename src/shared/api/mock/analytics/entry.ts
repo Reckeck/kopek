@@ -3,7 +3,7 @@
 import { txKind, txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockNotices } from '../demo'
 import { upcoming } from '../planning/budget-calc'
-import { flows, meta, money, monthsOf } from './flows'
+import { flows, inReportTerms, meta, money, monthsOf } from './flows'
 import type { AnalyticsMockContext } from './flows'
 import { mockInsights } from './overview'
 import { cashflow, categories, networth, yearReport } from './reports'
@@ -20,11 +20,11 @@ function bareReport(kind: ReportKind, filter: ReportFilter, ctx: AnalyticsMockCo
   const months = monthsOf(filter, kind)
   switch (kind) {
     case 'cashflow':
-      return { cashflow: cashflow(ctx, months, filter) }
+      return { cashflow: cashflow(inReportTerms(ctx, filter), months, filter) }
     case 'year':
       return { year: yearReport(ctx, months, filter) }
     case 'categories':
-      return { categories: categories(ctx, months, filter) }
+      return { categories: categories(inReportTerms(ctx, filter), months, filter) }
     case 'networth':
       return { networth: networth(ctx, months, filter) }
     case 'stores':
@@ -147,7 +147,8 @@ export function mockCalendar(month: string, ctx: AnalyticsMockContext): Calendar
       if (date === today && perDay !== null) anchor = { index, rest: left, share: perDay }
     }
     const ofDayTxs = ctx.transactions
-      .filter((tx) => txMeta(tx).timestamp.slice(0, 10) === date)
+      // Like the backend: the day of the local calendar, the one `list_transactions` cuts by.
+      .filter((tx) => localDate(txMeta(tx).timestamp) === date)
       .sort((left, right) => txMeta(left).timestamp.localeCompare(txMeta(right).timestamp))
     const lead = ofDay.filter((flow) => flow.key).sort((left, right) => right.value - left.value)[0]
     return {
@@ -165,6 +166,7 @@ export function mockCalendar(month: string, ctx: AnalyticsMockContext): Calendar
       notices: mockNotices
         .filter((record) => localDate(record.at) === date)
         .map(({ key, category, title, at, link }) => ({ key, category, title, at, link })),
+      shared: [],
     }
   })
   const coming = upcoming(62).filter((item) => item.date.startsWith(month))

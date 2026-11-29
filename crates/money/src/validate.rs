@@ -25,6 +25,9 @@ use mwt_model::{VaultDoc, iso_to_millis};
 /// time zones and a clock that runs a little fast.
 const MAX_FUTURE_MS: i64 = 24 * 60 * 60 * 1000;
 
+/// The bookkeeping category of an account's opening balance (not income).
+const OPENING_CATEGORY: &str = "opening_balance";
+
 fn invalid(message: impl Into<String>) -> Error {
     Error::InvalidInput(message.into())
 }
@@ -45,6 +48,14 @@ pub fn normalize_categories(tx: &mut Transaction) {
         *raw = raw.trim().to_lowercase();
     }
     categories.retain(|key| !key.is_empty() && seen.insert(key.clone()));
+}
+
+/// A parent next to its own subcategory is stored as the subcategory only
+/// (spec «Subcategories»: `[groceries, water]` → `[water]`).
+pub fn fold_parent_categories(doc: &VaultDoc, tx: &mut Transaction) {
+    let tree = mwt_model::CategoryTree::new(&doc.categories);
+    let folded = tree.fold(&tx.meta().categories);
+    tx.meta_mut().categories = folded;
 }
 
 /// Fill empty categories from the first matching active rule (plan §8.1):
@@ -98,6 +109,17 @@ pub fn refuse_engine_wallet(store: &Store) -> Result<()> {
         return Err(invalid(
             "this wallet is read by the crypto module and takes no hand-made operations",
         ));
+    }
+    Ok(())
+}
+
+/// V17: a parent switched to a group of its sub-accounts (`Store::group_only`)
+/// takes no operation on itself, whichever way it is reached: its money lives
+/// only in the sub-accounts, so an entry here would bring back the «Основной»
+/// balance the owner switched off.
+pub fn refuse_group_only(store: &Store) -> Result<()> {
+    if store.group_only {
+        return Err(Error::WalletRule(WalletRule::GroupOnly));
     }
     Ok(())
 }
@@ -267,6 +289,15 @@ fn check_parts(income: &TopupTx, now_ms: i64) -> Result<()> {
     Ok(())
 }
 
+/// A purchase of property from a wallet (Q94): an exchange whose receiving
+/// side is the property; a property never gives money in one.
+fn buys_property(tx: &Transaction, store: &Store) -> bool {
+    store.kind == StoreKind::Property
+        && matches!(tx, Transaction::Convert(inner)
+            if inner.to.account.store_id() == Some(store.id.as_str())
+                && inner.from.account.store_id() != Some(store.id.as_str()))
+}
+
 /// Plan §4.5, V1–V14 (V13 — negative balances — is a warning, not an error),
 /// with V11 measured from `now_ms`: the caller owns the clock. The hash shape
 /// check (V14) needs `txinfo`, a sibling group, so the scenario adds it.
@@ -277,7 +308,8 @@ pub fn validate_transaction_at(doc: &VaultDoc, tx: &Transaction, now_ms: i64) ->
     for id in store_sides(tx) {
         let store = live_store(doc, id)?;
         refuse_engine_wallet(store)?;
-        if !allowed_kinds(store.kind).contains(&kind) {
+        refuse_group_only(store)?;
+        if !allowed_kinds(store.kind).contains(&kind) && !buys_property(tx, store) {
             return Err(invalid(format!(
                 "a {} is not possible on this kind of wallet",
                 kind.tag()
@@ -287,7 +319,9 @@ pub fn validate_transaction_at(doc: &VaultDoc, tx: &Transaction, now_ms: i64) ->
     if let Transaction::AssetSell(inner) = tx
         && let Some(target) = &inner.proceeds_to
     {
-        refuse_engine_wallet(live_store(doc, target)?)?;
+        let proceeds = live_store(doc, target)?;
+        refuse_engine_wallet(proceeds)?;
+        refuse_group_only(proceeds)?;
     }
 
     // V3: what each kind of store may hold.
@@ -430,7 +464,43 @@ pub fn validate_transaction_at(doc: &VaultDoc, tx: &Transaction, now_ms: i64) ->
         }
     }
 
+    check_deposit_window(doc, tx)?;
     check_meta(doc, tx, now_ms)
+}
+
+/// Q99: a term deposit takes money in only until its top-up window closes
+/// (`DepositTerms::topup_until`), dated by the operation (or its part). Booked
+/// interest and the opening balance are not money put in, so they pass; money
+/// going out (the payout) is never limited.
+fn check_deposit_window(doc: &VaultDoc, tx: &Transaction) -> Result<()> {
+    let categories = &tx.meta().categories;
+    let bookkeeping = matches!(tx, Transaction::Topup(_))
+        && categories.iter().any(|category| {
+            category == crate::interest::INTEREST_CATEGORY || category == OPENING_CATEGORY
+        });
+    if bookkeeping {
+        return Ok(());
+    }
+    for leg in tx.legs() {
+        if leg.role != LegRole::Principal || !leg.amount.is_positive() {
+            continue;
+        }
+        let Some(store) = doc.stores.iter().find(|store| store.id == leg.store_id) else {
+            continue;
+        };
+        let Some(until) = store.deposit.as_ref().and_then(|terms| terms.topup_until()) else {
+            continue;
+        };
+        let stamp = leg.timestamp.as_deref().unwrap_or(&tx.meta().timestamp);
+        let day = stamp.get(..10).unwrap_or(stamp);
+        if day > until.as_str() {
+            return Err(Error::DepositTopupClosed {
+                store: store.name.clone(),
+                until,
+            });
+        }
+    }
+    Ok(())
 }
 
 /// V11 — a date of an operation or of one of its parts: valid RFC3339 and at

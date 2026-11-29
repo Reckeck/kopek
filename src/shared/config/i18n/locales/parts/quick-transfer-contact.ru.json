@@ -1,0 +1,12 @@
+{
+  "quickAdd.sideWallets": "Мои счета",
+  "quickAdd.sidePeople": "Люди и компании",
+  "whatsNew.transferContact.title": "Перевод человеку или компании",
+  "whatsNew.transferContact.pick": "В переводе «Откуда» и «Куда» — один список: «Мои счета» и «Люди и компании». Выбранный контакт делает перевод переводом ему или от него.",
+  "whatsNew.transferContact.create": "«+ Новый контакт» прямо в списке: имя, «Человек» или «Компания / ИП» — и он сразу встаёт в перевод.",
+  "whatsNew.transferContact.debt": "С контактом в «Ещё» по-прежнему есть «В долг — вернётся позже».",
+  "quickAdd.payeeTextRow": "Кому, текстом",
+  "quickAdd.payeeTextHint": "Как в чеке",
+  "quickAdd.payerTextRow": "От кого, текстом",
+  "quickAdd.sideSearch": "Поиск счёта, человека или компании"
+}

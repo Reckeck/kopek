@@ -1,157 +1,100 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
-import { useQuery } from '@tanstack/vue-query'
-import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
-import { Money } from '@/entities/currency'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { Pencil, Plus } from 'lucide-vue-next'
 
-import { BudgetDeleteDialog, BudgetDialog } from '@/features/budget-edit'
-import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
-import { ListHeader } from '@/shared/ui/list-header'
-import { Card } from '@/shared/ui/card'
-import { EmptyState } from '@/shared/ui/empty-state'
-import { EntityLink } from '@/shared/ui/entity-link'
-import { call } from '@/shared/api/ipc'
-import { categoryKeyLabel } from '@/shared/lib/categories'
-import { useFocusRow } from '@/shared/lib/use-focus-row'
-import { drillTo, localDay } from '@/shared/lib/drill'
+import { BudgetDialog, LimitEditor } from '@/features/budget-edit'
 import { budgetEntity } from '@/shared/lib/entity-link'
-import { flattenStoreTree } from '@/shared/lib/store-tree'
-import { useCategories, useStoreTree } from '@/shared/api/queries'
-import { ProgressBar } from '@/shared/ui/progress-bar'
+import { useFocusRow } from '@/shared/lib/use-focus-row'
+import { Button, buttonVariants } from '@/shared/ui/button'
+import { EmptyState } from '@/shared/ui/empty-state'
+import { EntityMenu } from '@/shared/ui/entity-menu'
+import { SectionState } from '@/shared/ui/section-state'
+
+import { newLimitRequest, withoutNewLimit } from './lib/new-limit-link'
+import { useBudgetRows } from './model/use-budget-rows'
+import BudgetRow from './ui/BudgetRow.vue'
+
+/**
+ * The limits as rows of «Лимиты на месяц» (board 439865), meant for a flush card that brings its own head.
+ * With `editable` a row opens the limit's editor (where it is also deleted) and `openNew` the new-limit dialog.
+ */
+const props = withDefaults(defineProps<{ editable?: boolean }>(), { editable: false })
 
 const { t } = useI18n()
-
-const budgets = useQuery({ queryKey: ['budgets'], queryFn: () => call<Budget[]>('list_budgets') })
-const statuses = useQuery({ queryKey: ['budget-status'], queryFn: () => call<BudgetStatus[]>('get_budget_status') })
-useFocusRow(() => budgets.isSuccess.value && statuses.isSuccess.value)
-const categories = useCategories()
-const tree = useStoreTree()
-
-function targetText(target: BudgetTarget): string {
-  if (target === 'total') return t('budget.targetKind.total')
-  if ('category' in target) return categoryKeyLabel(target.category, categories.data.value, t)
-  const id = target.store.store_ids[0] ?? ''
-  return flattenStoreTree(tree.data.value ?? []).find((node) => node.store.id === id)?.path.join(' › ') ?? id
-}
-
-/** Each budget with its status, matched once per list rather than per read. */
-const rows = computed(() => {
-  const byId = new Map((statuses.data.value ?? []).map((status) => [status.budget.id, status]))
-  return (budgets.data.value ?? []).map((budget) => ({ budget, status: byId.get(budget.id) ?? null }))
-})
-/** The operations the spent figure is made of: the budget's period, category or wallets. */
-function spentOf(status: BudgetStatus) {
-  const target = status.budget.target
-  return drillTo({
-    from: localDay(status.period_start),
-    to: localDay(status.period_end, true),
-    kinds: ['payment'],
-    category: typeof target === 'object' && 'category' in target ? target.category : undefined,
-    storeIds: typeof target === 'object' && 'store' in target ? target.store.store_ids : undefined,
-  })
-}
-
-const usedPct = (status: BudgetStatus | null) => Math.min(100, Math.round(Number(status?.used ?? 0) * 100))
+const { rows, ready, loading, error, empty, refetch } = useBudgetRows()
+useFocusRow(ready)
 
 const dialogOpen = ref(false)
+/** A category's limit, new or stored, opens the keypad editor (boards 527781, 993833); the rest the generic form. */
+const limitOpen = ref(false)
 const editing = ref<Budget | null>(null)
+const presetCategory = ref('')
+const isCategory = (budget: Budget) => typeof budget.target === 'object' && 'category' in budget.target
 function openNew() {
   editing.value = null
+  presetCategory.value = ''
   dialogOpen.value = true
 }
 function openEdit(budget: Budget) {
   editing.value = budget
-  dialogOpen.value = true
+  if (isCategory(budget)) limitOpen.value = true
+  else dialogOpen.value = true
 }
 
-const deleting = ref<{ budget: Budget; name: string } | null>(null)
-const deleteOpen = ref(false)
-function askDelete(budget: Budget) {
-  deleting.value = { budget, name: targetText(budget.target) }
-  deleteOpen.value = true
-}
+/** `?new=limit&category=` (the palette, the spent glance) opens the new-limit dialog, then leaves the address. */
+const route = useRoute()
+const router = useRouter()
+watch(
+  () => route.query,
+  (query) => {
+    const request = props.editable ? newLimitRequest(query) : null
+    if (!request) return
+    editing.value = null
+    presetCategory.value = request.category
+    if (request.category) limitOpen.value = true
+    else dialogOpen.value = true
+    void router.replace({ query: withoutNewLimit(query) })
+  },
+  { immediate: true },
+)
 
-const empty = computed(() => budgets.isSuccess.value && !budgets.data.value?.length)
+/** `formOpen`: whether the limit's editor is up (a holder that opened only for it closes with it). */
+const formOpen = computed(() => dialogOpen.value || limitOpen.value)
+defineExpose({ openNew, formOpen })
+/** The right click on a limit: «Изменить лимит» where the list edits, then the limit's card actions. */
+const ownActions = (budget: Budget) =>
+  props.editable ? [{ id: 'edit', label: t('budget.edit'), icon: Pencil, run: () => openEdit(budget) }] : []
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-4">
-    <ListHeader :intro="t('budget.intro')" :action-label="t('budget.new')" :hide-action="empty" @action="openNew" />
-
-    <EmptyState v-if="empty" compact :title="t('budget.empty')">
-      <Button @click="openNew"><Plus class="size-4" />{{ t('budget.new') }}</Button>
-    </EmptyState>
-
-    <div class="grid grid-cols-1 gap-4 @wide:grid-cols-2">
-      <Card v-for="{ budget, status } in rows" :key="budget.id" :data-focus-row="budget.id">
-        <div class="grid gap-3">
-          <div class="flex items-start justify-between gap-2">
-            <div class="grid min-w-0 gap-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <p class="min-w-0 truncate font-medium">
-                  <EntityLink :target="budgetEntity(budget)" :label="targetText(budget.target)" plain />
-                </p>
-                <Badge variant="outline">{{ t(`budget.periodKind.${budget.period}`) }}</Badge>
-                <Badge v-if="!budget.active" variant="outline">{{ t('budget.paused') }}</Badge>
-              </div>
-              <p class="text-sm tabular-nums text-muted-foreground">
-                <RouterLink v-if="status" :to="spentOf(status)" class="hover:underline" data-tour="budget-spent">
-                  <Money :amount="status.spent" :currency="budget.currency" />
-                </RouterLink>
-                <Money v-else amount="0" :currency="budget.currency" />
-                /
-                <Money :amount="budget.limit" :currency="budget.currency" />
-              </p>
-            </div>
-            <div class="flex shrink-0 items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="text-muted-foreground"
-                :title="t('budget.edit')"
-                :aria-label="t('budget.edit')"
-                @click="openEdit(budget)"
-              >
-                <Pencil class="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="text-destructive"
-                :title="t('budget.delete')"
-                :aria-label="t('budget.delete')"
-                @click="askDelete(budget)"
-              >
-                <Trash2 class="size-4" />
-              </Button>
-            </div>
-          </div>
-          <div v-if="budget.active" class="grid gap-1">
-            <ProgressBar
-              :value="usedPct(status)"
-              :tone="Number(status?.remaining ?? 1) < 0 ? 'destructive' : 'primary'"
-              :label="targetText(budget.target)"
-            />
-            <p
-              class="text-xs tabular-nums"
-              :class="Number(status?.remaining ?? 0) < 0 ? 'text-destructive' : 'text-muted-foreground'"
-            >
-              <i18n-t v-if="Number(status?.remaining ?? 0) < 0" keypath="budget.over">
-                <template #amount><Money :amount="String(-Number(status?.remaining))" :currency="budget.currency" /></template>
-              </i18n-t>
-              <i18n-t v-else keypath="budget.left">
-                <template #amount><Money :amount="status?.remaining ?? budget.limit" :currency="budget.currency" /></template>
-              </i18n-t>
-            </p>
-          </div>
-        </div>
-      </Card>
+  <SectionState :loading="loading" :error="error" skeleton="list" compact @retry="refetch()">
+    <div v-if="empty" class="px-4 pb-4">
+      <EmptyState compact :title="t('budget.empty')">
+        <Button v-if="props.editable" data-budget-new @click="openNew"><Plus class="size-4" />{{ t('budget.new') }}</Button>
+        <RouterLink v-else :to="{ name: 'money', query: { new: 'limit' } }" :class="buttonVariants({ variant: 'outline' })">{{ t('budget.setUp') }}</RouterLink>
+      </EmptyState>
     </div>
-
-    <BudgetDialog v-model:open="dialogOpen" :budget="editing" />
-    <BudgetDeleteDialog v-model:open="deleteOpen" :budget="deleting?.budget ?? null" :name="deleting?.name ?? ''" />
-  </div>
+    <div v-else class="divide-y divide-border">
+      <EntityMenu
+        v-for="row in rows"
+        :key="row.budget.id"
+        :target="budgetEntity(row.budget)"
+        :title="row.name"
+        :actions="ownActions(row.budget)"
+      >
+      <BudgetRow
+        :budget="row.budget"
+        :status="row.status"
+        :name="row.name"
+        @edit="props.editable && openEdit(row.budget)"
+      />
+      </EntityMenu>
+    </div>
+  </SectionState>
+  <template v-if="props.editable">
+    <BudgetDialog v-model:open="dialogOpen" :budget="editing" :category="presetCategory" />
+    <LimitEditor v-model:open="limitOpen" :budget="editing" :category="presetCategory" />
+  </template>
 </template>

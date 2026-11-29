@@ -46,7 +46,7 @@ const payments = computed(() => glancePayments(glance.payments.value, { side: co
 
 function setLimit() {
   open.value = false
-  void router.push({ name: 'money-plan', query: { new: 'limit' } })
+  void router.push({ name: 'money', query: { new: 'limit' } })
 }
 </script>
 

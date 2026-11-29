@@ -7,6 +7,7 @@ import { ChevronDown } from 'lucide-vue-next'
 import { ActionSheet } from '@/shared/ui/action-menu'
 import { DropdownMenu } from '@/shared/ui/dropdown-menu'
 import { MENU_ITEM_CLASS } from '@/shared/ui/context-menu'
+import { SEGMENT_CLASS, SEGMENT_LIST_CLASS, TAB_CLASS, TAB_LIST_CLASS } from '@/shared/ui/tabs'
 import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
 
@@ -17,7 +18,9 @@ import type { RouteTabsProps } from './route-tabs.types'
  * previous tab. On a narrow screen the strip scrolls sideways and keeps the
  * active tab in view. Rare tabs wait behind «More ▾».
  */
-const props = withDefaults(defineProps<RouteTabsProps>(), { keepQuery: false, more: () => [], moreLabel: '' })
+const props = withDefaults(defineProps<RouteTabsProps>(), { keepQuery: false, more: () => [], moreLabel: '', look: 'pill' })
+const TAB = computed(() => (props.look === 'segmented' ? SEGMENT_CLASS : TAB_CLASS))
+const LIST = computed(() => (props.look === 'segmented' ? SEGMENT_LIST_CLASS : TAB_LIST_CLASS))
 
 const route = useRoute()
 const router = useRouter()
@@ -53,14 +56,12 @@ watch(
   { immediate: true },
 )
 
-const TAB =
-  'flex h-[1.875rem] shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm'
 </script>
 
 <template>
   <TabsRoot :model-value="current" activation-mode="manual" @update:model-value="(value) => open(String(value))">
-    <TabsList ref="list" class="scrollbar-none inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[0.625rem] bg-muted p-[3px]">
-      <TabsTrigger v-for="tab in props.tabs" :key="tab.name" :value="tab.name" :class="TAB">
+    <TabsList ref="list" :class="LIST">
+      <TabsTrigger v-for="tab in props.tabs" :key="tab.name" :value="tab.name" :class="TAB" :aria-current="tab.name === current ? 'page' : undefined">
         {{ tab.label }}
       </TabsTrigger>
       <button
@@ -76,7 +77,7 @@ const TAB =
         {{ openMore?.label ?? props.moreLabel }}
         <ChevronDown class="size-3.5" aria-hidden="true" />
       </button>
-      <DropdownMenu v-else-if="props.more.length" align="start">
+      <DropdownMenu v-else-if="props.more.length">
         <template #trigger>
           <button
             type="button"

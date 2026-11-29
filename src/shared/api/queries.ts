@@ -1,6 +1,9 @@
 import { computed, type MaybeRefOrGetter, toRef, toValue } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
+import { setCategoryLooks } from '@/shared/lib/category-look'
+import { registerStoreTreePrograms } from '@/shared/lib/loyalty-programs'
+import { registerStoreTreeColors } from '@/shared/lib/store-tint'
 import { STORE_TREE_QUERY_KEY } from '@/shared/lib/store-tree'
 
 import { call } from './ipc'
@@ -14,7 +17,12 @@ import { call } from './ipc'
 export const useStoreTree = (enabled: MaybeRefOrGetter<boolean> = true) =>
   useQuery({
     queryKey: STORE_TREE_QUERY_KEY,
-    queryFn: () => call<StoreTreeNode[]>('get_store_tree'),
+    queryFn: async () => {
+      const tree = await call<StoreTreeNode[]>('get_store_tree')
+      registerStoreTreePrograms(tree)
+      registerStoreTreeColors(tree)
+      return tree
+    },
     enabled: toRef(enabled),
   })
 
@@ -50,7 +58,16 @@ export const useContactSummaries = (enabled: MaybeRefOrGetter<boolean> = true) =
   })
 
 export const useCategories = (enabled: MaybeRefOrGetter<boolean> = true) =>
-  useQuery({ queryKey: ['categories'], queryFn: () => call<Category[]>('list_categories'), enabled: toRef(enabled) })
+  useQuery({
+    queryKey: ['categories'],
+    // The user's icons and colours reach every `categoryIcon(key)` through the registry this fills.
+    queryFn: async () => {
+      const categories = await call<Category[]>('list_categories')
+      setCategoryLooks(categories)
+      return categories
+    },
+    enabled: toRef(enabled),
+  })
 
 /** Which operations belong to which property (`tx_property_links`); every saved operation refreshes it. */
 export const TX_PROPERTY_LINKS_KEY = ['tx-property-links']

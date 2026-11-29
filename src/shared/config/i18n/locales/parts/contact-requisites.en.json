@@ -1,0 +1,6 @@
+{
+  "errors.REQUISITE_FORMAT": "The requisite has the wrong format for this country",
+  "errors.REQUISITE_CHECKSUM": "The control digits of the requisite do not match: check the number",
+  "errors.REQUISITE_MISMATCH": "The requisite does not agree with the others: for example a KPP of a sole trader or another country's VAT ID",
+  "errors.REQUISITE_DATE": "The «valid from» date is before the current requisites or is not YYYY-MM-DD"
+}

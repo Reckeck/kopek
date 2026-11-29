@@ -33,8 +33,7 @@ const topup = computed(() => calculator.value?.exchange === false)
     </form>
 
     <template #footer>
-      <Button variant="outline" class="max-sm:hidden" @click="open = false">{{ t('actions.close') }}</Button>
-      <Button type="submit" form="plan-calculator-form" class="max-sm:w-full" data-trade-calc-apply>
+      <Button type="submit" form="plan-calculator-form" data-trade-calc-apply>
         {{ t(topup ? 'calc.applyTopup' : 'calc.apply') }}
       </Button>
     </template>

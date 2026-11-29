@@ -72,6 +72,16 @@ pub enum Locale {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AppSettings {
     pub theme: Theme,
+    /// Colour theme picked for this device (any mode); `None` = the default.
+    /// Device-only: never part of the vault doc.
+    #[serde(default)]
+    pub theme_id: Option<String>,
+    /// Theme used while the resolved mode is light; `None` = follow `theme_id`.
+    #[serde(default)]
+    pub theme_light_id: Option<String>,
+    /// Theme used while the resolved mode is dark; `None` = follow `theme_id`.
+    #[serde(default)]
+    pub theme_dark_id: Option<String>,
     pub locale: Locale,
     /// ISO 4217 code the whole portfolio is valued in (e.g. `usd`, `rub`).
     pub base_currency: String,
@@ -182,6 +192,18 @@ pub struct AppSettings {
 pub const AUTOLOCK_MIN_MINUTES: u32 = 5;
 pub const AUTOLOCK_MAX_MINUTES: u32 = 60;
 pub const AUTOLOCK_DEFAULT_MINUTES: u32 = 15;
+/// «Сразу при сворачивании»: no idle timer, the vault locks once the window
+/// is minimised or hidden (on Android, once the app leaves the screen).
+pub const AUTOLOCK_ON_HIDE: u32 = 0;
+/// «Через 1 минуту»: the one choice under the 5-60 range.
+pub const AUTOLOCK_ONE_MINUTE: u32 = 1;
+
+/// Whether `minutes` is a choice the autolock takes: on hide, one minute, or 5-60.
+pub fn autolock_minutes_allowed(minutes: u32) -> bool {
+    minutes == AUTOLOCK_ON_HIDE
+        || minutes == AUTOLOCK_ONE_MINUTE
+        || (AUTOLOCK_MIN_MINUTES..=AUTOLOCK_MAX_MINUTES).contains(&minutes)
+}
 
 /// What a device that never chose gets: on, after 15 minutes.
 pub fn default_autolock() -> AutolockSettings {
@@ -191,16 +213,17 @@ pub fn default_autolock() -> AutolockSettings {
     }
 }
 
-/// Check what the user asked for. The minutes stay inside 5-60 even when the
-/// lock is off (the field keeps its place); turning it off is allowed only
-/// while the device holds no exchange keys.
+/// Check what the user asked for. The minutes stay a known choice (on hide,
+/// 1, or 5-60) even when the lock is off (the field keeps its place); turning
+/// it off is allowed only while the device holds no exchange keys.
 pub fn validate_autolock(
     input: &AutolockSettings,
     has_device_keys: bool,
 ) -> Result<AutolockSettings> {
-    if !(AUTOLOCK_MIN_MINUTES..=AUTOLOCK_MAX_MINUTES).contains(&input.minutes) {
+    if !autolock_minutes_allowed(input.minutes) {
         return Err(Error::InvalidInput(format!(
-            "autolock minutes must be {AUTOLOCK_MIN_MINUTES}-{AUTOLOCK_MAX_MINUTES}"
+            "autolock minutes must be {AUTOLOCK_ON_HIDE} (on hide), {AUTOLOCK_ONE_MINUTE} or \
+             {AUTOLOCK_MIN_MINUTES}-{AUTOLOCK_MAX_MINUTES}"
         )));
     }
     if !input.enabled && has_device_keys {
@@ -323,6 +346,14 @@ fn parse_inflation<'pair>(
     (rates, dropped)
 }
 
+/// Set (trimmed) or, for an empty string, clear one theme id; `None` = untouched.
+fn apply_theme_id(field: &mut Option<String>, patch: &Option<String>) {
+    if let Some(id) = patch {
+        let id = id.trim();
+        *field = (!id.is_empty()).then(|| id.to_string());
+    }
+}
+
 fn chosen_before_the_field() -> bool {
     true
 }
@@ -335,6 +366,9 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: Theme::Auto,
+            theme_id: None,
+            theme_light_id: None,
+            theme_dark_id: None,
             locale: Locale::Auto,
             base_currency: DEFAULT_BASE_CURRENCY.into(),
             base_currency_chosen: false,
@@ -408,6 +442,9 @@ impl AppSettings {
         if let Some(theme) = patch.theme {
             self.theme = theme;
         }
+        apply_theme_id(&mut self.theme_id, &patch.theme_id);
+        apply_theme_id(&mut self.theme_light_id, &patch.theme_light_id);
+        apply_theme_id(&mut self.theme_dark_id, &patch.theme_dark_id);
         if let Some(locale) = patch.locale {
             self.locale = locale;
         }
@@ -600,6 +637,13 @@ fn is_ticker(code: &str) -> bool {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UpdateAppSettingsInput {
     pub theme: Option<Theme>,
+    /// Theme ids: an empty string clears the choice.
+    #[serde(default)]
+    pub theme_id: Option<String>,
+    #[serde(default)]
+    pub theme_light_id: Option<String>,
+    #[serde(default)]
+    pub theme_dark_id: Option<String>,
     pub locale: Option<Locale>,
     pub base_currency: Option<String>,
     /// Marks the base currency as picked without changing it.
@@ -974,6 +1018,48 @@ mod tests {
     }
 
     #[test]
+    fn theme_ids_load_from_old_files_set_clear_and_round_trip() {
+        let old: AppSettings =
+            serde_json::from_str(r#"{"theme":"dark","locale":"auto","base_currency":"rub"}"#)
+                .expect("settings from before the fields");
+        assert_eq!(old.theme, Theme::Dark);
+        assert_eq!(old.theme_id, None);
+        assert_eq!(old.theme_light_id, None);
+        assert_eq!(old.theme_dark_id, None);
+
+        let mut settings = old;
+        settings.apply(&UpdateAppSettingsInput {
+            theme_id: Some("nord".into()),
+            theme_light_id: Some("paper".into()),
+            theme_dark_id: Some("ink".into()),
+            ..Default::default()
+        });
+        let json = serde_json::to_string(&settings).expect("serialize");
+        let back: AppSettings = serde_json::from_str(&json).expect("parse");
+        assert_eq!(back, settings);
+        assert_eq!(back.theme_id.as_deref(), Some("nord"));
+        assert_eq!(back.theme_light_id.as_deref(), Some("paper"));
+        assert_eq!(back.theme_dark_id.as_deref(), Some("ink"));
+
+        settings.apply(&UpdateAppSettingsInput {
+            theme_light_id: Some(String::new()),
+            ..Default::default()
+        });
+        assert_eq!(settings.theme_light_id, None);
+        assert_eq!(settings.theme_id.as_deref(), Some("nord"));
+        assert_eq!(settings.theme_dark_id.as_deref(), Some("ink"));
+    }
+
+    #[test]
+    fn theme_ids_are_not_part_of_the_vault_settings() {
+        let vault = serde_json::to_value(crate::vault::Settings::default()).expect("serialize");
+        let object = vault.as_object().expect("settings is an object");
+        for key in ["theme", "theme_id", "theme_light_id", "theme_dark_id"] {
+            assert!(!object.contains_key(key), "{key} must stay device-only");
+        }
+    }
+
+    #[test]
     fn defaults_are_sane() {
         let settings = AppSettings::default();
         assert_eq!(settings.base(), DEFAULT_BASE_CURRENCY);
@@ -1112,6 +1198,9 @@ mod tests {
         let dir = temp_dir("roundtrip");
         let settings = AppSettings {
             theme: Theme::Light,
+            theme_id: Some("nord".into()),
+            theme_light_id: Some("paper".into()),
+            theme_dark_id: None,
             locale: Locale::Ru,
             base_currency: "eur".into(),
             base_currency_chosen: true,
@@ -1175,11 +1264,11 @@ mod tests {
     }
 
     #[test]
-    fn autolock_range_is_five_to_sixty_minutes() {
-        for minutes in [0, 4, 61, 90] {
+    fn autolock_takes_on_hide_one_minute_or_five_to_sixty() {
+        for minutes in [2, 4, 61, 90] {
             assert!(validate_autolock(&autolock_of(true, minutes), false).is_err());
         }
-        for minutes in [5, 15, 60] {
+        for minutes in [AUTOLOCK_ON_HIDE, 1, 5, 15, 60] {
             assert_eq!(
                 validate_autolock(&autolock_of(true, minutes), false).expect("in range"),
                 autolock_of(true, minutes)

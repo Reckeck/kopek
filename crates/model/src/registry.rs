@@ -297,10 +297,13 @@ pub const SETTINGS_SCOPE: &[(&str, Scope)] = &[
     ("crypto_raise_pending", Scope::Device),
     ("manual_income", Scope::Group),
     ("manual_expenses", Scope::Group),
+    ("forecast_floor", Scope::Group),
     ("categories_rev", Scope::Group),
     ("freedom_rate", Scope::Group),
     ("carry_since", Scope::Group),
     ("onboarding_checklist_hidden", Scope::Group),
+    // The crypto module switched off: the household's choice, every device hides it.
+    ("crypto_module_off", Scope::Group),
     ("schedule_timezone", Scope::Group),
     // Which one-time fixups ran: the vault's, so a second device does not repeat them.
     ("migrations_done", Scope::Group),

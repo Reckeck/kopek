@@ -1,35 +1,41 @@
 <script setup lang="ts">
 // check-ui-ignore router-key: keyed by the page record and its params, not by the path
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, onScopeDispose, ref, useTemplateRef } from 'vue'
 import { useEventListener } from '@vueuse/core'
+import { useQuery } from '@tanstack/vue-query'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
-import { ContactEditDialog, useContactCreation } from '@/features/contact-edit'
 import { EnrichmentConsentDialog } from '@/features/enrichment-consent'
 import { ConverterDialog } from '@/features/currency-convert'
+import { ReconcileEditHost } from '@/features/transaction-create'
 import { QuickAddDialog } from '@/widgets/quick-add'
 import { AutomationGlance, WalletGlance } from '@/widgets/quick-glance'
+import { useTxRowMenu } from '@/widgets/tx-row-menu'
 import { UpdateNotice, useUpdateEvents } from '@/features/app-update'
 import { SyncBanner, SyncPairingDialog, SyncPlanDialog, useSyncEvents } from '@/features/vault-sync'
-import { SettingsShell } from '@/widgets/settings-shell'
-import { TourOffer } from '@/widgets/tour-offer'
-import { WhatsNewDialog } from '@/widgets/whats-new'
 import { MoneyCardHost, MoneyTooltipHost } from '@/entities/currency'
+import { PageContainer } from '@/shared/ui/page-container'
 import { SidebarInset, SidebarProvider } from '@/shared/ui/sidebar'
 import { registerDefaultBack } from '@/shared/lib/drill'
 import { withOpenStack } from '@/shared/lib/entity-link'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { SECTION_HOTKEYS, useHotkey } from '@/shared/lib/hotkeys'
 import { useIsPhone } from '@/shared/lib/phone'
+import { screenTitle } from '@/shared/lib/page-title'
 import { useTheme } from '@/shared/lib/theme'
-import { provideContactCreator } from '@/shared/lib/contact-create'
 import { provideTxGlances } from '@/shared/lib/tx-glances'
+import { provideTxMenu } from '@/shared/lib/tx-menu'
 import { useSettingsStore } from '@/shared/store/settings'
 import { useVaultStore } from '@/shared/store/vault'
 
-import { NAV_ITEMS } from './app-shell.constants'
+import { showsBottomFab } from './lib/bottom-fab'
+import { PAGE_BOTTOM_CLASS, pageBottomInset } from './lib/page-bottom'
+import { breadcrumbs } from './lib/breadcrumbs'
+import { walletAncestors } from './lib/wallet-trail'
+import { NAV_SECTIONS, SECTION_TOP_ROUTES } from './lib/nav-sections'
 import { useBackButton } from './model/use-back-button'
+import { usePageScroller } from './model/use-page-scroller'
 import { useBackendNotices } from './model/use-backend-notices'
 import { useCacheEvents } from './model/use-cache-events'
 import { useRecordPlaces } from './model/use-recent-places'
@@ -40,12 +46,16 @@ import {
   useTourAutostart,
 } from './model/use-shell-state'
 import { AppBottomNav } from './ui/app-bottom-nav'
+import { BOTTOM_SLOT_ID, bottomSlotTaken } from '@/shared/lib/bottom-slot'
 import { AppHeader } from './ui/app-header'
 import { AppSidebar } from './ui/app-sidebar'
 import { CommandPalette } from './ui/command-palette'
 import { EntityHost } from './ui/entity-host'
+import { HelpDialog } from './ui/help-dialog'
 import { SandboxBar } from './ui/sandbox-bar'
-import { useStoreTree } from '@/shared/api/queries'
+import { call } from '@/shared/api/ipc'
+import { useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
+import { categoryKeyLabel } from '@/shared/lib/categories'
 
 /**
  * The frame around every unlocked screen: sidebar, top bar, the page, and the
@@ -53,9 +63,8 @@ import { useStoreTree } from '@/shared/api/queries'
  */
 // Every list of operations below makes a wallet's name and `Auto` a glance.
 provideTxGlances({ wallet: WalletGlance, automation: AutomationGlance })
-// A contact typed into any picker is made in one form hosted here, over whatever is open.
-const contactCreation = useContactCreation()
-provideContactCreator(contactCreation.create)
+// …and every row of an operation has the same right-click menu / long-press sheet.
+provideTxMenu(useTxRowMenu())
 const { t } = useI18n()
 const route = useRoute()
 const settingsStore = useSettingsStore()
@@ -69,19 +78,64 @@ useSyncEvents()
 useUpdateEvents()
 useBackButton()
 
-const { summary, isOnline } = useConnectivity()
-const { tour, routeTour, offer } = useTourAutostart()
+const { isOnline } = useConnectivity()
+useTourAutostart()
 const { quickAddOpen, openSettings, lock } = useShellActions()
 
-/** On a wallet page the bar names the wallet; elsewhere the screen. */
+/** On a wallet page and its balance history (board 442549) the bar names the wallet; elsewhere the screen. */
 const tree = useStoreTree()
+/** Its history, statement and settings are the wallet page's `?view=` (Q49): the bar names the wallet on each. */
 const walletName = computed(() => {
   if (route.name !== 'wallet') return null
   return flattenStoreTree(tree.data.value ?? []).find((node) => node.store.id === route.params.id)?.store.name ?? null
 })
+/** «Бюджет › План ›» before a nested page's title on a desktop: the way back without a Back button (owner, 27.11). */
+const crumbs = computed(() => [
+  ...breadcrumbs(route).map((crumb) => ({ label: t(crumb.key), to: crumb.to })),
+  // A sub-account goes through the accounts above it: «Капитал › Тинькофф › Подушка».
+  ...(route.name === 'wallet'
+    ? walletAncestors(tree.data.value ?? [], String(route.params.id)).map((node) => ({
+        label: node.store.name,
+        to: { name: 'wallet', params: { id: node.store.id } },
+      }))
+    : []),
+])
 // Home says `No connection` in its own bar, with the rates' age (Currency-2 · 8); the red badge is for the other screens.
 const headerOnline = computed(() => isOnline.value || route.name === 'dashboard')
-const pageTitle = computed(() => walletName.value ?? t(route.meta.i18n ?? 'app.title'))
+/** A category's month (board 475463) is titled by the category: «Кафе». */
+const categories = useCategories()
+const categoryTitle = computed(() =>
+  route.name === 'money-category' ? categoryKeyLabel(String(route.params.key), categories.data.value, t) : null,
+)
+/** A person's page (board 858478) is titled by the name: «Олег». */
+const contacts = useContacts(() => route.name === 'people-contact')
+const contactTitle = computed(() =>
+  route.name === 'people-contact' ? ((contacts.data.value ?? []).find((entry) => entry.id === route.params.id)?.name ?? null) : null,
+)
+/** A shared event (board 850508) is titled by the event: «Шашлыки» (the same cache entry as its screen). */
+const onEvent = computed(() => route.name === 'money-together-event')
+const sharedEvent = useQuery({
+  // no placeholder: another event's title must not stay over this one
+  queryKey: computed(() => ['shared-events', 'detail', String(route.params.id ?? '')]),
+  queryFn: () => call<SharedEventView>('get_shared_event', { id: String(route.params.id ?? '') }),
+  enabled: onEvent,
+})
+const eventTitle = computed(() => (onEvent.value ? (sharedEvent.data.value?.event.title ?? null) : null))
+/** A goal (board 529264) is titled by its name: «Отпуск в Грузии» (the same cache entry as its screen). */
+const onGoal = computed(() => route.name === 'money-goal')
+const goals = useQuery({ queryKey: ['goal-progress'], queryFn: () => call<GoalProgress[]>('get_goal_progress'), enabled: onGoal })
+const goalTitle = computed(() => (onGoal.value ? (goals.data.value?.find((entry) => entry.goal.id === route.params.id)?.goal.name ?? null) : null))
+const pageTitle = computed(
+  () =>
+    walletName.value ??
+    categoryTitle.value ??
+    contactTitle.value ??
+    eventTitle.value ??
+    goalTitle.value ??
+    // A screen named after its thing (an asset, a DeFi position) says so itself (`useScreenTitle`).
+    screenTitle() ??
+    t(route.meta.i18n ?? 'app.title'),
+)
 useRecordPlaces(pageTitle)
 useHotkey('quickAdd', () => (quickAddOpen.value = true))
 const router = useRouter()
@@ -93,7 +147,7 @@ onScopeDispose(
   })),
 )
 /** Alt 1…5: a section without the search (Paths 1 · 7). */
-for (const [index, id] of SECTION_HOTKEYS.entries()) useHotkey(id, () => void router.push({ name: NAV_ITEMS[index]?.name ?? 'dashboard' }))
+for (const [index, id] of SECTION_HOTKEYS.entries()) useHotkey(id, () => void router.push({ name: NAV_SECTIONS[index]?.root ?? 'dashboard' }))
 
 /** The shell's child page and its params: a section's own sub-routes do not change it. */
 const pageKey = computed(() => `${route.matched[1]?.path ?? route.path}?${JSON.stringify(route.params)}`)
@@ -111,13 +165,18 @@ useEventListener(document, 'focusout', () => {
   typing.value = false
 })
 const bottomNav = computed(() => phone.value && !fullscreen.value && !typing.value)
-/** Without the bar below, the page itself keeps clear of the gesture bar. */
+/** Top of the page; its sides come from PageContainer, its bottom from the body's padding (Q38, `lib/page-bottom`). */
 const pageClass = computed(() => {
   // The sandbox bar above takes the status bar's inset itself.
-  if (fullscreen.value) return ['overflow-hidden p-0 pb-safe', !vault.sandbox && 'pt-safe']
-  if (bottomNav.value) return 'overflow-y-auto p-3'
-  return 'overflow-y-auto p-3 pb-[calc(0.75rem+var(--safe-bottom))] md:p-4 md:pb-[calc(1rem+var(--safe-bottom))]'
+  if (fullscreen.value) return ['overflow-hidden pb-safe', !vault.sandbox && 'pt-safe']
+  return 'overflow-y-auto pt-2'
 })
+/** What covers the scroller's bottom: the «+» over a section root, the bottom bar, or the gesture bar. */
+const bottomInset = computed(() => {
+  if (!bottomNav.value) return pageBottomInset('edge')
+  return pageBottomInset(showsBottomFab(route.name, SECTION_TOP_ROUTES) && !bottomSlotTaken.value ? 'fab' : 'bar')
+})
+const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLElement }>('scroller'), fullscreen, bottomInset)
 </script>
 
 <template>
@@ -125,25 +184,32 @@ const pageClass = computed(() => {
     <AppSidebar @lock="lock" @open-settings="openSettings()" />
 
     <SidebarInset class="min-h-0 min-w-0 overflow-hidden">
-      <SandboxBar v-if="vault.sandbox" />
+      <!-- On a desktop the sandbox bar lines up with the page; a phone keeps it edge to edge under the status bar. -->
+      <PageContainer v-if="vault.sandbox" class="shrink-0 overflow-hidden scrollbar-stable max-md:px-0 md:pt-2">
+        <SandboxBar />
+      </PageContainer>
       <AppHeader
         v-if="!fullscreen"
         :title="pageTitle"
-        :summary="summary.data.value"
+        :crumbs="crumbs"
         :online="headerOnline"
-        :has-tour="tour.hasTour(routeTour)"
-        :tour-steps="tour.stepCount(routeTour)"
         :covered="vault.sandbox"
-        @quick-add="quickAddOpen = true"
-        @start-tour="tour.start(routeTour)"
-        @all-tours="openSettings('help')"
+        :scrolled="scrolled"
       >
         <template #search>
           <CommandPalette @quick-add="quickAddOpen = true" @settings="openSettings()" @lock="lock" />
         </template>
       </AppHeader>
 
-      <div class="@container min-h-0 flex-1 scrollbar-stable" :class="pageClass">
+      <PageContainer
+        ref="scroller"
+        :inset="fullscreen ? 'none' : 'page'"
+        class="@container min-h-0 flex-1 scrollbar-stable"
+        :class="pageClass"
+        :style="scrollerStyle"
+        :body-class="route.meta.fullscreen ? 'h-full max-w-none' : ['min-h-full', PAGE_BOTTOM_CLASS]"
+        data-page-scroller
+      >
         <!-- Floats under the header: a banner arriving must not push the page down (rule 17). -->
         <div class="banner-stack pointer-events-none fixed inset-x-0 z-banner flex flex-col items-center gap-2 px-4">
           <div class="grid w-full max-w-md gap-2">
@@ -151,29 +217,23 @@ const pageClass = computed(() => {
             <UpdateNotice />
           </div>
         </div>
-        <TourOffer v-if="offer" :id="offer" @close="offer = null" />
         <!-- Keyed by the page and its params, not the path: /stores/a → /stores/b gets a fresh
              page (its widgets keep local state per wallet), while a sub-tab of a section
-             (/transactions → /transactions/calendar) keeps the section mounted (rule 17). -->
-        <div class="mx-auto w-full" :class="route.meta.fullscreen ? 'h-full' : 'min-h-full max-w-page'">
-          <RouterView :key="pageKey" />
-        </div>
-      </div>
-      <AppBottomNav v-if="bottomNav" @quick-add="quickAddOpen = true" @lock="lock" @open-settings="openSettings()" />
+             (/transactions?view=calendar) keeps the section mounted (rule 17). -->
+        <RouterView :key="pageKey" />
+      </PageContainer>
+      <!-- A page's own bar (the picked operations) takes the bottom bar's place on a phone. -->
+      <div :id="BOTTOM_SLOT_ID" class="shrink-0 empty:hidden" data-bottom-bar />
+      <AppBottomNav v-if="bottomNav && !bottomSlotTaken" @quick-add="quickAddOpen = true" />
     </SidebarInset>
 
-    <SettingsShell />
     <MoneyTooltipHost />
     <MoneyCardHost />
-    <QuickAddDialog v-model:open="quickAddOpen" />
     <EntityHost />
     <ConverterDialog />
-    <ContactEditDialog
-      v-model:open="contactCreation.open.value"
-      :initial-name="contactCreation.name.value"
-      @saved="contactCreation.saved"
-    />
-    <WhatsNewDialog />
+    <HelpDialog />
+    <QuickAddDialog v-model:open="quickAddOpen" />
+    <ReconcileEditHost />
     <SyncPairingDialog />
     <SyncPlanDialog />
     <EnrichmentConsentDialog v-model:open="settingsStore.enrichmentConsentOpen" />

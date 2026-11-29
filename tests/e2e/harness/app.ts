@@ -29,7 +29,7 @@ const APP = `const app = document.querySelector('#app').__vue_app__; const gp = 
 
 export interface App {
   page: Page
-  /** Open the app and unlock the mock vault (password `secret`). Safe to call again. */
+  /** Open the app and unlock the mock vault (password `secret`). Safe to call again; sets `locale` (default English) each time. */
   unlock(options?: { locale?: 'ru' | 'en' }): Promise<void>
   /** Go to a route (after `unlock`) and wait until it is the current one and has drawn. */
   at(route: string, options?: { width?: Width; theme?: 'dark' | 'light' }): Promise<void>
@@ -49,9 +49,23 @@ export interface App {
   /** `value` of the first matching field. */
   value(selector: string): Promise<string>
   screenshot(name: string): Promise<string>
+  /**
+   * The crypto module shows only at protection level 3 (owner, Q17): `true` sets the mock vault's level to 3 (after
+   * `unlock`), `false` back to the password's. The `app` fixture puts it back after a test that turned it on.
+   */
+  cryptoModule(on: boolean): Promise<void>
 }
 
-function describeApp(page: Page, env: { url: string }): App {
+/** The language every test starts in; `unlock({ locale })` switches it for one test. */
+const DEFAULT_LOCALE = 'en'
+
+/** What the `app` fixture does between tests, beyond the `App` a test drives. */
+interface Between {
+  resetLocale(): Promise<void>
+  leaveScreen(): Promise<void>
+}
+
+function describeApp(page: Page, env: { url: string }): App & Between {
   const waitFor: App['waitFor'] = async (code, what, timeout = 15000) => {
     const ok = await page.eval<boolean>(`
       const deadline = Date.now() + ${timeout}
@@ -93,8 +107,17 @@ function describeApp(page: Page, env: { url: string }): App {
       )
       .catch(() => false)
 
-  const unlock: App['unlock'] = async ({ locale = 'en' } = {}) => {
-    if (await isUnlocked()) return
+  /** The UI language of a session already open: a test gets the one it asks for, whatever an earlier test chose. */
+  const setLocale = (locale: string) =>
+    page.eval(
+      `const { setLocalePreference } = await import('/src/shared/lib/locale.ts'); await setLocalePreference('${locale}'); return true`,
+    )
+
+  const unlock: App['unlock'] = async ({ locale = DEFAULT_LOCALE } = {}) => {
+    if (await isUnlocked()) {
+      await setLocale(locale)
+      return
+    }
     await page.goto(env.url)
     for (let attempt = 1; ; attempt++) {
       try {
@@ -112,11 +135,40 @@ function describeApp(page: Page, env: { url: string }): App {
     await page.viewport(viewWidth, viewHeight, touch)
   }
 
+  const cryptoModule: App['cryptoModule'] = async (on) => {
+    // The module instances the app runs (after a hot update their URL carries a `?t=`).
+    await page.eval(`
+      const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+      const state = await import(urlOf('shared/api/mock/commands-security-state.ts'))
+      state.mockSecurityLevel.value = ${on ? "'crypto'" : 'null'}
+      const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
+      // Reset, not invalidate: an inactive cached level would show first on the next screen and fool a waitFor.
+      await queryClient.resetQueries({ queryKey: ['security-state'] })
+      return true`)
+  }
+
   return {
     page,
     unlock,
+    resetLocale: async () => {
+      if (await isUnlocked()) await setLocale(DEFAULT_LOCALE)
+    },
+    /**
+     * Order independence: the screen a test ends on goes away with its open dialogs, half-filled forms and steps, so
+     * the next test's `at()` of the same route mounts it afresh (a «Новый счёт» left on its property step by one test
+     * was what the next one found on «Капитал»). From Home the way goes through Operations, so Home mounts anew too.
+     */
+    leaveScreen: async () => {
+      if (!(await isUnlocked())) return
+      await page.eval(`${APP}
+        if (gp.$route.path === '/') await gp.$router.push('/transactions')
+        await gp.$router.push('/')
+        return true`)
+      await waitFor(`${APP} return gp.$route.fullPath === '/'`, 'Home between tests')
+    },
     viewport,
     waitFor,
+    cryptoModule,
     async at(route, { width = 1280, theme } = {}) {
       if (!(await isUnlocked())) await unlock()
       await viewport(width)
@@ -188,7 +240,9 @@ export interface ConnectOptions {
  * Attach to the shared browser. The connection holds the emulation (viewport, touch), so a file that
  * needs it across tests (layout, links) connects once; the `app` fixture connects per test.
  */
-export async function connect({ animations = false }: ConnectOptions = {}): Promise<App & { close(): Promise<void> }> {
+export async function connect({
+  animations = false,
+}: ConnectOptions = {}): Promise<App & Between & { close(): Promise<void> }> {
   const env = inject('e2e')
   const page = await attach(env.debugPort)
   let identifier: string | null = null
@@ -212,11 +266,32 @@ export async function connect({ animations = false }: ConnectOptions = {}): Prom
   }
 }
 
+/** The flow file the shared page last ran; a new file starts on a fresh demo vault. */
+let lastFile: string | null = null
+
 export const test = base.extend<{ app: App }>({
   app: async ({ task }, use) => {
     const app = await connect()
+    // Order independence: the demo vault lives in the page's memory, so every flow FILE starts from a reload — what
+    // one file created (accounts, chains, questions, a «Q96 blue» account dated today) never shapes another's screens.
+    // Tests inside one file may build on each other, so they share it.
+    const file = task.file?.filepath ?? task.file?.name ?? null
+    if (file !== lastFile) {
+      lastFile = file
+      await app.page.goto(inject('e2e').url)
+    }
+    // Order independence: a language an earlier test switched to does not leak into this one.
+    await app.resetLocale()
+    let cryptoOn = false
+    const fixture: App = {
+      ...app,
+      cryptoModule: async (on) => {
+        cryptoOn = on
+        await app.cryptoModule(on)
+      },
+    }
     try {
-      await use(app)
+      await use(fixture)
       // The test body has finished; its failure (if any) is on the task already.
       if (task.result?.state === 'fail' || task.result?.errors?.length) {
         const file = task.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')
@@ -224,6 +299,8 @@ export const test = base.extend<{ app: App }>({
         if (path) console.error(`e2e: screenshot of the failure: ${path}`)
       }
     } finally {
+      if (cryptoOn) await app.cryptoModule(false).catch(() => {})
+      await app.leaveScreen().catch(() => {})
       await app.close()
     }
   },

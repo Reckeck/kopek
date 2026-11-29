@@ -22,6 +22,9 @@ fn ann(vault: &mut Session) -> Contact {
                 kind: DetailKind::Iban,
                 ..ContactAccount::default()
             }],
+            company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap()

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { CurrencyPicker } from '@/entities/currency'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { Card } from '@/shared/ui/card'
 import { FormField } from '@/shared/ui/form-field'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import { CAP_FREQS, type CalcGoalMode, GOAL_MODES } from './model/calc-form'
@@ -23,6 +24,7 @@ const props = defineProps<{ calc: InvestCalc }>()
 const { t } = useI18n()
 const form = props.calc.form
 const error = props.calc.validation.error
+const capOptions = computed(() => CAP_FREQS.map((freq) => ({ value: freq, label: t(`invest.capValue.${freq}`) })))
 
 function pickMode(value: unknown) {
   if (typeof value === 'string' && (GOAL_MODES as string[]).includes(value)) form.mode = value as CalcGoalMode
@@ -85,7 +87,7 @@ function pickMode(value: unknown) {
           for="calc-years"
           :label="t('invest.term')"
           :error="error('years') ?? error('months')"
-          class="@max-sm:col-span-2"
+          class="col-span-2"
         >
           <div class="grid grid-cols-2 gap-2">
             <AmountInput id="calc-years" v-model="form.years" :decimals="0" placeholder="0">
@@ -97,9 +99,13 @@ function pickMode(value: unknown) {
           </div>
         </FormField>
         <FormField for="calc-cap" :label="t('invest.capitalization')" :class="form.mode === 'term' && 'col-span-2'">
-          <Select id="calc-cap" v-model="form.capitalization" :title="t('invest.capitalizationHint')">
-            <SelectItem v-for="freq in CAP_FREQS" :key="freq" :value="freq">{{ t(`invest.capValue.${freq}`) }}</SelectItem>
-          </Select>
+          <OptionPicker
+            id="calc-cap"
+            v-model="form.capitalization"
+            :title="t('invest.capitalization')"
+            :options="capOptions"
+            :aria-label="t('invest.capitalizationHint')"
+          />
         </FormField>
       </div>
 

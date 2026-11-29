@@ -5,14 +5,12 @@ import { useQuery } from '@tanstack/vue-query'
 
 import { AssetInput } from '@/entities/asset'
 import { useDataSources } from '@/entities/data-source'
-import { CurrencyPicker, Money } from '@/entities/currency'
+import { CurrencyPicker } from '@/entities/currency'
 import { StoreNodeSelect } from '@/entities/store'
-import { CategorySelect } from '@/features/category-select'
-import { AccountRefPicker } from '@/features/transaction-create'
 import { Input } from '@/shared/ui/input'
 import { TimeInput } from '@/shared/ui/time-input'
 import { Label } from '@/shared/ui/label'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker, type PickerOption } from '@/shared/ui/option-picker'
 import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
 import { call } from '@/shared/api/ipc'
@@ -21,7 +19,11 @@ import { WORKFLOW_KEYS, localized } from '@/shared/lib/workflow'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 
 import TargetsField from './TargetsField.vue'
-import { useStoreTree } from '@/shared/api/queries'
+import { useCategories, useStoreTree } from '@/shared/api/queries'
+import { flattenStoreTree } from '@/shared/lib/store-tree'
+import { CATEGORY_GROUPS, categoryOptions } from '@/shared/lib/categories'
+import { formatMoney } from '@/shared/lib/format'
+import { CategorySelect } from '@/entities/category'
 
 /** One field of a node, edited by the control its kind asks for. */
 /** `error`: the check's word on this very field (an empty required one), shown under it. */
@@ -34,7 +36,9 @@ const kind = computed(() => props.param.kind.kind)
 const current = computed(() => props.value ?? props.param.default)
 const text = computed(() => (current.value === null || current.value === undefined ? '' : String(current.value)))
 
-const tree = useStoreTree(computed(() => kind.value === 'store'))
+const tree = useStoreTree(computed(() => kind.value === 'store' || kind.value === 'account'))
+/** Every live wallet, sub-accounts too. */
+const stores = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
 const budgets = useQuery({
   queryKey: ['budgets'],
   queryFn: () => call<Budget[]>('list_budgets'),
@@ -62,7 +66,26 @@ const storeId = computed(() => {
   if (!raw) return ''
   return typeof raw === 'string' ? raw : (raw.store ?? '')
 })
-const CATEGORY_GROUPS: CategoryGroup[] = ['income', 'fixed', 'daily', 'savings', 'service']
+const categories = useCategories()
+const categoryChoices = computed(() => categoryOptions(categories.data.value, t, CATEGORY_GROUPS))
+
+const title = computed(() => localized(props.param.label, locale.value))
+/** «Не задано» first: an optional reference can be cleared. */
+const optional = (options: PickerOption[]) => [{ value: '', label: t('workflow.field.notSet') }, ...options]
+// money: plain — a picker's option is one line of text
+const budgetLabel = (budget: Budget) =>
+  `${t(`budget.periodKind.${budget.period}`)} · ${formatMoney(budget.limit, { currency: budget.currency })}`
+const choices = computed<PickerOption[]>(() => {
+  if (props.param.kind.kind === 'select') {
+    return props.param.kind.options.map(([value, label]) => ({ value, label: localized(label, locale.value) }))
+  }
+  if (kind.value === 'weekday') return WEEKDAYS.map((day) => ({ value: String(day), label: t(`schedule.weekday.${day}`) }))
+  if (kind.value === 'budget') return optional((budgets.data.value ?? []).map((budget) => ({ value: budget.id, label: budgetLabel(budget) })))
+  if (kind.value === 'goal') return optional((goals.data.value ?? []).map((goal) => ({ value: goal.id, label: goal.name })))
+  if (kind.value === 'source') return optional((sources.data.value ?? []).map((view) => ({ value: view.source.id, label: view.source.name })))
+  if (kind.value === 'workflow') return optional(callable.value.map((workflow) => ({ value: workflow.id, label: workflow.name })))
+  return []
+})
 </script>
 
 <template>
@@ -73,14 +96,14 @@ const CATEGORY_GROUPS: CategoryGroup[] = ['income', 'fixed', 'daily', 'savings',
     </div>
     <template v-else>
       <Label :for="id" :required="props.param.required">{{ localized(props.param.label, locale) }}</Label>
-      <Select v-if="props.param.kind.kind === 'select'" :id="id" :model-value="text" @update:model-value="(next) => emit('update', next)">
-        <SelectItem v-for="[value, label] in props.param.kind.options" :key="value" :value="value">
-          {{ localized(label, locale) }}
-        </SelectItem>
-      </Select>
-      <Select v-else-if="kind === 'weekday'" :id="id" :model-value="text" @update:model-value="(next) => emit('update', Number(next))">
-        <SelectItem v-for="day in WEEKDAYS" :key="day" :value="String(day)">{{ t(`schedule.weekday.${day}`) }}</SelectItem>
-      </Select>
+      <OptionPicker
+        v-if="props.param.kind.kind === 'select' || kind === 'weekday'"
+        :id="id"
+        :model-value="text"
+        :options="choices"
+        :title="title"
+        @update:model-value="(next) => emit('update', kind === 'weekday' ? Number(next) : next)"
+      />
       <Input
         v-else-if="kind === 'number' || kind === 'day'"
         :id="id"
@@ -92,18 +115,13 @@ const CATEGORY_GROUPS: CategoryGroup[] = ['income', 'fixed', 'daily', 'savings',
       <DateTimePicker v-else-if="kind === 'date'" :id="id" :model-value="text" @update:model-value="(next) => emit('update', next || null)" />
       <Textarea v-else-if="kind === 'long_text'" :id="id" :model-value="text" rows="3" @update:model-value="(next) => emit('update', String(next))" />
       <StoreNodeSelect
-        v-else-if="kind === 'store'"
-        :model-value="storeId"
-        :nodes="tree.data.value ?? []"
-        :empty-label="t(props.param.required ? 'workflow.field.pickStore' : 'workflow.field.anyStore')"
-        @update:model-value="(next) => emit('update', next ? { store: next } : null)"
-      />
-      <AccountRefPicker
-        v-else-if="kind === 'account'"
+        v-else-if="kind === 'store' || kind === 'account'"
         :id="id"
-        :model-value="(current as AccountRef | null) ?? null"
-        :empty-label="t(props.param.required ? 'workflow.field.pickStore' : 'workflow.field.notSet')"
-        @update:model-value="(next) => emit('update', next)"
+        :model-value="storeId"
+        :nodes="stores"
+        :placeholder="t('workflow.field.pickStore')"
+        :empty-label="props.param.required ? undefined : t('workflow.field.anyStore')"
+        @update:model-value="(next) => emit('update', next ? { store: next } : null)"
       />
       <AssetInput
         v-else-if="kind === 'asset'"
@@ -112,35 +130,17 @@ const CATEGORY_GROUPS: CategoryGroup[] = ['income', 'fixed', 'daily', 'savings',
         @update:model-value="(next) => emit('update', next)"
       />
       <CurrencyPicker v-else-if="kind === 'currency'" :id="id" :model-value="text" label="" @update:model-value="(next) => emit('update', next)" />
-      <CategorySelect
-        v-else-if="kind === 'category'"
+      <CategorySelect v-else-if="kind === 'category'" :id="id" :model-value="text" :options="categoryChoices" @update:model-value="(next) => emit('update', next || null)" />
+      <OptionPicker
+        v-else-if="kind === 'budget' || kind === 'goal' || kind === 'source'"
         :id="id"
         :model-value="text"
-        :groups="CATEGORY_GROUPS"
-        no-create
+        :options="choices"
+        :title="title"
         @update:model-value="(next) => emit('update', next || null)"
       />
-      <Select v-else-if="kind === 'budget'" :id="id" :model-value="text" @update:model-value="(next) => emit('update', next || null)">
-        <SelectItem value="">{{ t('workflow.field.notSet') }}</SelectItem>
-        <SelectItem v-for="budget in budgets.data.value ?? []" :key="budget.id" :value="budget.id">
-          {{ t(`budget.periodKind.${budget.period}`) }} · <Money :amount="budget.limit" :currency="budget.currency" />
-        </SelectItem>
-      </Select>
-      <Select v-else-if="kind === 'goal'" :id="id" :model-value="text" @update:model-value="(next) => emit('update', next || null)">
-        <SelectItem value="">{{ t('workflow.field.notSet') }}</SelectItem>
-        <SelectItem v-for="goal in goals.data.value ?? []" :key="goal.id" :value="goal.id">{{ goal.name }}</SelectItem>
-      </Select>
-      <Select v-else-if="kind === 'source'" :id="id" :model-value="text" @update:model-value="(next) => emit('update', next || null)">
-        <SelectItem value="">{{ t('workflow.field.notSet') }}</SelectItem>
-        <SelectItem v-for="view in sources.data.value ?? []" :key="view.source.id" :value="view.source.id">
-          {{ view.source.name }}
-        </SelectItem>
-      </Select>
       <template v-else-if="kind === 'workflow'">
-        <Select :id="id" :model-value="text" @update:model-value="(next) => emit('update', next || null)">
-          <SelectItem value="">{{ t('workflow.field.notSet') }}</SelectItem>
-          <SelectItem v-for="workflow in callable" :key="workflow.id" :value="workflow.id">{{ workflow.name }}</SelectItem>
-        </Select>
+        <OptionPicker :id="id" :model-value="text" :options="choices" :title="title" @update:model-value="(next) => emit('update', next || null)" />
         <p class="text-xs text-muted-foreground">{{ t('workflow.field.callableHint') }}</p>
       </template>
       <TargetsField

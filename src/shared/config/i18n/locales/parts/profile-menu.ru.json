@@ -1,0 +1,13 @@
+{
+  "profile.menu.syncOff": "Выключена",
+  "profile.menu.syncNever": "Ещё не было · {devices}",
+  "profile.menu.syncLast": "Последняя: {when} · {devices}",
+  "profile.menu.backup": "Сохранить резервную копию",
+  "profile.menu.backupNone": "Копий ещё не было",
+  "profile.menu.backupLast": "Последняя: {when}",
+  "profile.menu.raise": "Повысить защиту",
+  "profile.menu.raiseHint": "Дальше: {level}",
+  "whatsNew.profileMenu.title": "Профиль — один список",
+  "whatsNew.profileMenu.list": "Меню профиля стало одним списком: сверху имя хранилища и уровень защиты, ниже строки одного вида, без повторов — синхронизация и передача на другое устройство теперь в одной строке «Синхронизация и устройства».",
+  "whatsNew.profileMenu.backup": "«Сохранить резервную копию» — строка меню: нажатие сохраняет копию, под названием время последней. «Повысить защиту» показывает следующий уровень."
+}

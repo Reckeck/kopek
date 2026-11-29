@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarDays, ChevronDown, Check } from 'lucide-vue-next'
+import { Calendar, ChevronDown, Check } from 'lucide-vue-next'
 
 import { formatMonthKey } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -12,6 +12,9 @@ import { Drawer, DrawerContent, DrawerTitle } from '@/shared/ui/drawer'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
 import MonthPanel from './MonthPanel.vue'
+import RangeSwitch from './RangeSwitch.vue'
+import { canStepRange } from './period-bounds'
+import { RANGE_PRESETS } from './range-presets'
 import type { PeriodPickerProps } from './period-picker.types'
 
 /**
@@ -21,11 +24,15 @@ import type { PeriodPickerProps } from './period-picker.types'
  * `Done` applies it; a quick period applies at once. On a phone the chip
  * alone, 40px tall with a calendar mark (Money 1 · 1): the sheet picks the period.
  */
-const props = defineProps<PeriodPickerProps>()
+const props = withDefaults(defineProps<PeriodPickerProps>(), { triggerClass: undefined, look: 'field', label: undefined })
+const chip = computed(() => props.look === 'chip')
+const heading = computed(() => props.look === 'title')
 const range = defineModel<MonthRange>({ required: true })
 
 const { t } = useI18n()
 const phone = useIsPhone()
+/** ‹ › step the period: only beside the outline field on a desktop. */
+const arrows = computed(() => !phone.value && props.look === 'field')
 const open = ref(false)
 const draft = ref<MonthRange>({ ...range.value })
 watch(open, (value) => {
@@ -36,13 +43,16 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const short = (key: string) => formatMonthKey(key, { month: 'short', year: 'numeric' })
 /** `October 2026`, a quick period's name, or `Nov 2025 — Oct 2026`. */
 function label(value: MonthRange): string {
+  if (value.from === value.to && chip.value && value.from.startsWith(currentMonth().slice(0, 4))) return capital(formatMonthKey(value.from, { month: 'long' }))
   if (value.from === value.to) return capital(formatMonthKey(value.from, { month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''))
   const preset = presetOf(value)
   if (preset) return t(`period.preset.${preset}`)
   return `${short(value.from)} — ${short(value.to)}`
 }
 const active = computed(() => presetOf(open.value ? draft.value : range.value))
-const atEnd = computed(() => range.value.to >= currentMonth())
+const chipPresets = PERIOD_PRESETS.filter((preset) => !RANGE_PRESETS.includes(preset))
+const atEnd = computed(() => range.value.to >= currentMonth() || !canStepRange(range.value, 1))
+const atStart = computed(() => !canStepRange(range.value, -1))
 
 function choose(preset: PeriodPreset) {
   range.value = presetRange(preset)
@@ -56,24 +66,31 @@ function reset() {
   draft.value = { ...props.defaultRange }
 }
 const TRIGGER =
-  'flex h-9 min-w-0 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm shadow-xs data-[state=open]:ring-2 data-[state=open]:ring-ring/40'
+  'flex h-9 min-w-0 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm data-[state=open]:ring-2 data-[state=open]:ring-ring/40'
+const TITLE_TRIGGER =
+  'flex h-9 min-w-0 items-center rounded-md text-base font-semibold outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
+const CHIP_TRIGGER =
+  'flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium hover:bg-muted data-[state=open]:ring-2 data-[state=open]:ring-ring/40'
+/** The trigger of each look: an outline field, a round chip, a heading. */
+const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title: TITLE_TRIGGER })[props.look])
 </script>
 
 <template>
   <div class="flex min-w-0 items-center gap-2" data-period-picker>
-    <Button v-if="!phone" variant="outline" size="icon-sm" :aria-label="t('period.prev')" @click="range = stepRange(range, -1)">‹</Button>
+    <Button v-if="arrows" variant="outline" size="icon-sm" :aria-label="t('period.prev')" :disabled="atStart" @click="range = stepRange(range, -1)">‹</Button>
     <Popover v-if="!phone" v-model:open="open">
       <PopoverTrigger as-child>
         <button
           type="button"
-          :class="cn(TRIGGER, props.triggerClass ?? 'w-[170px]')"
+          :class="cn(lookTrigger, props.look === 'field' ? (props.triggerClass ?? 'w-[170px]') : props.triggerClass)"
           data-period-trigger
         >
-          <span class="min-w-0 flex-1 truncate text-left">{{ label(range) }}</span>
-          <ChevronDown class="size-4 shrink-0 opacity-60" />
+          <Calendar v-if="chip" class="size-5 shrink-0 text-muted-foreground" />
+          <span class="min-w-0 flex-1 truncate text-left">{{ props.label ?? label(range) }}</span>
+          <ChevronDown v-if="!chip && !heading" class="size-4 shrink-0 opacity-60" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" :collision-padding="16" class="flex w-[520px] max-w-(--reka-popover-content-available-width) rounded-[10px] p-0" data-period-popover>
+      <PopoverContent align="center" :collision-padding="16" class="flex w-auto max-w-(--reka-popover-content-available-width) p-0" data-period-popover>
         <div class="flex w-[190px] shrink-0 flex-col border-r border-border p-1.5">
           <button
             v-for="preset in PERIOD_PRESETS"
@@ -86,10 +103,10 @@ const TRIGGER =
             <Check v-if="active === preset" class="size-4" />
           </button>
         </div>
-        <div class="grid min-w-0 flex-1 gap-3 px-3.5 py-3">
+        <div class="grid w-[20.5rem] min-w-0 gap-3 p-3">
           <MonthPanel v-model="draft" />
           <div class="flex items-center gap-2 border-t border-border pt-2.5 text-sm">
-            <Button variant="ghost" size="sm" class="text-muted-foreground" @click="reset">{{ t('period.reset') }}</Button>
+            <Button variant="outline" size="sm" class="text-muted-foreground" @click="reset">{{ t('period.reset') }}</Button>
             <span class="flex-1" />
             <Button size="sm" @click="apply">{{ t('period.done') }}</Button>
           </div>
@@ -97,9 +114,9 @@ const TRIGGER =
       </PopoverContent>
     </Popover>
     <template v-else>
-      <button type="button" :class="cn(TRIGGER, 'h-10')" data-period-trigger @click="open = true">
-        <CalendarDays class="size-4 shrink-0 text-muted-foreground" />
-        <span class="truncate">{{ label(range) }}</span>
+      <button type="button" :class="cn(lookTrigger, 'h-10', props.look !== 'field' && props.triggerClass)" data-period-trigger @click="open = true">
+        <Calendar v-if="!heading" :class="chip ? 'size-5' : 'size-4'" class="shrink-0 text-muted-foreground" />
+        <span class="truncate">{{ props.label ?? label(range) }}</span>
       </button>
       <Drawer v-model:open="open">
         <DrawerContent class="gap-3 px-4 pt-2 pb-5" data-period-popover>
@@ -107,9 +124,10 @@ const TRIGGER =
             <DrawerTitle class="flex-1 text-[17px] font-semibold">{{ t('period.title') }}</DrawerTitle>
             <Button variant="link" size="sm" class="px-0" @click="reset">{{ t('period.reset') }}</Button>
           </div>
+          <RangeSwitch :model-value="active" class="w-full" @update:model-value="choose" />
           <div class="flex flex-wrap gap-1.5">
             <button
-              v-for="preset in PERIOD_PRESETS"
+              v-for="preset in chipPresets"
               :key="preset"
               type="button"
               :class="cn('h-8 rounded-full border px-3 text-sm', active === preset ? 'border-primary bg-primary text-primary-foreground' : 'border-border')"
@@ -123,6 +141,6 @@ const TRIGGER =
         </DrawerContent>
       </Drawer>
     </template>
-    <Button v-if="!phone" variant="outline" size="icon-sm" :aria-label="t('period.next')" :disabled="atEnd" @click="range = stepRange(range, 1)">›</Button>
+    <Button v-if="arrows" variant="outline" size="icon-sm" :aria-label="t('period.next')" :disabled="atEnd" @click="range = stepRange(range, 1)">›</Button>
   </div>
 </template>

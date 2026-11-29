@@ -1,0 +1,22 @@
+{
+  "budgetScreen.pickMonth": "Выбрать месяц",
+  "budgetScreen.resultOf.1": "Итог января",
+  "budgetScreen.resultOf.2": "Итог февраля",
+  "budgetScreen.resultOf.3": "Итог марта",
+  "budgetScreen.resultOf.4": "Итог апреля",
+  "budgetScreen.resultOf.5": "Итог мая",
+  "budgetScreen.resultOf.6": "Итог июня",
+  "budgetScreen.resultOf.7": "Итог июля",
+  "budgetScreen.resultOf.8": "Итог августа",
+  "budgetScreen.resultOf.9": "Итог сентября",
+  "budgetScreen.resultOf.10": "Итог октября",
+  "budgetScreen.resultOf.11": "Итог ноября",
+  "budgetScreen.resultOf.12": "Итог декабря",
+  "budgetScreen.leftOfLimits": "осталось от лимитов",
+  "budgetScreen.overLimits": "сверх лимитов",
+  "budgetScreen.withinLimits": "в пределах",
+  "budgetScreen.overBadge": "перерасход",
+  "tour.budgetScreen.month.title": "Месяц",
+  "tour.budgetScreen.month.body": "Стрелки и название листают месяцы. Прошлый месяц показывает итог: сколько потрачено против нынешних лимитов.",
+  "whatsNew.budgetMonth.months": "Бюджет листает месяцы: стрелки у названия или выбор месяца. Прошлый месяц показывает итог против лимитов — что осталось или сколько сверх."
+}

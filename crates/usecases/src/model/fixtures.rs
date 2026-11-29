@@ -3,7 +3,10 @@
 use crate::Amount;
 use crate::model::category::CategoryGroup;
 use crate::model::chain::Chain;
-use crate::model::contact::{Contact, ContactAccount, ContactKind, DetailKind};
+use crate::model::contact::{
+    BankRequisites, CompanyProfile, CompanyRequisites, Contact, ContactAccount, ContactKind,
+    DetailKind, DocumentDefaults, ExchangerProfile, PersonProfile, RequisitesVersion,
+};
 use crate::model::cryptotrack::{
     CryptoAccount, CryptoAsset, CryptoCursor, CryptoDirection, CryptoFee, CryptoLeg,
     CryptoOverride, CryptoPosition, CryptoPricePoint, CryptoSnapshot, CryptoToken, CryptoTx,
@@ -247,6 +250,7 @@ pub fn full_doc() -> VaultDoc {
         monthly_payment: Some(amount("5000")),
     });
     loan.contact_id = Some("contact".into());
+    loan.currency = Some("THB".into());
     let mut child = Store::new("Spot", StoreKind::Exchange, "#111");
     child.parent_id = Some(loan.id.clone());
     doc.stores = vec![loan, child, Store::new("Flat", StoreKind::Property, "#222")];
@@ -270,6 +274,15 @@ pub fn full_doc() -> VaultDoc {
         archived: false,
         created_at: "2026-01-01T00:00:00Z".into(),
         group: "P2P".into(),
+        company: Some(full_company()),
+        not_duplicates: vec!["other".into()],
+        person: Some(PersonProfile {
+            birthday: Some("1990-04-12".into()),
+        }),
+        exchanger: Some(ExchangerProfile {
+            platform: "Bybit P2P".into(),
+            p2p: true,
+        }),
     }];
     let schedules = [
         Schedule::Monthly { day: 31 },
@@ -366,6 +379,7 @@ pub fn full_doc() -> VaultDoc {
         .into_iter()
         .enumerate()
         .map(|(index, outcome)| WorkflowRun {
+            as_of: None,
             id: format!("run-{index}"),
             workflow_id: "auto-0".into(),
             trigger: "schedule 2026-01-15T09:00:00Z".into(),
@@ -471,6 +485,12 @@ pub fn full_doc() -> VaultDoc {
             property_id: "flat".into(),
             store_id: Some("bank".into()),
             category: "utilities".into(),
+            rates: vec![crate::model::planning::UtilityRate {
+                from: "2026-03".into(),
+                tariff: Some(amount("6.5")),
+                formula: Some("used * tariff".into()),
+                amount: Some(amount("1200")),
+            }],
         })
         .collect();
     doc.meter_readings = vec![MeterReading {
@@ -548,6 +568,24 @@ pub fn full_doc() -> VaultDoc {
         essential: Some(false),
         passive: Some(true),
         period_rule: None,
+        parent: None,
+        icon: None,
+        color: None,
+    });
+    doc.categories.push(crate::model::category::Category {
+        key: "custom_child".into(),
+        name: Some("Custom child".into()),
+        group: CategoryGroup::Savings,
+        archived: true,
+        essential: None,
+        passive: None,
+        period_rule: None,
+        parent: Some("custom".into()),
+        icon: Some(crate::model::category::CategoryIcon {
+            kind: crate::model::category::CategoryIconKind::Emoji,
+            value: "\u{1F4A7}".into(),
+        }),
+        color: Some("slate".into()),
     });
     doc.emergency_fund = crate::model::planning::EmergencyFund {
         scope: crate::model::store::StoreScope {
@@ -749,4 +787,47 @@ pub fn full_doc() -> VaultDoc {
         undone_at: None,
     });
     doc
+}
+
+/// A business profile with every field filled, so a round trip covers them all.
+fn full_company() -> CompanyProfile {
+    let requisites = CompanyRequisites {
+        country: "RU".into(),
+        tax_id: "7707083893".into(),
+        kpp: "773601001".into(),
+        registration_number: "1027700132195".into(),
+        legal_address: "Moscow".into(),
+        bank: BankRequisites {
+            bank_name: "Bank".into(),
+            account: "40702810938000012345".into(),
+            iban: "DE89370400440532013000".into(),
+            bic: "044525225".into(),
+            swift: "SABRRUMM".into(),
+            correspondent_account: "30101810400000000225".into(),
+            beneficiary_code: "17".into(),
+            correspondent_bank: "Citibank".into(),
+        },
+        signer: "director".into(),
+        basis: "charter".into(),
+    };
+    CompanyProfile {
+        client: true,
+        supplier: true,
+        requisites: requisites.clone(),
+        requisites_from: Some("2026-11-03".into()),
+        history: vec![RequisitesVersion {
+            valid_from: Some("2026-03-14".into()),
+            name: "old name".into(),
+            requisites,
+            replaced_at: "2026-11-03T00:00:00Z".into(),
+        }],
+        contact_person: "Jonas".into(),
+        docs_email: "docs@example.com".into(),
+        defaults: DocumentDefaults {
+            language: "en+ru".into(),
+            currency: Some("eur".into()),
+            payment_days: Some(14),
+            template: "eu-invoice".into(),
+        },
+    }
 }

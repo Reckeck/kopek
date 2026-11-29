@@ -22,7 +22,9 @@ function clearance(): number {
     // A footer that is not at the window's bottom (a dialog in the middle) leaves the toast in its corner.
     if (top > height * 0.4 && footer.getBoundingClientRect().bottom >= height - 4) return Math.round(height - top + GAP)
   }
-  const bar = document.querySelector<HTMLElement>('[data-tour="bottom-nav"]')
+  const bar = [
+    ...document.querySelectorAll<HTMLElement>('[data-bottom-bar]:not(:empty), [data-tour="bottom-nav"]'),
+  ].find((node) => node.getClientRects().length)
   if (bar?.getClientRects().length) return Math.round(height - bar.getBoundingClientRect().top + GAP)
   return DEFAULT
 }

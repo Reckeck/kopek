@@ -118,6 +118,33 @@ fn an_old_snapshot_without_role_still_fires() {
 }
 
 #[test]
+fn an_old_snapshot_link_leads_to_the_merged_page() {
+    let (_dir, mut vault) = empty_vault();
+    crate::usecases::planning::agenda::create_reminder(
+        &mut vault,
+        "Аренда",
+        "2026-03-05T09:00:00Z",
+        None,
+    )
+    .unwrap();
+    let snapshot = crate::reports::notify_snapshot::notification_snapshot(
+        &vault.books(),
+        secs_or_now("2026-03-01T00:00:00Z"),
+        "UTC",
+        true,
+    );
+    // An older build linked a reminder to its own page, which became a view of «Регулярные» (Q33).
+    let mut value = serde_json::to_value(&snapshot).unwrap();
+    value["notices"][0]["link"] = serde_json::json!("automations-reminders");
+    let old: NotificationSnapshot = serde_json::from_value(value).unwrap();
+    let due = old.due(secs_or_now("2026-03-05T10:00:00Z"), &HashSet::new());
+    assert_eq!(
+        due[0].link.as_deref(),
+        Some(crate::routes::REGULAR_REMINDERS)
+    );
+}
+
+#[test]
 fn hidden_details_and_an_alert_checked_in_another_currency() {
     let (_dir, mut vault) = empty_vault();
     vault.doc.settings.notifications.hide_details_when_locked = true;

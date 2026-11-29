@@ -44,6 +44,27 @@ export function formatDateRange(range: DateRange | null | undefined, locale: str
   return `${first.day} ${first.month} – ${last.day} ${last.month}`
 }
 
+/** `18 ноя` / `Nov 18`: a day on a chart axis (ru: three letters of the genitive month). */
+export function formatDayAbbr(iso: string, locale: string): string {
+  const date = parse(iso)
+  if (!date) return iso
+  const { day, month } = dayMonth(date, locale)
+  return locale.startsWith('ru') ? `${day} ${month}` : `${month} ${day}`
+}
+
+/** `1–4 декабря`, `30 ноября – 2 декабря`: a span of days with the month spelled out. */
+export function formatDayMonthRange(range: DateRange, locale: string): string {
+  const start = parse(range.start)
+  if (!start) return ''
+  const end = parse(range.end)
+  const long = (date: Date) => dateFormat({ day: 'numeric', month: 'long' }, locale).format(date)
+  if (!end || end.getTime() === start.getTime()) return long(start)
+  if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear() && locale.startsWith('ru')) {
+    return `${start.getDate()}–${long(end)}`
+  }
+  return `${long(start)} – ${long(end)}`
+}
+
 /** True when `end` is before `start` (both set). ISO strings compare as text. */
 export function isRangeReversed(range: DateRange): boolean {
   return Boolean(range.start && range.end && range.end < range.start)

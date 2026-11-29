@@ -1,0 +1,7 @@
+{
+  "storeSelect.collapse": "Свернуть",
+  "storeSelect.expand": "Развернуть",
+  "whatsNew.accountPicker.title": "Выбор счёта стал компактнее",
+  "whatsNew.accountPicker.tree": "Субсчета стоят под своим счётом и сворачиваются, строки ниже, суммы бонусов — в бонусах",
+  "whatsNew.accountPicker.keys": "Стрелки ↑ ↓ ходят по списку, ← → сворачивают и разворачивают счёт; меню открываются по центру кнопки"
+}

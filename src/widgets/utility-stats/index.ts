@@ -1,2 +1,2 @@
-export { default as UtilityStats } from './UtilityStats.vue'
+export { default as UtilityMonthsCard } from './ui/UtilityMonthsCard.vue'
 export * from './utility-stats.types'

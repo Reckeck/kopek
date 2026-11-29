@@ -4,13 +4,14 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { useWorkflowActions } from '@/features/workflow-manage'
 import { call } from '@/shared/api/ipc'
-import { useCategories, useStoreTree } from '@/shared/api/queries'
+import { useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
+import { txMeta } from '@/shared/lib/transactions'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 
 /** Under `workflows`: every workflow write — a run, a switch, a save — refreshes the card. */
-export const automationCardKey = (id: string | null) => [...WORKFLOW_KEYS.list, 'card', id]
+export const automationCardKey = (id: string | null) => WORKFLOW_KEYS.card(id)
 
 /**
  * The card of a scheme or a repeat (Auto-1 · 3) and what it does: switch it,
@@ -32,10 +33,24 @@ export function useAutomationDetails(id: MaybeRefOrGetter<string | null>, open: 
     () => new Map(flattenStoreTree(tree.data.value ?? []).map((node) => [node.store.id, node.store.name])),
   )
   const categories = useCategories()
+  const contacts = useContacts()
   const names = {
     store: (storeId: string) => stores.value.get(storeId) ?? '',
     category: (key: string) => categoryKeyLabel(key, categories.data.value, t),
+    contact: (contactId: string) => contacts.data.value?.find((entry) => entry.id === contactId)?.name ?? '',
   }
+
+  // A repeat's template names who pays it or whom it pays (Q76); the card itself does not carry it.
+  const automations = useQuery({
+    queryKey: ['automations'],
+    queryFn: () => call<Automation[]>('list_automations'),
+    enabled: computed(() => toValue(open) && current.value?.kind === 'repeat'),
+  })
+  const contact = computed(() => {
+    const automation = automations.data.value?.find((entry) => entry.id === current.value?.id)
+    const contactId = automation ? txMeta(automation.template as unknown as Transaction).contact_id : null
+    return (contactId && contacts.data.value?.find((entry) => entry.id === contactId)?.name) || ''
+  })
 
   const actions = useWorkflowActions()
   function setActive(active: boolean) {
@@ -54,6 +69,7 @@ export function useAutomationDetails(id: MaybeRefOrGetter<string | null>, open: 
     card,
     current,
     names,
+    contact,
     setActive,
     runNow,
     running: actions.runNow.isPending,

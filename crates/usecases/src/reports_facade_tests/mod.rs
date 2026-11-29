@@ -8,3 +8,4 @@ mod dashboard_today_tests;
 mod insights_tests;
 mod notify_snapshot_tests;
 mod overview_tests;
+mod subcategories_tests;

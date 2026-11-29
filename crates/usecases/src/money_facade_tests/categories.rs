@@ -420,3 +420,95 @@ fn clear_period_rule_clears_set_replaces_and_both_are_refused() {
     .unwrap();
     assert_eq!(kept.period_rule, Some(PeriodRule::PrevMonth));
 }
+
+fn emoji(value: &str) -> crate::model::category::CategoryIcon {
+    crate::model::category::CategoryIcon {
+        kind: crate::model::category::CategoryIconKind::Emoji,
+        value: value.into(),
+    }
+}
+
+#[test]
+fn a_category_takes_and_clears_an_icon_and_a_colour() {
+    let (_dir, mut vault) = setup();
+    let set = scenarios::set_category_look(
+        &mut vault,
+        "groceries",
+        Some(emoji("\u{1F4A7}")),
+        Some("mint".into()),
+    )
+    .unwrap();
+    assert_eq!(set.icon, Some(emoji("\u{1F4A7}")));
+    assert_eq!(set.color.as_deref(), Some("mint"));
+    let stored = vault
+        .doc
+        .categories
+        .iter()
+        .find(|category| category.key == "groceries")
+        .unwrap();
+    assert_eq!(stored.icon, set.icon);
+
+    // Both are replaced as given: sending none clears both.
+    let cleared = scenarios::set_category_look(&mut vault, "groceries", None, None).unwrap();
+    assert_eq!((cleared.icon, cleared.color), (None, None));
+}
+
+#[test]
+fn a_value_that_does_not_fit_its_kind_or_an_unknown_colour_is_refused() {
+    use crate::model::category::{CategoryIcon, CategoryIconKind::*};
+    let (_dir, mut vault) = setup();
+    let look = |icon: Option<CategoryIcon>, color: Option<&str>| {
+        plan_set_category_look(&vault.doc, "groceries", icon, color.map(str::to_string))
+    };
+    let icon = |kind, value: &str| {
+        Some(CategoryIcon {
+            kind,
+            value: value.into(),
+        })
+    };
+    assert!(look(icon(Lucide, "shopping-cart"), Some("ink")).is_ok());
+    assert!(look(icon(Symbol, "\u{0416}\u{041A}"), None).is_ok());
+    for bad in [
+        icon(Lucide, "Shopping Cart"),
+        icon(Lucide, ""),
+        icon(Emoji, "abc"),
+        icon(Symbol, "ABC"),
+    ] {
+        assert!(matches!(look(bad, None), Err(Error::InvalidInput(_))));
+    }
+    assert!(matches!(
+        look(None, Some("#ff0000")),
+        Err(Error::InvalidInput(_))
+    ));
+    // The app's own categories keep theirs.
+    assert!(matches!(
+        plan_set_category_look(&vault.doc, "trading", icon(Emoji, "\u{1F4A7}"), None),
+        Err(Error::InvalidInput(_))
+    ));
+    assert!(
+        vault
+            .doc
+            .categories
+            .iter()
+            .all(|category| category.icon.is_none())
+    );
+    let _ = &mut vault;
+}
+
+#[test]
+fn a_category_stored_without_icon_and_colour_still_opens() {
+    // A record as an older build wrote it: no `icon`, no `color`.
+    let old = r#"{"key":"salary","name":null,"group":"income","archived":false,
+        "essential":null,"passive":null}"#;
+    let category: crate::model::category::Category = serde_json::from_str(old).unwrap();
+    assert_eq!((category.icon, category.color), (None, None));
+
+    // New fields round-trip, and an unset one is not written at all.
+    let mut fresh = crate::model::category::Category::builtin("salary", CategoryGroup::Income);
+    assert!(!serde_json::to_string(&fresh).unwrap().contains("icon"));
+    fresh.icon = Some(emoji("\u{1F4A7}"));
+    fresh.color = Some("rose".into());
+    let again: crate::model::category::Category =
+        serde_json::from_str(&serde_json::to_string(&fresh).unwrap()).unwrap();
+    assert_eq!(again, fresh);
+}

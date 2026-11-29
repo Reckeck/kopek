@@ -1,6 +1,6 @@
 /** Fills the mock once, as the scenario (`?mock=`) asks: see scenario.ts. */
 
-import { mockTransactionFrom } from './ledger'
+import { mockCategories, mockTransactionFrom } from './ledger'
 import { demoTransactions, mockStores, mockTransactions, newStore, priceOf } from './demo'
 import { STRESS_DETAILS, STRESS_NO_RATE, STRESS_STORE_NAME, yearInputs } from './demo-year'
 import { seedScenarios } from './planning/calc-seed'
@@ -13,6 +13,9 @@ import { seedSharedEvents } from './shared-events/state'
 import { seedSubAccounts } from './subaccounts-seed'
 import { mockImportRuns, mockKeyStatus } from './exchange-data'
 import { mockSettings } from './vault-data'
+import { budgets } from './planning/state'
+import { applyManyCategories, manyCategoriesOn } from './demo-categories-many'
+import { MANY_LIMITS, manyCategoryInputs } from './demo-categories-many-ops'
 
 let seeded = false
 
@@ -28,8 +31,13 @@ export function seedMock() {
   const bank = mockStores[4]
   const scale = mockScenario === 'stress' ? 40 : 1
   const year = yearInputs(bank.id, new Date(), scale).map((input) => mockTransactionFrom(input, priceOf))
+  if (manyCategoriesOn) applyManyCategories(mockCategories)
+  const many = manyCategoriesOn
+    ? manyCategoryInputs(bank.id, new Date()).map((input) => mockTransactionFrom(input, priceOf))
+    : []
   mockTransactions.push(
     ...year,
+    ...many,
     ...demoTransactions(),
     seedThing('FLAT', 'Квартира', 'Покупка квартиры'),
     seedThing('CAR', 'Машина', 'Покупка машины'),
@@ -45,6 +53,9 @@ export function seedMock() {
   seedExchangeImport()
   seedSharedEvents()
   seedPinnedWallets()
+  seedBudgets(scale)
+  // «Предупредить, если ниже» of the cash forecast (board «Cash forecast — Phone»).
+  mockSettings.forecast_floor = String(2000 * scale)
   if (mockScenario === 'stress') seedStress()
 }
 
@@ -54,6 +65,28 @@ function seedPinnedWallets() {
     .map((name) => mockStores.find((store) => store.name === name && !store.parent_id))
     .filter((store) => store !== undefined)
   mockSettings.pinned = pinned.map((store) => ({ type: 'entity', target: { kind: 'store', id: store.id } }))
+}
+
+/** A month limit and three category limits for «Куда ушли деньги» (Home · 1108482): groceries and transport within, cafés over. */
+function seedBudgets(scale: number) {
+  const limits: [target: BudgetTarget, limit: number][] = [
+    ['total', 140000],
+    [{ category: 'groceries' }, 32000],
+    [{ category: 'transport' }, 8000],
+    [{ category: 'entertainment' }, 2000],
+  ]
+  if (manyCategoriesOn) limits.push(...MANY_LIMITS)
+  for (const [target, limit] of limits) {
+    budgets.push({
+      id: crypto.randomUUID(),
+      active: true,
+      target,
+      period: 'month',
+      limit: String(limit * scale),
+      currency: 'rub',
+      warn: true,
+    })
+  }
 }
 
 /** Bybit connected, with one import behind it (Wallets-2 · 8): 1 trade, 2 transfers, 3 duplicates. */
@@ -94,7 +127,8 @@ function seedThing(symbol: string, name: string, comment: string): Transaction {
     amount: '1',
     fee: null,
     from: null,
-    details: STRESS_DETAILS,
+    // Like the core (V8): buying property names a unit price.
+    details: { ...STRESS_DETAILS, unit_price: String(priceOf(symbol) || 1) },
   }
   return mockTransactionFrom(input, priceOf)
 }

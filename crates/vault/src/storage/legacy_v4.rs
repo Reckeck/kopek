@@ -660,6 +660,7 @@ impl From<SettingsV4> for Settings {
             inflation_adopted,
             manual_income,
             manual_expenses,
+            forecast_floor: None,
             categories_rev,
             freedom_rate,
             carry_since,
@@ -668,6 +669,7 @@ impl From<SettingsV4> for Settings {
             onboarding_checklist_hidden,
             schedule_timezone,
             crypto_raise_pending,
+            crypto_module_off: false,
             migrations_done: Vec::new(),
         }
     }
@@ -683,6 +685,9 @@ impl From<CategoryV4> for Category {
             essential: old.essential,
             passive: old.passive,
             period_rule: None,
+            parent: None,
+            icon: None,
+            color: None,
         }
     }
 }
@@ -753,6 +758,7 @@ impl From<WorkflowWaitV4> for WorkflowWait {
         let mut graph = old.graph;
         migrate_graph(&mut graph);
         Self {
+            as_of: None,
             id: old.id,
             workflow_id: old.workflow_id,
             run_id: old.run_id,

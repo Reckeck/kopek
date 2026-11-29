@@ -3,29 +3,26 @@ import type { UiAction } from '@/shared/ui/context-menu'
 
 export interface TransactionsListProps {
   transactions: Transaction[]
-  /** Wallet whose history this is: rows show only its side of the amounts. */
-  storeId?: string | null
-  /** Losses by transaction id, for the loss column. */
+  /** Losses by transaction id, for the loss line of a row. */
   losses?: Record<string, TxLoss> | null
-  /** Rows open the details panel (`open` event). */
-  openable?: boolean
-  /** Right-click menu of a row; the page decides what can be done with it. */
-  rowActions?: ((tx: Transaction) => UiAction[]) | null
-  /** Rows under a sticky header per day with the day's net in the base currency. */
-  groupByDay?: boolean
   /** Base units per USD and the base code, for the day totals. */
   fxPerUsd?: string | null
   baseCurrency?: string
-  /**
-   * The page loads the list in pages from the backend: how many match in all.
-   * `Show more` then asks for the next page (`more`) instead of revealing rows.
-   */
-  total?: number | null
+  /** How many operations match in all: `Show more` asks the page for the next ones while fewer are loaded. */
+  total: number
   /** The next page is on its way. */
   loadingMore?: boolean
   /**
-   * Rows can be picked (Ops-1 · 4): a checkbox per row and per day on a
-   * computer; on a phone, once something is picked, a tap picks instead of opening.
+   * Rows can be picked (boards 372546, 373452): a hold on a phone starts it, a computer's hover shows a
+   * box over the icon; while something is picked every row has its box and a day its «выбрать весь день».
    */
   selection?: Selection | null
+  /** The right-click menu of a row on a computer (board 373653); left out, the shell's operation menu, `null`: none. */
+  rowMenu?: ((tx: Transaction) => UiAction[]) | null
+  /** A result with no day headers (boards 437954, 409005): the `head` slot on top, each row ends with its day. */
+  flat?: boolean
+  /** A result by month (board 409005): one card per month, «Ноябрь · 3 200 ₽ ›» over its rows, each row with its day. */
+  months?: boolean
+  /** Chains of the listed period (`list_flows`): the operations of one become one row (boards 371259, 372261). */
+  flows?: FlowSummary[] | null
 }

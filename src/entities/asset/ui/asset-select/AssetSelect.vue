@@ -1,54 +1,67 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ChevronDown } from 'lucide-vue-next'
 
-import { useFavoriteCurrencies } from '@/entities/currency'
-import { Select, SelectItem } from '@/shared/ui/select'
 import { assetKey } from '@/shared/lib/asset-ref'
-
-import type { AssetSelectProps } from './asset-select.types'
+import { Button } from '@/shared/ui/button'
+import { PickerSheet } from '@/shared/ui/picker-sheet'
 
 /**
- * Choosing one of a known set of assets (rule 14): what a wallet holds, an
- * envelope can earmark. For any asset at all use `AssetInput`; for a
- * currency, `CurrencyPicker`. Two assets with one ticker stay apart by key.
+ * One asset out of a fixed list (the assets a wallet holds), picked from a sheet on a phone and a popover on a
+ * desktop (`PickerSheet`); `AssetInput` is the free search. `id` goes to the trigger.
  */
-const props = defineProps<AssetSelectProps>()
+const props = defineProps<{ assets: AssetRef[]; id?: string; placeholder?: string }>()
+const asset = defineModel<AssetRef | null>({ default: null })
+const { t } = useI18n()
 
-const asset = defineModel<AssetRef | null>({ required: true })
-
-const favorites = useFavoriteCurrencies()
-
-/** Favourites first, in the user's order and starred; the rest keep the order given. */
-const options = computed(() => {
-  const order = favorites.withBase.value
-  const rank = (entry: AssetRef) => {
-    const index = order.indexOf(entry.symbol.toLowerCase())
-    return index < 0 ? order.length : index
-  }
+const open = ref(false)
+const search = ref('')
+const rows = computed(() => {
+  const needle = search.value.trim().toLowerCase()
+  const current = asset.value ? assetKey(asset.value) : ''
   return props.assets
-    .map((entry) => ({
-      key: assetKey(entry),
-      label: entry.name && entry.name !== entry.symbol ? `${entry.symbol} · ${entry.name}` : entry.symbol,
-      favorite: favorites.isFavorite(entry.symbol),
-      rank: rank(entry),
-      asset: entry,
-    }))
-    .sort((left, right) => left.rank - right.rank)
+    .map((entry) => ({ entry, key: assetKey(entry), picked: assetKey(entry) === current }))
+    .filter((row) => !needle || row.entry.symbol.toLowerCase().includes(needle))
 })
-const selected = computed({
-  get: () => (asset.value ? assetKey(asset.value) : ''),
-  set: (key: string) => {
-    asset.value = options.value.find((option) => option.key === key)?.asset ?? null
-  },
-})
+
+function pick(entry: AssetRef) {
+  asset.value = entry
+  open.value = false
+}
 </script>
 
 <template>
-  <Select v-model="selected" :invalid="props.invalid" :placeholder="props.placeholder">
-    <SelectItem v-for="option in options" :key="option.key" :value="option.key">
-      <!-- The trigger shows the item's plain text, so a hidden «favourite» word would print there. -->
-      <span v-if="option.favorite" class="text-warning">★</span>
-      {{ option.label }}
-    </SelectItem>
-  </Select>
+  <PickerSheet
+    v-model:open="open"
+    v-model:search="search"
+    overlay="asset-select"
+    :title="props.placeholder ?? t('form.asset')"
+    :search-label="t('assetPicker.search')"
+  >
+    <template #trigger>
+      <Button
+        :id="props.id"
+        type="button"
+        variant="outline"
+        :class="['w-full justify-between gap-2 px-3 font-normal', !asset && 'text-muted-foreground']"
+      >
+        <span class="min-w-0 flex-1 truncate text-left">{{ asset?.symbol ?? props.placeholder ?? t('validation.pickAsset') }}</span>
+        <ChevronDown class="size-4 shrink-0 text-muted-foreground" />
+      </Button>
+    </template>
+    <p v-if="rows.length === 0" class="py-6 text-center text-sm text-muted-foreground">{{ t('assetPicker.none') }}</p>
+    <Button
+      v-for="row in rows"
+      :key="row.key"
+      type="button"
+      variant="ghost"
+      class="h-10 w-full justify-start px-1 text-left text-base"
+      :aria-pressed="row.picked"
+      :class="row.picked && 'bg-accent'"
+      @click="pick(row.entry)"
+    >
+      {{ row.entry.symbol }}
+    </Button>
+  </PickerSheet>
 </template>

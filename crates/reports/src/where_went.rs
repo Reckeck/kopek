@@ -64,6 +64,11 @@ pub struct WhereRow {
     pub items: Vec<WhereItem>,
     /// Some of it had no price.
     pub partial: bool,
+    /// The items add up to more than `value`: an operation in several
+    /// categories counts once in the row and once in each of them.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub overlap: bool,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -85,6 +90,7 @@ impl WhereRow {
             count: 0,
             items: Vec::new(),
             partial: false,
+            overlap: false,
         }
     }
 
@@ -115,31 +121,45 @@ impl WhereRow {
 
 pub(crate) fn where_report(books: &Books, ctx: &Ctx) -> WhereReport {
     let (from, to) = (ctx.start(), ctx.end());
+    let tree = mwt_model::CategoryTree::new(&books.doc().categories);
     let mut income = Amount::ZERO;
-    let mut categories: BTreeMap<String, (Amount, u32)> = BTreeMap::new();
+    let mut categories: BTreeMap<String, Amount> = BTreeMap::new();
+    let mut spending = WhereRow::new(WhereKind::Spending);
     for flow in report_flows(books, ctx, from, to) {
         let month = Ctx::flow_month(&flow);
         let value = ctx.shown(flow.value, month);
         match flow.class {
             FlowClass::Income => income += value,
             FlowClass::Fixed | FlowClass::Daily => {
-                let key = flow.categories.first().cloned().unwrap_or_default();
-                let entry = categories.entry(key).or_default();
-                entry.0 += value;
-                entry.1 += 1;
+                // The row counts each operation once; an item is a top-level
+                // category, once per operation however many of its
+                // subcategories it carries (spec «Subcategories»).
+                spending.value += value;
+                spending.count += 1;
+                let roots = if flow.categories.is_empty() {
+                    std::collections::BTreeSet::from([String::new()])
+                } else {
+                    tree.roots(&flow.categories)
+                };
+                for key in roots {
+                    *categories.entry(key).or_default() += value;
+                }
             }
             _ => {}
         }
     }
-    let mut spending = WhereRow::new(WhereKind::Spending);
-    for (key, (value, count)) in categories {
-        spending.add(WhereItem {
+    let items_total = categories
+        .values()
+        .fold(Amount::ZERO, |sum, value| sum + *value);
+    spending.overlap = items_total > spending.value;
+    spending.items = categories
+        .into_iter()
+        .map(|(key, value)| WhereItem {
             label: key,
             value: Some(value),
             ..WhereItem::default()
-        });
-        spending.count += count - 1;
-    }
+        })
+        .collect();
     let spent = spending.value;
 
     let book = books.rate_book();

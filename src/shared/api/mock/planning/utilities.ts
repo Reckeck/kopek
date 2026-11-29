@@ -5,8 +5,10 @@ import { mockStore } from '../tree'
 import { mockPropertyYear } from '../property-links'
 import { fail, iso, now, readings, remove, replace, utilities, uuid } from './state'
 import type { PlanningMockContext } from './state'
+import { backdateUtility, undoUtilityBackdate } from './utility-backdate'
 import { billTotals, paymentsOf, utilityTrend } from './utility-calc'
 import { meterBill, previewFormula } from './utility-formula'
+import { itemAt, nextRates } from '@/shared/lib/utility-rates'
 
 /** Planning commands: Utility bills: items, meter readings, bills and payments. `undefined` when `cmd` is not one. */
 export function planUtilities(
@@ -26,7 +28,9 @@ export function planUtilities(
     }
     case 'update_utility_item': {
       const input = body as UpdateUtilityInput
-      return replace(utilities, input.id, input.item)
+      const stored = utilities.find((entry) => entry.id === input.id) ?? fail('not found', 'MISSING')
+      const rates = nextRates(stored, input.item.kind, input.rates_from ?? null)
+      return replace(utilities, input.id, { ...input.item, rates: rates.length ? rates : undefined })
     }
     case 'delete_utility_item':
       remove(utilities, String(args?.id))
@@ -99,7 +103,7 @@ export function planUtilities(
                   ? null
                   : money(
                       meterBill(
-                        item,
+                        itemAt(item, period),
                         parts.map((part) => ({
                           zone: part.zone,
                           previous: part.previous ?? '0',
@@ -188,6 +192,10 @@ export function planUtilities(
       }
       return saved
     }
+    case 'backdate_utility':
+      return backdateUtility(body as BackdateUtilityInput, ctx)
+    case 'undo_utility_backdate':
+      return undoUtilityBackdate((args?.ids as string[]) ?? [], ctx)
     case 'get_property_summary': {
       const storeId = String(args?.storeId ?? '')
       const own = utilities.filter((item) => item.active && item.property_id === storeId)

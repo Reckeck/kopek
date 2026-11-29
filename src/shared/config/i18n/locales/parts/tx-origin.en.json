@@ -1,0 +1,20 @@
+{
+  "txOrigin.badge.automation": "auto",
+  "txOrigin.badge.interest": "accrued",
+  "txOrigin.badge.import": "import",
+  "txOrigin.title.automation": "Made by an automation",
+  "txOrigin.title.interest": "Interest accrued by the app",
+  "txOrigin.title.import": "Imported from an exchange",
+  "txOrigin.card.automation": "Made by the automation “{name}”",
+  "txOrigin.card.automationUnnamed": "Made by an automation",
+  "txOrigin.card.backdated": "backdated",
+  "txOrigin.card.for": "for {day}",
+  "txOrigin.card.interest": "Interest accrued automatically",
+  "txOrigin.card.import": "Imported from an exchange",
+  "filter.manualOnly": "Only entered by hand",
+  "filter.chipShort.manual": "By hand",
+  "whatsNew.txOrigin.title": "See what the app recorded",
+  "whatsNew.txOrigin.rows": "Operations an automation recorded are marked “auto” in every list, deposit interest “accrued”, exchange imports “import”.",
+  "whatsNew.txOrigin.card": "The card of such an operation has a line “Made by the automation …” that opens it; a backdated run says so.",
+  "whatsNew.txOrigin.filter": "The operations filter can keep only what was made automatically or only what you entered by hand."
+}

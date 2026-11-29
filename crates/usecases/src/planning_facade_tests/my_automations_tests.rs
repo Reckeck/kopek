@@ -232,3 +232,171 @@ fn rows_of_an_empty_document_are_empty_and_sorting_puts_undated_last() {
     assert_eq!(items[0].id, "r");
     assert_eq!(lookahead_until(0), 400 * 86_400);
 }
+
+fn save_scheme(vault: &mut crate::service::Session, name: &str, graph: serde_json::Value) {
+    save_scheme_as(vault, name, true, graph);
+}
+
+/// A scheme still being drawn is saved off: it may not pass the checks yet.
+fn save_scheme_as(
+    vault: &mut crate::service::Session,
+    name: &str,
+    active: bool,
+    graph: serde_json::Value,
+) {
+    let draft = WorkflowDraft {
+        name: name.into(),
+        description: String::new(),
+        active,
+        graph: graph.to_string(),
+        react_to_workflows: false,
+        max_amount: None,
+        max_amount_currency: None,
+    };
+    let now = unix_secs("2026-10-24T12:00:00Z").unwrap();
+    crate::usecases::workflow::records::save_workflow(vault, None, draft, now).unwrap();
+}
+
+fn stores_of(vault: &crate::service::Session, name: &str) -> Vec<String> {
+    let now = unix_secs("2026-10-24T12:00:00Z").unwrap();
+    crate::usecases::planning::my_automations::my_automations(vault, now, "UTC")
+        .into_iter()
+        .find(|item| item.name == name)
+        .unwrap()
+        .stores
+}
+
+#[test]
+fn a_scheme_lists_every_account_its_live_nodes_touch() {
+    let (_dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    let save = store(&mut vault, "Save", StoreKind::Bank, None);
+    let fun = store(&mut vault, "Fun", StoreKind::Bank, None);
+    let off = store(&mut vault, "Off", StoreKind::Bank, None);
+    save_scheme_as(
+        &mut vault,
+        "Split",
+        false,
+        json!({
+            "version": 1,
+            "nodes": [
+                { "id": "m", "kind": "trigger.manual", "params": {} },
+                { "id": "d", "kind": "action.distribute", "params": {
+                    "from": { "store": card },
+                    "targets": [
+                        { "account": { "store": save }, "share": "50" },
+                        { "account": { "store": fun }, "share": "50" },
+                    ],
+                } },
+                { "id": "x", "kind": "action.transaction", "disabled": true, "params": {
+                    "tx_kind": "transfer", "account": { "store": off }, "to": { "store": off },
+                } },
+            ],
+            "edges": [
+                { "id": "m.out>d.in", "from": "m", "from_port": "out", "to": "d", "to_port": "in" },
+            ],
+        }),
+    );
+    assert_eq!(stores_of(&vault, "Split"), vec![card, save, fun]);
+}
+
+#[test]
+fn a_scheme_on_an_income_lists_the_watched_account() {
+    let (_dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    save_scheme(
+        &mut vault,
+        "On salary",
+        json!({
+            "version": 1,
+            "nodes": [
+                { "id": "t", "kind": "trigger.transaction", "params": { "tx_kind": "topup", "store": { "store": card } } },
+                { "id": "n", "kind": "action.notify", "params": { "title": "Salary" } },
+            ],
+            "edges": [
+                { "id": "t.out>n.in", "from": "t", "from_port": "out", "to": "n", "to_port": "in" },
+            ],
+        }),
+    );
+    assert_eq!(stores_of(&vault, "On salary"), vec![card]);
+}
+
+#[test]
+fn a_repeat_without_a_next_time_still_lists_its_accounts() {
+    let (_dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    let Transaction::Topup(salary) = income(&card, "1575", "salary") else {
+        unreachable!()
+    };
+    crate::usecases::planning::automations::create_automation(
+        &mut vault,
+        AutomationDraft {
+            time: None,
+            asks: false,
+            for_month_offset: None,
+            operation_template_id: None,
+            name: "Later".into(),
+            active: true,
+            preset: None,
+            schedule: Schedule::Monthly { day: 25 },
+            starts_at: "2029-01-01T00:00:00Z".into(),
+            template: TransactionDraft::Topup(salary),
+            amount_mode: Default::default(),
+            workday_shift: Default::default(),
+            property_id: None,
+        },
+    )
+    .unwrap();
+    let now = unix_secs("2026-10-24T12:00:00Z").unwrap();
+    let mine = crate::usecases::planning::my_automations::my_automations(&vault, now, "UTC");
+    let later = mine.iter().find(|item| item.name == "Later").unwrap();
+    assert_eq!(later.next_at, None);
+    assert_eq!(later.to_store.as_deref(), Some(card.as_str()));
+    assert_eq!(later.stores, vec![card]);
+}
+
+/// Q113, the owner's case: «Новое правило» «По расписанию → Записать расход», with and without «да».
+#[test]
+fn a_rule_on_a_schedule_that_records_an_expense_belongs_to_its_account_and_shows_its_money() {
+    let (_dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card RUB", StoreKind::Bank, None);
+    for (name, asks) in [("Rent", true), ("Gym", false)] {
+        let mut nodes = vec![
+            json!({ "id": "when", "kind": "trigger.schedule", "params": {
+            "every": "month", "interval": "1", "day": 21, "time": "09:00",
+        } }),
+        ];
+        let mut edges = Vec::new();
+        if asks {
+            nodes.push(json!({ "id": "ask", "kind": "action.confirm", "params": {} }));
+            edges.push(json!({ "id": "when.out-ask.in", "from": "when", "from_port": "out", "to": "ask", "to_port": "in" }));
+            edges.push(json!({ "id": "ask.true-then.in", "from": "ask", "from_port": "true", "to": "then", "to_port": "in" }));
+        } else {
+            edges.push(json!({ "id": "when.out-then.in", "from": "when", "from_port": "out", "to": "then", "to_port": "in" }));
+        }
+        nodes.push(
+            json!({ "id": "then", "kind": "action.transaction", "params": {
+            "tx_kind": "payment", "account": { "store": card }, "amount": "500", "category": null,
+        } }),
+        );
+        save_scheme(
+            &mut vault,
+            name,
+            json!({ "version": 1, "nodes": nodes, "edges": edges, "comments": [] }),
+        );
+    }
+    let now = unix_secs("2026-10-24T12:00:00Z").unwrap();
+    let base = vault.base_currency().to_string();
+    for item in crate::usecases::planning::my_automations::my_automations(&vault, now, "UTC") {
+        assert_eq!(item.stores, vec![card.clone()], "{}", item.name);
+        assert_eq!(item.from_store.as_deref(), Some(card.as_str()));
+        assert_eq!(item.to_store, None);
+        assert_eq!(item.amount, Some(amount("-500")));
+        assert!(
+            item.asset
+                .as_ref()
+                .is_some_and(|asset| asset.symbol.eq_ignore_ascii_case(&base))
+        );
+        assert_eq!(item.next_at.as_deref(), Some("2026-11-21T09:00:00Z"));
+    }
+}

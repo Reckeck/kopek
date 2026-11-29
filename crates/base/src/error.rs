@@ -71,6 +71,14 @@ pub enum Error {
     #[error("{0}")]
     WalletRule(WalletRule),
 
+    #[error("{0}")]
+    CategoryTree(CategoryTreeViolation),
+
+    /// A filled requisite of a company contact fails its country's check
+    /// (spec «Typed contacts»); the message starts with the field.
+    #[error("{0}")]
+    Requisite(crate::requisite::RequisiteViolation),
+
     /// The file is from before the transaction-model schema break; there is no converter.
     #[error("vault was written by an earlier version of the app: {0}")]
     IncompatibleVault(String),
@@ -112,6 +120,11 @@ pub enum Error {
     /// vault opens on a device with more memory.
     #[error("this device does not have enough memory to open the vault: {0}")]
     VaultTooHeavy(String),
+
+    /// Q99: money comes into a term deposit after its top-up window closed;
+    /// `until` is the window's last day (`YYYY-MM-DD`), `store` the deposit's name.
+    #[error("the deposit takes top-ups only until {until}: {store}")]
+    DepositTopupClosed { store: String, until: String },
 
     /// The action needs security level 3 (exchange API keys live only there).
     #[error("this needs security level 3")]
@@ -165,6 +178,40 @@ pub enum StoreTreeViolation {
     RestoreParentFirst,
 }
 
+/// A category-tree rule a write would break (one level of subcategories).
+/// Each one has its own IPC code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum CategoryTreeViolation {
+    #[error("a subcategory cannot have subcategories of its own")]
+    TooDeep,
+    #[error("a category cannot be its own parent")]
+    Cycle,
+    #[error("a subcategory must be in the same group as its parent")]
+    GroupMismatch,
+    #[error("restore the parent category first")]
+    ParentArchived,
+    #[error("the category has subcategories: lift them to the top level or merge them into it")]
+    HasChildren,
+    #[error("the category's own operations need a category to move to")]
+    ReassignRequired,
+    #[error("an automation uses the category; change the automation first")]
+    InAutomation,
+}
+
+impl CategoryTreeViolation {
+    pub fn code(&self) -> &'static str {
+        match self {
+            CategoryTreeViolation::TooDeep => "CATEGORY_TOO_DEEP",
+            CategoryTreeViolation::Cycle => "CATEGORY_CYCLE",
+            CategoryTreeViolation::GroupMismatch => "CATEGORY_GROUP_MISMATCH",
+            CategoryTreeViolation::ParentArchived => "CATEGORY_PARENT_ARCHIVED",
+            CategoryTreeViolation::HasChildren => "CATEGORY_HAS_CHILDREN",
+            CategoryTreeViolation::ReassignRequired => "CATEGORY_REASSIGN_REQUIRED",
+            CategoryTreeViolation::InAutomation => "CATEGORY_IN_AUTOMATION",
+        }
+    }
+}
+
 /// A wallet-type rule a write would break (what a kind allows, bindings, the
 /// single cash wallet). Each one has its own IPC code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
@@ -185,6 +232,12 @@ pub enum WalletRule {
     ProviderRequired,
     #[error("this setting does not apply to this wallet")]
     NotApplicable,
+    /// V17: the wallet is only a group of its sub-accounts (`Store::group_only`).
+    #[error("this account is only a group of its sub-accounts and holds no money itself")]
+    GroupOnly,
+    /// Switching a wallet's own balance off while money still lies on it.
+    #[error("move the money on the account itself to a sub-account first")]
+    OwnBalanceNotEmpty,
 }
 
 impl WalletRule {
@@ -198,6 +251,8 @@ impl WalletRule {
             WalletRule::BindingMismatch => "BINDING_MISMATCH",
             WalletRule::ProviderRequired => "PROVIDER_REQUIRED",
             WalletRule::NotApplicable => "WALLET_NOT_APPLICABLE",
+            WalletRule::GroupOnly => "STORE_GROUP_ONLY",
+            WalletRule::OwnBalanceNotEmpty => "OWN_BALANCE_NOT_EMPTY",
         }
     }
 }
@@ -289,6 +344,8 @@ impl Error {
             Error::RequiresUnlock => "REQUIRES_UNLOCK",
             Error::StoreTree(violation) => violation.code(),
             Error::WalletRule(rule) => rule.code(),
+            Error::CategoryTree(violation) => violation.code(),
+            Error::Requisite(violation) => violation.problem.code(),
             Error::IncompatibleVault(_) => "INCOMPATIBLE_VAULT",
             Error::InsufficientFunds(_) => "INSUFFICIENT_FUNDS",
             Error::TooLarge(_) => "TOO_LARGE",
@@ -302,6 +359,7 @@ impl Error {
             Error::ExchangeKeyNotReadOnly => "EXCHANGE_KEY_NOT_READ_ONLY",
             Error::ExchangeKeyRejected(_) => "EXCHANGE_KEY_REJECTED",
             Error::PinRetryLater { .. } => "PIN_RETRY_LATER",
+            Error::DepositTopupClosed { .. } => "DEPOSIT_TOPUP_CLOSED",
             Error::PinFormat => "PIN_FORMAT",
             Error::PasswordTooWeak => "PASSWORD_TOO_WEAK",
             Error::SecurityDowngradeRefused => "SECURITY_DOWNGRADE_REFUSED",

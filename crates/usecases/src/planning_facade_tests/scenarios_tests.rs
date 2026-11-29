@@ -242,7 +242,10 @@ fn prefill_takes_wallet_value_deposit_terms_and_a_share_of_income() {
                 capitalization: cap,
                 opened_at: None,
                 term_months: None,
+                topup_months: None,
                 auto_accrue: false,
+                interest_day: None,
+                interest_check: None,
                 pds: None,
             }),
         )

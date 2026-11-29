@@ -120,6 +120,10 @@ pub struct PropertyPurchase {
     pub currency: String,
     /// The first "Acquire" operation, else the old form fields.
     pub from_operation: bool,
+    /// The purchase operation itself (Q94): the property page links to it.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tx_id: Option<String>,
 }
 
 /// Everything the value of one asset of a property shows.
@@ -409,17 +413,36 @@ pub fn purchase_of(books: &Books<'_>, store: &Store, asset_key: &str) -> Option<
             Transaction::Topup(inner)
                 if inner.store_id == store.id && inner.asset.key() == asset_key =>
             {
-                // A base price is in the currency its author labelled it with.
-                let (price, label) = match inner.price.price_base {
-                    Some(price) => (price, inner.price.price_base_currency.as_deref()),
-                    None => (inner.details.unit_price?, None),
-                };
-                Some((inner.meta.timestamp.as_str(), price, label))
+                // The unit price the operation says (an edit changes it, Q94), in
+                // the currency its author labelled the base price with.
+                let price = inner.details.unit_price.or(inner.price.price_base)?;
+                let label = inner.price.price_base_currency.as_deref();
+                Some((
+                    inner.meta.timestamp.as_str(),
+                    price,
+                    label,
+                    inner.meta.id.as_str(),
+                ))
+            }
+            // Bought from a wallet (Q94): the money given for the thing.
+            Transaction::Convert(inner)
+                if inner.to.account.store_id() == Some(store.id.as_str())
+                    && inner.to.asset.key() == asset_key
+                    && inner.to.amount.is_positive() =>
+            {
+                let price = inner.from.amount / inner.to.amount;
+                let label = Some(inner.from.asset.symbol.as_str());
+                Some((
+                    inner.meta.timestamp.as_str(),
+                    price,
+                    label,
+                    inner.meta.id.as_str(),
+                ))
             }
             _ => None,
         })
         .min_by(|left, right| left.0.cmp(right.0));
-    if let Some((timestamp, unit_price, label)) = first {
+    if let Some((timestamp, unit_price, label, tx_id)) = first {
         let date = calendar::Calendar::new("UTC").date_of(secs_or_now(timestamp));
         return Some(PropertyPurchase {
             date: date.format("%Y-%m-%d").to_string(),
@@ -429,6 +452,7 @@ pub fn purchase_of(books: &Books<'_>, store: &Store, asset_key: &str) -> Option<
                 .filter(|code| !code.is_empty())
                 .unwrap_or_else(|| books.base_and_fx().0.to_string()),
             from_operation: true,
+            tx_id: Some(tx_id.to_string()),
         });
     }
     let info = store.property.as_ref()?;
@@ -443,6 +467,7 @@ pub fn purchase_of(books: &Books<'_>, store: &Store, asset_key: &str) -> Option<
             currency
         },
         from_operation: false,
+        tx_id: None,
     })
 }
 

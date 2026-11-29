@@ -1,5 +1,6 @@
 import { call } from '@/shared/api/ipc'
-import { tickerRef } from '@/shared/lib/asset-ref'
+import { fiatRef, tickerRef } from '@/shared/lib/asset-ref'
+import { isFiatCode } from '@/shared/lib/format'
 
 /** A search hit as the asset a form stores. */
 export function hitToRef(hit: AssetSearchHit): AssetRef {
@@ -19,6 +20,8 @@ export function hitToRef(hit: AssetSearchHit): AssetRef {
  * price feed; offline, the bare ticker still names it.
  */
 export async function resolveTicker(symbol: string): Promise<AssetRef> {
+  // A currency code is fiat as is: a bare «RUB» (no chain) is not fiat to the core and a card refuses it.
+  if (isFiatCode(symbol)) return fiatRef(symbol)
   try {
     const hits = await call<AssetSearchHit[]>('search_assets', { query: symbol })
     const hit = hits.find((entry) => entry.symbol.toUpperCase() === symbol.toUpperCase())

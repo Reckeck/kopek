@@ -75,9 +75,13 @@ const cachedTx = (target: EntityRef): Transaction | null => {
   return tx && txId(tx) === target.id ? tx : null
 }
 
-/** Category in `Spending` for the month: the same jump as Ctrl K (Paths 2 · 8). */
+/**
+ * Category in `Spending` for the month: the same jump as Ctrl K (Paths 2 · 8) — the category's month page (Q36 left the
+ * Budget page no category filter); a month other than the running one rides as `?month=`.
+ */
 export function spendingOfCategory(category: string, month = new Date().toISOString().slice(0, 7)): RouteLocationRaw {
-  return { name: 'money', query: { from: month, to: month, category } }
+  const running = new Date().toISOString().slice(0, 7)
+  return { name: 'money-category', params: { key: category }, query: month === running ? {} : { month } }
 }
 
 /**
@@ -97,7 +101,7 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
       icon: ExternalLink,
       labelKey: 'entity.action.openWallet',
       to: (target) =>
-        entityPage({ kind: 'store', id: txStoreId(cachedTx(target) as Transaction) }) ?? { name: 'stores' },
+        entityPage({ kind: 'store', id: txStoreId(cachedTx(target) as Transaction) }) ?? { name: 'money-wealth' },
       hidden: (target) => !cachedTx(target),
     },
     {
@@ -114,14 +118,22 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
   category: [
     operations((id) => emptyTxFilter({ category: id })),
     page('entity.action.openSpending', (target) => spendingOfCategory(target.id)),
+    // Its rules and subcategories live in its panel on «Категории» (LINKS-AUDIT §5: the rules had no way in from a category).
+    {
+      ...page('entity.action.openCategorySettings', (target) => ({
+        name: 'money-categories',
+        query: { category: target.id },
+      })),
+      id: 'settings',
+    },
     { id: 'new-budget', icon: Gauge, labelKey: 'entity.action.newBudget', dialog: 'budget' },
-    page('entity.action.openBudgets', () => ({ name: 'money-plan' })),
+    page('entity.action.openBudgets', () => ({ name: 'money' })),
   ],
   contact: [
     operations((id) => emptyTxFilter({ contact_id: id })),
     page('entity.action.openContact', (target) => ({ name: 'contacts', query: { contact: target.id } })),
   ],
-  goal: [focusPage('entity.action.openGoals', 'money-plan')],
+  goal: [focusPage('entity.action.openGoals', 'money')],
   scenario: [
     {
       ...page('entity.action.openCalculator', (target) => ({
@@ -131,7 +143,7 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
       icon: Calculator,
     },
   ],
-  budget: [focusPage('entity.action.openBudgets', 'money-plan')],
+  budget: [focusPage('entity.action.openBudgets', 'money')],
   automation: [
     {
       id: 'edit',
@@ -148,13 +160,22 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
       to: (target) => ({ name: 'workflow-edit', params: { id: target.id } }),
     },
   ],
-  reminder: [focusPage('entity.action.openReminders', 'automations-reminders', CalendarClock)],
+  reminder: [
+    {
+      ...page('entity.action.openReminders', (target) => ({
+        name: 'money-regular',
+        query: { view: 'reminders', focus: target.id },
+      })),
+      icon: CalendarClock,
+    },
+  ],
   alert: [focusPage('entity.action.openAlerts', 'automations-alerts')],
   asset: [
     operations((id) => emptyTxFilter({ text: assetSearchText(id) }), 'entity.action.assetOperations'),
     { id: 'new-alert', icon: Bell, labelKey: 'entity.action.newAlert', dialog: 'alert' },
     page('entity.action.openAlerts', () => ({ name: 'automations-alerts' })),
   ],
+  defi_position: [page('entity.action.openPositions', () => ({ name: 'crypto-positions' }))],
 }
 
 export function entityActions(kind: EntityKind): EntityAction[] {

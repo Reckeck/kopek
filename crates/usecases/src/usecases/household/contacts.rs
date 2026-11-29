@@ -9,6 +9,11 @@ use crate::household::contacts::{
     plan_debt_terms, plan_delete_contact, plan_update_contact, require_contact, summaries,
     turnover,
 };
+use crate::household::requisites::duplicates::{ContactDuplicate, find_duplicates};
+use crate::household::requisites::versions::{RequisitesSnapshot, requisites_at};
+use crate::household::requisites::{
+    ContactCheck, ContactFilter, ContactOverview, check_company_draft, contact_overviews,
+};
 use crate::kernel::tx::Tx;
 use crate::model::contact::{Contact, DebtTerms};
 use crate::model::vault::now_iso;
@@ -26,7 +31,7 @@ pub fn create_contact(vault: &mut Session, draft: ContactDraft) -> Result<Contac
 /// Replace a contact's fields and accounts. An account that disappeared
 /// from the draft but is used by a transaction is kept, deactivated.
 pub fn update_contact(vault: &mut Session, id: &str, draft: ContactDraft) -> Result<Contact> {
-    let edit = plan_update_contact(&vault.doc, id, draft)?;
+    let edit = plan_update_contact(&vault.doc, id, draft, &now_iso())?;
     vault.transact(|tx| {
         tx.collection::<Contact>().update(id, |contact| {
             contact.name = edit.name;
@@ -34,6 +39,9 @@ pub fn update_contact(vault: &mut Session, id: &str, draft: ContactDraft) -> Res
             contact.note = edit.note;
             contact.accounts = edit.accounts;
             contact.group = edit.group;
+            contact.company = edit.company;
+            contact.person = edit.person;
+            contact.exchanger = edit.exchanger;
             contact.clone()
         })
     })
@@ -112,4 +120,59 @@ fn write_terms(
         tx.collection::<DebtTerms>().insert(terms.clone())?;
     }
     Ok(terms)
+}
+
+/// Every refused requisite and what a client or supplier still lacks, for a
+/// form before it saves. Nothing is written.
+pub fn check_contact(draft: &ContactDraft) -> ContactCheck {
+    check_company_draft(draft.kind, draft.company.as_ref())
+}
+
+/// The contacts list with the company columns, filtered by the chips.
+pub fn list_contact_overviews(vault: &Session, filter: &ContactFilter) -> Vec<ContactOverview> {
+    contact_overviews(&vault.doc.contacts, filter)
+}
+
+/// Contacts that look like one and the same, without the pairs marked apart.
+pub fn list_contact_duplicates(vault: &Session) -> Vec<ContactDuplicate> {
+    find_duplicates(&vault.doc.contacts)
+}
+
+/// «Это разные»: the pair is never offered again. Recorded on both contacts.
+pub fn dismiss_contact_duplicate(
+    vault: &mut Session,
+    contact_id: &str,
+    other_id: &str,
+) -> Result<()> {
+    if contact_id == other_id {
+        return Err(crate::error::Error::InvalidInput(
+            "a contact is not its own duplicate".into(),
+        ));
+    }
+    require_contact(&vault.doc, contact_id)?;
+    require_contact(&vault.doc, other_id)?;
+    vault.transact(|tx| {
+        for (id, other) in [(contact_id, other_id), (other_id, contact_id)] {
+            tx.collection::<Contact>().update(id, |contact| {
+                if !contact.not_duplicates.iter().any(|known| known == other) {
+                    contact.not_duplicates.push(other.to_string());
+                }
+            })?;
+        }
+        Ok(())
+    })
+}
+
+/// The company requisites in effect on `date` (`YYYY-MM-DD`); `None` for a
+/// contact without a business profile or a date before its first version.
+pub fn contact_requisites_at(
+    vault: &Session,
+    contact_id: &str,
+    date: &str,
+) -> Result<Option<RequisitesSnapshot>> {
+    let contact = require_contact(&vault.doc, contact_id)?;
+    match &contact.company {
+        Some(profile) => requisites_at(profile, &contact.name, date),
+        None => Ok(None),
+    }
 }

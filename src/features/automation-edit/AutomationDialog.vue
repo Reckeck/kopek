@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
-import { TransactionForm, formFromTransaction, formToInput } from '@/features/transaction-create'
 import { StoreNodeSelect } from '@/entities/store'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
@@ -12,6 +11,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { call } from '@/shared/api/ipc'
 import { PLANNING_KEYS, localDate } from '@/shared/lib/planning'
+import { useFillOnOpen, useShownWhileOpen } from '@/shared/lib/close-reset'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { txLegs } from '@/shared/lib/transactions'
 import { firstError, integerInRange, required, sameData, useEditBase, useFormValidation } from '@/shared/lib/form'
@@ -22,14 +22,18 @@ import { useAutomationFields } from './model/use-automation-fields'
 import { AutomationScheduleFields } from './ui/automation-schedule-fields'
 import { useStoreTree } from '@/shared/api/queries'
 import { SwitchRow } from '@/shared/ui/switch-row'
+import { useSettingsStore } from '@/shared/store/settings'
+import { TemplateFields } from './ui/template-fields'
+import { templateAssetOf, templateDraftOf, templateKindOf, templateToInput } from './lib/template-input'
 
 const props = withDefaults(defineProps<AutomationDialogProps>(), { automation: null, storeId: '', preset: null })
 const open = defineModel<boolean>('open', { required: true })
+const shown = useShownWhileOpen(open) // the template's fields stay on the closing dialog while it slides away
 const emit = defineEmits<{ saved: [automation: Automation] }>()
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
-
+const settings = useSettingsStore()
 const tree = useStoreTree()
 const liveNodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
 
@@ -58,9 +62,8 @@ const templateKey = ref(0)
 /** The stored template as a transaction the form can prefill from. */
 const template = computed(() => (source.value?.template as Transaction | undefined) ?? null)
 
-// Every opening starts from the automation as stored (or blank).
-watch(open, (isOpen) => {
-  if (!isOpen) return
+// Every opening starts from the automation as stored (or blank), also one created open by the address (Q66).
+useFillOnOpen(open, () => {
   const automation = props.automation
   source.value = automation
   // A property takes no money: a preset opened on it books to the everyday wallet and links the property.
@@ -84,7 +87,7 @@ watch(open, (isOpen) => {
     localDate(new Date()),
   )
   load(automation ? fieldsOfAutomation(automation, localDate(new Date())) : defaults)
-})
+}, () => props.automation?.id ?? null)
 
 /** The automation as the sync keeps it now (`['automations']` is re-read after `vault-synced`); the prop may be a stale copy. */
 const automations = useQuery({ queryKey: ['automations'], queryFn: () => call<Automation[]>('list_automations'), enabled: open })
@@ -95,9 +98,10 @@ const edit = useEditBase({ open, entity: () => props.automation, live: liveAutom
 const baseInput = () => {
   const base = edit.base.value
   if (!base) return null
-  const tx = formFromTransaction(base.template as unknown as Transaction, storeId.value)
-  if (base.property_id) tx.propertyId = base.property_id
-  return automationBaseOf(base, formToInput(tx))
+  const stored = base.template as unknown as Transaction
+  if (templateKindOf(stored) === null) return null
+  const tx = templateToInput(templateDraftOf(stored), storeId.value, templateAssetOf(stored), settings.baseCurrency, base.property_id ?? '')
+  return automationBaseOf(base, tx)
 }
 /**
  * `Refresh` merges the schedule fields; the operation template is replaced by the other device's
@@ -120,7 +124,7 @@ const initialTx = computed(() =>
     : null,
 )
 
-const form = ref<InstanceType<typeof TransactionForm> | null>(null)
+const form = ref<InstanceType<typeof TemplateFields> | null>(null)
 const fields = useFormValidation(
   () => ({
     name: required(name.value),
@@ -204,15 +208,14 @@ const save = useMutation({
         </FormField>
       </div>
 
-      <TransactionForm
-        v-if="open && storeId"
+      <TemplateFields
+        v-if="shown && storeId"
         :key="`${storeId}:${templateKey}`"
         ref="form"
         :store-id="storeId"
         :transaction="template"
         :initial="initialTx"
         :property-id="propertyId"
-        template
         @submit="trySave()"
       />
 
@@ -238,7 +241,6 @@ const save = useMutation({
     </div>
 
     <template #footer>
-      <Button variant="ghost" @click="open = false">{{ t('actions.cancel') }}</Button>
       <Button :disabled="save.isPending.value" @click="trySave($event)">{{ t('actions.save') }}</Button>
     </template>
   </Dialog>

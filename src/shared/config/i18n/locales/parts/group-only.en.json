@@ -1,0 +1,23 @@
+{
+  "groupOnly.menu": "Main balance actions",
+  "groupOnly.turnOff": "Turn off the main balance",
+  "groupOnly.only": "Sub-accounts only",
+  "groupOnly.setting": "Own money on the main balance",
+  "groupOnly.settingHint": "Turn off when the account is only a group of sub-accounts: operations go to the sub-accounts",
+  "groupOnly.blockedTitle": "There is money on the main balance",
+  "groupOnly.blockedText": "To turn off the main balance, first move its money to a sub-account.",
+  "groupOnly.moveOut": "Transfer",
+  "groupOnly.close": "Got it",
+  "groupOnly.offDone": "Main balance turned off",
+  "groupOnly.onDone": "Main balance turned on",
+  "groupOnly.failed": "Could not change the main balance",
+  "errors.STORE_GROUP_ONLY": "This account is only a group of sub-accounts: record the operation on a sub-account",
+  "errors.OWN_BALANCE_NOT_EMPTY": "First move the money on the main balance to a sub-account",
+  "whatsNew.groupOnly.title": "An account as a group of sub-accounts",
+  "whatsNew.groupOnly.off": "In the «Sub-accounts» card the «Main» line has «⋯» → «Turn off the main balance», and the account settings have the switch «Own money on the main balance». Without it the card lists only the sub-accounts.",
+  "whatsNew.groupOnly.rules": "It turns off only when the main balance is zero; otherwise a hint offers to «Transfer» the money to a sub-account. While it is off, operations and reconciles go to the sub-accounts only.",
+  "tour.wallet.ownBalance.title": "Main balance",
+  "tour.wallet.ownBalance.body": "The money on the account itself, not in its sub-accounts. When the account is only a group, «⋯» → «Turn off the main balance».",
+  "tour.walletSettings.ownBalance.title": "Own money on the main balance",
+  "tour.walletSettings.ownBalance.body": "Turn it off and the account becomes a group of sub-accounts: operations and reconciles go to the sub-accounts only. It turns back on any time."
+}

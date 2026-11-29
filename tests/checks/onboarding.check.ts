@@ -9,8 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import { duplicateLocaleKeys, mergeLocale } from '@/shared/config/i18n/parts'
 import type { LocaleMessages, LocaleParts } from '@/shared/config/i18n/parts'
-import { TOURLESS_ROUTES, TOURS } from '@/shared/lib/tour/tours'
-import { CRYPTO_TOURLESS_TARGETS } from '@/shared/lib/tour/tours.crypto'
+import { TOURLESS_ROUTES, TOURS, VIEW_TOUR_IDS, VIEW_TOURS } from '@/shared/lib/tour/tours'
 import { WHATS_NEW } from '@/shared/config/whats-new'
 
 import { expectNone, ROOT } from './lib/report'
@@ -72,7 +71,8 @@ describe('check-onboarding', () => {
   it('every tour is for a route, has steps, points at existing elements, has its texts', () => {
     const errors: string[] = []
     for (const [route, steps] of Object.entries(TOURS)) {
-      if (!routes.has(route)) errors.push(`tour "${route}" is for no route`)
+      // A view of a page (`?section=`, `?view=`, Q33) has its own tour id, listed in VIEW_TOURS.
+      if (!routes.has(route) && !VIEW_TOUR_IDS.has(route)) errors.push(`tour "${route}" is for no route`)
       if (!steps.length) errors.push(`tour "${route}" has no steps`)
       errors.push(...missingKey(`tourName.${route}`, `tour "${route}"`))
       for (const step of steps) {
@@ -84,14 +84,30 @@ describe('check-onboarding', () => {
     expectNone(errors)
   })
 
+  it('every page with views is a route, and every view tour exists', () => {
+    const errors: string[] = []
+    for (const [page, views] of Object.entries(VIEW_TOURS)) {
+      if (!routes.has(page)) errors.push(`VIEW_TOURS: "${page}" is no route`)
+      for (const id of Object.values(views.tours))
+        if (!(id in TOURS)) errors.push(`VIEW_TOURS: "${page}" names no tour "${id}"`)
+    }
+    expectNone(errors)
+  })
+
   it('«Что нового» entries have texts and point at routes with a tour', () => {
     const errors: string[] = []
     for (const entry of WHATS_NEW) {
       errors.push(...missingKey(`whatsNew.${entry.id}.title`, `whats-new "${entry.id}"`))
       for (const point of entry.points) {
         errors.push(...missingKey(`whatsNew.${entry.id}.${point.key}`, `whats-new "${entry.id}"`))
-        // `settings:<group>[:<section>]` opens a settings group rather than a screen with a tour.
-        if (point.route && !point.route.startsWith('settings:') && !(point.route in TOURS)) {
+        // `settings:<group>[:<section>]` opens a settings group rather than a screen with a tour;
+        // a placeholder route (T72) has no tour until its W4 task brings it back.
+        if (
+          point.route &&
+          !point.route.startsWith('settings:') &&
+          !(point.route in TOURS) &&
+          !(point.route in TOURLESS_ROUTES)
+        ) {
           errors.push(`whats-new "${entry.id}.${point.key}": route "${point.route}" has no tour to show`)
         }
       }
@@ -122,26 +138,10 @@ describe('check-onboarding', () => {
     }
   })
 
-  it('a crypto anchor left out of the tours exists and has its reason', () => {
-    const used = new Set(Object.values(TOURS).flatMap((steps) => steps.map((step) => step.target)))
-    const errors: string[] = []
-    for (const [target, reason] of Object.entries(CRYPTO_TOURLESS_TARGETS)) {
-      if (!targets.has(target)) errors.push(`CRYPTO_TOURLESS_TARGETS: no element has data-tour="${target}"`)
-      if (used.has(target)) errors.push(`CRYPTO_TOURLESS_TARGETS: "${target}" is in a tour, remove it from the list`)
-      if (!reason.trim()) errors.push(`CRYPTO_TOURLESS_TARGETS: "${target}" has no reason`)
-    }
-    for (const [target, file] of targets) {
-      if (target.startsWith('crypto-') && !used.has(target) && !(target in CRYPTO_TOURLESS_TARGETS))
-        errors.push(`${file}: data-tour="${target}" is in no tour: add a step or a reason to CRYPTO_TOURLESS_TARGETS`)
-    }
-    expectNone(errors)
-  })
-
   it('reports', () => {
     const used = new Set(Object.values(TOURS).flatMap((steps) => steps.map((step) => step.target)))
     for (const [target, file] of targets) {
-      if (!used.has(target) && !(target in CRYPTO_TOURLESS_TARGETS))
-        console.warn(`warning: data-tour="${target}" (${file}) is in no tour`)
+      if (!used.has(target)) console.warn(`warning: data-tour="${target}" (${file}) is in no tour`)
     }
     console.log(`check-onboarding: ${routes.size} routes, ${Object.keys(TOURS).length} tours`)
   })

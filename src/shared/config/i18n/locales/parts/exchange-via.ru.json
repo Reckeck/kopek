@@ -1,0 +1,20 @@
+{
+  "exchangeRate.label": "Курс",
+  "exchangeRate.own": "Свой курс",
+  "exchangeRate.market": "Рыночный курс",
+  "exchangeRate.deal": "По суммам",
+  "exchangeRate.offMarket": "{percent} к рынку",
+  "exchangeRate.none": "Рыночного курса нет — введите обе суммы или свой курс",
+  "exchangeRate.reset": "Сбросить к рыночному",
+  "exchangeVia.label": "Через кого",
+  "exchangeVia.nobody": "Не указано",
+  "opCard.fact.via": "Через кого",
+  "opCard.fact.rate": "Курс",
+  "opCard.rate.own": "свой",
+  "opCard.rate.market": "рыночный",
+  "tx.row.via": "через",
+  "whatsNew.exchangeThrough.title": "Обмен: через кого и свой курс",
+  "whatsNew.exchangeThrough.via": "В обмене есть «Через кого»: обменник, P2P-платформа или человек. «+ Новый контакт» создаёт обменник прямо из списка; продавца на P2P можно записать в заметке.",
+  "whatsNew.exchangeThrough.rate": "«Курс» сразу показывает рыночный на дату обмена. Введите свой — «Получил» пересчитается от «Отдал», а «Сбросить к рыночному» вернёт рынок.",
+  "whatsNew.exchangeThrough.card": "Карточка обмена показывает, через кого он прошёл и курс — «свой» или «рыночный», с отклонением от рынка; «Повторить» сохраняет и то и другое."
+}

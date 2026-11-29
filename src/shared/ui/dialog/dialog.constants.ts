@@ -3,6 +3,8 @@ export const dialogWidths = {
   sm: 'max-w-md',
   /** 500px: a question with two lists under it (Currency-2 · 9). */
   confirm: 'max-w-[31.25rem]',
+  /** 520px: the mockup's desktop `Sheet` (the profile menu, board 961270). */
+  sheet: 'max-w-[32.5rem]',
   /** 560px: the deal calculator (Money 4 · 23). */
   form: 'max-w-[35rem]',
   /** 620px: the automation wizard (Auto-1 · 6–8). */
@@ -25,4 +27,9 @@ export interface DialogProps {
   size?: DialogSize
   /** Name of the layer for `data-overlay` (docs/ui-overlays.md; check-layout opens it by that). */
   overlay?: string
+  /**
+   * A menu or a list without fields: opening focuses the panel, not its first row. Every dialog has the mockup's
+   * `Sheet` look (boards 32774, 961270): no rules, a 20 px title, a 44 px round «×», 24 px sides (16 px on a phone).
+   */
+  plain?: boolean
 }

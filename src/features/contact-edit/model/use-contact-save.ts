@@ -1,34 +1,45 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
-import { notify } from '@/shared/lib/notify'
 
-/** The full draft `update_contact` takes, from the stored contact plus a patch. */
-export function draftOf(contact: Contact, patch: Partial<ContactDraft> = {}): ContactDraft {
-  return {
-    name: contact.name,
-    kind: contact.kind,
-    note: contact.note,
-    accounts: contact.accounts.map((account) => ({ ...account })),
-    group: contact.group,
-    ...patch,
-  }
+export interface ContactSave {
+  draft: ContactDraft
+  /** The contact being edited and what it was when the form opened; none for a new one. */
+  id?: string
+  base?: ContactDraft
 }
 
-/** Autosave for inline edits: quiet on success, loud on failure. */
-export function useContactSave(contactId: () => string) {
+/**
+ * «Сохранить» of the contact editor (board 848944): a new contact, or the edit of one (only the fields changed against
+ * `base` land, so a change made elsewhere meanwhile is kept). «Отменить» deletes the new contact or puts the old fields
+ * back.
+ */
+export function useContactSave(onSaved: (contact: Contact) => void) {
+  const { t } = useI18n()
   const queryClient = useQueryClient()
+  const sync = () => void queryClient.invalidateQueries({ queryKey: ['contacts'] })
   return useMutation({
-    mutationFn: (draft: ContactDraft) =>
-      call<Contact>('update_contact', { input: { id: contactId(), contact: draft } }),
+    mutationFn: (save: ContactSave) =>
+      save.id
+        ? call<Contact>('update_contact', { input: { id: save.id, contact: save.draft, base: save.base } })
+        : call<Contact>('create_contact', { input: save.draft }),
     onSuccess: (contact) => {
-      queryClient.setQueryData<Contact[]>(['contacts'], (old) =>
-        old?.map((entry) => (entry.id === contact.id ? contact : entry)),
-      )
-      void queryClient.invalidateQueries({ queryKey: ['contacts'] })
-      notify.saved()
+      sync()
+      onSaved(contact)
     },
-    onError: (err) => notify.error(err, 'contacts.saveFailed'),
-    meta: { silent: 'autosave: notify.saved() once the edits settle' },
+    meta: {
+      error: 'form.saveFailed',
+      success: (data, vars) =>
+        t((vars as ContactSave).id ? 'contactEditor.updated' : 'contactEditor.created', {
+          name: (data as Contact).name,
+        }),
+      undo: async (data, vars) => {
+        const save = vars as ContactSave
+        if (save.id && save.base) await call('update_contact', { input: { id: save.id, contact: save.base } })
+        else await call('delete_contact', { id: (data as Contact).id })
+        sync()
+      },
+    },
   })
 }

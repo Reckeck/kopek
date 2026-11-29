@@ -4,6 +4,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::chain::Chain;
+use crate::contact_company::CompanyProfile;
+use crate::contact_kinds::{ExchangerProfile, PersonProfile};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -82,4 +84,25 @@ pub struct Contact {
     /// Group the directory lists it under ("Family", «P2P»); empty = by kind.
     #[serde(default)]
     pub group: String,
+    /// The business profile of a «Компания / ИП»: roles, requisites of its
+    /// country and their history. Counts only while `kind` is `company`; a kind
+    /// switch keeps it. `None` on contacts written before typed contacts.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub company: Option<CompanyProfile>,
+    /// Contacts the user marked «Это разные» against this one: never offered
+    /// as its duplicates again.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub not_duplicates: Vec<String>,
+    /// The own fields of a «Человек» (a birthday). Counts only while `kind` is
+    /// `person`; a kind switch keeps it.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub person: Option<PersonProfile>,
+    /// The own fields of an «Обменник» (platform, P2P). Counts only while
+    /// `kind` is `exchanger`; a kind switch keeps it.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub exchanger: Option<ExchangerProfile>,
 }

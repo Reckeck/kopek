@@ -3,12 +3,46 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
   {
+    id: 'vaultSetup',
+    date: '2026-10-22',
+    points: [{ key: 'currency' }],
+  },
+  {
+    id: 'dashboardNew',
+    date: '2026-10-22',
+    points: [
+      { key: 'today', route: 'dashboard' },
+      { key: 'widgets', route: 'dashboard' },
+      { key: 'scenario', route: 'dashboard' },
+      { key: 'reset', route: 'dashboard' },
+    ],
+  },
+  {
+    id: 'dashboardWidgets',
+    date: '2026-10-22',
+    points: [
+      { key: 'month', route: 'dashboard' },
+      { key: 'limits', route: 'dashboard' },
+      { key: 'upcoming', route: 'dashboard' },
+      { key: 'markets', route: 'dashboard' },
+    ],
+  },
+  {
+    id: 'dashboardTiles',
+    date: '2026-10-22',
+    points: [
+      { key: 'period', route: 'dashboard' },
+      { key: 'merged', route: 'dashboard' },
+      { key: 'size', route: 'dashboard' },
+    ],
+  },
+  {
     id: 'entityNavigation',
     date: '2026-10-22',
     points: [
       { key: 'palette', route: 'dashboard' },
       { key: 'pinned', route: 'transactions' },
-      { key: 'wallet', route: 'stores' },
+      { key: 'wallet', route: 'money-wealth' },
       { key: 'drill', route: 'money' },
     ],
   },
@@ -18,16 +52,16 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     points: [
       { key: 'gallery', route: 'automations' },
       { key: 'confirm', route: 'automations' },
-      { key: 'nodes', route: 'automations-workflows' },
+      { key: 'nodes', route: 'automations' },
     ],
   },
   {
     id: 'dataSources',
     date: '2026-10-22',
     points: [
-      { key: 'pick', route: 'automations-sources' },
-      { key: 'uses', route: 'automations-sources' },
-      { key: 'guard', route: 'automations-sources' },
+      { key: 'pick', route: 'settings-sources' },
+      { key: 'uses', route: 'settings-sources' },
+      { key: 'guard', route: 'settings-sources' },
       { key: 'workflows', route: 'automations' },
     ],
   },
@@ -37,24 +71,24 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     points: [
       { key: 'field', route: 'transactions' },
       { key: 'rent', route: 'automations' },
-      { key: 'summary', route: 'stores' },
+      { key: 'summary', route: 'money-wealth' },
     ],
   },
   {
     id: 'propertyValuations',
     date: '2026-10-22',
     points: [
-      { key: 'history', route: 'wallet-settings' },
-      { key: 'rule', route: 'wallet-settings' },
-      { key: 'purchase', route: 'wallet-settings' },
+      { key: 'history', route: 'wallet' },
+      { key: 'rule', route: 'wallet' },
+      { key: 'purchase', route: 'wallet' },
     ],
   },
   {
     id: 'propertyTypes',
     date: '2026-10-22',
     points: [
-      { key: 'types', route: 'wallet-settings' },
-      { key: 'car', route: 'wallet-settings' },
+      { key: 'types', route: 'wallet' },
+      { key: 'car', route: 'wallet' },
       { key: 'taxes', route: 'automations-reminders' },
     ],
   },
@@ -70,12 +104,12 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     id: 'assetClasses',
     date: '2026-10-21',
     points: [
-      { key: 'advisor', route: 'money-investments' },
-      { key: 'wallet', route: 'wallet-settings' },
+      { key: 'advisor', route: 'money-wealth' },
+      { key: 'wallet', route: 'wallet' },
       { key: 'networth', route: 'dashboard' },
     ],
   },
-  { id: 'health', date: '2026-10-21', points: [{ key: 'light', route: 'money-health' }] },
+  { id: 'health', date: '2026-10-21', points: [{ key: 'light', route: 'money' }] },
   {
     id: 'passive',
     date: '2026-10-21',
@@ -90,7 +124,7 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     date: '2026-10-21',
     points: [
       { key: 'essential', route: 'settings:accounting:categories' },
-      { key: 'fund', route: 'wallet-settings' },
+      { key: 'fund', route: 'wallet' },
     ],
   },
 ]

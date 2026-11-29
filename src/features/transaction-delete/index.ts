@@ -1,3 +1,2 @@
-export { default as TransactionDelete } from './TransactionDelete.vue'
-export * from './transaction-delete.types'
-export * from './useTransactionDelete'
+/** Deleting one operation with «Отменить» in the toast. */
+export { useTxDelete } from './model/use-tx-delete'

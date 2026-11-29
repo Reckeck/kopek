@@ -3,6 +3,7 @@
 import { money } from './budget-calc'
 import { mockContext, readings, utilities, uuid } from './state'
 import { meterBill } from './utility-formula'
+import { itemAt } from '@/shared/lib/utility-rates'
 
 /** One zone's months, like `zone_months` in Rust: a month runs from the last
  * reading before it, the first month of a meter from its own first reading. */
@@ -62,7 +63,7 @@ export function utilityTrend(item: UtilityItem): UtilityTrend {
         period,
         reading: String(end),
         consumption: started ? String(end - start) : null,
-        amount: money(started ? meterBill(item, typed) : 0),
+        amount: money(started ? meterBill(itemAt(item, period), typed) : 0),
         reading_id: parts[0].month?.last.id ?? null,
         payments: paid.get(period) ?? [],
         readings: own.filter((entry) => entry.period === period),

@@ -1,0 +1,7 @@
+{
+  "storeSelect.collapse": "Collapse",
+  "storeSelect.expand": "Expand",
+  "whatsNew.accountPicker.title": "A more compact account picker",
+  "whatsNew.accountPicker.tree": "Sub-accounts sit under their account and fold away, rows are shorter, bonuses read in bonuses",
+  "whatsNew.accountPicker.keys": "↑ ↓ move through the list, ← → fold and unfold an account; menus open centred on their button"
+}

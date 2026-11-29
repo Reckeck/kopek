@@ -1,0 +1,5 @@
+{
+  "whatsNew.categoryPicker.title": "Category in one row",
+  "whatsNew.categoryPicker.chips": "Category picker: chips in one row, and “More” opens the full list with search.",
+  "whatsNew.categoryPicker.overLimit": "The limit bar shows “+N over” past the limit mark."
+}

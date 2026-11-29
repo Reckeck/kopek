@@ -1,7 +1,8 @@
 import { parseError, type AppError } from '@/shared/api/ipc'
+import { formatDate } from '@/shared/lib/format'
 
 /** Minimal shape of vue-i18n's `t` — keeps this helper framework-agnostic. */
-type Translate = (key: string) => string
+type Translate = (key: string, params?: Record<string, unknown>) => string
 
 /** Vault error codes that deserve their own wording instead of the raw message. */
 const VAULT_ERROR_KEYS: Record<string, string> = {
@@ -50,7 +51,20 @@ export function appErrorMessage(err: AppError, t: Translate): string {
 /** Codes whose backend text carries the specifics (amounts, names) worth keeping. */
 const DETAILED_CODES = new Set(['INSUFFICIENT_FUNDS', 'INVALID_INPUT'])
 
+/** Q99: «the deposit takes top-ups only until 2026-12-29: Подушка» — the day and the deposit's name. */
+const TOPUP_CLOSED = /until (\d{4}-\d{2}-\d{2}): (.+)$/
+
+/** A refusal whose text is built from what the backend message names. */
+function paramText(err: AppError, t: Translate): string | null {
+  if (err.code !== 'DEPOSIT_TOPUP_CLOSED') return null
+  const found = TOPUP_CLOSED.exec(err.message)
+  if (!found) return null
+  return t('errors.DEPOSIT_TOPUP_CLOSED', { date: formatDate(found[1]), name: found[2] })
+}
+
 export function codeErrorMessage(err: AppError, t: Translate): string {
+  const named = paramText(err, t)
+  if (named) return named
   const key = `errors.${err.code}`
   const known = t(key)
   if (known === key) return err.message

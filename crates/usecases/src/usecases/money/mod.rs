@@ -11,6 +11,7 @@ pub mod investments;
 pub mod portfolio;
 pub mod preview;
 pub mod price_info;
+pub mod property_purchase;
 pub mod rates;
 pub mod rebase;
 pub mod store_change;

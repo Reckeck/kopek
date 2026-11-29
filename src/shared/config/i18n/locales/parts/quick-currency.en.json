@@ -1,0 +1,6 @@
+{
+  "whatsNew.quickCurrency.title": "The amount's currency on a bank account",
+  "whatsNew.quickCurrency.bank": "A bank account not bound to one currency takes an amount in any currency — chips under the amount and «Other», as on cash. A bound card writes in its own currency.",
+  "whatsNew.quickCurrency.transfer": "In a transfer each such account has its currency chips: roubles from one, baht to the other — and the transfer becomes an exchange by itself.",
+  "whatsNew.quickCurrency.edit": "«Edit operation» shows the operation's own currency, and it can be changed."
+}

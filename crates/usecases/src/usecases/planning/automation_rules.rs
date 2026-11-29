@@ -202,6 +202,7 @@ pub(crate) fn manual_run_record(
     tx_id: &str,
 ) -> WorkflowRun {
     WorkflowRun {
+        as_of: None,
         id: run_id.to_string(),
         workflow_id: automation_id.to_string(),
         trigger: format!("manual {planned_at}"),
@@ -329,16 +330,19 @@ pub(crate) fn run_graph(doc: &VaultDoc, workflow: &Workflow) -> Result<Graph> {
     })
 }
 
-/// The graph an automation fires. A distribution rule that asks needs the question ahead of the
-/// booking though the form did not set it (D9, Q12): the stored graph then gets it.
-pub(crate) fn firing_graph(doc: &VaultDoc, spec: &AutomationSpec, stored: Graph) -> Graph {
-    let rule_asks = spec
-        .operation_template_id
+/// The operation template linked to the automation has a distribution rule that asks on every run.
+pub(crate) fn template_rule_asks(doc: &VaultDoc, spec: &AutomationSpec) -> bool {
+    spec.operation_template_id
         .as_deref()
         .and_then(|id| doc.operation_templates.iter().find(|known| known.id == id))
         .and_then(|template| template.distribution.as_ref())
-        .is_some_and(|rule| rule.on_other_amount == OnOtherAmount::Ask);
-    if spec.asks || !rule_asks {
+        .is_some_and(|rule| rule.on_other_amount == OnOtherAmount::Ask)
+}
+
+/// The graph an automation fires. A distribution rule that asks needs the question ahead of the
+/// booking though the form did not set it (D9, Q12): the stored graph then gets it.
+pub(crate) fn firing_graph(doc: &VaultDoc, spec: &AutomationSpec, stored: Graph) -> Graph {
+    if spec.asks || !template_rule_asks(doc, spec) {
         return stored;
     }
     automation_graph(&AutomationSpec {

@@ -11,6 +11,8 @@ export interface CurrencyPickerProps {
   allowEmpty?: boolean
   /** Extra codes that must be selectable even if the catalog lacks them (e.g. the stored value). */
   extra?: string[]
+  /** Codes left out of the list (already followed, the base); the stored value is never hidden. */
+  exclude?: string[]
   /** Trigger shows the code only, for a suffix inside another field. */
   compact?: boolean
   /** A grey chip inside an amount field's border (`1 point = 1 RUB`); implies `compact`. */
@@ -21,6 +23,14 @@ export interface CurrencyPickerProps {
   required?: boolean
   /** Message under the control after a failed save (see `useFormValidation`). */
   error?: string
+  /** Only these codes are offered (what an account holds); the whole catalog when omitted. */
+  only?: string[]
+  /** Codes shown first in a group of their own (what the account holds), before the favourites. */
+  preferred?: string[]
+  /** Codes listed but not choosable, each with the reason read in its row instead of the name. */
+  unavailable?: Record<string, string>
+  /** The catalog notice under the control; off when the trigger sits inside another field. */
+  notice?: boolean
 }
 
 export interface CurrencyOption {

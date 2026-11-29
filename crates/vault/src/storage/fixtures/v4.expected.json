@@ -31,6 +31,7 @@
     "inflation_adopted": false,
     "manual_income": null,
     "manual_expenses": null,
+    "forecast_floor": null,
     "categories_rev": 1,
     "freedom_rate": null,
     "carry_since": null,
@@ -39,7 +40,8 @@
     "onboarding_checklist_hidden": false,
     "crypto": true,
     "schedule_timezone": null,
-    "crypto_raise_pending": false
+    "crypto_raise_pending": false,
+    "crypto_module_off": false
   },
   "stores": [
     {
@@ -69,7 +71,9 @@
       "loyalty": null,
       "deposit": null,
       "asset_class": null,
-      "crypto_account_id": null
+      "crypto_account_id": null,
+      "currency": null,
+      "group_only": false
     },
     {
       "id": "7f0408c6-c165-4663-bd8e-a9e992b81190",
@@ -92,7 +96,9 @@
       "loyalty": null,
       "deposit": null,
       "asset_class": null,
-      "crypto_account_id": null
+      "crypto_account_id": null,
+      "currency": null,
+      "group_only": false
     },
     {
       "id": "772ab662-d0ad-4d46-b5e5-a54944f44ac9",
@@ -115,7 +121,9 @@
       "loyalty": null,
       "deposit": null,
       "asset_class": null,
-      "crypto_account_id": null
+      "crypto_account_id": null,
+      "currency": null,
+      "group_only": false
     }
   ],
   "holdings": [
@@ -694,7 +702,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "advance",
@@ -702,7 +711,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "bonus",
@@ -710,7 +720,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "freelance",
@@ -718,7 +729,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "side_job",
@@ -726,7 +738,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "gift_received",
@@ -734,7 +747,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "cashback",
@@ -742,7 +756,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "deposit_interest",
@@ -750,7 +765,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "dividends",
@@ -758,7 +774,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "coupons",
@@ -766,7 +783,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "staking",
@@ -774,7 +792,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "rent_income",
@@ -782,7 +801,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "income_other",
@@ -790,7 +810,8 @@
       "group": "income",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "rent_mortgage",
@@ -798,7 +819,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "utilities",
@@ -806,7 +828,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "internet",
@@ -814,7 +837,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "mobile",
@@ -822,7 +846,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "loan_payment",
@@ -830,7 +855,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "loan_interest",
@@ -838,7 +864,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "installments",
@@ -846,7 +873,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "taxes",
@@ -854,7 +882,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "insurance",
@@ -862,7 +891,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "subscriptions",
@@ -870,7 +900,8 @@
       "group": "fixed",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "groceries",
@@ -878,7 +909,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "food_delivery",
@@ -886,7 +918,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "transport",
@@ -894,7 +927,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "taxi",
@@ -902,7 +936,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "fuel",
@@ -910,7 +945,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "medicine",
@@ -918,7 +954,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "pharmacy",
@@ -926,7 +963,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "therapy",
@@ -934,7 +972,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "sport",
@@ -942,7 +981,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "education",
@@ -950,7 +990,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "clothing",
@@ -958,7 +999,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "beauty",
@@ -966,7 +1008,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "household_chemicals",
@@ -974,7 +1017,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "pets",
@@ -982,7 +1026,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "family_help",
@@ -990,7 +1035,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "gifts",
@@ -998,7 +1044,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "repair",
@@ -1006,7 +1053,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "household",
@@ -1014,7 +1062,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "entertainment",
@@ -1022,7 +1071,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "travel",
@@ -1030,7 +1080,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "other",
@@ -1038,7 +1089,8 @@
       "group": "daily",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "savings",
@@ -1046,7 +1098,8 @@
       "group": "savings",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "trading",
@@ -1054,7 +1107,8 @@
       "group": "service",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "fee",
@@ -1062,7 +1116,8 @@
       "group": "service",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "transfer",
@@ -1070,7 +1125,8 @@
       "group": "service",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "exchange",
@@ -1078,7 +1134,8 @@
       "group": "service",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "opening_balance",
@@ -1086,7 +1143,8 @@
       "group": "service",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "exchange_import",
@@ -1094,7 +1152,8 @@
       "group": "service",
       "archived": false,
       "essential": null,
-      "passive": null
+      "passive": null,
+      "parent": null
     },
     {
       "key": "custom",
@@ -1102,7 +1161,8 @@
       "group": "savings",
       "archived": true,
       "essential": false,
-      "passive": true
+      "passive": true,
+      "parent": null
     }
   ],
   "price_cache": [
@@ -1199,7 +1259,11 @@
       "note": "note",
       "archived": false,
       "created_at": "2026-01-01T00:00:00Z",
-      "group": "P2P"
+      "group": "P2P",
+      "company": null,
+      "not_duplicates": [],
+      "person": null,
+      "exchanger": null
     }
   ],
   "budgets": [

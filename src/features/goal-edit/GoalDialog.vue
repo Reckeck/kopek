@@ -15,7 +15,7 @@ import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { matchesHotkey } from '@/shared/lib/hotkeys'
 import { useSettingsStore } from '@/shared/store/settings'
 
-import { GOAL_INCOME_CATEGORY, GOAL_SAVE_PCT } from './goal-edit.constants'
+import { GOAL_INCOME_CATEGORY, GOAL_RETURN_MAX, GOAL_SAVE_PCT } from './goal-edit.constants'
 import type { GoalDialogProps, GoalField } from './goal-edit.types'
 import { fieldsOfGoal, goalInputOf, goalInputOfFields, type GoalFields } from './lib/goal-fields'
 import GoalWhatStep from './ui/GoalWhatStep.vue'
@@ -37,8 +37,8 @@ const props = withDefaults(defineProps<GoalDialogProps>(), {
 })
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ saved: [goal: Goal] }>()
-/** An edited goal's own rows (what fills it, its files) and actions (`Delete goal`) come from the card. */
-defineSlots<{ extras?(): unknown; actions?(): unknown }>()
+/** An edited goal's own rows (what fills it, its files) come from its screen. */
+defineSlots<{ extras?(): unknown }>()
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
@@ -144,7 +144,7 @@ const whereRules = () => ({
   // The core takes 0..100 % a year; the form says so before it does.
   expectedReturn: firstError(
     nonNegativeAmount(expectedReturn.value),
-    Number(parseDecimal(expectedReturn.value) ?? 0) > 100 ? t('validation.range', { min: 0, max: 100 }) : null,
+    Number(parseDecimal(expectedReturn.value) ?? 0) > GOAL_RETURN_MAX ? t('validation.range', { min: 0, max: GOAL_RETURN_MAX }) : null,
   ),
 })
 const form = useFormValidation<GoalField>(() => ({ ...whatRules(), ...whereRules() }), { resetOn: [open] })
@@ -230,17 +230,9 @@ function submit(event: Event) {
     <slot name="extras" />
     </fieldset>
 
+    <!-- Board 529064: one full-width «Создать цель»; the cross and Esc close. -->
     <template #footer>
-      <slot name="actions" />
-      <span v-if="$slots.actions" class="flex-1" />
-      <Button variant="outline" class="max-md:h-11" @click="open = false">{{ t('actions.cancel') }}</Button>
-      <Button
-        form="goal-form"
-        type="submit"
-        class="max-md:h-11 max-md:flex-1"
-        :disabled="save.isPending.value"
-        data-wizard-save
-      >
+      <Button form="goal-form" type="submit" class="h-11 w-full text-base" :disabled="save.isPending.value" data-wizard-save>
         {{ saveLabel }}
       </Button>
     </template>

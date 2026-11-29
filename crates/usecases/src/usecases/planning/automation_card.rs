@@ -11,7 +11,7 @@ use crate::model::planning::{TransactionDraft, WorkdayShift};
 use crate::model::workflow::{Workflow, WorkflowRun};
 use crate::planning::automation_card::{
     self as rules, AutomationCard, CARD_RUNS, CardAction, CardMoney, CardTrigger, JournalEntry,
-    first_store, schedule_of, store_of, text, workday_of,
+    contact_of, first_store, schedule_of, store_of, text, workday_of,
 };
 use crate::planning::my_automations::{MineKind, lookahead_until};
 use crate::service::Session;
@@ -59,7 +59,7 @@ fn percent_of(graph: &Graph, node: &Node) -> Option<(Amount, String)> {
     ))
 }
 
-fn action_of(graph: &Graph, node: &Node) -> CardAction {
+pub(crate) fn action_of(graph: &Graph, node: &Node) -> CardAction {
     let params = &node.params;
     let mut action = CardAction {
         kind: node.kind.clone(),
@@ -74,6 +74,8 @@ fn action_of(graph: &Graph, node: &Node) -> CardAction {
             action.money.amount = text(params, "amount").and_then(|raw| Amount::parse(&raw).ok());
             action.money.currency = text(params, "asset").map(|code| code.to_lowercase());
             action.money.to_store = store_of(params.get("to"));
+            action.money.to_contact = contact_of(params.get("to"));
+            action.money.from_contact = contact_of(params.get("account"));
             action.money.from_store = store_of(params.get("account")).or_else(|| {
                 match source(graph, &node.id, "account") {
                     Some((from, _)) if from.kind == "trigger.transaction" => {
@@ -101,6 +103,32 @@ fn action_of(graph: &Graph, node: &Node) -> CardAction {
         action.kind = short.to_string();
     }
     action
+}
+
+/// The wallets one node names: the account a trigger watches, where an
+/// operation's money leaves and comes, a distribution's source and targets.
+pub(crate) fn node_stores(graph: &Graph, node: &Node) -> Vec<String> {
+    let params = &node.params;
+    let mut stores = Vec::new();
+    if node.kind.starts_with("trigger.") {
+        stores.extend(first_store(params));
+        stores.extend(store_of(params.get("account")));
+    } else if matches!(
+        node.kind.as_str(),
+        "action.transaction" | "action.distribute"
+    ) {
+        let money = action_of(graph, node).money;
+        stores.extend(money.from_store);
+        stores.extend(money.to_store);
+        if let Some(serde_json::Value::Array(targets)) = params.get("targets") {
+            stores.extend(
+                targets
+                    .iter()
+                    .filter_map(|target| store_of(target.get("account"))),
+            );
+        }
+    }
+    stores
 }
 
 /// The money a sleeping run will move, from what it computed before it slept.
@@ -145,9 +173,17 @@ fn asked_money(graph: &Graph, memo: &str) -> CardMoney {
     }
     if let Some(WfValue::Account(account)) = wired("account") {
         money.from_store = account.store_id().map(str::to_string).or(money.from_store);
+        money.from_contact = account
+            .contact_id()
+            .map(str::to_string)
+            .or(money.from_contact);
     }
     if let Some(WfValue::Account(account)) = wired("to") {
         money.to_store = account.store_id().map(str::to_string).or(money.to_store);
+        money.to_contact = account
+            .contact_id()
+            .map(str::to_string)
+            .or(money.to_contact);
     }
     money
 }
@@ -256,12 +292,30 @@ pub fn automation_card(vault: &Session, id: &str, now: i64, zone: &str) -> Resul
         follow_income(vault, &mut card, &category, &cal, now, until);
     }
     card.asks = live.iter().any(|node| node.kind == "action.confirm");
+    let cushion = || {
+        crate::planning::emergency::emergency_fund_status(&vault.books(), now, zone)
+            .stores
+            .first()
+            .map(|store| store.store_id.clone())
+    };
     card.actions = live
         .iter()
         .filter(|node| node.kind.starts_with("action.") && node.kind != "action.confirm")
-        .map(|node| action_of(&graph, node))
+        .map(|node| {
+            let mut action = action_of(&graph, node);
+            if action.money.to_store.is_none() && to_the_cushion(&graph, node) {
+                action.money.to_store = cushion();
+            }
+            action
+        })
         .collect();
     Ok(card)
+}
+
+/// A transfer whose «to» is wired from «Подушка: сколько не хватает»: it goes to the emergency fund's account.
+fn to_the_cushion(graph: &Graph, node: &Node) -> bool {
+    source(graph, &node.id, "to")
+        .is_some_and(|(from, port)| from.kind == "data.emergency_gap" && port == "store")
 }
 
 /// A scheme on an income fires when that income comes: "When" and

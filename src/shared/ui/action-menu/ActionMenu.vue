@@ -29,6 +29,15 @@ import ActionSheet from './ActionSheet.vue'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<ActionMenuProps>()
+/**
+ * `#trigger` replaces the «⋯» button with the caller's own control (a «Ещё» chip). On a desktop the
+ * control becomes the menu's trigger; on a phone it calls the slot's `open` to raise the sheet.
+ */
+defineSlots<{ trigger?(scope: { open: () => void }): unknown }>()
+const openSheet = () => {
+  sheetOpen.value = true
+}
+const noop = () => {}
 /** The caller's `class` (a row's `relative z-10` over its stretched link) goes on the «⋯» button, the only element. */
 const attrs = useAttrs()
 
@@ -42,18 +51,20 @@ const TRIGGER =
 <template>
   <!-- On a phone the same list comes up as a sheet from below. -->
   <template v-if="phone">
-    <Button variant="ghost" size="icon" :class="cn(TRIGGER, attrs.class as string | undefined)" :aria-label="props.label" @click="sheetOpen = true">
+    <slot v-if="$slots.trigger" name="trigger" :open="openSheet" />
+    <Button v-else variant="ghost" size="icon" :class="cn(TRIGGER, attrs.class as string | undefined)" :aria-label="props.label" @click="sheetOpen = true">
       <MoreHorizontal class="size-4" />
     </Button>
     <ActionSheet v-model:open="sheetOpen" :actions="props.actions" v-bind="props.sheet" />
   </template>
   <!-- The «⋯» twin of the right-click menu: built from the same action list. -->
   <DropdownMenuRoot v-else :modal="false">
-    <DropdownMenuTrigger :class="cn(TRIGGER, attrs.class as string | undefined)" :aria-label="props.label" :title="props.label">
+    <DropdownMenuTrigger v-if="$slots.trigger" as-child><slot name="trigger" :open="noop" /></DropdownMenuTrigger>
+    <DropdownMenuTrigger v-else :class="cn(TRIGGER, attrs.class as string | undefined)" :aria-label="props.label" :title="props.label">
       <MoreHorizontal class="size-4" />
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
-      <DropdownMenuContent :class="MENU_CONTENT_CLASS" align="end" :side-offset="4">
+      <DropdownMenuContent :class="MENU_CONTENT_CLASS" align="end" :side-offset="4" :collision-padding="8">
         <template v-for="(action, index) in visibleActions(props.actions)" :key="action.id">
           <DropdownMenuSeparator v-if="action.separated && index > 0" class="-mx-1 my-1 h-px bg-border" />
           <DropdownMenuSub v-if="action.children?.length">

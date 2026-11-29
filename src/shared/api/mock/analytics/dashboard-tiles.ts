@@ -35,7 +35,11 @@ export function mockMonthPace(ctx: AnalyticsMockContext, savingsRate: number): M
   const prevSpent = hasHistory ? sum(previous, false) : null
   const byCategory = (list: typeof all) => {
     const out = new Map<string, number>()
-    for (const flow of list) if (!flow.incoming) out.set(flow.key, (out.get(flow.key) ?? 0) + flow.value)
+    // Growth by top-level category, once per root (spec «Subcategories»).
+    for (const flow of list) {
+      if (flow.incoming) continue
+      for (const root of flow.roots) out.set(root, (out.get(root) ?? 0) + flow.value)
+    }
     return out
   }
   const nowBy = byCategory(current)

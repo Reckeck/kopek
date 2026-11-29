@@ -1,255 +1,248 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventListener } from '@vueuse/core'
-import { Coins, Link } from 'lucide-vue-next'
+import { ChevronRight } from 'lucide-vue-next'
 
-import { ActionMenu, ActionSheet } from '@/shared/ui/action-menu'
-import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { Checkbox } from '@/shared/ui/checkbox'
-import { ContextMenu, type UiAction } from '@/shared/ui/context-menu'
-import { Money, showMoneyCard } from '@/entities/currency'
-import { call } from '@/shared/api/ipc'
-import { txExplorerUrl, txId, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
+import { Card } from '@/shared/ui/card'
+import { ContextMenu } from '@/shared/ui/context-menu'
+import { formatMonthKey } from '@/shared/lib/format'
+import { useCoarsePointer, useIsPhone } from '@/shared/lib/phone'
+import { txId } from '@/shared/lib/transactions'
 import { provideTxContext } from '@/shared/lib/tx-context'
-import { useIsPhone } from '@/shared/lib/phone'
-import { useTxGlances } from '@/shared/lib/tx-glances'
+import { provideTxMenuOwner, useTxMenu } from '@/shared/lib/tx-menu'
+import { cn } from '@/shared/lib/utils'
 
-import { dayLabel } from '../../lib/day-label'
-import { type TxDay, groupByDay } from '../../lib/group-by-day'
+import { dayHeading } from '../../lib/day-heading'
 import TransactionRow from '../transaction-row/TransactionRow.vue'
+import { ChainRow } from '../chain-row'
+import { DistributionParts } from '../distribution-parts'
 
+import { groupByDay, groupByMonth } from './group-by-day'
 import type { TransactionsListProps } from './transactions-list.types'
-import { useRowMenu } from './use-row-menu'
+import { useAutoMore } from './use-auto-more'
+import { useLinkedRows } from './use-linked-rows'
+import { useRowHold } from './use-row-hold'
+import { TX_TAG_CLASS } from '../transaction-row/transaction-row.constants'
+import { TX_PAGE } from './use-tx-pages'
 
 const props = withDefaults(defineProps<TransactionsListProps>(), {
-  storeId: null,
   losses: null,
-  openable: false,
-  rowActions: null,
-  groupByDay: false,
   fxPerUsd: null,
   baseCurrency: undefined,
-  total: null,
   loadingMore: false,
   selection: null,
+  rowMenu: undefined,
+  flat: false,
+  months: false,
+  flows: null,
 })
-const emit = defineEmits<{ open: [tx: Transaction, list: Transaction[]]; more: [] }>()
-/** A side's name in a row (`Tinkoff → Bybit`) and `Auto`, handed down to each row. */
-const slots = defineSlots<{
-  side?(props: { side: AccountRef; label: string }): unknown
-  origin?(props: { tx: Transaction; automationId: string; runId: string | null }): unknown
+const emit = defineEmits<{ open: [tx: Transaction, list: Transaction[]]; more: []; month: [key: string]; chain: [tx: Transaction, flowId: string] }>()
+/** The day's net total in the base currency: the host renders it (an entity does not import `currency`). */
+defineSlots<{
+  'day-total'?(props: { amount: number; partial: boolean; date: string }): unknown
+  'month-total'?(props: { amount: number; partial: boolean }): unknown
+  /** An amount with its currency in a chain or a distributed income's parts. */
+  money?(props: { amount: number; currency: string; decimals?: number }): unknown
+  head?(): unknown
 }>()
 
 const { t } = useI18n()
-const phone = useIsPhone()
-const glances = useTxGlances()
-
-/**
- * A long history renders a page at a time: rows differ in height (badges,
- * comments, fees), so a fixed-height virtual list would jump; `Show more`
- * adds the next page. A new filter starts from the first page again.
- */
-const PAGE = 100
-const limit = ref(PAGE)
-watch(
-  () => props.transactions,
-  () => {
-    limit.value = PAGE
-  },
-)
-/** Paged by the backend: every row it sent is shown. */
-const paged = computed(() => props.total !== null)
-const shown = computed(() => (paged.value ? props.transactions : props.transactions.slice(0, limit.value)))
 const context = provideTxContext()
-/** Without grouping: one day-less group, so the template has one shape. */
-/** Picking on a phone: one flat list, each row names its day (Ops-1 · 4). */
-const picking = computed(() => phone.value && Boolean(props.selection?.active.value))
+const phone = useIsPhone()
+const coarse = useCoarsePointer()
+
 /** The day totals are in the base currency: they wait for its code and its rate. */
 const ratesReady = computed(() => Boolean(props.baseCurrency) && props.fxPerUsd !== null && props.fxPerUsd !== undefined)
-const grouped = computed(() => props.groupByDay && !picking.value)
-const days = computed<TxDay[]>(() =>
-  grouped.value
-    ? groupByDay(shown.value, Number(props.fxPerUsd ?? 1), context.rootOf, props.storeId)
-    : [{ date: '', txs: shown.value, totalBase: 0, partial: false }],
-)
-/** The row's menu: the list's own actions, the explorer link (when there is one) just before the delete. */
-function actionsFor(tx: Transaction): UiAction[] {
-  const own = props.rowActions?.(tx) ?? []
-  if (!own.length) return own
-  const extra: UiAction[] = []
-  // A finger holds the row for this menu, so a hold on the sum cannot open its card (Currency-1 · 5).
-  const leg = txPrincipalLegs(tx)[0]
-  if (leg && Number(leg.amount) !== 0) {
-    extra.push({
-      id: 'money',
-      label: t('money.inOtherCurrencies'),
-      icon: Coins,
-      run: () => {
-        const row = document.querySelector<HTMLElement>(`[data-tx-row="${txId(tx)}"]`)
-        showMoneyCard(
-          { amount: Number(leg.amount), currency: leg.asset.symbol.toLowerCase(), at: txMeta(tx).timestamp },
-          row?.querySelector<HTMLElement>('[data-money-convertible]') ?? null,
-        )
-      },
-    })
-  }
-  const url = txExplorerUrl(tx)
-  if (url) extra.push({ id: 'explorer', label: t('hist.openExplorer'), icon: Link, run: () => void call('open_explorer', { url }) })
-  if (!extra.length) return own
-  const at = own.findIndex((action) => action.destructive)
-  return at < 0 ? [...own, ...extra] : [...own.slice(0, at), ...extra, ...own.slice(at)]
-}
-
-const listRoot = ref<HTMLElement | null>(null)
-const menuTx = ref<Transaction | null>(null)
-const menuActions = computed(() => (menuTx.value ? actionsFor(menuTx.value) : []))
-/** Outside a row (a day header, `Show more`) there is nothing to act on: no menu. */
-function onContextMenu(event: MouseEvent) {
-  // A finger holds for the sheet instead (useRowMenu); no floating menu under it.
-  if (rowMenu.coarse.value) {
-    event.preventDefault()
-    return
-  }
-  const id = (event.target as Element | null)?.closest<HTMLElement>('[data-tx-row]')?.dataset.txRow
-  const tx = id ? shown.value.find((entry) => txId(entry) === id) : undefined
-  if (!tx) {
-    event.preventDefault()
-    event.stopPropagation()
-    return
-  }
-  menuTx.value = tx
-}
-// Capture: it runs before the menu's own handler, so the menu opens on the right row.
-useEventListener(listRoot, 'contextmenu', onContextMenu, { capture: true })
-const rowMenu = useRowMenu({
-  root: listRoot,
-  rows: () => shown.value,
-  actions: actionsFor,
-  enabled: () => Boolean(props.rowActions),
-  context,
+const linked = useLinkedRows(toRef(props, 'transactions'), toRef(props, 'flows'))
+/** Each row carries its id and loss once, so the template does not recompute them per binding. */
+const days = computed(() => {
+  const byDay = () => groupByDay(props.transactions, Number(props.fxPerUsd ?? 1), context.rootOf)
+  const groups = props.months
+    ? groupByMonth(byDay())
+    : props.flat
+      ? [{ date: '', txs: props.transactions, totalBase: 0, partial: false }]
+      : byDay()
+  // A transfer of a listed distributed income stands under the income, not on its own (board 454015).
+  return groups
+    .map((day) => ({
+      ...day,
+      rows: day.txs.flatMap((tx) => {
+        const id = txId(tx)
+        return linked.nested(id) ? [] : [{ tx, id, loss: props.losses?.[id] ?? null, chain: linked.chainOf(id) }]
+      }),
+    }))
+    .filter((day) => day.rows.length)
 })
-/** A day's box: all its rows, some of them, none. */
-function dayState(day: TxDay): boolean | 'indeterminate' {
-  const picked = day.txs.filter((tx) => props.selection?.has(txId(tx))).length
-  if (!picked) return false
-  return picked === day.txs.length ? true : 'indeterminate'
+/** Days share one card; a month is a card of its own. */
+const cards = computed(() => (props.months ? days.value.map((day) => [day]) : [days.value]))
+const dated = computed(() => props.flat || props.months)
+const monthName = (key: string) => {
+  const name = formatMonthKey(key, { month: 'long' })
+  return name.charAt(0).toUpperCase() + name.slice(1)
 }
-function toggleDay(day: TxDay) {
-  props.selection?.setMany(day.txs.map(txId), dayState(day) !== true)
-}
-/** A tap while picking on a phone picks; otherwise the row opens its card. */
-function onOpen(row: Transaction) {
-  if (picking.value) props.selection?.toggle(txId(row))
-  else emit('open', row, props.transactions)
-}
-const rest = computed(() => (props.total ?? props.transactions.length) - shown.value.length)
+const words = computed(() => ({ today: t('ui.today'), yesterday: t('ui.yesterday') }))
+const rest = computed(() => props.total - props.transactions.length)
+useAutoMore(useTemplateRef<HTMLElement>('moreAnchor'), () => rest.value > 0 && !props.loadingMore, () => emit('more'))
 
-function showMore() {
-  if (paged.value) emit('more')
-  else limit.value += PAGE
+/** Something is picked: every row shows its box, a tap on a phone picks instead of opening. */
+const picking = computed(() => Boolean(props.selection?.active.value))
+function onOpen(tx: Transaction) {
+  if (picking.value && phone.value) props.selection?.toggle(txId(tx))
+  else emit('open', tx, props.transactions)
 }
+/** «выбрать весь день»: the day's rows join the pick; when they all are in, they leave it. */
+function pickDay(ids: string[]) {
+  const all = ids.every((id) => props.selection?.has(id))
+  props.selection?.setMany(ids, !all)
+}
+
+const root = ref<HTMLElement | null>(null)
+useRowHold(
+  root,
+  () => (coarse.value || phone.value) && Boolean(props.selection),
+  (id) => props.selection?.toggle(id),
+)
+
+/** One right-click menu over the whole list: the row under the pointer says which operation. */
+// Without a menu of its own the list takes the shell's operation menu; `null` turns it off.
+const shellMenu = useTxMenu()
+const rowMenu = computed(() => (props.rowMenu === undefined ? shellMenu : props.rowMenu))
+provideTxMenuOwner()
+const menuTx = ref<Transaction | null>(null)
+const menuActions = computed(() => (menuTx.value && rowMenu.value ? rowMenu.value(menuTx.value) : []))
+useEventListener(
+  root,
+  'contextmenu',
+  (event: MouseEvent) => {
+    const id = (event.target as Element | null)?.closest<HTMLElement>('[data-tx-row]')?.dataset.txRow
+    const tx = id ? props.transactions.find((entry) => txId(entry) === id) : undefined
+    if (!tx || coarse.value) {
+      // Outside a row (a day header) nothing to act on; a finger holds for the pick instead.
+      if (rowMenu.value) event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    menuTx.value = tx
+  },
+  { capture: true },
+)
 </script>
 
 <template>
-  <!-- One right-click menu for the whole list: the row under the cursor says which operation. -->
-  <ContextMenu lazy :actions="menuActions" :disabled="!props.rowActions || rowMenu.coarse.value">
-    <div>
-    <!-- The menu trigger takes the outer ref: the listener needs one of its own. -->
-    <div ref="listRoot" class="contents divide-y divide-border">
-      <section v-for="day in days" :key="day.date" class="divide-y divide-border">
-        <!-- Opaque, no backdrop-blur: a blur on every day header froze WebKitGTK (the Linux window) for good. -->
-        <h3
-          v-if="day.date"
-          class="sticky top-0 z-[1] flex items-baseline justify-between gap-2 py-1.5 text-xs text-muted-foreground"
-          :class="phone ? 'border-b-0 bg-card pt-3' : '-mx-4 bg-muted px-4'"
-        >
-          <span class="flex items-center gap-3">
-            <span v-if="props.selection && !phone" class="flex w-4 shrink-0">
-              <Checkbox
-                :model-value="dayState(day)"
-                :aria-label="t('bulk.pickDay')"
-                data-tx-select-day
-                @click.stop="toggleDay(day)"
-              />
-            </span>
-            {{ dayLabel(`${day.date}T12:00:00`) }}
-          </span>
-          <!-- No total until the summary brought the base code and rate: a USD sum under «₽» would be a lie. -->
-          <span v-if="ratesReady" class="tabular-nums" :title="day.partial ? t('tx.dayTotalPartial') : t('tx.dayTotal')">
-            <Money :amount="day.totalBase" :currency="props.baseCurrency" :decimals="2" signed />
-            <template v-if="day.partial">*</template>
-          </span>
-        </h3>
-        <div
-          v-for="tx in day.txs"
-          :key="txId(tx)"
-          :data-tx-row="txId(tx)"
-          class="flex gap-3"
-          :class="props.selection?.has(txId(tx)) && (phone ? '-mx-3 bg-primary/12 px-3' : '-mx-4 bg-primary/12 px-4')"
-        >
-          <span v-if="props.selection && !phone" class="flex w-4 shrink-0 pt-4">
-            <Checkbox
-              :model-value="props.selection.has(txId(tx))"
-              :aria-label="t('bulk.pick')"
-              data-tx-select
-              @click.stop="(event: MouseEvent) => props.selection?.toggle(txId(tx), event.shiftKey)"
-            />
-          </span>
-          <TransactionRow
-            class="min-w-0 flex-1"
-            :tx="tx"
-            :store-id="props.storeId"
-            :loss="props.losses?.[txId(tx)] ?? null"
-            :openable="props.openable"
-            :dated="!grouped"
-            :selected="picking ? props.selection?.has(txId(tx)) : null"
-            @open="onOpen"
+  <ContextMenu lazy :actions="menuActions" :disabled="!rowMenu || coarse">
+    <!-- The menu's trigger takes the outer element's ref: the listeners need an element of their own. -->
+    <div class="grid grid-cols-[minmax(0,1fr)]">
+    <!-- One surface for the whole list: each day's header and total inside it, rows under it (board 438602). -->
+    <div ref="root" class="grid grid-cols-[minmax(0,1fr)]">
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <Card v-for="(card, place) in cards" :key="place" flush class="grid grid-cols-[minmax(0,1fr)]" :data-tx-month="props.months ? card[0]?.date : undefined">
+        <slot v-if="props.flat && place === 0" name="head" />
+        <section v-for="(day, index) in card" :key="day.date" class="border-b border-border last:border-b-0" data-tx-day>
+          <div v-if="props.months" class="flex items-center justify-between gap-3 ps-4 pe-2 pt-2" data-tx-month-header>
+            <h3 class="text-base font-medium">{{ monthName(day.date) }}</h3>
+            <Button
+              variant="ghost"
+              class="h-10 gap-1 px-2 text-sm font-normal text-muted-foreground tabular-nums"
+              data-tx-month-open
+              @click="emit('month', day.date)"
+            >
+              <slot v-if="ratesReady" name="month-total" :amount="day.totalBase" :partial="day.partial" />
+              <ChevronRight class="size-4" />
+            </Button>
+          </div>
+          <!-- Opaque, no backdrop-blur: a blur on every day header froze WebKitGTK for good. The header is a row of its own: rows never slide under it unseen.
+               `-top-2`: the page scroller has an 8 px top padding and a sticky box keeps clear of it; the header sticks to the
+               scroller's very edge, so no sliver of the rows shows above it (owner, 27.11); while operations are picked it
+               sticks under the bulk bar (`--ops-bar`, set by the operations section). -->
+          <h3
+            v-else-if="day.date"
+            :class="index === 0 && 'rounded-t-lg'"
+            class="sticky top-[calc(var(--ops-bar,0rem)-0.5rem)] z-[1] flex items-center justify-between gap-2 bg-card px-4 pt-4 pb-1.5 text-xs font-medium text-muted-foreground"
+            data-tx-day-header
           >
-            <!-- The same list as the right-click menu, behind «⋯» for a mouse and a finger alike. -->
-            <template v-if="props.rowActions" #actions="{ tx: row }">
-              <ActionMenu :actions="actionsFor(row)" :label="t('actions.more')" :sheet="rowMenu.sheetHead(row)" />
+            <span>{{ dayHeading(day.date, words) }}</span>
+            <!-- Picking: the day's own «select all» stands before the total, the total stays (boards 372546, 373452). -->
+            <Button
+              v-if="picking"
+              variant="link"
+              class="touch-hit-lg ms-auto h-auto p-0 text-xs font-normal text-muted-foreground"
+              data-tx-select-day
+              @click="pickDay(day.rows.map((row) => row.id))"
+            >
+              {{ t('bulk.pickDayAll') }}
+            </Button>
+            <!-- No total until the summary brought the base code and rate: a USD sum under «₽» would be a lie. -->
+            <span v-if="ratesReady" class="font-normal tabular-nums" :title="day.partial ? t('tx.dayTotalPartial') : t('tx.dayTotal')">
+              <slot name="day-total" :amount="day.totalBase" :partial="day.partial" :date="day.date" />
+              <template v-if="day.partial">*</template>
+            </span>
+          </h3>
+          <div class="divide-y divide-border">
+            <template v-for="row in day.rows" :key="row.id">
+            <ChainRow
+              v-if="row.chain"
+              class="px-4"
+              :data-tx-row="row.id"
+              :flow="row.chain"
+              :open="linked.chainOpen(row.chain.flow_id)"
+              @toggle="row.chain && linked.unfold(row.chain.flow_id)"
+              @chain="row.chain && emit('chain', row.tx, row.chain.flow_id)"
+              @step="onOpen"
+            >
+              <template #money="scope"><slot name="money" v-bind="scope" /></template>
+            </ChainRow>
+            <TransactionRow
+              v-else
+              :data-tx-row="row.id"
+              :class="cn('min-w-0 px-4', picking && props.selection?.has(row.id) && 'bg-muted/60')"
+              :tx="row.tx"
+              :loss="row.loss"
+              :dated="false"
+              :day-last="dated"
+              :selected="picking ? (props.selection?.has(row.id) ?? false) : null"
+              :pickable="Boolean(props.selection) && !picking && !phone"
+              openable
+              @open="onOpen"
+              @pick="(range) => props.selection?.toggle(row.id, range)"
+            >
+              <template v-if="linked.countOf(row.id)" #tag>
+                <Button
+                  variant="secondary"
+                  size="icon-xs"
+                  :class="TX_TAG_CLASS"
+                  class="w-auto text-xs"
+                  :aria-expanded="!linked.folded(row.id)"
+                  data-tx-parts-toggle
+                  data-tour="tx-parts"
+                  @click="linked.toggle(row.id)"
+                >
+                  {{ t('distribution.marker', { count: linked.countOf(row.id) }) }}
+                </Button>
+              </template>
+            </TransactionRow>
+            <DistributionParts
+              v-if="linked.partsOf(row.id).length"
+              :income="row.tx"
+              :parts="linked.partsOf(row.id)"
+              :transfers="linked.transfers.value"
+              @open="onOpen"
+            >
+              <template #money="scope"><slot name="money" v-bind="scope" /></template>
+            </DistributionParts>
             </template>
-            <!-- The clipped second line leaves a wallet name a 16px target on touch: a tap opens the card, a press — the menu with the wallet. -->
-            <!-- A list may override both; by default the shell's glances. The wallet of this very page is no link. -->
-            <template v-if="(slots.side || glances) && !rowMenu.coarse.value" #side="side">
-              <slot name="side" v-bind="side">
-                <component
-                  :is="glances?.wallet"
-                  v-if="glances && 'store' in side.side && side.side.store !== props.storeId"
-                  :store-id="side.side.store"
-                  :name="side.label"
-                />
-                <template v-else>{{ side.label }}</template>
-              </slot>
-            </template>
-            <template v-if="slots.origin || glances" #origin="origin">
-              <slot name="origin" v-bind="origin">
-                <component :is="glances?.automation" v-if="glances" v-bind="origin" />
-                <Badge v-else variant="outline">{{ t('glance.auto.badge') }}</Badge>
-              </slot>
-            </template>
-          </TransactionRow>
-        </div>
-      </section>
-
-      <div v-if="rest > 0" class="flex justify-center py-3">
-        <Button variant="outline" size="sm" :disabled="props.loadingMore" @click="showMore">
-          {{ t('ui.showMore', { count: Math.min(rest, PAGE) }) }}
-        </Button>
+          </div>
+        </section>
+      </Card>
       </div>
 
-      <p v-if="!props.transactions.length" class="py-6 text-center text-sm text-muted-foreground">
-        {{ t('tx.empty') }}
-      </p>
+      <div v-if="rest > 0" ref="moreAnchor" class="flex justify-center py-3" data-tx-more>
+        <Button variant="outline" size="sm" class="touch-min" :disabled="props.loadingMore" @click="emit('more')">
+          {{ t('ui.showMore', { count: Math.min(rest, TX_PAGE) }) }}
+        </Button>
+      </div>
     </div>
-    <ActionSheet
-      v-if="rowMenu.sheetTx.value"
-      v-model:open="rowMenu.sheetOpen.value"
-      :actions="rowMenu.sheetActions.value"
-      v-bind="rowMenu.sheetHead(rowMenu.sheetTx.value)"
-    />
     </div>
   </ContextMenu>
 </template>

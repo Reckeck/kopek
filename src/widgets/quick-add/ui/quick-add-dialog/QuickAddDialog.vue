@@ -1,163 +1,243 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { DEAL_GROUPS, TransactionForm, type TransactionInitial } from '@/features/transaction-create'
-import { StoreNodeSelect } from '@/entities/store'
-import { Button } from '@/shared/ui/button'
+import { useAttachPending } from '@/features/attachment-edit'
+import {
+  type QuickField,
+  type QuickFormState,
+  QuickEditForm,
+  QuickForm,
+  emptyQuickForm,
+  nextInSeries,
+  quickAssetCode,
+  quickAssetStoreId,
+  quickErrors,
+  quickFormToInput,
+  isTwoWalletKind,
+  QUICK_KEPT_WALLETS,
+  quickWalletNodes,
+  txLinkedRequest,
+  useQuickAsset,
+  useQuickSave,
+} from '@/features/transaction-create'
+import { CategorySelect } from '@/entities/category'
+import { toLocalInput } from '@/shared/lib/datetime'
+import { useFormValidation } from '@/shared/lib/form'
+import { useResetAfterClose } from '@/shared/lib/close-reset'
+import { quickAddRequest } from '@/shared/lib/quick-add'
+import { useIsPhone } from '@/shared/lib/phone'
 import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
-import { Kbd } from '@/shared/ui/kbd'
-import { flattenStoreTree } from '@/shared/lib/store-tree'
-import { useIsPhone } from '@/shared/lib/phone'
-import { useStoreTree } from '@/shared/api/queries'
-import { quickAddRequest } from '@/shared/lib/quick-add'
 
-import { useQuickAddSeries } from '../../model/use-quick-add-series'
+import { txId } from '@/shared/lib/transactions'
+
+import { rememberStore, startForm, startMore } from '../../lib/quick-add-start'
+import { applyMore, emptyQuickMore, moreError, quickContactSide } from '../../lib/quick-more'
+import { useLinkToEvent } from '../../model/use-link-event'
+import { useQuickEdit } from '../../model/use-quick-edit'
+import { useQuickWallets } from '../../model/use-quick-wallets'
+import { useMoreContext } from '../../model/use-more-context'
+import { type QuickSaveMode, useQuickAddSeries } from '../../model/use-quick-add-series'
+import { walletLeft } from '../../lib/overrun'
+import { useQuickOverrun } from '../../model/use-quick-overrun'
+import { MissingSummary, OverrunAlert, SaveFailedAlert } from '../quick-alerts'
+import { QuickAddFooter } from '../quick-add-footer'
+import { QuickEditActions } from '../quick-edit-actions'
+import { QuickContactField } from '../quick-contact-field'
+import { QuickExchange } from '../quick-exchange'
+import { QuickMoreSheet, QuickNoteField } from '../quick-more'
+import { QuickSideContactEditor, QuickSideContacts } from '../quick-side-contacts'
 
 /**
- * Ctrl N from anywhere (OpForm-1): the short form, with the wallet as one of
- * its fields — next to the category — and starting on the one used last.
- * Enter saves and closes; Ctrl Enter saves and starts the next one.
- * With `deal` it is the exchange's own wallet (OpForm-2), fixed, with the tabs
- * Exchange · Transfer; there are no hand-typed trades, the crypto module reads them.
+ * `+ Transaction` from anywhere: a bottom sheet on a phone, a dialog on a desktop (`Dialog` is
+ * both). Save stays active; a missing field is said under it on save (rule 13). Enter saves and
+ * closes, Ctrl Enter saves and starts the next one on the same wallet, category and date.
+ * Opened with an operation to edit (`edit` of the request), the same form changes it (board 466664).
  */
 const open = defineModel<boolean>('open', { required: true })
-const props = defineProps<{ deal?: { store: Store; kind: TxKind } | null }>()
-
 const { t } = useI18n()
 const phone = useIsPhone()
-const LAST_STORE_KEY = 'quick-add.store'
+const { tree, walletIds, requestHere } = useQuickWallets()
 
-const tree = useStoreTree()
-/** An operation is written on a sub-account, never on a group (`Main bank` holds `Card` and `Savings`). */
-const nodes = computed(() =>
-  flattenStoreTree(tree.data.value ?? []).filter(
-    (node) => !node.store.archived && (props.deal ? true : node.children.filter((child) => !child.store.archived).length === 0),
-  ),
+const form = ref<QuickFormState>(emptyQuickForm())
+const more = ref(emptyQuickMore())
+const edit = useQuickEdit(form, more, () => (open.value = false))
+provide(QUICK_KEPT_WALLETS, edit.keptWallets)
+const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value), () => quickAssetCode(form.value))
+const walletToAsset = useQuickAsset(() => form.value.toStoreId, () => (isTwoWalletKind(form.value.kind) ? form.value.toAssetCode : ''))
+const asset = computed(() => (quickAssetCode(form.value) ? walletAsset.value : edit.asset(walletAsset.value)))
+const toAsset = computed(() => (form.value.toAssetCode ? walletToAsset.value : edit.toAsset(walletToAsset.value)))
+const check = useFormValidation<QuickField | 'fee'>(() => ({ ...quickErrors(form.value, { asset: asset.value, toAsset: toAsset.value }), fee: moreError(more.value) }), {
+  resetOn: () => form.value.kind,
+})
+/** A save asked before the wallet's asset is known waits for it instead of failing. */
+const waitingForAsset = ref(false)
+const attach = useAttachPending()
+const linkToEvent = useLinkToEvent()
+const contactSide = computed(() => quickContactSide(form.value))
+const moreContext = useMoreContext(() => [form.value.storeId, form.value.toStoreId])
+const overruns = useQuickOverrun(() => ({
+  kind: form.value.kind,
+  categories: form.value.categories,
+  storeId: form.value.storeId,
+  amount: form.value.amount,
+  currency: asset.value?.symbol ?? '',
+}))
+
+/** The messages under the fields: only after a save was tried (rule 13). */
+const shown = computed(() =>
+  Object.fromEntries(Object.keys(check.errors.value).map((field) => [field, check.error(field as QuickField)])),
+)
+/** One line (board 466320): the category's own limit before the total or a wallets' one. */
+const overrun = computed(() => overruns.value.find((item) => item.category) ?? overruns.value[0])
+/** What stays on the wallet after the expense, for the limit line (board 466320). */
+const left = computed(() => {
+  const node = quickWalletNodes(tree.data.value).find((item) => item.store.id === form.value.storeId)
+  return node && asset.value ? walletLeft(node.balances, asset.value.symbol, form.value.amount) : null
+})
+/** «Изменить операцию» as lines (board 466664), a contact side too (Q77); an exchange keeps the quick form. */
+const rows = computed(() => Boolean(edit.base.value) && form.value.kind !== 'convert')
+/** Whether a save was tried with something missing: the desktop's line at the top (board 1086169). */
+const missing = computed(() => Object.values(shown.value).some(Boolean))
+
+const series = useQuickAddSeries({
+  close: () => (open.value = false),
+  next: async () => {
+    form.value = nextInSeries(form.value)
+    more.value = emptyQuickMore()
+    check.reset()
+    await nextTick()
+    document.getElementById('quick-amount')?.focus()
+  },
+  // Q78: the next link of a chain starts as «Повторить» of the saved one, on its date.
+  linked: (tx) => {
+    quickAddRequest.value = txLinkedRequest(tx)
+    start()
+    check.reset()
+  },
+})
+const save = useQuickSave((tx) => {
+  rememberStore(form.value.storeId)
+  const { files, eventId } = more.value
+  const title = form.value.note
+  series.saved(tx)
+  void attach(txId(tx), files)
+  if (form.value.kind === 'payment') void linkToEvent(txId(tx), eventId, title)
+})
+
+const title = computed(() =>
+  edit.base.value
+    ? t('quickAdd.editTitle')
+    : series.linkTo.value ? `${t('quickAdd.title')} · ${t('quickAdd.inChain')}`
+      : series.series.value ? `${t('quickAdd.title')} · ${t('quickAdd.inRow', { n: series.series.value + 1 })}` : t('quickAdd.title'),
 )
 
-function remembered(): string {
-  try {
-    return localStorage.getItem(LAST_STORE_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-const series = useQuickAddSeries(() => (open.value = false))
-const title = computed(() => {
-  const base = props.deal ? t('deal.title', { name: props.deal.store.name }) : t('quickAdd.title')
-  return series.series.value ? `${base} · ${t('quickAdd.inRow', { n: series.series.value + 1 })}` : base
+// Each opening starts fresh; the wallets arriving later still fill an empty wallet field. The closing sheet
+// keeps its title, messages and edit actions while it slides away: those are cleared once it is gone.
+useResetAfterClose(open, () => {
+  save.reset()
+  series.reset()
+  check.reset()
+  edit.stop()
 })
-const kindGroups = computed(() => (props.deal ? DEAL_GROUPS : null))
-
-const storeId = ref('')
-/** Typed before the wallet changed: the form is rebuilt for the new wallet with these in. */
-const carried = ref<TransactionInitial | null>(null)
-// Each opening starts on the wallet used last time, if it still exists.
 watch(
-  [open, nodes],
-  ([isOpen, list]) => {
+  open,
+  (isOpen) => {
     if (!isOpen) {
       quickAddRequest.value = null
-      carried.value = null
-      series.reset()
+      waitingForAsset.value = false
       return
     }
-    if (props.deal) {
-      storeId.value = props.deal.store.id
-      return
-    }
-    const asked = quickAddRequest.value?.storeId
-    if (asked && list.some((node) => node.store.id === asked)) {
-      storeId.value = asked
-      return
-    }
-    if (storeId.value && list.some((node) => node.store.id === storeId.value)) return
-    const last = remembered()
-    storeId.value = list.find((node) => node.store.id === last)?.store.id ?? list[0]?.store.id ?? ''
+    start()
   },
   { immediate: true },
 )
-
-const form = ref<InstanceType<typeof TransactionForm> | null>(null)
-
-watch(
-  storeId,
-  () => {
-    if (form.value) carried.value = { ...form.value.draft }
-  },
-  { flush: 'sync' },
-)
-
-/** `Transfer` from a glance, `Record a payment in "Groceries"` from Ctrl K: the form starts on that kind and category. */
-const initial = computed<TransactionInitial | null>(() => {
-  if (carried.value) return carried.value
-  if (props.deal) return { kind: props.deal.kind, categories: [] }
-  const asked = quickAddRequest.value
-  if (!asked?.kind) return null
-  return {
-    kind: asked.kind,
-    categories: asked.category ? [asked.category] : [],
-    ...(asked.toStoreId ? { to: asked.toStoreId } : {}),
-    ...(asked.amount ? { amount: asked.amount } : {}),
-  }
+watch(walletIds, (ids) => {
+  if (open.value && !form.value.storeId && !form.value.fromContactId) form.value.storeId = ids[0] ?? ''
 })
 
-function onSaved(tx: Transaction) {
-  if (!props.deal)
-    try {
-      localStorage.setItem(LAST_STORE_KEY, storeId.value)
-    } catch {
-      // Private mode: the choice is simply not remembered.
-    }
-  series.saved(tx)
+function start() {
+  form.value = startForm(requestHere(), walletIds.value, toLocalInput(new Date().toISOString()))
+  more.value = startMore(quickAddRequest.value)
+  void edit.start(quickAddRequest.value)
+}
+
+const assetsReady = computed(() => Boolean(asset.value) && (form.value.kind !== 'convert' || Boolean(toAsset.value)))
+
+function write() {
+  waitingForAsset.value = false
+  const input = applyMore(quickFormToInput(form.value, asset.value as AssetRef, toAsset.value), more.value, asset.value as AssetRef, form.value, moreContext.value)
+  if (edit.base.value) edit.save(input)
+  else save.mutate(input)
+}
+watch(assetsReady, (ready) => {
+  if (ready && waitingForAsset.value) write()
+})
+
+function submit(how: QuickSaveMode, event?: Event) {
+  // An edit is one operation: Ctrl Enter saves it like Enter.
+  series.intend(edit.base.value ? 'close' : how)
+  check.submit(() => {
+    if (assetsReady.value) write()
+    else waitingForAsset.value = true
+  }, event)
 }
 </script>
 
 <template>
-  <Dialog overlay="quick-add" v-model:open="open" :title="title" size="form">
-    <fieldset
-      class="@container m-0 grid min-w-0 gap-4 border-0 p-0"
-      @keydown.enter.exact="series.saveOnce"
-      @keydown.ctrl.enter.exact.prevent.stop="series.saveMore"
+  <Dialog v-model:open="open" overlay="quick-add" :title="title" size="sheet" plain>
+    <form
+      id="quick-add-form"
+      class="@container m-0 min-w-0"
+      novalidate
+      @submit.prevent="submit('close', $event)"
+      @keydown.ctrl.enter.exact.prevent.stop="submit('next', $event)"
+      @keydown.meta.enter.exact.prevent.stop="submit('next', $event)"
+      @keydown.ctrl.alt.enter.exact.prevent.stop="submit('link', $event)"
+      @keydown.meta.alt.enter.exact.prevent.stop="submit('link', $event)"
     >
-      <p v-if="tree.isSuccess.value && !nodes.length" class="text-sm text-muted-foreground">{{ t('quickAdd.noStores') }}</p>
-      <!-- Keyed by the wallet: the form fills its fields from it once. -->
-      <TransactionForm
-        v-else-if="open && storeId"
-        :key="storeId"
-        ref="form"
-        compact
-        :store-id="storeId"
-        :initial="initial"
-        :kind-groups="kindGroups"
-        @saved="onSaved"
-      >
-        <template v-if="!props.deal" #store>
-          <FormField for="quick-add-store" :label="t('quickAdd.store')" required>
-            <StoreNodeSelect id="quick-add-store" v-model="storeId" :nodes="nodes" class="w-full" />
-          </FormField>
-        </template>
-      </TransactionForm>
-    </fieldset>
+      <p v-if="tree.isSuccess.value && !walletIds.length" class="text-sm text-muted-foreground">{{ t('quickAdd.noStores') }}</p>
+      <div v-else class="grid grid-cols-[minmax(0,1fr)]" :class="phone ? 'gap-3' : 'gap-4'">
+        <SaveFailedAlert v-if="save.isError.value" :error="save.error.value" @retry="submit('close')" />
+        <MissingSummary :shown="missing && !phone" />
+        <QuickEditForm v-if="rows" v-model:form="form" v-model:payee="more.payee" :errors="shown" :asset="asset">
+          <template #category="{ options, invalid }">
+            <CategorySelect v-model="form.categories" multiple creatable :options="options" :invalid="invalid" :row-label="t('quickAdd.category')" />
+          </template>
+          <template #counterparty="{ label }"><QuickContactField id="quick-contact" v-model="form.contactId" :label="label" :placeholder="t('quickAdd.noContact')" /></template>
+          <template #contact="side"><QuickSideContacts v-bind="side" /></template>
+          <template #more>
+            <QuickMoreSheet v-model="more" row :kind="form.kind" :contact-side="contactSide" :context="moreContext" :fee-error="check.error('fee')" />
+          </template>
+        </QuickEditForm>
+        <QuickForm v-else v-model:form="form" :errors="shown">
+          <template #category="{ options, invalid }">
+            <CategorySelect v-model="form.categories" multiple creatable :options="options" :invalid="invalid" />
+          </template>
+          <template #contact="side"><QuickSideContacts v-bind="side" /></template>
+          <template #exchange="side">
+            <QuickExchange v-model:form="form" v-bind="side" />
+          </template>
+          <template #notice>
+            <OverrunAlert v-if="overrun" :overrun="overrun" :left="left" :left-currency="asset?.symbol" />
+          </template>
+          <template #more>
+            <QuickMoreSheet v-model="more" :kind="form.kind" :contact-side="contactSide" :context="moreContext" :fee-error="check.error('fee')" :note-filled="form.note !== ''">
+              <template #note><QuickNoteField v-model="form.note" /></template>
+              <template v-if="!isTwoWalletKind(form.kind)" #contact>
+                <FormField for="quick-contact" :label="t('quickAdd.contact')"><QuickContactField id="quick-contact" v-model="form.contactId" /></FormField>
+              </template>
+            </QuickMoreSheet>
+          </template>
+        </QuickForm>
+      </div>
+    </form>
+    <QuickSideContactEditor v-model:form="form" />
 
     <template #footer>
-      <template v-if="phone">
-        <Button form="transaction-form" type="submit" data-quick-add-submit @click="series.saveOnce" class="h-12 w-full" :loading="form?.pending" :disabled="form?.pending">
-          {{ t('quickAdd.submit') }}
-        </Button>
-      </template>
-      <template v-else>
-        <p class="mr-auto flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground" data-quick-add-keys>
-          <Kbd>Enter</Kbd>{{ t('quickAdd.keySave') }} · <Kbd>Ctrl Enter</Kbd>{{ t('quickAdd.keySaveMore') }}
-        </p>
-        <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
-        <Button form="transaction-form" type="submit" data-quick-add-submit @click="series.saveOnce" :loading="form?.pending" :disabled="form?.pending">
-          {{ t('quickAdd.submit') }}
-        </Button>
-      </template>
+      <QuickEditActions v-if="edit.base.value" :tx="edit.base.value" form="quick-add-form" :saving="edit.pending.value || waitingForAsset" @close="open = false" />
+      <QuickAddFooter v-else :kind="form.kind" :saving="save.isPending.value || waitingForAsset" :failed="save.isError.value" @next="submit('next')" @link="submit('link')" />
     </template>
   </Dialog>
 </template>

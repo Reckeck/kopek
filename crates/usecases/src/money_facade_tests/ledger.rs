@@ -183,6 +183,15 @@ fn filters_by_value_origin_and_debt() {
         ..TxFilter::default()
     };
     assert_eq!(list(&vault, auto_only), 1);
+    let manual_only = TxFilter {
+        manual_only: true,
+        ..TxFilter::default()
+    };
+    assert_eq!(
+        list(&vault, manual_only),
+        list(&vault, TxFilter::default()) - 1,
+        "everything but what the automation wrote"
+    );
 
     let debt_only = TxFilter {
         debt_only: true,
@@ -257,7 +266,7 @@ fn realized_keeps_operations_that_closed_a_position() {
 }
 
 #[test]
-fn filters_by_the_main_category() {
+fn filters_by_every_carried_category() {
     let (_dir, mut vault, [card, _savings, _exchange]) = ledger();
     let mut food = at(payment(&card, "20", "lunch"), "2026-03-05T10:00:00Z");
     food.meta_mut().categories = vec!["taxi".into(), "groceries".into()];
@@ -270,8 +279,9 @@ fn filters_by_the_main_category() {
         crate::usecases::household::ledger::list_transactions(&vault, &filter, "UTC").unwrap()
     };
     assert_eq!(list("taxi").len(), 1);
-    // «coffee» is groceries too; lunch names it only second.
-    assert_eq!(list("groceries").len(), 1, "only the first category counts");
+    // «coffee» is groceries too; lunch counts there as well, though it names it
+    // only second (spec «Subcategories»: an operation counts in every category it carries).
+    assert_eq!(list("groceries").len(), 2, "every carried category counts");
     assert!(list("").iter().all(|tx| tx.meta().comment != "lunch"));
 }
 

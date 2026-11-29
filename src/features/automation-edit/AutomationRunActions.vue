@@ -64,7 +64,7 @@ const skip = useMutation({
     </Button>
     <Button
       v-if="props.run.outcome !== 'skipped'"
-      variant="ghost"
+      variant="outline"
       size="sm"
       :disabled="skip.isPending.value"
       @click="skip.mutate()"

@@ -5,7 +5,7 @@ import { CalendarDays } from 'lucide-vue-next'
 
 import { FormField } from '@/shared/ui/form-field'
 import { Label } from '@/shared/ui/label'
-import { Select, SelectItem } from '@/shared/ui/select'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 import { TimeInput } from '@/shared/ui/time-input'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
@@ -48,14 +48,20 @@ const setShift = (value: unknown) => {
 
     <div class="grid items-start gap-3 @md:grid-cols-2">
       <FormField v-if="frequency === 'monthly'" for="automation-wizard-day" :label="t('automationWizard.day')" required>
-        <Select id="automation-wizard-day" v-model="day">
-          <SelectItem v-for="entry in DAYS" :key="entry" :value="entry">{{ t('automationWizard.dayOption', { day: entry }) }}</SelectItem>
-        </Select>
+        <OptionPicker
+          id="automation-wizard-day"
+          v-model="day"
+          :title="t('automationWizard.day')"
+          :options="DAYS.map((entry) => ({ value: entry, label: t('automationWizard.dayOption', { day: entry }) }))"
+        />
       </FormField>
       <FormField v-else-if="frequency === 'weekly'" for="automation-wizard-weekday" :label="t('schedule.weekdayLabel')" required>
-        <Select id="automation-wizard-weekday" v-model="weekday">
-          <SelectItem v-for="entry in WEEKDAYS" :key="entry" :value="String(entry)">{{ t(`schedule.weekday.${entry}`) }}</SelectItem>
-        </Select>
+        <OptionPicker
+          id="automation-wizard-weekday"
+          v-model="weekday"
+          :title="t('schedule.weekdayLabel')"
+          :options="WEEKDAYS.map((entry) => ({ value: String(entry), label: t(`schedule.weekday.${entry}`) }))"
+        />
       </FormField>
       <FormField for="automation-wizard-time" :label="t('automationWizard.time')">
         <TimeInput id="automation-wizard-time" v-model="time" />

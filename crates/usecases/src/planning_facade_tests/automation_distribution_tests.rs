@@ -1037,6 +1037,7 @@ fn create_now(vault: &mut Session, id: &str) -> usize {
 
 fn retry(vault: &mut Session, id: &str) -> usize {
     let refused = crate::workflow::model::WorkflowRun {
+        as_of: None,
         id: "refused".into(),
         workflow_id: id.into(),
         trigger: "schedule 2026-11-20".into(),
@@ -1188,6 +1189,7 @@ fn a_retried_queued_refusal_keeps_the_notice_of_an_over_rule_once() {
         .doc
         .workflow_runs
         .push(crate::workflow::model::WorkflowRun {
+            as_of: None,
             id: "refused".into(),
             workflow_id: id.clone(),
             trigger: "answered".into(),
@@ -1232,4 +1234,51 @@ fn a_retried_queued_refusal_keeps_the_notice_of_an_over_rule_once() {
     );
     let again = run_on(&mut vault, "2026-11-20T18:00:00Z");
     assert!(again.notices.is_empty(), "{:?}", again.notices);
+}
+
+/// «Записать?» → «Больше не спрашивать» (board 1032085): the answer is "yes", and the automation
+/// books without the question from then on.
+#[test]
+fn never_ask_again_books_the_answer_and_stops_the_question() {
+    use crate::usecases::planning::automations::{answer_and_stop_asking, automation};
+    let (_dir, mut vault, card, _vacation) = setup();
+    let id = advance_asking(&mut vault, &card, None, true);
+    run_on_20_nov(&mut vault);
+    assert!(vault.doc.transactions.is_empty());
+    let wait = vault.doc.workflow_waits[0].id.clone();
+    let now = unix_secs("2026-11-20T13:00:00Z").unwrap();
+
+    let report = answer_and_stop_asking(&mut vault, &wait, now, "UTC").unwrap();
+
+    assert_eq!(report.run.created.len(), 1);
+    assert!(vault.doc.workflow_waits.is_empty());
+    assert!(!automation(&vault, &id).unwrap().asks);
+    let december = unix_secs("2026-12-20T12:00:00Z").unwrap();
+    run_due_workflows(&mut vault, december, "UTC").unwrap();
+    assert!(vault.doc.workflow_waits.is_empty());
+    assert_eq!(vault.doc.transactions.len(), 2);
+}
+
+/// A template rule that asks (`OnOtherAmount::Ask`) brings the question back on every run: «Больше
+/// не спрашивать» cannot keep its word there, so it is refused and the question stays.
+#[test]
+fn never_ask_again_is_refused_while_the_template_rule_asks() {
+    use crate::usecases::planning::automations::answer_and_stop_asking;
+    let (_dir, mut vault, card, vacation) = setup();
+    let template = template_on_other(
+        &mut vault,
+        vec![five_percent(&vacation)],
+        OnOtherAmount::Ask,
+    );
+    advance_asking(&mut vault, &card, Some(&template), false);
+    run_on_20_nov(&mut vault);
+    let wait = vault.doc.workflow_waits[0].id.clone();
+    let now = unix_secs("2026-11-20T13:00:00Z").unwrap();
+
+    assert!(matches!(
+        answer_and_stop_asking(&mut vault, &wait, now, "UTC"),
+        Err(crate::error::Error::InvalidInput(_))
+    ));
+    assert_eq!(vault.doc.workflow_waits.len(), 1);
+    assert!(vault.doc.transactions.is_empty());
 }

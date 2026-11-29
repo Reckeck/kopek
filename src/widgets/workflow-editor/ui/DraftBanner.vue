@@ -17,7 +17,7 @@ const { t } = useI18n()
   >
     <span class="min-w-0 flex-1">{{ t('workflow.draft.found', { when: formatDateTime(savedAt) }) }}</span>
     <Button size="sm" variant="outline" @click="emit('open')">{{ t('workflow.draft.open') }}</Button>
-    <Button size="sm" variant="ghost" :disabled="dropping" @click="emit('drop')">
+    <Button size="sm" variant="outline" :disabled="dropping" @click="emit('drop')">
       {{ t('workflow.draft.drop') }}
     </Button>
   </div>

@@ -11,10 +11,11 @@ export interface FormDialogProps {
   submitLabel?: string
   /** A save in flight: the only thing that disables the save button (rule 13). */
   pending?: boolean
-  /** On a phone: no Cancel (the sheet has its ×), one full-width save button (Wallets-2 · 13, Wallets-3 · 20). */
-  phoneSubmitOnly?: boolean
-  /** Cancel's look: bare by default, `outline` where the frame draws a bordered button (Money-2 · 14, Money-3 · 17). */
-  cancelVariant?: 'ghost' | 'outline'
+  /**
+   * Show «Отмена» after the save button — only where the board draws one (1000421). By default the dialog's «×» is the
+   * way out and the save button fills the footer (boards 995163, 1030248, 1011171; owner 28.11, Q56).
+   */
+  withCancel?: boolean
   /** Name of the layer for `data-overlay`. */
   overlay?: string
 }

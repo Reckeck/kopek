@@ -12,9 +12,9 @@ use crate::model::transaction::{KindDetails, PriceStamp, TopupTx, Transaction, T
 use crate::model::vault::VaultDoc;
 use crate::money::portfolio::StoreTreeNode;
 use crate::money::stores::{
-    ExtraClaims, StoreMove, check_deletable, check_root_creatable, check_store_extras,
-    check_sub_account, default_sub_account, edited_binding, ensure_unique_name, plan_archive,
-    plan_move, validate_placement,
+    ExtraClaims, StoreMove, check_deletable, check_group_only, check_root_creatable,
+    check_store_extras, check_sub_account, default_sub_account, edited_binding, ensure_unique_name,
+    normalize_store_currency, plan_archive, plan_move, validate_placement,
 };
 use crate::money::tree::find_store;
 use crate::money::valuation::initial_rule;
@@ -170,6 +170,7 @@ fn build_store(
         store.custody = extras.custody.or(store.custody);
         store.property = extras
             .property
+            .map(PropertyInfo::normalized)
             .or_else(|| (kind == StoreKind::Property).then(PropertyInfo::default));
         // New objects start with the rule of their type (plan §11.4).
         if let Some(info) = store
@@ -177,6 +178,7 @@ fn build_store(
             .as_mut()
             .filter(|_| kind == StoreKind::Property)
             && info.revalue.is_none()
+            && !info.is_rented()
         {
             info.revalue = initial_rule(info.category);
         }
@@ -198,6 +200,7 @@ fn build_store(
         .margin
         .filter(|_| kind == StoreKind::Exchange && sub_type == Some(SubType::Futures));
     store.parent_id = parent_id;
+    store.currency = extras.currency;
     store
 }
 
@@ -211,6 +214,7 @@ fn plan_store(
     mut extras: StoreExtras,
 ) -> Result<(Store, Option<OpeningBalance>)> {
     let placed = place(doc, form.0, kind, parent_id.as_deref(), &extras)?;
+    extras.currency = normalize_store_currency(extras.currency.as_deref())?;
     let opening = extras
         .opening
         .take()
@@ -268,6 +272,7 @@ pub fn create_bank_with_card(
         return Err(Error::InvalidInput("the card needs a currency".into()));
     }
     let opening = extras.opening.take();
+    extras.currency.get_or_insert_with(|| currency.clone());
     let backup = vault.doc.clone();
     let result = (|| -> Result<Store> {
         let bank = create_store_with(vault, name, StoreKind::Bank, color, note, None, extras)?;
@@ -362,7 +367,7 @@ impl StoreEdit {
                     .property
                     .as_ref()
                     .and_then(|info| info.revalue.clone());
-                store.property = Some(next);
+                store.property = Some(next.normalized());
             }
             if let Some(provider) = extras.provider {
                 let profile = store.exchange.get_or_insert_with(|| ExchangeProfile {
@@ -376,6 +381,18 @@ impl StoreEdit {
         }
         store.secured_by = extras.secured_by;
     }
+}
+
+/// A home with its purchase operation is owned (Q100): it becomes rented only
+/// after that operation is deleted, so the value never lingers on a rental.
+fn check_rented_edit(doc: &VaultDoc, id: &str, next: Option<&PropertyInfo>) -> Result<()> {
+    let renting = next.is_some_and(PropertyInfo::is_rented);
+    if renting && crate::usecases::money::property_purchase::purchase_tx_id(doc, id).is_some() {
+        return Err(Error::InvalidInput(
+            "a home with a purchase operation is owned: delete the purchase first".into(),
+        ));
+    }
+    Ok(())
 }
 
 fn plan_edit(
@@ -402,6 +419,7 @@ fn plan_edit(
         is_root,
         &claims(&extras),
     )?;
+    check_rented_edit(doc, id, extras.property.as_ref())?;
     let binding = edited_binding(
         doc,
         id,
@@ -494,6 +512,31 @@ pub fn archive_store(vault: &mut Session, id: &str, archived: bool) -> Result<()
         }
         prune_emergency_fund(tx.doc_mut());
         Ok(())
+    })
+}
+
+/// Q61: switch a parent's own balance off (`group_only`: it becomes a group
+/// of its sub-accounts and takes no operation itself) or back on.
+pub fn set_store_group_only(vault: &mut Session, id: &str, group_only: bool) -> Result<Store> {
+    check_group_only(&vault.doc, id, group_only)?;
+    vault.transact(|tx| {
+        tx.collection::<Store>().update(id, |store| {
+            store.group_only = group_only;
+            store.clone()
+        })
+    })
+}
+
+/// Q72: the currency the account is kept in, from its settings; `None` or a
+/// blank code clears it. Only the record changes, never an operation.
+pub fn set_store_currency(vault: &mut Session, id: &str, currency: Option<&str>) -> Result<Store> {
+    let currency = normalize_store_currency(currency)?;
+    find_store(&vault.doc, id).ok_or_else(|| Error::Missing("store".into()))?;
+    vault.transact(|tx| {
+        tx.collection::<Store>().update(id, |store| {
+            store.currency = currency;
+            store.clone()
+        })
     })
 }
 

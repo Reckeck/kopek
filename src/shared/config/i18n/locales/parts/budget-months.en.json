@@ -1,0 +1,22 @@
+{
+  "budgetScreen.pickMonth": "Pick a month",
+  "budgetScreen.resultOf.1": "Total for January",
+  "budgetScreen.resultOf.2": "Total for February",
+  "budgetScreen.resultOf.3": "Total for March",
+  "budgetScreen.resultOf.4": "Total for April",
+  "budgetScreen.resultOf.5": "Total for May",
+  "budgetScreen.resultOf.6": "Total for June",
+  "budgetScreen.resultOf.7": "Total for July",
+  "budgetScreen.resultOf.8": "Total for August",
+  "budgetScreen.resultOf.9": "Total for September",
+  "budgetScreen.resultOf.10": "Total for October",
+  "budgetScreen.resultOf.11": "Total for November",
+  "budgetScreen.resultOf.12": "Total for December",
+  "budgetScreen.leftOfLimits": "left of the limits",
+  "budgetScreen.overLimits": "over the limits",
+  "budgetScreen.withinLimits": "within limits",
+  "budgetScreen.overBadge": "overspent",
+  "tour.budgetScreen.month.title": "Month",
+  "tour.budgetScreen.month.body": "The arrows and the title flip through months. A past month shows its result: what it spent against today's limits.",
+  "whatsNew.budgetMonth.months": "The Budget now flips through months: the arrows by the title or the month picker. A past month shows its result against the limits — what was left or how much over."
+}

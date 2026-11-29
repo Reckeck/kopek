@@ -2,10 +2,26 @@
 
 import { formatDayMonthShort, formatPct, formatWeekday } from '@/shared/lib/format'
 import { composeSums, type SumPart } from '@/shared/lib/money-parts'
-import { scheduleText } from '@/shared/lib/planning'
+import { ruleWhenText } from '@/shared/lib/planning'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
-export type Names = { store: (id: string) => string; category: (key: string) => string }
+export type Names = {
+  store: (id: string) => string
+  category: (key: string) => string
+  contact?: (id: string) => string
+}
+
+/** Where the money goes: a wallet, else the saved contact it leaves to (Q91). */
+export function toPlace(money: CardMoney, names: Names): string {
+  if (money.to_store) return names.store(money.to_store)
+  return money.to_contact ? (names.contact?.(money.to_contact) ?? '') : ''
+}
+
+/** Where the money comes from: a wallet, else the saved contact it comes from. */
+export function fromPlace(money: CardMoney, names: Names): string {
+  if (money.from_store) return names.store(money.from_store)
+  return money.from_contact ? (names.contact?.(money.from_contact) ?? '') : ''
+}
 
 /** «1 575 $», «157,50 $»: whole sums without kopecks, as on the frame. */
 export function cardSum(amount: string, currency: string, at?: string): Exclude<SumPart, { text: string }> {
@@ -17,9 +33,7 @@ export function cardSum(amount: string, currency: string, at?: string): Exclude<
 export function cardWhen(card: AutomationCard, t: Translate): string {
   const { schedule } = card
   if (!schedule) return t(card.trigger.kind === 'manual' ? 'automationCard.when.manual' : 'automationCard.when.event')
-  const base =
-    'monthly' in schedule ? t('automationCard.when.monthly', { day: schedule.monthly.day }) : scheduleText(schedule, t)
-  return card.workday === 'none' ? base : `${base}; ${t(`automationCard.when.${card.workday}`)}`
+  return ruleWhenText(schedule, card.workday, t)
 }
 
 /** ``Salary` arrived at Tinkoff`, `on schedule`. */
@@ -39,14 +53,16 @@ const VERBS = ['transfer', 'topup', 'payment', 'convert', 'distribute', 'notify'
 function actionText(action: CardAction, names: Names, t: Translate): SumPart[] {
   const { money } = action
   const { mark, parts } = composeSums()
-  const from = money.from_store ? names.store(money.from_store) : ''
-  const to = money.to_store ? names.store(money.to_store) : ''
+  const from = fromPlace(money, names)
+  const to = toPlace(money, names)
   const sum = action.percent
     ? formatPct(action.percent, { decimals: Number.isInteger(Number(action.percent)) ? 0 : 1 })
     : money.amount && money.currency
       ? mark(cardSum(money.amount, money.currency))
       : ''
-  const verb = (VERBS as readonly string[]).includes(action.kind) ? action.kind : 'other'
+  const known = (VERBS as readonly string[]).includes(action.kind) ? action.kind : 'other'
+  // Money handed to a person or a company reads with the arrow of the rule's phrase: «перевести 30 000 ₽ → Аня».
+  const verb = known === 'transfer' && !money.to_store && money.to_contact ? 'transferContact' : known
   const text = t(`automationCard.do.${verb}`, { sum, from, to, title: action.title })
     .replace(/\s+/g, ' ')
     .replace(/\s+([,;])/g, '$1')
@@ -78,13 +94,24 @@ export function statusTone(status: JournalStatus): RunTone {
   return 'mut'
 }
 
+/** The text colour of each tone: green done, amber needs you, red broke. */
+export const RUN_TONE_CLASS: Record<RunTone, string> = {
+  pos: 'text-success',
+  wrn: 'text-warning',
+  neg: 'text-destructive',
+  mut: 'text-muted-foreground',
+}
+
+/** The colour class of a run's outcome word. */
+export const runToneClass = (status: JournalStatus): string => RUN_TONE_CLASS[statusTone(status)]
+
 /** `157.50 $ → Cash`, `1,575 $ from Tinkoff`, or the run's note. */
 export function runMoney(entry: JournalEntry, names: Names): SumPart[] {
   const { money } = entry
   const sum = money.amount && money.currency ? cardSum(money.amount, money.currency, entry.at) : null
   // Money that leaves lands in a wallet or, for a payment, in a category.
-  const to = money.to_store ? names.store(money.to_store) : money.category ? names.category(money.category) : ''
-  const from = money.from_store ? names.store(money.from_store) : ''
+  const to = toPlace(money, names) || (money.category ? names.category(money.category) : '')
+  const from = fromPlace(money, names)
   if (sum && to) return [sum, { text: ` → ${to}` }]
   if (sum && from) return [sum, { text: ` · ${from}` }]
   return sum ? [sum] : entry.note ? [{ text: entry.note }] : []

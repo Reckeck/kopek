@@ -22,8 +22,9 @@ pub mod bybit {
 
 pub mod category {
     pub use mwt_model::{
-        CATEGORIES_REV, CATEGORY_ADDITIONS, Category, CategoryGroup, DEFAULT_ESSENTIAL,
-        DEFAULT_PASSIVE, EXCHANGE_IMPORT_CATEGORY, default_categories, is_passive_key,
+        CATEGORIES_REV, CATEGORY_ADDITIONS, CATEGORY_COLORS, Category, CategoryGroup, CategoryIcon,
+        CategoryIconKind, ChildrenOnDelete, DEFAULT_ESSENTIAL, DEFAULT_PASSIVE,
+        EXCHANGE_IMPORT_CATEGORY, default_categories, is_passive_key,
     };
 }
 
@@ -36,7 +37,11 @@ pub mod coins {
 }
 
 pub mod contact {
-    pub use mwt_model::{Contact, ContactAccount, ContactKind, DebtTerms, DetailKind};
+    pub use mwt_model::{
+        BankRequisites, CompanyProfile, CompanyRequisites, Contact, ContactAccount, ContactKind,
+        DebtTerms, DetailKind, DocumentDefaults, ExchangerProfile, PersonProfile,
+        RequisitesVersion,
+    };
 }
 
 pub mod cryptotrack {
@@ -62,7 +67,8 @@ pub mod device_secrets {
 
 pub mod deposit {
     pub use mwt_model::{
-        Capitalization, DepositTerms, IncomeBracket, KeyRatePoint, PdsTerms, RatePeriod,
+        Capitalization, DepositTerms, IncomeBracket, InterestCheck, InterestDay, KeyRatePoint,
+        PdsTerms, RatePeriod,
     };
 }
 
@@ -96,8 +102,8 @@ pub mod planning {
         CalcScenario, CategorizationRule, EmergencyFund, Envelope, EnvelopeMove, Goal, HealthColor,
         HealthReasonCode, HealthSnapshot, MeterReading, PriceAlert, RejectReason, Reminder,
         ReminderPay, ReminderRepeat, ReminderSource, ReminderSourceKind, RepeatUnit,
-        ScenarioSource, Schedule, TransactionDraft, UtilityItem, UtilityKind, WorkdayShift,
-        describe_reject, draft_to_transaction,
+        ScenarioSource, Schedule, TransactionDraft, UtilityItem, UtilityKind, UtilityRate,
+        WorkdayShift, describe_reject, draft_to_transaction,
     };
 }
 

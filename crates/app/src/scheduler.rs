@@ -686,7 +686,7 @@ fn workflows_tick(app: &AppHandle) {
         ) else {
             return;
         };
-        // Savings accounts that ask for it get last month's interest booked.
+        // Savings accounts that ask for it get their interest booked on the payout day.
         let today = mwt_base::calendar::Calendar::new(&zone).date_of(now_secs());
         let interest =
             mwt_usecases::usecases::money::interest::post_due_interest(vault, today).unwrap_or(0);

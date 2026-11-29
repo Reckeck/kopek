@@ -2,6 +2,7 @@
 //! over the books (no vault, no I/O; crate-split T19).
 #![warn(unreachable_pub)]
 
+mod categories;
 pub mod comparison;
 pub(crate) mod crypto_module;
 pub mod dashboard;

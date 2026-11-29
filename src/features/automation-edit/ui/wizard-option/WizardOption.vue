@@ -14,7 +14,7 @@ const props = defineProps<{ title: string; hint: string; icon?: Component; selec
 const CARD = 'h-auto items-start justify-start gap-2 whitespace-normal rounded-[10px] p-3 text-left font-normal'
 const ROW = [
   'h-auto min-h-13 w-full items-center justify-start gap-3 whitespace-normal rounded-none',
-  'border-0 border-b px-0 py-2 text-left font-normal shadow-none hover:bg-transparent',
+  'border-0 border-b px-0 last:border-b-0 py-2 text-left font-normal shadow-none hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent',
 ].join(' ')
 </script>
 

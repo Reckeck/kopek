@@ -1,0 +1,4 @@
+{
+  "goalCard.topUpAfter": "The goal will then hold {amount} of {target}",
+  "goalCard.topUpKeys": "Type the sum: digits and + − × ÷ · Enter saves · Tab moves on · Esc closes"
+}

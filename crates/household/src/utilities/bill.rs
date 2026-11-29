@@ -17,6 +17,7 @@ use super::month::{
     MonthReadings, billable_month, metered_amount, monthly_readings, zone_months, zones_of,
 };
 use super::payments::paid_by_month;
+use super::rates::{item_at, rate_start};
 use super::trend::{hundred, meter_trend};
 use super::types::{TREND_MONTHS, UtilityBill, UtilityBillLine, UtilityPaymentDraft, ZoneBillLine};
 
@@ -46,10 +47,12 @@ pub fn utility_payment_draft(
     zone: &str,
     now: i64,
 ) -> Result<UtilityPaymentDraft> {
-    let item = utility_item(books.doc(), item_id)?.clone();
+    let stored = utility_item(books.doc(), item_id)?;
     let month = calendar::parse_month(period)
         .ok_or_else(|| Error::InvalidInput(format!("month {period}: expected YYYY-MM")))?;
     let period = calendar::month_key(month);
+    let item = item_at(stored, &period);
+    let since = rate_start(stored, &period);
     let cal = Calendar::new(zone);
     let paid = paid_by_month(books, &item, &cal);
     let mut consumption = None;
@@ -74,9 +77,11 @@ pub fn utility_payment_draft(
                 }
             }
         }
+        // What was paid last time, unless the price changed since.
         UtilityKind::Static { amount } => paid
             .range(..period.clone())
             .next_back()
+            .filter(|(month, _)| month.as_str() >= since.as_str())
             .map_or(*amount, |(_, last)| *last),
         UtilityKind::Housing {
             amount, deposit, ..

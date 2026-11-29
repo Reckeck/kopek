@@ -1,0 +1,18 @@
+{
+  "salaryEmployer.label": "От кого",
+  "salaryEmployer.hint": "Работодатель — один на зарплату, аванс и премию; каждый доход будет записан от него",
+  "salaryEmployer.from": "От кого",
+  "salaryEmployer.to": "Кому",
+  "salaryEmployer.nobody": "Не указан",
+  "salaryEmployer.incomes": "Доходы от {name}",
+  "automationCard.step.contact.topup": "от {name}",
+  "automationCard.step.contact.payment": "→ {name}",
+  "whatsNew.salaryEmployer.title": "От кого зарплата",
+  "whatsNew.salaryEmployer.salary": "В шаблоне «Зарплата» — поле «От кого»: выберите работодателя или создайте его по названию; зарплата, аванс и премия записываются от него.",
+  "whatsNew.salaryEmployer.regular": "В «Регулярном платеже» — «От кого» у дохода и «Кому» у расхода; карточка правила и строка списка показывают «от ООО Ромашка».",
+  "whatsNew.salaryEmployer.contact": "На странице контакта — строка «Доходы от …»: сколько раз и сколько он заплатил.",
+  "tour.salaryEmployer.field.title": "От кого",
+  "tour.salaryEmployer.field.body": "Работодатель всей зарплаты: «+ Новый контакт» создаёт компанию по названию, и каждый доход будет записан от неё.",
+  "tour.salaryEmployer.row.title": "От кого / Кому",
+  "tour.salaryEmployer.row.body": "Кто платит этот доход или кому уходит расход: операции будут записаны с этим контактом."
+}

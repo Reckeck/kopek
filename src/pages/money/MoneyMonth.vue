@@ -1,46 +1,59 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
 
-import { useMonthBalance } from '@/entities/report'
-import { formatMonthKey } from '@/shared/lib/format'
-import { shiftMonth } from '@/shared/lib/period'
-import { SectionState } from '@/shared/ui/section-state'
+import { PageColumn } from '@/shared/ui/page-container'
 
-import { useIsPhone } from '@/shared/lib/phone'
+import { useBudgetMonth } from './model/use-budget-month'
+import { useMonthView } from './model/use-month-view'
+import { useWhereView } from './model/use-where-view'
+import BudgetHeader from './ui/BudgetHeader.vue'
+import LimitEditors from './ui/month/LimitEditors.vue'
+import MonthCategories from './ui/month/MonthCategories.vue'
+import MonthEmpty from './ui/month/MonthEmpty.vue'
+import MonthHero from './ui/month/MonthHero.vue'
+import PlanGoals from './ui/plan/PlanGoals.vue'
+import PlanRegular from './ui/plan/PlanRegular.vue'
+import BudgetSettingsSheet from './ui/settings/BudgetSettingsSheet.vue'
+import WhereLines from './ui/where/WhereLines.vue'
 
-import { MonthBalanceCard, MonthDaysChart, MonthNow, MonthPhone } from './ui/month-balance'
-
-/** `Month's balance` (Money 3 · 15): the month in a sentence, day by day, then the twelve months with the carry. */
-const props = defineProps<{ filter: ReportFilter }>()
-
-const { t } = useI18n()
-const route = useRoute()
-const phone = useIsPhone()
-const router = useRouter()
-const month = computed(() => props.filter.to ?? '')
-const year = computed<ReportFilter>(() => ({ ...props.filter, from: shiftMonth(month.value, -11), to: month.value }))
-const balance = useMonthBalance(year)
-const data = computed(() => balance.data.value ?? null)
-const row = computed(() => data.value?.rows.find((entry) => entry.month === month.value) ?? null)
-const daysTitle = computed(() => {
-  const name = formatMonthKey(month.value, { month: 'long' })
-  return t('balance.days.title', { month: name.charAt(0).toUpperCase() + name.slice(1) })
-})
-
-function pick(key: string) {
-  void router.replace({ query: { ...route.query, from: key, to: key } })
-}
+/**
+ * Budget — one page (owner, 27.11, Q36; it replaced «Месяц / План»): one reading column for the chosen month — the hero
+ * (what is left and the pace), the limits by category edited in place, the regular payments, the goals with what a
+ * month brings them, and «Куда ушло». Envelopes, the emergency fund, the carry-over and the rest sit in «Настроить
+ * бюджет» from the head. A closed month (`?month=`) shows its result and its limits read-only; the plan has no history,
+ * so the regular payments and the goals are left out there. With no limits at all it is the empty screen
+ * (boards 1047842, 400909).
+ */
+const shown = useBudgetMonth()
+const view = useMonthView(shown)
+const where = useWhereView(() => view.drawnMonth.value)
+const empty = computed(() => view.budgets.empty.value)
+const past = computed(() => view.isPast.value)
+const editors = ref<InstanceType<typeof LimitEditors> | null>(null)
+const settingsOpen = ref(false)
+/** The limits are drawn: only then the blocks below them appear, so nothing is pushed down by the limits' own load. */
+const limitsDrawn = ref(false)
 </script>
 
 <template>
-  <SectionState :loading="balance.isPending.value" :error="balance.error.value" skeleton="figure" @retry="balance.refetch()">
-    <MonthPhone v-if="data && row && phone" :balance="data" :row="row" :month="month" @pick="pick" />
-    <div v-else-if="data && row" class="grid grid-cols-1 gap-4 md:grid-cols-[330px_minmax(0,1fr)]">
-      <MonthNow :balance="data" :row="row" />
-      <MonthDaysChart :balance="data" :title="daysTitle" />
-      <MonthBalanceCard :balance="data" :month="month" class="md:col-span-2" @pick="pick" />
-    </div>
-  </SectionState>
+  <PageColumn>
+    <BudgetHeader :shown="shown" @settings="settingsOpen = true" />
+    <!-- Until the limits are known nothing is drawn below the head: the page is either the empty screen or the full
+         one, and swapping one for the other after load would move it (rule 17). -->
+    <template v-if="view.budgets.loading.value" />
+    <MonthEmpty v-else-if="empty" :view="view" @add="editors?.openNew()" />
+    <template v-else>
+      <MonthHero :view="view" />
+      <MonthCategories v-model:drawn="limitsDrawn" :view="view" @edit="editors?.openEdit($event)" @add="editors?.openNew()" />
+      <template v-if="limitsDrawn">
+        <template v-if="!past">
+          <PlanRegular />
+          <PlanGoals />
+        </template>
+        <WhereLines :screen="where" :to="past ? undefined : { name: 'money-where' }" data-tour="budget-where" />
+      </template>
+    </template>
+  </PageColumn>
+  <LimitEditors ref="editors" :disabled="past" />
+  <BudgetSettingsSheet v-model:open="settingsOpen" />
 </template>

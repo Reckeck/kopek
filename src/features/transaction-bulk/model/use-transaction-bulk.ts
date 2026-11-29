@@ -10,13 +10,13 @@ const STALE_KEYS: ReadonlyArray<readonly string[]> = [
   ...LEDGER_KEYS,
   ...PLANNING_KEYS,
   ['contacts', 'balances'],
-  ['contacts', 'summaries'],
+  ['entity-card'],
 ]
 
 export interface BulkCategory {
   ids: string[]
   category: string
-  /** For the toast: `Category `Transfer` changed on 2 operations`. */
+  /** For the toast: `Category «Taxi» set on 3 operations`. */
   name: string
 }
 
@@ -24,11 +24,13 @@ export interface BulkMove {
   ids: string[]
   storeId: string
   name: string
+  /** Picked operations left where they are: transfers, exchanges, reconciles. */
+  skipped?: number
 }
 
 /**
- * What the bar does with the picked operations (Ops-1 · 4): no `Are you sure?`,
- * each change comes back with `Undo` in its toast.
+ * What the picked operations can be changed with (boards 372546, 373452, 372710): no «Are you sure?»,
+ * each change comes back with «Отменить» in its toast.
  */
 export function useTransactionBulk(onDone: () => void) {
   const { t, locale } = useI18n()
@@ -58,29 +60,39 @@ export function useTransactionBulk(onDone: () => void) {
     onSuccess: refresh,
     meta: {
       error: 'bulk.categoryFailed',
-      success: (_data, change) => {
-        const { ids, name } = change as BulkCategory
-        return counted('bulk.categorized', ids.length, { name })
-      },
+      success: (_data, change) =>
+        counted('bulk.categorized', (change as BulkCategory).ids.length, { name: (change as BulkCategory).name }),
       undo: (data) => call('set_transaction_categories', { changes: data as TxCategories[] }),
     },
   })
 
   const move = useMutation({
     mutationFn: (change: BulkMove) =>
-      call<TxStore[]>('move_transactions', {
-        changes: change.ids.map((id) => ({ id, store_id: change.storeId })),
-      }),
+      call<TxStore[]>('move_transactions', { changes: change.ids.map((id) => ({ id, store_id: change.storeId })) }),
     onSuccess: refresh,
     meta: {
       error: 'bulk.moveFailed',
       success: (_data, change) => {
-        const { ids, name } = change as BulkMove
-        return counted('bulk.moved', ids.length, { name })
+        const { ids, name, skipped = 0 } = change as BulkMove
+        const moved = counted('bulk.moved', ids.length, { name })
+        return skipped ? `${moved} · ${counted('bulk.movedSkipped', skipped)}` : moved
       },
       undo: (data) => call('move_transactions', { changes: data as TxStore[] }),
     },
   })
 
-  return { remove, categorize, move }
+  /** «Связать как обмен»: one chain of the picked operations; «Отменить» takes each of them out of it. */
+  const link = useMutation({
+    mutationFn: (ids: string[]) => call<string>('link_transactions', { input: { ids, flow_id: null } }),
+    onSuccess: refresh,
+    meta: {
+      error: 'bulk.linkFailed',
+      success: (_data, ids) => counted('bulk.linked', (ids as string[]).length),
+      undo: async (_data, ids) => {
+        for (const id of ids as string[]) await call('unlink_transaction', { id })
+      },
+    },
+  })
+
+  return { remove, categorize, move, link }
 }

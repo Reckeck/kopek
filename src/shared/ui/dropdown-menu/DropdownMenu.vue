@@ -21,9 +21,10 @@ const aligns = dropdownMenuAligns
 
     <DropdownMenuPortal>
       <DropdownMenuContent
-        class="z-50 max-h-96 min-w-40 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
-        :align="aligns[props.align ?? 'end']"
+        class="z-50 max-h-96 min-w-40 overflow-y-auto rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-md"
+        :align="aligns[props.align ?? 'center']"
         :side-offset="4"
+        :collision-padding="8"
       >
         <slot />
       </DropdownMenuContent>

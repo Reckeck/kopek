@@ -47,7 +47,7 @@ function later() {
 </script>
 
 <template>
-  <Alert v-if="shown" class="pointer-events-auto bg-card shadow-lg" data-testid="update-notice">
+  <Alert v-if="shown" class="pointer-events-auto border bg-card" data-testid="update-notice">
     <Download />
     <AlertTitle>{{ t(view.kind === 'ready' ? 'update.notice.readyTitle' : 'update.notice.availableTitle', { version }) }}</AlertTitle>
     <AlertDescription>
@@ -64,7 +64,7 @@ function later() {
         <Button v-if="primaryLabel" size="sm" :loading="restart.isPending.value" @click="run(view.action, view.url)">
           {{ primaryLabel }}
         </Button>
-        <Button size="sm" variant="ghost" @click="later">{{ t('update.action.later') }}</Button>
+        <Button size="sm" variant="outline" @click="later">{{ t('update.action.later') }}</Button>
       </div>
     </AlertDescription>
   </Alert>

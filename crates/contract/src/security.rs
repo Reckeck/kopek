@@ -23,6 +23,8 @@ pub enum BiometricState {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AutolockSettings {
     pub enabled: bool,
+    /// Idle minutes: 1 or 5-60; `0` = at once when the window is minimised or
+    /// hidden (on Android, when the app leaves the screen), with no idle timer.
     pub minutes: u32,
 }
 

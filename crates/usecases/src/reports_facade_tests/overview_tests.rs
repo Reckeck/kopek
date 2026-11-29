@@ -308,6 +308,9 @@ fn net_worth_counts_loans_and_debts() {
             kind: crate::model::contact::ContactKind::Person,
             note: String::new(),
             accounts: Vec::new(),
+            company: None,
+            person: None,
+            exchanger: None,
         },
     )
     .unwrap()

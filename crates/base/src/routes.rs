@@ -1,6 +1,8 @@
 //! Names of the UI routes the backend links to (notices, the tray). The UI
 //! router owns the list; `tests/checks/routes.check.ts` checks each name here
 //! against `src/app/providers/router`, so a renamed route fails `mise run check`.
+//! A link may carry a query after the name (`money-regular?view=reminders`): a
+//! view of one page rather than a route of its own.
 
 #[macro_export]
 macro_rules! routes {
@@ -16,17 +18,16 @@ macro_rules! routes {
 
 routes! {
     DASHBOARD = "dashboard",
-    STORES = "stores",
+    CAPITAL = "money-wealth",
     TRANSACTIONS = "transactions",
-    TRANSACTIONS_CALENDAR = "transactions-calendar",
+    TRANSACTIONS_CALENDAR = "transactions?view=calendar",
     MONEY = "money",
-    MONEY_HEALTH = "money-health",
     AUTOMATIONS = "automations",
     AUTOMATIONS_JOURNAL = "automations-journal",
     AUTOMATIONS_ALERTS = "automations-alerts",
-    AUTOMATIONS_REMINDERS = "automations-reminders",
-    AUTOMATIONS_SOURCES = "automations-sources",
+    REGULAR_REMINDERS = "money-regular?view=reminders",
     SETTINGS = "settings",
+    SETTINGS_SOURCES = "settings?section=sources",
     WALLET = "wallet",
     WORKFLOW_EDIT = "workflow-edit",
 }
@@ -34,11 +35,41 @@ routes! {
 /// The inflation section of the settings window (`?settings=<group>&section=<id>`).
 pub const SETTINGS_INFLATION: &str = "/?settings=accounting&section=inflation";
 
-/// Where a notice leads: a route name, a `name:id` pair an `open:kind:id` card or an absolute path.
+/// Links of older builds whose page was merged into another (Q33): a notice in the vault's log or a locked snapshot
+/// may still hold one. Both the route name and the path it had are listed.
+const RENAMED: &[(&str, &str)] = &[
+    ("money-health", MONEY),
+    ("/money/health", MONEY),
+    ("automations-reminders", REGULAR_REMINDERS),
+    ("/automations/reminders", REGULAR_REMINDERS),
+    ("automations-sources", SETTINGS_SOURCES),
+    ("/automations/sources", SETTINGS_SOURCES),
+    ("stores", CAPITAL),
+    ("/stores", CAPITAL),
+    ("transactions-calendar", TRANSACTIONS_CALENDAR),
+    ("/transactions/calendar", TRANSACTIONS_CALENDAR),
+];
+
+/// The route name of a link, without its `:id` or `?query`.
+fn route_name(link: &str) -> &str {
+    link.split([':', '?']).next().unwrap_or(link)
+}
+
+/// Where a notice leads: a route name (with a `:id` or a `?query`), an `open:kind:id` card or an absolute path.
 pub fn is_known_link(link: &str) -> bool {
     link.starts_with('/')
         || link.starts_with("open:")
-        || ALL.contains(&link.split(':').next().unwrap_or(link))
+        || ALL
+            .iter()
+            .any(|known| route_name(known) == route_name(link))
+}
+
+/// A stored link as this build reads it: a link of a merged page leads to the page it joined, anything else stays.
+pub fn current_link(link: &str) -> String {
+    RENAMED
+        .iter()
+        .find(|(old, _)| *old == link)
+        .map_or_else(|| link.to_string(), |(_, new)| (*new).to_string())
 }
 
 #[cfg(test)]
@@ -48,9 +79,15 @@ mod tests {
     #[test]
     fn names_are_unique_and_kebab_case() {
         let mut seen = std::collections::HashSet::new();
-        for name in ALL {
-            assert!(seen.insert(*name), "{name} is listed twice");
+        for link in ALL {
+            assert!(seen.insert(*link), "{link} is listed twice");
+            let (name, query) = link.split_once('?').unwrap_or((link, ""));
             assert!(name.chars().all(|ch| ch.is_ascii_lowercase() || ch == '-'));
+            assert!(
+                query
+                    .chars()
+                    .all(|ch| ch.is_ascii_lowercase() || "-=&".contains(ch))
+            );
         }
     }
 
@@ -58,7 +95,25 @@ mod tests {
     fn links_are_known() {
         assert!(is_known_link(AUTOMATIONS_ALERTS));
         assert!(is_known_link(SETTINGS_INFLATION));
+        assert!(is_known_link(REGULAR_REMINDERS));
+        assert!(is_known_link("wallet:abc"));
         assert!(is_known_link("open:goal:abc"));
         assert!(!is_known_link("planning-alerts"));
+        assert!(!is_known_link("money-health"));
+    }
+
+    #[test]
+    fn old_links_lead_to_the_merged_pages() {
+        assert_eq!(current_link("money-health"), MONEY);
+        assert_eq!(current_link("automations-reminders"), REGULAR_REMINDERS);
+        assert_eq!(current_link("automations-sources"), SETTINGS_SOURCES);
+        assert_eq!(current_link("stores"), CAPITAL);
+        assert_eq!(current_link("transactions-calendar"), TRANSACTIONS_CALENDAR);
+        assert_eq!(current_link("/automations/reminders"), REGULAR_REMINDERS);
+        assert_eq!(current_link("wallet:abc"), "wallet:abc");
+        assert_eq!(current_link(AUTOMATIONS), AUTOMATIONS);
+        for (_, new) in RENAMED {
+            assert!(is_known_link(new), "{new} is no current link");
+        }
     }
 }

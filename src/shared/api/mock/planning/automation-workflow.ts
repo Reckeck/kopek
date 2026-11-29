@@ -36,15 +36,16 @@ export function listed(automation: Automation): Automation {
 
 function graphOf(automation: Automation): string {
   const schedule = automation.schedule
-  const every = 'monthly' in schedule ? 'month' : 'weekly' in schedule ? 'week' : 'day'
+  const every = 'monthly' in schedule || 'quarterly' in schedule ? 'month' : 'weekly' in schedule ? 'week' : 'day'
   const trigger = {
     id: 't',
     kind: 'trigger.schedule',
     params: {
       every,
-      day: 'monthly' in schedule ? schedule.monthly.day : 1,
+      day: 'monthly' in schedule ? schedule.monthly.day : 'quarterly' in schedule ? schedule.quarterly.day : 1,
       weekday: 'weekly' in schedule ? schedule.weekly.weekday : 4,
-      interval: 'every_n_days' in schedule ? String(schedule.every_n_days.days) : '1',
+      interval: 'every_n_days' in schedule ? String(schedule.every_n_days.days) : 'quarterly' in schedule ? '3' : '1',
+      ...('quarterly' in schedule ? { phase: schedule.quarterly.month - 1 } : {}),
       time: '09:00',
       workday: automation.workday_shift,
     },
