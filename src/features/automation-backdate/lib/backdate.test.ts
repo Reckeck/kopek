@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { defaultAsOf, defaultFrom, localInputToIso, refusalText, toLocalInput } from './backdate'
+import { defaultAsOf, defaultFrom, hasNoSchedule, localInputToIso, refusalText, toLocalInput } from './backdate'
 
 const t = (key: string, named?: Record<string, unknown>) => (named?.name ? `${key}|${String(named.name)}` : key)
 
@@ -14,6 +14,14 @@ describe('back-dated runs', () => {
     )
     expect(refusalText({ code: 'INSUFFICIENT_FUNDS', message: 'short' }, t)).toBeNull()
     expect(refusalText(null, t)).toBeNull()
+  })
+
+  it('tells a rule without a schedule by its refusal', () => {
+    expect(
+      hasNoSchedule({ code: 'INVALID_INPUT', message: 'as_of_no_schedule: only a repeat on a schedule catches up' }),
+    ).toBe(true)
+    expect(hasNoSchedule({ code: 'INVALID_INPUT', message: 'as_of_future: soon' })).toBe(false)
+    expect(hasNoSchedule(null)).toBe(false)
   })
 
   it('reads the picker value in the device zone and writes it back the same', () => {

@@ -113,7 +113,14 @@ pub enum JournalStatus {
     Skipped,
     /// A reminder or an alert that was shown.
     Shown,
+    /// A back-dated run taken back by «Отменить»: what it booked or asked is gone.
+    Cancelled,
 }
+
+/// The reason of a back-dated run taken back by «Отменить» (`RunOutcome::Dropped`).
+pub const CANCELLED_REASON: &str = "cancelled";
+/// The note of a run that went on from a «Нет» answer and did nothing.
+pub const ANSWERED_NO: &str = "answered_no";
 
 /// One row of the journal: a run or a notice shown.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -138,6 +145,9 @@ pub struct JournalEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub as_of: Option<String>,
+    /// The operations the run booked that still exist: the row opens them.
+    #[serde(default)]
+    pub tx_ids: Vec<String>,
 }
 
 /// The card of a scheme or a repeat.
@@ -235,7 +245,11 @@ pub fn journal_entry(
     asked: impl Fn(&str, &str) -> CardMoney,
 ) -> JournalEntry {
     let (status, note) = match &run.outcome {
+        RunOutcome::Done if answered_no(run) => (JournalStatus::Skipped, ANSWERED_NO.into()),
         RunOutcome::Done => (JournalStatus::Done, String::new()),
+        RunOutcome::Dropped { reason } if reason == CANCELLED_REASON => {
+            (JournalStatus::Cancelled, String::new())
+        }
         RunOutcome::Asking { question, .. } => (JournalStatus::Asking, question.clone()),
         RunOutcome::Waiting { until } => (JournalStatus::Waiting, until.clone()),
         RunOutcome::Partial { failed } => (JournalStatus::Partial, failed.join("; ")),
@@ -279,7 +293,18 @@ pub fn journal_entry(
             .map(|wait| wait.id.clone()),
         note,
         as_of: run.as_of.clone(),
+        tx_ids: run
+            .created
+            .iter()
+            .filter(|id| doc.transactions.iter().any(|tx| tx.meta().id == **id))
+            .cloned()
+            .collect(),
     }
+}
+
+/// A run that went on from a «Нет» answer and booked nothing: for the user it was skipped.
+fn answered_no(run: &WorkflowRun) -> bool {
+    run.trigger.ends_with(" → no") && run.created.is_empty() && run.queued == 0
 }
 
 /// The reminders and alerts that were shown, as journal rows.
@@ -306,6 +331,7 @@ pub fn notice_entries(notices: Vec<NoticeRecord>) -> Vec<JournalEntry> {
             wait_id: None,
             note: notice.body,
             as_of: None,
+            tx_ids: Vec::new(),
         });
     }
     out

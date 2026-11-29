@@ -141,7 +141,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     <ContactGroupDialog v-model:open="groups.dialog.value.open" :mode="groups.dialog.value.mode" :group="groups.dialog.value.group" :contacts="groups.dialog.value.contacts" />
     <!-- From the chips' row down, sticky under the top bar at the window's height, whatever the table's length (Q32). -->
     <template #panel>
-      <ContactsPanel v-if="picked" :key="picked" :contact-id="picked" @close="clear" />
+      <ContactsPanel v-if="picked" :contact-id="picked" @close="clear" />
     </template>
   </PageColumn>
 </template>

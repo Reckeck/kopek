@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
@@ -36,13 +36,21 @@ const side = computed(() => debtSide(debt.net.value))
 const settle = ref(false)
 const lend = ref(false)
 const editing = ref(false)
+/** Another contact picked in the open panel starts on the first tab with no dialog open, as a fresh panel would (Q85). */
+watch(
+  () => props.contactId,
+  () => {
+    tab.value = 'requisites'
+    settle.value = lend.value = editing.value = false
+  },
+)
 function pickTab(value: unknown) {
   if (TABS.includes(value as Tab)) tab.value = value as Tab
 }
 </script>
 
 <template>
-  <DetailPanel bare from="md" :aria-label="debt.contact.value?.name" data-contacts-panel>
+  <DetailPanel bare from="md" :content-key="props.contactId" :aria-label="debt.contact.value?.name" data-contacts-panel>
     <div class="flex flex-col gap-4 p-6">
       <div class="flex items-start justify-between gap-3">
         <RouterLink

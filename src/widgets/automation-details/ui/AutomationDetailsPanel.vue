@@ -16,7 +16,14 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <DetailPanel :aria-label="t('automationCard.title')" class="flex flex-col" data-automation-card :data-entity-card="`automation:${props.automationId}`" @close="emit('close')">
+  <DetailPanel
+    :content-key="props.automationId"
+    :aria-label="t('automationCard.title')"
+    class="flex flex-col"
+    data-automation-card
+    :data-entity-card="`automation:${props.automationId}`"
+    @close="emit('close')"
+  >
     <AutomationCard :automation-id="props.automationId" open :edit-rule="props.editRule" @close="emit('close')">
       <template #head="{ title, menu }">
         <header class="flex shrink-0 items-center gap-1 px-6 pt-4 pb-3 pe-14">

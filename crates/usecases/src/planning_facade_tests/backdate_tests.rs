@@ -336,3 +336,56 @@ fn each_question_of_a_catch_up_is_a_home_to_do_on_its_own_day() {
     let planned: Vec<Option<String>> = missed.iter().map(|item| Some(item.date.clone())).collect();
     assert_eq!(days, planned);
 }
+
+/// Q82: «Запустить задним числом…» from 1 August asks for every payday the schedule would have
+/// run since then (the 5th of each month), never for the start day itself; a re-run asks nothing.
+#[test]
+fn a_backdate_from_a_start_day_asks_for_each_occurrence_since_then() {
+    let (_dir, mut vault) = empty_vault();
+    let card = card(&mut vault);
+    let id = create_automation(
+        &mut vault,
+        AutomationDraft {
+            time: None,
+            asks: false,
+            for_month_offset: None,
+            operation_template_id: None,
+            name: "Зарплата".into(),
+            active: true,
+            preset: None,
+            schedule: Schedule::Monthly { day: 5 },
+            starts_at: "2026-11-29T12:00:00Z".into(),
+            template: salary_draft(&card, "1000"),
+            amount_mode: AmountMode::Fixed,
+            workday_shift: WorkdayShift::None,
+            property_id: None,
+        },
+    )
+    .unwrap()
+    .id;
+    let now = secs("2026-11-29T12:00:00Z");
+    let start = secs("2026-08-01T00:00:00Z");
+    let missed = missed_occurrences(&vault, &id, start, now, ZONE).unwrap();
+    let days: Vec<&str> = missed.iter().map(|item| item.date.as_str()).collect();
+    assert_eq!(
+        days,
+        ["2026-08-05", "2026-09-05", "2026-10-05", "2026-11-05"]
+    );
+    let picks = missed.iter().map(|item| secs(&item.at)).collect();
+    let reports = catch_up_workflow(&mut vault, &id, picks, now, ZONE).unwrap();
+    assert_eq!(reports.len(), 4);
+    let mut dated: Vec<String> = questions(&vault)
+        .into_iter()
+        .filter_map(|wait| wait.as_of)
+        .map(|at| at[..10].to_string())
+        .collect();
+    dated.sort();
+    assert_eq!(dated, days);
+    assert!(!dated.iter().any(|day| day == "2026-08-01"));
+    assert!(vault.doc.transactions.is_empty());
+    assert!(
+        missed_occurrences(&vault, &id, start, now, ZONE)
+            .unwrap()
+            .is_empty()
+    );
+}

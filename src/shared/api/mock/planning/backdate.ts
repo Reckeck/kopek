@@ -142,10 +142,15 @@ function ranDays(automationId: string): Set<string> {
       if (planned) days.add(localDay(new Date(planned)))
     }
   }
-  for (const run of workflowRuns.filter((entry) => entry.workflow_id === automationId && entry.as_of))
+  for (const run of workflowRuns.filter(
+    (entry) => entry.workflow_id === automationId && entry.as_of && !cancelled(entry),
+  ))
     days.add(localDay(new Date(run.as_of as string)))
   return days
 }
+
+const cancelled = (run: WorkflowRun) =>
+  typeof run.outcome === 'object' && 'dropped' in run.outcome && run.outcome.dropped.reason === 'cancelled'
 
 /** The planned moments of a repeat after `from` up to now that never ran. */
 export function missedOccurrences(id: string, from: string): MissedOccurrence[] {
@@ -200,7 +205,7 @@ export function answerBackdated(input: AnswerWorkflowWaitInput): RunReport | und
   const automation = automationOf(wait.workflow_id)
   const run = workflowRuns.find((entry) => entry.id === wait.run_id) ?? fail(`workflow run ${wait.run_id}`, 'MISSING')
   if (!input.yes) {
-    run.outcome = { dropped: { reason: 'answered «no»' } }
+    run.outcome = { dropped: { reason: 'answered_no' } }
     return emptyReport(run)
   }
   const tx = operationAsOf(automation, at, input.amount ?? null, run.id)
@@ -210,7 +215,7 @@ export function answerBackdated(input: AnswerWorkflowWaitInput): RunReport | und
   return { ...emptyReport(run), transactions: [tx] }
 }
 
-/** The undo of a back-dated run or a catch-up: its questions, anything it booked and its journal entries go. */
+/** The undo of a back-dated run or a catch-up: its questions and anything it booked go; its runs stay marked cancelled. */
 function undo(runIds: string[]) {
   for (const runId of runIds) {
     if (!asOfRuns.has(runId)) fail(`run ${runId} was not made as of a past moment`)
@@ -224,7 +229,11 @@ function undo(runIds: string[]) {
       const notice = mockNotices.findIndex((entry) => entry.key === `wf-ask:${wait.id}`)
       if (notice >= 0) mockNotices.splice(notice, 1)
     }
-    for (const list of [runs, workflowRuns, waits] as { id: string; run_id?: string }[][]) {
+    for (const run of workflowRuns.filter((entry) => entry.id === runId)) {
+      run.outcome = { dropped: { reason: 'cancelled' } }
+      run.created = []
+    }
+    for (const list of [runs, waits] as { id: string; run_id?: string }[][]) {
       for (let index = list.length - 1; index >= 0; index--) {
         const entry = list[index]
         if (entry.id === runId || entry.run_id === runId) list.splice(index, 1)

@@ -61,30 +61,53 @@ async function questions(app: App, id: string): Promise<[string, string][]> {
       .sort((left, right) => left[0].localeCompare(right[0]))`)
 }
 
-// Q62 (owner, reworked 29.11): «Запустить задним числом…» only creates the question «Записать?» for the 1st of last
-// month at 09:00, the way a live run asks; nothing is booked, the journal marks it «задним числом».
-test('a salary run as of the 1st of last month leaves a question for that day and books nothing', async ({ app }) => {
+// Q82 (owner 29.11): «Запустить задним числом…» takes the chosen date as a start: a salary made today, started from the
+// 1st of last month, gets the question «Записать?» for every payday its schedule would have run since then — never one
+// on the start day itself; nothing is booked, the journal marks them «задним числом». A second run finds nothing left.
+test('a salary run as of a past start asks for every payday since then and books nothing', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   const id = await app.page.eval<string>(`${CALL}
-    return (await call('list_automations')).find((entry) => entry.name === 'Зарплата').id`)
-  const before = (await booked(app, id)).length
+    const { mockStores } = await import('/src/shared/api/mock/demo.ts')
+    const { defaultPayout, salaryInput } = await import('/src/features/automation-edit/lib/salary-plan.ts')
+    const card = ${CARD}
+    const draft = { ...defaultPayout('salary', 'Зарплата Q82', 'rub'), category: 'salary', storeId: card.id, amount: '90000' }
+    const made = (await call('create_automation', { input: salaryInput(draft) })).id
+    const { queryClient } = await import('/src/app/providers/query/index.ts')
+    await queryClient.invalidateQueries()
+    return made`)
+  const start = await app.page.eval<string>(
+    `const now = new Date(); return new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString()`,
+  )
+  const missed = await app.page.eval<{ at: string; date: string }[]>(
+    `${CALL} return call('missed_workflow_occurrences', { input: { id: ${JSON.stringify(id)}, from: ${JSON.stringify(start)} } })`,
+  )
+  expect(missed.length).toBeGreaterThanOrEqual(1)
   await app.at(`/automations?card=${id}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
   await cardMenu(app, '^Запустить задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
+  await app.waitFor(
+    `return document.querySelector('[data-backdate-question]')?.textContent.includes('Создать ${missed.length} напоминани')`,
+    'the list of reminders to create',
+  )
   await app.click('button[form="automation-backdate-form"]')
   await app.waitFor(`return !(${overlays.replace('return ', '')}).includes('automation-backdate')`, 'the dialog closes')
-  await app.waitFor(`return document.body.textContent.includes('Создано напоминание')`, 'the toast')
+  await app.waitFor(`return document.body.textContent.includes('Создано ${missed.length} напоминани')`, 'the toast')
 
-  const expected = await app.page.eval<string>(
-    `const now = new Date(); return new Date(now.getFullYear(), now.getMonth() - 1, 1, 9, 0).toISOString()`,
-  )
-  expect((await questions(app, id)).map(([at]) => at)).toEqual([expected])
-  expect((await booked(app, id)).length).toBe(before)
+  const asked = (await questions(app, id)).map(([at]) => at)
+  expect(asked).toEqual(missed.map(({ at }) => at))
+  expect(asked).not.toContain(start)
+  expect(await booked(app, id)).toEqual([])
   await app.waitFor(
     `return [...document.querySelectorAll('[data-automation-run]')].some((row) => row.textContent.includes('задним числом'))`,
     'the journal marks the run',
   )
+
+  await cardMenu(app, '^Запустить задним числом')
+  await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the dialog again')
+  await app.click('button[form="automation-backdate-form"]')
+  await app.waitFor(`return document.body.textContent.includes('С этой даты пропусков нет')`, 'nothing left to create')
+  expect((await questions(app, id)).length).toBe(missed.length)
 })
 
 // Q62, the owner's acceptance (reworked 29.11): «Зарплата» on the 5th and «Аванс» on the 20th, amount «Меняется —
@@ -163,7 +186,7 @@ test('a salary made today catches up its missed paydays as questions, answered o
     return formatDayMonth(${JSON.stringify(missed[0].at)})`)
   await app.at('/automations/journal', { width: 1280 })
   const row = `[...document.querySelectorAll('[data-journal-confirm]')].find((el) =>
-    el.textContent.includes('Зарплата Q62') && el.textContent.includes('задним числом · ${asOfDay}'))`
+    el.textContent.includes('Зарплата Q62') && el.textContent.includes('за ${asOfDay}'))`
   await app.waitFor(`return Boolean(${row})`, 'the question in the journal')
   await app.page.eval(`${row}.click(); return true`)
   await app.waitFor(`${overlays}.includes('automation-confirm')`, 'the «Записать?» dialog')

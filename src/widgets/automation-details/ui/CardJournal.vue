@@ -1,20 +1,32 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { Check, ChevronRight, Clock, Minus, TriangleAlert } from 'lucide-vue-next'
+import { Check, ChevronRight, Clock, MessageCircleQuestion, Minus, ReceiptText, TriangleAlert } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { AutomationRunActions } from '@/features/automation-edit'
+import { AutomationConfirmDialog } from '@/features/workflow-manage'
+import { useStoreTree } from '@/shared/api/queries'
+import { useHeldWhileClosed } from '@/shared/lib/close-reset'
+import { openEntity } from '@/shared/lib/entity-link'
 import { formatDayMonth } from '@/shared/lib/format'
+import { journalDays, journalLink, journalOutcome } from '@/shared/lib/journal-run'
+import { flattenStoreTree } from '@/shared/lib/store-tree'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { ContextMenu, type UiAction } from '@/shared/ui/context-menu'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { statusTone } from '../lib/card-view'
 import { runNeedsAction } from '../lib/run-records'
 import { useAutomationRunRecords } from '../model/use-automation-run-records'
 
-/** «Журнал» of a rule's card (boards 478859, 1032993): the last runs, the day, how it ended and the sum; «Все ›». */
+/**
+ * «Журнал» of a rule's card (boards 478859, 1032993): the last runs, the day, how it ended and the sum; «Все ›».
+ * A row leads on (Q84): to the operation its run booked or to its «Записать?»; a back-dated run is titled by the day
+ * it booked as of, the day it was recorded second.
+ */
 const props = defineProps<{ runs: JournalEntry[]; automationId: string | null; name: string }>()
 const { t } = useI18n()
 const records = useAutomationRunRecords(() => props.automationId)
@@ -22,9 +34,39 @@ const TONE_ICON: Record<string, Component> = { pos: Check, wrn: Clock, neg: Tria
 const rows = computed(() =>
   props.runs.slice(0, 5).map((run) => {
     const record = records.value.get(run.id)
-    return { run, waiting: runNeedsAction(record) ? record : null, icon: TONE_ICON[statusTone(run.status)] }
+    const days = journalDays(run)
+    const { key, params } = journalOutcome(run)
+    const said = params ? t(key, params) : t(key)
+    const subtitle = days.recorded ? `${said} · ${t('journalRun.recorded', { date: formatDayMonth(days.recorded) })}` : said
+    return { run, link: journalLink(run), title: formatDayMonth(days.about), subtitle, waiting: runNeedsAction(record) ? record : null }
   }),
 )
+const iconOf = (run: JournalEntry) => TONE_ICON[statusTone(run.status)]
+
+const tree = useStoreTree()
+const stores = computed(() => new Map(flattenStoreTree(tree.data.value ?? []).map((node) => [node.store.id, node.store.name])))
+const storeName = (id: string) => stores.value.get(id) ?? ''
+const confirming = ref<JournalEntry | null>(null)
+const confirmOpen = computed({
+  get: () => confirming.value !== null,
+  set: (value: boolean) => {
+    if (!value) confirming.value = null
+  },
+})
+const confirmShown = useHeldWhileClosed(confirmOpen, confirming)
+
+function open(run: JournalEntry) {
+  const link = journalLink(run)
+  if (link.kind === 'question') confirming.value = run
+  else if (link.kind === 'tx') openEntity({ kind: 'tx', id: link.id })
+}
+const actions = (run: JournalEntry): UiAction[] => {
+  const link = journalLink(run)
+  return [
+    { id: 'tx', label: t('journalRun.openTx'), icon: ReceiptText, hidden: link.kind !== 'tx', run: () => open(run) },
+    { id: 'question', label: t('journalRun.openQuestion'), icon: MessageCircleQuestion, hidden: link.kind !== 'question', run: () => open(run) },
+  ]
+}
 const LINK = `inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-muted-foreground hover:text-foreground
   pointer-coarse:-my-2.5 pointer-coarse:py-2.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`
 </script>
@@ -37,25 +79,37 @@ const LINK = `inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-
     </div>
     <p v-if="!rows.length" class="px-4 pb-4 text-sm text-muted-foreground">{{ t('automationCard.noRuns') }}</p>
     <ul class="divide-y divide-border">
-      <li v-for="{ run, waiting, icon } in rows" :key="run.id" class="flex items-center gap-3 px-4 py-3" data-automation-run>
-        <IconBadge :icon="icon" size="md" />
-        <span class="min-w-0 flex-1">
-          <span class="block text-base font-medium">{{ formatDayMonth(run.at) }}</span>
-          <span class="block truncate text-sm text-muted-foreground">
-            {{ t(`automations.status.${run.status}`) }}<template v-if="run.as_of"> · {{ t('backdate.asOf', { date: formatDayMonth(run.as_of) }) }}</template>
-          </span>
-        </span>
-        <AutomationRunActions v-if="waiting" :run="waiting" :name="props.name" />
-        <Money
-          v-else-if="run.money.amount && run.money.currency"
-          class="shrink-0 text-base font-medium"
-          :class="run.status === 'done' && 'text-success'"
-          :amount="run.money.amount"
-          :currency="run.money.currency"
-          :decimals="Number.isInteger(Number(run.money.amount)) ? 0 : 2"
-          :at="run.at"
-        />
+      <li v-for="row in rows" :key="row.run.id" class="flex items-center gap-2 pr-4" data-automation-run :data-journal-row="row.run.status">
+        <ContextMenu :actions="() => actions(row.run)">
+          <Button
+            variant="ghost"
+            class="h-auto min-w-0 flex-1 justify-start gap-3 rounded-none py-3 pr-0 pl-4 text-left font-normal whitespace-normal
+              focus-visible:ring-inset focus-visible:ring-offset-0"
+            :aria-label="`${row.title} · ${row.subtitle}`"
+            :aria-disabled="row.link.kind === 'rule' || undefined"
+            :data-journal-link="row.link.kind"
+            @click="open(row.run)"
+          >
+            <IconBadge :icon="iconOf(row.run)" size="md" />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-base font-medium">{{ row.title }}</span>
+              <span class="block truncate text-sm text-muted-foreground">{{ row.subtitle }}</span>
+            </span>
+            <Money
+              v-if="!row.waiting && row.run.money.amount && row.run.money.currency"
+              class="shrink-0 text-base font-medium"
+              :class="row.run.status === 'done' && 'text-success'"
+              :amount="row.run.money.amount"
+              :currency="row.run.money.currency"
+              :decimals="Number.isInteger(Number(row.run.money.amount)) ? 0 : 2"
+              :at="row.run.at"
+            />
+          </Button>
+        </ContextMenu>
+        <AutomationRunActions v-if="row.waiting" :run="row.waiting" :name="props.name" />
+        <ChevronRight v-else-if="row.link.kind !== 'rule'" class="size-4 shrink-0 text-muted-foreground" />
       </li>
     </ul>
   </Card>
+  <AutomationConfirmDialog v-model:open="confirmOpen" :entry="confirmShown" :store-name="storeName" />
 </template>

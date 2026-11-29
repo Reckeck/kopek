@@ -25,7 +25,7 @@ const chain = useTxChain()
 <template>
   <DetailPanel
     bare
-    class="lg:w-95"
+    :content-key="props.txId"
     :data-entity-card="`tx:${props.txId}`"
     data-overlay="tx-card"
     data-tour="tx-card"

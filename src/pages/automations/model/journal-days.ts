@@ -1,15 +1,19 @@
 import { dateFormat, formatDayMonth, TIME_CYCLE } from '@/shared/lib/format'
 
-/** The journal's chips (board 1032412): everything, what waits for the user, what broke. */
-export type JournalShow = 'all' | 'waiting' | 'errors'
-export const JOURNAL_SHOWS: JournalShow[] = ['all', 'waiting', 'errors']
+/** The journal's chips (board 1032412, Q84): everything, what waits for the user, what ran, what did not, what broke. */
+export type JournalShow = 'all' | 'waiting' | 'done' | 'skipped' | 'errors'
+export const JOURNAL_SHOWS: JournalShow[] = ['all', 'waiting', 'done', 'skipped', 'errors']
 
 const WAITING: JournalStatus[] = ['asking', 'waiting']
 const ERRORS: JournalStatus[] = ['failed', 'partial']
+const DONE: JournalStatus[] = ['done', 'shown']
 
 export function shows(entry: JournalEntry, show: JournalShow): boolean {
-  if (show === 'waiting') return entry.wait_id !== null || WAITING.includes(entry.status)
+  const waits = entry.wait_id !== null || WAITING.includes(entry.status)
+  if (show === 'waiting') return waits
   if (show === 'errors') return ERRORS.includes(entry.status)
+  if (show === 'done') return DONE.includes(entry.status)
+  if (show === 'skipped') return !waits && !DONE.includes(entry.status) && !ERRORS.includes(entry.status)
   return true
 }
 

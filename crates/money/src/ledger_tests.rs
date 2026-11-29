@@ -220,3 +220,33 @@ fn an_asset_with_a_wallet_means_that_wallets_currency() {
     };
     assert_eq!(cash_ids(&empty).len(), 3, "an empty asset is no filter");
 }
+
+mod newest_first {
+    use super::*;
+
+    fn at(id: &str, timestamp: &str) -> Transaction {
+        let mut tx = payment(id, "card", "RUB");
+        tx.meta_mut().timestamp = timestamp.into();
+        tx
+    }
+
+    #[test]
+    fn the_same_minute_puts_the_one_added_later_first() {
+        let mut txs = vec![
+            at("first", "2026-11-29T10:14:00.000Z"),
+            at("second", "2026-11-29T10:14:00.000Z"),
+        ];
+        sort_newest_first(&mut txs);
+        assert_eq!(txs[0].meta().id, "second");
+    }
+
+    #[test]
+    fn milliseconds_compare_as_time_not_as_text() {
+        let mut txs = vec![
+            at("later", "2026-11-29T10:14:37.123Z"),
+            at("earlier", "2026-11-29T10:14:37Z"),
+        ];
+        sort_newest_first(&mut txs);
+        assert_eq!(txs[0].meta().id, "later");
+    }
+}

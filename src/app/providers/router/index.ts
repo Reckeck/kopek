@@ -100,3 +100,26 @@ guardCryptoModule(router)
 
 router.afterEach(setTitle)
 watch(i18n.global.locale, () => setTitle(router.currentRoute.value))
+
+/**
+ * A screen's code that failed to load (the app was rebuilt while open, or a dev server reload hit a half-saved file)
+ * would leave the old screen under the new title (owner, 29.11: «сломалось переключение страниц»): open the target
+ * afresh instead. Once per target, so a screen that is really broken shows its error rather than reloading forever.
+ */
+const CHUNK_FAILED = /dynamically imported module|Importing a module script failed|error loading dynamically imported/i
+router.onError((error: unknown, to) => {
+  if (!CHUNK_FAILED.test(String((error as Error)?.message ?? error))) return
+  const key = `chunk-retry:${to.fullPath}`
+  try {
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+  } catch {
+    return
+  }
+  window.location.assign(to.fullPath)
+})
+router.afterEach((to) => {
+  try {
+    sessionStorage.removeItem(`chunk-retry:${to.fullPath}`)
+  } catch {}
+})

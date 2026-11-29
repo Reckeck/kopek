@@ -33,7 +33,7 @@ pub fn transactions(vault: &Session, scope: &StoreScope) -> Vec<Transaction> {
         Some(ids) => crate::money::portfolio::scoped_txs(&vault.doc, &ids),
         None => vault.doc.transactions.clone(),
     };
-    out.sort_by(|left, right| right.meta().timestamp.cmp(&left.meta().timestamp));
+    crate::money::ledger::sort_newest_first(&mut out);
     out
 }
 

@@ -48,7 +48,7 @@ const open = computed(() => screen.shownNode.value !== null)
       />
     </SectionState>
     <template #panel>
-      <DetailPanel v-if="open" from="md" class="p-6" data-categories-panel @close="screen.closePanel">
+      <DetailPanel v-if="open" from="md" :content-key="screen.shownNode.value?.category.key" class="p-6" data-categories-panel @close="screen.closePanel">
         <CategoryDetails
           v-if="screen.shownNode.value"
           :node="screen.shownNode.value"

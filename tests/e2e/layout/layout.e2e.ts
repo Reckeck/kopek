@@ -27,6 +27,7 @@ import { connect } from '../harness/app'
 import type { Page } from '../harness/cdp.mjs'
 import { flushTimings, shardOwner, timed } from '../harness/shard'
 import { overlayIds, overlays } from './lib/overlays.mjs'
+import { panelSwap } from './lib/panel-swap.mjs'
 import {
   backCloses,
   confirmStable,
@@ -145,6 +146,7 @@ describe('check-layout', () => {
     'no listener leaks',
     'confirm button is stable',
     'toast over a dialog can be clicked',
+    'detail panel keeps its place on another pick',
   ]
   const ONCE_TOUCH = ['Back closes layers']
   const mine = shardOwner('layout', [
@@ -232,6 +234,10 @@ describe('check-layout', () => {
     runOnce('toast over a dialog can be clicked', async () => {
       await sized(1280, 720, false)
       if (!onlyOverlays) settle('toast', await toastOverDialog(page))
+    })
+    runOnce('detail panel keeps its place on another pick', async () => {
+      await sized(1280, 720, false)
+      if (!onlyOverlays) settle('panel swap', await panelSwap(page))
     })
     for (const unit of mouseOverlays) runOverlays(unit, false)
   })

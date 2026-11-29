@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { BellRing, ChevronRight, Clock, Download, GraduationCap, Info, Plus, Variable } from 'lucide-vue-next'
+import { BellRing, ChevronRight, Clock, Download, GraduationCap, Info, MoreHorizontal, Plus, Variable } from 'lucide-vue-next'
 
 import { AutomationDetailsPanel } from '@/widgets/automation-details'
 import { AutomationList, useMine } from '@/widgets/automation-list'
@@ -55,14 +55,32 @@ const journal = { name: 'automations-journal', query: { show: 'waiting' } }
 
 <template>
   <PageColumn data-mine-page>
-    <div class="flex items-center gap-2">
-      <Button class="min-w-0 max-md:flex-1" data-mine-create data-tour="automations-create" @click="create">
-        <Plus class="size-5" />{{ t('automations.mine.newRule') }}
-      </Button>
-      <Button variant="outline" class="min-w-0 max-md:flex-1" data-mine-templates @click="open({ templates: '1' })">
-        <Plus class="size-5 max-md:hidden" />{{ t('fewerPages.templates.open') }}
-      </Button>
-      <span class="md:ml-auto" data-tour="automations-import"><ActionMenu :actions="more" :label="t('automations.actions')" /></span>
+    <!-- One row of one height (owner, 29.11): the two text buttons share the width, «⋯» is a square outline of their height. -->
+    <!--
+      One height for the whole row (owner, 29.11). Wide: the two text buttons share the width, «⋯» beside them. A narrow
+      column (the rule panel open): «Новое правило · ⋯» on top, «Из шаблона» under them at full width — no word is cut.
+    -->
+    <div class="@container">
+      <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2 @min-[22rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <Button class="col-start-1 row-start-1 px-3" data-mine-create data-tour="automations-create" @click="create">
+          <Plus class="size-5" />{{ t('automations.mine.newRule') }}
+        </Button>
+        <Button
+          variant="outline"
+          class="col-span-2 col-start-1 row-start-2 px-3 @min-[22rem]:col-span-1 @min-[22rem]:col-start-2 @min-[22rem]:row-start-1"
+          data-mine-templates
+          @click="open({ templates: '1' })"
+        >
+          {{ t('fewerPages.templates.open') }}
+        </Button>
+        <span class="col-start-2 row-start-1 @min-[22rem]:col-start-3" data-tour="automations-import">
+          <ActionMenu :actions="more" :label="t('automations.actions')">
+            <template #trigger="{ open: openMenu }">
+              <Button variant="outline" size="icon" :aria-label="t('automations.actions')" @click="openMenu"><MoreHorizontal class="size-4" /></Button>
+            </template>
+          </ActionMenu>
+        </span>
+      </div>
     </div>
     <div v-if="waiting" class="flex items-center gap-3 rounded-lg bg-muted px-4 py-3 text-sm" data-mine-waiting>
       <Info class="size-5 shrink-0 text-muted-foreground" />
@@ -85,8 +103,8 @@ const journal = { name: 'automations-journal', query: { show: 'waiting' } }
       </RouterLink>
     </Button>
     <template v-if="!phone" #panel>
-      <RulePanel v-if="ruleId" :key="`rule-${ruleId}`" />
-      <AutomationDetailsPanel v-else-if="cardId" :key="`card-${cardId}`" :automation-id="cardId" :edit-rule="editRule" @close="open({ card: undefined })" />
+      <RulePanel v-if="ruleId" />
+      <AutomationDetailsPanel v-else-if="cardId" :automation-id="cardId" :edit-rule="editRule" @close="open({ card: undefined })" />
     </template>
   </PageColumn>
 </template>

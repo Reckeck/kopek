@@ -9,6 +9,8 @@ import { WorkflowQueue } from '@/widgets/workflow-queue'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
+import { openEntity } from '@/shared/lib/entity-link'
+import { journalLink } from '@/shared/lib/journal-run'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 import { Card } from '@/shared/ui/card'
@@ -54,12 +56,19 @@ const confirmOpen = computed({
 /** The closing dialog keeps its run on screen while it slides away. */
 const confirmShown = useHeldWhileClosed(confirmOpen, confirming)
 
-/** A run that waits opens its question; any other opens its rule: a card in place, a reminder or an alert in its list. */
+/** A run that waits opens its question, one that booked its operation (Q84); any other opens its rule. */
 function open(entry: JournalEntry) {
-  if (entry.wait_id) {
+  const link = journalLink(entry)
+  if (link.kind === 'question') {
     confirming.value = entry
     return
   }
+  if (link.kind === 'tx') return void openEntity({ kind: 'tx', id: link.id })
+  openRule(entry)
+}
+
+/** The rule of a run: a card in place, a reminder or an alert in its list. */
+function openRule(entry: JournalEntry) {
   if (entry.kind === 'reminder') return void router.push({ name: 'money-regular', query: { view: 'reminders' } })
   if (entry.kind === 'alert') return void router.push({ name: 'automations-alerts' })
   void router.push({ name: 'automations', query: { card: entry.source_id } })
@@ -98,7 +107,7 @@ function open(entry: JournalEntry) {
         <Card v-for="day in column" :key="day.key" flush class="overflow-hidden" data-journal-day>
           <h2 class="px-4 pt-4 pb-2 text-base font-medium">{{ dayTitle(day) }}</h2>
           <ul class="divide-y divide-border">
-            <li v-for="entry in day.entries" :key="entry.id"><JournalRow :entry="entry" @open="open(entry)" /></li>
+            <li v-for="entry in day.entries" :key="entry.id"><JournalRow :entry="entry" @open="open(entry)" @rule="openRule(entry)" /></li>
           </ul>
         </Card>
       </div>

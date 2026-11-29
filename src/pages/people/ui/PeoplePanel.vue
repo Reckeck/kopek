@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
@@ -40,10 +40,17 @@ const all = computed(() => ({ name: 'transactions', query: txFilterToQuery(empty
 const remind = ref(false)
 const settle = ref(false)
 const lend = ref(false)
+/** Another person picked in the open panel closes the dialogs of the one before (Q85). */
+watch(
+  () => props.contactId,
+  () => {
+    remind.value = settle.value = lend.value = false
+  },
+)
 </script>
 
 <template>
-  <DetailPanel from="md" :aria-label="debt.contact.value?.name" data-people-panel @close="emit('close')">
+  <DetailPanel from="md" :content-key="props.contactId" :aria-label="debt.contact.value?.name" data-people-panel @close="emit('close')">
     <div class="flex flex-col gap-4 p-6">
       <RouterLink
         :to="{ name: 'people-contact', params: { id: props.contactId } }"

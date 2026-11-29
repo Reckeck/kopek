@@ -39,7 +39,8 @@ use crate::workflow::types::WfValue;
 use crate::workflow::validate::validate;
 use crate::workflow::{IssueLevel, automation};
 
-use super::runs::{commit_applied, forget_run, forget_wait, keep_run, link_to_property};
+use super::runs::{commit_applied, forget_wait, keep_run, link_to_property};
+use crate::planning::automation_card::CANCELLED_REASON;
 
 /// The error of a moment after now; the message starts with it (the screen words it).
 pub const AS_OF_FUTURE: &str = "as_of_future";
@@ -491,8 +492,11 @@ fn missed_of(
 
 /// A journal entry of a moment that never reached a node: dropped by a limit or a switch.
 fn never_ran(run: &WorkflowRun) -> bool {
-    matches!(run.outcome, RunOutcome::Dropped { .. })
-        && run.trace.iter().all(|step| step.kind.is_empty())
+    match &run.outcome {
+        RunOutcome::Dropped { reason } if reason == CANCELLED_REASON => true,
+        RunOutcome::Dropped { .. } => run.trace.iter().all(|step| step.kind.is_empty()),
+        _ => false,
+    }
 }
 
 /// The local dates a repeat already ran (or asked) for: booked by an operation or by a run.
@@ -529,7 +533,7 @@ fn ran_dates(vault: &Session, workflow_id: &str, cal: &Calendar) -> HashSet<chro
 
 /// Take back back-dated runs (the undo of «Запустить задним числом» and of a catch-up): their
 /// questions go, any operation they already booked goes too (a distribution with its income), and
-/// the runs leave the journal, so the occurrences count as missed again.
+/// the runs stay in the journal marked cancelled (Q84), so the occurrences count as missed again.
 pub fn undo_backdated_runs(vault: &mut Session, run_ids: &[String]) -> Result<()> {
     if run_ids.is_empty() {
         return Err(Error::InvalidInput("nothing to undo".into()));
@@ -585,7 +589,15 @@ pub fn undo_backdated_runs(vault: &mut Session, run_ids: &[String]) -> Result<()
         vault.run(|tx| tx.collection::<QueuedActions>().remove(id).map(drop))?;
     }
     for id in run_ids {
-        forget_run(vault, id)?;
+        vault.run(|tx| {
+            tx.collection::<WorkflowRun>().update(id, |run| {
+                run.outcome = RunOutcome::Dropped {
+                    reason: CANCELLED_REASON.into(),
+                };
+                run.created.clear();
+                run.queued = 0;
+            })
+        })?;
     }
     commit_applied(vault)
 }

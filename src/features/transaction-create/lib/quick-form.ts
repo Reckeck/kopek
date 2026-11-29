@@ -129,7 +129,9 @@ export function quickFormToInput(
   toAsset: AssetRef | null = null,
 ): TransactionInput {
   const common: TxCommonInput = {
-    timestamp: keepOriginalMoment(form.timestamp, null),
+    // The field shows minutes; left on the current minute, the exact moment is saved, so an operation added now
+    // stands above one added earlier within the same minute (owner, 29.11).
+    timestamp: keepOriginalMoment(form.timestamp, new Date().toISOString()),
     comment: form.note.trim(),
     categories: isTwoWalletKind(form.kind) ? [] : [...form.categories],
     flow_id: null,

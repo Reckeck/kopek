@@ -4819,12 +4819,16 @@ note: string,
 /**
  * A run made «задним числом»: the moment (RFC3339) it ran as of.
  */
-as_of?: string, };
+as_of?: string, 
+/**
+ * The operations the run booked that still exist: the row opens them.
+ */
+tx_ids: Array<string>, };
 
 /**
  * How a run ended, as the journal says it.
  */
-type JournalStatus = "done" | "asking" | "waiting" | "partial" | "failed" | "stopped" | "rejected" | "skipped" | "shown";
+type JournalStatus = "done" | "asking" | "waiting" | "partial" | "failed" | "stopped" | "rejected" | "skipped" | "shown" | "cancelled";
 
 /**
  * The Bank of Russia key rate from a day on, percent.

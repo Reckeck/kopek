@@ -1,0 +1,23 @@
+{
+  "automations.status.cancelled": "cancelled",
+  "journalRun.answeredNo": "skipped — you answered «no»",
+  "journalRun.dropped.off": "skipped: the rule was off",
+  "journalRun.dropped.node_removed": "skipped: the step was removed from the rule",
+  "journalRun.dropped.rate_limit": "skipped: too many runs this hour",
+  "journalRun.dropped.skipped": "skipped",
+  "journalRun.skippedBecause": "skipped: {reason}",
+  "journalRun.noMoney": "skipped: not enough money",
+  "journalRun.unmet": "skipped: the condition was not met",
+  "journalRun.error": "error: {reason}",
+  "journalRun.recorded": "recorded {date} · backdated",
+  "journalRun.forDay": "for {date}",
+  "journalRun.open": "Open",
+  "journalRun.openTx": "Open the operation",
+  "journalRun.openQuestion": "Answer «Record?»",
+  "journalRun.openRule": "Open the rule",
+  "automations.journal.shows.done": "Done",
+  "automations.journal.shows.skipped": "Skipped",
+  "whatsNew.journalLinks.title": "The journal leads to operations",
+  "whatsNew.journalLinks.open": "A journal row leads on: to the operation its run recorded, to the «Record?» question or to the rule; right-click gives the same menu.",
+  "whatsNew.journalLinks.skipped": "Cancelled, skipped and refused runs stay in the journal too, with the reason; the journal page filters Done / Skipped."
+}

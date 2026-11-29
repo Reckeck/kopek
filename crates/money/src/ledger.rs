@@ -208,6 +208,15 @@ pub struct TxGraph {
     pub columns: u32,
 }
 
+/// Newest first by the moment itself (formats with and without milliseconds compare as time, not as text); the
+/// same moment puts the one added later first, so a new operation saved within the minute of another stands above it.
+pub fn sort_newest_first<T: std::borrow::Borrow<Transaction>>(txs: &mut [T]) {
+    txs.reverse();
+    txs.sort_by_key(|tx| {
+        std::cmp::Reverse(mwt_model::iso_to_millis(&tx.borrow().meta().timestamp))
+    });
+}
+
 /// The filtered transactions, newest first.
 pub fn list_transactions(
     books: &Books,
@@ -216,7 +225,7 @@ pub fn list_transactions(
     zone: &str,
 ) -> Result<Vec<Transaction>> {
     let mut out = filtered(books, sources, filter, zone)?;
-    out.sort_by(|left, right| right.meta().timestamp.cmp(&left.meta().timestamp));
+    sort_newest_first(&mut out);
     Ok(out.into_iter().cloned().collect())
 }
 
@@ -280,7 +289,7 @@ pub fn list_transactions_page(
     zone: &str,
 ) -> Result<TxPage> {
     let mut out = filtered(books, sources, filter, zone)?;
-    out.sort_by(|left, right| right.meta().timestamp.cmp(&left.meta().timestamp));
+    sort_newest_first(&mut out);
     let total = u32::try_from(out.len()).unwrap_or(u32::MAX);
     let items = out
         .into_iter()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -24,12 +24,15 @@ const save = () => editor.save((saved) => pick(saved.id))
 const FLAT = 'border-0 bg-transparent py-0 shadow-none'
 /** Shown once the saved rule, the wallets and the categories are read: it opens at its final size, never on defaults (Q67). */
 const ready = computed(() => !editor.loading.value && words.ready.value)
+/** The panel mounts once the first rule is ready and stays while another one is picked: only its content swaps (Q85). */
+const opened = ref(false)
+watch(ready, (now) => { if (now) opened.value = true }, { immediate: true })
 const title = computed(() => (picked.value === 'new' ? t('automations.mine.newRule') : t('actions.edit')))
 </script>
 
 <template>
-  <DetailPanel v-if="ready" :aria-label="t('automations.mine.newRule')" data-rule-panel @close="pick(undefined)">
-    <div class="grid gap-4 py-4">
+  <DetailPanel v-if="opened" :content-key="picked ?? undefined" :aria-label="t('automations.mine.newRule')" data-rule-panel @close="pick(undefined)">
+    <div v-if="ready" class="grid gap-4 py-4">
       <h2 class="truncate px-4 pe-14 pt-1 text-lg font-semibold">{{ title }}</h2>
       <RuleLocked v-if="editor.locked.value" class="mx-4" />
       <template v-else>

@@ -57,6 +57,13 @@ function percentOf(graph: WorkflowGraph, node: WorkflowNode) {
   return share ? { share, math } : null
 }
 
+/** A template keeps its asset as a code or as `{ symbol }` (a backdated question's graph): the card names it by its code. */
+function assetCode(asset: unknown): string | null {
+  if (typeof asset === 'string') return asset.toLowerCase()
+  if (asset && typeof asset === 'object' && 'symbol' in asset) return String(asset.symbol).toLowerCase()
+  return null
+}
+
 function actionOf(graph: WorkflowGraph, node: WorkflowNode): CardAction {
   const params = node.params
   const action: CardAction = { kind: node.kind, percent: null, money: noMoney(), title: '' }
@@ -66,7 +73,7 @@ function actionOf(graph: WorkflowGraph, node: WorkflowNode): CardAction {
     action.percent = percentOf(graph, node)?.share ?? null
     action.money = {
       amount: text(params, 'amount'),
-      currency: text(params, 'asset')?.toLowerCase() ?? null,
+      currency: assetCode(params.asset),
       to_store:
         storeOf(params.to) ??
         (source(graph, node.id, 'to')?.node.kind === 'data.emergency_gap' ? (fund.scope.store_ids[0] ?? null) : null),
@@ -121,7 +128,9 @@ function schemeEntry(workflow: Workflow, run: WorkflowRun): JournalEntry {
                 ? ['stopped', outcome.stopped.reason]
                 : 'rejected' in outcome
                   ? ['rejected', '']
-                  : ['skipped', outcome.dropped.reason]
+                  : outcome.dropped.reason === 'cancelled'
+                    ? ['cancelled', '']
+                    : ['skipped', outcome.dropped.reason]
   const wait = waits.find((entry) => entry.run_id === run.id)
   const money = run.created[0]
     ? moneyOfTx(run.created[0])
@@ -140,6 +149,7 @@ function schemeEntry(workflow: Workflow, run: WorkflowRun): JournalEntry {
     wait_id: status === 'asking' ? (wait?.id ?? null) : null,
     note,
     ...(run.as_of ? { as_of: run.as_of } : {}),
+    tx_ids: run.created.filter((id) => mockTransactions.some((tx) => txMeta(tx).id === id)),
   }
 }
 
@@ -157,6 +167,7 @@ function repeatEntry(automation: Automation, run: AutomationRun): JournalEntry {
     money: moneyOfTx(created),
     wait_id: null,
     note: '',
+    tx_ids: created ? [created] : [],
     ...(asOfRuns.has(run.id) ? { as_of: asOfRuns.get(run.id) } : {}),
   }
 }
@@ -183,6 +194,7 @@ export function automationJournal(limit = 100): JournalEntry[] {
       money: noMoney(),
       wait_id: null,
       note: notice.body,
+      tx_ids: [],
     })
   }
   return out.sort((left, right) => right.at.localeCompare(left.at)).slice(0, Math.min(limit, 500))

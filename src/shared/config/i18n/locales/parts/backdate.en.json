@@ -1,7 +1,7 @@
 {
   "backdate.menu": "Run as of a past date…",
   "backdate.title": "Run as of a past date",
-  "backdate.lead": "«{name}» gets a «Record it?» reminder for the chosen day, as a live run would. Nothing is recorded until you answer; «Yes» records the operation with that date.",
+  "backdate.lead": "«{name}» gets a «Record it?» reminder for every day its schedule would have run, from the chosen date up to today. Days that already have a record or a reminder are skipped. Nothing is recorded until you answer.",
   "backdate.at": "Date and time",
   "backdate.amountHint": "The amount differs every time: put in what came that day",
   "backdate.submit": "Create reminder",
@@ -25,8 +25,10 @@
   "home.tasks.todo.question": "«{name}»: record it?",
   "dashboard.today.todo.question": "«{name}» waits for «Record it?»",
   "tour.backdate.tourMenu.title": "As of a past date",
-  "tour.backdate.tourMenu.body": "In a card's «⋯» or a row's right click: «Run as of a past date…» creates a «Record it?» reminder for a past day. «Catch up missed» creates one for each missed day. «Yes» records the operation with that date.",
+  "tour.backdate.tourMenu.body": "In a card's «⋯» or a row's right click: «Run as of a past date…» — pick a start date and every scheduled day from it up to today gets a «Record it?» reminder. «Catch up missed» does the same for missed days. «Yes» records the operation with that date.",
   "whatsNew.backdate.title": "Automations as of a past date",
-  "whatsNew.backdate.once": "«Run as of a past date…»: a «Record it?» reminder appears for the chosen past day; «Yes» records the operation with that date, and a varying amount is typed into the reminder itself.",
-  "whatsNew.backdate.catchUp": "«Catch up missed (N)»: a reminder for each missed day from the chosen date, shown on Home and in the bell. Undo in the toast takes the reminders back."
+  "whatsNew.backdate.once": "«Run as of a past date…»: pick a start date and every scheduled day from it up to today gets a «Record it?» reminder (say, from 1 August for a salary on the 5th: 5 Aug, 5 Sep, 5 Oct, 5 Nov). A rule without a schedule gets one reminder on the chosen day. «Yes» records the operation with that date.",
+  "whatsNew.backdate.catchUp": "«Catch up missed (N)»: a reminder for each missed day from the chosen date, shown on Home and in the bell. Undo in the toast takes the reminders back.",
+  "backdate.manualLead": "«{name}» has no schedule, so one «Record it?» reminder appears for the chosen day and time. Nothing is recorded until you answer; «Yes» records the operation with that date.",
+  "backdate.createAsk": "Create {count} reminder: | Create {count} reminders:"
 }

@@ -229,7 +229,7 @@ pub fn search_transactions(
                 })
         })
         .collect();
-    found.sort_by(|left, right| right.meta().timestamp.cmp(&left.meta().timestamp));
+    crate::ledger::sort_newest_first(&mut found);
     found
         .into_iter()
         .take(limit.clamp(1, SEARCH_TX_CAP))

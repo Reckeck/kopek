@@ -8,17 +8,26 @@ const REFUSALS: Record<string, string> = {
   as_of_no_schedule: 'backdate.error.noSchedule',
 }
 
+/** The token a core refusal starts with (`as_of_future`, …); empty for an error without one. */
+export function refusalToken(error: unknown): string {
+  if (!error) return ''
+  const { message } = parseError(error)
+  const separator = message.indexOf(':')
+  return (separator < 0 ? message : message.slice(0, separator)).trim()
+}
+
+/** The rule has no schedule (manual or trigger only): «Запустить задним числом…» asks once, on the chosen moment. */
+export const hasNoSchedule = (error: unknown) => refusalToken(error) === 'as_of_no_schedule'
+
 /** A known refusal of a back-dated run as its text; `null` for any other error (the toast says it). */
 export function refusalText(
   error: unknown,
   t: (key: string, named?: Record<string, unknown>) => string,
 ): string | null {
-  if (!error) return null
+  const key = REFUSALS[refusalToken(error)]
+  if (!key) return null
   const { message } = parseError(error)
-  const separator = message.indexOf(':')
-  const token = separator < 0 ? message : message.slice(0, separator)
-  const key = REFUSALS[token.trim()]
-  return key ? t(key, { name: message.slice(separator + 1).trim() }) : null
+  return t(key, { name: message.slice(message.indexOf(':') + 1).trim() })
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -35,7 +44,7 @@ export function localInputToIso(value: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
-/** «Запустить задним числом…» opens on the 1st of last month at 09:00: the usual payday to catch. */
+/** «Запустить задним числом…» opens on the 1st of last month at 09:00 (a rule without a schedule), its day for a repeat. */
 export function defaultAsOf(now: Date): string {
   return toLocalInput(new Date(now.getFullYear(), now.getMonth() - 1, 1, 9, 0))
 }

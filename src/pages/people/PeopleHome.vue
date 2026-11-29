@@ -80,7 +80,7 @@ function created(contact: Contact) {
       <DebtsLongest :debts="debts" :picked="panel.picked.value" @select="panel.select" />
     </template>
     <template #panel>
-      <PeoplePanel v-if="panel.picked.value" :key="panel.picked.value" :contact-id="panel.picked.value" @close="panel.clear" />
+      <PeoplePanel v-if="panel.picked.value" :contact-id="panel.picked.value" @close="panel.clear" />
     </template>
   </PageColumn>
   <NewEventDialog v-model:open="creatingEvent" />

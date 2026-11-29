@@ -22,6 +22,7 @@ mod envelopes_tests;
 mod events_tests;
 mod goals_tests;
 mod health_tests;
+mod journal_status_tests;
 mod my_automations_tests;
 mod notifications_tests;
 mod passive_tests;

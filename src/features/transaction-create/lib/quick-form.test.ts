@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { fiatRef } from '@/shared/lib/asset-ref'
+import { toLocalInput } from '@/shared/lib/datetime'
 
 import {
   emptyQuickForm,
@@ -192,5 +193,28 @@ describe('the currency of a wallet that takes any fiat', () => {
   it('starts blank (the wallet’s own asset) and survives a series', () => {
     expect(emptyQuickForm('payment', 'cash').assetCode).toBe('')
     expect(nextInSeries({ ...emptyQuickForm('payment', 'cash'), assetCode: 'EUR', amount: '5' }).assetCode).toBe('EUR')
+  })
+})
+
+describe('the moment saved', () => {
+  afterEach(() => vi.useRealTimers())
+  const rub = fiatRef('RUB')
+  const form = (timestamp: string) => ({
+    ...emptyQuickForm('payment', 's1'),
+    amount: '10',
+    categories: ['food'],
+    timestamp,
+  })
+
+  it('left on the current minute, it is the exact moment, so a new operation stands above one of the same minute', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-29T10:14:37.123Z') })
+    const now = toLocalInput(new Date().toISOString())
+    expect(quickFormToInput(form(now), rub).common.timestamp).toBe('2026-11-29T10:14:37.123Z')
+  })
+
+  it('a minute the user picked is saved as that minute', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-29T10:14:37.123Z') })
+    const picked = toLocalInput('2026-11-20T08:00:00.000Z')
+    expect(quickFormToInput(form(picked), rub).common.timestamp).toBe('2026-11-20T08:00:00.000Z')
   })
 })

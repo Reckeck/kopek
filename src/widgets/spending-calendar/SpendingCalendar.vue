@@ -79,7 +79,7 @@ function pick(date: string) {
     </Card>
 
     <Teleport defer :to="`#${props.aside}`" :disabled="!props.aside || phone">
-      <DetailPanel v-if="day" :key="day" @close="day = null">
+      <DetailPanel v-if="day" :content-key="day" @close="day = null">
         <DayPanel
           :date="day"
           :today="view.today"

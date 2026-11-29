@@ -124,7 +124,11 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
 }
 
 export function mockListTxs(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
-  return filtered(filter, ctx).sort((left, right) => txMeta(right).timestamp.localeCompare(txMeta(left).timestamp))
+  // Like the core's `sort_newest_first`: by the moment as time; the same moment puts the one added later first.
+  const moment = (tx: Transaction) => Date.parse(txMeta(tx).timestamp)
+  return filtered(filter, ctx)
+    .reverse()
+    .sort((left, right) => moment(right) - moment(left))
 }
 
 export function mockTxGraph(filter: TxFilter, collapsed: string[], ctx: ExploreMockContext): TxGraph {

@@ -82,7 +82,7 @@ function close() {
         <PaymentsList v-if="later.length" :title="t('paymentsCalendar.later')" :items="later" dated />
       </SectionState>
     </div>
-    <DetailPanel v-if="day && !phone" @close="close">
+    <DetailPanel v-if="day && !phone" :content-key="day" @close="close">
       <PaymentsList class="border-0 shadow-none" :title="formatDayMonth(`${day}T12:00:00`)" :items="onDay" data-tour="payments-days">
         <template #empty>
           <p class="px-4 pb-4 text-sm text-muted-foreground" data-payments-day-empty>{{ t('paymentsCalendar.dayEmpty') }}</p>
