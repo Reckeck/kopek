@@ -38,7 +38,7 @@
   "whatsNew.automationsManager.autoName": "The name is made for you — «Internet · 99 ₽ · on the 21», and you can change it",
   "whatsNew.automationsManager.editInPlace": "An automation opens straight in its form, with the next run and the last journal lines",
   "tour.automationGoals.tour.kind.title": "What it is",
-  "tour.automationGoals.tour.kind.body": "An expense, an income or a move between your accounts",
+  "tour.automationGoals.tour.kind.body": "An expense, an income or a transfer — to your account or to a person",
   "tour.automationGoals.tour.category.title": "Category",
   "tour.automationGoals.tour.category.body": "The frequent ones as chips, the rest under «More»",
   "tour.automationGoals.tour.when.title": "When",
@@ -73,5 +73,10 @@
   "tour.automationGoals.tour.watch.body": "An account balance or an asset price: below or above a line",
   "automationGoals.setAside.summaryHint": "Pick the income account and where to set aside",
   "automationGoals.watch.balanceHint": "Pick the account and the line",
-  "automationGoals.watch.priceHint": "Pick the asset and the price level"
+  "automationGoals.watch.priceHint": "Pick the asset and the price level",
+  "automationGoals.name.toContact": "To {name}",
+  "automationGoals.regular.whereWhom": "To / whom",
+  "whatsNew.automationsManager.transferContact": "A regular transfer goes to a person too, not only to your account: «To / whom» lists «People and companies», e.g. 30 000 ₽ to Mom every month",
+  "tour.automationGoals.tour.to.title": "To / whom",
+  "tour.automationGoals.tour.to.body": "A transfer goes to your account or to a person: «People and companies» in the same list"
 }

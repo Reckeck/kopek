@@ -42,3 +42,61 @@ test('«Регулярный» goal form: errors under fields, a repeat with a h
     'the next date',
   )
 })
+
+// Q120 (owner 30.11): «Куда и кому» — a regular transfer goes to a person too: 30 000 ₽ to mom every month.
+test('«Регулярный» transfer to a contact: «Куда / кому» → «Люди и компании», saved, listed, prefilled (Q120)', async ({
+  app,
+}) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/automations?new=regular', { width: 1280 })
+  await app.waitFor(`return document.querySelector('${PANEL} [data-goal-kind]') !== null`, 'the regular form')
+  await app.click(`${PANEL} [data-goal-kind] [data-kind="transfer"]`)
+  await app.waitFor(`return document.querySelector('${PANEL} [data-goal-to]') !== null`, 'the «Куда / кому» row')
+  await app.type('#goal-regular-amount', '30000')
+
+  await app.click(`${PANEL} [data-goal-to]`)
+  const PICKER = '[data-overlay="store-select"]'
+  await app.waitFor(
+    `return document.querySelector('${PICKER} [data-side-contacts] [data-contact-pick="mock-contact-mom"]') !== null`,
+    'the people in the picker',
+  )
+  await app.click(`${PICKER} [data-side-contacts] [data-contact-pick="mock-contact-mom"]`)
+  await app.waitFor(
+    `return document.querySelector('${PANEL} [data-goal-to][data-transfer-contact="mock-contact-mom"]') !== null`,
+    'the person in the row',
+  )
+  const name = await app.page.eval<string>(`return document.querySelector('${PANEL} [data-goal-name]').placeholder`)
+  expect(name).toMatch(/^Маме · 30/)
+  expect(name).toMatch(/-го$/)
+
+  await app.click(`${PANEL} [data-goal-save]`)
+  await app.waitFor(
+    `${CALL} const list = await call('list_automations'); return list.some((item) => item.name === ${JSON.stringify(name)})`,
+    'the repeat saved',
+  )
+  const saved = await app.page.eval<{ id: string; to: unknown }>(
+    `${CALL} const item = (await call('list_automations')).find((entry) => entry.name === ${JSON.stringify(name)});
+    return { id: item.id, to: item.template.transfer?.to ?? null }`,
+  )
+  expect(saved.to).toEqual({ contact: { contact_id: 'mock-contact-mom', account_id: null } })
+
+  // Listed in «Мои» (the row shows its name), and a run books a transfer to that person.
+  await app.waitFor(`return document.querySelector('main')?.textContent.includes(${JSON.stringify(name)})`, 'the row')
+  await app.waitFor(
+    `${CALL} return (await call('list_my_automations')).some((item) => item.id === ${JSON.stringify(saved.id)})`,
+    'listed',
+  )
+  const booked = await app.page.eval<unknown>(
+    `${CALL} const tx = await call('run_automation', { id: ${JSON.stringify(saved.id)} }); return tx.transfer?.to ?? null`,
+  )
+  expect(booked).toEqual({ contact: { contact_id: 'mock-contact-mom', account_id: null } })
+
+  await app.at(`/automations?edit=${saved.id}&kind=repeat`, { width: 1280 })
+  await app.waitFor(
+    `return document.querySelector('${PANEL} [data-goal-to][data-transfer-contact="mock-contact-mom"]') !== null`,
+    'the editor prefilled with the person',
+  )
+  expect(await app.page.eval<string>(`return document.querySelector('${PANEL} [data-goal-to]').textContent`)).toContain(
+    'Мама',
+  )
+})

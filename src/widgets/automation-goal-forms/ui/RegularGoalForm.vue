@@ -16,10 +16,11 @@ import { useRegularGoal } from '../model/use-regular-goal'
 import GoalContactRow from './GoalContactRow.vue'
 import GoalRunInfo from './GoalRunInfo.vue'
 import GoalShell from './GoalShell.vue'
+import RegularTransferToRow from './RegularTransferToRow.vue'
 import RegularWhenField from './RegularWhenField.vue'
 
 /**
- * «Регулярный платёж или доход» (Q116, merged from the repeat wizard): Расход / Доход / Перевод, the sum, the account(s),
+ * «Регулярный платёж или доход» (Q116, merged from the repeat wizard): Расход / Доход / Перевод (to an account or a person, Q120), the sum, the account(s),
  * the category chips with «Ещё», who pays an income, when, the weekend rule, how it is booked, whether the sum differs and
  * the month an income is for. Saves a repeat (`save_automation`), never a scheme.
  */
@@ -44,7 +45,7 @@ const modes = computed<PickerOption[]>(() =>
 )
 function pickKind(value: unknown) {
   const found = TEMPLATE_KINDS.find((entry) => entry === value)
-  if (found && found !== kind.value) fields.value.draft = { ...fields.value.draft, kind: found, category: '' }
+  if (found && found !== kind.value) fields.value.draft = { ...fields.value.draft, kind: found, category: '', toContactId: '' }
 }
 const removeIt = () => goal.removeIt(() => emit('close'))
 defineExpose({ remove: removeIt })
@@ -102,15 +103,13 @@ defineExpose({ remove: removeIt })
           data-goal-store
         />
       </FormField>
-      <FormField v-if="kind === 'transfer'" :error="view.form.error('to')">
-        <StoreNodeSelect
-          v-model="fields.draft.to"
-          variant="row"
-          :row-label="t('regularPayment.where')"
-          :nodes="view.nodes.value"
-          :placeholder="t('regularPayment.pick')"
-        />
-      </FormField>
+      <RegularTransferToRow
+        v-if="kind === 'transfer'"
+        v-model:store="fields.draft.to"
+        v-model:contact="fields.draft.toContactId"
+        :nodes="view.nodes.value"
+        :error="view.form.error('to')"
+      />
       <GoalContactRow
         v-if="kind === 'topup'"
         id="goal-regular-contact"

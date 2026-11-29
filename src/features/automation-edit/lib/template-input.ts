@@ -30,6 +30,8 @@ export interface TemplateDraft {
   comment: string
   /** The receiving wallet of a transfer. */
   to: string
+  /** The person or company a transfer goes to instead of a wallet (Q120); `''` — a wallet. */
+  toContactId: string
   /** «От кого» of an income, «Кому» of a payment (Q76); `''` — nobody. */
   contactId: string
   /** Set when the draft starts from a stored template; a new template has none. */
@@ -41,6 +43,7 @@ export type TemplateField = 'amount' | 'store' | 'to' | 'category'
 export const TEMPLATE_KINDS: TemplateKind[] = ['payment', 'topup', 'transfer']
 
 const sideStore = (side: AccountRef | null | undefined) => (side && 'store' in side ? side.store : '')
+const sideContact = (side: AccountRef | null | undefined) => (side && 'contact' in side ? side.contact.contact_id : '')
 
 /** The kind of a stored template, or `null` for one this editor does not draw (an exchange, a trade). */
 export function templateKindOf(transaction: Transaction | null | undefined): TemplateKind | null {
@@ -77,6 +80,7 @@ export function templateDraftOf(
     category: '',
     comment: '',
     to: '',
+    toContactId: '',
     contactId: '',
     ...initial,
   }
@@ -97,6 +101,7 @@ export function templateDraftOf(
     category: body.meta.categories[0] ?? '',
     comment: body.meta.comment,
     to: 'transfer' in transaction ? sideStore(transaction.transfer.to) : '',
+    toContactId: 'transfer' in transaction ? sideContact(transaction.transfer.to) : '',
     contactId: body.meta.contact_id ?? '',
     kept: keptOf(transaction),
   }
@@ -141,6 +146,7 @@ export function templateRetyped(draft: TemplateDraft, kind: TemplateKind): void 
   draft.category = ''
   // An income's payer is not a payment's payee.
   draft.contactId = ''
+  draft.toContactId = ''
   if (draft.kept)
     draft.kept = {
       ...draft.kept,
@@ -159,7 +165,7 @@ export function templateErrors(draft: TemplateDraft, storeId: string): Partial<R
     amount: positiveAmount(draft.amount),
     store: required(storeId),
     to:
-      draft.kind === 'transfer'
+      draft.kind === 'transfer' && !transferContact(draft)
         ? firstError(required(draft.to), draft.to === storeId ? i18n.global.t('automation.template.toSelf') : null)
         : null,
     category: draft.kind === 'transfer' ? null : required(draft.category),
@@ -167,6 +173,15 @@ export function templateErrors(draft: TemplateDraft, storeId: string): Partial<R
   return Object.fromEntries(Object.entries(found).filter(([, message]) => message)) as Partial<
     Record<TemplateField, string>
   >
+}
+
+/** The contact a transfer goes to: only while no wallet is picked on that side. */
+const transferContact = (draft: TemplateDraft) => (draft.to ? '' : draft.toContactId)
+
+/** «Куда / кому» of a transfer as the core takes it: a wallet, or a contact (Q120, the quick add's contact side). */
+function transferTo(draft: TemplateDraft): AccountRef {
+  const contact = transferContact(draft)
+  return contact ? { contact: { contact_id: contact, account_id: null } } : { store: draft.to }
 }
 
 const identOf = (ref: AssetRef): AssetIdent => ({
@@ -228,7 +243,7 @@ export function templateToInput(
       type: 'transfer',
       common,
       from: { store: storeId },
-      to: { store: draft.to },
+      to: transferTo(draft),
       asset: ident,
       amount,
       fee,

@@ -12,13 +12,13 @@ import {
 } from '@/features/automation-edit'
 import { byUsage, useFrequentCategory } from '@/entities/category'
 import { call } from '@/shared/api/ipc'
-import { useCategories } from '@/shared/api/queries'
+import { useCategories, useContacts } from '@/shared/api/queries'
 import { categoryKeyLabel, categoryOptions } from '@/shared/lib/categories'
 import { formatMoney } from '@/shared/lib/format'
 import { PLANNING_KEYS } from '@/shared/lib/planning'
 import { useSettingsStore } from '@/shared/store/settings'
 
-import { regularName } from '../lib/goal-name'
+import { regularName, toContactLabel } from '../lib/goal-name'
 
 const GROUPS = { payment: ['daily', 'fixed', 'savings'], topup: ['income', 'savings'] } as const
 
@@ -30,10 +30,11 @@ export function useRegularGoal(
   props: { automationId: () => string | null; account: () => string | null | undefined },
   saved: (id: string) => void,
 ) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const settings = useSettingsStore()
   const queryClient = useQueryClient()
   const categories = useCategories()
+  const contacts = useContacts()
   const automations = useQuery({ queryKey: ['automations'], queryFn: () => call<Automation[]>('list_automations') })
   const automation = computed(() => automations.data.value?.find((entry) => entry.id === props.automationId()) ?? null)
   const open = ref(true)
@@ -58,7 +59,16 @@ export function useRegularGoal(
     return kind === 'transfer' ? [] : byUsage(categoryOptions(categories.data.value, t, GROUPS[kind]), usage.value)
   })
 
+  const toContact = () => {
+    const draft = fields.value.draft
+    const contact =
+      draft.kind === 'transfer' && !draft.to ? contacts.data.value?.find((item) => item.id === draft.toContactId) : null
+    return contact
+      ? toContactLabel({ name: contact.name, person: contact.kind === 'person', locale: locale.value }, t)
+      : ''
+  }
   const label = () =>
+    toContact() ||
     (fields.value.draft.category && categoryKeyLabel(fields.value.draft.category, categories.data.value, t)) ||
     t(`automationGoals.regular.kind.${fields.value.draft.kind}`)
   const amount = () => fields.value.draft.amount

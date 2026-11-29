@@ -8,6 +8,7 @@ export const WHATS_NEW_AUTOMATIONS_MANAGER: WhatsNewEntry[] = [
     points: [
       { key: 'goalForms', route: 'automations' },
       { key: 'autoName', route: 'automations' },
+      { key: 'transferContact', route: 'automations' },
       { key: 'editInPlace', route: 'automations' },
       { key: 'groups', route: 'automations' },
       { key: 'onePlace', route: 'automations' },

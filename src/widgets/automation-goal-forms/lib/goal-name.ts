@@ -11,6 +11,23 @@ export function regularName(input: { label: string; sum: string; when: string },
   return joined([input.label, input.sum, whenWord(input.when, t)])
 }
 
+/**
+ * Whom a regular transfer goes to, in the name (Q120): «Маме», «To Mom». In Russian a one-word person's name ending in
+ * «а» / «я» takes the dative («Мама» → «Маме», «Мария» → «Марии»); anything else stays as written.
+ */
+export function toContactLabel(input: { name: string; person: boolean; locale: string }, t: Translate): string {
+  const name = input.name.trim()
+  const russian = input.locale.startsWith('ru')
+  return t('automationGoals.name.toContact', { name: russian && input.person ? russianDative(name) : name })
+}
+
+function russianDative(name: string): string {
+  if (/\s/.test(name)) return name
+  if (/ия$/i.test(name)) return `${name.slice(0, -1)}и`
+  if (/[ая]$/i.test(name)) return `${name.slice(0, -1)}е`
+  return name
+}
+
 function whenWord(when: string, t: Translate): string {
   const value = Number(when.slice(1))
   if (when.startsWith('m') && Number.isInteger(value)) return t('automationGoals.name.day', { day: value })

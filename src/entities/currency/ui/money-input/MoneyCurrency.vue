@@ -56,8 +56,6 @@ const chip = computed(() =>
   >
     <span v-if="symbol" class="text-foreground">{{ symbol }}</span>
     <span>{{ code }}</span>
-    <!-- The chevron's room: a fixed and a changeable currency take the same width. -->
-    <span class="size-4 shrink-0" aria-hidden="true" />
   </span>
   <CurrencyPicker
     v-else

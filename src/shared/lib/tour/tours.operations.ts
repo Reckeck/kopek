@@ -80,6 +80,7 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     // Q116 step B: shown only while a goal form is open.
     { target: 'goal-regular-kind', key: 'automationGoals.tour.kind', side: 'left' },
     { target: 'goal-regular-category', key: 'automationGoals.tour.category', side: 'left' },
+    { target: 'goal-regular-to', key: 'automationGoals.tour.to', side: 'left' },
     { target: 'goal-regular-when', key: 'automationGoals.tour.when', side: 'left' },
     { target: 'goal-regular-mode', key: 'automationGoals.tour.mode', side: 'left' },
     { target: 'goal-set-aside-share', key: 'automationGoals.tour.share', side: 'left' },
