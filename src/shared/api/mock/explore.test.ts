@@ -50,3 +50,29 @@ describe('mock operations filter: asset', () => {
     expect(idsOf(emptyTxFilter({ asset: '' }))).toHaveLength(3)
   })
 })
+
+// The same rule as `intersects_period` in crates/money/src/ledger.rs: the period, or the month of the date.
+describe('mock operations filter: «За период»', () => {
+  const october = { kind: 'month', start: '2026-10-01', end: '2026-10-31' } as OpPeriod
+  const forOctober = payment('for-october', 'cash', 'USD')
+  ;(forOctober as unknown as { payment: { meta: { period: OpPeriod } } }).payment.meta.period = october
+  const ctx = { ...context, transactions: [forOctober, payment('plain', 'cash', 'USD')] }
+  const ids = (filter: TxFilter) =>
+    mockListTxs(filter, ctx)
+      .map((tx) => (tx as unknown as { payment: { meta: { id: string } } }).payment.meta.id)
+      .sort()
+
+  it('finds an operation by the period it is for, one without a period by the month of its date', () => {
+    expect(ids(emptyTxFilter({ period: { from: '2026-10-01', to: '2026-10-31' } }))).toEqual(['for-october'])
+    expect(ids(emptyTxFilter({ period: { from: '2026-11-01', to: '2026-11-30' } }))).toEqual(['plain'])
+  })
+
+  it('combines with the money dates by AND', () => {
+    const both = emptyTxFilter({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      period: { from: '2026-10-01', to: '2026-10-31' },
+    })
+    expect(ids(both)).toEqual(['for-october'])
+  })
+})

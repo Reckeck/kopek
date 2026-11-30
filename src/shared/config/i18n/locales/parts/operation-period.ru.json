@@ -54,5 +54,20 @@
   "whatsNew.opPeriod.picker": "Чип открывает выбор: месяц, половина, квартал, год, свой диапазон до 366 дней или готовые варианты вроде «за прошлый месяц».",
   "whatsNew.opPeriod.rule": "Если у категории задан период по умолчанию, он подставляется сам; × убирает его.",
   "tour.quickAdd.period.title": "За что",
-  "tour.quickAdd.period.body": "Дата денег — когда деньги пришли или ушли. «За что» — за какой период: зарплата 5 ноября за 16–31 октября. Нажмите, чтобы выбрать, × — убрать."
+  "tour.quickAdd.period.body": "Дата денег — когда деньги пришли или ушли. «За что» — за какой период: зарплата 5 ноября за 16–31 октября. Нажмите, чтобы выбрать, × — убрать.",
+  "periodRule.label": "Период по умолчанию",
+  "periodRule.none": "Нет",
+  "periodRule.custom": "Свой",
+  "periodRule.customHint": "Месяц, половина, квартал или год — сколько их от даты денег",
+  "periodRule.kind": "Чем считать",
+  "periodRule.offset": "Сколько от даты денег",
+  "periodRule.halfLabel": "Какая половина",
+  "periodRule.halfSame": "Та же, что у даты",
+  "periodRule.half.first": "1-я (1–15)",
+  "periodRule.half.second": "2-я (16–конец)",
+  "periodRule.today": "Сегодня это: {period}",
+  "periodRule.noneHint": "Операция будет за месяц своей даты; в быстром вводе период можно выбрать сам.",
+  "periodRule.offsetPrev": "предыдущий",
+  "periodRule.offsetSame": "тот же, что у даты денег",
+  "periodRule.offsetNext": "следующий"
 }

@@ -1,0 +1,10 @@
+{
+  "filter.forPeriod.empty": "For period",
+  "filter.forPeriod.chip": "For period: {period}",
+  "filter.forPeriod.hint": "Operations for these months, even when the money came or went in others. With the dates above, both must hold.",
+  "tour.transactions.period.title": "Which month it is for",
+  "tour.transactions.period.body": "«for Oct» is an operation for October, though the money moved in another month. The «For period» filter finds it by October.",
+  "whatsNew.operationsPeriod.title": "Operations by period",
+  "whatsNew.operationsPeriod.row": "An operation for another month than its date's shows «for Oct» in the list.",
+  "whatsNew.operationsPeriod.filter": "The operations filter has «For period»: an October salary paid in November is found by October there and by November in the dates."
+}

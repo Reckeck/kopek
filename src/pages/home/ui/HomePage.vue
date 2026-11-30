@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { type Component, computed } from 'vue'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { PageColumn } from '@/shared/ui/page-container'
 import {
+  type HomeBlock,
   HomeAccounts,
   HomeBudgetHero,
+  HomeCustomize,
   HomeFirstRun,
   HomeForecast,
   HomeOffline,
@@ -15,17 +17,29 @@ import {
   HomeUpcoming,
   HomeWhere,
   useHome,
+  useHomeLayout,
 } from '@/widgets/home'
 
 /**
  * Home (boards 459404 desktop, 460443 phone). A desktop reads in one column (owner, 27.11; over the board's two):
  * the four figures, what needs action (to do, the next 7 days), the main lists (accounts, recent operations), then the
- * secondary (where the money went, the 30-day forecast). The phone stacks them in its own order.
+ * secondary (where the money went, the 30-day forecast). The phone stacks them in its own order. «Настроить» shows,
+ * hides and orders the drawn blocks (spec A, 04 Home).
  */
 const home = useHome()
 const isPhone = useIsPhone()
+const layout = useHomeLayout()
 /** No account yet: the four first steps instead of the figures (boards 398893, 1047105). */
 const firstRun = computed(() => !!home.tree.data.value && home.accounts.value.length === 0)
+const BLOCKS = computed<Record<HomeBlock, Component>>(() => ({
+  figures: isPhone.value ? HomeBudgetHero : HomeSummary,
+  todo: HomeTodo,
+  upcoming: HomeUpcoming,
+  accounts: HomeAccounts,
+  recent: HomeRecent,
+  where: HomeWhere,
+  forecast: HomeForecast,
+}))
 </script>
 
 <template>
@@ -33,24 +47,15 @@ const firstRun = computed(() => !!home.tree.data.value && home.accounts.value.le
     <HomeOffline />
     <HomeFirstRun :home="home" />
   </PageColumn>
-  <div v-else-if="isPhone" class="grid gap-4" data-home="phone">
+  <component :is="isPhone ? 'div' : PageColumn" v-else :class="isPhone && 'grid gap-4'" :data-home="isPhone ? 'phone' : 'desktop'">
     <HomeOffline />
-    <HomeBudgetHero :home="home" />
-    <HomeAccounts :home="home" />
-    <HomeTodo :home="home" />
-    <HomeRecent :home="home" data-tour="home-changes" />
-    <HomeUpcoming :home="home" />
-    <HomeWhere :home="home" />
-    <HomeForecast :home="home" />
-  </div>
-  <PageColumn v-else data-home="desktop">
-    <HomeOffline />
-    <HomeSummary :home="home" />
-    <HomeTodo :home="home" />
-    <HomeUpcoming :home="home" />
-    <HomeAccounts :home="home" />
-    <HomeRecent :home="home" data-tour="home-changes" />
-    <HomeWhere :home="home" />
-    <HomeForecast :home="home" />
-  </PageColumn>
+    <HomeCustomize />
+    <component
+      :is="BLOCKS[block]"
+      v-for="block in layout.shown.value"
+      :key="block"
+      :home="home"
+      :data-home-block="block"
+    />
+  </component>
 </template>

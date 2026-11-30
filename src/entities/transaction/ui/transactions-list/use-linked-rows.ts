@@ -7,7 +7,7 @@ import { incomeParts, incomeRefOf, movedParts } from '../../lib/distribution'
 /**
  * Operations nested under another in the list (board 454015, «Linked operations»): a distributed income
  * keeps its transfers under its row instead of as rows of their own, when the list has the income. The
- * marker «разложено на 3» folds and unfolds them; an income starts unfolded. A chain (one `flow_id`, boards
+ * marker «разложено на 3» folds and unfolds them; an income starts folded to the marker (spec redesign-b, Linked records). A chain (one `flow_id`, boards
  * 371259, 372261) is one row where its newest operation stands; its steps unfold under it.
  */
 export function useLinkedRows(transactions: Ref<Transaction[]>, flows: Ref<FlowSummary[] | null | undefined>) {
@@ -52,19 +52,19 @@ export function useLinkedRows(transactions: Ref<Transaction[]>, flows: Ref<FlowS
     else next.add(flowId)
     unfolded.value = next
   }
-  const folded = ref(new Set<string>())
+  const opened = ref(new Set<string>())
   function toggle(id: string) {
-    const next = new Set(folded.value)
+    const next = new Set(opened.value)
     if (next.has(id)) next.delete(id)
     else next.add(id)
-    folded.value = next
+    opened.value = next
   }
   return {
     /** The parts under a row; none when it has none or is folded. */
-    partsOf: (id: string) => (folded.value.has(id) ? [] : (parts.value.get(id) ?? [])),
+    partsOf: (id: string) => (opened.value.has(id) ? (parts.value.get(id) ?? []) : []),
     /** «разложено на 3»: how many parts went somewhere; 0 for a row without. */
     countOf: (id: string) => movedParts(parts.value.get(id) ?? []).length,
-    folded: (id: string) => folded.value.has(id),
+    folded: (id: string) => !opened.value.has(id),
     nested: (id: string) => transfers.value.has(id) || chains.value.steps.has(id),
     /** The chain this row stands for, when it heads one. */
     chainOf: (id: string) => chains.value.heads.get(id) ?? null,

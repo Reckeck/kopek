@@ -59,6 +59,8 @@ export interface QuickAddRequest {
   toAssetCode?: string
   /** «За что» of an income or an expense being edited; `null` — none (the month of its date). */
   period?: OpPeriod | null
+  /** Its spread over months, kept while the period stays. */
+  spread?: Spread | null
 }
 
 /** The request of the current opening; the dialog clears it on close. */

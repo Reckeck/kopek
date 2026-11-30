@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { inject, test as base } from 'vitest'
 
 import { attach, type Page } from './cdp.mjs'
+import { MODULE_LOG, URL_OF } from './in-page'
 
 export { expect } from 'vitest'
 
@@ -138,7 +139,7 @@ function describeApp(page: Page, env: { url: string }): App & Between {
   const cryptoModule: App['cryptoModule'] = async (on) => {
     // The module instances the app runs (after a hot update their URL carries a `?t=`).
     await page.eval(`
-      const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+      ${URL_OF}
       const state = await import(urlOf('shared/api/mock/commands-security-state.ts'))
       state.mockSecurityLevel.value = ${on ? "'crypto'" : 'null'}
       const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
@@ -188,8 +189,11 @@ function describeApp(page: Page, env: { url: string }): App & Between {
     },
     async clickText(selector, pattern) {
       const find = `[...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => new RegExp(${JSON.stringify(pattern)}, 'i').test(el.textContent.trim()))`
-      await waitFor(`return Boolean(${find})`, `${selector} with text /${pattern}/ to exist`)
-      await page.eval(`${find}.click(); return true`)
+      // Found and clicked in one step: a row re-rendered between a wait and a separate click is gone by then.
+      await waitFor(
+        `const found = ${find}; found?.click(); return Boolean(found)`,
+        `${selector} with text /${pattern}/ to exist`,
+      )
     },
     async type(selector, text) {
       await waitFor(`return document.querySelector(${JSON.stringify(selector)}) !== null`, `${selector} to exist`)
@@ -246,6 +250,9 @@ export async function connect({
   const env = inject('e2e')
   const page = await attach(env.debugPort)
   let identifier: string | null = null
+  // Every module URL the page loads, for `urlOf` (see `in-page.ts`); a file's first test starts on a new document.
+  const logged = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: MODULE_LOG })
+  await page.eval(`${MODULE_LOG}; return true`).catch(() => {})
   if (!animations) {
     await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     const { result } = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_MOTION })
@@ -257,6 +264,9 @@ export async function connect({
   return {
     ...app,
     async close() {
+      await page
+        .send('Page.removeScriptToEvaluateOnNewDocument', { identifier: logged.result.identifier })
+        .catch(() => {})
       if (identifier) {
         await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }).catch(() => {})
         await page.send('Emulation.setEmulatedMedia', { features: [] }).catch(() => {})

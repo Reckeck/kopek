@@ -1,8 +1,8 @@
 import { expect, test } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 /** Lock hygiene: what the app learned from the vault is gone once it is locked; the unlock screen is shown in place. */
 const VAULT = `const vault = document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('vault');`
-const URL_OF = `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name`
 const CACHED = `${URL_OF}
   const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
   const queries = queryClient.getQueryCache().getAll();`

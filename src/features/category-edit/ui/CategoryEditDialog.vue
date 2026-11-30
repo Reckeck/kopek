@@ -4,6 +4,14 @@ import { useI18n } from 'vue-i18n'
 import { ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import {
+  type CustomRule,
+  PeriodRulePicker,
+  type RuleChoice,
+  choiceOf,
+  ruleChange,
+  ruleOf,
+} from '@/entities/operation-period'
 import { useCategories } from '@/shared/api/queries'
 import { categoryLabel } from '@/shared/lib/categories'
 import { categoryIcon } from '@/shared/lib/category-icons'
@@ -53,10 +61,14 @@ watch(open, (isOpen) => {
   form.value = formOf(props.category, label.value, props.group)
   parentKey.value = (props.category ? props.category.parent : props.parent) ?? ''
   look.value = lookOf(props.category)
+  ;({ choice: ruleChoice.value, custom: ruleCustom.value } = choiceOf(props.category?.period_rule))
 })
 /** The icon and colour the user picked in «Значок категории»; saved together with the rest. */
 const look = ref<CategoryLookDraft>(lookOf(props.category))
 const iconOpen = ref(false)
+/** «Период по умолчанию» (B3): what a new operation in the category is «for». */
+const ruleChoice = ref<RuleChoice>(choiceOf(props.category?.period_rule).choice)
+const ruleCustom = ref<CustomRule>(choiceOf(props.category?.period_rule).custom)
 const parents = computed(() => parentCandidates(categories.data.value, props.category, props.group))
 const parentCategory = computed(() => parents.value.find((entry) => entry.key === parentKey.value) ?? null)
 // A subcategory has its parent's kind.
@@ -88,7 +100,8 @@ const validation = useFormValidation(() => ({ name: required(form.value.name) })
 const pending = computed(() => create.isPending.value || update.isPending.value)
 const close = () => (open.value = false)
 function save() {
-  const draft = draftOf(form.value, props.category, label.value)
+  const rule = ruleOf(ruleChoice.value, ruleCustom.value)
+  const draft = { ...draftOf(form.value, props.category, label.value), ...ruleChange(props.category?.period_rule, rule) }
   const to = parentKey.value || null
   // The look is sent only when it changed, so an edit that left it alone never touches it.
   const picked = sameLook(look.value, lookOf(props.category)) ? undefined : look.value
@@ -161,6 +174,7 @@ const title = computed(() => {
           :label="t('categoriesScreen.edit.passive')"
           :hint="t('categoriesScreen.edit.passiveHint')"
         />
+        <PeriodRulePicker v-model:choice="ruleChoice" v-model:custom="ruleCustom" class="border-b-0!" />
         <Button
           v-if="ownLimit"
           type="button"

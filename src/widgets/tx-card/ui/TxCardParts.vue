@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Undo2 } from 'lucide-vue-next'
 import { useQuery } from '@tanstack/vue-query'
 
 import { Money } from '@/entities/currency'
+import { IncomeSplitSheet, useUndoDistribution } from '@/features/income-distribute'
 import { PART_ICON, incomeParts, partPct, partPlace, useDistributionNames } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
 import { txId, txMeta } from '@/shared/lib/transactions'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { ButtonRow } from '@/shared/ui/button-row'
+import { ConfirmButton } from '@/shared/ui/confirm-button'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { partsSummary } from '../lib/tx-parts'
@@ -16,7 +21,8 @@ import { txWhen } from '../lib/tx-when'
 /**
  * «Разложено» of a distributed income (board 454204): «3 из 3 · 29 000 ₽», a card per part with its sum
  * and state (переведено, в конверте), the remainder dashed as «Остаётся на карте · остаток», the bar of
- * where the income went with its legend.
+ * where the income went with its legend. «Изменить раскладку» opens the distribution sheet on the stored parts
+ * (`update_distribution`); «Отменить раскладку» asks, then removes every transfer and move (`undo_distribution`, B8).
  */
 const props = defineProps<{ tx: Transaction }>()
 const { t } = useI18n()
@@ -48,6 +54,9 @@ const rows = computed(() => {
 })
 const summary = computed(() => partsSummary(rows.value.map((row) => ({ place: row.place, amount: Number(row.part.amount) }))))
 const currency = computed(() => body.value?.asset.symbol)
+const stored = computed(() => tree.data.value?.parts.map((entry) => entry.part) ?? incomeParts(props.tx))
+const editOpen = ref(false)
+const undo = useUndoDistribution()
 </script>
 
 <template>
@@ -95,5 +104,21 @@ const currency = computed(() => body.value?.asset.symbol)
         </span>
       </p>
     </div>
+    <ButtonRow>
+      <Button variant="outline" data-tx-card-parts-edit data-tour="tx-card-parts" @click="editOpen = true">{{ t('incomeSplit.editTitle') }}</Button>
+      <ConfirmButton
+        show-label
+        :label="t('incomeSplit.undo')"
+        :confirm-label="t('incomeSplit.undoConfirm')"
+        :description="t('incomeSplit.undoHint')"
+        :action-label="t('incomeSplit.undo')"
+        :disabled="undo.isPending.value"
+        data-tx-card-parts-undo
+        @confirm="undo.mutate({ income: props.tx, parts: stored })"
+      >
+        <Undo2 class="size-4" aria-hidden="true" />
+      </ConfirmButton>
+    </ButtonRow>
+    <IncomeSplitSheet v-model:open="editOpen" :income="props.tx" :parts="stored" />
   </section>
 </template>

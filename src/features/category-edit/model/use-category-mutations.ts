@@ -20,6 +20,7 @@ function restore(category: Category) {
       group: category.group,
       essential: category.essential,
       passive: category.passive,
+      ...(category.period_rule ? { period_rule: category.period_rule } : { clear_period_rule: true }),
     },
   })
 }
@@ -59,7 +60,13 @@ export function useCategoryMutations() {
   const create = useMutation({
     mutationFn: async (draft: CategoryDraft & { parent?: string | null; look?: CategoryLookDraft }) => {
       const made = await call<Category>('create_category', {
-        input: { key: null, name: draft.name, group: draft.group, parent: draft.parent ?? undefined },
+        input: {
+          key: null,
+          name: draft.name,
+          group: draft.group,
+          parent: draft.parent ?? undefined,
+          period_rule: draft.period_rule,
+        },
       })
       const flagged =
         draft.essential === null && draft.passive === null

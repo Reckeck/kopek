@@ -4,5 +4,8 @@
   "alert.onceChip": "Один раз",
   "alert.everyChip": "Каждый раз",
   "alert.repeat": "Повтор",
-  "alert.level": "Уровень цены"
+  "alert.level": "Уровень цены",
+  "alert.keys": "Сумма с клавиатуры: цифры и + − × ÷ · Enter — сохранить · Tab — следующее поле · Esc — закрыть",
+  "whatsNew.priceAlertDialog.title": "Оповещение о цене",
+  "whatsNew.priceAlertDialog.currency": "Новое оповещение о цене сразу в базовой валюте и называется по монете: «Оповещение о цене BTC»; кнопка — «Создать»."
 }

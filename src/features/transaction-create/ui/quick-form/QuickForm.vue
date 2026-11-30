@@ -45,6 +45,10 @@ defineSlots<{
   more(): unknown
   /** «За что» of an income or an expense, a chip after the day (spec redesign-b B3, B4). */
   period(props: { invalid: boolean }): unknown
+  /** The templates of the kind as chips above the categories, «Управлять» last (spec redesign-b B14, BQ11). */
+  templates?(): unknown
+  /** A new income: «Разложить по счетам» by the date (spec redesign-b B9). */
+  split?(): unknown
   /** What the save would do, under the categories (the limit line of board 466320). */
   notice?(): unknown
 }>()
@@ -218,16 +222,18 @@ function pickTab(value: unknown) {
         </TransferSideField>
         <FrequentTransfers v-model:from="form.storeId" v-model:to="form.toStoreId" />
       </template>
+      <slot v-if="hasPeriod(form.kind)" name="templates" />
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.category ?? undefined">
         <slot name="category" :options="options" :invalid="Boolean(props.errors.category)" />
       </FormField>
       <slot name="notice" />
     </template>
 
-    <FormField :error="props.errors.timestamp ?? props.errors.period ?? undefined">
+    <FormField :error="props.errors.timestamp ?? props.errors.period ?? props.errors.spread ?? undefined">
       <div class="flex flex-wrap gap-2" data-quick-chips>
         <QuickDateChips id="quick-date" v-model="form.timestamp" :invalid="Boolean(props.errors.timestamp)" />
         <slot v-if="hasPeriod(form.kind)" name="period" :invalid="Boolean(props.errors.period)" />
+        <slot v-if="form.kind === 'topup'" name="split" />
         <slot name="more" />
       </div>
     </FormField>

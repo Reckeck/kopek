@@ -38,6 +38,9 @@ export const TOURS: Record<string, TourStep[]> = {
   // Home: the figures, the to-dos, where the money went; then the shell around it.
   dashboard: [
     { target: 'home-figures', key: 'dashboard.figures', side: 'bottom' },
+    { target: 'home-customize', key: 'dashboard.customize', side: 'bottom' },
+    // First run only: the sandbox with sample data.
+    { target: 'home-sandbox', key: 'dashboard.sandbox', side: 'top' },
     { target: 'home-tasks', key: 'dashboard.tasks', side: 'top' },
     { target: 'home-changes', key: 'dashboard.changes', side: 'top' },
     // Only on a phone.
@@ -46,7 +49,13 @@ export const TOURS: Record<string, TourStep[]> = {
     // Shown while an exchange is open in quick add (Q125).
     { target: 'exchange-parts', key: 'quickAdd.exchangeParts', side: 'top' },
     // Shown while an income or an expense is open in quick add: «За что» (spec redesign-b v3.1).
+    // An income or an expense in quick add: the template chips and «Шаблоны» (B14, BQ11).
+    { target: 'quick-templates', key: 'quickAdd.templates', side: 'bottom' },
     { target: 'quick-period', key: 'quickAdd.period', side: 'top' },
+    // A period over several months: «Разнести по месяцам» (B6).
+    { target: 'quick-spread', key: 'quickAdd.spread', side: 'top' },
+    // A new income: «Разложить по счетам», in parts or distributed (B9).
+    { target: 'quick-split', key: 'quickAdd.split', side: 'top' },
     { target: 'command-palette', key: 'dashboard.palette', side: 'bottom' },
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },
     { target: 'profile-trigger', key: 'dashboard.contextMenu', side: 'bottom' },

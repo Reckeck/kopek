@@ -34,6 +34,8 @@ describe('period labels', () => {
     expect(periodBadge(monthPeriod('2026-11-01'), '2026-11-05T10:00:00Z', t)).toBeNull()
     expect(periodBadge(monthPeriod('2026-10-01'), '2026-11-05T10:00:00Z', t)).toBe('за окт')
     expect(periodBadge(halfPeriod('2026-11-01', 'first'), '2026-11-05T10:00:00Z', t)).toBe('за 1–15 ноя')
+    expect(periodBadge(quarterPeriod('2026-11-01'), '2026-11-20', t)).toBe('за 4 кв.')
+    expect(periodBadge(monthPeriod('2025-12-01'), '2026-01-05', t)).toBe('за дек 2025')
   })
 
   it('the hint of a multi-month period names the month of the money date', () => {

@@ -1,0 +1,9 @@
+{
+  "linkedIncome.label": "from income “{what}” {period}",
+  "whatsNew.linkedIncome.title": "Linked transfers",
+  "whatsNew.linkedIncome.row": "A transfer of an income's split is labelled «from income “Salary” for Oct» — in the operations list and on the page of the account the money went to.",
+  "whatsNew.linkedIncome.group": "In the operations list a split's transfers fold under their income: «split into N» unfolds them.",
+  "tour.transactions.linkedIncome.title": "Where the money came from",
+  "tour.transactions.linkedIncome.body": "«from income “Salary” for Oct» marks a transfer of an income's split. Change it only with «Change the split» on the income.",
+  "linkedIncome.plain": "from income {period}"
+}

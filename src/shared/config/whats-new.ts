@@ -64,11 +64,25 @@ import { WHATS_NEW_QUICK_SIMILAR } from './whats-new.quick-similar.ts'
 import { WHATS_NEW_BOOK_SKIPPED } from './whats-new.book-skipped.ts'
 import { WHATS_NEW_EXCHANGE_SPLIT } from './whats-new.exchange-split.ts'
 import { WHATS_NEW_REPORT_BASIS } from './whats-new.report-basis.ts'
+import { WHATS_NEW_OPERATIONS_PERIOD } from './whats-new.operations-period.ts'
+import { WHATS_NEW_CATEGORY_PERIOD_RULE } from './whats-new.category-period-rule.ts'
+import { WHATS_NEW_TX_PERIOD } from './whats-new.tx-period.ts'
+import { WHATS_NEW_INCOME_SPLIT } from './whats-new.income-split.ts'
+import { WHATS_NEW_LINKED_INCOME } from './whats-new.linked-income.ts'
+import { WHATS_NEW_HOME_LAYOUT } from './whats-new.home-layout.ts'
+import { WHATS_NEW_PRICE_ALERT } from './whats-new.price-alert.ts'
 import { WHATS_NEW_OP_PERIOD } from './whats-new.op-period.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_PRICE_ALERT,
+  ...WHATS_NEW_HOME_LAYOUT,
+  ...WHATS_NEW_LINKED_INCOME,
+  ...WHATS_NEW_INCOME_SPLIT,
+  ...WHATS_NEW_TX_PERIOD,
+  ...WHATS_NEW_CATEGORY_PERIOD_RULE,
+  ...WHATS_NEW_OPERATIONS_PERIOD,
   ...WHATS_NEW_OP_PERIOD,
   ...WHATS_NEW_REPORT_BASIS,
   ...WHATS_NEW_ARCHIVED_SUBACCOUNTS,

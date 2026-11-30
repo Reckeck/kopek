@@ -28,7 +28,9 @@ import {
 import { TX_TAG_CLASS } from './transaction-row.constants'
 import { useTxContext } from '@/shared/lib/tx-context'
 import { useCoarsePointer, useIsPhone } from '@/shared/lib/phone'
+import { localDate } from '@/shared/lib/planning'
 
+import { periodBadge } from '@/entities/operation-period/@x/transaction'
 import { txRowIcon, txRowLook } from '../../lib/row-icon'
 import TransactionRowIcon from './TransactionRowIcon.vue'
 import { type RowLinePart, exchangeLegs, rowLineParts } from '../../lib/row-line'
@@ -38,6 +40,7 @@ import { useTxTitle } from '../../lib/tx-title'
 import TransactionRowAmounts from './TransactionRowAmounts.vue'
 import TransactionRowCompact from './TransactionRowCompact.vue'
 import TransactionRowLine from './TransactionRowLine.vue'
+import LinkedIncomeBadge from './LinkedIncomeBadge.vue'
 import type { TransactionRowProps } from './transaction-row.types'
 
 // The caller's class and `data-tx-row` go on the row, not on its menu.
@@ -94,6 +97,8 @@ const debt = computed(() => txDebt(props.tx))
 const fee = computed(() => txFee(props.tx))
 /** `for September`: an income recorded for a month other than its date's. */
 const forMonth = computed(() => txForMonthLabel(props.tx))
+/** «за окт» (spec redesign-b, operation row): the period it is for, only when it is not the month of its money date. */
+const period = computed(() => periodBadge(meta.value.period, localDate(new Date(meta.value.timestamp)), t))
 
 /** In a wallet's history only its own side; in the full list every principal leg, a move's once, an exchange's received one. */
 const split = computed(() => {
@@ -190,7 +195,9 @@ const line = computed(() => lineParts.value.map((part) => part.map((piece) => pi
         <Badge v-if="badge" variant="secondary" :class="TX_TAG_CLASS" class="pointer-events-auto relative shrink! min-w-0 max-w-[50%]" :title="badge.label">
           <EntityLink :target="{ kind: 'category', id: badge.key }" :label="badge.label" plain :menu="false" class="min-w-0 truncate" />
         </Badge>
-        <Badge v-if="forMonth" variant="secondary" :class="TX_TAG_CLASS" data-tx-for-month>{{ t('tx.forMonth', { month: forMonth }) }}</Badge>
+        <Badge v-if="period" variant="secondary" :class="TX_TAG_CLASS" data-tx-period data-tour="tx-period">{{ period }}</Badge>
+        <Badge v-else-if="forMonth" variant="secondary" :class="TX_TAG_CLASS" data-tx-for-month>{{ t('tx.forMonth', { month: forMonth }) }}</Badge>
+        <LinkedIncomeBadge v-if="meta.income_ref" :tx="props.tx" />
         <TxOriginBadge :tx="props.tx" />
         <Badge v-if="internal" variant="secondary" :class="TX_TAG_CLASS">{{ t('tx.internal') }}</Badge>
         <Badge v-if="debt" variant="secondary" :class="TX_TAG_CLASS" data-tx-debt>{{ t(`debt.${debt}`) }}</Badge>

@@ -3,10 +3,11 @@
 import { afterEach } from 'vitest'
 
 import { connect, expect, test, type App } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 const DIALOG = '[data-overlay="quick-add"]'
 const CHIP = `${DIALOG} [data-period-chip]`
-const DEMO = `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+const DEMO = `${URL_OF}
   const { mockTransactions } = await import(urlOf('shared/api/mock/demo.ts'));`
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 const OPEN = `const { openQuickAdd } = await import(urlOf('shared/lib/quick-add.ts'));`

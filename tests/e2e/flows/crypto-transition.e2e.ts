@@ -1,4 +1,5 @@
 import { expect, test } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 /**
  * A new address on a vault with a hand-kept crypto wallet (spec E11), on the mock: the plan names the capital
@@ -12,7 +13,7 @@ for (const width of [1280, 390] as const) {
     await app.unlock()
     await app.cryptoModule(true)
     const plan = await app.page.eval<{ names: string[]; total: string; archived: boolean; connected: boolean }>(
-      `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+      `${URL_OF}
        const { call } = await import(urlOf('shared/api/ipc.ts'))
        const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
        const demo = await import(urlOf('shared/api/mock/demo.ts'))

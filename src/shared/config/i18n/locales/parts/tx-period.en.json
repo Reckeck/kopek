@@ -1,0 +1,13 @@
+{
+  "txPeriod.moneyDate": "Money date",
+  "txPeriod.period": "Period",
+  "txPeriod.schedule": "{mode} · {count} mo.",
+  "txPeriod.change": "Change period",
+  "txPeriod.hint": "What this operation is for. The budget counts it in these months; the money date stays.",
+  "txPeriod.effect": "In the budget: before → after",
+  "txPeriod.saved": "Period changed",
+  "tour.txCard.period.title": "The operation's period",
+  "tour.txCard.period.body": "«Change period» sets the months the operation is for, showing what each budget month gets before and after.",
+  "whatsNew.txPeriod.title": "Period in the operation card",
+  "whatsNew.txPeriod.card": "An income or expense card shows the money date and the period, the spread by month and «Change period» with how the budget months change."
+}

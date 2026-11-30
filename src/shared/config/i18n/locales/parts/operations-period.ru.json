@@ -1,0 +1,10 @@
+{
+  "filter.forPeriod.empty": "За период",
+  "filter.forPeriod.chip": "За период: {period}",
+  "filter.forPeriod.hint": "Операции за эти месяцы, даже если деньги пришли или ушли в другие. С датами выше — те, где верно и то и другое.",
+  "tour.transactions.period.title": "За какой месяц",
+  "tour.transactions.period.body": "«за окт» — операция за октябрь, хотя деньги пришли в другом месяце. В фильтре «За период» её найдёт октябрь.",
+  "whatsNew.operationsPeriod.title": "Операции за период",
+  "whatsNew.operationsPeriod.row": "У операции за другой месяц в списке метка «за окт».",
+  "whatsNew.operationsPeriod.filter": "В фильтре операций есть «За период»: зарплату за октябрь, пришедшую в ноябре, найдёт октябрь, а даты — ноябрь."
+}

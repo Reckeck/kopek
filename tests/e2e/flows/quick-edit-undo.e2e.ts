@@ -2,11 +2,12 @@
 import { afterEach } from 'vitest'
 
 import { connect, expect, test } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 const DIALOG = '[data-overlay="quick-add"]'
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 const RUB = `{ symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }`
-const DEMO = `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+const DEMO = `${URL_OF}
   const { mockStores, mockTransactions } = await import(urlOf('shared/api/mock/demo.ts'));`
 const stored = (id: string) => `mockTransactions.find((tx) => tx.payment?.meta.id === '${id}')`
 const amountOf = (id: string) => `${DEMO} return ${stored(id)}?.payment.amount ?? ''`
