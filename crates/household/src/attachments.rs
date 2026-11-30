@@ -167,9 +167,12 @@ pub fn mark_restored(doc: &mut VaultDoc, id: &str) -> Result<Attachment> {
 
 /// Only operations and goals that exist take files.
 pub fn check_owner(doc: &VaultDoc, owner: &EntityRef) -> Result<()> {
-    if !matches!(owner.kind, EntityKind::Tx | EntityKind::Goal) {
+    if !matches!(
+        owner.kind,
+        EntityKind::Tx | EntityKind::Goal | EntityKind::Document
+    ) {
         return Err(Error::InvalidInput(
-            "files are kept only with operations and goals".into(),
+            "files are kept only with operations, goals and documents".into(),
         ));
     }
     if !owner_exists(doc, owner) {
@@ -182,6 +185,7 @@ pub fn owner_exists(doc: &VaultDoc, owner: &EntityRef) -> bool {
     match owner.kind {
         EntityKind::Tx => doc.transactions.iter().any(|tx| tx.meta().id == owner.id),
         EntityKind::Goal => doc.goals.iter().any(|goal| goal.id == owner.id),
+        EntityKind::Document => doc.documents.iter().any(|item| item.id == owner.id),
         _ => false,
     }
 }

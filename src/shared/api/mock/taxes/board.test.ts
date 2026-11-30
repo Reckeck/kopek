@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { usnIncomeBoard } from './board'
+import { taxReserve, usnIncomeBoard, usnIncomeDeadlines } from './board'
 import { exampleTaxYear } from './settings'
 
 describe('mock УСН «Доходы» board', () => {
@@ -26,5 +26,15 @@ describe('mock УСН «Доходы» board', () => {
       '2026-10-28',
       '2027-04-28',
     ])
+    const deadlines = usnIncomeDeadlines(board)
+    const total = deadlines.reduce((sum, deadline) => sum + Number(deadline.amount), 0)
+    const reserve = taxReserve(
+      { enabled: true, percent: '6', extra_percent: '0', extra_threshold: '300000' },
+      2026,
+      1500000,
+      total,
+      13410,
+    )
+    expect(reserve).toMatchObject({ set_aside: '76590', need: '88590', short: '12000', suggest_percent: '7' })
   })
 })

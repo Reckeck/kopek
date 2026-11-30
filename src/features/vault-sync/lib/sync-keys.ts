@@ -68,8 +68,13 @@ export const KEYS_OF: Record<string, Keys> = {
   operation_templates: [['operation-templates']],
   // Planned and in-transit money (ADR 06): its list, and the capital and spendable that will read it (T106).
   expected: [['expected'], ['upcoming'], ['summary'], ['daily-budget']],
+  // Documents (ADR 08): their list and the contact pages that show them.
+  documents: [['documents'], ['contacts']],
+  document_templates: [['document-templates']],
+  document_settings: [['document-settings']],
   // Taxes (ADR 07): «Налоги и отчётность» and what will read it.
-  taxes: [['tax-settings']],
+  taxes: [['tax-settings'], ['tax-board']],
+  tax_exports: [['tax-exports']],
   shared_events: [['shared-events'], ['debt-terms'], ['contacts'], ['dashboard-today']],
   price_alerts: [['price-alerts']],
   categorization_rules: [['categorization-rules']],

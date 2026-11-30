@@ -14,6 +14,7 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
     { target: 'settings-levels', key: 'settingsScreen.levels', side: 'bottom' },
     { target: 'settings-security-rows', key: 'settingsScreen.securityRows', side: 'top' },
   ],
+  'settings-documents': [{ target: 'settings-documents', key: 'settingsDocuments.panel', side: 'top' }],
   'settings-backups': [{ target: 'settings-backups-last', key: 'settingsScreen.backups', side: 'bottom' }],
   'settings-sync': [
     { target: 'settings-sync-state', key: 'settingsScreen.syncState', side: 'bottom' },

@@ -71,6 +71,7 @@ export function startForm(request: QuickAddRequest | null, walletIds: string[], 
     period: request?.period ?? null,
     periodOwn: editing,
     spread: request?.spread ?? null,
+    tax: request?.tax ?? null,
     template: null,
   }
 }

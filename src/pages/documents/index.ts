@@ -1,0 +1,5 @@
+export { default as DocumentPage } from './ui/DocumentPage.vue'
+export { default as DocumentsPage } from './ui/DocumentsPage.vue'
+export { default as NewDocumentDialog } from './ui/NewDocumentDialog.vue'
+export { default as TemplateEditorPage } from './ui/TemplateEditorPage.vue'
+export { default as TemplatesPage } from './ui/TemplatesPage.vue'

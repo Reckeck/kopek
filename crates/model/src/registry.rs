@@ -412,6 +412,20 @@ pub static COLLECTIONS: &[Collection] = &[
     records("operation_templates", ID),
     // Planned and in-transit money (ADR 06): an item made on one device and settled on another merges by id.
     records("expected", ID),
+    // Documents (ADR 08): one record each; a number taken twice after a sync is flagged, never merged away.
+    records("documents", ID),
+    // Own templates (ADR 08 §5): versions are append-only and keyed by number and time, so two devices saving the
+    // same next number both keep their version (the later one counts as newer, `DocumentTemplate::latest`).
+    Collection {
+        flatten_by: &[("versions", "version+created_at")],
+        ..records("document_templates", ID)
+    },
+    // Numbering and signing (ADR 08 §3): a series changed on one device and a switch on another both stay.
+    Collection {
+        flatten: &["signing", "signing.signer", "signing.second_signer"],
+        flatten_by: &[("series", "id")],
+        ..single("document_settings", &[])
+    },
     // Taxes (ADR 07): one object; a year's values, the reserve, the personal block and the requisites merge per field.
     Collection {
         flatten: &[
@@ -423,6 +437,7 @@ pub static COLLECTIONS: &[Collection] = &[
         ],
         ..single("taxes", &[])
     },
+    records("tax_exports", ID),
     // People, purchases and settlements added on different devices all stay.
     Collection {
         flatten_by: &[

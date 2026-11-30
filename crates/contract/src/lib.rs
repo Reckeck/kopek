@@ -48,7 +48,8 @@ pub mod events;
 pub mod security;
 pub mod taxes;
 pub use taxes::{
-    TaxBoardView, TaxSettingsView, TaxYearInput, UnsortedIncome, UpdateTaxSettingsInput,
+    PersonalTaxView, TaxBoardView, TaxExportView, TaxFileFormat, TaxSettingsView, TaxYearInput,
+    UnsortedIncome, UpdateTaxSettingsInput,
 };
 
 // -- auth --------------------------------------------------------------------
@@ -4028,4 +4029,64 @@ pub struct PlanDistributionPartInput {
     pub part: u32,
     /// `YYYY-MM-DD` the transfer is meant for.
     pub date: String,
+}
+
+/// A document draft as the editor writes it (v3.6, ADR 08); the id, the state, the creation time and what issuing
+/// fixes are the vault's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DocumentDraftInput {
+    pub kind: mwt_model::DocumentKind,
+    pub contact_id: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub due_at: Option<String>,
+    pub currency: String,
+    #[serde(default)]
+    pub language: String,
+    #[serde(default)]
+    pub lines: Vec<mwt_model::DocumentLine>,
+    #[serde(default)]
+    pub template: mwt_model::TemplateRef,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub invoice_id: Option<String>,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub contract_id: Option<String>,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// Where «Заполнить по ИНН / VAT ID» asks (ADR 08 §7, T150).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum RegistrySource {
+    /// The Russian tax service's EGRUL / EGRIP, by ИНН or ОГРН.
+    Egrul,
+    /// The EU's VIES, by a VAT ID with its country prefix (`DE811907980`).
+    Vies,
+}
+
+/// One lookup the user asked for with the button: only `number` leaves the device.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct LookupRequisitesInput {
+    pub source: RegistrySource,
+    pub number: String,
+}
+
+/// What a registry knows, for the form to show and the user to confirm; nothing is saved by the lookup.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct RequisitesFound {
+    pub source: RegistrySource,
+    /// The name as the registry writes it (the short one where there is one).
+    pub name: String,
+    pub requisites: mwt_model::CompanyRequisites,
+    /// EGRUL: the company is closed (`e` set); the form warns.
+    pub closed: bool,
 }

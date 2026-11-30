@@ -1,0 +1,14 @@
+{
+  "quickBusiness.income": "Business income · quarter {quarter}",
+  "quickBusiness.reserveBefore": "setting aside",
+  "quickBusiness.reserveAfter": "for tax",
+  "quickBusiness.withdrawal": "Withdrawal to personal · neither an expense nor income",
+  "quickBusiness.chip": "Business",
+  "quickBusiness.personal": "Make it personal",
+  "quickBusiness.kind.activity": "Client payment",
+  "quickBusiness.kind.refund": "Refund",
+  "quickBusiness.kind.own_transfer": "Own transfer",
+  "quickBusiness.kind.loan": "Loan",
+  "whatsNew.quickBusiness.title": "Business operations",
+  "whatsNew.quickBusiness.quick": "Quick add on a business account: the «Business» chip, what the money is («Client payment», «Own transfer»…) and how much is set aside for tax."
+}

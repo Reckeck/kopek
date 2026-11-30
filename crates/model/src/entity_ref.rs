@@ -26,6 +26,8 @@ pub enum EntityKind {
     Scenario,
     /// A DeFi position of a followed address (`CryptoPosition::id`).
     DefiPosition,
+    /// An invoice, act or contract (redesign v3.6, ADR 08): its signed scan and sent PDF are its attachments.
+    Document,
 }
 
 /// The address of one entity: what the `?open=kind:id` link carries.

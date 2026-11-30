@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useSetStoreBusiness, useTaxSummary } from '@/features/tax-settings-edit'
 import { Switch } from '@/shared/ui/switch'
+import { SwitchRow } from '@/shared/ui/switch-row'
 
 import { accountFacts } from '../../lib/account-facts'
+import BusinessAccountDialog from './BusinessAccountDialog.vue'
 import OwnBalanceSwitch from './OwnBalanceSwitch.vue'
 import SettingsCard from './SettingsCard.vue'
 
@@ -21,11 +24,36 @@ const switches = computed(() => [
   { key: 'home', on: facts.value.home },
   { key: 'capital', on: facts.value.capital },
 ])
+/** «Деловой счёт» (v35-q1): offered while the business taxes block is on, or to turn an account back. */
+const taxes = useTaxSummary()
+const setBusiness = useSetStoreBusiness()
+const businessShown = computed(() => props.store.kind !== 'liability' && (taxes.on.value || Boolean(props.store.business)))
+const sheetOpen = ref(false)
+function toggleBusiness(on: boolean) {
+  setBusiness.mutate({ id: props.store.id, business: on }, {
+      onSuccess: () => {
+        if (on) sheetOpen.value = true
+      },
+    })
+}
 const ownSwitch = computed(() => Boolean(props.overview && (props.overview.children.length || props.store.group_only)))
 </script>
 
 <template>
   <SettingsCard :title="t('accountSettings.accounting')" data-tour="account-settings-accounting">
+    <div v-if="businessShown" class="py-3">
+      <SwitchRow
+        id="account-business"
+        plain
+        :model-value="Boolean(props.store.business)"
+        :disabled="setBusiness.isPending.value"
+        :label="t('businessAccount.switch')"
+        :hint="t('businessAccount.switchHint')"
+        label-class="text-base font-medium"
+        data-account-business
+        @update:model-value="toggleBusiness"
+      />
+    </div>
     <OwnBalanceSwitch v-if="ownSwitch && props.overview" :overview="props.overview" />
     <div
       v-for="entry in switches"
@@ -40,5 +68,6 @@ const ownSwitch = computed(() => Boolean(props.overview && (props.overview.child
         class="disabled:cursor-default disabled:opacity-100"
       />
     </div>
+    <BusinessAccountDialog v-model:open="sheetOpen" />
   </SettingsCard>
 </template>

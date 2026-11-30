@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Building2, ChevronDown, Coins, PiggyBank, Wallet } from 'lucide-vue-next'
+import { Briefcase, Building2, ChevronDown, Coins, PiggyBank, Wallet } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { formatPct } from '@/shared/lib/format'
@@ -17,8 +17,9 @@ import type { CapitalChange, CapitalClass, CapitalClassKey } from '../../lib/cap
 const props = defineProps<{ entry: CapitalClass; change?: CapitalChange; open: boolean; currency?: string }>()
 const { t } = useI18n()
 
-const ICON = { everyday: Wallet, crypto: Coins, property: Building2, invest: PiggyBank } as const
+const ICON = { business: Briefcase, everyday: Wallet, crypto: Coins, property: Building2, invest: PiggyBank } as const
 const FILL: Record<CapitalClassKey, string> = {
+  business: 'bg-chart-income',
   everyday: 'bg-chart-bank',
   crypto: 'bg-chart-crypto',
   property: 'bg-chart-property',

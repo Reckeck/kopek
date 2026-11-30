@@ -779,6 +779,16 @@ type BiometricState = "unavailable" | "available" | "enabled" | "password_requir
 type BiometricUnlockInput = { path: string, };
 
 /**
+ * When a block shows; the set is fixed, the user picks one (ADR 08 §5).
+ */
+type BlockCondition = "client_eu" | "has_vat";
+
+/**
+ * A block of a template, in print order by default.
+ */
+type BlockKind = "header" | "parties" | "lines" | "totals" | "reverse_charge" | "terms" | "signatures" | "footer";
+
+/**
  * «Записать» on a skipped run of a repeat (Q123): book its planned day now.
  */
 type BookSkippedRunInput = { run_id: string, 
@@ -821,6 +831,55 @@ used: Amount, period_start: string, period_end: string,
 not_valued: boolean, };
 
 type BudgetTarget = "total" | { "category": string } | { "store": StoreScope };
+
+/**
+ * One document (ADR 08 §1).
+ */
+type BusinessDocument = { id: string, kind: DocumentKind, state: DocumentState, 
+/**
+ * The client or supplier (a contact of kind «Компания / ИП», or a person).
+ */
+contact_id: string, 
+/**
+ * `YYYY-MM-DD` of the document.
+ */
+date: string, 
+/**
+ * `YYYY-MM-DD` it is due; none = no term.
+ */
+due_at?: string, 
+/**
+ * Currency code, lowercase.
+ */
+currency: string, 
+/**
+ * Language codes, `"ru"`, `"en+ru"`.
+ */
+language: string, lines: Array<DocumentLine>, 
+/**
+ * The template a draft is made with; issuing pins its version.
+ */
+template: TemplateRef, 
+/**
+ * An act: the invoice it closes.
+ */
+invoice_id?: string, 
+/**
+ * The contract it belongs to.
+ */
+contract_id?: string, 
+/**
+ * The planned income of an issued invoice (ADR 06).
+ */
+expected_id?: string, 
+/**
+ * Payments that paid it.
+ */
+payment_tx_ids: Array<string>, 
+/**
+ * A contract: it allows a facsimile signature on its documents (v36-q7, RU п. 2 ст. 160 ГК).
+ */
+facsimile?: boolean, issue?: DocumentIssue, note: string, created_at: string, };
 
 /**
  * Product type. Bybit requires this on most private endpoints.
@@ -2154,6 +2213,27 @@ type CryptoFiatRelation = { event_id: string, fiat: CryptoPairFiat,
 filter: CryptoOpFilter, };
 
 /**
+ * «Крипта»: the year's realised gain; `tax` only when the user set a rate.
+ */
+type CryptoGain = { trades: number, 
+/**
+ * The sum of the profitable trades.
+ */
+profit: Amount, 
+/**
+ * The sum of the losing trades, ≤ 0.
+ */
+loss: Amount, 
+/**
+ * `profit + loss`: the 3-НДФЛ line data.
+ */
+gain: Amount, rate?: Amount, 
+/**
+ * An estimate: `max(gain, 0) × rate`.
+ */
+tax?: Amount, };
+
+/**
  * One asset movement of an operation. A swap has two legs, a transfer one.
  */
 type CryptoLeg = { direction: CryptoDirection, asset: CryptoAsset, 
@@ -3324,6 +3404,11 @@ type DataSourceView = { source: DataSource, used_by: Array<SourceUse>, };
 type DayStatus = "none" | "under" | "near" | "over" | "future";
 
 /**
+ * What a deadline pays.
+ */
+type DeadlineKind = "usn_advance" | "usn_year" | "contributions_fixed" | "contributions_extra" | "npd_month";
+
+/**
  * Effect of a transfer on a personal debt with a contact.
  */
 type DebtEffect = "lend" | "borrow" | "repay" | "collect";
@@ -3367,6 +3452,12 @@ due_at: string | null, note: string, created_at: string, };
  * Due date and note for a debt with a contact in one asset.
  */
 type DebtTermsDraft = { contact_id: string, asset: string, due_at: string | null, note: string, };
+
+/**
+ * A line of the УСН declaration summary: the code the board shows (the current form's numbering, to be checked for the
+ * filing year) and its amount.
+ */
+type DeclarationLine = { code: string, amount: Amount, };
 
 type DefiAction = "stake" | "unstake" | "claim" | "add_liquidity" | "remove_liquidity";
 
@@ -3643,6 +3734,11 @@ type DistributionRule = { rows: Array<DistributionRow>, on_other_amount: OnOther
 keep_on_card_min?: Amount, };
 
 /**
+ * What the check found: the fields and the document's own gaps (`lines`, `due_at`).
+ */
+type DocumentCheck = { missing: Array<MissingField>, no_lines: boolean, no_term: boolean, };
+
+/**
  * What a new document for the contact starts with.
  */
 type DocumentDefaults = { 
@@ -3662,6 +3758,124 @@ payment_days: number | null,
  * The document template id; empty = the set's default.
  */
 template: string, };
+
+/**
+ * A document draft as the editor writes it (v3.6, ADR 08); the id, the state, the creation time and what issuing
+ * fixes are the vault's.
+ */
+type DocumentDraftInput = { kind: DocumentKind, contact_id: string, 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, due_at?: string, currency: string, language: string, lines: Array<DocumentLine>, template: TemplateRef, invoice_id?: string, contract_id?: string, note: string, };
+
+/**
+ * What issuing fixed: the number, the year and series it counts in, the template, both parties.
+ */
+type DocumentIssue = { 
+/**
+ * The number as printed: `2026-015`, `INV-2026-0015`.
+ */
+number: string, seq: number, year: number, 
+/**
+ * The country series it counts in (`ru`, `eu`).
+ */
+series: string, template: TemplateRef, issuer: PartySnapshot, client: PartySnapshot, issued_at: string, 
+/**
+ * Another document of the same scope holds this number (two devices issued offline): set when the list is read,
+ * never stored as true; the UI asks to renumber (ADR 08 §3).
+ */
+number_taken?: boolean, };
+
+/**
+ * What a document is.
+ */
+type DocumentKind = "invoice" | "act" | "contract" | "addendum" | "own";
+
+/**
+ * One line of the table: «Разработка сайта · 1 · 85 000».
+ */
+type DocumentLine = { title: string, quantity: Amount, unit: string, price: Amount, 
+/**
+ * VAT percent of the line; `None` = «без НДС».
+ */
+vat?: Amount, };
+
+/**
+ * One country pack.
+ */
+type DocumentPack = { 
+/**
+ * `ru`, `kz`, `by`, `ge`, `rs`, `eu`, `int`.
+ */
+id: string, set: RequisiteSet, version: number, checked_on: string, 
+/**
+ * Language codes in print order (v36-q8b: Georgian and Kazakh full text).
+ */
+languages: Array<string>, currency: string, paper: string, 
+/**
+ * «М.П.» is printed where the country uses stamps (RU, KZ, BY).
+ */
+stamp: boolean, signature: SignatureLine, required: Array<PackRequirement>, };
+
+/**
+ * The masks and the counter scope of one country series (v35-q10, v36-q1). `{YYYY}` is the year, `{NNN}` the
+ * sequence padded to as many digits as there are `N`.
+ */
+type DocumentSeries = { 
+/**
+ * The series id: a pack id, `ru`, `eu`.
+ */
+id: string, invoice_mask: string, act_mask: string, contract_mask: string, 
+/**
+ * «Отдельный счётчик у серии»: it counts on its own instead of sharing the kind's yearly counter.
+ */
+own_counter: boolean, };
+
+/**
+ * Numbering and signing of documents (ADR 08 §3): one object, merged per field.
+ */
+type DocumentSettings = { 
+/**
+ * The series the user changed; one not listed reads `DocumentSeries::shipped`.
+ */
+series: Array<DocumentSeries>, signing: SigningSettings, };
+
+type DocumentSheet = { 
+/**
+ * The blocks to print, in order.
+ */
+blocks: Array<TemplateBlock>, net: Amount, vat: Amount, total: Amount, 
+/**
+ * «Сумма прописью», one per language of the document.
+ */
+words: Array<string>, 
+/**
+ * «М.П.» on the issuer's side: the pack uses stamps and the user has one.
+ */
+issuer_stamp: boolean, 
+/**
+ * «М.П.» on the client's side: by the client's pack (v36-q3).
+ */
+client_stamp: boolean, signers: Array<SheetSigner>, facsimile: boolean, };
+
+/**
+ * Where a document is. «Просрочен» is not a state: it is read from `due_at`.
+ */
+type DocumentState = "draft" | "issued" | "partly_paid" | "paid" | "cancelled";
+
+/**
+ * An own template: duplicated from a pack template or new; edits add versions, none is rewritten.
+ */
+type DocumentTemplate = { id: string, name: string, kind: DocumentKind, 
+/**
+ * The pack whose required fields it is checked against (`ru`, `eu`).
+ */
+pack: string, 
+/**
+ * The pack template it was duplicated from, for «Вернуть как в шаблоне страны».
+ */
+base?: TemplateRef, versions: Array<TemplateVersion>, archived: boolean, created_at: string, };
 
 /**
  * Emulate a graph — saved or still in the editor — on a copy of the vault.
@@ -3868,7 +4082,7 @@ transaction?: Transaction, };
 /**
  * A kind of thing the app can open a card of.
  */
-type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario" | "defi_position";
+type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario" | "defi_position" | "document";
 
 /**
  * The address of one entity: what the `?open=kind:id` link carries.
@@ -4133,6 +4347,31 @@ type ExpenseGroup = { count: number, amount: Amount, };
 type ExpenseStanding = "accepted" | "no_document" | "not_listed";
 
 /**
+ * One business operation as an export reads it, in the tax currency.
+ */
+type ExportOperation = { id: string, 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, 
+/**
+ * + income, − expense.
+ */
+amount: Amount, 
+/**
+ * The asset and the amount as booked, when not the tax currency.
+ */
+currency: string, original: Amount, category: string, counterparty?: string, document?: string, comment: string, 
+/**
+ * An income sorted as activity (or an expense); an unsorted income is `false`.
+ */
+sorted: boolean, 
+/**
+ * A company paid it (НПД).
+ */
+company: boolean, };
+
+/**
  * Input to save a copy of a vault file elsewhere.
  */
 type ExportVaultCopyInput = { 
@@ -4140,6 +4379,23 @@ type ExportVaultCopyInput = {
  * The vault to copy.
  */
 path: string, };
+
+/**
+ * «Замечания»: they do not forbid an export; the file carries them on a sheet of its own.
+ */
+type ExportWarnings = { 
+/**
+ * «доходов без документа»: the «основание» column stays empty.
+ */
+no_document: number, no_document_amount: Amount, 
+/**
+ * «поступление не разобрано»: left out of the export.
+ */
+unsorted: number, unsorted_amount: Amount, 
+/**
+ * «Год не закончен»: the data run to `as_of`.
+ */
+year_open: boolean, };
 
 /**
  * A wallet an exported workflow mentions: its id there and its name.
@@ -4229,6 +4485,15 @@ loss: Amount,
  * `gave_value − got_value`: the loss plus how rates moved meanwhile.
  */
 difference: Amount, };
+
+/**
+ * «Движение за год» of one foreign account and asset.
+ */
+type ForeignAccountYear = { store_id: string, name: string, country: string, asset: string, start: Amount, incoming: Amount, 
+/**
+ * ≤ 0.
+ */
+outgoing: Amount, end: Amount, };
 
 /**
  * What is wrong with a formula, worded for the form, and where (1-based character).
@@ -5214,6 +5479,11 @@ source_store_id?: string,
 for_month?: string, };
 
 /**
+ * One row of КУДиР section I: «№ · дата · основание · доход».
+ */
+type KudirRow = { number: number, date: string, document?: string, counterparty?: string, comment: string, income: Amount, };
+
+/**
  * The last interest the app booked on an account, for its «Условия» card.
  */
 type LastInterest = { 
@@ -5331,6 +5601,11 @@ type Locale = "auto" | "en" | "ru";
  * A text in both languages.
  */
 type LocalizedText = { ru: string, en: string, };
+
+/**
+ * One lookup the user asked for with the button: only `number` leaves the device.
+ */
+type LookupRequisitesInput = { source: RegistrySource, number: string, };
 
 /**
  * Losses grouped by one key (a kind, a store, a contact, a chain).
@@ -5530,6 +5805,11 @@ skipped?: boolean, };
  * The missed occurrences of a repeat after `from` (RFC3339) up to now.
  */
 type MissedOccurrencesInput = { id: string, from: string, };
+
+/**
+ * A required field a document lacks.
+ */
+type MissingField = { party: Party, field: RequisiteField, why: string, };
 
 /**
  * The months of a period with what each left and what carried over.
@@ -6109,6 +6389,11 @@ type OverwrittenField = { collection: string, label: string, field: string, befo
  */
 type OwnEntry = "opening" | "reconciliation";
 
+/**
+ * A field a pack's document must carry; `why` is the locale key of the reason shown with it.
+ */
+type PackRequirement = { kinds: Array<DocumentKind>, party: Party, field: RequisiteField, why: string, condition?: BlockCondition, };
+
 type ParamDef = { name: string, kind: ParamKind, label: LocalizedText, 
 /**
  * JSON of the default value.
@@ -6143,6 +6428,16 @@ type Participant = { id: string, name: string, contact_id: string | null,
  * Only a guest keeps details here.
  */
 details: GuestDetails | null, };
+
+/**
+ * Whose requisites a rule reads.
+ */
+type Party = "issuer" | "client";
+
+/**
+ * A party's requisites as the document left with them (ADR 08 §2).
+ */
+type PartySnapshot = { name: string, requisites: CompanyRequisites, };
 
 type PassiveIncome = { 
 /**
@@ -6439,11 +6734,20 @@ saldo: Amount,
 due_at: string | null, };
 
 /**
+ * «3-НДФЛ · пакет» and «Зарубежные счета» of a year (T125).
+ */
+type PersonalTaxView = { year: number, currency: string, crypto: CryptoGain, foreign: Array<ForeignAccountYear>, 
+/**
+ * The foreign-account report of `year` is due then (an example date until checked).
+ */
+foreign_due: string, };
+
+/**
  * «Личные налоги · Что вести».
  */
 type PersonalTaxes = { deposits: boolean, crypto: boolean, deductions: boolean, foreign_accounts: boolean, 
 /**
- * The НДФЛ rate of crypto gains, whole percent; no board states one, so there is no default (ADR 07).
+ * The НДФЛ rate of crypto gains, whole percent; the user's own, no default (ADR 07): without it only the gain shows.
  */
 crypto_rate?: Amount, };
 
@@ -6985,6 +7289,11 @@ type RefreshResult = { prices: number, fx: number,
  */
 restamped: number, updated_at: string, };
 
+/**
+ * Where «Заполнить по ИНН / VAT ID» asks (ADR 08 §7, T150).
+ */
+type RegistrySource = "egrul" | "vies";
+
 type RejectReason = { "insufficient_funds": { store_id: string, asset: AssetRef, required: Amount, available: Amount, } } | { "credit_limit_exceeded": { store_id: string, limit: Amount, required: Amount, } } | { "invalid": { message: string, } };
 
 type RelationGroup = { kind: RelationKind, 
@@ -7217,11 +7526,32 @@ type RequisiteViolation = { field: RequisiteField, problem: RequisiteProblem, };
 /**
  * «Мои реквизиты»: what documents and exports print about the user.
  */
-type Requisites = { name: string, inn: string, ogrnip: string, address: string, bank: BankDetails, 
+type Requisites = { 
+/**
+ * The short name documents print («ИП Орлов М. А.»).
+ */
+name: string, 
+/**
+ * The full name («Орлов Максим Андреевич», board «My requisites»).
+ */
+full_name: string, inn: string, ogrnip: string, address: string, bank: BankDetails, 
 /**
  * An attachment id of the logo.
  */
 logo_attachment?: string, };
+
+/**
+ * What a registry knows, for the form to show and the user to confirm; nothing is saved by the lookup.
+ */
+type RequisitesFound = { source: RegistrySource, 
+/**
+ * The name as the registry writes it (the short one where there is one).
+ */
+name: string, requisites: CompanyRequisites, 
+/**
+ * EGRUL: the company is closed (`e` set); the form warns.
+ */
+closed: boolean, };
 
 /**
  * The requisites in effect on one day.
@@ -7997,6 +8327,15 @@ locale: string, };
 type SharedTxLink = { tx_id: string, event_title: string, link: SharedLink, };
 
 /**
+ * One signature column.
+ */
+type SheetSigner = { title: string, basis: string, 
+/**
+ * «Расшифровка» under the line.
+ */
+short_name: string, };
+
+/**
  * Whether the "+ Transaction" key can be registered by the app, and the command
  * a compositor binding runs instead when it cannot (Wayland).
  */
@@ -8005,6 +8344,38 @@ type ShortcutSupport = { global_keys: boolean,
  * The running executable with `--quick-add`.
  */
 launch_command: string, };
+
+/**
+ * How a pack draws the signature (v36-q6: EU invoice hidden by default, an optional line).
+ */
+type SignatureLine = "required" | "hidden_by_default";
+
+/**
+ * A person who signs: ФИО, position and the basis («устав», «доверенность № … от …»).
+ */
+type Signer = { full_name: string, title: string, basis: string, 
+/**
+ * «Расшифровка» as the user edited it; empty = built from the full name.
+ */
+short_name: string, };
+
+/**
+ * How documents are signed (owner's correction 27.11; v36-q3, q7, q9). A stamp is never an image.
+ */
+type SigningSettings = { 
+/**
+ * «У меня есть печать»: «М.П.» is printed where the pack uses stamps.
+ */
+stamp: boolean, signer: Signer, 
+/**
+ * v36-q9: a second signatory, in every pack.
+ */
+second_signer_on: boolean, second_signer: Signer, 
+/**
+ * «Факсимиле»: the signature image (an attachment id, ADR 08 §4); off until set, used only where a contract
+ * allows it.
+ */
+facsimile_attachment?: string, };
 
 /**
  * Emulate the automations ahead: one of them, or all.
@@ -8254,7 +8625,11 @@ currency?: string,
  * A business account (redesign v3.5, ADR 07, v35-q1): its money is out of «Можно потратить» until a transfer
  * to a personal account («Вывод на личные») brings it in, and that transfer reads as income there.
  */
-business?: boolean, };
+business?: boolean, 
+/**
+ * Where the account is kept, an ISO code (`AE`); `None` reads as the user's tax country (v35-q7: foreign accounts).
+ */
+country?: string, };
 
 type StoreBalanceChange = { id: string, name: string, before: Amount, after: Amount, currency: string, };
 
@@ -8830,7 +9205,15 @@ usn_expense?: UsnExpenseBoard,
 /**
  * Set for НПД.
  */
-npd?: NpdBoard, unsorted: UnsortedIncome, };
+npd?: NpdBoard, unsorted: UnsortedIncome, 
+/**
+ * «Ближайшие сроки»: every deadline of the year with its amount and what is paid, by date.
+ */
+deadlines: Array<TaxDeadline>, 
+/**
+ * «Отложено на налоги» (v35-q2, v35-q3).
+ */
+reserve: TaxReserveView, };
 
 /**
  * A deadline as the boards write it: a day of a month, in the tax year or the one after it.
@@ -8840,6 +9223,47 @@ type TaxDate = { month: number, day: number,
  * Due in the year after the tax year (the declaration, the 1 % contribution).
  */
 next_year: boolean, };
+
+type TaxDeadline = { kind: DeadlineKind, 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, 
+/**
+ * The quarter of an advance, the month of an НПД tax.
+ */
+part?: number, amount: Amount, paid: Amount, };
+
+/**
+ * One export made, «История выгрузок»: what, for which year, when, how many rows and their digest, so a later edit
+ * shows as «изменилось с выгрузки». Kept in `VaultDoc.tax_exports`.
+ */
+type TaxExport = { id: string, kind: TaxExportKind, year: number, created_at: string, rows: number, digest: string, };
+
+type TaxExportData = { kind: TaxExportKind, year: number, as_of: string, kudir: Array<KudirRow>, declaration: Array<DeclarationLine>, 
+/**
+ * НПД register and the accountant's table: the operations themselves.
+ */
+operations: Array<ExportOperation>, warnings: ExportWarnings, 
+/**
+ * A digest of the rows: the history says «изменилось с выгрузки» when it differs.
+ */
+digest: string, };
+
+/**
+ * What an export is (ADR 07, decision 8).
+ */
+type TaxExportKind = "kudir" | "usn_declaration" | "npd_register" | "accountant";
+
+/**
+ * One export of «История выгрузок»: `changed` when the rows differ from the ones exported.
+ */
+type TaxExportView = { export: TaxExport, changed: boolean, };
+
+/**
+ * What `save_tax_file` writes (T124).
+ */
+type TaxFileFormat = "csv" | "xlsx" | "pack";
 
 type TaxMode = "yearly" | "at_end";
 
@@ -8866,7 +9290,45 @@ type TaxRegime = "none" | "npd" | "usn_income" | "usn_income_expense" | "export_
  * «Откладывать на налог» (v35-q2, v35-q3): a percent of activity income plus a percent of the part above a yearly
  * threshold, off until the user turns it on.
  */
-type TaxReserve = { enabled: boolean, percent: Amount, extra_percent: Amount, extra_threshold: Amount, };
+type TaxReserve = { enabled: boolean, percent: Amount, extra_percent: Amount, extra_threshold: Amount, 
+/**
+ * «Довнести» (board «Tax reserve»): money set aside by hand, by year (`"2026"`), on top of the percents.
+ */
+topped_up?: { [key in string]: Amount }, };
+
+type TaxReserveView = { 
+/**
+ * The reserve rule is on (v35-q3: off by default).
+ */
+enabled: boolean, 
+/**
+ * «Отложено с доходов»: the rule's percents of the year's activity income (v35-q2), with what was topped up.
+ */
+accrued: Amount, 
+/**
+ * «Довнесено»: the part of `accrued` set aside by hand.
+ */
+topped_up: Amount, 
+/**
+ * «Уплачено из резерва»: everything paid for the year.
+ */
+paid: Amount, 
+/**
+ * «Сейчас»: accrued − paid, never below zero.
+ */
+set_aside: Amount, 
+/**
+ * «Всего нужно»: the year's total less what is paid.
+ */
+need: Amount, 
+/**
+ * «Не хватает».
+ */
+short: Amount, 
+/**
+ * «Откладывать N %»: the whole percent of the year's income that covers its total, when the rule falls short.
+ */
+suggest_percent?: Amount, };
 
 /**
  * Tax on interest; `pct = 0` means no tax.
@@ -8884,7 +9346,11 @@ years: { [key in number]: TaxYear }, reserve: TaxReserve,
 /**
  * Deadline reminders «за 7 дней и за 1 день».
  */
-remind: boolean, personal: PersonalTaxes, requisites: Requisites, };
+remind: boolean, personal: PersonalTaxes, requisites: Requisites, 
+/**
+ * The tax residence, an ISO code (`RU`): a store in another `Store.country` is a foreign account (v35-q7).
+ */
+country: string, };
 
 /**
  * The tax object and one year's values as the settings show them.
@@ -8941,6 +9407,10 @@ reduce_by_contributions: boolean,
  */
 extra_reduces_same_year: boolean, 
 /**
+ * The foreign-account report (board «Tax export — foreign accounts»: «Срок 1 июня»).
+ */
+foreign_report_due: TaxDate, 
+/**
  * When the user last confirmed these values; `None` = the example values.
  */
 checked_on?: string, };
@@ -8949,6 +9419,12 @@ checked_on?: string, };
  * One year's values; `confirm` stamps them as checked today, so they stop being an example.
  */
 type TaxYearInput = { year: number, values: TaxYear, confirm: boolean, };
+
+type TemplateBlock = { kind: BlockKind, hidden: boolean, condition?: BlockCondition, 
+/**
+ * The block's own words (terms, a footer note); fields are `{issuer.tax_id}` paths from the picker.
+ */
+text: string, };
 
 type TemplateField = { 
 /**
@@ -8976,6 +9452,16 @@ type TemplateKind = "income" | "expense";
  * is `get_income_distribution`.
  */
 type TemplateOperation = { transaction: Transaction, ask: boolean, };
+
+/**
+ * The template version a document is made with: a pack template (`ru/invoice`) or an own one (its id).
+ */
+type TemplateRef = { id: string, version: number, };
+
+/**
+ * One saved state of an own template; a document pins it.
+ */
+type TemplateVersion = { version: number, blocks: Array<TemplateBlock>, created_at: string, };
 
 /**
  * Terminal panels' layout, as the UI left it.
@@ -10497,9 +10983,25 @@ operation_templates: Array<OperationTemplate>,
  */
 expected: Array<ExpectedItem>, 
 /**
+ * Invoices, acts and contracts (redesign v3.6, ADR 08).
+ */
+documents: Array<BusinessDocument>, 
+/**
+ * Own document templates with their versions (ADR 08 §5).
+ */
+document_templates: Array<DocumentTemplate>, 
+/**
+ * Numbering and signing of documents (ADR 08 §3).
+ */
+document_settings: DocumentSettings, 
+/**
  * Taxes and reporting (redesign v3.5, ADR 07): off by default.
  */
 taxes: TaxSettings, 
+/**
+ * «История выгрузок» of the tax exports (ADR 07, decision 8).
+ */
+tax_exports: Array<TaxExport>, 
 /**
  * Syncs with exchanges, newest last.
  */

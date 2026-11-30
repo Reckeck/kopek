@@ -1,10 +1,16 @@
 //! Taxes and reporting (redesign v3.5, ADR 07): «Налоги и отчётность».
 
-use tauri::State;
+use tauri::{AppHandle, State};
 
-use mwt_model::Store;
-use mwt_usecases::ipc_contract::{TaxBoardView, TaxSettingsView, UpdateTaxSettingsInput};
-use mwt_usecases::usecases::taxes::{board, business, settings};
+use crate::tax_files;
+
+use mwt_model::{Store, TaxExport, TaxExportKind};
+use mwt_reports::taxes::export::TaxExportData;
+use mwt_usecases::ipc_contract::{
+    PersonalTaxView, TaxBoardView, TaxExportView, TaxFileFormat, TaxSettingsView,
+    UpdateTaxSettingsInput,
+};
+use mwt_usecases::usecases::taxes::{board, business, export, personal, settings};
 
 use crate::commands::AppState;
 use crate::commands::{with_vault, with_vault_mut};
@@ -61,4 +67,155 @@ pub async fn get_tax_board(
     })
 }
 
-ipc_commands!(taxes_commands, TAXES_NAMES, commands::taxes: [get_tax_settings, update_tax_settings, set_store_business, get_tax_board]);
+/// The rows of an export (КУДиР, УСН declaration data, НПД register, the accountant's table) with its warnings.
+#[tauri::command]
+pub async fn get_tax_export(
+    kind: TaxExportKind,
+    year: Option<i32>,
+    state: State<'_, AppState>,
+) -> Result<TaxExportData, IpcError> {
+    use chrono::Datelike;
+    let day = today();
+    with_vault(&state, |vault| {
+        Ok(export::get_tax_export(
+            vault,
+            kind,
+            year.unwrap_or(day.year()),
+            day,
+        ))
+    })
+}
+
+/// The export was made: «История выгрузок» keeps it with a digest of its rows.
+#[tauri::command]
+pub async fn record_tax_export(
+    kind: TaxExportKind,
+    year: i32,
+    state: State<'_, AppState>,
+) -> Result<TaxExport, IpcError> {
+    with_vault_mut(&state, |vault| {
+        export::record_tax_export(vault, kind, year, today())
+    })
+}
+
+/// «История выгрузок», newest first; `changed` when the rows differ now.
+#[tauri::command]
+pub async fn list_tax_exports(state: State<'_, AppState>) -> Result<Vec<TaxExportView>, IpcError> {
+    with_vault(&state, |vault| Ok(export::list_tax_exports(vault, today())))
+}
+
+fn kind_name(kind: TaxExportKind) -> String {
+    serde_json::to_value(kind)
+        .ok()
+        .and_then(|value| value.as_str().map(String::from))
+        .unwrap_or_default()
+}
+
+/// The export as a file through the native save dialog: CSV, XLSX, or a ZIP of both with the year's documents. Once
+/// saved it goes to «История выгрузок». `None` when the user closed the dialog.
+#[tauri::command]
+pub async fn save_tax_file(
+    kind: TaxExportKind,
+    year: i32,
+    format: TaxFileFormat,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, IpcError> {
+    let ru = crate::scheduler::russian(&app);
+    let (data, documents) = with_vault::<_, IpcError>(&state, |vault| {
+        let data = export::get_tax_export(vault, kind, year, today());
+        let documents = if format == TaxFileFormat::Pack {
+            export::export_documents(vault, year)
+        } else {
+            Vec::new()
+        };
+        Ok((data, documents))
+    })?;
+    let base = format!("{}-{year}", kind_name(kind));
+    let csv = || mwt_reports::taxes::files::export_csv(&data, ru).into_bytes();
+    let (name, filter, extension, bytes) = match format {
+        TaxFileFormat::Csv => (format!("{base}.csv"), "CSV", "csv", csv()),
+        TaxFileFormat::Xlsx => (
+            format!("{base}.xlsx"),
+            "Excel",
+            "xlsx",
+            tax_files::export_xlsx(&data, ru)?,
+        ),
+        TaxFileFormat::Pack => {
+            let mut files = vec![
+                (format!("{base}.csv"), csv()),
+                (format!("{base}.xlsx"), tax_files::export_xlsx(&data, ru)?),
+            ];
+            files.extend(
+                documents
+                    .into_iter()
+                    .map(|(name, bytes)| (format!("documents/{name}"), bytes)),
+            );
+            (
+                format!("{base}.zip"),
+                "ZIP",
+                "zip",
+                tax_files::zip_pack(&files)?,
+            )
+        }
+    };
+    let saved = crate::platform_fs::save_bytes_dialog(&app, &name, filter, &[extension], &bytes)
+        .map_err(IpcError::from)?;
+    if saved.is_some() {
+        with_vault_mut::<_, IpcError>(&state, |vault| {
+            export::record_tax_export(vault, kind, year, today())
+        })?;
+    }
+    Ok(saved)
+}
+
+/// The business accounts' operations of `year` as a 1CClientBankExchange file (Windows-1251) through the save
+/// dialog; `None` when it was closed.
+#[tauri::command]
+pub async fn save_tax_bank_statement(
+    year: i32,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, IpcError> {
+    let text = with_vault::<_, IpcError>(&state, |vault| {
+        let statement = export::bank_statement(vault, year, today())
+            .ok_or_else(|| mwt_base::Error::InvalidInput(format!("year {year}")))?;
+        Ok(mwt_reports::taxes::files::client_bank_exchange(
+            &statement,
+            chrono::Local::now().naive_local(),
+        ))
+    })?;
+    crate::platform_fs::save_bytes_dialog(
+        &app,
+        &format!("kl_to_1c-{year}.txt"),
+        "1C",
+        &["txt"],
+        &tax_files::windows_1251(&text),
+    )
+    .map_err(IpcError::from)
+}
+
+/// Where the account is kept: an ISO code, `None` for home. Another country makes it a foreign account.
+#[tauri::command]
+pub async fn set_store_country(
+    id: String,
+    country: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Store, IpcError> {
+    with_vault_mut(&state, |vault| {
+        business::set_store_country(vault, &id, country)
+    })
+}
+
+/// «3-НДФЛ · пакет» and «Зарубежные счета»: the realised crypto gain and the foreign accounts' movement of a year.
+#[tauri::command]
+pub async fn get_personal_taxes(
+    year: Option<i32>,
+    state: State<'_, AppState>,
+) -> Result<PersonalTaxView, IpcError> {
+    with_vault(&state, |vault| {
+        Ok(personal::get_personal_taxes(vault, year, today()))
+    })
+}
+
+ipc_commands!(taxes_commands, TAXES_NAMES, commands::taxes: [get_tax_settings, update_tax_settings, set_store_business, get_tax_board, get_tax_export, record_tax_export, list_tax_exports, save_tax_file, save_tax_bank_statement, set_store_country, get_personal_taxes]);

@@ -17,6 +17,7 @@ import AboutPanel from './panels/AboutPanel.vue'
 import AccountingPanel from './panels/AccountingPanel.vue'
 import AppearancePanel from './panels/AppearancePanel.vue'
 import DevicePanel from './panels/DevicePanel.vue'
+import DocumentsPanel from './panels/DocumentsPanel.vue'
 import ModulesPanel from './panels/ModulesPanel.vue'
 import StorageCard from './panels/StorageCard.vue'
 import SyncPanel from './panels/SyncPanel.vue'
@@ -41,6 +42,7 @@ const PANELS = {
   accounting: AccountingPanel,
   modules: ModulesPanel,
   taxes: TaxesPanel,
+  documents: DocumentsPanel,
   vault: VaultPanel,
   sync: SyncPanel,
   device: DevicePanel,

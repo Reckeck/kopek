@@ -85,4 +85,39 @@ pub struct TaxBoardView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub npd: Option<mwt_reports::taxes::npd::NpdBoard>,
     pub unsorted: UnsortedIncome,
+    /// «Ближайшие сроки»: every deadline of the year with its amount and what is paid, by date.
+    pub deadlines: Vec<mwt_reports::taxes::reserve::TaxDeadline>,
+    /// «Отложено на налоги» (v35-q2, v35-q3).
+    pub reserve: mwt_reports::taxes::reserve::TaxReserveView,
+}
+
+/// One export of «История выгрузок»: `changed` when the rows differ from the ones exported.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct TaxExportView {
+    pub export: mwt_model::TaxExport,
+    pub changed: bool,
+}
+
+/// «3-НДФЛ · пакет» and «Зарубежные счета» of a year (T125).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PersonalTaxView {
+    pub year: i32,
+    pub currency: String,
+    pub crypto: mwt_reports::taxes::personal::CryptoGain,
+    pub foreign: Vec<mwt_reports::taxes::personal::ForeignAccountYear>,
+    /// The foreign-account report of `year` is due then (an example date until checked).
+    pub foreign_due: String,
+}
+
+/// What `save_tax_file` writes (T124).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub enum TaxFileFormat {
+    Csv,
+    Xlsx,
+    /// A ZIP: the CSV, the XLSX and the year's documents (`documents/…`).
+    Pack,
 }

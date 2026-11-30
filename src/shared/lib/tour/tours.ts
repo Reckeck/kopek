@@ -1,6 +1,7 @@
 import { AUTOMATIONS_TOURS } from './tours.automations.ts'
 import { CATEGORIES_TOURS } from './tours.categories.ts'
 import { OPERATIONS_TOURS } from './tours.operations.ts'
+import { DOCUMENT_TOURS } from './tours.documents.ts'
 import { SETTINGS_TOURS } from './tours.settings.ts'
 import { TOOLS_TOURS } from './tours.tools.ts'
 import type { TourStep } from './tours.types.ts'
@@ -37,6 +38,12 @@ export const TOURS: Record<string, TourStep[]> = {
   ...CATEGORIES_TOURS,
   // v3.4 «Запланировано и в пути».
   planned: [{ target: 'planned-filter', key: 'planned.filter', side: 'bottom' }],
+  // v3.5 «Налоги».
+  'money-taxes': [{ target: 'taxes-years', key: 'taxes.years', side: 'bottom' }],
+  'money-tax-export': [{ target: 'tax-export-kinds', key: 'taxExport.kinds', side: 'bottom' }],
+  'money-tax-reserve': [{ target: 'tax-reserve', key: 'taxReserve.hero', side: 'bottom' }],
+  'money-tax-calendar': [{ target: 'tax-calendar', key: 'taxCalendar.list', side: 'bottom' }],
+  ...DOCUMENT_TOURS,
   // Home: the figures, the to-dos, where the money went; then the shell around it.
   dashboard: [
     { target: 'home-figures', key: 'dashboard.figures', side: 'bottom' },
@@ -191,6 +198,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'contact-debt', key: 'peopleScreen.debt', side: 'bottom' },
     { target: 'contact-history', key: 'peopleScreen.history', side: 'top' },
     { target: 'contact-requisites', key: 'peopleScreen.requisites', side: 'top' },
+    { target: 'contact-documents', key: 'peopleScreen.documents', side: 'top' },
   ],
   // A company's requisites version by version.
   'people-contact-requisites': [{ target: 'requisites-history', key: 'requisitesHistory.list', side: 'bottom' }],
@@ -198,6 +206,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'contacts-filter', key: 'peopleScreen.filter', side: 'bottom' },
     { target: 'contacts-layout', key: 'contactsGroups.layout', side: 'bottom' },
     { target: 'contacts-groups', key: 'peopleScreen.groups', side: 'top' },
+    { target: 'contacts-import', key: 'contactImport.button', side: 'bottom' },
   ],
   // A shared event: the box opens «Итог», the tabs, who pays whom with the payments, everyone's share.
   'money-together-event': [
@@ -259,6 +268,7 @@ export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, str
       'sync-history': 'settings-sync-history',
       notifications: 'settings-notifications',
       sources: 'settings-sources',
+      documents: 'settings-documents',
     },
   },
 }

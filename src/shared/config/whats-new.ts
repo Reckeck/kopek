@@ -73,12 +73,20 @@ import { WHATS_NEW_HOME_LAYOUT } from './whats-new.home-layout.ts'
 import { WHATS_NEW_PRICE_ALERT } from './whats-new.price-alert.ts'
 import { WHATS_NEW_INCOME_CONFIRM } from './whats-new.income-confirm.ts'
 import { WHATS_NEW_EXPECTED } from './whats-new.expected.ts'
+import { WHATS_NEW_TAX_SETTINGS } from './whats-new.tax-settings.ts'
+import { WHATS_NEW_BUSINESS_ACCOUNT } from './whats-new.business-account.ts'
+import { WHATS_NEW_QUICK_BUSINESS } from './whats-new.quick-business.ts'
+import { WHATS_NEW_TAX_BOARD } from './whats-new.tax-board.ts'
 import { WHATS_NEW_IN_TRANSIT } from './whats-new.in-transit.ts'
 import { WHATS_NEW_OP_PERIOD } from './whats-new.op-period.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_TAX_SETTINGS,
+  ...WHATS_NEW_BUSINESS_ACCOUNT,
+  ...WHATS_NEW_QUICK_BUSINESS,
+  ...WHATS_NEW_TAX_BOARD,
   ...WHATS_NEW_EXPECTED,
   ...WHATS_NEW_INCOME_CONFIRM,
   ...WHATS_NEW_IN_TRANSIT,

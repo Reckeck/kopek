@@ -45,6 +45,7 @@ describe('revertInput', () => {
         price_currency: 'rub',
         property_id: 'flat',
         spread: { months: 3 },
+        tax: {},
       },
       store_id: 'card',
       asset: RUB_IDENT,
@@ -92,5 +93,24 @@ describe('revertInput', () => {
     expect(
       revertInput({ adjustment: { meta, store_id: 'card', lines: [] } } as unknown as Transaction, null),
     ).toBeNull()
+  })
+
+  it('writes the tax side back, an empty one when there was none (ADR 07)', () => {
+    const tax = { income_kind: 'activity' } as TxTax
+    const income = (taxSide?: TxTax) =>
+      ({
+        topup: {
+          meta: { ...meta, ...(taxSide ? { tax: taxSide } : {}) },
+          store_id: 'card',
+          asset: RUB,
+          amount: '900',
+          fee: null,
+          from: null,
+          details,
+          price: null,
+        },
+      }) as unknown as Transaction
+    expect(revertInput(income(tax), null)?.common.tax).toEqual(tax)
+    expect(revertInput(income(), null)?.common.tax).toEqual({})
   })
 })

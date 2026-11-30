@@ -9,6 +9,7 @@ pub mod calc;
 pub mod categories;
 pub mod contacts;
 pub mod cryptotrack;
+pub mod documents;
 pub mod enrichment;
 pub mod exchange;
 pub mod expected;

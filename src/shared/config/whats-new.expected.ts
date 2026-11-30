@@ -4,4 +4,16 @@ import type { WhatsNewEntry } from './whats-new.types'
 export const WHATS_NEW_EXPECTED: WhatsNewEntry[] = [
   { id: 'quickExpected', date: '2026-12-01', points: [{ key: 'quick', route: 'dashboard' }] },
   { id: 'planned', date: '2026-12-01', points: [{ key: 'list', route: 'planned' }] },
+  {
+    id: 'documents',
+    date: '2026-12-01',
+    points: [
+      { key: 'list', route: 'documents' },
+      { key: 'editor', route: 'documents' },
+      { key: 'templates', route: 'document-templates' },
+      { key: 'settings', route: 'settings' },
+      { key: 'import', route: 'contacts' },
+      { key: 'lookup', route: 'contacts' },
+    ],
+  },
 ]

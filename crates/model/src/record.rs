@@ -70,6 +70,9 @@ records! {
     super::contact::DebtTerms => debt_terms, false;
     super::template::OperationTemplate => operation_templates, false;
     super::expected::ExpectedItem => expected, false;
+    super::taxes::TaxExport => tax_exports, false;
+    super::document::Document => documents, false;
+    super::document_template::DocumentTemplate => document_templates, false;
     super::workflow::Workflow => workflows, false;
     super::workflow::WorkflowRun => workflow_runs, false;
     super::workflow::QueuedActions => workflow_queue, false;

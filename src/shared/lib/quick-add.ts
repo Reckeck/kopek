@@ -61,6 +61,8 @@ export interface QuickAddRequest {
   period?: OpPeriod | null
   /** Its spread over months, kept while the period stays. */
   spread?: Spread | null
+  /** The tax side of an operation being edited or repeated (ADR 07). */
+  tax?: TxTax | null
 }
 
 /** The request of the current opening; the dialog clears it on close. */

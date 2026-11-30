@@ -7,6 +7,7 @@ import { useBudgetMonth } from './model/use-budget-month'
 import { useMonthView } from './model/use-month-view'
 import { useWhereView } from './model/use-where-view'
 import BudgetHeader from './ui/BudgetHeader.vue'
+import TaxesEntry from './ui/TaxesEntry.vue'
 import LimitEditors from './ui/month/LimitEditors.vue'
 import MonthCategories from './ui/month/MonthCategories.vue'
 import MonthEmpty from './ui/month/MonthEmpty.vue'
@@ -71,6 +72,7 @@ const limitsDrawn = ref(false)
           <PlanGoals />
         </template>
         <WhereLines :screen="where" :to="past ? undefined : { name: 'money-where' }" data-tour="budget-where" />
+        <TaxesEntry />
       </template>
     </template>
   </PageColumn>

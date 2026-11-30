@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { editedInput, txEditRequest, txQuickRequest, txRepeatRequest } from './quick-request'
+import { editedInput, repeatedTax, txEditRequest, txQuickRequest, txRepeatRequest } from './quick-request'
 
 const RUB = { symbol: 'RUB', name: 'Рубль', coingecko_id: null, chain: null, contract: null } as unknown as AssetRef
 const USDT = { symbol: 'USDT', name: 'Tether', coingecko_id: null, chain: null, contract: null } as unknown as AssetRef
@@ -200,5 +200,20 @@ describe('an exchange through a contact, at its own rate', () => {
     expect(reset.type === 'convert' && reset.rate_override).toBeNull()
     const own = editedInput(input('94'), exchange(null))
     expect(own.type === 'convert' && own.rate_override).toBe('94')
+  })
+})
+
+describe('the tax side (ADR 07)', () => {
+  const tax = {
+    business: true,
+    income_kind: 'activity',
+    document_id: 'doc',
+    payment: { kind: 'usn_advance', year: 2026, part: 3 },
+  } as TxTax
+  it('an edit carries it; a repeat keeps its nature, not the document or the payment tag', () => {
+    expect(txEditRequest(payment({}, { tax }))?.tax).toEqual(tax)
+    expect(txRepeatRequest(payment({}, { tax }))?.tax).toEqual({ business: true, income_kind: 'activity' })
+    expect(repeatedTax({ document_id: 'doc' })).toBeNull()
+    expect(txQuickRequest(payment())?.tax).toBeNull()
   })
 })

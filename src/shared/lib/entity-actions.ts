@@ -176,6 +176,7 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
     page('entity.action.openAlerts', () => ({ name: 'automations-alerts' })),
   ],
   defi_position: [page('entity.action.openPositions', () => ({ name: 'crypto-positions' }))],
+  document: [page('entity.action.openDocument', (target) => ({ name: 'document', params: { id: target.id } }))],
 }
 
 export function entityActions(kind: EntityKind): EntityAction[] {

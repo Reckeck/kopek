@@ -2192,6 +2192,29 @@
   ],
   "operation_templates": [],
   "expected": [],
+  "documents": [],
+  "document_templates": [],
+  "document_settings": {
+    "series": [],
+    "signing": {
+      "stamp": false,
+      "signer": {
+        "full_name": "",
+        "title": "",
+        "basis": "",
+        "short_name": ""
+      },
+      "second_signer_on": false,
+      "second_signer": {
+        "full_name": "",
+        "title": "",
+        "basis": "",
+        "short_name": ""
+      },
+      "facsimile_attachment": null
+    }
+  },
+  "tax_exports": [],
   "taxes": {
     "enabled": false,
     "regime": "none",
@@ -2211,6 +2234,7 @@
       "crypto_rate": null
     },
     "requisites": {
+      "full_name": "",
       "name": "",
       "inn": "",
       "ogrnip": "",
@@ -2222,7 +2246,8 @@
         "corr_account": ""
       },
       "logo_attachment": null
-    }
+    },
+    "country": "RU"
   },
   "import_runs": [
     {

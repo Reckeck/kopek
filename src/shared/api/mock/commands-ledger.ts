@@ -13,10 +13,14 @@ import { mockSharedEvents } from './shared-events/state'
 import { periodCommands } from './commands-period'
 import { mockCheckTransaction } from './core-rules'
 import { distributionCommands, prepareDelete, storeEdited } from './planning/distribution'
+import { documentCommands } from './documents/documents'
+import { documentPackCommands } from './documents/packs'
 import { depositCloseCommands, depositReturnCommands } from './planning/deposit-close'
 import { distributionPlanCommands } from './planning/distribution-plan'
 import { expectedCommands } from './planning/expected'
 import { taxBoardCommands } from './taxes/board'
+import { taxExportCommands } from './taxes/export'
+import { personalTaxCommands } from './taxes/personal'
 import { businessCommands } from './taxes/business'
 import { taxCommands } from './taxes/settings'
 import { templateCommands } from './planning/templates'
@@ -160,8 +164,12 @@ export const transactionsCommands: MockCommands = {
   ...taxCommands,
   ...businessCommands,
   ...taxBoardCommands,
+  ...taxExportCommands,
+  ...personalTaxCommands,
   ...depositCloseCommands,
   ...depositReturnCommands,
+  ...documentCommands,
+  ...documentPackCommands,
   ...distributionPlanCommands,
   transaction_kinds_for_store_kind: ({ args }) => {
     return resolve(mockKindsFor(args?.kind as StoreKind))
@@ -230,6 +238,9 @@ export const transactionsCommands: MockCommands = {
     const next = mockTransactionFrom(input.transaction, priceOf, kept, (storeId, symbol) =>
       mockBalanceOf(storeId, symbol, input.id),
     )
+    // Like `patched` in the core: an edit without a tax side keeps the stored one (ADR 07).
+    const storedTax = txMeta(mockTransactions[index]).tax
+    if (input.transaction.common.tax == null && storedTax) txMeta(next).tax = storedTax
     mockCheckTransaction(next)
     const followed = planSharedTxEdit(input.id, mockTransactions[index], next)
     if (typeof followed === 'string') return Promise.reject({ code: 'INVALID_INPUT', message: followed })

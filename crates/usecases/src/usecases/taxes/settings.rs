@@ -89,6 +89,7 @@ fn check_year(input: &TaxYearInput) -> Result<()> {
         ("fixed_due", values.fixed_due),
         ("extra_due", values.extra_due),
         ("declaration_due", values.declaration_due),
+        ("foreign_report_due", values.foreign_report_due),
         ("tax_due", values.tax_due),
     ] {
         check_date(name, date)?;
@@ -99,7 +100,16 @@ fn check_year(input: &TaxYearInput) -> Result<()> {
 fn check_reserve(reserve: &TaxReserve) -> Result<()> {
     check_percent("reserve percent", reserve.percent)?;
     check_percent("reserve extra_percent", reserve.extra_percent)?;
-    check_sum("reserve extra_threshold", reserve.extra_threshold)
+    check_sum("reserve extra_threshold", reserve.extra_threshold)?;
+    for (year, sum) in &reserve.topped_up {
+        if year.parse::<i32>().is_err() {
+            return Err(invalid(format!(
+                "reserve topped_up year {year} is not a year"
+            )));
+        }
+        check_sum("reserve topped_up", *sum)?;
+    }
+    Ok(())
 }
 
 fn check_personal(personal: &PersonalTaxes) -> Result<()> {

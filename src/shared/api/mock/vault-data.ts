@@ -4,6 +4,7 @@ import { mockCategories, mockContacts, mockRules } from './ledger'
 import { mockDebtTerms, mockEnvelopes } from './catalog'
 import { mockStores, mockTransactions } from './demo'
 import { fund } from './planning/emergency'
+import { mockTaxExports } from './taxes/export'
 import { mockTaxes } from './taxes/settings'
 import { mockPropertyLinks } from './property-links'
 import { mockSharedEvents } from './shared-events/state'
@@ -150,7 +151,19 @@ export function mockVaultDoc(): VaultDoc {
     debt_terms: mockDebtTerms,
     operation_templates: [],
     expected: [],
+    documents: [],
+    document_templates: [],
+    document_settings: {
+      series: [],
+      signing: {
+        stamp: false,
+        signer: { full_name: '', title: '', basis: '', short_name: '' },
+        second_signer_on: false,
+        second_signer: { full_name: '', title: '', basis: '', short_name: '' },
+      },
+    },
     taxes: mockTaxes.settings,
+    tax_exports: mockTaxExports,
     shared_events: mockSharedEvents,
     key_rates: [],
     notification_log: [],

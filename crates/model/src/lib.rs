@@ -20,6 +20,8 @@ mod cryptotrack;
 mod datasource;
 mod deposit;
 mod device_secrets;
+mod document;
+mod document_template;
 mod enrichment;
 mod entity_ref;
 mod expected;
@@ -81,6 +83,13 @@ pub use deposit::{
     PdsTerms, RatePeriod,
 };
 pub use device_secrets::{BlockscoutKey, DeviceKey, DeviceSecrets, NetworkEndpoints};
+pub use document::{
+    Document, DocumentIssue, DocumentKind, DocumentLine, DocumentSeries, DocumentSettings,
+    DocumentState, PartySnapshot, Signer, SigningSettings, TemplateRef, format_number,
+};
+pub use document_template::{
+    BlockCondition, BlockKind, DocumentTemplate, TemplateBlock, TemplateVersion,
+};
 pub use enrichment::{EnrichmentData, EnrichmentRecord, EnrichmentSource, EnrichmentStatus};
 pub use entity_ref::{EntityKind, EntityRef, Pinned};
 pub use expected::{ExpectedItem, ExpectedKind, ExpectedSource, ExpectedState};
@@ -129,8 +138,8 @@ pub use sync_state::{
     acked_through, device_tag, is_own_device,
 };
 pub use taxes::{
-    BankDetails, IncomeKind, PersonalTaxes, Requisites, TaxDate, TaxPayment, TaxPaymentKind,
-    TaxRegime, TaxReserve, TaxSettings, TaxYear, TxTax,
+    BankDetails, IncomeKind, PersonalTaxes, Requisites, TaxDate, TaxExport, TaxExportKind,
+    TaxPayment, TaxPaymentKind, TaxRegime, TaxReserve, TaxSettings, TaxYear, TxTax,
 };
 pub use template::{
     DistributionRow, DistributionRule, OnOtherAmount, OperationTemplate, PeriodRule, RuleHalf,
