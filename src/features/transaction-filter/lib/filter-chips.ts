@@ -7,7 +7,7 @@ import { presetOf } from '@/shared/lib/period'
 import { useTxContext } from '@/shared/lib/tx-context'
 
 import { FILTER_PERIODS } from '../transaction-filter.constants'
-import { dayPeriodLabel, filterMonths } from './filter-period'
+import { dayPeriodLabel, filterMonths, forPeriodMonths } from './filter-period'
 
 /** One set filter as a chip: its short name and what takes it off. */
 export interface FilterChip {
@@ -52,6 +52,16 @@ export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => Fi
       { kinds: [] },
     )
     add('period', filter.from || filter.to, () => periodLabel(filter), { from: null, to: null })
+    add(
+      'for-period',
+      filter.period,
+      () => {
+        const months = forPeriodMonths(filter)
+        const span = months ? periodLabel({ ...filter, from: `${months.from}-01`, to: filter.period?.to ?? null }) : ''
+        return t('filter.forPeriod.chip', { period: span })
+      },
+      { period: null },
+    )
     add(
       'category',
       filter.category !== null,

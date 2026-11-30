@@ -1,4 +1,4 @@
-import { periodProblem } from '@/entities/operation-period'
+import { periodProblem, spansMonths, spreadMessage, spreadProblem } from '@/entities/operation-period'
 import { i18n } from '@/shared/config/i18n'
 import { assetKey } from '@/shared/lib/asset-ref'
 import { MAX_PERIOD_DAYS } from '@/shared/lib/limits'
@@ -6,6 +6,7 @@ import { dateBoundsError, keepOriginalMoment } from '@/shared/lib/datetime'
 import { positiveAmount, required, type FieldError } from '@/shared/lib/form'
 
 import { type QuickPart, partErrors, partsInput, partsValid } from './exchange-parts'
+import type { QuickTemplatePick } from './quick-template'
 
 /** The kinds of the quick form: spending, income, a move between two wallets, an exchange of one currency for another. */
 export type QuickKind = 'payment' | 'topup' | 'transfer' | 'convert'
@@ -53,6 +54,10 @@ export interface QuickFormState {
    * an own empty period says «really none» (`no_period_rule`); otherwise its main category's rule fills the chip.
    */
   periodOwn: boolean
+  /** How a period over several months is cut into months (B6); `null` counts it whole in the month of the date (B7). */
+  spread: Spread | null
+  /** The template the operation was started from (spec redesign-b B14); `null` — none. */
+  template: QuickTemplatePick | null
 }
 
 export type QuickField =
@@ -64,6 +69,7 @@ export type QuickField =
   | 'category'
   | 'timestamp'
   | 'period'
+  | 'spread'
 
 /** Only an income and an expense have a period (B4). */
 export const hasPeriod = (kind: QuickKind) => kind === 'payment' || kind === 'topup'
@@ -87,6 +93,8 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     toParts: [],
     period: null,
     periodOwn: false,
+    spread: null,
+    template: null,
   }
 }
 
@@ -136,6 +144,7 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
     category: twoWallets ? null : required(form.categories.length ? 'picked' : '', 'pickCategory'),
     timestamp: dateBoundsError(form.timestamp),
     period: periodError(form),
+    spread: spreadError(form, assets?.asset?.symbol ?? ''),
   }
 }
 
@@ -145,10 +154,19 @@ function periodError(form: QuickFormState): FieldError {
   return problem ? i18n.global.t(`period.error.${problem}`, { max: MAX_PERIOD_DAYS }) : null
 }
 
+/** A spread the core would refuse (P5, P6): manual shares that do not add up to the amount, or shares of other months. */
+function spreadError(form: QuickFormState, currency: string): FieldError {
+  const problem = hasPeriod(form.kind) ? spreadProblem(form.amount, form.period, form.spread) : null
+  return problem ? spreadMessage(problem, form.amount, form.spread?.shares ?? [], currency, i18n.global.t) : null
+}
+
 /** The period fields of the input: the chosen period, or «really none» for a new one whose period was removed (D3). */
-function periodInput(form: QuickFormState): Pick<TxCommonInput, 'period' | 'no_period_rule'> {
+function periodInput(form: QuickFormState): Pick<TxCommonInput, 'period' | 'spread' | 'no_period_rule'> {
   if (!hasPeriod(form.kind)) return {}
-  if (form.period) return { period: form.period }
+  if (form.period)
+    return form.spread && spansMonths(form.period)
+      ? { period: form.period, spread: form.spread }
+      : { period: form.period }
   return form.periodOwn ? { no_period_rule: true } : {}
 }
 

@@ -1,7 +1,8 @@
 import { expect, test } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 /** «Карта RUB» of the demo and its bank «Тинькофф». */
-const IDS = `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+const IDS = `${URL_OF}
   const { mockStores } = await import(urlOf('shared/api/mock/demo.ts'))
   const card = mockStores.find((store) => store.name === 'Карта RUB')
   return [card.id, card.parent_id]`

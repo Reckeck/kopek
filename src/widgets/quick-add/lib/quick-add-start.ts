@@ -70,6 +70,8 @@ export function startForm(request: QuickAddRequest | null, walletIds: string[], 
     toParts: request?.toParts?.map((part) => ({ ...part })) ?? [],
     period: request?.period ?? null,
     periodOwn: editing,
+    spread: request?.spread ?? null,
+    template: null,
   }
 }
 

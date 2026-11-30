@@ -49,9 +49,18 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     // Shown only when the list has them: a result by month, a distributed income, a chain.
     { target: 'tx-result', key: 'transactions.result', side: 'bottom' },
     { target: 'tx-parts', key: 'transactions.parts', side: 'bottom' },
+    // A transfer of an income's split, labelled with the income it came from.
+    { target: 'tx-linked-income', key: 'transactions.linkedIncome', side: 'bottom' },
+    // An operation for another month than its date's: «за окт».
+    { target: 'tx-period', key: 'transactions.period', side: 'bottom' },
     { target: 'tx-chain', key: 'transactions.chain', side: 'bottom' },
     // Shown while an operation's or a chain's card is open beside the list (Q79).
     { target: 'tx-card-chain', key: 'transactions.chainAttach', side: 'left' },
+    // An income's or an expense's period in its card (spec redesign-b, Operation detail).
+    { target: 'tx-card-period', key: 'txCard.period', side: 'left' },
+    // An income not laid out yet: «Разложить по счетам».
+    { target: 'tx-card-split', key: 'txCard.split', side: 'left' },
+    { target: 'tx-card-parts', key: 'txCard.parts', side: 'left' },
     { target: 'tx-chain-add', key: 'transactions.chainAdd', side: 'left' },
   ]),
   'transactions-calendar': operations([
@@ -83,6 +92,8 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'goal-regular-to', key: 'automationGoals.tour.to', side: 'left' },
     { target: 'goal-regular-when', key: 'automationGoals.tour.when', side: 'left' },
     { target: 'goal-regular-mode', key: 'automationGoals.tour.mode', side: 'left' },
+    // T89: «Куда раскладывать» of a regular income (B10, B11).
+    { target: 'goal-regular-distribution', key: 'goals.regularDistribution', side: 'left' },
     { target: 'goal-set-aside-share', key: 'automationGoals.tour.share', side: 'left' },
     { target: 'goal-remind-text', key: 'automationGoals.tour.remind', side: 'left' },
     { target: 'goal-watch-mode', key: 'automationGoals.tour.watch', side: 'left' },

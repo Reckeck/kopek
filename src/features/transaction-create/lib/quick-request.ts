@@ -1,5 +1,4 @@
 import type { QuickAddRequest } from '@/shared/lib/quick-add'
-import { samePeriod } from '@/entities/operation-period'
 import { body, txKind, txMeta } from '@/shared/lib/transactions'
 
 import { storedParts } from './exchange-parts'
@@ -63,6 +62,7 @@ export function txQuickRequest(tx: Transaction): QuickAddRequest | null {
         network: record.details.network ?? '',
         txHash: record.details.tx_hash ?? '',
         period: meta.period ?? null,
+        spread: meta.spread ?? null,
       }
     }
     case 'transfer': {
@@ -134,7 +134,7 @@ export function txRepeatRequest(tx: Transaction): QuickAddRequest | null {
   const request = txQuickRequest(tx)
   if (!request) return null
   // A repeat is a new operation on its own date: its period comes from the rule again, not from the old one.
-  const { asset, toAsset, period: _period, ...again } = request
+  const { asset, toAsset, period: _period, spread: _spread, ...again } = request
   // Everything of the operation (owner, 29.11: «бери все данные», the date too): wallets, contact, category, note,
   // fee, payee, amount, its own assets and its moment; the form lets the date be changed before saving.
   const twoWallets = request.kind === 'transfer' || request.kind === 'convert'
@@ -151,9 +151,8 @@ export function txRepeatRequest(tx: Transaction): QuickAddRequest | null {
 
 /**
  * The form's input as an edit of `base`: the minute left as it was keeps its seconds, and what the
- * form has no field for (the spread while the period stays, an income's month, a debt's settling kind) stays as
- * stored; the period is the form's own «За что» and an exchange's rate its own field (Q81). A changed period drops
- * the stored spread (the core would refuse stale manual shares, P8).
+ * form has no field for (an income's month, a debt's settling kind) stays as stored; the period and its spread are the
+ * form's own «За что» (the form drops the spread when the period changes, P8) and an exchange's rate its own field (Q81).
  */
 export function editedInput(input: TransactionInput, base: Transaction): TransactionInput {
   const meta = txMeta(base)
@@ -163,7 +162,6 @@ export function editedInput(input: TransactionInput, base: Transaction): Transac
     flow_id: meta.flow_id,
   }
   delete common.no_period_rule
-  if (meta.spread && samePeriod(common.period, meta.period)) common.spread = meta.spread
   if (input.type === 'payment' && 'payment' in base)
     return {
       ...input,

@@ -7,7 +7,7 @@ import { runTxEdit, txEditPlan, txRepeatRequest } from '@/features/transaction-c
 import { useTxDelete } from '@/features/transaction-delete'
 import type { UiAction } from '@/shared/ui/context-menu'
 import { openQuickAdd } from '@/shared/lib/quick-add'
-import { similarLocation } from '@/shared/lib/transactions'
+import { similarLocation, txMeta } from '@/shared/lib/transactions'
 import { openTxDetails } from '@/shared/lib/tx-details'
 
 import { useCopyAmountAction } from '@/shared/ui/row-menu'
@@ -69,7 +69,15 @@ export function useTxRowMenu(options: TxRowMenuOptions = {}): (tx: Transaction) 
       },
       { id: 'link', label: t('tx.menu.linkWith'), icon: Link, hidden: !options.pick, run: () => options.pick?.(tx) },
       ...chainActions(tx),
-      { id: 'delete', label: t('tx.menu.delete'), icon: Trash2, destructive: true, run: () => remove.mutate(tx) },
+      {
+        id: 'delete',
+        label: t('tx.menu.delete'),
+        icon: Trash2,
+        destructive: true,
+        // A transfer of an income's distribution goes only through «Изменить раскладку» (spec B8).
+        disabled: txMeta(tx).income_ref ? t('distribution.error.linkedToIncome') : false,
+        run: () => remove.mutate(tx),
+      },
     ]
   }
 }

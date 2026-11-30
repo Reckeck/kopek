@@ -1,4 +1,5 @@
 import { expect, test } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 /**
  * What the module shows once an address is followed, on the mock: the address card and its network-settings
@@ -9,7 +10,7 @@ const ADDRESS = '0x52908400098527886E0F7030069857D2E4169EE7'
 
 async function follow(app: { page: { eval<T>(code: string): Promise<T> } }) {
   await app.page.eval(
-    `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+    `${URL_OF}
      const { call } = await import(urlOf('shared/api/ipc.ts'))
      const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
      const known = await call('crypto_list_accounts')

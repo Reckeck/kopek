@@ -15,6 +15,7 @@ import { useTxTitle } from '../../lib/tx-title'
 import { TxOriginBadge } from '../tx-origin-badge'
 import TransactionRowAmounts from './TransactionRowAmounts.vue'
 import TransactionRowLine from './TransactionRowLine.vue'
+import LinkedIncomeBadge from './LinkedIncomeBadge.vue'
 import { TX_TAG_CLASS } from './transaction-row.constants'
 import type { TransactionRowProps } from './transaction-row.types'
 
@@ -86,6 +87,7 @@ const line = computed((): RowLinePart[] => {
         <Badge v-if="forMonth" variant="secondary" :class="TX_TAG_CLASS" data-tx-for-month>
           {{ t('tx.forMonth', { month: forMonth }) }}
         </Badge>
+        <LinkedIncomeBadge v-if="meta.income_ref" :tx="props.tx" />
         <TxOriginBadge :tx="props.tx" />
       </div>
       <TransactionRowLine :parts="line" :linked="false" :phone="false" />

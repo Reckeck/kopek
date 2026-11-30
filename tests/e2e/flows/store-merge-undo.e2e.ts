@@ -1,9 +1,10 @@
 import { expect, test } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 const RUB = `{ symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }`
 /** The demo's own module (the one the mock writes to), «Карта RUB» and its bank «Тинькофф». */
-const DEMO = `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+const DEMO = `${URL_OF}
   const { mockStores, mockTransactions } = await import(urlOf('shared/api/mock/demo.ts'));`
 const IDS = `${DEMO}
   const card = mockStores.find((store) => store.name === 'Карта RUB')

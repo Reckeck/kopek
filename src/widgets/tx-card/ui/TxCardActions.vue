@@ -6,6 +6,7 @@ import { Trash2 } from 'lucide-vue-next'
 import { runTxEdit, txEditPlan, txRepeatRequest } from '@/features/transaction-create'
 import { useTxDelete } from '@/features/transaction-delete'
 import { openQuickAdd } from '@/shared/lib/quick-add'
+import { txMeta } from '@/shared/lib/transactions'
 import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
 
@@ -22,6 +23,8 @@ const { t } = useI18n()
 const edit = computed(() => txEditPlan(props.tx))
 const repeat = computed(() => txRepeatRequest(props.tx))
 const remove = useTxDelete(() => emit('close'))
+/** A transfer of an income's distribution (B8): deleted only through «Изменить раскладку» of its income. */
+const linked = computed(() => Boolean(txMeta(props.tx).income_ref))
 
 /** The form takes the card's place (Q125): the card closes first, never staying on top of «Новая операция». */
 function startEdit() {
@@ -48,10 +51,11 @@ const OUTLINE = 'border-border-strong bg-card'
       <Button variant="outline" :class="[BUTTON, OUTLINE]" :disabled="!repeat" data-tx-card-repeat @click="startRepeat">
         {{ t('txCard.repeat') }}
       </Button>
-      <Button variant="destructive" :class="BUTTON" :loading="remove.isPending.value" data-tx-card-delete @click="remove.mutate(props.tx)">
+      <Button variant="destructive" :class="BUTTON" :loading="remove.isPending.value" :disabled="linked" data-tx-card-delete @click="remove.mutate(props.tx)">
         <Trash2 />{{ t('actions.delete') }}
       </Button>
     </ButtonRow>
+    <p v-if="linked" class="text-xs text-muted-foreground" data-tx-card-linked>{{ t('distribution.error.linkedToIncome') }}</p>
     <p v-if="edit.type === 'blocked'" class="text-xs text-muted-foreground" data-tx-card-no-edit>{{ t(edit.reason) }}</p>
   </div>
 </template>

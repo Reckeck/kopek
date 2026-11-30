@@ -38,7 +38,12 @@ defineSlots<{
   /** «За что» of an income or an expense, the line under the date (spec redesign-b B3). */
   period(props: { invalid: boolean }): unknown
 }>()
-const props = defineProps<{ errors: Partial<Record<QuickField, FieldError | undefined>>; asset?: AssetRef | null }>()
+const props = defineProps<{
+  errors: Partial<Record<QuickField, FieldError | undefined>>
+  asset?: AssetRef | null
+  /** A part of an income's distribution (spec redesign-b B8): the sum, the kind and the accounts are not edited here. */
+  linked?: boolean
+}>()
 const form = defineModel<QuickFormState>('form', { required: true })
 const payee = defineModel<string>('payee', { default: '' })
 const { t } = useI18n()
@@ -86,6 +91,8 @@ const moment = computed({
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-2" data-quick-edit>
     <FormField :error="props.errors.amount ?? undefined">
+      <p v-if="props.linked" id="quick-linked" class="text-sm text-muted-foreground" data-quick-linked>{{ t('distribution.error.linkedToIncome') }}</p>
+      <fieldset :disabled="props.linked" class="contents" aria-describedby="quick-linked">
       <MoneyInput
         id="quick-amount"
         v-model:amount="form.amount"
@@ -98,8 +105,10 @@ const moment = computed({
         :aria-label="t('form.sum')"
         data-quick-amount
       />
+      </fieldset>
     </FormField>
     <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border">
+      <fieldset :disabled="props.linked" class="grid min-w-0 grid-cols-[minmax(0,1fr)] divide-y divide-border" aria-describedby="quick-linked">
       <KindRow v-model="kind" />
       <template v-if="transfer">
         <TransferSideField id="quick-store" v-model:form="form" side="from" variant="row" :label="t('quickAdd.from')" :error="props.errors.storeId ?? undefined">
@@ -109,7 +118,8 @@ const moment = computed({
           <template #contact="scope"><slot name="contact" side="to" v-bind="scope" /></template>
         </TransferSideField>
       </template>
-      <FormField v-else :error="props.errors.storeId ?? undefined" class="gap-0">
+      </fieldset>
+      <FormField v-if="!transfer" :error="props.errors.storeId ?? undefined" class="gap-0">
         <AccountRefPicker
           id="quick-store"
           v-model="form.storeId"
@@ -136,7 +146,7 @@ const moment = computed({
       <FormField :error="props.errors.timestamp ?? undefined" class="gap-0">
         <DateTimePicker id="quick-date" v-model="moment" mode="datetime" required :row-label="t('quickAdd.dateRow')" :invalid="Boolean(props.errors.timestamp)" />
       </FormField>
-      <FormField v-if="hasPeriod(form.kind)" :error="props.errors.period ?? undefined" class="gap-0">
+      <FormField v-if="hasPeriod(form.kind)" :error="props.errors.period ?? props.errors.spread ?? undefined" class="gap-0">
         <slot name="period" :invalid="Boolean(props.errors.period)" />
       </FormField>
       <TextRow id="quick-note" v-model="form.note" :label="t('quickAdd.note')" :placeholder="t('quickAdd.notePlaceholder')" />

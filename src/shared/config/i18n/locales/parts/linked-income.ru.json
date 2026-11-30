@@ -1,0 +1,9 @@
+{
+  "linkedIncome.label": "из дохода «{what}» {period}",
+  "whatsNew.linkedIncome.title": "Связанные переводы",
+  "whatsNew.linkedIncome.row": "Перевод из раскладки дохода подписан: «из дохода «Зарплата» за окт» — в списке операций и на странице счёта, куда пришли деньги.",
+  "whatsNew.linkedIncome.group": "В списке операций переводы раскладки свёрнуты под своим доходом: «разложено на N» раскрывает их.",
+  "tour.transactions.linkedIncome.title": "Откуда деньги",
+  "tour.transactions.linkedIncome.body": "Метка «из дохода «Зарплата» за окт» — перевод из раскладки дохода. Менять его можно только через «Изменить раскладку» у дохода.",
+  "linkedIncome.plain": "из дохода {period}"
+}

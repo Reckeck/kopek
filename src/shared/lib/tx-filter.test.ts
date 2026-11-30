@@ -35,3 +35,16 @@ describe('tx filter asset', () => {
     expect(txFilterFromQuery({})).toBeNull()
   })
 })
+
+describe('tx filter «За период»', () => {
+  it('round-trips the period span next to the money dates', () => {
+    const filter = emptyTxFilter({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      period: { from: '2026-10-01', to: '2026-10-31' },
+    })
+    expect(txFilterToQuery(filter)).toMatchObject({ pfrom: '2026-10-01', pto: '2026-10-31', from: '2026-11-01' })
+    expect(txFilterFromQuery(txFilterToQuery(filter))).toEqual(filter)
+    expect(activeFilterCount(filter)).toBe(2)
+  })
+})

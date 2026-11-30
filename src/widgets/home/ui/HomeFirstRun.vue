@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw, useRouter } from 'vue-router'
 import { Check, Plus } from 'lucide-vue-next'
 
+import { useSandboxOpen } from '@/features/sandbox-open'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -12,11 +13,13 @@ import type { HomeData } from '../model/use-home'
 
 /**
  * Boards 398893 / 1047105: an empty Home is not empty but four steps. The hero says what it waits for; the vault
- * exists already, an account, the first operation and the limits follow, each row leads to its step.
+ * exists already, an account, the first operation and the limits follow, each row leads to its step. «Посмотреть на
+ * примере» opens the sandbox: a demo vault to look around in, the real one closed meanwhile (spec A, 04 Home).
  */
 const props = defineProps<{ home: HomeData }>()
 const { t } = useI18n()
 const router = useRouter()
+const sandbox = useSandboxOpen()
 
 interface Step {
   key: 'vault' | 'account' | 'operation' | 'limits'
@@ -70,6 +73,18 @@ const doneCount = computed(() => steps.value.filter((step) => step.done).length)
       <Button v-if="!steps[1]?.done" size="lg" class="h-11 w-full" @click="router.push({ name: 'money-wealth' })">
         <Plus class="size-5" aria-hidden="true" />{{ t('homeScreen.firstRun.addAccount') }}
       </Button>
+      <Button
+        variant="outline"
+        size="lg"
+        class="h-11 w-full"
+        :loading="sandbox.isPending.value"
+        data-home-sandbox
+        data-tour="home-sandbox"
+        @click="sandbox.mutate()"
+      >
+        {{ t('homeLayout.sandbox') }}
+      </Button>
+      <p class="text-center text-xs text-muted-foreground">{{ t('homeLayout.sandboxHint') }}</p>
     </div>
   </div>
 </template>

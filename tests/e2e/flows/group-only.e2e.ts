@@ -1,10 +1,11 @@
 import { afterEach } from 'vitest'
 
 import { connect, expect, test, type App } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 const RUB = `{ symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }`
 /** The quick-add module the app runs: after a hot update its URL carries a `?t=`, and a plain import would get a twin. */
-const QUICK = `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+const QUICK = `${URL_OF}
   const quick = await import(urlOf('shared/lib/quick-add.ts'));`
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 

@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarRange, ChevronRight, X } from 'lucide-vue-next'
 
-import { monthPeriod, periodLabel, spansMonths, wholeMonthHint } from '@/entities/operation-period'
+import { monthPeriod, periodLabel } from '@/entities/operation-period'
 import { AdaptivePanel } from '@/shared/ui/adaptive-panel'
 import { Button } from '@/shared/ui/button'
 
@@ -14,7 +14,8 @@ import PeriodPresets from './PeriodPresets.vue'
  * «За что» of an income or an expense (boards «Income — Phone», «Period picker — Phone»): a chip next to the money
  * date — «Период» while empty, else «за окт» / «за 16–31 окт» — that opens the picker (a sheet on a phone, a popover
  * on a desktop); «×» removes the period. `row` is the line of «Изменить операцию». Any pick or removal marks the period
- * as the user's own (`own`), so no category rule overwrites it. A period over several months adds the B7 hint line.
+ * as the user's own (`own`), so no category rule overwrites it. The B7 hint of a multi-month period is the spread's
+ * (`SpreadField` of `features/period-spread`).
  */
 const props = defineProps<{ moneyDate: string; invalid?: boolean; row?: boolean; rowClass?: string }>()
 const period = defineModel<OpPeriod | null>('period', { required: true })
@@ -83,7 +84,4 @@ function pick(next: OpPeriod | null) {
       <X aria-hidden="true" />
     </Button>
   </div>
-  <p v-if="!props.row && spansMonths(period)" class="basis-full text-xs text-muted-foreground" data-period-hint>
-    {{ wholeMonthHint(props.moneyDate, t) }}
-  </p>
 </template>

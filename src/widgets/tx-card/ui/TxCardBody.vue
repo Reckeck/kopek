@@ -18,6 +18,8 @@ import TxCardActions from './TxCardActions.vue'
 import TxCardChain from './TxCardChain.vue'
 import TxCardOrigin from './TxCardOrigin.vue'
 import TxCardParts from './TxCardParts.vue'
+import TxCardPeriod from './TxCardPeriod.vue'
+import TxCardSplit from './TxCardSplit.vue'
 import TxCardRate from './TxCardRate.vue'
 
 /**
@@ -87,9 +89,11 @@ function openSimilar() {
       </div>
     </dl>
 
+    <TxCardPeriod :tx="props.tx" />
     <TxCardOrigin :tx="props.tx" />
     <TxCardRate :tx="props.tx" />
     <TxCardParts :tx="props.tx" />
+    <TxCardSplit :tx="props.tx" />
 
     <Button
       v-if="props.similarTo"

@@ -85,11 +85,19 @@ describe('«Изменить» and «Повторить» of an operation with a
     expect(txRepeatRequest(stored(october2))).not.toHaveProperty('period')
   })
 
-  it('the edit sends the form period, drops «really none» and a spread whose period moved', () => {
-    const spread: Spread = { mode: 'even', shares: [] }
+  it('the edit sends the form period and spread, drops «really none»; no stored spread comes back by itself', () => {
     const quarter: OpPeriod = { kind: 'quarter', start: '2026-10-01', end: '2026-12-31' }
+    const spread: Spread = {
+      mode: 'even',
+      shares: [
+        { month: '2026-10', amount: '40000' },
+        { month: '2026-11', amount: '40000' },
+        { month: '2026-12', amount: '40000' },
+      ],
+    }
     const base = stored(quarter, spread)
-    const kept = editedInput(quickFormToInput(salary({ period: quarter, periodOwn: true }), rub), base)
+    expect(txEditRequest(base)?.spread).toEqual(spread)
+    const kept = editedInput(quickFormToInput(salary({ period: quarter, periodOwn: true, spread }), rub), base)
     expect(kept.common.period).toEqual(quarter)
     expect(kept.common.spread).toEqual(spread)
     const moved = editedInput(quickFormToInput(salary({ period: october2, periodOwn: true }), rub), base)
@@ -97,5 +105,22 @@ describe('«Изменить» and «Повторить» of an operation with a
     const removed = editedInput(quickFormToInput(salary({ period: null, periodOwn: true }), rub), base)
     expect(removed.common.period).toBeUndefined()
     expect(removed.common.no_period_rule).toBeUndefined()
+  })
+
+  it('a one-month period never carries a spread; a manual spread that does not add up says so', () => {
+    const spread: Spread = { mode: 'manual', shares: [{ month: '2026-10', amount: '1' }] }
+    expect(quickFormToInput(salary({ period: october2, spread }), rub).common.spread).toBeUndefined()
+    const quarter: OpPeriod = { kind: 'quarter', start: '2026-10-01', end: '2026-12-31' }
+    const manual: Spread = {
+      mode: 'manual',
+      shares: [
+        { month: '2026-10', amount: '10000' },
+        { month: '2026-11', amount: '20000' },
+        { month: '2026-12', amount: '60000' },
+      ],
+    }
+    expect(quickErrors(salary({ period: quarter, spread: manual }), { asset: rub, toAsset: null }).spread).toMatch(
+      /^Доли не складываются в сумму: осталось разнести 30[\s,\u00a0]000[.,]00\u00a0(RUB|₽)$/,
+    )
   })
 })

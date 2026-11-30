@@ -16,6 +16,8 @@ import { useRegularGoal } from '../model/use-regular-goal'
 import GoalContactRow from './GoalContactRow.vue'
 import GoalRunInfo from './GoalRunInfo.vue'
 import GoalShell from './GoalShell.vue'
+import RegularDistribution from './RegularDistribution.vue'
+import RegularTemplatesLink from './RegularTemplatesLink.vue'
 import RegularTransferToRow from './RegularTransferToRow.vue'
 import RegularWhenField from './RegularWhenField.vue'
 
@@ -154,6 +156,15 @@ defineExpose({ remove: removeIt })
         :disabled="fields.mode === 'remind'"
       />
     </div>
+    <RegularDistribution
+      v-if="kind === 'topup'"
+      :automation="goal.automation.value"
+      :draft="goal.draft.value"
+      :name="goal.name.value"
+      :currency="goal.currency.value"
+      :link="goal.linkTemplate"
+    />
+    <RegularTemplatesLink v-if="kind === 'topup'" />
     <template v-if="goal.automation.value" #after>
       <GoalRunInfo :automation-id="goal.automation.value.id" />
     </template>

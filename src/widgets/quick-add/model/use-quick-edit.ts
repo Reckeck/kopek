@@ -5,7 +5,7 @@ import { type QuickFormState, editedInput, useQuickUpdate } from '@/features/tra
 import { call } from '@/shared/api/ipc'
 import { TX_PROPERTY_LINKS_KEY } from '@/shared/api/queries'
 import type { QuickAddRequest } from '@/shared/lib/quick-add'
-import { txId } from '@/shared/lib/transactions'
+import { txId, txMeta } from '@/shared/lib/transactions'
 import { txDetailsTx } from '@/shared/lib/tx-details'
 
 import type { QuickMore } from '../lib/quick-more'
@@ -21,6 +21,8 @@ export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, cl
   /** The property the edited operation is linked to, read on opening: «Отменить» links it back. */
   const baseProperty = ref<string | null>(null)
   const base = computed(() => request.value?.edit ?? null)
+  /** A transfer or move of an income's distribution (B8): its sum and accounts change only through «Изменить раскладку». */
+  const linked = computed(() => Boolean(base.value && txMeta(base.value).income_ref))
   /** Its wallets (or the parent of `ownMoney`) stay on offer in the pickers even when they hold sub-accounts now. */
   const keptWallets = computed(() =>
     [request.value?.storeId, request.value?.toStoreId].filter((id): id is string => Boolean(id)),
@@ -66,5 +68,16 @@ export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, cl
     update.mutate({ id: txId(tx), transaction: editedInput(input, tx), base: tx, baseProperty: baseProperty.value })
   }
 
-  return { base, keptWallets, start, stop, asset, toAsset, save, pending: update.isPending, error: update.error }
+  return {
+    base,
+    linked,
+    keptWallets,
+    start,
+    stop,
+    asset,
+    toAsset,
+    save,
+    pending: update.isPending,
+    error: update.error,
+  }
 }

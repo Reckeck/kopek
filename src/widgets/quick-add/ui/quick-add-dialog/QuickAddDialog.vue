@@ -17,6 +17,7 @@ import {
   isTwoWalletKind,
   QUICK_KEPT_WALLETS,
   quickWalletNodes,
+  templateSaveOf,
   txLinkedRequest,
   useQuickAsset,
   useQuickSave,
@@ -41,6 +42,8 @@ import { type QuickSaveMode, useQuickAddSeries } from '../../model/use-quick-add
 import { walletLeft } from '../../lib/overrun'
 import { useQuickOverrun } from '../../model/use-quick-overrun'
 import { usePeriodRefusal } from '../../model/use-period-refusal'
+import { useQuickSplit } from '../../model/use-quick-split'
+import { useQuickTitle } from '../../model/use-quick-title'
 import { useSimilarExchange } from '../../model/use-similar-exchange'
 import { MissingSummary, OverrunAlert, SaveFailedAlert, SimilarAlert } from '../quick-alerts'
 import { QuickAddFooter } from '../quick-add-footer'
@@ -49,6 +52,8 @@ import { QuickContactField } from '../quick-contact-field'
 import { QuickExchange } from '../quick-exchange'
 import { QuickMoreSheet, QuickNoteField } from '../quick-more'
 import { QuickPeriod } from '../quick-period'
+import { QuickAskSheet, QuickIncomeSplit } from '../quick-income-split'
+import { QuickTemplates } from '../quick-templates'
 import { QuickSideContactEditor, QuickSideContacts } from '../quick-side-contacts'
 
 /**
@@ -108,6 +113,7 @@ const series = useQuickAddSeries({
     form.value = nextInSeries(form.value)
     more.value = emptyQuickMore()
     check.reset()
+    split.reset()
     await nextTick()
     document.getElementById('quick-amount')?.focus()
   },
@@ -118,32 +124,22 @@ const series = useQuickAddSeries({
     check.reset()
   },
 })
-const save = useQuickSave((tx) => {
+const split = useQuickSplit(form, asset, open)
+const save = useQuickSave((tx, ask) => {
+  if (ask) split.ask(tx)
   rememberStore(form.value.storeId)
-  const { files, eventId } = more.value
-  const title = form.value.note
+  void attach(txId(tx), more.value.files)
+  if (form.value.kind === 'payment') void linkToEvent(txId(tx), more.value.eventId, form.value.note)
   series.saved(tx)
-  void attach(txId(tx), files)
-  if (form.value.kind === 'payment') void linkToEvent(txId(tx), eventId, title)
 })
 /** A save the core refused for the period or the distribution: said under «За что», not only in the alert. */
 const refused = usePeriodRefusal(() => save.error.value ?? edit.error.value, () => form.value.period)
 
-const title = computed(() =>
-  edit.base.value
-    ? t('quickAdd.editTitle')
-    : series.linkTo.value ? `${t('quickAdd.title')} · ${t('quickAdd.inChain')}`
-      : series.series.value ? `${t('quickAdd.title')} · ${t('quickAdd.inRow', { n: series.series.value + 1 })}` : t('quickAdd.title'),
-)
+const title = useQuickTitle({ editing: () => Boolean(edit.base.value), inChain: () => Boolean(series.linkTo.value), inRow: () => series.series.value })
 
 // Each opening starts fresh; the wallets arriving later still fill an empty wallet field. The closing sheet
 // keeps its title, messages and edit actions while it slides away: those are cleared once it is gone.
-useResetAfterClose(open, () => {
-  save.reset()
-  series.reset()
-  check.reset()
-  edit.stop()
-})
+useResetAfterClose(open, () => [save.reset(), series.reset(), check.reset(), edit.stop()])
 watch(
   open,
   (isOpen) => {
@@ -171,16 +167,15 @@ function write() {
   waitingForAsset.value = false
   const input = applyMore(quickFormToInput(form.value, asset.value as AssetRef, toAsset.value), more.value, asset.value as AssetRef, form.value, moreContext.value)
   if (edit.base.value) edit.save(input)
-  else save.mutate(input)
+  else save.mutate(split.payload(input) ?? templateSaveOf(form.value, input) ?? input)
 }
-watch(assetsReady, (ready) => {
-  if (ready && waitingForAsset.value) write()
-})
+watch(assetsReady, (ready) => ready && waitingForAsset.value && write())
 
 function submit(how: QuickSaveMode, event?: Event) {
   // An edit is one operation: Ctrl Enter saves it like Enter.
   series.intend(edit.base.value ? 'close' : how)
   check.submit(() => {
+    if (!edit.base.value && split.stop()) return
     if (assetsReady.value) write()
     else waitingForAsset.value = true
   }, event)
@@ -203,13 +198,13 @@ function submit(how: QuickSaveMode, event?: Event) {
       <div v-else class="grid grid-cols-[minmax(0,1fr)]" :class="phone ? 'gap-3' : 'gap-4'">
         <SaveFailedAlert v-if="save.isError.value && !refused" :error="save.error.value" @retry="submit('close')" />
         <MissingSummary :shown="missing && !phone" />
-        <QuickEditForm v-if="rows" v-model:form="form" v-model:payee="more.payee" :errors="shown" :asset="asset">
+        <QuickEditForm v-if="rows" v-model:form="form" v-model:payee="more.payee" :errors="shown" :asset="asset" :linked="edit.linked.value">
           <template #category="{ options, invalid }">
             <CategorySelect v-model="form.categories" multiple creatable :options="options" :invalid="invalid" :row-label="t('quickAdd.category')" />
           </template>
           <template #counterparty="{ label }"><QuickContactField id="quick-contact" v-model="form.contactId" :label="label" :placeholder="t('quickAdd.noContact')" /></template>
           <template #contact="side"><QuickSideContacts v-bind="side" /></template>
-          <template #period="{ invalid }"><QuickPeriod v-model:form="form" :invalid="invalid" row /></template>
+          <template #period="{ invalid }"><QuickPeriod v-model:form="form" :invalid="invalid" :asset="asset" row /></template>
           <template #more>
             <QuickMoreSheet v-model="more" row :kind="form.kind" :contact-side="contactSide" :context="moreContext" :fee-error="check.error('fee')" />
           </template>
@@ -223,7 +218,9 @@ function submit(how: QuickSaveMode, event?: Event) {
             <QuickExchange v-model:form="form" v-bind="side" />
             <SimilarAlert v-if="similar" :tx="similar" @opened="open = false" />
           </template>
-          <template #period="{ invalid }"><QuickPeriod v-model:form="form" :invalid="invalid" /></template>
+          <template #period="{ invalid }"><QuickPeriod v-model:form="form" :invalid="invalid" :asset="asset" /></template>
+          <template #templates><QuickTemplates v-model:form="form" /></template>
+          <template #split><QuickIncomeSplit :state="split" :store-id="form.storeId" :amount="form.amount" :currency="asset?.symbol ?? ''" /></template>
           <template #notice>
             <OverrunAlert v-if="overrun" :overrun="overrun" :left="left" :left-currency="asset?.symbol" />
           </template>
@@ -245,4 +242,5 @@ function submit(how: QuickSaveMode, event?: Event) {
       <QuickAddFooter v-else :kind="form.kind" :saving="save.isPending.value || waitingForAsset" :failed="save.isError.value" @next="submit('next')" @link="submit('link')" />
     </template>
   </Dialog>
+  <QuickAskSheet v-if="split.asked.value" v-bind="split.asked.value" @close="split.asked.value = null" />
 </template>

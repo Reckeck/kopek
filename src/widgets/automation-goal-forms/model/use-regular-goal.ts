@@ -130,7 +130,33 @@ export function useRegularGoal(
     remove.mutate({ id: stored.id, restore, name: name.value }, { onSuccess: done })
   }
 
-  return { view, fields, automation, currency, categoryChoices, name, autoName, save, submit, remove, removeIt }
+  /** The income as a draft: the live preview of «Куда раскладывать» (T89). */
+  const draft = computed(() => inputOf(automation.value)?.template ?? null)
+  /** «Куда раскладывать» made a template for this income: the stored repeat links it (B14, BQ11). */
+  async function linkTemplate(templateId: string) {
+    const stored = automation.value
+    const built = inputOf(stored)
+    if (!stored || !built) return
+    const input = restoreInput(fields.value, { ...stored, operation_template_id: templateId }, built, name.value)
+    await call<Automation>('update_automation', { input: { id: stored.id, automation: input } })
+    await queryClient.invalidateQueries({ queryKey: ['automations'] })
+  }
+
+  return {
+    view,
+    fields,
+    automation,
+    currency,
+    categoryChoices,
+    name,
+    autoName,
+    save,
+    submit,
+    remove,
+    removeIt,
+    draft,
+    linkTemplate,
+  }
 }
 
 function restoreInput(

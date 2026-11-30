@@ -10,10 +10,11 @@ import { switchOn, withSwitch } from '../../lib/filter-switches'
 import { FILTER_SWITCHES } from '../../transaction-filter.constants'
 import { FilterAmount, FilterCategory, FilterContact, FilterKinds } from '../filter-pickers'
 import { FilterSwitch } from '../filter-row'
+import FilterForPeriod from './FilterForPeriod.vue'
 import FilterPeriod from './FilterPeriod.vue'
 
 /**
- * What the filter dialog edits (board 06 «Фильтр»): the period chips, then lines with a divider —
+ * What the filter dialog edits (board 06 «Фильтр»): the period chips and «За период», then lines with a divider —
  * wallets, kinds, categories, people, amount (each opens its picker), then the on/off lines. The
  * board's lines come first; the flags it has no line for, and the page's `links`, follow in the same look.
  */
@@ -45,6 +46,7 @@ const amountMax = field('amount_max')
 <template>
   <div class="grid" data-filter-panel>
     <FilterPeriod v-model="draft" />
+    <FilterForPeriod v-model="draft" />
     <div class="grid divide-y divide-border">
       <StoreNodeSelect
         v-model:scope="scope"

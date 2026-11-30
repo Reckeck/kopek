@@ -54,5 +54,20 @@
   "whatsNew.opPeriod.picker": "The chip opens a choice: month, half, quarter, year, a custom range up to 366 days, or ready picks like «for last month».",
   "whatsNew.opPeriod.rule": "When a category has a default period, it is filled in by itself; × removes it.",
   "tour.quickAdd.period.title": "What for",
-  "tour.quickAdd.period.body": "The money date is when the money came or went. «What for» is the period it is for: a salary of 5 November for 16–31 October. Tap to choose, × to remove."
+  "tour.quickAdd.period.body": "The money date is when the money came or went. «What for» is the period it is for: a salary of 5 November for 16–31 October. Tap to choose, × to remove.",
+  "periodRule.label": "Default period",
+  "periodRule.none": "None",
+  "periodRule.custom": "Custom",
+  "periodRule.customHint": "A month, half, quarter or year — how many from the money date",
+  "periodRule.kind": "Count by",
+  "periodRule.offset": "How many from the money date",
+  "periodRule.halfLabel": "Which half",
+  "periodRule.halfSame": "The date's own",
+  "periodRule.half.first": "1st (1–15)",
+  "periodRule.half.second": "2nd (16–end)",
+  "periodRule.today": "Today this is: {period}",
+  "periodRule.noneHint": "An operation is for the month of its date; quick add lets you pick a period yourself.",
+  "periodRule.offsetPrev": "the previous one",
+  "periodRule.offsetSame": "the money date's own",
+  "periodRule.offsetNext": "the next one"
 }

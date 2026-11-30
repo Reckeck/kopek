@@ -8,6 +8,9 @@ export interface CategoryDraft {
   essential: boolean | null
   /** Only an income category stores it; `null` keeps what it has. */
   passive: boolean | null
+  /** «Период по умолчанию»: a new rule; with `clear_period_rule` it is taken off (never both). */
+  period_rule?: PeriodRule
+  clear_period_rule?: boolean
 }
 
 /** The dialog's fields. */

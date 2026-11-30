@@ -180,7 +180,8 @@ test('Q114: a rule on the 21st backdated from the 1st of last month asks for eac
   }
   expect(await booked(app, id)).toEqual(days.map((day) => [day, '99', 'internet', 'Карта RUB']))
 
-  await app.at('/transactions', { width: 1280 })
+  // Date-proof: the list opens on the booked days, not on the current month (on the 1st it holds none of them).
+  await app.at(`/transactions?from=${days[0]}&to=${days.at(-1)}`, { width: 1280 })
   await app.waitFor(
     `return document.body.textContent.includes('Интернет') && document.body.textContent.includes('99')`,
     'the expenses',

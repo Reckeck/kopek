@@ -1,4 +1,5 @@
 import { expect, test } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 const ROUTE = `return document.querySelector('#app')?.__vue_app__?.config.globalProperties.$route`
 const ROW = (kind: string) => `[data-home-card="upcoming"] [data-upcoming-kind="${kind}"]`
@@ -6,7 +7,7 @@ const ROW = (kind: string) => `[data-home-card="upcoming"] [data-upcoming-kind="
 /** Its own reminder due tomorrow: the demo one may be gone (another file deletes a reminder in the same mock). */
 async function addReminder(app: { page: { eval: (code: string) => Promise<unknown> } }) {
   await app.page.eval(`
-    const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+    ${URL_OF}
     const { call } = await import(urlOf('shared/api/ipc.ts'))
     const due = new Date(Date.now() + 86_400_000).toISOString()
     await call('create_reminder', { input: { text: 'e2e upcoming reminder', due_at: due } })

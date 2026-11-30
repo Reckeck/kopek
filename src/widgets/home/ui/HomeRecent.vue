@@ -22,7 +22,7 @@ const items = computed(() => query.value.data.value?.items ?? [])
 </script>
 
 <template>
-  <Card flush class="overflow-hidden" data-home-card="recent">
+  <Card flush class="overflow-hidden" data-home-card="recent" data-tour="home-changes">
     <HomeCardHeader :title="t('homeScreen.recent.title')" :link="t('homeScreen.links.all')" :to="{ name: 'transactions' }" />
     <SectionState
       compact

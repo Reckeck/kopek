@@ -6,14 +6,19 @@ const IPC = `const { call } = await import('/src/shared/api/ipc.ts');`
 
 test('Q101: a past day with spending lists its operations in the day panel', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/transactions?view=calendar', { width: 1280 })
+  // Date-proof: yesterday's month, so on the 1st the calendar shows the month that has past days.
+  const monthKey = await app.page.eval<string>(
+    `const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+     return yesterday.getFullYear() + '-' + String(yesterday.getMonth() + 1).padStart(2, '0')`,
+  )
+  await app.at(`/transactions?view=calendar&month=${monthKey}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-calendar-cell]') !== null`, 'the calendar')
 
   const mismatches = await app.page.eval<string[]>(
     `${IPC} const { emptyTxFilter } = await import('/src/shared/lib/tx-filter.ts');
      const today = new Date(); const pad = (value) => String(value).padStart(2, '0');
      const todayKey = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
-     const month = await call('get_calendar', { month: todayKey.slice(0, 7) });
+     const month = await call('get_calendar', { month: '${monthKey}' });
      const out = [];
      for (const day of month.days.filter((entry) => entry.date <= todayKey && Number(entry.spent) > 0)) {
        const rows = await call('list_transactions', { filter: emptyTxFilter({ from: day.date, to: day.date }) });
@@ -26,7 +31,7 @@ test('Q101: a past day with spending lists its operations in the day panel', asy
   const day = await app.page.eval<string>(
     `${IPC} const today = new Date(); const pad = (value) => String(value).padStart(2, '0');
      const todayKey = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
-     const month = await call('get_calendar', { month: todayKey.slice(0, 7) });
+     const month = await call('get_calendar', { month: '${monthKey}' });
      return month.days.filter((entry) => entry.date < todayKey && Number(entry.spent) > 0).at(-1)?.date ?? ''`,
   )
   expect(day).not.toBe('')

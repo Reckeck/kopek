@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { dayPeriodLabel, filterMonths, isDayPeriod, monthsFilter } from './filter-period'
+import {
+  dayPeriodLabel,
+  filterMonths,
+  forPeriodFilter,
+  forPeriodMonths,
+  isDayPeriod,
+  monthsFilter,
+} from './filter-period'
 
 const now = new Date(2026, 10, 18)
 
@@ -22,5 +29,15 @@ describe('filter period', () => {
     expect(isDayPeriod({ from: '2026-11-01', to: '2026-11-12' })).toBe(true)
     expect(dayPeriodLabel({ from: '2026-03-12', to: '2026-06-04' }, 'ru')).toBe('12 мар – 4 июн')
     expect(dayPeriodLabel({ from: '2026-03-01', to: '2026-03-31' }, 'ru')).toBe('')
+  })
+
+  it('turns «За период» months into the span the core takes, «All time» into none', () => {
+    expect(forPeriodFilter({ from: '2026-10', to: '2026-10' }, now)).toEqual({ from: '2026-10-01', to: '2026-10-31' })
+    expect(forPeriodFilter(filterMonths({ from: null, to: null }, now), now)).toBeNull()
+    expect(forPeriodMonths({ period: { from: '2026-10-01', to: '2026-11-30' } })).toEqual({
+      from: '2026-10',
+      to: '2026-11',
+    })
+    expect(forPeriodMonths({ period: null })).toBeNull()
   })
 })

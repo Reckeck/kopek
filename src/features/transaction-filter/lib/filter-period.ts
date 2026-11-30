@@ -30,3 +30,15 @@ export function dayPeriodLabel(filter: Pick<TxFilter, 'from' | 'to'>, locale: st
   if (!isDayPeriod(filter) || !filter.from) return ''
   return formatDateRange({ start: filter.from, end: filter.to }, locale)
 }
+
+/** «За период» (`TxFilter.period`, spec redesign-b): its months, or `null` when the filter has none. */
+export function forPeriodMonths(filter: Pick<TxFilter, 'period'>): MonthRange | null {
+  const span = filter.period
+  return span ? { from: span.from.slice(0, 7), to: span.to.slice(0, 7) } : null
+}
+
+/** Months back to the period span the core takes (`{ from, to }` days); «All time» drops it. */
+export function forPeriodFilter(range: MonthRange, now = new Date()): PeriodFilter | null {
+  const days = monthsFilter(range, now)
+  return days.from && days.to ? { from: days.from, to: days.to } : null
+}

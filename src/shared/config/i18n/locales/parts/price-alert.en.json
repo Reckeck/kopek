@@ -4,5 +4,8 @@
   "alert.onceChip": "Once",
   "alert.everyChip": "Every time",
   "alert.repeat": "Repeat",
-  "alert.level": "Price level"
+  "alert.level": "Price level",
+  "alert.keys": "Type the sum: digits and + − × ÷ · Enter saves · Tab moves on · Esc closes",
+  "whatsNew.priceAlertDialog.title": "Price alert",
+  "whatsNew.priceAlertDialog.currency": "A new price alert is in the base currency and named by the coin: «BTC price alert»; the button says «Create»."
 }

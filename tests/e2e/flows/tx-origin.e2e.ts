@@ -1,9 +1,10 @@
 import { expect, test } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 const recentAuto = '[data-home-card="recent"] [data-tx-auto]'
 
 /** The salary automation books today's payout, as the scheduler would: it becomes the newest operation. */
-const paySalary = `const urlOf = (name) => performance.getEntriesByType('resource').map((entry) => entry.name).reverse().find((url) => url.includes(name)) ?? '/src/' + name
+const paySalary = `${URL_OF}
   const { call } = await import(urlOf('shared/api/ipc.ts'))
   const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
   const salary = (await call('list_automations')).find((entry) => entry.name === 'Зарплата')

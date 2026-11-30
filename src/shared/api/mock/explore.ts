@@ -69,6 +69,14 @@ function isUnpriced(tx: Transaction): boolean {
   return txLegs(tx).some((leg) => leg.role === 'principal' && !(Number(leg.price_usd) || priceOf(leg.asset.symbol)))
 }
 
+/** Like `intersects_period` of the core: the period the operation is for (none: the month of its day) meets `span`. */
+function intersectsPeriod(period: OpPeriod | undefined, day: string, span: PeriodFilter): boolean {
+  const month = day.slice(0, 7)
+  const start = period?.start ?? `${month}-01`
+  const end = period?.end ?? `${month}-31`
+  return start <= span.to && end >= span.from
+}
+
 function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
   const ids = filter.scope.store_ids.length
     ? new Set(filter.scope.store_ids.flatMap((id) => ctx.scope(id, filter.scope.include_children)))
@@ -106,6 +114,7 @@ function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
     const day = localDay(txMeta(tx).timestamp)
     if (filter.from && day < filter.from) return false
     if (filter.to && day > filter.to) return false
+    if (filter.period && !intersectsPeriod(txMeta(tx).period, day, filter.period)) return false
     if (filter.hide_internal && isInternal(tx, ctx.tree)) return false
     // The category or one of its subcategories; `category_exact` — only the category itself (spec «Subcategories»).
     const exact = filter.category_exact ?? false

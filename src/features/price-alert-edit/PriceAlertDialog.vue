@@ -17,6 +17,8 @@ import { decimalMark } from '@/shared/lib/decimal-mark'
 import { formatPct } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { PLANNING_KEYS } from '@/shared/lib/planning'
+import { tickerRef } from '@/shared/lib/asset-ref'
+import { useSettingsStore } from '@/shared/store/settings'
 
 import type { PriceAlertDialogProps } from './price-alert-edit.types'
 import { alertInputOf, alertInputOfFields, fieldsOfAlert, type AlertFields } from './lib/alert-fields'
@@ -24,8 +26,9 @@ import { targetDelta } from './lib/target-delta'
 import { useCurrentPrice } from './model/use-current-price'
 
 /**
- * «Оповещение о цене BTC» (phone 383287): above / below, the level as a big amount with its currency and, on a phone,
- * the calculator keypad; today's price and the distance to the level under it; «Один раз / Каждый раз» chips.
+ * «Оповещение о цене BTC» (phone 383287, desktop «asset price alert»): above / below, the level as a big amount in the
+ * base currency (an edited alert keeps its own) and, on a phone, the calculator keypad, on a desktop the keys line;
+ * today's price and the distance to the level under it; «Один раз / Каждый раз» chips.
  * The asset field shows only while the asset is not known (a new alert opened from Automations).
  */
 const props = withDefaults(defineProps<PriceAlertDialogProps>(), { alert: null, storeId: null, preset: null })
@@ -33,6 +36,7 @@ const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
+const settings = useSettingsStore()
 
 const CONDITIONS: AlertCondition[] = ['above', 'below']
 const REPEATS = [
@@ -49,6 +53,9 @@ const condition = ref<AlertCondition>('above')
 const price = ref('')
 const currency = ref('usd')
 const once = ref(true)
+
+/** The preset ticker being resolved to a full asset; a save waits for it. */
+let resolving: Promise<void> = Promise.resolve()
 
 /** Writes fields into the form; `Refresh` and opening both go through it. */
 function load(fields: AlertFields) {
@@ -73,9 +80,20 @@ watch(open, async (isOpen) => {
   load(
     props.alert
       ? fieldsOfAlert(props.alert)
-      : { asset: null, condition: preset?.condition ?? 'above', price: preset?.price ?? '', currency: 'usd', once: true },
+      : {
+          asset: null,
+          condition: preset?.condition ?? 'above',
+          price: preset?.price ?? '',
+          currency: settings.baseCurrency.toLowerCase(),
+          once: true,
+        },
   )
-  if (preset) asset.value = await resolveTicker(preset.symbol)
+  if (!preset) return
+  // The ticker stands at once (the title, a valid form); a save waits for the search to make it a full asset.
+  asset.value = tickerRef(preset.symbol)
+  resolving = resolveTicker(preset.symbol).then((found) => {
+    if (open.value) asset.value = found
+  })
 }, { immediate: true })
 
 /** The alert as the sync keeps it now (`['price-alerts']` is re-read after `vault-synced`); the prop may be a stale copy. */
@@ -113,7 +131,8 @@ const form = useFormValidation(
 )
 
 const save = useMutation({
-  mutationFn: () => {
+  mutationFn: async () => {
+    await resolving
     // Switched off from `Mine`; the dialog keeps it as it was.
     const input = alertInputOfFields(currentFields(), {
       active: props.alert?.active ?? true,
@@ -159,8 +178,8 @@ const save = useMutation({
           v-model:amount="price"
           v-model:currency="currency"
           keypad
+          fixed
           :size="phone ? 'hero' : 'box'"
-          :kinds="['fiat', 'crypto']"
           :invalid="Boolean(form.error('price'))"
           :aria-label="t('alert.level')"
           :class="phone && '[&_input]:text-hero [&_input]:text-center'"
@@ -195,9 +214,12 @@ const save = useMutation({
         @backspace="pad?.press({ kind: 'backspace' })"
         @operator="pad?.press({ kind: 'operator', value: $event })"
       />
+      <p v-else class="text-xs text-muted-foreground" data-alert-keys>{{ t('alert.keys') }}</p>
     </form>
     <template #footer>
-      <Button class="max-md:h-11 flex-1" form="price-alert-form" type="submit" :disabled="save.isPending.value">{{ t('actions.save') }}</Button>
+      <Button class="max-md:h-11 flex-1" form="price-alert-form" type="submit" :disabled="save.isPending.value" data-alert-save>
+        {{ t(props.alert ? 'actions.save' : 'actions.create') }}
+      </Button>
     </template>
   </Dialog>
 </template>
