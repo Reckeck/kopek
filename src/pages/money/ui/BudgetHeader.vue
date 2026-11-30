@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-vue-next'
 
+import { BasisSwitch } from '@/features/basis-switch'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
 import { MonthPicker } from '@/shared/ui/month-picker'
@@ -16,7 +17,8 @@ import type { BudgetMonth } from '../model/use-budget-month'
  * The head of the one Budget page (owner, 27.11, Q36; it replaced the «Месяц / План» switch): the month — ‹ › step a
  * month, the title opens the month grid; only the running month and the ones before it exist — and «Настроить бюджет»
  * (`settings`), which opens what the plan does beyond the page. Under it the ways on (owner option A, Q9):
- * «Регулярные · Категории · Инструменты». A closed month says it only reads.
+ * «Регулярные · Категории · Инструменты», then the reading switch «По периоду / По дате денег» (B12). A closed month
+ * says it only reads.
  */
 const props = defineProps<{ shown: BudgetMonth }>()
 const emit = defineEmits<{ settings: [] }>()
@@ -87,6 +89,7 @@ const LINKS = [
         </Button>
       </template>
     </nav>
+    <BasisSwitch />
     <p v-if="!props.shown.isCurrent.value" class="text-sm text-muted-foreground" data-budget-past>{{ t('budgetOne.pastNote') }}</p>
   </div>
 </template>

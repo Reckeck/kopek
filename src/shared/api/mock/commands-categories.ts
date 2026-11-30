@@ -149,6 +149,7 @@ export const categoryCommands: MockCommands = {
       essential: null,
       passive: null,
       parent: input.parent || undefined,
+      period_rule: input.period_rule ?? undefined,
     }
     mockCategories.push(category)
     return resolve(category)
@@ -164,6 +165,11 @@ export const categoryCommands: MockCommands = {
     for (const child of childrenOf(category.key)) child.group = input.group
     if (input.essential !== null && input.essential !== undefined) category.essential = input.essential
     if (input.passive !== null && input.passive !== undefined) category.passive = input.passive
+    // The core keeps the stored rule when none is given, and refuses a rule with `clear_period_rule`.
+    if (input.period_rule && input.clear_period_rule)
+      throw treeError('INVALID_INPUT', 'period_rule and clear_period_rule together')
+    if (input.period_rule) category.period_rule = input.period_rule
+    if (input.clear_period_rule) delete category.period_rule
     return resolve(category)
   },
   set_category_look: ({ body }) => {

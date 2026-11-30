@@ -63,10 +63,14 @@ import { WHATS_NEW_BUDGET_NO_LIMITS } from './whats-new.budget-no-limits.ts'
 import { WHATS_NEW_QUICK_SIMILAR } from './whats-new.quick-similar.ts'
 import { WHATS_NEW_BOOK_SKIPPED } from './whats-new.book-skipped.ts'
 import { WHATS_NEW_EXCHANGE_SPLIT } from './whats-new.exchange-split.ts'
+import { WHATS_NEW_REPORT_BASIS } from './whats-new.report-basis.ts'
+import { WHATS_NEW_OP_PERIOD } from './whats-new.op-period.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_OP_PERIOD,
+  ...WHATS_NEW_REPORT_BASIS,
   ...WHATS_NEW_ARCHIVED_SUBACCOUNTS,
   ...WHATS_NEW_EXCHANGE_SPLIT,
   ...WHATS_NEW_BOOK_SKIPPED,

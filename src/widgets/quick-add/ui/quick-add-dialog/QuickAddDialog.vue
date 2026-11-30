@@ -25,12 +25,11 @@ import { CategorySelect } from '@/entities/category'
 import { toLocalInput } from '@/shared/lib/datetime'
 import { useFormValidation } from '@/shared/lib/form'
 import { useResetAfterClose } from '@/shared/lib/close-reset'
+import { txId } from '@/shared/lib/transactions'
 import { quickAddRequest } from '@/shared/lib/quick-add'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
-
-import { txId } from '@/shared/lib/transactions'
 
 import { rememberStore, startForm, startMore } from '../../lib/quick-add-start'
 import { applyMore, emptyQuickMore, moreError, quickContactSide } from '../../lib/quick-more'
@@ -41,6 +40,7 @@ import { useMoreContext } from '../../model/use-more-context'
 import { type QuickSaveMode, useQuickAddSeries } from '../../model/use-quick-add-series'
 import { walletLeft } from '../../lib/overrun'
 import { useQuickOverrun } from '../../model/use-quick-overrun'
+import { usePeriodRefusal } from '../../model/use-period-refusal'
 import { useSimilarExchange } from '../../model/use-similar-exchange'
 import { MissingSummary, OverrunAlert, SaveFailedAlert, SimilarAlert } from '../quick-alerts'
 import { QuickAddFooter } from '../quick-add-footer'
@@ -48,6 +48,7 @@ import { QuickEditActions } from '../quick-edit-actions'
 import { QuickContactField } from '../quick-contact-field'
 import { QuickExchange } from '../quick-exchange'
 import { QuickMoreSheet, QuickNoteField } from '../quick-more'
+import { QuickPeriod } from '../quick-period'
 import { QuickSideContactEditor, QuickSideContacts } from '../quick-side-contacts'
 
 /**
@@ -78,21 +79,17 @@ const attach = useAttachPending()
 const linkToEvent = useLinkToEvent()
 const contactSide = computed(() => quickContactSide(form.value))
 const moreContext = useMoreContext(() => [form.value.storeId, form.value.toStoreId])
-const overruns = useQuickOverrun(() => ({
-  kind: form.value.kind,
-  categories: form.value.categories,
-  storeId: form.value.storeId,
-  amount: form.value.amount,
-  currency: asset.value?.symbol ?? '',
-}))
+const overruns = useQuickOverrun(() => ({ kind: form.value.kind, categories: form.value.categories, storeId: form.value.storeId,
+  amount: form.value.amount, currency: asset.value?.symbol ?? '' }))
 
 /** Q124: the day already has an exchange like this one (a «Повторить» saved as new instead of an edit). */
 const similar = useSimilarExchange(() => ({ ...form.value, exchange: form.value.kind === 'convert', toSymbol: toAsset.value?.symbol ?? '',
   exceptId: edit.base.value ? txId(edit.base.value) : null }))
 /** The messages under the fields: only after a save was tried (rule 13). */
-const shown = computed(() =>
-  Object.fromEntries(Object.keys(check.errors.value).map((field) => [field, check.error(field as QuickField)])),
-)
+const shown = computed(() => ({
+  ...Object.fromEntries(Object.keys(check.errors.value).map((field) => [field, check.error(field as QuickField)])),
+  period: check.error('period') ?? refused.value,
+}))
 /** One line (board 466320): the category's own limit before the total or a wallets' one. */
 const overrun = computed(() => overruns.value.find((item) => item.category) ?? overruns.value[0])
 /** What stays on the wallet after the expense, for the limit line (board 466320). */
@@ -129,6 +126,8 @@ const save = useQuickSave((tx) => {
   void attach(txId(tx), files)
   if (form.value.kind === 'payment') void linkToEvent(txId(tx), eventId, title)
 })
+/** A save the core refused for the period or the distribution: said under «За что», not only in the alert. */
+const refused = usePeriodRefusal(() => save.error.value ?? edit.error.value, () => form.value.period)
 
 const title = computed(() =>
   edit.base.value
@@ -160,7 +159,6 @@ watch(
 watch(walletIds, (ids) => {
   if (open.value && !form.value.storeId && !form.value.fromContactId) form.value.storeId = ids[0] ?? ''
 })
-
 function start() {
   form.value = startForm(requestHere(), walletIds.value, toLocalInput(new Date().toISOString()))
   more.value = startMore(quickAddRequest.value)
@@ -203,7 +201,7 @@ function submit(how: QuickSaveMode, event?: Event) {
     >
       <p v-if="tree.isSuccess.value && !walletIds.length" class="text-sm text-muted-foreground">{{ t('quickAdd.noStores') }}</p>
       <div v-else class="grid grid-cols-[minmax(0,1fr)]" :class="phone ? 'gap-3' : 'gap-4'">
-        <SaveFailedAlert v-if="save.isError.value" :error="save.error.value" @retry="submit('close')" />
+        <SaveFailedAlert v-if="save.isError.value && !refused" :error="save.error.value" @retry="submit('close')" />
         <MissingSummary :shown="missing && !phone" />
         <QuickEditForm v-if="rows" v-model:form="form" v-model:payee="more.payee" :errors="shown" :asset="asset">
           <template #category="{ options, invalid }">
@@ -211,6 +209,7 @@ function submit(how: QuickSaveMode, event?: Event) {
           </template>
           <template #counterparty="{ label }"><QuickContactField id="quick-contact" v-model="form.contactId" :label="label" :placeholder="t('quickAdd.noContact')" /></template>
           <template #contact="side"><QuickSideContacts v-bind="side" /></template>
+          <template #period="{ invalid }"><QuickPeriod v-model:form="form" :invalid="invalid" row /></template>
           <template #more>
             <QuickMoreSheet v-model="more" row :kind="form.kind" :contact-side="contactSide" :context="moreContext" :fee-error="check.error('fee')" />
           </template>
@@ -224,6 +223,7 @@ function submit(how: QuickSaveMode, event?: Event) {
             <QuickExchange v-model:form="form" v-bind="side" />
             <SimilarAlert v-if="similar" :tx="similar" @opened="open = false" />
           </template>
+          <template #period="{ invalid }"><QuickPeriod v-model:form="form" :invalid="invalid" /></template>
           <template #notice>
             <OverrunAlert v-if="overrun" :overrun="overrun" :left="left" :left-currency="asset?.symbol" />
           </template>

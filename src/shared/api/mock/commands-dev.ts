@@ -13,6 +13,7 @@ import {
 import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockTransactions } from './demo'
+import type { MockBasis } from './period'
 import { mockScratchJson } from './exchange-data'
 import { analyticsContext, mockFlows, mockFxTable, mockLossOf } from './market'
 import { mockCandles } from './market-assets'
@@ -77,10 +78,12 @@ export const devReportCommands: MockCommands = {
   },
   get_spending_overview: ({ args }) => {
     const period = (args?.period as DashPeriod | undefined) ?? mockSettings.dashboard_period
-    return resolve(mockSpendingOverview(period, analyticsContext()))
+    const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
+    return resolve(mockSpendingOverview(period, analyticsContext(), basis))
   },
-  get_month_pace: (_call) => {
-    return resolve(mockMonthPace(analyticsContext(), Number(mockSettings.savings_rate)))
+  get_month_pace: ({ args }) => {
+    const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
+    return resolve(mockMonthPace(analyticsContext(), Number(mockSettings.savings_rate), basis))
   },
   get_net_worth_trend: ({ args }) => {
     const period = (args?.period as DashPeriod | undefined) ?? mockSettings.dashboard_period

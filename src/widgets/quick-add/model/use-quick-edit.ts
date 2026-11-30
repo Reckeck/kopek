@@ -50,6 +50,8 @@ export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, cl
 
   function stop() {
     request.value = null
+    // A refusal of the last opening is not this one's.
+    update.reset()
   }
 
   /** The operation's own asset while its wallet is the same. */
@@ -64,5 +66,5 @@ export function useQuickEdit(form: Ref<QuickFormState>, more: Ref<QuickMore>, cl
     update.mutate({ id: txId(tx), transaction: editedInput(input, tx), base: tx, baseProperty: baseProperty.value })
   }
 
-  return { base, keptWallets, start, stop, asset, toAsset, save, pending: update.isPending }
+  return { base, keptWallets, start, stop, asset, toAsset, save, pending: update.isPending, error: update.error }
 }

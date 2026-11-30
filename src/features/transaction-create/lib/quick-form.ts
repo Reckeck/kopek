@@ -1,4 +1,7 @@
+import { periodProblem } from '@/entities/operation-period'
+import { i18n } from '@/shared/config/i18n'
 import { assetKey } from '@/shared/lib/asset-ref'
+import { MAX_PERIOD_DAYS } from '@/shared/lib/limits'
 import { dateBoundsError, keepOriginalMoment } from '@/shared/lib/datetime'
 import { positiveAmount, required, type FieldError } from '@/shared/lib/form'
 
@@ -43,9 +46,27 @@ export interface QuickFormState {
   rate: string
   /** Q125: an exchange's other receiving wallets; `toStoreId` gets what they leave of `toAmount`. Empty: one wallet. */
   toParts: QuickPart[]
+  /** «За что» of an income or an expense (spec redesign-b B3); `null` is the month of the date. */
+  period: OpPeriod | null
+  /**
+   * The period is the user's own (picked, removed, or the stored one of an edit): no rule fills it. A new operation with
+   * an own empty period says «really none» (`no_period_rule`); otherwise its main category's rule fills the chip.
+   */
+  periodOwn: boolean
 }
 
-export type QuickField = 'amount' | 'storeId' | 'toStoreId' | 'toAmount' | 'toParts' | 'category' | 'timestamp'
+export type QuickField =
+  | 'amount'
+  | 'storeId'
+  | 'toStoreId'
+  | 'toAmount'
+  | 'toParts'
+  | 'category'
+  | 'timestamp'
+  | 'period'
+
+/** Only an income and an expense have a period (B4). */
+export const hasPeriod = (kind: QuickKind) => kind === 'payment' || kind === 'topup'
 
 export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): QuickFormState {
   return {
@@ -64,6 +85,8 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     toAssetCode: '',
     rate: '',
     toParts: [],
+    period: null,
+    periodOwn: false,
   }
 }
 
@@ -112,7 +135,21 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
       form.kind === 'convert' && !partsValid(partErrors(form, form.toParts)) ? required(null, 'exchangeParts') : null,
     category: twoWallets ? null : required(form.categories.length ? 'picked' : '', 'pickCategory'),
     timestamp: dateBoundsError(form.timestamp),
+    period: periodError(form),
   }
+}
+
+/** A period the core would refuse (P2): only a custom range can be one, the pickers build normal forms (B5). */
+function periodError(form: QuickFormState): FieldError {
+  const problem = hasPeriod(form.kind) && form.period ? periodProblem(form.period) : null
+  return problem ? i18n.global.t(`period.error.${problem}`, { max: MAX_PERIOD_DAYS }) : null
+}
+
+/** The period fields of the input: the chosen period, or «really none» for a new one whose period was removed (D3). */
+function periodInput(form: QuickFormState): Pick<TxCommonInput, 'period' | 'no_period_rule'> {
+  if (!hasPeriod(form.kind)) return {}
+  if (form.period) return { period: form.period }
+  return form.periodOwn ? { no_period_rule: true } : {}
 }
 
 /** A series keeps the kind, the wallets, the category, the counterparty and the date; the amount starts blank. */
@@ -148,6 +185,7 @@ export function quickFormToInput(
     fx_override: null,
     price: null,
     price_currency: null,
+    ...periodInput(form),
   }
   const ident: AssetIdent = {
     symbol: asset.symbol,

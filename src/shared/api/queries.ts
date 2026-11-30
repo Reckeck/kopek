@@ -94,9 +94,16 @@ export const useAssetClasses = (enabled: MaybeRefOrGetter<boolean> = true) =>
     enabled: toRef(enabled),
   })
 
-/** The month's pace (`get_month_pace`), shared by `Daily budget` and `This month`. */
-export const useMonthPace = () =>
-  useQuery({ queryKey: ['month-pace'], queryFn: () => call<MonthPace>('get_month_pace') })
+/**
+ * The month's pace (`get_month_pace`), shared by `Daily budget`, `This month` and the Budget page; `basis` is the
+ * reading switch (B12, `period` by default) and part of the key.
+ */
+export const useMonthPace = (basis: MaybeRefOrGetter<'period' | 'money_date'> = 'period') =>
+  useQuery({
+    queryKey: computed(() => ['month-pace', toValue(basis)]),
+    queryFn: () => call<MonthPace>('get_month_pace', { basis: toValue(basis) }),
+    placeholderData: keepPreviousData,
+  })
 
 /** Saved calculator scenarios (`calc_scenarios_list`); the calculator's own mutations refresh this key. */
 export const CALC_SCENARIOS_KEY = ['calc-scenarios']
