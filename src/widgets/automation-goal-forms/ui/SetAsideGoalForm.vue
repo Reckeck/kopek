@@ -104,7 +104,7 @@ defineExpose({ remove: removeIt })
     @save="save"
     @check="goal.check"
   >
-    <div class="grid divide-y divide-border border-y border-border" data-goal-rows>
+    <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border border-y border-border" data-goal-rows>
       <FormField :error="form.error('store')">
         <StoreNodeSelect
           v-model="rule.store"
@@ -161,7 +161,7 @@ defineExpose({ remove: removeIt })
         />
       </div>
     </FormField>
-    <div class="grid divide-y divide-border border-y border-border">
+    <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border border-y border-border">
       <RegularTransferToRow
         v-model:store="rule.target"
         v-model:contact="rule.targetContact"

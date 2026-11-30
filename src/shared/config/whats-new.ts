@@ -23,6 +23,7 @@ import { WHATS_NEW_CHART_SPAN } from './whats-new.chart-span.ts'
 import { WHATS_NEW_CONTEXT_MENU } from './whats-new.context-menu.ts'
 import { WHATS_NEW_CALENDAR } from './whats-new.calendar.ts'
 import { WHATS_NEW_ACCOUNT_PICKER } from './whats-new.account-picker.ts'
+import { WHATS_NEW_ARCHIVED_SUBACCOUNTS } from './whats-new.archived-subaccounts.ts'
 import { WHATS_NEW_PROFILE } from './whats-new.profile.ts'
 import { WHATS_NEW_BUDGET_ONE } from './whats-new.budget-one.ts'
 import { WHATS_NEW_BUDGET_LIMITS } from './whats-new.budget-limits.ts'
@@ -66,6 +67,7 @@ import { WHATS_NEW_EXCHANGE_SPLIT } from './whats-new.exchange-split.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_ARCHIVED_SUBACCOUNTS,
   ...WHATS_NEW_EXCHANGE_SPLIT,
   ...WHATS_NEW_BOOK_SKIPPED,
   ...WHATS_NEW_QUICK_SIMILAR,

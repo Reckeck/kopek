@@ -400,3 +400,47 @@ fn a_rule_on_a_schedule_that_records_an_expense_belongs_to_its_account_and_shows
         assert_eq!(item.next_at.as_deref(), Some("2026-11-21T09:00:00Z"));
     }
 }
+
+fn mine_asset(vault: &crate::service::Session, name: &str) -> String {
+    let now = unix_secs("2026-10-24T12:00:00Z").unwrap();
+    crate::usecases::planning::my_automations::my_automations(vault, now, "UTC")
+        .into_iter()
+        .find(|item| item.name == name)
+        .and_then(|item| item.asset)
+        .unwrap()
+        .symbol
+        .to_lowercase()
+}
+
+fn pay_99_from(vault: &mut crate::service::Session, name: &str, account: &str) {
+    save_scheme(
+        vault,
+        name,
+        json!({
+            "version": 1,
+            "nodes": [
+                { "id": "m", "kind": "trigger.manual", "params": {} },
+                { "id": "p", "kind": "action.transaction", "params": {
+                    "tx_kind": "payment", "account": { "store": account }, "amount": "99", "category": "food",
+                } },
+            ],
+            "edges": [
+                { "id": "m.out>p.in", "from": "m", "from_port": "out", "to": "p", "to_port": "in" },
+            ],
+        }),
+    );
+}
+
+// Q130: a scheme's sum without an asset reads in its account's currency, as the block «Что будет происходить» says it.
+#[test]
+fn a_scheme_sum_without_an_asset_is_in_its_account_currency_else_the_base_one() {
+    let (_dir, mut vault) = empty_vault();
+    vault.set_base_currency("usd");
+    let rub = store(&mut vault, "Rub card", StoreKind::Bank, None);
+    crate::usecases::money::stores::set_store_currency(&mut vault, &rub, Some("RUB")).unwrap();
+    let plain = store(&mut vault, "Plain card", StoreKind::Bank, None);
+    pay_99_from(&mut vault, "From rub", &rub);
+    pay_99_from(&mut vault, "From plain", &plain);
+    assert_eq!(mine_asset(&vault, "From rub"), "rub");
+    assert_eq!(mine_asset(&vault, "From plain"), "usd");
+}

@@ -1,4 +1,5 @@
 export * from './lib/wallet-option'
+export * from './lib/archived-split'
 export * from './ui/store-row-link'
 export * from './ui/store-badge'
 export * from './lib/purpose-group'

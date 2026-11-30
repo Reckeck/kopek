@@ -39,11 +39,16 @@ const priceRefresh = usePriceRefresh()
 const go = (to: RouteLocationRaw) => props.run(() => void router.push(to))
 
 const tree = useStoreTree()
-const wallets = computed(() =>
-  flattenStoreTree(tree.data.value ?? [])
-    .filter((node) => !node.store.archived)
-    .map((node) => walletRow(node, t, settings.baseCurrency)),
-)
+/** Live wallets first; archived ones (Q132) after them, muted and marked, so they can be found and restored. */
+const wallets = computed(() => {
+  const nodes = flattenStoreTree(tree.data.value ?? [])
+  const row = (node: StoreTreeNode) => {
+    const base = walletRow(node, t, settings.baseCurrency)
+    if (!node.store.archived) return { ...base, archived: false }
+    return { ...base, detail: [base.detail, t('subAccount.archivedBadge')].join(' · '), archived: true }
+  }
+  return [...nodes.filter((node) => !node.store.archived), ...nodes.filter((node) => node.store.archived)].map(row)
+})
 const index = usePaletteIndex(computed(() => NAV_SECTIONS.map((section) => section.root)))
 /** Sub-tabs: a heading and its entries. */
 const crypto = useCryptoModule()
@@ -120,8 +125,10 @@ const actions = computed<PaletteCommand[]>(() =>
       :icon-style="row.color ? { color: row.color } : undefined"
       :title="row.title"
       :subtitle="row.detail"
+      :class="row.archived && 'opacity-60'"
       :data-entity="entityKey({ kind: 'store', id: row.id })"
       :data-title="row.title"
+      :data-archived="row.archived || undefined"
       @select="go({ name: 'wallet', params: { id: row.id } })"
     />
   </CommandGroup>

@@ -85,3 +85,17 @@ export function useStoreDelete() {
     meta: { success: 'accountSettings.deleted', error: 'accountSettings.deleteFailed' },
   })
 }
+
+/** «Вернуть из архива» (Q132): the account and its sub-accounts come back; a sub-account of an archived parent waits for it. */
+export function useStoreRestore() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: (id: string) => call<null>('archive_store', { id, archived: false }),
+    onSuccess: refresh,
+    meta: {
+      success: 'accountArchived.restored',
+      error: 'accountArchived.restoreFailed',
+      undo: (_data, id) => call<null>('archive_store', { id: id as string, archived: true }),
+    },
+  })
+}

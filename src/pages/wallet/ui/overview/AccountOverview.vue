@@ -24,6 +24,7 @@ import DepositCard from '../deposit/DepositCard.vue'
 import PropertyUtilities from '../property/PropertyUtilities.vue'
 import VehicleCard from '../property/VehicleCard.vue'
 import AccountSettings from '../settings/AccountSettings.vue'
+import ArchivedNotice from '../ArchivedNotice.vue'
 import SubAccounts from '../SubAccounts.vue'
 
 /**
@@ -74,6 +75,7 @@ const kind = computed(() => {
   >
     <!-- One reading column (owner, 27.11; Q26): balance → actions → interest → sub-accounts or cash → operations → settings. -->
     <div v-if="data && store" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-account-page>
+      <ArchivedNotice v-if="store.archived" :store-id="store.id" />
       <p v-if="store.note.trim()" class="line-clamp-3 px-1 text-sm whitespace-pre-line text-muted-foreground lg:-mb-2" data-account-note>
         {{ store.note.trim() }}
       </p>

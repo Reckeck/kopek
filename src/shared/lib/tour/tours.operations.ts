@@ -86,6 +86,8 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'goal-set-aside-share', key: 'automationGoals.tour.share', side: 'left' },
     { target: 'goal-remind-text', key: 'automationGoals.tour.remind', side: 'left' },
     { target: 'goal-watch-mode', key: 'automationGoals.tour.watch', side: 'left' },
+    // Q130: shown only while a scheme without a goal form is open.
+    { target: 'goal-scheme-steps', key: 'automationGoals.tour.schemeSteps', side: 'left' },
     { target: 'goal-name', key: 'automationGoals.tour.name', side: 'left' },
     { target: 'goal-actions', key: 'automationGoals.tour.actions', side: 'top' },
     { target: 'goal-runs', key: 'automationGoals.tour.runs', side: 'top' },

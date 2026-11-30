@@ -28,7 +28,7 @@ const emit = defineEmits<{ link: [] }>()
       v-else-if="props.link"
       type="button"
       variant="ghost"
-      class="-my-2.5 h-10 shrink-0 gap-0.5 px-0 text-sm font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+      class="-my-2.5 -mr-2 h-10 shrink-0 gap-0.5 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
       @click="emit('link')"
     >
       {{ props.link }}

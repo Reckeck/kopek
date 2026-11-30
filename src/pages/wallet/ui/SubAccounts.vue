@@ -1,41 +1,35 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
-import { ChevronRight, PowerOff } from 'lucide-vue-next'
+import { PowerOff } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
-import { StoreBadge } from '@/entities/store'
-import { pageEntityKey } from '@/shared/lib/entity-link'
+import { splitArchived, StoreBadge } from '@/entities/store'
 import { isGroupOnly } from '@/shared/lib/store-group'
-import { boundCurrency } from '@/shared/lib/store-binding'
 import { ActionMenu } from '@/shared/ui/action-menu'
+import { ArchiveFold } from '@/shared/ui/archive-fold'
 import { Card } from '@/shared/ui/card'
-import { EntityMenu } from '@/shared/ui/entity-menu'
 import { ListRow } from '@/shared/ui/list-row'
 
 import { accountReading, readingValue } from '../lib/account-reading'
 import { useGroupOnly } from '../model/use-group-only'
 import AccountCardHead from './AccountCardHead.vue'
 import OwnBalanceHint from './OwnBalanceHint.vue'
+import SubAccountRow from './SubAccountRow.vue'
 
 /**
  * «Субсчета» (board 386151): «Основной» — what lies on the account itself — then each sub-account,
  * which opens its own page. «Новый ›» in the head (`add`, when the wallet may hold one more) opens «Новый субсчёт».
  * An icon takes its account's colour («Цвет и заметка»); a sub-account bound to a currency names it after its kind.
  * «⋯» of «Основной» switches the own balance off (Q61): the line goes and the card says «Только субсчета». An account in
- * one currency of its own reads its lines in it (Q72), at the core's own rate of that currency.
+ * one currency of its own reads its lines in it (Q72), at the core's own rate of that currency. Archived sub-accounts
+ * (Q132) read muted with «в архиве», folded into «Архив · N» after the live ones, or shown at once when none is live.
  */
 const props = defineProps<{ overview: StoreOverview; canAdd?: boolean }>()
 const emit = defineEmits<{ add: [] }>()
 const { t } = useI18n()
 
-function kindOf(store: Store): string {
-  const kind = store.sub_type ? t(`subType.${store.sub_type}`) : t(`stores.kind.${store.kind}`)
-  const code = boundCurrency(store)
-  return code ? `${kind} · ${code}` : kind
-}
-const target = (id: string) => ({ name: 'wallet', params: { id } })
+const archiveOpen = ref(false)
 const groupOnly = computed(() => isGroupOnly(props.overview.store))
 const { set: setGroupOnly, blocked, moveOut } = useGroupOnly(toRef(() => props.overview))
 const reading = computed(() => accountReading(props.overview))
@@ -43,6 +37,15 @@ const inReading = (base: string) => readingValue(Number(base), reading.value)
 const ownActions = computed(() => [{ id: 'group-only', icon: PowerOff, label: t('groupOnly.turnOff'), run: () => setGroupOnly(true) }])
 /** Kopecks when the sum is not whole, as the balance figure (`AccountBalance`, owner 29.11). */
 const exact = (amount: string | number) => (Number.isInteger(Number(amount)) ? 0 : 2)
+/** Each sub-account with its sum in the card's reading, live ones apart from archived (Q132). */
+const parts = computed(() =>
+  splitArchived(
+    props.overview.children.map((child) => {
+      const amount = inReading(child.subtree_base)
+      return { store: child.store, amount, decimals: exact(amount) }
+    }),
+  ),
+)
 </script>
 
 <template>
@@ -61,21 +64,40 @@ const exact = (amount: string | number) => (Number.isInteger(Number(amount)) ? 0
         </ListRow>
         <ActionMenu :actions="ownActions" :label="t('groupOnly.menu')" :sheet="{ title: t('accountScreen.sub.own') }" />
       </div>
-      <!-- A right click (a long press on touch): the sub-account's actions, as on its card. -->
-      <EntityMenu v-for="child in props.overview.children" :key="child.store.id" :target="{ kind: 'store', id: child.store.id }" :title="child.store.name">
-      <RouterLink
-        :to="target(child.store.id)"
-        :data-entity="pageEntityKey(target(child.store.id))"
-        class="flex items-center gap-3 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset
-          pointer-fine:hover:bg-muted/50"
+      <SubAccountRow
+        v-for="child in parts.live"
+        :key="child.store.id"
+        :store="child.store"
+        :amount="child.amount"
+        :currency="reading.currency"
+        :decimals="child.decimals"
+      />
+      <ArchiveFold
+        v-if="parts.live.length && parts.archived.length"
+        v-model:open="archiveOpen"
+        data-sub-archive
+        :label="t('subAccount.archiveFold', { count: parts.archived.length })"
       >
-        <ListRow class="min-w-0 flex-1" size="large" :title="child.store.name" :subtitle="kindOf(child.store)">
-          <template #leading><StoreBadge :store="child.store" data-list-row-icon /></template>
-          <template #value><Money :amount="inReading(child.subtree_base)" :currency="reading.currency" :decimals="exact(inReading(child.subtree_base))" /></template>
-        </ListRow>
-        <ChevronRight class="size-4.5 shrink-0 text-tertiary" />
-      </RouterLink>
-      </EntityMenu>
+        <SubAccountRow
+          v-for="child in parts.archived"
+          :key="child.store.id"
+          :store="child.store"
+          :amount="child.amount"
+          :currency="reading.currency"
+          :decimals="child.decimals"
+        />
+      </ArchiveFold>
+      <template v-else-if="parts.archived.length">
+        <p class="px-4 py-3 text-sm text-muted-foreground" data-sub-all-archived>{{ t('subAccount.allArchived') }}</p>
+        <SubAccountRow
+          v-for="child in parts.archived"
+          :key="child.store.id"
+          :store="child.store"
+          :amount="child.amount"
+          :currency="reading.currency"
+          :decimals="child.decimals"
+        />
+      </template>
     </div>
     <OwnBalanceHint v-model:open="blocked" @move="moveOut" />
   </Card>

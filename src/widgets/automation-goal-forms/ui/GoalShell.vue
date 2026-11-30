@@ -27,7 +27,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <form :id="props.formId" class="grid gap-4 pt-1 pb-4" data-goal-form novalidate @submit.prevent="emit('save', $event)">
+  <form :id="props.formId" class="grid grid-cols-[minmax(0,1fr)] gap-4 pt-1 pb-4" data-goal-form novalidate @submit.prevent="emit('save', $event)">
     <slot />
     <FormField v-if="!props.nameless" :for="`${props.formId}-name`" :label="t('automationGoals.name.label')" data-tour="goal-name">
       <Input :id="`${props.formId}-name`" v-model="name" :placeholder="props.placeholder" data-goal-name />

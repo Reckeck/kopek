@@ -1,0 +1,13 @@
+{
+  "subAccount.archivedBadge": "archived",
+  "subAccount.archiveFold": "Archive · {count}",
+  "subAccount.allArchived": "All sub-accounts are archived — open one to restore it",
+  "accountArchived.title": "The account is archived",
+  "accountArchived.body": "It is left out of capital and not offered in operations; its operations stay.",
+  "accountArchived.restore": "Restore from archive",
+  "accountArchived.restored": "The account is restored from the archive",
+  "accountArchived.restoreFailed": "Could not restore the account",
+  "whatsNew.archivedSubaccounts.title": "Archived sub-accounts show",
+  "whatsNew.archivedSubaccounts.list": "On an account's page archived sub-accounts are muted, marked «archived» and folded into «Archive · N»",
+  "whatsNew.archivedSubaccounts.restore": "An archived account's page says so and brings it back with «Restore from archive»"
+}

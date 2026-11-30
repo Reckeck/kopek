@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { ChevronDown, ChevronRight } from 'lucide-vue-next'
+import { ChevronRight } from 'lucide-vue-next'
 
 import { currencyName, Money } from '@/entities/currency'
 import { currencySymbol } from '@/shared/lib/format'
@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import { ListRow } from '@/shared/ui/list-row'
+import { ArchiveFold } from '@/shared/ui/archive-fold'
 
 import type { CashBreakdown } from '../lib/cash-currencies'
 import { useMergePockets } from '../model/use-cash-wallet'
@@ -56,19 +57,12 @@ const BADGE = 'grid size-10 shrink-0 place-items-center rounded-full bg-muted te
         </ListRow>
         <ChevronRight class="size-4.5 shrink-0 text-tertiary" />
       </RouterLink>
-      <template v-if="props.breakdown.archived.length">
-        <Button
-          type="button"
-          variant="ghost"
-          class="h-12 w-full justify-between rounded-none px-4 text-sm font-normal text-muted-foreground hover:bg-transparent"
-          :aria-expanded="archiveOpen"
-          data-cash-archive
-          @click="archiveOpen = !archiveOpen"
-        >
-          {{ t('cashWallet.archive', { count: props.breakdown.archived.length }) }}
-          <ChevronDown class="size-4.5 shrink-0 transition-transform" :class="archiveOpen && 'rotate-180'" />
-        </Button>
-        <template v-if="archiveOpen">
+      <ArchiveFold
+        v-if="props.breakdown.archived.length"
+        v-model:open="archiveOpen"
+        data-cash-archive
+        :label="t('cashWallet.archive', { count: props.breakdown.archived.length })"
+      >
           <RouterLink
             v-for="code in props.breakdown.archived"
             :key="code"
@@ -82,8 +76,7 @@ const BADGE = 'grid size-10 shrink-0 place-items-center rounded-full bg-muted te
             </ListRow>
             <ChevronRight class="size-4.5 shrink-0 text-tertiary" />
           </RouterLink>
-        </template>
-      </template>
+      </ArchiveFold>
       <div v-if="pockets.length" class="grid gap-2 px-4 py-3" data-cash-pockets>
         <p class="text-sm text-muted-foreground">{{ t('cashWallet.split', { count: pockets.length }) }}</p>
         <Button type="button" variant="outline" class="h-10 w-full" @click="mergeOpen = true">{{ t('cashWallet.merge') }}</Button>
