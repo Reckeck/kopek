@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import { fiatRef } from '@/shared/lib/asset-ref'
 
-import { boundAsset, currencyChips, heldCurrencies, picksCurrency, walletOwnAsset } from './quick-currency'
+import {
+  admitsCurrency,
+  boundAsset,
+  currencyChips,
+  heldCurrencies,
+  picksCurrency,
+  walletOwnAsset,
+} from './quick-currency'
 
 const thb = fiatRef('THB')
 const position = (code: string, quantity: string, valueBase: string) => ({
@@ -84,5 +91,19 @@ describe('heldCurrencies and currencyChips', () => {
   it('reads a bound binding', () => {
     expect(boundAsset({ asset: thb })).toEqual(thb)
     expect(boundAsset('any')).toBeNull()
+  })
+})
+
+describe('admitsCurrency (a part of an exchange, owner 30.11)', () => {
+  it('lets a bound wallet take only its own asset', () => {
+    expect(admitsCurrency({ kind: 'bank', binding: { asset: thb } }, 'THB')).toBe(true)
+    expect(admitsCurrency({ kind: 'bank', binding: { asset: thb } }, 'RUB')).toBe(false)
+  })
+  it('lets cash and bank take any fiat but no crypto', () => {
+    expect(admitsCurrency({ kind: 'cash', binding: 'any' }, 'THB')).toBe(true)
+    expect(admitsCurrency({ kind: 'bank', binding: 'any' }, 'USDT')).toBe(false)
+  })
+  it('admits every wallet for a blank currency', () => {
+    expect(admitsCurrency({ kind: 'bank', binding: { asset: thb } }, '')).toBe(true)
   })
 })

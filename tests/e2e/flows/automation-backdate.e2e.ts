@@ -36,11 +36,11 @@ async function press(app: App, selector: string) {
     })
 }
 
-/** Open the card's «⋯» and pick the item whose text matches `pattern`: pressed again while the card still loads. */
-async function cardMenu(app: App, pattern: string) {
+/** Open the editor's «⋯» and pick the item whose text matches `pattern`: pressed again while the editor still loads. */
+async function editorMenu(app: App, pattern: string) {
   const item = `[...document.querySelectorAll('[role="menuitem"]')].some((el) => new RegExp(${JSON.stringify(pattern)}).test(el.textContent.trim()))`
   for (let attempt = 1; ; attempt++) {
-    await press(app, '[data-automation-card] header button[aria-haspopup="menu"]')
+    await press(app, '[data-automation-editor-head] button[aria-haspopup="menu"]')
     const shown = await app.waitFor(`return ${item}`, 'the menu item', 3000).then(
       () => true,
       () => false,
@@ -83,9 +83,9 @@ test('a salary run as of a past start asks for every payday since then and books
     `${CALL} return call('missed_workflow_occurrences', { input: { id: ${JSON.stringify(id)}, from: ${JSON.stringify(start)} } })`,
   )
   expect(missed.length).toBeGreaterThanOrEqual(1)
-  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
-  await cardMenu(app, '^Задним числом')
+  await app.at(`/automations?edit=${id}&kind=repeat`, { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-automation-editor="edit"]') !== null`, 'the editor')
+  await editorMenu(app, '^Задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
   await app.waitFor(
     `return document.querySelector('[data-backdate-question]')?.textContent.includes('Создать ${missed.length} напоминани')`,
@@ -100,11 +100,11 @@ test('a salary run as of a past start asks for every payday since then and books
   expect(asked).not.toContain(start)
   expect(await booked(app, id)).toEqual([])
   await app.waitFor(
-    `return [...document.querySelectorAll('[data-automation-run]')].some((row) => row.textContent.includes('задним числом'))`,
+    `return [...document.querySelectorAll('[data-goal-run]')].some((row) => row.textContent.includes('задним числом'))`,
     'the journal marks the run',
   )
 
-  await cardMenu(app, '^Задним числом')
+  await editorMenu(app, '^Задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the dialog again')
   await app.click('button[form="automation-backdate-form"]')
   await app.waitFor(`return document.body.textContent.includes('С этой даты пропусков нет')`, 'nothing left to create')
@@ -142,10 +142,10 @@ test('a salary made today catches up its missed paydays as questions, answered o
   expect(missed.length).toBeGreaterThanOrEqual(2)
   for (const { date } of missed) expect([0, 6]).not.toContain(new Date(`${date}T12:00`).getDay())
 
-  await app.at(`/automations/journal?card=${salaryId}`, { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
+  await app.at(`/automations?edit=${salaryId}&kind=repeat`, { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-automation-editor="edit"]') !== null`, 'the editor')
   // Q88: one «Задним числом (N)» instead of «Догнать пропущенные (N)»; it starts at the earliest missed day.
-  await cardMenu(app, `^Задним числом \\(${missed.length}\\)`)
+  await editorMenu(app, `^Задним числом \\(${missed.length}\\)`)
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
   const firstMissed = await app.page.eval<string>(`const { formatDayMonth } = await import('/src/shared/lib/format.ts')
     return formatDayMonth(${JSON.stringify(missed[0].date)})`)
@@ -224,9 +224,9 @@ test('the back-dated run dialog shows the bonus schedule and «Изменить 
     const { queryClient } = await import('/src/app/providers/query/index.ts')
     await queryClient.invalidateQueries()
     return made`)
-  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
-  await cardMenu(app, '^Задним числом')
+  await app.at(`/automations?edit=${id}&kind=repeat`, { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-automation-editor="edit"]') !== null`, 'the editor')
+  await editorMenu(app, '^Задним числом')
   await app.waitFor(
     `return document.querySelector('[data-backdate-schedule]')?.textContent.includes('По расписанию правила: раз в квартал, 5-го: фев, май, авг, ноя')`,
     'the schedule line',

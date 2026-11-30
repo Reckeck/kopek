@@ -1,0 +1,5 @@
+{
+  "quickSimilar.exists": "A similar operation already exists",
+  "whatsNew.quickSimilar.title": "A hint about a similar exchange",
+  "whatsNew.quickSimilar.hint": "When that day already has an exchange from the same account for the same amount received, the form says «A similar operation already exists» before saving — «Open» shows it. You can still save."
+}

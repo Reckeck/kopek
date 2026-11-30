@@ -1,3 +1,4 @@
+import { decimalAdd } from '@/shared/lib/decimal'
 import { type TxLegView, accountContactId, accountStoreId, txMeta, txRouteSides } from '@/shared/lib/transactions'
 
 /** The names the line needs, from the list's context. */
@@ -60,12 +61,24 @@ export function rowLineParts(tx: Transaction, input: RowLineInput, names: RowLin
   const lead: RowLinePart = input.lead
     ? [input.leadTarget ? { text: input.lead, target: input.leadTarget } : { text: input.lead }]
     : []
+  const also = receivedAlso(tx).map(label)
   const parts = lineParts(input, lead, from, to, label, contact)
+  // Q125: «Карта RUB → Krugthai + Cash» — the other wallets an exchange was received on follow the first.
+  if (also.length) {
+    const route = parts.find((part) => part.some((piece) => piece.text.includes('→')))
+    route?.push(...also.flatMap((piece) => [{ text: ' + ' }, piece]))
+  }
   if (input.kind === 'convert' && input.via && contact.length) parts.push([{ text: `${input.via} ` }, ...contact])
   const texts = parts.map(partText)
   return parts.filter(
     (_part, index) => texts[index] && texts.indexOf(texts[index]) === index && !same(texts[index], input.title),
   )
+}
+
+/** An exchange's receiving wallets after the first (Q125), as account sides. */
+function receivedAlso(tx: Transaction): AccountRef[] {
+  if (!('convert' in tx)) return []
+  return (tx.convert.to_parts ?? []).slice(1).map((part) => ({ store: part.store_id }))
 }
 
 function lineParts(
@@ -99,7 +112,9 @@ function lineParts(
 export function exchangeLegs(legs: TxLegView[]): { shown: TxLegView[]; given: TxLegView | null } {
   const out = legs.filter((leg) => Number(leg.amount) < 0)
   const into = legs.filter((leg) => Number(leg.amount) > 0)
-  if (out.length === 1 && into.length === 1 && out[0].asset.symbol !== into[0].asset.symbol)
-    return { shown: into, given: out[0] }
-  return { shown: legs, given: null }
+  const oneAsset = into.length > 0 && into.every((leg) => leg.asset.symbol === into[0].asset.symbol)
+  if (out.length !== 1 || !oneAsset || out[0].asset.symbol === into[0].asset.symbol) return { shown: legs, given: null }
+  // Q125: received on several wallets, the row shows the total (`26 000 ฿`).
+  const total = into.reduce((sum, leg) => decimalAdd(sum, leg.amount) ?? sum, '0')
+  return { shown: [{ ...into[0], amount: total }], given: out[0] }
 }

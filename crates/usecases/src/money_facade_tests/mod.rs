@@ -7,6 +7,7 @@ mod bulk;
 mod bulk_tests;
 mod categories;
 mod category_reassign;
+mod convert_parts_tests;
 mod cost_basis;
 mod cost_basis_tests;
 mod deposit_window;

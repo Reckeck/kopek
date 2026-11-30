@@ -136,6 +136,8 @@ pub enum JournalStatus {
 
 /// The reason of a back-dated run taken back by «Отменить» (`RunOutcome::Dropped`).
 pub const CANCELLED_REASON: &str = "cancelled";
+/// The note of a run whose operations were all deleted (Q123): for the user it is skipped again.
+pub const OPERATION_DELETED: &str = "operation_deleted";
 /// The note of a run that went on from a «Нет» answer and did nothing.
 pub const ANSWERED_NO: &str = "answered_no";
 
@@ -165,6 +167,42 @@ pub struct JournalEntry {
     /// The operations the run booked that still exist: the row opens them.
     #[serde(default)]
     pub tx_ids: Vec<String>,
+    /// A skipped run booked later by «Записать» (Q123): when (RFC3339); the row reads done.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub booked_late_at: Option<String>,
+    /// Whether «Записать» can book a skipped run of a repeat now (Q123); `None` for any other row.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub book: Option<SkippedBook>,
+}
+
+/// «Записать» on a skipped run of a repeat (Q123).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum SkippedBook {
+    /// The planned day is free: «Записать» books it.
+    Available,
+    /// The day already has a live operation of the repeat (booked some other way).
+    DayTaken,
+}
+
+/// The run that booked `run` later («Записать», Q123) and still has a live operation.
+pub fn booked_late<'doc>(doc: &'doc VaultDoc, run: &WorkflowRun) -> Option<&'doc WorkflowRun> {
+    doc.workflow_runs.iter().find(|other| {
+        other.books_run.as_deref() == Some(run.id.as_str())
+            && other.created.iter().any(|id| live_tx(doc, id))
+    })
+}
+
+/// A run that booked operations which are all deleted now («Отменить запись», Q123).
+pub fn operations_deleted(doc: &VaultDoc, run: &WorkflowRun) -> bool {
+    !run.created.is_empty() && !run.created.iter().any(|id| live_tx(doc, id))
+}
+
+fn live_tx(doc: &VaultDoc, id: &str) -> bool {
+    doc.transactions.iter().any(|tx| tx.meta().id == id)
 }
 
 /// The card of a scheme or a repeat.
@@ -267,8 +305,13 @@ pub fn journal_entry(
     run: &WorkflowRun,
     asked: impl Fn(&str, &str) -> CardMoney,
 ) -> JournalEntry {
+    let late = booked_late(doc, run);
     let (status, note) = match &run.outcome {
+        _ if late.is_some() => (JournalStatus::Done, String::new()),
         RunOutcome::Done if answered_no(run) => (JournalStatus::Skipped, ANSWERED_NO.into()),
+        RunOutcome::Done if operations_deleted(doc, run) => {
+            (JournalStatus::Skipped, OPERATION_DELETED.into())
+        }
         RunOutcome::Done => (JournalStatus::Done, String::new()),
         RunOutcome::Dropped { reason } if reason == CANCELLED_REASON => {
             (JournalStatus::Cancelled, String::new())
@@ -282,7 +325,8 @@ pub fn journal_entry(
         RunOutcome::Dropped { reason } => (JournalStatus::Skipped, reason.clone()),
     };
     let wait: Option<&WorkflowWait> = doc.workflow_waits.iter().find(|wait| wait.run_id == run.id);
-    let money = match (run.created.first(), wait) {
+    let booked = late.unwrap_or(run);
+    let money = match (booked.created.first(), wait) {
         (Some(id), _) => doc
             .transactions
             .iter()
@@ -316,12 +360,14 @@ pub fn journal_entry(
             .map(|wait| wait.id.clone()),
         note,
         as_of: run.as_of.clone(),
-        tx_ids: run
+        tx_ids: booked
             .created
             .iter()
-            .filter(|id| doc.transactions.iter().any(|tx| tx.meta().id == **id))
+            .filter(|id| live_tx(doc, id))
             .cloned()
             .collect(),
+        booked_late_at: late.map(|late| late.started_at.clone()),
+        book: None,
     }
 }
 
@@ -355,6 +401,8 @@ pub fn notice_entries(notices: Vec<NoticeRecord>) -> Vec<JournalEntry> {
             note: notice.body,
             as_of: None,
             tx_ids: Vec::new(),
+            booked_late_at: None,
+            book: None,
         });
     }
     out

@@ -11,11 +11,16 @@ import { FormField } from '@/shared/ui/form-field'
 /**
  * «Куда / кому» of a regular transfer (Q120): the quick add's transfer side — one picker with «Мои счета» and «Люди и
  * компании». A wallet clears the contact and a contact clears the wallet, so the repeat books a transfer to that person.
+ * «Откладывать» reuses it for its «Куда» (Q129): `label` names the row.
  */
-const props = defineProps<{ nodes: StoreTreeNode[]; error?: string | null }>()
+const props = withDefaults(defineProps<{ nodes: StoreTreeNode[]; error?: string | null; label?: string; }>(), {
+  error: null,
+  label: '',
+})
 const store = defineModel<string>('store', { required: true })
 const contact = defineModel<string>('contact', { required: true })
 const { t } = useI18n()
+const title = computed(() => props.label || t('automationGoals.regular.whereWhom'))
 const contacts = useContacts()
 
 const ICONS: Record<ContactKind, typeof User> = { person: User, company: Building2, exchanger: Repeat }
@@ -42,10 +47,11 @@ function pickContact(id: string, close: () => void) {
     <StoreNodeSelect
       v-model="wallet"
       variant="row"
-      :row-label="t('automationGoals.regular.whereWhom')"
-      :title="t('automationGoals.regular.whereWhom')"
+      :row-label="title"
+      :title="title"
       :nodes="props.nodes"
       :placeholder="t('regularPayment.pick')"
+      :invalid="Boolean(props.error)"
       :search-label="t('quickAdd.sideSearch')"
       :wallets-title="t('quickAdd.sideWallets')"
       :section-title="t('quickAdd.sidePeople')"

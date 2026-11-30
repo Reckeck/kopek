@@ -481,6 +481,7 @@ fn dropped_entry(
 ) -> WorkflowRun {
     WorkflowRun {
         as_of: None,
+        books_run: None,
         id,
         workflow_id: workflow_id.to_string(),
         trigger: trigger.to_string(),

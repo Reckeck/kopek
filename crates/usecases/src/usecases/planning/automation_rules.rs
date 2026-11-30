@@ -203,6 +203,7 @@ pub(crate) fn manual_run_record(
 ) -> WorkflowRun {
     WorkflowRun {
         as_of: None,
+        books_run: None,
         id: run_id.to_string(),
         workflow_id: automation_id.to_string(),
         trigger: format!("manual {planned_at}"),

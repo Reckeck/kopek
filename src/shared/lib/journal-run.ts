@@ -4,6 +4,8 @@
  * «нет»», «отменено», «пропущено: …», «ошибка: …».
  */
 
+import { formatDayMonth } from './format'
+
 export type JournalLink = { kind: 'question'; waitId: string } | { kind: 'tx'; id: string } | { kind: 'rule' }
 
 export function journalLink(entry: JournalEntry): JournalLink {
@@ -16,7 +18,7 @@ export function journalLink(entry: JournalEntry): JournalLink {
 /** The note the core writes on a run that went on from a «Нет» answer and did nothing. */
 export const ANSWERED_NO = 'answered_no'
 /** The reasons of a run that never ran (`RunOutcome::Dropped`), each with its own words. */
-const DROP_REASONS = new Set(['off', 'node_removed', 'rate_limit', 'skipped'])
+const DROP_REASONS = new Set(['off', 'node_removed', 'rate_limit', 'skipped', 'operation_deleted'])
 
 /** A locale key and its params for how the run ended. */
 export interface OutcomeText {
@@ -26,6 +28,9 @@ export interface OutcomeText {
 
 export function journalOutcome(entry: JournalEntry): OutcomeText {
   const note = entry.note
+  // A skipped run booked later by «Записать» (Q123): «записано позже · 30 нояб.».
+  if (entry.booked_late_at)
+    return { key: 'journalRun.bookedLate', params: { date: formatDayMonth(entry.booked_late_at) } }
   if (entry.status === 'skipped' && note === ANSWERED_NO) return { key: 'journalRun.answeredNo' }
   if (entry.status === 'skipped' && DROP_REASONS.has(note)) return { key: `journalRun.dropped.${note}` }
   if (entry.status === 'skipped' && note) return { key: 'journalRun.skippedBecause', params: { reason: note } }
@@ -36,6 +41,9 @@ export function journalOutcome(entry: JournalEntry): OutcomeText {
     return { key: 'journalRun.error', params: { reason: note } }
   return { key: `automations.status.${entry.status}` }
 }
+
+/** Why a skipped row has no «Записать» (Q123): its day already has an operation of the repeat; `null` otherwise. */
+export const bookNote = (entry: JournalEntry) => (entry.book === 'day_taken' ? 'journalRun.dayTaken' : null)
 
 /**
  * The day a row is about: for a run made «задним числом», the day it booked as of (the operation's date), with the

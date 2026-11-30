@@ -582,6 +582,10 @@ pub enum TransactionInput {
         to: ConvertSideInput,
         fee: Option<FeeInput>,
         rate_override: Option<Amount>,
+        /// «Получено на несколько счетов» (Q125): empty = all of `to.amount` on `to.account`.
+        #[serde(default)]
+        #[cfg_attr(feature = "ts", ts(as = "Option<Vec<ReceivedPartInput>>", optional))]
+        to_parts: Vec<ReceivedPartInput>,
     },
     TradeSpot {
         common: TxCommonInput,
@@ -773,6 +777,7 @@ impl TransactionInput {
                 to,
                 fee,
                 rate_override,
+                to_parts,
             } => Transaction::Convert(ConvertTx {
                 meta: common.meta(),
                 from: ConvertSide {
@@ -789,6 +794,13 @@ impl TransactionInput {
                 },
                 fee: fee_of(fee),
                 rate_override: *rate_override,
+                to_parts: to_parts
+                    .iter()
+                    .map(|part| ReceivedPart {
+                        timestamp: None,
+                        ..part.to_part()
+                    })
+                    .collect(),
             }),
             Self::TradeSpot {
                 common,
@@ -2282,6 +2294,7 @@ mod wire_tests {
 
         let run = mwt_model::WorkflowRun {
             as_of: None,
+            books_run: None,
             id: "run".into(),
             workflow_id: "flow".into(),
             trigger: String::new(),
@@ -2931,6 +2944,17 @@ pub struct CatchUpWorkflowInput {
     pub ats: Vec<String>,
 }
 
+/// «Записать» on a skipped run of a repeat (Q123): book its planned day now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct BookSkippedRunInput {
+    pub run_id: String,
+    /// The amount the user put in, for a repeat whose amount differs every time.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub amount: Option<Amount>,
+}
+
 /// The missed occurrences of a repeat after `from` (RFC3339) up to now.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -2947,6 +2971,11 @@ pub struct MissedOccurrence {
     pub at: String,
     /// The local date it was planned for, `YYYY-MM-DD`.
     pub date: String,
+    /// A run on that day was skipped (answered «нет», refused, failed); only the start day the user
+    /// picked is listed so (Q123). The card's count leaves such days out.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub skipped: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -4,6 +4,8 @@ import { accountContactId, accountStoreId, txKind, txMeta, txRouteSides, txStore
 export interface TxFactLink {
   target: EntityRef
   label: string
+  /** Q125: the sum this wallet got of an exchange received on several wallets. */
+  part?: { amount: string; currency: string }
 }
 
 /**
@@ -56,7 +58,8 @@ export function txFacts(tx: Transaction, names: TxFactNames): TxFact[] {
   const named = new Set<string>()
   if (from && to && (kind === 'transfer' || kind === 'convert' || (accountStoreId(from) && accountStoreId(to)))) {
     add('from', label(from), sideLinks(from))
-    add('to', label(to), sideLinks(to))
+    const parts = receivedParts(tx, names)
+    add('to', parts ? parts.map((part) => part.label).join(', ') : label(to), parts ?? sideLinks(to))
     for (const side of [from, to]) named.add(accountContactId(side) ?? '')
   } else {
     const own = txStoreId(tx)
@@ -83,6 +86,17 @@ export function txFacts(tx: Transaction, names: TxFactNames): TxFact[] {
     )
   add('note', meta.comment)
   return dedupe(facts)
+}
+
+/** Q125: «Куда» of an exchange received on several wallets — each wallet with its own sum. */
+function receivedParts(tx: Transaction, names: TxFactNames): TxFactLink[] | null {
+  if (!('convert' in tx) || !tx.convert.to_parts?.length) return null
+  const currency = tx.convert.to.asset.symbol
+  return tx.convert.to_parts.map((part) => ({
+    target: { kind: 'store', id: part.store_id },
+    label: walletName(names, part.store_id),
+    part: { amount: part.amount, currency },
+  }))
 }
 
 /** A key said twice (a payee and a contact of a spending) keeps the first. */

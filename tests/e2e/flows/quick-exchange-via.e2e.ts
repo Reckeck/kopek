@@ -121,7 +121,18 @@ test('Q80 + Q81: «Через кого» → a new «Bybit P2P», an own rate �
     'the repeat through Bybit P2P',
   )
   await app.waitFor(`return document.querySelector('${RATE}')?.value === '93,75'`, 'the repeat at the own rate')
+  // Q125: the card closed for the form — it does not stay on top of «Новая операция».
+  await app.waitFor(
+    `return document.querySelector('[data-overlay="tx-card"]') === null`,
+    'the card closed for the repeat',
+  )
   expect(await source(app)).toBe('own')
+  // Q124: the repeat is the same exchange of that day — the form says so before it is saved a second time.
+  await app.waitFor(
+    `return document.querySelector('${DIALOG} [data-quick-similar]') !== null`,
+    '«Похожая операция уже есть»',
+  )
+  await app.screenshot('q124-similar-hint')
 
   // «Сбросить к рыночному» brings the market rate back and stores none.
   await app.click(`${DIALOG} [data-rate-reset]`)

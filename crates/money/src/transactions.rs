@@ -8,7 +8,7 @@ use crate::rates::fx_at;
 use crate::search::main_amount;
 use mwt_model::StoreKind;
 use mwt_model::VaultDoc;
-use mwt_model::{Transaction, TxOrigin};
+use mwt_model::{AccountRef, ConvertTx, Transaction, TxOrigin};
 
 /// Fill what the user does not type: the purchase price of property
 /// (its unit price is in the base currency at the time of buying).
@@ -36,6 +36,10 @@ pub fn complete_transaction(books: &Books, tx: &mut Transaction) {
 /// S2, S1: an income in parts drops its zero parts and keeps `store_id` on the
 /// first part's store. No parts: nothing changes.
 pub fn normalize_parts(tx: &mut Transaction) {
+    if let Transaction::Convert(inner) = tx {
+        normalize_convert_parts(inner);
+        return;
+    }
     let Transaction::Topup(inner) = tx else {
         return;
     };
@@ -45,6 +49,18 @@ pub fn normalize_parts(tx: &mut Transaction) {
     inner.parts.retain(|part| !part.amount.is_zero());
     if let Some(first) = inner.parts.first() {
         inner.store_id.clone_from(&first.store_id);
+    }
+}
+
+/// Q125: an exchange received on several wallets drops its zero parts and keeps `to.account` on the first part's
+/// wallet.
+fn normalize_convert_parts(inner: &mut ConvertTx) {
+    if inner.to_parts.is_empty() {
+        return;
+    }
+    inner.to_parts.retain(|part| !part.amount.is_zero());
+    if let Some(first) = inner.to_parts.first() {
+        inner.to.account = AccountRef::Store(first.store_id.clone());
     }
 }
 

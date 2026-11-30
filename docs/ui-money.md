@@ -169,7 +169,6 @@ The "currency / date" column: where the currency comes from and whether there is
 | # | file:line | what amount | currency / date | decision |
 |---|---|---|---|---|
 | AU1 | `pages/automations/lib/mine-view.ts:19` | the amount in the "my automations" card | leg currency | M |
-| AU2 | `widgets/automation-details/lib/card-view.ts:12` | the amount in the automation card | leg currency | M |
 | AU3 | `widgets/automation-list/AutomationList.vue:59` | the leg amount in the list (with "~") | symbol | M |
 
 ### Ctrl K

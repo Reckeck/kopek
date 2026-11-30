@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Clock, Download, GraduationCap, MoreHorizontal, Plus, Variable } from 'lucide-vue-next'
 
-import { useAccountFilter } from '@/widgets/automation-list'
+import { AutomationEditorHost, AutomationGroups, pickerQuery, useAccountFilter } from '@/widgets/automation-list'
 import { StoreNodeSelect } from '@/entities/store'
 import { WORKFLOW_LESSONS, lessonsDone } from '@/entities/workflow'
 import { ActionMenu } from '@/shared/ui/action-menu'
@@ -15,23 +15,19 @@ import { useStoreTree } from '@/shared/api/queries'
 import { useIsPhone } from '@/shared/lib/phone'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 
-import { pickerQuery, useAutomationEditor } from '../model/use-automation-editor'
-import { useHandSchemes } from '../model/use-hand-schemes'
-import AutomationEditorHost from './mine/AutomationEditorHost.vue'
-import AutomationGroups from './mine/AutomationGroups.vue'
+import { GOAL_KIT } from '../model/goal-kit'
 
 /**
  * «Автоматизации» (spec automations-manager, owner 29.11): one entry «+ Автоматизация» (the goal picker, `?new=`) and
  * «⋯» (the journal, the lessons, the scheme tools); the «Счёт: …» chip (`?account=`, Q103); the list by groups. The
- * picker, a goal's form and a row's editor (`?edit=<id>&kind=`, D6) open in the detail panel on a desktop and in a
- * bottom sheet on a phone. No banner of waiting runs (D4): their questions live in Home «Нужно сделать».
+ * list, the picker, a goal's form and a row's editor (`?edit=<id>&kind=`, D6) are the automations manager's (Q128,
+ * shared with the account page); the editor opens in the detail panel on a desktop and in a bottom sheet on a phone.
+ * No banner of waiting runs (D4): their questions live in Home «Нужно сделать».
  */
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const phone = useIsPhone()
-const schemes = useHandSchemes()
-const editor = useAutomationEditor()
 const account = useAccountFilter()
 const tree = useStoreTree()
 const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived || node.store.id === account.value))
@@ -75,10 +71,10 @@ const more = computed<UiAction[]>(() => [
         :placeholder="t('accountAutomations.anyAccount')"
       />
     </div>
-    <AutomationGroups :schemes="schemes" />
-    <AutomationEditorHost v-if="phone" :editor="editor" phone />
+    <AutomationGroups :account="account" />
+    <AutomationEditorHost v-if="phone" :kit="GOAL_KIT" :account="account || null" phone />
     <template v-if="!phone" #panel>
-      <AutomationEditorHost :editor="editor" :phone="false" />
+      <AutomationEditorHost :kit="GOAL_KIT" :account="account || null" :phone="false" />
     </template>
   </PageColumn>
 </template>

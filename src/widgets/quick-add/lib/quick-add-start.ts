@@ -67,6 +67,7 @@ export function startForm(request: QuickAddRequest | null, walletIds: string[], 
     assetCode: request?.assetCode ?? '',
     toAssetCode: request?.toAssetCode ?? '',
     rate: request?.rate ?? '',
+    toParts: request?.toParts?.map((part) => ({ ...part })) ?? [],
   }
 }
 

@@ -603,6 +603,12 @@ pub struct ConvertTx {
     /// Rate the user was actually given, kept when set: the `from` amount paid per one unit of `to` (93.75 RUB per
     /// USDT); `None` means the market rate.
     pub rate_override: Option<Amount>,
+    /// «Получено на несколько счетов» (Q125): empty = the whole `to.amount` lands on `to.account`. When set, `to.amount`
+    /// is the total (the rate and the loss read it) and `to.account` is the first part's store; each part books its
+    /// own sum on its own wallet in `to.asset`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<ReceivedPart>>", optional))]
+    pub to_parts: Vec<ReceivedPart>,
 }
 
 /// One side of a spot trade.
@@ -1000,8 +1006,16 @@ impl Transaction {
                     leg.to_store_id = to.map(str::to_string);
                     legs.push(leg);
                 }
-                if let Some(to) = to {
+                if tx.to_parts.is_empty()
+                    && let Some(to) = to
+                {
                     let mut leg = Leg::in_coming(to, &tx.to.asset, tx.to.amount, &tx.to.price);
+                    leg.to_store_id = from.map(str::to_string);
+                    legs.push(leg);
+                }
+                for part in &tx.to_parts {
+                    let mut leg =
+                        Leg::in_coming(&part.store_id, &tx.to.asset, part.amount, &tx.to.price);
                     leg.to_store_id = from.map(str::to_string);
                     legs.push(leg);
                 }
@@ -1411,6 +1425,7 @@ mod tests {
             },
             fee: fee("1"),
             rate_override: None,
+            to_parts: Vec::new(),
         });
         assert_eq!(
             signed(&tx.legs()),
@@ -1419,6 +1434,75 @@ mod tests {
                 ("usd".into(), "100".into(), LegRole::Principal),
                 ("rub".into(), "-1".into(), LegRole::Fee),
             ]
+        );
+    }
+
+    fn split_exchange(to_parts: Vec<ReceivedPart>) -> Transaction {
+        let side = |store: &str, asset: AssetRef, raw: &str| ConvertSide {
+            account: AccountRef::Store(store.into()),
+            asset,
+            amount: amount(raw),
+            price: PriceStamp::default(),
+        };
+        Transaction::Convert(ConvertTx {
+            meta: TxMeta::new("baht"),
+            from: side("card", AssetRef::fiat("RUB", "Ruble"), "78000"),
+            to: side("krugthai", AssetRef::fiat("THB", "Baht"), "26000"),
+            fee: None,
+            rate_override: None,
+            to_parts,
+        })
+    }
+
+    fn baht_part(store_id: &str, raw: &str) -> ReceivedPart {
+        ReceivedPart {
+            store_id: store_id.into(),
+            amount: amount(raw),
+            timestamp: None,
+        }
+    }
+
+    /// Q125: an exchange received on several wallets books one incoming leg per part, the total given once.
+    #[test]
+    fn exchange_in_parts_books_one_leg_per_wallet() {
+        let tx = split_exchange(vec![
+            baht_part("krugthai", "20000"),
+            baht_part("cash", "6000"),
+        ]);
+        assert_eq!(
+            signed(&tx.legs()),
+            vec![
+                ("card".into(), "-78000".into(), LegRole::Principal),
+                ("krugthai".into(), "20000".into(), LegRole::Principal),
+                ("cash".into(), "6000".into(), LegRole::Principal),
+            ]
+        );
+        assert!(tx.touches("cash"));
+    }
+
+    /// Q125, rule 5: an exchange stored before the field reads unchanged, and the parts survive JSON and MessagePack.
+    #[test]
+    fn exchange_parts_round_trip_and_old_exchanges_read_unchanged() {
+        let plain = split_exchange(Vec::new());
+        let json = serde_json::to_value(&plain).unwrap();
+        assert!(json["convert"].get("to_parts").is_none());
+        let packed = rmp_serde::to_vec_named(&json).unwrap();
+        assert_eq!(serde_json::from_value::<Transaction>(json).unwrap(), plain);
+        assert_eq!(
+            rmp_serde::from_slice::<Transaction>(&packed).unwrap(),
+            plain
+        );
+
+        let split = split_exchange(vec![
+            baht_part("krugthai", "20000"),
+            baht_part("cash", "6000"),
+        ]);
+        let text = serde_json::to_string(&split).unwrap();
+        assert_eq!(serde_json::from_str::<Transaction>(&text).unwrap(), split);
+        let packed = rmp_serde::to_vec_named(&split).unwrap();
+        assert_eq!(
+            rmp_serde::from_slice::<Transaction>(&packed).unwrap(),
+            split
         );
     }
 

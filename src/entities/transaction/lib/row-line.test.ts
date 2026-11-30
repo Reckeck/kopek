@@ -133,3 +133,37 @@ describe('an exchange through a contact', () => {
     expect(rowLine(plain, input, names)).toBe('Тинькофф → Bybit')
   })
 })
+
+describe('Q125: an exchange received on several wallets', () => {
+  const split = {
+    convert: {
+      meta,
+      from: { account: { store: 'Карта RUB' }, asset: { symbol: 'RUB', chain: 'fiat' }, amount: '78000', price: null },
+      to: { account: { store: 'Krugthai' }, asset: { symbol: 'THB', chain: 'fiat' }, amount: '26000', price: null },
+      fee: null,
+      rate_override: null,
+      to_parts: [
+        { store_id: 'Krugthai', amount: '20000' },
+        { store_id: 'Cash', amount: '6000' },
+      ],
+    },
+  } as unknown as Transaction
+
+  it('names every receiving wallet: `Карта RUB → Krugthai + Cash`', () => {
+    expect(rowLine(split, { kind: 'convert', title: 'Обмен на THB', storeId: null, lead: '' }, names)).toBe(
+      'Карта RUB → Krugthai + Cash',
+    )
+  })
+
+  it('a part wallet’s own history reads where it came from', () => {
+    expect(rowLine(split, { kind: 'convert', title: 'Обмен на THB', storeId: 'Cash', lead: 'сегодня' }, names)).toBe(
+      'сегодня · ← Карта RUB',
+    )
+  })
+
+  it('the row shows the total received', () => {
+    const shown = exchangeLegs([leg('-78000', 'RUB'), leg('20000', 'THB'), leg('6000', 'THB')])
+    expect(shown.shown.map((item) => item.amount)).toEqual(['26000'])
+    expect(shown.given?.amount).toBe('-78000')
+  })
+})

@@ -8,16 +8,14 @@ import { StoreNodeSelect } from '@/entities/store'
 import { AutomationDialog, AutomationWizard, SalaryDialog, SaveShareDialog, TemplateFields, type WizardHandoff } from '@/features/automation-edit'
 import { PriceAlertDialog } from '@/features/price-alert-edit'
 import { ReminderDialog } from '@/features/reminder-edit'
-import { AutomationDetailsSheet } from '@/widgets/automation-details'
 import { QuickContactField } from '@/widgets/quick-add'
 import { call } from '@/shared/api/ipc'
-import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { FormField } from '@/shared/ui/form-field'
 
 /**
  * `?new=blank` opens `New automation` (`&store=<id>`: on that wallet, an account's «Создать для этого счёта»). What the wizard does not make itself opens in its own
  * form: a reminder, a price alert, a scheme on the canvas, a ready-made start by its `?new=`.
- * `?edit=<id>` opens an automation's form, `?card=<id>` its card. Step 2 gets the operation
+ * `?edit=<id>` opens an automation's form off «Автоматизации». Step 2 gets the operation
  * form from here: the wizard's feature cannot import it.
  */
 const { t } = useI18n()
@@ -52,17 +50,6 @@ const editOpen = computed({
   },
 })
 
-/** «Автоматизации» opens a row's editor for `?card=` itself (Q116, D6); the sheet serves the other screens. */
-const cardInPanel = computed(() => route.name === 'automations')
-const cardId = computed(() => (typeof route.query.card === 'string' && !cardInPanel.value ? route.query.card : null))
-const cardOpen = computed({
-  get: () => cardId.value !== null,
-  set: (open: boolean) => {
-    if (!open && cardId.value) without('card')
-  },
-})
-/** Closing drops `?card=`: the sliding sheet keeps the automation it showed. */
-const cardShown = useHeldWhileClosed(cardOpen, cardId)
 
 const reminderOpen = ref(false)
 const alertOpen = ref(false)
@@ -109,7 +96,6 @@ function handoff(to: WizardHandoff) {
     </template>
   </AutomationWizard>
   <AutomationDialog v-model:open="editOpen" :automation="editing" />
-  <AutomationDetailsSheet v-model:open="cardOpen" :automation-id="cardShown" />
   <ReminderDialog v-model:open="reminderOpen" />
   <PriceAlertDialog v-model:open="alertOpen" />
   <SalaryDialog v-model:open="salaryOpen">

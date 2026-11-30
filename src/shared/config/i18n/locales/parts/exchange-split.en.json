@@ -1,0 +1,13 @@
+{
+  "exchangeParts.add": "Another account",
+  "exchangeParts.wallet": "Account",
+  "exchangeParts.amount": "Amount to this account",
+  "exchangeParts.remove": "Remove account",
+  "exchangeParts.rest": "To the first account:",
+  "validation.exchangeParts": "Check the accounts and sums of the parts",
+  "validation.exchangePartsExceed": "The parts exceed the amount received — nothing is left for the first account",
+  "tour.quickAdd.exchangeParts.title": "Received on several accounts",
+  "tour.quickAdd.exchangeParts.body": "«+ Another account» splits what you got: say 6,000 ฿ in cash right away and the rest to the first account. The rate uses the whole sum; each account gets its own part.",
+  "whatsNew.exchangeSplit.title": "An exchange into several accounts",
+  "whatsNew.exchangeSplit.parts": "An exchange's «Received» has «+ Another account»: part to a card, part in cash — one operation. The list shows one row «Card → Krugthai + Cash», the card shows each account's sum, and the rate and loss use the whole sum."
+}

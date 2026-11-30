@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Check, ChevronRight, Clock, MessageCircleQuestion, Minus, ReceiptText, Workflow } from 'lucide-vue-next'
+import { AlertTriangle, Check, ChevronRight, Clock, Minus } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { BookSkippedButton, type RunActions, canBook } from '@/features/automation-book-skipped'
 import { formatDayMonth } from '@/shared/lib/format'
-import { journalLink, journalOutcome } from '@/shared/lib/journal-run'
+import { bookNote, journalLink, journalOutcome } from '@/shared/lib/journal-run'
 import { Button } from '@/shared/ui/button'
-import { ContextMenu, type UiAction } from '@/shared/ui/context-menu'
+import { useIsPhone } from '@/shared/lib/phone'
+import { ActionMenu } from '@/shared/ui/action-menu'
+import { ContextMenu } from '@/shared/ui/context-menu'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { runMark, runTime } from '../../model/journal-days'
@@ -15,10 +18,11 @@ import { runMark, runTime } from '../../model/journal-days'
 /**
  * A run in the journal (board 1032412): its mark, the rule, the time and what came of it, the sum,
  * «починить» when it broke. The row leads on (Q84): a run that booked opens its operation, one that waits its
- * question, any other its rule; right click gives the same and «Открыть правило».
+ * question, any other its rule. Right click, and «⋯» on a phone, give the run's actions (Q123: `useRunActions`).
  */
-const props = defineProps<{ entry: JournalEntry }>()
-const emit = defineEmits<{ open: []; rule: [] }>()
+const props = defineProps<{ entry: JournalEntry; runActions: RunActions }>()
+const emit = defineEmits<{ open: [] }>()
+const phone = useIsPhone()
 const { t } = useI18n()
 
 const MARK_ICON = { wait: Clock, done: Check, skip: Minus, error: AlertTriangle } as const
@@ -33,24 +37,24 @@ const outcome = computed(() => {
 })
 function sayOutcome() {
   const { key, params } = journalOutcome(props.entry)
-  return params ? t(key, params) : t(key)
+  const said = params ? t(key, params) : t(key)
+  // A skipped day booked some other way says why it has no «Записать» (Q123).
+  const note = bookNote(props.entry)
+  return note ? `${said} · ${t(note)}` : said
 }
-const OPEN_LABEL = { question: 'journalRun.openQuestion', tx: 'journalRun.openTx', rule: 'journalRun.openRule' } as const
-const OPEN_ICON = { question: MessageCircleQuestion, tx: ReceiptText, rule: Workflow } as const
-const actions = (): UiAction[] => [
-  { id: 'open', label: t(OPEN_LABEL[link.value.kind]), icon: OPEN_ICON[link.value.kind], run: () => emit('open') },
-  { id: 'rule', label: t('journalRun.openRule'), icon: Workflow, hidden: link.value.kind === 'rule', run: () => emit('rule') },
-]
+const actions = () => props.runActions.actions(props.entry)
 const label = computed(() =>
   props.entry.wait_id ? t('automations.journal.confirmName', { name: props.entry.name }) : props.entry.name,
 )
 </script>
 
 <template>
+  <!-- «Записать» on a skipped run sits beside the row, not inside it (Q123): one button never holds another. -->
   <ContextMenu :actions="actions">
+    <div class="flex items-center gap-2" :class="(canBook(props.entry) || phone) && 'pr-4'" data-journal-entry>
     <Button
       variant="ghost"
-      class="h-auto w-full justify-start gap-3 rounded-none px-4 py-2.5 text-left font-normal whitespace-normal focus-visible:ring-inset
+      class="h-auto min-w-0 flex-1 justify-start gap-3 rounded-none px-4 py-2.5 text-left font-normal whitespace-normal focus-visible:ring-inset
         focus-visible:ring-offset-0"
       :aria-label="label"
       :data-journal-row="props.entry.status"
@@ -69,5 +73,8 @@ const label = computed(() =>
       </span>
       <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
     </Button>
+    <BookSkippedButton :entry="props.entry" :run-actions="props.runActions" />
+    <ActionMenu v-if="phone" :actions="actions()" :label="t('runActions.menu')" :sheet="{ title: props.entry.name }" data-journal-more />
+    </div>
   </ContextMenu>
 </template>

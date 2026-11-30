@@ -6,7 +6,7 @@ import { blankRule } from '@/shared/lib/rule-graph'
 import { CategorySelect } from '@/entities/category'
 import { MoneyInput } from '@/entities/currency'
 import { StoreNodeSelect } from '@/entities/store'
-import { useCategories } from '@/shared/api/queries'
+import { useCategories, useContacts } from '@/shared/api/queries'
 import { categoryKeyLabel, categoryOptions } from '@/shared/lib/categories'
 import { formatMoney } from '@/shared/lib/format'
 import { positiveAmount, required, useFormValidation } from '@/shared/lib/form'
@@ -19,16 +19,23 @@ import { setAsideName } from '../lib/goal-name'
 import { useRuleGoal } from '../model/use-rule-goal'
 import GoalRunInfo from './GoalRunInfo.vue'
 import GoalShell from './GoalShell.vue'
+import RegularTransferToRow from './RegularTransferToRow.vue'
 
 /**
  * «Откладывать с каждого дохода» (Q116): on an income to [account] ([category] optional) move [N % | a sum] to [account],
- * asking «да» first or not. Saved as the rule editor's scheme (`graphOfRule`, its `asset` — Q114).
+ * asking «да» first or not. Saved as the rule editor's scheme (`graphOfRule`, its `asset` — Q114). «Куда» is an account
+ * or a person or company (Q129, `targetContact`), picked as a regular transfer's «Куда / кому».
  */
 const props = defineProps<{ automationId: string | null; account?: string | null }>()
 const emit = defineEmits<{ saved: [id: string]; close: [] }>()
 const { t } = useI18n()
 const categories = useCategories()
 const categoryLabel = (key: string) => (key ? categoryKeyLabel(key, categories.data.value, t) : '')
+const contacts = useContacts()
+const contactName = (id: string) => (id ? (contacts.data.value?.find((item) => item.id === id)?.name ?? '') : '')
+/** «Куда» in words: the contact's name when one is picked, else the account's. */
+const targetName = (draft: { target: string; targetContact: string }) =>
+  draft.targetContact ? contactName(draft.targetContact) : goal.storeName(draft.target)
 const goal = useRuleGoal(
   { automationId: () => props.automationId, account: () => props.account },
   (account) => ({ ...blankRule(), event: 'topup', action: 'transfer', store: account, share: '10', asks: true }),
@@ -39,7 +46,7 @@ const goal = useRuleGoal(
         // money: plain — the name is stored text, not a figure on screen
         sum: Number(rule.amount) ? formatMoney(rule.amount, { currency, decimals: 0 }) : '',
         category: categoryLabel(rule.category),
-        target: goal.storeName(rule.target),
+        target: targetName(rule),
       },
       t,
     ),
@@ -68,13 +75,15 @@ const percentError = (value: string) => {
 }
 const form = useFormValidation(() => ({
   store: required(rule.value.store),
-  target: required(rule.value.target) ?? (rule.value.target === rule.value.store ? t('automationGoals.setAside.sameError') : null),
+  target: rule.value.targetContact
+    ? null
+    : (required(rule.value.target) ?? (rule.value.target === rule.value.store ? t('automationGoals.setAside.sameError') : null)),
   share: mode.value === 'share' ? percentError(rule.value.share) : null,
   amount: mode.value === 'sum' ? positiveAmount(rule.value.amount) : null,
 }))
 const summary = computed(() =>
-  rule.value.store && rule.value.target
-    ? t('automationGoals.setAside.summary', { from: goal.storeName(rule.value.store), to: goal.storeName(rule.value.target) })
+  rule.value.store && (rule.value.target || rule.value.targetContact)
+    ? t('automationGoals.setAside.summary', { from: goal.storeName(rule.value.store), to: targetName(rule.value) })
     : t('automationGoals.setAside.summaryHint'),
 )
 const save = (event: Event) => form.submit(() => goal.save((id) => emit('saved', id)), event)
@@ -153,17 +162,14 @@ defineExpose({ remove: removeIt })
       </div>
     </FormField>
     <div class="grid divide-y divide-border border-y border-border">
-      <FormField :error="form.error('target')">
-        <StoreNodeSelect
-          v-model="rule.target"
-          variant="row"
-          :row-label="t('automationGoals.setAside.to')"
-          :nodes="goal.nodes.value"
-          :placeholder="t('regularPayment.pick')"
-          :invalid="Boolean(form.error('target'))"
-          data-goal-target
-        />
-      </FormField>
+      <RegularTransferToRow
+        v-model:store="rule.target"
+        v-model:contact="rule.targetContact"
+        :nodes="goal.nodes.value"
+        :error="form.error('target')"
+        :label="t('automationGoals.setAside.to')"
+        data-goal-target
+      />
       <SwitchRow
         id="goal-set-aside-asks"
         v-model="rule.asks"

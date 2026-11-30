@@ -47,6 +47,7 @@ fn convert(
         to: side(to),
         fee: None,
         rate_override: rate.map(amount),
+        to_parts: Vec::new(),
     })
 }
 

@@ -217,6 +217,7 @@ fn purchase_tx(
             },
             fee: None,
             rate_override: None,
+            to_parts: Vec::new(),
         }),
         None => {
             let mut meta = meta;

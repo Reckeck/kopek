@@ -24,11 +24,11 @@ async function press(app: App, selector: string) {
     })
 }
 
-/** Open the card's «⋯» and pick the item whose text matches `pattern`: pressed again while the card still loads. */
-async function cardMenu(app: App, pattern: string) {
+/** Open the editor's «⋯» and pick the item whose text matches `pattern`: pressed again while the editor still loads. */
+async function editorMenu(app: App, pattern: string) {
   const item = `[...document.querySelectorAll('[role="menuitem"]')].some((el) => new RegExp(${JSON.stringify(pattern)}).test(el.textContent.trim()))`
   for (let attempt = 1; ; attempt++) {
-    await press(app, '[data-automation-card] header button[aria-haspopup="menu"]')
+    await press(app, '[data-automation-editor-head] button[aria-haspopup="menu"]')
     const shown = await app.waitFor(`return ${item}`, 'the menu item', 3000).then(
       () => true,
       () => false,
@@ -40,8 +40,8 @@ async function cardMenu(app: App, pattern: string) {
   await app.clickText('[role="menuitem"]', pattern)
 }
 
-// Q76 (owner, 29.11): «От кого» of «Зарплата» — a new employer made inline — goes into the template, the card says
-// «от ООО Ромашка», and the income a run books names the employer.
+// Q76 (owner, 29.11): «От кого» of «Зарплата» — a new employer made inline — goes into the template, its editor names
+// «ООО Ромашка», and the income a run books names the employer.
 test('a salary from a new employer books its income from that contact', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/automations?new=salary')
@@ -73,14 +73,14 @@ test('a salary from a new employer books its income from that contact', async ({
     return [made[0]?.id, contact.id]`)
   expect(id).toBeTruthy()
 
-  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
+  await app.at(`/automations?edit=${id}&kind=repeat`, { width: 1280 })
   await app.waitFor(
-    `return document.querySelector('[data-automation-step="do"]')?.textContent.includes('от ООО Ромашка')`,
-    'the card names the employer',
+    `return document.querySelector('[data-automation-editor="edit"]')?.textContent.includes('ООО Ромашка')`,
+    'the editor names the employer',
   )
 
   // Q62b/Q82: a back-dated run from a start leaves the questions «Записать?»; answered «да», one books the income on its day.
-  await cardMenu(app, '^Задним числом')
+  await editorMenu(app, '^Задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
   await app.waitFor(`return document.querySelector('[data-backdate-days]') !== null`, 'the paydays to ask for')
   await app.click('button[form="automation-backdate-form"]')

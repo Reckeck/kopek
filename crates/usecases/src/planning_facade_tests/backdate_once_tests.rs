@@ -155,10 +155,11 @@ fn the_catch_up_does_not_offer_a_day_answered_no() {
     run_workflow_as_of(&mut vault, &id, at, now, ZONE).unwrap();
     answer(&mut vault, false, now);
     let missed = missed_occurrences(&vault, &id, now - 70 * DAY, now, ZONE).unwrap();
+    // Only as the start day itself is it offered again, marked skipped (Q123).
     assert!(
         missed
             .iter()
-            .all(|occurrence| occurrence.date != day_of(at))
+            .all(|occurrence| occurrence.date != day_of(at) || occurrence.skipped)
     );
 }
 

@@ -18,6 +18,11 @@ export interface AnalyticsMockContext {
 }
 
 export const money = (value: number) => String(Math.round(value * 100) / 100)
+/** The local day of a moment, as the operations list filters by day (the core's calendar is local too). */
+const localDay = (iso: string) => {
+  const date = new Date(iso)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
 const monthKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 
 export function monthsOf(filter: ReportFilter, kind: ReportKind): string[] {
@@ -71,7 +76,7 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
     const value = Math.abs(Number(leg.amount)) * price * (ctx.scale ?? 1)
     return monthShares(meta.period, meta.spread, meta.timestamp.slice(0, 7), value, basis).map((share) => ({
       month: share.month,
-      date: meta.timestamp.slice(0, 10),
+      date: localDay(meta.timestamp),
       group,
       key,
       carried,

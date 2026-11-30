@@ -23,5 +23,10 @@
   "whatsNew.automationsManager.groups": "«Automations» come in groups: money on a schedule, on an event, reminders and alerts, advanced schemes and what the app does itself (interest, utilities). A row opens its editor at once.",
   "whatsNew.automationsManager.onePlace": "One place for everything that fires by itself: the payments list of «Budget → Recurring» moved into «Automations», the «waiting for you» banner is gone — the questions stay in Home «To do».",
   "whatsNew.automationsManager.sidebar": "«Automations» are in the sidebar; on a phone, in the profile menu.",
-  "automationsManager.alertLine": "{asset} {condition}"
+  "automationsManager.alertLine": "{asset} {condition}",
+  "tour.automationsManager.account.title": "The account's automations",
+  "tour.automationsManager.account.body": "The same groups as on the Automations page, only for this account and its sub-accounts (such a row names its sub-account), and what the app does for it by itself. A row opens its editor beside the page, «+ Automation» makes a new one for this account. «All automations ›» is the full list filtered by it.",
+  "whatsNew.automationsManager.accountBlock": "An account's page lists its automations by group, the same list as in Automations; a row opens the same editor, and «+ Automation» starts on this account.",
+  "automationsManager.check": "Check",
+  "whatsNew.automationsManager.editorMenu": "The automation card is gone: links from the journal, «Next 7 days» and notifications open its editor. Its «⋯» holds «Turn on / off», «Check», «Run now», «As of a past date (N)» and «Delete»."
 }

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 
+import { RunAmountSheet, useRunActions } from '@/features/automation-book-skipped'
 import { AutomationConfirmDialog } from '@/features/workflow-manage'
 import { WorkflowQueue } from '@/widgets/workflow-queue'
 import { call } from '@/shared/api/ipc'
@@ -71,8 +72,10 @@ function open(entry: JournalEntry) {
 function openRule(entry: JournalEntry) {
   if (entry.kind === 'reminder') return void router.push({ name: 'money-regular', query: { view: 'reminders' } })
   if (entry.kind === 'alert') return void router.push({ name: 'automations-alerts' })
-  void router.push({ name: 'automations', query: { card: entry.source_id } })
+  void router.push({ name: 'automations', query: { edit: entry.source_id, kind: entry.kind } })
 }
+/** The run's actions (Q123): right click and «⋯» on every row, «Записать» beside a skipped one. */
+const runActions = useRunActions({ inJournal: true, openAutomation: openRule })
 </script>
 
 <template>
@@ -107,7 +110,7 @@ function openRule(entry: JournalEntry) {
         <Card v-for="day in column" :key="day.key" flush class="overflow-hidden" data-journal-day>
           <h2 class="px-4 pt-4 pb-2 text-base font-medium">{{ dayTitle(day) }}</h2>
           <ul class="divide-y divide-border">
-            <li v-for="entry in day.entries" :key="entry.id"><JournalRow :entry="entry" @open="open(entry)" @rule="openRule(entry)" /></li>
+            <li v-for="entry in day.entries" :key="entry.id"><JournalRow :entry="entry" :run-actions="runActions" @open="open(entry)" /></li>
           </ul>
         </Card>
       </div>
@@ -118,4 +121,5 @@ function openRule(entry: JournalEntry) {
     </section>
   </div>
   <AutomationConfirmDialog v-model:open="confirmOpen" :entry="confirmShown" :store-name="storeName" />
+  <RunAmountSheet :run-actions="runActions" />
 </template>

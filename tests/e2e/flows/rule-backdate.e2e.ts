@@ -114,12 +114,12 @@ test('Q114: a rule on the 21st backdated from the 1st of last month asks for eac
     return [first.getFullYear() + '-' + pad(first.getMonth() + 1) + '-01', days]`)
 
   await app.unlock({ locale: 'ru' })
-  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
+  await app.at(`/automations?edit=${id}&kind=scheme`, { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-automation-editor="edit"]') !== null`, 'the editor')
   await press(
     app,
-    `document.querySelector('[data-automation-card] header button[aria-haspopup="menu"]')`,
-    'the card menu',
+    `document.querySelector('[data-automation-editor-head] button[aria-haspopup="menu"]')`,
+    'the editor menu',
   )
   await app.clickText('[role="menuitem"]', '^Задним числом')
   await app.waitFor(`return ${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')

@@ -1,6 +1,7 @@
 //! The `workflow` module group (spec core-strangler, D1).
 
 pub mod backdate;
+pub mod book_skipped;
 pub mod host;
 pub mod reactions;
 pub mod records;

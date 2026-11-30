@@ -30,7 +30,7 @@ test('«Откладывать» goal form: 10% of an income to another account,
   )
 
   await pickStore(app, '[data-goal-from]', 0)
-  await pickStore(app, '[data-goal-target]', 1)
+  await pickStore(app, '[data-goal-target] [data-goal-to]', 1)
   const name = await app.page.eval<string>(`return document.querySelector('${PANEL} [data-goal-name]').placeholder`)
   expect(name).toMatch(/^10% с дохода → /)
   await app.click(`${PANEL} [data-goal-save]`)

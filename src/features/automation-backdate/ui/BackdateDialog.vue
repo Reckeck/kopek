@@ -152,10 +152,11 @@ function submit() {
         {{ t('backdate.editSchedule') }}
       </Button>
     </div>
+    <!-- One line to read at a glance (owner, 30.11): the question and its days, no break between them. -->
     <p v-if="occurrences.length" class="text-sm" data-backdate-question>
       {{ t('backdate.createAsk', { count: occurrences.length }) }}
+      <span class="text-muted-foreground" data-backdate-days>{{ days }}</span>
     </p>
-    <p v-if="occurrences.length" class="text-sm text-muted-foreground" data-backdate-days>{{ days }}</p>
     <p v-if="takenSince" class="text-sm text-muted-foreground" data-backdate-taken>{{ t('backdate.takenDays', { days: takenSince }) }}</p>
   </FormDialog>
 </template>

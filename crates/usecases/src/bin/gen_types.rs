@@ -306,6 +306,7 @@ fn main() {
         mwt_workflow::service::runs::WorkflowPass,
         mwt_contract::RunWorkflowAsOfInput,
         mwt_contract::CatchUpWorkflowInput,
+        mwt_contract::BookSkippedRunInput,
         mwt_contract::MissedOccurrencesInput,
         mwt_contract::MissedOccurrence,
         mwt_workflow::Workflow,

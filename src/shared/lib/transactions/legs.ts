@@ -72,7 +72,11 @@ export function txLegs(tx: Transaction): TxLegView[] {
       const from = accountStoreId(record.from.account)
       const to = accountStoreId(record.to.account)
       if (from) push(from, record.from.asset, negate(record.from.amount), record.from.price, 'principal', to)
-      if (to) push(to, record.to.asset, record.to.amount, record.to.price, 'principal', from)
+      // Q125: received on several wallets, each part lands on its own.
+      if (record.to_parts?.length)
+        for (const part of record.to_parts)
+          push(part.store_id, record.to.asset, part.amount, record.to.price, 'principal', from)
+      else if (to) push(to, record.to.asset, record.to.amount, record.to.price, 'principal', from)
       pushFee(from ?? to, record.fee)
       break
     }

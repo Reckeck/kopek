@@ -771,6 +771,15 @@ type BiometricState = "unavailable" | "available" | "enabled" | "password_requir
 
 type BiometricUnlockInput = { path: string, };
 
+/**
+ * «Записать» on a skipped run of a repeat (Q123): book its planned day now.
+ */
+type BookSkippedRunInput = { run_id: string, 
+/**
+ * The amount the user put in, for a repeat whose amount differs every time.
+ */
+amount?: Amount, };
+
 type Budget = { id: string, active: boolean, target: BudgetTarget, period: BudgetPeriod, limit: Amount, currency: string, 
 /**
  * Notify when the period's spending nears the limit.
@@ -1827,7 +1836,13 @@ type ConvertTx = { meta: TxMeta, from: ConvertSide, to: ConvertSide, fee: Fee | 
  * Rate the user was actually given, kept when set: the `from` amount paid per one unit of `to` (93.75 RUB per
  * USDT); `None` means the market rate.
  */
-rate_override: Amount | null, };
+rate_override: Amount | null, 
+/**
+ * «Получено на несколько счетов» (Q125): empty = the whole `to.amount` lands on `to.account`. When set, `to.amount`
+ * is the total (the rate and the loss read it) and `to.account` is the first part's store; each part books its
+ * own sum on its own wallet in `to.asset`.
+ */
+to_parts?: Array<ReceivedPart>, };
 
 /**
  * `amount` is `None` when a rate of either currency is unknown.
@@ -4916,7 +4931,15 @@ as_of?: string,
 /**
  * The operations the run booked that still exist: the row opens them.
  */
-tx_ids: Array<string>, };
+tx_ids: Array<string>, 
+/**
+ * A skipped run booked later by «Записать» (Q123): when (RFC3339); the row reads done.
+ */
+booked_late_at?: string, 
+/**
+ * Whether «Записать» can book a skipped run of a repeat now (Q123); `None` for any other row.
+ */
+book?: SkippedBook, };
 
 /**
  * How a run ended, as the journal says it.
@@ -5255,7 +5278,12 @@ at: string,
 /**
  * The local date it was planned for, `YYYY-MM-DD`.
  */
-date: string, };
+date: string, 
+/**
+ * A run on that day was skipped (answered «нет», refused, failed); only the start day the user
+ * picked is listed so (Q123). The card's count leaves such days out.
+ */
+skipped?: boolean, };
 
 /**
  * The missed occurrences of a repeat after `from` (RFC3339) up to now.
@@ -7677,6 +7705,11 @@ type SimulatedRun = { automation_id: string, automation_name: string, planned_at
 transaction: Transaction | null, };
 
 /**
+ * «Записать» on a skipped run of a repeat (Q123).
+ */
+type SkippedBook = "available" | "day_taken";
+
+/**
  * Put a reminder off until a moment (RFC3339).
  */
 type SnoozeReminderInput = { id: string, until: string, };
@@ -8748,7 +8781,11 @@ type TransactionInput = { "type": "topup", common: TxCommonInput, store_id: stri
 /**
  * «Arrived in parts» (spec S1): empty = a single-store income.
  */
-parts?: Array<ReceivedPartInput>, } | { "type": "payment", common: TxCommonInput, store_id: string, asset: AssetIdent, amount: Amount, fee: FeeInput | null, to: AccountRef | null, details: KindDetails, } | { "type": "transfer", common: TxCommonInput, from: AccountRef, to: AccountRef, asset: AssetIdent, amount: Amount, fee: FeeInput | null, network: Chain | null, tx_hash: string | null, debt: DebtEffect | null, } | { "type": "convert", common: TxCommonInput, from: ConvertSideInput, to: ConvertSideInput, fee: FeeInput | null, rate_override: Amount | null, } | { "type": "trade_spot", common: TxCommonInput, store_id: string, sold: TradeSideInput, bought: TradeSideInput, fee: FeeInput | null, liquidity: Liquidity | null, order_id: string | null, } | { "type": "trade_futures", common: TxCommonInput, store_id: string, 
+parts?: Array<ReceivedPartInput>, } | { "type": "payment", common: TxCommonInput, store_id: string, asset: AssetIdent, amount: Amount, fee: FeeInput | null, to: AccountRef | null, details: KindDetails, } | { "type": "transfer", common: TxCommonInput, from: AccountRef, to: AccountRef, asset: AssetIdent, amount: Amount, fee: FeeInput | null, network: Chain | null, tx_hash: string | null, debt: DebtEffect | null, } | { "type": "convert", common: TxCommonInput, from: ConvertSideInput, to: ConvertSideInput, fee: FeeInput | null, rate_override: Amount | null, 
+/**
+ * «Получено на несколько счетов» (Q125): empty = all of `to.amount` on `to.account`.
+ */
+to_parts?: Array<ReceivedPartInput>, } | { "type": "trade_spot", common: TxCommonInput, store_id: string, sold: TradeSideInput, bought: TradeSideInput, fee: FeeInput | null, liquidity: Liquidity | null, order_id: string | null, } | { "type": "trade_futures", common: TxCommonInput, store_id: string, 
 /**
  * Exchange the contract trades on, e.g. `bybit`.
  */
@@ -10259,7 +10296,12 @@ planned_date?: string | null,
  * A run started by hand «задним числом»: the moment (RFC3339) it ran as of; its operations
  * carry that date. `None` for every other run.
  */
-as_of?: string, };
+as_of?: string, 
+/**
+ * A run that booked a skipped run later («Записать» in the journal, Q123): the id of that
+ * skipped run, which then reads «записано позже». `None` for every other run.
+ */
+books_run?: string, };
 
 /**
  * What a workflow's triggers last saw, so each fires once per occasion.

@@ -161,6 +161,10 @@ export function missedOccurrences(id: string, from: string): MissedOccurrence[] 
   const [hours, minutes] = (automation.time ?? '09:00').split(':').map(Number)
   const start = new Date(from)
   const ran = ranDays(id)
+  const taken = takenDaySet(id)
+  // The start day the user picked is offered even when its run was skipped (Q123); later skipped days are not.
+  const startDay = localDay(start)
+  const offered = (day: string) => !ran.has(day) || (day === startDay && !taken.has(day))
   return plannedDates(
     automation.schedule,
     new Date(start.getFullYear(), start.getMonth(), start.getDate()),
@@ -171,9 +175,9 @@ export function missedOccurrences(id: string, from: string): MissedOccurrence[] 
       date.setHours(hours ?? 9, minutes ?? 0, 0, 0)
       return date
     })
-    .filter((date) => date >= start && date <= now() && !ran.has(localDay(date)))
+    .filter((date) => date >= start && date <= now() && offered(localDay(date)))
     .slice(0, MAX_MISSED)
-    .map((date) => ({ at: date.toISOString(), date: localDay(date) }))
+    .map((date) => ({ at: date.toISOString(), date: localDay(date), skipped: ran.has(localDay(date)) }))
 }
 
 /** The local days after `from` a repeat really covers, oldest first (core `taken_days`). */

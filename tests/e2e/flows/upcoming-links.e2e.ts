@@ -16,14 +16,15 @@ async function addReminder(app: { page: { eval: (code: string) => Promise<unknow
 }
 
 // Owner, 27.11 (Q19): a Home «Ближайшие 7 дней» row opens what planned it.
-test('an automation row opens its card in «Автоматизации», a reminder row its card', async ({ app }) => {
+test('an automation row opens its editor in «Автоматизации», a reminder row its card', async ({ app }) => {
   await app.unlock()
   await app.at('/', { width: 1280 })
   await app.waitFor(`return document.querySelector('${ROW('automation')}') !== null`, 'an automation row')
   await app.click(ROW('automation'))
   await app.waitFor(
-    `${ROUTE}.name === 'automations' && !!${ROUTE.replace('return ', '')}.query.card`,
-    'the automation card',
+    `${ROUTE}.name === 'automations' && !!${ROUTE.replace('return ', '')}.query.edit
+      && document.querySelector('[data-automation-editor="edit"]') !== null`,
+    'the automation editor',
   )
 
   await addReminder(app)

@@ -1971,7 +1971,8 @@
       "queued": 0,
       "trace": [],
       "dry_run": false,
-      "planned_date": null
+      "planned_date": null,
+      "books_run": null
     },
     {
       "id": "run-1",
@@ -2003,7 +2004,8 @@
       "queued": 0,
       "trace": [],
       "dry_run": false,
-      "planned_date": null
+      "planned_date": null,
+      "books_run": null
     },
     {
       "id": "run-2",
@@ -2027,7 +2029,8 @@
       "queued": 0,
       "trace": [],
       "dry_run": false,
-      "planned_date": null
+      "planned_date": null,
+      "books_run": null
     },
     {
       "id": "run-3",
@@ -2049,7 +2052,8 @@
       "queued": 0,
       "trace": [],
       "dry_run": false,
-      "planned_date": null
+      "planned_date": null,
+      "books_run": null
     },
     {
       "id": "run-4",
@@ -2065,7 +2069,8 @@
       "queued": 0,
       "trace": [],
       "dry_run": false,
-      "planned_date": null
+      "planned_date": null,
+      "books_run": null
     }
   ],
   "workflow_vars": [

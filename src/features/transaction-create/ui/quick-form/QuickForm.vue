@@ -19,6 +19,7 @@ import { useAmountCurrency } from '../../model/use-amount-currency'
 import { useQuickAsset } from '../../model/use-quick-asset'
 import { useTransferCurrency } from '../../model/use-transfer-currency'
 import { AccountRefPicker } from '../account-ref-picker'
+import { ExchangeParts } from '../exchange-parts'
 import { ExchangeSide } from '../exchange-side'
 import { FrequentTransfers } from '../frequent-transfers'
 import { MoneyInput } from '@/entities/currency'
@@ -169,6 +170,7 @@ function pickTab(value: unknown) {
           @activate="typing = 'got'"
         />
       </FormField>
+      <ExchangeParts v-model:form="form" :currency="gotAsset?.symbol ?? ''" :show-errors="Boolean(props.errors.toParts)" />
       <slot
         name="exchange"
         :gave="form.amount"

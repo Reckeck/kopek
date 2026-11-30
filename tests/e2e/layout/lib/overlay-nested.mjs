@@ -19,14 +19,17 @@ export const NESTED = [
     insideCloses: true,
   },
   {
-    // The rule's card (board 478859) has no confirm in place: its «Проверить» opens the check over it. «Автоматизации»
-    // open a row's editor instead (Q116), the card stays over the journal.
-    id: 'check-in-sheet',
-    route: '/automations/journal',
-    open: [{ query: { card: '{automation}' } }],
-    parent: '[data-automation-card]',
+    // An automation's editor (Q129: the old card's «Проверить» moved into its «⋯»): the check opens over the panel or
+    // the phone's sheet.
+    id: 'check-in-editor',
+    route: '/automations',
+    open: [{ query: { edit: '{automation}' } }],
+    parent: '[data-automation-editor-panel], [data-automation-editor-sheet]',
     child: overlay('automation-simulate'),
-    openChild: [{ click: '[data-automation-card] [data-automation-check]' }],
+    openChild: [
+      { click: '[data-automation-editor-head] button[aria-haspopup="menu"], [data-automation-editor-head] button[aria-label]:not([data-automation-editor-close])' },
+      { click: '[role="menuitem"], [data-action-sheet] button', text: 'Проверить' },
+    ],
   },
 ]
 

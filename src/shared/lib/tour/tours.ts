@@ -41,6 +41,8 @@ export const TOURS: Record<string, TourStep[]> = {
     // Only on a phone.
     { target: 'bottom-nav', key: 'dashboard.bottomNav', side: 'top' },
     { target: 'quick-add', key: 'dashboard.quickAdd', side: 'bottom' },
+    // Shown while an exchange is open in quick add (Q125).
+    { target: 'exchange-parts', key: 'quickAdd.exchangeParts', side: 'top' },
     { target: 'command-palette', key: 'dashboard.palette', side: 'bottom' },
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },
     { target: 'profile-trigger', key: 'dashboard.contextMenu', side: 'bottom' },
@@ -67,8 +69,8 @@ export const TOURS: Record<string, TourStep[]> = {
     // Q110: the payout day, shown while «Начислять проценты сами» is on.
     { target: 'account-interest-day', key: 'wallet.interestDay', side: 'top' },
     { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'top' },
-    // Q103: the account's own automations in place of a jump to all of them.
-    { target: 'account-automations', key: 'accountAutomations.card', side: 'top' },
+    // Q103, Q128: the account's own automations, the automations manager's list by group; a row opens its editor.
+    { target: 'account-automations', key: 'automationsManager.account', side: 'top' },
     { target: 'account-settings-own-balance', key: 'walletSettings.ownBalance', side: 'top' },
     { target: 'account-settings-danger', key: 'wallet.danger', side: 'top' },
   ],

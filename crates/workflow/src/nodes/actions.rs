@@ -356,6 +356,7 @@ impl Executor<'_> {
                     },
                     fee: None,
                     rate_override: None,
+                    to_parts: Vec::new(),
                 })
             }
             _ => Transaction::Transfer(TransferTx {

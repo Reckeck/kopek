@@ -5,8 +5,6 @@
   "accountAutomations.emptyHint": "Регулярный платёж, зарплата или перевод с этого счёта или на него появятся здесь.",
   "accountAutomations.create": "Создать для этого счёта",
   "accountAutomations.anyAccount": "Все счета",
-  "tour.accountAutomations.card.title": "Автоматизации счёта",
-  "tour.accountAutomations.card.body": "Здесь всё, что само списывает с этого счёта или зачисляет на него, вместе с его субсчетами (у такой строки — имя субсчёта). Строка открывает карточку, правая кнопка или долгое нажатие — меню. «Все автоматизации ›» — полный список с фильтром по этому счёту.",
   "tour.accountAutomations.filter.title": "Фильтр по счёту",
   "tour.accountAutomations.filter.body": "Оставляет автоматизации одного счёта и его субсчетов — те же, что в карточке «Автоматизации» на странице счёта.",
   "whatsNew.accountAutomations.title": "Автоматизации на странице счёта",

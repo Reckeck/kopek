@@ -41,7 +41,8 @@ import { useMoreContext } from '../../model/use-more-context'
 import { type QuickSaveMode, useQuickAddSeries } from '../../model/use-quick-add-series'
 import { walletLeft } from '../../lib/overrun'
 import { useQuickOverrun } from '../../model/use-quick-overrun'
-import { MissingSummary, OverrunAlert, SaveFailedAlert } from '../quick-alerts'
+import { useSimilarExchange } from '../../model/use-similar-exchange'
+import { MissingSummary, OverrunAlert, SaveFailedAlert, SimilarAlert } from '../quick-alerts'
 import { QuickAddFooter } from '../quick-add-footer'
 import { QuickEditActions } from '../quick-edit-actions'
 import { QuickContactField } from '../quick-contact-field'
@@ -85,6 +86,9 @@ const overruns = useQuickOverrun(() => ({
   currency: asset.value?.symbol ?? '',
 }))
 
+/** Q124: the day already has an exchange like this one (a «Повторить» saved as new instead of an edit). */
+const similar = useSimilarExchange(() => ({ ...form.value, exchange: form.value.kind === 'convert', toSymbol: toAsset.value?.symbol ?? '',
+  exceptId: edit.base.value ? txId(edit.base.value) : null }))
 /** The messages under the fields: only after a save was tried (rule 13). */
 const shown = computed(() =>
   Object.fromEntries(Object.keys(check.errors.value).map((field) => [field, check.error(field as QuickField)])),
@@ -218,6 +222,7 @@ function submit(how: QuickSaveMode, event?: Event) {
           <template #contact="side"><QuickSideContacts v-bind="side" /></template>
           <template #exchange="side">
             <QuickExchange v-model:form="form" v-bind="side" />
+            <SimilarAlert v-if="similar" :tx="similar" @opened="open = false" />
           </template>
           <template #notice>
             <OverrunAlert v-if="overrun" :overrun="overrun" :left="left" :left-currency="asset?.symbol" />

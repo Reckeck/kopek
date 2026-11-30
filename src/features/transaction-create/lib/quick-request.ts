@@ -1,6 +1,7 @@
 import type { QuickAddRequest } from '@/shared/lib/quick-add'
 import { body, txKind, txMeta } from '@/shared/lib/transactions'
 
+import { storedParts } from './exchange-parts'
 import { QUICK_KINDS, type QuickKind } from './quick-form'
 
 /** A side the quick form can name: a wallet, or a contact without a chosen account of theirs. */
@@ -100,6 +101,8 @@ export function txQuickRequest(tx: Transaction): QuickAddRequest | null {
         fee,
         // Q81: the own rate travels with an edit and a repeat; the market one was never stored.
         rate: record.rate_override ?? '',
+        // Q125: the other receiving wallets travel with an edit and a repeat.
+        toParts: storedParts(record),
       }
     }
   }

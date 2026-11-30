@@ -1,8 +1,8 @@
-import { type App, expect, test } from '../harness/app'
+import { type App, test } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 
-/** A real mouse click in the middle of the first element matching `selector`: what covers it gets the click. */
+/** A real mouse click in the middle of the first element matching `selector`: what covers it gets the click (a menu opens on the pointer). */
 async function press(app: App, selector: string) {
   await app.waitFor(`return document.querySelector(${JSON.stringify(selector)}) !== null`, `${selector} to exist`)
   const [left, top] = await app.page.eval<
@@ -40,14 +40,34 @@ async function cushion(app: App, id: string | null): Promise<string> {
     return store.id`)
 }
 
-// Q64 (owner, 29.11): a scheme made from «Заплати себе первым» — its card switches off and on, «Проверить» opens the
-// check, and «Сделать» names where each transfer goes («перевод → Подушка», not «перевод →»).
-test('a scheme from «Заплати себе первым»: its card switches, checks and names its accounts', async ({ app }) => {
+/** Open the editor's «⋯» and pick the item whose text matches `pattern`: pressed again while the editor still loads. */
+async function editorMenu(app: App, pattern: string) {
+  const item = `[...document.querySelectorAll('[role="menuitem"]')].some((el) => new RegExp(${JSON.stringify(pattern)}).test(el.textContent.trim()))`
+  for (let attempt = 1; ; attempt++) {
+    await press(app, '[data-automation-editor-head] button[aria-haspopup="menu"]')
+    const shown = await app.waitFor(`return ${item}`, 'the menu item', 3000).then(
+      () => true,
+      () => false,
+    )
+    if (shown) break
+    await app.press('Escape')
+    if (attempt === 4) throw new Error(`no menu item /${pattern}/`)
+  }
+  await app.clickText('[role="menuitem"]', pattern)
+}
+
+/** Whether the scheme is switched on, as the list reads it. */
+const active = (id: string, on: boolean) => `${CALL}
+  return (await call('list_my_automations')).find((item) => item.id === ${JSON.stringify(id)})?.active === ${on}`
+
+// Q64 (owner, 29.11), Q129: a scheme made from «Заплати себе первым» — its editor's «⋯» switches it off and on and
+// «Проверить» opens the check (the old card's head moved into the editor's «⋯»).
+test('a scheme from «Заплати себе первым»: its editor switches and checks it', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   const fund = await cushion(app, null)
   try {
     // Q116: the templates sheet is gone (its starts are variants inside the goals); the scheme is made from the
-    // same template by its command, the card is the one over the journal.
+    // same template by its command.
     const id = await app.page.eval<string>(`${CALL}
       const template = (await call('workflow_templates')).find((entry) => entry.id === 'pay_yourself_first')
       const cash = (await call('list_stores')).find((store) => store.name === 'Наличные')
@@ -58,33 +78,18 @@ test('a scheme from «Заплати себе первым»: its card switches,
       await queryClient.invalidateQueries()
       return saved.workflow.id`)
 
-    await app.at(`/automations/journal?card=${id}`, { width: 1280 })
+    await app.at(`/automations?edit=${id}&kind=scheme`, { width: 1280 })
     await app.waitFor(
-      `return document.querySelector('[data-automation-hero]')?.textContent.includes('Заплати себе первым')`,
-      'the card',
-    )
-    const transfers = `return [...document.querySelectorAll('[data-automation-step="do"]')].map((el) => [...el.querySelectorAll('[data-list-row-title], [data-list-row-subtitle]')].map((line) => line.textContent.trim()).join(' '))`
-    const expected = ['Сделать перевод → Подушка', 'Сделать перевод → Наличные']
-    await app.waitFor(
-      `${transfers.replace('return ', 'return JSON.stringify(')}) === ${JSON.stringify(JSON.stringify(expected))}`,
-      'the steps naming their accounts',
-      5000,
-    )
-    expect(await app.page.eval<string[]>(transfers)).toEqual(expected)
-
-    await press(app, '[data-automation-switch]')
-    await app.waitFor(
-      `return document.querySelector('[data-automation-switch]').textContent.includes('Включить')`,
-      'switched off',
-    )
-    expect(await app.text('[data-automation-hero]')).toContain('Правило выключено')
-    await press(app, '[data-automation-switch]')
-    await app.waitFor(
-      `return document.querySelector('[data-automation-switch]').textContent.includes('Выключить')`,
-      'switched on',
+      `return document.querySelector('[data-automation-editor-head]')?.textContent.includes('Заплати себе первым')`,
+      'the editor',
     )
 
-    await press(app, '[data-automation-check]')
+    await editorMenu(app, '^Выключить')
+    await app.waitFor(active(id, false), 'switched off')
+    await editorMenu(app, '^Включить')
+    await app.waitFor(active(id, true), 'switched on')
+
+    await editorMenu(app, '^Проверить')
     await app.waitFor(`return document.querySelector('[data-simulation]') !== null`, 'the check')
     await app.waitFor(
       `return document.querySelector('[data-simulation] [data-slot="skeleton"]') === null`,

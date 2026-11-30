@@ -169,6 +169,11 @@ pub struct WorkflowRun {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub as_of: Option<String>,
+    /// A run that booked a skipped run later («Записать» in the journal, Q123): the id of that
+    /// skipped run, which then reads «записано позже». `None` for every other run.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub books_run: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

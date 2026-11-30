@@ -137,6 +137,7 @@ fn convert() -> ConvertTx {
         },
         fee: fee(),
         rate_override: Some(amount("90")),
+        to_parts: Vec::new(),
     }
 }
 
@@ -380,6 +381,7 @@ pub fn full_doc() -> VaultDoc {
         .enumerate()
         .map(|(index, outcome)| WorkflowRun {
             as_of: None,
+            books_run: Some("run-skipped".into()),
             id: format!("run-{index}"),
             workflow_id: "auto-0".into(),
             trigger: "schedule 2026-01-15T09:00:00Z".into(),

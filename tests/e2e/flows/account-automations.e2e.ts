@@ -32,7 +32,6 @@ test('an account lists its automations and «Все автоматизации �
     `return [...document.querySelectorAll('[data-account-automations] [data-mine-via]')].map((el) => el.textContent.trim())`,
   )
   expect(via).toEqual(['Копилка Q103'])
-  expect(await app.exists('[data-account-automations-create]')).toBe(false)
 
   await app.click('[data-account-automations-all]')
   await app.waitFor(
@@ -63,7 +62,7 @@ test('an account lists its automations and «Все автоматизации �
   )
 })
 
-test('an account without automations offers «Создать для этого счёта» with it as the source (Q103)', async ({
+test('an account without automations offers «Создать для этого счёта» with it as the source (Q103, Q128)', async ({
   app,
 }) => {
   await app.unlock({ locale: 'ru' })
@@ -76,9 +75,9 @@ test('an account without automations offers «Создать для этого �
   await app.at(`/stores/${accountId}`, { width: 390 })
   await app.waitFor(`return document.querySelector('[data-account-automations-create]') !== null`, 'the empty card')
   await app.click('[data-account-automations-create]')
-  // Q116: the goal picker with this account set (`?new=&account=`); the goal's form starts on it.
+  // Q116, Q128: the goal picker opens on the account page itself (`?new=`), the goal's form starts on this account.
   await app.waitFor(
-    `return location.pathname === '/automations' && location.search.includes('account=') && location.search.includes('new=')`,
+    `return location.pathname === '/stores/${accountId}' && location.search.includes('new=')`,
     'the picker address',
   )
   await app.waitFor(

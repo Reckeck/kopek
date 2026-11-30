@@ -18,9 +18,11 @@ export function txPair(tx: Transaction): TxPair | null {
   const out = legs.find((leg) => Number(leg.amount) < 0)
   const into = legs.find((leg) => Number(leg.amount) > 0 && leg.asset.symbol !== out?.asset.symbol)
   if (!out || !into) return null
+  // Q125: an exchange received on several wallets got their sum.
+  const got = legs.filter((leg) => Number(leg.amount) > 0 && leg.asset.symbol === into.asset.symbol)
   return {
     out: { amount: Math.abs(Number(out.amount)), symbol: out.asset.symbol },
-    into: { amount: Number(into.amount), symbol: into.asset.symbol },
+    into: { amount: got.reduce((sum, leg) => sum + Number(leg.amount), 0), symbol: into.asset.symbol },
   }
 }
 

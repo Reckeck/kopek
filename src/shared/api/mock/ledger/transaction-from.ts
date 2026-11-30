@@ -144,7 +144,12 @@ export function mockTransactionFrom(
       }
       break
     }
-    case 'convert':
+    case 'convert': {
+      // Q125: received on several wallets — checked like the core, the first part's wallet is the receiving side.
+      const toParts = settleParts(input.to_parts ?? [], input.to.amount).map((part) => ({
+        store_id: part.store_id,
+        amount: part.amount,
+      }))
       tx = {
         convert: {
           meta: base,
@@ -155,16 +160,18 @@ export function mockTransactionFrom(
             price: noStamp,
           },
           to: {
-            account: input.to.account,
+            account: toParts.length ? { store: toParts[0].store_id } : input.to.account,
             asset: asset(input.to.asset),
             amount: input.to.amount,
             price: stamp(priced(input.to.asset.symbol)),
           },
           fee: fee(input.fee),
           rate_override: input.rate_override,
+          ...(toParts.length ? { to_parts: toParts } : {}),
         },
       }
       break
+    }
     case 'trade_spot':
       tx = {
         trade_spot: {

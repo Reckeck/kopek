@@ -119,6 +119,7 @@ fn transfers_need_a_store_and_two_sides() {
         },
         fee: None,
         rate_override: None,
+        to_parts: Vec::new(),
     });
     assert!(
         rejected(crate::usecases::money::transactions::add_transaction(

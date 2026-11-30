@@ -48,6 +48,7 @@ fn convert_realizes_on_the_outgoing_leg() {
         to: side("b", usd(), "60000"),
         fee: None,
         rate_override: None,
+        to_parts: Vec::new(),
     });
     let replayed = strategy.apply_transaction(convert.legs(), |_| amount("60000"));
     let realized = replayed[0].realized.unwrap();
