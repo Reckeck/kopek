@@ -13,7 +13,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import type { PadKey } from '@/shared/lib/keypad-text'
-import { isTwoWalletKind, quickAssetCode, quickAssetStoreId, quickToAssetCode, type QuickField, type QuickFormState } from '../../lib/quick-form'
+import { hasPeriod, isTwoWalletKind, quickAssetCode, quickAssetStoreId, quickToAssetCode, type QuickField, type QuickFormState } from '../../lib/quick-form'
 import { byUsage, useFrequentCategory } from '@/entities/category'
 import { useAmountCurrency } from '../../model/use-amount-currency'
 import { useQuickAsset } from '../../model/use-quick-asset'
@@ -43,6 +43,8 @@ defineSlots<{
   /** `places`: the got currency's decimals, for a got amount the rate recomputes (Q81). */
   exchange(props: { gave: string; got: string; from: string; to: string; places: number }): unknown
   more(): unknown
+  /** «За что» of an income or an expense, a chip after the day (spec redesign-b B3, B4). */
+  period(props: { invalid: boolean }): unknown
   /** What the save would do, under the categories (the limit line of board 466320). */
   notice?(): unknown
 }>()
@@ -222,9 +224,10 @@ function pickTab(value: unknown) {
       <slot name="notice" />
     </template>
 
-    <FormField :error="props.errors.timestamp ?? undefined">
+    <FormField :error="props.errors.timestamp ?? props.errors.period ?? undefined">
       <div class="flex flex-wrap gap-2" data-quick-chips>
         <QuickDateChips id="quick-date" v-model="form.timestamp" :invalid="Boolean(props.errors.timestamp)" />
+        <slot v-if="hasPeriod(form.kind)" name="period" :invalid="Boolean(props.errors.period)" />
         <slot name="more" />
       </div>
     </FormField>

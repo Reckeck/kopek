@@ -2,7 +2,7 @@
 
 import { txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockContacts } from '../ledger/seed'
-import { flows, meta, money } from './flows'
+import { flows, localDay, meta, money } from './flows'
 import type { AnalyticsMockContext } from './flows'
 
 const ITEMS = 6
@@ -36,7 +36,7 @@ const item = (part: Partial<WhereItem>): WhereItem => ({
 })
 
 export function whereReport(ctx: AnalyticsMockContext, months: string[], filter: ReportFilter): WhereReport {
-  const inPeriod = (stamp: string) => months.includes(stamp.slice(0, 7))
+  const inPeriod = (stamp: string) => months.includes(localDay(stamp).slice(0, 7))
   const name = (account: AccountRef) =>
     'store' in account
       ? (ctx.stores.find((store) => store.id === account.store)?.name ?? '')

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { BasisSwitch } from '@/features/basis-switch'
 import { LimitEditor, OverspendDialog } from '@/features/budget-edit'
 import { useIsPhone } from '@/shared/lib/phone'
 import { PageColumn } from '@/shared/ui/page-container'
@@ -39,6 +40,7 @@ const moved = () => void router.push({ name: 'money' })
 
 <template>
   <div v-if="isPhone" class="grid grid-cols-1 gap-4" data-money-category>
+    <BasisSwitch />
     <CategoryHero :view="view" />
     <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
     <CategorySubcategories v-if="hasChildren" :view="view" />
@@ -47,6 +49,7 @@ const moved = () => void router.push({ name: 'money' })
     <CategoryOperations :view="view" />
   </div>
   <PageColumn v-else data-money-category>
+    <BasisSwitch />
     <CategoryHero :view="view" />
     <CategoryLimit :view="view" @edit="editOpen = true" />
     <CategoryOperations :view="view" />

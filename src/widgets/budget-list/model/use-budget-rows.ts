@@ -1,17 +1,26 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
 import { useCategories, useStoreTree } from '@/shared/api/queries'
 import { CATEGORY_PATH_SEPARATOR, categoryKeyLabel } from '@/shared/lib/categories'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
+import { useReportBasisStore } from '@/shared/store'
 
-/** The limits with their status: each budget matched once to its spent figure, and a readable name for its target. */
+/**
+ * The limits with their status: each budget matched once to its spent figure, and a readable name for its target. The
+ * monthly limits read by the session's reading switch (B12); the key holds it, so the two readings are cached apart.
+ */
 export function useBudgetRows() {
   const { t } = useI18n()
+  const reading = useReportBasisStore()
   const budgets = useQuery({ queryKey: ['budgets'], queryFn: () => call<Budget[]>('list_budgets') })
-  const statuses = useQuery({ queryKey: ['budget-status'], queryFn: () => call<BudgetStatus[]>('get_budget_status') })
+  const statuses = useQuery({
+    queryKey: computed(() => ['budget-status', reading.basis]),
+    queryFn: () => call<BudgetStatus[]>('get_budget_status', { basis: reading.basis }),
+    placeholderData: keepPreviousData,
+  })
   const categories = useCategories()
   const tree = useStoreTree()
 

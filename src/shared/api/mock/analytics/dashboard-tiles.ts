@@ -1,9 +1,10 @@
 /** The dashboard «Бюджет дня», «Итоги месяца» and «Чистый капитал» tiles for `pnpm dev`. */
 
-import { flows, money } from './flows'
+import { flowInWindow, flows, money } from './flows'
 import type { AnalyticsMockContext } from './flows'
 import { mockNetWorth } from '../market'
 import { ledgerWorth } from './worth-split'
+import type { MockBasis } from '../period'
 
 const isoDate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -14,7 +15,11 @@ const compare = (value: number, base: number | null): Comparison => ({
   base_kind: 'prev_period',
 })
 
-export function mockMonthPace(ctx: AnalyticsMockContext, savingsRate: number): MonthPace {
+/**
+ * Like `month_pace_by`: the month figures read by `basis`, the spendable ones (plan, forecast) always by the money date
+ * (R3).
+ */
+export function mockMonthPace(ctx: AnalyticsMockContext, savingsRate: number, basis: MockBasis = 'period'): MonthPace {
   const now = new Date()
   const day = now.getDate()
   const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
@@ -22,8 +27,8 @@ export function mockMonthPace(ctx: AnalyticsMockContext, savingsRate: number): M
   const today = isoDate(now)
   const prevStart = isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1))
   const prevEnd = isoDate(new Date(now.getFullYear(), now.getMonth() - 1, Math.min(day, days)))
-  const all = flows(ctx)
-  const within = (from: string, to: string) => all.filter((flow) => flow.date >= from && flow.date <= to)
+  const all = flows(ctx, basis)
+  const within = (from: string, to: string, list = all) => list.filter((flow) => flowInWindow(flow, from, to))
   const sum = (list: typeof all, incoming: boolean) =>
     list.filter((flow) => flow.incoming === incoming).reduce((total, flow) => total + flow.value, 0)
   const current = within(start, today)
@@ -33,6 +38,9 @@ export function mockMonthPace(ctx: AnalyticsMockContext, savingsRate: number): M
   const spent = sum(current, false)
   const prevIncome = hasHistory ? sum(previous, true) : null
   const prevSpent = hasHistory ? sum(previous, false) : null
+  const byDate = basis === 'money_date' ? current : within(start, today, flows(ctx, 'money_date'))
+  const moneyIncome = sum(byDate, true)
+  const moneySpent = sum(byDate, false)
   const byCategory = (list: typeof all) => {
     const out = new Map<string, number>()
     // Growth by top-level category, once per root (spec «Subcategories»).
@@ -60,9 +68,9 @@ export function mockMonthPace(ctx: AnalyticsMockContext, savingsRate: number): M
     income: compare(income, prevIncome),
     spent: compare(spent, prevSpent),
     saved: compare(income - spent, prevIncome === null || prevSpent === null ? null : prevIncome - prevSpent),
-    savings_plan: money(income * savingsRate),
-    spend_plan_to_date: income > 0 ? money(((income - income * savingsRate) * day) / days) : null,
-    forecast_spent: money((spent * days) / day),
+    savings_plan: money(moneyIncome * savingsRate),
+    spend_plan_to_date: moneyIncome > 0 ? money(((moneyIncome - moneyIncome * savingsRate) * day) / days) : null,
+    forecast_spent: money((moneySpent * days) / day),
     growth,
   }
 }

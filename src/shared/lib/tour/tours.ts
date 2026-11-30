@@ -17,6 +17,8 @@ const MONTH_STEPS: TourStep[] = [
   { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
   { target: 'budget-settings', key: 'budgetOne.settings', side: 'bottom' },
   { target: 'budget-links', key: 'budgetOne.links', side: 'bottom' },
+  // B12: the reading switch «По периоду / По дате денег».
+  { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
   { target: 'budget-figures', key: 'money.monthLeft', side: 'bottom' },
   { target: 'budget-categories', key: 'budgetOne.limits', side: 'top' },
   // Q117: without limits the spending by category and the invitation stand in for the limits.
@@ -43,6 +45,8 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'quick-add', key: 'dashboard.quickAdd', side: 'bottom' },
     // Shown while an exchange is open in quick add (Q125).
     { target: 'exchange-parts', key: 'quickAdd.exchangeParts', side: 'top' },
+    // Shown while an income or an expense is open in quick add: «За что» (spec redesign-b v3.1).
+    { target: 'quick-period', key: 'quickAdd.period', side: 'top' },
     { target: 'command-palette', key: 'dashboard.palette', side: 'bottom' },
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },
     { target: 'profile-trigger', key: 'dashboard.contextMenu', side: 'bottom' },
@@ -128,6 +132,7 @@ export const TOURS: Record<string, TourStep[]> = {
   ],
   // A category's month: the burn-up, the limit's actions, six months, its operations.
   'money-category': [
+    { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
     { target: 'category-chart', key: 'budgetCategory.chart', side: 'bottom' },
     { target: 'category-actions', key: 'budgetCategory.actions', side: 'bottom' },
     { target: 'category-months', key: 'budgetCategory.months', side: 'top' },
@@ -142,6 +147,7 @@ export const TOURS: Record<string, TourStep[]> = {
   ],
   // «Куда делись»: the month's split, the directions, the moves to own wallets.
   'money-where': [
+    { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
     { target: 'where-summary', key: 'budgetWhere.summary', side: 'bottom' },
     { target: 'where-lines', key: 'budgetWhere.lines', side: 'top' },
     { target: 'where-moved', key: 'budgetWhere.moved', side: 'top' },

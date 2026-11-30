@@ -13,6 +13,7 @@ import { currentMonth, shiftMonth } from '@/shared/lib/period'
 import { accountContactId } from '@/shared/lib/transactions'
 import { useTxContext } from '@/shared/lib/tx-context'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
+import { useReportBasisStore } from '@/shared/store'
 
 import {
   CATEGORY_MONTHS,
@@ -72,6 +73,7 @@ export function useCategoryView(key: MaybeRefOrGetter<string>, shownMonth?: stri
   })
 
   const currency = computed(() => budget.value?.currency ?? null)
+  const reading = useReportBasisStore()
   const report = useReport('categories', () => ({
     scope: { store_ids: [], include_children: true },
     from: shiftMonth(month, 1 - CATEGORY_MONTHS),
@@ -79,6 +81,7 @@ export function useCategoryView(key: MaybeRefOrGetter<string>, shownMonth?: stri
     year: null,
     currency: currency.value,
     real_terms: false,
+    basis: reading.basis,
   }))
   const months = computed(() => {
     const data = report.data.value

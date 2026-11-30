@@ -19,7 +19,7 @@ export interface AnalyticsMockContext {
 
 export const money = (value: number) => String(Math.round(value * 100) / 100)
 /** The local day of a moment, as the operations list filters by day (the core's calendar is local too). */
-const localDay = (iso: string) => {
+export const localDay = (iso: string) => {
   const date = new Date(iso)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
@@ -54,9 +54,21 @@ export interface MockFlow {
   roots: string[]
   value: number
   incoming: boolean
+  /** Read by period and the operation has a period or a spread: it also counts in a window its month overlaps. */
+  periodic?: boolean
   txId: string
   /** The currency (upper case) the rates do not know: the flow counts as zero. */
   unpriced: string | null
+}
+
+/**
+ * Whether a flow belongs to the days `from..to` (`YYYY-MM-DD`), like `in_window` of `planning/flows.rs`: paid inside and
+ * counted in the month it was paid; a flow read by period also when the month it counts in overlaps the window.
+ */
+export function flowInWindow(flow: MockFlow, from: string, to: string): boolean {
+  const paidInside = flow.date >= from && flow.date <= to && flow.month === flow.date.slice(0, 7)
+  if (!flow.periodic) return paidInside
+  return paidInside || (flow.month >= from.slice(0, 7) && flow.month <= to.slice(0, 7))
 }
 
 /** The flows read by `basis`: by the period an operation is for (default), or by the day the money moved. */
@@ -74,7 +86,8 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
     const price = Number(leg.price_usd) || ctx.priceOf(leg.asset.symbol)
     if (ctx.scope && !ctx.scope.has(leg.store_id)) return []
     const value = Math.abs(Number(leg.amount)) * price * (ctx.scale ?? 1)
-    return monthShares(meta.period, meta.spread, meta.timestamp.slice(0, 7), value, basis).map((share) => ({
+    // The money month is the local one, like the days and `monthsOf` (the core reads the vault's calendar zone).
+    return monthShares(meta.period, meta.spread, localDay(meta.timestamp).slice(0, 7), value, basis).map((share) => ({
       month: share.month,
       date: localDay(meta.timestamp),
       group,
@@ -84,6 +97,7 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
       roots,
       value: share.value,
       incoming: 'topup' in tx,
+      periodic: basis === 'period' && Boolean(meta.period || meta.spread),
       txId: meta.id,
       unpriced: price ? null : leg.asset.symbol.toUpperCase(),
     }))

@@ -217,3 +217,28 @@ describe('R3, R4 a budget status follows the basis only for a Month budget (T53)
     expect(await status('month', 'money_date')).toBeGreaterThan(baseline.monthDate)
   })
 })
+
+describe('D1 the default period of a category (create_category, update_category)', () => {
+  const update = (extra: Partial<UpdateCategoryInput>) =>
+    mock('update_category', {
+      input: { key: 'salary', name: null, group: 'income', essential: null, passive: null, ...extra },
+    }) as Promise<Category>
+
+  it('stores, keeps and clears the rule like the core, and refuses a rule with a clear', async () => {
+    const saved = await update({ period_rule: 'prev_half_second' })
+    expect(saved.period_rule).toBe('prev_half_second')
+    expect((await update({})).period_rule).toBe('prev_half_second')
+    expect((await refusal(() => update({ period_rule: 'prev_month', clear_period_rule: true })))?.code).toBe(
+      'INVALID_INPUT',
+    )
+    expect((await update({ clear_period_rule: true })).period_rule).toBeUndefined()
+  })
+
+  it('a new category takes its rule', async () => {
+    const created = (await mock('create_category', {
+      input: { key: 'advance_rule', name: 'Аванс', group: 'income', parent: null, period_rule: 'this_half_first' },
+    })) as Category
+    expect(created.period_rule).toBe('this_half_first')
+    mockCategories.splice(mockCategories.indexOf(created), 1)
+  })
+})

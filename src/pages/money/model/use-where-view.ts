@@ -3,6 +3,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useBudgetRows } from '@/widgets/budget-list'
 import { useReport } from '@/entities/report'
 import { currentMonth } from '@/shared/lib/period'
+import { useReportBasisStore } from '@/shared/store'
 
 import { monthLimits } from '../lib/month-view'
 import { spendingOverlap, whereCategories } from '../lib/subcategory-view'
@@ -16,6 +17,7 @@ import { useMonthSubcategories } from './use-month-subcategories'
  */
 export function useWhereView(shown: MaybeRefOrGetter<string> = currentMonth()) {
   const month = computed(() => toValue(shown))
+  const reading = useReportBasisStore()
   const report = useReport('where', () => ({
     scope: { store_ids: [], include_children: true },
     from: month.value,
@@ -23,6 +25,7 @@ export function useWhereView(shown: MaybeRefOrGetter<string> = currentMonth()) {
     year: null,
     currency: null,
     real_terms: false,
+    basis: reading.basis,
   }))
   const data = computed(() => {
     const value = report.data.value

@@ -11,7 +11,7 @@ import { useIsPhone } from '@/shared/lib/phone'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormField } from '@/shared/ui/form-field'
 
-import { quickAssetStoreId, type QuickField, type QuickFormState } from '../../lib/quick-form'
+import { hasPeriod, quickAssetStoreId, type QuickField, type QuickFormState } from '../../lib/quick-form'
 import { useQuickAsset } from '../../model/use-quick-asset'
 import { useAmountCurrency } from '../../model/use-amount-currency'
 import { AccountRefPicker } from '../account-ref-picker'
@@ -35,6 +35,8 @@ defineSlots<{
   /** «Люди и компании» of a transfer side's picker, as in `QuickForm`. */
   contact(props: { side: 'from' | 'to'; search: string; picked: string; pick: (id: string) => void; close: () => void }): unknown
   more(): unknown
+  /** «За что» of an income or an expense, the line under the date (spec redesign-b B3). */
+  period(props: { invalid: boolean }): unknown
 }>()
 const props = defineProps<{ errors: Partial<Record<QuickField, FieldError | undefined>>; asset?: AssetRef | null }>()
 const form = defineModel<QuickFormState>('form', { required: true })
@@ -133,6 +135,9 @@ const moment = computed({
       </template>
       <FormField :error="props.errors.timestamp ?? undefined" class="gap-0">
         <DateTimePicker id="quick-date" v-model="moment" mode="datetime" required :row-label="t('quickAdd.dateRow')" :invalid="Boolean(props.errors.timestamp)" />
+      </FormField>
+      <FormField v-if="hasPeriod(form.kind)" :error="props.errors.period ?? undefined" class="gap-0">
+        <slot name="period" :invalid="Boolean(props.errors.period)" />
       </FormField>
       <TextRow id="quick-note" v-model="form.note" :label="t('quickAdd.note')" :placeholder="t('quickAdd.notePlaceholder')" />
       <slot name="more" />

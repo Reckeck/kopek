@@ -6,6 +6,7 @@ import { call } from '@/shared/api/ipc'
 import { useMonthPace } from '@/shared/api/queries'
 import { lastDay } from '@/shared/lib/drill'
 import { localDate } from '@/shared/lib/planning'
+import { useReportBasisStore } from '@/shared/store'
 
 import { isMonthCategory, monthElapsed, monthLimits } from '../lib/month-view'
 import { monthResult, paceFigures, pastMonthBudgets } from '../lib/past-month'
@@ -28,7 +29,8 @@ export function useMonthView(shown: BudgetMonth) {
     queryKey: ['calendar', running],
     queryFn: () => call<CalendarMonth>('get_calendar', { month: running }),
   })
-  const pace = useMonthPace()
+  const reading = useReportBasisStore()
+  const pace = useMonthPace(() => reading.basis)
   const budgets = useBudgetRows()
   const past = usePastMonth(
     month,

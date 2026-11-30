@@ -13,6 +13,8 @@ export const MAX_DATE_YEAR = 2100
 
 /** Longest `range` operation period in days; Rust `MAX_PERIOD_DAYS` (`crates/base/src/limits.rs`). */
 export const MAX_PERIOD_DAYS = 366
+/** Most rows of an income distribution and of an income's parts (spec redesign-b B15); the core has no row limit. */
+export const MAX_DISTRIBUTION_ROWS = 20
 /** Most months of a report; Rust `MAX_REPORT_MONTHS` (`crates/reports`). */
 export const MAX_REPORT_MONTHS = 120
 /** Most months `get_store_months` returns; Rust clamp 1..36 (`crates/money/src/store_months.rs`). */

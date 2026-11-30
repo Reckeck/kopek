@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { Info } from 'lucide-vue-next'
 
+import { BasisSwitch } from '@/features/basis-switch'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { PageColumn } from '@/shared/ui/page-container'
 
@@ -22,6 +23,7 @@ const screen = useWhereView()
 
 <template>
   <PageColumn data-money-where>
+    <BasisSwitch />
     <WhereHero :screen="screen" />
     <WhereCategories :screen="screen" />
     <WhereLines :screen="screen" />

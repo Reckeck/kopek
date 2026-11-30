@@ -1,4 +1,4 @@
-import { expect, test } from '../harness/app'
+import { test } from '../harness/app'
 
 /** A check on the mock's category `key` (`found` in `code`). */
 const CATEGORY_HAS = (key: string, code: string) =>
@@ -41,5 +41,6 @@ test('«Переместить в…» puts a category inside another one', asyn
   await app.click('[data-category-move-to="transport"]')
   await app.click('[data-category-move-confirm]')
   await app.waitFor(CATEGORY_HAS('taxi', `found?.parent === 'transport'`), 'taxi inside transport')
-  expect(await app.exists('[data-category-move]')).toBe(false)
+  // The vault answers before the dialog's close lands: wait for it to go rather than sample it once.
+  await app.waitFor(`return document.querySelector('[data-category-move]') === null`, 'the move dialog closed')
 })
