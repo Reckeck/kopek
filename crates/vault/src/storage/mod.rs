@@ -1049,8 +1049,8 @@ mod tests {
     fn v4_fixture_fills_every_collection() {
         let doc = v4_expected();
         let fields = doc.as_object().unwrap();
-        // Added after the fixture was sealed (op-period T1): the old file has none, by design.
-        let added_later = ["operation_templates"];
+        // Added after the fixture was sealed (op-period T1, redesign ADR 06): the old file has none, by design.
+        let added_later = ["operation_templates", "expected"];
         for (field, value) in fields {
             if added_later.contains(&field.as_str()) {
                 continue;

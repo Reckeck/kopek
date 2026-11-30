@@ -35,6 +35,8 @@ pub enum NoticeCategory {
     /// Something about the vault itself: it was handed to another device.
     /// Always shown; there is no switch for it.
     Security,
+    /// Planned or in-transit money: due today, then every 3 days while it does not arrive (v34-q5, ADR 06).
+    Expected,
 }
 
 impl NoticeCategory {
@@ -185,6 +187,8 @@ pub fn notice_title(category: NoticeCategory, ru: bool) -> &'static str {
         (Security, false) => "Security",
         (Vehicle, true) => "Машина",
         (Vehicle, false) => "Car",
+        (Expected, true) => "Деньги в пути",
+        (Expected, false) => "Money in transit",
     }
 }
 

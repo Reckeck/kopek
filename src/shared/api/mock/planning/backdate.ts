@@ -7,7 +7,7 @@
 import { txId, txMeta } from '@/shared/lib/transactions'
 import { mockNotices, mockStores, mockTransactions } from '../demo'
 import { runs as workflowRuns, waits } from '../workflows/state'
-import { bookRun } from './automation-run'
+import { bookRun, emptyReport } from './automation-run'
 import { localDay, takenDaySet } from './backdate-days'
 import { schemeAsRepeat } from './backdate-scheme'
 import { listed } from './automation-workflow'
@@ -74,17 +74,6 @@ function operationAsOf(automation: Automation, at: string, amount: string | null
     tx.topup.details.for_month = forMonthKey(at, automation.for_month_offset)
   return tx
 }
-
-const emptyReport = (run: WorkflowRun): RunReport => ({
-  run,
-  transactions: [],
-  queued: [],
-  notices: [],
-  events: [],
-  reminders: [],
-  event_runs: [],
-  edge_values: {},
-})
 
 /** The question «Записать?» of a repeat as of `at`: an asking run and its wait, nothing booked. */
 function ask(automation: Automation, at: string): RunReport {

@@ -18,6 +18,7 @@ use mwt_model::DashPeriod;
 use mwt_model::EntityKind;
 use mwt_model::HealthColor;
 use mwt_model::StoreScope;
+use mwt_model::{TopupTx, TransactionDraft, VaultDoc, Workflow};
 use mwt_money::books::Books;
 use mwt_money::tree::{find_store, resolve_scope};
 use mwt_planning::agenda::UpcomingKind;
@@ -60,6 +61,21 @@ pub enum TodayTodoKind {
     Reminder,
     /// Q110: interest the app booked by itself, waiting for «верно?».
     InterestCheck,
+    /// BQ10: a regular income whose distribution rule asks: «Пришла зарплата — разложить как обычно?».
+    /// `amount` is the expected payout, `ask` names the run `confirm_distribution` answers.
+    Distribution,
+}
+
+/// What a [`TodayTodoKind::Distribution`] row needs to be answered in place.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DistributionAsk {
+    /// The waiting run, the `run_id` of `confirm_distribution`.
+    pub run_id: String,
+    /// Its question, the `id` of `answer_workflow_wait` for «Нет».
+    pub wait_id: String,
+    /// The income's currency, of `amount`.
+    pub currency: String,
 }
 
 /// One thing to do, with what it is about.
@@ -79,6 +95,10 @@ pub struct TodayTodo {
     pub source_kind: Option<EntityKind>,
     /// Missing money, points or operations count, by kind.
     pub amount: Option<Amount>,
+    /// A distribution question only: the run to answer and the income's currency.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub ask: Option<DistributionAsk>,
 }
 
 /// The strip above the dashboard grid.
@@ -190,6 +210,22 @@ fn upcoming_entity_kind(kind: UpcomingKind) -> Option<EntityKind> {
     }
 }
 
+/// The income an automation books, when its operation template distributes it (D9, BQ10): a question
+/// of its run is then «разложить как обычно?», answered by `confirm_distribution`.
+fn distributed_income<'doc>(doc: &'doc VaultDoc, flow: &'doc Workflow) -> Option<&'doc TopupTx> {
+    let spec = flow.automation.as_ref()?;
+    let TransactionDraft::Topup(topup) = &spec.template else {
+        return None;
+    };
+    let template_id = spec.operation_template_id.as_deref()?;
+    doc.operation_templates
+        .iter()
+        .find(|template| template.id == template_id)?
+        .distribution
+        .as_ref()?;
+    Some(topup)
+}
+
 /// Everything waiting for the user, the earliest first; utility sums in `currency`.
 pub fn all_today_todos(
     books: &Books,
@@ -238,6 +274,7 @@ pub fn all_today_todos(
             source_id,
             source_kind,
             amount: item.shortfall.or(item.amount.map(|value| value.abs())),
+            ask: None,
         });
     }
     let names: BTreeMap<&str, &str> = books
@@ -258,6 +295,7 @@ pub fn all_today_todos(
             amount: Some(Amount::from(
                 u32::try_from(queued.transactions.len()).unwrap_or(u32::MAX),
             )),
+            ask: None,
         });
     }
     let cal = Calendar::new(zone);
@@ -268,14 +306,19 @@ pub fn all_today_todos(
         .filter(|wait| wait.kind == mwt_model::WaitKind::Confirm)
     {
         let moment = wait.as_of.as_deref().unwrap_or(&wait.created_at);
-        let automation = books
+        let flow = books
             .doc()
             .workflows
             .iter()
-            .find(|flow| flow.id == wait.workflow_id)
-            .is_some_and(|flow| flow.automation.is_some());
+            .find(|flow| flow.id == wait.workflow_id);
+        let automation = flow.is_some_and(|flow| flow.automation.is_some());
+        let income = flow.and_then(|flow| distributed_income(books.doc(), flow));
         todos.push(TodayTodo {
-            kind: TodayTodoKind::Question,
+            kind: if income.is_some() {
+                TodayTodoKind::Distribution
+            } else {
+                TodayTodoKind::Question
+            },
             date: cal
                 .date_of_iso(moment)
                 .map(|day| day.format("%Y-%m-%d").to_string()),
@@ -288,7 +331,12 @@ pub fn all_today_todos(
             } else {
                 EntityKind::Workflow
             }),
-            amount: None,
+            amount: income.map(|topup| topup.amount),
+            ask: income.map(|topup| DistributionAsk {
+                run_id: wait.run_id.clone(),
+                wait_id: wait.id.clone(),
+                currency: topup.asset.symbol.clone(),
+            }),
         });
     }
     let mut pending: BTreeMap<&str, u32> = BTreeMap::new();
@@ -304,6 +352,7 @@ pub fn all_today_todos(
             source_id: store_id.to_owned(),
             source_kind: Some(EntityKind::Store),
             amount: Some(Amount::from(count)),
+            ask: None,
         });
     }
     for store in books.doc().stores.iter().filter(|store| !store.archived) {
@@ -317,6 +366,7 @@ pub fn all_today_todos(
                 source_id: store.id.clone(),
                 source_kind: Some(EntityKind::Store),
                 amount: info.expiring_points,
+                ask: None,
             });
         }
         let car = store.property.as_ref().and_then(|info| info.car.as_ref());
@@ -334,6 +384,7 @@ pub fn all_today_todos(
                 source_id: store.id.clone(),
                 source_kind: Some(EntityKind::Store),
                 amount: None,
+                ask: None,
             });
         }
     }
@@ -377,6 +428,7 @@ fn interest_checks(books: &Books, cal: &Calendar) -> Vec<TodayTodo> {
                 source_id: store.id.clone(),
                 source_kind: Some(EntityKind::Store),
                 amount,
+                ask: None,
             })
         })
         .collect()
@@ -429,6 +481,7 @@ fn overdue_utilities(
             source_id: store.id.clone(),
             source_kind: Some(EntityKind::Store),
             amount: amount.map(|value| value.round(2)),
+            ask: None,
         });
     }
     todos

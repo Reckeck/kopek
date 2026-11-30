@@ -6,9 +6,10 @@ import type { ChartRange } from '@/shared/lib/chart-span'
 import { useNetWorth } from '@/widgets/net-worth'
 
 import { type CapitalRange, capitalMonths } from '../lib/capital-chart'
-import { capitalClasses, changeOver } from '../lib/capital-classes'
+import { capitalClasses, changeOver, withTransit } from '../lib/capital-classes'
 import { capitalMarks } from '../lib/capital-marks'
 import { cryptoAssets } from '../lib/capital-shares'
+import { useCapitalTransit } from './use-capital-transit'
 import { useClassChanges } from './use-class-changes'
 
 /**
@@ -22,7 +23,9 @@ export function useCapital(range: Ref<ChartRange<CapitalRange>>) {
   const positions = useCryptoPositions()
 
   const roots = computed(() => tree.data.value ?? [])
-  const classes = computed(() => capitalClasses(roots.value))
+  const transit = useCapitalTransit()
+  const split = computed(() => withTransit(capitalClasses(roots.value), roots.value, transit.outgoing.value))
+  const classes = computed(() => split.value.classes)
   const months = computed(() => capitalMonths(worth.points.value, range.value))
   const marks = computed(() =>
     capitalMarks(
@@ -40,6 +43,9 @@ export function useCapital(range: Ref<ChartRange<CapitalRange>>) {
   return {
     roots,
     classes,
+    transit,
+    /** Own money on the way, in the base currency, and its share: the «В пути» line. */
+    inTransit: computed(() => ({ total: split.value.transit, pct: split.value.transitPct })),
     changes,
     months,
     marks,

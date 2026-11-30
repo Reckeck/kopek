@@ -183,6 +183,12 @@ fn check_effect(
             .is_some()
             .then(|| violation(EFFECT_SHAPE, "the remainder has no effect"));
     }
+    if part.status == mwt_model::PartStatus::Planned {
+        return part
+            .effect
+            .is_some()
+            .then(|| violation(EFFECT_SHAPE, "a planned part has no effect yet"));
+    }
     let Some(effect) = &part.effect else {
         return Some(violation(EFFECT_SHAPE, "a part without an effect"));
     };

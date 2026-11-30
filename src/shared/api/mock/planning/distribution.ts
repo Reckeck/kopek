@@ -50,7 +50,7 @@ const incomeOfSource = (source: IncomeSource): { income: TopupTx; stored: boolea
 
 const sameTarget = (left: DistTarget, right: DistTarget) => JSON.stringify(left) === JSON.stringify(right)
 
-function dropEffect(effect: EffectRef): void {
+export function dropEffect(effect: EffectRef): void {
   if ('transfer' in effect) {
     const index = mockTransactions.findIndex((tx) => txId(tx) === effect.transfer.tx_id)
     if (index >= 0) mockTransactions.splice(index, 1)
@@ -90,7 +90,7 @@ function notEnoughFree(free: number, symbol: string, target: DistributionPart['t
   return `only ${text(free)} ${symbol} is ${onCard ? 'free on the card' : 'free in this wallet'}`
 }
 
-function createEffect(income: TopupTx, part: DistributionPart): EffectRef {
+export function createEffect(income: TopupTx, part: DistributionPart): EffectRef {
   const amount = Number(part.amount)
   const at = income.meta.timestamp
   const target = part.target

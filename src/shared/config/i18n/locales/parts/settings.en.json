@@ -168,7 +168,7 @@
   "settingsScreen.notify.budgetHint": "at 80 % and when over",
   "settingsScreen.notify.regular": "Regular payments and utilities",
   "settingsScreen.notify.regularHint": "3 days ahead",
-  "settingsScreen.notify.debt": "Debts",
+  "settingsScreen.notify.debt": "Debts and money in transit",
   "settingsScreen.notify.prices": "Prices",
   "settingsScreen.notify.strategy": "Strategy",
   "settingsScreen.notify.strategyHint": "one message per breach",

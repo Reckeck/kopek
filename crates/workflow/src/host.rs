@@ -32,6 +32,50 @@ pub struct BudgetReading {
     pub period_end: String,
 }
 
+/// What an action of planned and in-transit money asks the host to do (T114).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ExpectedOp {
+    Create {
+        kind: mwt_model::ExpectedKind,
+        from: Option<mwt_model::AccountRef>,
+        to_store_id: String,
+        asset: mwt_model::AssetRef,
+        amount: Amount,
+        earliest: String,
+        latest: String,
+        state: mwt_model::ExpectedState,
+        reserve: bool,
+    },
+    CloseDeposit {
+        store_id: String,
+        to_store_id: String,
+        earliest: String,
+        latest: String,
+    },
+    Settle {
+        id: String,
+    },
+    Shift {
+        id: String,
+        days: i64,
+    },
+    Cancel {
+        id: String,
+    },
+}
+
+/// What «Запланировано и в пути» and «Отложено на переводы» read (ADR 06, T114): the open items, overdue among
+/// them, money coming to and leaving own accounts and the reserve, in the base currency.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExpectedReading {
+    pub open: u32,
+    pub overdue: u32,
+    pub incoming: Amount,
+    pub outgoing: Amount,
+    pub reserved: Amount,
+    pub currency: String,
+}
+
 /// What a goal node reads of a goal.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GoalReading {
@@ -118,6 +162,22 @@ pub trait WorkflowHost {
     fn budget_status(&self, now: i64, zone: &str) -> Vec<BudgetReading>;
     fn data_source(&self, id: &str) -> Option<DataSource>;
     fn goal_progress(&self, now: i64, zone: &str) -> Vec<GoalReading>;
+    /// The planned and in-transit money (T114); a host without it reads nothing.
+    fn expected_reading(&self, _now: i64, _zone: &str) -> ExpectedReading {
+        ExpectedReading::default()
+    }
+    /// Do an expected-money action; the item after it. A host without the collection refuses.
+    fn apply_expected(
+        &mut self,
+        _op: ExpectedOp,
+        _now: i64,
+    ) -> Result<mwt_model::ExpectedItem, String> {
+        Err("planned and in-transit money is not available here".into())
+    }
+    /// The open and settled items, for «Ожидаемые деньги».
+    fn expected_items(&self) -> Vec<mwt_model::ExpectedItem> {
+        Vec::new()
+    }
 
     // -- what an `Effect` does to the host (see `effect.rs`) -----------------------
 

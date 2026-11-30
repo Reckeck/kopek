@@ -13,6 +13,7 @@
 pub mod automation;
 pub mod catalog;
 mod catalog_capital;
+pub mod catalog_expected;
 mod catalog_more;
 pub mod effect;
 pub mod exec;

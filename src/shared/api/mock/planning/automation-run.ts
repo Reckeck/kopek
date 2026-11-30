@@ -83,7 +83,6 @@ export function confirmDistribution(input: ConfirmDistributionInput): Transactio
   if (!('topup' in tx)) return fail('DISTRIBUTION_NOT_INCOME: only an income distributes')
   tx.topup.amount = input.amount
   const mode = input.mode ?? rule.on_other_amount
-  if (mode === 'ask') fail('the rule still asks: choose how to distribute')
   const places = placesOf(tx.topup.asset.symbol)
   const resolved = resolveRule(
     { ...rule, on_other_amount: mode },
@@ -92,6 +91,8 @@ export function confirmDistribution(input: ConfirmDistributionInput): Transactio
     cardBeforeRows(tx.topup, false),
     places,
   )
+  // The core asks only for an amount other than the expected one: the usual amount books without a mode.
+  if (resolved.ask) fail('the rule still asks: choose how to distribute')
   if (resolved.over !== undefined) return overAllocated(resolved.over)
   const rows = bookableRows(resolved)
   atomically(() => {
@@ -140,6 +141,35 @@ function leaveQuestion(automation: Automation, income: TopupTx, runId: string): 
     question,
     created_at: stamp,
   })
+}
+
+/** A run report with nothing made: the answer only moved the run on. */
+export const emptyReport = (run: WorkflowRun): RunReport => ({
+  run,
+  transactions: [],
+  queued: [],
+  notices: [],
+  events: [],
+  reminders: [],
+  event_runs: [],
+  edge_values: {},
+})
+
+/** BQ10 «Нет» to «разложить как обычно?» (core `answer_workflow_wait`, `yes: false`): nothing is booked, the question goes. */
+export function declineDistribution(input: AnswerWorkflowWaitInput): RunReport | undefined {
+  const wait = waits.find((entry) => entry.id === input.id && entry.kind === 'confirm')
+  if (!wait || !waitingRuns.has(wait.run_id) || input.yes) return undefined
+  waitingRuns.delete(wait.run_id)
+  answerQuestion(wait.run_id)
+  const run = workflowRuns.find((entry) => entry.id === wait.run_id) ?? fail(`workflow run ${wait.run_id}`, 'MISSING')
+  run.outcome = { dropped: { reason: 'answered_no' } }
+  return emptyReport(run)
+}
+
+/** BQ10: the income a run waits on «разложить как обычно?» for, by its run id. */
+export function waitingIncome(runId: string): TopupTx | null {
+  const income = waitingRuns.get(runId)?.income
+  return income && 'topup' in income ? income.topup : null
 }
 
 /** I12: the answer closes the question of the run. */

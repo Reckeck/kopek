@@ -580,6 +580,9 @@ impl Session {
         if let Some(off) = input.crypto_module_off {
             settings.crypto_module_off = off;
         }
+        if let Some(basis) = input.report_basis {
+            settings.report_basis = basis;
+        }
         // `input.crypto` is read for compatibility and ignored: the answer is derived (spec E14).
         if let Some(interval) = input.fx_refresh_interval_sec {
             settings.fx_refresh_interval_sec = interval.clamp(30, 3600);
@@ -1921,6 +1924,52 @@ mod tests {
         assert_eq!(from_json, from_pack);
     }
 
+    // -- report basis (spec redesign-b B12, BQ4) ------------------------------
+
+    #[test]
+    fn a_vault_without_a_report_basis_reads_by_period() {
+        let mut json = serde_json::to_value(Settings::default()).unwrap();
+        json.as_object_mut().unwrap().remove("report_basis");
+        let from_json: Settings = serde_json::from_value(json.clone()).unwrap();
+        let packed = rmp_serde::to_vec_named(&json).unwrap();
+        let from_pack: Settings = rmp_serde::from_slice(&packed).unwrap();
+        assert_eq!(
+            from_json.report_basis,
+            crate::model::vault::ReportBasis::Period
+        );
+        assert_eq!(
+            from_pack.report_basis,
+            crate::model::vault::ReportBasis::Period
+        );
+    }
+
+    #[test]
+    fn the_report_basis_is_set_and_read_back_in_both_formats() {
+        let (_dir, mut vault) = crate::service::test_support::empty_vault();
+        let input = crate::ipc_contract::UpdateSettingsInput {
+            report_basis: Some(crate::model::vault::ReportBasis::MoneyDate),
+            ..Default::default()
+        };
+        let saved = vault.update_settings(input).unwrap();
+        assert_eq!(
+            saved.report_basis,
+            crate::model::vault::ReportBasis::MoneyDate
+        );
+        let untouched = vault.update_settings(Default::default()).unwrap();
+        assert_eq!(
+            untouched.report_basis,
+            crate::model::vault::ReportBasis::MoneyDate,
+            "an update without the field keeps it"
+        );
+        let json = serde_json::to_value(&vault.doc.settings).unwrap();
+        assert_eq!(json["report_basis"], serde_json::json!("money_date"));
+        let from_json: Settings = serde_json::from_value(json.clone()).unwrap();
+        let from_pack: Settings =
+            rmp_serde::from_slice(&rmp_serde::to_vec_named(&vault.doc.settings).unwrap()).unwrap();
+        assert_eq!(from_json, vault.doc.settings);
+        assert_eq!(from_pack, vault.doc.settings);
+    }
+
     // -- password ------------------------------------------------------------
 
     #[test]
@@ -3206,6 +3255,7 @@ mod persist_tests {
             schedule_timezone: Some("Asia/Bangkok".into()),
             crypto_raise_pending: true,
             crypto_module_off: true,
+            report_basis: crate::model::vault::ReportBasis::MoneyDate,
             migrations_done: vec!["m6".into()],
         };
 

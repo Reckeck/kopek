@@ -111,6 +111,7 @@ mod tests {
             interest_day: day,
             interest_check: None,
             pds: None,
+            partial_withdrawal: false,
         }
     }
 

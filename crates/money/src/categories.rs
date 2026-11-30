@@ -87,6 +87,7 @@ pub fn plan_create_category(
         period_rule: None,
         parent: None,
         icon: None,
+        deductible: None,
         color: None,
     })
 }

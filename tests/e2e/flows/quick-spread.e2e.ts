@@ -35,6 +35,9 @@ async function expenseFor(app: App, note: string, amount: string, kind: 'year' |
   await app.click(`${DIALOG} [data-period-chip]`)
   await app.click(`[data-period-kind="${kind}"]`)
   await app.click('[data-period-done]')
+  // The period popover hands the focus back to its chip as it leaves; a spread sheet opened before that reads the
+  // focus move as a click outside and closes again (CI on PR #297: no rows, no sheet).
+  await closed(app, '[data-period-panel]')
   await app.waitFor(`return document.querySelector('${DIALOG} [data-spread-chip]') !== null`, 'the spread chip')
   await app.click(`${DIALOG} [data-spread-chip]`)
   await app.waitFor(`return document.querySelector('[data-spread-editor]') !== null`, 'the spread sheet')

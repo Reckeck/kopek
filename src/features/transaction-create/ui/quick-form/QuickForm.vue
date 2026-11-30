@@ -23,7 +23,7 @@ import { ExchangeParts } from '../exchange-parts'
 import { ExchangeSide } from '../exchange-side'
 import { FrequentTransfers } from '../frequent-transfers'
 import { MoneyInput } from '@/entities/currency'
-import { QuickDateChips } from '../quick-date'
+import { QuickDateChips, QuickExpectedNote } from '../quick-date'
 import { TransferSideField } from '../transfer-side'
 
 /**
@@ -203,6 +203,7 @@ function pickTab(value: unknown) {
           :aria-label="t('form.sum')"
         />
       </FormField>
+      <QuickExpectedNote :expected="form.expected" :kind="form.kind" />
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.storeId ?? undefined">
         <AccountRefPicker
           id="quick-store"
@@ -231,7 +232,7 @@ function pickTab(value: unknown) {
 
     <FormField :error="props.errors.timestamp ?? props.errors.period ?? props.errors.spread ?? undefined">
       <div class="flex flex-wrap gap-2" data-quick-chips>
-        <QuickDateChips id="quick-date" v-model="form.timestamp" :invalid="Boolean(props.errors.timestamp)" />
+        <QuickDateChips id="quick-date" v-model="form.timestamp" v-model:expected="form.expected" :kind="form.kind" :invalid="Boolean(props.errors.timestamp)" />
         <slot v-if="hasPeriod(form.kind)" name="period" :invalid="Boolean(props.errors.period)" />
         <slot v-if="form.kind === 'topup'" name="split" />
         <slot name="more" />

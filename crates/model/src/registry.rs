@@ -298,6 +298,8 @@ pub const SETTINGS_SCOPE: &[(&str, Scope)] = &[
     ("manual_income", Scope::Group),
     ("manual_expenses", Scope::Group),
     ("forecast_floor", Scope::Group),
+    // The reading switch of the budget and the reports: the owner wants it the same on every device (BQ4).
+    ("report_basis", Scope::Group),
     ("categories_rev", Scope::Group),
     ("freedom_rate", Scope::Group),
     ("carry_since", Scope::Group),
@@ -408,6 +410,19 @@ pub static COLLECTIONS: &[Collection] = &[
     },
     records("debt_terms", ID),
     records("operation_templates", ID),
+    // Planned and in-transit money (ADR 06): an item made on one device and settled on another merges by id.
+    records("expected", ID),
+    // Taxes (ADR 07): one object; a year's values, the reserve, the personal block and the requisites merge per field.
+    Collection {
+        flatten: &[
+            "years",
+            "reserve",
+            "personal",
+            "requisites",
+            "requisites.bank",
+        ],
+        ..single("taxes", &[])
+    },
     // People, purchases and settlements added on different devices all stay.
     Collection {
         flatten_by: &[

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
+import { BalanceStepsCard, ExpectedAroundCard } from '@/widgets/expected-around'
 import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccount-create'
 import { rentedFigureLabel, takesDepositTerms } from '@/entities/store'
 import { isGroupOnly } from '@/shared/lib/store-group'
@@ -99,6 +100,8 @@ const kind = computed(() => {
         :group-only="isGroupOnly(store)"
         @add-sub="subOpen = true"
       />
+      <ExpectedAroundCard :store-ids="[store.id]" />
+      <BalanceStepsCard :store-id="store.id" :balance="Number(reading?.amount ?? data.subtree_base)" :currency="currency" />
       <DepositCard v-if="takesDepositTerms(store)" :store="store" />
       <VehicleCard v-if="property.isCar.value" :store="store" />
       <PropertyUtilities v-if="property.isHome.value" :store-id="store.id" />

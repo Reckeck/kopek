@@ -7,6 +7,7 @@ pub mod planning;
 pub mod react;
 pub mod reports;
 pub mod sync;
+pub mod taxes;
 pub mod workflow;
 
 #[cfg(test)]

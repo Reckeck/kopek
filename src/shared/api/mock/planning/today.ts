@@ -7,10 +7,11 @@ import { dailyBudget, money, upcoming } from './budget-calc'
 import { scenarios } from './calculator'
 import { capitalHealth } from './health'
 import { plannedBalance, simulate } from './invest-calc'
-import { fail, goals, iso, now, runs } from './state'
+import { automations, fail, goals, iso, now, runs } from './state'
 import { planUtilities } from './utilities'
 import { mockInterestTodos } from '../deposit-interest'
 import { waits, workflows } from '../workflows/state'
+import { waitingIncome } from './automation-run'
 import type { PlanningMockContext } from './state'
 
 const TODAY_HORIZON_DAYS = 14
@@ -74,10 +75,26 @@ function questions(): TodayTodo[] {
       const workflow = workflows.find((entry) => entry.id === wait.workflow_id)
       const moment = new Date(wait.as_of ?? wait.created_at)
       const date = `${moment.getFullYear()}-${String(moment.getMonth() + 1).padStart(2, '0')}-${String(moment.getDate()).padStart(2, '0')}`
+      const automation = automations.find((entry) => entry.id === wait.workflow_id)
+      const title = workflow?.name ?? automation?.name ?? ''
+      // BQ10: a run of a distributing income asks «разложить как обычно?» with the expected payout (core `Distribution`).
+      const income = waitingIncome(wait.run_id)
+      const draft = automation?.template as Transaction | undefined
+      if (income && draft && 'topup' in draft) {
+        return {
+          kind: 'distribution',
+          date,
+          title,
+          source_id: wait.workflow_id,
+          source_kind: 'automation',
+          amount: draft.topup.amount,
+          ask: { run_id: wait.run_id, wait_id: wait.id, currency: income.asset.symbol },
+        }
+      }
       return {
         kind: 'question',
         date,
-        title: workflow?.name ?? '',
+        title,
         source_id: wait.workflow_id,
         source_kind: workflow?.automation ? 'automation' : 'workflow',
         amount: null,

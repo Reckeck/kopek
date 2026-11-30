@@ -166,9 +166,9 @@ pub mod vault {
     pub use mwt_model::{
         ACCOUNT_EARN, ACCOUNT_FUND, ACCOUNT_UNIFIED, DailyBudgetMode, DashPeriod,
         DashboardWidgetCfg, ExchangeKeys, Exchanges, FxPoint, ImportKind, ImportRun, ImportSource,
-        MAX_DISCARDED_IMPORTS, MAX_IMPORT_RUNS, ManualPrice, PendingImport, PricePoint, Settings,
-        TxProperty, VAULT_FORMAT_VERSION, Valuation, VaultDoc, default_fx_interval,
-        default_minimize_to_tray, iso_to_millis, now_iso, unix_to_iso,
+        MAX_DISCARDED_IMPORTS, MAX_IMPORT_RUNS, ManualPrice, PendingImport, PricePoint,
+        ReportBasis, Settings, TxProperty, VAULT_FORMAT_VERSION, Valuation, VaultDoc,
+        default_fx_interval, default_minimize_to_tray, iso_to_millis, now_iso, unix_to_iso,
     };
 }
 

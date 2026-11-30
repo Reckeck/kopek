@@ -206,7 +206,7 @@ impl Executor<'_> {
                 other => Err(format!("not an operation: {}", other.as_text())),
             },
             "data.emergency_gap" | "data.key_rate" | "data.inflation" | "data.recurring"
-            | "data.topup_advice" => self.eval_capital(node),
+            | "data.topup_advice" | "data.expected" | "data.reserved" => self.eval_capital(node),
             other => Err(format!("unknown data node {other}")),
         }
     }

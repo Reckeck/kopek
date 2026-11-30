@@ -672,3 +672,98 @@ fn r3_time_bound_readers_ignore_the_period() {
         "month_balance.forecast"
     );
 }
+
+/// v34-q3 (ADR 06): an open item marked `reserve` holds its sum out of «Можно потратить сегодня»; a cancelled one,
+/// or one without the mark, does not.
+#[test]
+fn in_transit_a_reserved_open_item_lowers_what_can_be_spent_today() {
+    let (_dir, mut vault, card) = budget_vault();
+    vault.doc.settings.savings_rate = Amount::ZERO;
+    crate::usecases::money::transactions::add_transaction(
+        &mut vault,
+        earn(&card, "3100", "2026-03-01T08:00:00Z"),
+    )
+    .unwrap();
+    let day = secs("2026-03-01T12:00:00Z");
+    let plain = daily_budget(&vault.books(), day, "UTC");
+    assert_eq!(plain.reserved, Amount::ZERO);
+
+    let item = |reserve: bool, state: mwt_model::ExpectedState| mwt_model::ExpectedItem {
+        id: format!("exp-{reserve}-{state:?}"),
+        kind: mwt_model::ExpectedKind::Transfer,
+        from: Some(AccountRef::Store(card.clone())),
+        to_store_id: "deposit".into(),
+        asset: AssetRef::fiat("USD", "US Dollar"),
+        amount: amount("30"),
+        earliest: "2026-03-05".into(),
+        latest: "2026-03-05".into(),
+        state,
+        reserve,
+        settled_tx_id: None,
+        source: None,
+        note: String::new(),
+        created_at: "2026-03-01T00:00:00Z".into(),
+    };
+    vault.doc.expected = vec![
+        item(true, mwt_model::ExpectedState::Planned),
+        item(false, mwt_model::ExpectedState::Planned),
+        item(true, mwt_model::ExpectedState::Cancelled),
+    ];
+    let held = daily_budget(&vault.books(), day, "UTC");
+    assert_eq!(held.reserved, amount("30"));
+    assert_eq!(held.available, plain.available - amount("30"));
+    assert_eq!(held.left_today, plain.left_today - amount("30"));
+}
+
+/// BQ6 «ждём счёт»: rent paid on the 10th «for» the month before (period rule `prev_month`) is held out of March's
+/// allowance from its first day until it is paid on 10 April; with no rule nothing is held.
+#[test]
+fn waiting_bills_hold_a_regular_payment_for_this_month_paid_next_month() {
+    let held = |rule: Option<mwt_model::PeriodRule>| {
+        let (_dir, mut vault, card) = budget_vault();
+        vault.doc.settings.savings_rate = Amount::ZERO;
+        crate::usecases::money::transactions::add_transaction(
+            &mut vault,
+            earn(&card, "3100", "2026-03-01T08:00:00Z"),
+        )
+        .unwrap();
+        vault
+            .doc
+            .categories
+            .retain(|category| category.key != "groceries");
+        let mut category = crate::model::category::Category::builtin(
+            "groceries",
+            crate::model::category::CategoryGroup::Fixed,
+        );
+        category.period_rule = rule;
+        vault.doc.categories.push(category);
+        let Transaction::Payment(rent) = payment(&card, "620", "rent") else {
+            unreachable!()
+        };
+        crate::usecases::planning::automations::create_automation(
+            &mut vault,
+            AutomationDraft {
+                time: None,
+                asks: false,
+                for_month_offset: None,
+                operation_template_id: None,
+                name: "Rent".into(),
+                active: true,
+                preset: None,
+                schedule: Schedule::Monthly { day: 10 },
+                starts_at: "2026-03-20T00:00:00Z".into(),
+                template: TransactionDraft::Payment(rent),
+                amount_mode: Default::default(),
+                workday_shift: Default::default(),
+                property_id: None,
+            },
+        )
+        .unwrap();
+        daily_budget(&vault.books(), secs("2026-03-21T12:00:00Z"), "UTC")
+    };
+    let waiting = held(Some(mwt_model::PeriodRule::PrevMonth));
+    let plain = held(None);
+    assert_eq!(waiting.waiting_bills, amount("620"));
+    assert_eq!(plain.waiting_bills, Amount::ZERO);
+    assert_eq!(waiting.available, plain.available - amount("620"));
+}

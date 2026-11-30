@@ -81,3 +81,33 @@ test('an income paid in one month for the month before moves between months when
   await flip(app, 'period')
   expect(await whereIncome(app, forMonth)).toBeGreaterThanOrEqual(INCOME)
 })
+
+// BQ4: the reading is kept in the vault (`Settings.report_basis`): a flip is written, and after a lock and an unlock in
+// a session that forgot it the Budget page opens on the same reading.
+test('«По дате денег» is kept in the vault across a lock and an unlock', async ({ app }) => {
+  await app.unlock()
+  await app.at('/money', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-basis-switch]') !== null`, 'the reading switch')
+  await flip(app, 'money_date')
+  await app.waitFor(
+    `${CALL} return (await call('get_settings')).report_basis === 'money_date'`,
+    'the reading in the vault',
+  )
+
+  const PINIA = `const pinia = document.querySelector('#app').__vue_app__.config.globalProperties.$pinia;`
+  // In place, not `app.unlock()`: that reloads a locked page, and the mock vault lives in the page's memory.
+  await app.page.eval(`${PINIA} const vault = pinia._s.get('vault'); await vault.lock()
+    pinia._s.get('report-basis').set('period'); await vault.unlock('/tmp/mock.wallet', 'secret'); return true`)
+  await app.at('/money', { width: 1280 })
+  await app.waitFor(
+    `return document.querySelector('${TAB('money_date')}')?.getAttribute('data-state') === 'active'`,
+    'the switch on «По дате денег» after the unlock',
+  )
+
+  // The mock lives on for the next tests: back to the default reading.
+  await flip(app, 'period')
+  await app.waitFor(
+    `${CALL} return (await call('get_settings')).report_basis === 'period'`,
+    'the default back in the vault',
+  )
+})

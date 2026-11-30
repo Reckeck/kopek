@@ -53,6 +53,19 @@ pub enum DashPeriod {
     Year,
 }
 
+/// How the budget and the reports read an operation by default (spec redesign-b B12, BQ4): by the period it is
+/// «for», or by the day the money moved. The commands that take `basis` fall back to it when the argument is omitted
+/// on the frontend's side; the vault keeps the user's choice across restarts and devices.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum ReportBasis {
+    #[default]
+    Period,
+    MoneyDate,
+}
+
 impl Default for DashboardWidgetCfg {
     fn default() -> Self {
         Self {
@@ -182,6 +195,10 @@ pub struct Settings {
     /// the module works at all; below it the module is hidden anyway.
     #[serde(default)]
     pub crypto_module_off: bool,
+    /// The reading switch «По периоду / По дате денег» of the budget and the
+    /// reports (spec redesign-b B12, BQ4); old vaults read by period.
+    #[serde(default)]
+    pub report_basis: ReportBasis,
     /// One-time fixups already run on this vault, by name (spec M6, Q14).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
@@ -273,6 +290,7 @@ impl Default for Settings {
             schedule_timezone: None,
             crypto_raise_pending: false,
             crypto_module_off: false,
+            report_basis: ReportBasis::Period,
             migrations_done: Vec::new(),
         }
     }
@@ -572,6 +590,12 @@ pub struct VaultDoc {
     /// Saved operation shapes with their period and distribution rules (spec T1).
     #[serde(default)]
     pub operation_templates: Vec<crate::template::OperationTemplate>,
+    /// Planned and in-transit money (redesign v3.4, ADR 06).
+    #[serde(default)]
+    pub expected: Vec<crate::expected::ExpectedItem>,
+    /// Taxes and reporting (redesign v3.5, ADR 07): off by default.
+    #[serde(default)]
+    pub taxes: crate::taxes::TaxSettings,
     /// Syncs with exchanges, newest last.
     #[serde(default)]
     pub import_runs: Vec<ImportRun>,
@@ -731,6 +755,8 @@ impl Default for VaultDoc {
             workflow_state: Vec::new(),
             workflow_waits: Vec::new(),
             operation_templates: Vec::new(),
+            expected: Vec::new(),
+            taxes: Default::default(),
             import_runs: Vec::new(),
             discarded_imports: Vec::new(),
             calc_scenarios: Vec::new(),
@@ -925,6 +951,8 @@ mod json_schema_tests {
             "enrichments",
             "manual_prices",
             "operation_templates",
+            "expected",
+            "taxes",
         ] {
             assert!(
                 root.contains_key(collection),

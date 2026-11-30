@@ -350,6 +350,7 @@ node_registry! {
 fn build() -> Vec<NodeDef> {
     let mut nodes = registered_nodes();
     super::catalog_capital::capital_nodes(&mut nodes);
+    super::catalog_expected::expected_nodes(&mut nodes);
     with_error_ways(&mut nodes);
     nodes
 }
@@ -2635,7 +2636,7 @@ mod tests {
     /// removing a node changes it and fails here.
     #[test]
     fn the_registry_builds_the_old_catalog_entry_by_entry() {
-        const OLD_ORDER: [(&str, &str); 80] = [
+        const OLD_ORDER: [(&str, &str); 88] = [
             ("trigger.manual", "trigger"),
             ("trigger.schedule", "trigger"),
             ("trigger.transaction", "trigger"),
@@ -2712,10 +2713,18 @@ mod tests {
             ("loop.while", "logic"),
             ("loop.break", "logic"),
             ("data.emergency_gap", "data"),
+            ("data.expected", "data"),
+            ("data.reserved", "data"),
             ("data.key_rate", "data"),
             ("data.inflation", "data"),
             ("data.recurring", "data"),
             ("data.topup_advice", "data"),
+            ("trigger.expected", "trigger"),
+            ("action.plan_transfer", "action"),
+            ("action.expect", "action"),
+            ("action.close_deposit", "action"),
+            ("action.settle_expected", "action"),
+            ("action.update_expected", "action"),
         ];
         let now: Vec<(String, String)> = catalog()
             .iter()

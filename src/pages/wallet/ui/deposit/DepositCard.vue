@@ -2,6 +2,7 @@
 import { computed, ref, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { CloseDepositDialog, ReturnToDepositDialog, useDepositClosePreview } from '@/features/deposit-close'
 import { Money } from '@/entities/currency'
 import { formatDate } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
@@ -24,6 +25,12 @@ const { t } = useI18n()
 const report = useDepositReport(toRef(() => props.store.id))
 const data = computed(() => report.data.value ?? null)
 const ratesOpen = ref(false)
+/** T112 «Закрыть вклад»: a term deposit only; while a closing is open the card says the money is on its way. */
+const closable = computed(() => props.store.sub_type === 'deposit')
+const closePreview = useDepositClosePreview(toRef(() => props.store.id), closable)
+const closingId = computed(() => closePreview.data.value?.closing_id ?? null)
+const returnOpen = ref(false)
+const closeOpen = ref(false)
 
 /** The rate now opens its history; with none the body's «Указать ставку» does, so the head has no link. */
 const head = computed(() => (data.value?.rate ? t('depositTerms.rateNow', { rate: data.value.rate }) : undefined))
@@ -70,8 +77,26 @@ const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3
           <span v-else class="font-medium">{{ row.text }}</span>
         </div>
         <DepositPds v-if="data.pds" :pds="data.pds" :currency="data.currency" />
+        <div v-if="closingId" class="grid gap-2 pt-3">
+          <p class="text-sm text-muted-foreground" data-deposit-closing>{{ t('depositClose.closing') }}</p>
+          <Button variant="outline" class="w-full" data-deposit-return-open data-tour="deposit-return" @click="returnOpen = true">
+            {{ t('depositReturn.action') }}
+          </Button>
+        </div>
+        <Button
+          v-else-if="closable"
+          variant="outline"
+          class="mt-3 w-full"
+          data-deposit-close-open
+          data-tour="deposit-close"
+          @click="closeOpen = true"
+        >
+          {{ t('depositClose.action') }}
+        </Button>
       </template>
     </div>
     <RatesDialog v-model:open="ratesOpen" :store="props.store" />
+    <ReturnToDepositDialog v-if="closingId" v-model:open="returnOpen" :expected-id="closingId" />
+    <CloseDepositDialog v-if="closable" v-model:open="closeOpen" :store-id="props.store.id" :name="props.store.name" />
   </Card>
 </template>

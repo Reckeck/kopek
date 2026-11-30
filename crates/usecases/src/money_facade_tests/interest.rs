@@ -34,6 +34,7 @@ pub(super) fn terms(rates: &[(&str, &str)]) -> DepositTerms {
         interest_day: None,
         interest_check: None,
         pds: None,
+        partial_withdrawal: false,
     }
 }
 

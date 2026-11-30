@@ -315,3 +315,65 @@ fn the_log_rules_work_on_a_bare_document() {
     assert_eq!(log.len(), MAX_NOTICE_LOG);
     assert_eq!(log[0].key, "k3");
 }
+
+/// T107 (v34-q5): the sweep tells about an expected refund on its first day once, and again three days later;
+/// after «Пришло» it stops.
+#[test]
+fn expected_reminder_is_swept_on_day_one_logged_once_and_stops_after_arrival() {
+    use crate::usecases::planning::expected::{create_expected, settle_expected};
+    use crate::usecases::planning::notifications::due_notices;
+    let (_dir, mut vault) = empty_vault();
+    let card = store(
+        &mut vault,
+        "Карта",
+        crate::model::store::StoreKind::Bank,
+        None,
+    );
+    let item = create_expected(
+        &mut vault,
+        crate::ipc_contract::ExpectedInput {
+            kind: mwt_model::ExpectedKind::Refund,
+            from: None,
+            to_store_id: card,
+            asset: crate::model::store::AssetRef::fiat("RUB", "Russian Ruble"),
+            amount: amount("2500"),
+            earliest: "2026-03-05".into(),
+            latest: "2026-03-07".into(),
+            state: None,
+            reserve: None,
+            note: String::new(),
+        },
+    )
+    .unwrap();
+    let expected = |notices: Vec<NoticeRecord>| {
+        notices
+            .into_iter()
+            .filter(|notice| notice.category == NoticeCategory::Expected)
+            .count()
+    };
+    let at = |iso: &str| secs_or_now(iso);
+    assert_eq!(
+        expected(due_notices(&mut vault, at("2026-03-05T09:00:00Z"), "UTC", true).unwrap()),
+        1
+    );
+    assert_eq!(
+        expected(due_notices(&mut vault, at("2026-03-05T18:00:00Z"), "UTC", true).unwrap()),
+        0
+    );
+    assert_eq!(
+        expected(due_notices(&mut vault, at("2026-03-08T09:00:00Z"), "UTC", true).unwrap()),
+        1
+    );
+    settle_expected(
+        &mut vault,
+        crate::ipc_contract::SettleExpectedInput {
+            id: item.id,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        expected(due_notices(&mut vault, at("2026-03-11T09:00:00Z"), "UTC", true).unwrap()),
+        0
+    );
+}

@@ -60,6 +60,12 @@ pub fn due_notices(
         ru,
         &delivered_at,
     ));
+    out.extend(rules::expected_notices(
+        &vault.doc.expected,
+        mwt_base::calendar::Calendar::new(zone).date_of(now),
+        ru,
+        &delivered_at,
+    ));
     out.extend(crate::usecases::planning::health::health_notice(
         vault, now, zone, ru,
     )?);

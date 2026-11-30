@@ -113,6 +113,7 @@ const triggerClass = computed(() =>
         :time-id="String(attrs.id ?? 'dt')"
         @close="open = false"
       />
+      <slot name="extra" :close="() => (open = false)" />
     </SheetContent>
   </Sheet>
   <Popover v-else v-model:open="open">
@@ -158,6 +159,7 @@ const triggerClass = computed(() =>
         :time-id="String(attrs.id ?? 'dt')"
         @close="open = false"
       />
+      <div v-if="$slots.extra" class="max-w-80 px-3 pb-3"><slot name="extra" :close="() => (open = false)" /></div>
     </PopoverContent>
   </Popover>
 </template>

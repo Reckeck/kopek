@@ -11,6 +11,11 @@ import { emptyTxFilter } from '@/shared/lib/tx-filter'
 import { useSettingsStore } from '@/shared/store/settings'
 
 import { addDays, buildForecast } from '../lib/forecast'
+import { useI18n } from 'vue-i18n'
+import { expectedLine, useExpectedList } from '@/entities/expected'
+import { formatDayMonthShort } from '@/shared/lib/format'
+import { flattenStoreTree } from '@/shared/lib/store-tree'
+import { expectedThisWeek, expectedTodos } from '../lib/expected-home'
 
 /** How many days «Ближайшие 7 дней» and the money forecast look ahead. */
 export const UPCOMING_DAYS = 7
@@ -20,6 +25,7 @@ export const RECENT_COUNT = 4
 
 /** Every query of the Home screen (boards 459404, 460443) and the figures derived from them. */
 export function useHome() {
+  const { t } = useI18n()
   const today = localDate(new Date())
   const month = today.slice(0, 7)
 
@@ -70,6 +76,23 @@ export function useHome() {
   const accounts = computed(() => liveRoots(tree.data.value ?? []))
   const capital = computed(() => summary.data.value?.net_worth ?? null)
 
+  const expected = useExpectedList()
+  const names = computed(
+    () => new Map(flattenStoreTree(tree.data.value ?? []).map((node) => [node.store.id, node.store.name])),
+  )
+  /** «Пришли деньги?» and the overdue items of «Нужно сделать» (BQ7). */
+  const expectedTodo = computed(() => expectedTodos(expected.data.value ?? [], today))
+  /** The items whose window opens this week: rows of «Ближайшие 7 дней», read from the target's side. */
+  const expectedWeek = computed(() =>
+    expectedThisWeek(expected.data.value ?? [], today, addDays(today, UPCOMING_DAYS)).map((view) =>
+      expectedLine(view, 'in', names.value, t, formatDayMonthShort),
+    ),
+  )
+  /** A distribution part (BQ8) is named by its target account, the rest as a row from the target's side. */
+  const expectedTitle = (view: ExpectedView) =>
+    view.source && 'distribution' in view.source
+      ? (names.value.get(view.to_store_id) ?? '')
+      : expectedLine(view, 'in', names.value, t, formatDayMonthShort).title
   const week = computed(() => {
     const last = addDays(today, UPCOMING_DAYS)
     return (upcoming.data.value ?? []).filter((item) => item.date >= today && item.date <= last)
@@ -116,6 +139,9 @@ export function useHome() {
     accounts,
     capital,
     week,
+    expectedTodo,
+    expectedWeek,
+    expectedTitle,
     nextPayment,
     forecast,
     floor,

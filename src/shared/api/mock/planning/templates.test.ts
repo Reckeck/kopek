@@ -249,7 +249,7 @@ describe('D12/Q11, D9/Q12 an automation run books like the core', () => {
     const asking = workflowRuns.find((run) => run.workflow_id === automation.id)
     if (!asking) throw new Error('no run')
     const refused = await refusal(() =>
-      mock('confirm_distribution', { input: { run_id: asking.id, amount: '120000' } }),
+      mock('confirm_distribution', { input: { run_id: asking.id, amount: '118500' } }),
     )
     expect(refused?.message).toBe('the rule still asks: choose how to distribute')
   })

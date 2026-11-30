@@ -155,6 +155,13 @@ pub fn store_in_budget(doc: &VaultDoc, id: &str) -> bool {
         .any(|store| store.id == id && store.in_budget())
 }
 
+/// A business account (v35-q1): money leaving it for a personal account is the person's income.
+pub fn store_business(doc: &VaultDoc, id: &str) -> bool {
+    doc.stores
+        .iter()
+        .any(|store| store.id == id && store.business)
+}
+
 pub fn store_kind(doc: &VaultDoc, id: &str) -> Option<StoreKind> {
     doc.stores
         .iter()
@@ -189,6 +196,8 @@ pub fn classify_move(
                 }
                 (true, false) if goal_store_ids(doc).contains(target) => FlowClass::Savings,
                 (true, false) => FlowClass::BudgetOut,
+                // «Вывод на личные» (v35-q1): what the business pays out to the person is income for the budget.
+                (false, true) if store_business(doc, source) => FlowClass::Income,
                 (false, true) => FlowClass::BudgetIn,
             }
         }

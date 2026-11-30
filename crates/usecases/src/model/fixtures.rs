@@ -572,6 +572,7 @@ pub fn full_doc() -> VaultDoc {
         period_rule: None,
         parent: None,
         icon: None,
+        deductible: None,
         color: None,
     });
     doc.categories.push(crate::model::category::Category {
@@ -587,6 +588,7 @@ pub fn full_doc() -> VaultDoc {
             kind: crate::model::category::CategoryIconKind::Emoji,
             value: "\u{1F4A7}".into(),
         }),
+        deductible: None,
         color: Some("slate".into()),
     });
     doc.emergency_fund = crate::model::planning::EmergencyFund {

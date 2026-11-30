@@ -13,6 +13,12 @@ import { mockSharedEvents } from './shared-events/state'
 import { periodCommands } from './commands-period'
 import { mockCheckTransaction } from './core-rules'
 import { distributionCommands, prepareDelete, storeEdited } from './planning/distribution'
+import { depositCloseCommands, depositReturnCommands } from './planning/deposit-close'
+import { distributionPlanCommands } from './planning/distribution-plan'
+import { expectedCommands } from './planning/expected'
+import { taxBoardCommands } from './taxes/board'
+import { businessCommands } from './taxes/business'
+import { taxCommands } from './taxes/settings'
 import { templateCommands } from './planning/templates'
 import { emitMock } from '../mock-bus'
 import { resolve } from './core'
@@ -150,6 +156,13 @@ export const transactionsCommands: MockCommands = {
   ...periodCommands,
   ...distributionCommands,
   ...templateCommands,
+  ...expectedCommands,
+  ...taxCommands,
+  ...businessCommands,
+  ...taxBoardCommands,
+  ...depositCloseCommands,
+  ...depositReturnCommands,
+  ...distributionPlanCommands,
   transaction_kinds_for_store_kind: ({ args }) => {
     return resolve(mockKindsFor(args?.kind as StoreKind))
   },

@@ -252,6 +252,7 @@ fn coverage_surplus_interest_and_goal_overlap() {
             interest_day: None,
             interest_check: None,
             pds: None,
+            partial_withdrawal: false,
         }),
     )
     .unwrap();

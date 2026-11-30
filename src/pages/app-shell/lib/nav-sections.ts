@@ -86,6 +86,7 @@ export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((secti
 /** Routes reached from the profile menu, not from a section (settings, automations, the tools, the vault screen). */
 export const PROFILE_MENU_ROUTES: readonly string[] = [
   'automations',
+  'planned',
   'automations-journal',
   'automations-alerts',
   'automation-rule',

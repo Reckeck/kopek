@@ -2049,6 +2049,42 @@ expression: shape
   {
     "group": "data",
     "inputs": [],
+    "kind": "data.expected",
+    "outputs": [
+      [
+        "open",
+        "number"
+      ],
+      [
+        "overdue",
+        "number"
+      ],
+      [
+        "incoming",
+        "money"
+      ],
+      [
+        "outgoing",
+        "money"
+      ]
+    ],
+    "params": []
+  },
+  {
+    "group": "data",
+    "inputs": [],
+    "kind": "data.reserved",
+    "outputs": [
+      [
+        "reserved",
+        "money"
+      ]
+    ],
+    "params": []
+  },
+  {
+    "group": "data",
+    "inputs": [],
     "kind": "data.key_rate",
     "outputs": [
       [
@@ -2135,6 +2171,255 @@ expression: shape
     ],
     "params": [
       "amount"
+    ]
+  },
+  {
+    "group": "trigger",
+    "inputs": [],
+    "kind": "trigger.expected",
+    "outputs": [
+      [
+        "out",
+        "flow"
+      ],
+      [
+        "item",
+        "text"
+      ],
+      [
+        "amount",
+        "money"
+      ],
+      [
+        "account",
+        "account"
+      ],
+      [
+        "days_late",
+        "number"
+      ]
+    ],
+    "params": [
+      "event"
+    ]
+  },
+  {
+    "group": "action",
+    "inputs": [
+      [
+        "in",
+        "flow"
+      ],
+      [
+        "amount",
+        "money"
+      ],
+      [
+        "from",
+        "account"
+      ],
+      [
+        "to",
+        "account"
+      ]
+    ],
+    "kind": "action.plan_transfer",
+    "outputs": [
+      [
+        "out",
+        "flow"
+      ],
+      [
+        "item",
+        "text"
+      ],
+      [
+        "amount",
+        "money"
+      ],
+      [
+        "error",
+        "flow"
+      ],
+      [
+        "reason",
+        "text"
+      ]
+    ],
+    "params": [
+      "from",
+      "to",
+      "in_days",
+      "reserve"
+    ]
+  },
+  {
+    "group": "action",
+    "inputs": [
+      [
+        "in",
+        "flow"
+      ],
+      [
+        "amount",
+        "money"
+      ],
+      [
+        "to",
+        "account"
+      ]
+    ],
+    "kind": "action.expect",
+    "outputs": [
+      [
+        "out",
+        "flow"
+      ],
+      [
+        "item",
+        "text"
+      ],
+      [
+        "amount",
+        "money"
+      ],
+      [
+        "error",
+        "flow"
+      ],
+      [
+        "reason",
+        "text"
+      ]
+    ],
+    "params": [
+      "to",
+      "kind",
+      "after_days",
+      "within_days"
+    ]
+  },
+  {
+    "group": "action",
+    "inputs": [
+      [
+        "in",
+        "flow"
+      ],
+      [
+        "deposit",
+        "account"
+      ],
+      [
+        "to",
+        "account"
+      ]
+    ],
+    "kind": "action.close_deposit",
+    "outputs": [
+      [
+        "out",
+        "flow"
+      ],
+      [
+        "item",
+        "text"
+      ],
+      [
+        "amount",
+        "money"
+      ],
+      [
+        "error",
+        "flow"
+      ],
+      [
+        "reason",
+        "text"
+      ]
+    ],
+    "params": [
+      "deposit",
+      "to",
+      "after_days",
+      "within_days"
+    ]
+  },
+  {
+    "group": "action",
+    "inputs": [
+      [
+        "in",
+        "flow"
+      ],
+      [
+        "item",
+        "text"
+      ]
+    ],
+    "kind": "action.settle_expected",
+    "outputs": [
+      [
+        "out",
+        "flow"
+      ],
+      [
+        "item",
+        "text"
+      ],
+      [
+        "amount",
+        "money"
+      ],
+      [
+        "error",
+        "flow"
+      ],
+      [
+        "reason",
+        "text"
+      ]
+    ],
+    "params": []
+  },
+  {
+    "group": "action",
+    "inputs": [
+      [
+        "in",
+        "flow"
+      ],
+      [
+        "item",
+        "text"
+      ]
+    ],
+    "kind": "action.update_expected",
+    "outputs": [
+      [
+        "out",
+        "flow"
+      ],
+      [
+        "item",
+        "text"
+      ],
+      [
+        "amount",
+        "money"
+      ],
+      [
+        "error",
+        "flow"
+      ],
+      [
+        "reason",
+        "text"
+      ]
+    ],
+    "params": [
+      "mode",
+      "days"
     ]
   }
 ]

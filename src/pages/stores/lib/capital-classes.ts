@@ -81,3 +81,44 @@ export function changeOver(months: readonly { value: number }[]): CapitalChange 
   const amount = (months.at(-1)?.value ?? start) - start
   return { amount, pct: changePct(amount, start) }
 }
+
+/** The root account each account sits under, by id: a sub-account's class is its root's. */
+function rootsById(roots: readonly StoreTreeNode[]): Map<string, StoreTreeNode> {
+  const out = new Map<string, StoreTreeNode>()
+  const walk = (node: StoreTreeNode, root: StoreTreeNode) => {
+    out.set(node.store.id, root)
+    for (const child of node.children) walk(child, root)
+  }
+  for (const root of roots) walk(root, root)
+  return out
+}
+
+/**
+ * «В пути» of «Капитал» (board «Portfolio — in transit», v34-q2): own money between own accounts leaves its source's
+ * class for a line of its own, so the capital stays the same. The shares are split again with the line among them.
+ */
+export function withTransit(
+  classes: readonly CapitalClass[],
+  roots: readonly StoreTreeNode[],
+  outgoing: readonly Pick<StoreInTransit, 'store_id' | 'outgoing_base'>[],
+): { classes: CapitalClass[]; transit: number; transitPct: number } {
+  const byId = rootsById(roots)
+  const moved = new Map<CapitalClassKey, number>()
+  let transit = 0
+  for (const row of outgoing) {
+    const root = byId.get(row.store_id)
+    const value = Number(row.outgoing_base)
+    if (!root || !value) continue
+    const key = capitalClassOf(root.store)
+    moved.set(key, (moved.get(key) ?? 0) + value)
+    transit += value
+  }
+  const shifted = classes.map((entry) => ({ ...entry, total: entry.total - (moved.get(entry.key) ?? 0) }))
+  const owned = shifted.reduce((sum, entry) => sum + Math.max(0, entry.total), 0) + transit
+  const pct = (value: number) => (owned > 0 ? (Math.max(0, value) / owned) * 100 : 0)
+  return {
+    classes: shifted.map((entry) => ({ ...entry, pct: pct(entry.total) })),
+    transit,
+    transitPct: pct(transit),
+  }
+}

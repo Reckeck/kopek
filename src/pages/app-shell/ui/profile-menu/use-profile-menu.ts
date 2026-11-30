@@ -3,6 +3,7 @@ import { type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   Archive,
+  CalendarClock,
   FolderOpen,
   Layers,
   Link,
@@ -113,6 +114,15 @@ export function useProfileMenu() {
       hint: t('automationsManager.profileHint'),
       leads: true,
       run: () => go({ name: 'automations' }),
+    },
+    // «Запланировано» (v34-q9): planned and in-transit money, from the top bar on a phone too.
+    planned: {
+      id: 'planned',
+      icon: CalendarClock,
+      label: t('planned.titleShort'),
+      hint: t('planned.profileHint'),
+      leads: true,
+      run: () => go({ name: 'planned' }),
     },
     // The sync section of «Настройки» (alone on a phone, Q33): the devices and «Добавить устройство» live there.
     sync: {

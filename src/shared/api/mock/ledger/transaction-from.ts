@@ -38,6 +38,10 @@ export function meta(common: TxCommonInput, id?: string, origin?: TxOrigin): TxM
     flow_id: common.flow_id,
     contact_id: common.contact_id,
     origin: origin ?? 'manual',
+    // The tax side (ADR 07): an empty one is not stored, as in the core.
+    ...(common.tax && Object.values(common.tax).some((value) => value !== undefined && value !== null)
+      ? { tax: { ...common.tax } }
+      : {}),
   }
 }
 

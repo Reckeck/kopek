@@ -7,10 +7,12 @@ import { Card } from '@/shared/ui/card'
 import { Collapsible, CollapsibleContent } from '@/shared/ui/collapsible'
 import { ListRow } from '@/shared/ui/list-row'
 
+import type { ExpectedLine } from '@/entities/expected'
 import { type CapitalChange, type CapitalClass, type CapitalClassKey, classLines } from '../../lib/capital-classes'
 import AccountRow from '../AccountRow.vue'
 import CardHead from './CardHead.vue'
 import ClassHead from './ClassHead.vue'
+import TransitRow from './TransitRow.vue'
 
 /**
  * «Из чего состоит» of «Капитал» (owner, 27.11; Q37): one list by class with its sum, share and change; a class opens
@@ -23,6 +25,8 @@ const props = defineProps<{
   /** The crypto module's link under the crypto class: its coin and open position counts; `null` with the module off. */
   crypto: { coins: number; positions: number } | null
   currency?: string
+  /** Own money on the way (v34-q2): a line of its own after the classes; none, no line. */
+  transit?: { total: number; lines: readonly ExpectedLine[] }
 }>()
 const opened = defineModel<CapitalClassKey[]>('opened', { default: () => [] })
 const { t } = useI18n()
@@ -73,6 +77,7 @@ const cryptoSubtitle = () =>
           </div>
         </CollapsibleContent>
       </Collapsible>
+      <TransitRow v-if="props.transit?.total" :total="props.transit.total" :lines="props.transit.lines" :currency="props.currency" />
     </div>
   </Card>
 </template>

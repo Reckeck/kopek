@@ -13,6 +13,7 @@ pub mod insights;
 pub mod net_worth_now;
 pub mod notify_snapshot;
 pub mod overview;
+pub mod taxes;
 pub mod where_went;
 
 #[cfg(test)]

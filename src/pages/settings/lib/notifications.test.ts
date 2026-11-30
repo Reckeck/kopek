@@ -20,14 +20,14 @@ describe('notification rows', () => {
   it('names every backend category once', () => {
     const all = NOTICE_GROUPS.flatMap((group) => group.rows.flatMap((row) => row.categories))
     expect(new Set(all).size).toBe(all.length)
-    expect(all).toHaveLength(18)
+    expect(all).toHaveLength(19)
   })
 })
 
 describe('fullConfig', () => {
   it('fills a missing category with its defaults, on', () => {
     const all = fullConfig([cfg('debt', false)])
-    expect(all).toHaveLength(18)
+    expect(all).toHaveLength(19)
     expect(all.find((entry) => entry.category === 'debt')?.enabled).toBe(false)
     expect(all.find((entry) => entry.category === 'deposit')).toEqual({
       category: 'deposit',

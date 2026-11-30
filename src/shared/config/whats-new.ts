@@ -71,11 +71,17 @@ import { WHATS_NEW_INCOME_SPLIT } from './whats-new.income-split.ts'
 import { WHATS_NEW_LINKED_INCOME } from './whats-new.linked-income.ts'
 import { WHATS_NEW_HOME_LAYOUT } from './whats-new.home-layout.ts'
 import { WHATS_NEW_PRICE_ALERT } from './whats-new.price-alert.ts'
+import { WHATS_NEW_INCOME_CONFIRM } from './whats-new.income-confirm.ts'
+import { WHATS_NEW_EXPECTED } from './whats-new.expected.ts'
+import { WHATS_NEW_IN_TRANSIT } from './whats-new.in-transit.ts'
 import { WHATS_NEW_OP_PERIOD } from './whats-new.op-period.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_EXPECTED,
+  ...WHATS_NEW_INCOME_CONFIRM,
+  ...WHATS_NEW_IN_TRANSIT,
   ...WHATS_NEW_PRICE_ALERT,
   ...WHATS_NEW_HOME_LAYOUT,
   ...WHATS_NEW_LINKED_INCOME,

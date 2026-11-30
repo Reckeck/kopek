@@ -12,6 +12,7 @@ use crate::auto_reminders::category_of;
 use crate::budget::BudgetStatus;
 use mwt_base::Amount;
 use mwt_base::calendar;
+use mwt_model::ExpectedItem;
 use mwt_model::Reminder;
 use mwt_model::VaultDoc;
 use mwt_model::{MAX_NOTICE_LOG, NoticeCategory, NoticeRecord};
@@ -228,6 +229,57 @@ pub fn budget_notices(
     out
 }
 
+/// Days between two nudges about an item that has not arrived (v34-q5).
+pub const EXPECTED_NUDGE_DAYS: i64 = 3;
+
+/// Planned and in-transit money to be told about today (v34-q5, ADR 06): on the first day of the window, then every
+/// three days while the item is open. `today` is the user's local day. The key carries the day, so each nudge is
+/// logged once.
+pub fn expected_notices(
+    items: &[ExpectedItem],
+    today: chrono::NaiveDate,
+    ru: bool,
+    delivered_at: &str,
+) -> Vec<NoticeRecord> {
+    let day = today.format("%Y-%m-%d").to_string();
+    items
+        .iter()
+        .filter(|item| item.state.open())
+        .filter_map(|item| {
+            let earliest = chrono::NaiveDate::parse_from_str(&item.earliest, "%Y-%m-%d").ok()?;
+            let waited = (today - earliest).num_days();
+            (waited >= 0 && waited % EXPECTED_NUDGE_DAYS == 0).then(|| {
+                let sum = format!("{} {}", money_text(item.amount, ru), item.asset.symbol);
+                let late = item.overdue(&day);
+                let body = match (ru, late) {
+                    (true, false) => format!("Ждём {sum}. Пришло?"),
+                    (true, true) => {
+                        format!("Просрочено: {sum} ещё не пришло. Записать, сдвинуть или отменить?")
+                    }
+                    (false, false) => format!("Waiting for {sum}. Has it arrived?"),
+                    (false, true) => {
+                        format!("Overdue: {sum} has not arrived. Record, move or cancel?")
+                    }
+                };
+                let body = if item.note.is_empty() {
+                    body
+                } else {
+                    format!("{} · {body}", item.note)
+                };
+                notice_at(
+                    NoticeCategory::Expected,
+                    format!("expected:{}:{day}", item.id),
+                    notice_title(NoticeCategory::Expected, ru),
+                    body,
+                    None,
+                    format!("{day}T00:00:00Z"),
+                    delivered_at.to_string(),
+                )
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -275,5 +327,54 @@ mod tests {
             doc.notification_log[0].link.as_deref(),
             Some("automations-reminders")
         );
+    }
+
+    fn waiting(
+        earliest: &str,
+        latest: &str,
+        state: mwt_model::ExpectedState,
+    ) -> mwt_model::ExpectedItem {
+        mwt_model::ExpectedItem {
+            id: "exp".into(),
+            kind: mwt_model::ExpectedKind::Refund,
+            from: None,
+            to_store_id: "card".into(),
+            asset: mwt_model::AssetRef::fiat("RUB", "Russian Ruble"),
+            amount: Amount::parse("2500").unwrap(),
+            earliest: earliest.into(),
+            latest: latest.into(),
+            state,
+            reserve: false,
+            settled_tx_id: None,
+            source: None,
+            note: "Возврат за куртку".into(),
+            created_at: "2026-12-01T00:00:00Z".into(),
+        }
+    }
+
+    #[test]
+    fn expected_reminder_comes_on_day_one_then_every_three_days_while_open() {
+        let item = waiting(
+            "2026-12-02",
+            "2026-12-05",
+            mwt_model::ExpectedState::Planned,
+        );
+        let day = |raw: &str| chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d").unwrap();
+        let told = |raw: &str| expected_notices(std::slice::from_ref(&item), day(raw), true, "now");
+        assert!(told("2026-12-01").is_empty(), "not before the window");
+        let first = told("2026-12-02");
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].key, "expected:exp:2026-12-02");
+        assert_eq!(first[0].category, NoticeCategory::Expected);
+        assert!(first[0].body.starts_with("Возврат за куртку · Ждём"));
+        assert!(told("2026-12-03").is_empty() && told("2026-12-04").is_empty());
+        assert_eq!(told("2026-12-05").len(), 1);
+        assert!(told("2026-12-08")[0].body.contains("Просрочено"));
+        let arrived = waiting(
+            "2026-12-02",
+            "2026-12-05",
+            mwt_model::ExpectedState::Arrived,
+        );
+        assert!(expected_notices(&[arrived], day("2026-12-05"), true, "now").is_empty());
     }
 }

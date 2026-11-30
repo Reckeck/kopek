@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { capitalClassOf, capitalClasses, changeOver, changeSince, classLines } from './capital-classes'
+import { capitalClassOf, capitalClasses, changeOver, changeSince, classLines, withTransit } from './capital-classes'
 
 const node = (
   name: string,
@@ -73,5 +73,17 @@ describe('changeSince / changeOver', () => {
   it('needs two months for the hero change', () => {
     expect(changeOver([{ value: 200 }, { value: 150 }])).toEqual({ amount: -50, pct: -25 })
     expect(changeOver([{ value: 200 }])).toBeNull()
+  })
+})
+
+describe('withTransit', () => {
+  it('moves own money on the way out of its source class into «В пути», the capital unchanged', () => {
+    const deposit = node('Deposit', 'bank', 'savings', '0')
+    const roots = [node('Card', 'bank', 'everyday', '64000'), node('Pillow', 'bank', 'savings', '560000', [deposit])]
+    const split = withTransit(capitalClasses(roots), roots, [{ store_id: 'Deposit', outgoing_base: '250000' }])
+    expect(split.transit).toBe(250000)
+    expect(split.classes.find((entry) => entry.key === 'invest')?.total).toBe(310000)
+    expect(split.classes.reduce((sum, entry) => sum + entry.total, 0) + split.transit).toBe(624000)
+    expect(split.transitPct + split.classes.reduce((sum, entry) => sum + entry.pct, 0)).toBeCloseTo(100)
   })
 })

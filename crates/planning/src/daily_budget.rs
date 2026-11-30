@@ -9,9 +9,10 @@ use crate::automation_plan::{automation_occurrences, automations};
 use crate::automations::automation_draft;
 use crate::budget::{
     DailyBudget, MonthAllowance, allowance_of, amount_of_days, budget_balance, budget_currency,
-    manual_day_limit, store_currency,
+    manual_day_limit, reserved_in_transit, store_currency,
 };
 use crate::flows::{Flow, classify, flow_value, flows_between};
+use crate::period_rule::period_of_rule;
 use mwt_base::Amount;
 use mwt_base::calendar::{self, AUTOMATION_HOUR, Calendar, first_of_month};
 use mwt_model::DailyBudgetMode;
@@ -184,6 +185,62 @@ fn next_income_date(
 
 /// Mandatory payments planned on `[today, end)`: fixed automations, rent
 /// and loan payments by their due day.
+/// BQ6 «ждём счёт» (T114): an active regular payment whose category has a period rule and whose next run, at or
+/// after `window_end`, is «for» a period holding `today` — the bill of now that is paid later. Its sum is held out
+/// of today's allowance until it is paid (then its next run is «for» a later period).
+fn waiting_bills(
+    books: &Books<'_>,
+    automations: &[Automation],
+    cal: &Calendar,
+    today: NaiveDate,
+    window_end: NaiveDate,
+    currency: &str,
+) -> Amount {
+    let book = books.rate_book();
+    let horizon = cal.start_of(today + Duration::days(WAITING_HORIZON_DAYS)) - 1;
+    let mut total = Amount::ZERO;
+    for automation in automations.iter().filter(|item| item.active) {
+        let probe = probe_of(automation, "", "");
+        let Transaction::Payment(payment) = &probe else {
+            continue;
+        };
+        let rule = payment.meta.categories.iter().find_map(|key| {
+            books
+                .doc()
+                .categories
+                .iter()
+                .find(|category| &category.key == key)
+                .and_then(|category| category.period_rule)
+        });
+        let Some(rule) = rule else {
+            continue;
+        };
+        let Some((moment, _)) =
+            automation_occurrences(automation, cal, cal.start_of(today) - 1, horizon)
+                .into_iter()
+                .next()
+        else {
+            continue;
+        };
+        let date = cal.date_of(moment);
+        if date < window_end {
+            continue;
+        }
+        let period = period_of_rule(rule, date);
+        let holds = |raw: &str| NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok();
+        if holds(&period.start).is_some_and(|start| start <= today)
+            && holds(&period.end).is_some_and(|end| today <= end)
+        {
+            let (value, _) = flow_value(book, &probe, classify(books, &probe), currency);
+            total += value.abs();
+        }
+    }
+    total
+}
+
+/// How far ahead the next run of a regular payment is looked for (BQ6).
+const WAITING_HORIZON_DAYS: i64 = 70;
+
 fn fixed_due_between(
     books: &Books<'_>,
     automations: &[Automation],
@@ -290,6 +347,8 @@ pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
         days: 0,
         next_income: None,
         manual_limit,
+        reserved: reserved_in_transit(books, &currency, now),
+        waiting_bills: Amount::ZERO,
     };
     match mode {
         DailyBudgetMode::Month => {
@@ -305,7 +364,16 @@ pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
                 out.carry += out.per_day - spent_on(day);
                 day += Duration::days(1);
             }
-            out.available = out.per_day + out.carry;
+            out.waiting_bills = waiting_bills(
+                books,
+                &automations,
+                &cal,
+                today,
+                calendar::next_month(first),
+                &currency,
+            );
+            // The month's allowance comes from its income, not the balance: a reserve is held from today's.
+            out.available = out.per_day + out.carry - out.reserved - out.waiting_bills;
         }
         DailyBudgetMode::UntilIncome => {
             let next_income = next_income_date(books, &automations, &cal, today);
@@ -313,7 +381,10 @@ pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
             out.next_income = next_income.map(|date| date.format("%Y-%m-%d").to_string());
             out.days = (end - today).num_days().max(1) as u32;
             let due = fixed_due_between(books, &automations, &cal, today, end, &currency);
-            out.free = budget_balance(books, &currency, now) - due;
+            // A reserved planned transfer is money already promised: it is not free (v34-q3).
+            out.waiting_bills = waiting_bills(books, &automations, &cal, today, end, &currency);
+            out.free =
+                budget_balance(books, &currency, now) - due - out.reserved - out.waiting_bills;
             // The allowance is fixed for the day: what was spent today is
             // already out of the balance, so add it back.
             out.per_day = (out.free + spent_today) / amount_of_days(out.days);

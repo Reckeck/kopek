@@ -5,6 +5,7 @@ import { Undo2 } from 'lucide-vue-next'
 import { useQuery } from '@tanstack/vue-query'
 
 import { Money } from '@/entities/currency'
+import { useDistributionPart } from '@/features/distribution-part'
 import { IncomeSplitSheet, useUndoDistribution } from '@/features/income-distribute'
 import { PART_ICON, incomeParts, partPct, partPlace, useDistributionNames } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
@@ -57,6 +58,13 @@ const currency = computed(() => body.value?.asset.symbol)
 const stored = computed(() => tree.data.value?.parts.map((entry) => entry.part) ?? incomeParts(props.tx))
 const editOpen = ref(false)
 const undo = useUndoDistribution()
+/** BQ8 «Переведу позже»: a moved part becomes planned for tomorrow and waits in «Нужно сделать». */
+const { plan } = useDistributionPart()
+const tomorrow = () => {
+  const at = new Date(Date.now() + 86_400_000)
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`
+}
+const later = (index: number) => plan.mutate({ income_id: txId(props.tx), part: index, date: tomorrow() })
 </script>
 
 <template>
@@ -82,7 +90,21 @@ const undo = useUndoDistribution()
         </div>
         <div class="grid shrink-0 justify-items-end gap-1">
           <span class="font-medium tabular-nums"><Money :amount="row.part.amount" :currency="currency" :decimals="0" /></span>
-          <Badge v-if="row.place !== 'none'" variant="success" class="rounded-md px-2">{{ t(`distribution.card.state.${STATE[row.place]}`) }}</Badge>
+          <Badge v-if="row.part.status === 'planned'" variant="outline" class="rounded-md px-2" data-tx-card-part-planned>
+            {{ t('distributionPart.state') }}
+          </Badge>
+          <Badge v-else-if="row.place !== 'none'" variant="success" class="rounded-md px-2">{{ t(`distribution.card.state.${STATE[row.place]}`) }}</Badge>
+          <Button
+            v-if="row.place === 'store' && row.part.status === 'done'"
+            variant="ghost"
+            size="sm"
+            class="-me-2 h-8 text-xs text-muted-foreground"
+            :disabled="plan.isPending.value"
+            data-tx-card-part-later
+            @click="later(row.key)"
+          >
+            {{ t('distributionPart.later') }}
+          </Button>
           <span v-else class="text-xs text-muted-foreground">{{ t('distribution.card.rest') }}</span>
         </div>
       </li>

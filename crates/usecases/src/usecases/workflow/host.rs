@@ -185,6 +185,41 @@ impl WorkflowHost for Session {
         crate::planning::datasources::data_source(&self.doc, id).cloned()
     }
 
+    fn expected_reading(&self, now: i64, zone: &str) -> mwt_workflow::host::ExpectedReading {
+        let today = mwt_base::calendar::Calendar::new(zone).date_of(now);
+        let summary = crate::usecases::planning::expected::in_transit_summary(self, today, now);
+        let open = self
+            .doc
+            .expected
+            .iter()
+            .filter(|item| item.state.open())
+            .count();
+        mwt_workflow::host::ExpectedReading {
+            open: u32::try_from(open).unwrap_or(u32::MAX),
+            overdue: summary.overdue,
+            incoming: summary.own_base + summary.outside_base,
+            outgoing: summary
+                .by_store
+                .iter()
+                .fold(crate::Amount::ZERO, |sum, row| sum + row.outgoing_base),
+            reserved: summary.reserved_base,
+            currency: summary.currency,
+        }
+    }
+
+    fn apply_expected(
+        &mut self,
+        op: mwt_workflow::host::ExpectedOp,
+        now: i64,
+    ) -> Result<mwt_model::ExpectedItem, String> {
+        crate::usecases::planning::expected::apply_workflow_op(self, op, now)
+            .map_err(|error| error.to_string())
+    }
+
+    fn expected_items(&self) -> Vec<mwt_model::ExpectedItem> {
+        self.doc.expected.clone()
+    }
+
     fn goal_progress(&self, now: i64, zone: &str) -> Vec<GoalReading> {
         crate::usecases::planning::goals::goal_progress(&self.books(), now, zone)
             .into_iter()
