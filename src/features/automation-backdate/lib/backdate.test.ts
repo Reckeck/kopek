@@ -93,4 +93,11 @@ describe('the start of «Задним числом…»', () => {
     expect(defaultStart([], now)).toBe('2026-10-01')
     expect(defaultStart(undefined, now)).toBe('2026-10-01')
   })
+
+  // Q123: a skipped day is offered only as the start the user picked; it never becomes the default start.
+  it('leaves a skipped day out', () => {
+    const skipped = { ...day('2026-09-20'), skipped: true }
+    expect(defaultStart([skipped, day('2026-10-06')], now)).toBe('2026-10-06')
+    expect(defaultStart([skipped], now)).toBe('2026-10-01')
+  })
 })

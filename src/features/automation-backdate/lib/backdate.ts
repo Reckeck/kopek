@@ -64,7 +64,9 @@ export function defaultFrom(now: Date): string {
  * пропущенные» started from), else the 1st of last month.
  */
 export function defaultStart(missed: readonly MissedOccurrence[] | undefined, now: Date): string {
-  const earliest = missed?.length ? [...missed].sort((left, right) => left.at.localeCompare(right.at))[0] : null
+  // A skipped day is listed only when it is the start the user picked (Q123): it never moves the default.
+  const missedOnly = missed?.filter((day) => !day.skipped)
+  const earliest = missedOnly?.length ? [...missedOnly].sort((left, right) => left.at.localeCompare(right.at))[0] : null
   return earliest ? earliest.date.slice(0, 10) : defaultAsOf(now).slice(0, 10)
 }
 

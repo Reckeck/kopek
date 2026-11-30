@@ -90,7 +90,6 @@ export const OVERLAYS = [
   { id: 'category-move', route: '/money/categories?category=taxi', open: [{ click: '[data-category-parent]' }], layer: overlay('category-move') },
   { id: 'calc-compare', route: '/tools/calculator', phone: true, open: [{ click: '[data-calc-compare]' }], layer: overlay('calc-compare') },
   { id: 'sync-pairing', route: '/', phone: true, open: [{ eval: SYNC_SESSION('pairing'), wait: 600 }], layer: overlay('sync-pairing'), cleanup: SYNC_RESET },
-  { id: 'entity-automation', route: '/automations/journal', phone: 'only', open: [{ query: { card: '{automation}' } }], layer: '[data-automation-card]', keys: ['card'] },
 
   // Automations
   { id: 'automation-wizard', route: '/automations', phone: true, open: [{ query: { new: 'blank' } }], layer: overlay('automation-wizard'), keys: ['new'] },

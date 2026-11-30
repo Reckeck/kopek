@@ -76,8 +76,11 @@ function openSimilar() {
           <template v-for="(link, at) in fact.links" :key="`${link.target.kind}:${link.target.id}`">
             <span v-if="link.target.kind === 'store'" class="inline-flex min-w-0 items-center" data-tx-card-store>
               <StoreDot :store-id="link.target.id" /><EntityLink :target="link.target" :label="link.label" plain class="touch-hit" />
+              <span v-if="link.part" class="ml-1 font-normal text-muted-foreground" data-tx-card-part>
+                <Money :amount="link.part.amount" :currency="link.part.currency" />
+              </span>
             </span>
-            <EntityLink v-else :target="link.target" :label="link.label" plain class="touch-hit" /><span v-if="at < fact.links.length - 1" aria-hidden="true">,</span>
+            <EntityLink v-else :target="link.target" :label="link.label" plain class="touch-hit" /><span v-if="at < fact.links.length - 1 && !link.part" aria-hidden="true">,</span>
           </template>
         </dd>
         <dd v-else class="min-w-0 break-words text-right font-medium">{{ fact.value }}</dd>

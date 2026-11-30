@@ -2,6 +2,8 @@ import { assetKey } from '@/shared/lib/asset-ref'
 import { dateBoundsError, keepOriginalMoment } from '@/shared/lib/datetime'
 import { positiveAmount, required, type FieldError } from '@/shared/lib/form'
 
+import { type QuickPart, partErrors, partsInput, partsValid } from './exchange-parts'
+
 /** The kinds of the quick form: spending, income, a move between two wallets, an exchange of one currency for another. */
 export type QuickKind = 'payment' | 'topup' | 'transfer' | 'convert'
 export const QUICK_KINDS: readonly QuickKind[] = ['payment', 'topup', 'transfer', 'convert']
@@ -39,9 +41,11 @@ export interface QuickFormState {
   toAssetCode: string
   /** An exchange's own rate, given for one got (Q81); blank = the market's, which is not stored. */
   rate: string
+  /** Q125: an exchange's other receiving wallets; `toStoreId` gets what they leave of `toAmount`. Empty: one wallet. */
+  toParts: QuickPart[]
 }
 
-export type QuickField = 'amount' | 'storeId' | 'toStoreId' | 'toAmount' | 'category' | 'timestamp'
+export type QuickField = 'amount' | 'storeId' | 'toStoreId' | 'toAmount' | 'toParts' | 'category' | 'timestamp'
 
 export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): QuickFormState {
   return {
@@ -59,6 +63,7 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     assetCode: '',
     toAssetCode: '',
     rate: '',
+    toParts: [],
   }
 }
 
@@ -102,6 +107,9 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
     storeId: transfer && form.fromContactId ? null : required(form.storeId, 'pickStore'),
     toStoreId,
     toAmount: form.kind === 'convert' ? positiveAmount(form.toAmount) : null,
+    // The rows say their own messages (`ExchangeParts`); this one only marks the form as not ready.
+    toParts:
+      form.kind === 'convert' && !partsValid(partErrors(form, form.toParts)) ? required(null, 'exchangeParts') : null,
     category: twoWallets ? null : required(form.categories.length ? 'picked' : '', 'pickCategory'),
     timestamp: dateBoundsError(form.timestamp),
   }
@@ -109,7 +117,7 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
 
 /** A series keeps the kind, the wallets, the category, the counterparty and the date; the amount starts blank. */
 export function nextInSeries(form: QuickFormState): QuickFormState {
-  return { ...form, amount: '', toAmount: '' }
+  return { ...form, amount: '', toAmount: '', toParts: form.toParts.map((part) => ({ ...part, amount: '' })) }
 }
 
 /** A transfer's side: a contact when one is picked, else the wallet. */
@@ -169,6 +177,7 @@ export function quickFormToInput(
       },
       fee: null,
       rate_override: form.rate.trim() || null,
+      to_parts: partsInput(form.toStoreId, form.toAmount, form.toParts),
     }
   }
   if (form.kind === 'transfer') {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { journalDays, journalLink, journalOutcome } from './journal-run'
+import { bookNote, journalDays, journalLink, journalOutcome } from './journal-run'
 
 const entry = (patch: Partial<JournalEntry> = {}): JournalEntry => ({
   id: 'run-1',
@@ -65,5 +65,32 @@ describe('journalDays', () => {
   })
   it('keeps the run day for any other run', () => {
     expect(journalDays(entry())).toEqual({ about: '2026-11-29T10:00:00Z', recorded: null })
+  })
+})
+
+// Q123 (owner 30.11): a skipped run booked later reads «записано позже · <day>»; a day booked some other way says why.
+describe('a skipped run booked later', () => {
+  const base = {
+    id: 'run',
+    kind: 'repeat',
+    source_id: 'rent',
+    name: 'Аренда',
+    at: '2026-10-20T09:00:00',
+    wait_id: null,
+    tx_ids: [],
+  }
+  const row = (patch: Partial<JournalEntry>) =>
+    ({ ...base, status: 'skipped', note: 'answered_no', money: {}, ...patch }) as JournalEntry
+
+  it('says when it was booked', () => {
+    const booked = row({ status: 'done', note: '', booked_late_at: '2026-11-30T12:00:00', tx_ids: ['tx'] })
+    expect(journalOutcome(booked).key).toBe('journalRun.bookedLate')
+    expect(journalOutcome(booked).params?.date).toMatch(/30/)
+    expect(journalLink(booked)).toEqual({ kind: 'tx', id: 'tx' })
+  })
+
+  it('explains a day already booked', () => {
+    expect(bookNote(row({ book: 'day_taken' }))).toBe('journalRun.dayTaken')
+    expect(bookNote(row({ book: 'available' }))).toBeNull()
   })
 })

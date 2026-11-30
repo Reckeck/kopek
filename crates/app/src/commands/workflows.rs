@@ -16,7 +16,8 @@ use mwt_usecases::ipc_contract::{
     SetWorkflowVarInput, ValidateWorkflowInput, WorkflowFromTemplateInput,
 };
 use mwt_usecases::ipc_contract::{
-    CatchUpWorkflowInput, MissedOccurrence, MissedOccurrencesInput, RunWorkflowAsOfInput,
+    BookSkippedRunInput, CatchUpWorkflowInput, MissedOccurrence, MissedOccurrencesInput,
+    RunWorkflowAsOfInput,
 };
 use mwt_usecases::service::Session;
 use mwt_usecases::usecases::planning::automations;
@@ -199,6 +200,37 @@ pub async fn catch_up_workflow(
     })?;
     for report in &reports {
         crate::scheduler::deliver(&app, report.notices.clone(), false);
+    }
+    let _ = WorkflowsRan::emit(&app, &WorkflowsRanPayload::default());
+    Ok(reports)
+}
+
+/// «Записать» on a skipped run of a repeat (Q123): its planned day is booked now, without a
+/// question; returns the two runs made (for the undo through `undo_backdated_runs`).
+#[tauri::command]
+pub async fn book_skipped_run(
+    input: BookSkippedRunInput,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<RunReport>, IpcError> {
+    let zone = current_zone(&app);
+    let ru = crate::scheduler::russian(&app);
+    let reports = with_vault_mut::<_, IpcError>(&state, |vault| {
+        vault.set_notice_language(ru);
+        mwt_usecases::usecases::workflow::book_skipped::book_skipped_run(
+            vault,
+            &input.run_id,
+            input.amount,
+            now_secs(),
+            &zone,
+        )
+    })?;
+    let created: Vec<String> = reports
+        .iter()
+        .flat_map(|report| report.run.created.clone())
+        .collect();
+    if !created.is_empty() {
+        let _ = AutomationCreated::emit(&app, &AutomationCreatedPayload { tx_ids: created });
     }
     let _ = WorkflowsRan::emit(&app, &WorkflowsRanPayload::default());
     Ok(reports)
@@ -415,7 +447,7 @@ pub fn run_workflow_tests(
     runs::run_workflow_tests(vault, &id, now_secs(), &current_zone(app))
 }
 
-ipc_commands!(workflows_commands, WORKFLOWS_NAMES, commands::workflows: [workflow_node_catalog, validate_workflow, list_workflows, get_workflow, save_workflow, save_workflow_draft, discard_workflow_draft, set_workflow_active, delete_workflow, restore_workflow_version, dry_run_workflow, run_workflow_now, run_workflow_as_of, catch_up_workflow, missed_workflow_occurrences, taken_workflow_days, undo_backdated_runs, list_workflow_runs, list_workflow_queue, confirm_workflow_queued, discard_workflow_queued, list_workflow_waits, answer_workflow_wait, list_workflow_vars, set_workflow_var, delete_workflow_var, export_workflow, import_workflow, preview_workflow_import, workflow_templates, workflow_from_template, save_workflow_test, delete_workflow_test, run_workflow_tests]);
+ipc_commands!(workflows_commands, WORKFLOWS_NAMES, commands::workflows: [workflow_node_catalog, validate_workflow, list_workflows, get_workflow, save_workflow, save_workflow_draft, discard_workflow_draft, set_workflow_active, delete_workflow, restore_workflow_version, dry_run_workflow, run_workflow_now, run_workflow_as_of, catch_up_workflow, book_skipped_run, missed_workflow_occurrences, taken_workflow_days, undo_backdated_runs, list_workflow_runs, list_workflow_queue, confirm_workflow_queued, discard_workflow_queued, list_workflow_waits, answer_workflow_wait, list_workflow_vars, set_workflow_var, delete_workflow_var, export_workflow, import_workflow, preview_workflow_import, workflow_templates, workflow_from_template, save_workflow_test, delete_workflow_test, run_workflow_tests]);
 
 #[cfg(test)]
 mod tests {

@@ -6,22 +6,27 @@ import { useQuery } from '@tanstack/vue-query'
 import { Check, ChevronRight, Clock, Minus, TriangleAlert } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { BookSkippedButton, RunAmountSheet, useRunActions } from '@/features/automation-book-skipped'
 import { AutomationConfirmDialog } from '@/features/workflow-manage'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { openEntity } from '@/shared/lib/entity-link'
 import { formatDayMonth } from '@/shared/lib/format'
-import { journalDays, journalLink, journalOutcome } from '@/shared/lib/journal-run'
+import { bookNote, journalDays, journalLink, journalOutcome } from '@/shared/lib/journal-run'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
+import { useIsPhone } from '@/shared/lib/phone'
+import { ActionMenu } from '@/shared/ui/action-menu'
 import { Button } from '@/shared/ui/button'
+import { ContextMenu } from '@/shared/ui/context-menu'
 import { ListRow } from '@/shared/ui/list-row'
 
 import { newestRuns } from '../lib/newest-runs'
 
 /**
- * An existing automation's editor (D6): «Следующее: 21 дек.», its last three runs, newest first, and «Весь журнал ›».
+ * An existing automation's editor (D6): «Следующее: 21 дек.», its last three runs, newest first (a back-dated one says
+ * «записано <день> · задним числом», as the old card did, Q129), and «Весь журнал ›».
  * A row opens its run as the journal page does (owner, 30.11): a booked one its operation, a waiting one its question,
  * any other the journal itself.
  */
@@ -38,7 +43,12 @@ const TONE: Record<string, Component> = { done: Check, failed: TriangleAlert, wa
 const rows = computed(() =>
   newestRuns(shown.value?.runs ?? [], 3).map((run) => {
     const { key, params } = journalOutcome(run)
-    return { run, link: journalLink(run), title: formatDayMonth(journalDays(run).about), subtitle: params ? t(key, params) : t(key) }
+    const said = params ? t(key, params) : t(key)
+    const note = bookNote(run)
+    const days = journalDays(run)
+    const recorded = days.recorded ? t('journalRun.recorded', { date: formatDayMonth(days.recorded) }) : ''
+    const subtitle = [said, note ? t(note) : '', recorded].filter(Boolean).join(' · ')
+    return { run, link: journalLink(run), title: formatDayMonth(days.about), subtitle }
   }),
 )
 const router = useRouter()
@@ -53,6 +63,9 @@ const confirmOpen = computed({
   },
 })
 const confirmShown = useHeldWhileClosed(confirmOpen, confirming)
+/** The run's actions (Q123), the same as the journal page's; inside the automation already. */
+const runActions = useRunActions({ inAutomation: true })
+const phone = useIsPhone()
 function open(run: JournalEntry) {
   const link = journalLink(run)
   if (link.kind === 'question') confirming.value = run
@@ -74,11 +87,12 @@ function open(run: JournalEntry) {
     </div>
     <p v-if="shown && !rows.length" class="text-sm text-muted-foreground">{{ t('automationCard.noRuns') }}</p>
     <ul class="grid">
-      <li v-for="row in rows" :key="row.run.id" class="border-b border-border last:border-b-0" data-goal-run>
+      <li v-for="row in rows" :key="row.run.id" class="flex items-center gap-2 border-b border-border last:border-b-0" data-goal-run>
         <!-- The shared row's hover (owner, 30.11): rounded, inset like the list rows, the text where the row's text is. -->
+        <ContextMenu :actions="() => runActions.actions(row.run)">
         <Button
           variant="ghost"
-          class="-mx-2 my-0.5 h-auto w-[calc(100%+1rem)] justify-start gap-2 rounded-md px-2 py-0 text-left font-normal whitespace-normal"
+          class="-mx-2 my-0.5 h-auto min-w-0 flex-1 justify-start gap-2 rounded-md px-2 py-0 text-left font-normal whitespace-normal"
           :aria-label="`${row.title} · ${row.subtitle}`"
           :data-goal-run-link="row.link.kind"
           @click="open(row.run)"
@@ -90,8 +104,12 @@ function open(run: JournalEntry) {
           </ListRow>
           <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
         </Button>
+        </ContextMenu>
+        <BookSkippedButton :entry="row.run" :run-actions="runActions" />
+        <ActionMenu v-if="phone" :actions="runActions.actions(row.run)" :label="t('runActions.menu')" :sheet="{ title: row.title }" data-goal-run-more />
       </li>
     </ul>
     <AutomationConfirmDialog v-model:open="confirmOpen" :entry="confirmShown" :store-name="storeName" />
+    <RunAmountSheet :run-actions="runActions" />
   </section>
 </template>

@@ -102,6 +102,7 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
   'automations-journal': workflows([
     { target: 'automations-journal', key: 'workflows.runs', side: 'top' },
     { target: 'journal-confirm', key: 'workflows.questions', side: 'left' },
+    { target: 'journal-book', key: 'workflows.book', side: 'left' },
     { target: 'workflow-queue', key: 'workflows.queue', side: 'top' },
   ]),
   // «Регулярные › Напоминания» (Q33): the reminders and «Новое».

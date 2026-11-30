@@ -63,6 +63,7 @@ fn rub_to_usd(from: &str, to: &str) -> Transaction {
         to: side(to, usd(), "1"),
         fee: None,
         rate_override: None,
+        to_parts: Vec::new(),
     })
 }
 

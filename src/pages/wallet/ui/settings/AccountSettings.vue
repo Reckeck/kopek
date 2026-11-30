@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
+import { AccountAutomations } from '@/widgets/automation-list'
 import { takesDepositTerms } from '@/entities/store'
 
-import AccountAutomationsCard from '../automations/AccountAutomationsCard.vue'
 import TermsCard from '../deposit/TermsCard.vue'
 import PropertyCard from '../property/PropertyCard.vue'
 import AccountingCard from './AccountingCard.vue'
@@ -27,7 +27,7 @@ const changeOpen = ref(false)
     <GeneralCard :overview="props.overview" @change="changeOpen = true" />
     <TermsCard v-if="takesDepositTerms(store)" :store="store" />
     <AccountingCard :store="store" :overview="props.overview" />
-    <AccountAutomationsCard :account-id="store.id" />
+    <AccountAutomations :account-id="store.id" />
     <DangerCard :overview="props.overview" @change="changeOpen = true" />
     <ChangeDialog v-model:open="changeOpen" :store="store" :tx-count="props.overview.tx_count" />
   </div>

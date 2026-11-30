@@ -15,6 +15,7 @@ use crate::planning::automation_card::{
 };
 use crate::planning::my_automations::{MineKind, lookahead_until};
 use crate::service::Session;
+use crate::usecases::workflow::book_skipped;
 use crate::workflow::graph::{Graph, Node};
 use crate::workflow::nodes::triggers::schedule_moments_limited;
 use crate::workflow::types::WfValue;
@@ -190,11 +191,20 @@ fn asked_money(graph: &Graph, memo: &str) -> CardMoney {
 
 /// One run as a journal row; a sleeping run's money is read from its graph.
 fn journal_entry(vault: &Session, workflow: &Workflow, run: &WorkflowRun) -> JournalEntry {
-    rules::journal_entry(&vault.doc, workflow, run, |source, memo| {
+    let mut entry = rules::journal_entry(&vault.doc, workflow, run, |source, memo| {
         Graph::parse(source)
             .map(|graph| asked_money(&graph, memo))
             .unwrap_or_default()
-    })
+    });
+    // A run stamps the schedule zone into the settings, so a run always finds it; UTC is a fallback.
+    entry.book = book_skipped::book_state(vault, run, "UTC");
+    entry
+}
+
+/// A run the journal lists: not a dry run, not an answered question, not a run that booked a
+/// skipped one later (its row is the skipped run's, Q123).
+fn listed(vault: &Session, run: &WorkflowRun) -> bool {
+    !run.dry_run && run.books_run.is_none() && !rules::answered_question(&vault.doc, run)
 }
 
 /// Every run and every reminder or alert shown, the newest first.
@@ -203,7 +213,7 @@ pub fn automation_journal(vault: &Session, limit: usize) -> Vec<JournalEntry> {
         .doc
         .workflow_runs
         .iter()
-        .filter(|run| !run.dry_run && !rules::answered_question(&vault.doc, run))
+        .filter(|run| listed(vault, run))
         .filter_map(|run| {
             let workflow = vault
                 .doc
@@ -234,9 +244,7 @@ pub fn automation_card(vault: &Session, id: &str, now: i64, zone: &str) -> Resul
         .workflow_runs
         .iter()
         .rev()
-        .filter(|run| {
-            run.workflow_id == id && !run.dry_run && !rules::answered_question(&vault.doc, run)
-        })
+        .filter(|run| run.workflow_id == id && listed(vault, run))
         .take(CARD_RUNS)
         .map(|run| journal_entry(vault, workflow, run))
         .collect();

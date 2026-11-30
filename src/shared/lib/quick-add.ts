@@ -23,6 +23,8 @@ export interface QuickAddRequest {
   edit?: Transaction
   /** What an exchange got. */
   toAmount?: string
+  /** Q125: an exchange's other receiving wallets with their sums; the first wallet keeps the rest of `toAmount`. */
+  toParts?: { storeId: string; amount: string }[]
   /** An exchange's own rate, given for one got (Q81); blank or absent — the market's. */
   rate?: string
   note?: string

@@ -7,13 +7,13 @@ export type UpcomingLink = { route: RouteLocationRaw } | { entity: EntityRef } |
 
 /**
  * The one place that says what a row of an upcoming list opens (Home «Ближайшие 7 дней», «Ещё в ноябре», the payments
- * calendar, «Впереди»): an automation its card in «Автоматизации» (as a row of the Regular page), a reminder its card, a loan or a debt its account, a utility
+ * calendar, «Впереди»): an automation its editor in «Автоматизации» (`?edit=`, the kind found there), a reminder its card, a loan or a debt its account, a utility
  * item the utilities page, a failed or unconfirmed run the journal.
  */
 export function upcomingLink(item: Pick<UpcomingItem, 'kind' | 'source_id' | 'store_id'>): UpcomingLink {
   switch (item.kind) {
     case 'automation':
-      return item.source_id ? { route: { name: 'automations', query: { card: item.source_id } } } : null
+      return item.source_id ? { route: { name: 'automations', query: { edit: item.source_id } } } : null
     case 'housing':
       return { route: { name: 'money-regular', query: { view: 'utilities' } } }
     case 'loan_payment':

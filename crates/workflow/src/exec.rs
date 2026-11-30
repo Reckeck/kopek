@@ -379,6 +379,7 @@ pub fn run(host: &mut dyn WorkflowHost, graph: &Graph, ctx: &RunContext) -> RunR
     RunReport {
         run: WorkflowRun {
             as_of: None,
+            books_run: None,
             id: ctx.run_id.clone(),
             workflow_id: ctx.workflow_id.clone(),
             trigger: ctx.trigger_label.clone(),

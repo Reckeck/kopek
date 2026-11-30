@@ -743,6 +743,7 @@ mod month_tests {
             ),
             fee: None,
             rate_override: None,
+            to_parts: Vec::new(),
         }));
         let months = [
             NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),

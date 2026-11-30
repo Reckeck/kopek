@@ -1,0 +1,13 @@
+{
+  "exchangeParts.add": "Ещё счёт",
+  "exchangeParts.wallet": "Счёт",
+  "exchangeParts.amount": "Сумма на этот счёт",
+  "exchangeParts.remove": "Убрать счёт",
+  "exchangeParts.rest": "На первый счёт:",
+  "validation.exchangeParts": "Проверьте счета и суммы частей",
+  "validation.exchangePartsExceed": "Части больше полученной суммы — на первый счёт ничего не остаётся",
+  "tour.quickAdd.exchangeParts.title": "Получено на несколько счетов",
+  "tour.quickAdd.exchangeParts.body": "«+ Ещё счёт» делит полученное: например, 6 000 ฿ сразу наличными, остальное — на первый счёт. Курс считается по всей сумме, а каждый счёт получает свою часть.",
+  "whatsNew.exchangeSplit.title": "Обмен на несколько счетов",
+  "whatsNew.exchangeSplit.parts": "В обмене у «Получено» есть «+ Ещё счёт»: часть суммы на карту, часть наличными — одной операцией. В списке одна строка «Карта → Krugthai + Cash», в карточке — сумма каждого счёта, а курс и потеря считаются по всей сумме."
+}

@@ -15,7 +15,7 @@ use mwt_base::error::{Error, Result, WalletRule};
 use mwt_base::limits::MAX_PERIOD_DAYS;
 use mwt_model::CategoryGroup;
 use mwt_model::{
-    AccountRef, AdjustmentTx, DebtEffect, FuturesAction, KindDetails, LegRole, OpPeriod,
+    AccountRef, AdjustmentTx, ConvertTx, DebtEffect, FuturesAction, KindDetails, LegRole, OpPeriod,
     PeriodKind, Spread, TopupTx, Transaction, TxKind, TxMeta, allowed_kinds,
 };
 use mwt_model::{Store, StoreKind};
@@ -249,6 +249,7 @@ pub fn store_sides(tx: &Transaction) -> Vec<&str> {
         Transaction::Convert(inner) => [inner.from.account.store_id(), inner.to.account.store_id()]
             .into_iter()
             .flatten()
+            .chain(inner.to_parts.iter().map(|part| part.store_id.as_str()))
             .collect(),
         Transaction::TradeSpot(inner) => vec![&inner.store_id],
         Transaction::TradeFutures(inner) => vec![&inner.store_id],
@@ -285,6 +286,48 @@ fn check_parts(income: &TopupTx, now_ms: i64) -> Result<()> {
     }
     if total != income.amount {
         return Err(invalid("the parts must add up to the amount"));
+    }
+    Ok(())
+}
+
+/// Q125: an exchange received on several wallets. At least two parts, each a positive sum on its own wallet of the
+/// user (never the giving one, never a property), without an own date, summing exactly to the amount received; the
+/// first part's wallet is the receiving side. No parts: nothing to check.
+fn check_convert_parts(doc: &VaultDoc, exchange: &ConvertTx) -> Result<()> {
+    let parts = &exchange.to_parts;
+    if parts.is_empty() {
+        return Ok(());
+    }
+    if parts.len() < 2 {
+        return Err(invalid(
+            "an exchange received on several wallets needs at least two parts",
+        ));
+    }
+    if exchange.to.account.store_id() != Some(parts[0].store_id.as_str()) {
+        return Err(invalid("the first part is the receiving wallet"));
+    }
+    let mut seen = HashSet::new();
+    let mut total = Amount::ZERO;
+    for part in parts {
+        positive(part.amount, "a part")?;
+        if part.timestamp.is_some() {
+            return Err(invalid("a part of an exchange has no date of its own"));
+        }
+        if !seen.insert(part.store_id.as_str()) {
+            return Err(invalid("each part goes to its own wallet"));
+        }
+        if exchange.from.account.store_id() == Some(part.store_id.as_str()) {
+            return Err(invalid("a part cannot go back to the giving wallet"));
+        }
+        if live_store(doc, &part.store_id)?.kind == StoreKind::Property {
+            return Err(invalid("a property is bought whole, not in parts"));
+        }
+        total = total
+            .checked_add(part.amount)
+            .ok_or_else(|| invalid("the parts are too large"))?;
+    }
+    if total != exchange.to.amount {
+        return Err(invalid("the parts must add up to the amount received"));
     }
     Ok(())
 }
@@ -416,6 +459,7 @@ pub fn validate_transaction_at(doc: &VaultDoc, tx: &Transaction, now_ms: i64) ->
             }
             check_account(doc, &inner.from.account)?;
             check_account(doc, &inner.to.account)?;
+            check_convert_parts(doc, inner)?;
         }
         Transaction::TradeSpot(inner) => {
             positive(inner.sold.qty, "the amount sold")?;

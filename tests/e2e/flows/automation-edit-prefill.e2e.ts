@@ -27,7 +27,7 @@ test('«Изменить» on a salary opens «Регулярный платёж
   await app.unlock({ locale: 'ru' })
   await app.at('/automations')
   const [id, , amount] = await app.page.eval<[string, string, string]>(salary)
-  // The card's «Изменить» comes here with the automations already read: «Автоматизации» reads them.
+  // A row's editor opens here with the automations already read: «Автоматизации» reads them.
   await app.page.eval(catchFirstValue('#goal-regular-amount'))
   await app.page.eval(push(`{ name: 'automations', query: { edit: ${JSON.stringify(id)}, kind: 'repeat' } }`))
   await app.waitFor(`return document.querySelector('#goal-regular-amount') !== null`, 'the regular payment form')

@@ -74,6 +74,16 @@ describe('rule graph', () => {
     expect(ruleOfGraph(graphOfRule(salary))).toMatchObject({ target: 'cushion', targetContact: '' })
   })
 
+  it('keeps a person or a company as «Куда» of a percent set aside (Q129)', () => {
+    const toCompany: RuleDraft = { ...salary, amount: '', share: '10', target: '', targetContact: 'romashka' }
+    const graph = graphOfRule(toCompany, 'RUB')
+    expect(graph.nodes.find((node) => node.kind === 'action.transaction')?.params.to).toEqual({
+      contact: { contact_id: 'romashka', account_id: null },
+    })
+    expect(ruleOfGraph(graph)).toMatchObject({ share: '10', amount: '', target: '', targetContact: 'romashka' })
+    expect(ruleOfGraph(graphOfRule(ruleOfGraph(graph) as RuleDraft, 'RUB'))).toEqual(ruleOfGraph(graph))
+  })
+
   it('leaves a bigger scheme to the graph editor', () => {
     const graph = graphOfRule(salary)
     expect(

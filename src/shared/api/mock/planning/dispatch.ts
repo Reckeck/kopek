@@ -4,6 +4,7 @@ import { planAllocation } from './allocation'
 import { planAutomationAmounts } from './automation-workflow'
 import { planAutomations } from './automations'
 import { mockBackdate } from './backdate'
+import { bookSkippedRun, withBookedLate } from './book-skipped'
 import { upcoming } from './budget-calc'
 import { planCalculator } from './calculator'
 import { automationCard, automationJournal } from './card'
@@ -32,7 +33,8 @@ export function mockPlanning(
   if (cmd === 'list_my_automations') return myAutomations()
   if (cmd === 'get_automation_card') return automationCard(String(args?.id))
   if (cmd === 'preview_automation_dates') return previewAutomationDates(args?.input as AutomationDatesInput)
-  if (cmd === 'list_automation_journal') return automationJournal(Number(args?.limit ?? 100))
+  if (cmd === 'list_automation_journal') return withBookedLate(automationJournal(Number(args?.limit ?? 100)))
+  if (cmd === 'book_skipped_run') return bookSkippedRun(args?.input as BookSkippedRunInput)
   if (cmd === 'set_my_automation_active') return setMyAutomationActive(args?.input as SetMyAutomationActiveInput)
   return (
     mockBackdate(cmd, args) ??

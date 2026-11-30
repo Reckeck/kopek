@@ -1,4 +1,5 @@
 import { fiatRef } from '@/shared/lib/asset-ref'
+import { isFiatCode } from '@/shared/lib/format'
 
 /** The asset a wallet is locked to (a card, a pocket, a deposit), or null when it takes any. */
 export function boundAsset(binding: Binding | undefined): AssetRef | null {
@@ -12,6 +13,18 @@ export function boundAsset(binding: Binding | undefined): AssetRef | null {
 export function picksCurrency(store: Pick<Store, 'kind' | 'binding'> | undefined): boolean {
   if (!store || (store.kind !== 'cash' && store.kind !== 'bank')) return false
   return boundAsset(store.binding) === null
+}
+
+/**
+ * Whether a wallet may receive this currency (the core's binding and V3 rules): a bound wallet only its own asset, cash
+ * and bank only fiat, the rest anything. A blank code admits every wallet.
+ */
+export function admitsCurrency(store: Pick<Store, 'kind' | 'binding'>, code: string): boolean {
+  if (!code) return true
+  const bound = boundAsset(store.binding)
+  if (bound) return bound.symbol.toUpperCase() === code.toUpperCase()
+  if (store.kind === 'cash' || store.kind === 'bank') return isFiatCode(code)
+  return true
 }
 
 /** The currencies a wallet holds now, the biggest (in the base currency) first; emptied ones drop out. */

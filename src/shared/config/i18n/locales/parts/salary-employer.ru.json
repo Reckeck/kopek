@@ -5,8 +5,6 @@
   "salaryEmployer.to": "Кому",
   "salaryEmployer.nobody": "Не указан",
   "salaryEmployer.incomes": "Доходы от {name}",
-  "automationCard.step.contact.topup": "от {name}",
-  "automationCard.step.contact.payment": "→ {name}",
   "whatsNew.salaryEmployer.title": "От кого зарплата",
   "whatsNew.salaryEmployer.salary": "В шаблоне «Зарплата» — поле «От кого»: выберите работодателя или создайте его по названию; зарплата, аванс и премия записываются от него.",
   "whatsNew.salaryEmployer.regular": "В «Регулярном платеже» — «От кого» у дохода и «Кому» у расхода; карточка правила и строка списка показывают «от ООО Ромашка».",

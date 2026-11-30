@@ -5,8 +5,6 @@
   "salaryEmployer.to": "To",
   "salaryEmployer.nobody": "Not set",
   "salaryEmployer.incomes": "Income from {name}",
-  "automationCard.step.contact.topup": "from {name}",
-  "automationCard.step.contact.payment": "→ {name}",
   "whatsNew.salaryEmployer.title": "Who pays the salary",
   "whatsNew.salaryEmployer.salary": "The «Salary» template has a «From» field: pick the employer or create one by name; the salary, advance and bonus are recorded from them.",
   "whatsNew.salaryEmployer.regular": "«Regular payment» has «From» for an income and «To» for an expense; the rule's card and the list row show «from Acme Ltd».",

@@ -15,6 +15,7 @@ mod automations_tests;
 mod backdate_once_tests;
 mod backdate_rule_tests;
 mod backdate_tests;
+mod book_skipped_tests;
 mod budget_tests;
 mod conversion_tests;
 mod datasources_tests;

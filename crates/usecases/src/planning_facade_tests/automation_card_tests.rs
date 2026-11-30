@@ -112,6 +112,7 @@ fn card_follows_the_salary_and_the_journal_shows_the_asked_share() {
     .unwrap();
     vault.doc.workflow_runs.push(WorkflowRun {
         as_of: None,
+        books_run: None,
         id: "run1".into(),
         workflow_id: scheme.clone(),
         trigger: "income".into(),
@@ -195,6 +196,7 @@ fn nothing_was_answered_in_an_empty_document() {
     let doc = crate::model::vault::VaultDoc::default();
     let run = WorkflowRun {
         as_of: None,
+        books_run: None,
         id: "run".into(),
         workflow_id: "flow".into(),
         trigger: String::new(),

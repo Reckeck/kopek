@@ -111,7 +111,8 @@ function bareReport(kind: ReportKind, filter: ReportFilter, ctx: AnalyticsMockCo
 export function mockCalendar(month: string, ctx: AnalyticsMockContext): CalendarMonth {
   const [year, monthNumber] = month.split('-').map(Number)
   const length = new Date(year, monthNumber, 0).getDate()
-  const today = new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const all = flows(ctx)
   const allowance = 100
   const budget = allowance * length

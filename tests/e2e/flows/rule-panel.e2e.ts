@@ -153,7 +153,7 @@ test('Q87: «Куда» offers «Люди и компании»; a contact is sh
   )
 })
 
-test('Q91: «Куда» → «+ Новый контакт» a company → the rule is saved and its card says «→ ООО Ромашка»', async ({
+test('Q91: «Куда» → «+ Новый контакт» a company → the rule is saved and its editor names «ООО Ромашка»', async ({
   app,
 }) => {
   await russian(app)
@@ -186,10 +186,24 @@ test('Q91: «Куда» → «+ Новый контакт» a company → the ru
     }
     return ''`)
   expect(id).not.toBe('')
-  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
+  await app.at(`/automations?edit=${id}&kind=scheme`, { width: 1280 })
+  // Q129: the rule opens in «Откладывать» with the company on «Куда», picked from its «Люди и компании».
   await app.waitFor(
-    `return document.querySelector('[data-automation-step="do"]')?.textContent.includes('→ ООО Ромашка')`,
-    'the card names the company',
+    `const to = document.querySelector('[data-automation-editor="edit"] [data-goal-target] [data-goal-to]')
+    return Boolean(to?.textContent.includes('ООО Ромашка') && to.dataset.transferContact)`,
+    'the editor names the company',
   )
-  await app.screenshot('q91-rule-card-contact')
+  expect(
+    await app.page.eval<string>(
+      `return document.querySelector('[data-automation-editor] [data-goal-name]').placeholder`,
+    ),
+  ).toMatch(/ → ООО Ромашка$/)
+  await app.screenshot('q91-rule-editor-contact')
+  // Saving the form keeps the company on «Куда».
+  await app.click('[data-automation-editor] [data-goal-save]')
+  await app.waitFor(`return document.querySelector('[data-automation-editor]') === null`, 'the editor closed')
+  const kept = await app.page.eval<string>(
+    `${IPC} return (await call('get_workflow', { id: ${JSON.stringify(id)} })).graph`,
+  )
+  expect(kept).toContain('"contact_id"')
 })

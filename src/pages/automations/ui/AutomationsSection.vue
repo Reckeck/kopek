@@ -13,7 +13,7 @@ import { NewAutomation } from './new-automation'
 
 /**
  * «Automations»: each screen draws its own head (the boards have no tab strip). The forms open over
- * any screen by the address: `?new=`, `?edit=`, `?card=`, the variables sheet `?vars=1`, the import `?import=1`, the
+ * any screen by the address: `?new=`, `?edit=`, the variables sheet `?vars=1`, the import `?import=1`, the
  * scheme lessons `?lessons=1` (the ready-made starts are variants inside the goal forms now, Q116).
  */
 const { t } = useI18n()

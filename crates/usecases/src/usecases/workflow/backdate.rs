@@ -542,6 +542,10 @@ fn missed_of(
     }
     let cal = Calendar::new(zone);
     let ran = ran_dates(vault, &target.workflow.id, &cal);
+    // The day the user starts from is offered even when a run on it was skipped (answered «нет»,
+    // refused, failed: Q123): picking it is the explicit ask; later skipped days are not.
+    let start = cal.date_of(after + 1);
+    let taken = taken_dates(vault, &target.workflow.id, &cal);
     let mut out = Vec::new();
     let mut from = after;
     while from < now && out.len() < MAX_MISSED {
@@ -550,12 +554,15 @@ fn missed_of(
             schedule_moments_limited(&target.trigger.params, &cal, from, until, usize::MAX);
         for moment in moments {
             let date = cal.date_of(moment);
-            if ran.contains(&date) || out.len() >= MAX_MISSED {
+            let skipped = ran.contains(&date);
+            let offered = !skipped || (date == start && !taken.contains(&date));
+            if !offered || out.len() >= MAX_MISSED {
                 continue;
             }
             out.push(MissedOccurrence {
                 at: iso(moment),
                 date: date.format("%Y-%m-%d").to_string(),
+                skipped,
             });
         }
         from = until;
@@ -582,6 +589,17 @@ fn ran_dates(vault: &Session, workflow_id: &str, cal: &Calendar) -> HashSet<chro
 /// holds the day ([`holds_day`]).
 fn taken_dates(vault: &Session, workflow_id: &str, cal: &Calendar) -> HashSet<chrono::NaiveDate> {
     dates_of(vault, workflow_id, cal, |run| holds_day(vault, run))
+}
+
+/// Whether the repeat already covers `date` (a live operation, an open question, a run that did
+/// its job): «Записать» on a skipped run of that day is refused then (Q123).
+pub(crate) fn day_taken(
+    vault: &Session,
+    workflow_id: &str,
+    date: chrono::NaiveDate,
+    cal: &Calendar,
+) -> bool {
+    taken_dates(vault, workflow_id, cal).contains(&date)
 }
 
 /// A run that still covers its day for an explicit back-dated run: an open question or wait, a

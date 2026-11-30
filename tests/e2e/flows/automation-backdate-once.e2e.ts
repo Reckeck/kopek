@@ -33,9 +33,9 @@ test('a payday already recorded cannot be back-dated again', async ({ app }) => 
     } catch (error) { return String(error?.message ?? error) }`)
   expect(refused).toMatch(/as_of_already/)
 
-  await app.at(`/automations/journal?card=${id}`, { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-automation-hero]') !== null`, 'the card')
-  await app.click('[data-automation-card] header button[aria-haspopup="menu"]')
+  await app.at(`/automations?edit=${id}&kind=repeat`, { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-automation-editor="edit"]') !== null`, 'the editor')
+  await app.click('[data-automation-editor-head] button[aria-haspopup="menu"]')
   await app.clickText('[role="menuitem"]', '^Задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
   await app.click('[data-backdate-from]')
