@@ -22,7 +22,7 @@ const condition = computed({
 </script>
 
 <template>
-  <div class="grid divide-y divide-border border-y border-border" data-goal-rows>
+  <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border border-y border-border" data-goal-rows>
     <slot name="lead" />
     <FormField :error="props.errors.store ?? undefined">
       <StoreNodeSelect

@@ -92,7 +92,7 @@ defineExpose({ remove: removeIt })
       <CategorySelect v-model="category" creatable :options="goal.categoryChoices.value" :invalid="Boolean(view.form.error('category'))" />
     </FormField>
     <!-- One row style for every line (owner, 29.11): the name on the left, the value and `›` on the right. -->
-    <div class="grid divide-y divide-border border-y border-border" data-goal-rows>
+    <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border border-y border-border" data-goal-rows>
       <FormField :error="view.form.error('store')">
         <StoreNodeSelect
           v-model="fields.storeId"

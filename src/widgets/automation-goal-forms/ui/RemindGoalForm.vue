@@ -57,7 +57,7 @@ defineExpose({ remove: removeIt })
     <FormField for="goal-remind-text" :label="t('reminder.sheet.about')" required :error="goal.form.error('text')" data-tour="goal-remind-text">
       <Input id="goal-remind-text" v-model="text" :aria-invalid="Boolean(goal.form.error('text')) || undefined" data-goal-remind-text />
     </FormField>
-    <div class="grid divide-y divide-border border-y border-border" data-goal-rows>
+    <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border border-y border-border" data-goal-rows>
       <FormField :error="goal.form.error('date')">
         <ReminderWhenRow v-model:date="fields.date" v-model:time="fields.time" :invalid="Boolean(goal.form.error('date'))" />
       </FormField>

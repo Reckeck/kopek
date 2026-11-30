@@ -14,12 +14,14 @@ import { goalOf } from './lib/goal-engine'
 import type { AutomationGoal, AutomationKind } from './lib/goals'
 import RegularGoalForm from './ui/RegularGoalForm.vue'
 import RemindGoalForm from './ui/RemindGoalForm.vue'
+import SchemeSteps from './ui/SchemeSteps.vue'
 import SetAsideGoalForm from './ui/SetAsideGoalForm.vue'
 import WatchGoalForm from './ui/WatchGoalForm.vue'
 
 /**
  * One goal form (Q116, spec automations-manager D2/D6): a new automation by its `goal`, or an existing one
- * (`automationId` + `kind`) in the goal its engine record reads as; a scheme no goal can hold offers «Открыть в схеме ›».
+ * (`automationId` + `kind`) in the goal its engine record reads as; a scheme no goal can hold shows «Что будет происходить» (Q130) and offers
+ * «Открыть в схеме ›».
  */
 const props = defineProps<{
   goal: AutomationGoal | null
@@ -63,7 +65,7 @@ const relay = {
     :empty="false"
     @retry="workflow.refetch()"
   />
-  <div v-else class="grid gap-4" data-testid="automation-goal-form" :data-goal-shown="shown ?? 'scheme'">
+  <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-4" data-testid="automation-goal-form" :data-goal-shown="shown ?? 'scheme'">
     <RegularGoalForm
       v-if="shown === 'regular'"
       ref="form"
@@ -101,7 +103,8 @@ const relay = {
       @saved="relay.saved"
       @close="relay.close"
     />
-    <div v-else class="grid gap-3 pb-4" data-goal-scheme-only>
+    <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-3 pb-4" data-goal-scheme-only>
+      <SchemeSteps v-if="props.automationId && loaded" :automation-id="props.automationId" :graph="loaded.graph" />
       <p class="text-sm text-muted-foreground">{{ t('automationGoals.schemeOnly') }}</p>
       <Button v-if="props.automationId" as-child variant="outline" class="h-10">
         <RouterLink :to="{ name: 'workflow-edit', params: { id: props.automationId } }" data-goal-open-scheme>

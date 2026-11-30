@@ -15,7 +15,8 @@ use crate::workflow::nodes::triggers::schedule_moments_limited;
 
 /// The money of a scheme's first operation with a fixed amount, signed as it
 /// moves (a payment leaves, the rest arrive); without a currency of its own
-/// it is in the base currency, as the rule editor shows it.
+/// it is booked in its account's (Q130): the one the account it leaves is kept
+/// in, else the one it comes to, else the base currency.
 fn scheme_money(item: &mut MineItem, doc: &VaultDoc, base: &str, graph: &Graph, node: &Node) {
     let money = action_of(graph, node).money;
     item.from_store = money.from_store;
@@ -25,8 +26,19 @@ fn scheme_money(item: &mut MineItem, doc: &VaultDoc, base: &str, graph: &Graph, 
     };
     let payment = text(&node.params, "tx_kind").as_deref() == Some("payment");
     item.amount = Some(if payment { -amount } else { amount });
-    let code = money.currency.unwrap_or_else(|| base.to_string());
+    let code = money
+        .currency
+        .or_else(|| account_currency(doc, [item.from_store.as_deref(), item.to_store.as_deref()]))
+        .unwrap_or_else(|| base.to_string());
     item.asset = Some(crate::workflow::service::vars::asset(doc, &code));
+}
+
+/// The currency the first of `accounts` that has one is kept in, lowercase.
+fn account_currency(doc: &VaultDoc, accounts: [Option<&str>; 2]) -> Option<String> {
+    accounts
+        .into_iter()
+        .flatten()
+        .find_map(|id| doc.store(id)?.currency.as_deref().map(str::to_lowercase))
 }
 
 /// The rows of the workflows that are not automations: schemes the user drew.

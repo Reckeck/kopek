@@ -22,7 +22,8 @@ const { t } = useI18n()
 
 const target = computed(() => ({ name: 'wallet', params: { id: props.node.store.id } }))
 const subtitle = computed(() => {
-  const count = props.node.children.length
+  // Archived sub-accounts stay out of «Капитал» (Q132), so they stay out of the count too.
+  const count = props.node.children.filter((child) => !child.store.archived).length
   const kind = t(`stores.kind.${props.node.store.kind}`)
   // Cash is one wallet in any currency: its line names the currencies it holds («RUB · USD»), old pockets included.
   const currencies = props.node.store.kind === 'cash' ? assetCodes(props.node.top_assets) : []

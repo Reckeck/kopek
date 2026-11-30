@@ -18,7 +18,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="grid gap-2" data-goal-picker data-tour="automations-goals">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-2" data-goal-picker data-tour="automations-goals">
     <Button
       v-for="card in props.goals"
       :key="card.goal"

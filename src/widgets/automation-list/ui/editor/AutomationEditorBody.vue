@@ -47,7 +47,7 @@ watch([checkOpen, backdateOpen], (now, was) => {
 </script>
 
 <template>
-  <div v-if="state" class="flex flex-col" :data-automation-editor="state.mode">
+  <div v-if="state" class="flex min-w-0 flex-col" :data-automation-editor="state.mode">
     <header ref="head" :class="['flex shrink-0 items-center gap-1 px-6 pt-4 pb-3', props.ownClose ? 'pe-3' : 'pe-14']" data-automation-editor-head>
       <h2 class="min-w-0 flex-1 truncate text-lg font-semibold">{{ title }}</h2>
       <ActionMenu v-if="menu.length" :actions="menu" :label="t('automations.actions')" data-automation-editor-menu />
@@ -55,7 +55,7 @@ watch([checkOpen, backdateOpen], (now, was) => {
         <X class="size-5" />
       </Button>
     </header>
-    <div class="px-6 pb-6">
+    <div class="min-w-0 px-6 pb-6">
       <GoalPicker v-if="state.mode === 'pick'" :goals="props.kit.goals" @pick="props.editor.pick" />
       <component
         :is="props.kit.form"

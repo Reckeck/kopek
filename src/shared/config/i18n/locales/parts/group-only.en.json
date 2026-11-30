@@ -1,7 +1,7 @@
 {
   "groupOnly.menu": "Main balance actions",
   "groupOnly.turnOff": "Turn off the main balance",
-  "groupOnly.only": "Sub-accounts only",
+  "groupOnly.only": "Operations go to the sub-accounts",
   "groupOnly.setting": "Own money on the main balance",
   "groupOnly.settingHint": "Turn off when the account is only a group of sub-accounts: operations go to the sub-accounts",
   "groupOnly.blockedTitle": "There is money on the main balance",

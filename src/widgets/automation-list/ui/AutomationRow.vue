@@ -3,6 +3,8 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw, useRouter } from 'vue-router'
 
 import { Money } from '@/entities/currency'
+import { accountCurrency } from '@/shared/lib/account-currency'
+import { useStoreCurrencies } from '@/shared/lib/use-store-currencies'
 import { formatDayMonth } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import type { UiAction } from '@/shared/ui/context-menu'
@@ -38,8 +40,15 @@ function subtitle(item: MineItem): string {
   const mode = item.kind === 'alert' ? t('automations.mine.byPrice') : item.asks ? t('automations.mine.asks') : t('automations.mine.self')
   return item.next_at ? `${mode} · ${t('automations.mine.next', { date: formatDayMonth(item.next_at) })}` : mode
 }
-/** The amount's unit: an alert's price is in its `currency`, an operation's in its asset. */
-const currencyOf = (item: MineItem) => (item.kind === 'alert' && item.currency ? item.currency : (item.asset?.symbol ?? undefined))
+const storeCurrency = useStoreCurrencies()
+/**
+ * The amount's unit: an alert's price is in its `currency`, an operation's in its asset; a sum without one in its
+ * account's currency, else the base one (Q130, as the scheme's «Что будет происходить» says it).
+ */
+const currencyOf = (item: MineItem) =>
+  item.kind === 'alert' && item.currency
+    ? item.currency
+    : (item.asset?.symbol ?? accountCurrency(storeCurrency, item.from_store, item.to_store) ?? undefined)
 const decimals = (amount: string) => (Number.isInteger(Number(amount)) ? 0 : 2)
 </script>
 

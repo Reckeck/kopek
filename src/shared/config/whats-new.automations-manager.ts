@@ -1,5 +1,6 @@
 /** `What's new` of the automations manager (owner queue Q116): goal forms (step B), list and picker (step A),
- * one list on the account page too (Q128), the old card's actions in the editor's «⋯» (Q129). */
+ * one list on the account page too (Q128), the old card's actions in the editor's «⋯» (Q129),
+ * a scheme's «Что будет происходить» (Q130). */
 import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_AUTOMATIONS_MANAGER: WhatsNewEntry[] = [
@@ -16,6 +17,7 @@ export const WHATS_NEW_AUTOMATIONS_MANAGER: WhatsNewEntry[] = [
       { key: 'sidebar', route: 'automations' },
       { key: 'accountBlock', route: 'wallet' },
       { key: 'editorMenu', route: 'automations' },
+      { key: 'schemeSteps', route: 'automations' },
     ],
   },
 ]

@@ -75,7 +75,7 @@ function open(run: JournalEntry) {
 </script>
 
 <template>
-  <section class="grid gap-1" data-goal-runs data-tour="goal-runs">
+  <section class="grid grid-cols-[minmax(0,1fr)] gap-1" data-goal-runs data-tour="goal-runs">
     <p class="min-h-5 text-sm text-muted-foreground" data-goal-next>
       <template v-if="next">{{ t('automationGoals.next', { date: next }) }}</template>
     </p>
@@ -86,7 +86,7 @@ function open(run: JournalEntry) {
       </Button>
     </div>
     <p v-if="shown && !rows.length" class="text-sm text-muted-foreground">{{ t('automationCard.noRuns') }}</p>
-    <ul class="grid">
+    <ul class="grid grid-cols-[minmax(0,1fr)]">
       <li v-for="row in rows" :key="row.run.id" class="flex items-center gap-2 border-b border-border last:border-b-0" data-goal-run>
         <!-- The shared row's hover (owner, 30.11): rounded, inset like the list rows, the text where the row's text is. -->
         <ContextMenu :actions="() => runActions.actions(row.run)">

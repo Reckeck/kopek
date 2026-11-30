@@ -1,0 +1,13 @@
+{
+  "subAccount.archivedBadge": "в архиве",
+  "subAccount.archiveFold": "Архив · {count}",
+  "subAccount.allArchived": "Все субсчета в архиве — откройте субсчёт, чтобы вернуть его",
+  "accountArchived.title": "Счёт в архиве",
+  "accountArchived.body": "Он не входит в капитал и не предлагается в операциях; его операции остались.",
+  "accountArchived.restore": "Вернуть из архива",
+  "accountArchived.restored": "Счёт возвращён из архива",
+  "accountArchived.restoreFailed": "Не удалось вернуть счёт из архива",
+  "whatsNew.archivedSubaccounts.title": "Архивные субсчета видны",
+  "whatsNew.archivedSubaccounts.list": "На странице счёта субсчета в архиве приглушены, с меткой «в архиве», и собраны в «Архив · N»",
+  "whatsNew.archivedSubaccounts.restore": "Страница счёта в архиве говорит «Счёт в архиве» и возвращает его кнопкой «Вернуть из архива»"
+}

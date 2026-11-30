@@ -29,7 +29,7 @@ const repeats = computed<PickerOption[]>(() => [
 </script>
 
 <template>
-  <div class="grid divide-y divide-border border-y border-border" data-goal-rows>
+  <div class="grid grid-cols-[minmax(0,1fr)] divide-y divide-border border-y border-border" data-goal-rows>
     <slot name="lead" />
     <OptionPicker
       v-model="condition"
