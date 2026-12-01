@@ -2,10 +2,12 @@
 import type { Component } from 'vue'
 import { RouterLink, type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { CalendarClock, ChevronRight } from 'lucide-vue-next'
+import { CalendarClock, ChevronRight, Receipt } from 'lucide-vue-next'
 
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
+
+import { useUtilityDraft } from '../model/use-utility-draft'
 
 /** A bill item's row (mockup List row): icon, name, what it is made of, the sum and a chevron; it opens the item. */
 const props = defineProps<{
@@ -18,16 +20,22 @@ const props = defineProps<{
   sum?: { amount: string | number; currency: string } | null
   /** «За прошлые месяцы…» (Q93b): where its sheet opens. */
   backdate?: RouteLocationRaw
+  /** «Записать расход» (the month's payment as a draft): the item's id. */
+  itemId?: string
 }>()
 defineSlots<{ value(): unknown }>()
 const router = useRouter()
 const { t } = useI18n()
 const openAction = useOpenAction()
 const copyAmount = useCopyAmountAction()
-/** A right click (a long press on touch): open the item, copy its sum, enter past months. */
+const draft = useUtilityDraft()
+/** A right click (a long press on touch): open the item, copy its sum, record its payment as a draft, enter past months. */
 const actions = () => [
   openAction(() => void router.push(props.to)),
   ...(props.sum ? [copyAmount(props.sum.amount, { currency: props.sum.currency, decimals: 0 })] : []),
+  ...(props.itemId
+    ? [{ id: 'record', label: t('utilities.recordExpense'), icon: Receipt, run: () => draft.mutate(props.itemId as string) }]
+    : []),
   ...(props.backdate
     ? [{ id: 'backdate', label: t('utilityBackdate.action'), icon: CalendarClock, run: () => void router.push(props.backdate as RouteLocationRaw) }]
     : []),

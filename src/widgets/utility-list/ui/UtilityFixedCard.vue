@@ -37,6 +37,7 @@ function subtitle(item: UtilityItem) {
         :key="item.id"
         :to="link({ item: item.id })"
         :backdate="link({ backdate: item.id })"
+        :item-id="item.id"
         :title="item.name"
         :subtitle="subtitle(item)"
         :icon="House"

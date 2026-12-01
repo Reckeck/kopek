@@ -1,0 +1,14 @@
+{
+  "tour.txCard.files.title": "Files and links",
+  "tour.txCard.files.body": "The operation's receipts and links. Tap to open; «⋯» saves a copy, renames or deletes.",
+  "tour.utilityRecord.tour.title": "Record an expense",
+  "tour.utilityRecord.tour.body": "Right-click an item (long press on a phone) and «Record an expense»: the month's payment is worked out, you only check and save.",
+  "tour.utilityDelete.tour.title": "Delete an item",
+  "tour.utilityDelete.tour.body": "The trash button deletes the item with its readings, after a confirmation.",
+  "tour.automationRunNow.tour.title": "Run now",
+  "tour.automationRunNow.tour.body": "In a row's menu or the rule's «⋯»: a repeat books its operation at once if the wallet has the funds.",
+  "whatsNew.ops-extras.title": "Files, «Run now» and utility expenses are back",
+  "whatsNew.ops-extras.files": "An operation's card shows its files and links again: open, save a copy, rename, delete (with undo).",
+  "whatsNew.ops-extras.runNow": "A repeating rule's menu has «Run now»: the operation is booked at once, with the same funds check as the schedule.",
+  "whatsNew.ops-extras.utility": "A utility item has «Record an expense» in its row menu (the month's payment is already worked out) and «Delete» in its sheet."
+}

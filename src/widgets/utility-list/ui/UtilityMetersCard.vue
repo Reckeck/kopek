@@ -43,6 +43,7 @@ function subtitle(row: MeterRow) {
         :key="row.item.id"
         :to="link({ item: row.item.id })"
         :backdate="link({ backdate: row.item.id })"
+        :item-id="row.item.id"
         :title="row.item.name"
         :subtitle="subtitle(row)"
         :icon="ICONS[meterIconOf(row.unit)]"

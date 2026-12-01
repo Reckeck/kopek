@@ -5,6 +5,7 @@ import { type RouteLocationRaw, useRouter } from 'vue-router'
 import { ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { AttachmentsList } from '@/features/attachment-edit'
 import { exchangeLegs, txLegFlow, useTxTitle } from '@/entities/transaction'
 import { txIsMove, txKind, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 import { useTxContext } from '@/shared/lib/tx-context'
@@ -94,6 +95,7 @@ function openSimilar() {
     <TxCardRate :tx="props.tx" />
     <TxCardParts :tx="props.tx" />
     <TxCardSplit :tx="props.tx" />
+    <AttachmentsList :owner="{ kind: 'tx', id: txMeta(props.tx).id }" />
 
     <Button
       v-if="props.similarTo"
