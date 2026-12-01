@@ -8,7 +8,13 @@
 //! The device writes a sector atomically (assumed); the crc catches a torn
 //! or half-synced block anyway.
 
+pub mod acquire;
+pub mod claim;
 pub mod decision;
+pub mod open;
+pub mod renew;
+#[cfg(test)]
+mod test_support;
 
 /// Size of the block in the file.
 pub const LEASE_LEN: usize = 64;
