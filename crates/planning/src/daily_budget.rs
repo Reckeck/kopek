@@ -38,10 +38,20 @@ fn paid_loan(probe: &Transaction) -> Option<String> {
 }
 
 /// One policy for a missing FX rate: the amount is skipped (zero), never
-/// counted as if it were already in the budget currency. The budget DTOs have
-/// no "incomplete" flag to mark it with.
-fn converted_or_skipped(book: &RateBook, amount: Amount, from: &str, to: &str, at: i64) -> Amount {
-    book.convert(amount, from, to, at).unwrap_or(Amount::ZERO)
+/// counted as if it were already in the budget currency. Every skip is counted
+/// in `skipped`, which the budget hands on (`DailyBudget::skipped_no_rate`) so
+/// the screen can say the figure is incomplete.
+fn converted_or_skipped(
+    book: &RateBook,
+    amount: Amount,
+    (from, to): (&str, &str),
+    at: i64,
+    skipped: &mut u32,
+) -> Amount {
+    book.convert(amount, from, to, at).unwrap_or_else(|| {
+        *skipped += 1;
+        Amount::ZERO
+    })
 }
 
 /// Planned income and mandatory spending of the month containing `date`:
@@ -53,22 +63,25 @@ pub fn month_plan(
     date: NaiveDate,
     currency: &str,
 ) -> (Amount, Amount) {
-    month_plan_with(books, &automations(books), cal, date, currency)
+    let (income, fixed, _) = month_plan_with(books, &automations(books), cal, date, currency);
+    (income, fixed)
 }
 
-/// [`month_plan`] for a caller that already holds the automations.
+/// [`month_plan`] for a caller that already holds the automations; the third
+/// number is how many amounts had no rate and were left out.
 fn month_plan_with(
     books: &Books<'_>,
     automations: &[Automation],
     cal: &Calendar,
     date: NaiveDate,
     currency: &str,
-) -> (Amount, Amount) {
+) -> (Amount, Amount, u32) {
     let book = books.rate_book();
     let first = first_of_month(date);
     let last = calendar::next_month(first) - Duration::days(1);
     let mut income = Amount::ZERO;
     let mut fixed = Amount::ZERO;
+    let mut skipped = 0;
     let mut paid_loans: HashSet<String> = HashSet::new();
     for automation in automations.iter().filter(|item| item.active) {
         // Moved off days off: a payday on the 1st may land in the month before.
@@ -104,8 +117,13 @@ fn month_plan_with(
             ..
         } = &item.kind
         {
-            fixed +=
-                converted_or_skipped(book, *amount, &item.currency, currency, cal.start_of(first));
+            fixed += converted_or_skipped(
+                book,
+                *amount,
+                (&item.currency, currency),
+                cal.start_of(first),
+                &mut skipped,
+            );
         }
     }
     for store in &books.doc().stores {
@@ -120,9 +138,15 @@ fn month_plan_with(
             continue;
         };
         let code = store_currency(books, &store.id);
-        fixed += converted_or_skipped(book, payment, &code, currency, cal.start_of(first));
+        fixed += converted_or_skipped(
+            book,
+            payment,
+            (&code, currency),
+            cal.start_of(first),
+            &mut skipped,
+        );
     }
-    (income, fixed)
+    (income, fixed, skipped)
 }
 
 /// The month-mode allowance of the month containing `date` (plan §7.3).
@@ -152,12 +176,16 @@ fn month_allowance_with(
             .filter(|flow| flow.class == class)
             .fold(Amount::ZERO, |sum, flow| sum + flow.value)
     };
-    allowance_of(
-        (fact(FlowClass::Income), fact(FlowClass::Fixed)),
-        month_plan_with(books, automations, cal, date, currency),
-        books.doc().settings.savings_rate,
-        date,
-    )
+    let (income, fixed, skipped_no_rate) = month_plan_with(books, automations, cal, date, currency);
+    MonthAllowance {
+        skipped_no_rate,
+        ..allowance_of(
+            (fact(FlowClass::Income), fact(FlowClass::Fixed)),
+            (income, fixed),
+            books.doc().settings.savings_rate,
+            date,
+        )
+    }
 }
 
 /// The first planned income date after `today` from active automations.
@@ -253,10 +281,11 @@ fn fixed_due_between(
     today: NaiveDate,
     end: NaiveDate,
     currency: &str,
-) -> Amount {
+) -> (Amount, u32) {
     let book = books.rate_book();
     let last = end - Duration::days(1);
     let mut total = Amount::ZERO;
+    let mut skipped = 0;
     let mut paid_loans: HashSet<String> = HashSet::new();
     for automation in automations.iter().filter(|item| item.active) {
         let probe = probe_of(automation, "", "");
@@ -294,8 +323,13 @@ fn fixed_due_between(
             ..
         } = &item.kind
         {
-            let value =
-                converted_or_skipped(book, *amount, &item.currency, currency, cal.start_of(today));
+            let value = converted_or_skipped(
+                book,
+                *amount,
+                (&item.currency, currency),
+                cal.start_of(today),
+                &mut skipped,
+            );
             total += value * amount_of_days(due_in_window(*due_day));
         }
     }
@@ -308,11 +342,17 @@ fn fixed_due_between(
         };
         if let (Some(payment), Some(due_day)) = (terms.monthly_payment, terms.due_day) {
             let code = store_currency(books, &store.id);
-            let value = converted_or_skipped(book, payment, &code, currency, cal.start_of(today));
+            let value = converted_or_skipped(
+                book,
+                payment,
+                (&code, currency),
+                cal.start_of(today),
+                &mut skipped,
+            );
             total += value * amount_of_days(due_in_window(due_day));
         }
     }
-    total
+    (total, skipped)
 }
 
 /// How much can be spent today (plan §7.3), in the budget currency.
@@ -351,6 +391,7 @@ pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
         manual_limit,
         reserved: reserved_in_transit(books, &currency, now),
         waiting_bills: Amount::ZERO,
+        skipped_no_rate: 0,
     };
     match mode {
         DailyBudgetMode::Month => {
@@ -361,6 +402,7 @@ pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
             out.savings_plan = allowance.savings_plan;
             out.days = allowance.days;
             out.per_day = allowance.per_day;
+            out.skipped_no_rate = allowance.skipped_no_rate;
             let mut day = first;
             while day < today {
                 out.carry += out.per_day - spent_on(day);
@@ -382,7 +424,9 @@ pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
             let end = next_income.unwrap_or_else(|| calendar::next_month(first));
             out.next_income = next_income.map(|date| date.format("%Y-%m-%d").to_string());
             out.days = (end - today).num_days().max(1) as u32;
-            let due = fixed_due_between(books, &automations, &cal, today, end, &currency);
+            let (due, skipped) =
+                fixed_due_between(books, &automations, &cal, today, end, &currency);
+            out.skipped_no_rate = skipped;
             // A reserved planned transfer is money already promised: it is not free (v34-q3).
             out.waiting_bills = waiting_bills(books, &automations, &cal, today, end, &currency);
             out.free =

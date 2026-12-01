@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { Money } from '@/entities/currency'
 
 import { buttonVariants } from '@/shared/ui/button'
+import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Card } from '@/shared/ui/card'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { call } from '@/shared/api/ipc'
@@ -73,6 +74,9 @@ const unset = computed(
           <dd class="text-right"><Money :amount="data.manual_limit" :decimals="0" :currency="data?.currency" /></dd>
         </template>
       </dl>
+      <Alert v-if="data.skipped_no_rate > 0" variant="warning" data-budget-no-rate>
+        <AlertDescription>{{ t('dailyBudget.noRate', { count: data.skipped_no_rate }) }}</AlertDescription>
+      </Alert>
       <MonthPace v-if="size !== 's' && pace.data.value" :pace="pace.data.value" />
     </div>
   </Card>

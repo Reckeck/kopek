@@ -145,6 +145,10 @@ pub struct DailyBudget {
     /// allowance's window, held out of `available` until they are paid; in the budget currency.
     #[serde(default)]
     pub waiting_bills: Amount,
+    /// Mandatory payments (rent, loans) left out because there is no rate to the budget currency: the
+    /// figures above are incomplete by them.
+    #[serde(default)]
+    pub skipped_no_rate: u32,
 }
 
 /// What the month mode allows per day of one month.
@@ -155,6 +159,8 @@ pub struct MonthAllowance {
     pub savings_plan: Amount,
     pub days: u32,
     pub per_day: Amount,
+    /// Payments left out of `fixed` for want of a rate.
+    pub skipped_no_rate: u32,
 }
 
 pub(crate) fn one() -> Amount {
@@ -488,6 +494,7 @@ pub(crate) fn allowance_of(
         savings_plan,
         days,
         per_day: (income - fixed - savings_plan) / amount_of_days(days),
+        skipped_no_rate: 0,
     }
 }
 

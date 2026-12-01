@@ -3420,7 +3420,12 @@ reserved: Amount,
  * BQ6 «ждём счёт»: regular payments «for» this period (their category's period rule) paid only after the
  * allowance's window, held out of `available` until they are paid; in the budget currency.
  */
-waiting_bills: Amount, };
+waiting_bills: Amount, 
+/**
+ * Mandatory payments (rent, loans) left out because there is no rate to the budget currency: the
+ * figures above are incomplete by them.
+ */
+skipped_no_rate: number, };
 
 /**
  * How the daily budget is computed (plan D18).

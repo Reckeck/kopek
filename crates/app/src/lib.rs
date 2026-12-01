@@ -211,13 +211,14 @@ pub fn run() {
                     window.hide().ok();
                     api.prevent_close();
                     // Hidden to the tray: what was batched goes to disk now, off the UI thread.
-                    let app = window.app_handle().clone();
-                    std::thread::spawn(move || {
-                        if let Err(err) = vault_writer::flush_now(&app) {
-                            eprintln!("vault: save on hide failed: {err}");
-                        }
-                    });
+                    vault_writer::flush_in_background(window.app_handle(), "hide");
                 }
+            }
+            // Android `onPause` (iOS: resign active): the system may kill the app next,
+            // so the batch is written from here, not only when the webview reports hidden.
+            #[cfg(mobile)]
+            if let WindowEvent::Suspended = event {
+                vault_writer::flush_in_background(window.app_handle(), "pause");
             }
         })
         .build(context)

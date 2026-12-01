@@ -169,6 +169,7 @@ export function dailyBudget(ctx: PlanningMockContext, mode: DailyBudgetMode, sav
     manual_limit: null,
     reserved: money(reserved),
     waiting_bills: '0',
+    skipped_no_rate: 0,
   }
 }
 
