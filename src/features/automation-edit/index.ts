@@ -15,3 +15,4 @@ export { type RegularSave, useRegularPaymentSave } from './model/use-regular-pay
 export { default as RegularModeField } from './ui/regular-payment-dialog/RegularModeField.vue'
 export { type RegularFields, regularInputOf } from './lib/regular-payment'
 export { templateAssetOf, templateToInput, TEMPLATE_KINDS, type TemplateKind } from './lib/template-input'
+export { useRunAutomation } from './model/use-run-automation'

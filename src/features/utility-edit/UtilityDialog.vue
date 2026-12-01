@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { CalendarClock } from 'lucide-vue-next'
+import { CalendarClock, Trash2 } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { ComboStoreNodeSelect } from '@/entities/store'
@@ -12,12 +12,14 @@ import { formatMonthKey } from '@/shared/lib/format'
 import { AdvancedFields } from '@/shared/ui/advanced-fields'
 import { Button } from '@/shared/ui/button'
 import { Combobox } from '@/shared/ui/combobox'
+import { ConfirmButton } from '@/shared/ui/confirm-button'
 import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { SyncChangedBanner } from '@/shared/ui/sync-changed-banner'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
+import { useDeleteUtility } from './model/use-delete-utility'
 import { useRatesFrom } from './model/use-rates-from'
 import { useSaveUtility } from './model/use-save-utility'
 import { provideUtilityForm } from './model/use-utility-form'
@@ -40,6 +42,7 @@ const { t } = useI18n()
 const state = provideUtilityForm(props, open)
 const { editing, name, kind, storeId, category, active, nodes, form, trend, currency, changedElsewhere, refreshFromOtherDevice } = state
 const ratesFrom = useRatesFrom(() => props.item, () => state.utilityKind.value, () => trend.data.value?.months, open)
+const remove = useDeleteUtility(() => (open.value = false))
 const save = useSaveUtility(props, state, ratesFrom.ratesFrom, () => (open.value = false))
 
 const categories = useCategories()
@@ -91,6 +94,18 @@ function toggleActive() {
       <Button v-if="editing" type="button" variant="ghost" class="h-11 justify-self-start px-0 text-body" data-utility-backdate-open @click="openBackdate">
         <CalendarClock class="size-4" />{{ t('utilityBackdate.action') }}
       </Button>
+      <ItemRow v-if="editing && props.item" :label="t('utilities.delete')">
+        <ConfirmButton
+          :label="t('utilities.delete')"
+          :confirm-label="t('actions.confirmDeleteNamed', { name: props.item.name })"
+          :disabled="remove.isPending.value"
+          data-utility-delete
+          data-tour="utility-delete"
+          @confirm="props.item && remove.mutate(props.item.id)"
+        >
+          <Trash2 class="size-4" />
+        </ConfirmButton>
+      </ItemRow>
       <template v-if="editing">
         <ItemRow :label="t('utilitiesScreen.item.average')">
           <Money v-if="trend.data.value?.average" :amount="trend.data.value.average" :currency="currency" :decimals="0" />

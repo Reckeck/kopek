@@ -11,6 +11,10 @@ export const AUTOMATIONS_TOURS: Record<string, TourStep[]> = {
   'money-utilities': [
     { target: 'utilities-bill', key: 'utilitiesScreen.tour.bill', side: 'bottom' },
     { target: 'utilities-open', key: 'propertyUtilities.tour.open', side: 'bottom' },
+    // «Записать расход» in a row's menu.
+    { target: 'utilities-open', key: 'utilityRecord.tour', side: 'bottom' },
+    // Shown only while an item's sheet is open.
+    { target: 'utility-delete', key: 'utilityDelete.tour', side: 'top' },
     // Q93b: «За прошлые месяцы…»; shown only while its sheet is open.
     { target: 'utility-backdate', key: 'utilityBackdate.tour', side: 'top' },
   ],

@@ -61,6 +61,8 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     // An income not laid out yet: «Разложить по счетам».
     { target: 'tx-card-split', key: 'txCard.split', side: 'left' },
     { target: 'tx-card-parts', key: 'txCard.parts', side: 'left' },
+    // Shown only while an operation with files or links is open.
+    { target: 'tx-attachments', key: 'txCard.files', side: 'left' },
     { target: 'tx-chain-add', key: 'transactions.chainAdd', side: 'left' },
   ]),
   'transactions-calendar': operations([
@@ -83,6 +85,8 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'automations-list', key: 'automationsManager.groups', side: 'top' },
     // Q62, Q88: «Задним числом…» in a row's menu.
     { target: 'automations-list', key: 'backdate.tourMenu', side: 'top' },
+    // «Запустить сейчас» in a row's menu.
+    { target: 'automations-list', key: 'automationRunNow.tour', side: 'top' },
     { target: 'automations-app', key: 'automationsManager.app', side: 'top' },
     // Shown only while the picker is open.
     { target: 'automations-goals', key: 'automationsManager.goals', side: 'left' },
