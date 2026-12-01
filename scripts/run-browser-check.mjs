@@ -13,14 +13,19 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { cpus } from 'node:os'
 import { join } from 'node:path'
 
+import { plan, weigh, loadWeights, parseShare } from '../tests/e2e/harness/shard.ts'
 import { startVite } from '../tests/e2e/harness/server.mjs'
 
 const [name, ...flags] = process.argv.slice(2)
+// layout and links: one file whose tests are the units (the file shards itself by E2E_SHARD*). e2e: the units are the
+// flow files themselves, so the runner hands each process its files (tests/e2e/flows/weights.json: file -> seconds).
 const files = { layout: 'tests/e2e/layout/layout.e2e.ts', links: 'tests/e2e/links/links.e2e.ts' }
-if (!files[name]) {
-  console.error(`run-browser-check: unknown check "${name}" (layout, links)`)
+const FLOWS = 'tests/e2e/flows'
+if (!files[name] && name !== 'e2e') {
+  console.error(`run-browser-check: unknown check "${name}" (e2e, layout, links)`)
   process.exit(2)
 }
+const isFlows = name === 'e2e'
 const env = { ...process.env }
 if (flags.includes('--quick')) env.E2E_QUICK = '1'
 if (flags.includes('--report')) env.E2E_REPORT = '1'
@@ -28,7 +33,9 @@ if (flags.includes('--update')) env.E2E_UPDATE = '1'
 const overlays = flags.find((flag) => flag.startsWith('--overlays'))
 if (overlays) env.E2E_OVERLAYS = overlays.split('=')[1] ?? ''
 
-let jobs = Math.max(1, Math.min(4, Math.floor(cpus().length / 2)))
+// The flows share one page per process and run in file order; one process unless asked (a share is already a
+// quarter of the suite).
+let jobs = isFlows ? 1 : Math.max(1, Math.min(4, Math.floor(cpus().length / 2)))
 const jobsAt = flags.findIndex((flag) => flag === '--jobs' || flag.startsWith('--jobs='))
 if (jobsAt >= 0) {
   const value = flags[jobsAt].includes('=') ? flags[jobsAt].split('=')[1] : flags[jobsAt + 1]
@@ -64,8 +71,28 @@ const root = new URL('..', import.meta.url).pathname
 const logs = join(root, '.cache', `check-${name}`)
 const timingsDir = join(logs, 'timings')
 rmSync(timingsDir, { recursive: true, force: true })
+for (const stale of existsSync(logs) ? readdirSync(logs) : []) {
+  if (/^vitest-\d+\.json$/.test(stale)) rmSync(join(logs, stale))
+}
 mkdirSync(logs, { recursive: true })
-const vitest = ['exec', 'vitest', 'run', '--project', 'layout', files[name], '--reporter=verbose']
+const flowFiles = () =>
+  readdirSync(join(root, FLOWS))
+    .filter((file) => file.endsWith('.e2e.ts'))
+    .sort()
+/** The vitest command of process `job` of `jobs`; the flows' files are this process's share. */
+function vitestArgs(job) {
+  if (!isFlows) return ['exec', 'vitest', 'run', '--project', 'layout', files[name], '--reporter=verbose']
+  const mine = plan(
+    weigh(flowFiles(), loadWeights('flows')),
+    parseShare(env.E2E_SHARD_CI, 'E2E_SHARD_CI'),
+    [job, jobs],
+  )
+  if (!mine.length) return null
+  return [
+    'exec', 'vitest', 'run', '--project', 'e2e', ...mine.map((file) => `${FLOWS}/${file}`),
+    '--reporter=verbose', '--reporter=json', `--outputFile.json=${join(logs, `vitest-${job}.json`)}`,
+  ]
+}
 const started = Date.now()
 
 /** The timings of every process of this run, merged into timings.json; returns them. */
@@ -81,14 +108,29 @@ function mergeTimings() {
   return sorted
 }
 
+/** e2e: seconds per flow file, from the JSON reports of the processes (a file's tests added up). */
+function flowTimings() {
+  mkdirSync(timingsDir, { recursive: true })
+  for (const report of readdirSync(logs).filter((file) => /^vitest-\d+\.json$/.test(file))) {
+    const seen = {}
+    const { testResults = [] } = JSON.parse(readFileSync(join(logs, report), 'utf8'))
+    for (const { name: path, assertionResults } of testResults) {
+      const seconds = assertionResults.reduce((total, test) => total + (test.duration ?? 0), 0) / 1000
+      seen[path.split('/').pop()] = Math.round(seconds * 10) / 10
+    }
+    writeFileSync(join(timingsDir, report), `${JSON.stringify(seen)}\n`)
+  }
+}
+
 function finish(code) {
+  if (isFlows) flowTimings()
   const timings = mergeTimings()
   const sum = Object.values(timings).reduce((total, seconds) => total + seconds, 0)
   console.log(
     `run-browser-check: ${name}: ${Math.round((Date.now() - started) / 1000)} s wall, ${Math.round(sum)} s of units in ${Object.keys(timings).length} units (${logs}/timings.json)`,
   )
   if (updateWeights && code === 0) {
-    const file = join(root, 'tests', 'e2e', name, 'weights.json')
+    const file = join(root, 'tests', 'e2e', isFlows ? 'flows' : name, 'weights.json')
     // A whole run replaces the file; a partial one (--quick, --shard, --overlays) updates the units it ran.
     const kept = partial && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
     const next = { ...kept }
@@ -103,7 +145,9 @@ function finish(code) {
 }
 
 if (jobs === 1) {
-  const run = spawnSync('pnpm', vitest, { stdio: 'inherit', env: { ...env, E2E_SHARD: '1/1' } })
+  const args = vitestArgs(1)
+  if (!args) finish(0)
+  const run = spawnSync('pnpm', args, { stdio: 'inherit', env: { ...env, E2E_SHARD: '1/1' } })
   finish(run.status ?? 1)
 }
 
@@ -124,7 +168,9 @@ const results = await Promise.all(
   Array.from({ length: jobs }, (_unused, at) => {
     const job = at + 1
     return new Promise((done) => {
-      const child = spawn('pnpm', vitest, {
+      const args = vitestArgs(job)
+      if (!args) return done({ job, code: 0, output: 'no files in this share' })
+      const child = spawn('pnpm', args, {
         env: { ...env, E2E_SHARD: `${job}/${jobs}` },
         stdio: ['ignore', 'pipe', 'pipe'],
       })

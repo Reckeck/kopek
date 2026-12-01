@@ -165,10 +165,10 @@ pub struct CheckArgs {
     /// layout and links on 1280 and 390 only. Without it they run over every width and both themes.
     #[arg(long)]
     pub quick: bool,
-    /// Only the K-th of N shares of the units of layout and links (the CI matrix); full runs only.
+    /// Only the K-th of N shares of the units of e2e, layout and links (the CI matrix); full runs only.
     #[arg(long, value_name = "K/N", value_parser = checks::parse_shard, conflicts_with = "quick")]
     pub shard: Option<String>,
-    /// Processes per share for layout and links (the script picks by the cores when absent).
+    /// Processes per share for e2e, layout and links (the script picks by the cores when absent: one for e2e).
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(1..))]
     pub jobs: Option<u32>,
     #[command(flatten)]

@@ -31,8 +31,7 @@ test('Q97: a card with 50 000 ₽ «На дату» 1 September opens on 1 Septe
   expect(await app.text('[data-new-account-at]')).toContain('На дату')
   await app.click('#new-account-at')
   const cell = `[data-slot="calendar-cell-trigger"][data-value="${day}"]:not([data-outside-view])`
-  for (let step = 0; step < 14 && !(await app.exists(cell)); step++)
-    await app.click('[data-slot="calendar-prev-button"]')
+  await app.calendarTo(day)
   await app.click(cell)
   await app.waitFor(`return document.querySelector('${cell}') === null`, 'the calendar closed')
   await app.screenshot('q97-new-card-at')

@@ -34,6 +34,15 @@ pub fn lane(root: &Path, name: &str) -> String {
         .to_string()
 }
 
+/// The flow tests (`tests/e2e/flows`): in full or one share of the files (`--shard K/N`); `--quick` is not theirs.
+fn e2e_check(opts: &BrowserOpts) -> Task {
+    let opts = BrowserOpts {
+        quick: false,
+        ..opts.clone()
+    };
+    browser_check("e2e", &opts)
+}
+
 fn vitest(name: &str, class: Class, project: &str) -> Task {
     let cmd = Cmd::new("pnpm").args(["exec", "vitest", "run", "--project", project]);
     Task::cmd(name, class, &[], cmd)
@@ -76,7 +85,8 @@ pub struct BrowserOpts {
     pub jobs: Option<usize>,
 }
 
-/// `scripts/run-browser-check.mjs <name> [--quick] [--shard K/N] [--jobs N]`: the vitest project `layout` on one file.
+/// `scripts/run-browser-check.mjs <name> [--quick] [--shard K/N] [--jobs N]`: the vitest project `layout` on one file
+/// (layout, links) or the `e2e` flow files (e2e).
 fn browser_check(name: &str, opts: &BrowserOpts) -> Task {
     Task::cmd(name, Class::Browser, &[], browser_cmd(name, opts))
 }
@@ -136,7 +146,7 @@ pub fn check_tasks(root: &Path, overlap_browser: bool, browser_opts: &BrowserOpt
     tasks.extend(platforms::tasks(root));
     tasks.push(clippy_workspace(root));
     tasks.extend([
-        browser(vitest("e2e", Class::Browser, "e2e"), overlap_browser),
+        browser(e2e_check(browser_opts), overlap_browser),
         browser(browser_check("layout", browser_opts), overlap_browser),
         browser(browser_check("links", browser_opts), overlap_browser),
         Task::cmd(
@@ -274,6 +284,16 @@ mod tests {
             browser_cmd("links", &opts(false, None, None)).display(),
             "node scripts/run-browser-check.mjs links"
         );
+    }
+
+    #[test]
+    fn e2e_is_a_browser_check_without_quick() {
+        let task = super::e2e_check(&opts(true, Some("3/4"), None));
+        assert_eq!(
+            browser_cmd("e2e", &opts(false, Some("3/4"), None)).display(),
+            "node scripts/run-browser-check.mjs e2e --shard 3/4"
+        );
+        assert_eq!(task.name, "e2e");
     }
 
     #[test]

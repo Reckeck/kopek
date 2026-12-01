@@ -16,9 +16,28 @@ async function addReminder(app: { page: { eval: (code: string) => Promise<unknow
     return true`)
 }
 
+/**
+ * Its own automation that comes every 2 days: the demo ones come on fixed days of the month, so on some days of the
+ * month none is inside «Ближайшие 7 дней» (the test then failed on those dates only).
+ */
+async function addAutomation(app: { page: { eval: (code: string) => Promise<unknown> } }) {
+  await app.page.eval(`
+    ${URL_OF}
+    const { call } = await import(urlOf('shared/api/ipc.ts'))
+    const { mockStores } = await import(urlOf('shared/api/mock/demo.ts'))
+    const { defaultPayout, salaryInput } = await import(urlOf('features/automation-edit/lib/salary-plan.ts'))
+    const card = mockStores.find((store) => store.sub_type === 'card') ?? mockStores.find((store) => store.kind === 'bank')
+    const draft = { ...defaultPayout('salary', 'e2e upcoming automation', 'rub'), category: 'salary', storeId: card.id, amount: '1000' }
+    await call('create_automation', { input: { ...salaryInput(draft), schedule: { every_n_days: { days: 2 } } } })
+    const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
+    await queryClient.invalidateQueries()
+    return true`)
+}
+
 // Owner, 27.11 (Q19): a Home «Ближайшие 7 дней» row opens what planned it.
 test('an automation row opens its editor in «Автоматизации», a reminder row its card', async ({ app }) => {
   await app.unlock()
+  await addAutomation(app)
   await app.at('/', { width: 1280 })
   await app.waitFor(`return document.querySelector('${ROW('automation')}') !== null`, 'an automation row')
   await app.click(ROW('automation'))
@@ -40,6 +59,7 @@ test('an automation row opens its editor in «Автоматизации», a re
 
 test('an unconfirmed run row opens the journal and a row has a right-click menu', async ({ app }) => {
   await app.unlock()
+  await addAutomation(app)
   await app.at('/', { width: 1280 })
   await app.waitFor(`return document.querySelector('${ROW('automation')}') !== null`, 'an automation row')
   const kinds = await app.page.eval<string[]>(

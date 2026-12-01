@@ -40,11 +40,7 @@ test('a payday already recorded cannot be back-dated again', async ({ app }) => 
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
   await app.click('[data-backdate-from]')
   const cell = `[data-slot="calendar-cell-trigger"][data-value="${day}"]:not([data-outside-view])`
-  const shownMonth = `return document.querySelector('[data-slot="calendar-cell-trigger"]:not([data-outside-view])')?.dataset.value?.slice(0, 7) ?? ''`
-  for (let step = 0; step < 4 && !(await app.exists(cell)); step++) {
-    const later = day.slice(0, 7) > (await app.page.eval<string>(shownMonth))
-    await app.click(later ? '[data-slot="calendar-next-button"]' : '[data-slot="calendar-prev-button"]')
-  }
+  await app.calendarTo(day)
   await app.waitFor(
     `const el = document.querySelector('${cell}'); return el?.hasAttribute('data-disabled') && el.dataset.dayNote === 'уже записано'`,
     'the recorded day disabled «уже записано»',

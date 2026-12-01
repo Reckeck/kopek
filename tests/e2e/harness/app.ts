@@ -45,6 +45,11 @@ export interface App {
   type(selector: string, text: string): Promise<void>
   /** A key press on the focused element (`Enter`, `Escape`, `Tab`…). */
   press(key: string): Promise<void>
+  /**
+   * With a calendar open: page to the month of `day` (`YYYY-MM-DD`) and wait for its cell. A step is made once the
+   * month on screen has changed, never twice from one month: a slow render must not be paged over.
+   */
+  calendarTo(day: string): Promise<void>
   /** Trimmed text of the first element matching `selector` (empty when there is none). */
   text(selector: string): Promise<string>
   /** `value` of the first matching field. */
@@ -78,6 +83,17 @@ function describeApp(page: Page, env: { url: string }): App & Between {
       return false`)
     if (!ok) throw new Error(`timed out after ${timeout} ms waiting for: ${what}`)
   }
+  const calendarTo: App['calendarTo'] = (day) =>
+    waitFor(
+      `const cell = '[data-slot="calendar-cell-trigger"][data-value="${day}"]:not([data-outside-view])'
+      if (document.querySelector(cell)) return true
+      const shown = document.querySelector('[data-slot="calendar-cell-trigger"]:not([data-outside-view])')?.dataset.value?.slice(0, 7)
+      if (!shown || window.__calendarPagedFrom === shown) return false
+      window.__calendarPagedFrom = shown
+      document.querySelector('[data-slot="calendar-' + ('${day.slice(0, 7)}' > shown ? 'next' : 'prev') + '-button"]')?.click()
+      return false`,
+      `the calendar to show ${day}`,
+    ).finally(() => page.eval(`delete window.__calendarPagedFrom; return true`).catch(() => {}))
   const mounted = () =>
     waitFor(`return Boolean(document.querySelector('#app')?.__vue_app__)`, 'the app to mount', 30000)
 
@@ -125,8 +141,10 @@ function describeApp(page: Page, env: { url: string }): App & Between {
         await unlockOnce(locale)
         return
       } catch (error) {
-        // A cold Vite start pre-bundles dependencies and reloads the page once.
+        // A cold Vite start pre-bundles dependencies and reloads the page once; a page that failed to load (Chromium's
+        // own error page, a module that did not arrive) is opened again.
         if (attempt === 3) throw error
+        await page.goto(env.url)
       }
     }
   }
@@ -169,6 +187,7 @@ function describeApp(page: Page, env: { url: string }): App & Between {
     },
     viewport,
     waitFor,
+    calendarTo,
     cryptoModule,
     async at(route, { width = 1280, theme } = {}) {
       if (!(await isUnlocked())) await unlock()
@@ -306,7 +325,8 @@ export const test = base.extend<{ app: App }>({
       if (task.result?.state === 'fail' || task.result?.errors?.length) {
         const file = task.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')
         const path = await app.screenshot(`FAILED-${file}`).catch(() => null)
-        if (path) console.error(`e2e: screenshot of the failure: ${path}`)
+        const where = await app.page.eval<string>(`return location.href`).catch(() => 'no answer')
+        if (path) console.error(`e2e: screenshot of the failure: ${path} (page: ${where})`)
       }
     } finally {
       if (cryptoOn) await app.cryptoModule(false).catch(() => {})

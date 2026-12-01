@@ -288,14 +288,7 @@ mod tests {
         let known = names();
         let mut covered = choose(&known, &[], &strings(&["@frontend", "@platforms"])).unwrap();
         covered.extend(choose(&known, &strings(&["@static"]), &[]).unwrap());
-        covered.extend(
-            choose(
-                &known,
-                &strings(&["@browser"]),
-                &strings(&["layout", "links"]),
-            )
-            .unwrap(),
-        );
+        covered.extend(choose(&known, &strings(&["e2e"]), &[]).unwrap());
         covered.extend(choose(&known, &strings(&["layout", "links"]), &[]).unwrap());
         covered.extend(choose(&known, &strings(&["android", "macos", "windows"]), &[]).unwrap());
         for name in &known {
