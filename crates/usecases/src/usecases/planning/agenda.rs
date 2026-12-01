@@ -2,7 +2,7 @@
 //! what is coming up. Each decides in `planning::agenda` and ends in one
 //! `vault.transact`; only this file reads the clock.
 
-use crate::calendar;
+use crate::calendar::{self, Calendar};
 use crate::error::{Error, Result};
 use crate::model::planning::{PriceAlert, Reminder, ReminderPay, ReminderRepeat};
 use crate::model::vault::now_iso;
@@ -96,9 +96,17 @@ pub fn update_reminder_paying(
 
 /// Done. A repeating reminder is not closed but moves on to its next date
 /// after now — «paid this month» leaves next month's in place.
-pub fn set_reminder_done(vault: &mut Session, id: &str, done: bool) -> Result<Reminder> {
+pub fn set_reminder_done(
+    vault: &mut Session,
+    id: &str,
+    done: bool,
+    zone: &str,
+) -> Result<Reminder> {
     let now = calendar::now_secs();
-    change_reminder(vault, id, |reminder| rules::mark_done(reminder, done, now))
+    let cal = Calendar::new(zone);
+    change_reminder(vault, id, |reminder| {
+        rules::mark_done(reminder, done, now, &cal)
+    })
 }
 
 /// Stop a repeating reminder: it is done for good.

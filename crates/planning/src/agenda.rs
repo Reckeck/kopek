@@ -40,17 +40,21 @@ pub(crate) fn reminder_is_due(reminder: &Reminder, now: i64) -> bool {
     !reminder.done && !reminder.muted && reminder_secs(reminder) <= now
 }
 
-/// The first date of a repeat after both `due_at` and `now`, RFC3339.
-pub fn next_occurrence(repeat: ReminderRepeat, due_at: &str, now: i64) -> Option<String> {
-    let anchor = chrono::DateTime::parse_from_rfc3339(due_at)
-        .ok()?
-        .with_timezone(&chrono::Utc);
+/// The first date of a repeat after both `due_at` and `now`, RFC3339. The
+/// steps are made in `cal`'s zone, so the local time of day holds.
+pub fn next_occurrence(
+    repeat: ReminderRepeat,
+    cal: &Calendar,
+    due_at: &str,
+    now: i64,
+) -> Option<String> {
+    let anchor = unix_secs(due_at)?;
     // Counted from the due date each time, so the 31st stays the 31st; a
     // long-forgotten daily reminder is far behind: step until past now.
     (1..100_000)
-        .map_while(|count| repeat.nth(anchor, count))
-        .find(|at| at.timestamp() > now)
-        .map(|at| at.format("%Y-%m-%dT%H:%M:%SZ").to_string())
+        .map_while(|count| repeat.nth(cal, anchor, count))
+        .find(|at| *at > now)
+        .map(calendar::iso)
 }
 
 /// What an alert is: everything the user edits.
@@ -188,10 +192,10 @@ pub fn edit_reminder(
 
 /// Done. A repeating reminder is not closed but moves on to its next date
 /// after `now` — «paid this month» leaves next month's in place.
-pub fn mark_done(reminder: &mut Reminder, done: bool, now: i64) -> Result<()> {
+pub fn mark_done(reminder: &mut Reminder, done: bool, now: i64, cal: &Calendar) -> Result<()> {
     let next = match (done, reminder.repeat) {
         (true, Some(repeat)) => Some(
-            next_occurrence(repeat, &reminder.due_at, now)
+            next_occurrence(repeat, cal, &reminder.due_at, now)
                 .ok_or_else(|| Error::InvalidInput("the reminder has no next date".into()))?,
         ),
         _ => None,
@@ -510,7 +514,7 @@ pub fn reminder_items(doc: &VaultDoc, cal: &Calendar, window: &Window) -> Vec<Up
             ));
             let Some(next) = reminder
                 .repeat
-                .and_then(|repeat| next_occurrence(repeat, &at, secs))
+                .and_then(|repeat| next_occurrence(repeat, cal, &at, secs))
             else {
                 break;
             };

@@ -94,7 +94,8 @@ fn a_changed_payment_day_moves_it_but_done_is_not_undone() {
     let reminder = auto(&vault, ReminderSourceKind::LoanPayment)[0].clone();
 
     // Done: it moves to April, and the next sync keeps it there.
-    crate::usecases::planning::agenda::set_reminder_done(&mut vault, &reminder.id, true).unwrap();
+    crate::usecases::planning::agenda::set_reminder_done(&mut vault, &reminder.id, true, "UTC")
+        .unwrap();
     crate::usecases::planning::auto_reminders::sync_auto_reminders(&mut vault, now, "UTC", true)
         .unwrap();
     let after = auto(&vault, ReminderSourceKind::LoanPayment)[0].clone();
