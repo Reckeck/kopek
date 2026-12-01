@@ -4,12 +4,12 @@ use tauri::{AppHandle, Manager, State};
 
 use kopek_household::attachments as attachment_reads;
 use kopek_household::attachments::NewFile;
-use kopek_model::{Attachment, AttachmentKind};
+use kopek_model::Attachment;
 use kopek_usecases::ipc_contract::{
     AddAttachmentFileInput, AddAttachmentLinkInput, AttachmentIdInput, ListAttachmentsInput,
     RenameAttachmentInput,
 };
-use kopek_usecases::usecases::household::attachments;
+use kopek_usecases::usecases::household::attachments::{self, OpenTarget};
 use kopek_vault::kernel::events::EventBus;
 
 use crate::commands::{AppState, require_vault};
@@ -72,25 +72,17 @@ pub async fn open_attachment(
     input: AttachmentIdInput,
     state: State<'_, AppState>,
 ) -> Result<(), IpcError> {
-    let (item, bytes) = {
+    let target = {
         let guard = require_vault(&state)?;
-        let vault = guard.as_ref().unwrap();
-        let item = attachment_reads::list_attachments(&vault.doc, None)
-            .into_iter()
-            .find(|item| item.id == input.id)
-            .ok_or_else(|| format!("attachment {} is gone", input.id))?;
-        if item.kind == AttachmentKind::Link {
-            (item, Vec::new())
-        } else {
-            attachments::read_attachment(vault, &input.id)?
-        }
+        attachments::open_attachment(guard.as_ref().unwrap(), &input.id)?
     };
-    if let Some(url) = item.url.as_deref() {
+    let (item, bytes) = match target {
         // The record may have come from a paired device or the JSON editor,
         // neither of which checks the link: only a web or mail address goes
         // to the system, and the error does not repeat the link.
-        return state.opener.open_url(url, UrlKind::Attachment);
-    }
+        OpenTarget::Url(url) => return state.opener.open_url(&url, UrlKind::Attachment),
+        OpenTarget::File(item, bytes) => (*item, bytes),
+    };
     let cache = opened_dir(&app).ok_or("no cache directory")?;
     let _ = std::fs::remove_dir_all(&cache);
     let dir = cache.join(&item.id);

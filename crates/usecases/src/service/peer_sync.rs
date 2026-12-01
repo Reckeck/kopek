@@ -537,6 +537,44 @@ mod tests {
 
     const COPY: &str = "Внешняя копия";
 
+    fn plain_twin(dir: &std::path::Path, name: &str, doc_id: &str) -> Session {
+        let mut plain = Session::create_with(dir.join(name), None).unwrap();
+        plain.doc.id = doc_id.to_string();
+        plain.persist().unwrap();
+        plain
+    }
+
+    #[test]
+    fn a_plain_copy_of_an_encrypted_vault_is_refused() {
+        let (dir, mut left, _right) = two_devices();
+        let before = left.doc.clone();
+        let plain = plain_twin(dir.path(), "plain.wallet", &left.doc.id.clone());
+        assert!(matches!(
+            peer_sync::take_external_copy(&mut left, &file_bytes(&plain), "pw"),
+            Err(Error::SecurityDowngradeRefused)
+        ));
+        assert!(matches!(
+            peer_sync::merge_external_copy(&mut left, &file_bytes(&plain), "pw", COPY),
+            Err(Error::SecurityDowngradeRefused)
+        ));
+        assert_eq!(left.doc, before);
+    }
+
+    #[test]
+    fn a_plain_vault_still_takes_its_own_plain_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut local = Session::create_with(dir.path().join("a.wallet"), None).unwrap();
+        let remote = plain_twin(dir.path(), "b.wallet", &local.doc.id.clone());
+        assert_eq!(
+            peer_sync::take_external_copy(&mut local, &file_bytes(&remote), "").unwrap(),
+            ExternalMerge::Done(None)
+        );
+        assert!(matches!(
+            peer_sync::merge_external_copy(&mut local, &file_bytes(&remote), "", COPY).unwrap(),
+            ExternalMerge::Done(_)
+        ));
+    }
+
     #[test]
     fn merge_keeps_an_edit_made_only_locally_and_one_made_only_remotely() {
         // A edits X and locks; C saves without X; A opens: X must survive.

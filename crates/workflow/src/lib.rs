@@ -21,6 +21,7 @@ pub mod graph;
 pub mod host;
 pub mod model;
 pub mod nodes;
+mod range;
 pub mod run_key;
 pub mod service;
 pub mod templates;

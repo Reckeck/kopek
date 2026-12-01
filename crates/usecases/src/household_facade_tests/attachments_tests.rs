@@ -759,3 +759,47 @@ fn the_export_bundle_carries_the_files_of_the_filtered_operations() {
     assert_eq!(bundle.files[0].1, b"%PDF-1.7 receipt");
     assert!(bundle.missed.is_empty());
 }
+
+fn forged_file_record(vault: &mut Session, owner: &EntityRef, id: &str) {
+    let mut forged = link_in(&mut vault.doc, owner, id);
+    forged.kind = crate::model::attachment::AttachmentKind::File;
+    forged.url = None;
+    forged.title = "x".into();
+    let last = vault.doc.attachments.len() - 1;
+    vault.doc.attachments[last] = forged;
+}
+
+#[test]
+fn an_id_that_is_a_path_is_refused_before_any_file_work() {
+    let (_dir, mut vault) = setup();
+    let owner = tx_owner(&mut vault);
+    for id in ["../../x", "/abs/path", "..", "a/b", ""] {
+        forged_file_record(&mut vault, &owner, id);
+        assert!(
+            matches!(
+                crate::usecases::household::attachments::read_attachment(&vault, id),
+                Err(Error::InvalidInput(_))
+            ),
+            "read accepted {id:?}"
+        );
+        assert!(matches!(
+            crate::usecases::household::attachments::open_attachment(&vault, id),
+            Err(Error::InvalidInput(_))
+        ));
+    }
+}
+
+#[test]
+fn a_link_without_an_address_cannot_be_opened() {
+    let (_dir, mut vault) = setup();
+    let owner = tx_owner(&mut vault);
+    let id = uuid::Uuid::new_v4().to_string();
+    let mut broken = link_in(&mut vault.doc, &owner, &id);
+    broken.url = None;
+    let last = vault.doc.attachments.len() - 1;
+    vault.doc.attachments[last] = broken;
+    assert!(matches!(
+        crate::usecases::household::attachments::open_attachment(&vault, &id),
+        Err(Error::InvalidInput(_))
+    ));
+}

@@ -527,6 +527,17 @@ pub fn probe_external(vault: &Session, remote: &[u8]) -> Result<crate::storage::
     crate::vault_io::import::probe_open(remote, key)
 }
 
+/// Refuse a copy protected more cheaply than this vault (a plain file or a
+/// lighter KDF dropped next to an encrypted vault): taking or merging it
+/// would let whoever can write the copy's location in.
+fn refuse_cheaper_copy(vault: &Session, remote: &[u8]) -> Result<()> {
+    let local = std::fs::read(&vault.path).map_err(|err| Error::Io(err.to_string()))?;
+    if crate::service::security_level::container_is_cheaper(&local, remote) {
+        return Err(Error::SecurityDowngradeRefused);
+    }
+    Ok(())
+}
+
 /// Read another copy of this vault (its sealed bytes) without locking,
 /// writing or syncing anything. Only for reading records out of it.
 pub(crate) fn open_copy(vault: &Session, remote: &[u8], password: &str) -> Result<Session> {
@@ -581,13 +592,15 @@ pub fn merge_from(
 }
 
 /// Merge an external copy (sealed bytes, same password) in; the result is
-/// written. `Unmergeable` when it does not open or is another vault.
+/// written. `Unmergeable` when it does not open or is another vault; a copy
+/// protected more cheaply than this vault is an error.
 pub fn merge_external_copy(
     vault: &mut Session,
     remote: &[u8],
     password: &str,
     name: &str,
 ) -> Result<ExternalMerge> {
+    refuse_cheaper_copy(vault, remote)?;
     let Ok(mut copy) = open_copy(vault, remote, password) else {
         return Ok(ExternalMerge::Unmergeable);
     };
@@ -608,6 +621,7 @@ pub fn take_external_copy(
     remote: &[u8],
     password: &str,
 ) -> Result<ExternalMerge> {
+    refuse_cheaper_copy(vault, remote)?;
     let Ok(mut copy) = open_copy(vault, remote, password) else {
         return Ok(ExternalMerge::Unmergeable);
     };
