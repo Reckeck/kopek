@@ -10,7 +10,11 @@ const widen = (day: string, by: number) => {
   return at.toISOString()
 }
 
-/** The chains of the list's period (`list_flows`): the list draws each as one row (boards 371259, 372261). */
+/**
+ * The chains of the list's period (`list_flows`): the list draws each as one row (boards 371259, 372261).
+ * `pending` holds the list's skeleton until the first answer: the chains fold several rows into one, so rows
+ * drawn before them would jump when they arrive (rule 17).
+ */
 export function useOpsFlows(filter: Ref<TxFilter>) {
   const range = computed(() => ({
     from: filter.value.from ? widen(filter.value.from, -1) : undefined,
@@ -21,5 +25,5 @@ export function useOpsFlows(filter: Ref<TxFilter>) {
     queryFn: () => call<FlowSummary[]>('list_flows', range.value),
     placeholderData: keepPreviousData,
   })
-  return computed(() => flows.data.value ?? null)
+  return { flows: computed(() => flows.data.value ?? null), pending: flows.isPending }
 }

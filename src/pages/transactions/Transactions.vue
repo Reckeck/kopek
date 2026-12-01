@@ -74,7 +74,7 @@ const conditions = computed(() => {
 /** A search: one flat list under its count and sum (board 437954); conditions alone: the chart by month (409005). */
 const ops = useOpsResult(filter, () => summary.data.value?.fx_per_usd)
 const { result, chart } = ops
-const flows = useOpsFlows(filter)
+const { flows, pending: flowsPending } = useOpsFlows(filter)
 
 /** Picking rows (boards 372546, 373452) and the right-click menu of one (board 373653). */
 const { selection, net, pick } = useOpsPick(rows, () => summary.data.value?.fx_per_usd, () => result.value)
@@ -151,7 +151,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
 
     <SectionState
       skeleton="operations"
-      :loading="txs.isPending.value"
+      :loading="txs.isPending.value || flowsPending"
       :error="txs.error.value"
       :empty="!rows.length"
       :empty-title="narrowed ? t('filter.empty') : t('tx.empty')"
