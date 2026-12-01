@@ -5,10 +5,22 @@
 //! HEADER(64) | LEASE(64) | SLOT frames | frames ... | INDEX frame | FOOTER(32)
 //! ```
 
+pub mod codec;
+pub mod footer;
 pub mod frame;
 pub mod header;
+pub mod index;
 pub mod keys;
+pub mod limits;
+pub mod plain_frame;
+pub mod slot;
 
-pub use frame::{Codec, FrameAad, open_frame, seal_frame};
+pub use codec::Codec;
+pub use footer::{FOOTER_LEN, Footer};
+pub use frame::{FrameAad, open_frame, seal_frame};
 pub use header::{ArchiveHeader, HEADER_LEN, LEASE_LEN, LEASE_OFFSET, SLOTS_OFFSET};
+pub use index::{EntryInfo, INDEX_ID, Index, Part};
 pub use keys::{ArchiveKeys, CTX_ENTRY, CTX_INDEX, KeyClass};
+pub use limits::{MAX_ENTRIES, MAX_ID_LEN, MAX_INDEX_LEN, check_entry_id};
+pub use plain_frame::{open_plain_frame, seal_plain_frame};
+pub use slot::{SLOT_LEN, open_slot, open_slots, seal_password_slots, seal_slot};

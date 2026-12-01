@@ -10,6 +10,7 @@ use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use rand::Rng;
 
+use super::codec::Codec;
 use super::header::HEADER_LEN;
 use super::keys::{ArchiveKeys, KeyClass};
 use crate::{KEY_LEN, NONCE_LEN, TAG_LEN};
@@ -19,36 +20,10 @@ use kopek_base::error::{Error, Result};
 pub const BUCKET: usize = 4096;
 /// A reader refuses a larger `len` for a non-blob entry before it allocates.
 pub const MAX_FRAME_LEN: usize = 64 * 1024 * 1024;
-/// zstd level; the writer's policy (OQ-A15), fixed here for the container.
-const ZSTD_LEVEL: i32 = 3;
 
 const LEN_FIELD: usize = 4;
-const FRAMING: usize = LEN_FIELD + NONCE_LEN + TAG_LEN;
+pub(super) const FRAMING: usize = LEN_FIELD + NONCE_LEN + TAG_LEN;
 const PLAIN_HEAD: usize = 1 + 4;
-
-/// How the payload is stored inside the encrypted plaintext.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Codec {
-    Raw,
-    Zstd,
-}
-
-impl Codec {
-    fn byte(self) -> u8 {
-        match self {
-            Self::Raw => 0,
-            Self::Zstd => 1,
-        }
-    }
-
-    fn from_byte(byte: u8) -> Option<Self> {
-        match byte {
-            0 => Some(Self::Raw),
-            1 => Some(Self::Zstd),
-            _ => None,
-        }
-    }
-}
 
 /// What binds a frame to its place: the header, the writer's `seq` and the entry id.
 pub struct FrameAad<'a> {
@@ -58,7 +33,7 @@ pub struct FrameAad<'a> {
 }
 
 impl FrameAad<'_> {
-    fn bytes(&self) -> Vec<u8> {
+    pub(super) fn bytes(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(HEADER_LEN + 8 + self.id.len());
         bytes.extend_from_slice(self.header);
         bytes.extend_from_slice(&self.seq.to_le_bytes());
@@ -90,17 +65,9 @@ pub fn open_frame(
     bytes: &[u8],
     raw_len: usize,
 ) -> Result<Vec<u8>> {
-    let plaintext = decrypt(keys.key(class), aad, bytes)?;
+    let plaintext = decrypt(keys.key(class), &aad.bytes(), bytes)?;
     let (codec, stored) = split_plaintext(&plaintext)?;
-    let payload = match codec {
-        Codec::Raw => stored.to_vec(),
-        Codec::Zstd => decompress(stored, raw_len)?,
-    };
-    if payload.len() == raw_len {
-        Ok(payload)
-    } else {
-        Err(Error::Secret)
-    }
+    codec.decode(stored, raw_len)
 }
 
 fn seal_with_nonce(
@@ -110,13 +77,7 @@ fn seal_with_nonce(
     payload: &[u8],
     nonce: [u8; NONCE_LEN],
 ) -> Result<Vec<u8>> {
-    let stored = match codec {
-        Codec::Raw => std::borrow::Cow::Borrowed(payload),
-        Codec::Zstd => std::borrow::Cow::Owned(
-            zstd::bulk::compress(payload, ZSTD_LEVEL)
-                .map_err(|err| Error::Crypto(err.to_string()))?,
-        ),
-    };
+    let stored = codec.encode(payload)?;
     let stored_len =
         u32::try_from(stored.len()).map_err(|_| Error::Crypto("payload too large".into()))?;
     let mut plaintext = Vec::with_capacity(PLAIN_HEAD + stored.len());
@@ -125,23 +86,23 @@ fn seal_with_nonce(
     plaintext.extend_from_slice(&stored);
     let frame_len = (FRAMING + plaintext.len()).div_ceil(BUCKET) * BUCKET;
     plaintext.resize(frame_len - FRAMING, 0);
-    encrypt(key, aad, &plaintext, nonce)
+    encrypt(key, &aad.bytes(), &plaintext, nonce)
 }
 
-fn encrypt(
+/// `[len][nonce][ciphertext + tag]` of `plaintext` under `key` and the AAD bytes.
+pub(super) fn encrypt(
     key: &[u8; KEY_LEN],
-    aad: &FrameAad<'_>,
+    aad: &[u8],
     plaintext: &[u8],
     nonce: [u8; NONCE_LEN],
 ) -> Result<Vec<u8>> {
     let cipher = cipher_for(key)?;
-    let aad = aad.bytes();
     let ciphertext = cipher
         .encrypt(
             &XNonce::from(nonce),
             Payload {
                 msg: plaintext,
-                aad: &aad,
+                aad,
             },
         )
         .map_err(|_| Error::Crypto("encryption failed".into()))?;
@@ -154,7 +115,8 @@ fn encrypt(
     Ok(frame)
 }
 
-fn decrypt(key: &[u8; KEY_LEN], aad: &FrameAad<'_>, bytes: &[u8]) -> Result<Vec<u8>> {
+/// The plaintext of one `[len][nonce][ciphertext + tag]` frame; every defect is `Secret`.
+pub(super) fn decrypt(key: &[u8; KEY_LEN], aad: &[u8], bytes: &[u8]) -> Result<Vec<u8>> {
     if bytes.len() < FRAMING || bytes.len() > MAX_FRAME_LEN + LEN_FIELD {
         return Err(Error::Secret);
     }
@@ -165,13 +127,12 @@ fn decrypt(key: &[u8; KEY_LEN], aad: &FrameAad<'_>, bytes: &[u8]) -> Result<Vec<
     let nonce: [u8; NONCE_LEN] = bytes[LEN_FIELD..LEN_FIELD + NONCE_LEN]
         .try_into()
         .map_err(|_| Error::Secret)?;
-    let aad = aad.bytes();
     cipher_for(key)?
         .decrypt(
             &XNonce::from(nonce),
             Payload {
                 msg: &bytes[LEN_FIELD + NONCE_LEN..],
-                aad: &aad,
+                aad,
             },
         )
         .map_err(|_| Error::Secret)
@@ -191,19 +152,6 @@ fn split_plaintext(plaintext: &[u8]) -> Result<(Codec, &[u8])> {
         return Err(Error::Secret);
     }
     Ok((codec, stored))
-}
-
-/// Decompresses `stored`, reading at most `raw_len + 1` bytes so a stream that
-/// claims more than the INDEX says is caught without allocating it.
-fn decompress(stored: &[u8], raw_len: usize) -> Result<Vec<u8>> {
-    use std::io::Read;
-    let decoder = zstd::stream::read::Decoder::new(stored).map_err(|_| Error::Secret)?;
-    let mut out = Vec::new();
-    decoder
-        .take(raw_len as u64 + 1)
-        .read_to_end(&mut out)
-        .map_err(|_| Error::Secret)?;
-    Ok(out)
 }
 
 fn cipher_for(key: &[u8; KEY_LEN]) -> Result<XChaCha20Poly1305> {
@@ -351,7 +299,7 @@ mod tests {
         padded.resize(BUCKET - FRAMING, 0);
         encrypt(
             keys().key(&KeyClass::Entry),
-            &aad(1, "e"),
+            &aad(1, "e").bytes(),
             &padded,
             [3; NONCE_LEN],
         )
