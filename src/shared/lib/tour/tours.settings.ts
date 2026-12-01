@@ -15,7 +15,12 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
     { target: 'settings-security-rows', key: 'settingsScreen.securityRows', side: 'top' },
   ],
   'settings-documents': [{ target: 'settings-documents', key: 'settingsDocuments.panel', side: 'top' }],
-  'settings-backups': [{ target: 'settings-backups-last', key: 'settingsScreen.backups', side: 'bottom' }],
+  'settings-backups': [
+    { target: 'settings-backups-last', key: 'settingsScreen.backups', side: 'bottom' },
+    // «Внешняя копия»: opens the sheet that turns the mirror on or off.
+    { target: 'settings-external-copy', key: 'vaultLink.tour', side: 'top' },
+  ],
+  // The keys; the quick-add row is on a desktop only.
   'settings-sync': [
     { target: 'settings-sync-state', key: 'settingsScreen.syncState', side: 'bottom' },
     { target: 'settings-sync-devices', key: 'settingsScreen.syncDevices', side: 'top' },
@@ -23,7 +28,10 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
   ],
   'settings-sync-history': [{ target: 'settings-sync-history', key: 'settingsScreen.syncHistory', side: 'bottom' }],
   'settings-notifications': [{ target: 'settings-notifications', key: 'settingsScreen.notifications', side: 'bottom' }],
-  'settings-device': [{ target: 'settings-autostart', key: 'settingsScreen.autostart', side: 'bottom' }],
+  'settings-device': [
+    { target: 'settings-autostart', key: 'settingsScreen.autostart', side: 'bottom' },
+    { target: 'settings-quick-add', key: 'quickAdd.shortcutTour', side: 'bottom' },
+  ],
   'settings-sources': [
     { target: 'settings-sources', key: 'settingsScreen.sources', side: 'bottom' },
     // The data sources joined this section from «Автоматизации» (Q33).

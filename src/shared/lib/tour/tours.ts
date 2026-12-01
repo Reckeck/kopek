@@ -3,6 +3,7 @@ import { CATEGORIES_TOURS } from './tours.categories.ts'
 import { OPERATIONS_TOURS } from './tours.operations.ts'
 import { DOCUMENT_TOURS } from './tours.documents.ts'
 import { SETTINGS_TOURS } from './tours.settings.ts'
+import { TAX_TOURS } from './tours.taxes.ts'
 import { TOOLS_TOURS } from './tours.tools.ts'
 import type { TourStep } from './tours.types.ts'
 
@@ -34,17 +35,11 @@ export const TOURS: Record<string, TourStep[]> = {
   ...OPERATIONS_TOURS,
   ...AUTOMATIONS_TOURS,
   ...SETTINGS_TOURS,
+  ...TAX_TOURS,
   ...TOOLS_TOURS,
   ...CATEGORIES_TOURS,
   // v3.4 «Запланировано и в пути».
   planned: [{ target: 'planned-filter', key: 'planned.filter', side: 'bottom' }],
-  // v3.5 «Налоги».
-  'money-taxes': [{ target: 'taxes-years', key: 'taxes.years', side: 'bottom' }],
-  'money-tax-personal': [{ target: 'tax-personal', key: 'taxPersonal.years', side: 'bottom' }],
-  'money-tax-foreign': [{ target: 'tax-foreign', key: 'taxForeign.years', side: 'bottom' }],
-  'money-tax-export': [{ target: 'tax-export-kinds', key: 'taxExport.kinds', side: 'bottom' }],
-  'money-tax-reserve': [{ target: 'tax-reserve', key: 'taxReserve.hero', side: 'bottom' }],
-  'money-tax-calendar': [{ target: 'tax-calendar', key: 'taxCalendar.list', side: 'bottom' }],
   ...DOCUMENT_TOURS,
   // Home: the figures, the to-dos, where the money went; then the shell around it.
   dashboard: [
@@ -99,11 +94,13 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-settings-general', key: 'wallet.inlineSettings', side: 'top' },
     // An exchange wallet: the Bybit key, the last import and «Импортировать сейчас».
     { target: 'account-exchange', key: 'wallet.exchange', side: 'top' },
+    { target: 'account-settings-loyalty', key: 'loyaltyEdit.tour', side: 'top' },
     { target: 'account-settings-terms', key: 'wallet.terms', side: 'top' },
     // Q110: the payout day, shown while «Начислять проценты сами» is on.
     { target: 'account-interest-day', key: 'wallet.interestDay', side: 'top' },
     { target: 'account-partial-withdrawal', key: 'wallet.partialWithdrawal', side: 'top' },
     { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'top' },
+    { target: 'account-settings-asset-class', key: 'assetClassEdit.tour', side: 'top' },
     // Q103, Q128: the account's own automations, the automations manager's list by group; a row opens its editor.
     { target: 'account-automations', key: 'automationsManager.account', side: 'top' },
     { target: 'account-settings-own-balance', key: 'walletSettings.ownBalance', side: 'top' },
@@ -200,9 +197,12 @@ export const TOURS: Record<string, TourStep[]> = {
   // A person: the debt with its month and the way to record a repayment or remind, the operations with them.
   'people-contact': [
     { target: 'contact-debt', key: 'peopleScreen.debt', side: 'bottom' },
+    { target: 'contact-turnover', key: 'peopleScreen.turnover.tour', side: 'top' },
     { target: 'contact-history', key: 'peopleScreen.history', side: 'top' },
     { target: 'contact-requisites', key: 'peopleScreen.requisites', side: 'top' },
     { target: 'contact-documents', key: 'peopleScreen.documents', side: 'top' },
+    // Shown only while the contact's sheet is open.
+    { target: 'contact-archive', key: 'contactEditor.archiveTour', side: 'top' },
   ],
   // A company's requisites version by version.
   'people-contact-requisites': [{ target: 'requisites-history', key: 'requisitesHistory.list', side: 'bottom' }],

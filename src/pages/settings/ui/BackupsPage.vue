@@ -10,7 +10,7 @@ import { SectionState } from '@/shared/ui/section-state'
 
 import { useBackups } from '../model/use-backups'
 import SettingsCard from './parts/SettingsCard.vue'
-import SettingsRow from './parts/SettingsRow.vue'
+import ExternalCopyRow from './parts/ExternalCopyRow.vue'
 import RestoreDialog from './sheets/RestoreDialog.vue'
 
 /**
@@ -39,7 +39,7 @@ function pick(backup: VaultBackup) {
         </Button>
       </Card>
       <SettingsCard>
-        <SettingsRow fixed :label="t('settingsScreen.backups.external')" :value="backups.external.value" />
+        <ExternalCopyRow />
       </SettingsCard>
     </div>
     <SettingsCard :title="t('settingsScreen.backups.copies')">

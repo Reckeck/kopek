@@ -123,7 +123,11 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'workflow-queue', key: 'workflows.queue', side: 'top' },
   ]),
   // «Регулярные › Напоминания» (Q33): the reminders and «Новое».
-  'automations-reminders': [{ target: 'reminder-new', key: 'planningReminders.content', side: 'bottom' }],
+  'automations-reminders': [
+    { target: 'reminder-new', key: 'planningReminders.content', side: 'bottom' },
+    // Shown only while the sheet of a repeating reminder is open.
+    { target: 'reminder-finish-series', key: 'reminderFinishSeries.tour', side: 'top' },
+  ],
   'automations-alerts': planning([{ target: 'section-content', key: 'planningAlerts.content', side: 'top' }]),
   'automation-source': [
     { target: 'source-url', key: 'planningSources.url', side: 'bottom' },

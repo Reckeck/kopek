@@ -42,6 +42,7 @@ import { WHATS_NEW_EVENT_PEOPLE } from './whats-new.event-people.ts'
 import { WHATS_NEW_LEFTOVERS_29 } from './whats-new.leftovers-29.ts'
 import { WHATS_NEW_UTILITY_BACKDATE } from './whats-new.utility-backdate.ts'
 import { WHATS_NEW_OPS_EXTRAS } from './whats-new.ops-extras.ts'
+import { WHATS_NEW_SMALL_LOSSES } from './whats-new.small-losses.ts'
 import { WHATS_NEW_UTILITY_RATES } from './whats-new.utility-rates.ts'
 import { WHATS_NEW_OPS } from './whats-new.ops.ts'
 import { WHATS_NEW_GROUP_ONLY } from './whats-new.group-only.ts'
@@ -127,6 +128,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_PROPERTY_PURCHASE,
   ...WHATS_NEW_PROPERTY_RENT,
   ...WHATS_NEW_OPS_EXTRAS,
+  ...WHATS_NEW_SMALL_LOSSES,
   ...WHATS_NEW_UTILITY_RATES,
   ...WHATS_NEW_UTILITY_BACKDATE,
   ...WHATS_NEW_EXCHANGE_VIA,
