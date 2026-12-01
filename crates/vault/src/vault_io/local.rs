@@ -3,13 +3,13 @@
 //! vault on such a path (on Android and iOS inside the app's own storage), so
 //! this is the only code that ever writes a vault.
 
-use std::collections::BTreeMap;
-use std::fs::{File, OpenOptions, TryLockError};
+use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use kopek_base::{Error, Result};
+
+pub use super::lock::{LockMode, VaultLock};
 
 /// Atomic save: write `bytes` to `path` via temp file + fsync + rename.
 pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -189,36 +189,6 @@ pub fn backup_path(path: &Path) -> PathBuf {
     path.with_file_name(name)
 }
 
-/// Keeps a vault open in one app instance at a time.
-///
-/// Every save rewrites the whole file, so two windows editing the same vault
-/// would silently undo each other. The lock is an OS advisory lock on
-/// `<vault>.lock`: the OS releases it when the process ends, so a crash
-/// leaves nothing stale and the file content is never read. The owning
-/// process may open the vault again (re-unlock, tests); the lock is released
-/// when the last handle is dropped.
-#[derive(Debug)]
-pub struct VaultLock {
-    _held: Option<Arc<File>>,
-}
-
-/// The locks this process holds, so it can share one instead of locking the
-/// same file twice (two open file descriptions of one file exclude each other).
-static HELD: Mutex<BTreeMap<PathBuf, Weak<File>>> = Mutex::new(BTreeMap::new());
-
-/// The key of a lock file in [`HELD`]: its directory made canonical, so two
-/// spellings of one path share a lock. The raw path when that fails.
-fn held_key(lock_file: &Path) -> PathBuf {
-    let Some(name) = lock_file.file_name() else {
-        return lock_file.to_path_buf();
-    };
-    let parent = match lock_file.parent() {
-        Some(dir) if !dir.as_os_str().is_empty() => dir,
-        _ => Path::new("."),
-    };
-    std::fs::canonicalize(parent).map_or_else(|_| lock_file.to_path_buf(), |dir| dir.join(name))
-}
-
 /// Whether `err` says the filesystem does not implement the call (`ENOSYS`, `EOPNOTSUPP`).
 pub fn is_unsupported_call(err: &std::io::Error) -> bool {
     err.kind() == std::io::ErrorKind::Unsupported || matches!(err.raw_os_error(), Some(38 | 95))
@@ -230,100 +200,6 @@ pub fn sync_tolerant(result: std::io::Result<()>) -> std::io::Result<()> {
     match result {
         Err(err) if is_unsupported_call(&err) => Ok(()),
         other => other,
-    }
-}
-
-/// What taking the lock came to.
-#[derive(Debug, PartialEq, Eq)]
-enum LockOutcome {
-    Held,
-    Busy,
-    /// The filesystem has no locks at all (`ENOSYS`, `EOPNOTSUPP`).
-    Unsupported,
-    Failed(String),
-}
-
-fn lock_outcome(result: std::result::Result<(), TryLockError>) -> LockOutcome {
-    match result {
-        Ok(()) => LockOutcome::Held,
-        Err(TryLockError::WouldBlock) => LockOutcome::Busy,
-        Err(TryLockError::Error(err)) => {
-            if is_unsupported_call(&err) {
-                LockOutcome::Unsupported
-            } else {
-                LockOutcome::Failed(err.to_string())
-            }
-        }
-    }
-}
-
-/// A whole-file POSIX record lock (`fcntl F_SETLK`), the fallback where `flock` is not implemented.
-#[cfg(unix)]
-fn lock_outcome_of_record_lock(file: &File) -> LockOutcome {
-    use rustix::fs::{FlockOperation, fcntl_lock};
-    use rustix::io::Errno;
-    match fcntl_lock(file, FlockOperation::NonBlockingLockExclusive) {
-        Ok(()) => LockOutcome::Held,
-        Err(Errno::AGAIN | Errno::ACCESS) => LockOutcome::Busy,
-        Err(errno) => {
-            let err = std::io::Error::from(errno);
-            if is_unsupported_call(&err) {
-                LockOutcome::Unsupported
-            } else {
-                LockOutcome::Failed(err.to_string())
-            }
-        }
-    }
-}
-
-#[cfg(not(unix))]
-fn lock_outcome_of_record_lock(_file: &File) -> LockOutcome {
-    LockOutcome::Unsupported
-}
-
-impl VaultLock {
-    /// A lock that holds nothing: for a sandbox copy of a vault that never
-    /// touches the file.
-    pub fn detached() -> Self {
-        Self { _held: None }
-    }
-
-    pub fn acquire(vault: &Path) -> Result<Self> {
-        let mut name = vault.file_name().unwrap_or_default().to_os_string();
-        name.push(".lock");
-        let path = vault.with_file_name(name);
-        let key = held_key(&path);
-        let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(shared) = held.get(&key).and_then(Weak::upgrade) {
-            return Ok(Self {
-                _held: Some(shared),
-            });
-        }
-        let file = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(&path)
-            .map_err(|err| Error::Io(err.to_string()))?;
-        match lock_outcome(file.try_lock()) {
-            LockOutcome::Held => {}
-            LockOutcome::Busy => return Err(Error::VaultBusy(vault.display().to_string())),
-            // No flock here (the Flatpak document portal): a POSIX record lock does the same
-            // job; where that is missing too the vault opens unguarded rather than not at all.
-            // The record lock is dropped when any descriptor of the file closes in this
-            // process: the lock file is opened nowhere else, and `HELD` keeps this one.
-            LockOutcome::Unsupported => match lock_outcome_of_record_lock(&file) {
-                LockOutcome::Held => {}
-                LockOutcome::Busy => return Err(Error::VaultBusy(vault.display().to_string())),
-                LockOutcome::Unsupported => return Ok(Self::detached()),
-                LockOutcome::Failed(message) => return Err(Error::Io(message)),
-            },
-            LockOutcome::Failed(message) => return Err(Error::Io(message)),
-        }
-        let file = Arc::new(file);
-        held.retain(|_, weak| weak.strong_count() > 0);
-        held.insert(key, Arc::downgrade(&file));
-        Ok(Self { _held: Some(file) })
     }
 }
 
@@ -476,115 +352,5 @@ pub(crate) mod tests {
     fn an_fsync_the_filesystem_lacks_is_not_a_failed_write() {
         assert!(sync_tolerant(Err(std::io::Error::from_raw_os_error(38))).is_ok());
         assert!(sync_tolerant(Err(std::io::Error::from_raw_os_error(5))).is_err());
-    }
-
-    #[test]
-    fn a_filesystem_without_locks_is_not_an_error() {
-        for code in [38, 95] {
-            let err = std::io::Error::from_raw_os_error(code);
-            assert_eq!(
-                lock_outcome(Err(TryLockError::Error(err))),
-                LockOutcome::Unsupported
-            );
-        }
-        let other = std::io::Error::from_raw_os_error(5);
-        assert!(matches!(
-            lock_outcome(Err(TryLockError::Error(other))),
-            LockOutcome::Failed(_)
-        ));
-        assert_eq!(
-            lock_outcome(Err(TryLockError::WouldBlock)),
-            LockOutcome::Busy
-        );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn the_record_lock_refuses_a_second_holder() {
-        let dir = tempfile::tempdir().unwrap();
-        let file = File::create(dir.path().join("r.lock")).unwrap();
-        assert_eq!(lock_outcome_of_record_lock(&file), LockOutcome::Held);
-        let child = std::process::Command::new("python3")
-            .arg("-c")
-            .arg("import fcntl,sys\nf=open(sys.argv[1],'w')\ntry:\n fcntl.lockf(f,fcntl.LOCK_EX|fcntl.LOCK_NB)\nexcept OSError:\n sys.exit(7)")
-            .arg(dir.path().join("r.lock"))
-            .status();
-        if let Ok(status) = child {
-            assert_eq!(status.code(), Some(7), "another process must be refused");
-        }
-    }
-
-    fn lock_path(dir: &tempfile::TempDir) -> PathBuf {
-        dir.path().join("v.wallet.lock")
-    }
-
-    #[test]
-    fn the_same_process_may_acquire_again() {
-        let dir = tempfile::tempdir().unwrap();
-        let vault = dir.path().join("v.wallet");
-        let first = VaultLock::acquire(&vault).unwrap();
-        let second = VaultLock::acquire(&vault).unwrap();
-        drop(first);
-        assert!(
-            VaultLock::acquire(&vault).is_ok(),
-            "the second handle still holds the shared lock"
-        );
-        drop(second);
-    }
-
-    #[test]
-    fn another_spelling_of_the_path_reuses_the_lock() {
-        let dir = tempfile::tempdir().unwrap();
-        let vault = dir.path().join("v.wallet");
-        let respelled = dir.path().join(".").join("v.wallet");
-        let first = VaultLock::acquire(&vault).unwrap();
-        let second = VaultLock::acquire(&respelled);
-        assert!(second.is_ok(), "one vault, one lock: {second:?}");
-        drop(first);
-    }
-
-    #[test]
-    fn dropping_the_last_handle_releases_the_lock() {
-        let dir = tempfile::tempdir().unwrap();
-        let vault = dir.path().join("v.wallet");
-        drop(VaultLock::acquire(&vault).unwrap());
-        let other = File::options().write(true).open(lock_path(&dir)).unwrap();
-        assert!(other.try_lock().is_ok());
-    }
-
-    #[test]
-    fn a_second_instance_is_refused() {
-        let dir = tempfile::tempdir().unwrap();
-        let vault = dir.path().join("v.wallet");
-        let other_instance = File::create(lock_path(&dir)).unwrap();
-        other_instance.try_lock().unwrap();
-        assert!(matches!(
-            VaultLock::acquire(&vault),
-            Err(Error::VaultBusy(_))
-        ));
-        drop(other_instance);
-        assert!(VaultLock::acquire(&vault).is_ok());
-    }
-
-    #[test]
-    fn a_crash_leaves_no_stale_lock() {
-        let dir = tempfile::tempdir().unwrap();
-        let vault = dir.path().join("v.wallet");
-        // A crashed instance leaves its lock file behind, held by nobody. The file
-        // names a live process (PID 1): the old PID scheme refused it (on Linux),
-        // the OS lock does not care, since nobody holds the lock.
-        std::fs::write(lock_path(&dir), "1").unwrap();
-        assert!(VaultLock::acquire(&vault).is_ok());
-    }
-
-    #[test]
-    fn a_stale_pid_file_from_the_old_scheme_is_ignored() {
-        let dir = tempfile::tempdir().unwrap();
-        let vault = dir.path().join("v.wallet");
-        std::fs::write(lock_path(&dir), "4294967000").unwrap();
-        assert!(VaultLock::acquire(&vault).is_ok());
-        std::fs::write(lock_path(&dir), "1").unwrap();
-        drop(VaultLock::acquire(&vault));
-        assert!(VaultLock::acquire(&vault).is_ok());
     }
 }

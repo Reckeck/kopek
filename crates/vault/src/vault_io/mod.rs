@@ -13,8 +13,10 @@ pub mod copies;
 pub mod delete;
 pub mod device_secrets;
 pub mod import;
+pub mod lease;
 pub mod local;
 pub mod location;
+pub mod lock;
 pub mod mirror;
 
 pub use location::{VaultLocation, display_name_of};
