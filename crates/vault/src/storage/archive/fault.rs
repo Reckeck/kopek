@@ -91,6 +91,7 @@ pub struct FaultIo<I> {
     fault: Option<Fault>,
     log: Vec<IoOp>,
     dead: bool,
+    refusing: Option<io::ErrorKind>,
 }
 
 impl<I: ArchiveIo> FaultIo<I> {
@@ -101,7 +102,16 @@ impl<I: ArchiveIo> FaultIo<I> {
             fault,
             log: Vec::new(),
             dead: false,
+            refusing: None,
         }
+    }
+
+    /// A file that cannot grow in place or shrink (a Flatpak portal file may
+    /// be one): a write past the end and every `set_len` fail with `kind`
+    /// (`Unsupported` for ENOSYS/EOPNOTSUPP, `PermissionDenied` for EPERM).
+    pub fn refusing_in_place(mut self, kind: io::ErrorKind) -> Self {
+        self.refusing = Some(kind);
+        self
     }
 
     pub fn log(&self) -> &[IoOp] {
@@ -152,6 +162,11 @@ impl<I: ArchiveIo> ArchiveIo for FaultIo<I> {
     }
 
     fn write_at(&mut self, buf: &[u8], offset: u64) -> io::Result<()> {
+        if let Some(kind) = self.refusing
+            && offset + buf.len() as u64 > self.inner.file_len()?
+        {
+            return Err(kind.into());
+        }
         match self.step(IoOp::Write {
             offset,
             len: buf.len(),
@@ -166,6 +181,9 @@ impl<I: ArchiveIo> ArchiveIo for FaultIo<I> {
     }
 
     fn set_len(&mut self, len: u64) -> io::Result<()> {
+        if let Some(kind) = self.refusing {
+            return Err(kind.into());
+        }
         match self.step(IoOp::SetLen(len))? {
             None => self.inner.set_len(len),
             Some(_) => Err(Self::injected()),
@@ -177,6 +195,45 @@ impl<I: ArchiveIo> ArchiveIo for FaultIo<I> {
             None => self.inner.sync(),
             Some(_) => Err(Self::injected()),
         }
+    }
+}
+
+/// A file that silently drops its n-th write (a lying disk).
+pub struct LossyIo {
+    file: std::fs::File,
+    lost_write: usize,
+    writes: usize,
+}
+
+impl LossyIo {
+    pub fn new(file: std::fs::File, lost_write: usize) -> Self {
+        Self {
+            file,
+            lost_write,
+            writes: 0,
+        }
+    }
+}
+
+impl ArchiveIo for LossyIo {
+    fn file_len(&self) -> std::io::Result<u64> {
+        ArchiveIo::file_len(&self.file)
+    }
+    fn read_at(&self, buf: &mut [u8], offset: u64) -> std::io::Result<()> {
+        ArchiveIo::read_at(&self.file, buf, offset)
+    }
+    fn write_at(&mut self, buf: &[u8], offset: u64) -> std::io::Result<()> {
+        self.writes += 1;
+        if self.writes - 1 == self.lost_write {
+            return Ok(());
+        }
+        ArchiveIo::write_at(&mut self.file, buf, offset)
+    }
+    fn set_len(&mut self, len: u64) -> std::io::Result<()> {
+        ArchiveIo::set_len(&mut self.file, len)
+    }
+    fn sync(&mut self) -> std::io::Result<()> {
+        ArchiveIo::sync(&mut self.file)
     }
 }
 

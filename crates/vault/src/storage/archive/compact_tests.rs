@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::fault::MemIo;
-use super::fault::{Fault, FaultIo, FaultKind, fault_points};
+use super::fault::{Fault, FaultIo, FaultKind, LossyIo, fault_points};
 use super::test_support::{PASSWORD, cheap_kdf};
 use super::*;
 use kopek_crypto::archive::Codec;
@@ -183,34 +183,6 @@ fn ops_in_compaction(original: &[u8]) -> usize {
     3 + archive_entry_count(original)
 }
 
-struct LossyIo {
-    file: File,
-    lost_write: usize,
-    writes: usize,
-}
-
-impl ArchiveIo for LossyIo {
-    fn file_len(&self) -> std::io::Result<u64> {
-        ArchiveIo::file_len(&self.file)
-    }
-    fn read_at(&self, buf: &mut [u8], offset: u64) -> std::io::Result<()> {
-        ArchiveIo::read_at(&self.file, buf, offset)
-    }
-    fn write_at(&mut self, buf: &[u8], offset: u64) -> std::io::Result<()> {
-        self.writes += 1;
-        if self.writes - 1 == self.lost_write {
-            return Ok(());
-        }
-        ArchiveIo::write_at(&mut self.file, buf, offset)
-    }
-    fn set_len(&mut self, len: u64) -> std::io::Result<()> {
-        ArchiveIo::set_len(&mut self.file, len)
-    }
-    fn sync(&mut self) -> std::io::Result<()> {
-        ArchiveIo::sync(&mut self.file)
-    }
-}
-
 #[test]
 fn a_copy_that_lost_a_write_is_caught_before_the_rename() {
     for lost_write in 0..4 {
@@ -218,11 +190,7 @@ fn a_copy_that_lost_a_write_is_caught_before_the_rename() {
         let mut archive = messy_vault(dir.path(), true);
         let path = dir.path().join("v.wallet");
         let original = std::fs::read(&path).unwrap();
-        let result = archive.compact_with(|file| LossyIo {
-            file,
-            lost_write,
-            writes: 0,
-        });
+        let result = archive.compact_with(|file| LossyIo::new(file, lost_write));
         assert!(result.is_err(), "{lost_write}");
         assert_eq!(std::fs::read(&path).unwrap(), original);
         assert_eq!(dir_names(dir.path()), ["v.wallet"]);

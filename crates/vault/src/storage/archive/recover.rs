@@ -7,6 +7,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use super::io::ArchiveIo;
+use super::write_mode::probe_write_mode;
 use super::{Archive, Creds, OpenMode};
 use crate::vault_io::local::sync_parent_dir;
 use kopek_base::{Error, Result};
@@ -28,6 +29,7 @@ impl<I: ArchiveIo> Archive<I> {
         let mut archive = Self::open_io(io, creds)?;
         archive.mode = OpenMode::Write;
         archive.drop_tail(save_tail)?;
+        archive.write_mode = probe_write_mode(&mut archive.io)?;
         Ok(archive)
     }
 

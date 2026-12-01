@@ -12,6 +12,7 @@ use super::codec::Codec;
 use super::frame::MAX_FRAME_LEN;
 use super::header::SLOTS_OFFSET;
 use super::limits::{MAX_ENTRIES, MAX_INDEX_LEN, check_entry_id};
+use super::parts::part_count;
 use kopek_base::error::{Error, Result};
 
 /// The entry id of the INDEX frame.
@@ -122,6 +123,9 @@ impl Index {
 impl EntryInfo {
     fn check(&self, next_seq: u64) -> Result<()> {
         let bad = |what: &str| Err(Error::Deserialize(what.into()));
+        if !self.parts.is_empty() && part_count(self.raw_len) != Some(self.parts.len()) {
+            return bad("parts do not match the length");
+        }
         if self.parts.is_empty() {
             if self.raw_len > MAX_FRAME_LEN as u64 {
                 return bad("entry too large");
@@ -150,6 +154,7 @@ fn frame_is_sane(offset: u64, len: u32, seq: u64, next_seq: u64) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::parts::PART_LEN;
     use super::*;
 
     fn entry(seq: u64, offset: u64) -> EntryInfo {
@@ -233,7 +238,7 @@ mod tests {
         let mut info = entry(1, 0);
         info.offset = 0;
         info.len = 0;
-        info.raw_len = 20_000_000;
+        info.raw_len = 2 * super::super::parts::PART_LEN as u64;
         info.parts = vec![
             Part {
                 offset: 128,
@@ -249,6 +254,14 @@ mod tests {
         chunked.entries.insert("blob/x".into(), info);
         let bytes = chunked.encode().unwrap();
         assert_eq!(Index::decode(&bytes).unwrap(), chunked);
+    }
+
+    fn good_part() -> Part {
+        Part {
+            offset: 128,
+            len: 4096,
+            seq: 0,
+        }
     }
 
     fn with_entry(id: &str, info: EntryInfo) -> Vec<u8> {
@@ -282,6 +295,30 @@ mod tests {
                 "x",
                 EntryInfo {
                     offset: u64::MAX,
+                    ..entry(0, 128)
+                },
+            ),
+            (
+                "x",
+                EntryInfo {
+                    raw_len: 2 * PART_LEN as u64 + 1,
+                    parts: vec![good_part(), good_part()],
+                    ..entry(0, 128)
+                },
+            ),
+            (
+                "x",
+                EntryInfo {
+                    raw_len: 0,
+                    parts: vec![good_part()],
+                    ..entry(0, 128)
+                },
+            ),
+            (
+                "x",
+                EntryInfo {
+                    raw_len: u64::MAX,
+                    parts: vec![good_part()],
                     ..entry(0, 128)
                 },
             ),
