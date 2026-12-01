@@ -1,10 +1,13 @@
 /**
  * Where the toasts sit: above the phone's bottom bar, and above the footer of the layer
  * that is open (a sheet's or a dialog's `Delete / Edit`), so a toast never covers
- * the buttons it comes from. Written to `--toast-bottom` on `<html>`; styles.css puts the toaster there.
+ * the buttons it comes from. A bottom sheet without a footer (its buttons stand in the body) lifts the toast
+ * above the sheet's top edge, so no button of it is covered. Written to `--toast-bottom` on `<html>`; styles.css puts the toaster there.
  */
 const GAP = 12
 const DEFAULT = 16
+/** A sheet reaching higher than this (px from the window's top) leaves no room above it for a toast. */
+const ROOM_ABOVE_SHEET = 64
 
 function clearance(): number {
   const height = window.innerHeight
@@ -21,6 +24,11 @@ function clearance(): number {
     const top = footer.getBoundingClientRect().top
     // A footer that is not at the window's bottom (a dialog in the middle) leaves the toast in its corner.
     if (top > height * 0.4 && footer.getBoundingClientRect().bottom >= height - 4) return Math.round(height - top + GAP)
+  }
+  if (layer) {
+    const box = layer.getBoundingClientRect()
+    if (box.bottom >= height - 4 && box.top > ROOM_ABOVE_SHEET && box.top > height * 0.2)
+      return Math.round(height - box.top + GAP)
   }
   const bar = [
     ...document.querySelectorAll<HTMLElement>('[data-bottom-bar]:not(:empty), [data-tour="bottom-nav"]'),
