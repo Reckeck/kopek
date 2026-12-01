@@ -20,7 +20,7 @@ describe('home layout', () => {
     const hidden = toggleBlock(DEFAULT_LAYOUT, 'recent', false)
     expect(shownBlocks(hidden, 'desktop')).not.toContain('recent')
     const moved = moveBlock(hidden, 'desktop', 'accounts', -1)
-    expect(shownBlocks(moved, 'desktop').slice(0, 4)).toEqual(['figures', 'todo', 'accounts', 'upcoming'])
+    expect(shownBlocks(moved, 'desktop').slice(0, 5)).toEqual(['figures', 'todo', 'taxes', 'accounts', 'upcoming'])
     expect(shownBlocks(toggleBlock(moved, 'recent', true), 'desktop')).toContain('recent')
   })
 

@@ -1,4 +1,6 @@
 export { default as TaxCalendarPage } from './ui/TaxCalendarPage.vue'
 export { default as TaxReservePage } from './ui/TaxReservePage.vue'
 export { default as TaxExportPage } from './ui/TaxExportPage.vue'
+export { default as TaxForeignPage } from './ui/TaxForeignPage.vue'
+export { default as TaxPersonalPage } from './ui/TaxPersonalPage.vue'
 export { default as TaxesPage } from './ui/TaxesPage.vue'

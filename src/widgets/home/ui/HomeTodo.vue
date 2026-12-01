@@ -16,8 +16,10 @@ import { SectionState } from '@/shared/ui/section-state'
 import { TODO_ICON, TODO_ROUTE, todoEntity } from '../lib/todo'
 import type { HomeData } from '../model/use-home'
 import HomeCardHeader from './HomeCardHeader.vue'
+import { useTaxDue } from '../model/use-tax-due'
 import HomeExpectedTodo from './HomeExpectedTodo.vue'
 import HomeRow from './HomeRow.vue'
+import HomeTaxTodo from './HomeTaxTodo.vue'
 
 /** «Нужно сделать · N» (board 459404): what waits for the person today, each row leads to where it is done. */
 const props = defineProps<{ home: HomeData }>()
@@ -33,10 +35,11 @@ const todos = computed(() => (expanded.value ? allTodos.value : allTodos.value.s
 const uncategorized = computed(() => props.home.uncategorized.data.value?.total ?? 0)
 /** Planned and in-transit money to answer (BQ7): before the rest, each counted. */
 const expected = computed(() => props.home.expectedTodo.value)
-const total = computed(
-  () => (query.value.data.value?.todos_total ?? 0) + expected.value.length + (uncategorized.value > 0 ? 1 : 0),
-)
-const shown = computed(() => todos.value.length + expected.value.length + (uncategorized.value > 0 ? 1 : 0))
+/** A tax deadline within a week (T135): one more card, first. */
+const tax = useTaxDue().todo
+const extra = computed(() => expected.value.length + (uncategorized.value > 0 ? 1 : 0) + (tax.value ? 1 : 0))
+const total = computed(() => (query.value.data.value?.todos_total ?? 0) + extra.value)
+const shown = computed(() => todos.value.length + extra.value)
 /** «разобрать за минуту»: the sheet of board 373155 over Home, one operation at a time. */
 const sorting = ref(false)
 /** Q110 «Проценты … — верно?»: the row asks over Home instead of leading away. */
@@ -54,6 +57,7 @@ const checkOpen = computed({
     <HomeCardHeader :title="t('homeScreen.todo.title', { count: total })" />
     <SectionState :loading="query.isPending.value" :error="query.error.value" :rows="2" @retry="query.refetch()">
       <div class="divide-y divide-border">
+        <HomeTaxTodo />
         <HomeExpectedTodo v-for="item in expected" :key="item.id" :item="item" :title="props.home.expectedTitle(item)" />
         <template v-for="todo in todos" :key="`${todo.kind}:${todo.source_id}:${todo.date}`">
           <IncomeAskCard v-if="todo.kind === 'distribution' && todo.ask" :todo="todo" data-home-todo />

@@ -17,6 +17,14 @@ const USDC = 'ethereum|0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
 const PEPE = 'ethereum|0x6982508145454ce325ddbe47a25d4ec3d2311933'
 const STETH = 'ethereum|0xae7ab96520de3a18e5e111b5eaab095312d7fe84'
 
+/** The coin as a wallet holding it carries it (`crypto_asset_ref`): the network's own coin by its CoinGecko id. */
+function coin(key: string, symbol: string): AssetRef {
+  const contract = key.split('|')[1]
+  return contract === 'native'
+    ? { symbol, name: 'Ethereum', coingecko_id: 'ethereum', chain: 'ethereum', contract: null, quote: symbol }
+    : { symbol, name: symbol, coingecko_id: null, chain: 'ethereum', contract, quote: symbol }
+}
+
 /** The parts every row shares, so each position below says only what is its own. */
 const base = {
   account_id: ACCOUNT,
@@ -34,8 +42,22 @@ const positions: CryptoPositionView[] = [
     kind: 'pool',
     status: 'open',
     assets: [
-      { asset_key: ETH, symbol: 'ETH', direction: 'in', quantity: '0.7071067811865475', value_usd: '2828.4271' },
-      { asset_key: USDC, symbol: 'USDC', direction: 'in', quantity: '2828.4271247461902', value_usd: '2828.4271' },
+      {
+        asset_key: ETH,
+        asset: coin(ETH, 'ETH'),
+        symbol: 'ETH',
+        direction: 'in',
+        quantity: '0.7071067811865475',
+        value_usd: '2828.4271',
+      },
+      {
+        asset_key: USDC,
+        asset: coin(USDC, 'USDC'),
+        symbol: 'USDC',
+        direction: 'in',
+        quantity: '2828.4271247461902',
+        value_usd: '2828.4271',
+      },
     ],
     invested_usd: '4000',
     put_in_usd: '4000',
@@ -58,8 +80,15 @@ const positions: CryptoPositionView[] = [
     kind: 'lending',
     status: 'open',
     assets: [
-      { asset_key: USDC, symbol: 'USDC', direction: 'in', quantity: '10000', value_usd: '10000' },
-      { asset_key: ETH, symbol: 'ETH', direction: 'out', quantity: '1', value_usd: '4000' },
+      {
+        asset_key: USDC,
+        asset: coin(USDC, 'USDC'),
+        symbol: 'USDC',
+        direction: 'in',
+        quantity: '10000',
+        value_usd: '10000',
+      },
+      { asset_key: ETH, asset: coin(ETH, 'ETH'), symbol: 'ETH', direction: 'out', quantity: '1', value_usd: '4000' },
     ],
     invested_usd: '5000',
     put_in_usd: '5000',
@@ -81,7 +110,16 @@ const positions: CryptoPositionView[] = [
     name: 'stETH',
     kind: 'staking',
     status: 'open',
-    assets: [{ asset_key: STETH, symbol: 'STETH', direction: 'in', quantity: '2.0412', value_usd: '8164.8' }],
+    assets: [
+      {
+        asset_key: STETH,
+        asset: coin(STETH, 'STETH'),
+        symbol: 'STETH',
+        direction: 'in',
+        quantity: '2.0412',
+        value_usd: '8164.8',
+      },
+    ],
     invested_usd: '8000',
     put_in_usd: '8000',
     value_usd: '8164.8',
@@ -106,8 +144,15 @@ const positions: CryptoPositionView[] = [
     // dash for every figure that depends on them, never a zero.
     approximate: true,
     assets: [
-      { asset_key: ETH, symbol: 'ETH', direction: 'in', quantity: '0.5', value_usd: '2000' },
-      { asset_key: USDC, symbol: 'USDC', direction: 'in', quantity: '2000', value_usd: '2000' },
+      { asset_key: ETH, asset: coin(ETH, 'ETH'), symbol: 'ETH', direction: 'in', quantity: '0.5', value_usd: '2000' },
+      {
+        asset_key: USDC,
+        asset: coin(USDC, 'USDC'),
+        symbol: 'USDC',
+        direction: 'in',
+        quantity: '2000',
+        value_usd: '2000',
+      },
     ],
     invested_usd: '3800',
     put_in_usd: '3800',
@@ -152,8 +197,8 @@ const positions: CryptoPositionView[] = [
     // No price source for PEPE: everything that needs a price is absent (a dash), while what was put in and the
     // gas were fixed on the day of the deal and stay exact.
     assets: [
-      { asset_key: PEPE, symbol: 'PEPE', direction: 'in', quantity: '1240000' },
-      { asset_key: ETH, symbol: 'WETH', direction: 'in', quantity: '0.21', value_usd: '840' },
+      { asset_key: PEPE, asset: coin(PEPE, 'PEPE'), symbol: 'PEPE', direction: 'in', quantity: '1240000' },
+      { asset_key: ETH, asset: coin(ETH, 'WETH'), symbol: 'WETH', direction: 'in', quantity: '0.21', value_usd: '840' },
     ],
     put_in_usd: '1900',
     invested_usd: '1900',

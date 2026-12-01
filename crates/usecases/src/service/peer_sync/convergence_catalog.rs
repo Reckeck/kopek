@@ -279,6 +279,7 @@ pub(super) fn apply_catalog_edit(
                     date: format!("2026-03-0{}", 1 + rng.below(3)),
                     unit_price: amount(&format!("{}", 1000 + rng.below(500))),
                     currency: "usd".into(),
+                    note: None,
                 },
             );
         }

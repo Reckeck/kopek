@@ -10,19 +10,23 @@ import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
+import { SwitchRow } from '@/shared/ui/switch-row'
 
 import type { ExportFormat } from './report-export.types'
 
 /**
  * «Экспорт» (board 374518): what is on screen goes out — the sheet names the count and the filter,
  * then the kinds of file as rows with a radio, «Сохранить файл». The Excel book and the print report
- * have no writer yet: they are shown and cannot be picked.
+ * have no writer yet: they are shown and cannot be picked. «Приложить файлы операций» packs the list and the
+ * operations' files into a ZIP.
  */
 const props = defineProps<{ filter: TxFilter; count: number; conditions: string }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t, locale } = useI18n()
 
 const format = ref<ExportFormat>('operations')
+/** «Приложить файлы операций»: the list and the operations' files in one ZIP (board 374518). */
+const withFiles = ref(false)
 const formats = computed(() => [
   { value: 'operations' as const, title: t('export.operations'), hint: t('export.operationsHint') },
   { value: 'categories' as const, title: t('export.categories'), hint: 'CSV' },
@@ -47,7 +51,7 @@ const reportFilter = computed<ReportFilter>(() => ({
 const save = useMutation({
   mutationFn: (what: ExportFormat) =>
     what === 'operations'
-      ? call<string | null>('export_transactions_csv', { filter: props.filter })
+      ? call<string | null>(withFiles.value ? 'export_transactions_zip' : 'export_transactions_csv', { filter: props.filter })
       : call<string | null>('export_report_csv', { kind: 'categories', filter: reportFilter.value }),
   onSuccess: (path) => {
     if (path) open.value = false
@@ -77,6 +81,17 @@ const save = useMutation({
         <RadioGroupItem :id="`tx-export-${item.value}`" :value="item.value" :disabled="item.disabled" class="size-6 disabled:opacity-100" />
       </Label>
     </RadioGroup>
+    <SwitchRow
+      id="tx-export-files"
+      v-model="withFiles"
+      plain
+      class="border-t border-border py-2"
+      :disabled="format !== 'operations'"
+      :label="t('export.withFiles')"
+      :hint="t('export.withFilesHint')"
+      label-class="text-base font-medium"
+      data-export-files
+    />
     <template #footer>
       <div class="grid w-full gap-2">
         <Button class="h-12 w-full gap-2 text-base" :disabled="!isTauri" :loading="save.isPending.value" data-export-save @click="save.mutate(format)">

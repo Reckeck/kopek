@@ -11,7 +11,7 @@ use crate::money::portfolio::StoreTreeNode;
 use crate::service::Session;
 
 /// The vault as the filter's source for the areas that have not moved.
-struct VaultSources<'vault>(&'vault Session);
+pub(crate) struct VaultSources<'vault>(pub(crate) &'vault Session);
 
 impl FilterSources for VaultSources<'_> {
     fn realized_tx_ids(&self, scope: Option<&HashSet<String>>) -> HashSet<String> {
@@ -61,6 +61,29 @@ pub fn list_transactions(
 pub fn transactions_csv(vault: &Session, filter: &TxFilter, zone: &str) -> Result<String> {
     ledger::transaction_lines(&vault.books(), &VaultSources(vault), filter, zone)
         .map(mwt_reports::overview::csv_text)
+}
+
+/// The picked operations as CSV (boards 372710 «Экспортировать», 1132174 «Экспорт»): the same columns as the
+/// filtered export, only the rows of `ids`; an empty pick is refused.
+pub fn selected_transactions_csv(vault: &Session, ids: &[String], zone: &str) -> Result<String> {
+    if ids.is_empty() {
+        return Err(mwt_base::error::Error::InvalidInput(
+            "nothing to export".into(),
+        ));
+    }
+    let lines = ledger::transaction_lines(
+        &vault.books(),
+        &VaultSources(vault),
+        &TxFilter::default(),
+        zone,
+    )?;
+    let picked = lines
+        .into_iter()
+        .enumerate()
+        .filter(|(index, line)| *index == 0 || line.get(1).is_some_and(|id| ids.contains(id)))
+        .map(|(_, line)| line)
+        .collect();
+    Ok(mwt_reports::overview::csv_text(picked))
 }
 
 /// `limit` operations from `offset`, newest first: a long journal goes to

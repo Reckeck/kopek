@@ -6,13 +6,13 @@ import { PageColumn } from '@/shared/ui/page-container'
 import {
   type HomeBlock,
   HomeAccounts,
-  HomeBudgetHero,
   HomeCustomize,
+  HomeFigures,
   HomeFirstRun,
   HomeForecast,
   HomeOffline,
   HomeRecent,
-  HomeSummary,
+  HomeTaxes,
   HomeTodo,
   HomeUpcoming,
   HomeWhere,
@@ -32,8 +32,9 @@ const layout = useHomeLayout()
 /** No account yet: the four first steps instead of the figures (boards 398893, 1047105). */
 const firstRun = computed(() => !!home.tree.data.value && home.accounts.value.length === 0)
 const BLOCKS = computed<Record<HomeBlock, Component>>(() => ({
-  figures: isPhone.value ? HomeBudgetHero : HomeSummary,
+  figures: HomeFigures,
   todo: HomeTodo,
+  taxes: HomeTaxes,
   upcoming: HomeUpcoming,
   accounts: HomeAccounts,
   recent: HomeRecent,

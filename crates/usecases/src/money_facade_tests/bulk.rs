@@ -290,3 +290,66 @@ fn a_move_that_fails_on_a_transfer_leaves_the_payments_where_they_were() {
     assert!(crate::usecases::money::bulk::move_transactions(&mut vault, changes).is_err());
     assert_eq!(document_json(&vault), before);
 }
+
+#[test]
+fn dates_change_together_and_come_back() {
+    let (_dir, mut vault, _card, ids) = two_payments();
+    let day = "2026-11-02T09:30:00Z";
+    let before = crate::usecases::money::bulk::set_transaction_dates(
+        &mut vault,
+        ids.iter()
+            .map(|id| TxDate {
+                id: id.clone(),
+                timestamp: day.into(),
+            })
+            .collect(),
+    )
+    .unwrap();
+    assert_eq!(before.len(), 2);
+    for id in &ids {
+        let tx = &vault.doc.transactions[tx_index(&vault.doc, id).unwrap()];
+        assert_eq!(tx.meta().timestamp, day);
+    }
+    crate::usecases::money::bulk::set_transaction_dates(&mut vault, before.clone()).unwrap();
+    let first = &vault.doc.transactions[tx_index(&vault.doc, &ids[0]).unwrap()];
+    assert_eq!(first.meta().timestamp, before[0].timestamp);
+}
+
+#[test]
+fn a_date_that_is_not_rfc3339_changes_nothing() {
+    let (_dir, mut vault, _card, ids) = two_payments();
+    let was = vault.doc.transactions[tx_index(&vault.doc, &ids[0]).unwrap()]
+        .meta()
+        .timestamp
+        .clone();
+    let refused = crate::usecases::money::bulk::set_transaction_dates(
+        &mut vault,
+        vec![
+            TxDate {
+                id: ids[0].clone(),
+                timestamp: "2026-11-02T09:30:00Z".into(),
+            },
+            TxDate {
+                id: ids[1].clone(),
+                timestamp: "2 ноября".into(),
+            },
+        ],
+    );
+    assert!(matches!(refused, Err(Error::InvalidInput(_))));
+    let still = &vault.doc.transactions[tx_index(&vault.doc, &ids[0]).unwrap()];
+    assert_eq!(still.meta().timestamp, was);
+}
+
+#[test]
+fn the_picked_operations_export_alone() {
+    let (_dir, vault, _card, ids) = two_payments();
+    let csv =
+        crate::usecases::household::ledger::selected_transactions_csv(&vault, &ids[..1], "UTC")
+            .unwrap();
+    let rows: Vec<&str> = csv.trim_end().split("\r\n").collect();
+    assert_eq!(rows.len(), 2, "the header and the one picked operation");
+    assert!(rows[1].contains(&ids[0]));
+    assert!(
+        crate::usecases::household::ledger::selected_transactions_csv(&vault, &[], "UTC").is_err()
+    );
+}

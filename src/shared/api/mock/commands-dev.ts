@@ -148,4 +148,5 @@ export const devReportCommands: MockCommands = {
     return resolve(null)
   },
   export_transactions_csv: (_call) => resolve(null),
+  export_transactions_zip: (_call) => resolve(null),
 }

@@ -366,6 +366,16 @@ pub struct TxTax {
     pub payment: Option<TaxPayment>,
 }
 
+/// The category of an account's opening balance: money the account already had, never income (ADR 07).
+pub const OPENING_BALANCE_CATEGORY: &str = "opening_balance";
+
+/// An account's opening balance: not an income or an expense of the year.
+pub fn is_opening_balance(categories: &[String]) -> bool {
+    categories
+        .iter()
+        .any(|category| category == OPENING_BALANCE_CATEGORY)
+}
+
 impl TxTax {
     /// Business: the operation's own mark, else its account's.
     pub fn business_or(tax: Option<&Self>, account_business: bool) -> bool {

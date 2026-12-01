@@ -431,3 +431,47 @@ fn a_value_is_not_spread_without_a_rate_or_a_number() {
             .is_empty()
     );
 }
+
+#[test]
+fn a_token_link_saved_with_the_old_interface_key_prices_the_ledger_key() {
+    use crate::model::datasource::AssetPriceSource;
+    let mut doc = crate::model::vault::VaultDoc::default();
+    let mut source = fresh_source();
+    record_fetch(&mut source, number("100"), "2026-03-02T00:00:00Z", true);
+    // Stored before 2026-12-01: the network by its code, where the ledger keys it by its label.
+    doc.asset_price_sources.push(AssetPriceSource {
+        asset_key: "token:bsc:TKN:0xabc".into(),
+        source_id: "s1".into(),
+        currency: "usd".into(),
+    });
+    let spread = spread_value(&doc, &source, |_| Some(amount("1")), true, "now");
+    assert_eq!(
+        spread.points[0].asset_key,
+        "token:BNB Smart Chain:TKN:0xabc"
+    );
+}
+
+#[test]
+fn a_token_price_use_is_saved_under_the_ledger_key_and_takes_over_the_old_one() {
+    use crate::model::datasource::AssetPriceSource;
+    let mut doc = crate::model::vault::VaultDoc::default();
+    doc.asset_price_sources.push(AssetPriceSource {
+        asset_key: "token:ethereum:TKN:0xabc".into(),
+        source_id: "old".into(),
+        currency: "usd".into(),
+    });
+    set_source_uses(
+        &mut doc,
+        "new",
+        &[SourceUse::AssetPrice {
+            asset_key: "token:ethereum:TKN:0xabc".into(),
+            currency: "usd".into(),
+        }],
+    );
+    assert_eq!(doc.asset_price_sources.len(), 1, "one asset, one source");
+    assert_eq!(
+        doc.asset_price_sources[0].asset_key,
+        "token:Ethereum:TKN:0xabc"
+    );
+    assert_eq!(doc.asset_price_sources[0].source_id, "new");
+}

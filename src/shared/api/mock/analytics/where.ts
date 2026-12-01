@@ -69,13 +69,14 @@ export function whereReport(ctx: AnalyticsMockContext, months: string[], filter:
       }
       if (body.debt === 'lend') lent.push(item({ ...base, label: name(body.to), to: name(body.from) }))
       else if (!body.debt && 'store' in body.from && 'store' in body.to)
-        moved.push(item({ ...base, label: name(body.from), to: name(body.to) }))
+        moved.push(item({ ...base, label: name(body.from), to: name(body.to), to_store_id: body.to.store }))
     } else if ('convert' in tx && 'store' in tx.convert.from.account && 'store' in tx.convert.to.account) {
       const { from, to } = tx.convert
       moved.push(
         item({
           label: name(from.account),
           to: name(to.account),
+          to_store_id: 'store' in to.account ? to.account.store : undefined,
           qty: from.amount,
           unit: from.asset.symbol,
           got_qty: to.amount,

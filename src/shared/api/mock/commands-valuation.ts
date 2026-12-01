@@ -70,7 +70,7 @@ export const valuationCommands: MockCommands = {
     if (Number(input.unit_price) <= 0) fail('price must be positive')
     const kept = valuations.findIndex((row) => row.asset_key === input.asset_key && row.date === input.date)
     if (kept >= 0) valuations.splice(kept, 1)
-    const row: Valuation = { id: `val-${Date.now()}`, ...input }
+    const row: Valuation = { id: `val-${Date.now()}`, ...input, note: input.note?.trim() || undefined }
     valuations.push(row)
     return resolve(row)
   },

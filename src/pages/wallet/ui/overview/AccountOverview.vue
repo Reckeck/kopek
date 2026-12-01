@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import { BalanceStepsCard, ExpectedAroundCard } from '@/widgets/expected-around'
 import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccount-create'
 import { rentedFigureLabel, takesDepositTerms } from '@/entities/store'
+import { formatDayMonth, formatQuantity } from '@/shared/lib/format'
 import { isGroupOnly } from '@/shared/lib/store-group'
 import { storeIcon } from '@/shared/lib/store-icons'
 import { storeColor } from '@/shared/lib/store-tint'
@@ -62,6 +63,13 @@ const currency = computed(() => reading.value?.currency ?? data.value?.base_curr
 const equivalent = computed(() => (reading.value ? readingEquivalent(reading.value) : null))
 /** A property shows its kind, a car its mileage and service, a home its utilities (Q74, Q75). */
 const property = usePropertyView(store)
+/** A car's hero line (board «Account — Vehicle»): the mileage and the day it was read. */
+const mileageLine = computed(() => {
+  const car = store.value?.property?.car
+  if (car?.mileage_km == null) return t('vehicleCard.noMileage')
+  const km = `${formatQuantity(car.mileage_km, 0)} ${t('car.km')}`
+  return car.mileage_at ? t('vehicleCard.mileageAt', { km, date: formatDayMonth(car.mileage_at) }) : km
+})
 const kind = computed(() => {
   const value = store.value
   if (!value) return ''
@@ -97,9 +105,10 @@ const kind = computed(() => {
           <BusinessBand part="badge" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
         </template>
         <BusinessBand v-if="store.business" part="line" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
+        <p v-if="property.isCar.value" class="text-sm text-muted-foreground" data-vehicle-mileage>{{ mileageLine }}</p>
       </AccountBalance>
       <AccountActions
-        v-if="!isGroupOnly(store) || canAddSub"
+        v-if="!property.isCar.value && (!isGroupOnly(store) || canAddSub)"
         :store-id="store.id"
         :name="store.name"
         :currency="currency"

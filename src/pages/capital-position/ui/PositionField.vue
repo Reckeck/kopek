@@ -5,7 +5,7 @@ const props = defineProps<{ label: string }>()
 
 <template>
   <div class="flex min-h-11 items-center justify-between gap-3 border-b border-border py-2.5 text-sm">
-    <span class="min-w-0 text-muted-foreground">{{ props.label }}</span>
+    <span class="min-w-0 text-muted-foreground"><slot name="label">{{ props.label }}</slot></span>
     <span class="shrink-0 text-right font-medium tabular-nums"><slot /></span>
   </div>
 </template>

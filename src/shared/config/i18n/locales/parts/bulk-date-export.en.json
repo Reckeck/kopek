@@ -1,0 +1,22 @@
+{
+  "bulk.date": "Date",
+  "bulk.export": "Export",
+  "bulk.menu.date": "Change the date",
+  "bulk.menu.export": "Export",
+  "bulk.dateTitle": "Date for {count} operations",
+  "bulk.dateDay": "Day",
+  "bulk.dateHint": "Each operation keeps its own time",
+  "bulk.dateApply": "Move",
+  "bulk.redated.one": "{count} operation moved to another day",
+  "bulk.redated.few": "{count} operations moved to another day",
+  "bulk.redated.many": "{count} operations moved to another day",
+  "bulk.redated.other": "{count} operations moved to another day",
+  "bulk.dateFailed": "Could not change the date",
+  "bulk.exported": "The CSV is saved",
+  "bulk.exportFailed": "Could not export",
+  "whatsNew.bulkDateExport.date": "Picked operations can now move to another day at once and be exported to CSV.",
+  "whatsNew.bulkDateExport.title": "Date and export of picked",
+  "export.withFiles": "Attach the operations’ files",
+  "export.withFilesHint": "a zip archive",
+  "whatsNew.bulkDateExport.zip": "The operations export can attach their files in one zip archive."
+}

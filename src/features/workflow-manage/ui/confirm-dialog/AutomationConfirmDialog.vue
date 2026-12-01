@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
-import { ArrowLeftRight } from 'lucide-vue-next'
+import { ArrowLeftRight, ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { call } from '@/shared/api/ipc'
@@ -16,11 +16,13 @@ import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
+import { useBookAnswer } from '../../model/use-book-answer'
 import { useWorkflowActions } from '../../model/use-workflow-actions'
 
 /**
  * «Записать?» (phone 485343, desktop 1032085): what the rule offers — where the money goes, the day and the sum —
- * with «Да, записать» and «Пропустить». The run books the values it saved, so the sum is shown, not edited.
+ * with «Да, записать» and «Пропустить». «Сумма ›» lets the sum be changed before booking (owner, 01.12): the run books
+ * the typed one; «Отменить» in the toast removes what was booked.
  * «Больше не спрашивать» (an automation only, not a scheme) books it and switches the rule to book by itself.
  * A repeat whose amount differs every time («Меняется») asks the amount here, the estimate filled in (Q62); a question
  * made «задним числом» shows the day it is for, and «да» books on that day.
@@ -50,19 +52,31 @@ const automations = useQuery({ queryKey: ['automations'], queryFn: () => call<Au
 const varies = computed(
   () => props.entry?.kind === 'repeat' && automations.data.value?.find((item) => item.id === props.entry?.source_id)?.amount_mode === 'varies',
 )
+const offered = computed(() => (money.value?.amount ? String(money.value.amount).replace(/^-/, '') : ''))
 const amount = ref('')
+/** «Сумма ›» opened: the sum is a field (a repeat whose amount differs every time always asks it, Q62). */
+const editing = ref(false)
 watch(
   () => props.entry?.wait_id,
-  () => (amount.value = money.value?.amount ? String(money.value.amount).replace(/^-/, '') : ''),
+  () => {
+    amount.value = offered.value
+    editing.value = false
+  },
   { immediate: true },
 )
-const form = useFormValidation(() => ({ amount: varies.value ? positiveAmount(amount.value) : null }), { resetOn: open })
+const asksAmount = computed(() => varies.value || editing.value)
+/** A changed sum is booked as typed; «Больше не спрашивать» books the rule's own, so it waits until the sum is back. */
+const changed = computed(() => asksAmount.value && Number(amount.value) !== Number(offered.value))
+const form = useFormValidation(() => ({ amount: asksAmount.value ? positiveAmount(amount.value) : null }), { resetOn: open })
+const book = useBookAnswer()
+const busy = computed(() => answerWait.isPending.value || book.isPending.value)
 
 function answer(yes: boolean, stopAsking = false) {
   const id = props.entry?.wait_id
   if (!id) return
-  const typed = yes && varies.value && !stopAsking ? { amount: amount.value } : {}
-  answerWait.mutate({ id, yes, stop_asking: stopAsking || undefined, ...typed }, { onSuccess: () => (open.value = false) })
+  const close = { onSuccess: () => (open.value = false) }
+  if (yes && !stopAsking) return book.mutate({ id, amount: varies.value || changed.value ? amount.value : undefined }, close)
+  answerWait.mutate({ id, yes, stop_asking: stopAsking || undefined }, close)
 }
 </script>
 
@@ -78,21 +92,37 @@ function answer(yes: boolean, stopAsking = false) {
         </span>
         <Money v-if="money?.amount" class="shrink-0 text-base" :amount="money.amount" :currency="money.currency ?? undefined" :decimals="0" :at="props.entry?.at" />
       </div>
-      <FormField v-if="varies" for="automation-confirm-amount" :label="t('automations.confirm.amount')" :hint="t('backdate.amountHint')" required :error="form.error('amount')">
+      <FormField
+        v-if="asksAmount"
+        for="automation-confirm-amount"
+        :label="t('automations.confirm.amount')"
+        :hint="varies ? t('backdate.amountHint') : undefined"
+        required
+        :error="form.error('amount')"
+      >
         <AmountInput id="automation-confirm-amount" v-model="amount" data-automation-confirm-input />
       </FormField>
-      <div v-else class="flex items-center justify-between gap-3 pb-3 text-sm">
+      <Button
+        v-else
+        variant="ghost"
+        size="block"
+        class="w-full justify-between gap-3 rounded-none px-0 pb-3 text-sm font-normal"
+        :disabled="!money?.amount"
+        data-automation-confirm-edit
+        @click="editing = true"
+      >
         <span class="text-muted-foreground">{{ t('automations.confirm.amount') }}</span>
-        <span class="font-medium tabular-nums" data-automation-confirm-amount>
+        <span class="flex items-center gap-1 font-medium tabular-nums" data-automation-confirm-amount>
           <Money v-if="money?.amount" :amount="money.amount" :currency="money.currency ?? undefined" :decimals="2" :at="props.entry?.at" />
           <template v-else>—</template>
+          <ChevronRight v-if="money?.amount" class="size-4 text-muted-foreground" />
         </span>
-      </div>
+      </Button>
       <div class="grid grid-cols-2 gap-2 pt-1">
-        <Button class="h-11 text-base" :loading="answerWait.isPending.value" data-automation-yes @click="form.submit(() => answer(true), $event)">
+        <Button class="h-11 text-base" :loading="book.isPending.value" :disabled="busy" data-automation-yes @click="form.submit(() => answer(true), $event)">
           {{ t('automations.confirm.bookYes') }}
         </Button>
-        <Button variant="outline" class="h-11 text-base" :disabled="answerWait.isPending.value" data-automation-skip @click="answer(false)">
+        <Button variant="outline" class="h-11 text-base" :disabled="busy" data-automation-skip @click="answer(false)">
           {{ t('automations.confirm.skipOnce') }}
         </Button>
       </div>
@@ -100,7 +130,7 @@ function answer(yes: boolean, stopAsking = false) {
         v-if="canStopAsking"
         variant="ghost"
         class="h-11 w-full text-base font-medium"
-        :disabled="answerWait.isPending.value"
+        :disabled="busy || changed"
         data-automation-stop-asking
         @click="answer(true, true)"
       >

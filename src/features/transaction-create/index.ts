@@ -38,3 +38,4 @@ export {
   quickSaveOf,
   windowOf,
 } from './lib/quick-expected'
+export { useSortIncome } from './model/use-sort-income'

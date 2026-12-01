@@ -337,6 +337,8 @@ pub static COLLECTIONS: &[Collection] = &[
     // drawings, layout) belongs to the device and never travels.
     Collection {
         flatten: &["exchange", "property", "property.car"],
+        // A car's service log merges per entry (ADR 09): two devices adding services keep both.
+        flatten_by: &[("property.car.service_log", "id")],
         skip: &["exchange.terminal"],
         ..records("stores", ID)
     },

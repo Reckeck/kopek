@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
+import { RevalueDialog } from '@/features/property-revalue'
 import { Money } from '@/entities/currency'
 import { propertyFieldsOf, propertyKindOf } from '@/entities/store'
 import { call } from '@/shared/api/ipc'
@@ -59,6 +60,11 @@ const values = useQuery({
   queryFn: () => call<PropertyValue[]>('property_valuations', { storeId: props.store.id }),
   placeholderData: keepPreviousData,
 })
+/** The valuation history (board «Revalue»): the newest three, each with its «Заметка»; a row opens «Новая оценка». */
+const history = computed(() =>
+  [...(values.data.value?.[0]?.valuations ?? [])].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 3),
+)
+const revalueOpen = ref(false)
 const bought = computed(() => values.data.value?.find((row) => row.purchase?.tx_id)?.purchase ?? null)
 /** A price of 0 is no purchase (Q94): no operation was made, so there is no row. */
 const price = computed(() => (Number(info.value?.purchase_price ?? 0) > 0 ? info.value?.purchase_price : null))
@@ -111,6 +117,18 @@ function openPurchase() {
       </template>
     </SettingsRow>
     <SettingsRow
+      v-for="row in history"
+      :key="row.id"
+      :label="t('revalue.historyRow', { date: formatDate(`${row.date}T12:00`) })"
+      data-property-row="valuation"
+      @click="revalueOpen = true"
+    >
+      <template #value>
+        <Money :amount="row.unit_price" :currency="row.currency" :decimals="0" />
+        <span v-if="row.note" data-valuation-note> · {{ row.note }}</span>
+      </template>
+    </SettingsRow>
+    <SettingsRow
       v-if="kind === 'flat'"
       :label="t('utilities.payDay')"
       :value="info?.utilities_pay_day ? t('utilityTab.day', { day: info.utilities_pay_day }) : none"
@@ -120,6 +138,7 @@ function openPurchase() {
       <SettingsRow :label="t('car.osagoUntil')" :value="date(car?.osago_until)" @click="editing = true" />
       <SettingsRow :label="t('car.kaskoUntil')" :value="date(car?.kasko_until)" @click="editing = true" />
     </template>
+    <RevalueDialog v-model:open="revalueOpen" :store-id="props.store.id" />
     <PropertyDialog v-model:open="editing" :store="props.store" :purchase-tx="bought?.tx_id" />
   </SettingsCard>
 </template>

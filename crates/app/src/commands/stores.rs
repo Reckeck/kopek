@@ -13,7 +13,7 @@ use mwt_planning::envelopes::{EnvelopeDraft, EnvelopeView};
 use mwt_usecases::ipc_contract::{
     CreateStoreInput, FundEnvelopeInput, FundGoalInput, MoveEnvelopeInput, MoveStoreInput,
     UpdateEnvelopeInput, UpdateStoreInput, VehicleMileageInput, VehicleServiceDoneInput,
-    WalletCatalog,
+    VehicleServiceRecordInput, WalletCatalog,
 };
 use mwt_usecases::service::StoreExtras;
 use mwt_usecases::usecases::household::{envelopes, vehicle};
@@ -358,6 +358,70 @@ pub async fn vehicle_service_done(
     })
 }
 
+/// «Записать» of the service sheet (ADR 09): an entry with its price and payment joins the car's log.
+#[tauri::command]
+pub async fn vehicle_service_record(
+    input: VehicleServiceRecordInput,
+    state: State<'_, AppState>,
+) -> Result<Store, IpcError> {
+    let date = chrono::NaiveDate::parse_from_str(&input.date, "%Y-%m-%d")
+        .map_err(|_| IpcError::from(mwt_base::Error::InvalidInput("date".into())))?;
+    let service = mwt_usecases::household::vehicle::NewService {
+        id: uuid::Uuid::new_v4().to_string(),
+        amount: input.amount,
+        currency: input.currency,
+        work: input.work,
+        transaction_id: input.transaction_id,
+        remind: input.remind,
+    };
+    with_vault_mut(&state, |vault| {
+        vehicle::vehicle_service_record(
+            vault,
+            &StoreId::from(input.store_id),
+            date,
+            input.km,
+            service,
+        )
+    })
+}
+
+/// The ОСАГО with its price (ADR 09); `null` clears it.
+#[tauri::command]
+pub async fn vehicle_set_osago(
+    store_id: String,
+    osago: Option<mwt_model::Osago>,
+    state: State<'_, AppState>,
+) -> Result<Store, IpcError> {
+    with_vault_mut(&state, |vault| {
+        vehicle::vehicle_set_osago(vault, &StoreId::from(store_id), osago)
+    })
+}
+
+/// The undo of «Записать» and of the ОСАГО sheet: the car's info as it was.
+#[tauri::command]
+pub async fn vehicle_restore_car(
+    store_id: String,
+    car: mwt_model::CarInfo,
+    state: State<'_, AppState>,
+) -> Result<Store, IpcError> {
+    with_vault_mut(&state, |vault| {
+        vehicle::vehicle_restore_car(vault, &StoreId::from(store_id), car)
+    })
+}
+
+/// What owning the car costs per month and per km, and the month's fuel (ADR 09).
+#[tauri::command]
+pub async fn vehicle_costs(
+    store_id: String,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<mwt_usecases::household::vehicle::CarCosts, IpcError> {
+    let today = Calendar::new(&current_zone(&app)).date_of(now_secs());
+    with_vault(&state, |vault| {
+        vehicle::vehicle_costs(vault, &StoreId::from(store_id), today)
+    })
+}
+
 /// Set or switch off the automatic revaluation of a property.
 #[tauri::command]
 pub async fn property_set_revalue(
@@ -372,4 +436,4 @@ pub async fn property_set_revalue(
     })
 }
 
-ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, undo_store_change, vehicle_update_mileage, vehicle_service_done, property_set_revalue]);
+ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, undo_store_change, vehicle_update_mileage, vehicle_service_done, vehicle_service_record, vehicle_set_osago, vehicle_restore_car, vehicle_costs, property_set_revalue]);

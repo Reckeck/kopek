@@ -94,5 +94,25 @@ export function useTransactionBulk(onDone: () => void) {
     },
   })
 
-  return { remove, categorize, move, link }
+  /** «Изменить дату»: the picked operations to one day, each at its own time; «Отменить» puts the old moments back. */
+  const redate = useMutation({
+    mutationFn: (changes: TxDate[]) => call<TxDate[]>('set_transaction_dates', { changes }),
+    onSuccess: refresh,
+    meta: {
+      error: 'bulk.dateFailed',
+      success: (_data, changes) => counted('bulk.redated', (changes as TxDate[]).length),
+      undo: (data) => call('set_transaction_dates', { changes: data as TxDate[] }),
+    },
+  })
+
+  /** «Экспорт»: the picked operations as CSV through the save dialog; a closed dialog says nothing. */
+  const exportCsv = useMutation({
+    mutationFn: (ids: string[]) => call<string | null>('export_selected_csv', { ids }),
+    meta: {
+      error: 'bulk.exportFailed',
+      success: (saved) => (saved ? { text: t('bulk.exported'), description: String(saved) } : ''),
+    },
+  })
+
+  return { remove, categorize, move, link, redate, exportCsv }
 }

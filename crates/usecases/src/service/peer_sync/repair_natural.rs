@@ -212,6 +212,7 @@ mod tests {
             date: "2026-03-01".into(),
             unit_price: amount(price),
             currency: "usd".into(),
+            note: None,
         };
         crate::usecases::money::valuation::add_valuation(&mut devices[0], input("1000")).unwrap();
         pause();

@@ -162,6 +162,10 @@ pub struct ValuationInput {
     pub date: String,
     pub unit_price: Amount,
     pub currency: String,
+    /// «Заметка» (board «Revalue»); blank is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub note: Option<String>,
 }
 
 fn date_secs(date: &str) -> Option<i64> {
@@ -670,6 +674,7 @@ pub fn plan_revalue_rule(
             date: today.clone(),
             unit_price: (usd * rate).round(2),
             currency: currency.clone(),
+            note: None,
         });
     }
     Ok(starts)

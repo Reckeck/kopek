@@ -8,3 +8,4 @@ export {
   useTaxSummary,
   useUpdateTaxSettings,
 } from './model/use-tax-settings'
+export { nearestDeadline, openDeadlines, paymentTagOf } from './lib/tax-payment'

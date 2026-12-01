@@ -357,6 +357,51 @@ pub struct CarInfo {
     /// Last known mileage, km, and the `YYYY-MM-DD` it was read.
     pub mileage_km: Option<u32>,
     pub mileage_at: Option<String>,
+    /// What was done to the car, oldest first (ADR 09); syncs per entry by `id`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<Vec<ServiceEntry>>"))]
+    pub service_log: Vec<ServiceEntry>,
+    /// The compulsory insurance with its price (ADR 09); `osago_until` mirrors `valid_to`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub osago: Option<Osago>,
+}
+
+/// One line of a car's service log (ADR 09): «ТО-4 · 12 октября · 84 200 км · −18 400 ₽».
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct ServiceEntry {
+    pub id: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    /// The odometer at the service, km; `None` when it was not read.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mileage: Option<u32>,
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub amount: Option<mwt_base::Amount>,
+    /// Currency code of `amount`, lowercase.
+    pub currency: String,
+    /// What was done, free text («ТО-4: масло, фильтры»).
+    pub work: String,
+    /// The payment of the service, linked to the car, when it was paid here.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub transaction_id: Option<String>,
+}
+
+/// The compulsory insurance of a car (ADR 09).
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct Osago {
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub amount: Option<mwt_base::Amount>,
+    pub currency: String,
+    /// `YYYY-MM-DD` it ends.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub valid_to: Option<String>,
 }
 
 impl CarInfo {

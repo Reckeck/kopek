@@ -9,6 +9,7 @@ import { Money } from '@/entities/currency'
 import { drillTo, lastDay } from '@/shared/lib/drill'
 import { formatDayMonth, formatMoney } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
+import { EntityLink } from '@/shared/ui/entity-link'
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
 import { SectionState } from '@/shared/ui/section-state'
@@ -18,7 +19,7 @@ import BudgetCardHeader from '../BudgetCardHeader.vue'
 
 /**
  * «Себе · 35 000 ₽» (board 450765): the month's moves to own wallets, biggest first — where to, the day and the note;
- * a move opens the operations of its day, «Операции ›» every transfer of the month.
+ * a move opens the operations of its day, the wallet's name that wallet, «Операции ›» every transfer of the month.
  */
 const props = defineProps<{ screen: WhereScreen }>()
 const { t } = useI18n()
@@ -61,16 +62,40 @@ const subtitle = (item: WhereItem) => [formatDayMonth(item.at), item.comment].fi
           :actions="actionsOf(item)"
           :sheet="{ title: t('budgetWhere.to', { name: item.to ?? item.label }), description: subtitle(item) }"
         >
-        <RouterLink
-          :to="drillTo({ from: dayOf(item), kinds: ['transfer'] })"
-          class="flex items-center gap-2 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
-          data-where-move
-        >
-          <ListRow class="min-w-0 flex-1" size="large" :icon="ArrowLeftRight" :title="t('budgetWhere.to', { name: item.to ?? item.label })" :subtitle="subtitle(item)">
+        <div class="relative flex items-center gap-2 px-4 pointer-fine:hover:bg-muted/50">
+          <RouterLink
+            :to="drillTo({ from: dayOf(item), kinds: ['transfer'] })"
+            :aria-label="t('budgetWhere.to', { name: item.to ?? item.label })"
+            class="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            data-where-move
+          />
+          <ListRow
+            class="pointer-events-none min-w-0 flex-1"
+            size="large"
+            :icon="ArrowLeftRight"
+            :title="t('budgetWhere.to', { name: item.to ?? item.label })"
+            :subtitle="subtitle(item)"
+          >
+            <template #title>
+              <i18n-t keypath="budgetWhere.to" tag="span">
+                <template #name>
+                  <!-- The receiving wallet opens its page, above the row's see-through link to the day's moves. -->
+                  <EntityLink
+                    v-if="item.to_store_id"
+                    :target="{ kind: 'store', id: item.to_store_id }"
+                    :label="item.to ?? item.label"
+                    plain
+                    :menu="false"
+                    class="pointer-events-auto relative inline text-current"
+                  />
+                  <template v-else>{{ item.to ?? item.label }}</template>
+                </template>
+              </i18n-t>
+            </template>
             <template #value><Money v-if="item.value !== null" :amount="item.value" :currency="currency" :decimals="0" /></template>
           </ListRow>
-          <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
-        </RouterLink>
+          <ChevronRight class="pointer-events-none size-4 shrink-0 text-muted-foreground" />
+        </div>
         </RowMenu>
       </div>
     </SectionState>
