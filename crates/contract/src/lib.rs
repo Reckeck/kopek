@@ -2787,6 +2787,9 @@ pub struct PickedVault {
     pub display_name: String,
     /// The picked document was copied into app storage.
     pub imported: bool,
+    /// The file has a password (read from its header). `false` — the unlock dialog asks for
+    /// none; an unreadable file and a file still to be created count as encrypted.
+    pub encrypted: bool,
 }
 
 /// Keep a copy of the unlocked vault in an external document.

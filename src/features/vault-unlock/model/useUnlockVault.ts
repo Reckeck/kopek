@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
@@ -23,15 +23,31 @@ export function useUnlockVault() {
   const targetPath = ref('')
   /** File name of a vault picked in the dialog (on mobile the path is app storage). */
   const pickedName = ref<string | null>(null)
+  /** The picked file has no password (read from its header); a typed path is unknown, so asks. */
+  const pickedPlain = ref(false)
   /** The vault and its external copy both changed: the user picks one. */
   const conflict = ref(false)
   const path = computed(() => targetPath.value.trim())
+  let probe = 0
+
+  /** A typed path: ask the backend whether the file has a password; any failure keeps the field. */
+  watch(path, async (typed) => {
+    const mine = ++probe
+    if (pathFixed.value || !typed) return
+    try {
+      const encrypted = await vault.fileEncrypted(typed)
+      if (mine === probe && !pathFixed.value) pickedPlain.value = encrypted === false
+    } catch {
+      if (mine === probe) pickedPlain.value = false
+    }
+  })
 
   /** Start over for `fixedPath`, or with an editable path when it is `null`. */
   function reset(fixedPath: string | null) {
     pathFixed.value = fixedPath !== null
     targetPath.value = fixedPath ?? ''
     pickedName.value = null
+    pickedPlain.value = false
     password.value = ''
     error.value = null
     conflict.value = false
@@ -44,6 +60,7 @@ export function useUnlockVault() {
       if (!picked) return
       targetPath.value = picked.path
       pickedName.value = picked.display_name
+      pickedPlain.value = picked.encrypted === false
       error.value = null
       if (picked.imported) void vault.loadRecents()
     } catch (err) {
@@ -94,6 +111,7 @@ export function useUnlockVault() {
     pathFixed,
     targetPath,
     pickedName,
+    pickedPlain,
     conflict,
     path,
     reset,

@@ -325,18 +325,56 @@ pub async fn export_vault_copy(
         .map_err(IpcError::from)
 }
 
+/// Whether the vault file at a typed path has a password (header only); unreadable counts as encrypted.
 #[tauri::command]
-pub async fn pick_vault_file(app: AppHandle, save: bool) -> Result<Option<PickedVault>, IpcError> {
-    crate::platform_fs::pick_vault(&app, save).map_err(IpcError::from)
+pub async fn vault_file_encrypted(input: SelectVaultInput) -> Result<bool, IpcError> {
+    Ok(kopek_crypto::file_is_encrypted(Path::new(&input.path)))
 }
 
-ipc_commands!(vault_recents_commands, VAULT_RECENTS_NAMES, commands::vault_recents: [recent_vaults, forget_recent_vault, restore_recent_vault, relocate_recent_vault, delete_vault_file, export_vault_copy, pick_vault_file]);
+#[tauri::command]
+pub async fn pick_vault_file(app: AppHandle, save: bool) -> Result<Option<PickedVault>, IpcError> {
+    let picked = crate::platform_fs::pick_vault(&app, save).map_err(IpcError::from)?;
+    Ok(picked.map(|picked| with_encryption(picked, save)))
+}
+
+/// A picked file to open reports whether it has a password, so the dialog asks for one only then.
+/// A file to be created (`save`) has no header yet and stays encrypted-by-default.
+fn with_encryption(mut picked: PickedVault, save: bool) -> PickedVault {
+    picked.encrypted = save || kopek_crypto::file_is_encrypted(Path::new(&picked.path));
+    picked
+}
+
+ipc_commands!(vault_recents_commands, VAULT_RECENTS_NAMES, commands::vault_recents: [recent_vaults, forget_recent_vault, restore_recent_vault, relocate_recent_vault, delete_vault_file, export_vault_copy, pick_vault_file, vault_file_encrypted]);
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use kopek_usecases::service::Session;
     use kopek_vault::kernel::session::SaveHook;
+
+    fn picked(path: &Path) -> PickedVault {
+        PickedVault {
+            path: path.display().to_string(),
+            display_name: String::new(),
+            imported: false,
+            encrypted: true,
+        }
+    }
+
+    #[test]
+    fn a_picked_unreadable_file_counts_as_encrypted() {
+        let missing = std::env::temp_dir().join("kopek-no-such-picked.wallet");
+        assert!(with_encryption(picked(&missing), false).encrypted);
+    }
+
+    #[test]
+    fn a_picked_plain_vault_reports_no_password() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("plain.wallet");
+        Session::create_with(path.clone(), None).expect("create plain");
+        assert!(!with_encryption(picked(&path), false).encrypted);
+        assert!(with_encryption(picked(&path), true).encrypted);
+    }
 
     struct NoWake;
 

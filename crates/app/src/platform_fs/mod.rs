@@ -178,7 +178,7 @@ pub fn write_location(app: &AppHandle, location: &VaultLocation, bytes: &[u8]) -
         .open(file_path(location), options)
         .map_err(|err| io_error(location, &err))?;
     file.write_all(bytes)
-        .and_then(|()| file.sync_all())
+        .and_then(|()| kopek_usecases::vault_io::local::sync_tolerant(file.sync_all()))
         .map_err(|err| io_error(location, &err))
 }
 

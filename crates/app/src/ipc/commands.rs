@@ -273,13 +273,13 @@ pub(crate) mod tests {
 
     /// The number of distinct command names the flat list held on the day of the switch: 400.
     /// It is the count of a debug build with the `schema` feature on (the test run, through
-    /// the dev self-dependency); a release build registers 394, since `vault_schema` and the
+    /// the dev self-dependency); a release build registers 395, since `vault_schema` and the
     /// five `dev_*` commands are debug-only.
     ///
     /// The spec's 402 counted `#[tauri::command]` attributes: `get_autostart` and
     /// `set_autostart` each carry one per platform (desktop and mobile twins), so two names
     /// are counted twice.
-    const COMMAND_COUNT: usize = 502;
+    const COMMAND_COUNT: usize = 503;
 
     #[test]
     fn the_command_count_is_unchanged() {

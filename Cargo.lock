@@ -3139,6 +3139,7 @@ dependencies = [
  "kopek-model",
  "rmp-serde",
  "rust_decimal",
+ "rustix",
  "serde",
  "serde_json",
  "sha2 0.11.1",

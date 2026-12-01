@@ -6794,7 +6794,12 @@ path: string, display_name: string,
 /**
  * The picked document was copied into app storage.
  */
-imported: boolean, };
+imported: boolean, 
+/**
+ * The file has a password (read from its header). `false` — the unlock dialog asks for
+ * none; an unreadable file and a file still to be created count as encrypted.
+ */
+encrypted: boolean, };
 
 /**
  * One line of the sidebar's «Pinned» block.

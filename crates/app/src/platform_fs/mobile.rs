@@ -31,6 +31,7 @@ pub fn pick_vault(app: &AppHandle, save: bool) -> Result<Option<PickedVault>> {
         path: local.to_string(),
         display_name: local.display_name(),
         imported: true,
+        encrypted: true,
     }))
 }
 

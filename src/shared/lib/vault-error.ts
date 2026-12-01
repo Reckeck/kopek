@@ -12,6 +12,7 @@ const VAULT_ERROR_KEYS: Record<string, string> = {
   NOT_FOUND: 'auth.missing',
   INCOMPATIBLE_VAULT: 'vault.incompatible',
   VAULT_BUSY: 'auth.vaultBusy',
+  IO: 'auth.ioError',
   VAULT_TOO_HEAVY: 'auth.vaultTooHeavy',
   PIN_RETRY_LATER: 'errors.PIN_RETRY_LATER',
   SYNC_CONFLICT: 'vaultLink.conflictTitle',
