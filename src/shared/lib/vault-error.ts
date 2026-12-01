@@ -31,13 +31,16 @@ function vaultText(err: AppError, t: Translate): string | null {
 }
 
 /**
- * Reads an `AppError` into a translated message.
+ * Reads an `AppError` into a translated message. Here (open, create, unlock, take/merge of the external copy)
+ * `SECURITY_DOWNGRADE_REFUSED` means a weaker external copy; elsewhere `errors.*` words it for the security level.
  *
  * Unknown codes fall through to the backend message: the UI must never show a
  * raw `CODE: message` string when the vault is the thing that failed.
  */
 export function vaultErrorMessage(err: unknown, t: Translate): string {
-  return appErrorMessage(parseError(err), t)
+  const parsed = parseError(err)
+  if (parsed.code === 'SECURITY_DOWNGRADE_REFUSED') return t('vaultLink.downgradeRefused')
+  return appErrorMessage(parsed, t)
 }
 
 /** Same mapping for an already-parsed error. */

@@ -4025,6 +4025,7 @@
   "vaultLink.conflictBody": "Since the last unlock both the vault on this device and its file copy changed. “Keep this vault” overwrites the copy. “Take the copy” replaces this vault and keeps the current one next to it as .bak.",
   "vaultLink.keepLocal": "Keep this vault",
   "vaultLink.keepRemote": "Take the copy from the file",
+  "vaultLink.downgradeRefused": "The external copy is protected more weakly than this vault, so it was not accepted. Create the copy again.",
   "whatsNew.vaultFiles.title": "Vaults on Android and a copy in a file",
   "whatsNew.vaultFiles.androidOpen": "On Android a vault opens from any file: “Open a file from the device” copies it into the app's storage. A new vault is created by name, without a path.",
   "whatsNew.vaultFiles.externalCopy": "Settings → Vault → “Copy in an external file”: after every save the vault is copied to the chosen file, and changes made to the copy on another device are taken in at unlock.",

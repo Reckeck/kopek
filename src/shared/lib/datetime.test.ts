@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { setAppZone } from './app-zone'
 import { dateBoundsError, localDay } from './datetime'
+import { localDate } from './planning'
+import { currentMonth, dayKey, presetRange } from './period/period'
 
 const originalZone = process.env.TZ
 function inZone(zone: string) {
@@ -61,5 +64,32 @@ describe('dateBoundsError', () => {
     expect(dateBoundsError('')).toBeNull()
     expect(dateBoundsError('1969-12-31')).not.toBeNull()
     expect(dateBoundsError('2101-01-01')).not.toBeNull()
+  })
+})
+
+describe('localDay in the app zone', () => {
+  afterEach(() => setAppZone(null))
+
+  const lateUtc = new Date('2026-12-02T23:30:00Z')
+
+  it('is the next day at 23:30 UTC in Asia/Bangkok', () => {
+    setAppZone('Asia/Bangkok')
+    expect(localDay(lateUtc)).toBe('2026-12-03')
+    expect(localDate(lateUtc)).toBe('2026-12-03')
+    expect(dayKey(lateUtc)).toBe('2026-12-03')
+    expect(currentMonth(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01')
+    expect(presetRange('thisMonth', new Date('2026-12-31T23:30:00Z'))).toEqual({ from: '2027-01', to: '2027-01' })
+  })
+
+  it('uses the browser zone when no zone is set', () => {
+    setAppZone(null)
+    const local = new Date(2026, 11, 2, 23, 30)
+    expect(localDay(local)).toBe('2026-12-02')
+    expect(dayKey(local)).toBe('2026-12-02')
+  })
+
+  it('falls back to the browser zone for an unknown zone name', () => {
+    setAppZone('Not/AZone')
+    expect(localDay(new Date(2026, 11, 2, 23, 30))).toBe('2026-12-02')
   })
 })
