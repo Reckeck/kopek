@@ -9590,6 +9590,11 @@ source: string, url: string | null, fetchedAt: string | null, contrastWarning: b
 type ThemeFetchResult = { text: string, contentTypeWarning: boolean, };
 
 /**
+ * A theme file picked in the open dialog: its name and text.
+ */
+type ThemeFilePicked = { fileName: string, text: string, };
+
+/**
  * What the front end sends to save a theme.
  */
 type ThemeSaveInput = { text: string, name: string, mode: string, source: string, url: string | null, fetchedAt: string | null, contrastWarning: boolean, };

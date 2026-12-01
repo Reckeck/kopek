@@ -21,6 +21,7 @@ use kopek_model::Transaction;
 use kopek_model::draft_to_transaction;
 use kopek_model::{Automation, UtilityKind};
 use kopek_money::books::Books;
+use kopek_money::rates::RateBook;
 use kopek_money::worth::FlowClass;
 
 /// A probe of what an automation books on its next run.
@@ -34,6 +35,13 @@ fn paid_loan(probe: &Transaction) -> Option<String> {
         Transaction::Transfer(inner) => inner.to.store_id().map(str::to_string),
         _ => None,
     }
+}
+
+/// One policy for a missing FX rate: the amount is skipped (zero), never
+/// counted as if it were already in the budget currency. The budget DTOs have
+/// no "incomplete" flag to mark it with.
+fn converted_or_skipped(book: &RateBook, amount: Amount, from: &str, to: &str, at: i64) -> Amount {
+    book.convert(amount, from, to, at).unwrap_or(Amount::ZERO)
 }
 
 /// Planned income and mandatory spending of the month containing `date`:
@@ -96,9 +104,8 @@ fn month_plan_with(
             ..
         } = &item.kind
         {
-            fixed += book
-                .convert(*amount, &item.currency, currency, cal.start_of(first))
-                .unwrap_or(Amount::ZERO);
+            fixed +=
+                converted_or_skipped(book, *amount, &item.currency, currency, cal.start_of(first));
         }
     }
     for store in &books.doc().stores {
@@ -113,9 +120,7 @@ fn month_plan_with(
             continue;
         };
         let code = store_currency(books, &store.id);
-        fixed += book
-            .convert(payment, &code, currency, cal.start_of(first))
-            .unwrap_or(payment);
+        fixed += converted_or_skipped(book, payment, &code, currency, cal.start_of(first));
     }
     (income, fixed)
 }
@@ -289,9 +294,8 @@ fn fixed_due_between(
             ..
         } = &item.kind
         {
-            let value = book
-                .convert(*amount, &item.currency, currency, cal.start_of(today))
-                .unwrap_or(Amount::ZERO);
+            let value =
+                converted_or_skipped(book, *amount, &item.currency, currency, cal.start_of(today));
             total += value * amount_of_days(due_in_window(*due_day));
         }
     }
@@ -304,9 +308,7 @@ fn fixed_due_between(
         };
         if let (Some(payment), Some(due_day)) = (terms.monthly_payment, terms.due_day) {
             let code = store_currency(books, &store.id);
-            let value = book
-                .convert(payment, &code, currency, cal.start_of(today))
-                .unwrap_or(payment);
+            let value = converted_or_skipped(book, payment, &code, currency, cal.start_of(today));
             total += value * amount_of_days(due_in_window(due_day));
         }
     }

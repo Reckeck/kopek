@@ -1,5 +1,3 @@
-import { open } from '@tauri-apps/plugin-dialog'
-
 import { call } from '@/shared/api/ipc'
 import { type ValidationResult, validateTheme } from '@/shared/lib/theme/import/validate'
 
@@ -9,15 +7,9 @@ export interface ImportResult {
   validation: ValidationResult
 }
 
-function baseName(path: string): string {
-  return path.split(/[\\/]/).pop() ?? path
-}
-
-/** Opens the `.css` dialog, reads the file through the backend (64 KiB cap) and validates it; `null` when the dialog is closed. */
+/** The backend opens the `.css` dialog itself and reads the file (64 KiB cap); the path never reaches the frontend. `null` when the dialog is closed. */
 export async function importFromFile(): Promise<ImportResult | null> {
-  const path = await open({ multiple: false, directory: false, filters: [{ name: 'CSS', extensions: ['css'] }] })
-  if (typeof path !== 'string') return null
-  const text = await call<string>('theme_import_file', { path })
-  const fileName = baseName(path)
-  return { text, fileName, validation: validateTheme(text, fileName) }
+  const picked = await call<ThemeFilePicked | null>('theme_import_file')
+  if (!picked) return null
+  return { text: picked.text, fileName: picked.fileName, validation: validateTheme(picked.text, picked.fileName) }
 }

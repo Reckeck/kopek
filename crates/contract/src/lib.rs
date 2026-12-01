@@ -2396,6 +2396,15 @@ pub struct ThemeFetchResult {
     pub content_type_warning: bool,
 }
 
+/// A theme file picked in the open dialog: its name and text.
+#[derive(Default, Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeFilePicked {
+    pub file_name: String,
+    pub text: String,
+}
+
 // -- settings ----------------------------------------------------------------
 
 /// Partial update of the **vault-scoped** settings.

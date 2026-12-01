@@ -767,3 +767,42 @@ fn waiting_bills_hold_a_regular_payment_for_this_month_paid_next_month() {
     assert_eq!(plain.waiting_bills, Amount::ZERO);
     assert_eq!(waiting.available, plain.available - amount("620"));
 }
+
+#[test]
+fn a_loan_payment_without_an_fx_rate_is_skipped_not_counted_as_the_budget_currency() {
+    let (_dir, mut vault, _card) = budget_vault();
+    let loan = crate::usecases::money::stores::create_store_with(
+        &mut vault,
+        "Mortgage",
+        StoreKind::Liability,
+        "",
+        "",
+        None,
+        StoreExtras {
+            liability: Some(LiabilityTerms {
+                kind: LiabilityKind::Mortgage,
+                rate: None,
+                limit: None,
+                due_day: Some(5),
+                monthly_payment: Some(amount("400")),
+            }),
+            ..StoreExtras::default()
+        },
+    )
+    .unwrap()
+    .id;
+    vault.doc.holdings.push(kopek_model::Holding {
+        id: "loan-xyz".into(),
+        store_id: loan,
+        asset: AssetRef::fiat("XYZ", "No rate"),
+        quantity: amount("-1000"),
+        avg_cost: None,
+    });
+    let cal = crate::calendar::Calendar::new("UTC");
+    let day = cal.date_of(secs("2026-03-10T12:00:00Z"));
+    let (_, fixed) = crate::planning::daily_budget::month_plan(&vault.books(), &cal, day, "usd");
+    assert_eq!(fixed, Amount::ZERO);
+    let now = secs("2026-03-10T12:00:00Z");
+    let month = daily_budget(&vault.books(), now, "UTC");
+    assert_eq!(month.fixed, Amount::ZERO);
+}

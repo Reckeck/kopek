@@ -12,17 +12,17 @@ const SAMPLE_CSS = ':root {\n  --background: #ffffff;\n  --foreground: #111111;\
 
 const entries: ThemeEntry[] = []
 const texts = new Map<string, string>()
-/** Texts the dialog path or the URL "returns"; anything else answers the sample. */
-const files = new Map<string, string>()
+/** Texts the URL "returns"; anything else answers the sample. */
 const pages = new Map<string, string>()
+let pickedFile: { fileName: string; text: string } | null = { fileName: 'sample.css', text: SAMPLE_CSS }
 let counter = 0
 
 const invalid = (message: string) => Promise.reject({ code: 'INVALID_INPUT', message })
 const byteLength = (text: string) => new TextEncoder().encode(text).length
 
-/** Test hook: what the file dialog path reads. */
-export function setMockThemeFile(path: string, text: string) {
-  files.set(path, text)
+/** Test hook: the file the next dialog "picks"; `null` = the dialog is closed. */
+export function setMockThemeFile(picked: { fileName: string; text: string } | null) {
+  pickedFile = picked
 }
 
 /** Test hook: what the URL serves. */
@@ -34,7 +34,7 @@ export function setMockThemeUrl(url: string, text: string) {
 export function resetMockThemes() {
   entries.length = 0
   texts.clear()
-  files.clear()
+  pickedFile = { fileName: 'sample.css', text: SAMPLE_CSS }
   pages.clear()
   counter = 0
 }
@@ -78,7 +78,11 @@ export const themesCommands: MockCommands = {
     texts.delete(id)
     return resolve(null)
   },
-  theme_import_file: ({ args }) => sized(files.get(String(args?.path)) ?? SAMPLE_CSS),
+  theme_import_file: async () => {
+    if (!pickedFile) return null
+    const text = await sized(pickedFile.text)
+    return { fileName: pickedFile.fileName, text }
+  },
   theme_export_file: ({ args }) => sized(String(args?.text)).then(() => `/mock/${String(args?.fileName)}.css`),
   theme_fetch_url: async ({ args }) => {
     const url = String(args?.url)

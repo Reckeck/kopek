@@ -562,6 +562,7 @@ fn main() {
         kopek_contract::ThemeEntry,
         kopek_contract::ThemeSaveInput,
         kopek_contract::ThemeFetchResult,
+        kopek_contract::ThemeFilePicked,
         kopek_base::calc::CalcMode,
         kopek_base::calc::CalcInput,
         kopek_base::calc::CalcResult,

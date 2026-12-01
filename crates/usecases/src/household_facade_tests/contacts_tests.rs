@@ -511,3 +511,59 @@ fn the_delegates_equal_the_scenarios() {
         by_scenario.doc.debt_terms.len()
     );
 }
+
+#[test]
+fn a_contact_named_by_a_document_template_expected_income_or_crypto_event_is_in_use() {
+    let contact = |id: &str| Contact {
+        id: id.into(),
+        ..Contact::default()
+    };
+    let base = || {
+        let mut doc = crate::model::VaultDoc::default();
+        doc.contacts.push(contact("oleg"));
+        doc
+    };
+    assert!(plan_delete_contact(&base(), "oleg").is_ok());
+
+    let mut doc = base();
+    doc.documents.push(kopek_model::Document {
+        contact_id: "oleg".into(),
+        ..kopek_model::Document::default()
+    });
+    assert!(matches!(
+        plan_delete_contact(&doc, "oleg"),
+        Err(crate::error::Error::ContactInUse)
+    ));
+
+    let mut doc = base();
+    doc.operation_templates.push(
+        serde_json::from_value(serde_json::json!({
+            "id": "tpl", "name": "Rent", "created_at": "2026-01-01T00:00:00Z",
+            "kind": "expense", "contact_id": "oleg"
+        }))
+        .unwrap(),
+    );
+    assert!(plan_delete_contact(&doc, "oleg").is_err());
+
+    let mut doc = base();
+    doc.expected.push(
+        serde_json::from_value(serde_json::json!({
+            "id": "exp", "kind": "transfer", "to_store_id": "card",
+            "from": {"contact": {"contact_id": "oleg", "account_id": null}},
+            "asset": crate::model::store::AssetRef::fiat("USD", "US Dollar"),
+            "amount": "10", "earliest": "2026-03-05", "latest": "2026-03-05",
+            "created_at": "2026-03-01T00:00:00Z"
+        }))
+        .unwrap(),
+    );
+    assert!(plan_delete_contact(&doc, "oleg").is_err());
+
+    let mut doc = base();
+    doc.crypto_overrides.push(
+        serde_json::from_value(serde_json::json!({
+            "id": "ovr", "event_id": "evt", "contact_id": "oleg", "updated_at": "2026-03-01T00:00:00Z"
+        }))
+        .unwrap(),
+    );
+    assert!(plan_delete_contact(&doc, "oleg").is_err());
+}

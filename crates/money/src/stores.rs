@@ -297,8 +297,32 @@ pub fn plan_archive(doc: &VaultDoc, id: &str, archived: bool) -> Result<Vec<Stri
     Ok(affected)
 }
 
+/// What a delete drops with the wallet: its holdings, its exchange keys (the
+/// device file follows the index on the next save), the import targets that
+/// pointed at it and its place in the emergency fund.
+pub fn forget_deleted_store(doc: &mut VaultDoc, id: &str) {
+    doc.holdings.retain(|holding| holding.store_id != id);
+    doc.exchanges.bybit.retain(|keys| keys.store_id != id);
+    crate::store_change::forget_import_target(doc, id);
+    doc.emergency_fund.scope.store_ids.retain(|kept| kept != id);
+}
+
+/// Is `id` still named somewhere once the delete's own cleaning is done? The
+/// reach is the one merging accounts re-points (`store_change::replace_id`).
+fn still_referenced(doc: &VaultDoc, id: &str) -> Result<bool> {
+    let mut rest = doc.clone();
+    forget_deleted_store(&mut rest, id);
+    rest.stores.retain(|store| store.id != id);
+    let mut value = serde_json::to_value(&rest).map_err(|err| Error::Serialize(err.to_string()))?;
+    if let Some(map) = value.as_object_mut() {
+        map.remove("sync");
+    }
+    Ok(crate::store_change::mentions_id(&value, id))
+}
+
 /// A wallet can go only when nothing refers to it: not the cash wallet, no
-/// operation, no sub-account.
+/// operation, no sub-account, no template, expected income, utility, import
+/// route and so on (whatever merging would re-point).
 pub fn check_deletable(doc: &VaultDoc, id: &str) -> Result<()> {
     let store = find_store(doc, id);
     if store.is_some_and(|store| store.kind == StoreKind::Cash && store.parent_id.is_none()) {
@@ -314,9 +338,15 @@ pub fn check_deletable(doc: &VaultDoc, id: &str) -> Result<()> {
             "store has sub-accounts; move or delete them first".into(),
         ));
     }
-    store
-        .map(|_| ())
-        .ok_or_else(|| Error::Missing("store".into()))
+    if store.is_none() {
+        return Err(Error::Missing("store".into()));
+    }
+    if still_referenced(doc, id)? {
+        return Err(Error::InvalidInput(
+            "store is still used by other records; clear them or merge instead".into(),
+        ));
+    }
+    Ok(())
 }
 
 /// The binding an edit sets, if any: only a sub-account has one, and

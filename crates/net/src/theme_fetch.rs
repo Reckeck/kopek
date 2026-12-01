@@ -6,13 +6,14 @@
 //! whole exchange has a 10 s deadline and the body is cut off at 64 KiB while it
 //! streams. No cookies, no credentials, no proxy, one fixed `User-Agent`, TLS
 //! verification on. Errors never carry the URL: it can hold a token in its query.
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 
 use kopek_base::{Error, Result};
 use reqwest::header::{ACCEPT, CONTENT_TYPE, LOCATION};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Url};
+
+use crate::host_guard::pinned_client;
 
 /// The largest body that is read.
 const BODY_CAP: usize = 64 * 1024;
@@ -150,100 +151,10 @@ async fn client_for(url: &Url, limits: &Limits) -> Result<Client> {
         .no_proxy()
         .user_agent(USER_AGENT)
         .referer(false);
-    let build = |builder: reqwest::ClientBuilder| {
-        builder.build().map_err(|_| network("client setup failed"))
-    };
     if limits.is_trusted(url) {
-        return build(builder);
+        return builder.build().map_err(|_| network("client setup failed"));
     }
-    if url.scheme() != "https" {
-        return Err(refused("only https is fetched"));
-    }
-    if !url.username().is_empty() || url.password().is_some() {
-        return Err(refused("credentials in the URL"));
-    }
-    let port = url.port_or_known_default().unwrap_or(443);
-    let Some(host) = url.host_str() else {
-        return Err(refused("no host"));
-    };
-    // An address literal is judged as it is; `[::1]` comes with its brackets.
-    if let Ok(ip) = host.trim_matches(['[', ']']).parse::<IpAddr>() {
-        check_ip(ip)?;
-        return build(builder);
-    }
-    let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host, port))
-        .await
-        .map_err(|_| network("host not found"))?
-        .collect();
-    if addrs.is_empty() {
-        return Err(network("host not found"));
-    }
-    for addr in &addrs {
-        check_ip(addr.ip())?;
-    }
-    build(builder.resolve_to_addrs(host, &addrs))
-}
-
-fn check_ip(ip: IpAddr) -> Result<()> {
-    if is_internal(ip) {
-        Err(refused("a local or private address"))
-    } else {
-        Ok(())
-    }
-}
-
-/// Loopback, private, link-local, shared (CGNAT), unspecified, multicast and the
-/// IPv6 unique-local range; an IPv4-mapped IPv6 address is judged as its IPv4.
-fn is_internal(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v4) => is_internal_v4(v4),
-        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
-            Some(v4) => is_internal_v4(v4),
-            None => is_internal_v6(v6),
-        },
-    }
-}
-
-fn is_internal_v4(ip: Ipv4Addr) -> bool {
-    let octets = ip.octets();
-    ip.is_loopback()
-        || ip.is_private()
-        || ip.is_link_local()
-        || ip.is_unspecified()
-        || ip.is_broadcast()
-        || ip.is_multicast()
-        || (octets[0] == 100 && (64..128).contains(&octets[1]))
-}
-
-fn is_internal_v6(ip: Ipv6Addr) -> bool {
-    let first = ip.segments()[0];
-    ip.is_loopback()
-        || ip.is_unspecified()
-        || ip.is_multicast()
-        || first & 0xfe00 == 0xfc00
-        || first & 0xffc0 == 0xfe80
-        || first & 0xffc0 == 0xfec0
-        || embedded_v4(ip).is_some_and(is_internal_v4)
-}
-
-/// The IPv4 address a transition format carries: NAT64 (64:ff9b::/96),
-/// IPv4-compatible (::/96) and 6to4 (2002::/16). The local-use NAT64 prefix
-/// (64:ff9b:1::/48) is never public, so it yields an internal address.
-fn embedded_v4(ip: Ipv6Addr) -> Option<Ipv4Addr> {
-    let seg = ip.segments();
-    let join = |upper: u16, lower: u16| {
-        let [first, second] = upper.to_be_bytes();
-        let [third, fourth] = lower.to_be_bytes();
-        Ipv4Addr::new(first, second, third, fourth)
-    };
-    match seg {
-        [0x64, 0xff9b, 0, 0, 0, 0, high, tail] | [0, 0, 0, 0, 0, 0, high, tail] => {
-            Some(join(high, tail))
-        }
-        [0x64, 0xff9b, 1, ..] => Some(Ipv4Addr::LOCALHOST),
-        [0x2002, high, tail, ..] => Some(join(high, tail)),
-        _ => None,
-    }
+    pinned_client(builder, url, false).await
 }
 
 #[cfg(test)]
@@ -364,32 +275,6 @@ mod tests {
         ] {
             let err = fetch(url, &Limits::PRODUCTION).await.unwrap_err();
             assert!(matches!(err, Error::InvalidInput(_)), "{url}: {err}");
-        }
-    }
-
-    #[test]
-    fn embedded_ipv4_and_site_local_addresses_are_internal() {
-        for ip in [
-            "64:ff9b::a00:1",
-            "::10.0.0.1",
-            "2002:a00:1::",
-            "fec0::1",
-            "64:ff9b:1::1",
-        ] {
-            assert!(is_internal(ip.parse().unwrap()), "{ip}");
-        }
-    }
-
-    #[test]
-    fn public_addresses_pass_the_address_check() {
-        for ip in [
-            "1.1.1.1",
-            "93.184.216.34",
-            "2606:4700::1111",
-            "64:ff9b::808:808",
-            "2002:808:808::",
-        ] {
-            assert!(!is_internal(ip.parse().unwrap()), "{ip}");
         }
     }
 

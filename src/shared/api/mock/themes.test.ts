@@ -51,10 +51,12 @@ describe('themes mock', () => {
   })
 
   it('import-file reads the hooked text and enforces the cap', async () => {
-    setMockThemeFile('/a.css', 'x')
-    expect(await run('theme_import_file', { path: '/a.css' })).toBe('x')
-    setMockThemeFile('/big.css', 'a'.repeat(MOCK_MAX_THEME_BYTES + 1))
-    await expect(run('theme_import_file', { path: '/big.css' })).rejects.toBeDefined()
+    setMockThemeFile({ fileName: 'a.css', text: 'x' })
+    expect(await run('theme_import_file')).toEqual({ fileName: 'a.css', text: 'x' })
+    setMockThemeFile({ fileName: 'big.css', text: 'a'.repeat(MOCK_MAX_THEME_BYTES + 1) })
+    await expect(run('theme_import_file')).rejects.toBeDefined()
+    setMockThemeFile(null)
+    expect(await run('theme_import_file')).toBeNull()
   })
 
   it('export-file answers a path and enforces the cap', async () => {
