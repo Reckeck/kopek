@@ -1,5 +1,7 @@
 /** Shared wording and keys for planning: schedules, rejections, query keys. */
 
+import { zonedDay } from './app-zone'
+
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
 /** Query keys a planning write makes stale. */
@@ -88,10 +90,9 @@ export function rejectText(reason: RejectReason, t: Translate, storeName: (id: s
   return reason.invalid.message
 }
 
-/** `YYYY-MM-DD` of a local `Date`. */
+/** `YYYY-MM-DD` of a `Date` in the zone the core uses. */
 export function localDate(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  return zonedDay(date)
 }
 
 /** A meter reading's date (`YYYY-MM-DD`) as the month and day it is stored under. */

@@ -31,7 +31,7 @@ const form = usePurchaseForm(open, props.data, toRef(props, 'itemId'))
 const tree = useStoreTree(open)
 const wallets = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
 const buyers = computed(() => form.people.value.map((person) => ({ value: person, label: props.data.nameOf(person) })))
-const save = usePurchaseSave(() => props.data.view.value, () => (open.value = false))
+const save = usePurchaseSave(() => props.data.view.value, () => (open.value = false), open)
 
 const itemDraft = (item: EventItem): SharedItemDraft => ({
   title: item.title,

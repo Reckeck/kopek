@@ -2,6 +2,7 @@
 
 import { i18n } from '@/shared/config/i18n'
 
+import { zonedDay } from './app-zone'
 import { formatDate } from './format'
 import { isDateWithinBounds, MAX_DATE_YEAR, MIN_DATE_YEAR } from './limits'
 
@@ -12,10 +13,9 @@ export function toIsoTimestamp(local: string): string | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString()
 }
 
-/** `YYYY-MM-DD` of the user's own calendar day (not the UTC one): what "today" means to them. */
+/** `YYYY-MM-DD` of the user's own calendar day (not the UTC one) in the zone the core uses: what "today" means to them. */
 export function localDay(moment: Date = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`
+  return zonedDay(moment)
 }
 
 /**

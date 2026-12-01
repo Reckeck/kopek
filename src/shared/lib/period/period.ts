@@ -1,5 +1,7 @@
 /** Periods of whole months (`YYYY-MM`): quick presets, stepping, the month grid. */
 
+import { zonedDay, zonedParts } from '../app-zone'
+
 export type PeriodPreset = 'thisMonth' | 'lastMonth' | 'last3' | 'last6' | 'last12' | 'thisYear' | 'all'
 
 /** The quick periods, in the picker's order. */
@@ -21,12 +23,13 @@ export function monthKey(year: number, month: number): string {
 }
 
 export function currentMonth(now = new Date()): string {
-  return monthKey(now.getFullYear(), now.getMonth())
+  const { year, month } = zonedParts(now)
+  return monthKey(year, month)
 }
 
-/** The local day of `date` as `YYYY-MM-DD`, the form dates take in DTOs. */
+/** The day of `date` in the zone the core uses, as `YYYY-MM-DD`, the form dates take in DTOs. */
 export function dayKey(date = new Date()): string {
-  return `${currentMonth(date)}-${String(date.getDate()).padStart(2, '0')}`
+  return zonedDay(date)
 }
 
 /** `key` moved by `delta` months. */
@@ -43,8 +46,7 @@ export function monthsIn(range: MonthRange): number {
 }
 
 export function presetRange(preset: PeriodPreset, now = new Date()): MonthRange {
-  const year = now.getFullYear()
-  const month = now.getMonth()
+  const { year, month } = zonedParts(now)
   const to = monthKey(year, month)
   switch (preset) {
     case 'thisMonth':

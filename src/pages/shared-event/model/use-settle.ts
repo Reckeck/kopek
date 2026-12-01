@@ -22,9 +22,9 @@ export function useSettle(onDone: () => void) {
   const sync = useEventSync()
   return useMutation({
     mutationFn: (change: SettleChange) => call<SharedEventView>('settle_shared', { input: change.input }),
-    onSuccess: () => {
-      sync()
-      onDone()
+    onSuccess: onDone,
+    onSettled: () => {
+      void sync()
     },
     meta: {
       error: 'eventScreen.settle.failed',
@@ -64,13 +64,18 @@ export interface CloseChange {
 export function useCloseEvent(onDone: () => void) {
   const { t } = useI18n()
   const sync = useEventSync()
+  /** Remainders of the event already written off / moved by a failed try: a retry skips them. */
+  let settled = { eventId: '', participants: new Set<string>() }
   return useMutation({
     mutationFn: async (change: CloseChange) => {
+      if (settled.eventId !== change.eventId) settled = { eventId: change.eventId, participants: new Set() }
       for (const rest of change.remainder) {
+        if (settled.participants.has(rest.participant)) continue
         const command = rest.kind === 'write_off' ? 'write_off_shared' : 'reassign_shared'
         await call(command, {
           input: { event_id: change.eventId, participant_id: rest.participant, amount: null, to: [] },
         })
+        settled.participants.add(rest.participant)
       }
       for (const term of change.due) {
         await call('set_shared_due', {
@@ -80,8 +85,11 @@ export function useCloseEvent(onDone: () => void) {
       return call('archive_shared_event', { input: { id: change.eventId, archived: true } })
     },
     onSuccess: () => {
-      sync()
+      settled = { eventId: '', participants: new Set() }
       onDone()
+    },
+    onSettled: () => {
+      void sync()
     },
     meta: {
       error: 'eventScreen.close.failed',

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 import { call } from '@/shared/api/ipc'
+import { setAppZone } from '@/shared/lib/app-zone'
 
 /**
  * All settings, from two different places.
@@ -83,8 +84,14 @@ export const useSettingsStore = defineStore('settings', {
   },
 
   actions: {
+    /** The app settings as the backend holds them; the day helpers follow their time zone. */
+    takeApp(app: AppSettings) {
+      this.app = app
+      setAppZone(app.timezone)
+    },
+
     async loadApp() {
-      this.app = await call<AppSettings>('get_app_settings')
+      this.takeApp(await call<AppSettings>('get_app_settings'))
       this.appLoaded = true
     },
 
@@ -135,39 +142,41 @@ export const useSettingsStore = defineStore('settings', {
 
     /** Persist a partial update and keep the store in step with the backend. */
     async updateApp(patch: Partial<UpdateAppSettingsInput>) {
-      this.app = await call<AppSettings>('update_app_settings', {
-        input: {
-          theme: patch.theme ?? null,
-          // A field left out is untouched; an empty string clears it back to Default.
-          theme_id: patch.theme_id ?? null,
-          theme_light_id: patch.theme_light_id ?? null,
-          theme_dark_id: patch.theme_dark_id ?? null,
-          locale: patch.locale ?? null,
-          base_currency: patch.base_currency ?? null,
-          base_currency_chosen: patch.base_currency_chosen ?? null,
-          favorite_currencies: patch.favorite_currencies ?? null,
-          timezone: patch.timezone ?? null,
-          inflation: null,
-          enrichment_opt_in: patch.enrichment_opt_in ?? null,
-          completed_tours: patch.completed_tours ?? null,
-          seen_whats_new: patch.seen_whats_new ?? null,
-          device_name: patch.device_name ?? null,
-          sync: patch.sync ?? null,
-          minimize_to_tray: patch.minimize_to_tray ?? null,
-          fx_refresh_interval_sec: patch.fx_refresh_interval_sec ?? null,
-          display_decimals: patch.display_decimals ?? null,
-          dashboard_today_collapsed: patch.dashboard_today_collapsed ?? null,
-          tour_offers: patch.tour_offers ?? null,
-          declined_tours: patch.declined_tours ?? null,
-          auto_update: patch.auto_update ?? null,
-          last_update_check: patch.last_update_check ?? null,
-        } satisfies UpdateAppSettingsInput,
-      })
+      this.takeApp(
+        await call<AppSettings>('update_app_settings', {
+          input: {
+            theme: patch.theme ?? null,
+            // A field left out is untouched; an empty string clears it back to Default.
+            theme_id: patch.theme_id ?? null,
+            theme_light_id: patch.theme_light_id ?? null,
+            theme_dark_id: patch.theme_dark_id ?? null,
+            locale: patch.locale ?? null,
+            base_currency: patch.base_currency ?? null,
+            base_currency_chosen: patch.base_currency_chosen ?? null,
+            favorite_currencies: patch.favorite_currencies ?? null,
+            timezone: patch.timezone ?? null,
+            inflation: null,
+            enrichment_opt_in: patch.enrichment_opt_in ?? null,
+            completed_tours: patch.completed_tours ?? null,
+            seen_whats_new: patch.seen_whats_new ?? null,
+            device_name: patch.device_name ?? null,
+            sync: patch.sync ?? null,
+            minimize_to_tray: patch.minimize_to_tray ?? null,
+            fx_refresh_interval_sec: patch.fx_refresh_interval_sec ?? null,
+            display_decimals: patch.display_decimals ?? null,
+            dashboard_today_collapsed: patch.dashboard_today_collapsed ?? null,
+            tour_offers: patch.tour_offers ?? null,
+            declined_tours: patch.declined_tours ?? null,
+            auto_update: patch.auto_update ?? null,
+            last_update_check: patch.last_update_check ?? null,
+          } satisfies UpdateAppSettingsInput,
+        }),
+      )
     },
 
     /** Register the global `+ Operation` key; `null` turns it off. Rejects with `SHORTCUT_FAILED`. */
     async setQuickAddShortcut(shortcut: string | null) {
-      this.app = await call<AppSettings>('set_quick_add_shortcut', { shortcut })
+      this.takeApp(await call<AppSettings>('set_quick_add_shortcut', { shortcut }))
     },
 
     async updateVault(patch: Partial<Settings>) {

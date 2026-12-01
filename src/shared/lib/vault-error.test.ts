@@ -34,6 +34,17 @@ describe('vaultErrorMessage', () => {
   })
 })
 
+describe('external copy downgrade', () => {
+  const translate = (key: string) => i18n.global.t(key)
+
+  it('words a refused weaker external copy on the open path', () => {
+    const text = vaultErrorMessage("SECURITY_DOWNGRADE_REFUSED: this would lower the vault's protection", translate)
+    expect(text).toBe(i18n.global.t('vaultLink.downgradeRefused'))
+    expect(text).not.toContain('vaultLink.')
+    expect(text).not.toContain('lower the vault')
+  })
+})
+
 describe('LegacyVault refusal', () => {
   const translate = (key: string) => i18n.global.t(key)
   const message =
