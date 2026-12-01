@@ -2349,6 +2349,53 @@ mod wire_tests {
 
 pub use kopek_base::calc::{CalcInput, CalcResult};
 
+// -- themes ------------------------------------------------------------------
+
+/// A theme as the index keeps it.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeEntry {
+    pub id: String,
+    pub name: String,
+    /// `light` or `dark`.
+    pub mode: String,
+    /// `file`, `url` or `editor`.
+    pub source: String,
+    #[serde(default)]
+    pub url: Option<String>,
+    #[serde(default)]
+    pub fetched_at: Option<String>,
+    #[serde(default)]
+    pub contrast_warning: bool,
+}
+
+/// What the front end sends to save a theme.
+#[derive(Default, Debug, Clone, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeSaveInput {
+    pub text: String,
+    pub name: String,
+    pub mode: String,
+    pub source: String,
+    #[serde(default)]
+    pub url: Option<String>,
+    #[serde(default)]
+    pub fetched_at: Option<String>,
+    #[serde(default)]
+    pub contrast_warning: bool,
+}
+
+/// A fetched theme: the text and whether the server named another type.
+#[derive(Default, Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeFetchResult {
+    pub text: String,
+    pub content_type_warning: bool,
+}
+
 // -- settings ----------------------------------------------------------------
 
 /// Partial update of the **vault-scoped** settings.

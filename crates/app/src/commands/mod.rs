@@ -29,6 +29,7 @@ pub mod stores;
 pub mod sync;
 pub mod taxes;
 pub mod templates;
+pub mod themes;
 pub mod transactions;
 pub mod transactions_bulk;
 pub mod transfer;

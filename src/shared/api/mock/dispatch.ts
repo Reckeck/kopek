@@ -28,6 +28,7 @@ import { sharedMoneyCommands } from './commands-shared-money'
 import { sharedSettleCommands } from './commands-shared-settle'
 import { ratesCommands } from './commands-rates'
 import { updatesCommands } from './commands-updates'
+import { themesCommands } from './themes'
 import { sourcesCommands } from './commands-sources'
 import { storeTreeCommands } from './commands-store-tree'
 import { groupOnlyCommands } from './commands-group-only'
@@ -87,6 +88,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...sharedMoneyCommands,
   ...ratesCommands,
   ...updatesCommands,
+  ...themesCommands,
   ...sourcesCommands,
   ...exchangeAccountsCommands,
   ...devReportCommands,

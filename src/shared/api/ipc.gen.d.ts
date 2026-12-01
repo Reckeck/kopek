@@ -9567,6 +9567,29 @@ blockscout_key?: string, };
 type Theme = "auto" | "light" | "dark";
 
 /**
+ * A theme as the index keeps it.
+ */
+type ThemeEntry = { id: string, name: string, 
+/**
+ * `light` or `dark`.
+ */
+mode: string, 
+/**
+ * `file`, `url` or `editor`.
+ */
+source: string, url: string | null, fetchedAt: string | null, contrastWarning: boolean, };
+
+/**
+ * A fetched theme: the text and whether the server named another type.
+ */
+type ThemeFetchResult = { text: string, contentTypeWarning: boolean, };
+
+/**
+ * What the front end sends to save a theme.
+ */
+type ThemeSaveInput = { text: string, name: string, mode: string, source: string, url: string | null, fetchedAt: string | null, contrastWarning: boolean, };
+
+/**
  * Whether a contribution arrives before the month's interest or after it.
  */
 type Timing = "start" | "end";

@@ -4,7 +4,7 @@ import { call } from '@/shared/api/ipc'
 import { usePlatform } from '@/shared/lib/platform'
 import { applyTheme } from '@/shared/lib/theme/apply'
 import { toHex } from '@/shared/lib/theme/contrast'
-import { builtinThemes, getTheme } from '@/shared/lib/theme/registry'
+import { builtinThemes, getTheme, isBuiltinTheme } from '@/shared/lib/theme/registry'
 import type { Theme, ThemeMode } from '@/shared/lib/theme/types'
 import { useSettingsStore } from '@/shared/store/settings'
 
@@ -24,6 +24,9 @@ export const THEME_STORAGE_KEY = 'trade-app:theme'
 export const THEME_ID_STORAGE_KEY = 'trade-app:theme-id'
 export const THEME_LIGHT_ID_STORAGE_KEY = 'trade-app:theme-light-id'
 export const THEME_DARK_ID_STORAGE_KEY = 'trade-app:theme-dark-id'
+/** Canvas and text colour of a custom theme as validated `#rrggbb`, for the pre-paint script (TP4, CF3). */
+export const THEME_BACKGROUND_STORAGE_KEY = 'trade-app:theme-background'
+export const THEME_FOREGROUND_STORAGE_KEY = 'trade-app:theme-foreground'
 
 function defaultTheme(mode: ThemeMode): Theme {
   const found = builtinThemes.find((theme) => theme.id === `default-${mode}`)
@@ -60,6 +63,22 @@ function paintWindow(theme: Theme) {
     call('set_window_background', { rgb: toHex(theme.tokens['--background']) }).catch(() => undefined)
   } catch {
     // A colour the parser does not know keeps the previous window background.
+  }
+}
+
+/** A custom theme mirrors its own colours; a built-in one is in the pre-paint table, so nothing is kept. */
+function mirrorColours(theme: Theme) {
+  if (isBuiltinTheme(theme.id)) {
+    mirror(THEME_BACKGROUND_STORAGE_KEY, null)
+    mirror(THEME_FOREGROUND_STORAGE_KEY, null)
+    return
+  }
+  try {
+    mirror(THEME_BACKGROUND_STORAGE_KEY, toHex(theme.tokens['--background']))
+    mirror(THEME_FOREGROUND_STORAGE_KEY, toHex(theme.tokens['--foreground']))
+  } catch {
+    mirror(THEME_BACKGROUND_STORAGE_KEY, null)
+    mirror(THEME_FOREGROUND_STORAGE_KEY, null)
   }
 }
 
@@ -108,6 +127,7 @@ export function useTheme() {
       mirror(THEME_ID_STORAGE_KEY, choice.value.themeId)
       mirror(THEME_LIGHT_ID_STORAGE_KEY, choice.value.themeLightId)
       mirror(THEME_DARK_ID_STORAGE_KEY, choice.value.themeDarkId)
+      mirrorColours(theme.value)
     }
   }
 
