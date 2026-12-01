@@ -71,6 +71,13 @@ export const OVERLAYS = [
     open: [{ eval: PINIA('vault', 'status = { ...store.status, sandbox: true }') }, { click: '[data-sandbox-reset]' }],
     layer: overlay('sandbox-reset'), cleanup: PINIA('vault', 'status = { ...store.status, sandbox: false }'),
   },
+  // A shared event: «Изменить» by the shares opens the people and totals; dropping a person asks first.
+  { id: 'event-people', route: '/money/together/{event:seed}?tab=balances', phone: true, open: [{ click: '[data-event-people-open]' }], layer: overlay('event-people') },
+  {
+    id: 'event-person-remove', route: '/money/together/{event:seed}?tab=balances', phone: true,
+    open: [{ click: '[data-event-people-open]', wait: 400 }, { click: '[data-event-person="anya"] button' }],
+    layer: overlay('event-person-remove'),
+  },
   // 3.2 Unlock screen (T41). vault-receive and app-settings-unlock return with T42.
   { id: 'vault-create', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-unlock-other]', wait: 400 }, { click: '[data-unlock-sheet-create]' }], layer: overlay('vault-create') },
   { id: 'vault-unlock', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-unlock-other]', wait: 400 }, { click: '[data-recents-other]' }], layer: overlay('vault-unlock') },

@@ -25,7 +25,7 @@ import EventTransfers from './EventTransfers.vue'
  */
 const tab = defineModel<EventTab>('tab', { required: true })
 const props = defineProps<{ data: SharedEventData }>()
-const emit = defineEmits<{ add: []; open: [itemId: string]; buy: [itemId: string]; pay: [row: TransferRow]; settle: []; share: []; plan: [] }>()
+const emit = defineEmits<{ add: []; open: [itemId: string]; buy: [itemId: string]; pay: [row: TransferRow]; settle: []; share: []; plan: []; people: [] }>()
 const { t } = useI18n()
 const isPhone = useIsPhone()
 
@@ -47,7 +47,7 @@ const COLUMN = 'grid min-w-0 content-start gap-4 md:gap-6'
     <template v-else-if="tab === 'balances'">
       <EventOwed :data="props.data" />
       <EventTransfers :data="props.data" @pay="emit('pay', $event)" />
-      <EventShares :data="props.data" />
+      <EventShares :data="props.data" @edit="emit('people')" />
     </template>
     <template v-else>
       <EventPlan :data="props.data" @buy="emit('buy', $event)" @open="emit('open', $event)" @add="emit('plan')" />
@@ -74,7 +74,7 @@ const COLUMN = 'grid min-w-0 content-start gap-4 md:gap-6'
     </template>
     <template v-else-if="tab === 'balances'">
       <EventTransfers :data="props.data" @pay="emit('pay', $event)" />
-      <EventShares :data="props.data" />
+      <EventShares :data="props.data" @edit="emit('people')" />
     </template>
     <template v-else>
       <EventPlan :data="props.data" @buy="emit('buy', $event)" @open="emit('open', $event)" @add="emit('plan')" />

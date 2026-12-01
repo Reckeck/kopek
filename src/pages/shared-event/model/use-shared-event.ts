@@ -20,13 +20,15 @@ import {
 /** Everything under it is refreshed by any change to an event: the list, the event, the contact blocks. */
 export const SHARED_EVENTS_KEY = ['shared-events']
 
-/** What a change to an event touches beyond it: the debts with people, the operations, the wallets. */
+/** What a change to an event touches beyond it: the debts with people, the operations, the wallets; resolves once they are fresh. */
 export function useEventSync() {
   const queryClient = useQueryClient()
-  return () => {
-    for (const queryKey of [SHARED_EVENTS_KEY, ['contacts'], ['transactions'], STORE_TREE_QUERY_KEY])
-      void queryClient.invalidateQueries({ queryKey })
-  }
+  return () =>
+    Promise.all(
+      [SHARED_EVENTS_KEY, ['contacts'], ['transactions'], STORE_TREE_QUERY_KEY].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
+    )
 }
 
 /**

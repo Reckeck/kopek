@@ -216,6 +216,7 @@ export const TOURS: Record<string, TourStep[]> = {
   'money-together-event': [
     { target: 'event-hero', key: 'eventScreen.hero', side: 'bottom' },
     { target: 'event-tabs', key: 'eventScreen.tabs', side: 'bottom' },
+    { target: 'event-people-edit', key: 'eventScreen.people', side: 'bottom' },
   ],
   'money-together': [
     { target: 'events-new', key: 'eventScreen.newEvent', side: 'bottom' },
