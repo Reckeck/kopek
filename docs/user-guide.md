@@ -1,424 +1,435 @@
 # User guide
 
-How to use Kopek. Sections are added together with features.
+How to use Kopek. The wording of the buttons follows the app; the short "What's new" texts in the app
+(Settings › About › What's new) describe each change in detail. Sections are added together with features.
 
-## Wallets and sub-accounts
+## Getting around
 
-Wallets in the sidebar are grouped by type: **Cash · Banks · Crypto · Exchanges ·
-Property · Loans**. Empty groups are hidden; a group shows its total and a "+" for a new
-wallet of that type. A right click on a wallet gives quick actions: transaction,
-sub-account, settings, automations, archive.
+- **The sidebar** has six sections: **Home**, **Operations**, **Budget**, **People**, **Capital** and
+  **Automations**. At the bottom are **Settings** and **Lock**. On a phone the first five sections are a
+  bottom bar and Automations are in the profile menu.
+- **New transaction** (the button at the top of the sidebar, a "+" on a phone) opens the quick add form from any
+  screen. In **Settings › Device › Keys** you can set a shortcut that opens it even from another program (off by
+  default; on Hyprland and other tiling managers you add a line to the compositor config, the app shows the ready
+  line).
+- **Search and commands: Ctrl+K.** It finds operations, accounts, people, categories and pages, and runs commands.
+  The "Help" command (or the **?** key) explains how to search and lists every shortcut.
+- **Reading column and panel.** A screen is one column. A click on a row opens its details (an operation, a goal, a
+  person) in a panel next to the column, on a phone in a sheet over it. Names inside the details are links, and a
+  right click (on a phone the "⋯" button) on a row, an account or a person opens its quick actions.
+- **The profile menu** (the round button at the top right) holds the vault: its name and protection level, **Lock**,
+  **Categories**, **Recurring and automations**, **Planned**, **Sync and devices**, **Save a backup**, **Tools**
+  and **Switch vault**.
+- **Tours and the sandbox.** Every screen has a short tour (**?** in the header; on the first visit it starts by
+  itself). **Settings › About** has "Help and tours", "What's new" and the **Sandbox**: a copy with made-up data where
+  you can try anything; nothing reaches your vault.
 
-- **Cash** is created together with the vault and there is always just one: a second
-  cash wallet is not needed, and it cannot be archived or deleted. Different currencies are
-  "pocket" sub-accounts.
-- **Banks, crypto wallets, exchanges, property, loans** are added by you.
+## Home
 
-### Create a wallet
+The first screen shows, top to bottom:
 
-**"Add wallet"** at the bottom of the list (or the "+" of a group). First you choose a type —
-each has a one-line explanation — then only the fields needed: for an exchange, which
-exchange it is; for a crypto wallet, hot or cold; for property, what it is;
-for a loan, the terms and collateral. The optional **"Opening balance"** field is how much is already there: it is recorded
-as a single "Opening balance" transaction, which is neither income nor spending.
+- **Figures:** what you can spend today (and whether you are "in pace"), capital and its change over the month, the
+  next payment, and the lowest balance in the next 30 days.
+- **To do:** questions that wait for you, for example "Salary arrived: split it?", "Has the money arrived?", an
+  interest payment to check, a skipped run to record.
+- **Next 7 days:** payments, receipts, reminders and expectations of the week; "Plan" opens the calendar.
+- **Accounts** with their balances, **Recent operations** and **Where the money went** for the month, with a link to
+  the report.
+
+**Customize** chooses which blocks to show and in what order; "Reset" brings the default back. An empty Home offers
+"See an example" (the sandbox).
+
+## Accounts and capital
+
+An account is a place where money is: cash, a bank card, a deposit, an exchange, a crypto wallet, property or a
+loan. **Capital** shows them all: the total and its history for 1M, 3M, 1Y, All or your own period, what it is made
+of (**Everyday**, **Savings**, **Crypto**, **Property**, **Investments**, **Business**), and **Needs attention**
+(a valuation that is not updated, missing prices or rates, a failed read of an address). **Add account** is at the top.
+
+- **Cash** is created together with the vault and there is always just one: it keeps its sums per currency and
+  cannot be archived or deleted.
+- **Banks, savings and deposits, exchanges, crypto wallets, property, loans** are added by you.
+
+### Create an account
+
+**Add account** first asks for a type, then only the fields it needs: for property, what it is (a home, a car, a
+plot or something else), for a loan its terms, for a deposit or savings account the rate, the term and the day the
+interest arrives. **"As of"** under the opening sum lets you start the account's history from a past day. An opening
+balance is recorded as one "Opening balance" operation, which is neither income nor spending.
+
+### The account page
+
+An account has one page with a switch: the account itself, **Balance history** and **Statement**. The page shows
+**General**, **Accounting** and **Danger zone** in place: each row changes its value on the spot. Further cards depend
+on the account: **Sub-accounts**, **Automations** of this account and its sub-accounts, **Interest** and **Terms** of
+a deposit or savings account, **Planned and in transit**, a goal's "after arrival" band. The page also has
+**Transfer**, **Reconcile** (bring the book balance to the real one with a correcting operation that can be edited)
+and **More** (new sub-account, change the kind or merge, archive).
+
+An account can be kept in its own currency: the page then shows its sums in that currency, with the amount in your
+main currency under it. The account settings have a "Currency" row.
 
 ### Sub-accounts: a strict binding
 
-A sub-account is a part of a wallet of the same type that holds **exactly what it is
-bound to**. The templates depend on the wallet type:
+A sub-account is a part of an account of the same type that holds **exactly what it is bound to**. The templates
+depend on the account type:
 
-| Wallet | Sub-accounts | Binding |
+| Account | Sub-accounts | Binding |
 |---|---|---|
 | Cash | Pocket | currency |
 | Bank | Card, Account, Deposit, Savings, Credit card | currency |
 | Crypto | Token | token and network |
 | Exchange | Spot, Futures, Earn, Trading pair | market or pair |
 
-A trading pair (for example, **BTCUSDT**) holds both coins and exchanges them in both
-directions. A transaction with a foreign asset will not go through: "The transaction does not match the
-sub-account's binding". Nesting is one level: a sub-account has no sub-accounts of its own.
+A trading pair (for example, **BTCUSDT**) holds both coins and exchanges them in both directions. An operation with a
+foreign asset will not go through: "The transaction does not match the sub-account's binding". Nesting is one level.
+A sub-account is created with **New** on the "Sub-accounts" card or **More › New sub-account**. It can be moved only
+to another account of the same type.
 
-A sub-account is created in **Wallet settings → "Sub-accounts and envelopes"** or with a right
-click on the wallet. It can be moved only to another wallet of the same type.
+An account can also be only a group of sub-accounts: in the "Sub-accounts" card the **Main** line has
+"Turn off the main balance" (the switch "Own money on the main balance" in the account settings). It turns off only
+when the main balance is zero.
 
 ### Envelopes
 
-An envelope sets part of the money aside for a goal **without moving it**: the money stays in
-the wallet but is marked as taken. "Put aside" takes from the free balance,
-"Release" returns to it. If a spend would dip into the money set aside, the transaction form
-warns you and the envelope shows the shortfall. An envelope can be linked to a goal — its
-progress equals the amount in the envelope.
+An envelope sets part of the money aside for a purpose **without moving it**: the money stays in the account but is
+marked as taken. "Put aside" takes from the free balance, "Release" returns to it. If a spend would dip into the money
+set aside, the form warns you. An envelope can be linked to a goal: the goal's progress equals the amount in it.
 
-### What the money is for (instead of "Count in the budget")
+### What the money is for
 
-In wallet settings you choose **what this money is for**:
+In the account settings you choose **what this money is for**:
 
 | Purpose | What it means | Example |
 |---|---|---|
 | Everyday | spending and income show in the daily budget | cash, a salary card, a credit card for purchases |
 | Savings | moving money here is "put aside", not "spent" | a deposit, a savings account |
 | Investment | trades and price swings stay out of the budget but count in net worth | an exchange, a crypto wallet, a flat |
-| Not mine / transit | neither in the budget nor in net worth | a sole-proprietor account for taxes, a shared family account, a friend's money |
+| Not mine / transit | neither in the budget nor in net worth | a shared family account, a friend's money |
 
-The purpose is filled in by itself from the type and template (a deposit — savings), and
-rarely needs changing. Loans are never part of the budget.
-
-### Wallet settings
-
-The gear on the wallet page opens its settings. The tabs depend on the
-type: **General** (name, color, purpose, contact), **Sub-accounts and envelopes**,
-**Automations**, **Exchange** (choose an exchange, then keys and the import interval),
-**Property** and **Utilities** (for property), **Terms** (for a loan or credit card),
-**Danger zone** (archive and deletion).
-
-### Exchange and terminal
-
-First the exchange is chosen in settings (for now Bybit is supported, the others
-are marked "soon") — only after that can API keys be pasted. An exchange has
-three sections on its page: **Overview**, **Terminal**, **Import**. The terminal is part of
-that exchange: the coin list, chart drawings, timeframe and indicators
-are stored in it, so two exchanges have two independent terminals. There is no separate
-"Trading" menu item: without an exchange a terminal is not needed.
-
-Right click on the chart: **an alert at the cursor price** (the "above" or
-"below" condition is set relative to the current price), drawing tools,
-copying the price and deleting the coin's drawings. Alerts created in the terminal
-belong to that exchange and are visible under the coin list; the Calendar shows all of them.
-
-The **"Exchange check"** widget can be added to the dashboard. It is in the catalog
-only while the vault has an exchange with a chosen provider. If there are several exchanges,
-the catalog asks which one to show.
+The purpose is filled in by itself from the type and template (a deposit is savings) and rarely needs changing.
+Loans are never part of the budget. A **business account** (a mark in its settings) stays out of "Left to spend", and
+its card shows what is free and what is set aside for taxes.
 
 ### Archive and deletion
 
-- **Archiving** a wallet moves it and all its sub-accounts to the archive. A sub-account
-  cannot be restored while its parent is archived — restore the parent first.
-- Only an empty wallet can be **deleted**: no transactions and no sub-accounts. A wallet with
-  history should be archived. Cash cannot be archived or deleted.
+- **Archiving** moves the account and all its sub-accounts to the archive. Archived sub-accounts are muted on the
+  page and folded into "Archive · N". A sub-account cannot be restored while its parent is archived. An archived
+  account's page says so and has "Restore from archive".
+- Only an empty account can be **deleted**: no operations and no sub-accounts. An account with history is archived.
 
-## Transactions
+### Deposits and interest
 
-The **"Transaction"** button on a wallet page opens the form; the wallet is already
-filled in, the asset is the main one for that wallet (in an empty bank — the base
-currency). The **"+ Transaction"** button in the header works from any section: the first
-field is the wallet (the last one is remembered).
+A deposit or savings account has terms: the rate with its history, capitalization, the closing day ("Closes", from a
+calendar), the top-up window, and the day the interest arrives. The app books the interest on that day and **To do**
+asks whether it is right ("Right" or "Correct" to the sum the bank paid). **Close deposit** shows the interest lost at
+once, the sum goes "in transit" until it reaches the account, and a deposit that allows it has "Partly".
+
+### Property, a car and utilities
+
+- **Property** has a kind (home, car, plot, other) with its own fields. A purchase is an operation: a price from an
+  account debits it, "Don't debit, just count it" counts the value without a debit. A **rented** home is not part of
+  your capital and has no price or valuation; its address, utilities and rent payment stay.
+- **Value:** "Change value" adds a dated valuation; between valuations the value moves smoothly and the history
+  before the date is not rewritten. A valuation can "Grow with inflation" (a home and a plot) or wear down (a car):
+  capital changes, the budget does not.
+- **A car** has insurance dates (shown under "Coming up"), a **service log** ("Service record": amount, work,
+  mileage and account, linked to the car), "Update mileage" and "Service done", and what owning it costs per month and
+  per kilometre.
+- **Utilities** live on the home's page: the month's bill, meters, items and history; **Budget › Regular ›
+  Utilities** is the overview of every property's bill. See "Utilities" below.
+
+### Crypto
+
+Coins, DeFi positions and operations from public addresses and a read-only Bybit key are a module that is on at
+protection level 3 (below it a screen says what it is and offers "Raise the level"). In **Settings › Modules** it can
+be turned off and on again, the data is kept. In Capital the **Crypto** group lists its accounts and "Coins and DeFi";
+a coin or a DeFi position opens on a screen of its own (value, a chart with your buys and sells, where it is held,
+its price with the source, alerts). Tokens that came to an address on their own wait in quarantine until you press
+"Recognise". The app only reads an address; it never takes a seed phrase or a private key.
+
+## Operations
+
+**Operations** has a switch at the top: **List**, **Calendar**, **Bonuses** and (with the crypto module on)
+**Crypto**. The list has a month, an account filter ("All accounts"), **Filter** and **Export**.
+
+### Quick add
+
+**New transaction** asks for the kind, the amount (its currency sits on the right of the field), the account, the
+category, the date and a note.
 
 | Kind | When |
 |---|---|
-| **Top up** | Money came from outside: salary, cashback, a gift. For a "Property" wallet — "Acquire" |
-| **Pay** | Money is gone for good: a purchase, a bill, loan interest |
-| **Transfer** | One asset between two places, at least one of them yours: between your own wallets, to a person, to an exchange |
-| **Convert** | You give one thing and get another: currency exchange at a bank or an exchanger |
-| Spot trade, Futures, DeFi, Sell property | Special — only for suitable wallets |
+| **Income** | Money came from outside: salary, cashback, a gift. For property, "Acquire" |
+| **Expense** | Money is gone for good: a purchase, a bill, loan interest |
+| **Transfer** | One asset between two places, at least one of them yours: between your accounts, to a person or a company |
+| **Exchange** | You give one thing and get another: a currency exchange at a bank or an exchanger |
+| Spot trade, Futures, DeFi, Sell property | Special: only for suitable accounts |
 
-- "Top up" and "Pay" require a category. If you do not choose one,
-  the app takes it from the rules (Settings → "Category rules"), for example
-  "taxi" → "Taxi".
-- The fee is deducted from the wallet separately; the recipient of a transfer receives exactly
-  the amount stated.
-- A transfer between sub-accounts of one wallet is marked **"internal"**: it is neither
-  income nor spending.
-- Any transaction can be edited in full — the pencil icon in the list.
-- The price is fixed **at the rate on the transaction date**: under the "Price" field you can see which
-  day's rate will be recorded. If you enter a price by hand, it does not change.
-- The **"without a rate"** mark — no rate was found for the transaction; at the next
-  rate refresh the price is filled in by itself and the mark disappears.
+- An income and an expense need a category: if you do not choose one, the app takes it from the rules in the
+  categories. The picker shows chips in one row; "More" opens the full list with search and "Create «…»".
+- The fee is deducted separately; the recipient of a transfer receives exactly the stated amount. A transfer between
+  sub-accounts of one account is **internal**: neither income nor spending.
+- The price is fixed **at the rate on the operation date**; "without a rate" marks an operation that has none yet and
+  gets it at the next rate refresh. A typed price does not change.
+- **What will happen** shows how the balances change (was → will be), where the operation lands in the budget, and
+  warns about a negative balance, a credit card limit or spending from envelopes.
+- **Repeat** copies an operation, **Ctrl Alt Enter** saves it and opens the next one linked to it in a chain.
+  A transfer can go to a person or a company, and an exchange has "Through" (an exchanger, a P2P platform) and your
+  own rate.
 
-## Contacts
+### The period of an operation: "What for"
 
-**Transactions → Contacts and debts** — people, companies and exchangers with whom money
-moves. Everything is edited right in the card, without windows:
+An income or an expense has a **"What for"** chip next to the money date: a salary paid on 5 November can be for
+16–31 October. The chip offers a month, a half, a quarter, a year, your own range up to 366 days or a ready pick like
+"for last month". A category can have a **default period** (for example "for the previous month" for a salary), and it
+is filled in by itself. A period longer than a month can be **spread over months**: evenly, by days or by hand (a
+12,000 yearly insurance gives 1,000 to each month). The list marks such an operation "for Oct", the filter has "For
+period", and **Budget** has a switch **By period / By money date** that decides whether an October salary paid in
+November counts in October or in November (the choice is kept in the vault).
 
-- **New contact** — type the name in the field above the list and press Enter.
-- **Fields** — click and edit; it saves by itself when the field loses focus.
-- **A requisite** — just paste it: a card, IBAN, phone, link or
-  crypto address. The type and network (Ethereum, Tron, Bitcoin, Solana, TON…) are detected
-  by themselves and can be corrected.
-- **The filter** above the list — "All / Owe me / I owe"; next to the name — the amount of
-  debt.
-- A right click on a contact — transfer, "Lent", "Borrowed", copying a
-  requisite, archive.
-- A contact that has transactions is not deleted — it can be archived.
+### Templates, plans and parts
 
-### Debts with people
+- **Templates:** an income or expense shows chips like "Advance · for Nov 1–15" that fill the category, account,
+  amount and period; the "Templates" chip manages them.
+- **Planned and in transit:** the date offers "Plan for a date", "Money in transit" and "Expect a refund": the sum
+  waits instead of being booked now. The **Planned** page (profile menu) lists what is in transit, awaited and set
+  aside; "Arrived" can link an operation you already booked. Capital shows your own money between accounts as "In
+  transit" and expected money apart.
+- **An income on several accounts:** "Split across accounts" (or **Split to accounts** on an income's card)
+  distributes it to accounts, envelopes and goals; every part is a linked transfer, folded under the income in the
+  list. A regular income can have a **"Where it goes"** rule, and a part can be "Moved later".
+- **Business operations:** on a business account quick add has a "Business" chip, what the money is ("Client
+  payment", "Own transfer", …) and how much is set aside for tax.
 
-The **"Debts"** tab in the card: how much is owed to you and how much you owe, per
-currency. The buttons **"Lent / Borrowed / Repaid / Got it back"**
-open a transfer with the right kind of debt. The amount is computed from those transactions, and for
-each debt you can set a **return date** and a note — an overdue debt
-is visible in the Calendar.
+### Find and change
 
-## Loans and debts
+The list is filtered by kind, account (several at once, with or without sub-accounts), people, categories, period
+and text (note, category, asset, account, person, hash). It can keep only what was made automatically ("auto",
+"accrued", "import") or only what you entered by hand. Tick several rows to change their category, move them to
+another day, add them to a chain, delete them or **Export** them to CSV (with their files in one zip if you want).
+An operation can be edited in full, and after an edit the notification offers "Undo". **Calendar** shows spending by
+day with the day's limit as a fill, week totals and upcoming payments; a click on a day lists its operations.
+**Bonuses** keeps loyalty programmes with points and expiry apart from accounts.
 
-- **A loan, mortgage, credit card** — a wallet of the "Loan" type. You received a loan
-  on a card — "Transfer" from the loan wallet to the card; a purchase with a credit card —
-  "Pay" from it; a payment — "Transfer" from the card to the loan wallet. The debt
-  is visible as a negative balance and in "Debts" on the Dashboard.
-- **Debts with people** — an ordinary transfer to a contact with the "Is it a debt?" mark: lent,
-  borrowed, repaid, got it back. The amount appears in the contact card
-  ("owes me / I owe") and in net worth, but not in income and spending.
-- **Property** — a "Property" wallet: "Acquire" with a unit price, later
-  a value change in the positions list. The valuation applies to the whole history.
-
-## Categories and budget
-
-Settings → **"Categories"**: each category has a group — income,
-mandatory, everyday, savings or bookkeeping. The group decides where a spend
-lands in the budget; bookkeeping ones (trading, transfers, exchange) are not part of the budget.
-This is also where the **savings percentage**, the **budget currency** and the **daily budget mode** are.
-
-The daily budget includes wallets with the purpose **"Everyday"** — see "What the money
-is for" above.
-
-A category in the transaction form is chosen with a suggestion field: start typing —
-the list is filtered. If there is no such category, the **"Create «…»"** item creates
-it at once, without a trip to settings.
-
-## Planning
-
-The **"Calendar"** section is an overview: upcoming payments, limits, goals, reminders and
-alerts. **Automations are created in a wallet**: Wallet settings →
-"Automations". It also has ready-made templates for the wallet type: salary and a card
-payment for a bank, DCA for an exchange and a crypto wallet, rent and tax for
-property, a loan payment for a loan. A template picks the transaction kind and category by itself —
-what is left is the amount and the date.
-Days and months are counted in the time zone from Settings → "Categories and budget"
-(by default — as in the system); the budget month is the calendar month.
-
-### Salary automation, a limit and the daily budget
-
-1. **Automations → "New automation"**: the name "Salary", the wallet — a
-   card, "Every month", day 10, kind "Top up", an amount and the category
-   "Salary". The transaction will be created by itself on the 10th at 9:00.
-2. Create "Rent" in the same way (kind "Pay", category "Rent / mortgage").
-   **Before an expense is created the balance is checked** of the wallet on its date. If there is not
-   enough, the transaction is not created, and a notification arrives "Rent 15.10 was not
-   created: on Tinkoff 8,000 of 25,000". The run waits for a decision:
-   **"Retry"** (the balance is checked now, the transaction gets today's date)
-   or **"Skip"**. Rejected runs are not retried by themselves.
-   "Upcoming" marks an expense in advance with "Not enough: N".
-3. **Limits → "New limit"**: for example, "Groceries" for a month, 30,000 RUB. A limit
-   can be in any currency — spending is converted at the rate on the transaction
-   date. A badge appears in the transaction form if a spend exceeds the limit.
-4. **The daily budget** on the Dashboard is how much can be spent today. There are two modes
-   (Settings → "Daily budget"):
-   - **"Month, carrying over the rest"** (default): `(income − mandatory −
-     planned savings) / days in the month`. Income and mandatory are the larger of
-     the actual and the automations' plan. Underspending is carried to the following
-     days, overspending reduces them; from the 1st the balance starts anew.
-   - **"Until the next income"**: the free balance of wallets in the budget minus
-     mandatory payments before the next salary, divided by the days until it.
-     With no salary automation — until the end of the month.
-
-   Only wallets with the purpose "Everyday" are counted. A transfer from an exchange
-   to a card tops up the budget, it is not income.
-
-### Goals: how much to put aside and is it realistic
-
-**Goals → "New goal"** (or "⋯ → Make a goal" on a wallet page): amount,
-currency, start, deadline, importance ⭐1–5, "can put aside a month" and
-the wallets where the savings are. In the card:
-
-- **Saved** — the current value of those wallets; **put in by you** — how much
-  you put there at the rate of the day of the contribution; **rate difference** — the difference
-  between them (for crypto it rises and falls with the rate).
-- **Needed a month** — `(amount − saved) / remaining months`.
-- **✅ Realistic / ⚠️ Revise** — with a reason: more is needed than you are willing to
-  put aside, or all goals together require more than usually
-  remains for you in a month (the average of the last 6 non-empty months).
-- **At this pace** — when the goal will be reached at the pace of the last 90
-  days; "not growing" if the pace is not rising.
-
-If two goals share a wallet, its balance is split in proportion to the planned
-contributions; no goal gets more than its amount. Below the cards is a
-**savings calendar**: how much needed to be put aside in each month and how much
-was put aside.
-
-### Month totals
-
-A card on the Dashboard: income, mandatory and everyday spending, savings
-as planned (`income × savings percentage`) and actual (`income − mandatory −
-everyday`), the share put aside. Debt transfers and transfers between your own
-wallets in the budget are not part of the totals. It separately shows how many automation
-runs were not executed.
-
-### Reminders and alerts
-
-A reminder and a price alert arrive as a system notification while the app is
-open and the vault is unlocked. An alert fires once; after editing
-it is armed again.
-
-## Analytics
-
-The **"Analytics"** section opens with an **overview**: four cards for the month —
-**Income and spending**, **What I have**, **Investments** (since the start of the year) and
-**Year**. Each has the main figures, a conclusion in words ("Put aside 25 % of income",
-"Spending is 12 % higher than last month") and a **"More"** link to the
-right section. An empty card suggests the first step.
-
-In detail — three sections:
-
-- **Income and spending** with a **By month / Year / Categories** switch.
-  By month — income, spending and what remains; transfers between your own wallets
-  and debts do not appear here. Year — like an annual budget: savings as planned and
-  actual, deviation, the best and worst month. Categories — the five biggest
-  spends with their share and a "category × month" matrix with the change against the same previous
-  period; the average is computed over months where there was spending.
-- **What I have** — net worth (money, property, "owed to me", loans
-  and "I owe") by month and a table **by wallet**: value at the start and
-  end, how much came in and went out. The **"In today's money"** switch
-  recomputes past months for inflation.
-- **Investments** — what the portfolio consists of, trade results and fees, losses
-  on exchanges with a list of chains.
-
-Above each report is a conclusion in words, under the chart — **"Month by month"**.
-Hover a column name — an explanation appears. A month, category or
-chart bar opens **Transactions** with that filter. On a narrow screen
-the table shows the main columns, the rest are behind the arrow of the row.
-
-The filter at the top is shared by all sections: a quick period (12 months, this
-month, 3 months, year to date, last year) or your own months, one or
-several wallets, a currency (by default the budget currency). Amounts
-are converted at the rate on the date of each transaction.
-
-The **"Export CSV"** button saves what is on the screen; where there are several reports,
-it opens a menu. The file opens in Excel and LibreOffice without setting up
-the encoding.
-
-### Find a transaction
-
-**Transactions → List** and a wallet's history are filtered by kind, contact,
-period, category and text (comment, category, asset, wallet, contact,
-hash).
-The shared list also has a wallet choice — with sub-accounts or without — and
-**"Hide internal"**: transfers between sub-accounts of one wallet disappear.
-A click on a row opens the transaction panel.
-
-### Quick entry from the keyboard
-
-Settings → **"Quick entry"**: press the desired combination in the field,
-for example Ctrl+Shift+Space, and "Save". The combination opens "+ Transaction"
-even from another program. Off by default: on Hyprland and other
-tiling managers many combinations are already taken. If the combination is taken or
-global keys are unavailable in the system (some Wayland environments), a
-message appears — choose another one.
-
-## Calendar
-
-**Transactions → Calendar**: spending by days of the month. The color of a day compares
-everyday spending with the daily budget: green — within it, yellow — almost all of it,
-red — overspending. A click on a day shows its transactions (a click on a
-transaction opens its panel); on the right —
-upcoming expenses and receipts. A mini calendar and "Last 7 days" are also on the
-Dashboard.
-
-## Inflation
-
-Settings → **"Inflation (reference)"**: annual inflation by currency. It is
-needed only for analytics — the "In today's money" switch in the
-**What I have** section and the checkbox in the "Income and spending" filter. The default figures
-are approximate — adjust them to yourself. Inflation does not affect the amounts in
-wallets.
-
-## Rates
-
-**Settings → Money → Rates**: all currencies against the base one — how much of the base currency a unit of
-the currency costs and how much of it per unit of the base, when the rate was updated. Currencies
-you use are in bold: a rate history is stored for them. On the right is a
-**converter** between any two currencies, at today's rate or on a chosen
-date.
-
-## Losses and chains: RUB → USDT → THB via skycapital
+### Losses and chains: RUB → USDT → THB via an exchanger
 
 An example: rubles are exchanged for USDT at an exchanger, USDT for baht.
 
-1. Create the contact **skycapital** (Transactions → Contacts and debts, kind "exchanger").
-2. On the ruble card: **Convert** — you give 10,000 RUB from the card, you get 98 USDT
-   into a wallet, the contact is skycapital. The deal rate can be entered by hand — it
-   is saved as is.
-3. Open the transaction in the list (click the row) → **"Continue the chain"**: a new
-   transaction opens from the wallet where the USDT arrived and joins the same chain.
-   Exchange 98 USDT for 3,400 THB.
+1. Create the contact **skycapital** in **People › Contacts** (a company or an exchanger).
+2. On the ruble card: **Exchange**, give 10,000 RUB from the card, get 98 USDT into an account, "Through" is
+   skycapital. The deal rate can be typed by hand and is saved as is.
+3. Open the operation (a click on the row) and continue the chain: a new operation opens from the account where the
+   USDT arrived and joins the same chain. Exchange 98 USDT for 3,400 THB.
 
-A transaction's **loss** = the fee + the difference between what was given and received at the
-**market** rate at the moment of the transaction. If the market gave 100 USD for 10,000 RUB
-and you got 98 USDT, the loss is 2 USD. An exchange between your own sub-accounts is not spending,
-but its fee and rate difference are still counted as a loss.
+An operation's **loss** is the fee plus the difference between what was given and received at the **market** rate at
+that moment. If the market gave 100 USD for 10,000 RUB and you got 98 USDT, the loss is 2 USD. The list shows "loss
+N"; the card shows amounts, the deal rate, the fee, the loss and the chain. "⋯" on an operation can add it to an
+existing chain, move it or remove it. **Budget › Where it went** counts the losses on exchanges too.
 
-- In the transaction list a row with a loss shows "loss N".
-- The transaction panel: amounts, deal rate, fee, loss, chain; the buttons
-  "Continue the chain", "Link with…" (add already recorded transactions),
-  "Remove from chain".
-- **Transactions → Losses and chains**: losses for the year by transaction kind, wallet and
-  contact; "gave → got" chains with the loss of each link.
-- **Analytics → Losses** — the same by month, with the shared filter and CSV.
+### Blockchain look-up
 
-## Blockchain look-up
+If an operation has a transaction hash, the app can find its network fee and status in a public explorer. This is
+**off** until you allow it (the question appears at the first operation with a hash; the switch is in Settings). Only
+the hash and the network are sent. **Apply** adds the fee if there was none, **Dismiss** leaves the operation as it is.
 
-If a transaction has a transaction hash, the app can find its network fee and status
-in a public explorer. This is **off** until you
-allow it: the question appears at the first transaction with a hash, the switch is in
-Settings. Only the hash and the network are sent. What is found is shown in the transaction
-panel: **"Apply"** adds the fee if there was none, **"Dismiss"**
-leaves the transaction as it is.
+## Budget
 
-## Utilities
+**Budget** is a month (step it with ‹ ›). It is useful without limits too:
 
-Utilities live **inside property**: add a flat or a house (a "Property"
-wallet), open its settings → **"Utilities"**. This is also where the property summary is:
-value, mortgage debt (a loan secured by this property), your share and
-monthly costs. Three kinds of bills:
+- **The month's pace** (the gear "Set up budget" has the rest): what is left until the end of the month, how much per
+  day, whether you are in pace.
+- **Limits by category** with shares of subcategories ("Limit +" at a category sets one; a limit can be in any
+  currency, spending is converted at the rate of its date).
+- **Regular** payments and incomes, **Goals** and **Where it went**.
+- Links to **Regular**, **Categories** and **Tools**, and **Taxes** if you turned them on.
 
-- **By meter** (electricity, water, gas): a unit and a tariff. Once a month you enter a
-  reading — the amount = (reading − previous reading) × tariff. A meter only
-  grows: the app will not accept a reading lower than the previous one.
-- **Fixed** (internet, phone): the amount as last time, at the first
-  payment — the given one.
-- **Rent**: the amount per month, the payment day and a deposit — it is added to the first
-  payment. If an automation pays the rent, link it so the payment is not
-  counted twice in the plan.
+### Daily budget
 
-The card shows the monthly amount, the change against the previous bill ▲/▼, the 6-month average,
-the forecast for next month and an **"unusually high"** mark if a bill is
-more than one and a half times the average. **"Record the payment"** opens the "Pay" form
-with the amount, category and bill name already in the comment —
-you only have to check and save. The **"Fixed costs"** widget on the Dashboard
-shows the forecast for each bill; a row leads to the Utilities of its property.
+"Left to spend today" counts accounts with the purpose "Everyday". **Set up budget › Settings** has the savings
+percentage, the usual monthly income and spending (used until three full months of operations exist), the time zone
+and the **Daily budget** mode:
+
+- **Month, carrying over the rest** (default): `(income − mandatory − planned savings) / days in the month`.
+  Underspending is carried to the following days, overspending reduces them; from the 1st the balance starts anew.
+- **Until the next income:** the free balance of everyday accounts minus mandatory payments before the next salary,
+  divided by the days until it.
+
+A transfer from an exchange to a card tops up the budget, it is not income. A business account is not counted.
+
+### Goals
+
+A goal opens on a screen of its own: what is saved, a chart with the needed and the current pace, **Put aside / Take
+back**, **Pause** and **Edit**. **Needed a month** is `(amount − saved) / remaining months`; the card says whether the
+goal is realistic, the forecast gives the pace now and when the goal is reached at it. If two goals share an account,
+its balance is split in proportion to the planned contributions; no goal gets more than its amount.
+
+### Where it went
+
+One sentence about the month and a table whose rows open in place: spent (in limits), moved to your own accounts,
+invested, lent, lost on exchanges, left on accounts. Figures lead to the operations they are made of. Transfers
+between your accounts and debts are not spending.
+
+### Categories
+
+**Budget › Categories** (also in the profile menu): a table of income and spending categories with subcategories
+("Groceries › Water"; drag a row onto another category to nest it), icons and colours, and **Rules** (add, reorder,
+switch on and off): a rule puts an operation into a category by its text. Each category has a group (income,
+mandatory, everyday, savings or bookkeeping); bookkeeping ones (trading, transfers, exchange) are not part of the
+budget. A category can have a default period and can be marked essential or passive income.
+
+### Regular, calendar and utilities
+
+**Budget › Regular** is one page with a switch: **Calendar** of payments and incomes by day, **Utilities** and
+**Reminders**; its links lead to **Automations** and the **Journal**. The calendar and the budget also show what will
+still go out this month.
+
+**Utilities** live inside property: a home's page or **Regular › Utilities**. Three kinds of bills:
+
+- **By meter** (electricity, water, gas): a unit and a tariff. Once a month you enter a reading; the amount is
+  (reading − previous reading) × tariff. The app does not accept a reading lower than the previous one.
+- **Fixed** (internet, phone): the amount as last time.
+- **Rent:** the amount per month, the payment day and a deposit added to the first payment. If an automation pays the
+  rent, link it so it is not counted twice in the plan.
+
+The card shows the monthly amount, the change against the previous bill, the 6-month average, the forecast for next
+month and an "unusually high" mark. **Pay** opens the expense form with the amount, category and bill name filled in;
+**Readings** enters the meter. When you change a tariff or an amount, the app asks from which month it applies;
+earlier bills stay as they were. **Past months…** in a bill's menu moves your data from another app: readings and
+payments are dated in their months at the price of that time (readings only, if you wish), months already paid are
+skipped, and the run can be undone.
+
+### Tools
+
+**Tools** (profile menu, Budget) holds the **Savings calculator** (how much to put aside to reach a goal in time,
+and the other way round), the **Currency converter** and **Rates**: which currencies and coins to follow. They
+record nothing.
+
+## People
+
+**People** has two views: **Balances** and **Contacts**. **Balances** shows who owes you and whom you owe, debts by
+month and who has owed longest, and the **Events**. **New event**, **New contact** and **Split an expense** are at the
+top.
+
+### Contacts and requisites
+
+**Contacts** is the table of people, companies and exchangers. A contact page is edited in place and saves by itself.
+A requisite (a card, IBAN, phone, link or crypto address) is recognised by itself with its network and can be
+corrected; a company keeps a history of its requisites in dated versions. "Fill by INN / VAT ID" on a company finds
+its data in public registers (EGRUL, VIES), only when you press it. Contacts can be imported from vCard and CSV. A
+contact with operations is not deleted but archived.
+
+### Debts with people
+
+A transfer to a contact with "As a loan: it comes back later" is a debt: lent, borrowed, repaid, got it back. The
+amount is computed from those operations and counted in capital but not in income and spending. A debt can have a
+return date and a note; an overdue one is visible in the calendar. For a person who owes you the row's "⋯" menu has
+**Remind** and **Remind in a week** (a reminder for you in 7 days, shown in Home "Next 7 days"), and "Remind" makes a
+ready text for the chat.
+
+### Events: shared expenses
+
+**New event** takes a name, a day or a range, the currency, the rounding of shares, and people from your contacts or
+guests. An event has three tabs: **Purchases** (what was bought, who paid, how to split: equally, only these people,
+by units), **Who pays whom** (the debts netted into the fewest transfers) and **Plan** (planned against bought).
+**Settle up** records the returns (partial ones too, undone from the notification); **Share** makes a ready text with
+shares, who pays whom and the organizer's requisites. When someone else leads the event, "Pay my share" fills in the
+sum and the recipient. A contact's page shows its shared events, and the calendar shows your part of what another
+participant paid.
+
+### Documents and taxes
+
+See "Taxes and documents" below.
+
+## Automations
+
+**Automations** is one place for everything that fires by itself: **Money on a schedule** (regular payments and
+incomes, transfers to your accounts or to people), **Reminders and alerts** (reminders and price alerts), **Advanced**
+(schemes built from blocks) and what the app does itself (interest, utilities). A row opens its editor at once.
+**New automation** starts from a goal; the name is made for you ("Internet · 99 ₽ · on the 21"), and "From a
+template" offers ready ones (salary, a card payment, DCA, rent, tax, a loan payment). An account's page shows its own
+automations. Days and months follow the time zone from the budget settings.
+
+- **Salary:** a template with "From" (the employer), an advance, a bonus once a quarter, and **"Where it goes"**
+  (accounts, envelopes, goals, "keep at least on the card"). A regular income that asks before booking waits in
+  Home **To do**: split it as usual, decline or enter another amount.
+- **Before an expense is created the balance is checked** of the account on its date. If there is not enough, the
+  operation is not created, a notification arrives, and the run waits for **Retry** or **Skip**.
+- **Journal:** every run with its result (Done, Skipped, Errors, "Waiting for me"); a row leads to the operation it
+  recorded or the question. A skipped run can be recorded later ("Record").
+- **As of a past date…** in an automation's "⋯" menu asks "Record it?" for every scheduled day from a start date up
+  to today.
+- **Price alerts** fire once when the price crosses the level (in your main currency) and are armed again after
+  editing. A reminder and an alert arrive as a system notification while the app is open and the vault is unlocked.
+- **Sources:** paste the address of a page, JSON or file and click the number you need; the value can become a
+  currency's inflation, an asset's price or a prompt to update a deposit rate. A source is marked "Broken" after three
+  failures, and a jump of more than 10x waits for your confirmation.
+
+## Taxes and documents
+
+Both are optional and off until you turn them on.
+
+- **Taxes:** in **Settings › Taxes and reporting** choose "I run a business" (self-employed, a sole trader on USN or
+  OSNO, or a company) and/or "Personal taxes" (broker, deposits, crypto, foreign accounts). Kopek prepares data for
+  reporting and exports it; it does not file declarations and does not replace an accountant. With business on,
+  **Budget › Taxes** shows the year's tax and contributions, the nearest deadlines (and a calendar), the quarters and
+  the **Tax reserve**; **Tax export** gives KUDiR, declaration data, the NPD register and the operations for the
+  accountant, checked before the files are made; the personal block prepares the 3-NDFL pack and the data on foreign
+  accounts.
+- **Documents** (a row of the taxes card in the Budget and the "Documents" block of a contact; **Settings › Documents** for the setup): a list of invoices, acts and contracts with
+  states and "overdue", an editor (lines, term, country template, **Issue**, a print-ready PDF and the signed scan),
+  "Make the act" on a paid invoice, your own templates, and per-country number masks, signature and stamp. A company's
+  page shows its documents.
+
+## Loans and debts
+
+- **A loan, mortgage, credit card** is an account of the "Loan" type. You received a loan on a card: "Transfer" from
+  the loan account to the card; a purchase with a credit card: "Expense" from it; a payment: "Transfer" from the card
+  to the loan account. The debt is a negative balance and counts in capital.
+- **Debts with people:** see "Debts with people" in People.
+- **Property:** "Acquire" with a unit price, later a value change; see "Property, a car and utilities".
+
+## Settings
+
+**Settings** is a list of sections:
+
+| Section | What is in it |
+|---|---|
+| **Appearance** | theme (Light, Dark, Auto) and a colour theme for each, language, main currency, followed currencies and rates |
+| **Accounting** | categories and rules, data sources, notifications |
+| **Modules** | the crypto module on and off |
+| **Taxes and reporting** | the blocks above |
+| **Documents** | country templates, numbering, signature |
+| **Vault** | the protection level (1 password, 2 PIN and fingerprint, 3 device key), autolock, quick entry, changing the password, backups and an external copy |
+| **Sync** | devices, history, vault transfer ([docs/sync.md](sync.md)) |
+| **Device** | autostart, tray, shortcuts (a global shortcut for quick add) |
+| **About** | version, "What's new", "Help and tours", the sandbox |
+
+- **Your own theme:** **Appearance › "Import a theme"**: choose a `.css` file (one `:root { --token: value; }` rule,
+  up to 64 KiB) or paste an `https://` address; it is fetched once and never by itself. The app lists problems with
+  line numbers; if some colours are hard to read you can still "Use anyway", and the theme gets a "low contrast"
+  badge. Imported themes can be edited, exported, updated from their address on demand and deleted. They stay on this
+  device. "Reset to default theme" in the same place always works.
+- **Protection:** autolock closes the vault when idle (15 minutes by default), on sleep and on the screen lock; it
+  cannot be turned off while the device holds exchange keys. Level 3 can open the vault with Touch ID, Windows Hello
+  or an Android fingerprint. There is no password recovery: back up the vault.
+- **Moving from Multi Wallet Tracker:** on a computer the vault, settings and sync pairing moved by themselves; on
+  Android Kopek is a separate app: save the vault from the old app to a file and open it in Kopek.
 
 ## Questions and answers
 
-**Why does "Record the payment" for a meter say "no reading"?** First enter the
-reading for this month: the amount is computed from the difference with the previous one.
+**Why does "Pay" for a meter say "no reading"?** First enter the reading for this month: the amount is computed from
+the difference with the previous one.
 
-**Why is the trend of a fixed bill empty?** It is built from payments made
-through "Record the payment" (they are recognized by the bill name in the comment and the category).
-Payments recorded by hand with a different comment are not in the trend.
+**Why is the trend of a fixed bill empty?** It is built from payments made through "Pay" in the utility (they are
+recognised by the bill name in the note and the category). Payments recorded by hand with a different note are not in
+the trend.
 
-**Rent is already in the automations — will it be counted twice?** No, if this automation is
-selected in the rent card.
+**Rent is already in the automations: will it be counted twice?** No, if this automation is selected in the rent
+item.
 
-**Why does an old vault not open?** The data schema changed once on the
-move to the new transaction model; old files are not converted.
+**An October salary paid in November is in the wrong month.** Check the **By period / By money date** switch in the
+Budget, and the "What for" chip of the operation.
 
-## Dashboard, settings and hints
-
-- **The dashboard** is a grid of widgets. Drag a widget by its title, resize it by the
-  bottom right corner; empty spaces fill themselves. "Hide title"
-  pins a widget — it neither moves nor resizes. The round **"+"** button
-  opens the catalog: a description and a live preview of each widget not yet added.
-- **Settings** open as a window over the page: sections on the left, subsections under the
-  active section — hovering or clicking scrolls to them.
-- **What will happen** — the transaction form shows how the balances of the
-  affected wallets will change (was → will be), where the transaction lands in the budget, and
-  warns about a negative balance, a credit card limit or spending from envelopes.
-- **Your own theme** — Settings → Appearance → "Import a theme". Choose a `.css` file (one
-  `:root { --token: value; }` rule, up to 64 KiB) or paste an `https://` address; it is fetched
-  once and never by itself. The app lists problems with line numbers; if some colours are hard to
-  read you can still "Use anyway", and the theme gets a "low contrast" badge. Imported themes can
-  be edited, exported, updated from their address on demand and deleted. They stay on this device.
-  If a theme breaks, "Reset to default theme" in the same place always works.
-- **"?"** in the header shows the onboarding of the current screen; on the first sign-in it
-  starts by itself. "Show again" — Settings → General → Tours.
-- **Right click** on a wallet, widget, contact, transaction, coin or a chart in the
-  terminal — quick actions. Dangerous items are red and last, unavailable
-  ones show the reason.
+**Why does an old vault not open?** The data schema changed once on the move to the new transaction model; old files
+are not converted.
