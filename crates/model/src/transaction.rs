@@ -222,6 +222,11 @@ pub struct TxMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub receipt: Option<crate::receipt::ReceiptAmount>,
+    /// The purchase this income is the cashback of (receipt-tax-cashback D8): the single source of truth of the link.
+    /// A purchase carries no field; its cashback is looked up. An id that no longer exists reads as unlinked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub cashback_for: Option<String>,
 }
 
 impl TxMeta {
@@ -241,6 +246,7 @@ impl TxMeta {
             income_ref: None,
             tax: None,
             receipt: None,
+            cashback_for: None,
         }
     }
 }

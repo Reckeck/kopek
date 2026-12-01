@@ -210,6 +210,13 @@ pub fn classify_move(
     }
 }
 
+/// A cashback income whose purchase counts in the budget: the purchase is valued net of it, so it is not income.
+/// A dangling link, or a purchase outside the budget, leaves it an ordinary income.
+fn netted_cashback(doc: &VaultDoc, tx: &Transaction) -> bool {
+    crate::cashback::linked_purchase(doc, tx)
+        .is_some_and(|purchase| classify_flow(doc, purchase) != FlowClass::Ignored)
+}
+
 /// The one classification budgets, cash flow, month totals and the
 /// calendar share (plan §7.3).
 pub fn classify_flow(doc: &VaultDoc, tx: &Transaction) -> FlowClass {
@@ -219,6 +226,8 @@ pub fn classify_flow(doc: &VaultDoc, tx: &Transaction) -> FlowClass {
     }
     match tx {
         Transaction::Topup(inner) if store_in_budget(doc, &inner.store_id) => match group {
+            // A linked cashback reduces its purchase instead (D10), so it is not income twice.
+            Some(CategoryGroup::Income) if netted_cashback(doc, tx) => FlowClass::Ignored,
             Some(CategoryGroup::Income) => FlowClass::Income,
             _ => FlowClass::Ignored,
         },

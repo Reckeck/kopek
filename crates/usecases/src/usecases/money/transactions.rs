@@ -500,13 +500,27 @@ fn position_of(transactions: &[Transaction], id: &str) -> Result<usize> {
         .ok_or_else(|| Error::Missing("transaction".into()))
 }
 
+/// A purchase that goes takes the cashback still awaited for it along (cancelled); an arrived one stays as an
+/// ordinary cashback income, its dangling link read as unlinked (receipt-tax-cashback D11).
+fn cancel_awaited_cashback(doc: &mut kopek_model::VaultDoc, purchase_id: &str) {
+    for item in doc
+        .expected
+        .iter_mut()
+        .filter(|item| item.state.open() && item.purchase_tx_id.as_deref() == Some(purchase_id))
+    {
+        item.state = kopek_model::ExpectedState::Cancelled;
+    }
+}
+
 pub fn delete_transaction(vault: &mut Session, id: &str) -> Result<()> {
     let index = position_of(&vault.doc.transactions, id)?;
     refuse_if_linked(&vault.doc.transactions[index])?;
     drop_distribution_of(vault, id)?;
     let index = position_of(&vault.doc.transactions, id)?;
     vault.run(|run| {
-        run.doc_mut().transactions.remove(index);
+        let doc = run.doc_mut();
+        doc.transactions.remove(index);
+        cancel_awaited_cashback(doc, id);
         Ok(())
     })?;
     cascade_shared_delete(vault, id);

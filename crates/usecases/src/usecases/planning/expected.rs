@@ -11,6 +11,9 @@ use crate::ipc_contract::{
 };
 use crate::model::vault::now_iso;
 use crate::service::Session;
+use crate::usecases::money::cashback_booking::{
+    CASHBACK_CATEGORY, link_to_purchase, set_cashback_link,
+};
 use crate::usecases::money::transactions::{add_transaction, delete_transaction};
 use kopek_base::Amount;
 use kopek_model::{
@@ -86,6 +89,17 @@ fn checked(vault: &Session, input: &ExpectedInput) -> Result<()> {
     if date(&input.earliest)? > date(&input.latest)? {
         return Err(invalid("the window ends before it starts"));
     }
+    if let Some(purchase) = &input.purchase_tx_id
+        && !vault
+            .doc
+            .transactions
+            .iter()
+            .any(|tx| &tx.meta().id == purchase && matches!(tx, Transaction::Payment(_)))
+    {
+        return Err(invalid(
+            "the cashback must belong to a purchase that exists",
+        ));
+    }
     if matches!(
         input.state,
         Some(ExpectedState::Arrived | ExpectedState::Cancelled)
@@ -109,6 +123,10 @@ fn apply(item: &mut ExpectedItem, input: ExpectedInput) {
     if let Some(reserve) = input.reserve {
         item.reserve = reserve;
     }
+    // An edit form has no field for the link: it never drops one.
+    if input.purchase_tx_id.is_some() {
+        item.purchase_tx_id = input.purchase_tx_id;
+    }
     item.note = input.note;
 }
 
@@ -127,6 +145,7 @@ pub fn create_expected(vault: &mut Session, input: ExpectedInput) -> Result<Expe
         reserve: false,
         settled_tx_id: None,
         source: None,
+        purchase_tx_id: None,
         note: String::new(),
         created_at: now_iso(),
     };
@@ -277,12 +296,18 @@ fn arrival_of(item: &ExpectedItem, tx: &Transaction) -> Option<Amount> {
     .then_some(amount)
 }
 
-/// «Пришло»: book the operation or link a stored one, and mark the item arrived (v34-q5).
+/// «Пришло»: book the operation or link a stored one, and mark the item arrived (v34-q5). An item that is the
+/// cashback of a purchase books category `cashback` linked to it, in the asset that really arrived.
 pub fn settle_expected(vault: &mut Session, input: SettleExpectedInput) -> Result<SettledExpected> {
     let item = find(vault, &input.id)?;
     if !item.state.open() {
         return Err(invalid("only a planned or in-transit item arrives"));
     }
+    let purchase = item
+        .purchase_tx_id
+        .as_deref()
+        .and_then(|id| vault.doc.transactions.iter().find(|tx| tx.meta().id == id))
+        .cloned();
     let (transaction, booked) = match &input.tx_id {
         Some(tx_id) => {
             let tx = vault
@@ -297,20 +322,32 @@ pub fn settle_expected(vault: &mut Session, input: SettleExpectedInput) -> Resul
                     "the operation does not reach this account in this asset within 2 %",
                 ));
             }
-            (tx, false)
+            let linked = match &purchase {
+                Some(purchase) => {
+                    set_cashback_link(vault, tx_id, Some(purchase.meta().id.clone()))?
+                }
+                None => tx,
+            };
+            (linked, false)
         }
         None => {
             let amount = input.amount.unwrap_or(item.amount);
             if !amount.is_positive() {
                 return Err(invalid("the amount must be above zero"));
             }
-            (
-                add_transaction(
-                    vault,
-                    booking(&item, amount, input.timestamp, input.categories),
-                )?,
-                true,
-            )
+            let arrived = ExpectedItem {
+                asset: input.asset.clone().unwrap_or_else(|| item.asset.clone()),
+                ..item.clone()
+            };
+            let categories = match (&purchase, input.categories.is_empty()) {
+                (Some(_), true) => vec![CASHBACK_CATEGORY.to_string()],
+                _ => input.categories,
+            };
+            let mut tx = booking(&arrived, amount, input.timestamp, categories);
+            if let Some(purchase) = &purchase {
+                link_to_purchase(&mut tx, purchase);
+            }
+            (add_transaction(vault, tx)?, true)
         }
     };
     let tx_id = transaction.meta().id.clone();
@@ -329,10 +366,13 @@ pub fn settle_expected(vault: &mut Session, input: SettleExpectedInput) -> Resul
     })
 }
 
-/// The undo of [`settle_expected`]: the booked operation goes, the item is open again in its state before.
+/// The undo of [`settle_expected`]: the booked operation goes (a linked one is only unlinked), the item is open again
+/// in its state before.
 pub fn unsettle_expected(vault: &mut Session, settled: &SettledExpected) -> Result<ExpectedItem> {
     if settled.booked {
         delete_transaction(vault, &settled.transaction.meta().id)?;
+    } else if settled.item.purchase_tx_id.is_some() {
+        set_cashback_link(vault, &settled.transaction.meta().id, None)?;
     }
     let before = settled.before;
     vault.transact(|tx| {
@@ -489,6 +529,7 @@ pub fn apply_workflow_op(
         } => create_expected(
             vault,
             ExpectedInput {
+                purchase_tx_id: None,
                 kind,
                 from,
                 to_store_id,
@@ -539,6 +580,7 @@ pub fn apply_workflow_op(
                 vault,
                 &id,
                 ExpectedInput {
+                    purchase_tx_id: None,
                     kind: stored.kind,
                     from: stored.from.clone(),
                     to_store_id: stored.to_store_id.clone(),
@@ -571,6 +613,7 @@ mod tests {
 
     fn input(from: &str, to: &str) -> ExpectedInput {
         ExpectedInput {
+            purchase_tx_id: None,
             kind: ExpectedKind::DepositClose,
             from: Some(AccountRef::Store(from.into())),
             to_store_id: to.into(),
@@ -615,6 +658,7 @@ mod tests {
         assert!(refused(
             &mut vault,
             ExpectedInput {
+                purchase_tx_id: None,
                 amount: Amount::ZERO,
                 from: None,
                 ..input("", &card)
@@ -623,6 +667,7 @@ mod tests {
         assert!(refused(
             &mut vault,
             ExpectedInput {
+                purchase_tx_id: None,
                 earliest: "2026-12-09".into(),
                 from: None,
                 ..input("", &card)
@@ -631,6 +676,7 @@ mod tests {
         assert!(refused(
             &mut vault,
             ExpectedInput {
+                purchase_tx_id: None,
                 state: Some(ExpectedState::Arrived),
                 from: None,
                 ..input("", &card)
@@ -670,6 +716,7 @@ mod tests {
             &mut vault,
             &id,
             ExpectedInput {
+                purchase_tx_id: None,
                 amount: Amount::parse("90000").unwrap(),
                 state: None,
                 ..input(&deposit, &card)
@@ -731,6 +778,7 @@ mod tests {
         let (_dir, mut vault) = crate::service::test_support::empty_vault();
         let card = store(&mut vault, "Карта");
         let refund = ExpectedInput {
+            purchase_tx_id: None,
             kind: ExpectedKind::Refund,
             from: None,
             ..input("", &card)
@@ -824,6 +872,7 @@ mod tests {
         create_expected(
             &mut vault,
             ExpectedInput {
+                purchase_tx_id: None,
                 kind: ExpectedKind::Income,
                 from: None,
                 reserve: Some(true),

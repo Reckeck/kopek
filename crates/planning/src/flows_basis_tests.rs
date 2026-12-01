@@ -20,7 +20,7 @@ use kopek_money::worth::FlowClass;
 
 const ZONE: &str = "Europe/Moscow";
 
-struct Source(VaultDoc);
+pub(crate) struct Source(pub(crate) VaultDoc);
 
 impl BooksSource for Source {
     fn doc(&self) -> &VaultDoc {

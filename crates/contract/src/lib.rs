@@ -43,10 +43,16 @@ pub use kopek_household::shared_events::inputs::{
     SharedPurchaseDraft, SharedRemainderInput,
 };
 
+pub mod cashback;
 pub mod cryptotrack;
 pub mod events;
 pub mod security;
 pub mod taxes;
+pub use cashback::{
+    AddPurchaseWithCashbackInput, BookCashbackInput, CashbackBooked, CashbackBooking,
+    CashbackIncome, ProposeCashbackInput, PurchaseCashbackView, PurchaseWithCashback,
+    SetCashbackRuleInput,
+};
 pub use taxes::{
     PersonalTaxView, TaxBoardView, TaxExportView, TaxFileFormat, TaxSettingsView, TaxYearInput,
     UnsortedIncome, UpdateTaxSettingsInput,
@@ -461,6 +467,10 @@ pub struct TxCommonInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub receipt: Option<kopek_model::ReceiptAmount>,
+    /// The purchase this income is the cashback of (an income only); an id that no longer exists reads as unlinked.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub cashback_for: Option<String>,
 }
 
 impl TxCommonInput {
@@ -482,6 +492,10 @@ impl TxCommonInput {
             .clone()
             .filter(|tax| *tax != kopek_model::TxTax::default());
         meta.receipt = self.receipt.clone();
+        meta.cashback_for = self
+            .cashback_for
+            .clone()
+            .filter(|purchase| !purchase.is_empty());
         meta
     }
 
@@ -3924,6 +3938,10 @@ pub struct ExpectedInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub reserve: Option<bool>,
+    /// The purchase this expected item is the cashback of (receipt-tax-cashback D8).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub purchase_tx_id: Option<String>,
     #[serde(default)]
     pub note: String,
 }
@@ -3966,6 +3984,10 @@ pub struct SettleExpectedInput {
     /// The booked income's categories (an income or a refund needs one); none = «Прочие доходы».
     #[serde(default)]
     pub categories: Vec<String>,
+    /// The asset that really arrived when it is not the item's (a cashback paid in another asset); booking only.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub asset: Option<AssetRef>,
 }
 
 /// What «Пришло» did: the item now `arrived`, the operation, and whether it was booked here (an undo deletes it) or

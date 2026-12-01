@@ -2,6 +2,7 @@
 
 import { mockCategories, mockTransactionFrom } from './ledger'
 import { mockPlanning } from './planning'
+import { cashbackCommands } from './planning/cashback'
 import { mockWorkflows } from './workflows'
 import { appSettingsOutsideCommands, notificationsCommands, vaultCommands } from './commands-app'
 import { categoryCommands } from './commands-categories'
@@ -70,6 +71,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...contactsCommands,
   ...contactsCompanyCommands,
   ...transactionsCommands,
+  ...cashbackCommands,
   ...bulkCommands,
   ...attachmentCommands,
   ...exchangeReadOnlyCommands,

@@ -6,6 +6,7 @@ pub mod app_settings;
 pub mod attachments;
 pub mod auth;
 pub mod calc;
+pub mod cashback;
 pub mod categories;
 pub mod contacts;
 pub mod cryptotrack;

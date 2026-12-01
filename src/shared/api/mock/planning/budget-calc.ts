@@ -6,12 +6,12 @@ import { txLegs, txMeta } from '@/shared/lib/transactions'
 import { countedKeys } from '../category-count'
 import { monthShares } from '../period'
 import type { MockBasis } from '../period'
-import { estimateOf } from './automation-workflow'
 import { plannedNow } from './calculator'
 import { mockEnvelopes } from '../catalog'
-import { automations, goals, isRejected, iso, now, plannedDates, reminders, runs } from './state'
+import { goals, isRejected, iso, now, runs } from './state'
 import type { PlanningMockContext } from './state'
 import { mockExpected } from './expected'
+import { cashbackBackUsd, isNettedCashback } from './cashback-link'
 
 /** Like core: the first known category decides. */
 function essentialSpending(tx: Transaction, ctx: PlanningMockContext): boolean {
@@ -39,7 +39,7 @@ function flowValue(tx: Transaction, ctx: PlanningMockContext, incoming: boolean)
     ctx.stores.filter((store) => store.purpose === 'everyday' && store.kind !== 'liability').map((store) => store.id),
   )
   const receipt = incoming || !('payment' in tx) ? null : receiptOverride(tx.payment.meta.receipt, BUDGET_CURRENCY)
-  return txLegs(tx)
+  const gross = txLegs(tx)
     .filter((leg) => leg.role === 'principal' && inBudget.has(leg.store_id))
     .filter((leg) => Number(leg.amount) > 0 === incoming)
     .reduce(
@@ -50,6 +50,9 @@ function flowValue(tx: Transaction, ctx: PlanningMockContext, incoming: boolean)
           : Number(receipt)),
       0,
     )
+  return incoming || !('payment' in tx)
+    ? gross
+    : Math.max(0, gross - cashbackBackUsd(ctx.transactions, ctx.priceOf, tx))
 }
 
 /**
@@ -66,7 +69,8 @@ export function monthTotals(ctx: PlanningMockContext, month: string, basis: Mock
       monthShares(meta.period, meta.spread, stamp.slice(0, 7), value, basis)
         .filter((share) => share.month === month)
         .reduce((sum, share) => sum + share.value, 0)
-    if ('topup' in tx && group === 'income') totals.income += counted(flowValue(tx, ctx, true))
+    if ('topup' in tx && group === 'income' && !isNettedCashback(ctx.transactions, tx))
+      totals.income += counted(flowValue(tx, ctx, true))
     if ('payment' in tx && group === 'fixed') totals.fixed += counted(flowValue(tx, ctx, false))
     if ('payment' in tx && group !== 'fixed' && group !== 'service' && group !== 'income') {
       const spent = counted(flowValue(tx, ctx, false))
@@ -215,83 +219,4 @@ export function goalProgress(ctx: PlanningMockContext): GoalProgress[] {
         deposits,
       }
     })
-}
-
-export function upcoming(days: number): UpcomingItem[] {
-  const until = new Date(now().getTime() + days * 86_400_000)
-  const items: UpcomingItem[] = []
-  for (const automation of automations.filter((entry) => entry.active)) {
-    const estimate = automation.amount_mode === 'varies' ? estimateOf(automation.id) : null
-    const dates = plannedDates(automation.schedule, new Date(automation.starts_at), until, automation.workday_shift)
-    for (const date of dates) {
-      if (date <= now()) continue
-      const tx = automation.template as Transaction
-      const leg = txLegs(tx).find((entry) => entry.role === 'principal')
-      items.push({
-        kind: 'automation',
-        source_id: automation.id,
-        at: iso(date),
-        date: iso(date).slice(0, 10),
-        title: automation.name,
-        store_id: leg?.store_id ?? null,
-        amount: estimate ?? leg?.amount ?? null,
-        asset: leg?.asset ?? null,
-        shortfall: null,
-        estimated: automation.amount_mode === 'varies',
-      })
-    }
-  }
-  // Booked approximately: waits for the real amount.
-  for (const run of runs.filter(
-    (entry) => entry.estimated && typeof entry.outcome === 'object' && 'created' in entry.outcome,
-  )) {
-    const outcome = run.outcome as { created: { tx_id: string } }
-    items.push({
-      kind: 'unconfirmed_run',
-      source_id: outcome.created.tx_id,
-      at: run.planned_at,
-      date: run.planned_at.slice(0, 10),
-      title: automations.find((entry) => entry.id === run.automation_id)?.name ?? '',
-      store_id: null,
-      amount: run.amount,
-      asset: assetOf(run.automation_id),
-      shortfall: null,
-      estimated: true,
-    })
-  }
-  for (const reminder of reminders.filter((entry) => !entry.done && new Date(entry.due_at) <= until)) {
-    items.push({
-      kind: 'reminder',
-      source_id: reminder.id,
-      at: reminder.due_at,
-      date: reminder.due_at.slice(0, 10),
-      title: reminder.text,
-      store_id: null,
-      amount: null,
-      asset: null,
-      shortfall: null,
-      estimated: false,
-    })
-  }
-  for (const run of runs.filter((entry) => isRejected(entry.outcome))) {
-    items.push({
-      kind: 'rejected_run',
-      source_id: run.id,
-      at: run.planned_at,
-      date: run.planned_at.slice(0, 10),
-      title: automations.find((entry) => entry.id === run.automation_id)?.name ?? '',
-      store_id: null,
-      amount: null,
-      asset: null,
-      shortfall: null,
-      estimated: false,
-    })
-  }
-  return items.sort((left, right) => left.at.localeCompare(right.at))
-}
-
-/** The asset an automation books, for a line without its own. */
-function assetOf(automationId: string): AssetRef | null {
-  const template = automations.find((entry) => entry.id === automationId)?.template
-  return template ? (txLegs(template as Transaction)[0]?.asset ?? null) : null
 }

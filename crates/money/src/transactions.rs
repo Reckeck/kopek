@@ -104,7 +104,7 @@ pub fn ensure_fresh_id(doc: &VaultDoc, tx: &mut Transaction) {
 /// stored value; the id and the «keep» mark are never the patch's to change. A
 /// new amount for an operation booked approximately is the real one. The tax side
 /// (ADR 07) is kept when the patch has none — most edit forms have no field for it —
-/// and an empty one clears it.
+/// and an empty one clears it; the cashback link is kept the same way.
 pub fn patched(stored: &Transaction, id: &str, patch: TransactionPatch) -> Transaction {
     let TransactionPatch {
         mut tx,
@@ -130,6 +130,11 @@ pub fn patched(stored: &Transaction, id: &str, patch: TransactionPatch) -> Trans
         Some(tax) if tax == kopek_model::TxTax::default() => None,
         Some(tax) => Some(tax),
     };
+    // The cashback link has no field in an edit form either; `unlink_cashback` is the way to drop it.
+    meta.cashback_for = meta
+        .cashback_for
+        .take()
+        .or_else(|| stored.meta().cashback_for.clone());
     tx
 }
 

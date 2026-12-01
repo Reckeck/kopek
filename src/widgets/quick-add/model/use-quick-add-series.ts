@@ -40,7 +40,11 @@ export function useQuickAddSeries(handlers: {
   }
 
   const undo = useMutation({
-    mutationFn: (id: string) => call('delete_transaction', { id }),
+    // A purchase saved with its cashback line goes with it, as one action.
+    mutationFn: (saved: { id: string; booked?: CashbackBooked }) =>
+      saved.booked
+        ? call('undo_cashback_booking', { booked: saved.booked })
+        : call('delete_transaction', { id: saved.id }),
     onSuccess: invalidate,
     meta: { success: 'toast.undone', error: 'tx.deleteFailed' },
   })
@@ -55,11 +59,11 @@ export function useQuickAddSeries(handlers: {
     mode = how
   }
 
-  function saved(tx: Transaction) {
+  function saved(tx: Transaction, booked?: CashbackBooked) {
     if (linkTo.value) link.mutate([linkTo.value, txId(tx)])
     linkTo.value = mode === 'link' ? txId(tx) : ''
     const text = savedText(tx, categories.data.value, t)
-    const cancel = { label: t('actions.undo'), onClick: () => undo.mutate(txId(tx)) }
+    const cancel = { label: t('actions.undo'), onClick: () => undo.mutate({ id: txId(tx), booked }) }
     if (mode === 'close') {
       notify.success(text, { action: cancel })
       handlers.close()

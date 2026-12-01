@@ -123,6 +123,7 @@ pub fn link_payment(vault: &mut Session, id: &str, tx_id: &str) -> Result<Docume
                     timestamp: None,
                     tx_id: Some(tx_id.to_owned()),
                     categories: Vec::new(),
+                    asset: None,
                 },
             )?;
         } else {
@@ -131,6 +132,7 @@ pub fn link_payment(vault: &mut Session, id: &str, tx_id: &str) -> Result<Docume
                 vault,
                 &item.id,
                 ExpectedInput {
+                    purchase_tx_id: None,
                     kind: item.kind,
                     from: item.from,
                     to_store_id: item.to_store_id,
@@ -243,6 +245,7 @@ pub fn plan_invoice_income(vault: &mut Session, id: &str, to_store_id: &str) -> 
     let item = create_expected(
         vault,
         ExpectedInput {
+            purchase_tx_id: None,
             kind: ExpectedKind::Income,
             from: Some(AccountRef::Contact {
                 contact_id: doc.contact_id.clone(),

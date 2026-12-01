@@ -60,6 +60,8 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'tx-card-period', key: 'txCard.period', side: 'left' },
     // A payment with a receipt amount: the card's rate against the market (receipt-tax-cashback M1).
     { target: 'tx-card-receipt', key: 'txCard.receipt', side: 'left' },
+    // A purchase with a cashback or a rule on its card: spent, cashback, net (receipt-tax-cashback M2).
+    { target: 'tx-card-cashback', key: 'txCard.cashback', side: 'left' },
     // An income not laid out yet: «Разложить по счетам».
     { target: 'tx-card-split', key: 'txCard.split', side: 'left' },
     { target: 'tx-card-parts', key: 'txCard.parts', side: 'left' },

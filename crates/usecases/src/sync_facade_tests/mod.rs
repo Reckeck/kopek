@@ -3,5 +3,6 @@
 //! (crate-split D6).
 
 mod apply_tests;
+mod cashback_sync_tests;
 mod sync_pins_tests;
 mod transfer;

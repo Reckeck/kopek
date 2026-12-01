@@ -84,6 +84,11 @@ pub struct ExpectedItem {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub source: Option<ExpectedSource>,
+    /// The purchase whose cashback this is while it is only expected (receipt-tax-cashback D8); the same link as
+    /// `TxMeta.cashback_for`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub purchase_tx_id: Option<String>,
     #[serde(default)]
     pub note: String,
     pub created_at: String,
@@ -121,6 +126,7 @@ mod tests {
             source: Some(ExpectedSource::Deposit {
                 store_id: "deposit".into(),
             }),
+            purchase_tx_id: None,
             note: String::new(),
             created_at: "2026-12-01T10:00:00Z".into(),
         }
