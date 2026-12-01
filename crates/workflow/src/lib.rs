@@ -27,6 +27,7 @@ pub mod service;
 pub mod templates;
 pub mod types;
 pub mod validate;
+mod value_limits;
 pub mod workflow_templates;
 #[cfg(test)]
 mod workflow_templates_tests;

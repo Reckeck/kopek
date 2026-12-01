@@ -66,6 +66,8 @@ mod adjustment_tests;
 mod alert_tests;
 #[cfg(test)]
 mod attachment_cleanup_tests;
+#[cfg(test)]
+mod attachment_id_tests;
 mod bad_record;
 #[cfg(test)]
 mod bad_record_tests;

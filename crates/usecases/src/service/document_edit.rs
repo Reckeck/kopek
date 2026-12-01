@@ -51,6 +51,13 @@ impl Session {
         let base_records = view::records(base);
         let edited_records = view::records(edited);
         let current = view::records(&value);
+        let written = edited_records
+            .iter()
+            .filter(|(key, record)| {
+                base_records.get(*key) != Some(*record) && current.get(*key) != Some(*record)
+            })
+            .map(|(key, _)| key.as_str());
+        crate::usecases::household::attachments::check_record_ids(written)?;
         for (key, record) in &edited_records {
             if base_records.get(key) != Some(record) && current.get(key) != Some(record) {
                 view::write(&mut value, key, Some(record));

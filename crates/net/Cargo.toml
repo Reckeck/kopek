@@ -33,3 +33,4 @@ ego-tree.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+zip = { version = "9.5", default-features = false, features = ["deflate"] }
