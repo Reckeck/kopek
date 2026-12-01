@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { applyRates, rateDraft, rateFields } from './tax-rates'
 
-const exampleTaxYear = () =>
+const builtInTaxYear = () =>
   ({
     usn_income_rate: '6',
     fixed_contributions: '57390',
@@ -15,12 +15,12 @@ const reserve: TaxReserve = { enabled: false, percent: '6', extra_percent: '1', 
 describe('tax rates form', () => {
   it('edits the regime rate, the contributions and the reserve percent', () => {
     const fields = rateFields('usn_income')
-    const draft = rateDraft(fields, exampleTaxYear(), reserve)
+    const draft = rateDraft(fields, builtInTaxYear(), reserve)
     expect(draft.usn_income_rate).toBe('6')
     const applied = applyRates(
       fields,
       { ...draft, usn_income_rate: '4', advance_day: '25', reserve_percent: '7' },
-      exampleTaxYear(),
+      builtInTaxYear(),
       reserve,
       (text) => text,
     )

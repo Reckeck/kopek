@@ -5,7 +5,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { call } from '@/shared/api/ipc'
 
-/** The tax settings with one year's values (ADR 07): `example` until the user confirms the year. */
+/** The tax settings with one year's values (ADR 07). */
 export const TAX_SETTINGS_KEY = 'tax-settings'
 
 export function useTaxSettings(year: MaybeRefOrGetter<number | undefined> = undefined) {

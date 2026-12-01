@@ -200,7 +200,7 @@ mod tests {
     }
 
     #[test]
-    fn tax_reserve_the_default_rule_covers_the_example_year() {
+    fn tax_reserve_the_default_rule_covers_the_built_in_year() {
         // v35-q2: 6 % plus 1 % above 300 000 ₽.
         let view = tax_reserve(
             &TaxReserve::default(),

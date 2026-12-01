@@ -1,7 +1,7 @@
 //! УСН «Доходы − расходы» (board «Tax board — USN 15»): the tax at the year's rate on income less the accepted
 //! expenses, never below the minimum tax (a percent of income). An expense is accepted when it is deductible and has
 //! a document, or when it pays the contributions; the others are listed («Без документа», «Не из перечня»). The rates
-//! are the year's values (example values until confirmed, v35-q4).
+//! are the year's values (built-in values until the user edits them).
 
 use chrono::Datelike;
 use serde::{Deserialize, Serialize};
@@ -132,7 +132,7 @@ mod tests {
     }
 
     #[test]
-    fn usn_expense_the_board_numbers_of_the_example_year() {
+    fn usn_expense_the_board_numbers_of_the_built_in_year() {
         let incomes = [TaxIncome {
             date: day("2026-03-01"),
             amount: amount("1500000"),
@@ -146,7 +146,7 @@ mod tests {
                 .map(|raw| expense(raw, ExpenseStanding::NoDocument)),
         );
         expenses.push(expense("38900", ExpenseStanding::NotListed));
-        let board = usn_expense_board(2026, &TaxYear::example(2026), &incomes, &expenses);
+        let board = usn_expense_board(2026, &TaxYear::built_in(2026), &incomes, &expenses);
         assert_eq!(board.accepted.amount, amount("610000"));
         assert_eq!(board.base, amount("890000"));
         assert_eq!(board.tax, amount("133500"), "Налог 15 %");
@@ -175,7 +175,7 @@ mod tests {
         }];
         let board = usn_expense_board(
             2026,
-            &TaxYear::example(2026),
+            &TaxYear::built_in(2026),
             &incomes,
             &[expense("995000", ExpenseStanding::Accepted)],
         );

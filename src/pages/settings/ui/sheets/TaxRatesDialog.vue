@@ -18,8 +18,7 @@ import SettingsRow from '../parts/SettingsRow.vue'
 
 /**
  * «Ставки и сроки · год» (board «Tax rates and deadlines»): the regime's rates, the contributions and the advance day
- * as fields, the dates as rows, and the УСН switches. Saving confirms the year: the example marks go (ADR 07). The
- * warning stays while the values are the shipped examples.
+ * as fields, the dates as rows, and the УСН switches. Saving confirms the year (ADR 07).
  */
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{ view: TaxSettingsView }>()
@@ -122,9 +121,6 @@ function save() {
           />
         </div>
       </div>
-      <p v-if="view.example" class="rounded-md bg-warning-soft px-4 py-3 text-sm" data-tax-example>
-        {{ t('taxSettings.rates.warning') }}
-      </p>
       <Button type="submit" size="lg" class="w-full" :loading="update.isPending.value">{{ t('taxSettings.rates.save') }}</Button>
     </form>
   </Dialog>

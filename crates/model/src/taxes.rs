@@ -1,6 +1,6 @@
 //! Taxes and reporting (redesign v3.5, ADR 07): one vault object `VaultDoc.taxes`, off by default. The rates and
-//! deadlines are editable per year; a year the user has not confirmed reads [`TaxYear::example`], the boards' example
-//! values (v35-q4: illustrative, checked before release), and the UI says so. Data only: the estimate is computed in
+//! deadlines are editable per year; a year the user has not saved reads [`TaxYear::built_in`], the built-in values
+//! (confirmed by the owner 2026-12-01). Data only: the estimate is computed in
 //! `kopek-reports`, the commands live in `kopek-usecases`.
 
 use std::collections::BTreeMap;
@@ -87,9 +87,9 @@ pub struct TaxYear {
     /// «1 % уменьшает налог этого года»; otherwise the year it is paid in.
     pub extra_reduces_same_year: bool,
     /// The foreign-account report (board «Tax export — foreign accounts»: «Срок 1 июня»).
-    #[serde(default = "example_foreign_due")]
+    #[serde(default = "built_in_foreign_due")]
     pub foreign_report_due: TaxDate,
-    /// When the user last confirmed these values; `None` = the example values.
+    /// When the user last confirmed these values; `None` = the built-in values.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub checked_on: Option<String>,
@@ -99,14 +99,14 @@ fn amount(raw: &str) -> Amount {
     Amount::parse(raw).unwrap_or_default()
 }
 
-fn example_foreign_due() -> TaxDate {
+fn built_in_foreign_due() -> TaxDate {
     TaxDate::of(6, 1, true)
 }
 
 impl TaxYear {
-    /// The example values the boards show (ADR 07, decision 2; v35-q4: illustrative, not verified law). Every year
+    /// The built-in values (ADR 07, decision 2; rates and deadlines confirmed by the owner 2026-12-01). Every year
     /// reads the same table until the owner's check changes it.
-    pub fn example(_year: i32) -> Self {
+    pub fn built_in(_year: i32) -> Self {
         Self {
             usn_income_rate: amount("6"),
             usn_expense_rate: amount("15"),
@@ -125,7 +125,7 @@ impl TaxYear {
             tax_due: TaxDate::of(4, 28, true),
             reduce_by_contributions: true,
             extra_reduces_same_year: false,
-            foreign_report_due: example_foreign_due(),
+            foreign_report_due: built_in_foreign_due(),
             checked_on: None,
         }
     }
@@ -256,19 +256,12 @@ impl Default for TaxSettings {
 }
 
 impl TaxSettings {
-    /// The year's values: the user's, else the example ones.
+    /// The year's values: the user's, else the built-in ones.
     pub fn year(&self, year: i32) -> TaxYear {
         self.years
             .get(&year)
             .cloned()
-            .unwrap_or_else(|| TaxYear::example(year))
-    }
-
-    /// The year still reads the example values: nothing saved, or saved without a confirmation date.
-    pub fn is_example(&self, year: i32) -> bool {
-        self.years
-            .get(&year)
-            .is_none_or(|values| values.checked_on.is_none())
+            .unwrap_or_else(|| TaxYear::built_in(year))
     }
 }
 
@@ -428,27 +421,24 @@ mod tests {
     }
 
     #[test]
-    fn taxes_a_year_reads_the_example_until_the_user_saves_and_confirms_it() {
+    fn taxes_a_year_reads_the_built_in_values_until_the_user_saves_it() {
         let mut settings = TaxSettings::default();
-        assert!(settings.is_example(2026));
         assert_eq!(settings.year(2026).fixed_contributions, amount("57390"));
-        let mut own = TaxYear::example(2026);
+        let mut own = TaxYear::built_in(2026);
         own.usn_income_rate = amount("4");
         settings.years.insert(2026, own.clone());
-        assert!(settings.is_example(2026), "saved but not confirmed");
         own.checked_on = Some("2026-12-01".into());
         settings.years.insert(2026, own);
-        assert!(!settings.is_example(2026));
         assert_eq!(settings.year(2026).usn_income_rate, amount("4"));
-        assert!(settings.is_example(2027));
+        assert_eq!(settings.year(2027).usn_income_rate, amount("6"));
     }
 
     #[test]
     fn taxes_deadlines_fall_in_the_tax_year_or_the_next() {
-        let example = TaxYear::example(2026);
-        assert_eq!(example.fixed_due.in_year(2026), "2026-12-28");
-        assert_eq!(example.extra_due.in_year(2026), "2027-07-01");
-        assert_eq!(example.tax_due.in_year(2026), "2027-04-28");
+        let built_in = TaxYear::built_in(2026);
+        assert_eq!(built_in.fixed_due.in_year(2026), "2026-12-28");
+        assert_eq!(built_in.extra_due.in_year(2026), "2027-07-01");
+        assert_eq!(built_in.tax_due.in_year(2026), "2027-04-28");
     }
 
     #[test]
@@ -458,7 +448,7 @@ mod tests {
             regime: TaxRegime::UsnIncome,
             ..TaxSettings::default()
         };
-        settings.years.insert(2026, TaxYear::example(2026));
+        settings.years.insert(2026, TaxYear::built_in(2026));
         settings.requisites.inn = "771234567890".into();
         let json = serde_json::to_string(&settings).unwrap();
         assert_eq!(

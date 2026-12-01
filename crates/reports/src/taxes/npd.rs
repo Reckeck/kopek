@@ -1,6 +1,6 @@
 //! НПД, «Самозанятый» (board «Tax board — self-employed»): a month's tax at the individuals' and the companies' rates,
 //! due the `npd_due_day` of the next month; the months of the year with what was paid; the yearly income limit. The
-//! rates and the limit are the year's values (example values until confirmed, v35-q4).
+//! rates and the limit are the year's values (built-in values until the user edits them).
 
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
@@ -159,7 +159,7 @@ mod tests {
             date: NaiveDate::from_ymd_opt(2026, 10, 20).unwrap(),
             amount: amount("3720"),
         }];
-        let board = npd_board(2026, &TaxYear::example(2026), &incomes, &paid);
+        let board = npd_board(2026, &TaxYear::built_in(2026), &incomes, &paid);
         let november = &board.months[0];
         assert_eq!(november.month, 11);
         assert_eq!(november.individuals_tax, amount("1360"), "34 000 × 4 %");
@@ -176,7 +176,7 @@ mod tests {
     fn npd_december_is_due_in_january() {
         let board = npd_board(
             2026,
-            &TaxYear::example(2026),
+            &TaxYear::built_in(2026),
             &[income("2026-12-10", "1000", false)],
             &[],
         );

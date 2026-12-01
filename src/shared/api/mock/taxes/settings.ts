@@ -4,8 +4,8 @@ import { resolve } from '../core'
 import type { MockCommands } from '../core'
 import { fail } from '../planning/state'
 
-/** The boards' example values (ADR 07, decision 2; v35-q4: illustrative, not verified law), as `TaxYear::example`. */
-export function exampleTaxYear(): TaxYear {
+/** The built-in values (ADR 07, decision 2; confirmed by the owner 2026-12-01), as `TaxYear::built_in`. */
+export function builtInTaxYear(): TaxYear {
   return {
     usn_income_rate: '6',
     usn_expense_rate: '15',
@@ -57,7 +57,7 @@ const today = () => {
 
 export function taxSettingsView(settings: TaxSettings, year: number): TaxSettingsView {
   const own = settings.years[year]
-  return { settings: structuredClone(settings), year, values: own ?? exampleTaxYear(), example: !own?.checked_on }
+  return { settings: structuredClone(settings), year, values: own ?? builtInTaxYear() }
 }
 
 const percent = (name: string, raw: string | null | undefined) => {

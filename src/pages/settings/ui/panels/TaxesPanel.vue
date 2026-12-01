@@ -20,7 +20,7 @@ import TaxRequisitesDialog from '../sheets/TaxRequisitesDialog.vue'
 /**
  * «Налоги и отчётность» (boards «Taxes setup — off / regime / USN 6 / self-employed / accountant only / personal»,
  * ADR 07): two blocks, both off by default. The business block turns on through the regime sheet; its rates are the
- * shipped examples until «Ставки и сроки» is saved. The personal block keeps what 3-НДФЛ and the foreign accounts
+ * built-in ones until «Ставки и сроки» is saved. The personal block keeps what 3-НДФЛ and the foreign accounts
  * report need.
  */
 const { t } = useI18n()

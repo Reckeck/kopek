@@ -6770,7 +6770,7 @@ due_at: string | null, };
  */
 type PersonalTaxView = { year: number, currency: string, crypto: CryptoGain, foreign: Array<ForeignAccountYear>, 
 /**
- * The foreign-account report of `year` is due then (an example date until checked).
+ * The foreign-account report of `year` is due then (the built-in date, editable per year).
  */
 foreign_due: string, };
 
@@ -9240,9 +9240,9 @@ unstamped_conflicts: number, };
 type TableRow = "first" | "last" | "by_date";
 
 /**
- * «Налоги» of a year: the regime's estimate, `example` while the year's values are the boards' examples.
+ * «Налоги» of a year: the regime's estimate.
  */
-type TaxBoardView = { year: number, regime: TaxRegime, example: boolean, 
+type TaxBoardView = { year: number, regime: TaxRegime, 
 /**
  * `YYYY-MM-DD`: «оценка на».
  */
@@ -9414,13 +9414,9 @@ country: string, };
  */
 type TaxSettingsView = { settings: TaxSettings, year: number, 
 /**
- * The year's values: the user's, else the example ones.
+ * The year's values: the user's, else the built-in ones.
  */
-values: TaxYear, 
-/**
- * The values are the boards' examples, not confirmed by the user: the UI shows «Проверьте актуальные ставки».
- */
-example: boolean, };
+values: TaxYear, };
 
 /**
  * The rates, contributions and deadlines of one tax year («Ставки и сроки · 2026»). Percents are whole percents
@@ -9468,12 +9464,12 @@ extra_reduces_same_year: boolean,
  */
 foreign_report_due: TaxDate, 
 /**
- * When the user last confirmed these values; `None` = the example values.
+ * When the user last confirmed these values; `None` = the built-in values.
  */
 checked_on?: string, };
 
 /**
- * One year's values; `confirm` stamps them as checked today, so they stop being an example.
+ * One year's values; `confirm` stamps them as checked today, as the user's own.
  */
 type TaxYearInput = { year: number, values: TaxYear, confirm: boolean, };
 

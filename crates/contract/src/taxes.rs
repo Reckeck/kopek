@@ -10,13 +10,11 @@ use kopek_model::{PersonalTaxes, Requisites, TaxRegime, TaxReserve, TaxSettings,
 pub struct TaxSettingsView {
     pub settings: TaxSettings,
     pub year: i32,
-    /// The year's values: the user's, else the example ones.
+    /// The year's values: the user's, else the built-in ones.
     pub values: TaxYear,
-    /// The values are the boards' examples, not confirmed by the user: the UI shows «Проверьте актуальные ставки».
-    pub example: bool,
 }
 
-/// One year's values; `confirm` stamps them as checked today, so they stop being an example.
+/// One year's values; `confirm` stamps them as checked today, as the user's own.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TaxYearInput {
@@ -61,13 +59,12 @@ pub struct UnsortedIncome {
     pub amount: kopek_base::Amount,
 }
 
-/// «Налоги» of a year: the regime's estimate, `example` while the year's values are the boards' examples.
+/// «Налоги» of a year: the regime's estimate.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TaxBoardView {
     pub year: i32,
     pub regime: kopek_model::TaxRegime,
-    pub example: bool,
     /// `YYYY-MM-DD`: «оценка на».
     pub as_of: String,
     /// The tax currency, lower-case (`rub`).
@@ -107,7 +104,7 @@ pub struct PersonalTaxView {
     pub currency: String,
     pub crypto: kopek_reports::taxes::personal::CryptoGain,
     pub foreign: Vec<kopek_reports::taxes::personal::ForeignAccountYear>,
-    /// The foreign-account report of `year` is due then (an example date until checked).
+    /// The foreign-account report of `year` is due then (the built-in date, editable per year).
     pub foreign_due: String,
 }
 

@@ -9,7 +9,7 @@ import ChoiceList from '../parts/ChoiceList.vue'
 
 /**
  * «Я веду деятельность как...» (board «Taxes setup — regime»): the regime, then «Дальше» saves it and, for a regime
- * with an estimate, opens «Ставки и сроки». The hints quote the year's (example) rates. «Не веду деятельность» turns
+ * with an estimate, opens «Ставки и сроки». The hints quote the year's rates. «Не веду деятельность» turns
  * the block off; its data stay.
  */
 const open = defineModel<boolean>('open', { required: true })
