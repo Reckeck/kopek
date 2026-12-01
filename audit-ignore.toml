@@ -3,3 +3,8 @@
 id = "RUSTSEC-2024-0429"   # GHSA-wrw7-89jp-8q8g
 tool = "cargo"             # cargo | pnpm
 reason = "Unsound glib::VariantStrIter in glib 0.18.5, fixed in glib 0.20 (gtk4). glib 0.18 comes through gtk3 from tauri/tao/muda/libappindicator (the Tauri 2 Linux webview), so it cannot be updated until Tauri moves to gtk4. The app never calls VariantStrIter."
+
+[[ignore]]
+id = "RUSTSEC-2026-0620"
+tool = "cargo"             # cargo | pnpm
+reason = "curve25519-dalek 4.1.3 comes through snow 0.10 and spake2 0.4, both of which pin ^4; the fix exists only in 5.1. The issue affects only the nightly-only AVX-512 backend, and we build on stable (rust 1.98.1 from mise.toml). Revisit when snow/spake2 move to curve25519-dalek 5.x. Owner decision 2026-12-01."
