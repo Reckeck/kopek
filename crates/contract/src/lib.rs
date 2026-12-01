@@ -457,6 +457,10 @@ pub struct TxCommonInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tax: Option<kopek_model::TxTax>,
+    /// «По чеку»: the amount and currency of the receipt when it is not in the paid asset (payments only).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub receipt: Option<kopek_model::ReceiptAmount>,
 }
 
 impl TxCommonInput {
@@ -477,6 +481,7 @@ impl TxCommonInput {
             .tax
             .clone()
             .filter(|tax| *tax != kopek_model::TxTax::default());
+        meta.receipt = self.receipt.clone();
         meta
     }
 

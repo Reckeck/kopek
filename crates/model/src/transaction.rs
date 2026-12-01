@@ -217,6 +217,11 @@ pub struct TxMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tax: Option<crate::taxes::TxTax>,
+    /// «По чеку»: the amount the receipt names when it is in another currency than the paid asset (payments
+    /// only). An annotation read by reports; the legs keep the paid amount.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub receipt: Option<crate::receipt::ReceiptAmount>,
 }
 
 impl TxMeta {
@@ -235,6 +240,7 @@ impl TxMeta {
             spread: None,
             income_ref: None,
             tax: None,
+            receipt: None,
         }
     }
 }

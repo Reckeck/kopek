@@ -22,6 +22,7 @@ import TxCardParts from './TxCardParts.vue'
 import TxCardPeriod from './TxCardPeriod.vue'
 import TxCardSplit from './TxCardSplit.vue'
 import TxCardRate from './TxCardRate.vue'
+import TxCardReceipt from './TxCardReceipt.vue'
 
 /**
  * The card's content (boards 438825, 438138): the signed amount as the row shows it, what and when,
@@ -90,6 +91,7 @@ function openSimilar() {
       </div>
     </dl>
 
+    <TxCardReceipt :tx="props.tx" />
     <TxCardPeriod :tx="props.tx" />
     <TxCardOrigin :tx="props.tx" />
     <TxCardRate :tx="props.tx" />

@@ -34,6 +34,7 @@ pub mod preview;
 pub mod price_info;
 pub mod rates;
 pub mod rebase;
+pub mod receipt;
 pub mod search;
 pub mod shared_ratios;
 pub mod shared_split;

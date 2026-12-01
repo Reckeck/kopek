@@ -20,6 +20,8 @@ function commonOf(tx: Transaction, price: PriceStamp | null, propertyId: string 
     ...(propertyId ? { property_id: propertyId } : {}),
     ...(meta.period ? { period: meta.period } : {}),
     ...(meta.spread ? { spread: meta.spread } : {}),
+    // «По чеку» is replaced by an update, so a write-back carries it or it would be cleared.
+    ...(meta.receipt ? { receipt: meta.receipt } : {}),
     // An empty tax side clears one the edit added (the core keeps the stored side when none is sent, ADR 07).
     tax: meta.tax ?? {},
   }

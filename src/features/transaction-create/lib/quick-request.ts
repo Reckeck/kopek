@@ -64,6 +64,7 @@ export function txQuickRequest(tx: Transaction): QuickAddRequest | null {
         period: meta.period ?? null,
         spread: meta.spread ?? null,
         tax: meta.tax ?? null,
+        receipt: meta.receipt ?? null,
       }
     }
     case 'transfer': {

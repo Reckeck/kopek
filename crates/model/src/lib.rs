@@ -33,6 +33,7 @@ mod llama_coin;
 mod notify;
 mod planning;
 mod rate_index;
+mod receipt;
 mod record;
 mod registry;
 mod run_key;
@@ -111,6 +112,7 @@ pub use planning::{
     describe_reject, draft_to_transaction,
 };
 pub use rate_index::RateIndex;
+pub use receipt::ReceiptAmount;
 pub use record::{Record, RecordKind, level3_collections, record_kinds};
 pub use registry::{
     COLLECTIONS, Collection, DEVICE_SETTINGS, InnerEntry, LOCAL, Rule, SETTINGS_SCOPE, Scope,

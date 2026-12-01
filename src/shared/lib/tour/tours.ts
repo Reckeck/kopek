@@ -67,6 +67,8 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'quick-split', key: 'quickAdd.split', side: 'top' },
     // v3.4: the date's «Деньги в пути» and the other states of money not here yet.
     { target: 'quick-in-transit', key: 'quickAdd.inTransit', side: 'top' },
+    // An expense: «По чеку» under «Ещё» (receipt-tax-cashback M1).
+    { target: 'receipt-amount', key: 'quickAdd.receipt', side: 'top' },
     { target: 'command-palette', key: 'dashboard.palette', side: 'bottom' },
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },
     { target: 'profile-trigger', key: 'dashboard.contextMenu', side: 'bottom' },

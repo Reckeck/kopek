@@ -414,3 +414,53 @@ fn r3_last_month_savings_keeps_the_money_date() {
     assert_eq!(month, "2026-10");
     assert_eq!(saved, Amount::ZERO);
 }
+
+fn read_in(transactions: Vec<Transaction>, currency: &str) -> Vec<Flow> {
+    let mut doc = VaultDoc::default();
+    let account = bank();
+    doc.stores.push(account.clone());
+    doc.fx_cache.push(kopek_model::FxPoint {
+        currency: "thb".into(),
+        per_usd: money("34"),
+        ts: "2026-01-01T00:00:00Z".into(),
+        source: "test".into(),
+    });
+    for mut tx in transactions {
+        set_store(&mut tx, &account.id);
+        doc.transactions.push(tx);
+    }
+    let source = Source(doc);
+    let books = Books::new(&source);
+    let cal = Calendar::new(ZONE);
+    let from = cal.start_of(date(2026, 1, 1));
+    let to = cal.start_of(date(2027, 1, 1));
+    flows_for_basis(&books, &cal, currency, from, to, Basis::Period)
+}
+
+fn with_receipt(mut tx: Transaction) -> Transaction {
+    tx.meta_mut().receipt = Some(kopek_model::ReceiptAmount {
+        amount: money("1200"),
+        currency: "thb".into(),
+    });
+    tx
+}
+
+#[test]
+fn receipt_flow_counts_the_receipt_in_its_currency_and_the_paid_amount_elsewhere() {
+    let tx = with_receipt(expense("", "36", None, "2026-11-20T09:00:00Z"));
+    assert_eq!(sum(&read_in(vec![tx.clone()], "THB")), money("1200"));
+    assert_eq!(sum(&read_in(vec![tx], "USD")), money("36"));
+}
+
+#[test]
+fn receipt_flow_keeps_the_fee_converted_and_follows_the_spread() {
+    let mut tx = with_receipt(expense("", "36", Some("2"), "2026-11-20T09:00:00Z"));
+    // fee 2 USD = 68 THB on top of the 1200 on the receipt.
+    assert_eq!(sum(&read_in(vec![tx.clone()], "THB")), money("1268"));
+    tx.meta_mut().period = Some(period(PeriodKind::Range, "2026-10-01", "2026-11-30"));
+    tx.meta_mut().spread = Some(spread(&[("2026-10", "18"), ("2026-11", "18")]));
+    let flows = read_in(vec![tx], "THB");
+    assert_eq!(flows.len(), 2);
+    assert_eq!(sum(&flows), money("1268"));
+    assert_eq!(flows[0].month, "2026-10");
+}

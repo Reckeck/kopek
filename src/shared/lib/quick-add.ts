@@ -63,6 +63,8 @@ export interface QuickAddRequest {
   spread?: Spread | null
   /** The tax side of an operation being edited or repeated (ADR 07). */
   tax?: TxTax | null
+  /** «По чеку» of a payment being edited or repeated. */
+  receipt?: ReceiptAmount | null
 }
 
 /** The request of the current opening; the dialog clears it on close. */

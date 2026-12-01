@@ -19,8 +19,10 @@ import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 
 import { type MoreContext, type QuickMore, type QuickMoreField, filledMoreCount, moreFieldsOf } from '../../lib/quick-more'
+import type { ReceiptFieldContext } from '../../lib/quick-receipt'
 import { useOpenEvents } from '../../model/use-open-events'
 import MoreOptionRow from './MoreOptionRow.vue'
+import QuickReceiptField from './QuickReceiptField.vue'
 
 /**
  * «More»: the rare fields of the quick form in one panel (a bottom sheet on a phone, a popover by
@@ -32,7 +34,16 @@ defineSlots<{ contact?(): unknown; note?(): unknown }>()
 /** `row`: the last line of the edit form (board 466664), whose «Кому» is a line of its own. */
 /** `noteFilled`: the note (in the `note` slot, owner 27.11: it lives under «Ещё») counts as a filled field. */
 /** `context`: what the operation's wallets allow (no fee for cash alone, no property when there is none). */
-const props = defineProps<{ kind: QuickKind; feeError?: string; contactSide?: boolean; row?: boolean; noteFilled?: boolean; context?: MoreContext }>()
+/** `receipt`: the paid amount, asset, moment and the message of «По чеку» (payments only). */
+const props = defineProps<{
+  kind: QuickKind
+  feeError?: string
+  contactSide?: boolean
+  row?: boolean
+  noteFilled?: boolean
+  context?: MoreContext
+  receipt?: ReceiptFieldContext
+}>()
 const more = defineModel<QuickMore>({ required: true })
 const open = ref(false)
 const { t, locale } = useI18n()
@@ -42,7 +53,7 @@ const phone = useIsPhone()
 
 const fields = computed(() => moreFieldsOf(props.kind, props.contactSide, props.context).filter((field) => !(props.row && field === 'payee')))
 const slots = useSlots()
-const ORDER: Array<QuickMoreField | 'contact' | 'note'> = ['note', 'fee', 'files', 'contact', 'payee', 'event', 'property', 'network', 'debt']
+const ORDER: Array<QuickMoreField | 'contact' | 'note'> = ['note', 'fee', 'receipt', 'files', 'contact', 'payee', 'event', 'property', 'network', 'debt']
 const summary = computed(() =>
   ORDER.filter((field) => (field === 'contact' || field === 'note' ? Boolean(slots[field]) : fields.value.includes(field)))
     .slice(0, 3)
@@ -84,6 +95,7 @@ const pickRows = computed(
         <FormField v-if="fields.includes('fee')" for="quick-fee" :label="t('tx.fee')" :error="props.feeError">
           <AmountInput id="quick-fee" v-model="more.fee" :aria-invalid="Boolean(props.feeError) || undefined" :calculator="false" />
         </FormField>
+        <QuickReceiptField v-if="fields.includes('receipt') && props.receipt" v-model="more" v-bind="props.receipt" />
         <FormField v-if="fields.includes('payee')" for="quick-payee" :label="props.kind === 'topup' ? t('tx.more.fromWhom') : t('tx.more.toWhom')">
           <Input id="quick-payee" v-model="more.payee" maxlength="120" autocomplete="off" />
         </FormField>

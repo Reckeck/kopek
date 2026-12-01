@@ -14,6 +14,8 @@ pub mod price_info;
 pub mod property_purchase;
 pub mod rates;
 pub mod rebase;
+#[cfg(test)]
+mod receipt_tests;
 pub mod store_change;
 pub mod stores;
 pub mod transactions;

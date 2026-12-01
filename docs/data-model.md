@@ -293,6 +293,7 @@ holdings. All are `serde(default)` and are skipped when empty, so an old vault i
 |---|---|---|
 | `Transaction` | `period?: OpPeriod` | what the operation is «for»; none means the month of the date |
 | `Transaction` | `spread?: Spread` | per-month shares of the amount over `period` |
+| `Transaction` (payment) | `receipt?: ReceiptAmount { amount, currency }` | «по чеку»: what the receipt says when it is in another currency than the paid asset (36 USDT paid, 1 200 THB on the receipt). An annotation: legs, balances and cost basis keep the paid amount; a budget or report in the receipt's currency counts the receipt amount (`kopek-money::receipt::receipt_override`), every other currency converts what left the account; the card's effective rate and its spread to the market of that day are computed, never stored. Refused off a payment, in the paid currency, or when not positive (V16) |
 | `Transaction` | `income_ref?` | the income whose distribution made this operation (a back-reference for integrity checks only) |
 | `Transaction` (income) | `parts: Vec<ReceivedPart>` | «arrived in parts»: empty is a single-store income; otherwise `amount` is the total and `store_id` is the first part's store |
 | `Category` | `period_rule?: PeriodRule` | the default rule applied at creation only |

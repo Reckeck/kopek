@@ -16,6 +16,7 @@ use kopek_model::VaultDoc;
 use kopek_model::{Leg, LegRole, MonthShare, Transaction};
 use kopek_money::books::Books;
 use kopek_money::rates::RateBook;
+use kopek_money::receipt::receipt_override;
 use kopek_money::shared_ratios::SharedExtra;
 use kopek_money::worth::{FlowClass, classify_flow, spending};
 
@@ -69,7 +70,8 @@ pub fn leg_value_in(book: &RateBook, leg: &Leg, currency: &str, secs: i64) -> Op
 
 /// What a flow is worth to the budget: the money that came in for income
 /// and money entering the budget, the money (and fees) that went out for
-/// everything else. Also the currencies of the sides without a rate,
+/// everything else; a payment with a receipt in `currency` counts the receipt amount for its principal leg
+/// (receipt D3). Also the currencies of the sides without a rate,
 /// which count as zero.
 pub(crate) fn flow_value(
     book: &RateBook,
@@ -81,6 +83,7 @@ pub(crate) fn flow_value(
     let incoming = matches!(class, FlowClass::Income | FlowClass::BudgetIn);
     let mut total = Amount::ZERO;
     let mut missing: Vec<String> = Vec::new();
+    let receipt = receipt_override(tx, currency).filter(|_| !incoming);
     for leg in tx.legs() {
         let counts = match leg.role {
             LegRole::Principal => leg.amount.is_positive() == incoming,
@@ -89,6 +92,12 @@ pub(crate) fn flow_value(
             LegRole::Pnl | LegRole::Adjustment => false,
         };
         if !counts || leg.amount.is_zero() {
+            continue;
+        }
+        if leg.role == LegRole::Principal
+            && let Some(receipt_amount) = receipt
+        {
+            total += receipt_amount;
             continue;
         }
         match leg_value_in(book, &leg, currency, secs) {

@@ -7281,6 +7281,12 @@ type RealizedPnl = { total_base: Amount,
 fees_base: Amount, legs: Array<PnlLeg>, };
 
 /**
+ * The amount on the receipt and its currency (a lower-case fiat code or crypto symbol, as
+ * `Leg::price_base_currency` writes it).
+ */
+type ReceiptAmount = { amount: Amount, currency: string, };
+
+/**
  * One receiving part of an income that arrived in parts (spec S1).
  */
 type ReceivedPart = { store_id: string, amount: Amount, 
@@ -9990,7 +9996,11 @@ no_period_rule?: boolean,
 /**
  * The tax side of the operation (redesign v3.5, ADR 07): «Деловая», income kind, «К вычету», document.
  */
-tax?: TxTax, };
+tax?: TxTax, 
+/**
+ * «По чеку»: the amount and currency of the receipt when it is not in the paid asset (payments only).
+ */
+receipt?: ReceiptAmount, };
 
 /**
  * The moment of one operation (RFC3339 UTC): the new one on the way in, the old one back.
@@ -10195,7 +10205,12 @@ income_ref?: string,
 /**
  * The tax side (redesign v3.5, ADR 07): business mark, income kind, deductible, document, payment tag.
  */
-tax?: TxTax, };
+tax?: TxTax, 
+/**
+ * «По чеку»: the amount the receipt names when it is in another currency than the paid asset (payments
+ * only). An annotation read by reports; the legs keep the paid amount.
+ */
+receipt?: ReceiptAmount, };
 
 /**
  * How a transaction came to exist.

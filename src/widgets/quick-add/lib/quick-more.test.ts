@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import { emptyQuickForm, quickFormToInput } from '@/features/transaction-create'
 
-import { applyMore, emptyQuickMore, filledMoreCount, moreContextOf, moreError, moreFieldsOf } from './quick-more'
+import {
+  applyMore,
+  emptyQuickMore,
+  filledMoreCount,
+  moreContextOf,
+  moreError,
+  moreFieldsOf,
+  receiptOf,
+} from './quick-more'
+import { receiptError } from './quick-receipt'
 
 const rub: AssetRef = { symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }
 const formOf = (kind: 'payment' | 'transfer' | 'convert') => ({
@@ -97,5 +106,37 @@ describe('filledMoreCount and moreError', () => {
   it('refuses a fee that is not a positive amount', () => {
     expect(moreError({ ...emptyQuickMore(), fee: '0' })).toBeTruthy()
     expect(moreError({ ...emptyQuickMore(), fee: '' })).toBeNull()
+  })
+})
+
+describe('«По чеку» (receipt-tax-cashback M1)', () => {
+  const payment = { ...emptyQuickMore(), receiptAmount: '1200', receiptCurrency: 'THB' }
+
+  it('is a field of a payment only', () => {
+    expect(moreFieldsOf('payment')).toContain('receipt')
+    expect(moreFieldsOf('topup')).not.toContain('receipt')
+    expect(moreFieldsOf('transfer')).not.toContain('receipt')
+  })
+
+  it('counts as a filled field and goes into the request with a lower-case currency', () => {
+    expect(filledMoreCount(payment, 'payment')).toBe(1)
+    expect(receiptOf(payment)).toEqual({ amount: '1200', currency: 'thb' })
+    expect(receiptOf(emptyQuickMore())).toBeNull()
+  })
+
+  it('is written into a payment request and left out of any other kind', () => {
+    const sent = applyMore(base('payment'), payment, rub, formOf('payment'))
+    expect(sent.common.receipt).toEqual({ amount: '1200', currency: 'thb' })
+    expect(applyMore(base('transfer'), payment, rub, formOf('transfer')).common.receipt).toBeUndefined()
+    expect(applyMore(base('payment'), emptyQuickMore(), rub, formOf('payment')).common.receipt).toBeUndefined()
+  })
+
+  it('is checked before the save: a currency is needed and it is not the paid one', () => {
+    expect(receiptError('payment', emptyQuickMore(), 'USDT')).toBeNull()
+    expect(receiptError('payment', { ...payment, receiptCurrency: '' }, 'USDT')).not.toBeNull()
+    expect(receiptError('payment', { ...payment, receiptCurrency: 'usdt' }, 'USDT')).not.toBeNull()
+    expect(receiptError('payment', { ...payment, receiptAmount: '0' }, 'USDT')).not.toBeNull()
+    expect(receiptError('payment', payment, 'USDT')).toBeNull()
+    expect(receiptError('topup', { ...payment, receiptCurrency: '' }, 'USDT')).toBeNull()
   })
 })
