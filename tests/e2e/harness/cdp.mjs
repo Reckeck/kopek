@@ -11,6 +11,14 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 
 const CANDIDATES = ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable']
 
+/** A page exception as text: an Error's stack, else the fields of a thrown plain object (its description is only «Object»). */
+function describeException(failure) {
+  const thrown = failure.exception
+  const fields = thrown?.preview?.properties?.map((property) => `${property.name}=${property.value}`).join(', ')
+  if (thrown?.description && !(thrown.className === 'Object' && fields)) return thrown.description
+  return fields ? `thrown {${fields}}` : (thrown?.value ?? failure.text)
+}
+
 export function findChromium() {
   const wanted = process.env.CHROMIUM
   if (wanted) return wanted
@@ -127,7 +135,7 @@ export async function attach(port) {
       })
       const res = await Promise.race([evaluated, stuck]).finally(() => clearTimeout(timer))
       const failure = res.result?.exceptionDetails
-      if (failure) throw new Error(failure.exception?.description ?? failure.text)
+      if (failure) throw new Error(describeException(failure))
       return res.result?.result?.value
     },
     /** Navigate; a refused or reset connection (`errorText`: Chromium then shows its own error page) is tried again. */

@@ -46,8 +46,9 @@ const SYNC_SESSION = (phase) => `
 /** A bonus account made in the mock, and its page opened (the mock vault has none). */
 const LOYALTY_ACCOUNT = `
   const { call } = await import('/src/shared/api/ipc.ts')
-  const info = { points_symbol: 'LAYOUT', point_value: '1', currency: 'rub', expires_at: null, expiring_points: null, login: null, source_store_ids: [], unit: 'points' }
-  const store = await call('create_loyalty_program', { input: { name: 'Layout programme', color: '#db2777', contact_id: null, info } })
+  const tag = Date.now().toString(36).toUpperCase()
+  const info = { points_symbol: 'L' + tag, point_value: '1', currency: 'rub', expires_at: null, expiring_points: null, login: null, source_store_ids: [], unit: 'points' }
+  const store = await call('create_loyalty_program', { input: { name: 'Layout programme ' + tag, color: '#db2777', contact_id: null, info } })
   document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/stores/' + store.id)
   return true`
 const SYNC_RESET = `
