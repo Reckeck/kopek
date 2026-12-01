@@ -21,7 +21,7 @@ pub mod start;
 /// The tag on the tip of a release branch: the boundary of "since the last release".
 pub const BASE_TAG_PREFIX: &str = "release-base/v";
 
-const METAINFO: &str = "packaging/flatpak/dev.mwt.MultiWalletTracker.metainfo.xml";
+const METAINFO: &str = "packaging/flatpak/dev.kopek.Kopek.metainfo.xml";
 
 type Version = [u64; 3];
 

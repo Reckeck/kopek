@@ -7,12 +7,12 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::BudgetTarget;
-use mwt_model::Transaction;
-use mwt_model::VaultDoc;
-use mwt_model::{EntityKind, EntityRef, Pinned};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::BudgetTarget;
+use kopek_model::Transaction;
+use kopek_model::VaultDoc;
+use kopek_model::{EntityKind, EntityRef, Pinned};
 
 /// Most pins the sidebar keeps.
 pub const PINNED_CAP: usize = 30;
@@ -89,7 +89,7 @@ fn entry(kind: EntityKind, id: &str, label: &str, archived: bool) -> SearchEntry
 }
 
 /// A budget is nameless: it points at its category or wallet instead.
-fn budget_entry(budget: &mwt_model::Budget) -> SearchEntry {
+fn budget_entry(budget: &kopek_model::Budget) -> SearchEntry {
     let mut item = entry(EntityKind::Budget, &budget.id, "", !budget.active);
     item.subject = match &budget.target {
         BudgetTarget::Category(key) => Some(EntityRef::new(EntityKind::Category, key)),

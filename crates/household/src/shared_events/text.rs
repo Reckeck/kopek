@@ -5,11 +5,11 @@
 use chrono::{Datelike, NaiveDate};
 use rust_decimal::Decimal;
 
-use mwt_base::Amount;
-use mwt_base::error::Result;
-use mwt_model::ContactAccount;
-use mwt_model::VaultDoc;
-use mwt_model::{ME, SharedEvent};
+use kopek_base::Amount;
+use kopek_base::error::Result;
+use kopek_model::ContactAccount;
+use kopek_model::VaultDoc;
+use kopek_model::{ME, SharedEvent};
 
 use super::find_event;
 use super::split::{self, Split};

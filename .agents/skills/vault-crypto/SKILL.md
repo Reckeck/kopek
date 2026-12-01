@@ -174,8 +174,8 @@ representation breaks compatibility with saved files and locales.
 - The password is never stored. The exchange keys (Bybit), the per-network endpoints and the
   Blockscout key are device secrets: they are **not** in `VaultDoc`. They live in the device file
   `<vault>.secrets` (`crates/vault/src/vault_io/device_secrets.rs`), sealed with XChaCha20-Poly1305
-  under a key derived by HKDF-SHA256 from the open vault's key (`mwt-crypto`: `SealKey`, `seal_blob`,
-  `open_blob`). The data type `DeviceSecrets` is in `mwt-model`
+  under a key derived by HKDF-SHA256 from the open vault's key (`kopek-crypto`: `SealKey`, `seal_blob`,
+  `open_blob`). The data type `DeviceSecrets` is in `kopek-model`
   (`crates/model/src/device_secrets.rs`); the file is never part of the vault bytes, so the mirror,
   sync, transfers and backups never carry it. A new vault key re-seals it in two steps
   (`stage_rekey`, `finish_rekey`).

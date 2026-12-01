@@ -23,7 +23,7 @@ import TaxCardHead from './TaxCardHead.vue'
 /**
  * «Зарубежные счета» (board «Tax export — foreign accounts», T134, v35-q7): each foreign account's movement of the year
  * in its own currency, the report's due date, the report copied as a table, and a draft of the account-opening notice
- * from «Мои реквизиты». MWT only counts the movement: whether a report is needed is the user's (and a consultant's) call.
+ * from «Мои реквизиты». Kopek only counts the movement: whether a report is needed is the user's (and a consultant's) call.
  */
 const { t } = useI18n()
 useScreenTitle(() => t('taxForeign.title'))

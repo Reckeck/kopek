@@ -1,9 +1,9 @@
 //! Recurring payments: was the same payment made before, and did it get dearer.
 
-use mwt_base::Amount;
-use mwt_base::time::unix_secs;
-use mwt_model::VaultDoc;
-use mwt_model::{AccountRef, PaymentTx, Transaction};
+use kopek_base::Amount;
+use kopek_base::time::unix_secs;
+use kopek_model::VaultDoc;
+use kopek_model::{AccountRef, PaymentTx, Transaction};
 
 /// How far back an earlier payment still counts as the same subscription.
 const WINDOW_DAYS: i64 = 45;

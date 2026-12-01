@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Render PKGBUILD for multi-wallet-tracker-bin from the release tarball (or
-# multi-wallet-tracker-dev-bin from a dev build's: the binary in it decides).
+# Render PKGBUILD for kopek-bin from the release tarball (or
+# kopek-dev-bin from a dev build's: the binary in it decides).
 #
 #   packaging/aur/render.sh <version> <tarball> [url] > PKGBUILD
 #
@@ -15,6 +15,8 @@ sha="$(sha256sum "$tarball" | cut -d' ' -f1)"
 name="$(basename "$tarball")"
 bin="$(tar -tzf "$tarball" | sed -n 's|^[^/]*/usr/bin/\([^/]\{1,\}\)$|\1|p' | head -n 1)"
 [[ -n "$bin" ]] || { echo "no usr/bin/<program> in $tarball" >&2; exit 1; }
+# The Multi Wallet Tracker name of the same channel: multi-wallet-tracker or multi-wallet-tracker-dev.
+old="multi-wallet-tracker${bin#kopek}"
 source="$name"
 [[ -n "$url" ]] && source="$name::$url"
 
@@ -22,5 +24,5 @@ source="$name"
 # for vercmp (0.2.0pre123 < 0.2.0).
 pkgver="${version/-/pre}"
 
-sed -e "s|@BIN@|$bin|g" -e "s|@PKGVER@|$pkgver|" -e "s|@VERSION@|$version|" -e "s|@SHA256@|$sha|" -e "s|@SOURCE@|$source|" \
+sed -e "s|@BIN@|$bin|g" -e "s|@OLD@|$old|g" -e "s|@PKGVER@|$pkgver|" -e "s|@VERSION@|$version|" -e "s|@SHA256@|$sha|" -e "s|@SOURCE@|$source|" \
   "$(dirname "$0")/PKGBUILD.in"

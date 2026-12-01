@@ -1,12 +1,12 @@
 //! Planned and in-transit money (redesign v3.4, ADR 06): a transfer, an income, a refund or a deposit closing that is
 //! promised but not booked yet. It lives in its own collection `VaultDoc.expected`; arrival books an ordinary
-//! operation and links it (`settled_tx_id`). Data only: the commands live in `mwt-usecases`.
+//! operation and links it (`settled_tx_id`). Data only: the commands live in `kopek-usecases`.
 
 use serde::{Deserialize, Serialize};
 
 use crate::store::AssetRef;
 use crate::transaction::AccountRef;
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// What is expected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

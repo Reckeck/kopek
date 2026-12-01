@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// What a dashboard number is measured against (plan H1, decision 57): the
 /// plan where there is one, else the previous period up to the same date.

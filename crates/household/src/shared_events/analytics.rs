@@ -3,11 +3,11 @@
 //! currency asked, and the entries of a period. The budget row made of them is
 //! the scenario in `usecases::household::shared_events`.
 
-use mwt_base::Amount;
-use mwt_model::CategoryGroup;
-use mwt_model::VaultDoc;
-use mwt_money::rates::RateBook;
-use mwt_money::shared_ratios::SharedExtra;
+use kopek_base::Amount;
+use kopek_model::CategoryGroup;
+use kopek_model::VaultDoc;
+use kopek_money::rates::RateBook;
+use kopek_money::shared_ratios::SharedExtra;
 
 /// The group of a category of the vault; `None` when the vault does not know it.
 pub fn category_group(doc: &VaultDoc, category: &str) -> Option<CategoryGroup> {

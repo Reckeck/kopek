@@ -16,7 +16,7 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Runtime};
 
 #[cfg(target_os = "android")]
-const PLUGIN_IDENTIFIER: &str = "dev.mwt.saf";
+const PLUGIN_IDENTIFIER: &str = "io.kopek.saf";
 
 /// MIME type a new vault document is created with (`.wallet` has none).
 const VAULT_MIME: &str = "application/octet-stream";

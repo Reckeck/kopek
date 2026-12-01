@@ -46,7 +46,7 @@ fn the_hotfix_merge_is_a_plain_merge_into_development() {
 
 #[test]
 fn the_pr_goes_into_development_with_a_merge_commit() {
-    let text = lines(&pr_steps("Reckeck/mwt", "0.2.0", "origin", false));
+    let text = lines(&pr_steps("Reckeck/kopek", "0.2.0", "origin", false));
     assert_eq!(
         text[0],
         "$ git push --force origin refs/heads/backmerge/v0.2.0"
@@ -54,13 +54,13 @@ fn the_pr_goes_into_development_with_a_merge_commit() {
     assert!(text[1].contains("pr create") && text[1].contains("--base development"));
     assert!(text[2].contains("pr merge backmerge/v0.2.0") && text[2].ends_with("--auto --merge"));
     // an open PR is not created again, but auto-merge is still asked for
-    let again = lines(&pr_steps("Reckeck/mwt", "0.2.0", "origin", true));
+    let again = lines(&pr_steps("Reckeck/kopek", "0.2.0", "origin", true));
     assert_eq!(again.len(), 2);
     assert!(again[1].contains("--auto --merge"));
 }
 
 #[test]
 fn the_flag_less_command_keeps_its_commands() {
-    let list = list_args("Reckeck/mwt", "main", "development");
+    let list = list_args("Reckeck/kopek", "main", "development");
     assert!(list.contains(&"main".to_string()));
 }

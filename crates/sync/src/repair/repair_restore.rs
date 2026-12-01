@@ -32,12 +32,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::de::DeserializeOwned;
 
 use super::repair_report::RepairReport;
-use mwt_model::Category;
-use mwt_model::Contact;
-use mwt_model::Store;
-use mwt_model::Transaction;
-use mwt_model::VaultDoc;
-use mwt_model::{ItemSplit, ME, Participant, SharedEvent};
+use kopek_model::Category;
+use kopek_model::Contact;
+use kopek_model::Store;
+use kopek_model::Transaction;
+use kopek_model::VaultDoc;
+use kopek_model::{ItemSplit, ME, Participant, SharedEvent};
 
 /// The last live value this device had of a record that is gone: the
 /// `before` of the batch that brought the deletion here, i.e. the entry

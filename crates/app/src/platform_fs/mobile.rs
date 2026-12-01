@@ -3,10 +3,10 @@
 //! given a lock and `.bak` files next to it, so the vault the app works on is
 //! a copy in app storage.
 
-use mwt_base::error::{Error, Result};
-use mwt_usecases::ipc_contract::PickedVault;
-use mwt_usecases::vault_io::VaultLocation;
-use mwt_usecases::vault_io::import::import_into;
+use kopek_base::error::{Error, Result};
+use kopek_usecases::ipc_contract::PickedVault;
+use kopek_usecases::vault_io::VaultLocation;
+use kopek_usecases::vault_io::import::import_into;
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 

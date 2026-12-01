@@ -1,5 +1,5 @@
 #![allow(dead_code)]
-use mwt_app_macros::ipc;
+use kopek_app_macros::ipc;
 
 include!("../stub/ipc_stub.rs");
 

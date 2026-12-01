@@ -19,7 +19,7 @@ use serde_json::Value;
 use super::repair_report::RepairReport;
 use crate::state::RecordStamps;
 use crate::sync_ids;
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// How a collection names its natural key and what it must not carry over.
 struct Fold<'rules, T> {

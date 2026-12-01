@@ -19,14 +19,14 @@ use crate::inflation::{inflation_on, inflation_series, real_coefficients};
 use crate::price_info::last_stamp;
 use crate::rates::{ValueCurve, per_usd};
 use crate::tree::find_store;
-use mwt_base::Amount;
-use mwt_base::calendar;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::StoreId;
-use mwt_model::Transaction;
-use mwt_model::{PropertyCategory, RevalueFloor, RevalueRule, Store, StoreKind};
-use mwt_model::{Valuation, VaultDoc};
+use kopek_base::Amount;
+use kopek_base::calendar;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::StoreId;
+use kopek_model::Transaction;
+use kopek_model::{PropertyCategory, RevalueFloor, RevalueRule, Store, StoreKind};
+use kopek_model::{Valuation, VaultDoc};
 
 /// Average month, for the rule's position inside a month.
 pub const MONTH_SECS: i64 = 2_629_746;

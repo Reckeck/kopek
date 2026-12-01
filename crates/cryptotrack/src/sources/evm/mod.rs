@@ -56,7 +56,7 @@ pub use model::{BalanceSource, RawAsset, RawBalance, RawEvent, RawKind, Rejected
 pub use uint::Uint256;
 
 use crate::ports::ChainSource;
-use mwt_base::error::Result;
+use kopek_base::error::Result;
 
 /// Stable id, as it is written into a cursor record and a settings record.
 pub const SOURCE_ID: &str = "evm";

@@ -8,9 +8,9 @@ use crate::store::{AssetRef, StoreScope};
 use crate::transaction::{
     ConvertTx, PaymentTx, PriceStamp, TopupTx, Transaction, TransferTx, TxOrigin,
 };
-use mwt_base::Amount;
+use kopek_base::Amount;
 
-pub use mwt_base::calendar::workdays::WorkdayShift;
+pub use kopek_base::calendar::workdays::WorkdayShift;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -362,7 +362,7 @@ pub struct ScenarioSource {
 pub struct CalcScenario {
     pub id: String,
     pub name: String,
-    pub input: mwt_base::calc::invest::InvestInput,
+    pub input: kopek_base::calc::invest::InvestInput,
     #[serde(default)]
     pub source: Option<ScenarioSource>,
     /// RFC3339 of the last "Refresh from data": the numbers are a snapshot.

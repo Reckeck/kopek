@@ -1,6 +1,6 @@
 //! The identifier of this build. The dev channel (development, local builds)
-//! keeps `tauri.conf.json`'s `dev.mwt.desktop`; a release from main is built
-//! with `mwt.desktop` (crates/xtask/src/tauri_config.rs), so both install side by
+//! keeps `tauri.conf.json`'s `dev.kopek.desktop`; a release from main is built
+//! with `io.kopek.desktop` (crates/xtask/src/tauri_config.rs), so both install side by
 //! side with their own data. Tauri joins it to the data directories; the
 //! keyring entries and the quick-add socket are keyed by it as well.
 // Only the desktop reads it back (keyring, socket, TradeApp move); mobile
@@ -10,7 +10,10 @@
 use std::sync::OnceLock;
 
 /// `identifier` in tauri.conf.json: the dev channel (checked by a test below).
-pub const DEV: &str = "dev.mwt.desktop";
+pub const DEV: &str = "dev.kopek.desktop";
+
+/// Every dev-channel identifier (desktop and Android) starts with this.
+pub const DEV_PREFIX: &str = "dev.kopek.";
 
 static IDENTIFIER: OnceLock<String> = OnceLock::new();
 

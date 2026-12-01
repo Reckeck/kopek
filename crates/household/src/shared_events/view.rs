@@ -5,10 +5,10 @@ use serde::{Deserialize, Serialize};
 
 use super::find_event;
 use super::split::{self, Split};
-use mwt_base::Amount;
-use mwt_base::error::Result;
-use mwt_model::VaultDoc;
-use mwt_model::{ME, Participant, SharedEvent, SharedEventStatus, SharedLink};
+use kopek_base::Amount;
+use kopek_base::error::Result;
+use kopek_model::VaultDoc;
+use kopek_model::{ME, Participant, SharedEvent, SharedEventStatus, SharedLink};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -488,7 +488,7 @@ fn as_of(event: &SharedEvent, secs: i64) -> std::borrow::Cow<'_, SharedEvent> {
     if secs == i64::MAX {
         return std::borrow::Cow::Borrowed(event);
     }
-    let until = |at: &str| mwt_base::time::secs_or_now(at) <= secs;
+    let until = |at: &str| kopek_base::time::secs_or_now(at) <= secs;
     let mut past = event.clone();
     for item in &mut past.items {
         item.purchases.retain(|purchase| until(&purchase.at));

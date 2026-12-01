@@ -7,7 +7,7 @@
 //!   of the network crate (the impl sits in the facade, `service/ports.rs`).
 //! * [`PriceSource`]: historic prices of assets, with the consent policy of
 //!   token contracts (`N1`); the real one is
-//!   `PricingService` of `mwt-net` (the impl sits in
+//!   `PricingService` of `kopek-net` (the impl sits in
 //!   the facade, `service/ports.rs`).
 //! * [`ExchangeClient`]: the read-only API of an exchange account; every
 //!   transport of [`crate::sources::bybit::Fills`] is one.
@@ -22,9 +22,9 @@ use chrono::NaiveDate;
 use serde_json::Value;
 
 use crate::sources::bybit::{Fills, FillsPage, PageRequest};
-use mwt_base::error::Result;
-use mwt_model::{CryptoAsset, CryptoPricePoint};
-use mwt_model::{EarnYield, InterTransfer};
+use kopek_base::error::Result;
+use kopek_model::{CryptoAsset, CryptoPricePoint};
+use kopek_model::{EarnYield, InterTransfer};
 
 /// One JSON-RPC call of a batch: plain data, so the port does not name the
 /// transport.

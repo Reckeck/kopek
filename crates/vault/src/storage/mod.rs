@@ -7,7 +7,7 @@
 //!
 //! Both JSON and MessagePack carry field names, so a field added with
 //! `#[serde(default)]` keeps older files readable without a version bump.
-//! The positional binary encoding of old builds is refused (see [`mwt_crypto::format::legacy_refusal`]).
+//! The positional binary encoding of old builds is refused (see [`kopek_crypto::format::legacy_refusal`]).
 //!
 //! Every encoding lives inside the SAME encrypted container (see `crypto`),
 //! and a `payload_fmt` byte in the header makes any file self-describing.
@@ -19,7 +19,7 @@
 //! converted once on open (see [`legacy_v4`]). A version from the future is
 //! refused. To change the schema in a way an older file cannot be read with:
 //! freeze the current shape in a `legacy_vN` module, bump
-//! [`mwt_model::VAULT_FORMAT_VERSION`], add the step and its tests.
+//! [`kopek_model::VAULT_FORMAT_VERSION`], add the step and its tests.
 
 use std::path::{Path, PathBuf};
 
@@ -28,12 +28,12 @@ use serde::de::DeserializeOwned;
 use crate::vault_io::local::{
     create_synced, read_back, reencrypt_tmp_path, replace_with, still_the_written_file,
 };
-use mwt_base::{Error, Result};
-use mwt_crypto as crypto;
-use mwt_crypto::SealKey;
-use mwt_crypto::kdf_profile::KdfParams;
-use mwt_crypto::level::RaiseStage;
-use mwt_model::VaultDoc;
+use kopek_base::{Error, Result};
+use kopek_crypto as crypto;
+use kopek_crypto::SealKey;
+use kopek_crypto::kdf_profile::KdfParams;
+use kopek_crypto::level::RaiseStage;
+use kopek_model::VaultDoc;
 
 pub mod legacy_v4;
 
@@ -42,10 +42,10 @@ mod fixtures_v4;
 
 pub use crate::vault_io::local::{VAULT_EXT, VaultLock, backup_path, ensure_wallet_ext};
 
-pub use mwt_crypto::SnapshotFormat;
+pub use kopek_crypto::SnapshotFormat;
 #[cfg(test)]
-use mwt_crypto::format::LAST_LEGACY_BUILD;
-use mwt_crypto::format::legacy_refusal;
+use kopek_crypto::format::LAST_LEGACY_BUILD;
+use kopek_crypto::format::legacy_refusal;
 
 /// Encode a snapshot into the raw payload bytes for a given format.
 pub fn encode(doc: &VaultDoc, fmt: SnapshotFormat) -> Result<Vec<u8>> {
@@ -67,7 +67,7 @@ const TRANSITION_FROM_VERSION: u32 = 4;
 #[derive(Debug)]
 pub struct Decoded {
     pub doc: VaultDoc,
-    /// The version on disk: [`mwt_model::VAULT_FORMAT_VERSION`] for a current file,
+    /// The version on disk: [`kopek_model::VAULT_FORMAT_VERSION`] for a current file,
     /// 4 for a file the transition converted.
     pub from_version: u32,
     /// What the transition from a v4 file hands on besides the document;
@@ -84,7 +84,7 @@ pub fn decode(bytes: &[u8], fmt: SnapshotFormat) -> Result<VaultDoc> {
 /// payload this build wrote itself (container 2: a snapshot, a store entry);
 /// a payload read out of a file goes through [`decode_file`].
 pub(crate) fn decode_versioned(bytes: &[u8], fmt: SnapshotFormat) -> Result<Decoded> {
-    decode_in_container(mwt_crypto::VAULT_CONTAINER_VERSION, bytes, fmt)
+    decode_in_container(kopek_crypto::VAULT_CONTAINER_VERSION, bytes, fmt)
 }
 
 /// Decode `plaintext`, the opened payload of the vault file `file`, by the
@@ -97,7 +97,7 @@ pub fn decode_file(file: &[u8], plaintext: &[u8], fmt: SnapshotFormat) -> Result
 /// Decode a payload from a file of `container` version, by the table: container
 /// 2 holds payload 1; container 1 holds the old payloads, of which only v4 is
 /// still read (converted by [`legacy_v4::transition`], with a [`Carry`]) and
-/// v1-v3 are refused (the positional binary encoding never gets here, see [`mwt_crypto`]) with [`Error::LegacyVault`]; every other pair
+/// v1-v3 are refused (the positional binary encoding never gets here, see [`kopek_crypto`]) with [`Error::LegacyVault`]; every other pair
 /// is [`Error::Unsupported`].
 ///
 /// A payload that claims a readable version but does not fit its schema is
@@ -107,25 +107,25 @@ pub fn decode_file(file: &[u8], plaintext: &[u8], fmt: SnapshotFormat) -> Result
 pub fn decode_in_container(container: u32, bytes: &[u8], fmt: SnapshotFormat) -> Result<Decoded> {
     let version = stored_version(bytes, fmt);
     match (container, version) {
-        (mwt_crypto::VAULT_CONTAINER_VERSION, Some(mwt_model::VAULT_FORMAT_VERSION)) => {
+        (kopek_crypto::VAULT_CONTAINER_VERSION, Some(kopek_model::VAULT_FORMAT_VERSION)) => {
             let doc = parse::<VaultDoc>(bytes, fmt).map_err(unfit)?;
             Ok(Decoded {
                 doc,
-                from_version: mwt_model::VAULT_FORMAT_VERSION,
+                from_version: kopek_model::VAULT_FORMAT_VERSION,
                 carry: None,
             })
         }
-        (mwt_crypto::VAULT_LEGACY_CONTAINER_VERSION, Some(TRANSITION_FROM_VERSION)) => {
+        (kopek_crypto::VAULT_LEGACY_CONTAINER_VERSION, Some(TRANSITION_FROM_VERSION)) => {
             let old = parse::<legacy_v4::VaultDocV4>(bytes, fmt).map_err(unfit)?;
             let (mut doc, carry) = legacy_v4::transition(old);
-            doc.version = mwt_model::VAULT_FORMAT_VERSION;
+            doc.version = kopek_model::VAULT_FORMAT_VERSION;
             Ok(Decoded {
                 doc,
                 from_version: TRANSITION_FROM_VERSION,
                 carry: Some(carry),
             })
         }
-        (mwt_crypto::VAULT_LEGACY_CONTAINER_VERSION, Some(1..=3)) => {
+        (kopek_crypto::VAULT_LEGACY_CONTAINER_VERSION, Some(1..=3)) => {
             Err(legacy_refusal(version, encoding_name(fmt)))
         }
         (_, None) => {
@@ -467,20 +467,20 @@ fn copy_atomically(from: &Path, to: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_base::Amount;
-    use mwt_model::VAULT_FORMAT_VERSION;
-    use mwt_model::{ExchangeKeys, Exchanges};
-    use mwt_model::{KindDetails, PriceStamp, TopupTx, Transaction, TxMeta};
+    use kopek_base::Amount;
+    use kopek_model::VAULT_FORMAT_VERSION;
+    use kopek_model::{ExchangeKeys, Exchanges};
+    use kopek_model::{KindDetails, PriceStamp, TopupTx, Transaction, TxMeta};
     use serde_json::Value as Json;
 
     fn sample_doc() -> VaultDoc {
         let mut doc = VaultDoc::default();
-        let store = mwt_model::Store::new("Binance", mwt_model::StoreKind::Exchange, "#f0b90b");
-        let btc = mwt_model::AssetRef::crypto(
+        let store = kopek_model::Store::new("Binance", kopek_model::StoreKind::Exchange, "#f0b90b");
+        let btc = kopek_model::AssetRef::crypto(
             "BTC",
             "Bitcoin",
             Some("bitcoin"),
-            mwt_model::Chain::Bitcoin,
+            kopek_model::Chain::Bitcoin,
         );
         let mut meta = TxMeta::new("first buy");
         meta.categories = vec!["salary".into()];
@@ -500,7 +500,7 @@ mod tests {
             },
         });
         doc.stores.push(store);
-        doc.holdings.push(mwt_model::Holding {
+        doc.holdings.push(kopek_model::Holding {
             id: uuid::Uuid::new_v4().to_string(),
             store_id: doc.stores[0].id.clone(),
             asset: btc,
@@ -712,8 +712,8 @@ mod tests {
     #[test]
     fn the_reader_table_holds_row_by_row() {
         let json = SnapshotFormat::Json;
-        let new_container = mwt_crypto::VAULT_CONTAINER_VERSION;
-        let old_container = mwt_crypto::VAULT_LEGACY_CONTAINER_VERSION;
+        let new_container = kopek_crypto::VAULT_CONTAINER_VERSION;
+        let old_container = kopek_crypto::VAULT_LEGACY_CONTAINER_VERSION;
         assert_eq!((old_container, new_container), (1, 2));
 
         // Container 2, payload 1: the current format, nothing to convert.
@@ -1028,7 +1028,7 @@ mod tests {
             "new keys written for old records: {found:?}"
         );
         let packed = rmp_serde::to_vec_named(&from_pack.doc).unwrap();
-        let reread: mwt_model::VaultDoc = rmp_serde::from_slice(&packed).unwrap();
+        let reread: kopek_model::VaultDoc = rmp_serde::from_slice(&packed).unwrap();
         assert_eq!(reread, from_pack.doc);
     }
 

@@ -1,8 +1,8 @@
 //! The bill a meter's formula (or tariff) gives for typed readings: the
 //! form's preview and the bill dialog's re-pricing. Needs no vault.
 
-use mwt_base::Amount;
-use mwt_base::utilities_formula::{self, FormulaInput, FormulaIssue, ZoneValues};
+use kopek_base::Amount;
+use kopek_base::utilities_formula::{self, FormulaInput, FormulaIssue, ZoneValues};
 
 /// One zone's readings for a formula preview.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

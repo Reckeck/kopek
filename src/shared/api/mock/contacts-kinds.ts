@@ -1,6 +1,6 @@
 /**
  * Browser mock of a person's and an exchanger's own fields (owner 27.11): like
- * `mwt_household::contact_kinds`, a draft without the section keeps what is stored.
+ * `kopek_household::contact_kinds`, a draft without the section keeps what is stored.
  */
 
 export function mockPlanPerson(

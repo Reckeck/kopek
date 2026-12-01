@@ -17,7 +17,7 @@
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
-use mwt_base::error::{Error, Result};
+use kopek_base::error::{Error, Result};
 
 type HmacSha256 = Hmac<Sha256>;
 
@@ -31,7 +31,7 @@ const CHUNK: usize = NOISE_MAX - TAG_LEN;
 /// Any Noise failure (tampering, a wrong key, a broken frame) ends the
 /// session the same way; the detail would only help an attacker.
 fn noise_err(_err: snow::Error) -> Error {
-    Error::PeerSync(mwt_base::error::PeerSyncFailure::Channel)
+    Error::PeerSync(kopek_base::error::PeerSyncFailure::Channel)
 }
 
 /// Bytes of the nonce each side adds to the pairing code.
@@ -54,7 +54,7 @@ pub fn check_commit(commit: &[u8], nonce: &[u8]) -> Result<()> {
     if nonce.len() == NONCE_LEN && commit_to(nonce) == commit {
         Ok(())
     } else {
-        Err(Error::PeerSync(mwt_base::error::PeerSyncFailure::Channel))
+        Err(Error::PeerSync(kopek_base::error::PeerSyncFailure::Channel))
     }
 }
 
@@ -339,7 +339,7 @@ pub fn day_of(ms: u64) -> u64 {
 /// Up to this difference the clocks are taken as equal.
 pub const SKEW_FINE_MS: u64 = 5 * 60 * 1000;
 /// Beyond this the devices refuse to sync.
-pub const SKEW_REFUSE_MS: u64 = mwt_model::MAX_FUTURE_MS;
+pub const SKEW_REFUSE_MS: u64 = kopek_model::MAX_FUTURE_MS;
 /// A drift of the measured offset beyond this within a session is a jump.
 pub const DRIFT_MS: u64 = 2 * 60 * 1000;
 
@@ -489,7 +489,7 @@ mod tests {
         let channel = |result: Result<()>| {
             matches!(
                 result,
-                Err(Error::PeerSync(mwt_base::error::PeerSyncFailure::Channel))
+                Err(Error::PeerSync(kopek_base::error::PeerSyncFailure::Channel))
             )
         };
         assert!(channel(check_commit(&commit, &new_nonce())));

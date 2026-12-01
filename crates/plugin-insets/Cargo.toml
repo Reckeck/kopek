@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Android system bars for the webview: inset CSS variables, bar icon colour, minimise (Multi Wallet Tracker)"
+description = "Android system bars for the webview: inset CSS variables, bar icon colour, minimise (Kopek)"
 links = "tauri-plugin-insets"
 
 [lints]

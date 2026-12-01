@@ -3,13 +3,13 @@
 //! Fetching happens without the vault lock (rule 3).
 
 use crate::ipc::events::{AppEvent, PricesUpdated, RatesUpdated, SourcesUpdated};
-use mwt_model::DataSource;
-use mwt_model::NoticeRecord;
-use mwt_planning::datasources as source_reads;
-use mwt_planning::datasources::{DataSourceDraft, DataSourceView};
-use mwt_usecases::datasource::{self, Extracted, SourcePreview};
-use mwt_usecases::usecases::money::inflation;
-use mwt_usecases::usecases::planning::datasources;
+use kopek_model::DataSource;
+use kopek_model::NoticeRecord;
+use kopek_planning::datasources as source_reads;
+use kopek_planning::datasources::{DataSourceDraft, DataSourceView};
+use kopek_usecases::datasource::{self, Extracted, SourcePreview};
+use kopek_usecases::usecases::money::inflation;
+use kopek_usecases::usecases::planning::datasources;
 use tauri::{AppHandle, Manager, State};
 
 use crate::commands::{AppState, require_vault};
@@ -94,7 +94,7 @@ async fn preview_page(state: &AppState, url: &str) -> Result<SourcePreview, IpcE
         .await
         .map_err(IpcError::from)?;
     datasource::preview(url, &body)
-        .map_err(|message| IpcError::from(mwt_base::Error::InvalidInput(message)))
+        .map_err(|message| IpcError::from(kopek_base::Error::InvalidInput(message)))
 }
 
 async fn test_method(state: &AppState, draft: &DataSourceDraft) -> Result<Extracted, IpcError> {
@@ -105,7 +105,7 @@ async fn test_method(state: &AppState, draft: &DataSourceDraft) -> Result<Extrac
         .await
         .map_err(IpcError::from)?;
     datasource::extract(&draft.method, draft.output, &draft.number, &body)
-        .map_err(|message| IpcError::from(mwt_base::Error::InvalidInput(message)))
+        .map_err(|message| IpcError::from(kopek_base::Error::InvalidInput(message)))
 }
 
 /// The page at `url` for the picker: safe HTML, JSON text or file rows.
@@ -182,7 +182,7 @@ pub async fn datasource_refresh(
     let source = with_vault::<_, IpcError>(&state, |vault| {
         source_reads::data_source(&vault.doc, &id)
             .cloned()
-            .ok_or_else(|| mwt_base::Error::NotFound(format!("data source {id}")))
+            .ok_or_else(|| kopek_base::Error::NotFound(format!("data source {id}")))
     })?;
     let notices = refresh_one(&app, &source).await?;
     announce(&app, notices);
@@ -190,7 +190,7 @@ pub async fn datasource_refresh(
         datasources::data_sources_list(&vault.doc)
             .into_iter()
             .find(|view| view.source.id == id)
-            .ok_or_else(|| mwt_base::Error::NotFound(format!("data source {id}")))
+            .ok_or_else(|| kopek_base::Error::NotFound(format!("data source {id}")))
     })
 }
 

@@ -5,12 +5,12 @@
 
 use std::collections::BTreeSet;
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar, clamp_day, first_of_month};
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::{AssetRef, KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
-use mwt_model::{MeterReading, UtilityItem, UtilityKind, VaultDoc};
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar, clamp_day, first_of_month};
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::{AssetRef, KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
+use kopek_model::{MeterReading, UtilityItem, UtilityKind, VaultDoc};
 
 use super::items::utility_item;
 use super::month::{metered_amount, monthly_readings};

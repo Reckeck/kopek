@@ -17,10 +17,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::NoticeRecord;
-use mwt_model::Reminder;
-use mwt_model::Transaction;
+use kopek_base::Amount;
+use kopek_model::NoticeRecord;
+use kopek_model::Reminder;
+use kopek_model::Transaction;
 
 use super::catalog::{NodeDef, ParamKind, node_def};
 use super::graph::{Graph, Node};
@@ -66,7 +66,7 @@ pub enum RunMode {
     DryRun,
 }
 
-pub use mwt_model::{StepStatus, TraceStep};
+pub use kopek_model::{StepStatus, TraceStep};
 
 /// A run asleep to go on later.
 #[derive(Debug, Clone, PartialEq)]
@@ -203,7 +203,7 @@ pub(crate) enum Halt {
     /// "Break loop": the nearest loop goes on to its "Done".
     Break,
     /// "Create transaction" set to refuse found the money short.
-    Reject(Box<mwt_model::RejectReason>),
+    Reject(Box<kopek_model::RejectReason>),
 }
 
 /// How a node can fail.
@@ -310,7 +310,7 @@ const RAN_PORT: &str = "__ran";
 /// Run a workflow on `vault`. A live run that fails leaves the vault as it was.
 pub fn run(host: &mut dyn WorkflowHost, graph: &Graph, ctx: &RunContext) -> RunReport {
     let backup = (ctx.mode == RunMode::Live).then(|| host.checkpoint());
-    let started_at = mwt_base::calendar::iso(ctx.now);
+    let started_at = kopek_base::calendar::iso(ctx.now);
     let mut exec = Executor::new(host, graph, ctx);
     let result = exec.start();
     let edge_values = exec.edge_values();
@@ -855,7 +855,7 @@ impl Executor<'_> {
                         format!("«{}»: leaving the loop", def.title.en),
                     ),
                     Halt::Reject(reason) => {
-                        let why = mwt_model::describe_reject(reason);
+                        let why = kopek_model::describe_reject(reason);
                         (
                             StepStatus::Error,
                             format!("«{}»: отказ — {why}", def.title.ru),

@@ -30,21 +30,12 @@ fn rpm_of_a_pre_release_sorts_before_the_release() {
 #[test]
 fn release_names_are_stable() {
     let name = names("0.1.0-12");
-    assert_eq!(name.deb, "multi-wallet-tracker_0.1.0-12_amd64.deb");
-    assert_eq!(name.rpm, "multi-wallet-tracker-0.1.0-12-1.x86_64.rpm");
-    assert_eq!(
-        name.appimage,
-        "multi-wallet-tracker-0.1.0-12-x86_64.AppImage"
-    );
-    assert_eq!(
-        name.sig,
-        "multi-wallet-tracker-0.1.0-12-x86_64.AppImage.sig"
-    );
-    assert_eq!(name.root_dir, "multi-wallet-tracker-0.1.0-12-linux-x86_64");
-    assert_eq!(
-        name.tarball,
-        "multi-wallet-tracker-0.1.0-12-linux-x86_64.tar.gz"
-    );
+    assert_eq!(name.deb, "kopek_0.1.0-12_amd64.deb");
+    assert_eq!(name.rpm, "kopek-0.1.0-12-1.x86_64.rpm");
+    assert_eq!(name.appimage, "kopek-0.1.0-12-x86_64.AppImage");
+    assert_eq!(name.sig, "kopek-0.1.0-12-x86_64.AppImage.sig");
+    assert_eq!(name.root_dir, "kopek-0.1.0-12-linux-x86_64");
+    assert_eq!(name.tarball, "kopek-0.1.0-12-linux-x86_64.tar.gz");
 }
 
 #[test]

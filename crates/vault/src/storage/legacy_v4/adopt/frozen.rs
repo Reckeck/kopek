@@ -5,20 +5,20 @@
 //! checked decimal math, the id of an event). A later change of the live module must not change
 //! what an old file converts to, so nothing here names `cryptotrack` or `exchange`.
 
-use mwt_base::Amount;
-use mwt_base::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::{ACCOUNT_EARN, ACCOUNT_UNIFIED, ImportKind, PendingImport};
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::{ACCOUNT_EARN, ACCOUNT_UNIFIED, ImportKind, PendingImport};
+use kopek_model::{
     CryptoAccount, CryptoAsset, CryptoDirection, CryptoFee, CryptoLeg, CryptoTx, CryptoTxKind,
     TokenId, TrackingRef, chain_slug,
 };
 
-pub(super) use mwt_base::time::date_ts;
+pub(super) use kopek_base::time::date_ts;
 
 /// The checked decimal math of the crypto engine.
 pub(super) mod math {
-    use mwt_base::Amount;
+    use kopek_base::Amount;
 
     pub(crate) fn mul(left: Amount, right: Amount) -> Option<Amount> {
         left.0.checked_mul(right.0).map(Amount::new)
@@ -141,7 +141,7 @@ pub(super) mod bybit {
     }
 
     fn is_usd_coin(symbol: &str) -> bool {
-        mwt_model::is_usd_stablecoin(&format!("asset:{}", symbol.trim().to_ascii_uppercase()))
+        kopek_model::is_usd_stablecoin(&format!("asset:{}", symbol.trim().to_ascii_uppercase()))
     }
 
     pub(crate) fn account_handle(store_id: &str) -> String {

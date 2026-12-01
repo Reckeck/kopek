@@ -13,7 +13,7 @@ use crate::usecases::money::transactions::{
     CreationRules, add_linked_transactions, add_transaction, add_transaction_ruled,
     update_transaction,
 };
-use mwt_model::{
+use kopek_model::{
     CategorizationRule, MonthShare, OpPeriod, PeriodKind, PeriodRule, Spread, SpreadMode,
 };
 

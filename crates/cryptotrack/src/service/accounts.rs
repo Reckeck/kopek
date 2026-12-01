@@ -19,11 +19,11 @@
 
 use crate::chains;
 use crate::validate::Validate;
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::Store;
-use mwt_model::VaultDoc;
-use mwt_model::{CryptoAccount, normalize_address};
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::Store;
+use kopek_model::VaultDoc;
+use kopek_model::{CryptoAccount, normalize_address};
 
 /// Where "the whole history" starts: before any chain existed.
 const WHOLE_HISTORY: &str = "1970-01-01T00:00:00Z";

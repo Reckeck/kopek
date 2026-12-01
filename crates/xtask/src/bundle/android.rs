@@ -1,8 +1,8 @@
 //! Android APK + AAB for ANDROID_TARGETS (default: all three ABIs), signed with the release key
 //! (or a throwaway one). Runs in the ci-android image, after setup-linux.sh and setup-android.sh.
 //!
-//! `MWT_TAURI_CONFIG` is the Android overlay (`cargo xtask tauri-config --android`),
-//! `MWT_APP_ICONS` the channel's icon folder under crates/app (`Channel::env`).
+//! `KOPEK_TAURI_CONFIG` is the Android overlay (`cargo xtask tauri-config --android`),
+//! `KOPEK_APP_ICONS` the channel's icon folder under crates/app (`Channel::env`).
 //!
 //! The release key comes from masked CI/CD variables: `ANDROID_KEYSTORE_BASE64` (the keystore
 //! file, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`; the key password is the store
@@ -58,18 +58,18 @@ pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
     }
     // `tauri icon` writes the Android icons into the generated project, and rewrites (and adds
     // to) the committed desktop icons on the way: put the folder back as it was, also on a
-    // failure. (cargo xtask build mounts a private copy and sets MWT_ICONS_ISOLATED: other
+    // failure. (cargo xtask build mounts a private copy and sets KOPEK_ICONS_ISOLATED: other
     // builds read the real folder meanwhile.)
-    let _icons = if std::env::var("MWT_ICONS_ISOLATED").is_ok_and(|value| !value.is_empty()) {
+    let _icons = if std::env::var("KOPEK_ICONS_ISOLATED").is_ok_and(|value| !value.is_empty()) {
         None
     } else {
         Some(icons::Backup::take(root)?)
     };
     let config = required(
-        "MWT_TAURI_CONFIG",
+        "KOPEK_TAURI_CONFIG",
         "the Android Tauri config overlay (cargo xtask tauri-config --android)",
     )?;
-    let app_icons = required("MWT_APP_ICONS", "the channel icon folder, e.g. icons/dev")?;
+    let app_icons = required("KOPEK_APP_ICONS", "the channel icon folder, e.g. icons/dev")?;
     build(root, &config, &app_icons)?;
     sign::run(root, &args.version, &root.join(&args.out))
 }

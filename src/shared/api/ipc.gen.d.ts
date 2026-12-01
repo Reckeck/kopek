@@ -2626,7 +2626,7 @@ receipts: Array<CryptoAsset>, updated_at: string, };
  */
 type CryptoPositionAsset = { 
 /**
- * The module's own key (`mwt_model::cryptotrack::CryptoAsset::key`).
+ * The module's own key (`kopek_model::cryptotrack::CryptoAsset::key`).
  */
 asset_key: string, 
 /**
@@ -3151,7 +3151,7 @@ prices: number, };
 /**
  * The word the user types to confirm. The window asks for it in the user's
  * language; what reaches the vault is the one fixed token `WIPE_CONFIRM`
- * (`mwt_usecases::service::cryptotrack::wipe`), so a stray call with no argument
+ * (`kopek_usecases::service::cryptotrack::wipe`), so a stray call with no argument
  * cannot wipe anything.
  */
 type CryptoWipeInput = { confirm: string, };
@@ -6267,7 +6267,7 @@ type NoticeRecord = {
  */
 key: string, category: NoticeCategory, title: string, body: string, 
 /**
- * In-app route the notice opens, e.g. `money-regular?view=reminders` (`mwt_base::routes`).
+ * In-app route the notice opens, e.g. `money-regular?view=reminders` (`kopek_base::routes`).
  */
 link: string | null, 
 /**

@@ -7,7 +7,7 @@
 //! program starts that program. So the string is checked here, in one place,
 //! instead of at each call site, and the check is a whitelist: https, a plain
 //! host, nothing that could carry a second meaning.
-use mwt_base::{Error, Result};
+use kopek_base::{Error, Result};
 
 /// Refuse anything but a plain `https://` link to a named host.
 ///

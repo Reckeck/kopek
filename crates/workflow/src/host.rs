@@ -6,13 +6,13 @@
 
 use chrono::NaiveDate;
 
-use mwt_base::Amount;
-use mwt_model::DataSource;
-use mwt_model::InflationReading;
-use mwt_model::Transaction;
-use mwt_model::VaultDoc;
-use mwt_model::{AssetRef, StoreScope};
-use mwt_model::{RejectReason, Reminder};
+use kopek_base::Amount;
+use kopek_model::DataSource;
+use kopek_model::InflationReading;
+use kopek_model::Transaction;
+use kopek_model::VaultDoc;
+use kopek_model::{AssetRef, StoreScope};
+use kopek_model::{RejectReason, Reminder};
 
 use super::model::{VarScope, Workflow};
 use super::types::WfValue;
@@ -36,14 +36,14 @@ pub struct BudgetReading {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ExpectedOp {
     Create {
-        kind: mwt_model::ExpectedKind,
-        from: Option<mwt_model::AccountRef>,
+        kind: kopek_model::ExpectedKind,
+        from: Option<kopek_model::AccountRef>,
         to_store_id: String,
-        asset: mwt_model::AssetRef,
+        asset: kopek_model::AssetRef,
         amount: Amount,
         earliest: String,
         latest: String,
-        state: mwt_model::ExpectedState,
+        state: kopek_model::ExpectedState,
         reserve: bool,
     },
     CloseDeposit {
@@ -171,11 +171,11 @@ pub trait WorkflowHost {
         &mut self,
         _op: ExpectedOp,
         _now: i64,
-    ) -> Result<mwt_model::ExpectedItem, String> {
+    ) -> Result<kopek_model::ExpectedItem, String> {
         Err("planned and in-transit money is not available here".into())
     }
     /// The open and settled items, for «Ожидаемые деньги».
-    fn expected_items(&self) -> Vec<mwt_model::ExpectedItem> {
+    fn expected_items(&self) -> Vec<kopek_model::ExpectedItem> {
         Vec::new()
     }
 

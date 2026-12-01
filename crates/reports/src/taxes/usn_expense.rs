@@ -6,8 +6,8 @@
 use chrono::Datelike;
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::TaxYear;
+use kopek_base::Amount;
+use kopek_model::TaxYear;
 
 use super::usn_income::TaxIncome;
 

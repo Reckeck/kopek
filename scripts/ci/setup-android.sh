@@ -4,7 +4,7 @@
 # The android CI image has all of it (and the variables) already; this only
 # installs on a bare image.
 
-if [[ -f /etc/mwt-ci-android ]]; then
+if [[ -f /etc/kopek-ci-android ]]; then
   return 0
 fi
 

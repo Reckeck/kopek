@@ -9,7 +9,7 @@ latest release before reporting it.
 ## Reporting a vulnerability
 
 Do not open a public issue. Use GitHub private vulnerability reporting:
-[Security tab, Report a vulnerability](https://github.com/Reckeck/mwt/security/advisories/new).
+[Security tab, Report a vulnerability](https://github.com/Reckeck/kopek/security/advisories/new).
 
 Include the version and platform, the steps to reproduce, and what an attacker gains. Do not attach a
 real vault or real credentials; a test vault is enough. You will get a reply as soon as the maintainer
@@ -17,7 +17,7 @@ can read the report, and a fix and a coordinated disclosure date will be agreed 
 
 ## What counts as a vulnerability
 
-MWT keeps its data in one local, encrypted vault file. The threat model is in
+Kopek keeps its data in one local, encrypted vault file. The threat model is in
 [docs/security.md](docs/security.md). In scope:
 
 - Reading vault contents without the password, or a way to make the app accept a forged or modified

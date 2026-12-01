@@ -20,7 +20,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub use mwt_model::Chain;
+pub use kopek_model::Chain;
 
 /// What a hash *looks* like, independent of any network call.
 ///

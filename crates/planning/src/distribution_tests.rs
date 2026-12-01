@@ -1,5 +1,5 @@
-use mwt_base::Amount;
-use mwt_model::{DistKind, DistTarget, DistributionPart, DistributionRow, EffectRef, PartStatus};
+use kopek_base::Amount;
+use kopek_model::{DistKind, DistTarget, DistributionPart, DistributionRow, EffectRef, PartStatus};
 use proptest::prelude::*;
 use rust_decimal::Decimal;
 

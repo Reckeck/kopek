@@ -12,8 +12,8 @@
 use std::path::Path;
 use std::sync::Mutex;
 
-use mwt_base::error::Result;
-use mwt_sync::session::{DeviceKey, hex, unhex};
+use kopek_base::error::Result;
+use kopek_sync::session::{DeviceKey, hex, unhex};
 use tauri::AppHandle;
 
 /// Where the key lives, as `SyncStatus::key_storage` reports it.
@@ -63,6 +63,16 @@ fn load_or_create(_app: &AppHandle) -> Result<(DeviceKey, &'static str)> {
                 }
             }
             Err(keyring::Error::NoEntry) => {
+                if let Some(key) = crate::legacy::adopt_secret(
+                    &crate::legacy::Keyring,
+                    crate::app_id::get(),
+                    KEYRING_USER,
+                )
+                .as_deref()
+                .and_then(from_hex)
+                {
+                    return Ok((key, SYSTEM));
+                }
                 let key = DeviceKey::generate()?;
                 if entry.set_password(&hex(&key.private)).is_ok() {
                     return Ok((key, SYSTEM));

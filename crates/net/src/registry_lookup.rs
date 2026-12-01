@@ -1,6 +1,6 @@
 //! The HTTP half of «Заполнить по ИНН / VAT ID» (ADR 08 §7, T150): the Russian tax service's public EGRUL search
 //! and the EU's VIES REST service. Keyless, no account; only the number itself is sent, and only when the user
-//! presses the button. The wire shapes come back untouched; the mapping to requisites lives in `mwt-usecases`.
+//! presses the button. The wire shapes come back untouched; the mapping to requisites lives in `kopek-usecases`.
 
 use std::time::Duration;
 

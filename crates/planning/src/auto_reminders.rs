@@ -11,19 +11,19 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::{Datelike, Duration, NaiveDate};
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar, clamp_day, first_of_month, next_month};
-use mwt_base::time::secs_or_now;
-use mwt_model::DebtTerms;
-use mwt_model::NoticeCategory;
-use mwt_model::{LegRole, Transaction};
-use mwt_model::{PropertyCategory, StoreKind, SubType};
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar, clamp_day, first_of_month, next_month};
+use kopek_base::time::secs_or_now;
+use kopek_model::DebtTerms;
+use kopek_model::NoticeCategory;
+use kopek_model::{LegRole, Transaction};
+use kopek_model::{PropertyCategory, StoreKind, SubType};
+use kopek_model::{
     Reminder, ReminderRepeat, ReminderSource, ReminderSourceKind, RepeatUnit, UtilityKind,
 };
 
 use crate::agenda::next_occurrence;
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// When a source's event happens.
 #[derive(Debug, Clone, Copy, PartialEq)]

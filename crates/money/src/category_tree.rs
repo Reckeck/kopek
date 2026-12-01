@@ -2,8 +2,8 @@
 //! the same group as the parent. Pure decisions over a document; the writes
 //! are the scenarios in `usecases::household::categories`.
 
-use mwt_base::error::{CategoryTreeViolation, Error, Result};
-use mwt_model::{
+use kopek_base::error::{CategoryTreeViolation, Error, Result};
+use kopek_model::{
     Automation, BudgetPeriod, BudgetTarget, Category, CategoryGroup, CategoryTree,
     ChildrenOnDelete, VaultDoc,
 };

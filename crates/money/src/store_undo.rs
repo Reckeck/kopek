@@ -12,8 +12,8 @@
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use mwt_base::error::{Error, Result};
-use mwt_model::VaultDoc;
+use kopek_base::error::{Error, Result};
+use kopek_model::VaultDoc;
 
 /// Fields of the document that change without the user and stay as they are now.
 const VOLATILE: &[&str] = &[
@@ -60,7 +60,7 @@ pub fn restored(before: &VaultDoc, current: &VaultDoc) -> Result<VaultDoc> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::PricePoint;
+    use kopek_model::PricePoint;
 
     fn doc() -> VaultDoc {
         VaultDoc {

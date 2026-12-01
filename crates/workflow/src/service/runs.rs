@@ -12,15 +12,15 @@ use crate::host::WorkflowHost;
 use crate::model::{QueuedActions, RunOutcome, Workflow, WorkflowRun, WorkflowWait};
 use crate::nodes::triggers::{schedule_moments, tx_matches, tx_trigger_values};
 use crate::types::WfValue;
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::LocalDate;
-use mwt_base::time::unix_secs;
-use mwt_model::AssetRef;
-use mwt_model::NoticeRecord;
-use mwt_model::VaultDoc;
-use mwt_model::{Transaction, TxOrigin};
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::LocalDate;
+use kopek_base::time::unix_secs;
+use kopek_model::AssetRef;
+use kopek_model::NoticeRecord;
+use kopek_model::VaultDoc;
+use kopek_model::{Transaction, TxOrigin};
 
 /// Most live runs of one workflow in an hour; more look like a loop.
 pub const MAX_RUNS_PER_HOUR: usize = 60;
@@ -340,7 +340,7 @@ pub fn sample_trigger_values(
     let at = || {
         BTreeMap::from([(
             "at".to_string(),
-            WfValue::Date(mwt_base::calendar::iso(now)),
+            WfValue::Date(kopek_base::calendar::iso(now)),
         )])
     };
     match trigger.kind.as_str() {
@@ -350,7 +350,7 @@ pub fn sample_trigger_values(
             let moment = moments.last().copied().unwrap_or(now);
             BTreeMap::from([(
                 "at".to_string(),
-                WfValue::Date(mwt_base::calendar::iso(moment)),
+                WfValue::Date(kopek_base::calendar::iso(moment)),
             )])
         }
         "trigger.transaction" => transactions
@@ -498,7 +498,7 @@ fn dropped_entry(
         id,
         workflow_id: workflow_id.to_string(),
         trigger: trigger.to_string(),
-        started_at: mwt_base::calendar::iso(now),
+        started_at: kopek_base::calendar::iso(now),
         outcome: RunOutcome::Dropped {
             reason: reason.to_string(),
         },

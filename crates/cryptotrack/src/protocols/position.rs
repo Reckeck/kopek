@@ -12,9 +12,9 @@
 //!
 //! # What is durable and what is not
 //!
-//! [`mwt_model::CryptoPosition`] — `legs` and the name — is
+//! [`kopek_model::CryptoPosition`] — `legs` and the name — is
 //! the only part that is stored, and the vault schema does not change for
-//! DeFi ([`mwt_model::cryptotrack`], spec E0). A reading's other facts
+//! DeFi ([`kopek_model::cryptotrack`], spec E0). A reading's other facts
 //! (the uncollected fees, [`PositionReading::approximate`], the kind) are a
 //! reading of a moment, exactly like the balances a node reports: the device
 //! that talked to the chain keeps the latest one in memory and hands it to
@@ -34,9 +34,9 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::Chain;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_model::Chain;
+use kopek_model::{
     CryptoAsset, CryptoDirection, CryptoLeg, CryptoPosition, TokenId, TrackingRef, chain_slug,
 };
 

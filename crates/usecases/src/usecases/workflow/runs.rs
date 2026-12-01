@@ -1258,12 +1258,12 @@ fn fire_expected(
         .and_then(serde_json::Value::as_str)
         .unwrap_or("overdue")
         .to_string();
-    let today = mwt_base::calendar::Calendar::new(zone).date_of(now);
-    let due: Vec<mwt_model::ExpectedItem> = vault
+    let today = kopek_base::calendar::Calendar::new(zone).date_of(now);
+    let due: Vec<kopek_model::ExpectedItem> = vault
         .doc
         .expected
         .iter()
-        .filter(|item| mwt_workflow::nodes::expected::expected_event_holds(item, &event, today))
+        .filter(|item| kopek_workflow::nodes::expected::expected_event_holds(item, &event, today))
         .filter(|item| {
             marks::mark(
                 &vault.doc,
@@ -1278,7 +1278,7 @@ fn fire_expected(
     for item in due {
         let mut ctx = context(workflow, trigger, now, zone);
         ctx.trigger_label = trigger_label(&trigger.kind, &item.latest);
-        ctx.trigger_values = mwt_workflow::nodes::expected::expected_trigger_values(&item, today);
+        ctx.trigger_values = kopek_workflow::nodes::expected::expected_trigger_values(&item, today);
         events.extend(fire(vault, workflow, graph, ctx, pass)?);
         let key = format!("expected:{}:{}", trigger.id, item.id);
         marks::set_mark(&mut vault.doc, &workflow.id, &key, &event);

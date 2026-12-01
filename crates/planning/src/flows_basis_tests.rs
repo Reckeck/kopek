@@ -3,20 +3,20 @@
 
 use std::collections::HashMap;
 
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-use mwt_base::error::Result;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+use kopek_base::error::Result;
+use kopek_model::{
     AccountRef, AssetRef, CryptoHistory, DeviceSecrets, Fee, KindDetails, MonthShare, OpPeriod,
     PaymentTx, PeriodKind, PriceStamp, ReceivedPart, Settlement, SettlementKind, SharedEvent,
     Spread, SpreadMode, Store, StoreKind, Transaction, TransferTx, TxMeta, VaultDoc,
 };
-use mwt_money::books::{Books, BooksSource};
-use mwt_money::valuation::ValuationCurve;
-use mwt_testkit::builders::{store, topup};
+use kopek_money::books::{Books, BooksSource};
+use kopek_money::valuation::ValuationCurve;
+use kopek_testkit::builders::{store, topup};
 
 use crate::flows::{Basis, Flow, flows_between, flows_for_basis, may_reach_window};
-use mwt_money::worth::FlowClass;
+use kopek_money::worth::FlowClass;
 
 const ZONE: &str = "Europe/Moscow";
 

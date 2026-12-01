@@ -1,13 +1,13 @@
 //! Personal taxes (redesign v3.5, ADR 07, v35-q7; boards «Tax export — personal pack», «foreign accounts»): the year's
 //! realised crypto gain with НДФЛ at the user's own rate (no default), and the movement of each foreign account
-//! (start / in / out / end, in the account's asset, «как в форме отчёта»). MWT only counts: whether a report is due is
+//! (start / in / out / end, in the account's asset, «как в форме отчёта»). Kopek only counts: whether a report is due is
 //! the consultant's call (the board says so).
 
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::{NoticeCategory, NoticeRecord, notice_at, notice_title};
+use kopek_base::Amount;
+use kopek_model::{NoticeCategory, NoticeRecord, notice_at, notice_title};
 
 /// A realised result of one closing trade, in the tax currency.
 #[derive(Debug, Clone, PartialEq)]

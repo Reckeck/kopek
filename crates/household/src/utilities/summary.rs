@@ -1,12 +1,12 @@
 //! One property at a glance: what it is worth, what is owed on it and what
 //! it costs a month, all in the base currency.
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::UtilityItem;
-use mwt_model::{PropertyCategory, Store, StoreKind};
-use mwt_money::books::Books;
-use mwt_money::tree::find_store;
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::UtilityItem;
+use kopek_model::{PropertyCategory, Store, StoreKind};
+use kopek_money::books::Books;
+use kopek_money::tree::find_store;
 
 use crate::property_links::property_year;
 

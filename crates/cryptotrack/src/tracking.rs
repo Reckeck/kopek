@@ -8,9 +8,9 @@
 use std::collections::HashMap;
 
 use crate::chains::evm_chain;
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::TrackingRef;
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::TrackingRef;
 
 /// The user's own block explorers, one base URL per network (EIP-3091 paths:
 /// `<base>/tx/<hash>`, `<base>/address/<address>`). The stored form is the

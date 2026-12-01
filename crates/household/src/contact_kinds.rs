@@ -4,8 +4,8 @@
 //! other kinds' sections.
 
 use chrono::NaiveDate;
-use mwt_base::error::{Error, Result};
-use mwt_model::{Contact, ContactKind, ExchangerProfile, PersonProfile};
+use kopek_base::error::{Error, Result};
+use kopek_model::{Contact, ContactKind, ExchangerProfile, PersonProfile};
 
 fn checked_birthday(value: Option<String>) -> Result<Option<String>> {
     let Some(day) = value

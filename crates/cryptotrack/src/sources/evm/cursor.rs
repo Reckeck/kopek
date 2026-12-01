@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use mwt_base::error::{Error, Result};
+use kopek_base::error::{Error, Result};
 
 const MAX_CURSOR_LEN: usize = 2048;
 const MAX_PARAMS: usize = 8;

@@ -11,12 +11,12 @@ use super::inputs::{SetSharedDueInput, SettleSharedInput, SharedRemainderInput};
 use super::split::{self, Split};
 use super::{find_event, normalize_moment};
 use crate::contacts::DebtTermsDraft;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::AssetRef;
-use mwt_model::VaultDoc;
-use mwt_model::{AccountRef, DebtEffect, PriceStamp, Transaction, TransferTx, TxMeta};
-use mwt_model::{ME, SettleDirection, Settlement, SettlementKind, SharedEvent};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::AssetRef;
+use kopek_model::VaultDoc;
+use kopek_model::{AccountRef, DebtEffect, PriceStamp, Transaction, TransferTx, TxMeta};
+use kopek_model::{ME, SettleDirection, Settlement, SettlementKind, SharedEvent};
 
 fn tolerance() -> Amount {
     split::settle_tolerance()

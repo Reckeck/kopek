@@ -18,7 +18,7 @@ use crate::usecases::money::transactions::{
 use crate::usecases::planning::distribution::{
     OVER_ALLOCATED, apply_distribution, remove_distribution, replace_distribution,
 };
-use mwt_model::{
+use kopek_model::{
     AssetRef, DistKind, DistTarget, DistributionRow, EffectRef, Envelope, ReceivedPart, Transaction,
 };
 
@@ -374,11 +374,11 @@ fn salary_with(fixture: &Fixture, deposit_sum: &str) -> Transaction {
         topup.distribution = Some(
             rows(fixture, deposit_sum)
                 .into_iter()
-                .map(|row| mwt_model::DistributionPart {
+                .map(|row| kopek_model::DistributionPart {
                     kind: row.kind,
                     target: row.target,
                     amount: Amount::ZERO,
-                    status: mwt_model::PartStatus::Done,
+                    status: kopek_model::PartStatus::Done,
                     effect: None,
                 })
                 .collect(),
@@ -548,7 +548,7 @@ fn a2b_update_of_a_linked_transfer_amount_accounts_and_asset_is_refused() {
         if let Transaction::Transfer(inner) = &mut edited {
             match change {
                 0 => inner.amount = amount("1"),
-                1 => inner.to = mwt_model::AccountRef::Store(other.clone()),
+                1 => inner.to = kopek_model::AccountRef::Store(other.clone()),
                 _ => inner.asset = AssetRef::fiat("USD", "US Dollar"),
             }
         }

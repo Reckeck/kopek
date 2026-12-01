@@ -11,27 +11,27 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use chrono::{Datelike, Duration, NaiveDate};
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar, first_of_month, month_index, next_month};
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::CategoryGroup;
-use mwt_model::{AssetRef, StoreKind, StoreScope};
-use mwt_model::{Leg, LegRole};
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar, first_of_month, month_index, next_month};
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::CategoryGroup;
+use kopek_model::{AssetRef, StoreKind, StoreScope};
+use kopek_model::{Leg, LegRole};
 
 use super::where_went::where_report;
-use mwt_household::contacts::contact_balances_until;
-use mwt_household::losses::{LossWindow, MonthLosses, Valuation, month_losses};
-use mwt_money::books::Books;
-use mwt_money::portfolio::realized_pnl_filtered;
-use mwt_money::rates::RateBook;
-pub(crate) use mwt_money::rates::value_at;
-use mwt_money::worth::FlowClass;
-use mwt_planning::agenda::UpcomingItem;
-use mwt_planning::budget::{budget_currency, manual_day_limit};
-use mwt_planning::daily_budget::{month_allowance, month_plan};
-use mwt_planning::flows::{Basis, Flow, flows_between, flows_for_basis, leg_value_in};
-use mwt_planning::upcoming::upcoming;
+use kopek_household::contacts::contact_balances_until;
+use kopek_household::losses::{LossWindow, MonthLosses, Valuation, month_losses};
+use kopek_money::books::Books;
+use kopek_money::portfolio::realized_pnl_filtered;
+use kopek_money::rates::RateBook;
+pub(crate) use kopek_money::rates::value_at;
+use kopek_money::worth::FlowClass;
+use kopek_planning::agenda::UpcomingItem;
+use kopek_planning::budget::{budget_currency, manual_day_limit};
+use kopek_planning::daily_budget::{month_allowance, month_plan};
+use kopek_planning::flows::{Basis, Flow, flows_between, flows_for_basis, leg_value_in};
+use kopek_planning::upcoming::upcoming;
 
 /// Longest range a report covers.
 pub const MAX_REPORT_MONTHS: usize = 120;
@@ -477,7 +477,7 @@ pub struct CalendarDay {
     pub lead_category: Option<String>,
     /// The kind of the day's first transaction: the label when no category leads.
     #[serde(default)]
-    pub lead_kind: Option<mwt_model::TxKind>,
+    pub lead_kind: Option<kopek_model::TxKind>,
     /// Spending of the day with no operation of mine behind it (Q101): my part of
     /// what another participant of a shared event paid, or what I wrote off.
     #[serde(default)]
@@ -524,7 +524,7 @@ fn day_shares(books: &Books, flows: &[Flow], date: NaiveDate) -> Vec<CalendarSha
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CalendarNotice {
     pub key: String,
-    pub category: mwt_model::NoticeCategory,
+    pub category: kopek_model::NoticeCategory,
     pub title: String,
     /// RFC3339: when it was due.
     pub at: String,
@@ -749,16 +749,16 @@ pub fn report_ctx(books: &Books, filter: &ReportFilter, now: i64, zone: &str) ->
         .filter(|code| !code.is_empty())
         .unwrap_or_else(|| budget_currency(books));
     let scope = (!filter.scope.store_ids.is_empty())
-        .then(|| mwt_money::tree::resolve_scope(books.doc(), &filter.scope));
+        .then(|| kopek_money::tree::resolve_scope(books.doc(), &filter.scope));
     let rate =
-        mwt_money::inflation::inflation_on(books.doc(), &currency, &calendar::month_key(today));
+        kopek_money::inflation::inflation_on(books.doc(), &currency, &calendar::month_key(today));
     // The inflation report reads coefficients even in nominal terms.
     // From the start of the previous period: the categories report compares with it.
     let coefficients = months
         .first()
         .and_then(|first| {
             let earliest = previous_period_start(*first, months.len());
-            mwt_money::inflation::real_coefficients(books.doc(), &currency, earliest, today)
+            kopek_money::inflation::real_coefficients(books.doc(), &currency, earliest, today)
         })
         .unwrap_or_default();
     Ok(Ctx {
@@ -1180,7 +1180,7 @@ pub fn stores_report(books: &Books, ctx: &Ctx) -> StoresReport {
         .iter()
         .filter(|store| ctx.in_scope(&store.id))
         .map(|store| {
-            let path: Vec<String> = mwt_money::tree::ancestors_of(books.doc(), &store.id)
+            let path: Vec<String> = kopek_money::tree::ancestors_of(books.doc(), &store.id)
                 .iter()
                 .map(|parent| parent.name.clone())
                 .chain(std::iter::once(store.name.clone()))
@@ -1504,7 +1504,7 @@ pub fn calendar_month(books: &Books, month: &str, now: i64, zone: &str) -> Resul
         _ => false,
     };
     let mut tx_counts: HashMap<NaiveDate, u32> = HashMap::new();
-    let mut first_kinds: HashMap<NaiveDate, (i64, mwt_model::TxKind)> = HashMap::new();
+    let mut first_kinds: HashMap<NaiveDate, (i64, kopek_model::TxKind)> = HashMap::new();
     for tx in &books.doc().transactions {
         let secs = secs_or_now(&tx.meta().timestamp);
         if secs >= from && secs < to {

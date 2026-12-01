@@ -15,7 +15,7 @@ use crate::usecases::planning::templates::{
     list_operation_templates, restore_operation_template, update_operation_template,
 };
 use crate::usecases::sync::repair::repair_invariants;
-use mwt_model::{
+use kopek_model::{
     Contact, ContactKind, DistKind, DistTarget, DistributionRow, DistributionRule, OnOtherAmount,
     PeriodRule, ReceivedPart, TemplateKind,
 };
@@ -350,7 +350,7 @@ mod quick_add {
         CreationRules, add_transaction, add_transaction_ruled,
     };
     use crate::usecases::planning::templates::{QuickAdd, create_from_template};
-    use mwt_model::{AssetRef, Transaction};
+    use kopek_model::{AssetRef, Transaction};
 
     fn rub() -> AssetRef {
         AssetRef::fiat("RUB", "Russian Ruble")
@@ -461,8 +461,8 @@ mod quick_add {
         let _ = salary_template(&mut vault, &card, &deposit);
         let mut tx = crate::service::test_support::income_of(&card, rub(), "5", "0.01", "x");
         at(&mut tx, "2026-11-05T10:00:00Z");
-        let period = mwt_model::OpPeriod {
-            kind: mwt_model::PeriodKind::Month,
+        let period = kopek_model::OpPeriod {
+            kind: kopek_model::PeriodKind::Month,
             start: "2026-09-01".into(),
             end: "2026-09-30".into(),
         };
@@ -644,15 +644,15 @@ mod quick_add {
         let (_dir, mut vault, card, deposit) = setup_two();
         let mut tx = crate::service::test_support::income_of(&card, rub(), "1000", "0.01", "x");
         at(&mut tx, "2026-11-05T10:00:00Z");
-        let period = mwt_model::OpPeriod {
-            kind: mwt_model::PeriodKind::Month,
+        let period = kopek_model::OpPeriod {
+            kind: kopek_model::PeriodKind::Month,
             start: "2026-09-01".into(),
             end: "2026-09-30".into(),
         };
         tx.meta_mut().period = Some(period.clone());
         if let Transaction::Topup(topup) = &mut tx {
             topup.distribution = Some(vec![
-                mwt_model::DistributionPart {
+                kopek_model::DistributionPart {
                     kind: DistKind::Sum {
                         amount: amount("100"),
                     },
@@ -660,14 +660,14 @@ mod quick_add {
                         id: deposit.clone(),
                     },
                     amount: amount("100"),
-                    status: mwt_model::PartStatus::Done,
+                    status: kopek_model::PartStatus::Done,
                     effect: None,
                 },
-                mwt_model::DistributionPart {
+                kopek_model::DistributionPart {
                     kind: DistKind::Remainder,
                     target: DistTarget::None,
                     amount: amount("900"),
-                    status: mwt_model::PartStatus::Done,
+                    status: kopek_model::PartStatus::Done,
                     effect: None,
                 },
             ]);
@@ -687,8 +687,8 @@ mod quick_add {
         let (_dir, mut vault, card, deposit) = setup_two();
         let mut tx = crate::service::test_support::income_of(&card, rub(), "1000", "0.01", "x");
         at(&mut tx, "2026-11-05T10:00:00Z");
-        let period = mwt_model::OpPeriod {
-            kind: mwt_model::PeriodKind::Month,
+        let period = kopek_model::OpPeriod {
+            kind: kopek_model::PeriodKind::Month,
             start: "2026-09-01".into(),
             end: "2026-09-30".into(),
         };

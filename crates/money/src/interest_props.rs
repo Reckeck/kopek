@@ -3,8 +3,8 @@
 use proptest::prelude::*;
 
 use super::interest::merge_key_rates;
-use mwt_model::KeyRatePoint;
-use mwt_testkit::props::amount;
+use kopek_model::KeyRatePoint;
+use kopek_testkit::props::amount;
 
 fn points() -> impl Strategy<Value = Vec<KeyRatePoint>> {
     prop::collection::vec((1..=28u32, 1..=12u32, amount(1..=3000, 2)), 0..12).prop_map(|rows| {

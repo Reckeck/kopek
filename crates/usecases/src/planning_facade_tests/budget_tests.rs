@@ -521,7 +521,7 @@ fn the_budget_currency_is_not_touched_without_a_manual_figure() {
 // -- op-period T9: budget readers by basis (R1, R3, R4) ---------------------
 
 use crate::planning::flows::{Basis, flows_between};
-use mwt_model::{OpPeriod, PeriodKind};
+use kopek_model::{OpPeriod, PeriodKind};
 
 /// March card: an income of 1000 on 5 March and spending of 200 on 10 March.
 /// With `with_period` the income is «for» February.
@@ -660,7 +660,7 @@ fn r3_time_bound_readers_ignore_the_period() {
     let balance = |vault: &Session| {
         crate::usecases::household::month_balance::month_balance(
             vault,
-            &mwt_reports::overview::ReportFilter::default(),
+            &kopek_reports::overview::ReportFilter::default(),
             now,
             "UTC",
         )
@@ -688,9 +688,9 @@ fn in_transit_a_reserved_open_item_lowers_what_can_be_spent_today() {
     let plain = daily_budget(&vault.books(), day, "UTC");
     assert_eq!(plain.reserved, Amount::ZERO);
 
-    let item = |reserve: bool, state: mwt_model::ExpectedState| mwt_model::ExpectedItem {
+    let item = |reserve: bool, state: kopek_model::ExpectedState| kopek_model::ExpectedItem {
         id: format!("exp-{reserve}-{state:?}"),
-        kind: mwt_model::ExpectedKind::Transfer,
+        kind: kopek_model::ExpectedKind::Transfer,
         from: Some(AccountRef::Store(card.clone())),
         to_store_id: "deposit".into(),
         asset: AssetRef::fiat("USD", "US Dollar"),
@@ -705,9 +705,9 @@ fn in_transit_a_reserved_open_item_lowers_what_can_be_spent_today() {
         created_at: "2026-03-01T00:00:00Z".into(),
     };
     vault.doc.expected = vec![
-        item(true, mwt_model::ExpectedState::Planned),
-        item(false, mwt_model::ExpectedState::Planned),
-        item(true, mwt_model::ExpectedState::Cancelled),
+        item(true, kopek_model::ExpectedState::Planned),
+        item(false, kopek_model::ExpectedState::Planned),
+        item(true, kopek_model::ExpectedState::Cancelled),
     ];
     let held = daily_budget(&vault.books(), day, "UTC");
     assert_eq!(held.reserved, amount("30"));
@@ -719,7 +719,7 @@ fn in_transit_a_reserved_open_item_lowers_what_can_be_spent_today() {
 /// allowance from its first day until it is paid on 10 April; with no rule nothing is held.
 #[test]
 fn waiting_bills_hold_a_regular_payment_for_this_month_paid_next_month() {
-    let held = |rule: Option<mwt_model::PeriodRule>| {
+    let held = |rule: Option<kopek_model::PeriodRule>| {
         let (_dir, mut vault, card) = budget_vault();
         vault.doc.settings.savings_rate = Amount::ZERO;
         crate::usecases::money::transactions::add_transaction(
@@ -761,7 +761,7 @@ fn waiting_bills_hold_a_regular_payment_for_this_month_paid_next_month() {
         .unwrap();
         daily_budget(&vault.books(), secs("2026-03-21T12:00:00Z"), "UTC")
     };
-    let waiting = held(Some(mwt_model::PeriodRule::PrevMonth));
+    let waiting = held(Some(kopek_model::PeriodRule::PrevMonth));
     let plain = held(None);
     assert_eq!(waiting.waiting_bills, amount("620"));
     assert_eq!(plain.waiting_bills, Amount::ZERO);

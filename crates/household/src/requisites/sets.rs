@@ -3,7 +3,7 @@
 //! paid (spec «Typed contacts», «Country sets»; boards «fields by country» and
 //! «12 Country pack»).
 
-use mwt_base::requisite::RequisiteField;
+use kopek_base::requisite::RequisiteField;
 use serde::{Deserialize, Serialize};
 
 /// The group of countries that share one set of requisites.

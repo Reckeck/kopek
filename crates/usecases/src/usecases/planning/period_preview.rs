@@ -21,7 +21,7 @@ use crate::planning::flows::{Basis, flows_for_basis};
 use crate::planning::period_rule::{period_of_rule, settle_spread};
 use crate::service::Session;
 use crate::usecases::money::transactions::{settle_tx_spread, spreadable};
-use mwt_model::{
+use kopek_model::{
     AssetRef, CryptoHistory, MonthShare, OpPeriod, PeriodRule, Spread, SpreadMode, TxKind, TxMeta,
 };
 
@@ -200,7 +200,7 @@ mod tests {
     use crate::model::store::StoreKind;
     use crate::service::test_support::*;
     use crate::usecases::money::transactions::add_transaction;
-    use mwt_model::PeriodKind;
+    use kopek_model::PeriodKind;
 
     fn day(year: i32, month: u32, date: u32) -> String {
         format!("{year:04}-{month:02}-{date:02}")

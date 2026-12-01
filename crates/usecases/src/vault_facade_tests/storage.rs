@@ -1,5 +1,5 @@
 //! Tests of the vault file codec that need the full fixture document or `Session`: both
-//! live in the facade, so these moved here from `mwt-vault` with their assertions unchanged.
+//! live in the facade, so these moved here from `kopek-vault` with their assertions unchanged.
 
 use std::path::{Path, PathBuf};
 
@@ -222,7 +222,7 @@ fn reencrypting_moves_the_vault_to_the_new_cost_with_its_data() {
         assert_eq!(reopened.kdf(), TEST_KDF);
         assert_eq!(entries(dir.path()), 1, "no temp file left");
         let level = crypto::header::level_of_container(&std::fs::read(&path).unwrap());
-        assert_eq!(level.unwrap(), mwt_crypto::level::SecurityLevel::Crypto);
+        assert_eq!(level.unwrap(), kopek_crypto::level::SecurityLevel::Crypto);
     }
 }
 
@@ -409,8 +409,8 @@ fn a_vault_stays_at_its_cost_through_saves_and_reopening() {
     assert!(doc.stores.iter().all(|store| kept.contains(&&store.id)));
 }
 
-/// The v4 fixture converted by `mwt-vault` carries graphs of the live workflow version (the
-/// graph steps and the rest of the conversion are tested in `mwt-vault`).
+/// The v4 fixture converted by `kopek-vault` carries graphs of the live workflow version (the
+/// graph steps and the rest of the conversion are tested in `kopek-vault`).
 #[test]
 fn the_converted_fixture_carries_graphs_of_the_live_version() {
     let dir = tempfile::tempdir().unwrap();

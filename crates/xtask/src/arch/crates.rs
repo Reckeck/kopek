@@ -54,22 +54,22 @@ pub struct Package {
     pub dependencies: Vec<Dependency>,
 }
 
-const BASE: &str = "mwt-base";
-const MACROS: &str = "mwt-macros";
-const MODEL: &str = "mwt-model";
-const CRYPTO: &str = "mwt-crypto";
-const NET: &str = "mwt-net";
-const VAULT: &str = "mwt-vault";
-const SYNC: &str = "mwt-sync";
-const MONEY: &str = "mwt-money";
-const HOUSEHOLD: &str = "mwt-household";
-const WORKFLOW: &str = "mwt-workflow";
-const PLANNING: &str = "mwt-planning";
-const REPORTS: &str = "mwt-reports";
-const CRYPTOTRACK: &str = "mwt-cryptotrack";
-const CONTRACT: &str = "mwt-contract";
-const TESTKIT: &str = "mwt-testkit";
-const USECASES: &str = "mwt-usecases";
+const BASE: &str = "kopek-base";
+const MACROS: &str = "kopek-macros";
+const MODEL: &str = "kopek-model";
+const CRYPTO: &str = "kopek-crypto";
+const NET: &str = "kopek-net";
+const VAULT: &str = "kopek-vault";
+const SYNC: &str = "kopek-sync";
+const MONEY: &str = "kopek-money";
+const HOUSEHOLD: &str = "kopek-household";
+const WORKFLOW: &str = "kopek-workflow";
+const PLANNING: &str = "kopek-planning";
+const REPORTS: &str = "kopek-reports";
+const CRYPTOTRACK: &str = "kopek-cryptotrack";
+const CONTRACT: &str = "kopek-contract";
+const TESTKIT: &str = "kopek-testkit";
+const USECASES: &str = "kopek-usecases";
 const APP: &str = "trade-app";
 const PLUGIN_PREFIX: &str = "tauri-plugin-";
 /// Dev-dependencies of every crate may name this crate besides its own row.
@@ -187,7 +187,7 @@ pub const TABLE: &[Row] = &[
             USECASES,
             VAULT,
             WORKFLOW,
-            "mwt-app-macros",
+            "kopek-app-macros",
             "tauri-plugin-biometric",
             "tauri-plugin-insets",
             "tauri-plugin-net",
@@ -195,7 +195,7 @@ pub const TABLE: &[Row] = &[
         ],
     },
     Row {
-        name: "mwt-app-macros",
+        name: "kopek-app-macros",
         uses: &[],
     },
     Row {
@@ -220,7 +220,7 @@ pub const TABLE: &[Row] = &[
     },
 ];
 
-/// `reqwest` and the parsers live in `mwt-net` only, except these entries; a stale entry fails.
+/// `reqwest` and the parsers live in `kopek-net` only, except these entries; a stale entry fails.
 pub const EXTERNAL_ALLOW: &[ExternalAllow] = &[
     // The shell's updater and pricing adapter.
     ExternalAllow {
@@ -450,13 +450,13 @@ mod tests {
             package(MONEY, vec![normal(WORKFLOW)]),
             package(WORKFLOW, vec![]),
         ]);
-        only(&found, &["`mwt-money` -> `mwt-workflow`"]);
+        only(&found, &["`kopek-money` -> `kopek-workflow`"]);
     }
 
     #[test]
     fn a_crate_not_in_the_table_fails() {
-        let found = run(&[package("mwt-new", vec![])]);
-        only(&found, &["`mwt-new`", "not in the crate table"]);
+        let found = run(&[package("kopek-new", vec![])]);
+        only(&found, &["`kopek-new`", "not in the crate table"]);
     }
 
     #[test]
@@ -465,7 +465,10 @@ mod tests {
             package(MONEY, vec![dependency(VAULT, Kind::Dev, false)]),
             package(VAULT, vec![]),
         ]);
-        only(&found, &["`mwt-money` -> `mwt-vault`", "dev-dependency"]);
+        only(
+            &found,
+            &["`kopek-money` -> `kopek-vault`", "dev-dependency"],
+        );
     }
 
     #[test]
@@ -480,7 +483,7 @@ mod tests {
             ],
         )]);
         assert_eq!(found.len(), 4, "{found:?}");
-        assert!(found[0].contains("`mwt-money` -> `reqwest`"));
+        assert!(found[0].contains("`kopek-money` -> `reqwest`"));
         assert!(found[1].contains("`scraper`"));
     }
 
@@ -502,7 +505,7 @@ mod tests {
     fn snow_and_spake2_outside_sync_fail() {
         let found = run(&[package(CRYPTO, vec![normal("snow"), normal("spake2")])]);
         assert_eq!(found.len(), 2, "{found:?}");
-        assert!(found[0].contains("`mwt-crypto` -> `snow`"));
+        assert!(found[0].contains("`kopek-crypto` -> `snow`"));
     }
 
     #[test]
@@ -511,7 +514,10 @@ mod tests {
             package(MONEY, vec![dependency(CRYPTO, Kind::Build, false)]),
             package(CRYPTO, vec![]),
         ]);
-        only(&found, &["`mwt-money` -> `mwt-crypto`", "build dependency"]);
+        only(
+            &found,
+            &["`kopek-money` -> `kopek-crypto`", "build dependency"],
+        );
     }
 
     #[test]
@@ -522,7 +528,7 @@ mod tests {
             until: "F7",
         }];
         let found = violations(&[package(MONEY, vec![])], TABLE, &allow);
-        only(&found, &["stale entry", "`mwt-money` -> `reqwest`"]);
+        only(&found, &["stale entry", "`kopek-money` -> `reqwest`"]);
     }
 
     #[test]
@@ -533,10 +539,10 @@ mod tests {
             package("tauri-plugin-saf", vec![]),
         ]);
         assert_eq!(found.len(), 2, "{found:?}");
-        assert!(found[0].contains("`mwt-usecases` -> `trade-app`"));
-        assert!(found[1].contains("`mwt-usecases` -> `tauri-plugin-saf`"));
+        assert!(found[0].contains("`kopek-usecases` -> `trade-app`"));
+        assert!(found[1].contains("`kopek-usecases` -> `tauri-plugin-saf`"));
         let found = run(&[package(MONEY, vec![normal("tauri-plugin-fs")])]);
-        only(&found, &["`mwt-money` -> `tauri-plugin-fs`"]);
+        only(&found, &["`kopek-money` -> `tauri-plugin-fs`"]);
     }
 
     #[test]
@@ -570,9 +576,9 @@ mod tests {
         let json = serde_json::json!({
             "workspace_members": ["a 0.1.0 (path+file:///a)"],
             "packages": [
-                {"id": "a 0.1.0 (path+file:///a)", "name": "mwt-money", "dependencies": [
-                    {"name": "mwt-model", "kind": null, "optional": false},
-                    {"name": "mwt-testkit", "kind": "dev", "optional": false},
+                {"id": "a 0.1.0 (path+file:///a)", "name": "kopek-money", "dependencies": [
+                    {"name": "kopek-model", "kind": null, "optional": false},
+                    {"name": "kopek-testkit", "kind": "dev", "optional": false},
                     {"name": "cc", "kind": "build", "optional": true},
                 ]},
                 {"id": "b 0.1.0 (registry+x)", "name": "serde", "dependencies": []},
@@ -580,7 +586,7 @@ mod tests {
         });
         let packages = parse(&json);
         assert_eq!(packages.len(), 1);
-        assert_eq!(packages[0].name, "mwt-money");
+        assert_eq!(packages[0].name, "kopek-money");
         let kinds: Vec<Kind> = packages[0]
             .dependencies
             .iter()

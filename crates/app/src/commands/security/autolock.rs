@@ -1,5 +1,5 @@
-use mwt_usecases::appconfig::validate_autolock;
-use mwt_usecases::ipc_contract::security::AutolockSettings;
+use kopek_usecases::appconfig::validate_autolock;
+use kopek_usecases::ipc_contract::security::AutolockSettings;
 use tauri::AppHandle;
 
 use crate::commands::app_settings;

@@ -277,7 +277,7 @@ export const transactionsCommands: MockCommands = {
   get_shortcut_support: (_call) => {
     return resolve({
       global_keys: false,
-      launch_command: '/usr/bin/multi-wallet-tracker --quick-add',
+      launch_command: '/usr/bin/kopek --quick-add',
     } satisfies ShortcutSupport)
   },
   ensure_fx: (_call) => {

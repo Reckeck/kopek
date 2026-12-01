@@ -4,34 +4,34 @@
 
 use tauri::{AppHandle, State};
 
-use mwt_base::Amount;
-use mwt_base::calendar::now_secs;
-use mwt_household::loyalty::{CashbackReport, cashback_report};
-use mwt_household::utilities as utility_reads;
-use mwt_household::utilities::{
+use kopek_base::Amount;
+use kopek_base::calendar::now_secs;
+use kopek_household::loyalty::{CashbackReport, cashback_report};
+use kopek_household::utilities as utility_reads;
+use kopek_household::utilities::{
     BackdateUtilityInput, BackdateUtilityResult, PayUtilityBillInput, PropertySummary, UtilityBill,
     UtilityPaymentDraft, UtilityTrend,
 };
-use mwt_model::StoreId;
-use mwt_model::Transaction;
-use mwt_model::{
+use kopek_model::StoreId;
+use kopek_model::Transaction;
+use kopek_model::{
     Automation, AutomationRun, Budget, EmergencyFund, Goal, MeterReading, OperationTemplate,
     PriceAlert, Reminder, UtilityItem,
 };
-use mwt_model::{MonthShare, OpPeriod, PeriodRule, Spread, SpreadMode, Store};
-use mwt_money::interest as interest_reads;
-use mwt_money::interest::{DepositReport, InterestTaxReport};
-use mwt_planning::agenda::UpcomingItem;
-use mwt_planning::automations::AutomationSimulation;
-use mwt_planning::budget::{BudgetStatus, DailyBudget, MonthSummary};
-use mwt_planning::emergency::EmergencyStatus;
-use mwt_planning::flows::Basis;
-use mwt_planning::goals::{GoalCalendar, GoalDeleted, GoalProgress};
-use mwt_planning::{
+use kopek_model::{MonthShare, OpPeriod, PeriodRule, Spread, SpreadMode, Store};
+use kopek_money::interest as interest_reads;
+use kopek_money::interest::{DepositReport, InterestTaxReport};
+use kopek_planning::agenda::UpcomingItem;
+use kopek_planning::automations::AutomationSimulation;
+use kopek_planning::budget::{BudgetStatus, DailyBudget, MonthSummary};
+use kopek_planning::emergency::EmergencyStatus;
+use kopek_planning::flows::Basis;
+use kopek_planning::goals::{GoalCalendar, GoalDeleted, GoalProgress};
+use kopek_planning::{
     agenda as agenda_reads, budget as budget_reads, daily_budget as daily_reads,
     goals as goal_reads, upcoming as upcoming_reads,
 };
-use mwt_usecases::ipc_contract::{
+use kopek_usecases::ipc_contract::{
     AdjustPointsInput, AssetIdent, AutomationInput, BudgetInput, CheckInterestInput,
     ConfirmDistributionInput, ConfirmEstimatedInput, CreateFromTemplateInput,
     CreateLoyaltyProgramInput, DistributionPreview, GoalInput, MeterReadingInput,
@@ -41,15 +41,15 @@ use mwt_usecases::ipc_contract::{
     UpdateOperationTemplateInput, UpdatePriceAlertInput, UpdateReminderInput, UpdateUtilityInput,
     UtilityInput,
 };
-use mwt_usecases::service::Session;
-use mwt_usecases::usecases::household::{loyalty, utilities};
-use mwt_usecases::usecases::money::interest;
-use mwt_usecases::usecases::money::rebase;
-use mwt_usecases::usecases::planning::{
+use kopek_usecases::service::Session;
+use kopek_usecases::usecases::household::{loyalty, utilities};
+use kopek_usecases::usecases::money::interest;
+use kopek_usecases::usecases::money::rebase;
+use kopek_usecases::usecases::planning::{
     agenda, auto_reminders, automation_card, automation_rules, automations, budget, emergency,
     goals, my_automations, period_preview, scenarios, templates as template_usecases,
 };
-use mwt_workflow::Workflow;
+use kopek_workflow::Workflow;
 
 use crate::commands::app_settings::current_zone;
 use crate::commands::enrichment::enrich_in_background;
@@ -251,8 +251,8 @@ pub async fn get_month_summary(
 ) -> Result<MonthSummary, IpcError> {
     let zone = current_zone(&app);
     let month = month.unwrap_or_else(|| {
-        let date = mwt_base::calendar::Calendar::new(&zone).date_of(now_secs());
-        mwt_base::calendar::month_key(date)
+        let date = kopek_base::calendar::Calendar::new(&zone).date_of(now_secs());
+        kopek_base::calendar::month_key(date)
     });
     with_vault(&state, |vault| {
         budget::month_summary_with_basis(&vault.books(), &month, &zone, basis)
@@ -499,7 +499,7 @@ pub async fn emergency_fund_get(
 ) -> Result<EmergencyStatus, IpcError> {
     let zone = current_zone(&app);
     with_vault(&state, |vault| {
-        Ok(mwt_planning::emergency::emergency_fund_status(
+        Ok(kopek_planning::emergency::emergency_fund_status(
             &vault.books(),
             now_secs(),
             &zone,
@@ -663,7 +663,7 @@ pub async fn get_upcoming(
 pub async fn list_my_automations(
     app: AppHandle,
     state: State<'_, AppState>,
-) -> Result<Vec<mwt_planning::my_automations::MineItem>, IpcError> {
+) -> Result<Vec<kopek_planning::my_automations::MineItem>, IpcError> {
     let zone = current_zone(&app);
     with_vault(&state, |vault| {
         Ok(my_automations::my_automations(vault, now_secs(), &zone))
@@ -673,7 +673,7 @@ pub async fn list_my_automations(
 /// The "On" switch of a "Mine" row, whatever kind it is.
 #[tauri::command]
 pub async fn set_my_automation_active(
-    input: mwt_usecases::ipc_contract::SetMyAutomationActiveInput,
+    input: kopek_usecases::ipc_contract::SetMyAutomationActiveInput,
     state: State<'_, AppState>,
 ) -> Result<(), IpcError> {
     with_vault_mut(&state, |vault| {
@@ -693,7 +693,7 @@ pub async fn get_automation_card(
     id: String,
     app: AppHandle,
     state: State<'_, AppState>,
-) -> Result<mwt_planning::automation_card::AutomationCard, IpcError> {
+) -> Result<kopek_planning::automation_card::AutomationCard, IpcError> {
     let zone = current_zone(&app);
     with_vault(&state, |vault| {
         automation_card::automation_card(vault, &id, now_secs(), &zone)
@@ -703,7 +703,7 @@ pub async fn get_automation_card(
 /// The next three dates a repeat would fire on: the form shows them as it is filled.
 #[tauri::command]
 pub async fn preview_automation_dates(
-    input: mwt_usecases::ipc_contract::AutomationDatesInput,
+    input: kopek_usecases::ipc_contract::AutomationDatesInput,
     app: AppHandle,
 ) -> Result<Vec<String>, IpcError> {
     Ok(input.upcoming(now_secs(), &current_zone(&app)))
@@ -714,7 +714,7 @@ pub async fn preview_automation_dates(
 pub async fn list_automation_journal(
     limit: Option<usize>,
     state: State<'_, AppState>,
-) -> Result<Vec<mwt_planning::automation_card::JournalEntry>, IpcError> {
+) -> Result<Vec<kopek_planning::automation_card::JournalEntry>, IpcError> {
     with_vault(&state, |vault| {
         Ok(automation_card::automation_journal(
             vault,
@@ -729,7 +729,7 @@ pub async fn list_automation_journal(
 pub async fn set_deposit_terms(
     input: SetDepositTermsInput,
     state: State<'_, AppState>,
-) -> Result<mwt_model::Store, IpcError> {
+) -> Result<kopek_model::Store, IpcError> {
     with_vault_mut(&state, |vault| {
         interest::set_deposit_terms(vault, &StoreId::from(input.store_id.as_str()), input.terms)
     })
@@ -740,7 +740,7 @@ pub async fn set_deposit_terms(
 pub async fn check_interest(
     input: CheckInterestInput,
     state: State<'_, AppState>,
-) -> Result<mwt_model::Store, IpcError> {
+) -> Result<kopek_model::Store, IpcError> {
     with_vault_mut(&state, |vault| {
         interest::check_interest(
             vault,
@@ -758,7 +758,7 @@ pub async fn get_deposit_report(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<DepositReport, IpcError> {
-    let today = mwt_base::calendar::Calendar::new(&current_zone(&app)).date_of(now_secs());
+    let today = kopek_base::calendar::Calendar::new(&current_zone(&app)).date_of(now_secs());
     with_vault(&state, |vault| {
         interest_reads::deposit_report(&vault.books(), &StoreId::from(store_id.as_str()), today)
     })
@@ -772,7 +772,7 @@ pub async fn get_interest_tax(
     state: State<'_, AppState>,
 ) -> Result<InterestTaxReport, IpcError> {
     use chrono::Datelike;
-    let today = mwt_base::calendar::Calendar::new(&current_zone(&app)).date_of(now_secs());
+    let today = kopek_base::calendar::Calendar::new(&current_zone(&app)).date_of(now_secs());
     with_vault(&state, |vault| {
         Ok(interest_reads::interest_tax(
             &vault.books(),
@@ -787,7 +787,7 @@ pub async fn get_interest_tax(
 pub fn set_loyalty_info(
     vault: &mut Session,
     input: SetLoyaltyInfoInput,
-) -> mwt_base::Result<Store> {
+) -> kopek_base::Result<Store> {
     loyalty::set_loyalty_info(vault, &StoreId::from(input.store_id), input.info)
 }
 
@@ -795,7 +795,7 @@ pub fn set_loyalty_info(
 pub fn create_loyalty_program(
     vault: &mut Session,
     input: CreateLoyaltyProgramInput,
-) -> mwt_base::Result<Store> {
+) -> kopek_base::Result<Store> {
     loyalty::create_loyalty_program(
         vault,
         &input.name,
@@ -809,7 +809,7 @@ pub fn create_loyalty_program(
 pub fn adjust_points(
     vault: &mut Session,
     input: AdjustPointsInput,
-) -> mwt_base::Result<Transaction> {
+) -> kopek_base::Result<Transaction> {
     loyalty::adjust_points(
         vault,
         &StoreId::from(input.store_id),
@@ -826,9 +826,9 @@ pub fn get_cashback_report(
     vault: &Session,
     app: &AppHandle,
     period: Option<String>,
-) -> mwt_base::Result<CashbackReport> {
+) -> kopek_base::Result<CashbackReport> {
     use chrono::Datelike;
-    let today = mwt_base::calendar::Calendar::new(&current_zone(app)).date_of(now_secs());
+    let today = kopek_base::calendar::Calendar::new(&current_zone(app)).date_of(now_secs());
     let from = if period.as_deref() == Some("year") {
         format!("{}-01-01T00:00:00Z", today.year())
     } else {
@@ -916,10 +916,12 @@ pub async fn get_utility_bill(
 ) -> Result<UtilityBill, IpcError> {
     let zone = current_zone(&app);
     let period = period.unwrap_or_else(|| {
-        mwt_base::calendar::month_key(mwt_base::calendar::Calendar::new(&zone).date_of(now_secs()))
+        kopek_base::calendar::month_key(
+            kopek_base::calendar::Calendar::new(&zone).date_of(now_secs()),
+        )
     });
     with_vault(&state, |vault| {
-        mwt_household::utilities::utility_bill(
+        kopek_household::utilities::utility_bill(
             &vault.books(),
             &property_id,
             &period,
@@ -999,9 +1001,9 @@ pub async fn get_property_summary(
 /// What a meter's bill would be by its formula (or tariff); needs no vault.
 #[tauri::command]
 pub async fn preview_utility_formula(
-    input: mwt_household::utilities::UtilityFormulaInput,
-) -> Result<mwt_household::utilities::UtilityFormulaPreview, IpcError> {
-    Ok(mwt_household::utilities::preview_utility_formula(&input))
+    input: kopek_household::utilities::UtilityFormulaInput,
+) -> Result<kopek_household::utilities::UtilityFormulaPreview, IpcError> {
+    Ok(kopek_household::utilities::preview_utility_formula(&input))
 }
 
 /// The "Pay" for one month (`YYYY-MM`, default: this month).
@@ -1014,7 +1016,9 @@ pub async fn get_utility_payment_draft(
 ) -> Result<UtilityPaymentDraft, IpcError> {
     let zone = current_zone(&app);
     let period = period.unwrap_or_else(|| {
-        mwt_base::calendar::month_key(mwt_base::calendar::Calendar::new(&zone).date_of(now_secs()))
+        kopek_base::calendar::month_key(
+            kopek_base::calendar::Calendar::new(&zone).date_of(now_secs()),
+        )
     });
     with_vault(&state, |vault| {
         utilities::utility_payment_draft(vault, &item_id, &period, &zone)

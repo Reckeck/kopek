@@ -1,23 +1,23 @@
 [package]
-name = "mwt-crypto"
+name = "kopek-crypto"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker crypto: vault container codec, key derivation, AEAD seal and open, KDF profiles (depends on mwt-base only)"
+description = "Kopek crypto: vault container codec, key derivation, AEAD seal and open, KDF profiles (depends on kopek-base only)"
 
 [lints]
 workspace = true
 
 [features]
-# `ts-rs` derive of `SecurityLevel` / `RaiseStage`; off by default, `mwt-usecases` turns it on.
+# `ts-rs` derive of `SecurityLevel` / `RaiseStage`; off by default, `kopek-usecases` turns it on.
 ts = ["dep:ts-rs"]
 
-# Test support (`random_header`, `seal_plain_in_container`) for the tests of `mwt-usecases`.
+# Test support (`random_header`, `seal_plain_in_container`) for the tests of `kopek-usecases`.
 testing = []
 
 [dependencies]
-mwt-base = { path = "../base" }
+kopek-base = { path = "../base" }
 serde.workspace = true
 zeroize.workspace = true
 argon2.workspace = true

@@ -10,10 +10,10 @@ use std::collections::BTreeMap;
 
 use super::accounts::wallet_of;
 use crate::engine::{ids, overrides};
-use mwt_model::Chain;
-use mwt_model::VaultDoc;
-use mwt_model::{ContactKind, DetailKind};
-use mwt_model::{CryptoAccount, TrackingRef, normalize_address};
+use kopek_model::Chain;
+use kopek_model::VaultDoc;
+use kopek_model::{ContactKind, DetailKind};
+use kopek_model::{CryptoAccount, TrackingRef, normalize_address};
 
 /// What is counted for one row while the events are walked.
 pub struct Tally {

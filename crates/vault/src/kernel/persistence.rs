@@ -10,8 +10,8 @@ use zeroize::Zeroizing;
 
 use crate::storage::{SnapshotFormat, VaultFile};
 use crate::vault_io::VaultMirror;
-use mwt_base::Result;
-use mwt_crypto::SealKey;
+use kopek_base::Result;
+use kopek_crypto::SealKey;
 
 /// One encoded snapshot on its way to a store, still to be sealed.
 pub struct SealedWrite {

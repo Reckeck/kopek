@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// Set `Store::archived` on the wallets with these ids. Deletes no record and
 /// saves nothing; the caller recounts the holdings.
@@ -20,7 +20,7 @@ pub fn archive_wallets(doc: &mut VaultDoc, store_ids: &BTreeSet<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::{Store, StoreKind};
+    use kopek_model::{Store, StoreKind};
 
     #[test]
     fn archiving_marks_only_the_named_wallets_and_deletes_nothing() {

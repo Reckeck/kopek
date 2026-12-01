@@ -1,4 +1,4 @@
-//! IPC command layer — thin translation between the `mwt-usecases` services and
+//! IPC command layer — thin translation between the `kopek-usecases` services and
 //! the frontend. See `docs/ipc.md` for the full contract.
 
 pub mod analytics;
@@ -43,10 +43,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 
-use mwt_base::error::Error;
-use mwt_cryptotrack::tokens::known;
-use mwt_net::PricingService;
-use mwt_usecases::service::Session;
+use kopek_base::error::Error;
+use kopek_cryptotrack::tokens::known;
+use kopek_net::PricingService;
+use kopek_usecases::service::Session;
 use tauri::State;
 
 use crate::ipc::IpcError;
@@ -108,7 +108,7 @@ pub fn require_vault(
 /// command not yet converted (the shim goes with T24).
 pub(crate) fn with_vault<T, E: From<IpcError>>(
     state: &State<'_, AppState>,
-    read: impl FnOnce(&Session) -> mwt_base::Result<T>,
+    read: impl FnOnce(&Session) -> kopek_base::Result<T>,
 ) -> Result<T, E> {
     let guard = require_vault(state).map_err(IpcError::from)?;
     Ok(read(guard.as_ref().unwrap()).map_err(IpcError::from)?)
@@ -117,7 +117,7 @@ pub(crate) fn with_vault<T, E: From<IpcError>>(
 /// Run `write` against the open vault; `E` as in `with_vault`.
 pub(crate) fn with_vault_mut<T, E: From<IpcError>>(
     state: &State<'_, AppState>,
-    write: impl FnOnce(&mut Session) -> mwt_base::Result<T>,
+    write: impl FnOnce(&mut Session) -> kopek_base::Result<T>,
 ) -> Result<T, E> {
     let mut guard = require_vault(state).map_err(IpcError::from)?;
     Ok(write(guard.as_mut().unwrap()).map_err(IpcError::from)?)

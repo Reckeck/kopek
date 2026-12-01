@@ -1,6 +1,6 @@
 //! Process-wide state that is not the vault: the bus of lock events (spec D5).
 
-use mwt_vault::kernel::events::{DomainEvent, EventBus, VaultLocked};
+use kopek_vault::kernel::events::{DomainEvent, EventBus, VaultLocked};
 use tauri::Manager;
 
 use crate::ipc::events::{AppEvent, VaultLockedPayload};
@@ -51,10 +51,10 @@ pub fn register_lock_subscribers(app: &tauri::AppHandle) {
 mod tests {
     use std::sync::{Arc, Mutex};
 
-    use mwt_vault::kernel::events::LockReason;
+    use kopek_vault::kernel::events::LockReason;
 
     use super::*;
-    use mwt_usecases::ipc_contract::events::VaultLockedReason;
+    use kopek_usecases::ipc_contract::events::VaultLockedReason;
 
     fn recorded(bus: &EventBus) -> Arc<Mutex<Vec<VaultLockedPayload>>> {
         let seen = Arc::new(Mutex::new(vec![]));

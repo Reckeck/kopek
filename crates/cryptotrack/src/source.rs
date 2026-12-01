@@ -14,9 +14,9 @@
 
 use std::future::Future;
 
-use mwt_base::error::Result;
-use mwt_model::Chain;
-use mwt_model::CryptoTx;
+use kopek_base::error::Result;
+use kopek_model::Chain;
+use kopek_model::CryptoTx;
 
 /// What to read: one account of one network, continuing where the device
 /// stopped last time.
@@ -26,7 +26,7 @@ pub struct FetchRequest<'req> {
     /// The address as the account stores it (already normalized).
     pub address: &'req str,
     /// The cursor this device kept for that source, if any
-    /// ([`mwt_model::CryptoCursor`]).
+    /// ([`kopek_model::CryptoCursor`]).
     pub cursor: Option<&'req str>,
     /// Most records to ask for in one call.
     pub limit: usize,

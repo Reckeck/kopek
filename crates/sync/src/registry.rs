@@ -1,6 +1,6 @@
-//! The sync registry lives in [`mwt_model`]; this path stays for callers.
+//! The sync registry lives in [`kopek_model`]; this path stays for callers.
 
-pub use mwt_model::{
+pub use kopek_model::{
     COLLECTIONS, Collection, DEVICE_SETTINGS, InnerEntry, LOCAL, Rule, SETTINGS_SCOPE, Scope,
     UNION_DAYS, find, is_secret, is_secret_field,
 };

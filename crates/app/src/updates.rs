@@ -11,8 +11,8 @@ use crate::ipc::events::AppEvent;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use mwt_usecases::ipc_contract::{UpdatePhase, UpdateStatusDto};
-use mwt_usecases::updates::{
+use kopek_usecases::ipc_contract::{UpdatePhase, UpdateStatusDto};
+use kopek_usecases::updates::{
     AppVersion, Channel, InstallKind, fetch_manifest, manifest_url, offer_from_manifest,
 };
 use tauri::{AppHandle, Manager};
@@ -44,7 +44,7 @@ pub fn channel() -> Channel {
 }
 
 fn channel_of(identifier: &str) -> Channel {
-    if identifier.starts_with("dev.") {
+    if identifier.starts_with(crate::app_id::DEV_PREFIX) {
         Channel::Dev
     } else {
         Channel::Prod
@@ -109,10 +109,12 @@ fn detect_desktop_kind() -> InstallKind {
     InstallKind::Unknown
 }
 
-/// The manifest to read; a debug build may point `MWT_UPDATE_URL` at a local file server.
+/// The manifest to read; a debug build may point `KOPEK_UPDATE_URL` at a local file server.
 fn manifest_location(channel: Channel) -> String {
     #[cfg(debug_assertions)]
-    if let Ok(url) = std::env::var("MWT_UPDATE_URL") {
+    // `MWT_UPDATE_URL` is the old name: a local test setup may still use it.
+    if let Ok(url) = std::env::var("KOPEK_UPDATE_URL").or_else(|_| std::env::var("MWT_UPDATE_URL"))
+    {
         return url;
     }
     manifest_url(channel).to_owned()
@@ -187,7 +189,7 @@ pub async fn run_check(app: AppHandle, manual: bool) {
 async fn check_notice(app: &AppHandle, kind: InstallKind) -> Result<UpdatePhase, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
-        .user_agent("multi-wallet-tracker")
+        .user_agent("kopek")
         .build()
         .map_err(|err| err.to_string())?;
     let channel = channel();
@@ -223,7 +225,7 @@ async fn check_self_update(app: &AppHandle) -> Result<UpdatePhase, String> {
                 AppVersion::parse(&remote.version.to_string()),
             ) {
                 (Ok(current), Ok(offered)) => {
-                    mwt_usecases::updates::is_newer(&current, &offered, channel)
+                    kopek_usecases::updates::is_newer(&current, &offered, channel)
                 }
                 _ => false,
             }
@@ -297,9 +299,9 @@ mod tests {
 
     #[test]
     fn dev_identifiers_are_the_dev_channel() {
-        assert_eq!(channel_of("dev.mwt.desktop"), Channel::Dev);
-        assert_eq!(channel_of("dev.mwt.app"), Channel::Dev);
-        assert_eq!(channel_of("mwt.desktop"), Channel::Prod);
-        assert_eq!(channel_of("mwt.app"), Channel::Prod);
+        assert_eq!(channel_of("dev.kopek.desktop"), Channel::Dev);
+        assert_eq!(channel_of("dev.kopek.app"), Channel::Dev);
+        assert_eq!(channel_of("io.kopek.desktop"), Channel::Prod);
+        assert_eq!(channel_of("io.kopek.app"), Channel::Prod);
     }
 }

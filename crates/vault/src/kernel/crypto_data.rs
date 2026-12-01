@@ -1,6 +1,6 @@
 //! Which documents hold crypto-module data (the rule that ties a vault to level 3).
 
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// Whether the document holds crypto-module data, which ties it to level 3.
 ///

@@ -1,10 +1,10 @@
 //! The binary files of a tax export (redesign v3.5, ADR 07, decision 8; T124): the XLSX workbook, the Windows-1251
-//! 1CClientBankExchange text and the ZIP pack. The rows and the text come from `mwt_reports::taxes::files`.
+//! 1CClientBankExchange text and the ZIP pack. The rows and the text come from `kopek_reports::taxes::files`.
 
 use std::io::{Cursor, Write};
 
-use mwt_reports::taxes::export::TaxExportData;
-use mwt_reports::taxes::files::{export_table, warning_lines};
+use kopek_reports::taxes::export::TaxExportData;
+use kopek_reports::taxes::files::{export_table, warning_lines};
 use rust_xlsxwriter::{Workbook, XlsxError};
 
 fn write_sheet(
@@ -87,8 +87,8 @@ pub fn zip_pack(files: &[(String, Vec<u8>)]) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_base::Amount;
-    use mwt_reports::taxes::export::{ExportWarnings, KudirRow, TaxExportKind};
+    use kopek_base::Amount;
+    use kopek_reports::taxes::export::{ExportWarnings, KudirRow, TaxExportKind};
     use std::io::Read;
 
     fn data() -> TaxExportData {

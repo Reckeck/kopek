@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use spake2::{Ed25519Group, Identity, Password, Spake2};
 
-use mwt_base::error::{Error, PeerSyncFailure, Result};
+use kopek_base::error::{Error, PeerSyncFailure, Result};
 
 type HmacSha256 = Hmac<Sha256>;
 
@@ -257,7 +257,7 @@ impl Assembler {
         if self.bytes.len() as u64 != self.offer.size || sha256(&self.bytes) != self.offer.sha256 {
             return Err(Error::PeerSync(PeerSyncFailure::Channel));
         }
-        mwt_crypto::parse_file(&self.bytes)
+        kopek_crypto::parse_file(&self.bytes)
             .map_err(|_| Error::PeerSync(PeerSyncFailure::NotAVault))?;
         Ok(self.bytes)
     }

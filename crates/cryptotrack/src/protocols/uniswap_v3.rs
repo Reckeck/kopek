@@ -42,9 +42,9 @@
 
 use crate::ports::ChainSource;
 use crate::sources::evm::abi;
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, TokenId};
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, TokenId};
 
 use super::tick_math::principal;
 use super::{
@@ -53,7 +53,7 @@ use super::{
 };
 
 /// The protocol id a position of this protocol stores
-/// ([`mwt_model::CryptoPosition::protocol`]).
+/// ([`kopek_model::CryptoPosition::protocol`]).
 pub const PROTOCOL: &str = "uniswap-v3";
 
 /// One network's deployment (facts, "NonfungiblePositionManager and
@@ -500,7 +500,7 @@ impl<C: ChainSource> UniswapV3<C> {
                     decimals: Some(state.decimals[side]),
                 })
                 .collect(),
-            read_at: mwt_model::now_iso(),
+            read_at: kopek_model::now_iso(),
         })
     }
 }

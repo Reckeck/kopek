@@ -2,7 +2,7 @@
 
 use scraper::{ElementRef, Html, Node, Selector};
 
-use mwt_model::TableRow;
+use kopek_model::TableRow;
 
 /// Elements dropped with everything inside them: they run code, submit,
 /// embed other pages or redirect.

@@ -6,20 +6,20 @@
 use std::collections::HashSet;
 
 use crate::automations::{self as rules, automation_draft, main_amount, outflow};
-use mwt_base::Amount;
-use mwt_base::calendar;
-use mwt_base::calendar::Calendar;
-use mwt_base::time::unix_secs;
-use mwt_model::VaultDoc;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::calendar;
+use kopek_base::calendar::Calendar;
+use kopek_base::time::unix_secs;
+use kopek_model::VaultDoc;
+use kopek_model::{
     AmountMode, Automation, AutomationOutcome, AutomationRun, RejectReason, draft_to_transaction,
 };
-use mwt_model::{
+use kopek_model::{
     ESTIMATE_OF, RunOutcome, Workflow, WorkflowRun, recent_average, schedule_key,
     schedule_moments_limited, schedule_params, start_mark, workflow_mark,
 };
-use mwt_model::{Transaction, TxOrigin};
-use mwt_money::books::Books;
+use kopek_model::{Transaction, TxOrigin};
+use kopek_money::books::Books;
 
 /// The automation a workflow is in the books, or `None` for an ordinary
 /// workflow: the estimate and the schedule mark come from the document.

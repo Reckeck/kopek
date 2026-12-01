@@ -1,13 +1,13 @@
 //! Taxes and reporting (redesign v3.5, ADR 07): one vault object `VaultDoc.taxes`, off by default. The rates and
 //! deadlines are editable per year; a year the user has not confirmed reads [`TaxYear::example`], the boards' example
 //! values (v35-q4: illustrative, checked before release), and the UI says so. Data only: the estimate is computed in
-//! `mwt-reports`, the commands live in `mwt-usecases`.
+//! `kopek-reports`, the commands live in `kopek-usecases`.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// How the user is taxed («Как»). `ExportOnly` is ОСНО or an ООО: data for an accountant, no estimate.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

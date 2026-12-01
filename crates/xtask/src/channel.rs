@@ -3,6 +3,14 @@
 //! data. These are application identifiers: changing one loses the users' data.
 //! `crates/app/tauri.conf.json` holds the dev values (a test below checks).
 
+/// The Android application ids: the only place they are written, apart from the dev value in
+/// `crates/app/tauri.android.conf.json` (a test keeps the two equal). Android cannot carry the
+/// app-private data from one application id to another, so changing these is what makes a
+/// build a different app: the previous ids were `mwt.app` (release) and `dev.mwt.app` (dev),
+/// and putting them back is this edit plus the `identifier` of `tauri.android.conf.json`.
+const ANDROID_ID_PROD: &str = "io.kopek.app";
+const ANDROID_ID_DEV: &str = "dev.kopek.app";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Channel {
     Prod,
@@ -29,36 +37,45 @@ impl Channel {
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Prod => "Multi Wallet Tracker",
-            Self::Dev => "Multi Wallet Tracker Dev",
+            Self::Prod => "Kopek",
+            Self::Dev => "Kopek Dev",
         }
     }
 
     pub fn bin(self) -> &'static str {
         match self {
-            Self::Prod => "multi-wallet-tracker",
-            Self::Dev => "multi-wallet-tracker-dev",
+            Self::Prod => "kopek",
+            Self::Dev => "kopek-dev",
         }
     }
 
     pub fn id(self) -> &'static str {
         match self {
-            Self::Prod => "mwt.desktop",
-            Self::Dev => "dev.mwt.desktop",
+            Self::Prod => "io.kopek.desktop",
+            Self::Dev => "dev.kopek.desktop",
         }
     }
 
     pub fn android_id(self) -> &'static str {
         match self {
-            Self::Prod => "mwt.app",
-            Self::Dev => "dev.mwt.app",
+            Self::Prod => ANDROID_ID_PROD,
+            Self::Dev => ANDROID_ID_DEV,
         }
     }
 
     pub fn flatpak_id(self) -> &'static str {
         match self {
-            Self::Prod => "mwt.app.MultiWalletTracker",
-            Self::Dev => "dev.mwt.MultiWalletTracker",
+            Self::Prod => "io.kopek.Kopek",
+            Self::Dev => "dev.kopek.Kopek",
+        }
+    }
+
+    /// The package this channel's `bin` replaces: the Multi Wallet Tracker one. deb and rpm
+    /// declare it replaced and provided, so an upgrade swaps the old package for the new.
+    pub fn replaced_bin(self) -> &'static str {
+        match self {
+            Self::Prod => "multi-wallet-tracker",
+            Self::Dev => "multi-wallet-tracker-dev",
         }
     }
 
@@ -97,12 +114,12 @@ impl Channel {
     /// containers have no cargo).
     pub fn env(self) -> [(&'static str, &'static str); 6] {
         [
-            ("MWT_APP_NAME", self.name()),
-            ("MWT_APP_BIN", self.bin()),
-            ("MWT_APP_ID", self.id()),
-            ("MWT_APP_ANDROID_ID", self.android_id()),
-            ("MWT_APP_FLATPAK_ID", self.flatpak_id()),
-            ("MWT_APP_ICONS", self.icons()),
+            ("KOPEK_APP_NAME", self.name()),
+            ("KOPEK_APP_BIN", self.bin()),
+            ("KOPEK_APP_ID", self.id()),
+            ("KOPEK_APP_ANDROID_ID", self.android_id()),
+            ("KOPEK_APP_FLATPAK_ID", self.flatpak_id()),
+            ("KOPEK_APP_ICONS", self.icons()),
         ]
     }
 }
@@ -110,6 +127,8 @@ impl Channel {
 #[cfg(test)]
 mod tests {
     use std::path::Path;
+
+    use serde_json::json;
 
     use super::*;
 
@@ -153,13 +172,11 @@ mod tests {
     }
 
     #[test]
-    fn identifiers_are_frozen() {
-        assert_eq!(Channel::Prod.id(), "mwt.desktop");
-        assert_eq!(Channel::Prod.android_id(), "mwt.app");
-        assert_eq!(Channel::Prod.flatpak_id(), "mwt.app.MultiWalletTracker");
-        assert_eq!(Channel::Dev.id(), "dev.mwt.desktop");
-        assert_eq!(Channel::Dev.android_id(), "dev.mwt.app");
-        assert_eq!(Channel::Dev.flatpak_id(), "dev.mwt.MultiWalletTracker");
+    fn desktop_and_flatpak_identifiers_are_frozen() {
+        assert_eq!(Channel::Prod.id(), "io.kopek.desktop");
+        assert_eq!(Channel::Prod.flatpak_id(), "io.kopek.Kopek");
+        assert_eq!(Channel::Dev.id(), "dev.kopek.desktop");
+        assert_eq!(Channel::Dev.flatpak_id(), "dev.kopek.Kopek");
     }
 
     #[test]
@@ -174,5 +191,12 @@ mod tests {
         assert!(icons.iter().any(|item| *item == icon.as_str()), "{icons:?}");
         let android = json("crates/app/tauri.android.conf.json");
         assert_eq!(android["identifier"], dev.android_id());
+        let old = json!([dev.replaced_bin()]);
+        let linux = &config["bundle"]["linux"];
+        assert_eq!(linux["deb"]["replaces"], old);
+        assert_eq!(linux["deb"]["conflicts"], old);
+        assert_eq!(linux["deb"]["provides"], old);
+        assert_eq!(linux["rpm"]["obsoletes"], old);
+        assert_eq!(linux["rpm"]["provides"], old);
     }
 }

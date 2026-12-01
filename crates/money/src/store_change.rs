@@ -18,15 +18,15 @@ use std::collections::{HashMap, HashSet};
 use crate::stores::free_name;
 use crate::tree::{children_of, find_store};
 use crate::validate::store_sides;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::VaultDoc;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::VaultDoc;
+use kopek_model::{
     AssetRef, Binding, BindingShape, Custody, ExchangeProfile, MarketKind, Store, StoreKind,
     SubType,
 };
-use mwt_model::{LegRole, Transaction, allowed_kinds};
+use kopek_model::{LegRole, Transaction, allowed_kinds};
 
 /// Creation order of a record, built by the caller from the sync stamp
 /// (money must not depend on sync). Only its order matters.
@@ -659,7 +659,7 @@ fn merge_into(
     }
     // V17: the operations would land on a parent that holds no money itself.
     if target.group_only {
-        return Err(Error::WalletRule(mwt_base::error::WalletRule::GroupOnly));
+        return Err(Error::WalletRule(kopek_base::error::WalletRule::GroupOnly));
     }
     let merge = merge_plan(&MergeInput {
         transactions: &doc.transactions,
@@ -830,7 +830,7 @@ impl StoreExt for Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::{AdjustmentLine, AdjustmentTx, KindDetails, PriceStamp, TopupTx, TxMeta};
+    use kopek_model::{AdjustmentLine, AdjustmentTx, KindDetails, PriceStamp, TopupTx, TxMeta};
 
     fn rub() -> AssetRef {
         AssetRef::fiat("RUB", "RUB")

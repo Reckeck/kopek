@@ -4,11 +4,11 @@
 
 use std::path::Path;
 
-use mwt_usecases::ipc_contract::security::{
+use kopek_usecases::ipc_contract::security::{
     BiometricEnableInput, BiometricState, BiometricUnlockInput, SecurityLevel,
 };
-use mwt_usecases::ipc_contract::{UnlockInput, VaultInfo};
-use mwt_usecases::service::security_level::level_of_vault_file;
+use kopek_usecases::ipc_contract::{UnlockInput, VaultInfo};
+use kopek_usecases::service::security_level::level_of_vault_file;
 use tauri::{AppHandle, State};
 
 use crate::biometric::{BioError, system_gate};

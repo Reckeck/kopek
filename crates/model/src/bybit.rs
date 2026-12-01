@@ -1,6 +1,6 @@
 //! The data of the Bybit exchange port: what a read-only Bybit account hands back (fills, moves
 //! between its own accounts, Earn payouts) and the trade-form prefill a fill maps to. Plain data
-//! and pure mapping, so the crypto module can name them while `mwt-net` keeps the HTTP client.
+//! and pure mapping, so the crypto module can name them while `kopek-net` keeps the HTTP client.
 
 use serde::{Deserialize, Serialize};
 

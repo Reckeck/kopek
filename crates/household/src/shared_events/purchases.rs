@@ -9,14 +9,14 @@
 use super::inputs::{AttachPaymentInput, SharedPurchaseDraft};
 use super::view::shared_tx_links;
 use super::{find_event, item_category, normalize_moment, split};
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::AssetRef;
-use mwt_model::VaultDoc;
-use mwt_model::{EventItem, ItemSplit, ME, PriceMode, Purchase, SharedEvent};
-use mwt_model::{KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
-use mwt_money::rates::RateBook;
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::AssetRef;
+use kopek_model::VaultDoc;
+use kopek_model::{EventItem, ItemSplit, ME, PriceMode, Purchase, SharedEvent};
+use kopek_model::{KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
+use kopek_money::rates::RateBook;
 
 /// What the vault has to do about the payment of a changed purchase.
 pub enum PaymentStep {

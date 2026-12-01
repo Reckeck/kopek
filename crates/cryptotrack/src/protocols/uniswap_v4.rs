@@ -88,9 +88,9 @@ use serde_json::{Value, json};
 
 use crate::ports::ChainSource;
 use crate::sources::evm::abi;
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, TokenId};
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, TokenId};
 
 use super::tick_math::principal;
 use super::uniswap_v3::{SYMBOL_SELECTOR, symbol_of};
@@ -100,7 +100,7 @@ use super::{
 };
 
 /// The protocol id a position of this protocol stores
-/// ([`mwt_model::CryptoPosition::protocol`]).
+/// ([`kopek_model::CryptoPosition::protocol`]).
 pub const PROTOCOL: &str = "uniswap-v4";
 
 /// One network's deployment (facts section 6, the official v4 deployments
@@ -757,7 +757,7 @@ impl<C: ChainSource> UniswapV4<C> {
                     decimals: Some(state.decimals[side]),
                 })
                 .collect(),
-            read_at: mwt_model::now_iso(),
+            read_at: kopek_model::now_iso(),
         })
     }
 }

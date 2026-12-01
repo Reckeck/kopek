@@ -1,7 +1,7 @@
 /**
  * Browser mock of typed contacts (spec «Typed contacts»): the company profile a draft gives a
  * contact with the dated requisites history, «Дозаполнить», the filtered list, duplicates and
- * the fields of a country set. Mirrors `mwt_household::requisites`; the checks are a light
+ * the fields of a country set. Mirrors `kopek_household::requisites`; the checks are a light
  * subset (ИНН checksum, VAT prefix, IBAN shape) — the real ones are in Rust.
  */
 

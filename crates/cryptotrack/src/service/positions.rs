@@ -65,12 +65,14 @@ use crate::protocols::{
     record_id_prefixes,
 };
 use crate::tokens;
-use mwt_base::Amount;
-use mwt_base::time::unix_secs;
-use mwt_model::VaultDoc;
-use mwt_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoPosition, CryptoTx, CryptoTxKind};
-use mwt_money::books::Books;
-use mwt_money::price_info::price_quote_for;
+use kopek_base::Amount;
+use kopek_base::time::unix_secs;
+use kopek_model::VaultDoc;
+use kopek_model::{
+    CryptoAsset, CryptoDirection, CryptoLeg, CryptoPosition, CryptoTx, CryptoTxKind,
+};
+use kopek_money::books::Books;
+use kopek_money::price_info::price_quote_for;
 
 use super::tokens::counts_asset;
 use super::totals::crypto_asset_ref;
@@ -571,8 +573,8 @@ pub fn held_secs(from: Option<&str>, until: &str) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::Chain;
-    use mwt_model::CryptoAccount;
+    use kopek_model::Chain;
+    use kopek_model::CryptoAccount;
 
     fn account(id: &str, archived: bool) -> CryptoAccount {
         let mut account = CryptoAccount::new(

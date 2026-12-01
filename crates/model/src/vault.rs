@@ -9,8 +9,8 @@ use crate::planning::{
 };
 use crate::store::{AssetRef, Holding, Store};
 use crate::transaction::Transaction;
-use mwt_base::Amount;
-use mwt_base::secret::Hidden;
+use kopek_base::Amount;
+use kopek_base::secret::Hidden;
 
 /// One widget on the dashboard grid (12 columns). A widget not in the list is
 /// not on the dashboard; the grid compacts upwards, so `y` is only an order.
@@ -82,13 +82,13 @@ impl Default for DashboardWidgetCfg {
     }
 }
 
-/// Serde default shared with the v4 vault reader of `mwt-usecases`.
+/// Serde default shared with the v4 vault reader of `kopek-usecases`.
 #[doc(hidden)]
 pub fn default_fx_interval() -> u32 {
     300
 }
 
-/// Serde default shared with the v4 vault reader of `mwt-usecases`.
+/// Serde default shared with the v4 vault reader of `kopek-usecases`.
 #[doc(hidden)]
 pub fn default_minimize_to_tray() -> bool {
     true

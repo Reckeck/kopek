@@ -4,9 +4,9 @@ use chrono::{Datelike, Duration, Weekday};
 use proptest::prelude::*;
 
 use super::budget::{MonthSummary, period_dates, settle_month};
-use mwt_base::Amount;
-use mwt_model::BudgetPeriod;
-use mwt_testkit::props::{amount, day, money};
+use kopek_base::Amount;
+use kopek_model::BudgetPeriod;
+use kopek_testkit::props::{amount, day, money};
 
 fn budget_period() -> impl Strategy<Value = BudgetPeriod> {
     prop_oneof![

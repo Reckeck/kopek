@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::contact::ContactAccount;
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// The id that stands for the vault owner wherever a participant id is
 /// expected (buyer, organizer, share owner). Participant ids are UUIDs, so it

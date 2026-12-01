@@ -5,11 +5,11 @@
 
 use serde_json::{Map, Value, json};
 
-use mwt_model::AccountRef;
-use mwt_model::{AmountMode, AutomationSpec, Schedule, TransactionDraft};
+use kopek_model::AccountRef;
+use kopek_model::{AmountMode, AutomationSpec, Schedule, TransactionDraft};
 
-use mwt_model::TRIGGER_NODE;
-pub use mwt_model::{
+use kopek_model::TRIGGER_NODE;
+pub use kopek_model::{
     ESTIMATE_OF, When, fire_time, parse_time, schedule_key, schedule_params, start_mark,
     when_params,
 };
@@ -28,11 +28,11 @@ const ASK_HOURS: u32 = 72;
 /// start: "Next: 2 Nov (Mon), 1 Dec (Tue), 31 Dec (Thu)" under the form.
 pub fn upcoming(
     when: &When<'_>,
-    cal: &mwt_base::calendar::Calendar,
+    cal: &kopek_base::calendar::Calendar,
     now: i64,
     count: usize,
 ) -> Vec<i64> {
-    let start = mwt_base::time::unix_secs(when.starts_at).map_or(now, |secs| secs - 1);
+    let start = kopek_base::time::unix_secs(when.starts_at).map_or(now, |secs| secs - 1);
     let after = now.max(start);
     let params = when_params(when);
     let mut moments = Vec::new();
@@ -56,7 +56,7 @@ pub fn upcoming(
 const UPCOMING_YEARS: usize = 4;
 
 /// The template's main amount: what a top-up, a payment or a transfer moves.
-pub fn template_amount(template: &TransactionDraft) -> mwt_base::Amount {
+pub fn template_amount(template: &TransactionDraft) -> kopek_base::Amount {
     match template {
         TransactionDraft::Topup(inner) => inner.amount,
         TransactionDraft::Payment(inner) => inner.amount,

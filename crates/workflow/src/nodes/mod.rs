@@ -16,9 +16,9 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-use mwt_base::Amount;
-use mwt_model::AccountRef;
-use mwt_model::AssetRef;
+use kopek_base::Amount;
+use kopek_model::AccountRef;
+use kopek_model::AssetRef;
 
 use super::catalog::{NodeDef, ParamKind, node_def};
 use super::exec::{Executor, Fault, Step};
@@ -27,8 +27,8 @@ use super::types::WfValue;
 
 pub(crate) type Outputs = BTreeMap<&'static str, WfValue>;
 
-pub(crate) use mwt_model::json_text;
-pub use mwt_model::{json_field, json_number};
+pub(crate) use kopek_model::json_text;
+pub use kopek_model::{json_field, json_number};
 
 /// Like `json_number`, but a valid number beyond the input bound is an
 /// error, not an absent value: callers must not read it as zero.

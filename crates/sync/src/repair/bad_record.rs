@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::journal::SyncJournalEntry;
 use crate::plan::{PlannedChange, SyncPlan};
 use crate::view;
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// Whether the document still parses with `changes` written into `base`.
 fn parses(base: &Value, changes: &[(&String, &PlannedChange)]) -> bool {

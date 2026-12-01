@@ -8,7 +8,7 @@ use crate::model::transaction::Transaction;
 use crate::money::store_months::*;
 use crate::service::Session;
 use crate::service::test_support::*;
-use mwt_model::ReceivedPart;
+use kopek_model::ReceivedPart;
 
 #[test]
 fn store_months_split_inflow_and_outflow_by_month() {

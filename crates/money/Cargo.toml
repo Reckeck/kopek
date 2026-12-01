@@ -1,25 +1,25 @@
 [package]
-name = "mwt-money"
+name = "kopek-money"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker money: pure money rules, the books, ledger, valuation, cost basis and validation (depends on mwt-base and mwt-model only)"
+description = "Kopek money: pure money rules, the books, ledger, valuation, cost basis and validation (depends on kopek-base and kopek-model only)"
 
 [lints]
 workspace = true
 
 [features]
-# `ts-rs` derives of the money view types; off by default, `mwt-usecases` turns them on.
-ts = ["dep:ts-rs", "mwt-model/ts", "mwt-base/ts"]
-schema = ["mwt-model/schema", "mwt-base/schema"]
+# `ts-rs` derives of the money view types; off by default, `kopek-usecases` turns them on.
+ts = ["dep:ts-rs", "kopek-model/ts", "kopek-base/ts"]
+schema = ["kopek-model/schema", "kopek-base/schema"]
 
-# Test support for the tests of `mwt-usecases`: the counter `books::BUILDS`.
+# Test support for the tests of `kopek-usecases`: the counter `books::BUILDS`.
 testing = []
 
 [dependencies]
-mwt-base = { path = "../base" }
-mwt-model = { path = "../model" }
+kopek-base = { path = "../base" }
+kopek-model = { path = "../model" }
 serde.workspace = true
 serde_json.workspace = true
 rust_decimal.workspace = true
@@ -29,5 +29,5 @@ chrono.workspace = true
 ts-rs = { workspace = true, optional = true }
 
 [dev-dependencies]
-mwt-testkit = { path = "../testkit" }
+kopek-testkit = { path = "../testkit" }
 proptest.workspace = true

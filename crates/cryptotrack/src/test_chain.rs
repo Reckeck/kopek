@@ -1,7 +1,7 @@
 //! A chain source for tests that needs no network and no HTTP client: the
 //! node is a closure registered under a made-up URL, and [`Loopback`] answers
 //! [`ChainSource`] calls from it. Wave-1 adapters and the EVM balance reader
-//! are tested against the port, not against the `mwt-net` adapter.
+//! are tested against the port, not against the `kopek-net` adapter.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,7 +10,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use serde_json::{Value, json};
 
 use super::ports::{ChainCall, ChainSource};
-use mwt_base::error::{Error, Result};
+use kopek_base::error::{Error, Result};
 
 /// The bodies a fake node was asked, in order.
 pub(crate) type Seen = Arc<Mutex<Vec<Value>>>;

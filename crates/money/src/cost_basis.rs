@@ -10,8 +10,8 @@
 
 use std::collections::HashMap;
 
-use mwt_base::Amount;
-use mwt_model::{Leg, LegRole};
+use kopek_base::Amount;
+use kopek_model::{Leg, LegRole};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PositionKey {
@@ -241,8 +241,8 @@ pub fn unrealized(quantity: Amount, cost: Option<Amount>, price_base: Amount) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::AssetRef;
-    use mwt_model::Chain;
+    use kopek_model::AssetRef;
+    use kopek_model::Chain;
 
     fn amount(raw: &str) -> Amount {
         Amount::parse(raw).unwrap()

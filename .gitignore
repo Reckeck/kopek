@@ -37,7 +37,7 @@ crates/app/gen/android/
 packaging/flatpak/shared-modules/
 packaging/flatpak/*.tar.gz
 # The release manifest, rendered from the dev one by `xtask bundle flatpak`.
-packaging/flatpak/mwt.app.*
+packaging/flatpak/io.kopek.Kopek.*
 .flatpak-build/
 .flatpak-repo/
 .flatpak-builder/

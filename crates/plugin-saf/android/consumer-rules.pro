@@ -1,2 +1,2 @@
 # The plugin class is looked up by name from Rust (register_android_plugin).
--keep class dev.mwt.saf.SafPlugin { *; }
+-keep class io.kopek.saf.SafPlugin { *; }

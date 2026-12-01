@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 
 use rust_decimal::{Decimal, RoundingStrategy};
 
-use mwt_base::Amount;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_model::{
     EventItem, ItemSplit, ME, Purchase, SettleDirection, SettlementKind, SharedEvent,
     SharedEventStatus,
 };

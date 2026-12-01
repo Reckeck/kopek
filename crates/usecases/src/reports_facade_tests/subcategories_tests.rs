@@ -2,8 +2,8 @@
 //! counts once in every category it carries and once in the parent of each
 //! of those — in the categories report, where-went, limits and the list filter.
 
-use mwt_reports::overview::*;
-use mwt_reports::where_went::WhereKind;
+use kopek_reports::overview::*;
+use kopek_reports::where_went::WhereKind;
 use pretty_assertions::assert_eq;
 
 use crate::model::category::CategoryGroup;

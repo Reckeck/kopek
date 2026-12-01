@@ -4,9 +4,9 @@ use super::exchange_sync::{
     IMPORT_ACCOUNTS, decided_import_ids, keep_import_run, known_import_ids, normalize_settings,
     remember_discarded,
 };
-use mwt_base::error::Error;
-use mwt_model::{ImportAccountRoute, ImportSettings};
-use mwt_model::{ImportRun, MAX_IMPORT_RUNS, PendingImport, VaultDoc};
+use kopek_base::error::Error;
+use kopek_model::{ImportAccountRoute, ImportSettings};
+use kopek_model::{ImportRun, MAX_IMPORT_RUNS, PendingImport, VaultDoc};
 
 fn route(account: &str) -> ImportAccountRoute {
     ImportAccountRoute {
@@ -25,7 +25,7 @@ fn settings_are_normalized_and_a_bad_account_is_refused() {
     };
     let kept = normalize_settings(&doc, settings, |_| Ok(())).unwrap();
     assert_eq!(kept.coins, ["SOL"]);
-    assert_eq!(kept.accounts[0].account, mwt_model::ACCOUNT_UNIFIED);
+    assert_eq!(kept.accounts[0].account, kopek_model::ACCOUNT_UNIFIED);
 
     for accounts in [
         vec![route("nowhere")],

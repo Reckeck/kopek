@@ -8,7 +8,7 @@ use chrono::{Datelike, NaiveDate};
 use crate::error::{Error, Result};
 use crate::model::vault::now_iso;
 use crate::service::Session;
-use mwt_model::{
+use kopek_model::{
     BankRequisites, CompanyRequisites, Document, DocumentIssue, DocumentKind, DocumentSettings,
     DocumentState, PartySnapshot, VaultDoc, format_number,
 };
@@ -159,7 +159,7 @@ mod tests {
     use crate::model::contact::{Contact, ContactKind};
     use crate::service::test_support::*;
     use crate::usecases::documents::drafts::{create_document, list_documents};
-    use mwt_model::{CompanyProfile, DocumentLine, DocumentSeries};
+    use kopek_model::{CompanyProfile, DocumentLine, DocumentSeries};
 
     fn vault_with_client() -> (tempfile::TempDir, Session) {
         let (dir, mut vault) = empty_vault();

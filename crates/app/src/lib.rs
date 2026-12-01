@@ -1,5 +1,5 @@
-//! Tauri entrypoint for the Multi Wallet Tracker shell. All business logic and
-//! data lives in the `mwt-*` crates; this crate only wires IPC + windows.
+//! Tauri entrypoint for the Kopek shell. All business logic and
+//! data lives in the `kopek-*` crates; this crate only wires IPC + windows.
 
 mod app_id;
 mod autolock;
@@ -28,12 +28,12 @@ mod vault_writer;
 
 use commands::{AppState, app_settings, sandbox};
 use ipc::events::AppEvent;
-use mwt_usecases::ipc_contract::events::VaultSaveFailedPayload;
+use kopek_usecases::ipc_contract::events::VaultSaveFailedPayload;
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // The channel's identifier (dev.mwt.desktop or mwt.desktop): the keyring
+    // The channel's identifier (dev.kopek.desktop or io.kopek.desktop): the keyring
     // and the quick-add socket follow it, as Tauri's directories do.
     let context = tauri::generate_context!();
     app_id::set(&context.config().identifier);
@@ -169,7 +169,7 @@ pub fn run() {
             // saved theme's, so a dark theme does not open white.
             #[cfg(desktop)]
             if let Some(window) = app.get_webview_window("main") {
-                use mwt_usecases::appconfig::Theme;
+                use kopek_usecases::appconfig::Theme;
                 let dark = match app_settings::current_settings(app.handle()).theme {
                     Theme::Dark => true,
                     Theme::Light => false,
@@ -219,7 +219,7 @@ pub fn run() {
             }
         })
         .build(context)
-        .expect("error while building Multi Wallet Tracker")
+        .expect("error while building Kopek")
         .run(|app, event| match event {
             // Quitting (window closed, tray «Quit», session end) writes the batched
             // changes first; if that fails, the app stays and asks.

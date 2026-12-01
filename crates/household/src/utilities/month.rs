@@ -3,11 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, first_of_month};
-use mwt_base::utilities_formula::{self, FormulaInput, FormulaIssue, ZoneValues};
-use mwt_model::VaultDoc;
-use mwt_model::{MeterReading, UtilityItem, UtilityKind};
+use kopek_base::Amount;
+use kopek_base::calendar::{self, first_of_month};
+use kopek_base::utilities_formula::{self, FormulaInput, FormulaIssue, ZoneValues};
+use kopek_model::VaultDoc;
+use kopek_model::{MeterReading, UtilityItem, UtilityKind};
 
 /// The meter at the start and at the end of one month.
 #[derive(Debug, Clone, PartialEq)]

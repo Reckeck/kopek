@@ -9,9 +9,9 @@
 //! [`validate_section`] is the whole-document check those last two use; the
 //! `validate` methods are what an `apply` calls per record.
 
-use mwt_base::error::{Error, Result};
-use mwt_model::VaultDoc;
-use mwt_model::{
+use kopek_base::error::{Error, Result};
+use kopek_model::VaultDoc;
+use kopek_model::{
     CryptoAccount, CryptoCursor, CryptoLeg, CryptoOverride, CryptoPosition, CryptoSnapshot,
     CryptoToken, CryptoTx, CryptoWipe, TrackingRef,
 };
@@ -54,7 +54,7 @@ impl Validate for TrackingRef {
 
 impl Validate for CryptoLeg {
     fn validate(&self) -> Result<()> {
-        if let mwt_model::CryptoAsset::Token(token) = &self.asset {
+        if let kopek_model::CryptoAsset::Token(token) = &self.asset {
             present(&token.contract, "a token contract")?;
         }
         Ok(())
@@ -166,8 +166,8 @@ pub fn validate_section(doc: &VaultDoc) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::Chain;
-    use mwt_model::{CryptoAsset, CryptoDirection, CryptoTxKind, TokenId};
+    use kopek_model::Chain;
+    use kopek_model::{CryptoAsset, CryptoDirection, CryptoTxKind, TokenId};
 
     fn event(tracking: TrackingRef) -> CryptoTx {
         CryptoTx {
@@ -244,7 +244,7 @@ mod tests {
                 chain: Chain::Ethereum,
                 contract: String::new(),
             }),
-            amount: mwt_base::Amount::parse("1").unwrap(),
+            amount: kopek_base::Amount::parse("1").unwrap(),
             counterparty: None,
         }];
         assert!(swap.validate().is_err());

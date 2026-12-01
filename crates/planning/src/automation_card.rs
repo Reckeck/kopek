@@ -8,13 +8,13 @@
 use serde_json::{Map, Value};
 
 use crate::my_automations::MineKind;
-use mwt_base::Amount;
-use mwt_base::calendar;
-use mwt_model::VaultDoc;
-use mwt_model::{AccountRef, Transaction};
-use mwt_model::{Automation, Schedule, TransactionDraft, WorkdayShift};
-use mwt_model::{NoticeCategory, NoticeRecord};
-use mwt_model::{RunOutcome, Workflow, WorkflowRun, WorkflowWait};
+use kopek_base::Amount;
+use kopek_base::calendar;
+use kopek_model::VaultDoc;
+use kopek_model::{AccountRef, Transaction};
+use kopek_model::{Automation, Schedule, TransactionDraft, WorkdayShift};
+use kopek_model::{NoticeCategory, NoticeRecord};
+use kopek_model::{RunOutcome, Workflow, WorkflowRun, WorkflowWait};
 
 /// "Last runs" on the card.
 pub const CARD_RUNS: usize = 5;
@@ -66,7 +66,7 @@ impl CardMoney {
 
     /// What the operation template says, for what the node itself leaves empty.
     pub fn fill_from(&mut self, draft: &TransactionDraft) {
-        let probe = mwt_model::draft_to_transaction(draft, "", "", "");
+        let probe = kopek_model::draft_to_transaction(draft, "", "", "");
         let from_template = Self::of(&probe);
         self.currency = self.currency.take().or(from_template.currency);
         self.from_store = self.from_store.take().or(from_template.from_store);

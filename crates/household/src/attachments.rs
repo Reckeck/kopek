@@ -11,12 +11,12 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
-use mwt_base::error::{Error, Result};
-use mwt_model::VaultDoc;
-use mwt_model::{Attachment, AttachmentKind, MAX_ATTACHMENT_BYTES};
-use mwt_model::{EntityKind, EntityRef};
+use kopek_base::error::{Error, Result};
+use kopek_model::VaultDoc;
+use kopek_model::{Attachment, AttachmentKind, MAX_ATTACHMENT_BYTES};
+use kopek_model::{EntityKind, EntityRef};
 
-/// The length of a file key. It equals `mwt_crypto::KEY_LEN`; a test of the facade pins the two together.
+/// The length of a file key. It equals `kopek_crypto::KEY_LEN`; a test of the facade pins the two together.
 pub const KEY_LEN: usize = 32;
 
 /// A file being attached: what the picker or the drop handed over.

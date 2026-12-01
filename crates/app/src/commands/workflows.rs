@@ -4,30 +4,30 @@
 //! [`current_zone`].
 
 use crate::ipc::events::{AppEvent, AutomationCreated, WorkflowsRan};
-use mwt_usecases::ipc_contract::events::{AutomationCreatedPayload, WorkflowsRanPayload};
+use kopek_usecases::ipc_contract::events::{AutomationCreatedPayload, WorkflowsRanPayload};
 use tauri::{AppHandle, State};
 
-use mwt_base::calendar::now_secs;
-use mwt_model::Transaction;
-use mwt_usecases::ipc_contract::{
+use kopek_base::calendar::now_secs;
+use kopek_model::Transaction;
+use kopek_usecases::ipc_contract::{
     AnswerWorkflowWaitInput, DeleteWorkflowTestInput, DeleteWorkflowVarInput, DryRunWorkflowInput,
     ImportWorkflowInput, ListWorkflowRunsInput, RestoreWorkflowVersionInput, RunWorkflowInput,
     SaveWorkflowDraftInput, SaveWorkflowInput, SaveWorkflowTestInput, SetWorkflowActiveInput,
     SetWorkflowVarInput, ValidateWorkflowInput, WorkflowFromTemplateInput,
 };
-use mwt_usecases::ipc_contract::{
+use kopek_usecases::ipc_contract::{
     BookSkippedRunInput, CatchUpWorkflowInput, MissedOccurrence, MissedOccurrencesInput,
     RunWorkflowAsOfInput,
 };
-use mwt_usecases::service::Session;
-use mwt_usecases::usecases::planning::automations;
-use mwt_usecases::usecases::workflow::backdate;
-use mwt_usecases::usecases::workflow::{records, runs};
-use mwt_workflow::service::records::{SavedWorkflow, WorkflowImportPreview};
-use mwt_workflow::service::tests_def::WorkflowTestResult;
-use mwt_workflow::service::{records as record_reads, runs as run_reads, vars as var_reads};
-use mwt_workflow::templates::WorkflowTemplateInfo;
-use mwt_workflow::{
+use kopek_usecases::service::Session;
+use kopek_usecases::usecases::planning::automations;
+use kopek_usecases::usecases::workflow::backdate;
+use kopek_usecases::usecases::workflow::{records, runs};
+use kopek_workflow::service::records::{SavedWorkflow, WorkflowImportPreview};
+use kopek_workflow::service::tests_def::WorkflowTestResult;
+use kopek_workflow::service::{records as record_reads, runs as run_reads, vars as var_reads};
+use kopek_workflow::templates::WorkflowTemplateInfo;
+use kopek_workflow::{
     GraphIssue, NodeDef, QueuedActions, RunReport, Workflow, WorkflowRun, WorkflowVar,
     WorkflowWait, catalog, graph::Graph, validate,
 };
@@ -54,12 +54,12 @@ pub async fn validate_workflow(input: ValidateWorkflowInput) -> Result<Vec<Graph
 }
 
 #[ipc(read)]
-pub fn list_workflows(vault: &Session) -> mwt_base::Result<Vec<Workflow>> {
+pub fn list_workflows(vault: &Session) -> kopek_base::Result<Vec<Workflow>> {
     Ok(record_reads::workflows(&vault.doc))
 }
 
 #[ipc(read)]
-pub fn get_workflow(vault: &Session, id: String) -> mwt_base::Result<Workflow> {
+pub fn get_workflow(vault: &Session, id: String) -> kopek_base::Result<Workflow> {
     record_reads::workflow(&vault.doc, &id)
 }
 
@@ -67,7 +67,7 @@ pub fn get_workflow(vault: &Session, id: String) -> mwt_base::Result<Workflow> {
 pub fn save_workflow(
     vault: &mut Session,
     input: SaveWorkflowInput,
-) -> mwt_base::Result<SavedWorkflow> {
+) -> kopek_base::Result<SavedWorkflow> {
     records::save_workflow(
         vault,
         input.id.as_deref().filter(|id| !id.is_empty()),
@@ -81,12 +81,12 @@ pub fn save_workflow(
 pub fn save_workflow_draft(
     vault: &mut Session,
     input: SaveWorkflowDraftInput,
-) -> mwt_base::Result<Workflow> {
+) -> kopek_base::Result<Workflow> {
     records::save_workflow_draft(vault, &input.id, &input.graph, now_secs())
 }
 
 #[ipc(write)]
-pub fn discard_workflow_draft(vault: &mut Session, id: String) -> mwt_base::Result<Workflow> {
+pub fn discard_workflow_draft(vault: &mut Session, id: String) -> kopek_base::Result<Workflow> {
     records::discard_workflow_draft(vault, &id)
 }
 
@@ -94,12 +94,12 @@ pub fn discard_workflow_draft(vault: &mut Session, id: String) -> mwt_base::Resu
 pub fn set_workflow_active(
     vault: &mut Session,
     input: SetWorkflowActiveInput,
-) -> mwt_base::Result<Workflow> {
+) -> kopek_base::Result<Workflow> {
     records::set_workflow_active(vault, &input.id, input.active, now_secs())
 }
 
 #[ipc(write)]
-pub fn delete_workflow(vault: &mut Session, id: String) -> mwt_base::Result<()> {
+pub fn delete_workflow(vault: &mut Session, id: String) -> kopek_base::Result<()> {
     records::delete_workflow(vault, &id)
 }
 
@@ -107,7 +107,7 @@ pub fn delete_workflow(vault: &mut Session, id: String) -> mwt_base::Result<()> 
 pub fn restore_workflow_version(
     vault: &mut Session,
     input: RestoreWorkflowVersionInput,
-) -> mwt_base::Result<SavedWorkflow> {
+) -> kopek_base::Result<SavedWorkflow> {
     records::restore_workflow_version(vault, &input.id, &input.saved_at, now_secs())
 }
 
@@ -117,7 +117,7 @@ pub fn dry_run_workflow(
     vault: &Session,
     app: &AppHandle,
     input: DryRunWorkflowInput,
-) -> mwt_base::Result<RunReport> {
+) -> kopek_base::Result<RunReport> {
     runs::dry_run_workflow(
         vault,
         &input.graph,
@@ -195,7 +195,7 @@ pub async fn catch_up_workflow(
             .ats
             .iter()
             .map(|at| backdate::moment(at))
-            .collect::<mwt_base::Result<Vec<_>>>()?;
+            .collect::<kopek_base::Result<Vec<_>>>()?;
         backdate::catch_up_workflow(vault, &input.id, ats, now_secs(), &zone)
     })?;
     for report in &reports {
@@ -217,7 +217,7 @@ pub async fn book_skipped_run(
     let ru = crate::scheduler::russian(&app);
     let reports = with_vault_mut::<_, IpcError>(&state, |vault| {
         vault.set_notice_language(ru);
-        mwt_usecases::usecases::workflow::book_skipped::book_skipped_run(
+        kopek_usecases::usecases::workflow::book_skipped::book_skipped_run(
             vault,
             &input.run_id,
             input.amount,
@@ -242,9 +242,9 @@ pub fn missed_workflow_occurrences(
     vault: &Session,
     app: &AppHandle,
     input: MissedOccurrencesInput,
-) -> mwt_base::Result<Vec<MissedOccurrence>> {
-    let from = mwt_base::time::unix_secs(&input.from).ok_or_else(|| {
-        mwt_base::error::Error::InvalidInput(format!("«{}» is not a moment", input.from))
+) -> kopek_base::Result<Vec<MissedOccurrence>> {
+    let from = kopek_base::time::unix_secs(&input.from).ok_or_else(|| {
+        kopek_base::error::Error::InvalidInput(format!("«{}» is not a moment", input.from))
     })?;
     backdate::missed_occurrences(vault, &input.id, from, now_secs(), &current_zone(app))
 }
@@ -255,16 +255,16 @@ pub fn taken_workflow_days(
     vault: &Session,
     app: &AppHandle,
     input: MissedOccurrencesInput,
-) -> mwt_base::Result<Vec<String>> {
-    let from = mwt_base::time::unix_secs(&input.from).ok_or_else(|| {
-        mwt_base::error::Error::InvalidInput(format!("«{}» is not a moment", input.from))
+) -> kopek_base::Result<Vec<String>> {
+    let from = kopek_base::time::unix_secs(&input.from).ok_or_else(|| {
+        kopek_base::error::Error::InvalidInput(format!("«{}» is not a moment", input.from))
     })?;
     backdate::taken_days(vault, &input.id, from, now_secs(), &current_zone(app))
 }
 
 /// The undo of a back-dated run or a catch-up: its questions (and anything already booked) go.
 #[ipc(write)]
-pub fn undo_backdated_runs(vault: &mut Session, run_ids: Vec<String>) -> mwt_base::Result<()> {
+pub fn undo_backdated_runs(vault: &mut Session, run_ids: Vec<String>) -> kopek_base::Result<()> {
     backdate::undo_backdated_runs(vault, &run_ids)
 }
 
@@ -272,7 +272,7 @@ pub fn undo_backdated_runs(vault: &mut Session, run_ids: Vec<String>) -> mwt_bas
 pub fn list_workflow_runs(
     vault: &Session,
     input: ListWorkflowRunsInput,
-) -> mwt_base::Result<Vec<WorkflowRun>> {
+) -> kopek_base::Result<Vec<WorkflowRun>> {
     let limit = input.limit.unwrap_or(DEFAULT_RUNS) as usize;
     Ok(run_reads::runs(
         &vault.doc,
@@ -282,7 +282,7 @@ pub fn list_workflow_runs(
 }
 
 #[ipc(read)]
-pub fn list_workflow_queue(vault: &Session) -> mwt_base::Result<Vec<QueuedActions>> {
+pub fn list_workflow_queue(vault: &Session) -> kopek_base::Result<Vec<QueuedActions>> {
     Ok(run_reads::queue(&vault.doc))
 }
 
@@ -304,13 +304,13 @@ pub async fn confirm_workflow_queued(
 }
 
 #[ipc(write)]
-pub fn discard_workflow_queued(vault: &mut Session, id: String) -> mwt_base::Result<()> {
+pub fn discard_workflow_queued(vault: &mut Session, id: String) -> kopek_base::Result<()> {
     records::discard_queued(vault, &id)
 }
 
 /// Runs asleep: timers and questions waiting for an answer.
 #[ipc(read)]
-pub fn list_workflow_waits(vault: &Session) -> mwt_base::Result<Vec<WorkflowWait>> {
+pub fn list_workflow_waits(vault: &Session) -> kopek_base::Result<Vec<WorkflowWait>> {
     Ok(run_reads::waits(&vault.doc))
 }
 
@@ -327,7 +327,7 @@ pub async fn answer_workflow_wait(
         vault.set_notice_language(ru);
         if let Some(amount) = input.amount {
             if !input.yes || input.stop_asking {
-                return Err(mwt_base::error::Error::InvalidInput(
+                return Err(kopek_base::error::Error::InvalidInput(
                     "an amount goes with a plain \"yes\"".into(),
                 ));
             }
@@ -337,7 +337,7 @@ pub async fn answer_workflow_wait(
             (true, true) => {
                 automations::answer_and_stop_asking(vault, &input.id, now_secs(), &zone)
             }
-            (true, false) => Err(mwt_base::error::Error::InvalidInput(
+            (true, false) => Err(kopek_base::error::Error::InvalidInput(
                 "«never ask again» books the answer: it goes with \"yes\"".into(),
             )),
             (false, _) => {
@@ -359,12 +359,12 @@ pub async fn answer_workflow_wait(
 }
 
 #[ipc(read)]
-pub fn list_workflow_vars(vault: &Session) -> mwt_base::Result<Vec<WorkflowVar>> {
+pub fn list_workflow_vars(vault: &Session) -> kopek_base::Result<Vec<WorkflowVar>> {
     Ok(var_reads::variables(&vault.doc))
 }
 
 #[ipc(write)]
-pub fn set_workflow_var(vault: &mut Session, input: SetWorkflowVarInput) -> mwt_base::Result<()> {
+pub fn set_workflow_var(vault: &mut Session, input: SetWorkflowVarInput) -> kopek_base::Result<()> {
     records::set_workflow_var(vault, input.scope, &input.name, &input.value)
 }
 
@@ -372,13 +372,13 @@ pub fn set_workflow_var(vault: &mut Session, input: SetWorkflowVarInput) -> mwt_
 pub fn delete_workflow_var(
     vault: &mut Session,
     input: DeleteWorkflowVarInput,
-) -> mwt_base::Result<()> {
+) -> kopek_base::Result<()> {
     records::delete_workflow_var(vault, &input.scope, &input.name)
 }
 
 /// The workflow as a file's text.
 #[ipc(read)]
-pub fn export_workflow(vault: &Session, id: String) -> mwt_base::Result<String> {
+pub fn export_workflow(vault: &Session, id: String) -> kopek_base::Result<String> {
     record_reads::export_workflow(&vault.doc, &id)
 }
 
@@ -387,7 +387,7 @@ pub fn export_workflow(vault: &Session, id: String) -> mwt_base::Result<String> 
 pub fn import_workflow(
     vault: &mut Session,
     input: ImportWorkflowInput,
-) -> mwt_base::Result<SavedWorkflow> {
+) -> kopek_base::Result<SavedWorkflow> {
     records::import_workflow(vault, &input.json, &input.stores, now_secs())
 }
 
@@ -396,13 +396,13 @@ pub fn import_workflow(
 pub fn preview_workflow_import(
     vault: &Session,
     json: String,
-) -> mwt_base::Result<WorkflowImportPreview> {
+) -> kopek_base::Result<WorkflowImportPreview> {
     record_reads::preview_import(&vault.doc, &json)
 }
 
 /// The gallery of ready-made workflows with defaults from the vault.
 #[ipc(read)]
-pub fn workflow_templates(vault: &Session) -> mwt_base::Result<Vec<WorkflowTemplateInfo>> {
+pub fn workflow_templates(vault: &Session) -> kopek_base::Result<Vec<WorkflowTemplateInfo>> {
     Ok(records::workflow_templates(&vault.books()))
 }
 
@@ -412,7 +412,7 @@ pub fn workflow_from_template(
     vault: &mut Session,
     app: &AppHandle,
     input: WorkflowFromTemplateInput,
-) -> mwt_base::Result<SavedWorkflow> {
+) -> kopek_base::Result<SavedWorkflow> {
     let locale = if crate::scheduler::russian(app) {
         "ru"
     } else {
@@ -425,7 +425,7 @@ pub fn workflow_from_template(
 pub fn save_workflow_test(
     vault: &mut Session,
     input: SaveWorkflowTestInput,
-) -> mwt_base::Result<Workflow> {
+) -> kopek_base::Result<Workflow> {
     records::save_workflow_test(vault, &input.workflow_id, input.test)
 }
 
@@ -433,7 +433,7 @@ pub fn save_workflow_test(
 pub fn delete_workflow_test(
     vault: &mut Session,
     input: DeleteWorkflowTestInput,
-) -> mwt_base::Result<Workflow> {
+) -> kopek_base::Result<Workflow> {
     records::delete_workflow_test(vault, &input.workflow_id, &input.test_id)
 }
 
@@ -443,7 +443,7 @@ pub fn run_workflow_tests(
     vault: &Session,
     app: &AppHandle,
     id: String,
-) -> mwt_base::Result<Vec<WorkflowTestResult>> {
+) -> kopek_base::Result<Vec<WorkflowTestResult>> {
     runs::run_workflow_tests(vault, &id, now_secs(), &current_zone(app))
 }
 

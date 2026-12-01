@@ -38,9 +38,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mwt_base::Amount;
-use mwt_model::Chain;
-use mwt_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, CryptoTxKind, TrackingRef};
+use kopek_base::Amount;
+use kopek_model::Chain;
+use kopek_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, CryptoTxKind, TrackingRef};
 
 use super::basis::Ledger;
 use super::ids::{self, Adjustment};
@@ -181,7 +181,7 @@ mod tests {
     use crate::engine::basis::{Doubt, Inputs, Prices, Quote, fold};
     use crate::engine::overrides;
     use crate::validate::Validate;
-    use mwt_model::TokenId;
+    use kopek_model::TokenId;
 
     const ME: &str = "0x1111111111111111111111111111111111111111";
     const OTHER: &str = "0x2222222222222222222222222222222222222222";

@@ -11,15 +11,15 @@
 
 use tauri::State;
 
-use mwt_model::now_iso;
-use mwt_usecases::ipc_contract::cryptotrack::positions::{PositionValuePoint, PositionView};
+use kopek_model::now_iso;
+use kopek_usecases::ipc_contract::cryptotrack::positions::{PositionValuePoint, PositionView};
 
 use crate::commands::AppState;
 use crate::commands::with_vault;
 use crate::cryptotrack::jobs;
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
-use mwt_usecases::usecases::cryptotrack::{position_history, positions};
+use kopek_usecases::usecases::cryptotrack::{position_history, positions};
 
 /// The positions of the followed accounts, open ones first. Read only.
 ///

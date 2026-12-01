@@ -6,14 +6,14 @@ use serde::{Deserialize, Serialize};
 
 use super::comparison::{BaseKind, Comparison};
 use super::overview::{DayStatus, calendar_month};
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar};
-use mwt_model::DashPeriod;
-use mwt_money::books::Books;
-use mwt_money::worth::FlowClass;
-use mwt_planning::budget::budget_currency;
-use mwt_planning::flows::{Basis, flows_for_basis};
-use mwt_planning::period::{PeriodWindow, period_window};
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar};
+use kopek_model::DashPeriod;
+use kopek_money::books::Books;
+use kopek_money::worth::FlowClass;
+use kopek_planning::budget::budget_currency;
+use kopek_planning::flows::{Basis, flows_for_basis};
+use kopek_planning::period::{PeriodWindow, period_window};
 
 /// One day of the "Spending" week strip.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -121,7 +121,7 @@ pub fn spending_overview_by(
     let (current, days) = spending_totals(books, &cal, &currency, start, end, basis);
     let (previous, _) = spending_totals(books, &cal, &currency, prev_start, prev_end, basis);
     let has_history = books.doc().transactions.iter().any(|tx| {
-        mwt_base::time::unix_secs(&tx.meta().timestamp)
+        kopek_base::time::unix_secs(&tx.meta().timestamp)
             .is_some_and(|secs| cal.date_of(secs) <= prev_end)
     });
     let base = |value: Amount| has_history.then_some(value);

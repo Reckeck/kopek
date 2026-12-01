@@ -1,7 +1,7 @@
 //! The request inputs of the shared events commands: what the user types in the dialogs and what the
-//! plan functions take. They are part of the IPC contract (`mwt_contract` re-exports them).
+//! plan functions take. They are part of the IPC contract (`kopek_contract` re-exports them).
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 use serde::{Deserialize, Serialize};
 
 /// Everything a shared event is made of that the user types in its dialog.
@@ -68,7 +68,7 @@ pub struct SharedParticipantDraft {
     #[serde(default)]
     pub contact_id: Option<String>,
     #[serde(default)]
-    pub details: Option<mwt_model::GuestDetails>,
+    pub details: Option<kopek_model::GuestDetails>,
 }
 
 /// An item of the list: planned, or added as it was bought.
@@ -82,7 +82,7 @@ pub struct SharedItemDraft {
     #[serde(default)]
     pub category_id: Option<String>,
     #[serde(default)]
-    pub plan: Option<mwt_model::ItemPlan>,
+    pub plan: Option<kopek_model::ItemPlan>,
     #[serde(default)]
     pub cancelled: bool,
 }
@@ -92,7 +92,7 @@ pub struct SharedItemDraft {
 pub struct SetSharedItemSplitInput {
     pub event_id: String,
     pub item_id: String,
-    pub split: mwt_model::ItemSplit,
+    pub split: kopek_model::ItemSplit,
 }
 
 /// A real purchase. Without `item_id` a new item is made from `new_item_title`.
@@ -115,7 +115,7 @@ pub struct SharedPurchaseDraft {
     #[serde(default)]
     pub currency: String,
     #[serde(default)]
-    pub price_mode: mwt_model::PriceMode,
+    pub price_mode: kopek_model::PriceMode,
     /// Typed in by hand; empty: taken from the rate cache at `at`.
     #[serde(default)]
     pub rate_to_event: Option<Amount>,
@@ -159,7 +159,7 @@ pub struct SettleSharedInput {
     pub event_id: String,
     /// `me` or a participant id; never the organizer.
     pub participant_id: String,
-    pub direction: mwt_model::SettleDirection,
+    pub direction: kopek_model::SettleDirection,
     pub amount: Amount,
     /// My wallet the money went to or came from. Empty: a set-off without an
     /// operation (the only way to settle with a guest).

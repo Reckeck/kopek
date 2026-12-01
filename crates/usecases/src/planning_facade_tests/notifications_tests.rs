@@ -332,7 +332,7 @@ fn expected_reminder_is_swept_on_day_one_logged_once_and_stops_after_arrival() {
     let item = create_expected(
         &mut vault,
         crate::ipc_contract::ExpectedInput {
-            kind: mwt_model::ExpectedKind::Refund,
+            kind: kopek_model::ExpectedKind::Refund,
             from: None,
             to_store_id: card,
             asset: crate::model::store::AssetRef::fiat("RUB", "Russian Ruble"),

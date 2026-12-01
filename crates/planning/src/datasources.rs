@@ -5,16 +5,16 @@
 use serde::{Deserialize, Serialize};
 
 use crate::notifications::{notice_at, notice_title};
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::Extracted;
-use mwt_model::InflationMode;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::Extracted;
+use kopek_model::InflationMode;
+use kopek_model::{
     AssetPriceSource, BROKEN_AFTER, DataSource, DepositRateSource, JUMP_FACTOR, MAX_SOURCE_HISTORY,
     NumberFormat, SourceInterval, SourceMethod, SourceOutput, SourceStatus, SourceValue,
 };
-use mwt_model::{NoticeCategory, NoticeRecord};
-use mwt_model::{PricePoint, VaultDoc};
+use kopek_model::{NoticeCategory, NoticeRecord};
+use kopek_model::{PricePoint, VaultDoc};
 
 /// Where a source's value goes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -277,9 +277,9 @@ pub fn set_source_uses(doc: &mut VaultDoc, id: &str, uses: &[SourceUse]) {
                 currency,
             } => {
                 // One asset is one link, whichever form of its key an older link was saved under.
-                let asset_key = mwt_model::canonical_asset_key(asset_key);
+                let asset_key = kopek_model::canonical_asset_key(asset_key);
                 doc.asset_price_sources
-                    .retain(|link| mwt_model::canonical_asset_key(&link.asset_key) != asset_key);
+                    .retain(|link| kopek_model::canonical_asset_key(&link.asset_key) != asset_key);
                 doc.asset_price_sources.push(AssetPriceSource {
                     asset_key,
                     source_id: id.to_string(),
@@ -403,7 +403,7 @@ pub fn spread_value(
             let rate = per_usd(&link.currency).filter(|rate| !rate.is_zero())?;
             Some(PricePoint {
                 // A link saved with the interface's old token key still prices the asset the ledger values.
-                asset_key: mwt_model::canonical_asset_key(&link.asset_key),
+                asset_key: kopek_model::canonical_asset_key(&link.asset_key),
                 value_usd: number / rate,
                 ts: value.at.clone(),
                 source: format!("custom:{id}"),
@@ -483,7 +483,7 @@ fn broken_notice(source: &DataSource, at: &str, ru: bool) -> NoticeRecord {
         format!("source:{}:broken:{at}", source.id),
         notice_title(NoticeCategory::Rates, ru),
         body,
-        Some(mwt_base::routes::SETTINGS_SOURCES.into()),
+        Some(kopek_base::routes::SETTINGS_SOURCES.into()),
         at.to_string(),
         at.to_string(),
     )
@@ -512,7 +512,7 @@ fn pending_notice(
         format!("source:{}:pending:{at}", source.id),
         notice_title(NoticeCategory::Rates, ru),
         body,
-        Some(mwt_base::routes::SETTINGS_SOURCES.into()),
+        Some(kopek_base::routes::SETTINGS_SOURCES.into()),
         at.to_string(),
         at.to_string(),
     )

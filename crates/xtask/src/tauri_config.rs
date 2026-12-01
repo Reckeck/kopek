@@ -35,6 +35,7 @@ struct Build {
 struct Bundle {
     icon: Vec<String>,
     android: Android,
+    linux: serde_json::Value,
 }
 
 #[derive(Serialize)]
@@ -51,6 +52,16 @@ pub struct Params<'a> {
     /// `dist/` is already built: an empty beforeBuildCommand keeps tauri from running
     /// `pnpm build` again.
     pub prebuilt_frontend: bool,
+}
+
+/// The Multi Wallet Tracker package an upgrade replaces: deb swaps it through
+/// replaces/conflicts/provides, rpm through obsoletes/provides.
+fn replaced_packages(channel: Channel) -> serde_json::Value {
+    let old = serde_json::json!([channel.replaced_bin()]);
+    serde_json::json!({
+        "deb": { "replaces": old, "conflicts": old, "provides": old },
+        "rpm": { "obsoletes": old, "provides": old },
+    })
 }
 
 /// The overlay as one line of JSON, newline-terminated.
@@ -77,6 +88,7 @@ pub fn render(params: &Params) -> Result<String> {
             android: Android {
                 version_code: params.version_code,
             },
+            linux: replaced_packages(channel),
         },
     };
     Ok(serde_json::to_string(&overlay)? + "\n")
@@ -110,9 +122,12 @@ mod tests {
     fn dev_desktop_overlay() {
         let text = render(&params(Channel::Dev, false, false)).unwrap();
         assert!(text.starts_with(
-            r#"{"version":"1.2.3-4","identifier":"dev.mwt.desktop","productName":"Multi Wallet Tracker Dev","mainBinaryName":"multi-wallet-tracker-dev","bundle":{"icon":["icons/dev/32x32.png","#
+            r#"{"version":"1.2.3-4","identifier":"dev.kopek.desktop","productName":"Kopek Dev","mainBinaryName":"kopek-dev","bundle":{"icon":["icons/dev/32x32.png","#
         ));
-        assert!(text.ends_with("\"icons/dev/icon.png\"],\"android\":{\"versionCode\":4}}}\n"));
+        assert!(
+            text.contains("\"icons/dev/icon.png\"],\"android\":{\"versionCode\":4},\"linux\":")
+        );
+        assert!(text.contains(r#""replaces":["multi-wallet-tracker-dev"]"#));
         assert!(text.ends_with('\n'));
     }
 
@@ -120,8 +135,12 @@ mod tests {
     fn prod_android_prebuilt_overlay() {
         let text = render(&params(Channel::Prod, true, true)).unwrap();
         let value: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(value["identifier"], "mwt.app");
-        assert_eq!(value["productName"], "Multi Wallet Tracker");
+        assert_eq!(value["identifier"], Channel::Prod.android_id());
+        assert_eq!(
+            value["bundle"]["linux"]["rpm"]["obsoletes"][0],
+            "multi-wallet-tracker"
+        );
+        assert_eq!(value["productName"], "Kopek");
         assert_eq!(value["build"]["beforeBuildCommand"], "");
         assert_eq!(value["bundle"]["icon"][4], "icons/prod/icon.ico");
         assert_eq!(value["bundle"]["android"]["versionCode"], 4);

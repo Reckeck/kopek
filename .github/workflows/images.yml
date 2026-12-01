@@ -15,7 +15,7 @@ on:
         description: Image tag (xtask image-tag)
         value: ${{ jobs.images.outputs.tag }}
       base:
-        description: Registry path without the target, e.g. ghcr.io/reckeck/mwt
+        description: Registry path without the target, e.g. ghcr.io/reckeck/kopek
         value: ${{ jobs.images.outputs.base }}
   workflow_dispatch:
     inputs:

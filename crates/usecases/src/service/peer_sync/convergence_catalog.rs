@@ -369,7 +369,7 @@ pub(super) fn apply_catalog_edit(
             if crate::usecases::household::envelopes::fund_goal(
                 vault,
                 &id,
-                &mwt_model::StoreId::from(store_id.as_str()),
+                &kopek_model::StoreId::from(store_id.as_str()),
                 amount(&format!("{}", 1 + rng.below(20))),
             )
             .is_ok()

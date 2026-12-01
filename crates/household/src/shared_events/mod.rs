@@ -11,12 +11,12 @@ use self::inputs::{
     SetShareOverrideInput, SetSharedItemSplitInput, SharedEventDraft, SharedItemDraft,
     SharedParticipantDraft,
 };
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::unix_secs;
-use mwt_model::VaultDoc;
-use mwt_model::{Contact, ContactAccount, ContactKind, DetailKind};
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::unix_secs;
+use kopek_model::VaultDoc;
+use kopek_model::{Contact, ContactAccount, ContactKind, DetailKind};
+use kopek_model::{
     EventItem, GuestDetails, ItemSplit, ME, Participant, ROUNDING_STEPS, ShareOverride,
     SharedEvent, SharedEventStatus,
 };
@@ -34,7 +34,7 @@ pub mod view;
 
 #[cfg(test)]
 mod split_tests;
-pub use mwt_money::shared_split::item_category;
+pub use kopek_money::shared_split::item_category;
 
 /// An instant for a date or an RFC3339 time typed by the user.
 pub fn normalize_moment(raw: &str) -> Result<String> {

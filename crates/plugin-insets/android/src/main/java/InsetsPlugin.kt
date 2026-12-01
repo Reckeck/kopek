@@ -1,4 +1,4 @@
-package dev.mwt.insets
+package io.kopek.insets
 
 import android.app.Activity
 import android.view.WindowManager

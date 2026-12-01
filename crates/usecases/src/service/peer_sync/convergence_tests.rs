@@ -2,7 +2,7 @@
 //! random (sometimes cut, one-directional) sessions, then exchange fully.
 //! They must end with the same synced records, and nothing deleted may return.
 //!
-//! Replay a failure with `MWT_CONV_SEED=<seed> MWT_CONV_STEPS=<steps>`.
+//! Replay a failure with `KOPEK_CONV_SEED=<seed> KOPEK_CONV_STEPS=<steps>`.
 
 use super::convergence_catalog::{self as catalog, Item, KNOWN_OPEN, Violation};
 use super::tests::two_devices;
@@ -950,7 +950,7 @@ fn apply_device_and_car(kind: Edit, vault: &mut Session, rng: &mut Rng, ledger: 
             let day = chrono::NaiveDate::from_ymd_opt(2026, 3, 1 + rng.below(28) as u32).unwrap();
             crate::usecases::household::vehicle::vehicle_update_mileage(
                 vault,
-                &mwt_model::StoreId::from(ledger.car_id.as_str()),
+                &kopek_model::StoreId::from(ledger.car_id.as_str()),
                 1000 + rng.below(90_000) as u32,
                 day,
             )
@@ -989,7 +989,7 @@ fn view_of(vault: &mut Session) -> BTreeMap<String, Value> {
 /// catalog invariants are returned, so a caller decides which are tolerated.
 fn run(seed: u64, steps: usize, start: Start) -> Vec<Violation> {
     let context = format!(
-        "seed={seed} steps={steps} start={start:?} (MWT_CONV_SEED={seed} MWT_CONV_STEPS={steps})"
+        "seed={seed} steps={steps} start={start:?} (KOPEK_CONV_SEED={seed} KOPEK_CONV_STEPS={steps})"
     );
     let (_dirs, mut devices) = three_devices(start);
     let mut rng = Rng(seed);
@@ -999,7 +999,7 @@ fn run(seed: u64, steps: usize, start: Start) -> Vec<Violation> {
     for device in &mut devices {
         catalog::seed_rub_rate(device);
     }
-    let trace = std::env::var("MWT_CONV_TRACE").is_ok();
+    let trace = std::env::var("KOPEK_CONV_TRACE").is_ok();
     add_shared_stores(&mut devices, &mut ledger);
     catalog::add_catalog_stores(&mut devices, &mut ledger);
 
@@ -1127,7 +1127,7 @@ fn run(seed: u64, steps: usize, start: Start) -> Vec<Violation> {
             );
         }
     }
-    if std::env::var("MWT_CONV_STATS").is_ok() {
+    if std::env::var("KOPEK_CONV_STATS").is_ok() {
         let doc = &devices[0].doc;
         eprintln!(
             "stats seed={seed} {start:?}: debt_terms={} readings={} valuations={} goals={} goal_envelopes={} envelopes={} cash={} sv={} bank={} events={} contacts={} classes={} links={} purchases={}",
@@ -1191,7 +1191,7 @@ fn env_number<Number: std::str::FromStr>(name: &str) -> Option<Number> {
 }
 
 fn seeds_from_env() -> Vec<u64> {
-    match env_number("MWT_CONV_SEED") {
+    match env_number("KOPEK_CONV_SEED") {
         Some(seed) => vec![seed],
         None => DEFAULT_SEEDS.to_vec(),
     }
@@ -1199,7 +1199,7 @@ fn seeds_from_env() -> Vec<u64> {
 
 #[test]
 fn random_edits_and_cut_sessions_converge() {
-    let steps = env_number("MWT_CONV_STEPS").unwrap_or(DEFAULT_STEPS);
+    let steps = env_number("KOPEK_CONV_STEPS").unwrap_or(DEFAULT_STEPS);
     for seed in seeds_from_env() {
         run_tolerating(seed, steps, Start::Copied, KNOWN_OPEN);
     }
@@ -1207,7 +1207,7 @@ fn random_edits_and_cut_sessions_converge() {
 
 #[test]
 fn separately_created_devices_converge() {
-    let steps = env_number("MWT_CONV_STEPS").unwrap_or(DEFAULT_STEPS);
+    let steps = env_number("KOPEK_CONV_STEPS").unwrap_or(DEFAULT_STEPS);
     for seed in seeds_from_env() {
         run_tolerating(seed, steps, Start::Separate, KNOWN_OPEN);
     }
@@ -1223,7 +1223,7 @@ fn convergence_quick_fixed_seed() {
 /// tolerant runs are the same check.
 #[test]
 fn random_edits_with_no_item_tolerated_stay_green() {
-    let steps = env_number("MWT_CONV_STEPS").unwrap_or(DEFAULT_STEPS);
+    let steps = env_number("KOPEK_CONV_STEPS").unwrap_or(DEFAULT_STEPS);
     let mut report = Vec::new();
     for start in [Start::Copied, Start::Separate] {
         for seed in seeds_from_env() {

@@ -7,8 +7,8 @@
 
 use std::net::IpAddr;
 
-use mwt_base::error::{Error, PeerSyncFailure, Result};
-use mwt_usecases::ipc_contract::SyncFirewallFix;
+use kopek_base::error::{Error, PeerSyncFailure, Result};
+use kopek_usecases::ipc_contract::SyncFirewallFix;
 
 use super::discovery::local_address;
 #[cfg(all(target_os = "linux", not(target_os = "android")))]
@@ -61,7 +61,11 @@ pub async fn open() -> Result<()> {
 
 /// The Windows rule name; one rule, replaced on every press.
 #[cfg(any(windows, test))]
-const RULE_NAME: &str = "Multi Wallet Tracker sync";
+const RULE_NAME: &str = "Kopek sync";
+
+/// The rule's name while the app was Multi Wallet Tracker: removed by the next elevated action.
+#[cfg(any(windows, test))]
+const LEGACY_RULE_NAME: &str = "Multi Wallet Tracker sync";
 
 /// The `netsh` arguments that add the rule.
 #[cfg(any(windows, test))]
@@ -77,7 +81,7 @@ fn add_rule() -> String {
 #[cfg(any(windows, test))]
 fn open_script() -> String {
     let args = format!(
-        "/c netsh advfirewall firewall delete rule name=\"{RULE_NAME}\" >nul 2>&1 & netsh {}",
+        "/c netsh advfirewall firewall delete rule name=\"{LEGACY_RULE_NAME}\" >nul 2>&1 & netsh advfirewall firewall delete rule name=\"{RULE_NAME}\" >nul 2>&1 & netsh {}",
         add_rule()
     );
     format!(
@@ -131,9 +135,17 @@ mod platform {
     use std::process::Command;
 
     use super::{PRIVATE_RANGES, RULE_FIRST, RULE_LAST, SyncFirewallFix, refused};
-    use mwt_base::error::Result;
+    use kopek_base::error::Result;
 
-    const COMMENT: &str = "Multi Wallet Tracker sync";
+    const COMMENT: &str = "Kopek sync";
+
+    /// The same rule without a comment: `ufw delete` matches by what the rule allows, so this
+    /// also removes the one added while the app was Multi Wallet Tracker (its comment differs).
+    fn ufw_delete(subnet: &str) -> String {
+        format!(
+            "ufw --force delete allow from {subnet} to any port {RULE_FIRST}:{RULE_LAST} proto tcp"
+        )
+    }
 
     fn ufw(subnet: &str) -> String {
         format!(
@@ -183,16 +195,22 @@ mod platform {
         (SyncFirewallFix::Manual, commands(&ranges))
     }
 
-    pub fn open(subnet: Option<&str>) -> Result<()> {
-        let subnet = subnet.ok_or_else(refused)?;
-        // The firewall that is on: ufw, else firewalld; exit 3 = none.
-        let script = format!(
-            "if command -v ufw >/dev/null 2>&1 && ufw status | grep -q 'Status: active'; then {}; \
+    /// The firewall that is on: ufw, else firewalld; exit 3 = none. ufw first drops the
+    /// rule of an earlier name, then adds the current one.
+    pub(super) fn script(subnet: &str) -> String {
+        format!(
+            "if command -v ufw >/dev/null 2>&1 && ufw status | grep -q 'Status: active'; then {}; {}; \
              elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then {}; \
              else exit 3; fi",
+            ufw_delete(subnet),
             ufw(subnet),
             firewalld(subnet)
-        );
+        )
+    }
+
+    pub fn open(subnet: Option<&str>) -> Result<()> {
+        let subnet = subnet.ok_or_else(refused)?;
+        let script = script(subnet);
         let status = Command::new("pkexec")
             .args(["/bin/sh", "-c", &script])
             .status()
@@ -211,7 +229,7 @@ mod platform {
     use std::process::Command;
 
     use super::{SyncFirewallFix, add_rule, open_script, refused};
-    use mwt_base::error::Result;
+    use kopek_base::error::Result;
 
     /// Without a console window flashing up.
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -244,7 +262,7 @@ mod platform {
 #[cfg(not(any(windows, all(target_os = "linux", not(target_os = "android")))))]
 mod platform {
     use super::{SyncFirewallFix, refused};
-    use mwt_base::error::Result;
+    use kopek_base::error::Result;
 
     pub fn fix(_subnets: &[String]) -> (SyncFirewallFix, Vec<String>) {
         (SyncFirewallFix::None, Vec::new())
@@ -276,13 +294,27 @@ mod tests {
     #[test]
     fn script_deletes_the_named_rule_before_adding_it() {
         let script = open_script();
-        let delete = script
-            .find("delete rule name=\"Multi Wallet Tracker sync\"")
-            .unwrap();
-        let add = script
-            .find("add rule name=\"Multi Wallet Tracker sync\"")
-            .unwrap();
+        let delete = script.find("delete rule name=\"Kopek sync\"").unwrap();
+        let add = script.find("add rule name=\"Kopek sync\"").unwrap();
         assert!(delete < add);
+    }
+
+    #[test]
+    fn the_windows_script_removes_the_rule_of_the_old_name() {
+        let script = open_script();
+        assert!(script.contains("delete rule name=\"Multi Wallet Tracker sync\""));
+    }
+
+    #[cfg(all(target_os = "linux", not(target_os = "android")))]
+    #[test]
+    fn the_ufw_script_deletes_the_old_rule_before_adding_the_new_one() {
+        let script = platform::script("192.168.1.0/24");
+        let delete = script
+            .find("ufw --force delete allow from 192.168.1.0/24")
+            .unwrap();
+        let add = script.find("ufw allow from 192.168.1.0/24").unwrap();
+        assert!(delete < add);
+        assert!(script.contains("comment 'Kopek sync'"));
     }
 
     #[test]

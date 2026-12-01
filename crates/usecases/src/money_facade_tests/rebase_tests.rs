@@ -348,7 +348,7 @@ fn a_category_edit_keeps_the_remote_change_of_an_untouched_field() {
 
 #[test]
 fn the_rebase_keeps_a_period_rule_changed_elsewhere_when_the_edit_left_it() {
-    use mwt_model::{Category, PeriodRule};
+    use kopek_model::{Category, PeriodRule};
     let base = Category {
         key: "pay".into(),
         name: Some("Pay".into()),

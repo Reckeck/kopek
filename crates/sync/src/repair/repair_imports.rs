@@ -10,7 +10,7 @@
 use std::collections::HashSet;
 
 use super::repair_report::RepairReport;
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// Drop the staged fills whose `exec_id` is in `decided` (the operations and
 /// discards of this vault; the queue itself is not "decided").

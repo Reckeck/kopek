@@ -1,4 +1,4 @@
-use mwt_app_macros::ipc;
+use kopek_app_macros::ipc;
 
 #[ipc(read)]
 fn list(vault: &Session, __ipc_host: String) -> Result<(), ()> {

@@ -4,7 +4,7 @@
 use super::record::Record;
 use crate::kernel::collection::Collection;
 use crate::kernel::events::DomainEvent;
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// A borrowed document plus the "touched" mark that decides whether the
 /// commit writes. Reading never marks; mutable access and `touch` do.

@@ -181,14 +181,14 @@ async fn android_in_container(ctx: &Ctx) -> Outcome {
         .args(["-v", &format!("{}:/src", ctx.root.display()), "-w", "/src"])
         .args([
             "-v",
-            &format!("mwt-build-{checkout}-android-target:/src/.rust-target"),
+            &format!("kopek-build-{checkout}-android-target:/src/.rust-target"),
         ])
-        .args(["-v", &format!("mwt-build-{checkout}-android-home:/root")])
+        .args(["-v", &format!("kopek-build-{checkout}-android-home:/root")])
         // setup-linux.sh runs `pnpm install`: into its own volume, or it relinks the host's
         // node_modules to the container store while vitest is running next to it.
         .args([
             "-v",
-            &format!("mwt-build-{checkout}-android-node-modules:/src/node_modules"),
+            &format!("kopek-build-{checkout}-android-node-modules:/src/node_modules"),
         ])
         .args([
             "-e",
@@ -264,7 +264,7 @@ async fn macos(ctx: &Ctx) -> Outcome {
             "macOS compiles on a Mac only; set MACOS_BUILD_HOST=user@mac to check there over ssh",
         );
     };
-    let remote = std::env::var("MACOS_BUILD_DIR").unwrap_or_else(|_| "mwt-build".into());
+    let remote = std::env::var("MACOS_BUILD_DIR").unwrap_or_else(|_| "kopek-build".into());
     let mut rsync = Cmd::new("rsync").args(["-a", "--delete"]);
     for exclude in MAC_EXCLUDES {
         rsync = rsync.args([format!("--exclude={exclude}")]);

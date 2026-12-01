@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_model::{PersonalTaxes, Requisites, TaxRegime, TaxReserve, TaxSettings, TaxYear};
+use kopek_model::{PersonalTaxes, Requisites, TaxRegime, TaxReserve, TaxSettings, TaxYear};
 
 /// The tax object and one year's values as the settings show them.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -58,7 +58,7 @@ pub struct UpdateTaxSettingsInput {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UnsortedIncome {
     pub count: u32,
-    pub amount: mwt_base::Amount,
+    pub amount: kopek_base::Amount,
 }
 
 /// «Налоги» of a year: the regime's estimate, `example` while the year's values are the boards' examples.
@@ -66,7 +66,7 @@ pub struct UnsortedIncome {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TaxBoardView {
     pub year: i32,
-    pub regime: mwt_model::TaxRegime,
+    pub regime: kopek_model::TaxRegime,
     pub example: bool,
     /// `YYYY-MM-DD`: «оценка на».
     pub as_of: String,
@@ -75,27 +75,27 @@ pub struct TaxBoardView {
     /// Set for УСН «Доходы».
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub usn_income: Option<mwt_reports::taxes::usn_income::UsnIncomeBoard>,
+    pub usn_income: Option<kopek_reports::taxes::usn_income::UsnIncomeBoard>,
     /// Set for УСН «Доходы − расходы».
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub usn_expense: Option<mwt_reports::taxes::usn_expense::UsnExpenseBoard>,
+    pub usn_expense: Option<kopek_reports::taxes::usn_expense::UsnExpenseBoard>,
     /// Set for НПД.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub npd: Option<mwt_reports::taxes::npd::NpdBoard>,
+    pub npd: Option<kopek_reports::taxes::npd::NpdBoard>,
     pub unsorted: UnsortedIncome,
     /// «Ближайшие сроки»: every deadline of the year with its amount and what is paid, by date.
-    pub deadlines: Vec<mwt_reports::taxes::reserve::TaxDeadline>,
+    pub deadlines: Vec<kopek_reports::taxes::reserve::TaxDeadline>,
     /// «Отложено на налоги» (v35-q2, v35-q3).
-    pub reserve: mwt_reports::taxes::reserve::TaxReserveView,
+    pub reserve: kopek_reports::taxes::reserve::TaxReserveView,
 }
 
 /// One export of «История выгрузок»: `changed` when the rows differ from the ones exported.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TaxExportView {
-    pub export: mwt_model::TaxExport,
+    pub export: kopek_model::TaxExport,
     pub changed: bool,
 }
 
@@ -105,8 +105,8 @@ pub struct TaxExportView {
 pub struct PersonalTaxView {
     pub year: i32,
     pub currency: String,
-    pub crypto: mwt_reports::taxes::personal::CryptoGain,
-    pub foreign: Vec<mwt_reports::taxes::personal::ForeignAccountYear>,
+    pub crypto: kopek_reports::taxes::personal::CryptoGain,
+    pub foreign: Vec<kopek_reports::taxes::personal::ForeignAccountYear>,
     /// The foreign-account report of `year` is due then (an example date until checked).
     pub foreign_due: String,
 }

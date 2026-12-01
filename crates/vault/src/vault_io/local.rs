@@ -9,7 +9,7 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
-use mwt_base::{Error, Result};
+use kopek_base::{Error, Result};
 
 /// Atomic save: write `bytes` to `path` via temp file + fsync + rename.
 pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {

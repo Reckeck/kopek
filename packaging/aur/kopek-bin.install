@@ -5,7 +5,7 @@ post_remove() {
     [ -f "$entry" ] || continue
     program="$(sed -n 's/^Exec=\([^ ]*\).*/\1/p' "$entry" | head -n 1)"
     case "$program" in
-      /usr/bin/multi-wallet-tracker | /usr/bin/multi-wallet-tracker-dev)
+      /usr/bin/kopek | /usr/bin/kopek-dev)
         [ -e "$program" ] || rm -f "$entry" ;;
     esac
   done

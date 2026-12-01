@@ -7,13 +7,13 @@
 //! Pure part of the area: reads and decisions over a document or a read
 //! context. The writes are the scenarios in `usecases::household::envelopes`.
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result, WalletRule};
-use mwt_model::Envelope;
-use mwt_model::StoreId;
-use mwt_model::VaultDoc;
-use mwt_model::{AssetRef, Store};
-use mwt_money::books::Books;
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result, WalletRule};
+use kopek_model::Envelope;
+use kopek_model::StoreId;
+use kopek_model::VaultDoc;
+use kopek_model::{AssetRef, Store};
+use kopek_money::books::Books;
 
 /// What creating or editing an envelope takes.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

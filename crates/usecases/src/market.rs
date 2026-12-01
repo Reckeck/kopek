@@ -1,3 +1,3 @@
-//! Market candles: the facade of `mwt-net`.
+//! Market candles: the facade of `kopek-net`.
 
-pub use mwt_net::{Candle, fetch_candles, interval_str, iso_from_millis};
+pub use kopek_net::{Candle, fetch_candles, interval_str, iso_from_millis};

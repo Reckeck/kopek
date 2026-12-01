@@ -4,7 +4,7 @@ use chrono::NaiveDate;
 use proptest::prelude::*;
 use rust_decimal::Decimal;
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// An amount of `scale` decimals from an integer in `range`.
 pub fn amount(range: std::ops::RangeInclusive<i64>, scale: u32) -> impl Strategy<Value = Amount> {

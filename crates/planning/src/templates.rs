@@ -2,12 +2,12 @@
 //! saved, what deleting one takes, and the repair of references that went missing after a merge.
 //! Pure; the usecase reads the vault, calls these and writes.
 
-use mwt_base::error::{Error, Result};
-use mwt_model::{
+use kopek_base::error::{Error, Result};
+use kopek_model::{
     Automation, DistKind, DistributionPart, DistributionRule, OperationTemplate, PartStatus,
     PeriodRule, TemplateKind, TxKind, VaultDoc,
 };
-use mwt_money::distribution::{
+use kopek_money::distribution::{
     PART_NOT_POSITIVE, check_single_remainder, validate_distribution_targets,
 };
 
@@ -19,9 +19,9 @@ pub struct TemplateDraft {
     #[serde(default)]
     pub store_id: Option<String>,
     #[serde(default)]
-    pub asset: Option<mwt_model::AssetRef>,
+    pub asset: Option<kopek_model::AssetRef>,
     #[serde(default)]
-    pub amount: Option<mwt_base::Amount>,
+    pub amount: Option<kopek_base::Amount>,
     #[serde(default)]
     pub categories: Vec<String>,
     #[serde(default)]
@@ -108,7 +108,7 @@ fn check_distribution_rule(doc: &VaultDoc, rule: &DistributionRule) -> Result<()
         .map(|row| DistributionPart {
             kind: row.kind.clone(),
             target: row.target.clone(),
-            amount: mwt_base::Amount::ZERO,
+            amount: kopek_base::Amount::ZERO,
             status: PartStatus::Done,
             effect: None,
         })

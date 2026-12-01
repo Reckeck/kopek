@@ -3,7 +3,7 @@
 //! `cfg(any(test, feature = "testkit"))` only.
 //!
 //! The model-only part (properties, builders, `InMemoryPersistence`, `FixedClock`) is the
-//! dev-only crate `mwt-testkit`, re-exported here so the old `testkit::*` paths keep
+//! dev-only crate `kopek-testkit`, re-exported here so the old `testkit::*` paths keep
 //! working; what needs `Session` stays in this module.
 
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use std::sync::Arc;
 use crate::model::VaultDoc;
 use crate::service::Session;
 
-pub use mwt_testkit::*;
+pub use kopek_testkit::*;
 
 impl Session {
     /// A vault over `doc` kept in memory: plain key, detached lock, saves

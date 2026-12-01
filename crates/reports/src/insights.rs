@@ -6,15 +6,15 @@
 
 use chrono::{Datelike, Duration, NaiveDate};
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, first_of_month};
-use mwt_base::error::Result;
-use mwt_model::CategoryGroup;
+use kopek_base::Amount;
+use kopek_base::calendar::{self, first_of_month};
+use kopek_base::error::Result;
+use kopek_model::CategoryGroup;
 
 use crate::health::lifestyle_creep;
-use mwt_money::books::Books;
-use mwt_money::portfolio::realized_pnl_filtered;
-use mwt_planning::budget::budget_currency;
+use kopek_money::books::Books;
+use kopek_money::portfolio::realized_pnl_filtered;
+use kopek_planning::budget::budget_currency;
 
 use super::overview::{
     CashflowReport, CategoriesReport, InflationReport, LossReport, NetworthReport, PnlReport,

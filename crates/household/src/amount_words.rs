@@ -1,7 +1,7 @@
 //! «Сумма прописью» (T141): an amount in words for a document, Russian and English. Other languages of the packs
 //! (Kazakh, Georgian, Serbian) come with their full text (v36-q8b, T142); until then they read the English words.
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 use rust_decimal::prelude::ToPrimitive;
 
 const RU_UNITS_MALE: [&str; 20] = [

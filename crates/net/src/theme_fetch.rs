@@ -9,7 +9,7 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 
-use mwt_base::{Error, Result};
+use kopek_base::{Error, Result};
 use reqwest::header::{ACCEPT, CONTENT_TYPE, LOCATION};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Url};
@@ -20,7 +20,7 @@ const BODY_CAP: usize = 64 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
 /// Redirects followed before the fetch fails.
 const MAX_REDIRECTS: usize = 3;
-const USER_AGENT: &str = "multi-wallet-tracker-theme-fetch";
+const USER_AGENT: &str = "kopek-theme-fetch";
 
 /// The text of a fetched theme.
 #[derive(Debug, Clone, PartialEq, Eq)]

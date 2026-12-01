@@ -1,5 +1,5 @@
 //! Document templates (redesign v3.6, ADR 08 §5): blocks, not free text. Pack templates ship in the app
-//! (`mwt-household::document_packs`); own templates are vault records with append-only versions.
+//! (`kopek-household::document_packs`); own templates are vault records with append-only versions.
 
 use serde::{Deserialize, Serialize};
 

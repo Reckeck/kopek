@@ -10,7 +10,7 @@ use crate::storage::SnapshotFormat;
 use crate::usecases::money::stores::create_store_with;
 use crate::usecases::planning::automations::create_automation;
 use crate::usecases::planning::conversion::SALARY_RULE_MARKER;
-use mwt_model::{AccountRef, DistKind, DistTarget, OnOtherAmount, TemplateKind};
+use kopek_model::{AccountRef, DistKind, DistTarget, OnOtherAmount, TemplateKind};
 use serde_json::{Value, json};
 
 struct Fixture {
@@ -20,7 +20,7 @@ struct Fixture {
     deposit: String,
 }
 
-fn deposit_in(vault: &mut Session, name: &str, asset: mwt_model::AssetRef) -> String {
+fn deposit_in(vault: &mut Session, name: &str, asset: kopek_model::AssetRef) -> String {
     let bank = store(vault, &format!("{name} bank"), StoreKind::Bank, None);
     create_store_with(
         vault,
@@ -31,7 +31,7 @@ fn deposit_in(vault: &mut Session, name: &str, asset: mwt_model::AssetRef) -> St
         Some(bank),
         StoreExtras {
             sub_type: Some(SubType::Deposit),
-            binding: Some(mwt_model::Binding::Asset(asset)),
+            binding: Some(kopek_model::Binding::Asset(asset)),
             ..StoreExtras::default()
         },
     )
@@ -106,7 +106,7 @@ fn move_to_deposit(vault: &mut Session, template: Transaction) -> String {
         .id
 }
 
-fn workflow<'a>(vault: &'a Session, id: &str) -> &'a mwt_model::Workflow {
+fn workflow<'a>(vault: &'a Session, id: &str) -> &'a kopek_model::Workflow {
     vault
         .doc
         .workflows
@@ -246,12 +246,12 @@ fn a_different_currency_does_not_fit() {
     let euro = deposit_in(
         &mut fix.vault,
         "Euro",
-        mwt_model::AssetRef::fiat("EUR", "Euro"),
+        kopek_model::AssetRef::fiat("EUR", "Euro"),
     );
     let Transaction::Transfer(mut inner) = transfer_tx(&fix.card, &euro, "5000") else {
         unreachable!()
     };
-    inner.asset = mwt_model::AssetRef::fiat("EUR", "Euro");
+    inner.asset = kopek_model::AssetRef::fiat("EUR", "Euro");
     move_to_deposit(&mut fix.vault, Transaction::Transfer(inner));
     assert_untouched(&mut fix);
 }

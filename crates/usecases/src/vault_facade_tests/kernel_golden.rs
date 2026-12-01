@@ -12,9 +12,9 @@ use std::sync::{Arc, Mutex};
 use crate::household::contacts::ContactDraft;
 use crate::kernel::persistence::Flushed;
 use crate::service::{FlushJob, Session, SyncTap};
-use mwt_model::{MAX_NOTICE_LOG, NoticeCategory, NoticeRecord};
-use mwt_vault::kernel::session::SaveHook;
-use mwt_vault::vault_io::VaultMirror;
+use kopek_model::{MAX_NOTICE_LOG, NoticeCategory, NoticeRecord};
+use kopek_vault::kernel::session::SaveHook;
+use kopek_vault::vault_io::VaultMirror;
 
 /// Every sealed file the vault handed to the mirror, in order.
 #[derive(Default)]

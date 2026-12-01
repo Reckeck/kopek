@@ -2,13 +2,13 @@
 //! a hand-set value, an FX rate, a provider's quote, the price of the last
 //! transaction, or the dollar peg of a stablecoin.
 
-use mwt_base::Amount;
-use mwt_base::time::secs_or_now;
-use mwt_model::LegRole;
+use kopek_base::Amount;
+use kopek_base::time::secs_or_now;
+use kopek_model::LegRole;
 
 use crate::books::Books;
 use crate::rates::{latest_fx_point, per_usd};
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// How long ago the price a 24-hour change is measured against may be.
 const DAY_SECS: i64 = 24 * 3600;
@@ -128,7 +128,7 @@ fn price_quote(doc: &VaultDoc, asset_key: &str, manual_usd: Option<Amount>) -> P
             change_24h_pct: None,
         };
     }
-    if mwt_model::is_usd_stablecoin(asset_key) {
+    if kopek_model::is_usd_stablecoin(asset_key) {
         return PriceQuote {
             usd: Amount::new(rust_decimal::Decimal::ONE),
             info: PriceInfo {

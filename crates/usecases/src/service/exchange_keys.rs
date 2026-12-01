@@ -225,7 +225,7 @@ impl Session {
             return Err(Error::Secret);
         }
         let Some(owner) =
-            mwt_model::bybit_key_for(&self.doc, store_id).map(|keys| keys.store_id.clone())
+            kopek_model::bybit_key_for(&self.doc, store_id).map(|keys| keys.store_id.clone())
         else {
             return Ok(None);
         };
@@ -262,7 +262,7 @@ impl Session {
             };
         }
         let legacy = match store_id {
-            Some(id) => mwt_model::bybit_key_for(&self.doc, id).is_some_and(has_secret),
+            Some(id) => kopek_model::bybit_key_for(&self.doc, id).is_some_and(has_secret),
             None => self.doc.exchanges.bybit.iter().any(has_secret),
         };
         if legacy {
@@ -277,7 +277,7 @@ impl Session {
         if self.security_level() != SecurityLevel::Crypto {
             return ExchangeKeyState::LevelRequired;
         }
-        let Some(keys) = mwt_model::bybit_key_for(&self.doc, store_id) else {
+        let Some(keys) = kopek_model::bybit_key_for(&self.doc, store_id) else {
             return ExchangeKeyState::Missing;
         };
         if self.device_keys.unreadable {

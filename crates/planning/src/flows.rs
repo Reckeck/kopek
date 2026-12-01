@@ -8,16 +8,16 @@ use chrono::{Months, NaiveDate};
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_base::calendar::{Calendar, first_of_month, month_key, parse_month};
-use mwt_base::time::secs_or_now;
-use mwt_household::shared_events::analytics::{category_group, extras_between, value_in};
-use mwt_model::VaultDoc;
-use mwt_model::{Leg, LegRole, MonthShare, Transaction};
-use mwt_money::books::Books;
-use mwt_money::rates::RateBook;
-use mwt_money::shared_ratios::SharedExtra;
-use mwt_money::worth::{FlowClass, classify_flow, spending};
+use kopek_base::Amount;
+use kopek_base::calendar::{Calendar, first_of_month, month_key, parse_month};
+use kopek_base::time::secs_or_now;
+use kopek_household::shared_events::analytics::{category_group, extras_between, value_in};
+use kopek_model::VaultDoc;
+use kopek_model::{Leg, LegRole, MonthShare, Transaction};
+use kopek_money::books::Books;
+use kopek_money::rates::RateBook;
+use kopek_money::shared_ratios::SharedExtra;
+use kopek_money::worth::{FlowClass, classify_flow, spending};
 
 /// Which date a flow counts by: the month its operation is «for» (`Period`)
 /// or the month of the money date (`MoneyDate`, the reading before periods).

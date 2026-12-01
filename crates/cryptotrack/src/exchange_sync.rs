@@ -9,7 +9,7 @@
 //! kept and a later import still lands before it.
 //!
 //! Since spec E7 an exchange is read by the crypto module: a record becomes a
-//! [`mwt_model::CryptoTx`] at once instead of waiting in
+//! [`kopek_model::CryptoTx`] at once instead of waiting in
 //! `pending_imports` for the user to confirm it; the one-time conversion of
 //! what an older build staged lives in `storage::legacy_v4`. Everything the old
 //! import stored stays readable and keeps deduplicating: the queue, the refused
@@ -25,21 +25,21 @@
 use std::collections::HashSet;
 
 use super::service::legacy_bybit::bybit_event_ids;
-use mwt_base::error::{Error, Result};
-use mwt_model::{Category, CategoryGroup, EXCHANGE_IMPORT_CATEGORY};
-use mwt_model::{
+use kopek_base::error::{Error, Result};
+use kopek_model::{Category, CategoryGroup, EXCHANGE_IMPORT_CATEGORY};
+use kopek_model::{
     ImportKind, ImportRun, ImportSource, MAX_DISCARDED_IMPORTS, MAX_IMPORT_RUNS, PendingImport,
     VaultDoc,
 };
-use mwt_model::{ImportSettings, Store};
-use mwt_model::{IndicatorCfg, TerminalLayout, Transaction, TxOrigin};
-use mwt_money::books::Books;
+use kopek_model::{ImportSettings, Store};
+use kopek_model::{IndicatorCfg, TerminalLayout, Transaction, TxOrigin};
+use kopek_money::books::Books;
 
 /// The exchange accounts an import knows: Bybit's Funding, Unified Trading, Earn.
 pub const IMPORT_ACCOUNTS: [&str; 3] = [
-    mwt_model::ACCOUNT_FUND,
-    mwt_model::ACCOUNT_UNIFIED,
-    mwt_model::ACCOUNT_EARN,
+    kopek_model::ACCOUNT_FUND,
+    kopek_model::ACCOUNT_UNIFIED,
+    kopek_model::ACCOUNT_EARN,
 ];
 
 /// A partial update of an exchange terminal; `None` keeps the field.
@@ -99,24 +99,24 @@ pub struct Intake {
 
 /// Top-level wallet of `id` (the tree is `money`'s, see the module docs).
 pub fn root_of(books: &Books<'_>, id: &str) -> String {
-    mwt_money::tree::root_of(books.doc(), id)
+    kopek_money::tree::root_of(books.doc(), id)
 }
 
 /// The store with this id.
 pub fn find_store<'books>(books: &Books<'books>, id: &str) -> Option<&'books Store> {
-    mwt_money::tree::find_store(books.doc(), id)
+    kopek_money::tree::find_store(books.doc(), id)
 }
 
 /// Direct children of a store.
 pub(crate) fn children_of<'books>(books: &Books<'books>, parent_id: &str) -> Vec<&'books Store> {
-    mwt_money::tree::children_of(books.doc(), parent_id)
+    kopek_money::tree::children_of(books.doc(), parent_id)
 }
 
 /// The account type an account name stands for, as the settings store it.
 pub(crate) fn account_key(account: &str) -> String {
     match account.trim().to_ascii_uppercase().as_str() {
-        "SPOT" | "CONTRACT" | "UNIFIED" => mwt_model::ACCOUNT_UNIFIED.to_string(),
-        "INVESTMENT" | "EARN" => mwt_model::ACCOUNT_EARN.to_string(),
+        "SPOT" | "CONTRACT" | "UNIFIED" => kopek_model::ACCOUNT_UNIFIED.to_string(),
+        "INVESTMENT" | "EARN" => kopek_model::ACCOUNT_EARN.to_string(),
         other => other.to_string(),
     }
 }
@@ -153,7 +153,7 @@ pub fn normalize_settings(
         .map(|since| since.trim().to_string())
         .filter(|since| !since.is_empty());
     if let Some(since) = &settings.since
-        && mwt_base::time::unix_secs(since).is_none()
+        && kopek_base::time::unix_secs(since).is_none()
     {
         return Err(Error::InvalidInput(format!("not a date: {since}")));
     }
@@ -236,7 +236,7 @@ pub(crate) fn import_wanted(
     imp: &PendingImport,
     settings: &ImportSettings,
 ) -> bool {
-    use mwt_model::{ACCOUNT_EARN, ACCOUNT_UNIFIED};
+    use kopek_model::{ACCOUNT_EARN, ACCOUNT_UNIFIED};
     let (kind_on, accounts) = match imp.kind {
         ImportKind::Fill => (settings.trades, vec![Some(ACCOUNT_UNIFIED)]),
         ImportKind::Transfer => (
@@ -260,8 +260,13 @@ pub(crate) fn import_wanted(
             return false;
         }
     }
-    match (&settings.since, mwt_base::time::unix_secs(&imp.occurred_at)) {
-        (Some(since), Some(at)) => mwt_base::time::unix_secs(since).is_none_or(|since| at >= since),
+    match (
+        &settings.since,
+        kopek_base::time::unix_secs(&imp.occurred_at),
+    ) {
+        (Some(since), Some(at)) => {
+            kopek_base::time::unix_secs(since).is_none_or(|since| at >= since)
+        }
         _ => true,
     }
 }
@@ -383,7 +388,7 @@ pub fn new_run(root: &str, source: ImportSource, now: i64) -> ImportRun {
     ImportRun {
         id: uuid::Uuid::new_v4().to_string(),
         store_id: root.to_string(),
-        at: mwt_base::calendar::iso(now),
+        at: kopek_base::calendar::iso(now),
         source,
         ..ImportRun::default()
     }

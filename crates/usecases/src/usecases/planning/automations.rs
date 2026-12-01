@@ -27,7 +27,7 @@ use crate::workflow::automation as graph_of;
 use crate::workflow::exec::RunReport;
 use crate::workflow::model::{RunOutcome, Workflow};
 use crate::{Amount, calendar};
-use mwt_model::{OnOtherAmount, WaitKind};
+use kopek_model::{OnOtherAmount, WaitKind};
 
 pub fn automations(vault: &Session) -> Vec<Automation> {
     plan::automations(&vault.books())

@@ -4,10 +4,10 @@
 //! Pure part of the area: decisions over a document. The writes are the
 //! scenarios in `usecases::household::categories`.
 
-use mwt_base::error::{Error, Result};
-use mwt_model::VaultDoc;
-use mwt_model::{Automation, BudgetTarget, CategorizationRule, TransactionDraft};
-use mwt_model::{CATEGORY_COLORS, Category, CategoryGroup, CategoryIcon};
+use kopek_base::error::{Error, Result};
+use kopek_model::VaultDoc;
+use kopek_model::{Automation, BudgetTarget, CategorizationRule, TransactionDraft};
+use kopek_model::{CATEGORY_COLORS, Category, CategoryGroup, CategoryIcon};
 
 const SYSTEM_CATEGORY: &str = "system categories are set by the app and cannot be changed";
 

@@ -1,6 +1,6 @@
 //! Strategies shared by the property tests (`*_props.rs` next to the code).
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 use proptest::prelude::*;
 use rust_decimal::Decimal;
 

@@ -10,13 +10,13 @@ use std::collections::HashSet;
 use crate::agenda::{UpcomingItem, reminder_is_due, reminder_secs};
 use crate::auto_reminders::category_of;
 use crate::budget::BudgetStatus;
-use mwt_base::Amount;
-use mwt_base::calendar;
-use mwt_model::ExpectedItem;
-use mwt_model::Reminder;
-use mwt_model::VaultDoc;
-use mwt_model::{MAX_NOTICE_LOG, NoticeCategory, NoticeRecord};
-pub use mwt_model::{notice_at, notice_title};
+use kopek_base::Amount;
+use kopek_base::calendar;
+use kopek_model::ExpectedItem;
+use kopek_model::Reminder;
+use kopek_model::VaultDoc;
+use kopek_model::{MAX_NOTICE_LOG, NoticeCategory, NoticeRecord};
+pub use kopek_model::{notice_at, notice_title};
 
 /// A reminder older than this is not announced any more: after a long time
 /// away the user gets the list, not a flood.
@@ -59,7 +59,7 @@ pub fn notifications(doc: &VaultDoc) -> Vec<NoticeRecord> {
     let mut out = doc.notification_log.clone();
     out.reverse();
     for record in &mut out {
-        record.link = record.link.as_deref().map(mwt_base::routes::current_link);
+        record.link = record.link.as_deref().map(kopek_base::routes::current_link);
     }
     out
 }
@@ -173,7 +173,7 @@ pub fn shortfall_notices(
             notice_title(NoticeCategory::Shortfall, ru),
             body,
             item.store_id
-                .map(|id| format!("{}:{id}", mwt_base::routes::WALLET)),
+                .map(|id| format!("{}:{id}", kopek_base::routes::WALLET)),
             item.at.clone(),
             delivered_at.to_string(),
         ));
@@ -318,9 +318,9 @@ mod tests {
             [
                 None,
                 Some("wallet:s1".into()),
-                Some(mwt_base::routes::CAPITAL.into()),
-                Some(mwt_base::routes::MONEY.into()),
-                Some(mwt_base::routes::REGULAR_REMINDERS.into()),
+                Some(kopek_base::routes::CAPITAL.into()),
+                Some(kopek_base::routes::MONEY.into()),
+                Some(kopek_base::routes::REGULAR_REMINDERS.into()),
             ]
         );
         assert_eq!(
@@ -332,14 +332,14 @@ mod tests {
     fn waiting(
         earliest: &str,
         latest: &str,
-        state: mwt_model::ExpectedState,
-    ) -> mwt_model::ExpectedItem {
-        mwt_model::ExpectedItem {
+        state: kopek_model::ExpectedState,
+    ) -> kopek_model::ExpectedItem {
+        kopek_model::ExpectedItem {
             id: "exp".into(),
-            kind: mwt_model::ExpectedKind::Refund,
+            kind: kopek_model::ExpectedKind::Refund,
             from: None,
             to_store_id: "card".into(),
-            asset: mwt_model::AssetRef::fiat("RUB", "Russian Ruble"),
+            asset: kopek_model::AssetRef::fiat("RUB", "Russian Ruble"),
             amount: Amount::parse("2500").unwrap(),
             earliest: earliest.into(),
             latest: latest.into(),
@@ -357,7 +357,7 @@ mod tests {
         let item = waiting(
             "2026-12-02",
             "2026-12-05",
-            mwt_model::ExpectedState::Planned,
+            kopek_model::ExpectedState::Planned,
         );
         let day = |raw: &str| chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d").unwrap();
         let told = |raw: &str| expected_notices(std::slice::from_ref(&item), day(raw), true, "now");
@@ -373,7 +373,7 @@ mod tests {
         let arrived = waiting(
             "2026-12-02",
             "2026-12-05",
-            mwt_model::ExpectedState::Arrived,
+            kopek_model::ExpectedState::Arrived,
         );
         assert!(expected_notices(&[arrived], day("2026-12-05"), true, "now").is_empty());
     }

@@ -1,24 +1,24 @@
 use tauri::{AppHandle, State};
 
-use mwt_model::StoreKind;
-use mwt_model::Transaction;
-use mwt_model::TxProperty;
-use mwt_usecases::ipc_contract::{
+use kopek_model::StoreKind;
+use kopek_model::Transaction;
+use kopek_model::TxProperty;
+use kopek_usecases::ipc_contract::{
     AddLinkedTransactionsInput, AdjustmentDraftInput, DistributeIncomeInput, DistributedIncome,
     DistributionPreview, IncomeTree, PreviewDistributionInput, PreviewTransactionInput,
     TransactionInput, TransactionKinds, UpdateDistributionInput, UpdateTransactionInput,
 };
-use mwt_usecases::usecases::planning::{distribution, income_distribution};
+use kopek_usecases::usecases::planning::{distribution, income_distribution};
 
-use mwt_household::property_links::tx_property_links as property_link_reads;
-use mwt_money::adjustments::AdjustmentDraft;
-use mwt_money::ledger::{TxFilter, TxGraph, TxPage};
-use mwt_money::preview::TxPreview;
-use mwt_money::{preview, rebase};
-use mwt_usecases::usecases::household::ledger;
-use mwt_usecases::usecases::money::adjustments::adjustment_draft;
-use mwt_usecases::usecases::money::transactions::CreationRules;
-use mwt_usecases::usecases::money::{rates, transactions};
+use kopek_household::property_links::tx_property_links as property_link_reads;
+use kopek_money::adjustments::AdjustmentDraft;
+use kopek_money::ledger::{TxFilter, TxGraph, TxPage};
+use kopek_money::preview::TxPreview;
+use kopek_money::{preview, rebase};
+use kopek_usecases::usecases::household::ledger;
+use kopek_usecases::usecases::money::adjustments::adjustment_draft;
+use kopek_usecases::usecases::money::transactions::CreationRules;
+use kopek_usecases::usecases::money::{rates, transactions};
 
 use crate::commands::AppState;
 use crate::commands::app_settings::current_zone;
@@ -68,7 +68,7 @@ pub async fn export_transactions_zip(
 ) -> Result<Option<String>, IpcError> {
     let zone = current_zone(&app);
     let bundle = with_vault::<_, IpcError>(&state, |vault| {
-        mwt_usecases::usecases::household::export_bundle::export_bundle(
+        kopek_usecases::usecases::household::export_bundle::export_bundle(
             vault,
             &filter.unwrap_or_default(),
             &zone,
@@ -80,7 +80,7 @@ pub async fn export_transactions_zip(
         files.push(("missed.txt".into(), bundle.missed.join("\n").into_bytes()));
     }
     let zip = crate::tax_files::zip_pack(&files)
-        .map_err(|why| IpcError::from(mwt_base::Error::Io(why)))?;
+        .map_err(|why| IpcError::from(kopek_base::Error::Io(why)))?;
     crate::platform_fs::save_bytes_dialog(&app, "transactions.zip", "ZIP", &["zip"], &zip)
         .map_err(IpcError::from)
 }

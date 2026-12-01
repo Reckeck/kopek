@@ -1,4 +1,4 @@
-package dev.mwt.saf
+package io.kopek.saf
 
 import android.app.Activity
 import android.content.Intent

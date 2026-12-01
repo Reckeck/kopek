@@ -1,22 +1,22 @@
 [package]
-name = "mwt-vault"
+name = "kopek-vault"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker vault: the encrypted file codec, the open-vault session and its transactions, persistence, vault files and copies, frozen v1-v4 schemas (depends on mwt-base, mwt-crypto and mwt-model only)"
+description = "Kopek vault: the encrypted file codec, the open-vault session and its transactions, persistence, vault files and copies, frozen v1-v4 schemas (depends on kopek-base, kopek-crypto and kopek-model only)"
 
 [lints]
 workspace = true
 
 [features]
-# Test support for the tests of `mwt-usecases`: `VaultFile::{create, save, save_sealed}` (and the crypto test helpers they use).
-testing = ["mwt-crypto/testing"]
+# Test support for the tests of `kopek-usecases`: `VaultFile::{create, save, save_sealed}` (and the crypto test helpers they use).
+testing = ["kopek-crypto/testing"]
 
 [dependencies]
-mwt-base = { path = "../base" }
-mwt-crypto = { path = "../crypto" }
-mwt-model = { path = "../model" }
+kopek-base = { path = "../base" }
+kopek-crypto = { path = "../crypto" }
+kopek-model = { path = "../model" }
 serde.workspace = true
 serde_json.workspace = true
 rmp-serde.workspace = true
@@ -28,5 +28,5 @@ chrono.workspace = true
 time.workspace = true
 
 [dev-dependencies]
-mwt-crypto = { path = "../crypto", features = ["testing"] }
+kopek-crypto = { path = "../crypto", features = ["testing"] }
 tempfile = "3"

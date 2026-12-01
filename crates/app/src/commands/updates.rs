@@ -1,6 +1,6 @@
 //! Update status and the manual check (logic: `crate::updates`).
 
-use mwt_usecases::ipc_contract::UpdateStatusDto;
+use kopek_usecases::ipc_contract::UpdateStatusDto;
 use tauri::AppHandle;
 
 use crate::ipc::commands::ipc_commands;

@@ -14,7 +14,7 @@
 export MISE_YES=1
 export MISE_TRUSTED_CONFIG_PATHS="$CI_PROJECT_DIR"
 
-if [[ -f /etc/mwt-ci-image ]]; then
+if [[ -f /etc/kopek-ci-image ]]; then
   # The tools are baked in; `mise run` would otherwise re-run rustup first.
   export MISE_TASK_RUN_AUTO_INSTALL=false
   # Cargo's download cache lives in the project so the Actions cache can keep it. The

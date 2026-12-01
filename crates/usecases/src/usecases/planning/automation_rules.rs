@@ -23,8 +23,8 @@ use crate::workflow::graph::Graph;
 use crate::workflow::model::{GraphVersion, MAX_GRAPH_VERSIONS, RunOutcome, Workflow, WorkflowRun};
 use crate::{Amount, calendar};
 use chrono::NaiveDate;
-use mwt_model::OnOtherAmount;
-use mwt_model::{DistributionRow, OperationTemplate};
+use kopek_model::OnOtherAmount;
+use kopek_model::{DistributionRow, OperationTemplate};
 
 /// Run history over the document, for the command that holds the vault.
 pub fn automation_runs(doc: &VaultDoc, automation_id: Option<&str>) -> Vec<AutomationRun> {

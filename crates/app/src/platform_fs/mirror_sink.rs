@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Sender, channel};
 
-use mwt_usecases::service::Session;
-use mwt_usecases::vault_io::VaultMirror;
+use kopek_usecases::service::Session;
+use kopek_usecases::vault_io::VaultMirror;
 use tauri::AppHandle;
 
 use super::links;

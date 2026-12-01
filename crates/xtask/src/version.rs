@@ -216,11 +216,13 @@ pub fn workspace_version(cargo_toml: &str) -> Option<String> {
     None
 }
 
-/// The remote the release tags live on: `MWT_RELEASE_REMOTE`, else `github` (a working copy
+/// The remote the release tags live on: `KOPEK_RELEASE_REMOTE`, else `github` (a working copy
 /// whose `origin` is not GitHub, e.g. a mirror), else `origin` (in GitHub Actions the checkout's
 /// origin is GitHub itself, and there is no `github` remote).
 pub fn release_remote(root: &Path) -> String {
-    if let Some(remote) = std::env::var("MWT_RELEASE_REMOTE")
+    // `MWT_RELEASE_REMOTE` is the old name: a maintainer's shell may still set it.
+    if let Some(remote) = std::env::var("KOPEK_RELEASE_REMOTE")
+        .or_else(|_| std::env::var("MWT_RELEASE_REMOTE"))
         .ok()
         .filter(|value| !value.is_empty())
     {
@@ -251,7 +253,7 @@ fn remote_tags(root: &Path) -> Result<String> {
         .output()
         .context("run git ls-remote")?;
     if !output.status.success() {
-        bail!("cannot list the tags of the remote `{remote}` (MWT_RELEASE_REMOTE names another)");
+        bail!("cannot list the tags of the remote `{remote}` (KOPEK_RELEASE_REMOTE names another)");
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }

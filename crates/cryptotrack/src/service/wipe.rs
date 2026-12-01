@@ -29,7 +29,7 @@
 //! # What a wipe does to a wallet, and why it is not a deletion
 //!
 //! A followed address is a real wallet: a `Store` of kind `Crypto` carrying
-//! [`mwt_model::Store::crypto_account_id`] (decision P5 of
+//! [`kopek_model::Store::crypto_account_id`] (decision P5 of
 //! `U2-decisions.md`). The wipe **strips that link and archives the wallet**;
 //! it deletes no `Store`. A wallet carries history — operations, holdings,
 //! favourites, the capital structure all point at its id — so deleting one
@@ -57,7 +57,7 @@
 //! can it take the backup it stands on, and only there can the user be asked
 //! for the word.
 
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// The token the vault accepts as "yes, wipe it".
 ///

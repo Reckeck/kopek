@@ -24,7 +24,7 @@ use crate::money::books::Books;
 use crate::money::tree;
 use crate::service::{MAX_PENDING_IMPORTS, Session, StoreExtras};
 use crate::usecases::money::stores::rebase_and_commit;
-use mwt_cryptotrack::exchange_sync::TerminalPatch;
+use kopek_cryptotrack::exchange_sync::TerminalPatch;
 
 /// Status of the Bybit key stored for exactly this store.
 pub fn exchange_key_status(vault: &Session, store_id: &str) -> ExchangeKeyStatus {

@@ -5,10 +5,10 @@
 
 use std::collections::HashSet;
 
-use mwt_base::error::{Error, Result};
-use mwt_model::Reminder;
-use mwt_model::TxOrigin;
-use mwt_model::VaultDoc;
+use kopek_base::error::{Error, Result};
+use kopek_model::Reminder;
+use kopek_model::TxOrigin;
+use kopek_model::VaultDoc;
 
 /// What two operations must share for the dedupe to treat them as one made
 /// twice (an import, an automation moment or a workflow run), and the run

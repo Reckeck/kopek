@@ -1,10 +1,10 @@
 [package]
-name = "mwt-app-macros"
+name = "kopek-app-macros"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "The #[ipc] attribute for crates/app commands (no Tauri, no mwt-usecases)"
+description = "The #[ipc] attribute for crates/app commands (no Tauri, no kopek-usecases)"
 publish = false
 
 [lib]

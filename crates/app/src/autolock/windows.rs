@@ -63,7 +63,7 @@ pub fn listen(app: AppHandle) {
 
 /// Make the window and run its message loop; `false` = could not start.
 fn pump() -> bool {
-    let class_name = wide("MwtAutolockWindow");
+    let class_name = wide("KopekAutolockWindow");
     // SAFETY: plain Win32 calls with a class and a window made right here; the
     // strings outlive the calls and the message loop is on this thread.
     unsafe {

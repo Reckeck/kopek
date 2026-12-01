@@ -14,8 +14,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_cryptotrack::sources::evm::RawAsset;
-use mwt_model::Chain;
+use kopek_cryptotrack::sources::evm::RawAsset;
+use kopek_model::Chain;
 
 /// What an account's last read did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

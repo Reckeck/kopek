@@ -12,8 +12,8 @@ use crate::ipc_contract::{
 use crate::model::vault::now_iso;
 use crate::service::Session;
 use crate::usecases::money::transactions::{add_transaction, delete_transaction};
-use mwt_base::Amount;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_model::{
     AccountRef, ExpectedItem, ExpectedKind, ExpectedState, KindDetails, PriceStamp, TopupTx,
     Transaction, TransferTx, TxMeta,
 };
@@ -467,10 +467,10 @@ pub fn in_transit_summary(vault: &Session, today: NaiveDate, now: i64) -> InTran
 /// What a workflow action of planned and in-transit money asks (T114), done by the usecases a person uses.
 pub fn apply_workflow_op(
     vault: &mut Session,
-    op: mwt_workflow::host::ExpectedOp,
+    op: kopek_workflow::host::ExpectedOp,
     now: i64,
 ) -> Result<ExpectedItem> {
-    use mwt_workflow::host::ExpectedOp;
+    use kopek_workflow::host::ExpectedOp;
     let today = chrono::DateTime::from_timestamp(now, 0).map_or_else(
         || chrono::Utc::now().date_naive(),
         |moment| moment.date_naive(),
@@ -561,7 +561,7 @@ mod tests {
     use super::*;
     use crate::Amount;
     use crate::usecases::money::stores::create_store;
-    use mwt_model::{AssetRef, ExpectedKind, StoreKind};
+    use kopek_model::{AssetRef, ExpectedKind, StoreKind};
 
     fn store(vault: &mut Session, name: &str) -> String {
         create_store(vault, name, StoreKind::Bank, "", "", None)

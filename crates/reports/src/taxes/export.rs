@@ -1,12 +1,12 @@
 //! Export data (redesign v3.5, ADR 07, decision 8; boards «Tax export — KUDiR preview», «USN declaration data»,
 //! «self-employed register», «for accountant», «warnings»): the rows a file is made from. Writing the files is the app
-//! layer's; MWT prepares data and never files («Файл для подачи (XML) MWT не делает»). Unsorted income is left out of
+//! layer's; Kopek prepares data and never files («Файл для подачи (XML) Kopek не делает»). Unsorted income is left out of
 //! an export and named in its warnings (board «warnings»: «в доход не включено»).
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-pub use mwt_model::TaxExportKind;
+use kopek_base::Amount;
+pub use kopek_model::TaxExportKind;
 
 use super::usn_income::UsnIncomeBoard;
 
@@ -197,7 +197,7 @@ mod tests {
     use super::*;
     use crate::taxes::usn_income::{PaidTax, TaxIncome, usn_income_board};
     use chrono::NaiveDate;
-    use mwt_model::{TaxPaymentKind, TaxYear};
+    use kopek_model::{TaxPaymentKind, TaxYear};
 
     fn amount(raw: &str) -> Amount {
         Amount::parse(raw).unwrap()

@@ -17,7 +17,7 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Runtime};
 
 #[cfg(target_os = "android")]
-const PLUGIN_IDENTIFIER: &str = "dev.mwt.net";
+const PLUGIN_IDENTIFIER: &str = "io.kopek.net";
 
 pub type Result<T> = std::result::Result<T, String>;
 

@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use mwt_usecases::ipc_contract::security::BiometricState;
+use kopek_usecases::ipc_contract::security::BiometricState;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 

@@ -80,10 +80,9 @@ impl Env {
 
     /// The Linux tarball the pacman and flatpak builds start from.
     pub fn tarball(&self) -> PathBuf {
-        self.root.join(&self.out).join(format!(
-            "multi-wallet-tracker-{}-linux-x86_64.tar.gz",
-            self.version
-        ))
+        self.root
+            .join(&self.out)
+            .join(format!("kopek-{}-linux-x86_64.tar.gz", self.version))
     }
 
     pub fn set_musl_xtask(&self, path: PathBuf) -> Result<(), PathBuf> {
@@ -166,11 +165,11 @@ impl Env {
         }
     }
 
-    /// `localhost/mwt-windows-cross:<tag>`: ci-linux plus cargo-xwin, built here.
+    /// `localhost/kopek-windows-cross:<tag>`: ci-linux plus cargo-xwin, built here.
     pub async fn windows_image(&self, ctx: &Ctx) -> Result<String, Outcome> {
         let base = self.ci_image(ctx, "linux").await?;
         let engine = self.engine()?;
-        let image = format!("localhost/mwt-windows-cross:{}", self.image_tag);
+        let image = format!("localhost/kopek-windows-cross:{}", self.image_tag);
         let _one_at_a_time = self.images.lock().await;
         if Self::present(ctx, engine, &image).await {
             return Ok(image);
@@ -194,7 +193,7 @@ impl Env {
     }
 
     /// The command in a CI image with the project at /src, as a GitHub Actions job would see it.
-    /// `lane` names the volumes (`mwt-build-<checkout>-<lane>-{target,node,home}`).
+    /// `lane` names the volumes (`kopek-build-<checkout>-<lane>-{target,node,home}`).
     pub fn run_ci(
         &self,
         lane: &str,
@@ -203,7 +202,7 @@ impl Env {
         more: Vec<String>,
     ) -> Result<Cmd, Outcome> {
         let engine = self.engine()?;
-        let prefix = format!("mwt-build-{}-{lane}", self.checkout);
+        let prefix = format!("kopek-build-{}-{lane}", self.checkout);
         let mut cmd = Cmd::new(engine)
             .args([
                 "run",
@@ -298,7 +297,11 @@ impl Env {
     }
 
     fn container_name(&self, lane: &str) -> String {
-        format!("mwt-xtask-{}-{lane}-{}", self.checkout, std::process::id())
+        format!(
+            "kopek-xtask-{}-{lane}-{}",
+            self.checkout,
+            std::process::id()
+        )
     }
 
     /// Runs a container command. A cancelled or failed run leaves no container behind: killing the

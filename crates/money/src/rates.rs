@@ -6,11 +6,11 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::books::Books;
-use mwt_base::Amount;
-use mwt_base::time::secs_or_now;
-use mwt_model::{AssetRef, RateIndex};
-use mwt_model::{FxPoint, VaultDoc};
-use mwt_model::{Leg, Transaction};
+use kopek_base::Amount;
+use kopek_base::time::secs_or_now;
+use kopek_model::{AssetRef, RateIndex};
+use kopek_model::{FxPoint, VaultDoc};
+use kopek_model::{Leg, Transaction};
 
 const FIAT_PREFIX: &str = "fiat:";
 const PERP_PREFIX: &str = "perp:";
@@ -58,7 +58,7 @@ impl RateBook {
         }
         // A favourite coin the vault does not hold is still convertible once
         // its quote is cached.
-        for (ticker, coingecko_id, _) in mwt_model::well_known_coins() {
+        for (ticker, coingecko_id, _) in kopek_model::well_known_coins() {
             keys_by_symbol
                 .entry(ticker.to_string())
                 .or_insert_with(|| format!("coin:{coingecko_id}"));
@@ -392,7 +392,7 @@ pub fn is_crypto_code(doc: &VaultDoc, code: &str) -> bool {
     if doc.fx_cache.iter().any(|point| point.currency == lower) {
         return false;
     }
-    held_coin(doc, &lower).is_some() || mwt_model::well_known_coin(&lower).is_some()
+    held_coin(doc, &lower).is_some() || kopek_model::well_known_coin(&lower).is_some()
 }
 
 /// The asset a crypto favourite is priced as: the identity the vault
@@ -405,10 +405,10 @@ pub fn favorite_asset(doc: &VaultDoc, code: &str) -> Option<AssetRef> {
         return Some(asset.clone());
     }
     let upper = code.trim().to_uppercase();
-    let (coingecko_id, name) = mwt_model::well_known_coin(&upper)?;
+    let (coingecko_id, name) = kopek_model::well_known_coin(&upper)?;
     Some(AssetRef {
         chain: None,
-        ..AssetRef::crypto(&upper, name, Some(coingecko_id), mwt_model::Chain::Fiat)
+        ..AssetRef::crypto(&upper, name, Some(coingecko_id), kopek_model::Chain::Fiat)
     })
 }
 

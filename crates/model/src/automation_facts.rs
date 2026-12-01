@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value, json};
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 use crate::{
     AccountRef, AssetRef, AutomationSpec, LegRole, Schedule, Transaction, TxOrigin, VaultDoc,
@@ -23,9 +23,9 @@ pub fn schedule_key() -> String {
 
 /// The mark a new automation starts from: nothing planned before its start.
 pub fn start_mark(spec: &AutomationSpec) -> String {
-    mwt_base::time::unix_secs(&spec.starts_at).map_or_else(
+    kopek_base::time::unix_secs(&spec.starts_at).map_or_else(
         || spec.starts_at.clone(),
-        |secs| mwt_base::calendar::iso(secs - 1),
+        |secs| kopek_base::calendar::iso(secs - 1),
     )
 }
 
@@ -39,7 +39,7 @@ pub fn parse_time(time: &str) -> Option<(u32, u32)> {
 /// The local time an automation fires, «HH:MM»: 09:00 unless set.
 pub fn fire_time(time: Option<&str>) -> String {
     time.filter(|time| parse_time(time).is_some()).map_or_else(
-        || format!("{:02}:00", mwt_base::calendar::AUTOMATION_HOUR),
+        || format!("{:02}:00", kopek_base::calendar::AUTOMATION_HOUR),
         str::to_string,
     )
 }

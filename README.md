@@ -1,28 +1,28 @@
 <div align="center">
 
-<img src="crates/app/icons/prod/128x128.png" alt="Multi Wallet Tracker logo" width="120" height="120">
+<img src="crates/app/icons/prod/128x128.png" alt="Kopek logo" width="120" height="120">
 
-# Multi Wallet Tracker
+# Kopek
 
 **Track crypto and fiat wallets, budgets and shared expenses. Local-first, encrypted, no account.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Reckeck/mwt/ci.yml?branch=development&label=CI&logo=github)](https://github.com/Reckeck/mwt/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Reckeck/mwt?include_prereleases&sort=semver)](https://github.com/Reckeck/mwt/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/Reckeck/kopek/ci.yml?branch=development&label=CI&logo=github)](https://github.com/Reckeck/kopek/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Reckeck/kopek?include_prereleases&sort=semver)](https://github.com/Reckeck/kopek/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS%20%7C%20Android-informational)](#install)
 
-[Download](#install) · [Docs](docs/user-guide.md) · [Report a bug](https://github.com/Reckeck/mwt/issues) · [Русский](README.ru.md)
+[Download](#install) · [Docs](docs/user-guide.md) · [Report a bug](https://github.com/Reckeck/kopek/issues) · [Русский](README.ru.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img src="docs/images/dashboard-light.png" alt="MWT dashboard: net worth, spending this month, what you can spend today and recent operations" width="900">
+  <img src="docs/images/dashboard-light.png" alt="Kopek dashboard: net worth, spending this month, what you can spend today and recent operations" width="900">
 </picture>
 
 </div>
 
 ## What it is
 
-Multi Wallet Tracker (MWT) keeps all your wallets in one portfolio on your own device: cash, bank accounts,
+Kopek keeps all your wallets in one portfolio on your own device: cash, bank accounts,
 exchanges and on-chain wallets. Your data lives in a single encrypted file (the vault). Nothing is uploaded
 and there is no sign-up.
 
@@ -69,10 +69,10 @@ The demo data in these screenshots is a mock vault with some Russian names.
 
 | Platform | Download |
 |---|---|
-| Windows | [NSIS installer or MSI](https://github.com/Reckeck/mwt/releases/latest) |
-| macOS | [.dmg](https://github.com/Reckeck/mwt/releases/latest), universal (Apple silicon and Intel) |
-| Linux | [AppImage, .deb, .rpm](https://github.com/Reckeck/mwt/releases/latest), Flatpak bundle, Arch: `yay -S multi-wallet-tracker-bin` |
-| Android 7.0+ | [APK](https://github.com/Reckeck/mwt/releases/latest) (sideload), signed with the project key |
+| Windows | [NSIS installer or MSI](https://github.com/Reckeck/kopek/releases/latest) |
+| macOS | [.dmg](https://github.com/Reckeck/kopek/releases/latest), universal (Apple silicon and Intel) |
+| Linux | [AppImage, .deb, .rpm](https://github.com/Reckeck/kopek/releases/latest), Flatpak bundle, Arch: `yay -S kopek-bin` |
+| Android 7.0+ | [APK](https://github.com/Reckeck/kopek/releases/latest) (sideload), signed with the project key |
 
 - Windows installers and the macOS build are **not code-signed**. Windows SmartScreen and macOS Gatekeeper will warn on first launch; on macOS use right-click, Open.
 - Two channels install side by side: **release** builds (`X.Y.Z`, from `main`) and **Dev** pre-releases (`X.Y.Z-N`, from `development`). The Dev app has its own name, identifier and vault location.
@@ -82,7 +82,7 @@ The demo data in these screenshots is a mock vault with some Russian names.
 Requirements: [mise](https://mise.jdx.dev) (installs Node, pnpm and Rust) and the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS.
 
 ```bash
-git clone https://github.com/Reckeck/mwt && cd mwt
+git clone https://github.com/Reckeck/kopek && cd kopek
 mise install
 mise run setup        # pnpm install + cargo fetch
 mise run dev          # Tauri dev; `pnpm dev` runs the UI on a mock backend (password: secret)

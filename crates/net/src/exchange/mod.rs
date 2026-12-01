@@ -6,4 +6,4 @@
 pub(crate) mod bybit;
 
 pub use bybit::{BybitClient, Category, CoinBalance};
-pub use mwt_model::{EarnYield, Execution, InterTransfer, TradePrefill};
+pub use kopek_model::{EarnYield, Execution, InterTransfer, TradePrefill};

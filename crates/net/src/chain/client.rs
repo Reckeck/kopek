@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use tokio::time::Instant;
 
 use super::limiter::HostLimiter;
-use mwt_base::error::{Error, Result};
-use mwt_base::secret::Secret;
+use kopek_base::error::{Error, Result};
+use kopek_base::secret::Secret;
 
 /// Knobs of the client. The defaults suit public endpoints.
 #[derive(Debug, Clone)]

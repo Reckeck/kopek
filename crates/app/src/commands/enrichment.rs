@@ -2,13 +2,13 @@
 //! only with the user's consent — and keep the finding for them to apply.
 
 use crate::ipc::events::{AppEvent, EnrichmentReady};
-use mwt_usecases::ipc_contract::events::EnrichmentReadyPayload;
+use kopek_usecases::ipc_contract::events::EnrichmentReadyPayload;
 use tauri::{AppHandle, Manager, State};
 
-use mwt_model::EnrichmentRecord;
-use mwt_money::enrichment as enrichment_reads;
-use mwt_usecases::txinfo::TxInfoService;
-use mwt_usecases::usecases::money::enrichment as enrichment_cases;
+use kopek_model::EnrichmentRecord;
+use kopek_money::enrichment as enrichment_reads;
+use kopek_usecases::txinfo::TxInfoService;
+use kopek_usecases::usecases::money::enrichment as enrichment_cases;
 
 use crate::commands::app_settings::current_settings;
 use crate::commands::{AppState, require_vault};

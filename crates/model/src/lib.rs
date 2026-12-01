@@ -1,7 +1,7 @@
 #![warn(unreachable_pub)]
-//! `mwt-model`: the data model stored inside the encrypted vault (`VaultDoc` and
+//! `kopek-model`: the data model stored inside the encrypted vault (`VaultDoc` and
 //! every type it holds), the record kinds, the sync registry table, the coin tables
-//! and the typed ids. It depends on `mwt-base` only. Modules are private; this root
+//! and the typed ids. It depends on `kopek-base` only. Modules are private; this root
 //! re-lists every public item, and nothing else is public.
 
 mod attachment;

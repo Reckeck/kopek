@@ -21,6 +21,9 @@ fn publishing_needs_the_release_key() {
 
 #[test]
 fn missing_variable_names_itself() {
-    let error = required("MWT_NO_SUCH_VARIABLE_FOR_TEST", "a thing").unwrap_err();
-    assert_eq!(error.to_string(), "MWT_NO_SUCH_VARIABLE_FOR_TEST: a thing");
+    let error = required("KOPEK_NO_SUCH_VARIABLE_FOR_TEST", "a thing").unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "KOPEK_NO_SUCH_VARIABLE_FOR_TEST: a thing"
+    );
 }

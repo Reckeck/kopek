@@ -4,12 +4,12 @@
 
 use std::collections::BTreeMap;
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar};
-use mwt_base::time::secs_or_now;
-use mwt_model::Transaction;
-use mwt_model::UtilityItem;
-use mwt_money::books::Books;
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar};
+use kopek_base::time::secs_or_now;
+use kopek_model::Transaction;
+use kopek_model::UtilityItem;
+use kopek_money::books::Books;
 
 use crate::property_links::item_payments;
 

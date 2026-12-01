@@ -6,7 +6,7 @@ use serde_json::json;
 use crate::ipc_contract::TransactionInput;
 use crate::service::test_support::*;
 use crate::usecases::money::transactions::add_transaction;
-use mwt_model::{IncomeKind, StoreKind, Transaction, TxTax};
+use kopek_model::{IncomeKind, StoreKind, Transaction, TxTax};
 
 fn topup_input(store_id: &str, tax: serde_json::Value) -> TransactionInput {
     serde_json::from_value(json!({

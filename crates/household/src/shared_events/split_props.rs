@@ -5,9 +5,9 @@ use rust_decimal::Decimal;
 use std::collections::BTreeMap;
 
 use super::split::{compute, round_places, round_to_step, spread};
-use mwt_base::Amount;
-use mwt_model::{EventItem, ItemSplit, ME, Participant, PriceMode, Purchase, SharedEvent};
-use mwt_testkit::props::{amount, money};
+use kopek_base::Amount;
+use kopek_model::{EventItem, ItemSplit, ME, Participant, PriceMode, Purchase, SharedEvent};
+use kopek_testkit::props::{amount, money};
 
 fn thousandths() -> impl Strategy<Value = Amount> {
     amount(-100_000_000_000..=100_000_000_000, 3)

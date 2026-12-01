@@ -1,50 +1,50 @@
 [package]
-name = "mwt-usecases"
+name = "kopek-usecases"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker use cases: the scenarios, the service shim, sandbox, app config and the test kit over the domain crates (no Tauri deps)"
+description = "Kopek use cases: the scenarios, the service shim, sandbox, app config and the test kit over the domain crates (no Tauri deps)"
 
 [lints]
 workspace = true
 
 [features]
-# Test kit (`crate::testkit`): the use-case crate's own module plus a re-export of the dev-only crate `mwt-testkit`.
-testkit = ["dep:mwt-testkit", "mwt-vault/testing"]
+# Test kit (`crate::testkit`): the use-case crate's own module plus a re-export of the dev-only crate `kopek-testkit`.
+testkit = ["dep:kopek-testkit", "kopek-vault/testing"]
 # Forwarded to every crate that has them; the derives of this crate name `ts_rs` itself (no `schemars` derive here).
-ts = ["dep:ts-rs", "mwt-base/ts", "mwt-model/ts", "mwt-sync/ts", "mwt-money/ts", "mwt-household/ts", "mwt-planning/ts", "mwt-reports/ts", "mwt-cryptotrack/ts", "mwt-crypto/ts", "mwt-contract/ts", "mwt-workflow/ts", "mwt-net/ts"]
-schema = ["mwt-base/schema", "mwt-model/schema", "mwt-money/schema", "mwt-planning/schema", "mwt-reports/schema", "mwt-cryptotrack/schema", "mwt-contract/schema", "mwt-workflow/schema"]
+ts = ["dep:ts-rs", "kopek-base/ts", "kopek-model/ts", "kopek-sync/ts", "kopek-money/ts", "kopek-household/ts", "kopek-planning/ts", "kopek-reports/ts", "kopek-cryptotrack/ts", "kopek-crypto/ts", "kopek-contract/ts", "kopek-workflow/ts", "kopek-net/ts"]
+schema = ["kopek-base/schema", "kopek-model/schema", "kopek-money/schema", "kopek-planning/schema", "kopek-reports/schema", "kopek-cryptotrack/schema", "kopek-contract/schema", "kopek-workflow/schema"]
 
 [dependencies]
 # The model.
-mwt-model = { path = "../model" }
+kopek-model = { path = "../model" }
 # Base: `Amount` and the DTO derives.
-mwt-base = { path = "../base" }
+kopek-base = { path = "../base" }
 # The network layer: pricing, exchanges, data sources, market, updates, external links.
-mwt-net = { path = "../net" }
+kopek-net = { path = "../net" }
 # The vault: file codec, kernel (`Write`, `Tx`, `Collection<T>`), vault files and copies, frozen v1-v4 schemas.
-mwt-vault = { path = "../vault" }
+kopek-vault = { path = "../vault" }
 # Device-to-device sync: merge, Noise channel, pairing code.
-mwt-sync = { path = "../sync" }
+kopek-sync = { path = "../sync" }
 # Money rules: the books, ledger, valuation, cost basis, validation.
-mwt-money = { path = "../money" }
+kopek-money = { path = "../money" }
 # Household rules: attachments, contacts, debts, losses, loyalty, property links, relations, shared events, utilities, vehicles.
-mwt-household = { path = "../household" }
+kopek-household = { path = "../household" }
 # Planning rules: budgets, envelopes, goals, allocation, agenda, automations, health, notifications, scenarios.
-mwt-planning = { path = "../planning" }
+kopek-planning = { path = "../planning" }
 # Reports: the overview, dashboard, insights, health, comparison, where-went and notification snapshot.
-mwt-reports = { path = "../reports" }
+kopek-reports = { path = "../reports" }
 # Crypto module: chains, protocols, engine, sources, tokens and the pure service rules.
-mwt-cryptotrack = { path = "../cryptotrack" }
+kopek-cryptotrack = { path = "../cryptotrack" }
 # The IPC contract: the command input/output types (everything the frontend sees).
-mwt-contract = { path = "../contract" }
+kopek-contract = { path = "../contract" }
 # Workflow: the node catalog, graph, validation, executor and the pure record, run, mark and variable rules.
-mwt-workflow = { path = "../workflow" }
+kopek-workflow = { path = "../workflow" }
 # Test support: reached only through the `testkit` feature (and the dev-dependency below); no other crate lists it.
-mwt-testkit = { path = "../testkit", optional = true }
+kopek-testkit = { path = "../testkit", optional = true }
 # `SecurityLevel` / `RaiseStage` (the `ts` feature forwards to it).
-mwt-crypto = { path = "../crypto" }
+kopek-crypto = { path = "../crypto" }
 serde.workspace = true
 serde_json.workspace = true
 rmp-serde.workspace = true
@@ -68,12 +68,12 @@ serde_bytes.workspace = true
 
 [dev-dependencies]
 # The feature-gated tests of this crate and of everything below it keep running in workspace test and clippy runs.
-mwt-usecases = { path = ".", features = ["ts", "schema"] }
-mwt-money = { path = "../money", features = ["testing"] }
-mwt-sync = { path = "../sync", features = ["testing"] }
-mwt-vault = { path = "../vault", features = ["testing"] }
-mwt-testkit = { path = "../testkit" }
-mwt-crypto = { path = "../crypto", features = ["testing"] }
+kopek-usecases = { path = ".", features = ["ts", "schema"] }
+kopek-money = { path = "../money", features = ["testing"] }
+kopek-sync = { path = "../sync", features = ["testing"] }
+kopek-vault = { path = "../vault", features = ["testing"] }
+kopek-testkit = { path = "../testkit" }
+kopek-crypto = { path = "../crypto", features = ["testing"] }
 tempfile = "3"
 insta.workspace = true
 proptest.workspace = true

@@ -3,8 +3,8 @@
 
 use std::collections::HashSet;
 
-use mwt_model::VaultDoc;
-use mwt_model::{Store, StoreScope};
+use kopek_model::VaultDoc;
+use kopek_model::{Store, StoreScope};
 
 /// The store with this id.
 pub fn find_store<'doc>(doc: &'doc VaultDoc, id: &str) -> Option<&'doc Store> {

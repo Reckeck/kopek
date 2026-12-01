@@ -194,7 +194,7 @@ fn frontend_task(name: &str) -> Task {
 /// The bundles that landed in the output folder, for the end of the run.
 pub fn print_output(env: &Env, sink: &Sink) {
     sink.line(&format!(
-        "Multi Wallet Tracker {} {} -> {}/",
+        "Kopek {} {} -> {}/",
         env.channel.label(),
         env.version,
         env.out

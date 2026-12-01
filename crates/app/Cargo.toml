@@ -4,14 +4,14 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker (MWT) — encrypted finance & crypto portfolio (Tauri shell over the mwt crates)"
+description = "Kopek — encrypted finance & crypto portfolio (Tauri shell over the kopek crates)"
 
 [lib]
 name = "trade_app_lib"
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
-name = "multi-wallet-tracker"
+name = "kopek"
 path = "src/main.rs"
 
 [build-dependencies]
@@ -26,19 +26,19 @@ tauri-plugin-opener = "2"
 base64 = "0.23"
 tauri-plugin-dialog = { workspace = true }
 tauri-plugin-fs = { workspace = true }
-mwt-usecases = { path = "../usecases" }
-mwt-base = { path = "../base" }
-mwt-net = { path = "../net" }
-mwt-vault = { path = "../vault" }
-mwt-model = { path = "../model" }
-mwt-crypto = { path = "../crypto" }
-mwt-cryptotrack = { path = "../cryptotrack" }
-mwt-household = { path = "../household" }
-mwt-money = { path = "../money" }
-mwt-planning = { path = "../planning" }
-mwt-reports = { path = "../reports" }
-mwt-sync = { path = "../sync" }
-mwt-workflow = { path = "../workflow" }
+kopek-usecases = { path = "../usecases" }
+kopek-base = { path = "../base" }
+kopek-net = { path = "../net" }
+kopek-vault = { path = "../vault" }
+kopek-model = { path = "../model" }
+kopek-crypto = { path = "../crypto" }
+kopek-cryptotrack = { path = "../cryptotrack" }
+kopek-household = { path = "../household" }
+kopek-money = { path = "../money" }
+kopek-planning = { path = "../planning" }
+kopek-reports = { path = "../reports" }
+kopek-sync = { path = "../sync" }
+kopek-workflow = { path = "../workflow" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
@@ -57,7 +57,7 @@ mdns-sd.workspace = true
 if-addrs = "0.15"
 rmp-serde.workspace = true
 tracing = "0.1"
-mwt-app-macros = { path = "../app-macros" }
+kopek-app-macros = { path = "../app-macros" }
 zip = { version = "9.5", default-features = false, features = ["deflate"] }
 encoding_rs = "0.8"
 rust_xlsxwriter = { version = "0.105.0", default-features = false }
@@ -89,8 +89,8 @@ tauri-plugin-updater = "2"
 
 [features]
 # Off by default: TypeScript printing (ts-rs) and the vault JSON schema (schemars).
-ts = ["dep:ts-rs", "mwt-usecases/ts"]
-schema = ["mwt-usecases/schema"]
+ts = ["dep:ts-rs", "kopek-usecases/ts"]
+schema = ["kopek-usecases/schema"]
 
 [dev-dependencies]
 # The feature-gated tests (client_gen, events, vault_schema) keep running in

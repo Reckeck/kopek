@@ -12,15 +12,15 @@ use std::collections::HashSet;
 
 use chrono::{Datelike, Duration, NaiveDate};
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar, days_in_month, first_of_month};
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::StoreScope;
-use mwt_model::{AutomationOutcome, AutomationRun, Budget, BudgetPeriod, BudgetTarget};
-use mwt_model::{DailyBudgetMode, VaultDoc};
-use mwt_money::books::Books;
-use mwt_money::worth::FlowClass;
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar, days_in_month, first_of_month};
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::StoreScope;
+use kopek_model::{AutomationOutcome, AutomationRun, Budget, BudgetPeriod, BudgetTarget};
+use kopek_model::{DailyBudgetMode, VaultDoc};
+use kopek_money::books::Books;
+use kopek_money::worth::FlowClass;
 
 use super::flows::{Basis, flows_for_basis};
 

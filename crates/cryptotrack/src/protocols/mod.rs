@@ -9,7 +9,7 @@
 //!    Quantities and facts ([`PositionReading`]), never money: an adapter has
 //!    no prices.
 //! 3. [`ProtocolAdapter::events`] — what happened to it? Ordinary operations
-//!    ([`CryptoTx`]) carrying [`mwt_model::TrackingRef::Position`],
+//!    ([`CryptoTx`]) carrying [`kopek_model::TrackingRef::Position`],
 //!    so the deposits, the collected fees and the gas go through the one
 //!    existing path and are priced by the one existing price lookup.
 //!
@@ -61,9 +61,9 @@ use std::future::Future;
 use std::pin::Pin;
 
 use crate::ports::ChainSource;
-use mwt_base::error::Result;
-use mwt_model::Chain;
-use mwt_model::{CryptoAsset, CryptoTx};
+use kopek_base::error::Result;
+use kopek_model::Chain;
+use kopek_model::{CryptoAsset, CryptoTx};
 
 pub use fees::{
     FeeReading, NetParts, SECONDS_PER_YEAR, annual_percentage_rate, fees_usd, impermanent_loss,
@@ -87,7 +87,7 @@ pub type AdapterFuture<'fut, Out> = Pin<Box<dyn Future<Output = Result<Out>> + S
 pub struct ProtocolRequest<'req> {
     pub chain: Chain,
     /// The address, already normalized
-    /// ([`mwt_model::normalize_address`]).
+    /// ([`kopek_model::normalize_address`]).
     pub address: &'req str,
     /// The followed account the answer belongs to
     /// ([`PositionReading::account_id`]).
@@ -142,7 +142,7 @@ impl Discovery {
 /// in one list, and a caller names no protocol.
 pub trait ProtocolAdapter: Send + Sync {
     /// Stable id of the protocol (`uniswap-v3`, `aave-v3`), as a position
-    /// stores it in [`mwt_model::CryptoPosition::protocol`].
+    /// stores it in [`kopek_model::CryptoPosition::protocol`].
     fn protocol(&self) -> &'static str;
 
     /// Whether the protocol lives on that network.
@@ -286,7 +286,7 @@ impl std::fmt::Debug for Registry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::{CryptoDirection, CryptoLeg};
+    use kopek_model::{CryptoDirection, CryptoLeg};
 
     /// A protocol that exists only here: the registry and the pass are tested
     /// before any real adapter is written (wave 1).
@@ -325,7 +325,7 @@ mod tests {
                     legs: vec![CryptoLeg {
                         direction: CryptoDirection::In,
                         asset: CryptoAsset::Native { chain: self.chain },
-                        amount: mwt_base::Amount::parse("1").expect("one"),
+                        amount: kopek_base::Amount::parse("1").expect("one"),
                         counterparty: None,
                     }],
                     fees: FeeReading::none_earned(),

@@ -7,15 +7,15 @@ use chrono::{Datelike, Duration, NaiveDate};
 use serde::{Deserialize, Serialize};
 
 use super::comparison::{BaseKind, Comparison};
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar};
-use mwt_model::DashPeriod;
-use mwt_money::books::Books;
-use mwt_money::portfolio::history_series;
-use mwt_money::worth::FlowClass;
-use mwt_planning::budget::budget_currency;
-use mwt_planning::flows::{Basis, flows_for_basis};
-use mwt_planning::period::{PeriodWindow, months_back, period_window};
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar};
+use kopek_model::DashPeriod;
+use kopek_money::books::Books;
+use kopek_money::portfolio::history_series;
+use kopek_money::worth::FlowClass;
+use kopek_planning::budget::budget_currency;
+use kopek_planning::flows::{Basis, flows_for_basis};
+use kopek_planning::period::{PeriodWindow, months_back, period_window};
 
 /// How many growing categories "This month" names.
 const TOP_GROWTH: usize = 3;
@@ -85,7 +85,7 @@ fn pace_totals(
     basis: Basis,
 ) -> PaceTotals {
     let mut totals = PaceTotals::default();
-    let tree = mwt_model::CategoryTree::new(&books.doc().categories);
+    let tree = kopek_model::CategoryTree::new(&books.doc().categories);
     for flow in flows_for_basis(
         books,
         cal,
@@ -125,7 +125,7 @@ pub fn month_pace_by(books: &Books, basis: Basis, now: i64, zone: &str) -> Month
     let current = pace_totals(books, &cal, &currency, first, today, basis);
     let previous = pace_totals(books, &cal, &currency, prev_first, prev_today, basis);
     let has_history = books.doc().transactions.iter().any(|tx| {
-        mwt_base::time::unix_secs(&tx.meta().timestamp)
+        kopek_base::time::unix_secs(&tx.meta().timestamp)
             .is_some_and(|secs| cal.date_of(secs) <= prev_today)
     });
     let base = |value: Amount| has_history.then_some(value);

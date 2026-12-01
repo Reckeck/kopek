@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 use crate::store::AssetRef;
 

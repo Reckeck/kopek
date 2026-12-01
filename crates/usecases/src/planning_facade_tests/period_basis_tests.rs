@@ -27,8 +27,8 @@ use crate::planning::flows::{Basis, Flow, flows_for_basis};
 use crate::service::Session;
 use crate::service::test_support::*;
 use crate::time::unix_secs;
-use mwt_model::{OpPeriod, PeriodKind};
-use mwt_money::worth::FlowClass;
+use kopek_model::{OpPeriod, PeriodKind};
+use kopek_money::worth::FlowClass;
 
 const BASES: [Basis; 2] = [Basis::Period, Basis::MoneyDate];
 

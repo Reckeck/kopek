@@ -1,7 +1,7 @@
-//! Multi Wallet Tracker use cases: the scenarios over the domain crates, the service shim, the sandbox,
+//! Kopek use cases: the scenarios over the domain crates, the service shim, the sandbox,
 //! the app config and the test kit.
 //! This crate MUST NOT depend on Tauri or any UI runtime so it stays fast
-//! to compile and fully unit-testable (`cargo test -p mwt-usecases`).
+//! to compile and fully unit-testable (`cargo test -p kopek-usecases`).
 
 pub mod app_dirs;
 pub mod appconfig;
@@ -42,28 +42,28 @@ pub mod vault_io;
 #[cfg(test)]
 mod workflow_facade_tests;
 
-pub use model::*;
-pub use mwt_base::{
+pub use kopek_base::{
     Amount, Error, Result, amount, calc, calendar, error, limits, routes, secret, time,
     utilities_formula,
 };
-pub use mwt_crypto as crypto;
-pub use mwt_crypto::{
+pub use kopek_crypto as crypto;
+pub use kopek_crypto::{
     SnapshotFormat, VAULT_CONTAINER_VERSION, VAULT_LEGACY_CONTAINER_VERSION, VAULT_MAGIC,
 };
-pub use mwt_cryptotrack as cryptotrack;
-pub use mwt_household as household;
-pub use mwt_model::{VAULT_FORMAT_VERSION, id_types, records};
-pub use mwt_money as money;
-pub use mwt_planning as planning;
-pub use mwt_reports as reports;
-pub use mwt_sync as sync;
-pub use mwt_workflow as workflow;
+pub use kopek_cryptotrack as cryptotrack;
+pub use kopek_household as household;
+pub use kopek_model::{VAULT_FORMAT_VERSION, id_types, records};
+pub use kopek_money as money;
+pub use kopek_planning as planning;
+pub use kopek_reports as reports;
+pub use kopek_sync as sync;
+pub use kopek_workflow as workflow;
+pub use model::*;
 pub use storage::VaultFile;
 
 #[cfg(test)]
 mod base_facade_tests {
-    //! The paths of `mwt-base` that other modules of the facade still reach: the
+    //! The paths of `kopek-base` that other modules of the facade still reach: the
     //! old homes of moved items keep resolving to the same functions and values.
 
     use chrono::NaiveDate;
@@ -96,7 +96,7 @@ mod base_facade_tests {
 
 #[cfg(test)]
 mod crypto_crate_facade_tests {
-    //! The paths of `mwt-crypto` that `ipc_contract` still names.
+    //! The paths of `kopek-crypto` that `ipc_contract` still names.
 
     use crate::crypto::level;
     use crate::ipc_contract::security;

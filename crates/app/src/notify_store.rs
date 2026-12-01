@@ -13,12 +13,9 @@ use chacha20poly1305::aead::{Aead, KeyInit};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use tauri::{AppHandle, Manager};
 
-use mwt_model::NoticeRecord;
-use mwt_reports::notify_snapshot::{AlertBase, NotificationSnapshot};
+use kopek_model::NoticeRecord;
+use kopek_reports::notify_snapshot::{AlertBase, NotificationSnapshot};
 
-/// Where the key lived while the app was TradeApp; moved on first use.
-#[cfg(desktop)]
-const LEGACY_KEYRING_SERVICE: &str = crate::legacy::LEGACY_IDENTIFIER;
 #[cfg(desktop)]
 const KEYRING_USER: &str = "notification-snapshot";
 const FILE_NAME: &str = "notify-snapshot.bin";
@@ -84,8 +81,11 @@ fn key() -> Option<[u8; 32]> {
     match entry.get_password() {
         Ok(stored) => unhex(&stored),
         Err(keyring::Error::NoEntry) => {
-            if let Some(stored) = take_legacy_key() {
-                entry.set_password(&stored).ok()?;
+            if let Some(stored) = crate::legacy::adopt_secret(
+                &crate::legacy::Keyring,
+                crate::app_id::get(),
+                KEYRING_USER,
+            ) {
                 return unhex(&stored);
             }
             let fresh: [u8; 32] = rand::random();
@@ -94,19 +94,6 @@ fn key() -> Option<[u8; 32]> {
         }
         Err(_) => None,
     }
-}
-
-/// The key kept under the TradeApp service name, removed once read. It
-/// belongs to the dev channel, like the rest of the TradeApp data.
-#[cfg(desktop)]
-fn take_legacy_key() -> Option<String> {
-    if crate::app_id::get() != crate::app_id::DEV {
-        return None;
-    }
-    let legacy = keyring::Entry::new(LEGACY_KEYRING_SERVICE, KEYRING_USER).ok()?;
-    let stored = legacy.get_password().ok()?;
-    legacy.delete_credential().ok();
-    Some(stored)
 }
 
 /// No OS keyring on mobile: the snapshot stays in memory.
@@ -184,7 +171,7 @@ pub fn save(app: &AppHandle, memory: &mut NotifyMemory) {
     }
     let mut bytes = nonce.to_vec();
     bytes.extend_from_slice(&sealed);
-    let _ = mwt_usecases::vault_io::local::atomic_write(&path, &bytes);
+    let _ = kopek_usecases::vault_io::local::atomic_write(&path, &bytes);
 }
 
 #[cfg(test)]

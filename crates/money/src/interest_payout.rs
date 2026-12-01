@@ -4,9 +4,9 @@
 
 use chrono::{Datelike, Duration, NaiveDate};
 
-use mwt_base::Amount;
-use mwt_base::calendar::{clamp_day, first_of_month, month_key};
-use mwt_model::{DepositTerms, InterestDay, Store, Transaction, VaultDoc};
+use kopek_base::Amount;
+use kopek_base::calendar::{clamp_day, first_of_month, month_key};
+use kopek_model::{DepositTerms, InterestDay, Store, Transaction, VaultDoc};
 
 /// One payout: the day it is booked on, the days it covers (`from..=to`)
 /// and the key that books it once.
@@ -94,7 +94,7 @@ pub fn last_interest(doc: &VaultDoc, store: &Store) -> Option<LastInterest> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::Capitalization;
+    use kopek_model::Capitalization;
 
     fn date(raw: &str) -> NaiveDate {
         NaiveDate::parse_from_str(raw, "%Y-%m-%d").unwrap()

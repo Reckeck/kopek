@@ -9,11 +9,11 @@ pub(crate) mod number;
 #[cfg(test)]
 mod number_props;
 
-pub use mwt_base::calendar::date_label::parse_date_label;
+pub use kopek_base::calendar::date_label::parse_date_label;
 use scraper::Html;
 
-pub(crate) use mwt_model::Extracted;
-use mwt_model::{NumberFormat, SeriesPoint, SourceMethod, SourceOutput, TableRow};
+pub(crate) use kopek_model::Extracted;
+use kopek_model::{NumberFormat, SeriesPoint, SourceMethod, SourceOutput, TableRow};
 
 pub use number::parse_number;
 
@@ -59,7 +59,7 @@ pub fn preview(url: &str, body: &[u8]) -> Result<SourcePreview, String> {
         rows: Vec::new(),
     };
     if body.starts_with(b"PK") || path.ends_with(".xlsx") {
-        let mut rows = file::rows(mwt_model::FileFormat::Xlsx, "", body)?;
+        let mut rows = file::rows(kopek_model::FileFormat::Xlsx, "", body)?;
         rows.truncate(PREVIEW_ROWS);
         return Ok(SourcePreview {
             kind: PreviewKind::Xlsx,
@@ -77,7 +77,7 @@ pub fn preview(url: &str, body: &[u8]) -> Result<SourcePreview, String> {
         });
     }
     if path.ends_with(".csv") {
-        let mut rows = file::rows(mwt_model::FileFormat::Csv, "", body)?;
+        let mut rows = file::rows(kopek_model::FileFormat::Csv, "", body)?;
         rows.truncate(PREVIEW_ROWS);
         return Ok(SourcePreview {
             kind: PreviewKind::Csv,
@@ -321,8 +321,8 @@ mod tests {
     }
 
     use super::*;
-    use mwt_base::Amount;
-    use mwt_model::FileFormat;
+    use kopek_base::Amount;
+    use kopek_model::FileFormat;
     use std::str::FromStr;
 
     fn amount(text: &str) -> Amount {

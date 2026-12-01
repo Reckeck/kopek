@@ -5,8 +5,8 @@
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::{NoticeCategory, NoticeRecord, TaxReserve, notice_at, notice_title};
+use kopek_base::Amount;
+use kopek_model::{NoticeCategory, NoticeRecord, TaxReserve, notice_at, notice_title};
 
 /// What a deadline pays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

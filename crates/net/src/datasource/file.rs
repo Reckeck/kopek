@@ -5,7 +5,7 @@ use std::io::Cursor;
 use calamine::{Data, Reader};
 use chrono::{Duration, NaiveDate};
 
-use mwt_model::FileFormat;
+use kopek_model::FileFormat;
 
 /// The rows of the file; `sheet` picks an XLSX sheet by name (empty: the first).
 pub(crate) fn rows(

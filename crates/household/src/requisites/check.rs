@@ -2,8 +2,8 @@
 //! «Typed contacts», «Validation»). An empty field is never a problem here;
 //! what a client or supplier still lacks is `missing`.
 
-use mwt_base::requisite::{RequisiteField, RequisiteProblem, RequisiteViolation};
-use mwt_model::{CompanyProfile, CompanyRequisites};
+use kopek_base::requisite::{RequisiteField, RequisiteProblem, RequisiteViolation};
+use kopek_model::{CompanyProfile, CompanyRequisites};
 
 use super::checksums::{
     correspondent_account_ok, iban_ok, inn_ok, kz_bin_ok, ogrn_ok, rs_pib_ok, settlement_account_ok,
@@ -302,7 +302,7 @@ pub fn profile_problems(profile: &CompanyProfile) -> Vec<RequisiteViolation> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::BankRequisites;
+    use kopek_model::BankRequisites;
     use pretty_assertions::assert_eq;
 
     fn ru() -> CompanyRequisites {

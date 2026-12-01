@@ -2,14 +2,14 @@
 //! The scenarios that write them, and the goal a scenario makes, live in
 //! `usecases::planning::scenarios`.
 
-use mwt_base::Amount;
-use mwt_base::calc::invest::{self, CapFreq, ContributionStage, Freq, InvestInput};
-use mwt_base::calendar::{self, Calendar};
-use mwt_base::error::{Error, Result};
-use mwt_model::Capitalization;
-use mwt_model::VaultDoc;
-use mwt_model::{CalcScenario, ScenarioSource};
-use mwt_money::books::Books;
+use kopek_base::Amount;
+use kopek_base::calc::invest::{self, CapFreq, ContributionStage, Freq, InvestInput};
+use kopek_base::calendar::{self, Calendar};
+use kopek_base::error::{Error, Result};
+use kopek_model::Capitalization;
+use kopek_model::VaultDoc;
+use kopek_model::{CalcScenario, ScenarioSource};
+use kopek_money::books::Books;
 
 use super::budget::income_basis;
 use super::goals::{resolve_scope, store_values_usd};

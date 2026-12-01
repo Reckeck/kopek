@@ -1,5 +1,5 @@
 //! The transfer test that needs a real vault file (`Session::create`). It moved here
-//! from `mwt-sync` with its assertions unchanged (crate-split D6).
+//! from `kopek-sync` with its assertions unchanged (crate-split D6).
 
 use crate::service::Session;
 use crate::sync::transfer::{Assembler, Offer, TRANSFER_PROTOCOL, TransferMessage, chunks, sha256};

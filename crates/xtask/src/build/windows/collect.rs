@@ -1,4 +1,4 @@
-//! The bundles under stable names, as `multi-wallet-tracker-<v>-...` in the output folder.
+//! The bundles under stable names, as `kopek-<v>-...` in the output folder.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -6,15 +6,15 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 
 pub fn setup_name(version: &str) -> String {
-    format!("multi-wallet-tracker-{version}-x64-setup.exe")
+    format!("kopek-{version}-x64-setup.exe")
 }
 
 pub fn msi_name(version: &str, lang: &str) -> String {
-    format!("multi-wallet-tracker-{version}-x64-{lang}.msi")
+    format!("kopek-{version}-x64-{lang}.msi")
 }
 
 pub fn portable_name(version: &str) -> String {
-    format!("multi-wallet-tracker-{version}-windows-x64-portable.zip")
+    format!("kopek-{version}-windows-x64-portable.zip")
 }
 
 /// `xx-XX` before `.msi` in `<product>_<version>_x64_xx-XX.msi`.

@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use super::registry::Collection;
 use super::stamp::Stamp;
 use super::state::RecordStamps;
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// Whether the side lists the array `head`, even as an empty one: only a
 /// device that does not know the array has neither the head nor an entry.

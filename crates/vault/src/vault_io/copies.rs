@@ -22,8 +22,8 @@ use super::local::{
     create_synced, read_all, read_back, reencrypt_tmp_path, replace_with, still_the_written_file,
 };
 use crate::storage::SnapshotFormat;
-use mwt_base::{Error, Result};
-use mwt_crypto::{self as crypto, SealKey};
+use kopek_base::{Error, Result};
+use kopek_crypto::{self as crypto, SealKey};
 
 /// What made a copy, from its name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -190,7 +190,7 @@ pub(crate) fn reseal_with_faults(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_crypto::kdf_profile::{KDF_MEM_KIB_MIN, KdfParams};
+    use kopek_crypto::kdf_profile::{KDF_MEM_KIB_MIN, KdfParams};
 
     fn cheap_key(password: &str) -> SealKey {
         SealKey::fresh_with(

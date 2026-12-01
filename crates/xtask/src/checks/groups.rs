@@ -245,7 +245,7 @@ mod tests {
         let filter = crate::checks::SLOW_FILTER;
         assert_eq!(
             command_of("test-slow"),
-            format!("cargo test -p mwt-usecases --lib -- {filter}")
+            format!("cargo test -p kopek-usecases --lib -- {filter}")
         );
         assert_eq!(
             command_of("test"),

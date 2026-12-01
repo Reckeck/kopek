@@ -6,7 +6,7 @@ use chrono::{Datelike, NaiveDate};
 
 use crate::model::notify::NoticeRecord;
 use crate::service::Session;
-use mwt_reports::taxes::reserve::tax_notices as notices_of;
+use kopek_reports::taxes::reserve::tax_notices as notices_of;
 
 use super::board::get_tax_board;
 
@@ -41,7 +41,7 @@ mod tests {
     use crate::ipc_contract::UpdateTaxSettingsInput;
     use crate::service::test_support::*;
     use crate::usecases::taxes::settings::update_tax_settings;
-    use mwt_model::TaxRegime;
+    use kopek_model::TaxRegime;
 
     fn day(raw: &str) -> NaiveDate {
         NaiveDate::parse_from_str(raw, "%Y-%m-%d").unwrap()

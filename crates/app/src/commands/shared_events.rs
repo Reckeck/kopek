@@ -4,12 +4,12 @@
 
 use tauri::State;
 
-use mwt_household::shared_events::view::{self as event_views};
-use mwt_household::shared_events::view::{
+use kopek_household::shared_events::view::{self as event_views};
+use kopek_household::shared_events::view::{
     ContactEventBalance, SharedEventSummary, SharedEventView, SharedTxLink,
 };
-use mwt_model::{Contact, DebtTerms};
-use mwt_usecases::ipc_contract::{
+use kopek_model::{Contact, DebtTerms};
+use kopek_usecases::ipc_contract::{
     AddSharedPurchaseInput, ArchiveSharedEventInput, AttachPaymentInput, SetShareOverrideInput,
     SetSharedDueInput, SetSharedItemSplitInput, SettleSharedInput, SharedEventDraft,
     SharedEventFilter, SharedItemInput, SharedItemRef, SharedParticipantInput,
@@ -17,7 +17,7 @@ use mwt_usecases::ipc_contract::{
     SharedShareTextInput, UpdateSharedEventInput, UpdateSharedItemInput,
     UpdateSharedParticipantInput, UpdateSharedPurchaseInput,
 };
-use mwt_usecases::usecases::household::shared_events;
+use kopek_usecases::usecases::household::shared_events;
 
 use crate::commands::AppState;
 use crate::commands::{with_vault, with_vault_mut};

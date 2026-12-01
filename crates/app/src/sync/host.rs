@@ -3,11 +3,11 @@
 
 use std::sync::MutexGuard;
 
-use mwt_base::error::{Error, Result};
-use mwt_model::NoticeRecord;
-use mwt_sync::session::DeviceKey;
-use mwt_usecases::appconfig::AppSettings;
-use mwt_usecases::service::Session;
+use kopek_base::error::{Error, Result};
+use kopek_model::NoticeRecord;
+use kopek_sync::session::DeviceKey;
+use kopek_usecases::appconfig::AppSettings;
+use kopek_usecases::service::Session;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -43,8 +43,8 @@ pub(crate) trait Host: Clone + Send + Sync + 'static {
     /// A method only so a test can play an older or newer build.
     fn versions(&self) -> (u32, u32) {
         (
-            mwt_sync::protocol::PROTOCOL_VERSION,
-            mwt_model::VAULT_FORMAT_VERSION,
+            kopek_sync::protocol::PROTOCOL_VERSION,
+            kopek_model::VAULT_FORMAT_VERSION,
         )
     }
     /// The app version this device announces (informational, a test may change it).

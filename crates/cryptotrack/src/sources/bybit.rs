@@ -22,7 +22,7 @@
 //! A token that is not on the built-in contract list is quarantined out of
 //! every total (spec E2), and an exchange ticker never will be on it, so the
 //! conversion registers every coin it meets with
-//! [`mwt_model::TokenVerdict::Confirmed`]: these coins were
+//! [`kopek_model::TokenVerdict::Confirmed`]: these coins were
 //! already in the user's ledger, and dropping them out of the totals would
 //! lose money the user can see.
 //!
@@ -44,7 +44,7 @@
 //! (spot, linear, inverse), windows backwards from "now" to the start date,
 //! and inside a window, pages. [`Cursor`] names exactly where that walk
 //! stands and is what the device keeps
-//! ([`mwt_model::CryptoCursor`]), so an interruption on page
+//! ([`kopek_model::CryptoCursor`]), so an interruption on page
 //! N is resumed at page N and a page that arrives twice produces the same
 //! ids, not duplicates.
 //!
@@ -67,16 +67,18 @@ use serde::{Deserialize, Serialize};
 use crate::engine::ids;
 use crate::source::{FetchPage, FetchRequest, Source};
 use crate::validate::Validate;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::{ACCOUNT_EARN, ACCOUNT_UNIFIED};
-use mwt_model::{BybitCategory as Category, EarnYield, Execution, InterTransfer, PendingImportExt};
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::{ACCOUNT_EARN, ACCOUNT_UNIFIED};
+use kopek_model::{
+    BybitCategory as Category, EarnYield, Execution, InterTransfer, PendingImportExt,
+};
+use kopek_model::{
     CryptoAsset, CryptoDirection, CryptoFee, CryptoLeg, CryptoTx, CryptoTxKind, TokenId,
     TrackingRef,
 };
-use mwt_model::{ImportKind, PendingImport};
+use kopek_model::{ImportKind, PendingImport};
 
 /// Stable id, as it is written into a cursor record and an account's
 /// `source`.
@@ -126,7 +128,7 @@ pub fn asset_ticker(asset: &CryptoAsset) -> Option<&str> {
 /// Whether a ticker is a dollar stablecoin, so one unit of it is one dollar.
 /// Asks the exchange module's own list rather than keeping a second one.
 pub fn is_usd_coin(symbol: &str) -> bool {
-    mwt_model::is_usd_stablecoin(&format!("asset:{}", symbol.trim().to_ascii_uppercase()))
+    kopek_model::is_usd_stablecoin(&format!("asset:{}", symbol.trim().to_ascii_uppercase()))
 }
 
 /// The account handle of an exchange wallet: what stands where an address
@@ -325,7 +327,7 @@ const MAX_PAGE_LEN: usize = 256;
 
 /// How far the source has read one exchange account: which product, which
 /// seven-day window, and which page inside it. Kept by the device
-/// ([`mwt_model::CryptoCursor`]) and handed back as input, so
+/// ([`kopek_model::CryptoCursor`]) and handed back as input, so
 /// it is checked like any other untrusted text — its page token goes into a
 /// URL.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -622,7 +624,7 @@ mod tests {
     use std::sync::atomic::{AtomicU32, Ordering};
 
     use super::*;
-    use mwt_model::normalize_address;
+    use kopek_model::normalize_address;
 
     const ACCOUNT: &str = "bybit:wallet-1";
 

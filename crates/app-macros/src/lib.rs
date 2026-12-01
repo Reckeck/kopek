@@ -22,7 +22,7 @@
 //! A well-formed command compiles (the hidden prelude stubs `tauri` and `crate::ipc`):
 //!
 //! ```
-//! # use mwt_app_macros::ipc;
+//! # use kopek_app_macros::ipc;
 //! # include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/stub/ipc_stub.rs"));
 //! #[ipc(read)]
 //! fn list(_vault: &Session, id: String) -> Result<String, ipc::IpcError> { Ok(id) }
@@ -32,7 +32,7 @@
 //! A fifth flag is refused:
 //!
 //! ```compile_fail
-//! # use mwt_app_macros::ipc;
+//! # use kopek_app_macros::ipc;
 //! # include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/stub/ipc_stub.rs"));
 //! #[ipc(read, write, sandbox = deny, locked_ok, read)]
 //! fn list(vault: &Session) -> Result<(), ipc::IpcError> { Ok(()) }
@@ -42,7 +42,7 @@
 //! `read` and `write` together are refused:
 //!
 //! ```compile_fail
-//! # use mwt_app_macros::ipc;
+//! # use kopek_app_macros::ipc;
 //! # include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/stub/ipc_stub.rs"));
 //! #[ipc(read, write)]
 //! fn list(vault: &Session) -> Result<(), ipc::IpcError> { Ok(()) }
@@ -52,7 +52,7 @@
 //! So is no mode at all without `locked_ok`:
 //!
 //! ```compile_fail
-//! # use mwt_app_macros::ipc;
+//! # use kopek_app_macros::ipc;
 //! # include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/stub/ipc_stub.rs"));
 //! #[ipc(sandbox = deny)]
 //! fn list(vault: &Session) -> Result<(), ipc::IpcError> { Ok(()) }
@@ -62,7 +62,7 @@
 //! A reference of the wrong kind (`&` with `write`):
 //!
 //! ```compile_fail
-//! # use mwt_app_macros::ipc;
+//! # use kopek_app_macros::ipc;
 //! # include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/stub/ipc_stub.rs"));
 //! #[ipc(write)]
 //! fn change(vault: &Session) -> Result<(), ipc::IpcError> { Ok(()) }
@@ -72,7 +72,7 @@
 //! An unknown flag:
 //!
 //! ```compile_fail
-//! # use mwt_app_macros::ipc;
+//! # use kopek_app_macros::ipc;
 //! # include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/stub/ipc_stub.rs"));
 //! #[ipc(read, fast)]
 //! fn list(vault: &Session) -> Result<(), ipc::IpcError> { Ok(()) }
@@ -82,7 +82,7 @@
 //! An `async` body (commands with an `.await` are not `#[ipc]` commands):
 //!
 //! ```compile_fail
-//! # use mwt_app_macros::ipc;
+//! # use kopek_app_macros::ipc;
 //! # include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/stub/ipc_stub.rs"));
 //! #[ipc(read)]
 //! async fn list(vault: &Session) -> Result<(), ipc::IpcError> { Ok(()) }

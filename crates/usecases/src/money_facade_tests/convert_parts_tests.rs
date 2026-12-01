@@ -6,7 +6,7 @@ use crate::model::transaction::{AccountRef, ConvertSide, ConvertTx, PriceStamp, 
 use crate::service::Session;
 use crate::service::test_support::*;
 use crate::usecases::money::transactions::{add_transaction, transactions, update_transaction};
-use mwt_model::ReceivedPart;
+use kopek_model::ReceivedPart;
 
 fn rub() -> AssetRef {
     AssetRef::fiat("RUB", "RUB")

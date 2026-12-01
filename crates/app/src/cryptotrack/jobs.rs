@@ -33,10 +33,10 @@
 //!   node, their Blockscout instance and its optional key (decision R8, spec
 //!   E17). Nothing assumes a key exists, and the node never sees the key.
 //!
-//! [`crypto_tracking_allowed`]: mwt_usecases::appconfig::AppSettings::crypto_tracking_allowed
+//! [`crypto_tracking_allowed`]: kopek_usecases::appconfig::AppSettings::crypto_tracking_allowed
 
 use crate::ipc::events::{AppEvent, CryptoUpdated};
-use mwt_usecases::ipc_contract::events::CryptoUpdatedPayload;
+use kopek_usecases::ipc_contract::events::CryptoUpdatedPayload;
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::sync::Mutex;
@@ -44,26 +44,26 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use chrono::NaiveDate;
-use mwt_base::error::{Error, Result};
-use mwt_cryptotrack::prices;
-use mwt_cryptotrack::protocols::{PositionReading, ProtocolRequest, ProtocolReview, Registry};
-use mwt_cryptotrack::service::network::NetworkRequest;
-use mwt_cryptotrack::sources::evm::{
+use kopek_base::error::{Error, Result};
+use kopek_cryptotrack::prices;
+use kopek_cryptotrack::protocols::{PositionReading, ProtocolRequest, ProtocolReview, Registry};
+use kopek_cryptotrack::service::network::NetworkRequest;
+use kopek_cryptotrack::sources::evm::{
     BalanceRequest, Cursor, EvmSource, HistoryRequest, RawAsset, SourceBatch, Stream,
 };
-use mwt_cryptotrack::tokens::known;
-use mwt_model::Chain;
-use mwt_model::now_iso;
-use mwt_model::{CryptoAsset, CryptoPricePoint, CryptoTx};
-use mwt_net::PricingService;
-use mwt_sync::stamp::now_ms;
-use mwt_usecases::chain::{RpcClient, RpcConfig};
-use mwt_usecases::ipc_contract::cryptotrack::sync::{
+use kopek_cryptotrack::tokens::known;
+use kopek_model::Chain;
+use kopek_model::now_iso;
+use kopek_model::{CryptoAsset, CryptoPricePoint, CryptoTx};
+use kopek_net::PricingService;
+use kopek_sync::stamp::now_ms;
+use kopek_usecases::chain::{RpcClient, RpcConfig};
+use kopek_usecases::ipc_contract::cryptotrack::sync::{
     CryptoPages, CryptoSyncAccountStatus, CryptoSyncState, CryptoSyncStatus, CryptoSyncTarget,
 };
-use mwt_usecases::service::{RpcChain, Session};
-use mwt_usecases::vault_io::device_secrets::BlockscoutKey;
-use mwt_vault::kernel::events::EventBus;
+use kopek_usecases::service::{RpcChain, Session};
+use kopek_usecases::vault_io::device_secrets::BlockscoutKey;
+use kopek_vault::kernel::events::EventBus;
 use tauri::{AppHandle, Manager};
 
 use crate::commands::{AppState, lock_vault};
@@ -435,7 +435,7 @@ pub async fn run_pass<H: Host, R: Reader>(
     let Ok((vault_id, targets)) = host.with_vault(|vault| {
         Ok((
             vault.doc.id.clone(),
-            mwt_usecases::usecases::cryptotrack::apply::crypto_sync_targets(&vault.doc),
+            kopek_usecases::usecases::cryptotrack::apply::crypto_sync_targets(&vault.doc),
         ))
     }) else {
         report.cancelled = true;
@@ -583,7 +583,7 @@ async fn read_account<H: Host, R: Reader>(
             if vault.doc.id != vault_id {
                 return Err(Error::RequiresUnlock);
             }
-            mwt_usecases::usecases::cryptotrack::apply::crypto_apply_pages(
+            kopek_usecases::usecases::cryptotrack::apply::crypto_apply_pages(
                 vault,
                 &CryptoPages {
                     account_id: &target.account_id,
@@ -649,14 +649,14 @@ async fn read_positions<H: Host, R: Reader>(
         if vault.doc.id != vault_id {
             return Err(Error::RequiresUnlock);
         }
-        let applied = mwt_usecases::usecases::cryptotrack::positions::crypto_apply_positions(
+        let applied = kopek_usecases::usecases::cryptotrack::positions::crypto_apply_positions(
             vault,
             &target.account_id,
             &read.readings,
             &read.events,
             &read.reviewed,
         )?;
-        mwt_usecases::usecases::cryptotrack::apply::crypto_remember_protocols(
+        kopek_usecases::usecases::cryptotrack::apply::crypto_remember_protocols(
             vault,
             &target.account_id,
             &read.memory,
@@ -718,7 +718,7 @@ async fn fill_prices<H: Host, R: Reader>(
             if vault.doc.id != vault_id {
                 return Err(Error::RequiresUnlock);
             }
-            mwt_usecases::usecases::cryptotrack::apply::crypto_apply_prices(vault, &fetched)
+            kopek_usecases::usecases::cryptotrack::apply::crypto_apply_prices(vault, &fetched)
         })?;
         if stored > 0 {
             host.updated(&target.account_id);
@@ -792,7 +792,7 @@ impl EvmReader {
         AppHost(self.app.clone())
             .with_vault(|vault| {
                 Ok(
-                    mwt_cryptotrack::service::network::crypto_network_for_request(
+                    kopek_cryptotrack::service::network::crypto_network_for_request(
                         &vault.books(),
                         chain,
                     ),
@@ -925,7 +925,7 @@ async fn read_protocols(
 /// protocol's other positions kept — a reading of one token id says nothing
 /// about the next.
 async fn read_one_protocol(
-    adapter: &dyn mwt_cryptotrack::protocols::ProtocolAdapter,
+    adapter: &dyn kopek_cryptotrack::protocols::ProtocolAdapter,
     request: ProtocolRequest<'_>,
 ) -> Result<ProtocolsRead> {
     let mut out = ProtocolsRead::default();
@@ -961,7 +961,7 @@ async fn read_one_protocol(
             protocol: adapter.protocol().to_string(),
             chain: request.chain,
             kept,
-            read_at: mwt_model::now_iso(),
+            read_at: kopek_model::now_iso(),
         });
     } else {
         // The scan could not see all of the history: what it found is read
@@ -1063,7 +1063,7 @@ pub fn status(app: &AppHandle) -> Result<CryptoSyncStatus> {
     let host = AppHost(app.clone());
     let ids = host.with_vault(|vault| {
         Ok(
-            mwt_usecases::usecases::cryptotrack::apply::crypto_sync_targets(&vault.doc)
+            kopek_usecases::usecases::cryptotrack::apply::crypto_sync_targets(&vault.doc)
                 .into_iter()
                 .map(|target| target.account_id)
                 .collect::<Vec<_>>(),
@@ -1081,18 +1081,18 @@ pub fn status(app: &AppHandle) -> Result<CryptoSyncStatus> {
 mod tests {
     use std::collections::HashMap;
 
-    use mwt_vault::kernel::events::{LockReason, VaultLocked};
+    use kopek_vault::kernel::events::{LockReason, VaultLocked};
     use std::sync::Arc;
     use std::sync::atomic::AtomicUsize;
 
-    use mwt_base::Amount;
-    use mwt_cryptotrack::protocols::{
+    use kopek_base::Amount;
+    use kopek_cryptotrack::protocols::{
         AdapterFuture, Discovery, FeeReading, PositionKey, PositionKind, PositionStatus,
         ProtocolAdapter, ProtocolReview,
     };
-    use mwt_cryptotrack::sources::evm::{RawEvent, RawKind, Uint256};
-    use mwt_model::Chain;
-    use mwt_model::{CryptoAccount, CryptoAsset, CryptoDirection, CryptoLeg};
+    use kopek_cryptotrack::sources::evm::{RawEvent, RawKind, Uint256};
+    use kopek_model::Chain;
+    use kopek_model::{CryptoAccount, CryptoAsset, CryptoDirection, CryptoLeg};
 
     use super::*;
 
@@ -1776,7 +1776,7 @@ mod tests {
         let host = TestHost::new(vault_with(dir.path(), "a.wallet", &[("acc-a", ME)]), true);
         host.with_vault(|vault| {
             let kept = quote(&[(eth(), NaiveDate::from_ymd_opt(2026, 1, 5).unwrap())])?;
-            mwt_usecases::usecases::cryptotrack::apply::crypto_apply_prices(vault, &kept)
+            kopek_usecases::usecases::cryptotrack::apply::crypto_apply_prices(vault, &kept)
                 .map(|_| ())
         })
         .unwrap();
@@ -2150,7 +2150,7 @@ mod tests {
         run_pass(host, &stub, &Tracker::new(), true).await;
     }
 
-    fn stored_supply(host: &TestHost) -> Option<mwt_model::CryptoPosition> {
+    fn stored_supply(host: &TestHost) -> Option<kopek_model::CryptoPosition> {
         host.with_vault(|vault| Ok(vault.doc.crypto_positions.first().cloned()))
             .unwrap()
     }

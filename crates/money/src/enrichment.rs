@@ -5,13 +5,13 @@
 //! it are in `usecases::money::enrichment`.
 
 use crate::txinfo::TxInfo;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::AssetRef;
-use mwt_model::Chain;
-use mwt_model::VaultDoc;
-use mwt_model::{EnrichmentData, EnrichmentRecord, EnrichmentSource, EnrichmentStatus};
-use mwt_model::{Fee, PriceStamp, Transaction};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::AssetRef;
+use kopek_model::Chain;
+use kopek_model::VaultDoc;
+use kopek_model::{EnrichmentData, EnrichmentRecord, EnrichmentSource, EnrichmentStatus};
+use kopek_model::{Fee, PriceStamp, Transaction};
 
 /// The hash and network to look up for a transaction, if it has a hash.
 pub fn enrichment_request(doc: &VaultDoc, tx_id: &str) -> Option<(String, Option<Chain>)> {

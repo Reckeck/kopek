@@ -2831,6 +2831,342 @@ dependencies = [
 ]
 
 [[package]]
+name = "kopek-app-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "trybuild",
+]
+
+[[package]]
+name = "kopek-base"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "kopek-macros",
+ "proptest",
+ "rust_decimal",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "time",
+ "ts-rs",
+ "zeroize",
+]
+
+[[package]]
+name = "kopek-contract"
+version = "0.1.0"
+dependencies = [
+ "kopek-base",
+ "kopek-crypto",
+ "kopek-cryptotrack",
+ "kopek-household",
+ "kopek-model",
+ "kopek-money",
+ "kopek-net",
+ "kopek-planning",
+ "kopek-reports",
+ "kopek-sync",
+ "kopek-vault",
+ "kopek-workflow",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
+name = "kopek-crypto"
+version = "0.1.0"
+dependencies = [
+ "aes 0.9.4",
+ "argon2",
+ "blake2 0.11.0",
+ "chacha20poly1305 0.11.0",
+ "hmac 0.13.0",
+ "kopek-base",
+ "rand 0.10.4",
+ "serde",
+ "sha2 0.11.1",
+ "tempfile",
+ "ts-rs",
+ "zeroize",
+]
+
+[[package]]
+name = "kopek-cryptotrack"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "kopek-base",
+ "kopek-model",
+ "kopek-money",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "tokio",
+ "ts-rs",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "kopek-household"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "insta",
+ "kopek-base",
+ "kopek-model",
+ "kopek-money",
+ "kopek-testkit",
+ "pdf-writer",
+ "pretty_assertions",
+ "proptest",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "subsetter",
+ "time",
+ "ts-rs",
+ "ttf-parser",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "kopek-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "kopek-model"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "kopek-base",
+ "proptest",
+ "rmp-serde",
+ "rust_decimal",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "time",
+ "ts-rs",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "kopek-money"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "kopek-base",
+ "kopek-model",
+ "kopek-testkit",
+ "proptest",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "time",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
+name = "kopek-net"
+version = "0.1.0"
+dependencies = [
+ "calamine",
+ "chrono",
+ "csv",
+ "ego-tree",
+ "hmac 0.13.0",
+ "kopek-base",
+ "kopek-model",
+ "proptest",
+ "rand 0.10.4",
+ "reqwest 0.12.28",
+ "rust_decimal",
+ "scraper",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "time",
+ "tokio",
+ "ts-rs",
+]
+
+[[package]]
+name = "kopek-planning"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "kopek-base",
+ "kopek-household",
+ "kopek-model",
+ "kopek-money",
+ "kopek-testkit",
+ "proptest",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
+name = "kopek-reports"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "kopek-base",
+ "kopek-household",
+ "kopek-model",
+ "kopek-money",
+ "kopek-planning",
+ "kopek-testkit",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
+name = "kopek-sync"
+version = "0.1.0"
+dependencies = [
+ "blake2 0.11.0",
+ "chrono",
+ "hmac 0.13.0",
+ "kopek-base",
+ "kopek-crypto",
+ "kopek-model",
+ "rand 0.10.4",
+ "rmp-serde",
+ "rust_decimal",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+ "sha2 0.11.1",
+ "snow",
+ "spake2",
+ "tempfile",
+ "time",
+ "ts-rs",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "kopek-testkit"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "kopek-base",
+ "kopek-model",
+ "kopek-vault",
+ "proptest",
+ "rust_decimal",
+ "tempfile",
+ "time",
+]
+
+[[package]]
+name = "kopek-usecases"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "blake2 0.11.0",
+ "chrono",
+ "chrono-tz",
+ "hmac 0.13.0",
+ "insta",
+ "kopek-base",
+ "kopek-contract",
+ "kopek-crypto",
+ "kopek-cryptotrack",
+ "kopek-household",
+ "kopek-model",
+ "kopek-money",
+ "kopek-net",
+ "kopek-planning",
+ "kopek-reports",
+ "kopek-sync",
+ "kopek-testkit",
+ "kopek-usecases",
+ "kopek-vault",
+ "kopek-workflow",
+ "pretty_assertions",
+ "proptest",
+ "rand 0.10.4",
+ "regex",
+ "rmp-serde",
+ "rust_decimal",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
+ "tokio",
+ "ts-rs",
+ "url",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "kopek-vault"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "kopek-base",
+ "kopek-crypto",
+ "kopek-model",
+ "rmp-serde",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "time",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "kopek-workflow"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "insta",
+ "kopek-base",
+ "kopek-model",
+ "pretty_assertions",
+ "regex",
+ "rust_decimal",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
 name = "libappindicator"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3057,342 +3393,6 @@ name = "multiversion_no_op"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
-
-[[package]]
-name = "mwt-app-macros"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
- "trybuild",
-]
-
-[[package]]
-name = "mwt-base"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "chrono-tz",
- "mwt-macros",
- "proptest",
- "rust_decimal",
- "schemars 1.2.3",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "time",
- "ts-rs",
- "zeroize",
-]
-
-[[package]]
-name = "mwt-contract"
-version = "0.1.0"
-dependencies = [
- "mwt-base",
- "mwt-crypto",
- "mwt-cryptotrack",
- "mwt-household",
- "mwt-model",
- "mwt-money",
- "mwt-net",
- "mwt-planning",
- "mwt-reports",
- "mwt-sync",
- "mwt-vault",
- "mwt-workflow",
- "serde",
- "serde_json",
- "ts-rs",
-]
-
-[[package]]
-name = "mwt-crypto"
-version = "0.1.0"
-dependencies = [
- "aes 0.9.4",
- "argon2",
- "blake2 0.11.0",
- "chacha20poly1305 0.11.0",
- "hmac 0.13.0",
- "mwt-base",
- "rand 0.10.4",
- "serde",
- "sha2 0.11.1",
- "tempfile",
- "ts-rs",
- "zeroize",
-]
-
-[[package]]
-name = "mwt-cryptotrack"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "mwt-base",
- "mwt-model",
- "mwt-money",
- "rust_decimal",
- "serde",
- "serde_json",
- "tokio",
- "ts-rs",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "mwt-household"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "chrono",
- "insta",
- "mwt-base",
- "mwt-model",
- "mwt-money",
- "mwt-testkit",
- "pdf-writer",
- "pretty_assertions",
- "proptest",
- "rust_decimal",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "subsetter",
- "time",
- "ts-rs",
- "ttf-parser",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "mwt-macros"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "serde",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "mwt-model"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "chrono-tz",
- "mwt-base",
- "proptest",
- "rmp-serde",
- "rust_decimal",
- "schemars 1.2.3",
- "serde",
- "serde_json",
- "time",
- "ts-rs",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "mwt-money"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "mwt-base",
- "mwt-model",
- "mwt-testkit",
- "proptest",
- "rust_decimal",
- "serde",
- "serde_json",
- "time",
- "ts-rs",
- "uuid",
-]
-
-[[package]]
-name = "mwt-net"
-version = "0.1.0"
-dependencies = [
- "calamine",
- "chrono",
- "csv",
- "ego-tree",
- "hmac 0.13.0",
- "mwt-base",
- "mwt-model",
- "proptest",
- "rand 0.10.4",
- "reqwest 0.12.28",
- "rust_decimal",
- "scraper",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "time",
- "tokio",
- "ts-rs",
-]
-
-[[package]]
-name = "mwt-planning"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "mwt-base",
- "mwt-household",
- "mwt-model",
- "mwt-money",
- "mwt-testkit",
- "proptest",
- "rust_decimal",
- "serde",
- "serde_json",
- "ts-rs",
-]
-
-[[package]]
-name = "mwt-reports"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "mwt-base",
- "mwt-household",
- "mwt-model",
- "mwt-money",
- "mwt-planning",
- "mwt-testkit",
- "rust_decimal",
- "serde",
- "serde_json",
- "ts-rs",
-]
-
-[[package]]
-name = "mwt-sync"
-version = "0.1.0"
-dependencies = [
- "blake2 0.11.0",
- "chrono",
- "hmac 0.13.0",
- "mwt-base",
- "mwt-crypto",
- "mwt-model",
- "rand 0.10.4",
- "rmp-serde",
- "rust_decimal",
- "serde",
- "serde_bytes",
- "serde_json",
- "sha2 0.11.1",
- "snow",
- "spake2",
- "tempfile",
- "time",
- "ts-rs",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "mwt-testkit"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "mwt-base",
- "mwt-model",
- "mwt-vault",
- "proptest",
- "rust_decimal",
- "tempfile",
- "time",
-]
-
-[[package]]
-name = "mwt-usecases"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "blake2 0.11.0",
- "chrono",
- "chrono-tz",
- "hmac 0.13.0",
- "insta",
- "mwt-base",
- "mwt-contract",
- "mwt-crypto",
- "mwt-cryptotrack",
- "mwt-household",
- "mwt-model",
- "mwt-money",
- "mwt-net",
- "mwt-planning",
- "mwt-reports",
- "mwt-sync",
- "mwt-testkit",
- "mwt-usecases",
- "mwt-vault",
- "mwt-workflow",
- "pretty_assertions",
- "proptest",
- "rand 0.10.4",
- "regex",
- "rmp-serde",
- "rust_decimal",
- "serde",
- "serde_bytes",
- "serde_json",
- "sha2 0.11.1",
- "tempfile",
- "thiserror 2.0.21",
- "time",
- "tokio",
- "ts-rs",
- "url",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "mwt-vault"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "mwt-base",
- "mwt-crypto",
- "mwt-model",
- "rmp-serde",
- "rust_decimal",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "tempfile",
- "time",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "mwt-workflow"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "insta",
- "mwt-base",
- "mwt-model",
- "pretty_assertions",
- "regex",
- "rust_decimal",
- "schemars 1.2.3",
- "serde",
- "serde_json",
- "ts-rs",
- "uuid",
-]
 
 [[package]]
 name = "ndk"
@@ -6632,21 +6632,21 @@ dependencies = [
  "if-addrs",
  "insta",
  "keyring",
+ "kopek-app-macros",
+ "kopek-base",
+ "kopek-crypto",
+ "kopek-cryptotrack",
+ "kopek-household",
+ "kopek-model",
+ "kopek-money",
+ "kopek-net",
+ "kopek-planning",
+ "kopek-reports",
+ "kopek-sync",
+ "kopek-usecases",
+ "kopek-vault",
+ "kopek-workflow",
  "mdns-sd",
- "mwt-app-macros",
- "mwt-base",
- "mwt-crypto",
- "mwt-cryptotrack",
- "mwt-household",
- "mwt-model",
- "mwt-money",
- "mwt-net",
- "mwt-planning",
- "mwt-reports",
- "mwt-sync",
- "mwt-usecases",
- "mwt-vault",
- "mwt-workflow",
  "pretty_assertions",
  "proptest",
  "rand 0.10.4",

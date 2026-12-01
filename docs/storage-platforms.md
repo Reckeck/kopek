@@ -51,7 +51,7 @@ sealed under a key derived from the open vault's key and written atomically.
 | | Linux | Windows | macOS | Android | iOS |
 |---|---|---|---|---|---|
 | `VaultStatus.storage` | `files` | `files` | `files` | `app` | `app` |
-| Default directory | `~/.local/share/dev.mwt.desktop/` | `%APPDATA%\dev.mwt.desktop\` | `~/Library/Application Support/dev.mwt.desktop/` | app storage `dev.mwt.app` | app storage |
+| Default directory | `~/.local/share/dev.kopek.desktop/` | `%APPDATA%\dev.kopek.desktop\` | `~/Library/Application Support/dev.kopek.desktop/` | app storage `dev.kopek.app` | app storage |
 | "Open file" | the path from the dialog, the file is opened in place | same | same | `ACTION_GET_CONTENT` → `content://` → a copy into the default directory | `file://` (security-scoped) → a copy |
 | "Create" | the path from the save dialog or typed in; a bare name → the default directory | same | same | name only → `<directory>/<name>.wallet` | same |
 | Recent | `recent_vaults.json` | same | same | `recent_vaults.json` + all `*.wallet` in the directory | same |
@@ -59,8 +59,8 @@ sealed under a key derived from the open vault's key and written atomically.
 | Lock of a live process | `/proc/<pid>` | lock is not checked (taken over) | same | `/proc/<pid>` | lock is not checked |
 | CSV/JSON export | path | path | path | `ACTION_CREATE_DOCUMENT` → write to the URI | URL from the dialog |
 
-The table describes the dev app; a release from `main` has `mwt.desktop` /
-`mwt.app` instead of `dev.mwt.desktop` / `dev.mwt.app` (`docs/ci.md`, "Channels").
+The table describes the dev app; a release from `main` has `io.kopek.desktop` /
+`io.kopek.app` instead of `dev.kopek.desktop` / `dev.kopek.app` (`docs/ci.md`, "Channels").
 
 ## Data flow
 
@@ -70,7 +70,7 @@ UI ─ pick_vault_file ─► platform_fs::pick_vault
                          └ mobile:  URI → read_location → import_into(vaults_dir) → copy path
    ─ unlock_vault(path) ─► resolve_vault_to_open   (a URI from old recents is imported too)
                          ─► links::sync_before_open (reconcile with the copy: push / pull / merge)
-                         ─► Session::open     (`mwt-usecases`: read, lock, migration, .vN.bak)
+                         ─► Session::open     (`kopek-usecases`: read, lock, migration, .vN.bak)
                          ─► links::take_in          (pull/merge of the copy into the open vault, the password comes from the request, is not stored)
                          ─► attach_mirror           (if linked: the copy thread)
    ─ create_vault(path) ─► resolve_new_vault        (bare name → vaults_dir, URI forbidden)
@@ -159,18 +159,20 @@ a process crash or power loss — at most ~3 s of the latest edits.
   wrapper over `platform_fs::links`.
 - `analytics::export_report_csv` and `settings::dev_export_vault` write through
   `platform_fs::save_bytes_dialog`.
-- `app_dirs`/`legacy.rs` (the `dev.tradeapp.*` migration) are unchanged: it is a
-  one-time directory migration on desktop.
+- `app_dirs`/`legacy.rs` carry the one-time directory migration on desktop
+  (`dev.tradeapp.*` and `dev.mwt.*` / `mwt.*` -> the Kopek directories, see `docs/ci.md`,
+  "Upgrading from Multi Wallet Tracker"). Android has none: app-private storage is bound to the
+  application id, so Kopek starts empty and the user opens a vault file saved from the old app.
 - `appconfig`, `notify_store`, `recent_vaults.json`, `vault_links.json` live
   in `app_config_dir()`: these are plain app files on every OS.
 
 ## Verification
 
-- `cargo test -p mwt-vault vault_io::`: paths of all OSes, `file://`,
+- `cargo test -p kopek-vault vault_io::`: paths of all OSes, `file://`,
   `content://`, file name, import without overwriting, all `reconcile` branches.
-- `cargo test -p mwt-usecases a_mirror_gets_exactly_the_saved_file`.
-- `cargo test -p mwt-vault cas_` (compare-and-swap), `cargo test -p mwt-usecases merge_` and
-  `cargo test -p mwt-usecases a_pull_from` (merge and pull keeping the local `doc.sync`).
+- `cargo test -p kopek-usecases a_mirror_gets_exactly_the_saved_file`.
+- `cargo test -p kopek-vault cas_` (compare-and-swap), `cargo test -p kopek-usecases merge_` and
+  `cargo test -p kopek-usecases a_pull_from` (merge and pull keeping the local `doc.sync`).
 - `cargo test -p trade-app platform_fs`.
 - `cargo clippy -p trade-app --lib --target aarch64-linux-android -- -D warnings`
   (needs the NDK) or `ANDROID_TARGETS=aarch64 mise run build:all -- android`.

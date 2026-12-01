@@ -26,7 +26,7 @@ RUN source /opt/ci/apt-packages.sh \
 RUN curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh
 COPY mise.toml /opt/ci/mise.toml
 RUN cd /opt/ci && mise trust mise.toml && mise install node pnpm \
- && rm -rf /opt/mise-cache && touch /etc/mwt-ci-image
+ && rm -rf /opt/mise-cache && touch /etc/kopek-ci-image
 COPY scripts/ci/install-chrome.sh /opt/ci/install-chrome.sh
 RUN source /opt/ci/apt-packages.sh \
  && apt-get update -qq \
@@ -75,4 +75,4 @@ RUN mkdir -p /opt/android-sdk/cmdline-tools \
       "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "ndk;${ANDROID_NDK_VERSION}" \
       ${ANDROID_SDK_EXTRA} >/dev/null
 RUN rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android \
- && touch /etc/mwt-ci-android
+ && touch /etc/kopek-ci-android

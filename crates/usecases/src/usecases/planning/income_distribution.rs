@@ -14,7 +14,7 @@ use crate::usecases::money::rates;
 use crate::usecases::money::transactions::{CreationRules, add_transaction_ruled};
 use crate::usecases::planning::distribution::apply_distribution;
 use crate::usecases::planning::templates::held_quantity;
-use mwt_model::{
+use kopek_model::{
     DistributionPart, DistributionRow, DistributionRule, EffectRef, PartStatus, TopupTx,
     Transaction,
 };
@@ -193,14 +193,14 @@ mod tests {
     use crate::ipc_contract::{AssetIdent, TxCommonInput};
     use crate::usecases::household::envelopes::create_envelope;
     use crate::usecases::money::stores::create_store;
-    use mwt_model::StoreKind;
-    use mwt_model::{DistKind, DistTarget, KindDetails};
-    use mwt_planning::envelopes::EnvelopeDraft;
+    use kopek_model::StoreKind;
+    use kopek_model::{DistKind, DistTarget, KindDetails};
+    use kopek_planning::envelopes::EnvelopeDraft;
 
     fn rub() -> AssetIdent {
         AssetIdent {
             symbol: "RUB".into(),
-            chain: Some(mwt_model::Chain::Fiat),
+            chain: Some(kopek_model::Chain::Fiat),
             ..AssetIdent::default()
         }
     }

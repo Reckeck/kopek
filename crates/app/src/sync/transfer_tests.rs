@@ -2,10 +2,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use mwt_base::error::{Error, PeerSyncFailure, Result};
-use mwt_sync::session::DeviceKey;
-use mwt_sync::transfer::{Offer, TRANSFER_PROTOCOL, sha256};
-use mwt_usecases::service::Session;
+use kopek_base::error::{Error, PeerSyncFailure, Result};
+use kopek_sync::session::DeviceKey;
+use kopek_sync::transfer::{Offer, TRANSFER_PROTOCOL, sha256};
+use kopek_usecases::service::Session;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
 
@@ -174,7 +174,7 @@ async fn a_device_with_another_key_gets_nothing() {
 #[tokio::test(start_paused = true)]
 async fn a_silent_peer_after_the_offer_ends_the_send_with_channel() {
     use super::link::{read_frame, write_frame};
-    use mwt_sync::session::Handshake;
+    use kopek_sync::session::Handshake;
 
     let (_dir, bytes) = vault_file();
     let peer_key = DeviceKey::generate().unwrap();

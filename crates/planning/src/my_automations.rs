@@ -7,14 +7,14 @@
 
 use chrono::Duration;
 
-use mwt_base::Amount;
-use mwt_base::calendar;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::unix_secs;
-use mwt_model::AssetRef;
-use mwt_model::Transaction;
-use mwt_model::VaultDoc;
-use mwt_model::{AlertCondition, Automation, PriceAlert, Reminder};
+use kopek_base::Amount;
+use kopek_base::calendar;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::unix_secs;
+use kopek_model::AssetRef;
+use kopek_model::Transaction;
+use kopek_model::VaultDoc;
+use kopek_model::{AlertCondition, Automation, PriceAlert, Reminder};
 
 /// How far ahead "Next time" looks: a yearly schedule still has a date.
 const LOOKAHEAD_DAYS: i64 = 400;
@@ -140,7 +140,7 @@ pub fn repeat_item(automation: &Automation, next: Option<(i64, Transaction)>) ->
             next_at: Some(calendar::iso(moment)),
             ..item.with_operation(&tx)
         },
-        None => item.with_operation(&mwt_model::draft_to_transaction(
+        None => item.with_operation(&kopek_model::draft_to_transaction(
             &automation.template,
             "",
             "",

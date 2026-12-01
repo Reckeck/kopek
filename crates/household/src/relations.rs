@@ -13,19 +13,19 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::StoreScope;
-use mwt_model::VaultDoc;
-use mwt_model::Workflow;
-use mwt_model::{Budget, BudgetTarget, CalcScenario, PriceAlert};
-use mwt_model::{Transaction, TxOrigin, made_by};
-use mwt_money::search::main_amount;
-use mwt_money::tree::{find_store, resolve_scope};
+use kopek_base::Amount;
+use kopek_model::StoreScope;
+use kopek_model::VaultDoc;
+use kopek_model::Workflow;
+use kopek_model::{Budget, BudgetTarget, CalcScenario, PriceAlert};
+use kopek_model::{Transaction, TxOrigin, made_by};
+use kopek_money::search::main_amount;
+use kopek_money::tree::{find_store, resolve_scope};
 
 /// Most items one group lists; `RelationGroup::total` counts all of them.
 pub const RELATION_ITEMS_CAP: usize = 20;
 
-pub use mwt_model::{EntityKind, EntityRef};
+pub use kopek_model::{EntityKind, EntityRef};
 
 /// A wallet's value with its subtree and the currency, as the card shows it;
 /// `None` when the portfolio cannot tell. Asked for by wallet id.
@@ -267,7 +267,7 @@ pub fn entity_card_head(doc: &VaultDoc, target: &EntityRef, store_worth: StoreWo
             .map(|asset| card.title = asset.symbol.clone()),
         EntityKind::Scenario => find_calc_scenario(doc, id).map(|scenario| {
             card.title = scenario.name.clone();
-            card.value = mwt_base::calc::invest::simulate(&scenario.input)
+            card.value = kopek_base::calc::invest::simulate(&scenario.input)
                 .ok()
                 .map(|result| result.final_nominal);
             card.currency = Some(scenario.input.currency.clone());
@@ -563,7 +563,7 @@ fn category_relations(doc: &VaultDoc, key: &str) -> Vec<Option<RelationGroup>> {
         })
         .collect();
     // A parent's card lists its subcategories' operations too.
-    let tree = mwt_model::CategoryTree::new(&doc.categories);
+    let tree = kopek_model::CategoryTree::new(&doc.categories);
     let txs = newest_first(
         doc.transactions
             .iter()
@@ -799,8 +799,8 @@ fn alert_item(alert: &PriceAlert) -> RelationItem {
 
 #[cfg(test)]
 mod tests {
-    use mwt_model::TxOrigin;
-    use mwt_testkit::builders::topup;
+    use kopek_model::TxOrigin;
+    use kopek_testkit::builders::topup;
 
     use super::*;
 

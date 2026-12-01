@@ -6,9 +6,9 @@
 use crate::books::Books;
 use crate::rates::fx_at;
 use crate::search::main_amount;
-use mwt_model::StoreKind;
-use mwt_model::VaultDoc;
-use mwt_model::{AccountRef, ConvertTx, Transaction, TxOrigin};
+use kopek_model::StoreKind;
+use kopek_model::VaultDoc;
+use kopek_model::{AccountRef, ConvertTx, Transaction, TxOrigin};
 
 /// Fill what the user does not type: the purchase price of property
 /// (its unit price is in the base currency at the time of buying).
@@ -127,7 +127,7 @@ pub fn patched(stored: &Transaction, id: &str, patch: TransactionPatch) -> Trans
     meta.flow_id = flow_id.unwrap_or_else(|| stored.meta().flow_id.clone());
     meta.tax = match meta.tax.take() {
         None => stored.meta().tax.clone(),
-        Some(tax) if tax == mwt_model::TxTax::default() => None,
+        Some(tax) if tax == kopek_model::TxTax::default() => None,
         Some(tax) => Some(tax),
     };
     tx

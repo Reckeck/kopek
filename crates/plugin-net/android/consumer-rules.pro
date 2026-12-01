@@ -1,2 +1,2 @@
 # The plugin class is looked up by name from Rust (register_android_plugin).
--keep class dev.mwt.net.NetPlugin { *; }
+-keep class io.kopek.net.NetPlugin { *; }

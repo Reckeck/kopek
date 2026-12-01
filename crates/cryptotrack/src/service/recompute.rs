@@ -50,14 +50,14 @@ use crate::service::tokens::counts_asset;
 use crate::sources::evm::{RawAsset, SourceBatch};
 use crate::tokens;
 use crate::validate::Validate;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::VaultDoc;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::VaultDoc;
+use kopek_model::{
     CryptoAsset, CryptoDirection, CryptoSnapshot, CryptoTx, TokenId, normalize_address,
 };
-use mwt_money::books::Books;
+use kopek_money::books::Books;
 
 /// What to do with one batch of a source.
 #[derive(Debug, Clone, Copy)]
@@ -662,7 +662,7 @@ fn flow_paid_usd(books: &Books<'_>, flow_id: &str, when: &str) -> Option<Amount>
             };
             let unit = leg
                 .price_usd
-                .or_else(|| mwt_money::rates::price_at(books, &leg.asset.key(), at))?;
+                .or_else(|| kopek_money::rates::price_at(books, &leg.asset.key(), at))?;
             paid = engine::math::add(paid, engine::math::mul(leg.amount.abs(), unit)?)?;
             seen = true;
         }
@@ -678,7 +678,7 @@ fn sort_events(events: &mut [CryptoTx]) {
 /// What the node said, as the engine wants it. A quantity that does not fit
 /// an exact amount is left out rather than rounded: the asset then keeps the
 /// holding the operations give it.
-fn network_balances(chain: mwt_model::Chain, batch: &SourceBatch) -> Vec<(CryptoAsset, Amount)> {
+fn network_balances(chain: kopek_model::Chain, batch: &SourceBatch) -> Vec<(CryptoAsset, Amount)> {
     batch
         .balances
         .iter()

@@ -2,8 +2,10 @@
 //! languages, currency, «М.П.» and signature line, and the blocks of its templates. Shipped with the app (v36-q8),
 //! every version kept; the wording is illustrative and says so («проверено на 1 ноября 2026, проверьте у юриста»).
 
-use mwt_base::requisite::RequisiteField;
-use mwt_model::{BlockCondition, BlockKind, Document, DocumentKind, PartySnapshot, TemplateBlock};
+use kopek_base::requisite::RequisiteField;
+use kopek_model::{
+    BlockCondition, BlockKind, Document, DocumentKind, PartySnapshot, TemplateBlock,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::requisites::missing::value_of;
@@ -292,8 +294,8 @@ pub fn check_document(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_base::Amount;
-    use mwt_model::{CompanyRequisites, DocumentLine};
+    use kopek_base::Amount;
+    use kopek_model::{CompanyRequisites, DocumentLine};
 
     fn party(tax_id: &str) -> PartySnapshot {
         PartySnapshot {

@@ -43,8 +43,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mwt_base::Amount;
-use mwt_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTxKind};
+use kopek_base::Amount;
+use kopek_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTxKind};
 
 use super::math;
 use super::overrides::EventView;

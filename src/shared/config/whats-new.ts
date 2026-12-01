@@ -79,10 +79,12 @@ import { WHATS_NEW_QUICK_BUSINESS } from './whats-new.quick-business.ts'
 import { WHATS_NEW_TAX_BOARD } from './whats-new.tax-board.ts'
 import { WHATS_NEW_IN_TRANSIT } from './whats-new.in-transit.ts'
 import { WHATS_NEW_OP_PERIOD } from './whats-new.op-period.ts'
+import { WHATS_NEW_KOPEK } from './whats-new.kopek.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_KOPEK,
   ...WHATS_NEW_TAX_SETTINGS,
   ...WHATS_NEW_BUSINESS_ACCOUNT,
   ...WHATS_NEW_QUICK_BUSINESS,

@@ -4,8 +4,8 @@ use proptest::prelude::*;
 
 use super::number::parse_number;
 use crate::props::amount;
-use mwt_base::Amount;
-use mwt_model::NumberFormat;
+use kopek_base::Amount;
+use kopek_model::NumberFormat;
 
 fn format() -> impl Strategy<Value = NumberFormat> {
     (

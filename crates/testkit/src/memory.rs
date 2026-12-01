@@ -4,8 +4,8 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-use mwt_base::Result;
-use mwt_vault::kernel::persistence::{Flushed, Persistence, SealedWrite};
+use kopek_base::Result;
+use kopek_vault::kernel::persistence::{Flushed, Persistence, SealedWrite};
 
 /// A store that keeps every snapshot it is given and writes no file. Like the
 /// file store it drops a job older than the newest written.

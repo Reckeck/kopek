@@ -4,7 +4,7 @@
 
 use serde::Serialize;
 
-use mwt_vault::kernel::events::LockReason;
+use kopek_vault::kernel::events::LockReason;
 
 /// Payload of `bybit-import-pending`: how many records the poll recorded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

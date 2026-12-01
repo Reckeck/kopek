@@ -4,13 +4,13 @@ use tauri::{AppHandle, State};
 
 use crate::tax_files;
 
-use mwt_model::{Store, TaxExport, TaxExportKind};
-use mwt_reports::taxes::export::TaxExportData;
-use mwt_usecases::ipc_contract::{
+use kopek_model::{Store, TaxExport, TaxExportKind};
+use kopek_reports::taxes::export::TaxExportData;
+use kopek_usecases::ipc_contract::{
     PersonalTaxView, TaxBoardView, TaxExportView, TaxFileFormat, TaxSettingsView,
     UpdateTaxSettingsInput,
 };
-use mwt_usecases::usecases::taxes::{board, business, export, personal, settings};
+use kopek_usecases::usecases::taxes::{board, business, export, personal, settings};
 
 use crate::commands::AppState;
 use crate::commands::{with_vault, with_vault_mut};
@@ -132,7 +132,7 @@ pub async fn save_tax_file(
         Ok((data, documents))
     })?;
     let base = format!("{}-{year}", kind_name(kind));
-    let csv = || mwt_reports::taxes::files::export_csv(&data, ru).into_bytes();
+    let csv = || kopek_reports::taxes::files::export_csv(&data, ru).into_bytes();
     let (name, filter, extension, bytes) = match format {
         TaxFileFormat::Csv => (format!("{base}.csv"), "CSV", "csv", csv()),
         TaxFileFormat::Xlsx => (
@@ -179,8 +179,8 @@ pub async fn save_tax_bank_statement(
 ) -> Result<Option<String>, IpcError> {
     let text = with_vault::<_, IpcError>(&state, |vault| {
         let statement = export::bank_statement(vault, year, today())
-            .ok_or_else(|| mwt_base::Error::InvalidInput(format!("year {year}")))?;
-        Ok(mwt_reports::taxes::files::client_bank_exchange(
+            .ok_or_else(|| kopek_base::Error::InvalidInput(format!("year {year}")))?;
+        Ok(kopek_reports::taxes::files::client_bank_exchange(
             &statement,
             chrono::Local::now().naive_local(),
         ))

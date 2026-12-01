@@ -1,4 +1,4 @@
-//! The IPC contract: the crate `mwt-contract` plus the types that name `appconfig`, which owns file IO and
+//! The IPC contract: the crate `kopek-contract` plus the types that name `appconfig`, which owns file IO and
 //! stays in the facade (it imports `AutolockSettings` from the contract, so the contract cannot name it).
 //! Every old path `ipc_contract::<item>` still resolves.
 
@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 pub use crate::appconfig::{
     AppSettings, Locale, SupportedCurrencies, Theme, UpdateAppSettingsInput,
 };
-pub use mwt_contract::*;
+pub use kopek_contract::*;
 
 /// Catalog of currencies the base/favourite pickers may offer.
 #[derive(Debug, Clone, Serialize, Deserialize)]

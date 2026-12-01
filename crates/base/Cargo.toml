@@ -1,21 +1,21 @@
 [package]
-name = "mwt-base"
+name = "kopek-base"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker base: Amount, errors, limits, time and calendar, calculators, secrets, route names (no workspace dependencies)"
+description = "Kopek base: Amount, errors, limits, time and calendar, calculators, secrets, route names (no workspace dependencies)"
 
 [lints]
 workspace = true
 
 [features]
-# `ts-rs` / `schemars` derives of the DTO types; off by default, `mwt-usecases` turns them on.
+# `ts-rs` / `schemars` derives of the DTO types; off by default, `kopek-usecases` turns them on.
 ts = ["dep:ts-rs"]
 schema = ["dep:schemars"]
 
 [dependencies]
-mwt-macros = { path = "../macros" }
+kopek-macros = { path = "../macros" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

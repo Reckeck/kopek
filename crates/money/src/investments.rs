@@ -3,9 +3,9 @@
 //! sub-account is one row with its margin. Fiat and dollar stablecoins are
 //! cash waiting, not an investment, and stay out.
 
-use mwt_base::Amount;
-use mwt_model::is_usd_stablecoin;
-use mwt_model::{AssetRef, Store, StoreKind, SubType};
+use kopek_base::Amount;
+use kopek_model::is_usd_stablecoin;
+use kopek_model::{AssetRef, Store, StoreKind, SubType};
 
 use crate::books::Books;
 use crate::portfolio::{StorePosition, store_positions};

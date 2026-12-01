@@ -3,12 +3,12 @@
 
 use crate::ipc::events::{AppEvent, RatesUpdated};
 use chrono::{Datelike, Months, NaiveDate};
-use mwt_model::{InflationMode, InflationSource};
-use mwt_money::inflation as inflation_reads;
-use mwt_money::inflation::{FetchedRates, InflationCurrency};
-use mwt_net::PricingService;
-use mwt_usecases::usecases::money::inflation;
-use mwt_usecases::usecases::planning::notifications;
+use kopek_model::{InflationMode, InflationSource};
+use kopek_money::inflation as inflation_reads;
+use kopek_money::inflation::{FetchedRates, InflationCurrency};
+use kopek_net::PricingService;
+use kopek_usecases::usecases::money::inflation;
+use kopek_usecases::usecases::planning::notifications;
 use tauri::{AppHandle, Manager, State};
 
 use crate::commands::{AppState, require_vault};
@@ -47,7 +47,7 @@ pub async fn refresh_rates_now(app: &AppHandle) -> Result<Vec<InflationCurrency>
     let today = chrono::Utc::now().date_naive();
     let fetched = fetch_rates(&state.pricing, today).await;
     if fetched.key_rates.is_none() && fetched.inflation.is_empty() {
-        return Err(IpcError::from(mwt_base::Error::Network(
+        return Err(IpcError::from(kopek_base::Error::Network(
             "no rate source answered".into(),
         )));
     }

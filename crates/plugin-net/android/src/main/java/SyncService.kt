@@ -1,4 +1,4 @@
-package dev.mwt.net
+package io.kopek.net
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -107,7 +107,7 @@ class SyncService : Service() {
   private fun holdWifi() {
     if (wifiLock != null) return
     val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-    wifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "mwt-sync").apply {
+    wifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "kopek-sync").apply {
       setReferenceCounted(false)
       acquire()
     }
@@ -116,7 +116,7 @@ class SyncService : Service() {
   /** A partial wake lock while a link is live; asking again is harmless. */
   private fun holdCpu() {
     val lock = wakeLock ?: (getSystemService(Context.POWER_SERVICE) as PowerManager)
-      .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mwt:sync")
+      .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kopek:sync")
       .apply { setReferenceCounted(false) }
       .also { wakeLock = it }
     if (!lock.isHeld) lock.acquire()
@@ -180,11 +180,11 @@ class SyncService : Service() {
   )
 
   companion object {
-    private const val CHANNEL = "mwt-sync"
+    private const val CHANNEL = "kopek-sync"
     private const val NOTIFICATION_ID = 7317
-    private const val ACTION_LOCK = "dev.mwt.net.LOCK"
-    private const val ACTION_STOP = "dev.mwt.net.STOP"
-    private const val ACTION_QUIT = "dev.mwt.net.QUIT"
+    private const val ACTION_LOCK = "io.kopek.net.LOCK"
+    private const val ACTION_STOP = "io.kopek.net.STOP"
+    private const val ACTION_QUIT = "io.kopek.net.QUIT"
 
     @Volatile var texts = Texts()
 

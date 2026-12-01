@@ -1,25 +1,25 @@
 [package]
-name = "mwt-reports"
+name = "kopek-reports"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker reports: overview, dashboard, insights, health, comparison, where-went and notification snapshot (depends on mwt-planning, mwt-household, mwt-money, mwt-model and mwt-base only)"
+description = "Kopek reports: overview, dashboard, insights, health, comparison, where-went and notification snapshot (depends on kopek-planning, kopek-household, kopek-money, kopek-model and kopek-base only)"
 
 [lints]
 workspace = true
 
 [features]
-# `ts-rs` derives of the report types (`schema` only forwards; no report type derives `JsonSchema`); off by default, `mwt-usecases` turns them on.
-ts = ["dep:ts-rs", "mwt-model/ts", "mwt-base/ts", "mwt-money/ts", "mwt-household/ts", "mwt-planning/ts"]
-schema = ["mwt-model/schema", "mwt-money/schema", "mwt-base/schema", "mwt-planning/schema"]
+# `ts-rs` derives of the report types (`schema` only forwards; no report type derives `JsonSchema`); off by default, `kopek-usecases` turns them on.
+ts = ["dep:ts-rs", "kopek-model/ts", "kopek-base/ts", "kopek-money/ts", "kopek-household/ts", "kopek-planning/ts"]
+schema = ["kopek-model/schema", "kopek-money/schema", "kopek-base/schema", "kopek-planning/schema"]
 
 [dependencies]
-mwt-base = { path = "../base" }
-mwt-model = { path = "../model" }
-mwt-money = { path = "../money" }
-mwt-household = { path = "../household" }
-mwt-planning = { path = "../planning" }
+kopek-base = { path = "../base" }
+kopek-model = { path = "../model" }
+kopek-money = { path = "../money" }
+kopek-household = { path = "../household" }
+kopek-planning = { path = "../planning" }
 serde.workspace = true
 serde_json.workspace = true
 rust_decimal.workspace = true
@@ -27,4 +27,4 @@ chrono.workspace = true
 ts-rs = { workspace = true, optional = true }
 
 [dev-dependencies]
-mwt-testkit = { path = "../testkit" }
+kopek-testkit = { path = "../testkit" }

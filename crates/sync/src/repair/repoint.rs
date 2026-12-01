@@ -8,8 +8,8 @@
 //! fields listed on [`repoint_tx`] are touched, one by one: no
 //! whole-document string replace, an id of another kind could be equal.
 
-use mwt_model::EntityKind;
-use mwt_model::VaultDoc;
+use kopek_model::EntityKind;
+use kopek_model::VaultDoc;
 
 /// Move every reference to the operation `old` onto the operation `new`.
 /// Returns whether anything changed. The references are:

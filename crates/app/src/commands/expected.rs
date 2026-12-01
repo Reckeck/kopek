@@ -2,13 +2,13 @@
 
 use tauri::State;
 
-use mwt_model::{ExpectedItem, ExpectedState};
-use mwt_usecases::ipc_contract::{
+use kopek_model::{ExpectedItem, ExpectedState};
+use kopek_usecases::ipc_contract::{
     CloseDepositInput, DepositClosePreview, DepositReturnPreview, ExpectedInput, ExpectedView,
     InTransitSummary, MatchExpectedInput, PlanDistributionPartInput, ReturnToDepositInput,
     SettleExpectedInput, SettledExpected, UpdateExpectedInput,
 };
-use mwt_usecases::usecases::planning::{
+use kopek_usecases::usecases::planning::{
     deposit_close, deposit_return, distribution_plan, expected,
 };
 

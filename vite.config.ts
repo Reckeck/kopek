@@ -7,11 +7,11 @@ import { defineConfig } from 'vite'
 // Tauri expects a fixed dev port.
 const host = process.env.TAURI_DEV_HOST
 /**
- * The browser gates (e2e, check-layout, check-links) start Vite with `MWT_BROWSER_GATE=1`: no file watching and no
+ * The browser gates (e2e, check-layout, check-links) start Vite with `KOPEK_BROWSER_GATE=1`: no file watching and no
  * hot updates, as in CI. A file edited while a local run goes on must not reload modules under the open page: the
  * mock's state would start over in the middle of a test.
  */
-const gate = process.env.MWT_BROWSER_GATE === '1'
+const gate = process.env.KOPEK_BROWSER_GATE === '1'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],

@@ -2,7 +2,7 @@
 //! amount or the rent, each from a month on. A bill for a month uses the
 //! entry in force then, so a change «from March» never reprices February.
 
-use mwt_model::{UtilityItem, UtilityKind, UtilityRate};
+use kopek_model::{UtilityItem, UtilityKind, UtilityRate};
 
 /// The price part of a kind, as one history entry from `from`.
 fn rate_of(kind: &UtilityKind, from: &str) -> UtilityRate {

@@ -2,7 +2,7 @@ import { txMeta } from '@/shared/lib/transactions'
 
 import { txIsImported } from './tx-imported'
 
-/** How the core tags the interest it books on a deposit (`mwt_money::interest`): `interest:<store id>`. */
+/** How the core tags the interest it books on a deposit (`kopek_money::interest`): `interest:<store id>`. */
 const INTEREST_PREFIX = 'interest:'
 
 /**

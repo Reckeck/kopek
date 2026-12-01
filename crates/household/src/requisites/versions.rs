@@ -3,9 +3,9 @@
 //! never rewritten, and any date can be asked what was in effect.
 
 use chrono::NaiveDate;
-use mwt_base::error::{Error, Result};
-use mwt_base::requisite::{RequisiteField, RequisiteProblem, RequisiteViolation};
-use mwt_model::{CompanyProfile, CompanyRequisites, RequisitesVersion};
+use kopek_base::error::{Error, Result};
+use kopek_base::requisite::{RequisiteField, RequisiteProblem, RequisiteViolation};
+use kopek_model::{CompanyProfile, CompanyRequisites, RequisitesVersion};
 use serde::{Deserialize, Serialize};
 
 /// The requisites in effect on one day.

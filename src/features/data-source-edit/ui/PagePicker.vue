@@ -21,15 +21,15 @@ const frameDoc = shallowRef<Document | null>(null)
 let hovered: Element | null = null
 
 const MARK_STYLE =
-  '[data-mwt-hover]{outline:2px solid Highlight!important;cursor:pointer}' +
-  '[data-mwt-picked]{outline:3px dashed Highlight!important;outline-offset:2px}' +
+  '[data-kopek-hover]{outline:2px solid Highlight!important;cursor:pointer}' +
+  '[data-kopek-picked]{outline:3px dashed Highlight!important;outline-offset:2px}' +
   'a{pointer-events:none}'
 
 function mark(doc: Document, selector: string) {
-  for (const old of doc.querySelectorAll('[data-mwt-picked]')) old.removeAttribute('data-mwt-picked')
+  for (const old of doc.querySelectorAll('[data-kopek-picked]')) old.removeAttribute('data-kopek-picked')
   if (!selector) return
   try {
-    doc.querySelector(selector)?.setAttribute('data-mwt-picked', '')
+    doc.querySelector(selector)?.setAttribute('data-kopek-picked', '')
   } catch {
     // A selector typed by hand may be invalid while it is being edited.
   }
@@ -48,9 +48,9 @@ function attach() {
 }
 
 useEventListener(frameDoc, 'mouseover', (event: MouseEvent) => {
-  hovered?.removeAttribute('data-mwt-hover')
+  hovered?.removeAttribute('data-kopek-hover')
   hovered = event.target as Element | null
-  hovered?.setAttribute('data-mwt-hover', '')
+  hovered?.setAttribute('data-kopek-hover', '')
 })
 
 useEventListener(frameDoc, 'click', (event: MouseEvent) => {

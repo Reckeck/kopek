@@ -6,14 +6,14 @@
 //! year of a property counts its bills, and the utilities read them through
 //! the same function, so the two modules call each other through no vault.
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::UtilityItem;
-use mwt_model::{PaymentTx, Transaction};
-use mwt_model::{Store, StoreKind};
-use mwt_model::{TxProperty, VaultDoc};
-use mwt_money::books::Books;
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::UtilityItem;
+use kopek_model::{PaymentTx, Transaction};
+use kopek_model::{Store, StoreKind};
+use kopek_model::{TxProperty, VaultDoc};
+use kopek_money::books::Books;
 
 /// The summary's look back: a year.
 const YEAR_SECS: i64 = 365 * 86_400;

@@ -26,9 +26,9 @@ use serde_json::Value;
 
 use super::repair_report::RepairReport;
 use crate::{BatchEntry, Stamp};
-use mwt_model::VaultDoc;
-use mwt_model::{Binding, Custody, ExchangeProfile, Store, StoreKind};
-use mwt_model::{MAX_NOTICE_LOG, NoticeRecord};
+use kopek_model::VaultDoc;
+use kopek_model::{Binding, Custody, ExchangeProfile, Store, StoreKind};
+use kopek_model::{MAX_NOTICE_LOG, NoticeRecord};
 
 /// The keys whose record differs between two views of the document.
 pub fn changed_keys(

@@ -4,15 +4,15 @@
 
 use std::collections::BTreeMap;
 
-use mwt_base::Amount;
-use mwt_base::time::secs_or_now;
-use mwt_model::{AccountRef, DebtEffect, Transaction};
+use kopek_base::Amount;
+use kopek_base::time::secs_or_now;
+use kopek_model::{AccountRef, DebtEffect, Transaction};
 
-use mwt_model::VaultDoc;
-use mwt_money::books::Books;
-use mwt_money::rates::RateBook;
-use mwt_money::tree::find_store;
-use mwt_money::worth::FlowClass;
+use kopek_model::VaultDoc;
+use kopek_money::books::Books;
+use kopek_money::rates::RateBook;
+use kopek_money::tree::find_store;
+use kopek_money::worth::FlowClass;
 
 use super::overview::{Ctx, ReportMeta, loss_report, report_flows};
 
@@ -125,7 +125,7 @@ impl WhereRow {
 
 pub(crate) fn where_report(books: &Books, ctx: &Ctx) -> WhereReport {
     let (from, to) = (ctx.start(), ctx.end());
-    let tree = mwt_model::CategoryTree::new(&books.doc().categories);
+    let tree = kopek_model::CategoryTree::new(&books.doc().categories);
     let mut income = Amount::ZERO;
     let mut categories: BTreeMap<String, Amount> = BTreeMap::new();
     let mut spending = WhereRow::new(WhereKind::Spending);

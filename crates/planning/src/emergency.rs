@@ -1,14 +1,14 @@
 //! The emergency fund (plan C1): savings accounts set aside for bad times,
 //! measured in months of mandatory spending `E_mand`.
 
-use mwt_base::calendar::{self, Calendar};
-use mwt_base::time::secs_or_now;
-use mwt_base::{Amount, Error, Result};
-use mwt_model::EmergencyFund;
-use mwt_model::VaultDoc;
-use mwt_model::{Purpose, Store};
-use mwt_money::books::Books;
-use mwt_money::interest::INTEREST_CATEGORY;
+use kopek_base::calendar::{self, Calendar};
+use kopek_base::time::secs_or_now;
+use kopek_base::{Amount, Error, Result};
+use kopek_model::EmergencyFund;
+use kopek_model::VaultDoc;
+use kopek_model::{Purpose, Store};
+use kopek_money::books::Books;
+use kopek_money::interest::INTEREST_CATEGORY;
 
 use super::budget::{MonthAvg, budget_currency, income_basis};
 use super::goals::{resolve_scope, store_values_usd};
@@ -167,8 +167,8 @@ pub fn fund_status(
                 .deposit
                 .as_ref()
                 .and_then(|terms| terms.rate_on(&today_raw));
-            let own_currency = mwt_money::interest::deposit_asset(books, store).symbol.to_lowercase();
-            let inflation = mwt_money::inflation::inflation_on(books.doc(), &own_currency, &month);
+            let own_currency = kopek_money::interest::deposit_asset(books, store).symbol.to_lowercase();
+            let inflation = kopek_money::inflation::inflation_on(books.doc(), &own_currency, &month);
             EmergencyStore {
                 store_id: store.id.clone(),
                 value: to_budget(values.get(&store.id).copied().unwrap_or_default()),

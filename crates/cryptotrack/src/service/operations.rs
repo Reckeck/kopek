@@ -25,12 +25,12 @@ use chrono::{DateTime, NaiveDate};
 use crate::chains::evm_chain;
 use crate::engine::{ids, math, overrides};
 use crate::prices;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::VaultDoc;
-use mwt_model::{ContactAccount, DetailKind};
-use mwt_model::{CryptoAsset, CryptoDirection, CryptoOverride, CryptoTx, normalize_address};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::VaultDoc;
+use kopek_model::{ContactAccount, DetailKind};
+use kopek_model::{CryptoAsset, CryptoDirection, CryptoOverride, CryptoTx, normalize_address};
 
 /// The coin a network pays gas in.
 pub fn native_symbol(chain: Chain) -> &'static str {

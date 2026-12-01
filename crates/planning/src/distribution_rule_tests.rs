@@ -1,5 +1,5 @@
-use mwt_base::Amount;
-use mwt_model::{DistKind, DistTarget, DistributionRow, DistributionRule, OnOtherAmount};
+use kopek_base::Amount;
+use kopek_model::{DistKind, DistTarget, DistributionRow, DistributionRule, OnOtherAmount};
 use rust_decimal::Decimal;
 
 use super::resolve_distribution;

@@ -14,11 +14,11 @@ use reqwest::header::{ACCEPT, USER_AGENT};
 use rust_decimal::Decimal;
 
 use super::{PricingService, contract_lookup_allowed};
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::{date_secs, date_ts};
-pub use mwt_model::llama_coin;
-use mwt_model::{CryptoAsset, CryptoPricePoint, TokenId};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::{date_secs, date_ts};
+pub use kopek_model::llama_coin;
+use kopek_model::{CryptoAsset, CryptoPricePoint, TokenId};
 
 pub(crate) const DEFILLAMA_COINS: &str = "https://coins.llama.fi";
 
@@ -139,7 +139,7 @@ impl CoinsApi for PricingService {
         let resp = self
             .client
             .get(url)
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "application/json")
             .send()
             .await
@@ -162,7 +162,7 @@ impl CoinsApi for PricingService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::Chain;
+    use kopek_model::Chain;
 
     const WALLET: &str = "0x00000000000000000000000000000000deadbeef";
     const USDC: &str = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";

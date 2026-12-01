@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use mwt_base::Error;
+use kopek_base::Error;
 use serde::{Serialize, Serializer};
 
 /// Code reported for an error that did not come from core.
@@ -63,7 +63,7 @@ impl From<&str> for IpcError {
 #[cfg(test)]
 mod tests {
 
-    use mwt_base::error::{PeerSyncFailure, StoreTreeViolation, WalletRule};
+    use kopek_base::error::{PeerSyncFailure, StoreTreeViolation, WalletRule};
 
     use super::*;
 

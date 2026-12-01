@@ -1,6 +1,6 @@
-//! The sync state lives in [`mwt_model`]; this path stays for callers.
+//! The sync state lives in [`kopek_model`]; this path stays for callers.
 
-pub use mwt_model::{
+pub use kopek_model::{
     BATCH_DAYS, BatchEntry, CutBy, DEVICE_TAG_LEN, MAX_BATCHES, MAX_FUTURE_MS, MAX_TRANSFERS,
     REVOKED_GATE_DAYS, RecordStamps, RecordState, Stamp, SyncBatch, SyncCutReason, SyncState,
     TOMBSTONE_DAYS, TransferRecord, TrustedPeer, acked_through, device_tag, is_own_device,
@@ -12,7 +12,7 @@ mod tests {
     #[test]
     fn sync_state_keeps_its_old_paths() {
         let cut = crate::state::CutBy {
-            reason: mwt_model::SyncCutReason::Paused,
+            reason: kopek_model::SyncCutReason::Paused,
             at: String::new(),
         };
         let mut state = crate::SyncState::default();

@@ -5,9 +5,9 @@ use std::collections::BTreeMap;
 
 use tauri::{AppHandle, State};
 
-use mwt_household::losses::{FlowSummary, FxTable, TxLoss};
-use mwt_usecases::ipc_contract::LinkTransactionsInput;
-use mwt_usecases::usecases::household::losses;
+use kopek_household::losses::{FlowSummary, FxTable, TxLoss};
+use kopek_usecases::ipc_contract::LinkTransactionsInput;
+use kopek_usecases::usecases::household::losses;
 
 use crate::commands::AppState;
 use crate::commands::{with_vault, with_vault_mut};

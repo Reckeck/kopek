@@ -60,7 +60,7 @@ pub enum RootedCommand {
     /// Bring main back into development after a release (`--merge`: a branch, a PR, auto-merge).
     #[command(hide = true)]
     Backmerge(publish::BackmergeArgs),
-    /// Push multi-wallet-tracker-bin to the AUR (for an archlinux container).
+    /// Push kopek-bin to the AUR (for an archlinux container).
     #[command(hide = true)]
     PublishAur(publish::AurArgs),
     /// Write the Tauri config overlay of a build and print its absolute path.

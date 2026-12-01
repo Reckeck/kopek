@@ -8,7 +8,7 @@ use crate::money::month_balance::*;
 use crate::service::Session;
 use crate::service::test_support::*;
 use crate::time::unix_secs;
-use mwt_reports::overview::ReportFilter;
+use kopek_reports::overview::ReportFilter;
 
 const NOW: &str = "2026-06-15T12:00:00Z";
 

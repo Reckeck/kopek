@@ -304,7 +304,7 @@ fn domain_sources(root: &Path) -> Result<Vec<Source>> {
 }
 
 /// The names a `crate::<name>` path may resolve to: the directory modules plus every module of the
-/// table, so names re-exported from extracted crates (`pub use mwt_workflow as workflow;`) stay visible.
+/// table, so names re-exported from extracted crates (`pub use kopek_workflow as workflow;`) stay visible.
 fn table_modules(root: &Path) -> Result<scan::Names> {
     let mut modules = module_names(root)?;
     modules.extend(
@@ -368,11 +368,11 @@ mod tests {
         assert!(missing.is_empty(), "not in layers.rs: {missing:?}");
     }
 
-    /// `name` of every `pub use mwt_<crate> as <name>;` and every lowercase item of `pub use mwt_base::{..}`.
+    /// `name` of every `pub use kopek_<crate> as <name>;` and every lowercase item of `pub use kopek_base::{..}`.
     fn reexported_modules(lib: &str) -> Vec<String> {
         let mut names = Vec::new();
         for statement in lib.split(';') {
-            const MARKER: &str = "pub use mwt_";
+            const MARKER: &str = "pub use kopek_";
             let Some(start) = statement.find(MARKER) else {
                 continue;
             };
@@ -395,9 +395,9 @@ mod tests {
 
     #[test]
     fn reexported_modules_skip_nothing_after_other_text_and_ignore_restricted_use() {
-        let lib = "/// plain docs, with a p\n#[cfg(test)]\npub use mwt_a as alpha;\n\
-                   pub(crate) use mwt_x as hidden;\n\
-                   // pending\npub use mwt_base::{beta, Gamma};\n";
+        let lib = "/// plain docs, with a p\n#[cfg(test)]\npub use kopek_a as alpha;\n\
+                   pub(crate) use kopek_x as hidden;\n\
+                   // pending\npub use kopek_base::{beta, Gamma};\n";
         assert_eq!(reexported_modules(lib), ["alpha", "beta"]);
     }
 

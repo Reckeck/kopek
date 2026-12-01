@@ -13,7 +13,7 @@ use crate::model::transaction::{ConvertSide, ConvertTx, Leg, PriceStamp, Transac
 use crate::model::vault::{FxPoint, PricePoint, VaultDoc};
 use crate::service::Session;
 use crate::service::test_support::*;
-use mwt_reports::overview::{Report, ReportFilter, ReportKind};
+use kopek_reports::overview::{Report, ReportFilter, ReportKind};
 
 fn rub() -> AssetRef {
     AssetRef::fiat("RUB", "Ruble")
@@ -472,7 +472,7 @@ fn an_unlisted_token_bought_for_usdt_has_no_slippage_but_stays_incomplete() {
         currency: Some("usd".into()),
         ..ReportFilter::default()
     };
-    let Report::Losses(report) = mwt_reports::overview::report(
+    let Report::Losses(report) = kopek_reports::overview::report(
         &vault.books(),
         ReportKind::Losses,
         &filter,

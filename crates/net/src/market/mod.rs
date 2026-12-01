@@ -13,7 +13,7 @@
 use reqwest::Client;
 use time::format_description::well_known::Rfc3339;
 
-use mwt_base::error::{Error, Result};
+use kopek_base::error::{Error, Result};
 
 /// A single OHLC candle.
 ///

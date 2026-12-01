@@ -2,14 +2,14 @@
 //! unchanged, on the fixtures of the "skewers" board.
 
 use super::split::*;
-use mwt_base::Amount;
-use mwt_model::{ItemSplit, ME, Purchase, SettlementKind, SharedEvent, SharedEventStatus};
+use kopek_base::Amount;
+use kopek_model::{ItemSplit, ME, Purchase, SettlementKind, SharedEvent, SharedEventStatus};
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 
 mod fixtures {
     use super::*;
-    use mwt_model::{EventItem, ItemPlan, Participant, PriceMode};
+    use kopek_model::{EventItem, ItemPlan, Participant, PriceMode};
 
     pub(super) fn amount(raw: &str) -> Amount {
         Amount::parse(raw).unwrap()
@@ -95,7 +95,7 @@ mod fixtures {
 }
 
 use fixtures::*;
-use mwt_model::{EventItem, PriceMode, Settlement, ShareOverride};
+use kopek_model::{EventItem, PriceMode, Settlement, ShareOverride};
 
 fn share_of(split: &Split, id: &str) -> Amount {
     split.person(id).unwrap().share

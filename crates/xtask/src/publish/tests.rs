@@ -13,7 +13,7 @@ const CHANGELOG: &str = "# Changelog\n\n## [Unreleased]\n\n- next\n\n## [0.2.0] 
 
 #[test]
 fn release_notes_are_the_changelog_section_of_the_version() {
-    let notes = release_notes(CHANGELOG, "0.2.0", "Reckeck/mwt");
+    let notes = release_notes(CHANGELOG, "0.2.0", "Reckeck/kopek");
     assert_eq!(notes, "### Added\n\n- thing");
     assert!(!notes.contains("old") && !notes.contains("next"));
 }
@@ -21,8 +21,8 @@ fn release_notes_are_the_changelog_section_of_the_version() {
 #[test]
 fn release_notes_fall_back_to_a_link_at_the_tag() {
     assert_eq!(
-        release_notes(CHANGELOG, "0.3.0", "Reckeck/mwt"),
-        "Changes are listed in [CHANGELOG.md](https://github.com/Reckeck/mwt/blob/v0.3.0/CHANGELOG.md)."
+        release_notes(CHANGELOG, "0.3.0", "Reckeck/kopek"),
+        "Changes are listed in [CHANGELOG.md](https://github.com/Reckeck/kopek/blob/v0.3.0/CHANGELOG.md)."
     );
     // `.` is not a wildcard: 0x2x0 is not 0.2.0
     assert!(section_is_empty("0x2x0"));
@@ -40,7 +40,7 @@ fn prerelease_notes_group_commits_like_the_changelog() {
     ));
     assert_eq!(commits.len(), 4);
     let notes = prerelease_notes(
-        "Reckeck/mwt",
+        "Reckeck/kopek",
         "development",
         sha,
         Some("v0.1.0-3"),
@@ -49,12 +49,12 @@ fn prerelease_notes_group_commits_like_the_changelog() {
     );
     assert_eq!(
         notes,
-        "**Pre-release** from `development` (commit [`0123456`](https://github.com/Reckeck/mwt/commit/0123456789abcdef0123456789abcdef01234567)) - for testing, not for working with real data.\n\n\
+        "**Pre-release** from `development` (commit [`0123456`](https://github.com/Reckeck/kopek/commit/0123456789abcdef0123456789abcdef01234567)) - for testing, not for working with real data.\n\n\
 ### Changes since v0.1.0-3\n\n\
-[Full diff v0.1.0-3...0123456](https://github.com/Reckeck/mwt/compare/v0.1.0-3...0123456789abcdef0123456789abcdef01234567)\n\n\
-#### Added\n\n- Two ([`abcdef1`](https://github.com/Reckeck/mwt/commit/abcdef1234567))\n\n\
-#### Fixed\n\n- **ui:** One ([`0123456`](https://github.com/Reckeck/mwt/commit/0123456789abcdef0123456789abcdef01234567))\n\n\
-#### Other\n\n- Merge stuff ([`ccccccc`](https://github.com/Reckeck/mwt/commit/cccccccc))"
+[Full diff v0.1.0-3...0123456](https://github.com/Reckeck/kopek/compare/v0.1.0-3...0123456789abcdef0123456789abcdef01234567)\n\n\
+#### Added\n\n- Two ([`abcdef1`](https://github.com/Reckeck/kopek/commit/abcdef1234567))\n\n\
+#### Fixed\n\n- **ui:** One ([`0123456`](https://github.com/Reckeck/kopek/commit/0123456789abcdef0123456789abcdef01234567))\n\n\
+#### Other\n\n- Merge stuff ([`ccccccc`](https://github.com/Reckeck/kopek/commit/cccccccc))"
     );
     assert!(!notes.contains("chore(release)") && !notes.contains("0.2.0"));
 }
@@ -84,14 +84,14 @@ fn prerelease_notes_say_when_the_list_is_cut() {
 
 fn release<'a>(files: &'a [String], pre: bool) -> Release<'a> {
     Release {
-        repo: "Reckeck/mwt",
+        repo: "Reckeck/kopek",
         tag: if pre { "v0.1.0-7" } else { "v0.1.0" },
         files,
         sha: "cafe",
         title: if pre {
             "Pre-release 0.1.0-7"
         } else {
-            "Multi Wallet Tracker 0.1.0"
+            "Kopek 0.1.0"
         },
         notes_file: "/tmp/n.md",
         pre,
@@ -110,11 +110,11 @@ fn gh_release_arguments() {
             "d/a.deb",
             "d/SHA256SUMS",
             "--repo",
-            "Reckeck/mwt",
+            "Reckeck/kopek",
             "--target",
             "cafe",
             "--title",
-            "Multi Wallet Tracker 0.1.0",
+            "Kopek 0.1.0",
             "--notes-file",
             "/tmp/n.md",
         ])
@@ -196,8 +196,8 @@ const SECRET: &str = "-----BEGIN OPENSSH PRIVATE KEY-----SECRET-MATERIAL";
 fn plan() -> Plan {
     Plan {
         version: "0.1.0".into(),
-        tarball: PathBuf::from("/rel/multi-wallet-tracker-0.1.0-linux-x86_64.tar.gz"),
-        url: tarball_url("Reckeck/mwt", "0.1.0"),
+        tarball: PathBuf::from("/rel/kopek-0.1.0-linux-x86_64.tar.gz"),
+        url: tarball_url("Reckeck/kopek", "0.1.0"),
         home: PathBuf::from("/root"),
         work: PathBuf::from("/tmp/w"),
         root: PathBuf::from("/src"),
@@ -208,13 +208,10 @@ fn plan() -> Plan {
 
 #[test]
 fn aur_url_points_at_the_github_release() {
+    assert_eq!(tarball_name("0.1.0"), "kopek-0.1.0-linux-x86_64.tar.gz");
     assert_eq!(
-        tarball_name("0.1.0"),
-        "multi-wallet-tracker-0.1.0-linux-x86_64.tar.gz"
-    );
-    assert_eq!(
-        tarball_url("Reckeck/mwt", "0.1.0"),
-        "https://github.com/Reckeck/mwt/releases/download/v0.1.0/multi-wallet-tracker-0.1.0-linux-x86_64.tar.gz"
+        tarball_url("Reckeck/kopek", "0.1.0"),
+        "https://github.com/Reckeck/kopek/releases/download/v0.1.0/kopek-0.1.0-linux-x86_64.tar.gz"
     );
 }
 
@@ -230,7 +227,7 @@ fn aur_steps_never_carry_the_key() {
     assert!(text.contains("-i /root/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"));
     assert!(text.contains("write the pinned AUR host keys to /root/.ssh/known_hosts"));
     assert!(!text.contains("ssh-keyscan"));
-    assert!(text.contains("render.sh 0.1.0 /rel/multi-wallet-tracker-0.1.0-linux-x86_64.tar.gz https://github.com/Reckeck/mwt/releases/download/v0.1.0/"));
+    assert!(text.contains("render.sh 0.1.0 /rel/kopek-0.1.0-linux-x86_64.tar.gz https://github.com/Reckeck/kopek/releases/download/v0.1.0/"));
     assert!(text.trim_end().ends_with("push origin HEAD:master"));
 }
 
@@ -255,17 +252,15 @@ fn the_pinned_aur_host_keys_match_the_published_fingerprints() {
 
 fn manifest_names(version: &str, with_apk: bool) -> Vec<String> {
     let mut names = vec![
-        format!("multi-wallet-tracker-{version}-x86_64.AppImage"),
-        format!("multi-wallet-tracker-{version}-x86_64.AppImage.sig"),
-        format!("multi-wallet-tracker-{version}-x64-setup.exe"),
-        format!("multi-wallet-tracker-{version}-x64-setup.exe.sig"),
-        format!("multi-wallet-tracker-{version}-x64-en-US.msi"),
-        format!("multi-wallet-tracker-{version}-x64-en-US.msi.sig"),
+        format!("kopek-{version}-x86_64.AppImage"),
+        format!("kopek-{version}-x86_64.AppImage.sig"),
+        format!("kopek-{version}-x64-setup.exe"),
+        format!("kopek-{version}-x64-setup.exe.sig"),
+        format!("kopek-{version}-x64-en-US.msi"),
+        format!("kopek-{version}-x64-en-US.msi.sig"),
     ];
     if with_apk {
-        names.push(format!(
-            "multi-wallet-tracker-{version}-android-universal.apk"
-        ));
+        names.push(format!("kopek-{version}-android-universal.apk"));
     }
     names
 }
@@ -279,10 +274,10 @@ fn manifest_for(names: &[String]) -> (serde_json::Value, Vec<String>) {
         })
         .collect();
     super::manifest::build(&super::manifest::Input {
-        repo: "Reckeck/mwt",
+        repo: "Reckeck/kopek",
         tag: "v1.2.3",
         version: "1.2.3",
-        notes: "Multi Wallet Tracker 1.2.3",
+        notes: "Kopek 1.2.3",
         pub_date: "2026-11-03T10:00:00Z",
         names,
         signatures: &signatures,
@@ -298,12 +293,9 @@ fn manifest_lists_signed_platforms_with_urls() {
     let linux = &value["platforms"]["linux-x86_64"];
     assert_eq!(
         linux["url"],
-        "https://github.com/Reckeck/mwt/releases/download/v1.2.3/multi-wallet-tracker-1.2.3-x86_64.AppImage"
+        "https://github.com/Reckeck/kopek/releases/download/v1.2.3/kopek-1.2.3-x86_64.AppImage"
     );
-    assert_eq!(
-        linux["signature"],
-        "sig-of-multi-wallet-tracker-1.2.3-x86_64.AppImage"
-    );
+    assert_eq!(linux["signature"], "sig-of-kopek-1.2.3-x86_64.AppImage");
     for key in ["windows-x86_64", "windows-x86_64-nsis"] {
         assert!(
             value["platforms"][key]["url"]
@@ -320,7 +312,7 @@ fn manifest_lists_signed_platforms_with_urls() {
     );
     assert_eq!(
         value["release_url"],
-        "https://github.com/Reckeck/mwt/releases/tag/v1.2.3"
+        "https://github.com/Reckeck/kopek/releases/tag/v1.2.3"
     );
     assert!(
         value["apk_url"]
