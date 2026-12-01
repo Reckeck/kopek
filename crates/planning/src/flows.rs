@@ -226,24 +226,36 @@ const PART_PLACES: u32 = 2;
 /// the last is rounded down, the last gets the residual, so the parts sum to
 /// `value` exactly (P7). `None` when the shares carry nothing to cut by.
 fn split_by_shares(value: Amount, shares: &[MonthShare]) -> Option<Vec<(String, Amount)>> {
-    let total: Decimal = shares.iter().map(|share| share.amount.into_inner()).sum();
+    let total = shares.iter().try_fold(Decimal::ZERO, |sum, share| {
+        sum.checked_add(share.amount.into_inner())
+    })?;
     let last = shares.len().checked_sub(1)?;
     if total.is_zero() {
         return None;
     }
+    let value = value.into_inner();
     let mut given = Decimal::ZERO;
     let mut parts = Vec::with_capacity(shares.len());
     for (index, share) in shares.iter().enumerate() {
         let part = if index == last {
-            value.into_inner() - given
+            value.checked_sub(given)?
         } else {
-            (value.into_inner() * share.amount.into_inner() / total)
+            share_of(value, share.amount.into_inner(), total)?
                 .round_dp_with_strategy(PART_PLACES, RoundingStrategy::ToZero)
         };
-        given += part;
+        given = given.checked_add(part)?;
         parts.push((share.month.clone(), Amount::new(part)));
     }
     Some(parts)
+}
+
+/// `value * share / total`; for amounts near the decimal limit the product
+/// does not fit, so the quotient is taken first (a little less exact).
+fn share_of(value: Decimal, share: Decimal, total: Decimal) -> Option<Decimal> {
+    match value.checked_mul(share) {
+        Some(product) => product.checked_div(total),
+        None => value.checked_div(total)?.checked_mul(share),
+    }
 }
 
 /// The month an operation without a spread counts in (P3, P4, Q3): the one
@@ -384,4 +396,37 @@ pub fn flows_for_basis(
         to,
     ));
     flows
+}
+
+#[cfg(test)]
+mod split_tests {
+    use super::*;
+
+    fn shares(raw: &[(&str, Decimal)]) -> Vec<MonthShare> {
+        raw.iter()
+            .map(|(month, amount)| MonthShare {
+                month: (*month).into(),
+                amount: Amount::new(*amount),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_huge_value_is_split_without_panicking_and_still_sums_up() {
+        let parts = split_by_shares(
+            Amount::MAX,
+            &shares(&[("2026-01", Decimal::from(3)), ("2026-02", Decimal::from(5))]),
+        )
+        .expect("split");
+        let sum = parts.iter().try_fold(Decimal::ZERO, |sum, (_, part)| {
+            sum.checked_add(part.into_inner())
+        });
+        assert_eq!(sum, Some(Decimal::MAX));
+    }
+
+    #[test]
+    fn shares_that_overflow_give_no_split() {
+        let huge = shares(&[("2026-01", Decimal::MAX), ("2026-02", Decimal::MAX)]);
+        assert!(split_by_shares(Amount::new(Decimal::ONE), &huge).is_none());
+    }
 }

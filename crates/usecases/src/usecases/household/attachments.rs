@@ -9,6 +9,7 @@ use crate::household::attachments::{
     FilePlan, NewFile, attachment_key, attachments_dir as dir_of, check_owner, encode_key,
     find_attachment, mark_removed, mark_renamed, mark_restored, plan_file, plan_link,
 };
+use crate::household::attachments_cleanup::is_file_name;
 use crate::model::attachment::{Attachment, AttachmentKey, AttachmentKind};
 use crate::model::entity_ref::EntityRef;
 use crate::model::vault::now_iso;
@@ -76,12 +77,13 @@ pub fn add_attachment_file(
 
 /// The file's bytes, opened; a link has none.
 pub fn read_attachment(vault: &Session, id: &str) -> Result<(Attachment, Vec<u8>)> {
+    checked_id(id)?;
     let item = find_attachment(&vault.doc, id)?.clone();
     if item.kind != AttachmentKind::File {
         return Err(Error::InvalidInput("a link has no file".into()));
     }
     let key = attachment_key(&vault.doc, id)?;
-    let path = attachments_dir(vault).join(id);
+    let path = attachments_dir(vault).join(checked_id(id)?);
     let sealed = std::fs::read(&path).map_err(|err| match err.kind() {
         std::io::ErrorKind::NotFound => {
             Error::NotFound(format!("{}: not on this device", item.title))
@@ -90,6 +92,38 @@ pub fn read_attachment(vault: &Session, id: &str) -> Result<(Attachment, Vec<u8>
     })?;
     let bytes = open_blob(&key, id.as_bytes(), &sealed)?;
     Ok((item, bytes))
+}
+
+/// What "open" does with an attachment.
+pub enum OpenTarget {
+    /// A link: hand the address to the system.
+    Url(String),
+    /// A file: its record and opened bytes, to be put into the cache.
+    File(Box<Attachment>, Vec<u8>),
+}
+
+/// Decide how an attachment is opened. A record may come from a paired
+/// device or the JSON editor, so its id is checked before it names a path.
+pub fn open_attachment(vault: &Session, id: &str) -> Result<OpenTarget> {
+    checked_id(id)?;
+    let item = find_attachment(&vault.doc, id)?;
+    if item.kind == AttachmentKind::Link {
+        return match item.url.clone() {
+            Some(url) => Ok(OpenTarget::Url(url)),
+            None => Err(Error::InvalidInput("the link has no address".into())),
+        };
+    }
+    let (item, bytes) = read_attachment(vault, id)?;
+    Ok(OpenTarget::File(Box::new(item), bytes))
+}
+
+/// An id is a path component only when it is a canonical UUID.
+fn checked_id(id: &str) -> Result<&str> {
+    if is_file_name(id) {
+        Ok(id)
+    } else {
+        Err(Error::InvalidInput("bad attachment id".into()))
+    }
 }
 
 /// Hide the attachment; [`restore_attachment`] brings it back until the vault

@@ -1039,17 +1039,7 @@ impl Executor<'_> {
                 if step.is_zero() {
                     return Err(self.loop_failed(node, def, "the step cannot be 0".into()));
                 }
-                let mut values = Vec::new();
-                let mut current = from;
-                while (step.is_sign_positive() && current <= to)
-                    || (step.is_sign_negative() && current >= to)
-                {
-                    if values.len() >= MAX_ITEMS {
-                        break;
-                    }
-                    values.push(current);
-                    current += step;
-                }
+                let values = crate::range::range_values(from, to, step, MAX_ITEMS);
                 self.push_trace(
                     &node.id,
                     StepStatus::Ok,
