@@ -4300,7 +4300,7 @@
   "transfer.receive.visibleAs": "This device is visible as",
   "transfer.receive.left": "{time} left",
   "transfer.receive.waiting": "Waiting…",
-  "transfer.receive.howTo": "On the device with the vault: Settings → Sync → Transfer → «Send» and pick this name.",
+  "transfer.receive.howTo": "On the device with the vault: Settings → Sync → Vault transfer → «Send» and pick this name.",
   "transfer.receive.request": "«{name}» wants to hand you its vault",
   "transfer.receive.requestHint": "Accept only if it is your device. A code to confirm shows up next.",
   "transfer.receive.codeHint": "Type this code on «{name}»:",

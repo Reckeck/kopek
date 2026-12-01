@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 
 import { useSandboxOpen } from '@/features/sandbox-open'
 import { VaultCreateDialog } from '@/features/vault-create'
-import { VaultUnlockDialog } from '@/features/vault-unlock'
+import { ReceiveVaultDialog } from '@/features/vault-transfer'
+import { useOpenReceivedVault, VaultUnlockDialog } from '@/features/vault-unlock'
 import { useVaultStore } from '@/shared/store/vault'
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -22,6 +24,24 @@ const sandbox = useSandboxOpen()
 const createOpen = ref(false)
 const fileOpen = ref(false)
 const listOpen = ref(false)
+const receiveOpen = ref(false)
+/** The vault that just arrived from another device and waits for its password (or for the base currency). */
+const receivedPath = ref<string | null>(null)
+const receivedOpen = ref(false)
+const route = useRoute()
+const { openIfPlain } = useOpenReceivedVault()
+
+/** A plain vault opens at once; one with a password is left to the unlock sheet, nothing is typed twice. */
+async function onReceived(path: string) {
+  if (await openIfPlain(path)) return
+  receivedPath.value = path
+  receivedOpen.value = true
+}
+/** Switched to from the settings: the open vault was locked and the received one waits here. */
+onMounted(() => {
+  const received = route.query.received
+  if (typeof received === 'string' && received) void onReceived(received)
+})
 /** A first run: the list came back empty, i.e. nothing was opened here yet, so the page welcomes instead of asking for a password. */
 const firstRun = computed(() => vault.recentsLoaded && vault.recents.length === 0)
 const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
@@ -43,6 +63,9 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
         <Button variant="outline" size="lg" class="w-full bg-card" data-recents-other @click="fileOpen = true">
           {{ t('unlockScreen.welcomeHave') }}
         </Button>
+        <Button variant="outline" size="lg" class="w-full" data-tour="unlock-receive" data-unlock-receive @click="receiveOpen = true">
+          {{ t('transfer.receive.cardButton') }}
+        </Button>
         <Button variant="outline" size="lg" class="w-full" data-tour="unlock-sandbox" data-sandbox-open :loading="sandbox.isPending.value" @click="sandbox.mutate()">
           {{ t('unlockScreen.welcomeExample') }}
         </Button>
@@ -59,6 +82,9 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
         <template #sheet>
           <div class="grid gap-1 border-t border-border pt-2">
             <Button variant="ghost" class="min-h-10 justify-start" data-unlock-sheet-create @click="listOpen = false; createOpen = true">{{ t('unlockScreen.create') }}</Button>
+            <Button variant="ghost" class="min-h-10 justify-start" data-unlock-sheet-receive @click="listOpen = false; receiveOpen = true">
+              {{ t('transfer.receive.cardButton') }}
+            </Button>
             <Button variant="ghost" class="min-h-10 justify-start" :loading="sandbox.isPending.value" @click="sandbox.mutate()">
               {{ t('unlockScreen.sandbox') }}
             </Button>
@@ -68,6 +94,9 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
       <nav v-show="ready" class="mt-auto flex flex-wrap justify-center gap-x-2 pt-6 md:mt-4 md:pt-2" data-unlock-links>
         <Button variant="ghost" data-unlock-other @click="listOpen = true">{{ t('unlockScreen.other') }}</Button>
         <Button variant="ghost" class="max-md:hidden" data-unlock-create @click="createOpen = true">{{ t('unlockScreen.create') }}</Button>
+        <Button variant="ghost" class="max-md:hidden" data-tour="unlock-receive" data-unlock-receive @click="receiveOpen = true">
+          {{ t('transfer.receive.cardButton') }}
+        </Button>
         <Button
           variant="ghost"
           class="max-md:hidden"
@@ -82,5 +111,7 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
     </main>
     <VaultCreateDialog v-model:open="createOpen" />
     <VaultUnlockDialog v-model:open="fileOpen" :path="null" />
+    <ReceiveVaultDialog v-model:open="receiveOpen" @received="onReceived" />
+    <VaultUnlockDialog v-if="receivedPath" v-model:open="receivedOpen" :path="receivedPath" />
   </div>
 </template>

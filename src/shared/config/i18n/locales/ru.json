@@ -4300,7 +4300,7 @@
   "transfer.receive.visibleAs": "Это устройство видно как",
   "transfer.receive.left": "Осталось {time}",
   "transfer.receive.waiting": "Ждём…",
-  "transfer.receive.howTo": "На устройстве с хранилищем: Настройки → Синхронизация → Передача → «Передать» и выберите это имя.",
+  "transfer.receive.howTo": "На устройстве с хранилищем: Настройки → Синхронизация → Передача хранилища → «Отправить» и выберите это имя.",
   "transfer.receive.request": "«{name}» хочет передать вам хранилище",
   "transfer.receive.requestHint": "Примите, только если это ваше устройство. После этого здесь появится код для подтверждения.",
   "transfer.receive.codeHint": "Введите этот код на «{name}»:",
