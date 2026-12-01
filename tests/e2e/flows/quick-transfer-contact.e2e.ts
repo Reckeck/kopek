@@ -117,6 +117,11 @@ test('Q77: «Откуда» → a person → a transfer from that contact onto t
 
 /** «Изменить» of the saved operation the filter finds (the card's way: `txEditRequest`). */
 async function editTx(app: App, find: string) {
+  // The operation saved a moment ago may not be listed yet on a slow runner: wait for it, then open it.
+  await app.waitFor(
+    `${IPC} return (await call('list_transactions', {})).some((entry) => ${find})`,
+    'the operation in the list',
+  )
   const id = await app.page.eval<string>(`${IPC}
     const { txEditRequest } = await import('/src/features/transaction-create/index.ts')
     const { openQuickAdd } = await import('/src/shared/lib/quick-add.ts')
