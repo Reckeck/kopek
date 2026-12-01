@@ -15,47 +15,56 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img src="docs/images/dashboard-light.png" alt="Kopek dashboard: net worth, spending this month, what you can spend today and recent operations" width="900">
+  <img src="docs/images/dashboard-light.png" alt="Kopek Home: what you can spend today, capital, the next payment, to-dos, the week ahead and accounts, with the sidebar on the left" width="900">
 </picture>
 
 </div>
 
 ## What it is
 
-Kopek keeps all your wallets in one portfolio on your own device: cash, bank accounts,
-exchanges and on-chain wallets. Your data lives in a single encrypted file (the vault). Nothing is uploaded
-and there is no sign-up.
+Kopek keeps all your money in one place on your own device: cash, bank accounts, savings, property, loans, crypto
+wallets and exchanges. Your data lives in a single encrypted file (the vault). Nothing is uploaded and there is no
+sign-up.
+
+The app has six sections in the sidebar: **Home**, **Operations**, **Budget**, **People**, **Capital** and
+**Automations**; Settings and the lock sit at the bottom. **New operation** and the search (**Ctrl+K**, with
+commands and help) are always at hand. On a phone the sections are a bottom bar. One screen is one reading column;
+a click on a row opens its details in a panel next to it.
 
 ## Features
 
-- **Wallets and sub-accounts** - cash, banks, crypto wallets, exchanges, property and loans, with envelopes that set money aside for a goal.
-- **Portfolio** - holdings in many currencies and tokens, totals in your base currency, P&L, a price and FX cache that keeps working offline.
-- **Transactions** - income, expenses, transfers and trades, with categories, contacts and a calendar.
-- **Money overview** - where the money went, monthly plan, wealth and investments, a daily "can spend today" figure.
-- **Automations** - recurring operations, reminders, price alerts and workflows you build from blocks.
-- **Shared expenses** - plan an event, split the bill, see who owes whom ("Together").
-- **Exchange import** - read-only Bybit API key (the client has no order endpoints) to prefill trades.
+- **Home** - what you can spend today, capital and its change, the next payment, the lowest balance in 30 days, "To do" questions, the next 7 days, accounts and recent operations. Choose the blocks with "Customize".
+- **Accounts and capital** - cash, banks, savings and deposits, crypto wallets and exchanges, property and loans, with sub-accounts and envelopes that set money aside. Capital shows what it is made of by class, with history, a valuation of property and a service log for a car.
+- **Operations** - income, expenses, transfers and exchanges with categories, people and a calendar. An operation can be "for" a period (a salary paid in November for October), spread over months, saved as a template, planned or marked "in transit", and an income can be split across accounts, envelopes and goals.
+- **Budget** - the month's pace, limits by category, goals, "Where it went", regular payments with a calendar and utilities, categories with rules, and a switch between reading by period or by money date.
+- **People and shared expenses** - who owes whom, debts and reminders, contacts with requisites, and events where you plan, split the bill and settle up.
+- **Taxes and documents** - optional blocks for self-employed, sole traders and personal taxes (deadlines, a reserve, exports for the accountant) and invoices, acts and contracts with country templates.
+- **Automations** - regular payments and incomes, reminders, price alerts, schemes built from blocks, a journal of runs and your own data sources.
+- **Crypto module** - coins, DeFi positions and operations read from public addresses and a read-only Bybit key (the client has no order endpoints); it is on at protection level 3 and can be turned off.
+- **Offline prices and rates** - a price and FX cache that keeps working without a network, totals in your main currency.
 - **Device sync** - optional peer-to-peer sync over the local network, off by default ([docs/sync.md](docs/sync.md)).
-- **Cross-platform** - Linux, Windows, macOS, Android; Russian and English UI, light and dark themes.
+- **Look and platforms** - Linux, Windows, macOS and Android; Russian and English, light and dark, color themes and your own themes.
+
+Everything is explained in the [user guide](docs/user-guide.md); the app also has a sandbox with made-up data and short tours on every screen.
 
 <table>
   <tr>
     <td width="68%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/together-dark.png">
-        <img src="docs/images/together-light.png" alt="A shared event with a plan, shares per person and a settlement tab">
+        <img src="docs/images/together-light.png" alt="A shared event in People: purchases, who pays whom and the plan">
       </picture>
     </td>
     <td width="32%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-dark.png">
-        <img src="docs/images/phone-light.png" alt="The dashboard on a phone">
+        <img src="docs/images/phone-light.png" alt="Home on a phone">
       </picture>
     </td>
   </tr>
 </table>
 
-The demo data in these screenshots is a mock vault with some Russian names.
+The screenshots show the Russian interface on a demo vault (made-up data).
 
 ## Privacy and security model
 

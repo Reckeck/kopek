@@ -16,9 +16,14 @@ Status legend: `[x]` done · `[~]` in progress · `[ ]` planned.
 - `[ ]` First release build pipeline: bundle deb/rpm/AppImage (final verification)
 
 ## Phase 2 — Frontend `[x]`
+
+This list is the history of the first frontend. The redesigned app has Home, Operations, Budget, People, Capital and
+Automations (see [the user guide](user-guide.md)); Strategy Lab, the Charts page and the separate wallet
+sidebar are gone.
+
 - `[x]` Scaffold Vue 3.5 + Vite + TS, shadcn-vue + Tailwind v4, vue-i18n (ru/en), Pinia, TanStack Query, vue-echarts
 - `[x]` Unlock / Create Vault screen (password, auto-lock TTL, authentication indicator)
-- `[x]` Dashboard: portfolio summary, by-chain/by-store, FX rate, "price updated"
+- `[x]` Dashboard (the first version; Home since the redesign: what you can spend today, capital, to-dos, the next 7 days, accounts)
 - `[x]` Stores: CRUD, archive, color, jump to holdings
 - `[x]` Transactions: list, filters, adding income/expense/transfer/trade, comments, categories
 - `[x]` Adder forms with asset autocomplete (`search_assets`), network choice + tx hash (explorer link)
@@ -46,7 +51,7 @@ the `[Unreleased]` section. Here — what changed in essence.
 - `[x]` **D2.3. Transaction hash validation** — checking the hash shape
   (`TX_HASH_MALFORMED`) and that it matches the asset's network
   (`TX_HASH_NETWORK_MISMATCH`)
-- `[~]` **D2.1. Trading terminal** (`/trading`; the route is temporarily hidden — the chart is moving into an "exchange" type wallet) — a candlestick chart on
+- `[~]` **D2.1. Trading terminal** (the screen is not in the redesigned app; the chart was to move into an "exchange" type account) — a candlestick chart on
   lightweight-charts 5, timeframes 1…1440 min, SMA20 / EMA50 / RSI14, a volume
   histogram (overlaid under the candles), seven drawing tools saved to `localStorage`, live candles
   over Binance WebSocket with reconnect and a Live/Offline indicator
@@ -72,9 +77,10 @@ the `[Unreleased]` section. Here — what changed in essence.
 ## Analytics and section simplification
 - `[x]` An analytics overview (4 cards) and three sections instead of nine tabs; the conclusion
   in words — facts from the core (`Insight`, `get_report_overview`), text from the locales;
-  a jump from the report to transactions (the `category` filter of `TxFilter`)
+  a jump from the report to transactions (the `category` filter of `TxFilter`). After the redesign these
+  reports live in Budget ("Where it went", categories, goals) and Capital (what it is made of, history)
 - `[x]` Removed: the "Graph" tab in transactions, the separate "Queue"/"Runs"/
-  "Variables" of schemes, the "Contacts" menu item (now "Transactions → Contacts and debts")
+  "Variables" of schemes; contacts are now the "Contacts" view of People
 - `[ ]` **Model-generated conclusion (phase 2).** The templated conclusion always stays, the model —
   only when enabled in settings; offline or on error — the template.
   - Only facts (`Insight`) and category names leave the device — not wallet and
@@ -90,7 +96,7 @@ the `[Unreleased]` section. Here — what changed in essence.
 - `[ ]` **History as a flow.** A graph element = a transaction, showing how
   money moved through wallets and exchanges. The previous graph (`get_tx_graph` is kept
   in the core) was inconvenient: rethink the view before bringing the tab back.
-- `[ ]` Overview cards as Home widgets (the `OverviewCard` component is already
+- `[ ]` Overview cards as Home widgets (Home has customizable blocks now; the `OverviewCard` component is already
   reusable)
 
 ## Device sync
