@@ -131,11 +131,7 @@ test('Q114: a rule on the 21st backdated from the 1st of last month asks for eac
   await app.waitFor(`return document.querySelector('[data-backdate-days]') !== null`, 'the missed days')
   await app.click('[data-backdate-from]')
   const cell = `[data-slot="calendar-cell-trigger"][data-value="${start}"]:not([data-outside-view])`
-  const shownMonth = `return document.querySelector('[data-slot="calendar-cell-trigger"]:not([data-outside-view])')?.dataset.value?.slice(0, 7) ?? ''`
-  for (let step = 0; step < 4 && !(await app.exists(cell)); step++) {
-    const later = start.slice(0, 7) > (await app.page.eval<string>(shownMonth))
-    await app.click(later ? '[data-slot="calendar-next-button"]' : '[data-slot="calendar-prev-button"]')
-  }
+  await app.calendarTo(start)
   await press(app, `document.querySelector('${cell}')`, 'the start day')
   await app.waitFor(
     `return document.querySelector('[data-backdate-from]')?.textContent.trim().startsWith('1 ')`,

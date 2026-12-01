@@ -1,6 +1,8 @@
 // Shared by the browser gates (e2e, check-layout, check-links): a free port and a Vite dev server on it.
 import { spawn } from 'node:child_process'
+import { createWriteStream, mkdirSync } from 'node:fs'
 import { createServer } from 'node:net'
+import { join } from 'node:path'
 
 const root = new URL('../../..', import.meta.url).pathname
 const HOST = '127.0.0.1'
@@ -25,9 +27,14 @@ export async function startVite() {
     env: { ...process.env, KOPEK_BROWSER_GATE: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
+  // The whole server log is kept (a CI failure uploads .cache/e2e): «new dependencies optimized, reloading» and a
+  // server that went away mid-run show up only there.
+  mkdirSync(join(root, '.cache/e2e'), { recursive: true })
+  const log = createWriteStream(join(root, '.cache/e2e', `vite-${port}.log`))
   let output = ''
   const keep = (chunk) => {
     output = (output + chunk).slice(-2000)
+    log.write(chunk)
   }
   vite.stdout.on('data', keep)
   vite.stderr.on('data', keep)

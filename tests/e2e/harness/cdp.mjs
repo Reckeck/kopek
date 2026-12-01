@@ -67,7 +67,8 @@ export async function spawnBrowser(binary, port) {
   return { stop }
 }
 
-const EVAL_TIMEOUT_MS = 60_000
+// Shorter than the test timeout of the e2e project (60 s): a hung page is then reported with its state, not as a bare timeout.
+const EVAL_TIMEOUT_MS = 45_000
 
 /** Connect to the first page of a running browser. `close()` only drops the connection. */
 export async function attach(port) {
@@ -129,8 +130,16 @@ export async function attach(port) {
       if (failure) throw new Error(failure.exception?.description ?? failure.text)
       return res.result?.result?.value
     },
+    /** Navigate; a refused or reset connection (`errorText`: Chromium then shows its own error page) is tried again. */
     async goto(url) {
-      await send('Page.navigate', { url })
+      let errorText
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        const { result } = await send('Page.navigate', { url })
+        errorText = result?.errorText
+        if (!errorText) break
+        await sleep(1000 * attempt)
+      }
+      if (errorText) throw new Error(`could not open ${url}: ${errorText}`)
       await sleep(1500)
     },
     /** Touch emulation cannot be turned back into a fine pointer: run every mouse view first. */

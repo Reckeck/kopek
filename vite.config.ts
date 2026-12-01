@@ -27,6 +27,11 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     host: host || false,
+    // The first request of a module transforms it. A test run asks for hundreds at once (a route's chunk, a
+    // `import('/src/…')` in the page) on a 2 vCPU runner, behind Chromium and vitest: a slow answer there was a «Failed
+    // to fetch dynamically imported module» or a test that ran out of time. The gate transforms the app up front, in
+    // the background while the browser starts.
+    warmup: gate ? { clientFiles: ['./src/main.ts', './src/**/*.{ts,vue}', '!./src/**/*.test.ts'] } : undefined,
     hmr: gate
       ? false
       : host

@@ -308,12 +308,26 @@ in `@tests` (`crates/xtask/src/checks/groups.rs`), then in a job (`test` or
 - The web part runs in the light `ci-node` image (node, pnpm, Chrome, no Rust;
   `deps-node` too): xtask comes as the prebuilt binary. The Rust
   jobs (table above), `frontend-static` (`bin/xtask check @static`: lint, typecheck, vitest, static
-  checks) and `frontend-e2e` (`bin/xtask check @browser --exclude layout
-  --exclude links`: e2e) run in parallel. A new task of `check` lands in
+  checks) and `frontend-e2e` (`bin/xtask check e2e --shard K/4 --jobs 1`: the flow tests, see below) run in parallel. A new task of `check` lands in
   `check-lint` unless it is in `@frontend`, `@platforms` or `@tests`; a new `@static`
-  task lands in `frontend-static`, a new `@browser` one in `frontend-e2e`; the groups are one
+  task lands in `frontend-static`; a new `@browser` one has to be put into a CI job by hand (the groups test fails
+  until it is); the groups are one
   table (`crates/xtask/src/checks/groups.rs`: `@static`, `@browser`, `@frontend`,
   `@rust`, `@platforms`) and a test fails for a task that is in none.
+- `frontend-e2e` runs the flow tests (`tests/e2e/flows/*.e2e.ts`) as a matrix of 4 shards: `bin/xtask check e2e
+  --shard K/4 --jobs 1`. The units are the files; the split is the one of layout/links (`tests/e2e/harness/shard.ts`,
+  weights in seconds per file in `tests/e2e/flows/weights.json`, a file missing there weighs the median), and
+  `scripts/run-browser-check.mjs e2e` hands the share to vitest as file arguments. The whole suite is about 850 s of
+  tests on 2 CPUs, so a shard is about 3.5 minutes. Short shards matter for stability: the single 11-18 minute job
+  failed one test in about every other run, a different one each time. Update the weights after adding or changing
+  many flows: `node scripts/run-browser-check.mjs e2e --update-weights` (a whole run; with `--shard` it updates only
+  the files it ran) and commit the file. `xtask check e2e` / `@browser` on a developer machine still run the whole
+  suite. The harness keeps what is needed to read a failure: the Vite log (`.cache/e2e/vite-<port>.log`: dependency
+  re-optimisation, a restart), a screenshot with the page URL, and `page.eval` reports the page state after 45 s,
+  before the 60 s test timeout. In the gate Vite transforms the whole `src/` up front (`server.warmup` in
+  `vite.config.ts`, only with `KOPEK_BROWSER_GATE=1`) so a test does not wait for a first-request transform. There
+  is no vitest `retry`: a flaky test is a bug to fix, and the harness only repeats what is infrastructure (opening
+  the page again after a failed navigation).
 - `frontend-layout` runs the full `check-layout` and `check-links` (all widths,
   both themes) as a matrix of 6 shards: `bin/xtask check layout links
   --shard K/6 --jobs 1` (layout and links run in full unless `--quick`). The work is split into small units (a

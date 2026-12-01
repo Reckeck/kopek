@@ -14,7 +14,7 @@
 #   test            bin/xtask check test in ci-linux (parallel with check-lint)
 #   test-convergence bin/xtask check test-slow in ci-linux (parallel with check-lint)
 #   frontend-static bin/xtask check @static in ci-node: lint, typecheck, vitest, static checks
-#   frontend-e2e    bin/xtask check @browser --exclude layout --exclude links in ci-node: e2e
+#   frontend-e2e    bin/xtask check e2e --shard K/N in ci-node: the flow tests, a matrix of 4 shares of the files
 #   frontend-layout bin/xtask check layout links (full by default) in ci-node, a matrix of 6 shards of their units
 #   check-android   bin/xtask check platform:android in ci-android (NDK in the image)
 #   clippy-windows  native clippy on windows-latest        } xtask's platform:windows/macos need
@@ -610,11 +610,18 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The flow tests (tests/e2e/flows), cut into shares of the files by their weights (tests/e2e/flows/weights.json):
+  # one process, one Vite and one Chromium per matrix job. Whole in one job they took 11-18 minutes on 2 vCPUs, and the
+  # longer a run, the more often a slow moment of the runner broke a test.
   frontend-e2e:
     needs: [images, xtask, deps-node]
     if: ${{ !cancelled() && needs.images.result == 'success' && needs.xtask.result == 'success' && needs.deps-node.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     container:
       image: ${{ needs.images.outputs.base }}/ci-node:${{ needs.images.outputs.tag }}
       credentials:
@@ -648,16 +655,16 @@ jobs:
           path: node_modules
           key: ${{ needs.deps-node.outputs.key }}
           fail-on-cache-miss: true
-      # @browser minus the sharded layout/links of frontend-layout: a new browser task lands here.
-      - name: xtask check @browser --exclude layout --exclude links
-        run: bin/xtask check @browser --exclude layout --exclude links
+      - name: xtask check e2e (shard ${{ matrix.shard }}/4)
+        run: bin/xtask check e2e --shard ${{ matrix.shard }}/4 --jobs 1
       - name: Logs and screenshots of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: frontend-e2e-logs
+          name: frontend-e2e-${{ matrix.shard }}-logs
           path: |
             .cache/xtask/
+            .cache/check-e2e/
             .cache/e2e/
           retention-days: 7
           if-no-files-found: ignore
