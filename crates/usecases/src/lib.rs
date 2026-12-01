@@ -25,6 +25,7 @@ mod planning_facade_tests;
 pub mod pricing;
 #[cfg(test)]
 mod reports_facade_tests;
+pub mod requisites_lookup;
 pub mod sandbox;
 pub mod service;
 pub mod storage;

@@ -1,0 +1,14 @@
+{
+  "quickBusiness.income": "Доход ИП · {quarter} квартал",
+  "quickBusiness.reserveBefore": "отложим",
+  "quickBusiness.reserveAfter": "на налог",
+  "quickBusiness.withdrawal": "Вывод на личные · не расход и не доход",
+  "quickBusiness.chip": "Деловая",
+  "quickBusiness.personal": "Сделать личной",
+  "quickBusiness.kind.activity": "Оплата от клиента",
+  "quickBusiness.kind.refund": "Возврат",
+  "quickBusiness.kind.own_transfer": "Свой перевод",
+  "quickBusiness.kind.loan": "Заём",
+  "whatsNew.quickBusiness.title": "Деловые операции",
+  "whatsNew.quickBusiness.quick": "В быстром добавлении на деловом счёте: чип «Деловая», что за поступление («Оплата от клиента», «Свой перевод»…) и сколько отложится на налог."
+}

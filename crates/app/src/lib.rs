@@ -20,6 +20,7 @@ mod scheduler;
 mod shortcut;
 mod state;
 mod sync;
+mod tax_files;
 #[cfg(desktop)]
 mod tray;
 mod updates;
@@ -92,6 +93,7 @@ pub fn run() {
                 commands::cryptotrack::wipe::cryptotrack_wipe_commands,
                 commands::enrichment::enrichment_commands,
                 commands::exchange::exchange_commands,
+                commands::documents::documents_commands,
                 commands::expected::expected_commands,
                 commands::taxes::taxes_commands,
                 commands::losses::losses_commands,

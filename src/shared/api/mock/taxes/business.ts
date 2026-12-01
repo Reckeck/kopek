@@ -14,4 +14,15 @@ export const businessCommands: MockCommands = {
     store.business = business
     return resolve({ ...store })
   },
+  set_store_country: ({ args }) => {
+    const store = mockStore(String(args?.id ?? ''))
+    if (!store) throw { code: 'NOT_FOUND', message: 'store' }
+    const code = String(args?.country ?? '')
+      .trim()
+      .toUpperCase()
+    if (code && !/^[A-Z]{2}$/.test(code)) throw { code: 'INVALID_INPUT', message: 'a country is a two-letter ISO code' }
+    if (code) store.country = code
+    else delete store.country
+    return resolve({ ...store })
+  },
 }

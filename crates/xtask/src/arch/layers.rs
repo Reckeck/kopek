@@ -127,6 +127,7 @@ pub const GROUPS: &[Group] = &[
             "usecases",
             "sandbox",
             "appconfig",
+            "requisites_lookup",
             "vault_facade_tests",
             "sync_facade_tests",
             "money_facade_tests",

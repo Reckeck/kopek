@@ -1,6 +1,7 @@
 //! The `usecases` module group (spec core-strangler, D1).
 
 pub mod cryptotrack;
+pub mod documents;
 pub mod household;
 pub mod money;
 pub mod planning;

@@ -277,6 +277,14 @@ pub fn entity_card_head(doc: &VaultDoc, target: &EntityRef, store_worth: StoreWo
             .iter()
             .find(|position| position.id == id)
             .map(|position| card.title = position.name.clone()),
+        EntityKind::Document => doc.documents.iter().find(|item| item.id == id).map(|item| {
+            card.title = item
+                .issue
+                .as_ref()
+                .map_or_else(|| item.date.clone(), |issue| issue.number.clone());
+            card.value = Some(item.total());
+            card.currency = Some(item.currency.clone());
+        }),
     };
     card.missing = found.is_none();
     card
@@ -297,7 +305,7 @@ pub fn relations(doc: &VaultDoc, target: &EntityRef) -> Vec<RelationGroup> {
         EntityKind::Alert => alert_relations(doc, id),
         EntityKind::Asset => asset_relations(doc, id),
         EntityKind::Scenario => scenario_relations(doc, id),
-        EntityKind::DefiPosition => Vec::new(),
+        EntityKind::DefiPosition | EntityKind::Document => Vec::new(),
     };
     groups.into_iter().flatten().collect()
 }

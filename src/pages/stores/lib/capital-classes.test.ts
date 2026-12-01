@@ -20,6 +20,10 @@ describe('capitalClassOf', () => {
     expect(capitalClassOf({ kind: 'bank', purpose: 'investment' })).toBe('invest')
     expect(capitalClassOf({ kind: 'cash', purpose: 'transit' })).toBe('everyday')
   })
+
+  it('puts a business account in «Деловые» whatever its kind', () => {
+    expect(capitalClassOf({ kind: 'bank', purpose: 'everyday', business: true })).toBe('business')
+  })
 })
 
 describe('capitalClasses', () => {

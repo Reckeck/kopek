@@ -593,9 +593,21 @@ pub struct VaultDoc {
     /// Planned and in-transit money (redesign v3.4, ADR 06).
     #[serde(default)]
     pub expected: Vec<crate::expected::ExpectedItem>,
+    /// Invoices, acts and contracts (redesign v3.6, ADR 08).
+    #[serde(default)]
+    pub documents: Vec<crate::document::Document>,
+    /// Own document templates with their versions (ADR 08 §5).
+    #[serde(default)]
+    pub document_templates: Vec<crate::document_template::DocumentTemplate>,
+    /// Numbering and signing of documents (ADR 08 §3).
+    #[serde(default)]
+    pub document_settings: crate::document::DocumentSettings,
     /// Taxes and reporting (redesign v3.5, ADR 07): off by default.
     #[serde(default)]
     pub taxes: crate::taxes::TaxSettings,
+    /// «История выгрузок» of the tax exports (ADR 07, decision 8).
+    #[serde(default)]
+    pub tax_exports: Vec<crate::taxes::TaxExport>,
     /// Syncs with exchanges, newest last.
     #[serde(default)]
     pub import_runs: Vec<ImportRun>,
@@ -756,7 +768,11 @@ impl Default for VaultDoc {
             workflow_waits: Vec::new(),
             operation_templates: Vec::new(),
             expected: Vec::new(),
+            documents: Vec::new(),
+            document_templates: Vec::new(),
+            document_settings: Default::default(),
             taxes: Default::default(),
+            tax_exports: Vec::new(),
             import_runs: Vec::new(),
             discarded_imports: Vec::new(),
             calc_scenarios: Vec::new(),
@@ -952,7 +968,11 @@ mod json_schema_tests {
             "manual_prices",
             "operation_templates",
             "expected",
+            "documents",
+            "document_templates",
+            "document_settings",
             "taxes",
+            "tax_exports",
         ] {
             assert!(
                 root.contains_key(collection),

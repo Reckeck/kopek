@@ -20,6 +20,8 @@ import { walletLocation } from '../../lib/wallet-views'
 import AccountActions from '../AccountActions.vue'
 import AccountBalance from '../AccountBalance.vue'
 import AccountOperations from '../AccountOperations.vue'
+import BusinessBand from '../BusinessBand.vue'
+import BusinessHoldCard from '../BusinessHoldCard.vue'
 import CashCurrencies from '../CashCurrencies.vue'
 import DepositCard from '../deposit/DepositCard.vue'
 import PropertyUtilities from '../property/PropertyUtilities.vue'
@@ -90,7 +92,12 @@ const kind = computed(() => {
         :line="line"
         :figure-label="rentedFigureLabel(store, t)"
         :to="history"
-      />
+      >
+        <template v-if="store.business" #badge>
+          <BusinessBand part="badge" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
+        </template>
+        <BusinessBand v-if="store.business" part="line" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
+      </AccountBalance>
       <AccountActions
         v-if="!isGroupOnly(store) || canAddSub"
         :store-id="store.id"
@@ -98,8 +105,10 @@ const kind = computed(() => {
         :currency="currency"
         :can-add-sub="canAddSub && (showCash || !data.children.length)"
         :group-only="isGroupOnly(store)"
+        :business="Boolean(store.business)"
         @add-sub="subOpen = true"
       />
+      <BusinessHoldCard v-if="store.business" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
       <ExpectedAroundCard :store-ids="[store.id]" />
       <BalanceStepsCard :store-id="store.id" :balance="Number(reading?.amount ?? data.subtree_base)" :currency="currency" />
       <DepositCard v-if="takesDepositTerms(store)" :store="store" />

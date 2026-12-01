@@ -44,6 +44,10 @@ const sources = useSources()
           :value="t(`settingsScreen.networksValue.${pluralForm(sources.networkCount.value, locale)}`, { count: sources.networkCount.value })"
         />
       </SettingsCard>
+      <SettingsCard :title="t('requisitesLookup.sources.title')" data-settings-registries>
+        <SettingsRow v-for="source in ['egrul', 'vies']" :key="source" fixed :label="t(`requisitesLookup.sources.${source}`)" :value="t('requisitesLookup.sources.onPress')" />
+        <p class="pb-3 pt-1 text-xs text-muted-foreground">{{ t('requisitesLookup.sources.hint') }}</p>
+      </SettingsCard>
     </div>
     <section class="grid gap-3" data-settings-own-sources>
       <div class="grid gap-0.5 px-1">

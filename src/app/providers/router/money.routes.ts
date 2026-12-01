@@ -61,6 +61,34 @@ export const moneyRoutes: RouteRecordRaw = {
           component: () => import('@/pages/categories').then((page) => page.CategoriesPage),
           meta: { i18n: 'categoriesScreen.title', group: 'categories' },
         },
+        {
+          // «Налоги» (boards «Tax board»; v35-q11): the Budget's tax board for entrepreneurs.
+          path: 'taxes',
+          name: 'money-taxes',
+          component: () => import('@/pages/taxes').then((page) => page.TaxesPage),
+          meta: { i18n: 'taxBoard.title', group: 'taxes' },
+        },
+        {
+          // «Сроки» (board «Tax calendar»): «Налоги › Ближайшие сроки › Календарь».
+          path: 'taxes/calendar',
+          name: 'money-tax-calendar',
+          component: () => import('@/pages/taxes').then((page) => page.TaxCalendarPage),
+          meta: { i18n: 'taxCalendar.title', group: 'taxes' },
+        },
+        {
+          // «Резерв на налоги» (board «Tax reserve»): «Налоги › Отложено на налоги › Открыть».
+          path: 'taxes/reserve',
+          name: 'money-tax-reserve',
+          component: () => import('@/pages/taxes').then((page) => page.TaxReservePage),
+          meta: { i18n: 'taxReserve.title', group: 'taxes' },
+        },
+        {
+          // «Экспорт для налоговой» (boards «Tax export — *», «Export history»): «Налоги › Экспорт для налоговой».
+          path: 'taxes/export',
+          name: 'money-tax-export',
+          component: () => import('@/pages/taxes').then((page) => page.TaxExportPage),
+          meta: { i18n: 'taxExport.title', group: 'taxes' },
+        },
       ],
     },
     {

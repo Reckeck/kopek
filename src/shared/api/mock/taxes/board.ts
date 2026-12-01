@@ -8,6 +8,7 @@ import { txMeta } from '@/shared/lib/transactions'
 import { resolve } from '../core'
 import type { MockCommands } from '../core'
 import { mockStores, mockTransactions } from '../demo'
+import { npdBoard, usnExpenseBoard } from './board-other'
 import { mockTaxes, taxSettingsView } from './settings'
 
 type Income = { date: string; amount: number }
@@ -119,22 +120,77 @@ function payments(): Paid[] {
   })
 }
 
+/** УСН «Доходы» deadlines: the advances, the year's tax and both contributions (`board.rs`). */
+export function usnIncomeDeadlines(board: UsnIncomeBoard): TaxDeadline[] {
+  const periods = board.periods.map((period) => ({
+    kind: (period.quarter === 4 ? 'usn_year' : 'usn_advance') as DeadlineKind,
+    date: period.due_date,
+    ...(period.quarter < 4 ? { part: period.quarter } : {}),
+    amount: period.due,
+    paid: period.paid,
+  }))
+  return [
+    ...periods,
+    { kind: 'contributions_fixed', date: board.fixed_due, amount: board.fixed_contributions, paid: board.fixed_paid },
+    { kind: 'contributions_extra', date: board.extra_due, amount: board.extra_contribution, paid: board.extra_paid },
+  ]
+}
+
+/** «Резерв на налоги» (`reserve.rs`): the rule's percents of income against what is still to pay. */
+export function taxReserve(
+  rule: TaxReserve,
+  year: number,
+  income: number,
+  total: number,
+  paid: number,
+): TaxReserveView {
+  const above = Math.max(0, income - Number(rule.extra_threshold))
+  const toppedUp = Number(rule.topped_up?.[String(year)] ?? 0)
+  const accrued = Math.round(income * Number(rule.percent) + above * Number(rule.extra_percent)) / 100 + toppedUp
+  const setAside = Math.max(0, accrued - paid)
+  const need = Math.max(0, total - paid)
+  const short = Math.max(0, need - setAside)
+  return {
+    enabled: rule.enabled,
+    accrued: String(accrued),
+    topped_up: String(toppedUp),
+    paid: String(paid),
+    set_aside: String(setAside),
+    need: String(need),
+    short: String(short),
+    ...(short > 0 && income > 0 ? { suggest_percent: String(Math.ceil((total * 100) / income)) } : {}),
+  }
+}
+
 export const taxBoardCommands: MockCommands = {
   get_tax_board: ({ args }) => {
     const year = Number(args?.year ?? new Date().getFullYear())
     const settings = mockTaxes.settings
     const view = taxSettingsView(settings, year)
     const { incomes, unsorted } = activity(year)
+    const usn = settings.regime === 'usn_income' ? usnIncomeBoard(year, view.values, incomes, payments()) : undefined
+    const deadlines = (usn ? usnIncomeDeadlines(usn) : []).sort((left, right) => left.date.localeCompare(right.date))
+    const sum = (pick: (deadline: TaxDeadline) => string) =>
+      deadlines.reduce((total, deadline) => total + Number(pick(deadline)), 0)
+    const income = incomes.reduce((total, item) => total + item.amount, 0)
     return resolve({
       year,
       regime: settings.regime,
       example: view.example,
       as_of: new Date().toISOString().slice(0, 10),
       currency: 'rub',
-      ...(settings.regime === 'usn_income'
-        ? { usn_income: usnIncomeBoard(year, view.values, incomes, payments()) }
-        : {}),
+      ...(usn ? { usn_income: usn } : {}),
+      ...(settings.regime === 'npd' ? { npd: npdBoard(year, view.values, incomes) } : {}),
+      ...(settings.regime === 'usn_income_expense' ? { usn_expense: usnExpenseBoard(year, view.values, incomes) } : {}),
       unsorted,
+      deadlines,
+      reserve: taxReserve(
+        settings.reserve,
+        year,
+        income,
+        sum((deadline) => deadline.amount),
+        sum((deadline) => deadline.paid),
+      ),
     } satisfies TaxBoardView)
   },
 }

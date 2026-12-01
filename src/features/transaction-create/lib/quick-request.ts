@@ -63,6 +63,7 @@ export function txQuickRequest(tx: Transaction): QuickAddRequest | null {
         txHash: record.details.tx_hash ?? '',
         period: meta.period ?? null,
         spread: meta.spread ?? null,
+        tax: meta.tax ?? null,
       }
     }
     case 'transfer': {
@@ -127,6 +128,16 @@ export function txEditRequest(tx: Transaction): QuickAddRequest | null {
 const fiatCode = (asset: AssetRef | undefined) => (asset?.chain === 'fiat' ? asset.symbol.toUpperCase() : '')
 
 /**
+ * The tax side a repeat takes (ADR 07): «Деловая», the income kind and «К вычету» are the operation's nature and repeat;
+ * the document and a tax payment's period are this one's own and do not.
+ */
+export function repeatedTax(tax: TxTax | null | undefined): TxTax | null {
+  if (!tax) return null
+  const { document_id: _document, payment: _payment, ...nature } = tax
+  return Object.values(nature).some((value) => value !== undefined && value !== null) ? nature : null
+}
+
+/**
  * «Повторить» of the card: the same operation again — its date, wallets and assets included — in the operation's own
  * currency (Q72: a payment in baht repeats in baht, not in the wallet's default).
  */
@@ -134,13 +145,14 @@ export function txRepeatRequest(tx: Transaction): QuickAddRequest | null {
   const request = txQuickRequest(tx)
   if (!request) return null
   // A repeat is a new operation on its own date: its period comes from the rule again, not from the old one.
-  const { asset, toAsset, period: _period, spread: _spread, ...again } = request
+  const { asset, toAsset, period: _period, spread: _spread, tax, ...again } = request
   // Everything of the operation (owner, 29.11: «бери все данные», the date too): wallets, contact, category, note,
   // fee, payee, amount, its own assets and its moment; the form lets the date be changed before saving.
   const twoWallets = request.kind === 'transfer' || request.kind === 'convert'
   return {
     ...again,
     repeat: true,
+    tax: repeatedTax(tax),
     timestamp: txMeta(tx).timestamp,
     asset,
     toAsset: twoWallets ? (toAsset ?? asset) : undefined,

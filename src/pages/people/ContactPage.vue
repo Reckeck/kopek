@@ -13,6 +13,7 @@ import DuplicateNotice from './ui/DuplicateNotice.vue'
 import ContactHistory from './ui/ContactHistory.vue'
 import ContactRequisites from './ui/ContactRequisites.vue'
 import ContactStats from './ui/ContactStats.vue'
+import ContactDocuments from './ui/ContactDocuments.vue'
 import RemindDialog from './ui/RemindDialog.vue'
 import SettleDebtDialog from './ui/SettleDebtDialog.vue'
 
@@ -41,6 +42,7 @@ const editing = ref(false)
     <ContactStats :debt="debt" />
     <ContactHistory :debt="debt" />
     <CompanyCards v-if="profile && debt.contact.value" :contact="debt.contact.value" :profile="profile" @edit="editing = true" />
+    <ContactDocuments v-if="profile" :contact-id="id" />
     <ContactRequisites v-if="accounts" :debt="debt" @edit="editing = true" />
     <RemindDialog v-model:open="remind" :debt="debt" />
     <SettleDebtDialog v-model:open="settle" :debt="debt" />

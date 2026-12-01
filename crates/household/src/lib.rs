@@ -3,11 +3,16 @@
 //! scenarios that write live in `mwt-usecases` (`usecases::household`).
 #![warn(unreachable_pub)]
 
+pub mod amount_words;
 pub mod attachments;
 pub mod attachments_cleanup;
 pub mod contact_kinds;
 pub mod contacts;
 pub mod debts;
+pub mod document_fields;
+pub mod document_packs;
+pub mod document_pdf;
+pub mod document_sheet;
 pub mod losses;
 pub mod loyalty;
 pub mod property_links;

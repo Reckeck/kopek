@@ -66,6 +66,13 @@ pub fn due_notices(
         ru,
         &delivered_at,
     ));
+    // Tax deadlines (ADR 07): 7 days and 1 day before, while taxes and their reminders are on.
+    out.extend(crate::usecases::taxes::reminders::tax_notices(
+        vault,
+        mwt_base::calendar::Calendar::new(zone).date_of(now),
+        ru,
+        &delivered_at,
+    ));
     out.extend(crate::usecases::planning::health::health_notice(
         vault, now, zone, ru,
     )?);

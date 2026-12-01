@@ -9,7 +9,9 @@ import { Input } from '@/shared/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import { fieldValue, requisiteLabelKey, setOf, withField } from '../lib/company-fields'
+import { filledRequisites } from '../lib/requisites-lookup'
 import CountryPicker from './CountryPicker.vue'
+import RequisitesLookup from './RequisitesLookup.vue'
 
 /**
  * «Компания / ИП» in the contact editor (boards 859394 / 1014378, fields by country 860282 / 1015319): the roles
@@ -19,7 +21,7 @@ import CountryPicker from './CountryPicker.vue'
  */
 const company = defineModel<CompanyDraft>({ required: true })
 const props = defineProps<{ problems: Partial<Record<RequisiteField, string>>; dated: boolean }>()
-const emit = defineEmits<{ edited: [field: RequisiteField] }>()
+const emit = defineEmits<{ edited: [field: RequisiteField]; named: [name: string] }>()
 const { t } = useI18n()
 const fieldSet = useRequisiteFields(() => company.value.requisites.country)
 const set = computed(() => setOf(company.value.requisites.country))
@@ -59,6 +61,12 @@ const from = computed({
   },
 })
 const id = (field: string) => `contact-company-${field}`
+/** A registry's answer over the form (T150): the user still checks and saves it. */
+function found(result: RequisitesFound) {
+  company.value = { ...company.value, requisites: filledRequisites(company.value.requisites, result.requisites) }
+  emit('edited', 'tax_id')
+  if (result.name) emit('named', result.name)
+}
 </script>
 
 <template>
@@ -80,9 +88,8 @@ const id = (field: string) => `contact-company-${field}`
     <CountryPicker v-model="country" :invalid="Boolean(props.problems.country)" />
     <p v-if="props.problems.country" class="pt-1 text-xs text-destructive" data-invalid>{{ props.problems.country }}</p>
     <div class="grid grid-cols-2 gap-x-2 gap-y-2 pt-2">
+      <template v-for="spec in fields" :key="spec.field">
       <FormField
-        v-for="spec in fields"
-        :key="spec.field"
         :for="id(spec.field)"
         :class="spec.field === 'legal_address' || spec.field === 'tax_id' ? 'col-span-2' : 'col-span-2 @sm:col-span-1'"
         :label="t(requisiteLabelKey(spec.field, set))"
@@ -98,6 +105,14 @@ const id = (field: string) => `contact-company-${field}`
           @update:model-value="setField(spec.field, $event)"
         />
       </FormField>
+      <RequisitesLookup
+        v-if="spec.field === 'tax_id'"
+        :set="set"
+        :tax-id="company.requisites.tax_id"
+        :country="company.requisites.country"
+        @found="found"
+      />
+      </template>
       <FormField v-if="hasBank" :for="id('bank')" class="col-span-2" :label="t('companyFields.field.bank_name')">
         <Input :id="id('bank')" v-model="bankName" class="h-12 text-base" autocomplete="off" data-contact-field="bank_name" />
       </FormField>

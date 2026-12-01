@@ -20,6 +20,7 @@ export const ENTITY_KINDS: readonly EntityKind[] = [
   'asset',
   'scenario',
   'defi_position',
+  'document',
 ]
 
 /** The query key of the card stack. */
@@ -79,6 +80,7 @@ export function entityPage(target: EntityRef): RouteLocationRaw | null {
   if (target.kind === 'scenario') return { name: 'money-calculator', query: { scenario: target.id } }
   if (target.kind === 'asset') return { name: 'capital-asset', params: { id: target.id } }
   if (target.kind === 'defi_position') return { name: 'capital-position', params: { id: target.id } }
+  if (target.kind === 'document') return { name: 'document', params: { id: target.id } }
   return null
 }
 
@@ -95,6 +97,7 @@ export function pageEntityKey(to: RouteLocationRaw | null | undefined): string |
   if (to.name === 'workflow-edit') return `workflow:${id}`
   if (to.name === 'capital-asset') return `asset:${id}`
   if (to.name === 'capital-position') return `defi_position:${id}`
+  if (to.name === 'document') return `document:${id}`
   return undefined
 }
 

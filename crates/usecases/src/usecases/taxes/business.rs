@@ -27,6 +27,31 @@ pub fn set_store_business(vault: &mut Session, id: &str, business: bool) -> Resu
     })
 }
 
+/// Where the account is kept (v35-q7): an ISO code, `None` for the user's own country. Another country than
+/// `TaxSettings.country` makes it a foreign account.
+pub fn set_store_country(vault: &mut Session, id: &str, country: Option<String>) -> Result<Store> {
+    let country = country
+        .map(|code| code.trim().to_uppercase())
+        .filter(|code| !code.is_empty());
+    if country
+        .as_deref()
+        .is_some_and(|code| code.len() != 2 || !code.chars().all(|char| char.is_ascii_alphabetic()))
+    {
+        return Err(Error::InvalidInput(
+            "a country is a two-letter ISO code".into(),
+        ));
+    }
+    if !vault.doc.stores.iter().any(|store| store.id == id) {
+        return Err(Error::NotFound(format!("store {id}")));
+    }
+    vault.transact(|tx| {
+        tx.collection::<Store>().update(id, |store| {
+            store.country = country.clone();
+            store.clone()
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -58,6 +58,9 @@ if-addrs = "0.15"
 rmp-serde.workspace = true
 tracing = "0.1"
 mwt-app-macros = { path = "../app-macros" }
+zip = { version = "9.5", default-features = false, features = ["deflate"] }
+encoding_rs = "0.8"
+rust_xlsxwriter = { version = "0.105.0", default-features = false }
 
 # Android-only: document pickers with a grant that survives a restart
 # (the external copy of a vault, `platform_fs`).

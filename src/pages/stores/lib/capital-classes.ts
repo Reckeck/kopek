@@ -3,13 +3,15 @@ import { isCryptoKind } from '@/shared/lib/store-tree'
 
 /**
  * «Из чего состоит» of «Капитал» (owner, 27.11; Q37): the money by class — everyday money, crypto, property and what
- * is put aside (savings and investments). Crypto wallets, exchanges and property go by kind; the rest by purpose.
+ * is put aside (savings and investments). Crypto wallets, exchanges and property go by kind; the rest by purpose. A
+ * business account (ADR 07, board «Accounts — business») is «Деловые», first: its money is the user's, kept apart.
  */
-export type CapitalClassKey = 'everyday' | 'crypto' | 'property' | 'invest'
+export type CapitalClassKey = 'business' | 'everyday' | 'crypto' | 'property' | 'invest'
 
-export const CAPITAL_CLASS_ORDER: readonly CapitalClassKey[] = ['everyday', 'crypto', 'property', 'invest']
+export const CAPITAL_CLASS_ORDER: readonly CapitalClassKey[] = ['business', 'everyday', 'crypto', 'property', 'invest']
 
-export function capitalClassOf(store: Pick<Store, 'kind' | 'purpose'>): CapitalClassKey {
+export function capitalClassOf(store: Pick<Store, 'kind' | 'purpose' | 'business'>): CapitalClassKey {
+  if (store.business) return 'business'
   if (isCryptoKind(store.kind)) return 'crypto'
   if (store.kind === 'property') return 'property'
   return store.purpose === 'savings' || store.purpose === 'investment' ? 'invest' : 'everyday'

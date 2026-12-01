@@ -37,6 +37,10 @@ const { t } = useI18n()
 
 const KINDS: ContactKind[] = ['person', 'company', 'exchanger']
 const draft = ref<ContactDraft>(contactDraft(null))
+/** A registry's name fills an empty name only (T150). */
+const named = (name: string) => {
+  if (!draft.value.name.trim()) draft.value.name = name
+}
 const sections = ref<KindSections>(kindSections(null))
 /** «Действует с» shows when the company already has requisites: a change of them becomes a dated version. */
 const dated = computed(() => hasRequisites(props.contact?.company))
@@ -100,7 +104,7 @@ function submit(event: Event) {
       <ToggleGroup type="single" variant="segmented" :spacing="1" class="w-full" data-contact-kind :model-value="draft.kind" @update:model-value="pickKind">
         <ToggleGroupItem v-for="kind in KINDS" :key="kind" :value="kind" class="flex-1">{{ t(`contactEditor.kind.${kind}`) }}</ToggleGroupItem>
       </ToggleGroup>
-      <CompanyFields v-if="draft.kind === 'company'" v-model="sections.company" :problems="check.problems.value" :dated="dated" @edited="check.edited" />
+      <CompanyFields v-if="draft.kind === 'company'" v-model="sections.company" :problems="check.problems.value" :dated="dated" @edited="check.edited" @named="named" />
       <KindFields v-else v-model="sections" :kind="draft.kind" />
       <ContactGroupRow v-model="draft.group" />
       <p class="pt-3 text-xs text-muted-foreground">{{ t('contactEditor.requisites') }}</p>

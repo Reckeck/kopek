@@ -102,7 +102,9 @@ pub fn ensure_fresh_id(doc: &VaultDoc, tx: &mut Transaction) {
 
 /// `stored` as `patch` changes it. A link the patch does not name keeps its
 /// stored value; the id and the «keep» mark are never the patch's to change. A
-/// new amount for an operation booked approximately is the real one.
+/// new amount for an operation booked approximately is the real one. The tax side
+/// (ADR 07) is kept when the patch has none — most edit forms have no field for it —
+/// and an empty one clears it.
 pub fn patched(stored: &Transaction, id: &str, patch: TransactionPatch) -> Transaction {
     let TransactionPatch {
         mut tx,
@@ -123,6 +125,11 @@ pub fn patched(stored: &Transaction, id: &str, patch: TransactionPatch) -> Trans
     meta.keep = stored.meta().keep;
     meta.utility_item_id = utility_item_id.unwrap_or_else(|| stored.meta().utility_item_id.clone());
     meta.flow_id = flow_id.unwrap_or_else(|| stored.meta().flow_id.clone());
+    meta.tax = match meta.tax.take() {
+        None => stored.meta().tax.clone(),
+        Some(tax) if tax == mwt_model::TxTax::default() => None,
+        Some(tax) => Some(tax),
+    };
     tx
 }
 

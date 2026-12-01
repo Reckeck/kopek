@@ -1,7 +1,8 @@
-/** Files and links of operations and goals (`service/attachments.rs`), in memory. */
+/** Files and links of operations, goals and documents (`service/attachments.rs`), in memory. */
 
 import { txId } from '@/shared/lib/transactions'
 import { mockTransactions } from './demo'
+import { mockDocuments } from './documents/documents'
 import { goals } from './planning/state'
 
 const MAX_BYTES = 25 * 1024 * 1024
@@ -69,7 +70,9 @@ export function checkOwner(owner: EntityRef) {
   const exists =
     owner.kind === 'tx'
       ? mockTransactions.some((tx) => txId(tx) === owner.id)
-      : owner.kind === 'goal' && goals.some((goal) => goal.id === owner.id)
+      : owner.kind === 'document'
+        ? mockDocuments.some((doc) => doc.id === owner.id)
+        : owner.kind === 'goal' && goals.some((goal) => goal.id === owner.id)
   if (!exists) throw { code: 'MISSING', message: `${owner.kind} ${owner.id}` }
 }
 

@@ -82,6 +82,34 @@ export const router = createRouter({
           component: () => import('@/pages/planned').then((page) => page.PlannedPage),
           meta: { i18n: 'planned.title' },
         },
+        {
+          // «Документы» (spec redesign-b v3.6, ADR 08): invoices, acts and contracts.
+          path: 'documents',
+          name: 'documents',
+          component: () => import('@/pages/documents').then((page) => page.DocumentsPage),
+          meta: { i18n: 'documents.title' },
+        },
+        {
+          // «Шаблоны»: the user's own templates, copies of the country packs' ones (T146).
+          path: 'documents/templates',
+          name: 'document-templates',
+          component: () => import('@/pages/documents').then((page) => page.TemplatesPage),
+          meta: { i18n: 'templates.title' },
+        },
+        {
+          // A template's editor: phone list + sheet, desktop three panes (T146/T147).
+          path: 'documents/templates/:id',
+          name: 'document-template',
+          component: () => import('@/pages/documents').then((page) => page.TemplateEditorPage),
+          meta: { i18n: 'templates.title' },
+        },
+        {
+          // One document: a draft's editor, an issued one's sheet, share and scan (T145).
+          path: 'documents/:id',
+          name: 'document',
+          component: () => import('@/pages/documents').then((page) => page.DocumentPage),
+          meta: { i18n: 'documents.title' },
+        },
         moneyRoutes,
         cryptoRoutes,
         ...automationsRoutes,

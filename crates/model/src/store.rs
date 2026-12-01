@@ -792,6 +792,10 @@ pub struct Store {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub business: bool,
+    /// Where the account is kept, an ISO code (`AE`); `None` reads as the user's tax country (v35-q7: foreign accounts).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub country: Option<String>,
 }
 
 impl Store {

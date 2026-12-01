@@ -86,6 +86,9 @@ pub struct TaxYear {
     pub reduce_by_contributions: bool,
     /// «1 % уменьшает налог этого года»; otherwise the year it is paid in.
     pub extra_reduces_same_year: bool,
+    /// The foreign-account report (board «Tax export — foreign accounts»: «Срок 1 июня»).
+    #[serde(default = "example_foreign_due")]
+    pub foreign_report_due: TaxDate,
     /// When the user last confirmed these values; `None` = the example values.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -94,6 +97,10 @@ pub struct TaxYear {
 
 fn amount(raw: &str) -> Amount {
     Amount::parse(raw).unwrap_or_default()
+}
+
+fn example_foreign_due() -> TaxDate {
+    TaxDate::of(6, 1, true)
 }
 
 impl TaxYear {
@@ -118,6 +125,7 @@ impl TaxYear {
             tax_due: TaxDate::of(4, 28, true),
             reduce_by_contributions: true,
             extra_reduces_same_year: false,
+            foreign_report_due: example_foreign_due(),
             checked_on: None,
         }
     }
@@ -134,6 +142,20 @@ pub struct TaxReserve {
     pub percent: Amount,
     pub extra_percent: Amount,
     pub extra_threshold: Amount,
+    /// «Довнести» (board «Tax reserve»): money set aside by hand, by year (`"2026"`), on top of the percents.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<String, Amount>>", optional))]
+    pub topped_up: BTreeMap<String, Amount>,
+}
+
+impl TaxReserve {
+    /// What was set aside by hand for `year`.
+    pub fn topped_up_in(&self, year: i32) -> Amount {
+        self.topped_up
+            .get(&year.to_string())
+            .copied()
+            .unwrap_or(Amount::ZERO)
+    }
 }
 
 impl Default for TaxReserve {
@@ -143,6 +165,7 @@ impl Default for TaxReserve {
             percent: amount("6"),
             extra_percent: amount("1"),
             extra_threshold: amount("300000"),
+            topped_up: BTreeMap::new(),
         }
     }
 }
@@ -157,7 +180,7 @@ pub struct PersonalTaxes {
     pub crypto: bool,
     pub deductions: bool,
     pub foreign_accounts: bool,
-    /// The НДФЛ rate of crypto gains, whole percent; no board states one, so there is no default (ADR 07).
+    /// The НДФЛ rate of crypto gains, whole percent; the user's own, no default (ADR 07): without it only the gain shows.
     #[cfg_attr(feature = "ts", ts(optional))]
     pub crypto_rate: Option<Amount>,
 }
@@ -180,7 +203,10 @@ pub struct BankDetails {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Requisites {
+    /// The short name documents print («ИП Орлов М. А.»).
     pub name: String,
+    /// The full name («Орлов Максим Андреевич», board «My requisites»).
+    pub full_name: String,
     pub inn: String,
     pub ogrnip: String,
     pub address: String,
@@ -191,7 +217,7 @@ pub struct Requisites {
 }
 
 /// The tax object of the vault (ADR 07).
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
@@ -205,6 +231,28 @@ pub struct TaxSettings {
     pub remind: bool,
     pub personal: PersonalTaxes,
     pub requisites: Requisites,
+    /// The tax residence, an ISO code (`RU`): a store in another `Store.country` is a foreign account (v35-q7).
+    #[serde(default = "home_country")]
+    pub country: String,
+}
+
+fn home_country() -> String {
+    "RU".into()
+}
+
+impl Default for TaxSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            regime: TaxRegime::default(),
+            years: BTreeMap::new(),
+            reserve: TaxReserve::default(),
+            remind: false,
+            personal: PersonalTaxes::default(),
+            requisites: Requisites::default(),
+            country: home_country(),
+        }
+    }
 }
 
 impl TaxSettings {
@@ -222,6 +270,32 @@ impl TaxSettings {
             .get(&year)
             .is_none_or(|values| values.checked_on.is_none())
     }
+}
+
+/// What an export is (ADR 07, decision 8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub enum TaxExportKind {
+    Kudir,
+    UsnDeclaration,
+    NpdRegister,
+    Accountant,
+}
+
+/// One export made, «История выгрузок»: what, for which year, when, how many rows and their digest, so a later edit
+/// shows as «изменилось с выгрузки». Kept in `VaultDoc.tax_exports`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TaxExport {
+    pub id: String,
+    pub kind: TaxExportKind,
+    pub year: i32,
+    pub created_at: String,
+    pub rows: u32,
+    pub digest: String,
 }
 
 /// What an income is (ADR 07, decision 5): only activity income is the tax base.

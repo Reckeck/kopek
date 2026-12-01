@@ -16,8 +16,9 @@ describe('money routes', () => {
     const frame = moneyRoutes.children?.find((child) => child.children?.length)
     const tabs = (frame?.children ?? []).map((child) => child.name)
     expect(tabs).toEqual(budgetSectionRoutes())
-    // The calculator moved to «Инструменты» (Q18); the month, plan, utilities and calendar pages left (Q33), «Здоровье» too (Q49).
-    expect(tabs).toHaveLength(7)
+    // The calculator moved to «Инструменты» (Q18); the month, plan, utilities and calendar pages left (Q33), «Здоровье» too (Q49);
+    // «Налоги» joined (v35-q11).
+    expect(tabs).toHaveLength(11)
     expect(tabs).not.toContain('money-calculator')
   })
 

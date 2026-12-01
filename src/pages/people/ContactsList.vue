@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus } from 'lucide-vue-next'
+import { Plus, Upload } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { useEventListener } from '@vueuse/core'
 
-import { ContactEditor, ContactGroupDialog } from '@/features/contact-edit'
+import { ContactEditor, ContactGroupDialog, ContactImportDialog } from '@/features/contact-edit'
 
 import { pushBackLayer } from '@/shared/lib/back-stack'
 import { useContactSelection } from '@/shared/lib/contact-selection'
@@ -45,6 +45,7 @@ const groups = useContactGroupActions()
 const { selectedId, select, clear } = useContactSelection()
 const router = useRouter()
 const creating = ref(false)
+const importing = ref(false)
 function created(contact: Contact) {
   if (isPhone.value) void router.push({ name: 'people-contact', params: { id: contact.id } })
   else select(contact.id)
@@ -106,12 +107,19 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         </template>
       </div>
     </SectionState>
+    <Button variant="outline" class="h-11 w-full bg-card" data-contacts-import data-tour="contacts-import" @click="importing = true">
+      <Upload class="size-4" />{{ t('contactImport.title') }}
+    </Button>
     <ContactEditor v-model:open="creating" @saved="created" />
+    <ContactImportDialog v-model:open="importing" />
     <ContactGroupDialog v-model:open="groups.dialog.value.open" :mode="groups.dialog.value.mode" :group="groups.dialog.value.group" :contacts="groups.dialog.value.contacts" />
   </div>
   <PageColumn v-else data-contacts-list>
     <div class="flex min-w-0 flex-wrap items-center gap-4">
       <ContactsFilter :list="list" />
+      <Button variant="outline" class="h-9 shrink-0 gap-2 px-3.5" data-contacts-import data-tour="contacts-import" @click="importing = true">
+        <Upload class="size-4" />{{ t('contactImport.title') }}
+      </Button>
       <Button class="h-9 shrink-0 gap-2 px-3.5" data-tour="contacts-new" data-contacts-new @click="creating = true">
         <Plus class="size-5" />{{ t('contactsScreen.new') }}
       </Button>
@@ -138,6 +146,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       />
     </SectionState>
     <ContactEditor v-model:open="creating" @saved="created" />
+    <ContactImportDialog v-model:open="importing" />
     <ContactGroupDialog v-model:open="groups.dialog.value.open" :mode="groups.dialog.value.mode" :group="groups.dialog.value.group" :contacts="groups.dialog.value.contacts" />
     <!-- From the chips' row down, sticky under the top bar at the window's height, whatever the table's length (Q32). -->
     <template #panel>

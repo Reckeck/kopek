@@ -7,7 +7,7 @@ use mwt_model::{CompanyProfile, CompanyRequisites, Contact, ContactKind};
 
 use super::sets::{RequisiteSet, bank_fields, required_fields, requisite_set};
 
-fn value_of(requisites: &CompanyRequisites, field: RequisiteField) -> &str {
+pub(crate) fn value_of(requisites: &CompanyRequisites, field: RequisiteField) -> &str {
     let bank = &requisites.bank;
     match field {
         RequisiteField::Country => &requisites.country,

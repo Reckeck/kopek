@@ -24,6 +24,7 @@ export function exampleTaxYear(): TaxYear {
     tax_due: { month: 4, day: 28, next_year: true },
     reduce_by_contributions: true,
     extra_reduces_same_year: false,
+    foreign_report_due: { month: 6, day: 1, next_year: true },
   }
 }
 
@@ -35,8 +36,10 @@ export function defaultTaxSettings(): TaxSettings {
     reserve: { enabled: false, percent: '6', extra_percent: '1', extra_threshold: '300000' },
     remind: false,
     personal: { deposits: false, crypto: false, deductions: false, foreign_accounts: false },
+    country: 'RU',
     requisites: {
       name: '',
+      full_name: '',
       inn: '',
       ogrnip: '',
       address: '',
@@ -83,7 +86,8 @@ function checked(input: UpdateTaxSettingsInput) {
       'extra_rate',
     ] as const)
       percent(key, values[key])
-    for (const key of ['fixed_due', 'extra_due', 'declaration_due', 'tax_due'] as const) realDate(key, values[key])
+    for (const key of ['fixed_due', 'extra_due', 'declaration_due', 'tax_due', 'foreign_report_due'] as const)
+      realDate(key, values[key])
     for (const key of ['npd_income_limit', 'fixed_contributions', 'extra_threshold'] as const)
       if (!(Number(values[key]) >= 0)) fail(`${key} must be zero or more`)
   }

@@ -5,6 +5,7 @@ import {
   Calculator,
   CalendarClock,
   Coins,
+  FileText,
   Gauge,
   Layers,
   Tag,
@@ -30,6 +31,7 @@ export const ENTITY_ICONS: Record<EntityKind, Component> = {
   asset: Coins,
   scenario: Calculator,
   defi_position: Layers,
+  document: FileText,
 }
 
 /** The link itself: inline, truncating, underlined on hover; the caller may add a colour. */

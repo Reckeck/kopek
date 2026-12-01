@@ -61,6 +61,8 @@ export interface QuickFormState {
   template: QuickTemplatePick | null
   /** v3.4: planned, in transit or a refund awaited; absent or `null` — an ordinary operation. */
   expected?: QuickExpected | null
+  /** v3.5 (ADR 07): «Деловая» and what an income is; absent — the account decides, the income unsorted. */
+  tax?: TxTax | null
 }
 
 export type QuickField =
@@ -207,6 +209,7 @@ export function quickFormToInput(
     price: null,
     price_currency: null,
     ...periodInput(form),
+    ...(form.tax && hasPeriod(form.kind) ? { tax: form.tax } : {}),
   }
   const ident: AssetIdent = {
     symbol: asset.symbol,
