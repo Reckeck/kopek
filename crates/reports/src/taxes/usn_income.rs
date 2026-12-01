@@ -1,7 +1,7 @@
 //! УСН «Доходы» (board «Tax board»): the tax on activity income at the year's rate, cumulative by quarter, reduced by
 //! the fixed contributions from the start of the year when «Уменьшать налог на взносы» is on, the 1 % contribution
-//! above the threshold, the advances due and paid. The rules are the year's values (`TaxYear`, example values until
-//! the user confirms them, v35-q4); nothing here is a filing.
+//! above the threshold, the advances due and paid. The rules are the year's values (`TaxYear`, built-in values until
+//! the user edits them); nothing here is a filing.
 
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
@@ -249,11 +249,11 @@ mod tests {
             date: day("2026-10-27"),
             amount: amount("13410"),
         }];
-        usn_income_board(2026, &TaxYear::example(2026), &incomes, &paid)
+        usn_income_board(2026, &TaxYear::built_in(2026), &incomes, &paid)
     }
 
     #[test]
-    fn usn_income_the_board_numbers_of_the_example_year() {
+    fn usn_income_the_board_numbers_of_the_built_in_year() {
         let board = board();
         assert_eq!(board.income, amount("1500000"));
         assert_eq!(board.tax, amount("90000"), "Налог 6 %");
@@ -304,7 +304,7 @@ mod tests {
 
     #[test]
     fn usn_income_without_the_reduction_toggle_the_contributions_take_nothing_off() {
-        let mut values = TaxYear::example(2026);
+        let mut values = TaxYear::built_in(2026);
         values.reduce_by_contributions = false;
         let board = usn_income_board(2026, &values, &[income("2026-02-10", "100000")], &[]);
         assert_eq!(board.payable, amount("6000"));
@@ -320,7 +320,7 @@ mod tests {
     fn usn_income_the_reduction_never_makes_the_tax_negative() {
         let board = usn_income_board(
             2026,
-            &TaxYear::example(2026),
+            &TaxYear::built_in(2026),
             &[income("2026-02-10", "100000")],
             &[],
         );

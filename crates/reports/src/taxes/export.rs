@@ -273,7 +273,7 @@ mod tests {
             date: day("2026-10-27"),
             amount: amount("13410"),
         }];
-        let board = usn_income_board(2026, &TaxYear::example(2026), &incomes, &paid);
+        let board = usn_income_board(2026, &TaxYear::built_in(2026), &incomes, &paid);
         let lines = declaration_lines(&board);
         let of = |code: &str| lines.iter().find(|line| line.code == code).unwrap().amount;
         assert_eq!(of("113"), amount("1500000"));

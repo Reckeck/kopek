@@ -12,7 +12,7 @@ import SettingsRow from './SettingsRow.vue'
 
 /**
  * «Взносы и сроки · год» (board «Taxes setup — USN 6»): the contributions and the УСН deadlines of the year. Every
- * row opens «Ставки и сроки»; while the year is not confirmed the values are marked as an example.
+ * row opens «Ставки и сроки».
  */
 const props = defineProps<{ view: TaxSettingsView }>()
 const emit = defineEmits<{ rates: [] }>()
@@ -61,6 +61,5 @@ const declaration = computed(() => {
     />
     <SettingsRow :label="t('taxSettings.year.advances')" :value="advances" @click="emit('rates')" />
     <SettingsRow :label="t('taxSettings.year.declaration')" :value="declaration" @click="emit('rates')" />
-    <p v-if="view.example" class="py-3 text-xs text-muted-foreground" data-tax-example>{{ t('taxSettings.example') }}</p>
   </SettingsCard>
 </template>

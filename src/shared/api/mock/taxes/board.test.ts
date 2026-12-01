@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import { taxReserve, usnIncomeBoard, usnIncomeDeadlines } from './board'
-import { exampleTaxYear } from './settings'
+import { builtInTaxYear } from './settings'
 
 describe('mock УСН «Доходы» board', () => {
-  it('gives the board «Tax board» numbers for the example year', () => {
+  it('gives the board «Tax board» numbers for the built-in year', () => {
     const incomes = [
       { date: '2026-02-10', amount: 360000 },
       { date: '2026-05-10', amount: 420000 },
       { date: '2026-08-10', amount: 400000 },
       { date: '2026-11-10', amount: 320000 },
     ]
-    const board = usnIncomeBoard(2026, exampleTaxYear(), incomes, [
+    const board = usnIncomeBoard(2026, builtInTaxYear(), incomes, [
       { kind: 'usn_advance', year: 2026, part: 3, amount: 13410 },
     ])
     expect(board.tax).toBe('90000')

@@ -16,13 +16,12 @@ fn invalid(message: impl Into<String>) -> Error {
 /// The years a value can be kept for.
 const YEARS: std::ops::RangeInclusive<i32> = 2000..=2100;
 
-/// The tax object and `year`'s values (the example ones until the user confirms that year).
+/// The tax object and `year`'s values (the built-in ones until the user saves that year).
 pub fn tax_settings_view(settings: &TaxSettings, year: i32) -> TaxSettingsView {
     TaxSettingsView {
         settings: settings.clone(),
         year,
         values: settings.year(year),
-        example: settings.is_example(year),
     }
 }
 
@@ -203,20 +202,19 @@ mod tests {
     }
 
     #[test]
-    fn tax_settings_start_off_with_the_example_year() {
+    fn tax_settings_start_off_with_the_built_in_year() {
         let (_dir, vault) = crate::service::test_support::empty_vault();
         let view = get_tax_settings(&vault, None, day("2026-12-01"));
         assert!(!view.settings.enabled);
         assert_eq!(view.year, 2026);
-        assert!(view.example);
-        assert_eq!(view.values, TaxYear::example(2026));
+        assert_eq!(view.values, TaxYear::built_in(2026));
     }
 
     #[test]
-    fn tax_settings_a_confirmed_year_is_no_longer_an_example_and_turning_off_keeps_it() {
+    fn tax_settings_a_confirmed_year_is_stamped_and_turning_off_keeps_it() {
         let (_dir, mut vault) = crate::service::test_support::empty_vault();
         let today = day("2026-12-01");
-        let mut values = TaxYear::example(2026);
+        let mut values = TaxYear::built_in(2026);
         values.usn_income_rate = amount("4");
         let view = update_tax_settings(
             &mut vault,
@@ -233,7 +231,6 @@ mod tests {
             today,
         )
         .unwrap();
-        assert!(!view.example);
         assert_eq!(view.values.usn_income_rate, amount("4"));
         assert_eq!(view.values.checked_on.as_deref(), Some("2026-12-01"));
 
@@ -262,7 +259,7 @@ mod tests {
         let mut refuse = |input: UpdateTaxSettingsInput| {
             assert!(update_tax_settings(&mut vault, input, today).is_err());
         };
-        let mut rate = TaxYear::example(2026);
+        let mut rate = TaxYear::built_in(2026);
         rate.usn_income_rate = amount("101");
         refuse(UpdateTaxSettingsInput {
             year: Some(TaxYearInput {
@@ -272,7 +269,7 @@ mod tests {
             }),
             ..Default::default()
         });
-        let mut date = TaxYear::example(2026);
+        let mut date = TaxYear::built_in(2026);
         date.fixed_due = TaxDate {
             month: 2,
             day: 30,

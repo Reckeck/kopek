@@ -22,7 +22,7 @@ fn today() -> chrono::NaiveDate {
     chrono::Local::now().date_naive()
 }
 
-/// The tax object and one year's values (`example` until the user confirms them); the year defaults to this one.
+/// The tax object and one year's values; the year defaults to this one.
 #[tauri::command]
 pub async fn get_tax_settings(
     year: Option<i32>,
@@ -33,7 +33,7 @@ pub async fn get_tax_settings(
     })
 }
 
-/// Changes only the given parts; a year saved with `confirm` stops being an example.
+/// Changes only the given parts; a year saved with `confirm` is stamped as checked.
 #[tauri::command]
 pub async fn update_tax_settings(
     input: UpdateTaxSettingsInput,

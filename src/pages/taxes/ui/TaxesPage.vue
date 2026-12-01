@@ -22,7 +22,7 @@ import UsnExpenseCards from './UsnExpenseCards.vue'
 /**
  * «Налоги» (boards «Tax board», «quarter», «contributions»; spec redesign-b v3.5, v35-q11, ADR 07): the year chips and
  * the regime, the summary, the nearest deadlines, the quarters, «Как посчитано», «Отложено на налоги» and the way to
- * the documents. An estimate from the settings' rates — examples until the user checks them. Off, it leads to Settings.
+ * the documents. An estimate from the settings' rates. Off, it leads to Settings.
  * НПД and УСН 15 have their own cards (T131); «Экспорт для налоговой» opens the export (T133).
  */
 const { t } = useI18n()
@@ -93,8 +93,8 @@ const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
       <Button variant="outline" size="lg" class="w-full gap-2" data-tax-documents @click="router.push({ name: 'documents' })">
         <FileText class="size-5" />{{ t('taxBoard.documents') }}
       </Button>
-      <p class="text-xs text-muted-foreground" :class="data?.example && 'rounded-md bg-warning-soft px-4 py-3 text-sm text-foreground'" data-tax-footnote>
-        {{ t(data?.example ? 'taxBoard.footnoteExample' : 'taxBoard.footnote') }}
+      <p class="text-xs text-muted-foreground" data-tax-footnote>
+        {{ t('taxBoard.footnote') }}
       </p>
     </template>
   </PageColumn>

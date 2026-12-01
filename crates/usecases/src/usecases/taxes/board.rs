@@ -323,7 +323,6 @@ pub fn get_tax_board(vault: &Session, year: Option<i32>, today: NaiveDate) -> Ta
     TaxBoardView {
         year,
         regime: settings.regime,
-        example: settings.is_example(year),
         as_of: today.format("%Y-%m-%d").to_string(),
         currency: TAX_CURRENCY.into(),
         usn_income,
@@ -440,7 +439,6 @@ mod tests {
         add_transaction(&mut vault, advance).unwrap();
 
         let view = get_tax_board(&vault, None, today);
-        assert!(view.example);
         assert_eq!(view.unsorted.count, 1);
         assert_eq!(view.unsorted.amount, amount("320000"));
         assert_eq!(view.deadlines.len(), 6);

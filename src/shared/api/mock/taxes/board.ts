@@ -178,7 +178,6 @@ export const taxBoardCommands: MockCommands = {
     return resolve({
       year,
       regime: settings.regime,
-      example: view.example,
       as_of: new Date().toISOString().slice(0, 10),
       currency: 'rub',
       ...(usn ? { usn_income: usn } : {}),

@@ -1,6 +1,6 @@
 // T130 (spec redesign-b v3.5, v35-q11, ADR 07; boards «Tax board», «Report — taxes entry»): off, «Налоги» leads to
 // Settings; on (УСН «Доходы»), the Budget's entry opens the board — the summary, the nearest deadlines, the quarters,
-// «Как посчитано» and «Отложено на налоги» with the example footnote.
+// «Как посчитано» and «Отложено на налоги» with the footnote.
 import { expect, test } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
@@ -33,7 +33,7 @@ test('«Налоги»: off leads to Settings; on, the board', async ({ app }) =
   expect(await app.exists('[data-tax-period="4"]')).toBe(true)
   expect(await app.text('[data-tax-how="income"]')).toMatch(/1\s200\s000/)
   expect(await app.exists('[data-tax-set-aside] [data-tax-short]')).toBe(true)
-  expect(await app.text('[data-tax-footnote]')).toMatch(/для примера/)
+  expect(await app.text('[data-tax-footnote]')).not.toMatch(/для примера/)
   await app.screenshot('t130-tax-board-390')
   await app.at('/money/taxes', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tax-hero]') !== null`, 'the board on a desktop')

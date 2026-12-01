@@ -1,6 +1,6 @@
 // T126 (spec redesign-b v3.5, ADR 07; boards «Taxes setup — *», «Tax rates and deadlines»): both blocks are off by
 // default; the business switch opens the regime sheet, «Дальше» saves the regime and opens «Ставки и сроки» with the
-// example warning, saving confirms the year; the personal switch turns on its four parts.
+// built-in values and no example mark, saving confirms the year; the personal switch turns on its four parts.
 import { expect, test } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
@@ -17,25 +17,20 @@ test('off by default, the regime, the rates confirmed, the personal block', asyn
   await app.click('#settings-tax-business')
   await app.waitFor(`return document.querySelector('[data-settings-tax-regime-sheet]') !== null`, 'the regime sheet')
   await app.click('[data-tax-regime-next]')
-  await app.waitFor(
-    `return document.querySelector('[data-settings-tax-rates] [data-tax-example]') !== null`,
-    'the rates with the warning',
-  )
+  await app.waitFor(`return document.querySelector('[data-settings-tax-rates]') !== null`, 'the rates sheet')
+  expect(await app.exists('[data-tax-example]')).toBe(false)
   const before = JSON.parse(
     await app.page.eval<string>(`${CALL} return JSON.stringify(await call('get_tax_settings', { year: null }))`),
   )
-  expect(before).toMatchObject({ example: true, settings: { enabled: true, regime: 'usn_income' } })
+  expect(before).toMatchObject({ settings: { enabled: true, regime: 'usn_income' } })
 
   await app.click('#settings-tax-rates-form button[type="submit"]')
   await app.waitFor(`return document.querySelector('[data-settings-tax-rates]') === null`, 'the rates saved')
   const after = JSON.parse(
     await app.page.eval<string>(`${CALL} return JSON.stringify(await call('get_tax_settings', { year: null }))`),
   )
-  expect(after.example).toBe(false)
-  await app.waitFor(
-    `return document.querySelector('[data-settings-tax-year] [data-tax-example]') === null`,
-    'no example mark',
-  )
+  expect(after.values.checked_on).toBeTruthy()
+  await app.waitFor(`return document.querySelector('[data-settings-tax-year]') !== null`, 'the year card')
   expect(await app.exists('[data-settings-tax-reserve]')).toBe(true)
   expect(await app.exists('[data-settings-tax-documents]')).toBe(true)
 
