@@ -3,6 +3,8 @@
 //! was, and a killed compaction's temp file is swept.
 
 use std::collections::BTreeMap;
+#[cfg(unix)]
+use std::fs::OpenOptions;
 
 use super::fault::MemIo;
 use super::fault::{Fault, FaultIo, FaultKind, LossyIo, fault_points};
@@ -45,7 +47,7 @@ fn messy_vault(dir: &Path, encrypted: bool) -> Archive<File> {
 fn contents(archive: &Archive<File>) -> BTreeMap<String, Vec<u8>> {
     archive
         .entries()
-        .map(|(id, _)| (id.to_owned(), archive.get(id).unwrap().unwrap()))
+        .map(|(id, _)| (id.to_owned(), archive.get(id).unwrap().unwrap().to_vec()))
         .collect()
 }
 
@@ -107,7 +109,7 @@ fn compaction_shrinks_the_file_and_keeps_every_entry_byte_identical() {
             before.2
         );
         let again = Archive::open(&path, creds(encrypted), OpenMode::ReadOnly).unwrap();
-        assert_eq!(again.get("doc/new").unwrap().unwrap(), b"after");
+        assert_eq!(again.get("doc/new").unwrap().unwrap().to_vec(), b"after");
     }
 }
 
@@ -141,7 +143,7 @@ fn staged_changes_survive_a_compaction() {
     archive.compact().unwrap();
     assert!(archive.has_pending());
     archive.commit().unwrap();
-    assert_eq!(archive.get("doc/staged").unwrap().unwrap(), b"s");
+    assert_eq!(archive.get("doc/staged").unwrap().unwrap().to_vec(), b"s");
 }
 
 #[test]
@@ -238,7 +240,7 @@ fn a_reopen_that_fails_leaves_the_vault_and_the_archive_as_they_were() {
     archive.put("doc/after", b"x", Codec::Raw).unwrap();
     archive.commit().unwrap();
     let reopened = Archive::open(&path, Creds::None, OpenMode::ReadOnly).unwrap();
-    assert_eq!(reopened.get("doc/after").unwrap().unwrap(), b"x");
+    assert_eq!(reopened.get("doc/after").unwrap().unwrap().to_vec(), b"x");
 }
 
 #[test]
@@ -250,5 +252,43 @@ fn a_commit_after_a_compaction_lands_in_the_file_at_the_path() {
     archive.put("doc/after", b"x", Codec::Raw).unwrap();
     archive.commit().unwrap();
     let reopened = Archive::open(&path, creds(true), OpenMode::ReadOnly).unwrap();
-    assert_eq!(reopened.get("doc/after").unwrap().unwrap(), b"x");
+    assert_eq!(reopened.get("doc/after").unwrap().unwrap().to_vec(), b"x");
+}
+
+/// Puts a copy of `tmp` at its path: same bytes, another file.
+#[cfg(unix)]
+fn swap_for_a_copy(tmp: &Path) {
+    let copy = tmp.with_extension("copy");
+    std::fs::copy(tmp, &copy).unwrap();
+    std::fs::rename(&copy, tmp).unwrap();
+}
+
+#[cfg(unix)]
+fn assert_swap_refused(reopen: impl FnOnce(&Path) -> std::io::Result<File>) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut archive = messy_vault(dir.path(), false);
+    let path = dir.path().join("v.wallet");
+    let original = std::fs::read(&path).unwrap();
+    assert!(archive.compact_reopening(|file| file, reopen).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    assert_eq!(dir_names(dir.path()), ["v.wallet"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_temp_file_replaced_before_the_reopen_is_not_renamed_over_the_vault() {
+    assert_swap_refused(|tmp| {
+        swap_for_a_copy(tmp);
+        OpenOptions::new().read(true).write(true).open(tmp)
+    });
+}
+
+#[cfg(unix)]
+#[test]
+fn a_temp_file_replaced_after_the_reopen_is_not_renamed_over_the_vault() {
+    assert_swap_refused(|tmp| {
+        let file = OpenOptions::new().read(true).write(true).open(tmp)?;
+        swap_for_a_copy(tmp);
+        Ok(file)
+    });
 }

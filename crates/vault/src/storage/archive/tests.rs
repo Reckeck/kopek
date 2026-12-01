@@ -89,8 +89,11 @@ fn get_returns_the_newest_committed_payloads_in_both_variants() {
         two_commits(&mut built);
         let archive = Archive::open_io(built.mem(), creds).unwrap();
         assert_eq!(archive.generation(), 2);
-        assert_eq!(archive.get("doc/a").unwrap().unwrap(), b"second");
-        assert_eq!(archive.get("doc/b").unwrap().unwrap(), vec![9u8; 5000]);
+        assert_eq!(archive.get("doc/a").unwrap().unwrap().to_vec(), b"second");
+        assert_eq!(
+            archive.get("doc/b").unwrap().unwrap().to_vec(),
+            vec![9u8; 5000]
+        );
         assert_eq!(archive.get("doc/none").unwrap(), None);
         assert!(matches!(archive.get("Bad Id"), Err(Error::InvalidInput(_))));
         assert_eq!(archive.entries().count(), 2);
@@ -144,7 +147,7 @@ fn a_torn_footer_falls_back_to_the_previous_commit_at_every_byte() {
         let archive = open_plain(built.bytes()[..cut].to_vec()).unwrap();
         assert_eq!(archive.generation(), 1, "kept {kept}");
         assert_eq!(archive.committed_len(), first_end as u64);
-        assert_eq!(archive.get("doc/a").unwrap().unwrap(), b"first");
+        assert_eq!(archive.get("doc/a").unwrap().unwrap().to_vec(), b"first");
         assert_eq!(archive.get("doc/b").unwrap(), None);
     }
 }
@@ -156,7 +159,7 @@ fn a_file_cut_anywhere_inside_the_newest_commit_opens_the_previous_one() {
     for cut in first_end..built.len() {
         let archive = open_plain(built.bytes()[..cut].to_vec()).unwrap();
         assert_eq!(archive.generation(), 1, "cut {cut}");
-        assert_eq!(archive.get("doc/a").unwrap().unwrap(), b"first");
+        assert_eq!(archive.get("doc/a").unwrap().unwrap().to_vec(), b"first");
     }
 }
 

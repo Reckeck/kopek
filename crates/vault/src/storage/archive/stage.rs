@@ -29,12 +29,33 @@ pub(super) enum Pending {
     Remove,
 }
 
+impl std::fmt::Debug for Pending {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Put { payload, codec } => f
+                .debug_struct("Put")
+                .field("len", &payload.len())
+                .field("codec", codec)
+                .finish(),
+            Self::Remove => f.write_str("Remove"),
+        }
+    }
+}
+
 /// An entry's frames, sealed and waiting for their place in the file.
 pub(super) struct Sealed {
     pub id: String,
     /// Offsets are zero until [`Sealed::place`].
     pub info: EntryInfo,
     pub frames: Vec<Vec<u8>>,
+}
+
+impl std::fmt::Debug for Sealed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Sealed")
+            .field("frames", &self.frames.len())
+            .finish_non_exhaustive()
+    }
 }
 
 impl Sealed {
@@ -68,6 +89,7 @@ impl Sealed {
 }
 
 /// What the pending changes come to.
+#[derive(Debug)]
 pub(super) struct Staged {
     pub sealed: Vec<Sealed>,
     /// Whether the committed state changes at all.

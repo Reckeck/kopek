@@ -34,7 +34,7 @@ fn the_largest_payload_is_committed_and_read_back() {
         Creds::Password(super::test_support::PASSWORD),
     )
     .unwrap();
-    assert!(reopened.get("doc/big").unwrap().unwrap() == payload);
+    assert!(reopened.get("doc/big").unwrap().unwrap().to_vec() == payload);
 }
 
 #[test]
@@ -56,7 +56,10 @@ fn a_frame_that_grew_past_the_cap_is_refused_before_any_write_and_stays_staged()
         assert!(built.archive.has_pending());
         built.put("doc/noise", b"small", Codec::Raw);
         built.commit();
-        assert_eq!(built.archive.get("doc/noise").unwrap().unwrap(), b"small");
+        assert_eq!(
+            built.archive.get("doc/noise").unwrap().unwrap().to_vec(),
+            b"small"
+        );
     }
 }
 

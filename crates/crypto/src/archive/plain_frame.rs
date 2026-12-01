@@ -5,6 +5,7 @@
 //! detects damage, not an active attacker (as today's KDF_NONE). No padding.
 
 use sha2::{Digest, Sha256};
+use zeroize::Zeroizing;
 
 use super::codec::Codec;
 use super::frame::{FrameAad, MAX_FRAME_LEN};
@@ -29,7 +30,11 @@ pub fn seal_plain_frame(aad: &FrameAad<'_>, codec: Codec, payload: &[u8]) -> Res
 
 /// Opens a plain frame; `raw_len` as in `open_frame`. Every defect is
 /// `Error::Secret`.
-pub fn open_plain_frame(aad: &FrameAad<'_>, bytes: &[u8], raw_len: usize) -> Result<Vec<u8>> {
+pub fn open_plain_frame(
+    aad: &FrameAad<'_>,
+    bytes: &[u8],
+    raw_len: usize,
+) -> Result<Zeroizing<Vec<u8>>> {
     let (codec, stored) = verified_parts(aad, bytes)?;
     codec.decode(stored, raw_len)
 }
@@ -40,7 +45,7 @@ pub fn open_plain_frame_up_to(
     aad: &FrameAad<'_>,
     bytes: &[u8],
     max_raw_len: usize,
-) -> Result<Vec<u8>> {
+) -> Result<Zeroizing<Vec<u8>>> {
     let (codec, stored) = verified_parts(aad, bytes)?;
     codec.decode_up_to(stored, max_raw_len)
 }
@@ -94,18 +99,25 @@ mod tests {
         let frame = seal_plain_frame(&aad(1, "doc/a"), Codec::Raw, b"hello").unwrap();
         assert_eq!(frame.len(), 4 + 1 + 5 + 32);
         assert_eq!(
-            open_plain_frame(&aad(1, "doc/a"), &frame, 5).unwrap(),
+            open_plain_frame(&aad(1, "doc/a"), &frame, 5)
+                .unwrap()
+                .to_vec(),
             b"hello"
         );
         let empty = seal_plain_frame(&aad(1, "e"), Codec::Raw, b"").unwrap();
-        assert_eq!(open_plain_frame(&aad(1, "e"), &empty, 0).unwrap(), b"");
+        assert_eq!(
+            open_plain_frame(&aad(1, "e"), &empty, 0).unwrap().to_vec(),
+            b""
+        );
     }
 
     #[test]
     fn an_unsized_plain_open_accepts_any_length_up_to_the_cap() {
         let frame = seal_plain_frame(&aad(1, "e"), Codec::Raw, b"hello").unwrap();
         assert_eq!(
-            open_plain_frame_up_to(&aad(1, "e"), &frame, 1000).unwrap(),
+            open_plain_frame_up_to(&aad(1, "e"), &frame, 1000)
+                .unwrap()
+                .to_vec(),
             b"hello"
         );
         assert!(matches!(
@@ -187,7 +199,9 @@ mod tests {
         let frame = seal_plain_frame(&aad(1, "e"), Codec::Zstd, &payload).unwrap();
         assert!(frame.len() < 1000);
         assert_eq!(
-            open_plain_frame(&aad(1, "e"), &frame, payload.len()).unwrap(),
+            open_plain_frame(&aad(1, "e"), &frame, payload.len())
+                .unwrap()
+                .to_vec(),
             payload
         );
         assert!(open_plain_frame(&aad(1, "e"), &frame, 1000).is_err());

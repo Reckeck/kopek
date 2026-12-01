@@ -86,7 +86,10 @@ pub(super) fn locate_index<I: ArchiveIo>(
         if candidates >= MAX_FRAME_CANDIDATES {
             break;
         }
-        match probe.candidate(footer_end, &mut candidates) {
+        match probe
+            .candidate(footer_end, &mut candidates)
+            .and_then(|found| probe.keep_prev_chain(found))
+        {
             Ok(found) => return Ok(found),
             Err(Error::Io(message)) => return Err(Error::Io(message)),
             Err(_) => {}
@@ -137,6 +140,52 @@ impl<I: ArchiveIo> Probe<'_, I> {
             index_offset: footer.index_offset,
             committed_len: footer_end,
         })
+    }
+}
+
+impl<I: ArchiveIo> Probe<'_, I> {
+    /// A candidate found by the backward scan must be newer than the commit its
+    /// `prev_index` names: an INDEX whose generation is not above the previous
+    /// one's is a splice or a replay, not a commit. A previous commit that
+    /// cannot be read at all (damaged) leaves nothing to compare, and the
+    /// candidate's own checks stand.
+    fn keep_prev_chain(&self, found: Located) -> Result<Located> {
+        match self.prev_generation(found.index.prev_index, found.index_offset)? {
+            Some(previous) if found.index.generation <= previous => Err(Error::Secret),
+            _ => Ok(found),
+        }
+    }
+
+    /// The generation the FOOTER right after the INDEX frame at `prev_index`
+    /// records; `None` when there is no previous INDEX or it does not read.
+    fn prev_generation(&self, prev_index: u64, before: u64) -> Result<Option<u64>> {
+        if prev_index == 0 {
+            return Ok(None);
+        }
+        let mut prefix = [0u8; FRAME_LEN_FIELD];
+        let readable = prev_index >= self.frames_start
+            && prev_index
+                .checked_add(FRAME_LEN_FIELD as u64)
+                .is_some_and(|end| end <= before);
+        if !readable {
+            return Ok(None);
+        }
+        self.io.read_at(&mut prefix, prev_index)?;
+        let frame_len = u64::from(u32::from_le_bytes(prefix)) + FRAME_LEN_FIELD as u64;
+        let Some(footer_end) = prev_index
+            .checked_add(frame_len)
+            .and_then(|end| end.checked_add(FOOTER_LEN as u64))
+            .filter(|end| *end <= before)
+        else {
+            return Ok(None);
+        };
+        let mut bytes = [0u8; FOOTER_LEN];
+        self.io
+            .read_at(&mut bytes, footer_end - FOOTER_LEN as u64)?;
+        Ok(Footer::parse(&bytes, footer_end)
+            .ok()
+            .filter(|footer| footer.index_offset == prev_index)
+            .map(|footer| footer.generation))
     }
 }
 

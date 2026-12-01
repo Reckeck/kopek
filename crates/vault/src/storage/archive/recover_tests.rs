@@ -98,11 +98,11 @@ fn a_failed_copy_skips_the_truncation_and_the_open_goes_on() {
     })
     .unwrap();
     assert_eq!(archive.io.0, bytes);
-    assert_eq!(archive.get("doc/a").unwrap().unwrap(), b"one");
+    assert_eq!(archive.get("doc/a").unwrap().unwrap().to_vec(), b"one");
     archive.put("doc/b", b"two", Codec::Raw).unwrap();
     archive.commit().unwrap();
     let reopened = Archive::open_io(archive.io, Creds::None).unwrap();
-    assert_eq!(reopened.get("doc/b").unwrap().unwrap(), b"two");
+    assert_eq!(reopened.get("doc/b").unwrap().unwrap().to_vec(), b"two");
     assert_eq!(&reopened.io.0[..bytes.len()], bytes.as_slice());
 }
 
@@ -136,7 +136,7 @@ fn a_corrupt_newest_index_keeps_the_newer_frames_in_the_side_file() {
     std::fs::write(&path, &damaged).unwrap();
     let archive = Archive::open(&path, Creds::Password(PASSWORD), OpenMode::Write).unwrap();
     assert_eq!(archive.generation(), 1);
-    assert_eq!(archive.get("doc/a").unwrap().unwrap(), b"one");
+    assert_eq!(archive.get("doc/a").unwrap().unwrap().to_vec(), b"one");
     assert_eq!(std::fs::metadata(&path).unwrap().len(), first_end);
     assert_eq!(
         std::fs::read(dir.path().join("v.wallet.recovered")).unwrap(),

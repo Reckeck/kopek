@@ -15,6 +15,7 @@
 
 mod compact;
 mod entry_read;
+mod file_id;
 mod image;
 pub mod io;
 mod locate;
@@ -32,13 +33,19 @@ mod compact_tests;
 #[cfg(test)]
 pub mod fault;
 #[cfg(test)]
+mod fuzz_tests;
+#[cfg(test)]
 mod limit_tests;
+#[cfg(test)]
+mod locate_tests;
 #[cfg(test)]
 mod parts_tests;
 #[cfg(test)]
 mod recover_tests;
 #[cfg(test)]
 mod rewrite_tests;
+#[cfg(test)]
+mod secrets_tests;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
@@ -71,6 +78,15 @@ use kopek_crypto::kdf_profile::KdfParams;
 pub enum Creds<'a> {
     Password(&'a [u8]),
     None,
+}
+
+impl std::fmt::Debug for Creds<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Password(_) => f.write_str("Creds::Password(…)"),
+            Self::None => f.write_str("Creds::None"),
+        }
+    }
 }
 
 impl Creds<'_> {
@@ -115,6 +131,18 @@ pub struct Archive<I: ArchiveIo = File> {
     single_payload_max: usize,
     /// How a `Rewrite` commit is done; only a real file has one.
     rewriter: Option<fn(&mut Self) -> Result<CommitInfo>>,
+}
+
+/// Only the shape of the archive: no key, no staged payload, no entry id.
+impl<I: ArchiveIo> std::fmt::Debug for Archive<I> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Archive")
+            .field("mode", &self.mode)
+            .field("generation", &self.index.generation)
+            .field("entries", &self.index.entries.len())
+            .field("pending", &self.pending.len())
+            .finish_non_exhaustive()
+    }
 }
 
 /// Which tag the compaction temp files carry (`.<name>.compact.<pid>.<rand>.tmp`).
@@ -238,7 +266,7 @@ impl<I: ArchiveIo> Archive<I> {
 
     /// The payload of entry `id`, or `None` when the archive has no such entry.
     /// Reads exactly one frame and verifies it.
-    pub fn get(&self, id: &str) -> Result<Option<Vec<u8>>> {
+    pub fn get(&self, id: &str) -> Result<Option<Zeroizing<Vec<u8>>>> {
         check_entry_id(id)?;
         let Some(info) = self.index.entries.get(id) else {
             return Ok(None);

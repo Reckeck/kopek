@@ -1,6 +1,8 @@
 //! Reading one entry out of a file: its single frame, or its parts reassembled.
 //! The same code serves `get` and the verification of a compacted copy.
 
+use zeroize::Zeroizing;
+
 use super::Archive;
 use super::io::ArchiveIo;
 use super::locate::read_frame;
@@ -17,8 +19,8 @@ impl<I: ArchiveIo> Archive<I> {
         id: &str,
         info: &EntryInfo,
         limit: u64,
-    ) -> Result<Vec<u8>> {
-        let mut payload = Vec::new();
+    ) -> Result<Zeroizing<Vec<u8>>> {
+        let mut payload = Zeroizing::new(Vec::new());
         self.for_each_part(io, id, info, limit, |part| {
             payload.extend_from_slice(part);
             Ok(())
@@ -77,7 +79,7 @@ impl<I: ArchiveIo> Archive<I> {
         (offset, len): (u64, u32),
         raw_len: u64,
         limit: u64,
-    ) -> Result<Vec<u8>> {
+    ) -> Result<Zeroizing<Vec<u8>>> {
         let frame = read_frame(io, offset, len, limit)?;
         let aad = FrameAad {
             header: &self.header_bytes,
