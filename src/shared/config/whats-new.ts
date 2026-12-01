@@ -62,6 +62,7 @@ import { WHATS_NEW_AUTOMATIONS_MANAGER } from './whats-new.automations-manager.t
 import { WHATS_NEW_BUDGET_NO_LIMITS } from './whats-new.budget-no-limits.ts'
 import { WHATS_NEW_QUICK_SIMILAR } from './whats-new.quick-similar.ts'
 import { WHATS_NEW_BOOK_SKIPPED } from './whats-new.book-skipped.ts'
+import { WHATS_NEW_VAULT_PASSWORD_UI } from './whats-new.vault-password-ui.ts'
 import { WHATS_NEW_EXCHANGE_SPLIT } from './whats-new.exchange-split.ts'
 import { WHATS_NEW_REPORT_BASIS } from './whats-new.report-basis.ts'
 import { WHATS_NEW_OPERATIONS_PERIOD } from './whats-new.operations-period.ts'
@@ -105,6 +106,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_REPORT_BASIS,
   ...WHATS_NEW_ARCHIVED_SUBACCOUNTS,
   ...WHATS_NEW_EXCHANGE_SPLIT,
+  ...WHATS_NEW_VAULT_PASSWORD_UI,
   ...WHATS_NEW_BOOK_SKIPPED,
   ...WHATS_NEW_QUICK_SIMILAR,
   ...WHATS_NEW_BUDGET_NO_LIMITS,

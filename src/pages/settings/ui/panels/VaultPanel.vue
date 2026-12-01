@@ -9,11 +9,12 @@ import { useBackups } from '../../model/use-backups'
 import { useSecurity } from '../../model/use-security'
 import AutolockRow from '../parts/AutolockRow.vue'
 import LevelsCard from '../parts/LevelsCard.vue'
+import PasswordRows from '../parts/PasswordRows.vue'
 import SettingsCard from '../parts/SettingsCard.vue'
 import SettingsRow from '../parts/SettingsRow.vue'
 
 /**
- * «Хранилище» on a desktop (board 396344): «Защита» — the levels, the autolock and the quick entry — over
+ * «Хранилище» on a desktop (board 396344): «Защита» — the levels, the autolock, the quick entry and the password — over
  * «Резервные копии» with «Сделать сейчас ›», the last copy and the external one.
  */
 const { t } = useI18n()
@@ -33,6 +34,7 @@ const quickEntry = computed(() => {
     <LevelsCard :title="t('settingsScreen.protection')">
       <AutolockRow />
       <SettingsRow :label="t('settingsScreen.security.quickEntry')" :value="quickEntry" muted :to="{ name: 'settings', query: { section: 'security' } }" />
+      <PasswordRows />
     </LevelsCard>
     <SettingsCard :title="t('settingsScreen.backups')" data-tour="settings-backups">
       <template #action>

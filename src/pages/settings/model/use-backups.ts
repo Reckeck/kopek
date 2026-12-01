@@ -61,5 +61,5 @@ export function useBackups() {
     return t('settingsScreen.backups.externalOn', { name: status.display_name ?? '' })
   })
 
-  return { backups, list, last, when, size, summary, external, create, restore }
+  return { backups, link, list, last, when, size, summary, external, create, restore }
 }
