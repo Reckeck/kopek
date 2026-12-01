@@ -24,7 +24,12 @@ export const exchangeReadOnlyCommands: MockCommands = {
   },
   set_exchange_key: ({ body }) => {
     const input = body as SetExchangeKeyInput
-    const apiKey = input.api_key
+    const apiKey = input.api_key.trim()
+    // The backend asks Bybit about the key's rights: a key named `trade-…` stands for one that can trade, `bad-…` for one Bybit rejects.
+    if (apiKey.startsWith('trade-'))
+      return Promise.reject({ code: 'EXCHANGE_KEY_NOT_READ_ONLY', message: 'the key can trade' })
+    if (apiKey.startsWith('bad-'))
+      return Promise.reject({ code: 'EXCHANGE_KEY_REJECTED', message: 'Bybit rejected the key' })
     mockKeyStatus.value = {
       ...mockKeyStatus.value,
       configured: true,
