@@ -59,7 +59,7 @@ pub fn open_slot(
     if bytes.len() != SLOT_LEN {
         return Err(Error::Secret);
     }
-    let plaintext = Zeroizing::new(decrypt(kek, &slot_aad(header, index), bytes)?);
+    let plaintext = decrypt(kek, &slot_aad(header, index), bytes)?;
     let (dek, padding) = plaintext.split_at(KEY_LEN);
     if padding.iter().any(|byte| *byte != 0) {
         return Err(Error::Secret);

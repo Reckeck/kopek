@@ -16,7 +16,7 @@ fn snapshot<I: ArchiveIo>(archive: &Archive<I>) -> Snapshot {
     let entries = ids
         .into_iter()
         .map(|id| {
-            let payload = archive.get(&id).unwrap().unwrap();
+            let payload = archive.get(&id).unwrap().unwrap().to_vec();
             (id, payload)
         })
         .collect();

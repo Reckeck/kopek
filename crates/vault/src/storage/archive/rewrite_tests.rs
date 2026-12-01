@@ -15,7 +15,7 @@ use kopek_crypto::archive::{Codec, PART_LEN};
 fn contents<I: ArchiveIo>(archive: &Archive<I>) -> BTreeMap<String, Vec<u8>> {
     archive
         .entries()
-        .map(|(id, _)| (id.to_owned(), archive.get(id).unwrap().unwrap()))
+        .map(|(id, _)| (id.to_owned(), archive.get(id).unwrap().unwrap().to_vec()))
         .collect()
 }
 
@@ -99,7 +99,11 @@ fn a_crash_inside_the_probe_leaves_at_most_a_stray_byte_the_next_write_open_cuts
         let bytes = io.into_inner();
         assert!(bytes.0.len() <= committed + 1, "{fault:?}");
         let read_only = Archive::open_io(bytes.clone(), creds(true)).unwrap();
-        assert_eq!(read_only.get("doc/a").unwrap().unwrap(), b"a", "{fault:?}");
+        assert_eq!(
+            read_only.get("doc/a").unwrap().unwrap().to_vec(),
+            b"a",
+            "{fault:?}"
+        );
         let writer = Archive::open_write_io(bytes, creds(true), |_, _, _| Ok(())).unwrap();
         assert_eq!(writer.io.0.len(), committed, "{fault:?}");
     }
@@ -179,7 +183,7 @@ fn a_rewrite_commit_changes_nothing_without_changes_and_keeps_numbers_going() {
     let info = archive.commit().unwrap();
     assert_eq!((info.generation, info.frames_written), (generation + 1, 1));
     assert_eq!(archive.index.entries["doc/c"].seq, next_seq);
-    assert_eq!(archive.get("doc/c").unwrap().unwrap(), b"c");
+    assert_eq!(archive.get("doc/c").unwrap().unwrap().to_vec(), b"c");
 }
 
 /// Writes + sync of a rewrite: head, one per frame, tail, sync.
@@ -293,7 +297,58 @@ fn a_rewrite_commit_that_carries_parts_survives_a_kill_at_every_step() {
         );
         assert_eq!(std::fs::read(&path).unwrap(), original, "{fault:?}");
         archive.commit().unwrap();
-        assert!(archive.get("blob/x").unwrap().unwrap() == big());
+        assert!(archive.get("blob/x").unwrap().unwrap().to_vec() == big());
         std::fs::write(&path, &original).unwrap();
     }
+}
+
+#[test]
+fn a_failed_rewrite_burns_its_generation_and_seq_so_the_retry_goes_strictly_higher() {
+    for compaction in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("v.wallet");
+        let mut archive = history(&path, true, WriteMode::Rewrite, false);
+        let (generation, next_seq) = (archive.generation(), archive.index.next_seq);
+        let fault = Fault {
+            at: 0,
+            kind: FaultKind::Fail,
+        };
+        let failed = if compaction {
+            archive.compact_with(|file| FaultIo::new(file, Some(fault)))
+        } else {
+            archive.put("doc/new", b"fresh", Codec::Raw).unwrap();
+            archive
+                .commit_rewriting_with(|file| FaultIo::new(file, Some(fault)))
+                .map(|_| ())
+        };
+        assert!(failed.is_err());
+        if compaction {
+            archive.compact().unwrap();
+        } else {
+            archive.commit().unwrap();
+        }
+        assert!(archive.generation() > generation + 1, "{compaction}");
+        if !compaction {
+            assert!(archive.index.entries["doc/new"].seq > next_seq);
+        }
+    }
+}
+
+#[test]
+fn a_file_that_grows_but_cannot_be_cut_opens_as_rewrite() {
+    for kind in [ErrorKind::Unsupported, ErrorKind::PermissionDenied] {
+        let mut io = FaultIo::new(MemIo(vec![9; 10]), None).refusing_cut(kind);
+        assert_eq!(probe_write_mode(&mut io).unwrap(), WriteMode::Rewrite);
+        assert_eq!(io.into_inner().0.len(), 11, "the stray byte stays");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("v.wallet");
+    drop(history(&path, false, WriteMode::Append, false));
+    let mut bytes = std::fs::read(&path).unwrap();
+    let committed = bytes.len();
+    bytes.extend([7u8; 40]);
+    let io = FaultIo::new(MemIo(bytes), None).refusing_cut(ErrorKind::PermissionDenied);
+    let archive = Archive::open_write_io(io, Creds::None, |_, _, _| Ok(())).unwrap();
+    assert_eq!(archive.write_mode(), WriteMode::Rewrite);
+    assert!(archive.io.into_inner().0.len() > committed);
 }

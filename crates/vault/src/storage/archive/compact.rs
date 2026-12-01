@@ -8,6 +8,7 @@
 use std::fs::{File, OpenOptions};
 use std::path::Path;
 
+use super::file_id::FileId;
 use super::io::ArchiveIo;
 use super::locate::{locate_index, read_frame};
 use super::stage::{Sealed, live_bytes};
@@ -69,10 +70,12 @@ impl Archive<File> {
             .ok_or_else(|| Error::InvalidInput("archive has no path".into()))?;
         let tmp = tagged_tmp_path(&path, COMPACT_TAG);
         let generation = self.next_generation()?;
+        self.burn_numbers(base.next_seq, generation)?;
         let (compacted, file) = self
             .write_verified_copy(&tmp, generation, &base, sealed, wrap)
-            .and_then(|done| {
+            .and_then(|(done, written)| {
                 let file = reopen(&tmp)?;
+                check_is_written(&file, &tmp, written)?;
                 replace_with(&tmp, &path)?;
                 Ok((done, file))
             })
@@ -87,7 +90,8 @@ impl Archive<File> {
         Ok(())
     }
 
-    /// The compacted archive in `tmp`, verified; its INDEX and length.
+    /// The compacted archive in `tmp`, verified; its INDEX and length, and the
+    /// identity of the file that was written.
     fn write_verified_copy<D: ArchiveIo>(
         &self,
         tmp: &Path,
@@ -95,18 +99,19 @@ impl Archive<File> {
         base: &Index,
         sealed: &mut [Sealed],
         wrap: impl FnOnce(File) -> D,
-    ) -> Result<Compacted> {
+    ) -> Result<(Compacted, FileId)> {
         let file = OpenOptions::new()
             .read(true)
             .write(true)
             .create_new(true)
             .open(tmp)?;
+        let written = FileId::of_handle(&file)?;
         let mut dest = wrap(file);
         let compacted = self.write_compacted(&mut dest, generation, base, sealed)?;
         dest.sync()?;
         drop(dest);
         self.verify_copy(tmp, &compacted)?;
-        Ok(compacted)
+        Ok((compacted, written))
     }
 
     /// Everything a reader needs of `tmp` is there: the INDEX is the one
@@ -124,7 +129,7 @@ impl Archive<File> {
             return Err(broken());
         }
         for (id, info) in &expected.entries {
-            self.entry_payload(&copy, id, info, len)?;
+            self.for_each_part(&copy, id, info, len, |_| Ok(()))?;
         }
         Ok(())
     }
@@ -216,6 +221,19 @@ impl Archive<File> {
         dest.write_at(&frame, at)?;
         *cursor += frame.len() as u64;
         Ok(at)
+    }
+}
+
+/// The handle the archive will keep and the path about to be renamed over the
+/// vault are both the file that was written and verified.
+fn check_is_written(handle: &File, tmp: &Path, written: FileId) -> Result<()> {
+    if FileId::of_handle(handle)? == written && FileId::of_path(tmp)? == written {
+        Ok(())
+    } else {
+        Err(Error::Io(format!(
+            "{} is not the file that was written",
+            tmp.display()
+        )))
     }
 }
 

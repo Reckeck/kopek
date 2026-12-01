@@ -1,6 +1,8 @@
 //! How the frames of one archive are sealed: AEAD under the DEK's sub-keys, or
 //! (a KDF_NONE archive) a checksum. The one place that chooses the frame kind.
 
+use zeroize::Zeroizing;
+
 use kopek_base::Result;
 use kopek_crypto::archive::{
     ArchiveKeys, Codec, FrameAad, KeyClass, open_frame, open_frame_up_to, open_plain_frame,
@@ -10,6 +12,15 @@ use kopek_crypto::archive::{
 pub(super) enum Sealing {
     Plain,
     Encrypted(ArchiveKeys),
+}
+
+impl std::fmt::Debug for Sealing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Plain => f.write_str("Plain"),
+            Self::Encrypted(keys) => f.debug_tuple("Encrypted").field(keys).finish(),
+        }
+    }
 }
 
 impl Sealing {
@@ -33,7 +44,7 @@ impl Sealing {
         aad: &FrameAad<'_>,
         bytes: &[u8],
         raw_len: usize,
-    ) -> Result<Vec<u8>> {
+    ) -> Result<Zeroizing<Vec<u8>>> {
         match self {
             Self::Plain => open_plain_frame(aad, bytes, raw_len),
             Self::Encrypted(keys) => open_frame(keys, class, aad, bytes, raw_len),
@@ -47,7 +58,7 @@ impl Sealing {
         aad: &FrameAad<'_>,
         bytes: &[u8],
         max_raw_len: usize,
-    ) -> Result<Vec<u8>> {
+    ) -> Result<Zeroizing<Vec<u8>>> {
         match self {
             Self::Plain => open_plain_frame_up_to(aad, bytes, max_raw_len),
             Self::Encrypted(keys) => open_frame_up_to(keys, class, aad, bytes, max_raw_len),

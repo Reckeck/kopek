@@ -1,10 +1,11 @@
 //! How a payload is stored inside a frame: raw or zstd. Shared by the
 //! encrypted and the plain frame.
 
-use std::borrow::Cow;
 use std::io::Read;
+use std::ops::Deref;
 
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 use kopek_base::error::{Error, Result};
 
@@ -39,6 +40,24 @@ impl TryFrom<u8> for Codec {
     }
 }
 
+/// The bytes a codec stores for a payload: borrowed as they are, or the
+/// compressed copy, which is zeroed on drop like the payload it came from.
+pub(super) enum Stored<'a> {
+    Borrowed(&'a [u8]),
+    Owned(Zeroizing<Vec<u8>>),
+}
+
+impl Deref for Stored<'_> {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        match self {
+            Self::Borrowed(bytes) => bytes,
+            Self::Owned(bytes) => bytes,
+        }
+    }
+}
+
 impl Codec {
     pub(super) fn byte(self) -> u8 {
         self.into()
@@ -49,18 +68,18 @@ impl Codec {
     }
 
     /// The bytes to store for `payload`.
-    pub(super) fn encode(self, payload: &[u8]) -> Result<Cow<'_, [u8]>> {
+    pub(super) fn encode(self, payload: &[u8]) -> Result<Stored<'_>> {
         match self {
-            Self::Raw => Ok(Cow::Borrowed(payload)),
+            Self::Raw => Ok(Stored::Borrowed(payload)),
             Self::Zstd => zstd::bulk::compress(payload, ZSTD_LEVEL)
-                .map(Cow::Owned)
+                .map(|bytes| Stored::Owned(Zeroizing::new(bytes)))
                 .map_err(|err| Error::Crypto(err.to_string())),
         }
     }
 
     /// The payload of `stored`, exactly `raw_len` bytes. A zstd stream is read
     /// at most `raw_len + 1` bytes, so a bomb is caught without allocating it.
-    pub(super) fn decode(self, stored: &[u8], raw_len: usize) -> Result<Vec<u8>> {
+    pub(super) fn decode(self, stored: &[u8], raw_len: usize) -> Result<Zeroizing<Vec<u8>>> {
         let payload = self.decode_up_to(stored, raw_len)?;
         if payload.len() == raw_len {
             Ok(payload)
@@ -71,14 +90,14 @@ impl Codec {
 
     /// The payload of `stored` when it is at most `cap` bytes (for a frame
     /// whose length nothing outside it records, such as the INDEX).
-    pub(super) fn decode_up_to(self, stored: &[u8], cap: usize) -> Result<Vec<u8>> {
+    pub(super) fn decode_up_to(self, stored: &[u8], cap: usize) -> Result<Zeroizing<Vec<u8>>> {
         match self {
-            Self::Raw if stored.len() <= cap => Ok(stored.to_vec()),
+            Self::Raw if stored.len() <= cap => Ok(Zeroizing::new(stored.to_vec())),
             Self::Raw => Err(Error::Secret),
             Self::Zstd => {
                 let decoder =
                     zstd::stream::read::Decoder::new(stored).map_err(|_| Error::Secret)?;
-                let mut out = Vec::new();
+                let mut out = Zeroizing::new(Vec::new());
                 decoder
                     .take(cap as u64 + 1)
                     .read_to_end(&mut out)

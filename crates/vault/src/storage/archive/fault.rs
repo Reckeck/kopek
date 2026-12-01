@@ -92,6 +92,7 @@ pub struct FaultIo<I> {
     log: Vec<IoOp>,
     dead: bool,
     refusing: Option<io::ErrorKind>,
+    refusing_cut: Option<io::ErrorKind>,
 }
 
 impl<I: ArchiveIo> FaultIo<I> {
@@ -103,6 +104,7 @@ impl<I: ArchiveIo> FaultIo<I> {
             log: Vec::new(),
             dead: false,
             refusing: None,
+            refusing_cut: None,
         }
     }
 
@@ -111,6 +113,12 @@ impl<I: ArchiveIo> FaultIo<I> {
     /// (`Unsupported` for ENOSYS/EOPNOTSUPP, `PermissionDenied` for EPERM).
     pub fn refusing_in_place(mut self, kind: io::ErrorKind) -> Self {
         self.refusing = Some(kind);
+        self
+    }
+
+    /// A file that grows but cannot be cut back: only `set_len` fails, with `kind`.
+    pub fn refusing_cut(mut self, kind: io::ErrorKind) -> Self {
+        self.refusing_cut = Some(kind);
         self
     }
 
@@ -181,7 +189,7 @@ impl<I: ArchiveIo> ArchiveIo for FaultIo<I> {
     }
 
     fn set_len(&mut self, len: u64) -> io::Result<()> {
-        if let Some(kind) = self.refusing {
+        if let Some(kind) = self.refusing.or(self.refusing_cut) {
             return Err(kind.into());
         }
         match self.step(IoOp::SetLen(len))? {

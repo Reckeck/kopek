@@ -67,7 +67,7 @@ fn a_payload_over_the_single_frame_cap_is_split_and_read_back() {
         let info = &archive.index.entries["blob/x"];
         assert_eq!(info.raw_len, payload.len() as u64);
         assert_eq!(info.parts.len(), 3);
-        assert!(archive.get("blob/x").unwrap().unwrap() == payload);
+        assert!(archive.get("blob/x").unwrap().unwrap().to_vec() == payload);
         assert_eq!(archive.stats().live_bytes, archive.index.live_bytes);
     }
 }
@@ -82,7 +82,9 @@ fn the_cap_is_the_single_frame_cap_not_the_part_size() {
     assert!(archive.index.entries["blob/one"].parts.is_empty());
     let more = &archive.index.entries["blob/more"];
     assert_eq!(Some(more.parts.len()), part_count(more.raw_len));
-    assert!(archive.get("blob/more").unwrap().unwrap() == vec![0u8; MAX_SINGLE_PAYLOAD + 1]);
+    assert!(
+        archive.get("blob/more").unwrap().unwrap().to_vec() == vec![0u8; MAX_SINGLE_PAYLOAD + 1]
+    );
 }
 
 #[test]
@@ -96,7 +98,10 @@ fn every_part_has_its_own_seq_and_a_chunked_entry_replaces_and_removes_like_any(
     built.put("blob/x", b"small now", Codec::Raw).commit();
     let archive = reopen(&built, true);
     assert!(archive.index.entries["blob/x"].parts.is_empty());
-    assert_eq!(archive.get("blob/x").unwrap().unwrap(), b"small now");
+    assert_eq!(
+        archive.get("blob/x").unwrap().unwrap().to_vec(),
+        b"small now"
+    );
     assert!(archive.stats().garbage_bytes > 2 * PART_LEN as u64);
     built.archive.remove("blob/x").unwrap();
     built.commit();
@@ -228,14 +233,14 @@ fn compaction_copies_parts_and_the_copy_is_verified() {
                 .len()
                 < before
         );
-        assert!(archive.get("blob/x").unwrap().unwrap() == payload);
+        assert!(archive.get("blob/x").unwrap().unwrap().to_vec() == payload);
         let reopened = Archive::open(
             &dir.path().join("v.wallet"),
             creds(encrypted),
             OpenMode::ReadOnly,
         )
         .unwrap();
-        assert!(reopened.get("blob/x").unwrap().unwrap() == payload);
+        assert!(reopened.get("blob/x").unwrap().unwrap().to_vec() == payload);
         assert_eq!(reopened.index.entries["blob/x"].parts.len(), 2);
     }
 }
@@ -255,4 +260,29 @@ fn compaction_refuses_a_damaged_part_and_leaves_the_vault_alone() {
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
+}
+
+#[test]
+fn walking_a_chunked_entry_hands_over_one_part_at_a_time_in_order() {
+    let (built, payload) = chunked(true);
+    let archive = reopen(&built, true);
+    let info = &archive.index.entries["blob/x"];
+    let mut seen = Vec::new();
+    let mut joined = Vec::new();
+    archive
+        .for_each_part(&archive.io, "blob/x", info, archive.committed_len, |part| {
+            seen.push(part.len());
+            joined.extend_from_slice(part);
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(seen, [PART_LEN, PART_LEN, 5]);
+    assert!(joined == payload);
+    let mut calls = 0;
+    let stopped = archive.for_each_part(&archive.io, "blob/x", info, archive.committed_len, |_| {
+        calls += 1;
+        Err(Error::Secret)
+    });
+    assert!(stopped.is_err());
+    assert_eq!(calls, 1);
 }

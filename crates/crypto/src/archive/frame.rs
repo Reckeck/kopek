@@ -9,6 +9,7 @@
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use rand::Rng;
+use zeroize::Zeroizing;
 
 use super::codec::Codec;
 use super::header::HEADER_LEN;
@@ -64,7 +65,7 @@ pub fn open_frame(
     aad: &FrameAad<'_>,
     bytes: &[u8],
     raw_len: usize,
-) -> Result<Vec<u8>> {
+) -> Result<Zeroizing<Vec<u8>>> {
     let plaintext = decrypt(keys.key(class), &aad.bytes(), bytes)?;
     let (codec, stored) = split_plaintext(&plaintext)?;
     codec.decode(stored, raw_len)
@@ -78,7 +79,7 @@ pub fn open_frame_up_to(
     aad: &FrameAad<'_>,
     bytes: &[u8],
     max_raw_len: usize,
-) -> Result<Vec<u8>> {
+) -> Result<Zeroizing<Vec<u8>>> {
     let plaintext = decrypt(keys.key(class), &aad.bytes(), bytes)?;
     let (codec, stored) = split_plaintext(&plaintext)?;
     codec.decode_up_to(stored, max_raw_len)
@@ -94,7 +95,7 @@ fn seal_with_nonce(
     let stored = codec.encode(payload)?;
     let stored_len =
         u32::try_from(stored.len()).map_err(|_| Error::Crypto("payload too large".into()))?;
-    let mut plaintext = Vec::with_capacity(PLAIN_HEAD + stored.len());
+    let mut plaintext = Zeroizing::new(Vec::with_capacity(PLAIN_HEAD + stored.len()));
     plaintext.push(codec.byte());
     plaintext.extend_from_slice(&stored_len.to_le_bytes());
     plaintext.extend_from_slice(&stored);
@@ -130,7 +131,7 @@ pub(super) fn encrypt(
 }
 
 /// The plaintext of one `[len][nonce][ciphertext + tag]` frame; every defect is `Secret`.
-pub(super) fn decrypt(key: &[u8; KEY_LEN], aad: &[u8], bytes: &[u8]) -> Result<Vec<u8>> {
+pub(super) fn decrypt(key: &[u8; KEY_LEN], aad: &[u8], bytes: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
     if bytes.len() < FRAMING || bytes.len() > MAX_FRAME_LEN + LEN_FIELD {
         return Err(Error::Secret);
     }
@@ -149,6 +150,7 @@ pub(super) fn decrypt(key: &[u8; KEY_LEN], aad: &[u8], bytes: &[u8]) -> Result<V
                 aad,
             },
         )
+        .map(Zeroizing::new)
         .map_err(|_| Error::Secret)
 }
 
@@ -204,6 +206,7 @@ mod tests {
 
     fn open(seq: u64, id: &str, frame: &[u8], raw_len: usize) -> Result<Vec<u8>> {
         open_frame(&keys(), &KeyClass::Entry, &aad(seq, id), frame, raw_len)
+            .map(|plain| plain.to_vec())
     }
 
     #[test]
@@ -298,11 +301,44 @@ mod tests {
     }
 
     #[test]
+    fn every_aad_component_is_bound_down_to_one_bit_and_one_off() {
+        let frame = seal(2, "doc/a", b"payload");
+        for position in 0..HEADER_LEN {
+            let mut header = HEADER;
+            header[position] ^= 1;
+            let moved = FrameAad {
+                header: &header,
+                seq: 2,
+                id: "doc/a",
+            };
+            assert!(
+                open_frame(&keys(), &KeyClass::Entry, &moved, &frame, 7).is_err(),
+                "header byte {position}"
+            );
+        }
+        for seq in [1, 3, 0, u64::MAX] {
+            assert!(open(seq, "doc/a", &frame, 7).is_err(), "seq {seq}");
+        }
+        for id in ["doc/", "doc/aa", "doc/A", "doc/a\0", ""] {
+            assert!(open(2, id, &frame, 7).is_err(), "id {id:?}");
+        }
+        for raw_len in [0, 6, 8, usize::MAX] {
+            assert!(
+                open(2, "doc/a", &frame, raw_len).is_err(),
+                "raw_len {raw_len}"
+            );
+        }
+        assert_eq!(open(2, "doc/a", &frame, 7).unwrap(), b"payload");
+    }
+
+    #[test]
     fn a_custom_key_seals_apart_from_the_entry_key() {
         let class = KeyClass::Custom(zeroize::Zeroizing::new([9u8; KEY_LEN]));
         let frame = seal_frame(&keys(), &class, &aad(1, "blob/x"), Codec::Raw, b"blob").unwrap();
         assert_eq!(
-            open_frame(&keys(), &class, &aad(1, "blob/x"), &frame, 4).unwrap(),
+            open_frame(&keys(), &class, &aad(1, "blob/x"), &frame, 4)
+                .unwrap()
+                .to_vec(),
             b"blob"
         );
         assert!(open_frame(&keys(), &KeyClass::Entry, &aad(1, "blob/x"), &frame, 4).is_err());
@@ -356,8 +392,8 @@ mod tests {
         let frame = seal(1, "e", b"hello");
         let open_up_to =
             |cap| open_frame_up_to(&keys(), &KeyClass::Entry, &aad(1, "e"), &frame, cap);
-        assert_eq!(open_up_to(5).unwrap(), b"hello");
-        assert_eq!(open_up_to(1000).unwrap(), b"hello");
+        assert_eq!(open_up_to(5).unwrap().to_vec(), b"hello");
+        assert_eq!(open_up_to(1000).unwrap().to_vec(), b"hello");
         assert!(matches!(open_up_to(4), Err(Error::Secret)));
     }
 
