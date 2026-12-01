@@ -274,6 +274,7 @@ export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, str
       sync: 'settings-sync',
       'sync-history': 'settings-sync-history',
       notifications: 'settings-notifications',
+      device: 'settings-device',
       sources: 'settings-sources',
       documents: 'settings-documents',
     },

@@ -3,6 +3,7 @@ import { type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   Archive,
+  Bell,
   CalendarClock,
   FolderOpen,
   Layers,
@@ -23,6 +24,7 @@ import { useSyncIndicator } from '@/features/vault-sync'
 import { notify } from '@/shared/lib/notify'
 import { useIsPhone } from '@/shared/lib/phone'
 import { useVaultStore } from '@/shared/store/vault'
+import { useUnreadNotices } from '@/widgets/notification-list'
 
 import { type MenuRowId, menuRowIds, vaultTitle } from './menu-rows'
 import { useVaultFacts } from './use-vault-facts'
@@ -34,6 +36,8 @@ export interface ProfileEntry {
   hint?: string
   /** The row leads somewhere further (a chevron at its end); an action in place has none. */
   leads?: boolean
+  /** How many things wait in the row (unread notifications): a count at its end. */
+  badge?: number
   /** The row's action in place is running (a spinner at its end). */
   busy?: boolean
   run: () => void
@@ -54,6 +58,8 @@ export function useProfileMenu() {
   const { forget } = useVaultForget()
 
   const open = ref(false)
+  const notificationsOpen = ref(false)
+  const { unread } = useUnreadNotices()
   const sync = useSyncIndicator()
   const facts = useVaultFacts(open)
   /** The profile button's dot: sync in trouble. */
@@ -124,6 +130,15 @@ export function useProfileMenu() {
       leads: true,
       run: () => go({ name: 'planned' }),
     },
+    // «Уведомления» (docs/ui-overlays.md, layer 8): the journal opens in place, the count of unread ones is at the end.
+    notifications: {
+      id: 'notifications',
+      icon: Bell,
+      label: t('notices.title'),
+      hint: t('profile.notificationsHint'),
+      badge: unread.value || undefined,
+      run: () => close(() => (notificationsOpen.value = true)),
+    },
     // The sync section of «Настройки» (alone on a phone, Q33): the devices and «Добавить устройство» live there.
     sync: {
       id: 'sync',
@@ -185,5 +200,5 @@ export function useProfileMenu() {
     }).map((id) => rows.value[id]),
   )
 
-  return { open, attention, vaultName, vaultLevel, entries }
+  return { open, notificationsOpen, unread, attention, vaultName, vaultLevel, entries }
 }

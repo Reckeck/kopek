@@ -1,0 +1,10 @@
+{
+  "profile.notificationsHint": "Reminders, alerts, payments due",
+  "settingsScreen.startup": "Startup",
+  "tour.settingsScreen.autostart.title": "Start with the system",
+  "tour.settingsScreen.autostart.body": "The app starts hidden in the tray when you log in, so reminders and alerts arrive after a restart. A computer only.",
+  "tourName.settings-device": "This device",
+  "whatsNew.notificationsList.title": "Notifications are back",
+  "whatsNew.notificationsList.list": "«Notifications» is a row of the profile menu with the count of unread ones: everything the app told you, by day. A tap opens the screen it is about; «Mark all read» clears the count.",
+  "whatsNew.notificationsList.autostart": "«Settings › Device › Startup» starts the app with the system, hidden in the tray, so reminders come after a restart (computers only)."
+}

@@ -24,6 +24,7 @@ import { WHATS_NEW_CONTEXT_MENU } from './whats-new.context-menu.ts'
 import { WHATS_NEW_CALENDAR } from './whats-new.calendar.ts'
 import { WHATS_NEW_ACCOUNT_PICKER } from './whats-new.account-picker.ts'
 import { WHATS_NEW_ARCHIVED_SUBACCOUNTS } from './whats-new.archived-subaccounts.ts'
+import { WHATS_NEW_NOTIFICATIONS_UI } from './whats-new.notifications-ui.ts'
 import { WHATS_NEW_PROFILE } from './whats-new.profile.ts'
 import { WHATS_NEW_BUDGET_ONE } from './whats-new.budget-one.ts'
 import { WHATS_NEW_BUDGET_LIMITS } from './whats-new.budget-limits.ts'
@@ -143,6 +144,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_CATEGORY_PICKER,
   ...WHATS_NEW_CORE_GAPS,
   ...WHATS_NEW_BUDGET_ONE,
+  ...WHATS_NEW_NOTIFICATIONS_UI,
   ...WHATS_NEW_PROFILE,
   ...WHATS_NEW_ACCOUNT_PICKER,
   ...WHATS_NEW_CALENDAR,

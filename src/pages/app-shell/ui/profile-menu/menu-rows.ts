@@ -4,6 +4,7 @@ export const MENU_ROW_IDS = [
   'rules',
   'automations',
   'planned',
+  'notifications',
   'sync',
   'backup',
   'tools',
