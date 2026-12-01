@@ -63,11 +63,11 @@ fn wallets() -> (tempfile::TempDir, Session, String, String) {
     let (dir, mut vault) = empty_vault();
     let card = store(&mut vault, "Card", StoreKind::Cash, None);
     let savings = store(&mut vault, "Savings", StoreKind::Bank, None);
-    crate::usecases::money::transactions::add_transaction(
-        &mut vault,
-        income(&card, "1000", "opening"),
-    )
-    .unwrap();
+    // Dated well before every planned day of these tests: an opening stamped «now» stopped counting for a run
+    // planned earlier on the same day, and the pinned refusal changed with the hour the suite ran.
+    let mut opening = income(&card, "1000", "opening");
+    opening.meta_mut().timestamp = "2026-01-01T00:00:00Z".into();
+    crate::usecases::money::transactions::add_transaction(&mut vault, opening).unwrap();
     (dir, vault, card, savings)
 }
 
