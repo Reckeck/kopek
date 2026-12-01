@@ -38,6 +38,17 @@ test('a payday already recorded cannot be back-dated again', async ({ app }) => 
   await app.click('[data-automation-editor-head] button[aria-haspopup="menu"]')
   await app.clickText('[role="menuitem"]', '^Задним числом')
   await app.waitFor(`${overlays}.includes('automation-backdate')`, 'the back-dated run dialog')
+  // The dialog opens on the 1st of last month and moves its start to the earliest missed day once the list arrives:
+  // paging the calendar before that would be undone by the move.
+  await app.waitFor(
+    `${CALL}
+    const now = new Date()
+    const from = new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString()
+    const missed = (await call('missed_workflow_occurrences', { input: { id: '${id}', from } })).filter((entry) => !entry.skipped)
+    const start = new Date(missed[0].date + 'T00:00').toLocaleDateString('ru', { day: 'numeric', month: 'short', year: 'numeric' })
+    return document.querySelector('[data-backdate-from]')?.textContent?.trim() === start`,
+    'the start day settled on the earliest missed one',
+  )
   await app.click('[data-backdate-from]')
   const cell = `[data-slot="calendar-cell-trigger"][data-value="${day}"]:not([data-outside-view])`
   await app.calendarTo(day)
