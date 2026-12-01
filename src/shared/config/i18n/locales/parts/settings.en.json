@@ -200,7 +200,7 @@
   "tour.settingsScreen.levels.title": "Protection level",
   "tour.settingsScreen.levels.body": "Three levels in one choice. Exchange keys and crypto sync need level 3; it cannot be lowered.",
   "tour.settingsScreen.securityRows.title": "Entry",
-  "tour.settingsScreen.securityRows.body": "When the vault closes by itself, fingerprint entry and the password change.",
+  "tour.settingsScreen.securityRows.body": "When the vault closes by itself, fingerprint entry, and the password: set, change or remove.",
   "tour.settingsScreen.backups.title": "The last copy",
   "tour.settingsScreen.backups.body": "When the last copy was made; below are all the copies, any one can be restored.",
   "tour.settingsScreen.syncState.title": "State",

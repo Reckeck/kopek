@@ -200,7 +200,7 @@
   "tour.settingsScreen.levels.title": "Уровень защиты",
   "tour.settingsScreen.levels.body": "Три уровня одним выбором. Для ключей бирж и крипто-синхронизации нужен уровень 3; понизить его нельзя.",
   "tour.settingsScreen.securityRows.title": "Вход",
-  "tour.settingsScreen.securityRows.body": "Через сколько хранилище закроется само, вход по отпечатку и смена пароля.",
+  "tour.settingsScreen.securityRows.body": "Через сколько хранилище закроется само, вход по отпечатку и пароль: задать, сменить или убрать.",
   "tour.settingsScreen.backups.title": "Последняя копия",
   "tour.settingsScreen.backups.body": "Когда сделана последняя копия; ниже — все копии, любую можно восстановить.",
   "tour.settingsScreen.syncState.title": "Состояние",
