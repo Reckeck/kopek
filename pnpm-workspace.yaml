@@ -5,10 +5,12 @@ onlyBuiltDependencies:
   - esbuild
   - vue-demi
 
-# Security pins for transitive dev dependencies (js-beautify via @vue/test-utils):
-# GHSA-3g3m-2fjr-6pw4 (glob), GHSA-g3hv-75wg-m249 (minimatch). Drop once upstream moves on.
+# Security pins for transitive dependencies:
+# GHSA-3g3m-2fjr-6pw4 and advisory 1250818 (glob), GHSA-g3hv-75wg-m249 (minimatch),
+# GHSA-ghv9-86vm-4v8m (cross-spawn). Drop once upstream moves on.
 overrides:
-  'glob@>=9.0.0 <14.0.2': ^14.0.2
+  'glob@>=9.0.0 <14.0.6': ^14.0.6
+  'cross-spawn@<7.1.0': ^7.1.2
   'minimatch@<11.0.1': ^11.0.1
 patchedDependencies:
   vue-sonner@2.0.9: patches/vue-sonner@2.0.9.patch
