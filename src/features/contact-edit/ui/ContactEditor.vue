@@ -15,6 +15,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 import { hasRequisites } from '../lib/company-fields'
 import { type KindSections, contactDraft, kindSections, requisiteDetail, requisiteTitle, withSection } from '../lib/contact-draft'
 import { REQUISITE_ICONS } from '../lib/requisite-icons'
+import { useContactArchive } from '../model/use-contact-archive'
 import { useCompanyCheck } from '../model/use-company-check'
 import { useContactSave } from '../model/use-contact-save'
 import CompanyDocFields from './CompanyDocFields.vue'
@@ -86,6 +87,7 @@ const save = useContactSave((contact) => {
   open.value = false
   emit('saved', contact)
 })
+const archive = useContactArchive(() => (open.value = false))
 const formEl = ref<HTMLFormElement | null>(null)
 function submit(event: Event) {
   form.submit(async () => {
@@ -142,6 +144,18 @@ function submit(event: Event) {
       <CompanyDocFields v-if="draft.kind === 'company'" v-model="sections.company" :problems="check.problems.value" @edited="check.edited" />
       <p class="pt-1 text-xs text-muted-foreground">{{ t('contactEditor.hint') }}</p>
       <Button type="submit" class="mt-1 h-11 w-full text-base" :loading="save.isPending.value" data-contact-save>{{ t('actions.save') }}</Button>
+      <Button
+        v-if="props.contact"
+        type="button"
+        variant="outline"
+        class="h-11 w-full text-base"
+        :loading="archive.isPending.value"
+        data-contact-archive
+        data-tour="contact-archive"
+        @click="archive.mutate({ contact: props.contact, archived: !props.contact.archived })"
+      >
+        {{ t(props.contact.archived ? 'contactEditor.unarchive' : 'contactEditor.archive') }}
+      </Button>
     </form>
     <RequisiteDialog v-model:open="requisiteOpen" :account="editedAccount" @save="saveRequisite" @remove="removeRequisite" />
   </Dialog>

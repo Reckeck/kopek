@@ -11,6 +11,7 @@ import ChangeDialog from './ChangeDialog.vue'
 import DangerCard from './DangerCard.vue'
 import ExchangeCard from './ExchangeCard.vue'
 import GeneralCard from './GeneralCard.vue'
+import LoyaltyCard from './LoyaltyCard.vue'
 
 /**
  * The account's settings on its own page (owner Q68, 29.11: «О счёте» and its «Изменить» led to one sheet, so the
@@ -27,6 +28,7 @@ const changeOpen = ref(false)
     <PropertyCard v-if="store.kind === 'property' && !store.parent_id" :store="store" />
     <GeneralCard :overview="props.overview" @change="changeOpen = true" />
     <ExchangeCard v-if="store.kind === 'exchange' && !store.parent_id" :store-id="store.id" />
+    <LoyaltyCard v-if="store.kind === 'loyalty'" :store="store" />
     <TermsCard v-if="takesDepositTerms(store)" :store="store" />
     <AccountingCard :store="store" :overview="props.overview" />
     <AccountAutomations :account-id="store.id" />

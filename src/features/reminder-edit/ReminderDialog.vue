@@ -125,6 +125,15 @@ const setDone = useMutation({
     success: (_data, reminder) => ((reminder as Reminder).done ? t('reminder.reopened') : t('reminder.done')),
   },
 })
+/** «Закончить серию»: a repeating reminder stops for good instead of moving to its next date. */
+const finishSeries = useMutation({
+  mutationFn: (reminder: Reminder) => call<Reminder>('finish_reminder_series', { id: reminder.id }),
+  onSuccess: () => {
+    refresh()
+    open.value = false
+  },
+  meta: { error: 'reminder.saveFailed', success: 'reminder.seriesFinished' },
+})
 const remove = useMutation({
   mutationFn: (id: string) => call('delete_reminder', { id }),
   onSuccess: () => {
@@ -186,6 +195,17 @@ const save = useMutation({
       <div v-if="props.reminder" class="flex flex-wrap items-center justify-center gap-2 pt-2">
         <Button type="button" variant="outline" :disabled="setDone.isPending.value" data-reminder-done @click="setDone.mutate(props.reminder)">
           {{ props.reminder.done ? t('reminder.reopen') : t('reminder.done') }}
+        </Button>
+        <Button
+          v-if="props.reminder.repeat && !props.reminder.done"
+          type="button"
+          variant="outline"
+          :disabled="finishSeries.isPending.value"
+          data-reminder-finish-series
+          data-tour="reminder-finish-series"
+          @click="finishSeries.mutate(props.reminder)"
+        >
+          {{ t('reminder.finishSeries') }}
         </Button>
         <ConfirmButton
           show-label

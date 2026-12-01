@@ -43,6 +43,13 @@ const SYNC_SESSION = (phase) => `
   }
   client.setQueryData(['sync-status'], { ...status, enabled: true, role: 'main', sessions: [session] })
   return true`
+/** A bonus account made in the mock, and its page opened (the mock vault has none). */
+const LOYALTY_ACCOUNT = `
+  const { call } = await import('/src/shared/api/ipc.ts')
+  const info = { points_symbol: 'LAYOUT', point_value: '1', currency: 'rub', expires_at: null, expiring_points: null, login: null, source_store_ids: [], unit: 'points' }
+  const store = await call('create_loyalty_program', { input: { name: 'Layout programme', color: '#db2777', contact_id: null, info } })
+  document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/stores/' + store.id)
+  return true`
 const SYNC_RESET = `
   const provides = document.querySelector('#app').__vue_app__._context.provides
   const client = Reflect.ownKeys(provides).map((key) => provides[key]).find((value) => typeof value?.setQueryData === 'function')
@@ -87,6 +94,17 @@ export const OVERLAYS = [
   { id: 'goal', route: '/money', phone: true, open: [{ click: '[data-plan-goal]' }], layer: overlay('goal') },
   // An account's settings sit on its page (Q68): «Сменить вид или объединить» of «Опасная зона» opens its dialog.
   { id: 'account-change', route: '/stores/{store:bank}', phone: true, open: [{ click: '[data-account-change]' }], layer: overlay('account-change') },
+  // The small features restored after T72: the account's basket editor and loyalty programme, a contact's sheet (with «В архив»),
+  // the external copy and the quick-add key of Settings (a desktop only: a phone has no global key).
+  { id: 'asset-class', route: '/stores/{store:bank}', phone: true, open: [{ click: '[data-asset-class-edit]' }], layer: overlay('asset-class') },
+  {
+    id: 'loyalty-edit', route: '/', phone: true,
+    open: [{ eval: LOYALTY_ACCOUNT, wait: 900 }, { click: '[data-tour="account-settings-loyalty"] button' }],
+    layer: overlay('loyalty-edit'),
+  },
+  { id: 'contact-editor', route: '/contacts/mock-contact-sergey', phone: true, open: [{ click: '[data-contact-requisites-card] button', text: 'Изменить' }], layer: overlay('contact-editor') },
+  { id: 'settings-external-copy', route: '/settings?section=backups', phone: true, open: [{ click: '[data-tour="settings-external-copy"]' }], layer: overlay('settings-external-copy'), keys: [] },
+  { id: 'settings-quick-add', route: '/settings?section=device', open: [{ click: '[data-tour="settings-quick-add"]' }], layer: overlay('settings-quick-add') },
   // «Настроить бюджет» (Q36): the sheet from the Budget page's head.
   { id: 'budget-settings', route: '/money', phone: true, open: [{ click: '[data-budget-settings]' }], layer: overlay('budget-settings') },
   // «Категории и правила»: a category's actions, its editor, a rule's editor, the delete question.

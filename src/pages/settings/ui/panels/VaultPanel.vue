@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button'
 import { useBackups } from '../../model/use-backups'
 import { useSecurity } from '../../model/use-security'
 import AutolockRow from '../parts/AutolockRow.vue'
+import ExternalCopyRow from '../parts/ExternalCopyRow.vue'
 import LevelsCard from '../parts/LevelsCard.vue'
 import PasswordRows from '../parts/PasswordRows.vue'
 import SettingsCard from '../parts/SettingsCard.vue'
@@ -54,7 +55,7 @@ const quickEntry = computed(() => {
         :value="backups.last.value ? backups.when(backups.last.value.modified_at) : t('settingsScreen.backupsNone')"
         :to="{ name: 'settings', query: { section: 'backups' } }"
       />
-      <SettingsRow fixed :label="t('settingsScreen.backups.external')" :value="backups.external.value" />
+      <ExternalCopyRow />
     </SettingsCard>
   </div>
 </template>

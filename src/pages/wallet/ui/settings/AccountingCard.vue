@@ -7,6 +7,7 @@ import { Switch } from '@/shared/ui/switch'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 import { accountFacts } from '../../lib/account-facts'
+import AssetClassRows from './AssetClassRows.vue'
 import BusinessAccountDialog from './BusinessAccountDialog.vue'
 import OwnBalanceSwitch from './OwnBalanceSwitch.vue'
 import SettingsCard from './SettingsCard.vue'
@@ -54,6 +55,7 @@ const ownSwitch = computed(() => Boolean(props.overview && (props.overview.child
         @update:model-value="toggleBusiness"
       />
     </div>
+    <AssetClassRows v-if="!['liability', 'loyalty'].includes(props.store.kind)" :store="props.store" />
     <OwnBalanceSwitch v-if="ownSwitch && props.overview" :overview="props.overview" />
     <div
       v-for="entry in switches"

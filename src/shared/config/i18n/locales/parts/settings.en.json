@@ -117,7 +117,7 @@
   "settingsScreen.backups.nowShort": "Make now",
   "settingsScreen.backups.last": "Last",
   "settingsScreen.backups.external": "External copy",
-  "settingsScreen.backups.externalOn": "{name} · mirror on",
+  "settingsScreen.backups.externalOn": "{name}",
   "settingsScreen.backups.externalOff": "not set",
   "settingsScreen.backups.copies": "Copies",
   "settingsScreen.backups.copyHint": "{size}",
