@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { CRYPTO_ACCOUNTS_KEY, useCryptoSyncStatus } from '@/entities/crypto-account'
 import { call } from '@/shared/api/ipc'
@@ -25,11 +25,6 @@ export function useSources() {
   const crypto = useCryptoSyncStatus()
   /** Following addresses and the networks are the crypto module's: listed only while it shows (owner, Q17). */
   const module = useCryptoModule()
-  const networks = useQuery({
-    queryKey: ['crypto-network-settings'],
-    queryFn: () => call<NetworkSettings>('crypto_network_settings'),
-    placeholderData: keepPreviousData,
-  })
 
   const switches = computed(() => {
     const all: SourceSwitch[] = [
@@ -60,7 +55,6 @@ export function useSources() {
     else if (id === 'enrichment') enrichmentOff.mutate()
   }
 
-  const networkCount = computed(() => networks.data.value?.networks.length ?? 0)
   const onCount = computed(() => switches.value.filter((item) => item.on).length)
   const label = computed(() => t('settingsScreen.sourcesOn', { count: onCount.value }))
 
@@ -68,7 +62,6 @@ export function useSources() {
     switches,
     enrichmentAsks,
     toggle,
-    networkCount,
     label,
     cryptoModule: module.on,
     pending: computed(() => consent.isPending.value),

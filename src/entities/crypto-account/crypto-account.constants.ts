@@ -1,5 +1,5 @@
 /** The networks an address can be followed on: the ones the module reads (spec E6). Proper names, not translated. */
-const CONNECTABLE_NETWORKS: { chain: Chain; label: string }[] = [
+export const CONNECTABLE_NETWORKS: { chain: Chain; label: string }[] = [
   { chain: 'ethereum', label: 'Ethereum' },
   { chain: 'arbitrum', label: 'Arbitrum' },
   { chain: 'optimism', label: 'Optimism' },

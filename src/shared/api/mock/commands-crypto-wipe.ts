@@ -54,7 +54,7 @@ function preview(): CryptoWipePreview {
 export const cryptoWipeCommands: MockCommands = {
   crypto_wipe_preview: () => resolve(preview()),
   crypto_wipe_module: (call) => {
-    const confirm = (call.body?.input as CryptoWipeInput | undefined)?.confirm
+    const confirm = (call.body as CryptoWipeInput | undefined)?.confirm
     if (confirm !== 'WIPE')
       return Promise.reject({ code: 'INVALID_INPUT', message: 'the wipe of the crypto module was not confirmed' })
     const before = preview()

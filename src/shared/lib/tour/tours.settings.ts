@@ -28,5 +28,9 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
     { target: 'settings-sources', key: 'settingsScreen.sources', side: 'bottom' },
     // The data sources joined this section from «Автоматизации» (Q33).
     { target: 'source-new', key: 'planningSources.add', side: 'bottom' },
+    // The crypto module's own blocks: shown only while the module is on, else skipped.
+    { target: 'crypto-addresses', key: 'cryptoSettings.addresses', side: 'bottom' },
+    { target: 'crypto-networks', key: 'cryptoSettings.networks', side: 'top' },
+    { target: 'crypto-wipe', key: 'cryptoSettings.wipe', side: 'top' },
   ],
 }
