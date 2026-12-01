@@ -8,6 +8,8 @@
 //! The device writes a sector atomically (assumed); the crc catches a torn
 //! or half-synced block anyway.
 
+use kopek_crypto::crc32::crc32;
+
 pub mod acquire;
 pub mod claim;
 pub mod decision;
@@ -137,22 +139,6 @@ pub fn decode(bytes: &[u8; LEASE_LEN]) -> LeaseRead {
     })
 }
 
-/// CRC-32 (IEEE 802.3, reflected, as zlib). Hand-written: no crate for 64 bytes.
-fn crc32(bytes: &[u8]) -> u32 {
-    let mut crc = u32::MAX;
-    for byte in bytes {
-        crc ^= u32::from(*byte);
-        for _ in 0..8 {
-            crc = if crc & 1 == 1 {
-                (crc >> 1) ^ 0xEDB8_8320
-            } else {
-                crc >> 1
-            };
-        }
-    }
-    !crc
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -172,11 +158,6 @@ mod tests {
     fn reseal(bytes: &mut [u8; LEASE_LEN]) {
         let crc = crc32(&bytes[..CRC_END]);
         bytes[CRC_END..].copy_from_slice(&crc.to_le_bytes());
-    }
-
-    #[test]
-    fn the_crc_matches_the_standard_check_vector() {
-        assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
     }
 
     #[test]
