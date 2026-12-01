@@ -8,7 +8,7 @@ use crate::ipc::events::{AppEvent, TransferReceive, TransferSend};
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use kopek_base::error::{Error, PeerSyncFailure, Result};
@@ -24,8 +24,9 @@ use tauri::{AppHandle, Manager};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
 
-use super::transfer::{Incoming, Me, Outgoing, fingerprint_of, receive, send};
+use super::transfer::{Credential, Incoming, Me, Outgoing, fingerprint_of, receive, send};
 use crate::commands::AppState;
+use kopek_sync::pairing_qr::{QrSecret, QrWindow};
 
 pub const RECEIVE_SERVICE: &str = "_mwt-recv._tcp.local.";
 /// The port a receiving device listens on, so a firewall rule can name it.
@@ -40,6 +41,8 @@ struct Receiving {
     busy: bool,
     stop: tokio::sync::watch::Sender<bool>,
     daemon: Option<ServiceDaemon>,
+    /// The shown QR and the attempts left, shared by every request of this window.
+    window: Arc<Mutex<QrWindow>>,
 }
 
 struct Sending {
@@ -195,6 +198,10 @@ pub async fn receive_start(app: &AppHandle) -> Result<TransferReceiveView> {
 
     let expires_ms = i64::try_from(now_ms()).unwrap_or(i64::MAX)
         + i64::try_from(RECEIVE_WINDOW_SECS * 1000).unwrap_or(0);
+    let window = Arc::new(Mutex::new(QrWindow::open(
+        QrSecret::generate(),
+        std::time::Instant::now(),
+    )));
     let (stop, mut stopped) = tokio::sync::watch::channel(false);
     let (generation, replaced) = {
         let mut state = state(app);
@@ -212,6 +219,7 @@ pub async fn receive_start(app: &AppHandle) -> Result<TransferReceiveView> {
             busy: false,
             stop,
             daemon: Some(daemon),
+            window: window.clone(),
         });
         (generation, replaced.and_then(|old| old.daemon))
     };
@@ -247,8 +255,9 @@ pub async fn receive_start(app: &AppHandle) -> Result<TransferReceiveView> {
                         let app = accept_app.clone();
                         let key = key.clone();
                         let me = me.clone();
+                        let window = window.clone();
                         tauri::async_runtime::spawn(async move {
-                            serve(&app, generation, stream, addr, &key, &me).await;
+                            serve(&app, generation, stream, addr, &key, &me, &window).await;
                         });
                     }
                 }
@@ -298,6 +307,9 @@ fn close_receive(app: &AppHandle, generation: u64) {
             return;
         };
         let _ = receiving.stop.send(true);
+        if let Ok(mut window) = receiving.window.lock() {
+            window.cancel();
+        }
         receiving.decide = None;
         receiving.daemon.take()
     };
@@ -336,13 +348,14 @@ async fn serve(
     addr: SocketAddr,
     key: &kopek_sync::session::DeviceKey,
     me: &Me,
+    window: &Mutex<QrWindow>,
 ) {
     let (decide, mut decisions) = mpsc::unbounded_channel();
     if let Some(receiving) = state(app).receiving.as_mut() {
         receiving.decide = Some(decide);
     }
     let reporter = app.clone();
-    let result = receive(stream, key, me, &mut decisions, move |event| {
+    let result = receive(stream, key, me, &mut decisions, window, move |event| {
         update_receive(&reporter, generation, |view| match event {
             Incoming::Request { sender_name } => {
                 view.phase = TransferPhase::Request;
@@ -379,12 +392,13 @@ async fn serve(
             });
         }
         Err(err) => {
-            if matches!(err, Error::PeerSync(PeerSyncFailure::Channel)) {
+            if super::transfer::counts_against_address(&err) {
                 super::note_failure(app, addr.ip());
             }
             // Declined, a wrong code three times, a broken connection: the
             // request is gone, this device stays visible until the window ends.
-            let mut expired = false;
+            let closed = super::transfer::window_failure(window);
+            let mut expired = closed.is_some();
             if let Some(receiving) = state(app)
                 .receiving
                 .as_mut()
@@ -392,12 +406,13 @@ async fn serve(
             {
                 receiving.busy = false;
                 receiving.decide = None;
-                expired = receiving.view.expires_ms.is_some_and(|end| {
+                expired |= receiving.view.expires_ms.is_some_and(|end| {
                     window_expired(end, i64::try_from(now_ms()).unwrap_or(i64::MAX))
                 });
             }
             // The window ended while the file was on its way (the timer skips
-            // those): close it now instead of waiting for a window that is gone.
+            // those), or its attempts ran out or it was spent: close it now
+            // instead of announcing a window that takes no one.
             if expired {
                 close_receive(app, generation);
             }
@@ -412,10 +427,10 @@ async fn serve(
                 view.done_bytes = 0;
                 view.total_bytes = 0;
                 view.error = Some(
-                    if expired {
-                        Error::PeerSync(PeerSyncFailure::TransferExpired)
-                    } else {
-                        err
+                    match closed {
+                        Some(reason) => reason,
+                        None if expired => Error::PeerSync(PeerSyncFailure::TransferExpired),
+                        None => err,
                     }
                     .code()
                     .into(),
@@ -670,8 +685,10 @@ pub fn send_start(app: &AppHandle, input: &TransferSendInput) -> Result<Transfer
                 &key,
                 offer,
                 &vault,
-                &fingerprint,
-                &mut codes_in,
+                Credential::Typed {
+                    codes: &mut codes_in,
+                    fingerprint: &fingerprint,
+                },
                 move |event| {
                     update_send(&reporter, generation, |view| match event {
                         Outgoing::Accepted => view.phase = TransferPhase::Code,
@@ -772,6 +789,10 @@ mod tests {
             busy: false,
             stop: tokio::sync::watch::channel(false).0,
             daemon: None,
+            window: Arc::new(Mutex::new(QrWindow::open(
+                QrSecret::generate(),
+                std::time::Instant::now(),
+            ))),
         }
     }
 

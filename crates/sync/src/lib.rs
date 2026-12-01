@@ -15,6 +15,7 @@ pub mod journal;
 pub mod manifest;
 pub mod manifest_view;
 pub mod merge;
+pub mod pairing_qr;
 pub mod plan;
 pub mod protocol;
 pub mod registry;
@@ -34,6 +35,8 @@ pub use state::{BatchEntry, RecordStamps, RecordState, SyncBatch, SyncState, Tru
 
 #[cfg(test)]
 mod flatten_tests;
+#[cfg(test)]
+mod pairing_qr_tests;
 pub mod peer_sync;
 #[cfg(test)]
 mod peer_sync_tests;

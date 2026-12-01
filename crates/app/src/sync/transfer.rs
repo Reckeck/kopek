@@ -7,13 +7,17 @@
 //! happens through a callback, so the tests drive them over a real socket
 //! without an app.
 
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use kopek_base::error::{Error, PeerSyncFailure, Result};
+use kopek_sync::pairing_qr::{
+    QrSecret, QrWindow, WindowClosed, fingerprint_is, fingerprint_matches, fingerprint16,
+};
 use kopek_sync::session::{Channel, DeviceKey, Handshake};
 use kopek_sync::transfer::{
-    Assembler, CODE_ATTEMPTS, CodeAttempt, Offer, TransferMessage, chunks, confirmation, decode,
-    encode, new_code, verify_confirmation,
+    Assembler, CodeAttempt, Offer, TransferMessage, chunks, confirmation, decode, encode, new_code,
+    verify_confirmation,
 };
 use tokio::net::TcpStream;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
@@ -127,19 +131,105 @@ pub(crate) struct Received {
     pub sender_key: String,
 }
 
-/// Serve one request. `decisions` carries "Accept" (`true`) or "Decline".
+/// Why a window takes no more attempts, as the failure the screens know.
+fn closed_failure(closed: WindowClosed) -> Error {
+    failure(match closed {
+        WindowClosed::TooManyAttempts => PeerSyncFailure::BadCode,
+        WindowClosed::Expired | WindowClosed::Spent | WindowClosed::Cancelled => {
+            PeerSyncFailure::TransferExpired
+        }
+    })
+}
+
+/// The failure the window closed with, if it is closed: what the receive
+/// screen shows and what ends the receive session.
+pub(crate) fn window_failure(window: &Mutex<QrWindow>) -> Option<Error> {
+    admit(window).err().map(closed_failure)
+}
+
+/// Whether a failed session counts against its address (ADR D9): a broken
+/// channel and a wrong code both do.
+pub(crate) fn counts_against_address(err: &Error) -> bool {
+    matches!(
+        err,
+        Error::PeerSync(PeerSyncFailure::Channel | PeerSyncFailure::BadCode)
+    )
+}
+
+/// What a sender is told when the window takes no more attempts.
+fn bye_for(closed: WindowClosed) -> TransferMessage {
+    TransferMessage::Bye {
+        reason: match closed {
+            WindowClosed::TooManyAttempts => BYE_LOCKED,
+            WindowClosed::Expired | WindowClosed::Spent | WindowClosed::Cancelled => BYE_EXPIRED,
+        }
+        .into(),
+    }
+}
+
+/// The failure a sender maps a closed window's `Bye` to.
+fn bye_failure(reason: &str) -> Error {
+    failure(if reason == BYE_LOCKED {
+        PeerSyncFailure::BadCode
+    } else {
+        PeerSyncFailure::TransferExpired
+    })
+}
+
+const BYE_EXPIRED: &str = "window_closed";
+const BYE_LOCKED: &str = "window_locked";
+
+/// Start an attempt in the shared window (one lock, never held across an await).
+fn admit(window: &Mutex<QrWindow>) -> std::result::Result<(), WindowClosed> {
+    match window.lock() {
+        Ok(mut window) => window.admit(Instant::now()),
+        Err(_) => Err(WindowClosed::Cancelled),
+    }
+}
+
+/// What the attempt at the secret did to the shared window.
+enum Verdict {
+    Spent,
+    Failed { attempts_left: u32 },
+    Closed(WindowClosed),
+}
+
+fn settle(window: &Mutex<QrWindow>, matched: bool) -> Verdict {
+    let Ok(mut window) = window.lock() else {
+        return Verdict::Closed(WindowClosed::Cancelled);
+    };
+    if matched {
+        return match window.spend(Instant::now()) {
+            Ok(()) => Verdict::Spent,
+            Err(closed) => Verdict::Closed(closed),
+        };
+    }
+    Verdict::Failed {
+        attempts_left: window.fail(),
+    }
+}
+
+/// Serve one request. `decisions` carries "Accept" (`true`) or "Decline";
+/// `window` is the shown QR with the attempts left, shared by every
+/// connection of this receive session and by both ways of proving the code.
 pub(crate) async fn receive(
     stream: TcpStream,
     key: &DeviceKey,
     me: &Me,
     decisions: &mut mpsc::UnboundedReceiver<bool>,
+    window: &Mutex<QrWindow>,
     report: impl Fn(Incoming),
 ) -> Result<Received> {
     let mut pipe = Pipe::open(stream, key, false).await?;
-    let offer = match pipe.next_within(STEP_TIMEOUT).await? {
-        TransferMessage::Offer(offer) => offer,
+    let (offer, scanned) = match pipe.next_within(STEP_TIMEOUT).await? {
+        TransferMessage::Offer(offer) => (offer, false),
+        TransferMessage::OfferQr(offer) => (offer, true),
         _ => return Err(failure(PeerSyncFailure::Channel)),
     };
+    if let Err(closed) = admit(window) {
+        let _ = pipe.send(&bye_for(closed)).await;
+        return Err(closed_failure(closed));
+    }
     let mut assembler = Assembler::new(offer.clone())?;
     report(Incoming::Request {
         sender_name: offer.device_name.clone(),
@@ -152,17 +242,26 @@ pub(crate) async fn receive(
         let _ = pipe.send(&TransferMessage::Declined).await;
         return Err(failure(PeerSyncFailure::TransferDeclined));
     }
-    let code = new_code();
+    let typed = (!scanned).then(new_code);
     pipe.send(&TransferMessage::Accepted {
         device_id: me.device_id.clone(),
         device_name: me.device_name.clone(),
     })
     .await?;
-    report(Incoming::Code(code.clone()));
+    if let Some(code) = &typed {
+        report(Incoming::Code(code.clone()));
+    }
 
-    let mut attempts_left = CODE_ATTEMPTS;
     loop {
-        let attempt = CodeAttempt::start(&code);
+        let password = match &typed {
+            Some(code) => zeroize::Zeroizing::new(code.clone()),
+            None => match window.lock() {
+                Ok(window) => window.secret().encode(),
+                Err(_) => return Err(failure(PeerSyncFailure::Channel)),
+            },
+        };
+        let attempt = CodeAttempt::start(&password);
+        drop(password);
         pipe.send(&TransferMessage::Pake {
             message: attempt.message().to_vec(),
         })
@@ -175,21 +274,32 @@ pub(crate) async fn receive(
         let TransferMessage::Confirm { mac } = pipe.next_within(STEP_TIMEOUT).await? else {
             return Err(failure(PeerSyncFailure::Channel));
         };
-        if verify_confirmation(&shared, true, &mac) {
-            pipe.send(&TransferMessage::Confirm {
-                mac: confirmation(&shared, false),
-            })
-            .await?;
-            break;
+        match settle(window, verify_confirmation(&shared, true, &mac)) {
+            Verdict::Spent => {
+                pipe.send(&TransferMessage::Confirm {
+                    mac: confirmation(&shared, false),
+                })
+                .await?;
+                break;
+            }
+            Verdict::Closed(closed) => {
+                let _ = pipe.send(&bye_for(closed)).await;
+                return Err(closed_failure(closed));
+            }
+            Verdict::Failed { attempts_left } => {
+                if attempts_left == 0 || scanned {
+                    let _ = pipe.send(&TransferMessage::Declined).await;
+                    return Err(failure(PeerSyncFailure::BadCode));
+                }
+                if let Err(closed) = admit(window) {
+                    let _ = pipe.send(&bye_for(closed)).await;
+                    return Err(closed_failure(closed));
+                }
+                pipe.send(&TransferMessage::CodeWrong { attempts_left })
+                    .await?;
+                report(Incoming::WrongCode { attempts_left });
+            }
         }
-        attempts_left -= 1;
-        if attempts_left == 0 {
-            let _ = pipe.send(&TransferMessage::Declined).await;
-            return Err(failure(PeerSyncFailure::BadCode));
-        }
-        pipe.send(&TransferMessage::CodeWrong { attempts_left })
-            .await?;
-        report(Incoming::WrongCode { attempts_left });
     }
 
     loop {
@@ -236,23 +346,54 @@ pub(crate) struct Delivered {
     pub device_key: String,
 }
 
-/// Hand `vault` (the sealed file) to the device behind `stream`. `fingerprint`
-/// is what it announced (its key's); `codes` carries what the user types.
+/// What the sending device proves the code with, and the key it must find.
+pub(crate) enum Credential<'a> {
+    /// The six digits the user types, one string per attempt. `fingerprint`
+    /// is what the device announced (8 bytes, mDNS), hex; empty = not pinned.
+    Typed {
+        codes: &'a mut mpsc::UnboundedReceiver<String>,
+        fingerprint: &'a str,
+    },
+    /// The secret of a scanned QR: one attempt, no typing. Only used against
+    /// the key whose full 16-byte fingerprint the QR carried. Started by the
+    /// scan command that comes with the IPC task; tests drive it until then.
+    #[cfg_attr(not(test), allow(dead_code))]
+    Scanned {
+        secret: &'a QrSecret,
+        fingerprint: [u8; 16],
+    },
+}
+
+impl Credential<'_> {
+    fn names(&self, public_hex: &str) -> bool {
+        match self {
+            Self::Typed { fingerprint, .. } => {
+                fingerprint.is_empty() || fingerprint_matches(public_hex, fingerprint)
+            }
+            Self::Scanned { fingerprint, .. } => fingerprint_is(public_hex, fingerprint),
+        }
+    }
+}
+
+/// Hand `vault` (the sealed file) to the device behind `stream`.
 pub(crate) async fn send(
     stream: TcpStream,
     key: &DeviceKey,
     offer: Offer,
     vault: &[u8],
-    fingerprint: &str,
-    codes: &mut mpsc::UnboundedReceiver<String>,
+    mut credential: Credential<'_>,
     report: impl Fn(Outgoing),
 ) -> Result<Delivered> {
     let mut pipe = Pipe::open(stream, key, true).await?;
     // The key behind the address must be the one the device announced.
-    if !fingerprint.is_empty() && fingerprint_of(&pipe.channel.remote_hex()) != fingerprint {
+    if !credential.names(&pipe.channel.remote_hex()) {
         return Err(failure(PeerSyncFailure::Channel));
     }
-    pipe.send(&TransferMessage::Offer(offer)).await?;
+    pipe.send(&match credential {
+        Credential::Typed { .. } => TransferMessage::Offer(offer),
+        Credential::Scanned { .. } => TransferMessage::OfferQr(offer),
+    })
+    .await?;
     // A person decides there, but not for ever: the receive window closes it,
     // so a peer that goes silent ends the send too.
     let (device_id, device_name) = match pipe.next_within(PERSON_TIMEOUT + STEP_TIMEOUT).await? {
@@ -261,6 +402,7 @@ pub(crate) async fn send(
             device_name,
         } => (device_id, device_name),
         TransferMessage::Declined => return Err(failure(PeerSyncFailure::TransferDeclined)),
+        TransferMessage::Bye { reason } => return Err(bye_failure(&reason)),
         _ => return Err(failure(PeerSyncFailure::Channel)),
     };
     report(Outgoing::Accepted);
@@ -270,10 +412,15 @@ pub(crate) async fn send(
         else {
             return Err(failure(PeerSyncFailure::Channel));
         };
-        let Some(code) = codes.recv().await else {
-            return Err(failure(PeerSyncFailure::TransferDeclined));
+        let password = match &mut credential {
+            Credential::Typed { codes, .. } => match codes.recv().await {
+                Some(code) => zeroize::Zeroizing::new(code),
+                None => return Err(failure(PeerSyncFailure::TransferDeclined)),
+            },
+            Credential::Scanned { secret, .. } => secret.encode(),
         };
-        let attempt = CodeAttempt::start(&code);
+        let attempt = CodeAttempt::start(&password);
+        drop(password);
         pipe.send(&TransferMessage::Pake {
             message: attempt.message().to_vec(),
         })
@@ -289,6 +436,7 @@ pub(crate) async fn send(
                 report(Outgoing::WrongCode { attempts_left });
             }
             TransferMessage::Declined => return Err(failure(PeerSyncFailure::BadCode)),
+            TransferMessage::Bye { reason } => return Err(bye_failure(&reason)),
             _ => return Err(failure(PeerSyncFailure::Channel)),
         }
     }
@@ -314,8 +462,7 @@ pub(crate) async fn send(
 }
 
 /// What a receiving device announces of its key: the first 8 bytes of its
-/// SHA-256, hex.
+/// SHA-256, hex (the QR carries 16, see `kopek_sync::pairing_qr`).
 pub(crate) fn fingerprint_of(public_hex: &str) -> String {
-    let digest = kopek_sync::transfer::sha256(public_hex.as_bytes());
-    kopek_sync::session::hex(&digest[..8])
+    kopek_sync::session::hex(&fingerprint16(public_hex)[..8])
 }

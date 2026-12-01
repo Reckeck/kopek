@@ -23,6 +23,7 @@ mod dialing;
 mod handshake;
 mod identity;
 mod liveness;
+mod qr;
 
 use super::host::{Host, lock_hub};
 use super::{Hub, Order, Run, SyncHub};
