@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next'
 
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { ListRow } from '@/shared/ui/list-row'
 import { Spinner } from '@/shared/ui/spinner'
@@ -29,6 +30,7 @@ const ROW = 'gap-3 rounded-none py-0.5 -mx-4 w-[calc(100%+2rem)] px-4 md:-mx-6 m
         @click="entry.run()"
       >
         <ListRow :icon="entry.icon" :title="entry.label" :subtitle="entry.hint" :size="props.compact ? 'default' : 'large'" class="min-w-0 flex-1" />
+        <Badge v-if="entry.badge" class="shrink-0 tabular-nums" data-profile-badge>{{ entry.badge }}</Badge>
         <Spinner v-if="entry.busy" class="size-4.5 shrink-0 text-muted-foreground" />
         <ChevronRight v-else-if="entry.leads" class="size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Button>

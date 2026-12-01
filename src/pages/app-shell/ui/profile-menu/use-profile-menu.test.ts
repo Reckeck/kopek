@@ -63,6 +63,7 @@ describe('useProfileMenu', () => {
       'rules',
       'automations',
       'planned',
+      'notifications',
       'sync',
       'backup',
       'tools',
@@ -82,6 +83,7 @@ describe('useProfileMenu', () => {
       'rules',
       'automations',
       'planned',
+      'notifications',
       'sync',
       'backup',
       'tools',
@@ -135,5 +137,13 @@ describe('useProfileMenu', () => {
     expect(menu.attention.value).toBe(false)
     syncState.enabled.value = true
     syncState.unreliable.value = false
+  })
+
+  it('opens the notification list from its row, then closes the menu', () => {
+    const menu = setup()
+    menu.open.value = true
+    menu.entries.value.find((entry) => entry.id === 'notifications')?.run()
+    expect(menu.notificationsOpen.value).toBe(true)
+    expect(menu.open.value).toBe(false)
   })
 })

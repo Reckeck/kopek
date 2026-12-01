@@ -23,6 +23,7 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
   ],
   'settings-sync-history': [{ target: 'settings-sync-history', key: 'settingsScreen.syncHistory', side: 'bottom' }],
   'settings-notifications': [{ target: 'settings-notifications', key: 'settingsScreen.notifications', side: 'bottom' }],
+  'settings-device': [{ target: 'settings-autostart', key: 'settingsScreen.autostart', side: 'bottom' }],
   'settings-sources': [
     { target: 'settings-sources', key: 'settingsScreen.sources', side: 'bottom' },
     // The data sources joined this section from «Автоматизации» (Q33).
