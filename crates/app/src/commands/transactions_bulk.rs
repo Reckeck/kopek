@@ -4,7 +4,7 @@
 
 use tauri::State;
 
-use mwt_money::bulk::{DeletedTransaction, TxCategories, TxStore};
+use mwt_money::bulk::{DeletedTransaction, TxCategories, TxDate, TxStore};
 use mwt_usecases::usecases::money::bulk;
 
 use crate::commands::AppState;
@@ -46,4 +46,13 @@ pub async fn move_transactions(
     with_vault_mut(&state, |vault| bulk::move_transactions(vault, changes))
 }
 
-ipc_commands!(transactions_bulk_commands, TRANSACTIONS_BULK_NAMES, commands::transactions_bulk: [delete_transactions, restore_transactions, set_transaction_categories, move_transactions]);
+/// Several operations to other days at once; returns the moments they had (the undo sends them back).
+#[tauri::command]
+pub async fn set_transaction_dates(
+    changes: Vec<TxDate>,
+    state: State<'_, AppState>,
+) -> Result<Vec<TxDate>, IpcError> {
+    with_vault_mut(&state, |vault| bulk::set_transaction_dates(vault, changes))
+}
+
+ipc_commands!(transactions_bulk_commands, TRANSACTIONS_BULK_NAMES, commands::transactions_bulk: [delete_transactions, restore_transactions, set_transaction_categories, move_transactions, set_transaction_dates]);

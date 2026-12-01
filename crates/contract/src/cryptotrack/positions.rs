@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 
 use mwt_base::Amount;
 use mwt_model::Chain;
-use mwt_model::{CryptoDirection, TrackingRef};
+use mwt_model::{AssetRef, CryptoDirection, TrackingRef};
 
 /// One asset a position holds or owes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -37,6 +37,9 @@ use mwt_model::{CryptoDirection, TrackingRef};
 pub struct PositionAssetView {
     /// The module's own key (`mwt_model::cryptotrack::CryptoAsset::key`).
     pub asset_key: String,
+    /// The same coin as a wallet holding it carries it, so the asset screen
+    /// can open it.
+    pub asset: AssetRef,
     pub symbol: String,
     /// A supply is `in`, a debt `out`.
     pub direction: CryptoDirection,

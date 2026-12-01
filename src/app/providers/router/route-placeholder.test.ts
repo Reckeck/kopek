@@ -31,6 +31,8 @@ const REBUILT = new Set([
   'money-tax-calendar',
   'money-tax-reserve',
   'money-tax-export',
+  'money-tax-personal',
+  'money-tax-foreign',
   'money-calculator',
   'money-regular',
   'money-together',

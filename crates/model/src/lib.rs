@@ -59,7 +59,7 @@ pub use category::{
     EXCHANGE_IMPORT_CATEGORY, default_categories, is_passive_key,
 };
 pub use category_tree::CategoryTree;
-pub use chain::{ALL_CHAINS, Chain, ChainInfo};
+pub use chain::{ALL_CHAINS, Chain, ChainInfo, asset_key_chain, canonical_asset_key};
 pub use coins::{is_usd_stablecoin, well_known_coin, well_known_coins};
 pub use contact::{Contact, ContactAccount, ContactKind, DebtTerms, DetailKind};
 pub use contact_company::{
@@ -127,8 +127,8 @@ pub use store::{
     AssetRef, Binding, BindingShape, CarInfo, Custody, ExchangeProfile, ExchangeProvider, Holding,
     ImportAccountRoute, ImportCategories, ImportSettings, IndicatorCfg, LiabilityKind,
     LiabilityTerms, LoyaltyInfo, LoyaltyUnit, MAX_DRAWINGS_JSON, MAX_STORE_DEPTH, MarketKind,
-    PropertyCategory, PropertyInfo, Purpose, RevalueFloor, RevalueRule, Store, StoreKind,
-    StoreScope, SubType, TerminalLayout, TerminalState,
+    Osago, PropertyCategory, PropertyInfo, Purpose, RevalueFloor, RevalueRule, ServiceEntry, Store,
+    StoreKind, StoreScope, SubType, TerminalLayout, TerminalState,
 };
 pub use sync_state::{
     BATCH_DAYS, BatchEntry, ChangeItem, ChangeKind, CollectionChanges, CutBy, DEVICE_TAG_LEN,
@@ -138,8 +138,9 @@ pub use sync_state::{
     acked_through, device_tag, is_own_device,
 };
 pub use taxes::{
-    BankDetails, IncomeKind, PersonalTaxes, Requisites, TaxDate, TaxExport, TaxExportKind,
-    TaxPayment, TaxPaymentKind, TaxRegime, TaxReserve, TaxSettings, TaxYear, TxTax,
+    BankDetails, IncomeKind, OPENING_BALANCE_CATEGORY, PersonalTaxes, Requisites, TaxDate,
+    TaxExport, TaxExportKind, TaxPayment, TaxPaymentKind, TaxRegime, TaxReserve, TaxSettings,
+    TaxYear, TxTax, is_opening_balance,
 };
 pub use template::{
     DistributionRow, DistributionRule, OnOtherAmount, OperationTemplate, PeriodRule, RuleHalf,

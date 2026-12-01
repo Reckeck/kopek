@@ -220,7 +220,8 @@ fn position_asset_view(books: &Books<'_>, leg: &CryptoLeg) -> PositionAssetView 
     let asset_ref = crypto_asset_ref(books.doc(), &leg.asset);
     PositionAssetView {
         asset_key: leg.asset.key(),
-        symbol: asset_ref.symbol,
+        symbol: asset_ref.symbol.clone(),
+        asset: asset_ref,
         direction: leg.direction,
         quantity: leg.amount,
         value_usd: rules::price_now_usd(books, &leg.asset)

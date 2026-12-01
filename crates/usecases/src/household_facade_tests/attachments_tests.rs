@@ -724,3 +724,38 @@ fn attachments_dir_appends_files_to_the_vault_path() {
         Path::new("vault.files")
     );
 }
+
+#[test]
+fn the_export_bundle_carries_the_files_of_the_filtered_operations() {
+    let (_dir, mut vault) = setup();
+    let owner = tx_owner(&mut vault);
+    crate::usecases::household::attachments::add_attachment_file(
+        &mut vault,
+        owner.clone(),
+        receipt(b"%PDF-1.7 receipt"),
+    )
+    .unwrap();
+    crate::usecases::household::attachments::add_attachment_file(
+        &mut vault,
+        owner.clone(),
+        receipt(b"%PDF-1.7 second"),
+    )
+    .unwrap();
+    let bundle = crate::usecases::household::export_bundle::export_bundle(
+        &vault,
+        &crate::money::ledger::TxFilter::default(),
+        "UTC",
+    )
+    .unwrap();
+    assert!(bundle.csv.contains(&owner.id));
+    let names: Vec<&str> = bundle.files.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(
+        names,
+        vec![
+            format!("files/{}/чек.pdf", owner.id).as_str(),
+            format!("files/{}/чек.pdf (2)", owner.id).as_str()
+        ]
+    );
+    assert_eq!(bundle.files[0].1, b"%PDF-1.7 receipt");
+    assert!(bundle.missed.is_empty());
+}

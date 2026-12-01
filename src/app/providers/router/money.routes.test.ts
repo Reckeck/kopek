@@ -18,7 +18,7 @@ describe('money routes', () => {
     expect(tabs).toEqual(budgetSectionRoutes())
     // The calculator moved to «Инструменты» (Q18); the month, plan, utilities and calendar pages left (Q33), «Здоровье» too (Q49);
     // «Налоги» joined (v35-q11).
-    expect(tabs).toHaveLength(11)
+    expect(tabs).toHaveLength(13)
     expect(tabs).not.toContain('money-calculator')
   })
 

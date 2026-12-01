@@ -1165,6 +1165,16 @@ type CapFreq = "daily" | "monthly" | "quarterly" | "yearly" | "at_end";
 type Capitalization = "none" | "daily" | "monthly" | "at_end";
 
 /**
+ * What owning the car costs (ADR 09), in the car's currency: the last 12 months of linked payments, log entries
+ * paid elsewhere and the ОСАГО price; fuel of the running month apart.
+ */
+type CarCosts = { currency: string, per_month: Amount, 
+/**
+ * `None` until the log saw the car drive in that time.
+ */
+per_km?: Amount, fuel_month: Amount, fuel_count: number, };
+
+/**
  * What the app knows about a car: its papers, insurance and service.
  */
 type CarInfo = { 
@@ -1203,7 +1213,15 @@ service_interval_km: number | null,
 /**
  * Last known mileage, km, and the `YYYY-MM-DD` it was read.
  */
-mileage_km: number | null, mileage_at: string | null, };
+mileage_km: number | null, mileage_at: string | null, 
+/**
+ * What was done to the car, oldest first (ADR 09); syncs per entry by `id`.
+ */
+service_log?: Array<ServiceEntry>, 
+/**
+ * The compulsory insurance with its price (ADR 09); `osago_until` mirrors `valid_to`.
+ */
+osago?: Osago, };
 
 /**
  * "Do": one action of it.
@@ -2610,7 +2628,12 @@ type CryptoPositionAsset = {
 /**
  * The module's own key (`mwt_model::cryptotrack::CryptoAsset::key`).
  */
-asset_key: string, symbol: string, 
+asset_key: string, 
+/**
+ * The same coin as a wallet holding it carries it, so the asset screen
+ * can open it.
+ */
+asset: AssetRef, symbol: string, 
 /**
  * A supply is `in`, a debt `out`.
  */
@@ -6351,6 +6374,15 @@ type OperationTemplateInput = { name: string, kind: TemplateKind, store_id?: str
 distribution?: DistributionRule, };
 
 /**
+ * The compulsory insurance of a car (ADR 09).
+ */
+type Osago = { amount?: Amount, currency: string, 
+/**
+ * `YYYY-MM-DD` it ends.
+ */
+valid_to?: string, };
+
+/**
  * A field of a correction.
  */
 type OverrideField = "kind" | "comment" | "categories" | "contact" | "flow";
@@ -7853,6 +7885,31 @@ type SelectVaultInput = { path: string, };
  * One row of a series value.
  */
 type SeriesPoint = { label: string, value: Amount, };
+
+/**
+ * One line of a car's service log (ADR 09): «ТО-4 · 12 октября · 84 200 км · −18 400 ₽».
+ */
+type ServiceEntry = { id: string, 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, 
+/**
+ * The odometer at the service, km; `None` when it was not read.
+ */
+mileage?: number, amount?: Amount, 
+/**
+ * Currency code of `amount`, lowercase.
+ */
+currency: string, 
+/**
+ * What was done, free text («ТО-4: масло, фильтры»).
+ */
+work: string, 
+/**
+ * The payment of the service, linked to the car, when it was paid here.
+ */
+transaction_id?: string, };
 
 /**
  * Set the icon and its background colour of a category (`set_category_look`):
@@ -9907,6 +9964,11 @@ no_period_rule?: boolean,
 tax?: TxTax, };
 
 /**
+ * The moment of one operation (RFC3339 UTC): the new one on the way in, the old one back.
+ */
+type TxDate = { id: string, timestamp: string, };
+
+/**
  * A single field suggestion for the trade form.
  *
  * Everything is optional and unvalidated on purpose: the form only fills in
@@ -10910,7 +10972,11 @@ date: string, unit_price: Amount,
 /**
  * Lowercase currency code of `unit_price`.
  */
-currency: string, };
+currency: string, 
+/**
+ * «Заметка» of the valuation (board «Revalue»): where the value came from.
+ */
+note?: string, };
 
 /**
  * Where the first point of a curve comes from.
@@ -10924,7 +10990,11 @@ type ValuationInput = { store_id: string, asset_key: string,
 /**
  * YYYY-MM-DD.
  */
-date: string, unit_price: Amount, currency: string, };
+date: string, unit_price: Amount, currency: string, 
+/**
+ * «Заметка» (board «Revalue»); blank is none.
+ */
+note?: string, };
 
 type VarScope = "global" | { "workflow": string };
 
@@ -11179,6 +11249,16 @@ type VehicleMileageInput = { store_id: string, km: number, };
 type VehicleServiceDoneInput = { store_id: string, date: LocalDate, km: number | null, };
 
 /**
+ * «Записать» of the service sheet (board «Vehicle service», ADR 09): the payment, when there is one, is made first
+ * (linked to the car) and its id comes here.
+ */
+type VehicleServiceRecordInput = { store_id: string, date: LocalDate, km: number | null, amount: Amount | null, currency: string, work: string, transaction_id: string | null, 
+/**
+ * «Напомнить о следующем».
+ */
+remind: boolean, };
+
+/**
  * What a sleeping run waits for.
  */
 type WaitKind = "timer" | "confirm";
@@ -11222,6 +11302,10 @@ label: string,
  * The other wallet: the receiving one of a move, the paying one of a loan.
  */
 to: string | null, 
+/**
+ * The receiving wallet of a move, so the row can open it.
+ */
+to_store_id?: string, 
 /**
  * What left, in its own units; zero for a category.
  */

@@ -5,6 +5,24 @@ export const WHATS_NEW_EXPECTED: WhatsNewEntry[] = [
   { id: 'quickExpected', date: '2026-12-01', points: [{ key: 'quick', route: 'dashboard' }] },
   { id: 'planned', date: '2026-12-01', points: [{ key: 'list', route: 'planned' }] },
   {
+    id: 'vehicleLog',
+    date: '2026-12-01',
+    points: [
+      { key: 'record', route: 'wallet' },
+      { key: 'osago', route: 'wallet' },
+      { key: 'cost', route: 'wallet' },
+      { key: 'revalue', route: 'wallet' },
+    ],
+  },
+  {
+    id: 'bulkDateExport',
+    date: '2026-12-01',
+    points: [
+      { key: 'date', route: 'transactions' },
+      { key: 'zip', route: 'transactions' },
+    ],
+  },
+  {
     id: 'documents',
     date: '2026-12-01',
     points: [

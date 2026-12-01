@@ -98,6 +98,8 @@ function activity(year: number) {
     if (!('topup' in tx) || tx.topup.asset.symbol.toUpperCase() !== 'RUB') continue
     const meta = txMeta(tx)
     if (!meta.timestamp.startsWith(String(year))) continue
+    // An account's opening balance is money it had, not income (`is_opening_balance`).
+    if (meta.categories.includes('opening_balance')) continue
     const account = mockStores.some((store) => store.id === tx.topup.store_id && store.business)
     if (!(meta.tax?.business ?? account)) continue
     const kind = meta.tax?.income_kind

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { tickerRef } from '@/shared/lib/asset-ref'
 import { holdComparison, loanSide, positionBreakdown } from './position-breakdown'
 
 const base: CryptoPositionView = {
@@ -72,8 +73,22 @@ describe('holdComparison and loanSide', () => {
     const loan = {
       ...base,
       assets: [
-        { asset_key: 'u', symbol: 'USDC', direction: 'in' as const, quantity: '10000', value_usd: '10000' },
-        { asset_key: 'e', symbol: 'ETH', direction: 'out' as const, quantity: '1', value_usd: '4000' },
+        {
+          asset_key: 'u',
+          asset: tickerRef('USDC'),
+          symbol: 'USDC',
+          direction: 'in' as const,
+          quantity: '10000',
+          value_usd: '10000',
+        },
+        {
+          asset_key: 'e',
+          asset: tickerRef('ETH'),
+          symbol: 'ETH',
+          direction: 'out' as const,
+          quantity: '1',
+          value_usd: '4000',
+        },
       ],
     }
     expect(loanSide(loan, 'out')).toEqual({ value: 4000, amounts: [{ quantity: 1, symbol: 'ETH' }] })

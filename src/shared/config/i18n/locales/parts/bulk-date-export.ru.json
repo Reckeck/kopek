@@ -1,0 +1,22 @@
+{
+  "bulk.date": "Дата",
+  "bulk.export": "Экспорт",
+  "bulk.menu.date": "Изменить дату",
+  "bulk.menu.export": "Экспортировать",
+  "bulk.dateTitle": "Дата для {count} операций",
+  "bulk.dateDay": "День",
+  "bulk.dateHint": "Время у каждой операции останется своим",
+  "bulk.dateApply": "Перенести",
+  "bulk.redated.one": "{count} операция перенесена на другой день",
+  "bulk.redated.few": "{count} операции перенесены на другой день",
+  "bulk.redated.many": "{count} операций перенесены на другой день",
+  "bulk.redated.other": "{count} операции перенесены на другой день",
+  "bulk.dateFailed": "Не удалось изменить дату",
+  "bulk.exported": "CSV сохранён",
+  "bulk.exportFailed": "Не удалось экспортировать",
+  "whatsNew.bulkDateExport.date": "Выбранным операциям можно сразу сменить дату и выгрузить их в CSV.",
+  "whatsNew.bulkDateExport.title": "Дата и экспорт выбранных",
+  "export.withFiles": "Приложить файлы операций",
+  "export.withFilesHint": "архив zip",
+  "whatsNew.bulkDateExport.zip": "Экспорт операций может приложить их файлы — один архив zip."
+}

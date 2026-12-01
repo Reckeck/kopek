@@ -166,3 +166,101 @@ pub const ALL_CHAINS: &[Chain] = &[
     Chain::Algorand,
     Chain::Fiat,
 ];
+
+/// How an asset key names a network: its label (`token:BNB Smart Chain:…`),
+/// as [`crate::AssetRef::key`] has written it into the vault from the start.
+pub fn asset_key_chain(chain: Chain) -> &'static str {
+    match chain {
+        Chain::Fiat => "fiat",
+        _ => chain.label(),
+    }
+}
+
+/// `raw` in the form [`crate::AssetRef::key`] writes. Until 2026-12-01 the
+/// interface wrote a token's network by its code (`token:bsc:USDT:0x…`), and
+/// such keys are stored (a data source's asset price): they read as the same
+/// asset. Every other key comes back unchanged.
+pub fn canonical_asset_key(raw: &str) -> String {
+    let mut parts = raw.splitn(4, ':');
+    let (Some("token"), Some(network), Some(symbol), Some(contract)) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return raw.to_string();
+    };
+    ALL_CHAINS
+        .iter()
+        .find(|chain| crate::chain_slug(**chain) == network)
+        .map_or_else(
+            || raw.to_string(),
+            |chain| format!("token:{}:{symbol}:{contract}", asset_key_chain(*chain)),
+        )
+}
+
+#[cfg(test)]
+mod asset_key_tests {
+    use super::{ALL_CHAINS, Chain, canonical_asset_key};
+    use crate::{AssetRef, chain_slug};
+
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        tokens: Vec<Row>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Row {
+        chain: Chain,
+        symbol: String,
+        contract: String,
+        key: String,
+        legacy: String,
+    }
+
+    /// The table the interface's `assetKey` is tested on too, so both sides
+    /// name a token on every network the same way.
+    fn fixture() -> Fixture {
+        serde_json::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../src/shared/lib/asset-key.fixture.json"
+        )))
+        .expect("the shared fixture parses")
+    }
+
+    #[test]
+    fn a_token_key_matches_the_shared_table_on_every_network() {
+        let rows = fixture().tokens;
+        for chain in ALL_CHAINS.iter().filter(|chain| **chain != Chain::Fiat) {
+            let row = rows
+                .iter()
+                .find(|row| row.chain == *chain)
+                .unwrap_or_else(|| panic!("{} is in the shared table", chain_slug(*chain)));
+            let asset = AssetRef {
+                symbol: row.symbol.clone(),
+                name: row.symbol.clone(),
+                coingecko_id: None,
+                chain: Some(*chain),
+                contract: Some(row.contract.clone()),
+                quote: row.symbol.clone(),
+            };
+            assert_eq!(asset.key(), row.key);
+            assert_eq!(canonical_asset_key(&row.key), row.key);
+            assert_eq!(
+                canonical_asset_key(&row.legacy),
+                row.key,
+                "the old form reads"
+            );
+        }
+    }
+
+    #[test]
+    fn other_keys_are_left_as_they_are() {
+        for key in [
+            "coin:bitcoin",
+            "asset:BTC",
+            "fiat:USD",
+            "perp:bybit:BTCUSDT",
+            "token:unknown:X:0x1",
+        ] {
+            assert_eq!(canonical_asset_key(key), key);
+        }
+    }
+}

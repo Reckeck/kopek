@@ -39,6 +39,10 @@ pub struct WhereItem {
     pub label: String,
     /// The other wallet: the receiving one of a move, the paying one of a loan.
     pub to: Option<String>,
+    /// The receiving wallet of a move, so the row can open it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub to_store_id: Option<String>,
     /// What left, in its own units; zero for a category.
     pub qty: Amount,
     pub unit: String,
@@ -192,6 +196,7 @@ pub(crate) fn where_report(books: &Books, ctx: &Ctx) -> WhereReport {
                         moved.add(WhereItem {
                             label: store_label(books.doc(), from),
                             to: Some(store_label(books.doc(), to)),
+                            to_store_id: Some(to.clone()),
                             ..item
                         })
                     }
@@ -205,6 +210,7 @@ pub(crate) fn where_report(books: &Books, ctx: &Ctx) -> WhereReport {
                     moved.add(WhereItem {
                         label: store_label(books.doc(), from),
                         to: Some(store_label(books.doc(), to)),
+                        to_store_id: Some(to.clone()),
                         qty: inner.from.amount,
                         unit: inner.from.asset.symbol.clone(),
                         got_qty: Some(inner.to.amount),

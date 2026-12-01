@@ -19,6 +19,10 @@ fn valuation_record(input: ValuationInput) -> Valuation {
         date: input.date,
         unit_price: input.unit_price,
         currency: input.currency,
+        note: input
+            .note
+            .map(|text| text.trim().to_owned())
+            .filter(|text| !text.is_empty()),
     }
 }
 

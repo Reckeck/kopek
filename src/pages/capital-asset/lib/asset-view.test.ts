@@ -36,6 +36,7 @@ describe('assetFromKey and findAsset', () => {
       chain: 'ethereum',
       contract: '0xdac1',
     })
+    expect(assetFromKey('token:BNB Smart Chain:USDT:0x55d3')).toMatchObject({ chain: 'bsc', contract: '0x55d3' })
     expect(assetFromKey('coin:bitcoin')).toMatchObject({ symbol: 'BITCOIN', coingecko_id: 'bitcoin' })
   })
 

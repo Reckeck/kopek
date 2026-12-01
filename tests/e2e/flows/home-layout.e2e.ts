@@ -45,6 +45,8 @@ test('Home «Настроить»: hide recent, move accounts up, kept after a r
   await app.click('[data-home-layout-block="recent"] [role="switch"]')
   await app.click('[data-home-layout-block="accounts"] [data-home-layout-up]')
   await app.click('[data-home-layout-block="accounts"] [data-home-layout-up]')
+  // Over «Налоги» too (T135): an entrepreneur's block, drawn empty here but in the order.
+  await app.click('[data-home-layout-block="accounts"] [data-home-layout-up]')
   await app.click('[data-home-layout-done]')
   const arranged = ['figures', 'accounts', 'todo', 'upcoming', 'where', 'forecast']
   await app.waitFor(

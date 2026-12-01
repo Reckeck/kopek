@@ -31,7 +31,8 @@ fn is_activity(vault: &Session, topup: &mwt_model::TopupTx) -> bool {
         .iter()
         .any(|store| store.id == topup.store_id && store.business);
     let tax = topup.meta.tax.as_ref();
-    TxTax::business_or(tax, account)
+    !mwt_model::is_opening_balance(&topup.meta.categories)
+        && TxTax::business_or(tax, account)
         && tax
             .and_then(|tax| tax.income_kind)
             .is_none_or(|kind| kind == IncomeKind::Activity)
@@ -574,5 +575,30 @@ mod tests {
         )
         .unwrap();
         assert_eq!(cleared.meta().tax, None);
+    }
+
+    #[test]
+    fn an_opening_balance_on_a_business_account_is_not_income() {
+        let (_dir, mut vault) = empty_vault();
+        let today = NaiveDate::from_ymd_opt(2026, 11, 26).unwrap();
+        update_tax_settings(
+            &mut vault,
+            UpdateTaxSettingsInput {
+                enabled: Some(true),
+                regime: Some(TaxRegime::UsnIncome),
+                ..Default::default()
+            },
+            today,
+        )
+        .unwrap();
+        let business = store(&mut vault, "Точка", StoreKind::Bank, None);
+        set_store_business(&mut vault, &business, true).unwrap();
+        let mut opening = rub_income(&business, "200000", "2026-11-01T10:00:00Z", None);
+        opening.meta_mut().categories = vec![mwt_model::OPENING_BALANCE_CATEGORY.to_string()];
+        add_transaction(&mut vault, opening).unwrap();
+        let board = get_tax_board(&vault, Some(2026), today);
+        assert_eq!(board.usn_income.unwrap().income, Amount::ZERO);
+        assert_eq!(board.unsorted.count, 0);
+        assert!(crate::usecases::taxes::export::business_operations(&vault, 2026).is_empty());
     }
 }

@@ -194,5 +194,130 @@ fn the_delegates_equal_the_scenarios() {
     let by_scenario =
         scenarios::vehicle_service_done(&mut direct, &StoreId::from(&second), today, Some(45_000))
             .unwrap();
-    assert_eq!(by_delegate.property, by_scenario.property);
+    // Each log entry gets a fresh id (ADR 09); the rest must match.
+    let without_ids = |property: Option<PropertyInfo>| {
+        property.map(|mut info| {
+            if let Some(car) = info.car.as_mut() {
+                car.service_log
+                    .iter_mut()
+                    .for_each(|entry| entry.id.clear());
+            }
+            info
+        })
+    };
+    assert_eq!(
+        without_ids(by_delegate.property),
+        without_ids(by_scenario.property)
+    );
+}
+
+#[test]
+fn a_recorded_service_joins_the_log_and_moves_the_next_one_only_when_asked() {
+    let (_dir, mut vault) = empty_vault();
+    let id = StoreId::from(car(&mut vault, PropertyCategory::Car));
+    let quiet = NewService {
+        id: "s1".into(),
+        amount: Some(amount("18400")),
+        currency: "RUB".into(),
+        work: " ТО-4: масло ".into(),
+        remind: false,
+        ..NewService::default()
+    };
+    let store =
+        scenarios::vehicle_service_record(&mut vault, &id, day("2026-10-12"), Some(84_200), quiet)
+            .unwrap();
+    let read = store.property.unwrap().car.unwrap();
+    assert_eq!(read.service_log.len(), 1);
+    assert_eq!(read.service_log[0].work, "ТО-4: масло");
+    assert_eq!(read.service_log[0].currency, "rub");
+    assert_eq!(read.mileage_km, Some(84_200));
+    assert_eq!(
+        read.service_due_at, None,
+        "remind off leaves the next service alone"
+    );
+    let again = NewService {
+        id: "s1".into(),
+        ..NewService::default()
+    };
+    assert!(matches!(
+        scenarios::vehicle_service_record(&mut vault, &id, day("2026-10-13"), None, again),
+        Err(Error::InvalidInput(_))
+    ));
+    let older = NewService {
+        id: "s0".into(),
+        remind: true,
+        ..NewService::default()
+    };
+    let store =
+        scenarios::vehicle_service_record(&mut vault, &id, day("2026-03-01"), Some(70_000), older)
+            .unwrap();
+    let read = store.property.unwrap().car.unwrap();
+    assert_eq!(read.service_log[0].id, "s0", "oldest first");
+    assert_eq!(
+        read.mileage_km,
+        Some(84_200),
+        "an older reading does not turn the odometer back"
+    );
+}
+
+#[test]
+fn osago_mirrors_its_end_into_the_reminder_field_and_restore_undoes() {
+    let (_dir, mut vault) = empty_vault();
+    let id = StoreId::from(car(&mut vault, PropertyCategory::Car));
+    let before = info(&vault, id.as_str());
+    let osago = crate::model::store::Osago {
+        amount: Some(amount("9800")),
+        currency: "RUB".into(),
+        valid_to: Some("2026-12-14".into()),
+    };
+    scenarios::vehicle_set_osago(&mut vault, &id, Some(osago)).unwrap();
+    let read = info(&vault, id.as_str());
+    assert_eq!(read.osago_until.as_deref(), Some("2026-12-14"));
+    assert_eq!(read.osago.unwrap().currency, "rub");
+    scenarios::vehicle_restore_car(&mut vault, &id, before.clone()).unwrap();
+    assert_eq!(info(&vault, id.as_str()), before);
+}
+
+#[test]
+fn costs_count_the_log_the_osago_and_the_linked_payments() {
+    let (_dir, mut vault) = empty_vault();
+    let id = car(&mut vault, PropertyCategory::Car);
+    vault
+        .doc
+        .stores
+        .iter_mut()
+        .filter(|store| store.id == id)
+        .for_each(|store| store.property.as_mut().unwrap().currency = "USD".into());
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    let mut fuel = payment(&card, "50", "fuel");
+    fuel.meta_mut().categories = vec!["fuel".into()];
+    fuel.meta_mut().timestamp = "2026-11-05T10:00:00Z".into();
+    crate::usecases::money::transactions::add_transaction_for(&mut vault, fuel, Some(&id)).unwrap();
+    let store_id = StoreId::from(&id);
+    let paid_elsewhere = NewService {
+        id: "s1".into(),
+        amount: Some(amount("1150")),
+        currency: "usd".into(),
+        ..NewService::default()
+    };
+    scenarios::vehicle_service_record(
+        &mut vault,
+        &store_id,
+        day("2026-06-01"),
+        Some(80_000),
+        paid_elsewhere,
+    )
+    .unwrap();
+    let osago = crate::model::store::Osago {
+        amount: Some(amount("200")),
+        currency: "usd".into(),
+        valid_to: None,
+    };
+    scenarios::vehicle_set_osago(&mut vault, &store_id, Some(osago)).unwrap();
+    scenarios::vehicle_update_mileage(&mut vault, &store_id, 82_000, day("2026-11-20")).unwrap();
+    let costs = scenarios::vehicle_costs(&vault, &store_id, day("2026-11-25")).unwrap();
+    assert_eq!(costs.currency, "usd");
+    assert_eq!(costs.per_month, amount("116.67"), "(50 + 1150 + 200) / 12");
+    assert_eq!(costs.per_km, Some(amount("0.7")), "1400 over 2000 km");
+    assert_eq!((costs.fuel_month, costs.fuel_count), (amount("50"), 1));
 }

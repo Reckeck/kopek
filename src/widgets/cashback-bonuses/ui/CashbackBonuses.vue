@@ -8,18 +8,31 @@ import { Money } from '@/entities/currency'
 import { useCashbackReport, useStoreTree } from '@/shared/api/queries'
 import { entityLocation } from '@/shared/lib/entity-link'
 import { formatDate } from '@/shared/lib/format'
+import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Card } from '@/shared/ui/card'
 import { ListRow } from '@/shared/ui/list-row'
 import { SectionState } from '@/shared/ui/section-state'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
-/** Cashback and points of the month or the year, by card, and the programmes' balances. */
+import { cashbackLinks } from '../lib/cashback-links'
+
+/**
+ * Cashback and points of the month or the year, by card, and the programmes' balances. «Кэшбэк» and «Бонусами» open
+ * the operations they add up.
+ */
 const { t } = useI18n()
 const route = useRoute()
 const period = ref<'month' | 'year'>('month')
 const report = useCashbackReport(period)
-useStoreTree() // teaches the money formatter the programmes' units
+// Also teaches the money formatter the programmes' units.
+const tree = useStoreTree()
+const loyaltyIds = computed(() =>
+  flattenStoreTree(tree.data.value ?? [])
+    .filter((node) => node.store.kind === 'loyalty')
+    .map((node) => node.store.id),
+)
+const links = computed(() => cashbackLinks(period.value, loyaltyIds.value))
 const data = computed(() => report.data.value ?? null)
 const total = computed(() => (data.value ? Number(data.value.cashback_base) + Number(data.value.points_base) : 0))
 const soon = (iso: string | null) => !!iso && new Date(iso).getTime() - Date.now() < 30 * 86_400_000
@@ -43,8 +56,18 @@ const storeLink = (id: string) => entityLocation({ kind: 'store', id }, route.qu
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <Money :amount="total" :currency="data.base_currency" class="text-xl font-semibold @xs:text-2xl" />
         <span class="text-xs text-muted-foreground">
-          {{ t('cashback.cashback') }} <Money :amount="data.cashback_base" :currency="data.base_currency" :convert="false" />
-          · {{ t('cashback.points') }} <Money :amount="data.points_base" :currency="data.base_currency" :convert="false" />
+          <RouterLink :to="links.cashback" class="hover:text-foreground hover:underline" data-cashback-link>
+            {{ t('cashback.cashback') }} <Money :amount="data.cashback_base" :currency="data.base_currency" :convert="false" />
+          </RouterLink>
+          ·
+          <component
+            :is="links.points ? RouterLink : 'span'"
+            :to="links.points ?? undefined"
+            :class="links.points && 'hover:text-foreground hover:underline'"
+            data-points-link
+          >
+            {{ t('cashback.points') }} <Money :amount="data.points_base" :currency="data.base_currency" :convert="false" />
+          </component>
         </span>
       </div>
       <p v-if="!data.by_source.length && !data.programmes.length" class="text-xs text-muted-foreground">{{ t('cashback.empty') }}</p>

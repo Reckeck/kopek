@@ -2,13 +2,13 @@
  * «Настроить» of Home (spec redesign A, row 04 Home; D13: only the drawn blocks): which blocks show and in what order.
  * Kept in this browser (`home.layout`), like the other local view preferences; a missing or broken entry is the default.
  */
-export const HOME_BLOCKS = ['figures', 'todo', 'upcoming', 'accounts', 'recent', 'where', 'forecast'] as const
+export const HOME_BLOCKS = ['figures', 'todo', 'taxes', 'upcoming', 'accounts', 'recent', 'where', 'forecast'] as const
 export type HomeBlock = (typeof HOME_BLOCKS)[number]
 
 /** The drawn order: a desktop reads the figures, what needs action, the lists, then the rest (boards 459404, 460443). */
 export const DEFAULT_ORDER: Record<'desktop' | 'phone', HomeBlock[]> = {
-  desktop: ['figures', 'todo', 'upcoming', 'accounts', 'recent', 'where', 'forecast'],
-  phone: ['figures', 'accounts', 'todo', 'recent', 'upcoming', 'where', 'forecast'],
+  desktop: ['figures', 'todo', 'taxes', 'upcoming', 'accounts', 'recent', 'where', 'forecast'],
+  phone: ['figures', 'accounts', 'todo', 'taxes', 'recent', 'upcoming', 'where', 'forecast'],
 }
 
 export interface HomeLayout {

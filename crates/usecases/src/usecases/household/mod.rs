@@ -5,6 +5,7 @@ pub mod attachments_cleanup;
 pub mod categories;
 pub mod contacts;
 pub mod envelopes;
+pub mod export_bundle;
 pub mod ledger;
 pub mod losses;
 pub mod loyalty;

@@ -165,6 +165,7 @@ fn valuation(ledger: &Ledger, price: &str) -> ValuationInput {
         date: "2026-03-01".into(),
         unit_price: amount(price),
         currency: "usd".into(),
+        note: None,
     }
 }
 

@@ -9,7 +9,8 @@ use std::collections::HashMap;
 use crate::error::{Error, Result};
 use crate::model::transaction::Transaction;
 use crate::money::bulk::{
-    DeletedTransaction, TxCategories, TxStore, tx_index, with_categories, with_store,
+    DeletedTransaction, TxCategories, TxDate, TxStore, tx_index, with_categories, with_date,
+    with_store,
 };
 use crate::service::Session;
 use crate::usecases::household::property_links::{check_property_link, set_property_link};
@@ -157,6 +158,24 @@ pub fn move_transactions(vault: &mut Session, changes: Vec<TxStore>) -> Result<V
                 return Err(linked_to_income("an income with a distribution"));
             }
             let (mut tx, had) = with_store(&vault.doc.transactions[index], change)?;
+            before.push(had);
+            prepare_transaction(vault, &mut tx)?;
+            replace_at(vault, index, tx)?;
+        }
+        Ok(before)
+    })
+}
+
+/// Put operations on other days (boards 372710 «Изменить дату», 1132174 «Дата»); returns the moments they had.
+pub fn set_transaction_dates(vault: &mut Session, changes: Vec<TxDate>) -> Result<Vec<TxDate>> {
+    if changes.is_empty() {
+        return Err(Error::InvalidInput("nothing to change".into()));
+    }
+    all_or_nothing(vault, |vault| {
+        let mut before = Vec::with_capacity(changes.len());
+        for change in changes {
+            let index = tx_index(&vault.doc, &change.id)?;
+            let (mut tx, had) = with_date(&vault.doc.transactions[index], change)?;
             before.push(had);
             prepare_transaction(vault, &mut tx)?;
             replace_at(vault, index, tx)?;

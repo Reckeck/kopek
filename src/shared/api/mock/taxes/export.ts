@@ -14,7 +14,7 @@ function operations(year: number): ExportOperation[] {
     const body = 'topup' in tx ? tx.topup : 'payment' in tx ? tx.payment : null
     if (body?.asset.symbol.toUpperCase() !== 'RUB') return []
     const meta = txMeta(tx)
-    if (!meta.timestamp.startsWith(String(year))) return []
+    if (!meta.timestamp.startsWith(String(year)) || meta.categories.includes('opening_balance')) return []
     const account = mockStores.some((store) => store.id === body.store_id && store.business)
     if (!(meta.tax?.business ?? account)) return []
     const income = 'topup' in tx

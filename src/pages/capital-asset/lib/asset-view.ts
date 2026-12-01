@@ -1,4 +1,4 @@
-import { assetKey } from '@/shared/lib/asset-ref'
+import { assetKey, chainOfKey } from '@/shared/lib/asset-ref'
 
 import type { AssetPoint } from './asset-chart'
 
@@ -7,7 +7,7 @@ import type { AssetPoint } from './asset-chart'
  * went in and the average buy, and the buys and sells to mark on the chart.
  */
 
-/** An asset ref from its key, when nothing held or watched carries the full one: `asset:BTC`, `token:ethereum:USDT:0x…`. */
+/** An asset ref from its key, when nothing held or watched carries the full one: `asset:BTC`, `token:Ethereum:USDT:0x…`. */
 export function assetFromKey(key: string): AssetRef {
   const parts = key.split(':')
   const plain = (symbol: string, chain: Chain | null = null, contract: string | null = null): AssetRef => ({
@@ -18,7 +18,7 @@ export function assetFromKey(key: string): AssetRef {
     contract,
     quote: symbol,
   })
-  if (parts[0] === 'token' && parts.length >= 4) return plain(parts[2], parts[1] as Chain, parts.slice(3).join(':'))
+  if (parts[0] === 'token' && parts.length >= 4) return plain(parts[2], chainOfKey(parts[1]), parts.slice(3).join(':'))
   if (parts[0] === 'coin') return { ...plain((parts[1] ?? key).toUpperCase()), coingecko_id: parts[1] ?? null }
   if (parts[0] === 'fiat') return plain(parts[1] ?? key, 'fiat')
   return plain(parts.slice(1).join(':') || key)

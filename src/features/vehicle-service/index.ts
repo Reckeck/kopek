@@ -1,2 +1,5 @@
 export { default as MileageDialog } from './ui/MileageDialog.vue'
+export { default as OsagoDialog } from './ui/OsagoDialog.vue'
 export { default as ServiceDoneDialog } from './ui/ServiceDoneDialog.vue'
+export { default as ServiceRecordDialog } from './ui/ServiceRecordDialog.vue'
+export { useVehicleCosts } from './model/use-vehicle-log'

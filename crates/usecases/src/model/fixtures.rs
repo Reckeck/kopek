@@ -621,6 +621,7 @@ pub fn full_doc() -> VaultDoc {
         date: "2025-06-01".into(),
         unit_price: Amount::new(rust_decimal::Decimal::from(9_000_000)),
         currency: "rub".into(),
+        note: None,
     }];
     doc.tx_properties = vec![crate::model::vault::TxProperty {
         tx_id: "tx1".into(),

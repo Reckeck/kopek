@@ -106,6 +106,10 @@ fn where_lists_spending_moves_and_what_is_left() {
     assert_eq!(report.rows[0].items[0].label, "groceries");
     assert_eq!(report.rows[1].count, 1);
     assert_eq!(report.rows[1].items[0].to.as_deref(), Some("Exchange"));
+    assert_eq!(
+        report.rows[1].items[0].to_store_id.as_deref(),
+        Some(other.as_str())
+    );
 }
 
 #[test]

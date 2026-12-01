@@ -42,3 +42,12 @@ export function useSaveTaxFile() {
     },
   })
 }
+
+/** «3-НДФЛ · пакет» and «Зарубежные счета» (`get_personal_taxes`): crypto gains and the foreign accounts' movement of `year`. */
+export function usePersonalTaxes(year: MaybeRefOrGetter<number>) {
+  return useQuery({
+    queryKey: computed(() => ['personal-taxes', toValue(year)]),
+    queryFn: () => call<PersonalTaxView>('get_personal_taxes', { year: toValue(year) }),
+    placeholderData: keepPreviousData,
+  })
+}

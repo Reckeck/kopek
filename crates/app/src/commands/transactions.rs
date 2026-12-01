@@ -58,6 +58,48 @@ pub async fn export_transactions_csv(
         .map_err(IpcError::from)
 }
 
+/// «Приложить файлы операций» (board 374518): the filtered operations' CSV and their files, opened, in one ZIP
+/// through the save dialog; a file not on this device is listed in `missed.txt`. `None` when the dialog was closed.
+#[tauri::command]
+pub async fn export_transactions_zip(
+    filter: Option<TxFilter>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, IpcError> {
+    let zone = current_zone(&app);
+    let bundle = with_vault::<_, IpcError>(&state, |vault| {
+        mwt_usecases::usecases::household::export_bundle::export_bundle(
+            vault,
+            &filter.unwrap_or_default(),
+            &zone,
+        )
+    })?;
+    let mut files = vec![("transactions.csv".to_string(), bundle.csv.into_bytes())];
+    files.extend(bundle.files);
+    if !bundle.missed.is_empty() {
+        files.push(("missed.txt".into(), bundle.missed.join("\n").into_bytes()));
+    }
+    let zip = crate::tax_files::zip_pack(&files)
+        .map_err(|why| IpcError::from(mwt_base::Error::Io(why)))?;
+    crate::platform_fs::save_bytes_dialog(&app, "transactions.zip", "ZIP", &["zip"], &zip)
+        .map_err(IpcError::from)
+}
+
+/// The picked operations as CSV through the save dialog (the bulk bar's «Экспорт»); `None` when it was closed.
+#[tauri::command]
+pub async fn export_selected_csv(
+    ids: Vec<String>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, IpcError> {
+    let zone = current_zone(&app);
+    let csv = with_vault::<_, IpcError>(&state, |vault| {
+        ledger::selected_transactions_csv(vault, &ids, &zone)
+    })?;
+    crate::platform_fs::save_bytes_dialog(&app, "transactions.csv", "CSV", &["csv"], csv.as_bytes())
+        .map_err(IpcError::from)
+}
+
 /// One page of the operations list (newest first) and the total that match.
 #[tauri::command]
 pub async fn list_transactions_page(
@@ -300,4 +342,4 @@ pub async fn undo_distribution(
     })
 }
 
-ipc_commands!(transactions_commands, TRANSACTIONS_NAMES, commands::transactions: [list_transactions, export_transactions_csv, list_transactions_page, get_tx_graph, add_transaction, preview_transaction, update_transaction, add_linked_transactions, preview_distribution, distribute_income, get_income_distribution, update_distribution, undo_distribution, get_adjustment_draft, tx_property_links, delete_transaction, transaction_kinds_for_store_kind]);
+ipc_commands!(transactions_commands, TRANSACTIONS_NAMES, commands::transactions: [list_transactions, export_transactions_csv, export_selected_csv, export_transactions_zip, list_transactions_page, get_tx_graph, add_transaction, preview_transaction, update_transaction, add_linked_transactions, preview_distribution, distribute_income, get_income_distribution, update_distribution, undo_distribution, get_adjustment_draft, tx_property_links, delete_transaction, transaction_kinds_for_store_kind]);

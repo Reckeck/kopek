@@ -2,21 +2,23 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventListener } from '@vueuse/core'
-import { CreditCard, Link, Link2, Tag, Trash2 } from 'lucide-vue-next'
+import { Calendar, CreditCard, Download, Link, Link2, Tag, Trash2 } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { openChainPick } from '@/shared/lib/chain-attach'
 import { pluralForm } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import type { Selection } from '@/shared/lib/selection'
-import { txId } from '@/shared/lib/transactions'
+import { txId, txMeta } from '@/shared/lib/transactions'
 import { Button } from '@/shared/ui/button'
 import type { UiAction } from '@/shared/ui/context-menu'
 import { Kbd } from '@/shared/ui/kbd'
 
+import { dateChanges } from '../lib/bulk-dates'
 import { movable } from '../lib/bulk-totals'
 import { useTransactionBulk } from '../model/use-transaction-bulk'
 import type { BulkPickKind, TxBulkBarProps } from '../transaction-bulk.types'
+import BulkDateDialog from './BulkDateDialog.vue'
 import BulkPickDialog from './BulkPickDialog.vue'
 import TxBulkMenu from './TxBulkMenu.vue'
 
@@ -42,7 +44,19 @@ const movableIds = computed(() => picked.value.filter(movable).map(txId))
 const cantMove = computed(() => (movableIds.value.length ? false : t('bulk.cantMove')))
 const count = computed(() => props.selection.count.value)
 
-const { remove, categorize, move, link } = useTransactionBulk(() => props.selection.clear())
+const { remove, categorize, move, link, redate, exportCsv } = useTransactionBulk(() => props.selection.clear())
+const dateOpen = ref(false)
+function applyDate(day: string) {
+  const changes = dateChanges(
+    picked.value.map((tx) => ({ id: txId(tx), timestamp: txMeta(tx).timestamp })),
+    day,
+  )
+  if (!changes.length) {
+    dateOpen.value = false
+    return
+  }
+  redate.mutate(changes, { onSuccess: () => (dateOpen.value = false) })
+}
 
 const pickKind = ref<BulkPickKind>('category')
 const pickOpen = ref(false)
@@ -63,15 +77,17 @@ function apply(value: string, name: string) {
 const actions = computed<UiAction[]>(() => [
   { id: 'category', label: t('bulk.menu.category'), icon: Tag, opens: true, run: () => pick('category') },
   { id: 'store', label: t('bulk.menu.store'), icon: CreditCard, opens: true, disabled: cantMove.value, run: () => pick('store') },
+  { id: 'date', label: t('bulk.menu.date'), icon: Calendar, opens: true, run: () => (dateOpen.value = true) },
   { id: 'link', label: t('bulk.menu.link'), icon: Link, disabled: count.value < 2, run: () => link.mutate(ids()) },
   { id: 'chain', label: t('chainAttach.bulk'), icon: Link2, opens: true, run: toChain },
+  { id: 'export', label: t('bulk.menu.export'), icon: Download, run: () => exportCsv.mutate(ids()) },
   { id: 'delete', label: t('bulk.delete'), hint: t('bulk.undoable'), icon: Trash2, run: () => remove.mutate(ids()) },
 ])
 const menuTitle = computed(() => t(`bulk.count.${pluralForm(count.value, locale.value)}`, { count: count.value }))
 
 // Esc drops the pick, unless a dialog on top takes it first.
 useEventListener(document, 'keydown', (event: KeyboardEvent) => {
-  if (event.key !== 'Escape' || event.defaultPrevented || pickOpen.value || menuOpen.value) return
+  if (event.key !== 'Escape' || event.defaultPrevented || pickOpen.value || menuOpen.value || dateOpen.value) return
   props.selection.clear()
 })
 
@@ -119,14 +135,19 @@ const DESK_BUTTON = `${DESK_SIZE} ${OUTLINE}`
     <Button variant="outline" :class="DESK_BUTTON" :disabled="Boolean(cantMove)" :title="cantMove || undefined" @click="pick('store')">
       <CreditCard />{{ t('bulk.store') }}
     </Button>
+    <Button variant="outline" :class="DESK_BUTTON" data-tx-bulk-date @click="dateOpen = true"><Calendar />{{ t('bulk.date') }}</Button>
     <Button variant="outline" :class="DESK_BUTTON" :disabled="count < 2" :loading="link.isPending.value" @click="link.mutate(ids())">
       <Link />{{ t('bulk.link') }}
     </Button>
     <Button variant="outline" :class="DESK_BUTTON" data-tx-bulk-chain @click="toChain"><Link2 />{{ t('chainAttach.bulk') }}</Button>
+    <Button variant="outline" :class="DESK_BUTTON" :loading="exportCsv.isPending.value" data-tx-bulk-export @click="exportCsv.mutate(ids())">
+      <Download />{{ t('bulk.export') }}
+    </Button>
     <Button variant="destructive" :class="DESK_SIZE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
       <Trash2 />{{ t('bulk.delete') }}
     </Button>
     <Kbd>Esc</Kbd>
   </div>
+  <BulkDateDialog v-model:open="dateOpen" :count="count" :pending="redate.isPending.value" @pick="applyDate" />
   <BulkPickDialog v-model:open="pickOpen" :kind="pickKind" :count="count" :pending="categorize.isPending.value || move.isPending.value" @pick="apply" />
 </template>

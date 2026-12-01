@@ -1,0 +1,138 @@
+{
+  "_note": "One token on every network and the key both sides give it (Rust AssetRef::key, TS assetKey); legacy is the form the interface wrote before 2026-12-01.",
+  "tokens": [
+    {
+      "chain": "bitcoin",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Bitcoin:TKN:0xabc123",
+      "legacy": "token:bitcoin:TKN:0xabc123"
+    },
+    {
+      "chain": "ethereum",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Ethereum:TKN:0xabc123",
+      "legacy": "token:ethereum:TKN:0xabc123"
+    },
+    {
+      "chain": "bsc",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:BNB Smart Chain:TKN:0xabc123",
+      "legacy": "token:bsc:TKN:0xabc123"
+    },
+    {
+      "chain": "solana",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Solana:TKN:0xabc123",
+      "legacy": "token:solana:TKN:0xabc123"
+    },
+    {
+      "chain": "polygon",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Polygon:TKN:0xabc123",
+      "legacy": "token:polygon:TKN:0xabc123"
+    },
+    {
+      "chain": "arbitrum",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Arbitrum:TKN:0xabc123",
+      "legacy": "token:arbitrum:TKN:0xabc123"
+    },
+    {
+      "chain": "optimism",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Optimism:TKN:0xabc123",
+      "legacy": "token:optimism:TKN:0xabc123"
+    },
+    {
+      "chain": "avalanche",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Avalanche:TKN:0xabc123",
+      "legacy": "token:avalanche:TKN:0xabc123"
+    },
+    {
+      "chain": "base",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Base:TKN:0xabc123",
+      "legacy": "token:base:TKN:0xabc123"
+    },
+    {
+      "chain": "tron",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Tron:TKN:0xabc123",
+      "legacy": "token:tron:TKN:0xabc123"
+    },
+    {
+      "chain": "litecoin",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Litecoin:TKN:0xabc123",
+      "legacy": "token:litecoin:TKN:0xabc123"
+    },
+    {
+      "chain": "dogecoin",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Dogecoin:TKN:0xabc123",
+      "legacy": "token:dogecoin:TKN:0xabc123"
+    },
+    {
+      "chain": "cardano",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Cardano:TKN:0xabc123",
+      "legacy": "token:cardano:TKN:0xabc123"
+    },
+    {
+      "chain": "xrp",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:XRP Ledger:TKN:0xabc123",
+      "legacy": "token:xrp:TKN:0xabc123"
+    },
+    {
+      "chain": "polkadot",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Polkadot:TKN:0xabc123",
+      "legacy": "token:polkadot:TKN:0xabc123"
+    },
+    {
+      "chain": "cosmos",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Cosmos:TKN:0xabc123",
+      "legacy": "token:cosmos:TKN:0xabc123"
+    },
+    {
+      "chain": "near",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:NEAR:TKN:0xabc123",
+      "legacy": "token:near:TKN:0xabc123"
+    },
+    {
+      "chain": "ton",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:TON:TKN:0xabc123",
+      "legacy": "token:ton:TKN:0xabc123"
+    },
+    {
+      "chain": "algorand",
+      "symbol": "TKN",
+      "contract": "0xabc123",
+      "key": "token:Algorand:TKN:0xabc123",
+      "legacy": "token:algorand:TKN:0xabc123"
+    }
+  ]
+}

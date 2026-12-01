@@ -276,10 +276,12 @@ pub fn set_source_uses(doc: &mut VaultDoc, id: &str, uses: &[SourceUse]) {
                 asset_key,
                 currency,
             } => {
+                // One asset is one link, whichever form of its key an older link was saved under.
+                let asset_key = mwt_model::canonical_asset_key(asset_key);
                 doc.asset_price_sources
-                    .retain(|link| link.asset_key != *asset_key);
+                    .retain(|link| mwt_model::canonical_asset_key(&link.asset_key) != asset_key);
                 doc.asset_price_sources.push(AssetPriceSource {
-                    asset_key: asset_key.clone(),
+                    asset_key,
                     source_id: id.to_string(),
                     currency: currency.trim().to_lowercase(),
                 });
@@ -400,7 +402,8 @@ pub fn spread_value(
         .filter_map(|link| {
             let rate = per_usd(&link.currency).filter(|rate| !rate.is_zero())?;
             Some(PricePoint {
-                asset_key: link.asset_key.clone(),
+                // A link saved with the interface's old token key still prices the asset the ledger values.
+                asset_key: mwt_model::canonical_asset_key(&link.asset_key),
                 value_usd: number / rate,
                 ts: value.at.clone(),
                 source: format!("custom:{id}"),

@@ -134,6 +134,8 @@ mod tombstone_tests;
 mod transfer_tests;
 #[cfg(test)]
 mod unstamped_tests;
+#[cfg(test)]
+mod vehicle_log_tests;
 
 #[cfg(test)]
 mod tests {

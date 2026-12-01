@@ -68,7 +68,9 @@ pub fn business_operations(vault: &Session, year: i32) -> Vec<ExportOperation> {
                 return None;
             }
             let tax = meta.tax.as_ref();
-            if !TxTax::business_or(tax, business_store(store_id)) {
+            if mwt_model::is_opening_balance(&meta.categories)
+                || !TxTax::business_or(tax, business_store(store_id))
+            {
                 return None;
             }
             let kind = tax.and_then(|tax| tax.income_kind);

@@ -156,6 +156,7 @@ fn a_valuation_keeps_the_old_price_as_the_start() {
             date: "2024-01-10".into(),
             unit_price: amount("200000"),
             currency: "usd".into(),
+            note: None,
         },
     )
     .unwrap();
@@ -184,6 +185,7 @@ fn a_valuation_keeps_the_old_price_as_the_start() {
             date: "2024-01-10".into(),
             unit_price: amount("210000"),
             currency: "usd".into(),
+            note: None,
         },
     )
     .unwrap();
@@ -243,6 +245,7 @@ fn loyalty_prices_stay_as_they_were() {
             date: "2024-01-10".into(),
             unit_price: amount("200000"),
             currency: "usd".into(),
+            note: None,
         },
     )
     .unwrap();
@@ -333,6 +336,7 @@ fn a_sold_flat_keeps_its_valuation_curve_in_past_months() {
             date: "2024-01-10".into(),
             unit_price: amount("8000000"),
             currency: "usd".into(),
+            note: None,
         },
     )
     .unwrap();
@@ -366,4 +370,33 @@ fn a_sold_flat_keeps_its_valuation_curve_in_past_months() {
     );
     let revalued = secs_or_now("2024-01-10T00:00:00Z");
     assert_eq!(book.history_price(&key, revalued), Some(amount("8000000")));
+}
+
+#[test]
+fn a_valuation_keeps_its_note_trimmed_and_a_blank_one_is_none() {
+    let (_dir, mut vault) = empty_vault();
+    let flat = old_flat(&mut vault);
+    let input = |date: &str, note: &str| ValuationInput {
+        store_id: flat.clone(),
+        asset_key: thing().key(),
+        date: date.into(),
+        unit_price: amount("200000"),
+        currency: "usd".into(),
+        note: Some(note.into()),
+    };
+    let saved = crate::usecases::money::valuation::add_valuation(
+        &mut vault,
+        input("2024-01-10", "  Авито, похожие  "),
+    )
+    .unwrap();
+    assert_eq!(saved.note.as_deref(), Some("Авито, похожие"));
+    let blank =
+        crate::usecases::money::valuation::add_valuation(&mut vault, input("2024-02-10", "   "))
+            .unwrap();
+    assert_eq!(blank.note, None);
+    let stored = serde_json::to_value(&blank).unwrap();
+    assert!(
+        stored.get("note").is_none(),
+        "no note, no field in the vault"
+    );
 }

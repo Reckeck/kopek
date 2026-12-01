@@ -17,6 +17,7 @@ import { SectionState } from '@/shared/ui/section-state'
 import { warningCount } from '../lib/tax-export'
 import ExportHistory from './export/ExportHistory.vue'
 import ExportKinds from './export/ExportKinds.vue'
+import ExportPersonalLink from './export/ExportPersonalLink.vue'
 import ExportPreview from './export/ExportPreview.vue'
 
 /**
@@ -83,6 +84,7 @@ const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
       </div>
     </Card>
     <ExportKinds v-model="kind" :kinds="kinds" />
+    <ExportPersonalLink />
     <SectionState :loading="exported.isPending.value" :error="exported.error.value" skeleton="report" @retry="exported.refetch()">
       <template v-if="data">
         <Card flush class="grid gap-1 rounded-xl p-5" data-tax-export-hero>

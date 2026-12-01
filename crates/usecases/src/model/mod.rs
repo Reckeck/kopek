@@ -135,8 +135,8 @@ pub mod store {
         AssetRef, Binding, BindingShape, CarInfo, Custody, ExchangeProfile, ExchangeProvider,
         Holding, ImportAccountRoute, ImportCategories, ImportSettings, IndicatorCfg, LiabilityKind,
         LiabilityTerms, LoyaltyInfo, LoyaltyUnit, MAX_DRAWINGS_JSON, MAX_STORE_DEPTH, MarketKind,
-        PropertyCategory, PropertyInfo, Purpose, RevalueFloor, RevalueRule, Store, StoreKind,
-        StoreScope, SubType, TerminalLayout, TerminalState,
+        Osago, PropertyCategory, PropertyInfo, Purpose, RevalueFloor, RevalueRule, ServiceEntry,
+        Store, StoreKind, StoreScope, SubType, TerminalLayout, TerminalState,
     };
 }
 

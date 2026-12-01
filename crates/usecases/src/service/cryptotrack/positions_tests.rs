@@ -512,6 +512,9 @@ fn a_position_whose_token_has_no_price_shows_a_dash_and_not_a_zero() {
     // The quantity is still exact: it is the money that is unknown.
     assert_eq!(row.assets.len(), 1);
     assert_eq!(row.assets[0].symbol, "FOO");
+    // The coin is named as a wallet holding it would name it, so the asset screen opens it.
+    assert_eq!(row.assets[0].asset.chain, Some(Chain::Ethereum));
+    assert_eq!(row.assets[0].asset.contract.as_deref(), Some(USDC));
     assert_eq!(row.assets[0].quantity, amount("1000"));
     assert_eq!(row.assets[0].value_usd, None);
     // And a fee side that really is empty stays a zero next to all of it.

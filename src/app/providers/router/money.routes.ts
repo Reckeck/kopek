@@ -89,6 +89,20 @@ export const moneyRoutes: RouteRecordRaw = {
           component: () => import('@/pages/taxes').then((page) => page.TaxExportPage),
           meta: { i18n: 'taxExport.title', group: 'taxes' },
         },
+        {
+          // «3-НДФЛ · пакет» (board «Tax export — personal pack»): «Экспорт › Личное».
+          path: 'taxes/personal',
+          name: 'money-tax-personal',
+          component: () => import('@/pages/taxes').then((page) => page.TaxPersonalPage),
+          meta: { i18n: 'taxPersonal.title', group: 'taxes' },
+        },
+        {
+          // «Зарубежные счета» (board «Tax export — foreign accounts»): the pack's row and the report reminder.
+          path: 'taxes/foreign',
+          name: 'money-tax-foreign',
+          component: () => import('@/pages/taxes').then((page) => page.TaxForeignPage),
+          meta: { i18n: 'taxForeign.title', group: 'taxes' },
+        },
       ],
     },
     {

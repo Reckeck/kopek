@@ -14,13 +14,16 @@ import { SectionState } from '@/shared/ui/section-state'
 
 import { MONTHS_AHEAD, chosenDay, itemsAfter, itemsOn, paymentCells, shownMonth } from '../../lib/payments-calendar'
 import { useMonthAhead } from '../../model/use-month-ahead'
+import { useTaxDays, withTaxCells } from '../../model/use-tax-days'
 import MonthAheadCard from '../MonthAheadCard.vue'
 import PaymentsList from './PaymentsList.vue'
+import TaxDeadlinesList from './TaxDeadlinesList.vue'
 
 /**
  * «Календарь платежей» (boards 478478, 1032584; one reading column, owner 27.11): what the regular payments still move
  * in the month, the shared month calendar with each day's planned sum (‹ month › steps up to a year ahead, `?month=`),
- * then «Дальше». A day (`?day=`) opens its items in the panel on the right (under the calendar on a phone).
+ * then «Дальше»; an entrepreneur's tax deadlines join the days and «Дальше · налоги» (T135). A day (`?day=`) opens
+ * its items in the panel on the right (under the calendar on a phone).
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -36,7 +39,8 @@ const { calendar } = view
 
 const day = computed(() => chosenDay(route.query.day, month.value))
 const items = computed(() => view.upcoming.value)
-const cells = computed(() => paymentCells(items.value))
+const taxes = useTaxDays()
+const cells = computed(() => withTaxCells(paymentCells(items.value), taxes.lines.value))
 const onDay = computed(() => (day.value ? itemsOn(items.value, day.value) : []))
 const later = computed(() => itemsAfter(items.value, day.value ?? view.today))
 
@@ -81,6 +85,7 @@ function close() {
       <SectionState compact :loading="calendar.isPending.value" :error="calendar.error.value" :rows="2" @retry="calendar.refetch()">
         <PaymentsList v-if="later.length" :title="t('paymentsCalendar.later')" :items="later" dated />
       </SectionState>
+      <TaxDeadlinesList v-if="taxes.lines.value.length" :lines="taxes.lines.value" />
     </div>
     <DetailPanel v-if="day && !phone" :content-key="day" @close="close">
       <PaymentsList class="border-0 shadow-none" :title="formatDayMonth(`${day}T12:00:00`)" :items="onDay" data-tour="payments-days">

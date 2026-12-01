@@ -1755,6 +1755,27 @@ pub struct VehicleServiceDoneInput {
     pub km: Option<u32>,
 }
 
+/// «Записать» of the service sheet (board «Vehicle service», ADR 09): the payment, when there is one, is made first
+/// (linked to the car) and its id comes here.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct VehicleServiceRecordInput {
+    pub store_id: String,
+    #[cfg_attr(feature = "ts", ts(type = "LocalDate"))]
+    pub date: String,
+    pub km: Option<u32>,
+    pub amount: Option<Amount>,
+    #[serde(default)]
+    pub currency: String,
+    #[serde(default)]
+    pub work: String,
+    #[serde(default)]
+    pub transaction_id: Option<String>,
+    /// «Напомнить о следующем».
+    #[serde(default)]
+    pub remind: bool,
+}
+
 /// Credit (positive) or spend (negative) points of a programme.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

@@ -40,6 +40,8 @@ export const TOURS: Record<string, TourStep[]> = {
   planned: [{ target: 'planned-filter', key: 'planned.filter', side: 'bottom' }],
   // v3.5 «Налоги».
   'money-taxes': [{ target: 'taxes-years', key: 'taxes.years', side: 'bottom' }],
+  'money-tax-personal': [{ target: 'tax-personal', key: 'taxPersonal.years', side: 'bottom' }],
+  'money-tax-foreign': [{ target: 'tax-foreign', key: 'taxForeign.years', side: 'bottom' }],
   'money-tax-export': [{ target: 'tax-export-kinds', key: 'taxExport.kinds', side: 'bottom' }],
   'money-tax-reserve': [{ target: 'tax-reserve', key: 'taxReserve.hero', side: 'bottom' }],
   'money-tax-calendar': [{ target: 'tax-calendar', key: 'taxCalendar.list', side: 'bottom' }],

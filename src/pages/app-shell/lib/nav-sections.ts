@@ -42,6 +42,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'money-tax-calendar',
       'money-tax-reserve',
       'money-tax-export',
+      'money-tax-personal',
+      'money-tax-foreign',
     ],
   },
   {

@@ -247,6 +247,10 @@ pub struct Valuation {
     pub unit_price: Amount,
     /// Lowercase currency code of `unit_price`.
     pub currency: String,
+    /// «Заметка» of the valuation (board «Revalue»): where the value came from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub note: Option<String>,
 }
 
 /// An operation that belongs to a property (plan G4): rent received for a
