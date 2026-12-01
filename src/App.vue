@@ -14,6 +14,7 @@ import { useThemeFallback } from '@/shared/lib/theme/use-theme'
 import { loadCustomThemes } from '@/entities/custom-theme'
 import { useSettingsStore, useVaultStore } from '@/shared/store'
 import { useVaultSave } from '@/features/vault-save'
+import { useAutolockActivity } from '@/features/vault-autolock'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
 
 const route = useRoute()
@@ -52,6 +53,8 @@ if (!settingsStore.appLoaded) {
 useBackendEvent<VaultStatus>('vault-changed', (status) => vault.applyStatus(status))
 // Batched saves: written when the window hides; a failed write offers to retry.
 useVaultSave()
+// The idle lock counts from the last touch; the reports stop while the vault is locked.
+useAutolockActivity()
 useEventListener(document, 'visibilitychange', () => {
   if (document.visibilityState === 'visible') vault.refreshStatus().catch(() => {})
 })
