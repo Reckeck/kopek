@@ -79,11 +79,12 @@ pub fn when_params(when: &When<'_>) -> Map<String, Value> {
             "day": day,
             "time": time,
         }),
-        // Counted from the first date, as the form means it.
+        // Counted from the first date, as the form means it. The whole moment
+        // is kept: the reader cuts it into a date in the calendar's zone.
         Schedule::EveryNDays { days } => json!({
             "every": "day",
             "interval": days.max(1).to_string(),
-            "anchor": when.starts_at.get(..10).unwrap_or(when.starts_at),
+            "anchor": when.starts_at,
             "time": time,
         }),
     }
@@ -197,5 +198,29 @@ mod tests {
         assert_eq!(params.get("phase"), Some(&json!(1)));
         assert_eq!(params.get("day"), Some(&json!(15)));
         assert_eq!(params.get("workday"), Some(&json!("back")));
+    }
+
+    #[test]
+    fn every_n_days_keeps_the_first_moment_as_the_anchor() {
+        let when = When {
+            schedule: Schedule::EveryNDays { days: 3 },
+            starts_at: "2026-03-01T21:00:00Z",
+            workday_shift: WorkdayShift::None,
+            time: None,
+        };
+        let params = when_params(&when);
+        assert_eq!(params.get("anchor"), Some(&json!("2026-03-01T21:00:00Z")));
+        let cal = kopek_base::calendar::Calendar::new("Europe/Moscow");
+        let after = kopek_base::time::unix_secs("2026-03-01T00:00:00Z").unwrap_or_default();
+        let until = kopek_base::time::unix_secs("2026-03-12T00:00:00Z").unwrap_or_default();
+        let (moments, _) = crate::schedule_moments_limited(&params, &cal, after, until, 50);
+        let days: Vec<String> = moments
+            .iter()
+            .map(|at| cal.date_of(*at).to_string())
+            .collect();
+        assert_eq!(
+            days,
+            ["2026-03-02", "2026-03-05", "2026-03-08", "2026-03-11"]
+        );
     }
 }

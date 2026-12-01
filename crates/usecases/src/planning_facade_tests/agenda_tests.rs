@@ -268,7 +268,8 @@ fn reminders_come_due_and_can_be_done() {
         crate::planning::agenda::due_reminders(&vault.doc, secs("2026-03-05T10:00:00Z")).len(),
         1
     );
-    crate::usecases::planning::agenda::set_reminder_done(&mut vault, &reminder.id, true).unwrap();
+    crate::usecases::planning::agenda::set_reminder_done(&mut vault, &reminder.id, true, "UTC")
+        .unwrap();
     assert!(
         crate::planning::agenda::due_reminders(&vault.doc, secs("2026-03-05T10:00:00Z")).is_empty()
     );
@@ -284,6 +285,7 @@ fn a_monthly_reminder_moves_on_when_done_and_keeps_its_day() {
     // Long overdue: done jumps past now, not just one month on.
     let next = next_occurrence(
         monthly,
+        &kopek_base::calendar::Calendar::new("UTC"),
         "2020-01-31T07:30:00Z",
         secs("2020-04-15T00:00:00Z"),
     );
@@ -298,7 +300,7 @@ fn a_monthly_reminder_moves_on_when_done_and_keeps_its_day() {
     )
     .unwrap();
     let moved =
-        crate::usecases::planning::agenda::set_reminder_done(&mut vault, &reminder.id, true)
+        crate::usecases::planning::agenda::set_reminder_done(&mut vault, &reminder.id, true, "UTC")
             .unwrap();
     assert!(!moved.done, "a repeating reminder stays open");
     assert!(secs(&moved.due_at) > secs("2026-01-01T00:00:00Z"));
@@ -401,17 +403,47 @@ fn delete_price_alert_removes_it_and_a_missing_one_is_refused() {
 }
 
 #[test]
+fn a_monthly_reminder_keeps_its_local_time_across_a_dst_change() {
+    use crate::model::planning::{ReminderRepeat, RepeatUnit};
+    let monthly = ReminderRepeat {
+        every: 1,
+        unit: RepeatUnit::Month,
+    };
+    let berlin = kopek_base::calendar::Calendar::new("Europe/Berlin");
+    // 09:00 in Berlin: CET (08:00Z) in March, CEST (07:00Z) in April.
+    let next = next_occurrence(
+        monthly,
+        &berlin,
+        "2026-03-15T08:00:00Z",
+        secs("2026-03-16T00:00:00Z"),
+    );
+    assert_eq!(next.as_deref(), Some("2026-04-15T07:00:00Z"));
+}
+
+#[test]
 fn a_repeating_reminder_moves_on_when_done_by_the_pure_rule() {
     let mut reminder = Reminder::new("Pay", "2026-03-05T09:00:00Z");
     reminder.repeat = Some(crate::model::planning::ReminderRepeat {
         every: 1,
         unit: crate::model::planning::RepeatUnit::Month,
     });
-    mark_done(&mut reminder, true, secs("2026-03-05T10:00:00Z")).unwrap();
+    mark_done(
+        &mut reminder,
+        true,
+        secs("2026-03-05T10:00:00Z"),
+        &kopek_base::calendar::Calendar::new("UTC"),
+    )
+    .unwrap();
     assert_eq!(reminder.due_at, "2026-04-05T09:00:00Z");
     assert!(!reminder.done);
     let mut once = Reminder::new("Once", "2026-03-05T09:00:00Z");
-    mark_done(&mut once, true, secs("2026-03-05T10:00:00Z")).unwrap();
+    mark_done(
+        &mut once,
+        true,
+        secs("2026-03-05T10:00:00Z"),
+        &kopek_base::calendar::Calendar::new("UTC"),
+    )
+    .unwrap();
     assert!(once.done);
 }
 

@@ -580,9 +580,13 @@ pub async fn delete_reminder(id: String, state: State<'_, AppState>) -> Result<(
 pub async fn set_reminder_done(
     id: String,
     done: bool,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Reminder, IpcError> {
-    with_vault_mut(&state, |vault| agenda::set_reminder_done(vault, &id, done))
+    let zone = current_zone(&app);
+    with_vault_mut(&state, |vault| {
+        agenda::set_reminder_done(vault, &id, done, &zone)
+    })
 }
 
 /// Stop a repeating reminder for good.

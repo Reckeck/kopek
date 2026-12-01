@@ -663,7 +663,7 @@ fn close_paid_reminders(
         let (start, end) = cal.month_bounds(event);
         if month_is_paid(doc, source, start, end)
             && let Some(next) =
-                next_occurrence(repeat, &reminder.due_at, secs_or_now(&reminder.due_at))
+                next_occurrence(repeat, cal, &reminder.due_at, secs_or_now(&reminder.due_at))
         {
             moved.push((at, next));
         }

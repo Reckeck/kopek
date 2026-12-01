@@ -29,6 +29,13 @@ fn whole(value: Option<&Value>, default: i64) -> i64 {
         .unwrap_or(default)
 }
 
+/// The local date an anchor falls on: an RFC3339 moment is cut in the
+/// calendar's zone; a bare `YYYY-MM-DD` (what older graphs stored) is taken as is.
+fn anchor_date(raw: &str, cal: &Calendar) -> Option<NaiveDate> {
+    cal.date_of_iso(raw)
+        .or_else(|| NaiveDate::parse_from_str(raw.get(..10).unwrap_or(raw), "%Y-%m-%d").ok())
+}
+
 /// Every moment a schedule plans in `(after, until]`, oldest first, at most
 /// `limit` of the newest, and how many older ones were left out.
 ///
@@ -69,7 +76,7 @@ pub fn schedule_moments_limited(
     // date), else from a fixed Monday.
     let epoch = json_field(params, "anchor")
         .map(json_text)
-        .and_then(|raw| NaiveDate::parse_from_str(raw.get(..10).unwrap_or(&raw), "%Y-%m-%d").ok())
+        .and_then(|raw| anchor_date(&raw, cal))
         .unwrap_or_else(|| NaiveDate::from_ymd_opt(1970, 1, 5).unwrap_or_default());
     let planned = |date: NaiveDate| -> bool {
         match every.as_str() {
@@ -109,13 +116,17 @@ mod tests {
     use serde_json::json;
 
     fn dates(params: &Value, after: &str, until: &str) -> Vec<String> {
-        let cal = Calendar::new("UTC");
+        dates_in("UTC", params, after, until)
+    }
+
+    fn dates_in(zone: &str, params: &Value, after: &str, until: &str) -> Vec<String> {
+        let cal = Calendar::new(zone);
         let secs = |iso: &str| kopek_base::time::unix_secs(iso).unwrap_or_default();
         let plan = params.as_object().cloned().unwrap_or_default();
         let (moments, _) = schedule_moments_limited(&plan, &cal, secs(after), secs(until), 50);
         moments
             .iter()
-            .map(|moment| kopek_base::calendar::iso(*moment)[..10].to_string())
+            .map(|moment| cal.date_of(*moment).to_string())
             .collect()
     }
 
@@ -149,6 +160,45 @@ mod tests {
         assert_eq!(
             dates(&plan, "2026-01-01T00:00:00Z", "2026-04-30T23:00:00Z"),
             vec!["2026-01-09", "2026-04-10"]
+        );
+    }
+
+    #[test]
+    fn every_n_days_counts_from_the_local_date_of_the_first_moment() {
+        // 02.03 in Moscow and 02.03 in Novosibirsk are still 01.03 in UTC; in New York 02.03 22:00 is already 03.03 in UTC.
+        for (zone, starts_at, expected) in [
+            (
+                "Europe/Moscow",
+                "2026-03-01T21:00:00Z",
+                vec!["2026-03-02", "2026-03-05", "2026-03-08"],
+            ),
+            (
+                "Asia/Novosibirsk",
+                "2026-03-01T18:00:00Z",
+                vec!["2026-03-02", "2026-03-05", "2026-03-08"],
+            ),
+            (
+                "America/New_York",
+                "2026-03-03T03:00:00Z",
+                vec!["2026-03-02", "2026-03-05", "2026-03-08"],
+            ),
+        ] {
+            let plan =
+                json!({ "every": "day", "interval": "3", "anchor": starts_at, "time": "09:00" });
+            assert_eq!(
+                dates_in(zone, &plan, "2026-03-01T00:00:00Z", "2026-03-08T23:00:00Z"),
+                expected,
+                "{zone}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_bare_date_anchor_of_an_older_graph_still_counts() {
+        let plan = json!({ "every": "day", "interval": "2", "anchor": "2026-03-02" });
+        assert_eq!(
+            dates(&plan, "2026-03-01T00:00:00Z", "2026-03-07T00:00:00Z"),
+            vec!["2026-03-02", "2026-03-04", "2026-03-06"]
         );
     }
 }

@@ -8,7 +8,9 @@ use crate::store::{AssetRef, StoreScope};
 use crate::transaction::{
     ConvertTx, PaymentTx, PriceStamp, TopupTx, Transaction, TransferTx, TxOrigin,
 };
+use chrono::Timelike;
 use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
 
 pub use kopek_base::calendar::workdays::WorkdayShift;
 
@@ -506,31 +508,30 @@ pub struct ReminderRepeat {
 }
 
 impl ReminderRepeat {
-    /// The occurrence after `from`. A month too short for the day keeps its
+    /// The `count`-th occurrence after the moment `anchor`, counted from the
+    /// anchor itself so the 31st stays the 31st after a short month. The step
+    /// is made on the local calendar: the wall-clock time stays (09:00 stays
+    /// 09:00 across a DST change) and a month too short for the day keeps its
     /// last day, the way a bank moves a payment date.
-    pub fn advance(
-        self,
-        from: chrono::DateTime<chrono::Utc>,
-    ) -> Option<chrono::DateTime<chrono::Utc>> {
-        self.nth(from, 1)
-    }
-
-    /// The `count`-th occurrence after `anchor`, counted from the anchor
-    /// itself so the 31st stays the 31st after a short month.
-    pub fn nth(
-        self,
-        anchor: chrono::DateTime<chrono::Utc>,
-        count: u32,
-    ) -> Option<chrono::DateTime<chrono::Utc>> {
+    pub fn nth(self, cal: &Calendar, anchor: i64, count: u32) -> Option<i64> {
         let steps = u32::from(self.every.max(1)).checked_mul(count)?;
-        match self.unit {
-            RepeatUnit::Day => anchor.checked_add_days(chrono::Days::new(u64::from(steps))),
-            RepeatUnit::Week => anchor.checked_add_days(chrono::Days::new(u64::from(steps) * 7)),
-            RepeatUnit::Month => anchor.checked_add_months(chrono::Months::new(steps)),
-            RepeatUnit::Year => {
-                anchor.checked_add_months(chrono::Months::new(steps.checked_mul(12)?))
-            }
-        }
+        let local = cal.local(anchor);
+        let date = match self.unit {
+            RepeatUnit::Day => local
+                .date()
+                .checked_add_days(chrono::Days::new(u64::from(steps)))?,
+            RepeatUnit::Week => local
+                .date()
+                .checked_add_days(chrono::Days::new(u64::from(steps) * 7))?,
+            RepeatUnit::Month => local
+                .date()
+                .checked_add_months(chrono::Months::new(steps))?,
+            RepeatUnit::Year => local
+                .date()
+                .checked_add_months(chrono::Months::new(steps.checked_mul(12)?))?,
+        };
+        let time = local.time();
+        Some(cal.at_local_hm(date, time.hour(), time.minute()) + i64::from(time.second()))
     }
 }
 
@@ -977,4 +978,61 @@ pub fn draft_to_transaction(
         *stamp = PriceStamp::default();
     }
     tx
+}
+
+#[cfg(test)]
+mod repeat_tests {
+    use super::*;
+
+    fn secs(iso: &str) -> i64 {
+        kopek_base::time::unix_secs(iso).unwrap_or_default()
+    }
+
+    fn monthly() -> ReminderRepeat {
+        ReminderRepeat {
+            every: 1,
+            unit: RepeatUnit::Month,
+        }
+    }
+
+    #[test]
+    fn a_nine_oclock_reminder_stays_at_nine_across_a_dst_change() {
+        let cal = Calendar::new("Europe/Berlin");
+        // 09:00 CET on 15 March is 08:00Z; on 15 April (CEST) it is 07:00Z.
+        let next = monthly().nth(&cal, secs("2026-03-15T08:00:00Z"), 1);
+        assert_eq!(next, Some(secs("2026-04-15T07:00:00Z")));
+        let daily = ReminderRepeat {
+            every: 1,
+            unit: RepeatUnit::Day,
+        };
+        // The night of the switch: 28 March 09:00 CET to 29 March 09:00 CEST.
+        let next = daily.nth(&cal, secs("2026-03-28T08:00:00Z"), 1);
+        assert_eq!(next, Some(secs("2026-03-29T07:00:00Z")));
+    }
+
+    #[test]
+    fn the_31st_at_night_in_utc_plus_seven_stays_the_31st_and_clamps_to_the_month_end() {
+        let cal = Calendar::new("Asia/Novosibirsk");
+        // 31 Jan 03:00 local is 30 Jan 20:00Z.
+        let anchor = secs("2026-01-30T20:00:00Z");
+        assert_eq!(
+            monthly().nth(&cal, anchor, 1),
+            Some(secs("2026-02-27T20:00:00Z"))
+        );
+        assert_eq!(
+            monthly().nth(&cal, anchor, 2),
+            Some(secs("2026-03-30T20:00:00Z"))
+        );
+        assert_eq!(
+            monthly().nth(&cal, anchor, 3),
+            Some(secs("2026-04-29T20:00:00Z"))
+        );
+    }
+
+    #[test]
+    fn seconds_of_the_anchor_survive() {
+        let cal = Calendar::new("UTC");
+        let next = monthly().nth(&cal, secs("2026-01-05T07:30:15Z"), 1);
+        assert_eq!(next, Some(secs("2026-02-05T07:30:15Z")));
+    }
 }

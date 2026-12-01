@@ -195,6 +195,7 @@ pub fn notification_snapshot(
     let doc = books.doc();
     let settings = &doc.settings.notifications;
     let horizon = now + i64::from(SNAPSHOT_DAYS) * 86_400;
+    let cal = kopek_base::calendar::Calendar::new(zone);
     let mut notices = Vec::new();
 
     for reminder in doc
@@ -225,7 +226,7 @@ pub fn notification_snapshot(
             });
             let Some(next) = reminder
                 .repeat
-                .and_then(|repeat| next_occurrence(repeat, &at, secs))
+                .and_then(|repeat| next_occurrence(repeat, &cal, &at, secs))
             else {
                 break;
             };
