@@ -35,6 +35,7 @@ use kopek_crypto::kdf_profile::KdfParams;
 use kopek_crypto::level::RaiseStage;
 use kopek_model::VaultDoc;
 
+pub mod archive;
 pub mod legacy_v4;
 
 #[cfg(test)]

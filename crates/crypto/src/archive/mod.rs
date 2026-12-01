@@ -17,10 +17,10 @@ pub mod slot;
 
 pub use codec::Codec;
 pub use footer::{FOOTER_LEN, Footer};
-pub use frame::{FrameAad, open_frame, seal_frame};
+pub use frame::{FrameAad, MAX_FRAME_LEN, open_frame, open_frame_up_to, seal_frame};
 pub use header::{ArchiveHeader, HEADER_LEN, LEASE_LEN, LEASE_OFFSET, SLOTS_OFFSET};
 pub use index::{EntryInfo, INDEX_ID, Index, Part};
 pub use keys::{ArchiveKeys, CTX_ENTRY, CTX_INDEX, KeyClass};
 pub use limits::{MAX_ENTRIES, MAX_ID_LEN, MAX_INDEX_LEN, check_entry_id};
-pub use plain_frame::{open_plain_frame, seal_plain_frame};
+pub use plain_frame::{open_plain_frame, open_plain_frame_up_to, seal_plain_frame};
 pub use slot::{SLOT_LEN, open_slot, open_slots, seal_password_slots, seal_slot};

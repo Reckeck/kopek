@@ -70,6 +70,20 @@ pub fn open_frame(
     codec.decode(stored, raw_len)
 }
 
+/// [`open_frame`] for a frame whose payload length is recorded nowhere else
+/// (the INDEX): any length up to `max_raw_len` is accepted.
+pub fn open_frame_up_to(
+    keys: &ArchiveKeys,
+    class: &KeyClass,
+    aad: &FrameAad<'_>,
+    bytes: &[u8],
+    max_raw_len: usize,
+) -> Result<Vec<u8>> {
+    let plaintext = decrypt(keys.key(class), &aad.bytes(), bytes)?;
+    let (codec, stored) = split_plaintext(&plaintext)?;
+    codec.decode_up_to(stored, max_raw_len)
+}
+
 fn seal_with_nonce(
     key: &[u8; KEY_LEN],
     aad: &FrameAad<'_>,
@@ -335,6 +349,16 @@ mod tests {
             open(1, "e", &sealed_plaintext(&no_head), 0),
             Err(Error::Secret)
         ));
+    }
+
+    #[test]
+    fn an_unsized_open_accepts_any_length_up_to_the_cap() {
+        let frame = seal(1, "e", b"hello");
+        let open_up_to =
+            |cap| open_frame_up_to(&keys(), &KeyClass::Entry, &aad(1, "e"), &frame, cap);
+        assert_eq!(open_up_to(5).unwrap(), b"hello");
+        assert_eq!(open_up_to(1000).unwrap(), b"hello");
+        assert!(matches!(open_up_to(4), Err(Error::Secret)));
     }
 
     #[test]

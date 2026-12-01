@@ -61,23 +61,34 @@ impl Codec {
     /// The payload of `stored`, exactly `raw_len` bytes. A zstd stream is read
     /// at most `raw_len + 1` bytes, so a bomb is caught without allocating it.
     pub(super) fn decode(self, stored: &[u8], raw_len: usize) -> Result<Vec<u8>> {
-        let payload = match self {
-            Self::Raw => stored.to_vec(),
+        let payload = self.decode_up_to(stored, raw_len)?;
+        if payload.len() == raw_len {
+            Ok(payload)
+        } else {
+            Err(Error::Secret)
+        }
+    }
+
+    /// The payload of `stored` when it is at most `cap` bytes (for a frame
+    /// whose length nothing outside it records, such as the INDEX).
+    pub(super) fn decode_up_to(self, stored: &[u8], cap: usize) -> Result<Vec<u8>> {
+        match self {
+            Self::Raw if stored.len() <= cap => Ok(stored.to_vec()),
+            Self::Raw => Err(Error::Secret),
             Self::Zstd => {
                 let decoder =
                     zstd::stream::read::Decoder::new(stored).map_err(|_| Error::Secret)?;
                 let mut out = Vec::new();
                 decoder
-                    .take(raw_len as u64 + 1)
+                    .take(cap as u64 + 1)
                     .read_to_end(&mut out)
                     .map_err(|_| Error::Secret)?;
-                out
+                if out.len() <= cap {
+                    Ok(out)
+                } else {
+                    Err(Error::Secret)
+                }
             }
-        };
-        if payload.len() == raw_len {
-            Ok(payload)
-        } else {
-            Err(Error::Secret)
         }
     }
 }

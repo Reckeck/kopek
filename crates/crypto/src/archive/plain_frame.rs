@@ -30,6 +30,23 @@ pub fn seal_plain_frame(aad: &FrameAad<'_>, codec: Codec, payload: &[u8]) -> Res
 /// Opens a plain frame; `raw_len` as in `open_frame`. Every defect is
 /// `Error::Secret`.
 pub fn open_plain_frame(aad: &FrameAad<'_>, bytes: &[u8], raw_len: usize) -> Result<Vec<u8>> {
+    let (codec, stored) = verified_parts(aad, bytes)?;
+    codec.decode(stored, raw_len)
+}
+
+/// [`open_plain_frame`] for a frame whose payload length is recorded nowhere
+/// else (the INDEX): any length up to `max_raw_len` is accepted.
+pub fn open_plain_frame_up_to(
+    aad: &FrameAad<'_>,
+    bytes: &[u8],
+    max_raw_len: usize,
+) -> Result<Vec<u8>> {
+    let (codec, stored) = verified_parts(aad, bytes)?;
+    codec.decode_up_to(stored, max_raw_len)
+}
+
+/// The codec and stored bytes of a frame whose length field and checksum hold.
+fn verified_parts<'a>(aad: &FrameAad<'_>, bytes: &'a [u8]) -> Result<(Codec, &'a [u8])> {
     if bytes.len() < LEN_FIELD + MIN_LEN || bytes.len() > MAX_FRAME_LEN + LEN_FIELD {
         return Err(Error::Secret);
     }
@@ -43,7 +60,7 @@ pub fn open_plain_frame(aad: &FrameAad<'_>, bytes: &[u8], raw_len: usize) -> Res
     if checksum(aad, codec_byte, stored).as_slice() != sum {
         return Err(Error::Secret);
     }
-    codec.decode(stored, raw_len)
+    Ok((codec, stored))
 }
 
 fn checksum(aad: &FrameAad<'_>, codec: u8, stored: &[u8]) -> [u8; SUM_LEN] {
@@ -82,6 +99,19 @@ mod tests {
         );
         let empty = seal_plain_frame(&aad(1, "e"), Codec::Raw, b"").unwrap();
         assert_eq!(open_plain_frame(&aad(1, "e"), &empty, 0).unwrap(), b"");
+    }
+
+    #[test]
+    fn an_unsized_plain_open_accepts_any_length_up_to_the_cap() {
+        let frame = seal_plain_frame(&aad(1, "e"), Codec::Raw, b"hello").unwrap();
+        assert_eq!(
+            open_plain_frame_up_to(&aad(1, "e"), &frame, 1000).unwrap(),
+            b"hello"
+        );
+        assert!(matches!(
+            open_plain_frame_up_to(&aad(1, "e"), &frame, 4),
+            Err(Error::Secret)
+        ));
     }
 
     #[test]
