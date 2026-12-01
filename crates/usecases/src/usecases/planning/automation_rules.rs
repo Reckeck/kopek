@@ -23,8 +23,8 @@ use crate::workflow::graph::Graph;
 use crate::workflow::model::{GraphVersion, MAX_GRAPH_VERSIONS, RunOutcome, Workflow, WorkflowRun};
 use crate::{Amount, calendar};
 use chrono::NaiveDate;
-use kopek_model::OnOtherAmount;
 use kopek_model::{DistributionRow, OperationTemplate};
+use kopek_model::{OnOtherAmount, read_trigger_params};
 
 /// Run history over the document, for the command that holds the vault.
 pub fn automation_runs(doc: &VaultDoc, automation_id: Option<&str>) -> Vec<AutomationRun> {
@@ -326,9 +326,22 @@ pub(crate) fn run_template(vault: &Session, tx: &Transaction) -> Option<RunTempl
 pub(crate) fn run_graph(doc: &VaultDoc, workflow: &Workflow) -> Result<Graph> {
     let stored = Graph::parse(&workflow.graph)?;
     Ok(match &workflow.automation {
-        Some(spec) => firing_graph(doc, spec, stored),
+        Some(spec) => firing_graph(doc, spec, started_at_spec(spec, stored)),
         None => stored,
     })
+}
+
+/// The stored graph with its schedule trigger read from the automation's own start moment
+/// (a graph saved with a date-only anchor counts «every N days» from the right day again).
+fn started_at_spec(spec: &AutomationSpec, mut stored: Graph) -> Graph {
+    if let Some(trigger) = stored
+        .nodes
+        .iter_mut()
+        .find(|node| node.id == graph_of::TRIGGER)
+    {
+        trigger.params = read_trigger_params(&trigger.params, Some(&spec.starts_at));
+    }
+    stored
 }
 
 /// The operation template linked to the automation has a distribution rule that asks on every run.

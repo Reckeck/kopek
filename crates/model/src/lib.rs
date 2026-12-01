@@ -48,8 +48,8 @@ mod workflow;
 
 pub use attachment::{Attachment, AttachmentKey, AttachmentKind, MAX_ATTACHMENT_BYTES};
 pub use automation_facts::{
-    ESTIMATE_OF, TRIGGER_NODE, When, fire_time, made_by, main_leg, parse_time, recent_average,
-    schedule_key, schedule_params, start_mark, when_params, workflow_mark,
+    ESTIMATE_OF, TRIGGER_NODE, When, fire_time, made_by, main_leg, parse_time, read_trigger_params,
+    recent_average, schedule_key, schedule_params, start_mark, when_params, workflow_mark,
 };
 pub use bybit::{BybitCategory, EarnYield, Execution, InterTransfer, TradePrefill};
 pub use bybit_staging::PendingImportExt;
