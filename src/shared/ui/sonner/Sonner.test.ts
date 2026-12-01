@@ -30,4 +30,25 @@ describe('Sonner', () => {
 
     expect(count(removed)).toBe(count(added))
   })
+
+  // rich-colors gave an unset kind sonner's own tinted scheme: an info toast had a blue title and an action link
+  // in the inverse text colour on a dark tint, nearly invisible (owner, 01.12). Every kind is the inverse surface.
+  it('puts every kind of toast on the inverse surface, the «×» on the right', async () => {
+    const wrapper = mount(Sonner, { attachTo: document.body, props: { richColors: true, closeButton: true } })
+    const style = (wrapper.find('[data-sonner-toaster]').element as HTMLElement | null)?.getAttribute('style') ?? ''
+    const fallback = wrapper.html()
+    const vars = style || fallback
+    for (const kind of ['normal', 'success', 'error', 'info', 'warning']) {
+      expect(vars).toContain(`--${kind}-bg: var(--surface-inverse)`)
+      expect(vars).toContain(`--${kind}-text: var(--inverse-foreground)`)
+    }
+    toast.info('notice', { action: { label: 'Open', onClick: () => undefined } })
+    await flushPromises()
+    await nextTick()
+    expect(document.querySelector('[data-close-button-position]')?.getAttribute('data-close-button-position')).toBe(
+      'top-right',
+    )
+    toast.dismiss()
+    wrapper.unmount()
+  })
 })
