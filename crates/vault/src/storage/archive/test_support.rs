@@ -4,11 +4,19 @@
 
 use super::fault::MemIo;
 use super::image::build;
-use super::{Archive, CommitInfo};
+use super::{Archive, CommitInfo, Creds};
 use kopek_crypto::archive::Codec;
 use kopek_crypto::kdf_profile::{KDF_MEM_KIB_MIN, KdfParams};
 
 pub(super) const PASSWORD: &[u8] = b"correct horse";
+
+pub(super) fn creds(encrypted: bool) -> Creds<'static> {
+    if encrypted {
+        Creds::Password(PASSWORD)
+    } else {
+        Creds::None
+    }
+}
 
 /// The cheapest key derivation the format allows.
 pub(super) fn cheap_kdf() -> KdfParams {

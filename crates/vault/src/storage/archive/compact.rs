@@ -10,11 +10,11 @@ use std::path::Path;
 
 use super::io::ArchiveIo;
 use super::locate::{locate_index, read_frame};
-use super::write::live_bytes;
-use super::{Archive, COMPACT_TAG, OpenMode, image::commit_tail};
+use super::stage::{Sealed, live_bytes};
+use super::{Archive, COMPACT_TAG, image::commit_tail};
 use crate::vault_io::local::{replace_with, tagged_tmp_path};
 use kopek_base::{Error, Result};
-use kopek_crypto::archive::{EntryInfo, FrameAad, HEADER_LEN, Index, KeyClass, SLOTS_OFFSET};
+use kopek_crypto::archive::{EntryInfo, HEADER_LEN, Index, SLOTS_OFFSET};
 
 /// A compacted archive as written: its INDEX, where that sits, the length.
 struct Compacted {
@@ -49,9 +49,20 @@ impl Archive<File> {
         wrap: impl FnOnce(File) -> D,
         reopen: impl FnOnce(&Path) -> std::io::Result<File>,
     ) -> Result<()> {
-        if self.mode != OpenMode::Write {
-            return Err(Error::InvalidInput("archive is open read-only".into()));
-        }
+        self.require_write_mode()?;
+        self.rewrite_file(self.index.clone(), &mut [], wrap, reopen)
+    }
+
+    /// Replaces the vault by a rewritten copy: `base`'s entries (frames copied
+    /// from the vault) plus `sealed` ones (placed after them), under the next
+    /// generation. The mechanism of compaction and of a `Rewrite` commit.
+    pub(super) fn rewrite_file<D: ArchiveIo>(
+        &mut self,
+        base: Index,
+        sealed: &mut [Sealed],
+        wrap: impl FnOnce(File) -> D,
+        reopen: impl FnOnce(&Path) -> std::io::Result<File>,
+    ) -> Result<()> {
         let path = self
             .path
             .clone()
@@ -59,7 +70,7 @@ impl Archive<File> {
         let tmp = tagged_tmp_path(&path, COMPACT_TAG);
         let generation = self.next_generation()?;
         let (compacted, file) = self
-            .write_verified_copy(&tmp, generation, wrap)
+            .write_verified_copy(&tmp, generation, &base, sealed, wrap)
             .and_then(|done| {
                 let file = reopen(&tmp)?;
                 replace_with(&tmp, &path)?;
@@ -81,6 +92,8 @@ impl Archive<File> {
         &self,
         tmp: &Path,
         generation: u64,
+        base: &Index,
+        sealed: &mut [Sealed],
         wrap: impl FnOnce(File) -> D,
     ) -> Result<Compacted> {
         let file = OpenOptions::new()
@@ -89,7 +102,7 @@ impl Archive<File> {
             .create_new(true)
             .open(tmp)?;
         let mut dest = wrap(file);
-        let compacted = self.write_compacted(&mut dest, generation)?;
+        let compacted = self.write_compacted(&mut dest, generation, base, sealed)?;
         dest.sync()?;
         drop(dest);
         self.verify_copy(tmp, &compacted)?;
@@ -111,16 +124,7 @@ impl Archive<File> {
             return Err(broken());
         }
         for (id, info) in &expected.entries {
-            if info.parts.is_empty() {
-                let frame = read_frame(&copy, info.offset, info.len, len)?;
-                let aad = FrameAad {
-                    header: &self.header_bytes,
-                    seq: info.seq,
-                    id,
-                };
-                let raw_len = usize::try_from(info.raw_len).map_err(|_| Error::Secret)?;
-                self.sealing.open(&KeyClass::Entry, &aad, &frame, raw_len)?;
-            }
+            self.entry_payload(&copy, id, info, len)?;
         }
         Ok(())
     }
@@ -145,17 +149,30 @@ impl Archive<File> {
 
     /// Writes header, lease block, slots, live frames and the next INDEX to
     /// `dest`.
-    fn write_compacted<D: ArchiveIo>(&self, dest: &mut D, generation: u64) -> Result<Compacted> {
+    fn write_compacted<D: ArchiveIo>(
+        &self,
+        dest: &mut D,
+        generation: u64,
+        base: &Index,
+        sealed: &mut [Sealed],
+    ) -> Result<Compacted> {
         let mut head = vec![0u8; usize::try_from(self.frames_start).map_err(|_| Error::Secret)?];
         self.io.read_at(&mut head, 0)?;
         dest.write_at(&head, 0)?;
         let mut cursor = self.frames_start;
-        let mut index = self.index.clone();
-        let mut order: Vec<&String> = self.index.entries.keys().collect();
-        order.sort_by_key(|id| self.index.entries[*id].offset);
+        let mut index = base.clone();
+        let mut order: Vec<&String> = base.entries.keys().collect();
+        order.sort_by_key(|id| first_offset(&base.entries[*id]));
         for id in order {
-            let entry = self.copy_entry(dest, &self.index.entries[id], &mut cursor)?;
+            let entry = self.copy_entry(dest, &base.entries[id], &mut cursor)?;
             index.entries.insert(id.clone(), entry);
+        }
+        for entry in sealed.iter_mut() {
+            entry.place(&mut cursor);
+            for (offset, frame) in entry.placed() {
+                dest.write_at(frame, offset)?;
+            }
+            index.entries.insert(entry.id.clone(), entry.info.clone());
         }
         index.prev_index = 0;
         index.generation = generation;
@@ -200,4 +217,9 @@ impl Archive<File> {
         *cursor += frame.len() as u64;
         Ok(at)
     }
+}
+
+/// Where an entry's first frame is.
+fn first_offset(entry: &EntryInfo) -> u64 {
+    entry.parts.first().map_or(entry.offset, |part| part.offset)
 }

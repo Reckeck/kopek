@@ -14,12 +14,16 @@
 //! no new public variant).
 
 mod compact;
+mod entry_read;
 mod image;
 pub mod io;
 mod locate;
 mod recover;
+mod rewrite;
 mod sealing;
+mod stage;
 mod write;
+mod write_mode;
 
 #[cfg(test)]
 mod commit_tests;
@@ -30,7 +34,11 @@ pub mod fault;
 #[cfg(test)]
 mod limit_tests;
 #[cfg(test)]
+mod parts_tests;
+#[cfg(test)]
 mod recover_tests;
+#[cfg(test)]
+mod rewrite_tests;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
@@ -44,15 +52,16 @@ use zeroize::Zeroizing;
 
 use self::image::NewArchive;
 use self::io::ArchiveIo;
-use self::locate::{Located, locate_index, read_frame};
+use self::locate::{Located, locate_index};
 use self::sealing::Sealing;
-use self::write::Pending;
+use self::stage::Pending;
 pub use self::write::{CommitInfo, Stats};
+pub use self::write_mode::WriteMode;
 use crate::vault_io::local::{atomic_write_with, replace_with, sweep_leftovers};
 use kopek_base::{Error, Result};
 use kopek_crypto::archive::{
-    ArchiveHeader, ArchiveKeys, EntryInfo, FrameAad, HEADER_LEN, Index, KeyClass, SLOT_LEN,
-    SLOTS_OFFSET, check_entry_id, open_slots,
+    ArchiveHeader, ArchiveKeys, EntryInfo, HEADER_LEN, Index, SLOT_LEN, SLOTS_OFFSET,
+    check_entry_id, open_slots,
 };
 use kopek_crypto::derive_key;
 use kopek_crypto::kdf_profile::KdfParams;
@@ -101,6 +110,11 @@ pub struct Archive<I: ArchiveIo = File> {
     generation_floor: u64,
     /// The file's path, when it has one (compaction replaces it).
     path: Option<PathBuf>,
+    write_mode: WriteMode,
+    /// The largest payload one frame takes; above it `put` makes parts.
+    single_payload_max: usize,
+    /// How a `Rewrite` commit is done; only a real file has one.
+    rewriter: Option<fn(&mut Self) -> Result<CommitInfo>>,
 }
 
 /// Which tag the compaction temp files carry (`.<name>.compact.<pid>.<rand>.tmp`).
@@ -134,6 +148,8 @@ impl Archive<File> {
             .open(path)?;
         let mut archive = Self::from_new(file, new);
         archive.path = Some(path.to_owned());
+        archive.rewriter = Some(Self::commit_rewriting);
+        archive.write_mode = write_mode::probe_write_mode(&mut archive.io)?;
         Ok(archive)
     }
 
@@ -161,6 +177,7 @@ impl Archive<File> {
             }
         };
         archive.path = Some(path.to_owned());
+        archive.rewriter = Some(Self::commit_rewriting);
         Ok(archive)
     }
 }
@@ -201,6 +218,9 @@ impl<I: ArchiveIo> Archive<I> {
             pending: BTreeMap::new(),
             generation_floor: 0,
             path: None,
+            write_mode: WriteMode::Append,
+            single_payload_max: stage::MAX_SINGLE_PAYLOAD,
+            rewriter: None,
         }
     }
 
@@ -223,18 +243,7 @@ impl<I: ArchiveIo> Archive<I> {
         let Some(info) = self.index.entries.get(id) else {
             return Ok(None);
         };
-        if !info.parts.is_empty() {
-            return Err(Error::Unsupported);
-        }
-        let frame = read_frame(&self.io, info.offset, info.len, self.committed_len)?;
-        let aad = FrameAad {
-            header: &self.header_bytes,
-            seq: info.seq,
-            id,
-        };
-        let raw_len = usize::try_from(info.raw_len).map_err(|_| Error::Secret)?;
-        self.sealing
-            .open(&KeyClass::Entry, &aad, &frame, raw_len)
+        self.entry_payload(&self.io, id, info, self.committed_len)
             .map(Some)
     }
 
@@ -244,6 +253,11 @@ impl<I: ArchiveIo> Archive<I> {
             .entries
             .iter()
             .map(|(id, info)| (id.as_str(), info))
+    }
+
+    /// How commits are written (probed when the archive was opened for writing).
+    pub fn write_mode(&self) -> WriteMode {
+        self.write_mode
     }
 
     pub fn generation(&self) -> u64 {

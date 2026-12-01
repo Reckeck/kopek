@@ -38,17 +38,6 @@ fn the_largest_payload_is_committed_and_read_back() {
 }
 
 #[test]
-fn a_payload_over_the_frame_cap_is_refused_at_put() {
-    let mut built = Built::encrypted();
-    let payload = vec![0u8; LARGEST_PAYLOAD + 1];
-    assert!(matches!(
-        built.archive.put("doc/big", &payload, Codec::Raw),
-        Err(Error::InvalidInput(_))
-    ));
-    assert!(!built.archive.has_pending());
-}
-
-#[test]
 fn a_frame_that_grew_past_the_cap_is_refused_before_any_write_and_stays_staged() {
     for encrypted in [false, true] {
         let mut built = if encrypted {
