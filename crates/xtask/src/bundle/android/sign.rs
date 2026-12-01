@@ -12,9 +12,9 @@ const TEST_PASSWORD: &str = "test-only-password";
 const TEST_ALIAS: &str = "test";
 
 /// `-testkey` marks a build signed with the throwaway key.
-fn file_names(version: &str, testkey: bool) -> (String, String) {
+fn file_names(name: &str, version: &str, testkey: bool) -> (String, String) {
     let suffix = if testkey { "-testkey" } else { "" };
-    let base = format!("kopek-{version}-android-universal{suffix}");
+    let base = format!("{name}-{version}-android-universal{suffix}");
     (format!("{base}.apk"), format!("{base}.aab"))
 }
 
@@ -103,7 +103,7 @@ pub fn run(root: &Path, version: &str, out: &Path) -> Result<()> {
             false,
         )
     };
-    let (apk_name, aab_name) = file_names(version, testkey);
+    let (apk_name, aab_name) = file_names(&crate::channel::bundle_name(), version, testkey);
     std::fs::create_dir_all(out)?;
     let apk_out = out.join(&apk_name);
     let aab_out = out.join(&aab_name);
@@ -163,14 +163,14 @@ mod tests {
     #[test]
     fn test_key_builds_are_marked() {
         assert_eq!(
-            file_names("0.1.0-3", true),
+            file_names("kopek", "0.1.0-3", true),
             (
                 "kopek-0.1.0-3-android-universal-testkey.apk".to_string(),
                 "kopek-0.1.0-3-android-universal-testkey.aab".to_string()
             )
         );
         assert_eq!(
-            file_names("0.1.0", false).0,
+            file_names("kopek", "0.1.0", false).0,
             "kopek-0.1.0-android-universal.apk"
         );
     }

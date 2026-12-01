@@ -3,7 +3,7 @@
 # Mac: the build-macos job of release.yml (GitHub macOS runner, paused) or cargo xtask build
 # (here or over ssh). Tauri cannot build for macOS from another OS.
 #
-#   KOPEK_APP_NAME=... [KOPEK_TAURI_CONFIG=<overlay>] scripts/ci/build-macos.sh <version> <out-dir>
+#   KOPEK_APP_NAME=... KOPEK_BUNDLE_NAME=... [KOPEK_TAURI_CONFIG=<overlay>] scripts/ci/build-macos.sh <version> <out-dir>
 #
 # KOPEK_APP_NAME is the channel's product name (the .app folder); the overlay is written here by
 # `cargo xtask tauri-config` when the caller gives none (the Mac has cargo after `mise install`).
@@ -41,6 +41,7 @@ if [[ -z "${APPLE_SIGNING_IDENTITY:-}" ]]; then
   export APPLE_SIGNING_IDENTITY="-"
 fi
 app_name="${KOPEK_APP_NAME:?the channel product name}"
+bundle_name="${KOPEK_BUNDLE_NAME:?the base name of the release files}"
 if [[ -z "${KOPEK_TAURI_CONFIG:-}" ]]; then
   KOPEK_TAURI_CONFIG="$(cargo xtask tauri-config --channel "${RELEASE_CHANNEL:-dev}" --version "$version")"
 fi
@@ -54,6 +55,6 @@ bundle="$CARGO_TARGET_DIR/universal-apple-darwin/release/bundle"
 mkdir -p "$out"
 dmgs=("$bundle"/dmg/*.dmg)
 [[ ${#dmgs[@]} -eq 1 && -f "${dmgs[0]}" ]] || { echo "expected one .dmg in $bundle/dmg" >&2; exit 1; }
-cp "${dmgs[0]}" "$out/kopek-$version-macos-universal.dmg"
-tar -C "$bundle/macos" -czf "$out/kopek-$version-macos-universal.app.tar.gz" "$app_name.app"
+cp "${dmgs[0]}" "$out/$bundle_name-$version-macos-universal.dmg"
+tar -C "$bundle/macos" -czf "$out/$bundle_name-$version-macos-universal.app.tar.gz" "$app_name.app"
 ls -l "$out"

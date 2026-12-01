@@ -227,7 +227,27 @@ and the Tauri config reach them from outside as variables:
   build` writes its own file per platform, `.cache/tauri-ci-<platform>.json`);
 - `KOPEK_APP_NAME`, `KOPEK_APP_BIN`, `KOPEK_APP_ID`, `KOPEK_APP_ANDROID_ID`,
   `KOPEK_APP_FLATPAK_ID`, `KOPEK_APP_ICONS` are the channel values from
-  `Channel::env()` (`crates/xtask/src/channel.rs`).
+  `Channel::env()` (`crates/xtask/src/channel.rs`);
+- `KOPEK_BUNDLE_NAME` is the base name of every release file (below), forwarded the same way.
+
+### Release file names: one variable
+
+Every file of a release is `<name>-<version>-<platform>.<ext>` (the `.deb` is
+`<name>_<version>_amd64.deb`, the rpm `<name>-<version>-1.x86_64.rpm`), and `<name>` is the
+variable `KOPEK_BUNDLE_NAME`. It is written once, in `[env]` of `mise.toml` (`kopek`); xtask reads it
+through `channel::bundle_name()` (the variable, else the same default; a test keeps the default equal
+to `mise.toml`). Nothing else spells the name: the Linux, Android, Windows and Flatpak bundles, the
+macOS script, `check-release-files`, the updater manifest URLs and the AUR source URL are built from
+it. The AUR package is `<name>-bin` (`<name>-dev-bin` for a dev tarball). In `release.yml` only the
+`version` job runs under mise: it passes the value on as the output `bundle_name` (`xtask version
+--output`), and every later job sets `KOPEK_BUNDLE_NAME` from that output. Dev and prod files carry
+the same name and differ by the version (`0.1.0-145` / `0.2.0`).
+
+What does not follow the variable, on purpose: the updater manifest files `latest.json` /
+`latest-dev.json` and the `dev-updater` tag (installs of the Multi Wallet Tracker era look for
+exactly these), the legacy `multi-wallet-tracker*` names in Replaces/Obsoletes/provides, the
+identifiers (`io.kopek.*`, `dev.kopek.*`), the product names and the installed program (`kopek`,
+`kopek-dev`; it is also the Cargo `[[bin]]`).
 
 ## Checks in ci.yml
 
@@ -592,7 +612,7 @@ Losing the key means being unable to update the app for users.
 - **Autostart after uninstall.** The autostart entry lives in the user profile,
   so uninstalling removes it separately: deb/rpm through
   `packaging/linux/postrm.sh`, pacman/AUR through `post_remove` in
-  `packaging/aur/kopek-bin.install` (they delete the entries that
+  `packaging/aur/package.install` (they delete the entries that
   launch `/usr/bin/kopek`, for all users), NSIS through the
   built-in tauri uninstaller step, MSI through the fragment
   `crates/app/windows/autostart-cleanup.wxs`. On Linux the entry also carries

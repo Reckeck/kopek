@@ -80,9 +80,11 @@ impl Env {
 
     /// The Linux tarball the pacman and flatpak builds start from.
     pub fn tarball(&self) -> PathBuf {
-        self.root
-            .join(&self.out)
-            .join(format!("kopek-{}-linux-x86_64.tar.gz", self.version))
+        self.root.join(&self.out).join(format!(
+            "{}-{}-linux-x86_64.tar.gz",
+            crate::channel::bundle_name(),
+            self.version
+        ))
     }
 
     pub fn set_musl_xtask(&self, path: PathBuf) -> Result<(), PathBuf> {

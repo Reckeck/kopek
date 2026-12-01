@@ -1,20 +1,20 @@
-//! The bundles under stable names, as `kopek-<v>-...` in the output folder.
+//! The bundles under stable names, as `<name>-<v>-...` in the output folder.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-pub fn setup_name(version: &str) -> String {
-    format!("kopek-{version}-x64-setup.exe")
+pub fn setup_name(name: &str, version: &str) -> String {
+    format!("{name}-{version}-x64-setup.exe")
 }
 
-pub fn msi_name(version: &str, lang: &str) -> String {
-    format!("kopek-{version}-x64-{lang}.msi")
+pub fn msi_name(name: &str, version: &str, lang: &str) -> String {
+    format!("{name}-{version}-x64-{lang}.msi")
 }
 
-pub fn portable_name(version: &str) -> String {
-    format!("kopek-{version}-windows-x64-portable.zip")
+pub fn portable_name(name: &str, version: &str) -> String {
+    format!("{name}-{version}-windows-x64-portable.zip")
 }
 
 /// `xx-XX` before `.msi` in `<product>_<version>_x64_xx-XX.msi`.
@@ -69,30 +69,30 @@ fn portable(exe: &Path, app_bin: &str, zip_path: &Path) -> Result<()> {
 }
 
 /// `release_dir` is `<target>/release` (bundles under `bundle/`, the exe next to it).
-pub fn run(release_dir: &Path, out: &Path, version: &str, app_bin: &str) -> Result<()> {
+pub fn run(release_dir: &Path, out: &Path, name: &str, version: &str, app_bin: &str) -> Result<()> {
     let bundle = release_dir.join("bundle");
     std::fs::create_dir_all(out)?;
     let Some(setup) = files(&bundle.join("nsis"), "-setup.exe").into_iter().next() else {
         bail!("NSIS installer not found");
     };
-    copy_with_sig(&setup, &out.join(setup_name(version)))?;
+    copy_with_sig(&setup, &out.join(setup_name(name, version)))?;
     let msis = files(&bundle.join("msi"), ".msi");
     if msis.is_empty() {
         bail!("MSI not found");
     }
     for msi in msis {
-        let name = msi
+        let file = msi
             .file_name()
-            .and_then(|name| name.to_str())
+            .and_then(|file| file.to_str())
             .unwrap_or_default();
-        let Some(lang) = msi_lang(name) else {
-            bail!("no language (xx-XX) in the MSI name {name}");
+        let Some(lang) = msi_lang(file) else {
+            bail!("no language (xx-XX) in the MSI name {file}");
         };
-        copy_with_sig(&msi, &out.join(msi_name(version, &lang)))?;
+        copy_with_sig(&msi, &out.join(msi_name(name, version, &lang)))?;
     }
     portable(
         &release_dir.join(format!("{app_bin}.exe")),
         app_bin,
-        &out.join(portable_name(version)),
+        &out.join(portable_name(name, version)),
     )
 }

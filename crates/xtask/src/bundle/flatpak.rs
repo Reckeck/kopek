@@ -12,6 +12,9 @@ use super::LinuxArgs;
 use crate::exec::{Cmd, run_inherited, which};
 
 /// The committed manifest and metainfo are the dev app's.
+/// The tarball under the name the manifest reads (`packaging/flatpak/dev.kopek.Kopek.yml`): the
+/// release file name carries the bundle name and the version, the manifest must not.
+const STAGED_TARBALL: &str = "linux-x86_64.tar.gz";
 const TEMPLATE: &str = "dev.kopek.Kopek";
 const DEV_NAME: &str = "<name>Kopek Dev</name>";
 const REMOTE: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
@@ -39,6 +42,7 @@ fn required(name: &str, what: &str) -> Result<String> {
 pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
     let app_name = required("KOPEK_APP_NAME", "the channel product name")?;
     let flatpak_id = required("KOPEK_APP_FLATPAK_ID", "the channel Flatpak id")?;
+    let bundle_name = crate::channel::bundle_name();
     let release = root.join(&args.out);
     let version = &args.version;
     if which("flatpak-builder").is_none() {
@@ -81,8 +85,8 @@ pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
         )?;
     }
     std::fs::copy(
-        release.join(format!("kopek-{version}-linux-x86_64.tar.gz")),
-        flatpak.join("kopek-linux-x86_64.tar.gz"),
+        release.join(format!("{bundle_name}-{version}-linux-x86_64.tar.gz")),
+        flatpak.join(STAGED_TARBALL),
     )?;
     if flatpak_id != TEMPLATE {
         for suffix in ["yml", "metainfo.xml"] {
@@ -109,7 +113,7 @@ pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
             ])
             .args(["--repo=.flatpak-repo", ".flatpak-build", &manifest]),
     )?;
-    let bundle = release.join(format!("kopek-{version}-x86_64.flatpak"));
+    let bundle = release.join(format!("{bundle_name}-{version}-x86_64.flatpak"));
     run_inherited(
         root,
         &Cmd::new("flatpak")

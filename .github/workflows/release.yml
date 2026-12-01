@@ -65,6 +65,8 @@ jobs:
       publish: ${{ steps.plan.outputs.publish }}
       pre: ${{ steps.plan.outputs.pre }}
       version: ${{ steps.version.outputs.BUILD_VERSION }}
+      # The base name of the release files: KOPEK_BUNDLE_NAME of mise.toml, read here (this job runs under mise).
+      bundle_name: ${{ steps.version.outputs.BUNDLE_NAME }}
       version_code: ${{ steps.version.outputs.ANDROID_VERSION_CODE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -224,6 +226,7 @@ jobs:
     env:
       RELEASE_CHANNEL: ${{ needs.version.outputs.channel }}
       BUILD_VERSION: ${{ needs.version.outputs.version }}
+      KOPEK_BUNDLE_NAME: ${{ needs.version.outputs.bundle_name }}
       ANDROID_VERSION_CODE: ${{ needs.version.outputs.version_code }}
       CARGO_INCREMENTAL: "0"
       # linuxdeploy (AppImage) is an AppImage itself: no FUSE in containers.
@@ -353,6 +356,7 @@ jobs:
     env:
       RELEASE_CHANNEL: ${{ needs.version.outputs.channel }}
       BUILD_VERSION: ${{ needs.version.outputs.version }}
+      KOPEK_BUNDLE_NAME: ${{ needs.version.outputs.bundle_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -397,6 +401,7 @@ jobs:
     env:
       CONTAINER_ENGINE: docker
       CHANNEL: ${{ needs.version.outputs.channel }}
+      KOPEK_BUNDLE_NAME: ${{ needs.version.outputs.bundle_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -442,6 +447,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       BUILD_VERSION: ${{ needs.version.outputs.version }}
+      KOPEK_BUNDLE_NAME: ${{ needs.version.outputs.bundle_name }}
       PRE: ${{ needs.version.outputs.pre }}
     steps:
       # Pre-release notes: the commits since the closest release tag in this history, grouped like
@@ -504,6 +510,7 @@ jobs:
       contents: read
     env:
       BUILD_VERSION: ${{ needs.version.outputs.version }}
+      KOPEK_BUNDLE_NAME: ${{ needs.version.outputs.bundle_name }}
     steps:
       - name: git
         run: pacman -Syu --noconfirm --needed git
