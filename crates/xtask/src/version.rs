@@ -293,10 +293,11 @@ pub fn run(root: &Path, args: &Args) -> Result<()> {
     }
     if let Some(path) = &args.output {
         let text = format!(
-            "BUILD_VERSION={}\nANDROID_VERSION_CODE={}\nRELEASE_CHANNEL={}\n",
+            "BUILD_VERSION={}\nANDROID_VERSION_CODE={}\nRELEASE_CHANNEL={}\nBUNDLE_NAME={}\n",
             computed.build,
             computed.code,
-            kind.label()
+            kind.label(),
+            crate::channel::bundle_name()
         );
         // Appended: $GITHUB_OUTPUT collects the lines of every step.
         use std::io::Write;

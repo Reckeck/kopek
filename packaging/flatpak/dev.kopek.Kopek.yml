@@ -1,6 +1,6 @@
 # Flatpak of the CI-built Linux binary (repackaged, like Tauri's guide does
 # with the .deb). CI puts the tarball next to this file as
-# kopek-linux-x86_64.tar.gz and clones flathub/shared-modules here.
+# linux-x86_64.tar.gz and clones flathub/shared-modules here.
 # This is the dev app's; `xtask bundle flatpak` renders the release's
 # (io.kopek.Kopek) from it.
 #
@@ -30,7 +30,7 @@ modules:
     buildsystem: simple
     sources:
       - type: archive
-        path: kopek-linux-x86_64.tar.gz
+        path: linux-x86_64.tar.gz
       - type: file
         path: dev.kopek.Kopek.metainfo.xml
     build-commands:

@@ -1,6 +1,6 @@
 # Maintainer: Reckekek
 # Rendered by packaging/aur/render.sh — edit PKGBUILD.in, not the output.
-pkgname=@BIN@-bin
+pkgname=@BUNDLE@@DEV@-bin
 pkgver=@PKGVER@
 # The version as CI built it (a pre-release is X.Y.Z-N, pkgver X.Y.ZpreN).
 _upstream=@VERSION@
@@ -18,12 +18,12 @@ conflicts=('@BIN@' '@OLD@' '@OLD@-bin')
 replaces=('@OLD@-bin')
 options=('!strip' '!debug')
 # Takes the app out of autostart on removal.
-install=kopek-bin.install
+install=package.install
 source=("@SOURCE@")
 sha256sums=('@SHA256@')
 
 package() {
-  cd "kopek-${_upstream}-linux-x86_64"
+  cd "@BUNDLE@-${_upstream}-linux-x86_64"
   install -Dm755 usr/bin/@BIN@ "$pkgdir/usr/bin/@BIN@"
   install -Dm644 usr/share/applications/*.desktop -t "$pkgdir/usr/share/applications/"
   cp -a usr/share/icons "$pkgdir/usr/share/"

@@ -195,9 +195,10 @@ const SECRET: &str = "-----BEGIN OPENSSH PRIVATE KEY-----SECRET-MATERIAL";
 
 fn plan() -> Plan {
     Plan {
+        package: "kopek-bin".into(),
         version: "0.1.0".into(),
         tarball: PathBuf::from("/rel/kopek-0.1.0-linux-x86_64.tar.gz"),
-        url: tarball_url("Reckeck/kopek", "0.1.0"),
+        url: tarball_url("Reckeck/kopek", "kopek", "0.1.0"),
         home: PathBuf::from("/root"),
         work: PathBuf::from("/tmp/w"),
         root: PathBuf::from("/src"),
@@ -208,11 +209,19 @@ fn plan() -> Plan {
 
 #[test]
 fn aur_url_points_at_the_github_release() {
-    assert_eq!(tarball_name("0.1.0"), "kopek-0.1.0-linux-x86_64.tar.gz");
     assert_eq!(
-        tarball_url("Reckeck/kopek", "0.1.0"),
+        tarball_name("kopek", "0.1.0"),
+        "kopek-0.1.0-linux-x86_64.tar.gz"
+    );
+    assert_eq!(
+        tarball_url("Reckeck/kopek", "kopek", "0.1.0"),
         "https://github.com/Reckeck/kopek/releases/download/v0.1.0/kopek-0.1.0-linux-x86_64.tar.gz"
     );
+    assert_eq!(
+        tarball_url("Reckeck/kopek", "other", "0.2.0"),
+        "https://github.com/Reckeck/kopek/releases/download/v0.2.0/other-0.2.0-linux-x86_64.tar.gz"
+    );
+    assert_eq!(super::aur::package_name("other"), "other-bin");
 }
 
 #[test]
@@ -274,6 +283,7 @@ fn manifest_for(names: &[String]) -> (serde_json::Value, Vec<String>) {
         })
         .collect();
     super::manifest::build(&super::manifest::Input {
+        bundle: "kopek",
         repo: "Reckeck/kopek",
         tag: "v1.2.3",
         version: "1.2.3",

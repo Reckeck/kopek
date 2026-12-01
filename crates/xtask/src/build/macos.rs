@@ -66,8 +66,13 @@ pub async fn build(env: Arc<Env>, facts: MacFacts, ctx: Ctx) -> Outcome {
     let names: String = env
         .channel
         .env()
-        .iter()
-        .chain(env.channel.build_env_here().iter())
+        .into_iter()
+        .chain(
+            env.channel
+                .build_env_here()
+                .into_iter()
+                .map(|(name, value)| (name, value.to_string())),
+        )
         .map(|(name, value)| format!("{name}='{value}' "))
         .collect();
     let script = format!(

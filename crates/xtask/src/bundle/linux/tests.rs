@@ -29,13 +29,22 @@ fn rpm_of_a_pre_release_sorts_before_the_release() {
 
 #[test]
 fn release_names_are_stable() {
-    let name = names("0.1.0-12");
+    let name = names("kopek", "0.1.0-12");
     assert_eq!(name.deb, "kopek_0.1.0-12_amd64.deb");
     assert_eq!(name.rpm, "kopek-0.1.0-12-1.x86_64.rpm");
     assert_eq!(name.appimage, "kopek-0.1.0-12-x86_64.AppImage");
     assert_eq!(name.sig, "kopek-0.1.0-12-x86_64.AppImage.sig");
     assert_eq!(name.root_dir, "kopek-0.1.0-12-linux-x86_64");
     assert_eq!(name.tarball, "kopek-0.1.0-12-linux-x86_64.tar.gz");
+}
+
+#[test]
+fn release_names_follow_the_bundle_name() {
+    let name = names("other", "0.2.0");
+    assert_eq!(name.deb, "other_0.2.0_amd64.deb");
+    assert_eq!(name.rpm, "other-0.2.0-1.x86_64.rpm");
+    assert_eq!(name.appimage, "other-0.2.0-x86_64.AppImage");
+    assert_eq!(name.tarball, "other-0.2.0-linux-x86_64.tar.gz");
 }
 
 #[test]

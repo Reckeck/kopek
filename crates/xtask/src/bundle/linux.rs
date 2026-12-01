@@ -1,6 +1,6 @@
 //! Linux bundles (deb, rpm, AppImage) and the portable tarball, under release names.
 //!
-//! `kopek-<v>-linux-x86_64.tar.gz` is the deb payload (usr/bin, .desktop, icons):
+//! `<name>-<v>-linux-x86_64.tar.gz` (`<name>` is `KOPEK_BUNDLE_NAME`) is the deb payload (usr/bin, .desktop, icons):
 //! the "native binary" download, and the source of the AUR package.
 
 use std::path::{Path, PathBuf};
@@ -9,8 +9,6 @@ use anyhow::{Context, Result, bail};
 
 use super::LinuxArgs;
 use crate::exec::{Cmd, run_inherited};
-
-const NAME: &str = "kopek";
 
 /// `X.Y.Z` or `X.Y.Z-N`.
 #[derive(Debug, PartialEq)]
@@ -54,13 +52,13 @@ struct Names {
     tarball: String,
 }
 
-fn names(version: &str) -> Names {
-    let root_dir = format!("{NAME}-{version}-linux-x86_64");
+fn names(name: &str, version: &str) -> Names {
+    let root_dir = format!("{name}-{version}-linux-x86_64");
     Names {
-        deb: format!("{NAME}_{version}_amd64.deb"),
-        rpm: format!("{NAME}-{version}-1.x86_64.rpm"),
-        appimage: format!("{NAME}-{version}-x86_64.AppImage"),
-        sig: format!("{NAME}-{version}-x86_64.AppImage.sig"),
+        deb: format!("{name}_{version}_amd64.deb"),
+        rpm: format!("{name}-{version}-1.x86_64.rpm"),
+        appimage: format!("{name}-{version}-x86_64.AppImage"),
+        sig: format!("{name}-{version}-x86_64.AppImage.sig"),
         tarball: format!("{root_dir}.tar.gz"),
         root_dir,
     }
@@ -192,7 +190,7 @@ fn build(root: &Path, version: &str, config: &str) -> Result<()> {
 }
 
 fn collect(root: &Path, version: &str, bundle: &Path, out: &Path) -> Result<()> {
-    let name = names(version);
+    let name = names(&crate::channel::bundle_name(), version);
     std::fs::create_dir_all(out)?;
     let deb = one(&bundle.join("deb"), ".deb")?;
     std::fs::copy(&deb, out.join(&name.deb))?;

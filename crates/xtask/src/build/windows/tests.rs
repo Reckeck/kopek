@@ -3,10 +3,16 @@ use super::*;
 
 #[test]
 fn release_names_are_stable() {
-    assert_eq!(setup_name("0.1.0-3"), "kopek-0.1.0-3-x64-setup.exe");
-    assert_eq!(msi_name("0.1.0", "ru-RU"), "kopek-0.1.0-x64-ru-RU.msi");
     assert_eq!(
-        portable_name("0.1.0"),
+        setup_name("kopek", "0.1.0-3"),
+        "kopek-0.1.0-3-x64-setup.exe"
+    );
+    assert_eq!(
+        msi_name("kopek", "0.1.0", "ru-RU"),
+        "kopek-0.1.0-x64-ru-RU.msi"
+    );
+    assert_eq!(
+        portable_name("kopek", "0.1.0"),
         "kopek-0.1.0-windows-x64-portable.zip"
     );
 }
@@ -75,7 +81,7 @@ fn bundles_are_collected_under_release_names() {
         std::fs::write(file, body).unwrap();
     }
     let out = dir.join("out");
-    run(&release, &out, "0.1.0", "app-bin").unwrap();
+    run(&release, &out, "kopek", "0.1.0", "app-bin").unwrap();
     for name in [
         "kopek-0.1.0-x64-setup.exe",
         "kopek-0.1.0-x64-setup.exe.sig",
@@ -87,9 +93,10 @@ fn bundles_are_collected_under_release_names() {
         assert!(out.join(name).is_file(), "{name}");
     }
     assert!(!out.join("kopek-0.1.0-x64-en-US.msi.sig").exists());
-    let mut archive =
-        zip::ZipArchive::new(std::fs::File::open(out.join(portable_name("0.1.0"))).unwrap())
-            .unwrap();
+    let mut archive = zip::ZipArchive::new(
+        std::fs::File::open(out.join(portable_name("kopek", "0.1.0"))).unwrap(),
+    )
+    .unwrap();
     assert_eq!(archive.len(), 1);
     assert_eq!(archive.by_index(0).unwrap().name().unwrap(), "app-bin.exe");
     let _ = std::fs::remove_dir_all(&dir);
@@ -99,7 +106,7 @@ fn bundles_are_collected_under_release_names() {
 fn missing_installer_is_a_loud_error() {
     let dir = std::env::temp_dir().join(format!("xtask-win-empty-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let error = run(&dir, &dir.join("out"), "0.1.0", "x").unwrap_err();
+    let error = run(&dir, &dir.join("out"), "kopek", "0.1.0", "x").unwrap_err();
     assert_eq!(error.to_string(), "NSIS installer not found");
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -4,16 +4,17 @@
 //!
 //! The file names and the `dev-updater` tag are what installs of the Multi Wallet Tracker era
 //! read (through GitHub's redirect from the old repository name), so they stay; the artifact
-//! URLs inside point at the new repository and `kopek-*` names, signed with the same key.
+//! URLs inside point at the new repository and `<bundle name>-*` files, signed with the same key.
 
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
+// The manifest file names and the `dev-updater` tag do not follow the bundle name: installs of
+// the Multi Wallet Tracker era look for exactly these.
+
 /// The pre-release that holds the dev manifest under a stable URL. Never pruned.
 pub const DEV_RELEASE_TAG: &str = "dev-updater";
-
-const PREFIX: &str = "kopek";
 
 pub fn file_name(pre: bool) -> &'static str {
     if pre {
@@ -24,6 +25,8 @@ pub fn file_name(pre: bool) -> &'static str {
 }
 
 pub struct Input<'a> {
+    /// The base name of the release files (`KOPEK_BUNDLE_NAME`).
+    pub bundle: &'a str,
     pub repo: &'a str,
     pub tag: &'a str,
     /// Without the leading `v`.
@@ -55,6 +58,7 @@ fn download_url(input: &Input, name: &str) -> String {
 
 pub fn build(input: &Input) -> (Value, Vec<String>) {
     let version = input.version;
+    let prefix = input.bundle;
     let mut warnings = Vec::new();
     let mut platforms = serde_json::Map::new();
     let mut entry = |keys: &[&str], name: Option<String>, label: &str| {
@@ -74,17 +78,17 @@ pub fn build(input: &Input) -> (Value, Vec<String>) {
     };
     entry(
         &["linux-x86_64"],
-        Some(format!("{PREFIX}-{version}-x86_64.AppImage")),
+        Some(format!("{prefix}-{version}-x86_64.AppImage")),
         "AppImage",
     );
-    let setup = format!("{PREFIX}-{version}-x64-setup.exe");
+    let setup = format!("{prefix}-{version}-x64-setup.exe");
     entry(
         &["windows-x86_64", "windows-x86_64-nsis"],
         Some(setup),
         "NSIS setup",
     );
     // One msi per language; the first signed one by name (en-US sorts before ru-RU).
-    let msi_prefix = format!("{PREFIX}-{version}-x64-");
+    let msi_prefix = format!("{prefix}-{version}-x64-");
     let msi = input
         .names
         .iter()
@@ -93,7 +97,7 @@ pub fn build(input: &Input) -> (Value, Vec<String>) {
         .cloned();
     entry(&["windows-x86_64-msi"], msi, "MSI");
 
-    let apk = format!("{PREFIX}-{version}-android-universal.apk");
+    let apk = format!("{prefix}-{version}-android-universal.apk");
     let apk_url = input
         .names
         .contains(&apk)

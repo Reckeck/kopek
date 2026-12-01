@@ -11,8 +11,6 @@ use std::path::Path;
 
 use anyhow::Result;
 
-const PREFIX: &str = "kopek";
-
 /// A name or a pattern with one `*` (the only wildcard the list needs).
 fn matches(pattern: &str, name: &str) -> bool {
     match pattern.split_once('*') {
@@ -24,36 +22,42 @@ fn matches(pattern: &str, name: &str) -> bool {
 }
 
 /// The names (or patterns) the release needs.
-pub fn wanted(version: &str, sign: bool, macos: bool) -> Vec<String> {
+pub fn wanted(prefix: &str, version: &str, sign: bool, macos: bool) -> Vec<String> {
     let mut want: Vec<String> = [
-        format!("{PREFIX}_{version}_amd64.deb"),
-        format!("{PREFIX}-{version}-1.x86_64.rpm"),
-        format!("{PREFIX}-{version}-x86_64.AppImage"),
-        format!("{PREFIX}-{version}-linux-x86_64.tar.gz"),
-        format!("{PREFIX}-{version}-x86_64.flatpak"),
+        format!("{prefix}_{version}_amd64.deb"),
+        format!("{prefix}-{version}-1.x86_64.rpm"),
+        format!("{prefix}-{version}-x86_64.AppImage"),
+        format!("{prefix}-{version}-linux-x86_64.tar.gz"),
+        format!("{prefix}-{version}-x86_64.flatpak"),
         "*.pkg.tar.zst".to_string(),
-        format!("{PREFIX}-{version}-android-universal.apk"),
-        format!("{PREFIX}-{version}-android-universal.aab"),
-        format!("{PREFIX}-{version}-x64-setup.exe"),
-        format!("{PREFIX}-{version}-x64-*.msi"),
-        format!("{PREFIX}-{version}-windows-x64-portable.zip"),
+        format!("{prefix}-{version}-android-universal.apk"),
+        format!("{prefix}-{version}-android-universal.aab"),
+        format!("{prefix}-{version}-x64-setup.exe"),
+        format!("{prefix}-{version}-x64-*.msi"),
+        format!("{prefix}-{version}-windows-x64-portable.zip"),
     ]
     .into();
     if sign {
-        want.push(format!("{PREFIX}-{version}-x86_64.AppImage.sig"));
-        want.push(format!("{PREFIX}-{version}-x64-setup.exe.sig"));
-        want.push(format!("{PREFIX}-{version}-x64-*.msi.sig"));
+        want.push(format!("{prefix}-{version}-x86_64.AppImage.sig"));
+        want.push(format!("{prefix}-{version}-x64-setup.exe.sig"));
+        want.push(format!("{prefix}-{version}-x64-*.msi.sig"));
     }
     if macos {
-        want.push(format!("{PREFIX}-{version}-macos-universal.dmg"));
-        want.push(format!("{PREFIX}-{version}-macos-universal.app.tar.gz"));
+        want.push(format!("{prefix}-{version}-macos-universal.dmg"));
+        want.push(format!("{prefix}-{version}-macos-universal.app.tar.gz"));
     }
     want
 }
 
 /// The wanted entries no file name satisfies, in order.
-pub fn missing(names: &[String], version: &str, sign: bool, macos: bool) -> Vec<String> {
-    wanted(version, sign, macos)
+pub fn missing(
+    names: &[String],
+    prefix: &str,
+    version: &str,
+    sign: bool,
+    macos: bool,
+) -> Vec<String> {
+    wanted(prefix, version, sign, macos)
         .into_iter()
         .filter(|pattern| !names.iter().any(|name| matches(pattern, name)))
         .collect()
@@ -78,7 +82,7 @@ pub fn run(dir: &Path, version: &str, macos: bool) -> Result<i32> {
     }
     files.sort();
     let names: Vec<String> = files.iter().map(|(name, _)| name.clone()).collect();
-    let absent = missing(&names, version, sign, macos);
+    let absent = missing(&names, &crate::channel::bundle_name(), version, sign, macos);
     if !absent.is_empty() {
         eprintln!("missing from {}: {}", dir.display(), absent.join(" "));
         return Ok(1);
@@ -103,9 +107,10 @@ mod tests {
     use super::*;
 
     const VERSION: &str = "1.2.3";
+    const NAME: &str = "kopek";
 
     fn complete(sign: bool, macos: bool) -> Vec<String> {
-        wanted(VERSION, sign, macos)
+        wanted(NAME, VERSION, sign, macos)
             .into_iter()
             .map(|name| {
                 name.replace("*.pkg", "kopek-1.2.3-1-x86_64.pkg")
@@ -116,8 +121,8 @@ mod tests {
 
     #[test]
     fn a_complete_set_is_ok() {
-        assert!(missing(&complete(false, false), VERSION, false, false).is_empty());
-        assert!(missing(&complete(true, true), VERSION, true, true).is_empty());
+        assert!(missing(&complete(false, false), NAME, VERSION, false, false).is_empty());
+        assert!(missing(&complete(true, true), NAME, VERSION, true, true).is_empty());
     }
 
     #[test]
@@ -129,11 +134,11 @@ mod tests {
                 .filter(|name| *name != dropped)
                 .cloned()
                 .collect();
-            let absent = missing(&rest, VERSION, false, false);
+            let absent = missing(&rest, NAME, VERSION, false, false);
             assert_eq!(absent.len(), 1, "{dropped}");
             assert!(matches(&absent[0], dropped), "{dropped} vs {}", absent[0]);
         }
-        assert_eq!(missing(&[], VERSION, false, false).len(), 11);
+        assert_eq!(missing(&[], NAME, VERSION, false, false).len(), 11);
     }
 
     #[test]
@@ -142,7 +147,9 @@ mod tests {
             "x.pkg.tar.zst".to_string(),
             "kopek-1.2.3-x64-.msi".to_string(),
         ];
-        assert!(!missing(&names, VERSION, false, false).contains(&"*.pkg.tar.zst".to_string()));
+        assert!(
+            !missing(&names, NAME, VERSION, false, false).contains(&"*.pkg.tar.zst".to_string())
+        );
         assert!(!matches("a*b", "ab_"));
         assert!(matches("a*b", "ab"));
         assert!(!matches("ab*ba", "aba"));
@@ -151,8 +158,8 @@ mod tests {
     #[test]
     fn signatures_are_required_only_with_the_signing_key() {
         let unsigned = complete(false, false);
-        assert!(missing(&unsigned, VERSION, false, false).is_empty());
-        let absent = missing(&unsigned, VERSION, true, false);
+        assert!(missing(&unsigned, NAME, VERSION, false, false).is_empty());
+        let absent = missing(&unsigned, NAME, VERSION, true, false);
         assert_eq!(absent.len(), 3);
         assert!(absent.iter().all(|name| name.ends_with(".sig")));
     }
@@ -160,7 +167,7 @@ mod tests {
     #[test]
     fn macos_files_are_required_only_with_the_flag() {
         let linux = complete(false, false);
-        let absent = missing(&linux, VERSION, false, true);
+        let absent = missing(&linux, NAME, VERSION, false, true);
         assert_eq!(absent.len(), 2);
         assert!(absent[0].ends_with("macos-universal.dmg"));
     }

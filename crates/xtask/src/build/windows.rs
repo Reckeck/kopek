@@ -169,8 +169,14 @@ async fn build(env: &Env, ctx: &Ctx) -> Result<(), Outcome> {
     }
     step(ctx, &pnpm(&tauri)).await?;
     let out = env.root.join(&env.out);
-    collect::run(&target.join("release"), &out, &env.version, &app_bin)
-        .map_err(|error| Outcome::Fail(format!("{error:#}")))?;
+    collect::run(
+        &target.join("release"),
+        &out,
+        &crate::channel::bundle_name(),
+        &env.version,
+        &app_bin,
+    )
+    .map_err(|error| Outcome::Fail(format!("{error:#}")))?;
     if let Some(path) = sccache {
         let _ = run_cmd(
             ctx,

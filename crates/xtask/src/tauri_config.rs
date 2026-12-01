@@ -147,6 +147,65 @@ mod tests {
         assert!(text.find("\"build\"").unwrap() < text.find("\"bundle\"").unwrap());
     }
 
+    /// Every channel and platform: the identifier, the product name, the binary and the replaced
+    /// legacy package (the identity of the app, which no build variable changes).
+    #[test]
+    fn every_channel_and_platform_has_its_identity() {
+        let cases = [
+            (
+                Channel::Prod,
+                false,
+                "io.kopek.desktop",
+                "Kopek",
+                "kopek",
+                "multi-wallet-tracker",
+            ),
+            (
+                Channel::Prod,
+                true,
+                "io.kopek.app",
+                "Kopek",
+                "kopek",
+                "multi-wallet-tracker",
+            ),
+            (
+                Channel::Dev,
+                false,
+                "dev.kopek.desktop",
+                "Kopek Dev",
+                "kopek-dev",
+                "multi-wallet-tracker-dev",
+            ),
+            (
+                Channel::Dev,
+                true,
+                "dev.kopek.app",
+                "Kopek Dev",
+                "kopek-dev",
+                "multi-wallet-tracker-dev",
+            ),
+        ];
+        for (channel, android, identifier, name, bin, legacy) in cases {
+            let text = render(&params(channel, android, false)).unwrap();
+            let value: serde_json::Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(value["identifier"], identifier, "{identifier}");
+            assert_eq!(value["productName"], name, "{identifier}");
+            assert_eq!(value["mainBinaryName"], bin, "{identifier}");
+            let linux = &value["bundle"]["linux"];
+            assert_eq!(linux["deb"]["replaces"][0], legacy, "{identifier}");
+            assert_eq!(linux["rpm"]["obsoletes"][0], legacy, "{identifier}");
+            let icons = value["bundle"]["icon"][5].as_str().unwrap();
+            assert_eq!(icons, format!("icons/{}/icon.png", channel.label()));
+        }
+    }
+
+    #[test]
+    fn the_overlay_never_carries_the_bundle_name() {
+        // The file base name (`KOPEK_BUNDLE_NAME`) is not an identity: it is not in the overlay.
+        let text = render(&params(Channel::Prod, false, false)).unwrap();
+        assert!(!text.contains("KOPEK_BUNDLE_NAME"));
+    }
+
     #[test]
     fn no_build_key_without_prebuilt() {
         let text = render(&params(Channel::Prod, false, false)).unwrap();

@@ -1,4 +1,4 @@
-//! The pacman package (kopek-bin) from the Linux tarball, in an
+//! The pacman package (`<name>-bin`) from the Linux tarball, in an
 //! archlinux:base-devel container. makepkg refuses root, so a user builds it.
 
 use std::path::{Path, PathBuf};
@@ -32,7 +32,11 @@ fn packages(dir: &Path) -> Vec<PathBuf> {
 
 pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
     let release = std::fs::canonicalize(root.join(&args.out))?;
-    let tarball = release.join(format!("kopek-{}-linux-x86_64.tar.gz", args.version));
+    let tarball = release.join(format!(
+        "{}-{}-linux-x86_64.tar.gz",
+        crate::channel::bundle_name(),
+        args.version
+    ));
     if !tarball.is_file() {
         bail!("no {}: build the Linux tarball first", tarball.display());
     }
@@ -71,8 +75,8 @@ fn package(root: &Path, render: &[String], work: &Path, release: &Path) -> Resul
     let pkgbuild = output(root, &Cmd::new("packaging/aur/render.sh").args(render))?;
     std::fs::write(work.join("PKGBUILD"), pkgbuild)?;
     std::fs::copy(
-        root.join("packaging/aur/kopek-bin.install"),
-        work.join("kopek-bin.install"),
+        root.join("packaging/aur/package.install"),
+        work.join("package.install"),
     )?;
     run_inherited(
         root,

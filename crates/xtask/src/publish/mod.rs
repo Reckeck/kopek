@@ -339,6 +339,7 @@ fn write_manifest(
         })
         .collect();
     let (value, warnings) = manifest::build(&manifest::Input {
+        bundle: &crate::channel::bundle_name(),
         repo,
         tag,
         version,

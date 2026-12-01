@@ -11,6 +11,30 @@
 const ANDROID_ID_PROD: &str = "io.kopek.app";
 const ANDROID_ID_DEV: &str = "dev.kopek.app";
 
+/// The variable that holds the base name of every release file (`<name>-<version>-<platform>.<ext>`).
+/// It is defined once, in the `[env]` of `mise.toml`; CI jobs take it from the `version` job, which
+/// runs under mise (`xtask version --output`), and the containers and scripts get it from
+/// `Channel::env`.
+pub const BUNDLE_NAME_VAR: &str = "KOPEK_BUNDLE_NAME";
+
+/// The base name when the variable is not set (a bare `cargo test`). A test keeps it equal to
+/// the value in `mise.toml`.
+pub const DEFAULT_BUNDLE_NAME: &str = "kopek";
+
+/// The base name of the release files: the variable, else the default. The file names do not
+/// carry the channel (dev and prod builds are told apart by the version, `X.Y.Z-N`).
+pub fn bundle_name() -> String {
+    bundle_name_from(std::env::var(BUNDLE_NAME_VAR).ok().as_deref())
+}
+
+fn bundle_name_from(value: Option<&str>) -> String {
+    value
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .unwrap_or(DEFAULT_BUNDLE_NAME)
+        .to_string()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Channel {
     Prod,
@@ -42,6 +66,10 @@ impl Channel {
         }
     }
 
+    /// The installed program (`/usr/bin/kopek`, the `.exe`, the Flatpak command, what the autostart
+    /// entry starts). An identity like the identifiers, not a file name: it does not follow
+    /// `KOPEK_BUNDLE_NAME` (it is also the `[[bin]]` of `crates/app/Cargo.toml` and the dev value of
+    /// `tauri.conf.json`).
     pub fn bin(self) -> &'static str {
         match self {
             Self::Prod => "kopek",
@@ -111,15 +139,16 @@ impl Channel {
     }
 
     /// The names the build scripts read (they do not call xtask: the pacman and flatpak
-    /// containers have no cargo).
-    pub fn env(self) -> [(&'static str, &'static str); 6] {
-        [
-            ("KOPEK_APP_NAME", self.name()),
-            ("KOPEK_APP_BIN", self.bin()),
-            ("KOPEK_APP_ID", self.id()),
-            ("KOPEK_APP_ANDROID_ID", self.android_id()),
-            ("KOPEK_APP_FLATPAK_ID", self.flatpak_id()),
-            ("KOPEK_APP_ICONS", self.icons()),
+    /// containers have no cargo), with the release file base name of this process.
+    pub fn env(self) -> Vec<(&'static str, String)> {
+        vec![
+            ("KOPEK_APP_NAME", self.name().to_string()),
+            ("KOPEK_APP_BIN", self.bin().to_string()),
+            ("KOPEK_APP_ID", self.id().to_string()),
+            ("KOPEK_APP_ANDROID_ID", self.android_id().to_string()),
+            ("KOPEK_APP_FLATPAK_ID", self.flatpak_id().to_string()),
+            ("KOPEK_APP_ICONS", self.icons().to_string()),
+            (BUNDLE_NAME_VAR, bundle_name()),
         ]
     }
 }
@@ -139,6 +168,39 @@ mod tests {
 
     fn json(path: &str) -> serde_json::Value {
         serde_json::from_str(&read(path)).unwrap()
+    }
+
+    #[test]
+    fn bundle_name_is_the_variable_or_the_default() {
+        assert_eq!(bundle_name_from(None), "kopek");
+        assert_eq!(bundle_name_from(Some("")), "kopek");
+        assert_eq!(bundle_name_from(Some("  ")), "kopek");
+        assert_eq!(bundle_name_from(Some("other")), "other");
+        assert_eq!(bundle_name_from(Some(" other\n")), "other");
+    }
+
+    #[test]
+    fn bundle_name_has_no_channel_suffix() {
+        // Dev and prod files differ by the version (`0.1.0-145` / `0.2.0`), not by the name; only
+        // the installed program (`bin`) carries `-dev`.
+        let (dev, prod) = (Channel::Dev.env(), Channel::Prod.env());
+        let bundle = |env: &[(&str, String)]| {
+            env.iter()
+                .find(|(name, _)| *name == BUNDLE_NAME_VAR)
+                .map(|(_, value)| value.clone())
+        };
+        assert_eq!(bundle(&dev), bundle(&prod));
+        assert_eq!(bundle(&dev), Some(bundle_name()));
+    }
+
+    #[test]
+    fn the_default_is_the_value_in_mise_toml() {
+        let mise = read("mise.toml");
+        let line = format!("{BUNDLE_NAME_VAR} = \"{DEFAULT_BUNDLE_NAME}\"");
+        assert!(
+            mise.lines().any(|text| text == line),
+            "mise.toml [env] lacks {line}"
+        );
     }
 
     #[test]

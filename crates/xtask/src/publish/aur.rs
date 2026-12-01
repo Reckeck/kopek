@@ -1,4 +1,4 @@
-//! `cargo xtask publish-aur`: push kopek-bin to the AUR for a release. Meant for an
+//! `cargo xtask publish-aur`: push `<name>-bin` to the AUR for a release. Meant for an
 //! archlinux container (pacman, useradd, makepkg). The key (AUR_SSH_PRIVATE_KEY, a file path or the key
 //! text) only goes into `~/.ssh/aur`: never into a command, an argument or the output.
 
@@ -10,7 +10,8 @@ use anyhow::{Context, Result, bail};
 use super::AurArgs;
 use crate::exec::Cmd;
 
-const PACKAGE: &str = "kopek-bin";
+/// The file next to the PKGBUILD that removes the autostart entry (the name is the same in the AUR clone).
+const INSTALL_FILE: &str = "package.install";
 const KEY_VAR: &str = "AUR_SSH_PRIVATE_KEY";
 
 /// The AUR's SSH host keys, pinned: the private key is sent only to a host that proves one of
@@ -38,7 +39,12 @@ pub(super) fn aur_known_hosts() -> &'static [&'static str] {
 
 /// The workflow annotation for a run without a key (nothing is pushed, the job stays green).
 pub const NO_KEY_WARNING: &str =
-    "::warning::AUR_SSH_PRIVATE_KEY is not set: kopek-bin is not pushed to the AUR";
+    "::warning::AUR_SSH_PRIVATE_KEY is not set: the AUR package is not pushed";
+
+/// The AUR package of a release: the bundle base name and `-bin`.
+pub fn package_name(bundle_name: &str) -> String {
+    format!("{bundle_name}-bin")
+}
 
 pub fn key_missing(value: Option<&str>) -> bool {
     value.is_none_or(str::is_empty)
@@ -46,6 +52,7 @@ pub fn key_missing(value: Option<&str>) -> bool {
 
 /// Where everything is; the key is not here on purpose.
 pub struct Plan {
+    pub package: String,
     pub version: String,
     pub tarball: PathBuf,
     pub url: String,
@@ -76,14 +83,14 @@ pub enum Step {
     StopIfClean(Cmd),
 }
 
-pub fn tarball_name(version: &str) -> String {
-    format!("kopek-{version}-linux-x86_64.tar.gz")
+pub fn tarball_name(name: &str, version: &str) -> String {
+    format!("{name}-{version}-linux-x86_64.tar.gz")
 }
 
-pub fn tarball_url(repo: &str, version: &str) -> String {
+pub fn tarball_url(repo: &str, name: &str, version: &str) -> String {
     format!(
         "https://github.com/{repo}/releases/download/v{version}/{}",
-        tarball_name(version)
+        tarball_name(name, version)
     )
 }
 
@@ -154,7 +161,7 @@ pub fn steps(plan: &Plan) -> Vec<Step> {
             Cmd::new("git")
                 .args([
                     "clone",
-                    &format!("ssh://aur@aur.archlinux.org/{PACKAGE}.git"),
+                    &format!("ssh://aur@aur.archlinux.org/{}.git", plan.package),
                     &clone_text,
                 ])
                 .env("GIT_SSH_COMMAND", &ssh),
@@ -176,8 +183,8 @@ pub fn steps(plan: &Plan) -> Vec<Step> {
             append: false,
         },
         Step::Copy {
-            from: plan.root.join(format!("packaging/aur/{PACKAGE}.install")),
-            to: clone.join(format!("{PACKAGE}.install")),
+            from: plan.root.join(format!("packaging/aur/{INSTALL_FILE}")),
+            to: clone.join(INSTALL_FILE),
         },
         Step::Run(Cmd::new("chown").args(["-R", "builder", &plan.work.display().to_string()])),
         Step::Run(Cmd::new("su").args([
@@ -187,12 +194,7 @@ pub fn steps(plan: &Plan) -> Vec<Step> {
         ])),
         Step::Run(git(&["config", "user.name", &plan.git_name])),
         Step::Run(git(&["config", "user.email", &plan.git_email])),
-        Step::Run(git(&[
-            "add",
-            "PKGBUILD",
-            ".SRCINFO",
-            &format!("{PACKAGE}.install"),
-        ])),
+        Step::Run(git(&["add", "PKGBUILD", ".SRCINFO", INSTALL_FILE])),
         Step::StopIfClean(git(&["diff", "--cached", "--quiet"])),
         Step::Run(git(&[
             "commit",
@@ -293,12 +295,14 @@ fn execute(step: &Step) -> Result<bool> {
 }
 
 pub fn run(root: &Path, args: &AurArgs) -> Result<()> {
-    let name = tarball_name(&args.version);
+    let bundle = crate::channel::bundle_name();
+    let name = tarball_name(&bundle, &args.version);
     let actor = std::env::var("GITHUB_ACTOR").unwrap_or_else(|_| "github-actions[bot]".into());
     let plan = Plan {
+        package: package_name(&bundle),
         version: args.version.clone(),
         tarball: std::path::absolute(&args.dir)?.join(&name),
-        url: tarball_url(&super::repo(), &args.version),
+        url: tarball_url(&super::repo(), &bundle, &args.version),
         home: PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/root".into())),
         work: std::env::temp_dir().join(format!("kopek-aur-{}", std::process::id())),
         root: root.to_path_buf(),
