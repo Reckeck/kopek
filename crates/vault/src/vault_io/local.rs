@@ -50,7 +50,10 @@ pub fn create_synced(tmp: &Path, bytes: &[u8]) -> Result<File> {
         .create_new(true)
         .open(tmp)?;
     // From here the file is this call's own: a failed write removes it.
-    match file.write_all(bytes).and_then(|()| file.sync_all()) {
+    match file
+        .write_all(bytes)
+        .and_then(|()| sync_tolerant(file.sync_all()))
+    {
         Ok(()) => Ok(file),
         Err(err) => {
             drop(file);
@@ -216,6 +219,68 @@ fn held_key(lock_file: &Path) -> PathBuf {
     std::fs::canonicalize(parent).map_or_else(|_| lock_file.to_path_buf(), |dir| dir.join(name))
 }
 
+/// Whether `err` says the filesystem does not implement the call (`ENOSYS`, `EOPNOTSUPP`).
+pub fn is_unsupported_call(err: &std::io::Error) -> bool {
+    err.kind() == std::io::ErrorKind::Unsupported || matches!(err.raw_os_error(), Some(38 | 95))
+}
+
+/// An `fsync` the filesystem does not implement (a FUSE mount such as the Flatpak
+/// document portal) is not a failed write: the bytes are written, only not forced out.
+pub fn sync_tolerant(result: std::io::Result<()>) -> std::io::Result<()> {
+    match result {
+        Err(err) if is_unsupported_call(&err) => Ok(()),
+        other => other,
+    }
+}
+
+/// What taking the lock came to.
+#[derive(Debug, PartialEq, Eq)]
+enum LockOutcome {
+    Held,
+    Busy,
+    /// The filesystem has no locks at all (`ENOSYS`, `EOPNOTSUPP`).
+    Unsupported,
+    Failed(String),
+}
+
+fn lock_outcome(result: std::result::Result<(), TryLockError>) -> LockOutcome {
+    match result {
+        Ok(()) => LockOutcome::Held,
+        Err(TryLockError::WouldBlock) => LockOutcome::Busy,
+        Err(TryLockError::Error(err)) => {
+            if is_unsupported_call(&err) {
+                LockOutcome::Unsupported
+            } else {
+                LockOutcome::Failed(err.to_string())
+            }
+        }
+    }
+}
+
+/// A whole-file POSIX record lock (`fcntl F_SETLK`), the fallback where `flock` is not implemented.
+#[cfg(unix)]
+fn lock_outcome_of_record_lock(file: &File) -> LockOutcome {
+    use rustix::fs::{FlockOperation, fcntl_lock};
+    use rustix::io::Errno;
+    match fcntl_lock(file, FlockOperation::NonBlockingLockExclusive) {
+        Ok(()) => LockOutcome::Held,
+        Err(Errno::AGAIN | Errno::ACCESS) => LockOutcome::Busy,
+        Err(errno) => {
+            let err = std::io::Error::from(errno);
+            if is_unsupported_call(&err) {
+                LockOutcome::Unsupported
+            } else {
+                LockOutcome::Failed(err.to_string())
+            }
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn lock_outcome_of_record_lock(_file: &File) -> LockOutcome {
+    LockOutcome::Unsupported
+}
+
 impl VaultLock {
     /// A lock that holds nothing: for a sandbox copy of a vault that never
     /// touches the file.
@@ -240,12 +305,20 @@ impl VaultLock {
             .write(true)
             .open(&path)
             .map_err(|err| Error::Io(err.to_string()))?;
-        match file.try_lock() {
-            Ok(()) => {}
-            Err(TryLockError::WouldBlock) => {
-                return Err(Error::VaultBusy(vault.display().to_string()));
-            }
-            Err(TryLockError::Error(err)) => return Err(Error::Io(err.to_string())),
+        match lock_outcome(file.try_lock()) {
+            LockOutcome::Held => {}
+            LockOutcome::Busy => return Err(Error::VaultBusy(vault.display().to_string())),
+            // No flock here (the Flatpak document portal): a POSIX record lock does the same
+            // job; where that is missing too the vault opens unguarded rather than not at all.
+            // The record lock is dropped when any descriptor of the file closes in this
+            // process: the lock file is opened nowhere else, and `HELD` keeps this one.
+            LockOutcome::Unsupported => match lock_outcome_of_record_lock(&file) {
+                LockOutcome::Held => {}
+                LockOutcome::Busy => return Err(Error::VaultBusy(vault.display().to_string())),
+                LockOutcome::Unsupported => return Ok(Self::detached()),
+                LockOutcome::Failed(message) => return Err(Error::Io(message)),
+            },
+            LockOutcome::Failed(message) => return Err(Error::Io(message)),
         }
         let file = Arc::new(file);
         held.retain(|_, weak| weak.strong_count() > 0);
@@ -396,6 +469,48 @@ pub(crate) mod tests {
         ];
         for (input, expected) in cases {
             assert_eq!(ensure_wallet_ext(Path::new(input)), PathBuf::from(expected));
+        }
+    }
+
+    #[test]
+    fn an_fsync_the_filesystem_lacks_is_not_a_failed_write() {
+        assert!(sync_tolerant(Err(std::io::Error::from_raw_os_error(38))).is_ok());
+        assert!(sync_tolerant(Err(std::io::Error::from_raw_os_error(5))).is_err());
+    }
+
+    #[test]
+    fn a_filesystem_without_locks_is_not_an_error() {
+        for code in [38, 95] {
+            let err = std::io::Error::from_raw_os_error(code);
+            assert_eq!(
+                lock_outcome(Err(TryLockError::Error(err))),
+                LockOutcome::Unsupported
+            );
+        }
+        let other = std::io::Error::from_raw_os_error(5);
+        assert!(matches!(
+            lock_outcome(Err(TryLockError::Error(other))),
+            LockOutcome::Failed(_)
+        ));
+        assert_eq!(
+            lock_outcome(Err(TryLockError::WouldBlock)),
+            LockOutcome::Busy
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_record_lock_refuses_a_second_holder() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = File::create(dir.path().join("r.lock")).unwrap();
+        assert_eq!(lock_outcome_of_record_lock(&file), LockOutcome::Held);
+        let child = std::process::Command::new("python3")
+            .arg("-c")
+            .arg("import fcntl,sys\nf=open(sys.argv[1],'w')\ntry:\n fcntl.lockf(f,fcntl.LOCK_EX|fcntl.LOCK_NB)\nexcept OSError:\n sys.exit(7)")
+            .arg(dir.path().join("r.lock"))
+            .status();
+        if let Ok(status) = child {
+            assert_eq!(status.code(), Some(7), "another process must be refused");
         }
     }
 

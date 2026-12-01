@@ -2,7 +2,7 @@
 
 import { resolve } from './core'
 import type { MockCommands } from './core'
-import { mockInfo, mockStatus } from './vault-data'
+import { mockInfo, mockPassword, mockStatus } from './vault-data'
 
 /** A path with `conflict` in it answers `SYNC_CONFLICT` until it is resolved. */
 export const mockConflict = { resolved: false }
@@ -49,7 +49,18 @@ export const vaultFilesCommands: MockCommands = {
     // create/open flows stay observable during `pnpm dev`.
     const app = mockStatus.value.storage === 'app'
     const path = args?.save ? '/tmp/mock/new-vault.wallet' : '/tmp/mock/vault.wallet'
-    return resolve<PickedVault>({ path, display_name: nameOf(path), imported: app })
+    return resolve<PickedVault>({
+      path,
+      display_name: nameOf(path),
+      imported: app,
+      encrypted: args?.save
+        ? true
+        : (mockRecents.find((row) => row.path === path)?.encrypted ?? mockPassword.value !== null),
+    })
+  },
+  vault_file_encrypted: ({ body }) => {
+    const row = mockRecents.find((recent) => recent.path === body?.path)
+    return resolve(row ? row.encrypted : true)
   },
   recent_vaults: (_call) => {
     const app = mockStatus.value.storage === 'app'

@@ -75,6 +75,10 @@ export const useVaultStore = defineStore('vault', {
     async pickVaultFile(save: boolean) {
       return await call<PickedVault | null>('pick_vault_file', { save })
     },
+    /** Whether the file at a typed path has a password; `true` when it cannot be told. */
+    async fileEncrypted(path: string) {
+      return await call<boolean>('vault_file_encrypted', { input: { path } })
+    },
     /** After `SYNC_CONFLICT`: make the vault and its external copy equal. */
     async resolveConflict(path: string, keep: ConflictSide, password: string) {
       await call('resolve_vault_conflict', { input: { path, keep, password } })

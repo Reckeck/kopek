@@ -28,6 +28,7 @@ const {
   pathFixed,
   targetPath,
   pickedName,
+  pickedPlain,
   conflict,
   path,
   reset,
@@ -39,7 +40,9 @@ const { currency, asked } = baseCurrency
 
 /** A vault without a password (read from its file): nothing to type. */
 const plain = computed(
-  () => pathFixed.value && vault.recents.find((recent: RecentVault) => recent.path === path.value)?.encrypted === false,
+  () =>
+    pickedPlain.value ||
+    (pathFixed.value && vault.recents.find((recent: RecentVault) => recent.path === path.value)?.encrypted === false),
 )
 
 const form = useFormValidation(

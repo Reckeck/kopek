@@ -27,6 +27,7 @@
   "auth.passwordMismatch": "Passwords do not match",
   "auth.passwordMatch": "Passwords match",
   "auth.passwordTooShort": "Password is too short (min 4 characters)",
+  "auth.ioError": "The vault file could not be read or written. Check access to its folder, or open a copy from the app's own folder.",
   "auth.vaultBusy": "This vault is already open in another Kopek window. Close it there or open another vault.",
   "auth.vaultTooHeavy": "This device does not have enough memory to open the vault. Close other apps and try again.",
   "auth.wrongPassword": "Wrong password",

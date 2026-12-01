@@ -50,3 +50,13 @@ describe('LegacyVault refusal', () => {
     )
   })
 })
+
+describe('vaultErrorMessage for IO', () => {
+  it('never shows the raw os error', () => {
+    const text = vaultErrorMessage({ code: 'IO', message: 'io error: Function not implemented (os error 38)' }, (key) =>
+      i18n.global.t(key),
+    )
+    expect(text).not.toContain('os error')
+    expect(text).toBe(i18n.global.t('auth.ioError'))
+  })
+})
