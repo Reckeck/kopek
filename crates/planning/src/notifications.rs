@@ -347,6 +347,7 @@ mod tests {
             reserve: false,
             settled_tx_id: None,
             source: None,
+            purchase_tx_id: None,
             note: "Возврат за куртку".into(),
             created_at: "2026-12-01T00:00:00Z".into(),
         }

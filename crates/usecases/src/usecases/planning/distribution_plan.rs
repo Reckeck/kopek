@@ -93,6 +93,7 @@ pub fn plan_distribution_part(
     let made = create_expected(
         vault,
         ExpectedInput {
+            purchase_tx_id: None,
             kind: ExpectedKind::Transfer,
             from: Some(AccountRef::Store(topup.store_id.clone())),
             to_store_id: target.clone(),

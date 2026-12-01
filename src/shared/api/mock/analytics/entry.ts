@@ -2,7 +2,7 @@
 
 import { txKind, txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockNotices } from '../demo'
-import { upcoming } from '../planning/budget-calc'
+import { upcoming } from '../planning/upcoming'
 import { flows, inReportTerms, meta, money, monthsOf } from './flows'
 import type { AnalyticsMockContext } from './flows'
 import { mockInsights } from './overview'

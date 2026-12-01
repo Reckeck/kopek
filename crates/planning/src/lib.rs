@@ -21,6 +21,9 @@ pub mod envelopes;
 pub mod flows;
 #[cfg(test)]
 mod flows_basis_tests;
+pub mod flows_cashback;
+#[cfg(test)]
+mod flows_cashback_tests;
 pub mod goals;
 pub mod health;
 pub mod my_automations;

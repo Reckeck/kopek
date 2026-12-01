@@ -8,6 +8,7 @@ mod attachment;
 mod automation_facts;
 mod bybit;
 mod bybit_staging;
+mod cashback;
 mod category;
 mod category_tree;
 mod chain;
@@ -54,6 +55,7 @@ pub use automation_facts::{
 };
 pub use bybit::{BybitCategory, EarnYield, Execution, InterTransfer, TradePrefill};
 pub use bybit_staging::PendingImportExt;
+pub use cashback::{CashbackCap, CashbackProposal, CashbackRule, CashbackWindow};
 pub use category::{
     CATEGORIES_REV, CATEGORY_ADDITIONS, CATEGORY_COLORS, Category, CategoryGroup, CategoryIcon,
     CategoryIconKind, ChildrenOnDelete, DEFAULT_ESSENTIAL, DEFAULT_PASSIVE,

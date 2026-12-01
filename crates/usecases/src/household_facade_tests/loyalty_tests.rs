@@ -373,6 +373,48 @@ fn the_cashback_is_reported_on_a_bare_document() {
     assert!(empty.by_source.is_empty());
 }
 
+#[test]
+fn loyalty_report_counts_a_linked_cashback_once_like_an_unlinked_one() {
+    let (mut doc, _ids) = doc_with_programmes(&["PTS"]);
+    let card = crate::testkit::builders::store("Card", StoreKind::Bank);
+    let mut earned = |raw: &str, link: Option<&str>| {
+        let mut topup = income_of(
+            &card.id,
+            AssetRef::fiat("RUB", "RUB"),
+            raw,
+            "0.01",
+            "cashback",
+        );
+        topup.meta_mut().categories = vec![CASHBACK_CATEGORY.into()];
+        topup.meta_mut().timestamp = "2026-03-02T10:00:00Z".into();
+        topup.meta_mut().cashback_for = link.map(str::to_string);
+        doc.transactions.push(topup);
+    };
+    earned("300", Some("purchase-1"));
+    earned("200", None);
+    let book = crate::money::rates::RateBook::build(&doc, Default::default());
+    let rates = CashbackRates {
+        base: "rub",
+        fx: amount("1"),
+        value_in_base: &|key, quantity, secs| {
+            let usd = book.price_at(key, secs).unwrap_or(Amount::ZERO) * quantity;
+            book.convert(usd, "usd", "rub", secs)
+                .unwrap_or(Amount::ZERO)
+        },
+        price_usd: &|_| amount("1"),
+    };
+    let linked = cashback_over(&doc, &rates, "2026-03-01T00:00:00Z", "2026-03-31T23:59:59Z");
+    doc.transactions
+        .iter_mut()
+        .for_each(|tx| tx.meta_mut().cashback_for = None);
+    let plain = cashback_over(&doc, &rates, "2026-03-01T00:00:00Z", "2026-03-31T23:59:59Z");
+    assert_eq!(
+        linked.cashback_base, plain.cashback_base,
+        "the link changes nothing in the report"
+    );
+    assert_eq!(linked.by_source.len(), 1);
+}
+
 /// A result as JSON with every id and timestamp blanked, so twin vaults compare.
 fn without_ids<T: serde::Serialize>(value: &T, known_ids: &[&str]) -> serde_json::Value {
     fn blank(node: &mut serde_json::Value, known_ids: &[&str]) {

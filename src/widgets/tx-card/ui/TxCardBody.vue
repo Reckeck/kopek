@@ -16,6 +16,7 @@ import { StoreDot } from '@/shared/ui/store-dot'
 import { txFacts } from '../lib/tx-facts'
 import { txWhen } from '../lib/tx-when'
 import TxCardActions from './TxCardActions.vue'
+import TxCardCashback from './TxCardCashback.vue'
 import TxCardChain from './TxCardChain.vue'
 import TxCardOrigin from './TxCardOrigin.vue'
 import TxCardParts from './TxCardParts.vue'
@@ -92,6 +93,7 @@ function openSimilar() {
     </dl>
 
     <TxCardReceipt :tx="props.tx" />
+    <TxCardCashback :tx="props.tx" />
     <TxCardPeriod :tx="props.tx" />
     <TxCardOrigin :tx="props.tx" />
     <TxCardRate :tx="props.tx" />

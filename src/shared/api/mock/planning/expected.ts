@@ -1,12 +1,13 @@
 /** Planned and in-transit money in the mock (redesign v3.4, ADR 06): `crates/usecases/src/usecases/planning/expected.rs`. */
 
-import { txId } from '@/shared/lib/transactions'
+import { txId, txMeta } from '@/shared/lib/transactions'
 
 import { resolve } from '../core'
 import type { MockCommands } from '../core'
 import { mockBalanceOf, mockPush, mockStores, mockTransactions, priceOf } from '../demo'
 import { mockTransactionFrom } from '../ledger'
 import { mockAppSettings } from '../vault-data'
+import { CASHBACK_CATEGORY, purchaseOf } from './cashback-link'
 import { fail, uuid } from './state'
 
 export const mockExpected: ExpectedItem[] = []
@@ -47,6 +48,8 @@ function checked(input: ExpectedInput) {
   if (!DATE.test(input.earliest) || !DATE.test(input.latest)) fail('a date must be YYYY-MM-DD')
   if (input.earliest > input.latest) fail('the window ends before it starts')
   if (input.state && !OPEN.includes(input.state)) fail('a new item is planned or in transit')
+  if (input.purchase_tx_id && !purchaseOf(mockTransactions, input.purchase_tx_id))
+    fail('the cashback must belong to a purchase that exists')
 }
 
 function applied(item: ExpectedItem, input: ExpectedInput): ExpectedItem {
@@ -61,6 +64,8 @@ function applied(item: ExpectedItem, input: ExpectedInput): ExpectedItem {
     latest: input.latest,
     state: input.state ?? item.state,
     reserve: input.reserve ?? item.reserve,
+    // An edit form has no field for the link: it never drops one.
+    ...(input.purchase_tx_id ? { purchase_tx_id: input.purchase_tx_id } : {}),
     note: input.note,
   }
 }
@@ -81,18 +86,20 @@ const near = (expected: string, actual: string) =>
 
 /** The operation an item becomes (T105): a transfer from an own store or a person, an income from outside. */
 function booking(item: ExpectedItem, input: SettleExpectedInput): TransactionInput {
+  const cashback = item.purchase_tx_id ?? undefined
   const common = {
     timestamp: input.timestamp ?? null,
     comment: item.note,
-    categories: input.categories.length ? input.categories : ['income_other'],
+    categories: input.categories.length ? input.categories : [cashback ? CASHBACK_CATEGORY : 'income_other'],
     flow_id: null,
     contact_id: null,
     price_usd: null,
     fx_override: null,
     price: null,
     price_currency: null,
+    ...(cashback ? { cashback_for: cashback } : {}),
   } as TxCommonInput
-  const asset = item.asset as unknown as AssetIdent
+  const asset = (input.asset ?? item.asset) as unknown as AssetIdent
   const amount = input.amount ?? item.amount
   const from = item.from
   if (from && ('store' in from || item.kind === 'transfer'))
@@ -248,6 +255,7 @@ export const expectedCommands: MockCommands = {
       transaction =
         mockTransactions.find((tx) => txId(tx) === input.tx_id) ?? fail(`transaction ${input.tx_id}`, 'NOT_FOUND')
       if (!arrives(item, transaction)) fail('the operation does not reach this account in this asset within 2 %')
+      if (item.purchase_tx_id) txMeta(transaction).cashback_for = item.purchase_tx_id
     } else {
       if (!(Number(input.amount ?? item.amount) > 0)) fail('the amount must be above zero')
       transaction = mockPush(mockTransactionFrom(booking(item, input), priceOf, undefined, mockBalanceOf))
@@ -260,6 +268,9 @@ export const expectedCommands: MockCommands = {
     if (settled.booked) {
       const index = mockTransactions.findIndex((tx) => txId(tx) === txId(settled.transaction))
       if (index >= 0) mockTransactions.splice(index, 1)
+    } else if (settled.item.purchase_tx_id) {
+      const stored = mockTransactions.find((tx) => txId(tx) === txId(settled.transaction))
+      if (stored) delete txMeta(stored).cashback_for
     }
     const { settled_tx_id: _gone, ...open } = find(settled.item.id)
     return resolve(replace({ ...open, state: settled.before }))

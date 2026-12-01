@@ -17,7 +17,8 @@ import { documentCommands } from './documents/documents'
 import { documentPackCommands } from './documents/packs'
 import { depositCloseCommands, depositReturnCommands } from './planning/deposit-close'
 import { distributionPlanCommands } from './planning/distribution-plan'
-import { expectedCommands } from './planning/expected'
+import { cancelAwaitedCashback, keepCashbackLink } from './planning/cashback-link'
+import { expectedCommands, mockExpected } from './planning/expected'
 import { taxBoardCommands } from './taxes/board'
 import { taxExportCommands } from './taxes/export'
 import { personalTaxCommands } from './taxes/personal'
@@ -241,6 +242,7 @@ export const transactionsCommands: MockCommands = {
     // Like `patched` in the core: an edit without a tax side keeps the stored one (ADR 07).
     const storedTax = txMeta(mockTransactions[index]).tax
     if (input.transaction.common.tax == null && storedTax) txMeta(next).tax = storedTax
+    keepCashbackLink(next, mockTransactions[index], input.transaction.common.cashback_for)
     mockCheckTransaction(next)
     const followed = planSharedTxEdit(input.id, mockTransactions[index], next)
     if (typeof followed === 'string') return Promise.reject({ code: 'INVALID_INPUT', message: followed })
@@ -254,6 +256,7 @@ export const transactionsCommands: MockCommands = {
     const idx = mockTransactions.findIndex((tx) => txId(tx) === String(args?.id))
     if (idx >= 0) {
       mockTransactions.splice(idx, 1)
+      cancelAwaitedCashback(mockExpected, String(args?.id))
       cascadeSharedDelete(String(args?.id))
     }
     mockLinkProperty(String(args?.id), null)

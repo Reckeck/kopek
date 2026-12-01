@@ -701,6 +701,7 @@ fn in_transit_a_reserved_open_item_lowers_what_can_be_spent_today() {
         reserve,
         settled_tx_id: None,
         source: None,
+        purchase_tx_id: None,
         note: String::new(),
         created_at: "2026-03-01T00:00:00Z".into(),
     };

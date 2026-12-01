@@ -90,6 +90,7 @@ fn expected_trigger_fires_once_per_overdue_item() {
     crate::usecases::planning::expected::create_expected(
         &mut vault,
         crate::ipc_contract::ExpectedInput {
+            purchase_tx_id: None,
             kind: kopek_model::ExpectedKind::Refund,
             from: None,
             to_store_id: card.clone(),

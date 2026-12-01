@@ -14,6 +14,7 @@ use kopek_model::DeviceSecrets;
 use kopek_model::Transaction;
 use kopek_model::VaultDoc;
 
+use super::cashback::CashbackIndex;
 use super::rates::RateBook;
 use super::shared_ratios::{SharedExtra, shared_extra_flows, shared_payment_ratios};
 use super::valuation::ValuationCurve;
@@ -56,6 +57,7 @@ pub struct Books<'vault> {
     rate_book: OnceCell<RateBook>,
     shared_ratios: OnceCell<HashMap<String, Amount>>,
     shared_extras: OnceCell<Vec<SharedExtra>>,
+    cashback_links: OnceCell<CashbackIndex<'vault>>,
     base_and_fx: OnceCell<(String, Amount)>,
 }
 
@@ -66,6 +68,7 @@ impl<'vault> Books<'vault> {
             rate_book: OnceCell::new(),
             shared_ratios: OnceCell::new(),
             shared_extras: OnceCell::new(),
+            cashback_links: OnceCell::new(),
             base_and_fx: OnceCell::new(),
         }
     }
@@ -124,6 +127,13 @@ impl<'vault> Books<'vault> {
     pub fn shared_extras(&self) -> &[SharedExtra] {
         self.shared_extras
             .get_or_init(|| shared_extra_flows(self.doc()))
+    }
+
+    /// Which incomes and expected items are the cashback of which purchase (receipt-tax-cashback D8), found in one
+    /// pass on first use, so a report reads each purchase's cashback without scanning the vault again.
+    pub fn cashback_links(&self) -> &CashbackIndex<'vault> {
+        self.cashback_links
+            .get_or_init(|| CashbackIndex::build(self.doc()))
     }
 
     /// What the crypto module was worth at each cutoff, for the wallets `in_scope` accepts.

@@ -5,6 +5,7 @@ pub mod adjustments;
 pub mod asset_holdings;
 pub mod books;
 pub mod bulk;
+pub mod cashback;
 pub mod categories;
 #[cfg(test)]
 mod categories_tests;

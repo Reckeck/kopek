@@ -129,6 +129,7 @@ pub fn close_deposit(
     let item = create_expected(
         vault,
         ExpectedInput {
+            purchase_tx_id: None,
             kind: ExpectedKind::DepositClose,
             from: Some(AccountRef::Store(input.store_id.clone())),
             to_store_id: input.to_store_id,

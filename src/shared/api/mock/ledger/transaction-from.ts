@@ -44,6 +44,8 @@ export function meta(common: TxCommonInput, id?: string, origin?: TxOrigin): TxM
       : {}),
     // «По чеку»: kept as given; `check` refuses what the core refuses.
     ...(common.receipt ? { receipt: { ...common.receipt } } : {}),
+    // The purchase this income is the cashback of (receipt-tax-cashback D8).
+    ...(common.cashback_for ? { cashback_for: common.cashback_for } : {}),
   }
 }
 
@@ -55,6 +57,9 @@ function check(tx: Transaction) {
     throw { code: 'INVALID_INPUT', message: 'choose a category' }
   }
   checkReceipt(kind, record)
+  if (record.meta.cashback_for && kind !== 'topup') {
+    throw { code: 'INVALID_INPUT', message: 'only an income can be the cashback of a purchase' }
+  }
 }
 
 /** V16: a receipt amount is for a payment, positive, in another currency than the paid asset. */

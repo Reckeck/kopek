@@ -57,7 +57,6 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'quick-add', key: 'dashboard.quickAdd', side: 'bottom' },
     // Shown while an exchange is open in quick add (Q125).
     { target: 'exchange-parts', key: 'quickAdd.exchangeParts', side: 'top' },
-    // Shown while an income or an expense is open in quick add: «За что» (spec redesign-b v3.1).
     // An income or an expense in quick add: the template chips and «Шаблоны» (B14, BQ11).
     { target: 'quick-templates', key: 'quickAdd.templates', side: 'bottom' },
     { target: 'quick-period', key: 'quickAdd.period', side: 'top' },
@@ -69,6 +68,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'quick-in-transit', key: 'quickAdd.inTransit', side: 'top' },
     // An expense: «По чеку» under «Ещё» (receipt-tax-cashback M1).
     { target: 'receipt-amount', key: 'quickAdd.receipt', side: 'top' },
+    { target: 'cashback-chip', key: 'quickAdd.cashbackChip', side: 'top' },
     { target: 'command-palette', key: 'dashboard.palette', side: 'bottom' },
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },
     { target: 'profile-trigger', key: 'dashboard.contextMenu', side: 'bottom' },
@@ -102,6 +102,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-interest-day', key: 'wallet.interestDay', side: 'top' },
     { target: 'account-partial-withdrawal', key: 'wallet.partialWithdrawal', side: 'top' },
     { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'top' },
+    { target: 'cashback-rule', key: 'walletSettings.cashbackRule', side: 'top' },
     { target: 'account-settings-asset-class', key: 'assetClassEdit.tour', side: 'top' },
     // Q103, Q128: the account's own automations, the automations manager's list by group; a row opens its editor.
     { target: 'account-automations', key: 'automationsManager.account', side: 'top' },

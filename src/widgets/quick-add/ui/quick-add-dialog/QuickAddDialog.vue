@@ -21,6 +21,7 @@ import {
   txLinkedRequest,
   useQuickAsset,
   useQuickSave,
+  withCashback,
 } from '@/features/transaction-create'
 import { CategorySelect } from '@/entities/category'
 import { toLocalInput } from '@/shared/lib/datetime'
@@ -36,6 +37,7 @@ import { rememberStore, startForm, startMore } from '../../lib/quick-add-start'
 import { applyMore, emptyQuickMore, moreError } from '../../lib/quick-more'
 import { receiptError } from '../../lib/quick-receipt'
 import { useLinkToEvent } from '../../model/use-link-event'
+import { useQuickCashback } from '../../model/use-quick-cashback'
 import { useQuickEdit } from '../../model/use-quick-edit'
 import { useQuickWallets } from '../../model/use-quick-wallets'
 import { useMoreProps } from '../../model/use-more-props'
@@ -48,6 +50,7 @@ import { useQuickTitle } from '../../model/use-quick-title'
 import { useSimilarExchange } from '../../model/use-similar-exchange'
 import { MissingSummary, OverrunAlert, SaveFailedAlert, SimilarAlert } from '../quick-alerts'
 import { QuickAddFooter } from '../quick-add-footer'
+import { QuickCashbackChip } from '../quick-cashback'
 import { QuickEditActions } from '../quick-edit-actions'
 import { QuickContactField } from '../quick-contact-field'
 import { QuickExchange } from '../quick-exchange'
@@ -56,12 +59,10 @@ import { QuickPeriod } from '../quick-period'
 import { QuickAskSheet, QuickIncomeSplit } from '../quick-income-split'
 import { QuickTemplates } from '../quick-templates'
 import { QuickSideContactEditor, QuickSideContacts } from '../quick-side-contacts'
-
 /**
- * `+ Transaction` from anywhere: a bottom sheet on a phone, a dialog on a desktop (`Dialog` is
- * both). Save stays active; a missing field is said under it on save (rule 13). Enter saves and
- * closes, Ctrl Enter saves and starts the next one on the same wallet, category and date.
- * Opened with an operation to edit (`edit` of the request), the same form changes it (board 466664).
+ * `+ Transaction` from anywhere: a bottom sheet on a phone, a dialog on a desktop. A missing field is said under it on
+ * save (rule 13). Enter saves and closes, Ctrl Enter starts the next one; opened with an operation to edit, it changes it.
+ * A purchase on a card with a cashback rule saves with its cashback line as one action (receipt-tax-cashback M2).
  */
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
@@ -80,18 +81,16 @@ const check = useFormValidation<QuickField | 'fee' | 'receipt'>(() => ({ ...quic
   receipt: receiptError(form.value.kind, more.value, asset.value?.symbol ?? '') }), {
   resetOn: () => form.value.kind,
 })
-/** A save asked before the wallet's asset is known waits for it instead of failing. */
 const waitingForAsset = ref(false)
 const attach = useAttachPending()
+const cashback = useQuickCashback(form, asset)
 const linkToEvent = useLinkToEvent()
 const moreProps = useMoreProps(form, asset, (field) => check.error(field))
 const overruns = useQuickOverrun(() => ({ kind: form.value.kind, categories: form.value.categories, storeId: form.value.storeId,
   amount: form.value.amount, currency: asset.value?.symbol ?? '' }))
 
-/** Q124: the day already has an exchange like this one (a «Повторить» saved as new instead of an edit). */
 const similar = useSimilarExchange(() => ({ ...form.value, exchange: form.value.kind === 'convert', toSymbol: toAsset.value?.symbol ?? '',
   exceptId: edit.base.value ? txId(edit.base.value) : null }))
-/** The messages under the fields: only after a save was tried (rule 13). */
 const shown = computed(() => ({
   ...Object.fromEntries(Object.keys(check.errors.value).map((field) => [field, check.error(field as QuickField)])),
   period: check.error('period') ?? refused.value,
@@ -105,7 +104,6 @@ const left = computed(() => {
 })
 /** «Изменить операцию» as lines (board 466664), a contact side too (Q77); an exchange keeps the quick form. */
 const rows = computed(() => Boolean(edit.base.value) && form.value.kind !== 'convert')
-/** Whether a save was tried with something missing: the desktop's line at the top (board 1086169). */
 const missing = computed(() => Object.values(shown.value).some(Boolean))
 
 const series = useQuickAddSeries({
@@ -113,6 +111,7 @@ const series = useQuickAddSeries({
   next: async () => {
     form.value = nextInSeries(form.value)
     more.value = emptyQuickMore()
+    cashback.reset()
     check.reset()
     split.reset()
     await nextTick()
@@ -126,20 +125,19 @@ const series = useQuickAddSeries({
   },
 })
 const split = useQuickSplit(form, asset, open)
-const save = useQuickSave((tx, ask) => {
+const save = useQuickSave((tx, ask, booked) => {
   if (ask) split.ask(tx)
   rememberStore(form.value.storeId)
   void attach(txId(tx), more.value.files)
   if (form.value.kind === 'payment') void linkToEvent(txId(tx), more.value.eventId, form.value.note)
-  series.saved(tx)
+  series.saved(tx, booked)
 })
 /** A save the core refused for the period or the distribution: said under «За что», not only in the alert. */
 const refused = usePeriodRefusal(() => save.error.value ?? edit.error.value, () => form.value.period)
 
 const title = useQuickTitle({ editing: () => Boolean(edit.base.value), inChain: () => Boolean(series.linkTo.value), inRow: () => series.series.value })
 
-// Each opening starts fresh; the wallets arriving later still fill an empty wallet field. The closing sheet
-// keeps its title, messages and edit actions while it slides away: those are cleared once it is gone.
+// Each opening starts fresh; a closing sheet keeps its title and messages until it is gone.
 useResetAfterClose(open, () => [save.reset(), series.reset(), check.reset(), edit.stop()])
 watch(
   open,
@@ -159,6 +157,7 @@ watch(walletIds, (ids) => {
 function start() {
   form.value = startForm(requestHere(), walletIds.value, toLocalInput(new Date().toISOString()))
   more.value = startMore(quickAddRequest.value)
+  cashback.reset()
   void edit.start(quickAddRequest.value)
 }
 
@@ -168,7 +167,7 @@ function write() {
   waitingForAsset.value = false
   const input = applyMore(quickFormToInput(form.value, asset.value as AssetRef, toAsset.value), more.value, asset.value as AssetRef, form.value, moreProps.value.context)
   if (edit.base.value) edit.save(input)
-  else save.mutate(quickSaveOf(form.value, input, split.payload(input)))
+  else save.mutate(withCashback(quickSaveOf(form.value, input, split.payload(input)), cashback.booking.value))
 }
 watch(assetsReady, (ready) => ready && waitingForAsset.value && write())
 
@@ -224,6 +223,8 @@ function submit(how: QuickSaveMode, event?: Event) {
           <template #split><QuickIncomeSplit :state="split" :store-id="form.storeId" :amount="form.amount" :currency="asset?.symbol ?? ''" /></template>
           <template #notice>
             <OverrunAlert v-if="overrun" :overrun="overrun" :left="left" :left-currency="asset?.symbol" />
+            <QuickCashbackChip v-if="cashback.rule.value" :line="cashback.line.value" :store-id="form.storeId"
+              :no-rate="cashback.proposal.value?.no_rate" @change="cashback.edit" />
           </template>
           <template #more>
             <QuickMoreSheet v-model="more" v-bind="moreProps" :note-filled="form.note !== ''">

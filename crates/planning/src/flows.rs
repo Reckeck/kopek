@@ -113,6 +113,12 @@ pub(crate) fn flow_value(
     (total, missing)
 }
 
+/// What the income `tx` is worth in `currency` at its own moment; `None` when a side has no rate.
+pub fn flow_value_in(book: &RateBook, tx: &Transaction, currency: &str) -> Option<Amount> {
+    let (value, missing) = flow_value(book, tx, FlowClass::Income, currency);
+    missing.is_empty().then_some(value)
+}
+
 /// The flow of one operation of mine, counted in the month of its money date;
 /// a payment made for a shared event counts for my part of it only.
 fn payment_flow(
@@ -127,6 +133,7 @@ fn payment_flow(
     }
     let secs = secs_or_now(&tx.meta().timestamp);
     let (mut value, missing) = flow_value(books.rate_book(), tx, class, currency);
+    value = crate::flows_cashback::net_of_cashback(books, tx, class, currency, value);
     if let Some(ratio) = books.shared_ratios().get(&tx.meta().id) {
         value = value * *ratio;
     }

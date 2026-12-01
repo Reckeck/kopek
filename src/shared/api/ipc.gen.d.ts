@@ -29,6 +29,11 @@ type AddLinkedTransactionsInput = { transactions: Array<TransactionInput>,
  */
 flow_id: string | null, };
 
+/**
+ * A purchase with the cashback line of the same Quick add save: both are written, or none.
+ */
+type AddPurchaseWithCashbackInput = { transaction: TransactionInput, cashback?: CashbackBooking, };
+
 type AddSharedPurchaseInput = { event_id: string, purchase: SharedPurchaseDraft, };
 
 /**
@@ -788,6 +793,8 @@ type BlockCondition = "client_eu" | "has_vat";
  */
 type BlockKind = "header" | "parties" | "lines" | "totals" | "reverse_charge" | "terms" | "signatures" | "footer";
 
+type BookCashbackInput = { purchase_id: string, booking: CashbackBooking, };
+
 /**
  * «Записать» on a skipped run of a repeat (Q123): book its planned day now.
  */
@@ -1277,9 +1284,111 @@ type CardTrigger = { "kind": "schedule" } | { "kind": "transaction", tx_kind: st
 type CashNote = { denomination: Amount, count: number, };
 
 /**
+ * What a booking wrote, for the undo: the income or the expected item, and whether the purchase was made with it.
+ */
+type CashbackBooked = { purchase_id: string, 
+/**
+ * The purchase was saved by the same action: an undo removes it too.
+ */
+purchase_created: boolean, transaction?: Transaction, expected?: ExpectedItem, };
+
+/**
+ * The cashback line of a purchase as the user confirmed it: arrived now, or expected in a window.
+ */
+type CashbackBooking = { amount: Amount, asset: AssetRef, 
+/**
+ * The account it arrives on.
+ */
+store_id: string, 
+/**
+ * «Уже пришёл»: book the income now; otherwise an expected item waits for it.
+ */
+arrived: boolean, 
+/**
+ * The window an expected accrual is due in (`YYYY-MM-DD`); none = the card rule's delay ± 5 days.
+ */
+earliest?: string, latest?: string, };
+
+/**
+ * Which cap cut a proposal.
+ */
+type CashbackCap = "per_operation" | "per_month";
+
+/**
+ * One arrived accrual of a purchase and what it is worth in the report currency at its own day.
+ */
+type CashbackIncome = { tx_id: string, amount: Amount, asset: AssetRef, 
+/**
+ * `None` without a rate.
+ */
+value?: Amount, };
+
+/**
+ * What a rule proposes for one purchase (D7); computed, never stored. The user edits it per operation, 0 allowed.
+ */
+type CashbackProposal = { 
+/**
+ * The cashback in the purchase's own asset, after the caps.
+ */
+amount_in_paid_asset: Amount, 
+/**
+ * The cashback in `asset` (converted when the rule pays in another asset).
+ */
+amount: Amount, asset: AssetRef, 
+/**
+ * The account it is paid to.
+ */
+store_id: string, 
+/**
+ * When the accrual is expected; `None` when the rule does not wait for it (`delay_days = 0`).
+ */
+expected_window?: CashbackWindow, capped_by?: CashbackCap, 
+/**
+ * The pay asset has no rate for that day: the amount is shown in the paid asset instead.
+ */
+no_rate: boolean, };
+
+/**
  * Cashback and bonuses over a period, in the base currency.
  */
 type CashbackReport = { base_currency: string, cashback_base: Amount, points_base: Amount, by_source: Array<CashbackSource>, programmes: Array<LoyaltyBalance>, };
+
+/**
+ * The minimal rule: tiered rates, rotating categories and merchant lists are out of scope.
+ */
+type CashbackRule = { 
+/**
+ * Percent of the paid amount, 0..=100.
+ */
+percent: Amount, 
+/**
+ * The most one purchase earns, in the card's paid asset (before conversion).
+ */
+per_operation_cap?: Amount, 
+/**
+ * The most a calendar month of purchases earns, in the card's paid asset.
+ */
+per_month_cap?: Amount, 
+/**
+ * A purchase under this earns nothing, in the paid asset.
+ */
+min_purchase?: Amount, 
+/**
+ * Category keys that earn nothing; a parent excludes its subcategories.
+ */
+excluded_categories?: Array<string>, 
+/**
+ * The asset the cashback is paid in; `None` = the purchase's own asset.
+ */
+pay_asset?: AssetRef, 
+/**
+ * The account it is paid to; `None` = the card of the purchase.
+ */
+pay_store_id?: string, 
+/**
+ * Days after the purchase the accrual is expected; 0 = it is not waited for.
+ */
+delay_days?: number, };
 
 /**
  * Cashback and points earned through one card or account.
@@ -1289,6 +1398,11 @@ type CashbackSource = {
  * The card that earned it; `None` when the operation does not say.
  */
 store_id: string | null, name: string, cashback_base: Amount, points_base: Amount, };
+
+/**
+ * The days an accrual is expected in, plain dates `YYYY-MM-DD`, both inclusive.
+ */
+type CashbackWindow = { earliest: string, latest: string, };
 
 type CashflowReport = { meta: ReportMeta, rows: Array<CashflowRow>, total: CashflowRow, };
 
@@ -4281,7 +4395,11 @@ p2p: boolean, };
  * A planned or in-transit item as the form writes it; the id, the creation time and the link to the operation it
  * became are the vault's. `state` is `planned` or `in_transit` (arrival is `settle_expected`).
  */
-type ExpectedInput = { kind: ExpectedKind, from?: AccountRef, to_store_id: string, asset: AssetRef, amount: Amount, earliest: string, latest: string, state?: ExpectedState, reserve?: boolean, note: string, };
+type ExpectedInput = { kind: ExpectedKind, from?: AccountRef, to_store_id: string, asset: AssetRef, amount: Amount, earliest: string, latest: string, state?: ExpectedState, reserve?: boolean, 
+/**
+ * The purchase this expected item is the cashback of (receipt-tax-cashback D8).
+ */
+purchase_tx_id?: string, note: string, };
 
 /**
  * One planned or in-transit item (ADR 06).
@@ -4307,7 +4425,12 @@ reserve: boolean,
 /**
  * The operation it became on arrival.
  */
-settled_tx_id?: string, source?: ExpectedSource, note: string, created_at: string, };
+settled_tx_id?: string, source?: ExpectedSource, 
+/**
+ * The purchase whose cashback this is while it is only expected (receipt-tax-cashback D8); the same link as
+ * `TxMeta.cashback_for`.
+ */
+purchase_tx_id?: string, note: string, created_at: string, };
 
 /**
  * What is expected.
@@ -4357,7 +4480,12 @@ reserve: boolean,
 /**
  * The operation it became on arrival.
  */
-settled_tx_id?: string, source?: ExpectedSource, note: string, created_at: string, };
+settled_tx_id?: string, source?: ExpectedSource, 
+/**
+ * The purchase whose cashback this is while it is only expected (receipt-tax-cashback D8); the same link as
+ * `TxMeta.cashback_for`.
+ */
+purchase_tx_id?: string, note: string, created_at: string, };
 
 /**
  * A group of expenses: how many and how much.
@@ -7161,6 +7289,19 @@ change: Amount | null, change_pct: Amount | null,
 real_change_pct: Amount | null, };
 
 /**
+ * A purchase to propose the cashback for: the account it is paid from, what it costs and what it is for.
+ */
+type ProposeCashbackInput = { store_id: string, asset: AssetRef, amount: Amount, categories: Array<string>, 
+/**
+ * RFC3339; none = now.
+ */
+timestamp?: string, 
+/**
+ * The purchase being edited: its own cashback does not use up the month's cap.
+ */
+editing_tx_id?: string, };
+
+/**
  * One real purchase of an item.
  */
 type Purchase = { id: string, 
@@ -7195,6 +7336,27 @@ tx_owned: boolean,
  */
 at: string, };
 
+/**
+ * The cashback of one purchase for its card and list row: both numbers, spent and net.
+ */
+type PurchaseCashbackView = { tx_id: string, 
+/**
+ * The currency of `spent`, `back` and `net` (the base currency).
+ */
+currency: string, 
+/**
+ * What the purchase is worth (the receipt amount when it is in `currency`).
+ */
+spent: Amount, 
+/**
+ * The arrived cashback in `currency`.
+ */
+back: Amount, 
+/**
+ * `spent − back`, never below zero: what budgets count.
+ */
+net: Amount, confirmed: Array<CashbackIncome>, expected: Array<ExpectedView>, };
+
 type PurchaseView = { item_id: string, purchase_id: string, 
 /**
  * In the event currency.
@@ -7213,6 +7375,8 @@ payment_missing: boolean,
  * (computed, never stored): the event total needs a typed rate.
  */
 needs_rate: boolean, };
+
+type PurchaseWithCashback = { purchase: Transaction, booked?: CashbackBooked, };
 
 /**
  * What the money in a wallet is for. Replaces the old «count in budget»
@@ -7923,6 +8087,11 @@ work: string,
 transaction_id?: string, };
 
 /**
+ * Set (`Some`) or remove (`None`) the cashback rule of an account.
+ */
+type SetCashbackRuleInput = { store_id: string, rule?: CashbackRule, };
+
+/**
  * Set the icon and its background colour of a category (`set_category_look`):
  * both are replaced as given, so no `icon` clears the icon and no `color`
  * the colour.
@@ -8166,7 +8335,11 @@ timestamp?: string, tx_id?: string,
 /**
  * The booked income's categories (an income or a refund needs one); none = «Прочие доходы».
  */
-categories: Array<string>, };
+categories: Array<string>, 
+/**
+ * The asset that really arrived when it is not the item's (a cashback paid in another asset); booking only.
+ */
+asset?: AssetRef, };
 
 /**
  * Money (or a set-off) between a participant and the organizer.
@@ -8697,7 +8870,11 @@ business?: boolean,
 /**
  * Where the account is kept, an ISO code (`AE`); `None` reads as the user's tax country (v35-q7: foreign accounts).
  */
-country?: string, };
+country?: string, 
+/**
+ * The cashback rule of a card or account (receipt-tax-cashback D6); `None` = the card earns nothing proposed.
+ */
+cashback?: CashbackRule, };
 
 type StoreBalanceChange = { id: string, name: string, before: Amount, after: Amount, currency: string, };
 
@@ -10000,7 +10177,11 @@ tax?: TxTax,
 /**
  * «По чеку»: the amount and currency of the receipt when it is not in the paid asset (payments only).
  */
-receipt?: ReceiptAmount, };
+receipt?: ReceiptAmount, 
+/**
+ * The purchase this income is the cashback of (an income only); an id that no longer exists reads as unlinked.
+ */
+cashback_for?: string, };
 
 /**
  * The moment of one operation (RFC3339 UTC): the new one on the way in, the old one back.
@@ -10210,7 +10391,12 @@ tax?: TxTax,
  * «По чеку»: the amount the receipt names when it is in another currency than the paid asset (payments
  * only). An annotation read by reports; the legs keep the paid amount.
  */
-receipt?: ReceiptAmount, };
+receipt?: ReceiptAmount, 
+/**
+ * The purchase this income is the cashback of (receipt-tax-cashback D8): the single source of truth of the link.
+ * A purchase carries no field; its cashback is looked up. An id that no longer exists reads as unlinked.
+ */
+cashback_for?: string, };
 
 /**
  * How a transaction came to exist.

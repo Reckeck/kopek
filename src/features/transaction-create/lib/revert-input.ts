@@ -22,6 +22,8 @@ function commonOf(tx: Transaction, price: PriceStamp | null, propertyId: string 
     ...(meta.spread ? { spread: meta.spread } : {}),
     // «По чеку» is replaced by an update, so a write-back carries it or it would be cleared.
     ...(meta.receipt ? { receipt: meta.receipt } : {}),
+    // The cashback link of an income travels back the same way.
+    ...(meta.cashback_for ? { cashback_for: meta.cashback_for } : {}),
     // An empty tax side clears one the edit added (the core keeps the stored side when none is sent, ADR 07).
     tax: meta.tax ?? {},
   }

@@ -841,6 +841,10 @@ pub struct Store {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub country: Option<String>,
+    /// The cashback rule of a card or account (receipt-tax-cashback D6); `None` = the card earns nothing proposed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub cashback: Option<crate::cashback::CashbackRule>,
 }
 
 impl Store {
