@@ -3231,6 +3231,7 @@ dependencies = [
  "kopek-base",
  "kopek-crypto",
  "kopek-model",
+ "rand 0.10.4",
  "rmp-serde",
  "rust_decimal",
  "rustix",
