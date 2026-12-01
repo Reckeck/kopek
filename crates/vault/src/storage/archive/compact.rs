@@ -69,6 +69,7 @@ impl Archive<File> {
             .ok_or_else(|| Error::InvalidInput("archive has no path".into()))?;
         let tmp = tagged_tmp_path(&path, COMPACT_TAG);
         let generation = self.next_generation()?;
+        self.burn_numbers(base.next_seq, generation)?;
         let (compacted, file) = self
             .write_verified_copy(&tmp, generation, &base, sealed, wrap)
             .and_then(|done| {
@@ -124,7 +125,7 @@ impl Archive<File> {
             return Err(broken());
         }
         for (id, info) in &expected.entries {
-            self.entry_payload(&copy, id, info, len)?;
+            self.for_each_part(&copy, id, info, len, |_| Ok(()))?;
         }
         Ok(())
     }

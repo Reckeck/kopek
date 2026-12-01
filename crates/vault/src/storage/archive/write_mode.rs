@@ -18,30 +18,36 @@ pub enum WriteMode {
     Rewrite,
 }
 
-/// Appends one byte, forces it out and truncates it back. A refusal that
-/// means "this file does not do that" (`ENOSYS` and `EOPNOTSUPP` read as
-/// `Unsupported`, `EPERM` as `PermissionDenied`) picks `Rewrite`; any other
-/// failure is a real I/O error. A crash in the middle leaves one stray byte
-/// after the committed end, which the next write open cuts like any torn tail.
+/// Appends one byte, forces it out and truncates it back. A refusal of the
+/// append that means "this file does not do that" (`ENOSYS` and `EOPNOTSUPP`
+/// read as `Unsupported`, `EPERM` and `EACCES` as `PermissionDenied`) picks
+/// `Rewrite`; any other failure of it (a full disk, `ENOSPC`/`EDQUOT`, refuses
+/// a write open) is a real I/O error. A file that grows but cannot be cut back
+/// also picks `Rewrite`: the stray byte is gone with the first rewrite commit.
+/// A crash in the middle leaves one stray byte after the committed end, which
+/// the next write open cuts like any torn tail.
 pub(super) fn probe_write_mode<I: ArchiveIo>(io: &mut I) -> Result<WriteMode> {
-    match try_append_and_truncate(io) {
+    let len = io.file_len()?;
+    match append_one_byte(io, len) {
+        Ok(()) => {}
+        Err(err) if refuses_in_place(&err) => return Ok(WriteMode::Rewrite),
+        Err(err) => return Err(Error::Io(err.to_string())),
+    }
+    match io.set_len(len).and_then(|()| io.sync()) {
         Ok(()) => Ok(WriteMode::Append),
-        Err(err)
-            if matches!(
-                err.kind(),
-                ErrorKind::Unsupported | ErrorKind::PermissionDenied
-            ) =>
-        {
-            Ok(WriteMode::Rewrite)
-        }
-        Err(err) => Err(Error::Io(err.to_string())),
+        Err(_) => Ok(WriteMode::Rewrite),
     }
 }
 
-fn try_append_and_truncate<I: ArchiveIo>(io: &mut I) -> std::io::Result<()> {
-    let len = io.file_len()?;
+/// The error says the file does not do in-place changes at all.
+pub(super) fn refuses_in_place(err: &std::io::Error) -> bool {
+    matches!(
+        err.kind(),
+        ErrorKind::Unsupported | ErrorKind::PermissionDenied
+    )
+}
+
+fn append_one_byte<I: ArchiveIo>(io: &mut I, len: u64) -> std::io::Result<()> {
     io.write_at(&[0], len)?;
-    io.sync()?;
-    io.set_len(len)?;
     io.sync()
 }

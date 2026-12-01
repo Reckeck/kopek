@@ -7,7 +7,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use super::io::ArchiveIo;
-use super::write_mode::probe_write_mode;
+use super::write_mode::{WriteMode, probe_write_mode, refuses_in_place};
 use super::{Archive, Creds, OpenMode};
 use crate::vault_io::local::sync_parent_dir;
 use kopek_base::{Error, Result};
@@ -28,26 +28,34 @@ impl<I: ArchiveIo> Archive<I> {
     ) -> Result<Self> {
         let mut archive = Self::open_io(io, creds)?;
         archive.mode = OpenMode::Write;
-        archive.drop_tail(save_tail)?;
-        archive.write_mode = probe_write_mode(&mut archive.io)?;
+        archive.write_mode = if archive.drop_tail(save_tail)? {
+            WriteMode::Rewrite
+        } else {
+            probe_write_mode(&mut archive.io)?
+        };
         Ok(archive)
     }
 
-    fn drop_tail(&mut self, save_tail: impl FnOnce(&I, u64, u64) -> Result<()>) -> Result<()> {
+    /// Saves and cuts the bytes after the committed end. `true` when the file
+    /// refused the cut as one that cannot be changed in place (no probe needed).
+    fn drop_tail(&mut self, save_tail: impl FnOnce(&I, u64, u64) -> Result<()>) -> Result<bool> {
         let file_len = self.io.file_len()?;
         if file_len <= self.committed_len {
-            return Ok(());
+            return Ok(false);
         }
         let worth_keeping = file_len - self.committed_len >= MIN_KEPT_TAIL
             && !is_blank(&self.io, self.committed_len, file_len)?;
         if worth_keeping && save_tail(&self.io, self.committed_len, file_len).is_err() {
-            return Ok(());
+            return Ok(false);
         }
         // A failed cut leaves the garbage; the next commit appends after it.
-        if self.io.set_len(self.committed_len).is_ok() {
-            let _ = self.io.sync();
+        match self.io.set_len(self.committed_len) {
+            Ok(()) => {
+                let _ = self.io.sync();
+                Ok(false)
+            }
+            Err(err) => Ok(refuses_in_place(&err)),
         }
-        Ok(())
     }
 }
 

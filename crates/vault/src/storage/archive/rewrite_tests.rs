@@ -297,3 +297,54 @@ fn a_rewrite_commit_that_carries_parts_survives_a_kill_at_every_step() {
         std::fs::write(&path, &original).unwrap();
     }
 }
+
+#[test]
+fn a_failed_rewrite_burns_its_generation_and_seq_so_the_retry_goes_strictly_higher() {
+    for compaction in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("v.wallet");
+        let mut archive = history(&path, true, WriteMode::Rewrite, false);
+        let (generation, next_seq) = (archive.generation(), archive.index.next_seq);
+        let fault = Fault {
+            at: 0,
+            kind: FaultKind::Fail,
+        };
+        let failed = if compaction {
+            archive.compact_with(|file| FaultIo::new(file, Some(fault)))
+        } else {
+            archive.put("doc/new", b"fresh", Codec::Raw).unwrap();
+            archive
+                .commit_rewriting_with(|file| FaultIo::new(file, Some(fault)))
+                .map(|_| ())
+        };
+        assert!(failed.is_err());
+        if compaction {
+            archive.compact().unwrap();
+        } else {
+            archive.commit().unwrap();
+        }
+        assert!(archive.generation() > generation + 1, "{compaction}");
+        if !compaction {
+            assert!(archive.index.entries["doc/new"].seq > next_seq);
+        }
+    }
+}
+
+#[test]
+fn a_file_that_grows_but_cannot_be_cut_opens_as_rewrite() {
+    for kind in [ErrorKind::Unsupported, ErrorKind::PermissionDenied] {
+        let mut io = FaultIo::new(MemIo(vec![9; 10]), None).refusing_cut(kind);
+        assert_eq!(probe_write_mode(&mut io).unwrap(), WriteMode::Rewrite);
+        assert_eq!(io.into_inner().0.len(), 11, "the stray byte stays");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("v.wallet");
+    drop(history(&path, false, WriteMode::Append, false));
+    let mut bytes = std::fs::read(&path).unwrap();
+    let committed = bytes.len();
+    bytes.extend([7u8; 40]);
+    let io = FaultIo::new(MemIo(bytes), None).refusing_cut(ErrorKind::PermissionDenied);
+    let archive = Archive::open_write_io(io, Creds::None, |_, _, _| Ok(())).unwrap();
+    assert_eq!(archive.write_mode(), WriteMode::Rewrite);
+    assert!(archive.io.into_inner().0.len() > committed);
+}

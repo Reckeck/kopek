@@ -126,6 +126,9 @@ impl EntryInfo {
         if !self.parts.is_empty() && part_count(self.raw_len) != Some(self.parts.len()) {
             return bad("parts do not match the length");
         }
+        if !self.parts.is_empty() && (self.offset, self.len, self.seq) != (0, 0, 0) {
+            return bad("an entry with parts has a frame of its own");
+        }
         if self.parts.is_empty() {
             if self.raw_len > MAX_FRAME_LEN as u64 {
                 return bad("entry too large");
@@ -235,8 +238,7 @@ mod tests {
     #[test]
     fn chunked_parts_round_trip() {
         let mut chunked = index();
-        let mut info = entry(1, 0);
-        info.offset = 0;
+        let mut info = entry(0, 0);
         info.len = 0;
         info.raw_len = 2 * super::super::parts::PART_LEN as u64;
         info.parts = vec![
@@ -268,6 +270,39 @@ mod tests {
         let mut bad = index();
         bad.entries.insert(id.into(), info);
         rmp_serde::to_vec_named(&bad).unwrap()
+    }
+
+    #[test]
+    fn an_entry_with_parts_must_carry_no_frame_of_its_own() {
+        let two_parts = || EntryInfo {
+            raw_len: 2 * PART_LEN as u64,
+            parts: vec![good_part(), good_part()],
+            ..entry(0, 0)
+        };
+        let clean = EntryInfo {
+            len: 0,
+            ..two_parts()
+        };
+        assert!(Index::decode(&with_entry("x", clean.clone())).is_ok());
+        for stray in [
+            EntryInfo {
+                offset: 128,
+                ..clean.clone()
+            },
+            EntryInfo {
+                len: 4096,
+                ..clean.clone()
+            },
+            EntryInfo { seq: 1, ..clean },
+        ] {
+            assert!(
+                matches!(
+                    Index::decode(&with_entry("x", stray.clone())),
+                    Err(Error::Deserialize(_))
+                ),
+                "{stray:?}"
+            );
+        }
     }
 
     #[test]

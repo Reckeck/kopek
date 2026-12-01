@@ -256,3 +256,28 @@ fn compaction_refuses_a_damaged_part_and_leaves_the_vault_alone() {
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 }
+
+#[test]
+fn walking_a_chunked_entry_hands_over_one_part_at_a_time_in_order() {
+    let (built, payload) = chunked(true);
+    let archive = reopen(&built, true);
+    let info = &archive.index.entries["blob/x"];
+    let mut seen = Vec::new();
+    let mut joined = Vec::new();
+    archive
+        .for_each_part(&archive.io, "blob/x", info, archive.committed_len, |part| {
+            seen.push(part.len());
+            joined.extend_from_slice(part);
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(seen, [PART_LEN, PART_LEN, 5]);
+    assert!(joined == payload);
+    let mut calls = 0;
+    let stopped = archive.for_each_part(&archive.io, "blob/x", info, archive.committed_len, |_| {
+        calls += 1;
+        Err(Error::Secret)
+    });
+    assert!(stopped.is_err());
+    assert_eq!(calls, 1);
+}
