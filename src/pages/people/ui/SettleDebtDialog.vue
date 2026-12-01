@@ -7,6 +7,7 @@ import { StoreNodeSelect } from '@/entities/store'
 import { QuickNote, quickWalletNodes } from '@/features/transaction-create'
 import { useStoreTree } from '@/shared/api/queries'
 import { fiatRef } from '@/shared/lib/asset-ref'
+import { decimalCmp } from '@/shared/lib/decimal'
 import { decimalMark } from '@/shared/lib/decimal-mark'
 import { positiveAmount, required, useFormValidation } from '@/shared/lib/form'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -32,9 +33,10 @@ const phone = useIsPhone()
 
 const name = computed(() => props.debt.contact.value?.name ?? '')
 /** What is owed, signed (they owe me > 0), in the debt's own asset when it is in one, else in the base currency. */
-const owed = computed(() => props.debt.single.value?.amount ?? props.debt.net.value)
+const owed = computed(() => props.debt.single.value?.amount ?? props.debt.netText.value)
+const owedSign = computed(() => Number(owed.value))
 const asset = computed(() => props.debt.single.value?.asset ?? fiatRef(props.debt.currency.value))
-const full = computed(() => String(Math.abs(owed.value)))
+const full = computed(() => owed.value.replace(/^-/, ''))
 
 const amount = ref('')
 const storeId = ref('')
@@ -53,7 +55,7 @@ watch(open, (now) => {
 watch([open, wallets], () => {
   if (open.value && !storeId.value) storeId.value = walletFor(wallets.value, asset.value.symbol)
 })
-const whole = computed(() => Number(amount.value) === Number(full.value))
+const whole = computed(() => decimalCmp(amount.value, full.value) === 0)
 
 const form = useFormValidation(() => ({ amount: positiveAmount(amount.value), store: required(storeId.value, 'pickStore') }), { resetOn: open })
 const pad = ref<InstanceType<typeof MoneyInput>>()
@@ -63,7 +65,7 @@ function submit(event: Event) {
   form.submit(() => {
     record.mutate({
       draft: {
-        effect: returnEffect(owed.value),
+        effect: returnEffect(owedSign.value),
         storeId: storeId.value,
         contactId: props.debt.id.value,
         asset: asset.value,
@@ -113,7 +115,7 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
           variant="plate"
           :nodes="wallets"
           :invalid="Boolean(form.error('store'))"
-          :prefix="t(owed < 0 ? 'peopleScreen.settleSheet.fromStore' : 'peopleScreen.settleSheet.toStore')"
+          :prefix="t(owedSign < 0 ? 'peopleScreen.settleSheet.fromStore' : 'peopleScreen.settleSheet.toStore')"
           :placeholder="t('eventScreen.purchase.pickWallet')"
         />
       </FormField>

@@ -1,6 +1,7 @@
 import { type Ref, computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { decimalMul } from '@/shared/lib/decimal'
 import { positiveAmount, required, useFormValidation } from '@/shared/lib/form'
 
 import { ME } from '../lib/event-rows'
@@ -36,7 +37,7 @@ export function usePurchaseForm(open: Ref<boolean>, data: SharedEventData, itemI
     title.value = current?.title ?? ''
     amount.value = bought
       ? bought.price_mode === 'per_unit'
-        ? String(Number(bought.amount) * Number(bought.qty))
+        ? (decimalMul(bought.amount, bought.qty) ?? bought.amount)
         : bought.amount
       : ''
     buyer.value = bought?.buyer || ME

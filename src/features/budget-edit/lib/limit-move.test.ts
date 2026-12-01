@@ -32,7 +32,7 @@ describe('pickDonor', () => {
       { status: status(budget('food', '29000'), '7700'), name: 'Продукты' },
       { status: status(budget('fun', '2000'), '1000'), name: 'Развлечения' },
     ]
-    expect(pickDonor(candidates, cafe, 1800)?.name).toBe('Продукты')
+    expect(pickDonor(candidates, cafe, '1800')?.name).toBe('Продукты')
   })
 
   it('skips other currencies, weekly limits and the total, and says none when nothing covers it', () => {
@@ -42,15 +42,30 @@ describe('pickDonor', () => {
       { status: status(budget('total', '90000', { target: 'total' }), '50000'), name: 'Total' },
       { status: status(budget('taxi', '1000'), '500'), name: 'Транспорт' },
     ]
-    expect(pickDonor(candidates, cafe, 1800)).toBeNull()
+    expect(pickDonor(candidates, cafe, '1800')).toBeNull()
+  })
+
+  it('skips a limit that would drop to zero, which the core refuses', () => {
+    const candidates = [{ status: status(budget('taxi', '1800'), '1800'), name: 'Транспорт' }]
+    expect(pickDonor(candidates, cafe, '1800')).toBeNull()
+    expect(
+      pickDonor([{ status: status(budget('taxi', '1800.01'), '1800.01'), name: 'Транспорт' }], cafe, '1800')?.name,
+    ).toBe('Транспорт')
   })
 })
 
 describe('movedLimits', () => {
   it('takes the amount from one limit and gives it to the other', () => {
-    expect(movedLimits({ from: budget('taxi', '4900'), to: budget('cafe', '8000'), amount: 1800 })).toEqual({
+    expect(movedLimits({ from: budget('taxi', '4900'), to: budget('cafe', '8000'), amount: '1800' })).toEqual({
       from: '3100',
       to: '9800',
+    })
+  })
+
+  it('adds and subtracts exactly, with no float tail', () => {
+    expect(movedLimits({ from: budget('taxi', '5000.10'), to: budget('cafe', '0.30'), amount: '1800.37' })).toEqual({
+      from: '3199.73',
+      to: '1800.67',
     })
   })
 })
