@@ -382,6 +382,21 @@ non-empty `reason` (why it is accepted and when it can be removed). An entry
 that suppresses nothing any more is reported by the audit as a warning: it has
 to be deleted.
 
+**Triage (owner, 2026-12-02).** New advisories arrive almost daily, mostly in
+transitive dependencies, so they are handled once a week in one batch, not one
+by one. Each finding gets one of three answers:
+
+- **Update** when the affected code is reachable by outside data: device sync
+  (Noise, SPAKE2), the network (prices, exchanges, chain RPC), vault crypto, the
+  parsing of imported files. Example: `snow` 0.10.0 → 0.10.3 for
+  RUSTSEC-2026-0626.
+- **Ignore with a reason** when it is unreachable: a backend or platform we do
+  not build, build-time only, nightly-only features.
+- **Unmaintained** without a vulnerability: the ignore list only. Most come
+  through Tauri (zbus, zvariant, glib, chrono) and leave with its updates.
+
+Only a critical finding in a network or crypto path is fixed the same day.
+
 ### release.yml
 
 A push to `development` is a pre-release `X.Y.Z-N` of the dev channel, a push to
