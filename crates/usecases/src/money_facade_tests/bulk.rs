@@ -311,8 +311,13 @@ fn dates_change_together_and_come_back() {
         assert_eq!(tx.meta().timestamp, day);
     }
     crate::usecases::money::bulk::set_transaction_dates(&mut vault, before.clone()).unwrap();
+    // The same moment comes back; its text may lose trailing zeros of the nanoseconds.
+    let instant = |text: &str| chrono::DateTime::parse_from_rfc3339(text).unwrap();
     let first = &vault.doc.transactions[tx_index(&vault.doc, &ids[0]).unwrap()];
-    assert_eq!(first.meta().timestamp, before[0].timestamp);
+    assert_eq!(
+        instant(&first.meta().timestamp),
+        instant(&before[0].timestamp)
+    );
 }
 
 #[test]
