@@ -97,6 +97,8 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-property-rent', key: 'propertyPage.rent', side: 'top' },
     // Q68: the settings sit on the page in place of «О счёте» and its sheet.
     { target: 'account-settings-general', key: 'wallet.inlineSettings', side: 'top' },
+    // An exchange wallet: the Bybit key, the last import and «Импортировать сейчас».
+    { target: 'account-exchange', key: 'wallet.exchange', side: 'top' },
     { target: 'account-settings-terms', key: 'wallet.terms', side: 'top' },
     // Q110: the payout day, shown while «Начислять проценты сами» is on.
     { target: 'account-interest-day', key: 'wallet.interestDay', side: 'top' },
