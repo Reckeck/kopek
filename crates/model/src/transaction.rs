@@ -213,6 +213,10 @@ pub struct TxMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub income_ref: Option<String>,
+    /// The tax side (redesign v3.5, ADR 07): business mark, income kind, deductible, document, payment tag.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tax: Option<crate::taxes::TxTax>,
 }
 
 impl TxMeta {
@@ -230,6 +234,7 @@ impl TxMeta {
             period: None,
             spread: None,
             income_ref: None,
+            tax: None,
         }
     }
 }
@@ -489,6 +494,9 @@ pub enum DistTarget {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub enum PartStatus {
     Done,
+    /// BQ8: the part is promised, not moved yet — no effect; an `expected` item (source `distribution`) waits for
+    /// «Перевёл / Позже / Не буду» and keeps the money out of spendable.
+    Planned,
 }
 
 /// The record a distribution part produced; a back-pointer for integrity checks (spec S6).

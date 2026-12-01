@@ -33,6 +33,47 @@ pub(super) fn capital_nodes(out: &mut Vec<NodeDef>) {
         keywords: vec!["подушка", "резерв", "emergency", "cushion", "reserve"],
     });
     out.push(NodeDef {
+        kind: "data.expected",
+        group: Data,
+        title: txt("Запланировано и в пути", "Planned and in transit"),
+        description: txt(
+            "Ожидаемые деньги: сколько открытых, сколько просрочено, сколько придёт и уйдёт со своих счетов.",
+            "Expected money: how many are open and overdue, how much comes to and leaves your accounts.",
+        ),
+        help: txt(
+            "Суммы — в базовой валюте по сегодняшнему курсу. Пришедшие и отменённые не считаются.",
+            "Sums are in the base currency at today's rate. Arrived and cancelled ones do not count.",
+        ),
+        inputs: vec![],
+        outputs: vec![
+            port("open", Ty::Number, txt("Открыто", "Open")),
+            port("overdue", Ty::Number, txt("Просрочено", "Overdue")),
+            port("incoming", Ty::Money, txt("Придёт", "Coming")),
+            port("outgoing", Ty::Money, txt("Уйдёт", "Leaving")),
+        ],
+        params: vec![],
+        advanced: false,
+        keywords: vec!["в пути", "ожидаю", "запланировано", "expected", "in transit", "planned"],
+    });
+    out.push(NodeDef {
+        kind: "data.reserved",
+        group: Data,
+        title: txt("Отложено на переводы", "Put aside for transfers"),
+        description: txt(
+            "Сколько отложено под запланированные переводы — эти деньги не входят в «Можно потратить».",
+            "How much is put aside for planned transfers — this money is not in «Can spend».",
+        ),
+        help: txt(
+            "Сумма открытых ожиданий с отметкой «Отложить сумму сейчас», в базовой валюте.",
+            "The open expected items marked «Put the sum aside now», in the base currency.",
+        ),
+        inputs: vec![],
+        outputs: vec![port("reserved", Ty::Money, txt("Отложено", "Put aside"))],
+        params: vec![],
+        advanced: false,
+        keywords: vec!["отложено", "резерв", "reserved", "put aside"],
+    });
+    out.push(NodeDef {
         kind: "data.key_rate",
         group: Data,
         title: txt("Ключевая ставка", "Key rate"),

@@ -285,6 +285,8 @@ skipped: Array<string>, };
 
 type ArchiveSharedEventInput = { id: string, archived: boolean, };
 
+type AssetAmount = { asset: AssetRef, amount: Amount, };
+
 /**
  * One currency a wallet holds: how much of it, and its worth in the base.
  */
@@ -719,6 +721,11 @@ type BackdateUtilityRow = {
  * `YYYY-MM`.
  */
 period: string, reading: Amount | null, zone_readings: Array<ZoneReadingInput>, amount: Amount | null, };
+
+/**
+ * The bank details of «Мои реквизиты».
+ */
+type BankDetails = { bank: string, bik: string, account: string, corr_account: string, };
 
 /**
  * The bank side of the requisites; each country uses some of the fields.
@@ -1294,7 +1301,12 @@ icon?: CategoryIcon,
  * The background colour of the icon, one of [`CATEGORY_COLORS`]; `None`
  * is the neutral default.
  */
-color?: string, };
+color?: string, 
+/**
+ * УСН 15 % «К вычету» by default for its operations (v35-q5, user-editable); `None` is not deductible. No
+ * category ships on: the spec names none (ADR 07).
+ */
+deductible?: boolean, };
 
 type CategoryGroup = "income" | "fixed" | "daily" | "savings" | "service";
 
@@ -1450,6 +1462,24 @@ type ClassShare = { class_id: string | null, amount: Amount, };
  * Input to clear a key for a specific store.
  */
 type ClearExchangeKeyInput = { store_id: string, };
+
+/**
+ * «Закрыть вклад» (T112, v34-q4/q6/q7): early or at term, to an own account, the window the bank returns the money
+ * in, and on an early closing what the bank pays at its reduced rate. Never books a transfer: the money goes «в пути».
+ */
+type CloseDepositInput = { store_id: string, to_store_id: string, early: boolean, 
+/**
+ * `YYYY-MM-DD`, the window the money is expected in.
+ */
+earliest: string, latest: string, 
+/**
+ * Early closing: the interest the bank still pays at its reduced rate; none = nothing.
+ */
+reduced_interest?: Amount, 
+/**
+ * v34-q7: take only this much out, the deposit stays open; only when the deposit allows it.
+ */
+partial?: Amount, note: string, };
 
 /**
  * Changes to one collection (`transactions`, `stores`, …).
@@ -3163,7 +3193,17 @@ next_income: string | null,
 /**
  * A hand-set `Total / Day` limit in the budget currency, if any.
  */
-manual_limit: Amount | null, };
+manual_limit: Amount | null, 
+/**
+ * Planned and in-transit money held out of today's allowance (`reserve` items, v34-q3, ADR 06), in the budget
+ * currency; already taken off `available`.
+ */
+reserved: Amount, 
+/**
+ * BQ6 «ждём счёт»: regular payments «for» this period (their category's period rule) paid only after the
+ * allowance's window, held out of `available` until they are paid; in the budget currency.
+ */
+waiting_bills: Amount, };
 
 /**
  * How the daily budget is computed (plan D18).
@@ -3360,6 +3400,40 @@ type DeleteWorkflowVarInput = { scope: VarScope, name: string, };
 type DeletedTransaction = { transaction: Transaction, property_id: string | null, };
 
 /**
+ * What closing a deposit gives (T112, board «Close deposit»): the sum that comes back, the interest lost by closing
+ * early, the maturity day of a term deposit, and whether it is already closing.
+ */
+type DepositClosePreview = { store_id: string, asset: AssetRef, 
+/**
+ * The deposit's balance: what comes back on an early closing.
+ */
+amount: Amount, 
+/**
+ * Interest earned since the last payout (or the opening) that an early closing does not pay.
+ */
+lost_interest: Amount, 
+/**
+ * Interest still due up to maturity, paid on a closing «в срок».
+ */
+at_term_interest: Amount, 
+/**
+ * `YYYY-MM-DD` the term ends; none for a deposit without a term.
+ */
+maturity: string | null, 
+/**
+ * An open `deposit_close` item of this deposit already exists.
+ */
+closing: boolean, 
+/**
+ * The open closing's item, for «Вернуть на вклад» (v34-q6).
+ */
+closing_id: string | null, 
+/**
+ * v34-q7: the deposit lets part of the money out (its setting).
+ */
+partial_withdrawal: boolean, };
+
+/**
  * A deposit whose rate a source follows: a change is announced, not applied.
  */
 type DepositRateSource = { store_id: string, source_id: string, };
@@ -3402,6 +3476,16 @@ matures_at: string | null, at_maturity: Amount | null, pds: PdsReport | null,
 last_interest: LastInterest | null, };
 
 /**
+ * v34-q6 «Вернуть на вклад»: the money of an open closing stays on the deposit; the interest it earned while waiting
+ * (from the closing day to yesterday, at the deposit's rate) is only offered.
+ */
+type DepositReturnPreview = { expected_id: string, store_id: string, asset: AssetRef, 
+/**
+ * `YYYY-MM-DD` the closing was asked.
+ */
+since: string, waiting_interest: Amount, };
+
+/**
  * Terms of a savings account or a term deposit.
  */
 type DepositTerms = { 
@@ -3431,7 +3515,11 @@ interest_day?: InterestDay,
  * Q110: the last interest booked by the app, kept by the core: terms
  * saved from a form leave it as it was.
  */
-interest_check?: InterestCheck, pds: PdsTerms | null, };
+interest_check?: InterestCheck, pds: PdsTerms | null, 
+/**
+ * v34-q7: the bank lets part of the money out without closing the deposit.
+ */
+partial_withdrawal?: boolean, };
 
 type DetailKind = "iban" | "account" | "crypto_address" | "card" | "phone" | "url" | "other";
 
@@ -3475,6 +3563,23 @@ type DistributeIncomeInput = { income: IncomeSource, rows: Array<DistributionRow
  * An income distributed with the records it made (spec I9).
  */
 type DistributedIncome = { income: Transaction, transfers: Array<Transaction>, envelope_moves: Array<EnvelopeMoveRef>, };
+
+/**
+ * What a [`TodayTodoKind::Distribution`] row needs to be answered in place.
+ */
+type DistributionAsk = { 
+/**
+ * The waiting run, the `run_id` of `confirm_distribution`.
+ */
+run_id: string, 
+/**
+ * Its question, the `id` of `answer_workflow_wait` for «Нет».
+ */
+wait_id: string, 
+/**
+ * The income's currency, of `amount`.
+ */
+currency: string, };
 
 /**
  * A row cut by the floor on the card (spec D10).
@@ -3934,6 +4039,98 @@ platform: string,
  * A P2P trader (a person on a platform) rather than an exchange office.
  */
 p2p: boolean, };
+
+/**
+ * A planned or in-transit item as the form writes it; the id, the creation time and the link to the operation it
+ * became are the vault's. `state` is `planned` or `in_transit` (arrival is `settle_expected`).
+ */
+type ExpectedInput = { kind: ExpectedKind, from?: AccountRef, to_store_id: string, asset: AssetRef, amount: Amount, earliest: string, latest: string, state?: ExpectedState, reserve?: boolean, note: string, };
+
+/**
+ * One planned or in-transit item (ADR 06).
+ */
+type ExpectedItem = { id: string, kind: ExpectedKind, 
+/**
+ * Where the money comes from: an own store (own money, it stays in capital while in transit, v34-q2), a contact,
+ * or `None` (outside money, counted nowhere until it arrives).
+ */
+from: AccountRef | null, 
+/**
+ * The own store the money arrives on.
+ */
+to_store_id: string, asset: AssetRef, amount: Amount, 
+/**
+ * The window it is due in, plain dates `YYYY-MM-DD`, both inclusive.
+ */
+earliest: string, latest: string, state: ExpectedState, 
+/**
+ * Keep the amount out of «Можно потратить» while it is open.
+ */
+reserve: boolean, 
+/**
+ * The operation it became on arrival.
+ */
+settled_tx_id?: string, source?: ExpectedSource, note: string, created_at: string, };
+
+/**
+ * What is expected.
+ */
+type ExpectedKind = "transfer" | "income" | "refund" | "deposit_close";
+
+/**
+ * The record that made the item, when a rule did (v34-q3: a rule-made transfer reserves by default).
+ */
+type ExpectedSource = { "automation": { id: string, } } | { "distribution": { income_id: string, part: number, } } | { "deposit": { store_id: string, } };
+
+/**
+ * Where the item is in its life: Запланировано → В пути → Пришло (+ Отменено). «Просрочено» is derived
+ * ([`ExpectedItem::overdue`]), never stored.
+ */
+type ExpectedState = "planned" | "in_transit" | "arrived" | "cancelled";
+
+/**
+ * An item as the list shows it: the record and what is derived from it today.
+ */
+type ExpectedView = { 
+/**
+ * Still open after its last day: «Просрочено».
+ */
+overdue: boolean, 
+/**
+ * It comes from an own store: it stays in capital while in transit (v34-q2).
+ */
+own_money: boolean, id: string, kind: ExpectedKind, 
+/**
+ * Where the money comes from: an own store (own money, it stays in capital while in transit, v34-q2), a contact,
+ * or `None` (outside money, counted nowhere until it arrives).
+ */
+from: AccountRef | null, 
+/**
+ * The own store the money arrives on.
+ */
+to_store_id: string, asset: AssetRef, amount: Amount, 
+/**
+ * The window it is due in, plain dates `YYYY-MM-DD`, both inclusive.
+ */
+earliest: string, latest: string, state: ExpectedState, 
+/**
+ * Keep the amount out of «Можно потратить» while it is open.
+ */
+reserve: boolean, 
+/**
+ * The operation it became on arrival.
+ */
+settled_tx_id?: string, source?: ExpectedSource, note: string, created_at: string, };
+
+/**
+ * A group of expenses: how many and how much.
+ */
+type ExpenseGroup = { count: number, amount: Amount, };
+
+/**
+ * How a business expense stands for the tax.
+ */
+type ExpenseStanding = "accepted" | "no_document" | "not_listed";
 
 /**
  * Input to save a copy of a vault file elsewhere.
@@ -4545,9 +4742,44 @@ type ImportWorkflowInput = { json: string, stores: { [key in string]: string }, 
 type ImportedTransactions = { total: number, items: Array<Transaction>, };
 
 /**
+ * The open planned and in-transit money (T106, v34-q2): own money on the way (it stays in capital: the source still
+ * holds it until the arrival is booked), what each account waits for, and what is reserved out of spendable.
+ */
+type InTransitSummary = { 
+/**
+ * Own money in transit, by asset.
+ */
+own: Array<AssetAmount>, 
+/**
+ * Outside money expected (an income, a refund), by asset: counted nowhere until it arrives.
+ */
+outside: Array<AssetAmount>, by_store: Array<StoreInTransit>, 
+/**
+ * Open items marked `reserve`, by asset.
+ */
+reserved: Array<AssetAmount>, overdue: number, 
+/**
+ * The base currency of the `*_base` sums.
+ */
+currency: string, 
+/**
+ * `own` and `outside` in the base currency at today's rate.
+ */
+own_base: Amount, outside_base: Amount, 
+/**
+ * `reserved` in the base currency.
+ */
+reserved_base: Amount, };
+
+/**
  * Monthly income bracket of the ПДС co-financing ratio.
  */
 type IncomeBracket = "low" | "mid" | "high";
+
+/**
+ * What an income is (ADR 07, decision 5): only activity income is the tax base.
+ */
+type IncomeKind = "activity" | "own_transfer" | "refund" | "loan";
 
 /**
  * One stored part with the record it produced (spec I10).
@@ -5174,6 +5406,15 @@ currency: string, updated_at: string, };
 type MarketKind = "spot" | "futures" | "earn" | "funding" | "unified";
 
 /**
+ * An operation that may be an expected item arriving: its target store, asset, sum and money date.
+ */
+type MatchExpectedInput = { store_id: string, asset_symbol: string, amount: Amount, 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, };
+
+/**
  * Which kind of record carries the «keep» mark.
  */
 type MergeTarget = "transaction" | "reminder";
@@ -5699,7 +5940,7 @@ type NodeGroup = "trigger" | "data" | "logic" | "variable" | "action" | "list" |
 /**
  * A kind of notice. Each one can be turned off and told ahead of time.
  */
-type NoticeCategory = "reminder" | "price_alert" | "automation" | "bybit_import" | "loan" | "rent" | "utilities" | "debt" | "deposit" | "loyalty" | "goal" | "budget" | "shortfall" | "tax" | "rates" | "health" | "vehicle" | "security";
+type NoticeCategory = "reminder" | "price_alert" | "automation" | "bybit_import" | "loan" | "rent" | "utilities" | "debt" | "deposit" | "loyalty" | "goal" | "budget" | "shortfall" | "tax" | "rates" | "health" | "vehicle" | "security" | "expected";
 
 /**
  * One category's switches.
@@ -5752,6 +5993,22 @@ default_time: string,
  * One entry per category; a missing one has its defaults.
  */
 categories: Array<NoticeCategoryCfg>, };
+
+type NpdBoard = { year: number, individual_rate: Amount, company_rate: Amount, 
+/**
+ * The months with income, newest first.
+ */
+months: Array<NpdMonth>, 
+/**
+ * «Лимит дохода»: the year's income against the limit.
+ */
+year_income: Amount, limit: Amount, };
+
+type NpdMonth = { 
+/**
+ * 1…12.
+ */
+month: number, from_individuals: Amount, individuals_tax: Amount, from_companies: Amount, companies_tax: Amount, income: Amount, tax: Amount, due_date: string, paid: Amount, };
 
 /**
  * How to read a number written for people: «6,35 %», «1 234,5».
@@ -5875,7 +6132,7 @@ type ParamKind = { "kind": "number" } | { "kind": "text" } | { "kind": "long_tex
 /**
  * State of a distribution part; `planned` is an additive variant of v3.4 (spec S15).
  */
-type PartStatus = "done";
+type PartStatus = "done" | "planned";
 
 /**
  * A person in the event: a contact of the directory, or a guest (no
@@ -6182,6 +6439,15 @@ saldo: Amount,
 due_at: string | null, };
 
 /**
+ * «Личные налоги · Что вести».
+ */
+type PersonalTaxes = { deposits: boolean, crypto: boolean, deductions: boolean, foreign_accounts: boolean, 
+/**
+ * The НДФЛ rate of crypto gains, whole percent; no board states one, so there is no default (ADR 07).
+ */
+crypto_rate?: Amount, };
+
+/**
  * A vault file chosen in the system dialog.
  */
 type PickedVault = { 
@@ -6219,6 +6485,15 @@ pct: Amount | null,
  * The entity is gone (deleted, or pinned on another vault).
  */
 missing: boolean, };
+
+/**
+ * BQ8 «Переведу позже»: a distribution part (a transfer to an account) becomes planned for `date`.
+ */
+type PlanDistributionPartInput = { income_id: string, part: number, 
+/**
+ * `YYYY-MM-DD` the transfer is meant for.
+ */
+date: string, };
 
 /**
  * One payment of the plan «who pays whom».
@@ -6844,6 +7119,13 @@ type RenameAttachmentInput = { id: string, title: string, };
 type RepeatUnit = "day" | "week" | "month" | "year";
 
 /**
+ * How the budget and the reports read an operation by default (spec redesign-b B12, BQ4): by the period it is
+ * «for», or by the day the money moved. The commands that take `basis` fall back to it when the argument is omitted
+ * on the frontend's side; the vault keeps the user's choice across restarts and devices.
+ */
+type ReportBasis = "period" | "money_date";
+
+/**
  * What every report is asked for.
  */
 type ReportFilter = { 
@@ -6933,6 +7215,15 @@ type RequisiteSet = "ru" | "kz" | "by" | "ge" | "rs" | "eu" | "other";
 type RequisiteViolation = { field: RequisiteField, problem: RequisiteProblem, };
 
 /**
+ * «Мои реквизиты»: what documents and exports print about the user.
+ */
+type Requisites = { name: string, inn: string, ogrnip: string, address: string, bank: BankDetails, 
+/**
+ * An attachment id of the logo.
+ */
+logo_attachment?: string, };
+
+/**
  * The requisites in effect on one day.
  */
 type RequisitesSnapshot = { name: string, requisites: CompanyRequisites, 
@@ -6996,6 +7287,11 @@ type RestoreVaultBackupInput = {
 name: string, };
 
 type RestoreWorkflowVersionInput = { id: string, saved_at: string, };
+
+/**
+ * v34-q6: cancel an open closing of a deposit; `interest` books that sum as the deposit's interest, none books nothing.
+ */
+type ReturnToDepositInput = { expected_id: string, interest?: Amount, };
 
 /**
  * Where depreciation stops.
@@ -7446,6 +7742,11 @@ crypto_raise_pending: boolean,
  */
 crypto_module_off: boolean, 
 /**
+ * The reading switch «По периоду / По дате денег» of the budget and the
+ * reports (spec redesign-b B12, BQ4); old vaults read by period.
+ */
+report_basis: ReportBasis, 
+/**
  * One-time fixups already run on this vault, by name (spec M6, Q14).
  */
 migrations_done?: Array<string>, };
@@ -7454,6 +7755,20 @@ migrations_done?: Array<string>, };
  * Which way the money of a settlement went, relative to the organizer.
  */
 type SettleDirection = "to_organizer" | "from_organizer";
+
+/**
+ * «Пришло» of an expected item: book the operation it becomes (the item's sum and today unless given), or link
+ * one already in the ledger (`tx_id`; its asset must match and its sum be within ±2 %, v34-q5).
+ */
+type SettleExpectedInput = { id: string, amount?: Amount, 
+/**
+ * RFC3339; none = now.
+ */
+timestamp?: string, tx_id?: string, 
+/**
+ * The booked income's categories (an income or a refund needs one); none = «Прочие доходы».
+ */
+categories: Array<string>, };
 
 /**
  * Money (or a set-off) between a participant and the organizer.
@@ -7472,6 +7787,16 @@ store_id: string | null,
  * RFC3339 or `YYYY-MM-DD`; empty: now.
  */
 at: string | null, };
+
+/**
+ * What «Пришло» did: the item now `arrived`, the operation, and whether it was booked here (an undo deletes it) or
+ * linked (an undo only reopens the item).
+ */
+type SettledExpected = { item: ExpectedItem, transaction: Transaction, booked: boolean, 
+/**
+ * The state before arrival, for the undo.
+ */
+before: ExpectedState, };
 
 type Settlement = { id: string, kind: SettlementKind, 
 /**
@@ -7924,7 +8249,12 @@ group_only?: boolean,
  * chosen when it was made or in its settings. It is what an empty account
  * reads in until money lands on it; `None` on wallets made before it.
  */
-currency?: string, };
+currency?: string, 
+/**
+ * A business account (redesign v3.5, ADR 07, v35-q1): its money is out of «Можно потратить» until a transfer
+ * to a personal account («Вывод на личные») brings it in, and that transfer reads as income there.
+ */
+business?: boolean, };
 
 type StoreBalanceChange = { id: string, name: string, before: Amount, after: Amount, currency: string, };
 
@@ -8006,6 +8336,17 @@ share: number, };
  * One ancestor in the wallet page breadcrumbs.
  */
 type StoreCrumb = { id: string, name: string, color: string, };
+
+/**
+ * What one account waits for and sends in one asset (T106): the band «после поступления» is its balance plus
+ * `incoming` minus `outgoing`.
+ */
+type StoreInTransit = { store_id: string, asset: AssetRef, incoming: Amount, outgoing: Amount, 
+/**
+ * `outgoing` in the base currency at today's rate (the part of the account's class that moves to «В пути»);
+ * zero when the asset has no rate.
+ */
+outgoing_base: Amount, };
 
 /**
  * What kind of container a store represents. The sidebar groups wallets by
@@ -8466,12 +8807,148 @@ unstamped_conflicts: number, };
 
 type TableRow = "first" | "last" | "by_date";
 
+/**
+ * «Налоги» of a year: the regime's estimate, `example` while the year's values are the boards' examples.
+ */
+type TaxBoardView = { year: number, regime: TaxRegime, example: boolean, 
+/**
+ * `YYYY-MM-DD`: «оценка на».
+ */
+as_of: string, 
+/**
+ * The tax currency, lower-case (`rub`).
+ */
+currency: string, 
+/**
+ * Set for УСН «Доходы».
+ */
+usn_income?: UsnIncomeBoard, 
+/**
+ * Set for УСН «Доходы − расходы».
+ */
+usn_expense?: UsnExpenseBoard, 
+/**
+ * Set for НПД.
+ */
+npd?: NpdBoard, unsorted: UnsortedIncome, };
+
+/**
+ * A deadline as the boards write it: a day of a month, in the tax year or the one after it.
+ */
+type TaxDate = { month: number, day: number, 
+/**
+ * Due in the year after the tax year (the declaration, the 1 % contribution).
+ */
+next_year: boolean, };
+
 type TaxMode = "yearly" | "at_end";
+
+/**
+ * A tax payment's tag: what and for which year (and quarter or month, when it is an advance or an НПД month).
+ */
+type TaxPayment = { kind: TaxPaymentKind, year: number, 
+/**
+ * 1…4 for an advance, 1…12 for an НПД month.
+ */
+part?: number, };
+
+/**
+ * What a tax payment pays (v35-q6: it is an expense in «Налоги и взносы»).
+ */
+type TaxPaymentKind = "usn_advance" | "usn_year" | "contributions_fixed" | "contributions_extra" | "npd" | "ndfl";
+
+/**
+ * How the user is taxed («Как»). `ExportOnly` is ОСНО or an ООО: data for an accountant, no estimate.
+ */
+type TaxRegime = "none" | "npd" | "usn_income" | "usn_income_expense" | "export_only";
+
+/**
+ * «Откладывать на налог» (v35-q2, v35-q3): a percent of activity income plus a percent of the part above a yearly
+ * threshold, off until the user turns it on.
+ */
+type TaxReserve = { enabled: boolean, percent: Amount, extra_percent: Amount, extra_threshold: Amount, };
 
 /**
  * Tax on interest; `pct = 0` means no tax.
  */
 type TaxRule = { pct: Amount, mode: TaxMode, };
+
+/**
+ * The tax object of the vault (ADR 07).
+ */
+type TaxSettings = { enabled: boolean, regime: TaxRegime, 
+/**
+ * The values the user changed or confirmed, by tax year.
+ */
+years: { [key in number]: TaxYear }, reserve: TaxReserve, 
+/**
+ * Deadline reminders «за 7 дней и за 1 день».
+ */
+remind: boolean, personal: PersonalTaxes, requisites: Requisites, };
+
+/**
+ * The tax object and one year's values as the settings show them.
+ */
+type TaxSettingsView = { settings: TaxSettings, year: number, 
+/**
+ * The year's values: the user's, else the example ones.
+ */
+values: TaxYear, 
+/**
+ * The values are the boards' examples, not confirmed by the user: the UI shows «Проверьте актуальные ставки».
+ */
+example: boolean, };
+
+/**
+ * The rates, contributions and deadlines of one tax year («Ставки и сроки · 2026»). Percents are whole percents
+ * (`6` is 6 %).
+ */
+type TaxYear = { 
+/**
+ * УСН «Доходы» rate.
+ */
+usn_income_rate: Amount, 
+/**
+ * УСН «Доходы − расходы» rate and its minimum tax, a percent of income.
+ */
+usn_expense_rate: Amount, usn_minimum_rate: Amount, 
+/**
+ * НПД from individuals and from companies, and the yearly income limit.
+ */
+npd_individual_rate: Amount, npd_company_rate: Amount, npd_income_limit: Amount, 
+/**
+ * The day of the next month the НПД tax is due.
+ */
+npd_due_day: number, 
+/**
+ * «Фиксированные взносы» and their deadline.
+ */
+fixed_contributions: Amount, fixed_due: TaxDate, 
+/**
+ * «1 % сверх 300 000 ₽»: the percent, the threshold and the deadline.
+ */
+extra_rate: Amount, extra_threshold: Amount, extra_due: TaxDate, 
+/**
+ * «Авансы»: the day of the month after a quarter.
+ */
+advance_day: number, declaration_due: TaxDate, tax_due: TaxDate, 
+/**
+ * «Уменьшать налог на взносы»: the fixed contributions reduce the tax from the start of the year.
+ */
+reduce_by_contributions: boolean, 
+/**
+ * «1 % уменьшает налог этого года»; otherwise the year it is paid in.
+ */
+extra_reduces_same_year: boolean, 
+/**
+ * When the user last confirmed these values; `None` = the example values.
+ */
+checked_on?: string, };
+
+/**
+ * One year's values; `confirm` stamps them as checked today, so they stop being an example.
+ */
+type TaxYearInput = { year: number, values: TaxYear, confirm: boolean, };
 
 type TemplateField = { 
 /**
@@ -8578,12 +9055,16 @@ source_kind?: EntityKind,
 /**
  * Missing money, points or operations count, by kind.
  */
-amount: Amount | null, };
+amount: Amount | null, 
+/**
+ * A distribution question only: the run to answer and the income's currency.
+ */
+ask?: DistributionAsk, };
 
 /**
  * What the strip asks the user to do.
  */
-type TodayTodoKind = "shortfall" | "rejected_run" | "unconfirmed_run" | "queued_workflow" | "question" | "pending_import" | "points_expire" | "insurance_ends" | "utility_overdue" | "reminder" | "interest_check";
+type TodayTodoKind = "shortfall" | "rejected_run" | "unconfirmed_run" | "queued_workflow" | "question" | "pending_import" | "points_expire" | "insurance_ends" | "utility_overdue" | "reminder" | "interest_check" | "distribution";
 
 /**
  * Identity of a token: its network and its contract address there.
@@ -8933,7 +9414,11 @@ spread?: Spread,
 /**
  * «Really no period»: a new operation without a period takes no rule (spec D3).
  */
-no_period_rule?: boolean, };
+no_period_rule?: boolean, 
+/**
+ * The tax side of the operation (redesign v3.5, ADR 07): «Деловая», income kind, «К вычету», document.
+ */
+tax?: TxTax, };
 
 /**
  * A single field suggestion for the trade form.
@@ -9129,7 +9614,11 @@ spread?: Spread,
  * The income whose distribution made this operation: a back-reference
  * for integrity checks only (spec S9).
  */
-income_ref?: string, };
+income_ref?: string, 
+/**
+ * The tax side (redesign v3.5, ADR 07): business mark, income kind, deductible, document, payment tag.
+ */
+tax?: TxTax, };
 
 /**
  * How a transaction came to exist.
@@ -9206,6 +9695,32 @@ property_id: string, };
 type TxStore = { id: string, store_id: string, };
 
 /**
+ * The tax side of one operation (ADR 07, decision 5), `TxMeta.tax`. Every field is optional: `None` reads the
+ * default (the account's business flag, the category's deductible flag).
+ */
+type TxTax = { 
+/**
+ * «Деловая»: overrides the account's flag.
+ */
+business?: boolean, 
+/**
+ * «Это доход от деятельности?»; `None` = not sorted yet.
+ */
+income_kind?: IncomeKind, 
+/**
+ * «К вычету» (УСН 15 %): overrides the category's default (v35-q5).
+ */
+deductible?: boolean, 
+/**
+ * The supporting document, an attachment id.
+ */
+document_id?: string, 
+/**
+ * A tax payment's tag (v35-q6).
+ */
+payment?: TaxPayment, };
+
+/**
  * What an undo did.
  */
 type UndoReport = { restored: number, 
@@ -9233,6 +9748,11 @@ days: Array<string>,
  * Currencies without a rate, upper case, each once.
  */
 currencies: Array<string>, };
+
+/**
+ * Activity income not sorted yet («Это доход от деятельности?»): counted in the estimate meanwhile (ADR 07).
+ */
+type UnsortedIncome = { count: number, amount: Amount, };
 
 /**
  * One thing on the agenda.
@@ -9387,6 +9907,8 @@ type UpdateEnvelopeInput = { id: string, draft: EnvelopeDraft,
  */
 base?: EnvelopeDraft, };
 
+type UpdateExpectedInput = { id: string, item: ExpectedInput, };
+
 type UpdateGoalInput = { id: string, goal: GoalInput, 
 /**
  * The version the form loaded. When set, only the fields the user changed against it are
@@ -9479,7 +10001,11 @@ crypto_module_off: boolean | null,
  * Replaces the flat inflation table of the group, percent by currency
  * code. Currencies whose value did not change are not stamped.
  */
-inflation_manual: { [key in string]: Amount } | null, };
+inflation_manual: { [key in string]: Amount } | null, 
+/**
+ * «По периоду / По дате денег» of the budget and the reports (spec redesign-b B12).
+ */
+report_basis: ReportBasis | null, };
 
 type UpdateSharedEventInput = { id: string, event: SharedEventDraft, };
 
@@ -9524,6 +10050,11 @@ provider: ExchangeProvider | null,
  */
 base?: Store, };
 
+/**
+ * A change of «Налоги и отчётность»: only the given parts change.
+ */
+type UpdateTaxSettingsInput = { enabled?: boolean, regime?: TaxRegime, reserve?: TaxReserve, remind?: boolean, personal?: PersonalTaxes, requisites?: Requisites, year?: TaxYearInput, };
+
 type UpdateTerminalStateInput = { store_id: string, patch: TerminalPatch, };
 
 /**
@@ -9549,6 +10080,102 @@ base?: UtilityInput,
  * holds from; earlier months keep theirs. `None` corrects the price in force now.
  */
 rates_from?: string, };
+
+type UsnExpenseBoard = { year: number, rate: Amount, income: Amount, accepted: ExpenseGroup, no_document: ExpenseGroup, not_listed: ExpenseGroup, 
+/**
+ * «База»: income − accepted, never below zero.
+ */
+base: Amount, 
+/**
+ * «Налог 15 %»: rate × base.
+ */
+tax: Amount, 
+/**
+ * «Минимальный налог · 1 %»: the minimum rate × income.
+ */
+minimum: Amount, 
+/**
+ * The larger of the two: what is due for the year.
+ */
+payable: Amount, 
+/**
+ * «Прикрепите — налог станет меньше на …»: rate × the expenses without a document.
+ */
+document_saving: Amount, };
+
+/**
+ * The year as the board shows it.
+ */
+type UsnIncomeBoard = { year: number, rate: Amount, 
+/**
+ * Activity income of the year so far.
+ */
+income: Amount, periods: Array<UsnPeriod>, 
+/**
+ * «Налог 6 %»: rate × income.
+ */
+tax: Amount, 
+/**
+ * «Минус фиксированные взносы» (and the 1 % when it reduces this year).
+ */
+reduction: Amount, 
+/**
+ * «Налог к уплате»: tax − reduction, never below zero.
+ */
+payable: Amount, 
+/**
+ * «Уплачено авансом»: tagged advances of the year.
+ */
+advances_paid: Amount, 
+/**
+ * «Осталось за год»: payable − advances paid, never below zero.
+ */
+left: Amount, fixed_contributions: Amount, fixed_due: string, fixed_paid: Amount, 
+/**
+ * «1 % сверх 300 000 ₽»: the rate of the income above the threshold.
+ */
+extra_contribution: Amount, extra_due: string, extra_paid: Amount, 
+/**
+ * «Налог и взносы за год»: payable + fixed + extra.
+ */
+total: Amount, 
+/**
+ * Everything paid for the year: advances, the year's tax, both contributions.
+ */
+paid_total: Amount, };
+
+/**
+ * One cumulative period: I квартал, Полугодие, 9 месяцев, Год.
+ */
+type UsnPeriod = { 
+/**
+ * 1…4: the quarter the period ends with.
+ */
+quarter: number, 
+/**
+ * The income of this quarter alone, and from the start of the year.
+ */
+income: Amount, cumulative: Amount, 
+/**
+ * Rate × cumulative income.
+ */
+tax: Amount, 
+/**
+ * What the contributions take off it.
+ */
+reduction: Amount, 
+/**
+ * Due for this period: the tax after the reduction less what earlier periods were due, never below zero.
+ */
+due: Amount, 
+/**
+ * `YYYY-MM-DD`: an advance the `advance_day` of the month after the quarter; the year's tax `tax_due`.
+ */
+due_date: string, 
+/**
+ * Paid against this period (tagged payments).
+ */
+paid: Amount, };
 
 /**
  * Every active utility of a property for one month, to be paid at once.
@@ -9865,6 +10492,14 @@ workflow_waits: Array<WorkflowWait>,
  * Saved operation shapes with their period and distribution rules (spec T1).
  */
 operation_templates: Array<OperationTemplate>, 
+/**
+ * Planned and in-transit money (redesign v3.4, ADR 06).
+ */
+expected: Array<ExpectedItem>, 
+/**
+ * Taxes and reporting (redesign v3.5, ADR 07): off by default.
+ */
+taxes: TaxSettings, 
 /**
  * Syncs with exchanges, newest last.
  */

@@ -4,6 +4,7 @@ import { mockCategories, mockContacts, mockRules } from './ledger'
 import { mockDebtTerms, mockEnvelopes } from './catalog'
 import { mockStores, mockTransactions } from './demo'
 import { fund } from './planning/emergency'
+import { mockTaxes } from './taxes/settings'
 import { mockPropertyLinks } from './property-links'
 import { mockSharedEvents } from './shared-events/state'
 
@@ -45,6 +46,7 @@ export const mockSettings: Settings = {
   inflation_adopted: false,
   crypto_raise_pending: false,
   crypto_module_off: false,
+  report_basis: 'period',
   fx_refresh_interval_sec: 300,
   minimize_to_tray: true,
   savings_rate: '0.10',
@@ -147,6 +149,8 @@ export function mockVaultDoc(): VaultDoc {
     envelopes: mockEnvelopes,
     debt_terms: mockDebtTerms,
     operation_templates: [],
+    expected: [],
+    taxes: mockTaxes.settings,
     shared_events: mockSharedEvents,
     key_rates: [],
     notification_log: [],

@@ -10,6 +10,8 @@ export const SYNC_COLLECTIONS = [
   'reminders',
   'debt_terms',
   'operation_templates',
+  'expected',
+  'taxes',
   'shared_events',
   'valuations',
   'manual_prices',

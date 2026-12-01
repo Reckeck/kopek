@@ -123,6 +123,10 @@ pub struct DepositTerms {
     pub interest_check: Option<InterestCheck>,
     #[serde(default)]
     pub pds: Option<PdsTerms>,
+    /// v34-q7: the bank lets part of the money out without closing the deposit.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub partial_withdrawal: bool,
 }
 
 impl DepositTerms {

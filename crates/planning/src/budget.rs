@@ -137,6 +137,14 @@ pub struct DailyBudget {
     pub next_income: Option<String>,
     /// A hand-set `Total / Day` limit in the budget currency, if any.
     pub manual_limit: Option<Amount>,
+    /// Planned and in-transit money held out of today's allowance (`reserve` items, v34-q3, ADR 06), in the budget
+    /// currency; already taken off `available`.
+    #[serde(default)]
+    pub reserved: Amount,
+    /// BQ6 «ждём счёт»: regular payments «for» this period (their category's period rule) paid only after the
+    /// allowance's window, held out of `available` until they are paid; in the budget currency.
+    #[serde(default)]
+    pub waiting_bills: Amount,
 }
 
 /// What the month mode allows per day of one month.
@@ -500,6 +508,25 @@ pub fn manual_day_limit(books: &Books<'_>, currency: &str, now: i64) -> Option<A
 }
 
 /// Current value of the budget stores in `currency`.
+/// The open planned and in-transit items marked `reserve` (v34-q3, ADR 06), in `currency` at `now`; an item whose
+/// asset has no rate counts nothing rather than a guess.
+pub(crate) fn reserved_in_transit(books: &Books<'_>, currency: &str, now: i64) -> Amount {
+    let book = books.rate_book();
+    books
+        .doc()
+        .expected
+        .iter()
+        .filter(|item| item.reserve && item.state.open())
+        .filter_map(|item| {
+            if item.asset.is_fiat() && item.asset.symbol.eq_ignore_ascii_case(currency) {
+                return Some(item.amount);
+            }
+            let usd = book.price_at(&item.asset.key(), now)?;
+            book.convert(item.amount * usd, "usd", currency, now)
+        })
+        .fold(Amount::ZERO, |sum, value| sum + value)
+}
+
 pub(crate) fn budget_balance(books: &Books<'_>, currency: &str, now: i64) -> Amount {
     let book = books.rate_book();
     let ids: HashSet<&str> = books

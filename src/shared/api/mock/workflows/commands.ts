@@ -7,6 +7,7 @@ import { fromTemplate, templates } from './templates'
 import { exportWorkflow, importWorkflow, previewImport } from './transfer'
 import { automations } from '../planning/state'
 import { answerBackdated } from '../planning/backdate'
+import { declineDistribution } from '../planning/automation-run'
 
 /** Answer a workflow command, or `undefined` when `cmd` is not one. */
 export function mockWorkflows(cmd: string, args: Record<string, unknown> | undefined): unknown {
@@ -71,6 +72,8 @@ export function mockWorkflows(cmd: string, args: Record<string, unknown> | undef
     case 'answer_workflow_wait': {
       const backdated = answerBackdated(input as unknown as AnswerWorkflowWaitInput)
       if (backdated) return backdated
+      const declined = declineDistribution(input as unknown as AnswerWorkflowWaitInput)
+      if (declined) return declined
       const index = waits.findIndex((entry) => entry.id === input?.id && entry.kind === 'confirm')
       if (index < 0) throw { code: 'MISSING', message: `question ${String(input?.id)}` }
       const stopAsking = Boolean(input?.stop_asking)

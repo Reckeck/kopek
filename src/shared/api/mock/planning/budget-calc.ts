@@ -10,6 +10,7 @@ import { plannedNow } from './calculator'
 import { mockEnvelopes } from '../catalog'
 import { automations, goals, isRejected, iso, now, plannedDates, reminders, runs } from './state'
 import type { PlanningMockContext } from './state'
+import { mockExpected } from './expected'
 
 /** Like core: the first known category decides. */
 function essentialSpending(tx: Transaction, ctx: PlanningMockContext): boolean {
@@ -116,6 +117,14 @@ export function monthSummary(
   }
 }
 
+/** The open items marked `reserve` in the budget currency (v34-q3, ADR 06); another currency counts nothing here. */
+function reservedInTransit(currency: string): number {
+  return mockExpected
+    .filter((item) => item.reserve && (item.state === 'planned' || item.state === 'in_transit'))
+    .filter((item) => item.asset.symbol.toUpperCase() === currency.toUpperCase())
+    .reduce((sum, item) => sum + Number(item.amount), 0)
+}
+
 export function dailyBudget(ctx: PlanningMockContext, mode: DailyBudgetMode, savingsRate: number): DailyBudget {
   const today = iso(now()).slice(0, 10)
   const totals = monthTotals(ctx, currentMonth())
@@ -127,7 +136,8 @@ export function dailyBudget(ctx: PlanningMockContext, mode: DailyBudgetMode, sav
     carry += perDay - (totals.perDay.get(key) ?? 0)
   }
   const spent = totals.perDay.get(today) ?? 0
-  const available = perDay + carry
+  const reserved = reservedInTransit(ctx.budgetCurrency)
+  const available = perDay + carry - reserved
   return {
     mode,
     currency: ctx.budgetCurrency,
@@ -144,6 +154,8 @@ export function dailyBudget(ctx: PlanningMockContext, mode: DailyBudgetMode, sav
     days,
     next_income: null,
     manual_limit: null,
+    reserved: money(reserved),
+    waiting_bills: '0',
   }
 }
 

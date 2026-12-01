@@ -1,0 +1,395 @@
+//! Taxes and reporting (redesign v3.5, ADR 07): one vault object `VaultDoc.taxes`, off by default. The rates and
+//! deadlines are editable per year; a year the user has not confirmed reads [`TaxYear::example`], the boards' example
+//! values (v35-q4: illustrative, checked before release), and the UI says so. Data only: the estimate is computed in
+//! `mwt-reports`, the commands live in `mwt-usecases`.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use mwt_base::Amount;
+
+/// How the user is taxed («Как»). `ExportOnly` is ОСНО or an ООО: data for an accountant, no estimate.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub enum TaxRegime {
+    #[default]
+    None,
+    /// Самозанятый · НПД.
+    Npd,
+    /// ИП · УСН «Доходы».
+    UsnIncome,
+    /// ИП · УСН «Доходы − расходы».
+    UsnIncomeExpense,
+    ExportOnly,
+}
+
+/// A deadline as the boards write it: a day of a month, in the tax year or the one after it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TaxDate {
+    pub month: u8,
+    pub day: u8,
+    /// Due in the year after the tax year (the declaration, the 1 % contribution).
+    #[serde(default)]
+    pub next_year: bool,
+}
+
+impl TaxDate {
+    const fn of(month: u8, day: u8, next_year: bool) -> Self {
+        Self {
+            month,
+            day,
+            next_year,
+        }
+    }
+
+    /// The date `YYYY-MM-DD` for the tax year `year`.
+    pub fn in_year(self, year: i32) -> String {
+        let year = if self.next_year { year + 1 } else { year };
+        format!("{year:04}-{:02}-{:02}", self.month, self.day)
+    }
+}
+
+/// The rates, contributions and deadlines of one tax year («Ставки и сроки · 2026»). Percents are whole percents
+/// (`6` is 6 %).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TaxYear {
+    /// УСН «Доходы» rate.
+    pub usn_income_rate: Amount,
+    /// УСН «Доходы − расходы» rate and its minimum tax, a percent of income.
+    pub usn_expense_rate: Amount,
+    pub usn_minimum_rate: Amount,
+    /// НПД from individuals and from companies, and the yearly income limit.
+    pub npd_individual_rate: Amount,
+    pub npd_company_rate: Amount,
+    pub npd_income_limit: Amount,
+    /// The day of the next month the НПД tax is due.
+    pub npd_due_day: u8,
+    /// «Фиксированные взносы» and their deadline.
+    pub fixed_contributions: Amount,
+    pub fixed_due: TaxDate,
+    /// «1 % сверх 300 000 ₽»: the percent, the threshold and the deadline.
+    pub extra_rate: Amount,
+    pub extra_threshold: Amount,
+    pub extra_due: TaxDate,
+    /// «Авансы»: the day of the month after a quarter.
+    pub advance_day: u8,
+    pub declaration_due: TaxDate,
+    pub tax_due: TaxDate,
+    /// «Уменьшать налог на взносы»: the fixed contributions reduce the tax from the start of the year.
+    pub reduce_by_contributions: bool,
+    /// «1 % уменьшает налог этого года»; otherwise the year it is paid in.
+    pub extra_reduces_same_year: bool,
+    /// When the user last confirmed these values; `None` = the example values.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub checked_on: Option<String>,
+}
+
+fn amount(raw: &str) -> Amount {
+    Amount::parse(raw).unwrap_or_default()
+}
+
+impl TaxYear {
+    /// The example values the boards show (ADR 07, decision 2; v35-q4: illustrative, not verified law). Every year
+    /// reads the same table until the owner's check changes it.
+    pub fn example(_year: i32) -> Self {
+        Self {
+            usn_income_rate: amount("6"),
+            usn_expense_rate: amount("15"),
+            usn_minimum_rate: amount("1"),
+            npd_individual_rate: amount("4"),
+            npd_company_rate: amount("6"),
+            npd_income_limit: amount("2400000"),
+            npd_due_day: 28,
+            fixed_contributions: amount("57390"),
+            fixed_due: TaxDate::of(12, 28, false),
+            extra_rate: amount("1"),
+            extra_threshold: amount("300000"),
+            extra_due: TaxDate::of(7, 1, true),
+            advance_day: 28,
+            declaration_due: TaxDate::of(4, 25, true),
+            tax_due: TaxDate::of(4, 28, true),
+            reduce_by_contributions: true,
+            extra_reduces_same_year: false,
+            checked_on: None,
+        }
+    }
+}
+
+/// «Откладывать на налог» (v35-q2, v35-q3): a percent of activity income plus a percent of the part above a yearly
+/// threshold, off until the user turns it on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct TaxReserve {
+    pub enabled: bool,
+    pub percent: Amount,
+    pub extra_percent: Amount,
+    pub extra_threshold: Amount,
+}
+
+impl Default for TaxReserve {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            percent: amount("6"),
+            extra_percent: amount("1"),
+            extra_threshold: amount("300000"),
+        }
+    }
+}
+
+/// «Личные налоги · Что вести».
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct PersonalTaxes {
+    pub deposits: bool,
+    pub crypto: bool,
+    pub deductions: bool,
+    pub foreign_accounts: bool,
+    /// The НДФЛ rate of crypto gains, whole percent; no board states one, so there is no default (ADR 07).
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub crypto_rate: Option<Amount>,
+}
+
+/// The bank details of «Мои реквизиты».
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct BankDetails {
+    pub bank: String,
+    pub bik: String,
+    pub account: String,
+    pub corr_account: String,
+}
+
+/// «Мои реквизиты»: what documents and exports print about the user.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct Requisites {
+    pub name: String,
+    pub inn: String,
+    pub ogrnip: String,
+    pub address: String,
+    pub bank: BankDetails,
+    /// An attachment id of the logo.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub logo_attachment: Option<String>,
+}
+
+/// The tax object of the vault (ADR 07).
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct TaxSettings {
+    pub enabled: bool,
+    pub regime: TaxRegime,
+    /// The values the user changed or confirmed, by tax year.
+    pub years: BTreeMap<i32, TaxYear>,
+    pub reserve: TaxReserve,
+    /// Deadline reminders «за 7 дней и за 1 день».
+    pub remind: bool,
+    pub personal: PersonalTaxes,
+    pub requisites: Requisites,
+}
+
+impl TaxSettings {
+    /// The year's values: the user's, else the example ones.
+    pub fn year(&self, year: i32) -> TaxYear {
+        self.years
+            .get(&year)
+            .cloned()
+            .unwrap_or_else(|| TaxYear::example(year))
+    }
+
+    /// The year still reads the example values: nothing saved, or saved without a confirmation date.
+    pub fn is_example(&self, year: i32) -> bool {
+        self.years
+            .get(&year)
+            .is_none_or(|values| values.checked_on.is_none())
+    }
+}
+
+/// What an income is (ADR 07, decision 5): only activity income is the tax base.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub enum IncomeKind {
+    Activity,
+    OwnTransfer,
+    Refund,
+    Loan,
+}
+
+/// What a tax payment pays (v35-q6: it is an expense in «Налоги и взносы»).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub enum TaxPaymentKind {
+    UsnAdvance,
+    UsnYear,
+    ContributionsFixed,
+    ContributionsExtra,
+    Npd,
+    Ndfl,
+}
+
+/// A tax payment's tag: what and for which year (and quarter or month, when it is an advance or an НПД month).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TaxPayment {
+    pub kind: TaxPaymentKind,
+    pub year: i32,
+    /// 1…4 for an advance, 1…12 for an НПД month.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub part: Option<u8>,
+}
+
+/// The tax side of one operation (ADR 07, decision 5), `TxMeta.tax`. Every field is optional: `None` reads the
+/// default (the account's business flag, the category's deductible flag).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct TxTax {
+    /// «Деловая»: overrides the account's flag.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub business: Option<bool>,
+    /// «Это доход от деятельности?»; `None` = not sorted yet.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub income_kind: Option<IncomeKind>,
+    /// «К вычету» (УСН 15 %): overrides the category's default (v35-q5).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub deductible: Option<bool>,
+    /// The supporting document, an attachment id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub document_id: Option<String>,
+    /// A tax payment's tag (v35-q6).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub payment: Option<TaxPayment>,
+}
+
+impl TxTax {
+    /// Business: the operation's own mark, else its account's.
+    pub fn business_or(tax: Option<&Self>, account_business: bool) -> bool {
+        tax.and_then(|tax| tax.business).unwrap_or(account_business)
+    }
+
+    /// Deductible: the operation's own mark, else its category's default (v35-q5).
+    pub fn deductible_or(tax: Option<&Self>, category_default: bool) -> bool {
+        tax.and_then(|tax| tax.deductible)
+            .unwrap_or(category_default)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tx_tax_reads_the_account_and_the_category_defaults_unless_marked() {
+        assert!(!TxTax::business_or(None, false));
+        assert!(TxTax::business_or(None, true));
+        let personal = TxTax {
+            business: Some(false),
+            ..TxTax::default()
+        };
+        assert!(
+            !TxTax::business_or(Some(&personal), true),
+            "«Деловая» off on a business account"
+        );
+        assert!(TxTax::deductible_or(None, true));
+        let refused = TxTax {
+            deductible: Some(false),
+            ..TxTax::default()
+        };
+        assert!(!TxTax::deductible_or(Some(&refused), true));
+        assert_eq!(serde_json::to_string(&TxTax::default()).unwrap(), "{}");
+    }
+
+    #[test]
+    fn taxes_are_off_by_default_with_the_reserve_off_too() {
+        let settings = TaxSettings::default();
+        assert!(!settings.enabled);
+        assert_eq!(settings.regime, TaxRegime::None);
+        assert!(
+            !settings.reserve.enabled,
+            "v35-q3: the reserve is off until the user turns it on"
+        );
+        assert_eq!(settings.reserve.percent, amount("6"), "v35-q2");
+        assert_eq!(settings.reserve.extra_threshold, amount("300000"), "v35-q2");
+    }
+
+    #[test]
+    fn taxes_a_year_reads_the_example_until_the_user_saves_and_confirms_it() {
+        let mut settings = TaxSettings::default();
+        assert!(settings.is_example(2026));
+        assert_eq!(settings.year(2026).fixed_contributions, amount("57390"));
+        let mut own = TaxYear::example(2026);
+        own.usn_income_rate = amount("4");
+        settings.years.insert(2026, own.clone());
+        assert!(settings.is_example(2026), "saved but not confirmed");
+        own.checked_on = Some("2026-12-01".into());
+        settings.years.insert(2026, own);
+        assert!(!settings.is_example(2026));
+        assert_eq!(settings.year(2026).usn_income_rate, amount("4"));
+        assert!(settings.is_example(2027));
+    }
+
+    #[test]
+    fn taxes_deadlines_fall_in_the_tax_year_or_the_next() {
+        let example = TaxYear::example(2026);
+        assert_eq!(example.fixed_due.in_year(2026), "2026-12-28");
+        assert_eq!(example.extra_due.in_year(2026), "2027-07-01");
+        assert_eq!(example.tax_due.in_year(2026), "2027-04-28");
+    }
+
+    #[test]
+    fn taxes_round_trip_through_json_and_an_empty_object_reads_the_defaults() {
+        let mut settings = TaxSettings {
+            enabled: true,
+            regime: TaxRegime::UsnIncome,
+            ..TaxSettings::default()
+        };
+        settings.years.insert(2026, TaxYear::example(2026));
+        settings.requisites.inn = "771234567890".into();
+        let json = serde_json::to_string(&settings).unwrap();
+        assert_eq!(
+            serde_json::from_str::<TaxSettings>(&json).unwrap(),
+            settings
+        );
+        assert_eq!(
+            serde_json::from_str::<TaxSettings>("{}").unwrap(),
+            TaxSettings::default()
+        );
+        // The release format (MessagePack with names) keeps the year keys and the amounts.
+        let packed = rmp_serde::to_vec_named(&settings).unwrap();
+        assert_eq!(
+            rmp_serde::from_slice::<TaxSettings>(&packed).unwrap(),
+            settings
+        );
+    }
+}

@@ -697,6 +697,11 @@ impl Executor<'_> {
                 let value = self.input(node, "value")?;
                 Err(Halt::Return(Box::new(value)).into())
             }
+            "action.plan_transfer"
+            | "action.expect"
+            | "action.close_deposit"
+            | "action.settle_expected"
+            | "action.update_expected" => self.run_expected(node, def),
             other => Err(Fault::Error(format!("unknown node {other}"))),
         }
     }

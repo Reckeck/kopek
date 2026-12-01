@@ -35,13 +35,18 @@ export const TOURS: Record<string, TourStep[]> = {
   ...SETTINGS_TOURS,
   ...TOOLS_TOURS,
   ...CATEGORIES_TOURS,
+  // v3.4 «Запланировано и в пути».
+  planned: [{ target: 'planned-filter', key: 'planned.filter', side: 'bottom' }],
   // Home: the figures, the to-dos, where the money went; then the shell around it.
   dashboard: [
     { target: 'home-figures', key: 'dashboard.figures', side: 'bottom' },
     { target: 'home-customize', key: 'dashboard.customize', side: 'bottom' },
+    // Only while a regular income waits on «разложить как обычно?».
+    { target: 'home-income-ask', key: 'dashboard.incomeAsk', side: 'bottom' },
     // First run only: the sandbox with sample data.
     { target: 'home-sandbox', key: 'dashboard.sandbox', side: 'top' },
     { target: 'home-tasks', key: 'dashboard.tasks', side: 'top' },
+    { target: 'home-expected', key: 'home.expected', side: 'top' },
     { target: 'home-changes', key: 'dashboard.changes', side: 'top' },
     // Only on a phone.
     { target: 'bottom-nav', key: 'dashboard.bottomNav', side: 'top' },
@@ -56,6 +61,8 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'quick-spread', key: 'quickAdd.spread', side: 'top' },
     // A new income: «Разложить по счетам», in parts or distributed (B9).
     { target: 'quick-split', key: 'quickAdd.split', side: 'top' },
+    // v3.4: the date's «Деньги в пути» and the other states of money not here yet.
+    { target: 'quick-in-transit', key: 'quickAdd.inTransit', side: 'top' },
     { target: 'command-palette', key: 'dashboard.palette', side: 'bottom' },
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },
     { target: 'profile-trigger', key: 'dashboard.contextMenu', side: 'bottom' },
@@ -64,10 +71,13 @@ export const TOURS: Record<string, TourStep[]> = {
     // «Счёт · История остатка · Выписка» (Q49): the account's views on one page.
     { target: 'wallet-views', key: 'walletViews.switch', side: 'bottom' },
     { target: 'account-actions', key: 'wallet.actions', side: 'bottom' },
+    { target: 'expected-around', key: 'wallet.expected', side: 'top' },
     // Q61: «⋯» of «Основной» turns the own balance off; shown only on an account with sub-accounts.
     { target: 'account-own-balance', key: 'wallet.ownBalance', side: 'bottom' },
     // Q69: a savings account, deposit or ПДС — its interest.
     { target: 'account-deposit', key: 'wallet.deposit', side: 'top' },
+    { target: 'deposit-close', key: 'wallet.depositClose', side: 'top' },
+    { target: 'deposit-return', key: 'wallet.depositReturn', side: 'top' },
     // Q74, Q75: a car's mileage and service, a home's utilities, a property's «Объект».
     { target: 'account-vehicle', key: 'propertyPage.vehicle', side: 'top' },
     { target: 'account-utilities', key: 'propertyPage.utilities', side: 'top' },
@@ -81,6 +91,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-settings-terms', key: 'wallet.terms', side: 'top' },
     // Q110: the payout day, shown while «Начислять проценты сами» is on.
     { target: 'account-interest-day', key: 'wallet.interestDay', side: 'top' },
+    { target: 'account-partial-withdrawal', key: 'wallet.partialWithdrawal', side: 'top' },
     { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'top' },
     // Q103, Q128: the account's own automations, the automations manager's list by group; a row opens its editor.
     { target: 'account-automations', key: 'automationsManager.account', side: 'top' },
@@ -100,6 +111,7 @@ export const TOURS: Record<string, TourStep[]> = {
     // A drag across the chart picks a span (`chart-span`).
     { target: 'chart-span', key: 'chartSpan.drag', side: 'bottom' },
     { target: 'capital-classes', key: 'capital.classes', side: 'top' },
+    { target: 'capital-transit', key: 'capital.transit', side: 'top' },
     { target: 'capital-add', key: 'capital.add', side: 'bottom' },
   ],
   // «Крипто»: the coins of every account and «Ещё».
@@ -166,6 +178,8 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'people-split', key: 'peopleScreen.split', side: 'bottom' },
     { target: 'people-totals', key: 'peopleScreen.totals', side: 'bottom' },
     { target: 'people-balances', key: 'peopleScreen.balances', side: 'top' },
+    // A debt row's «⋯»: «Напомнить через неделю» while the person owes you (owner 28.11).
+    { target: 'debt-row-more', key: 'peopleScreen.rowMore', side: 'left' },
     { target: 'people-events', key: 'peopleScreen.events', side: 'top' },
     // The debts joined «Люди» (Q33): month by month, then who has owed longest; the contacts are the other view.
     { target: 'debts-months', key: 'peopleScreen.months', side: 'top' },

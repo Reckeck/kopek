@@ -14,6 +14,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { useGoalView } from './model/use-goal-view'
 import GoalActions from './ui/goal/GoalActions.vue'
 import GoalEditFiller from './ui/goal/GoalEditFiller.vue'
+import GoalExpected from './ui/goal/GoalExpected.vue'
 import GoalForecast from './ui/goal/GoalForecast.vue'
 import GoalHero from './ui/goal/GoalHero.vue'
 import GoalHistory from './ui/goal/GoalHistory.vue'
@@ -45,6 +46,12 @@ const deleted = () => void router.replace({ name: 'money' })
       @top-up="topUpOpen = true"
       @pause="pause.mutate(entry.goal)"
       @edit="editOpen = true"
+    />
+    <GoalExpected
+      :store-ids="entry.goal.scope.store_ids"
+      :saved="Number(entry.saved)"
+      :target="Number(entry.goal.target_amount)"
+      :currency="entry.goal.currency"
     />
     <GoalForecast :view="view" />
     <GoalHistory :view="view" />

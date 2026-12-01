@@ -1058,6 +1058,7 @@ fn fire_triggers(
             "trigger.schedule" => fire_schedule(vault, &firing, trigger, pass)?,
             "trigger.transaction" => fire_transactions(vault, &firing, trigger, pass)?,
             "trigger.source" => fire_source(vault, &firing, trigger, pass)?,
+            "trigger.expected" => fire_expected(vault, &firing, trigger, pass)?,
             "trigger.balance" | "trigger.price" => fire_threshold(vault, &firing, trigger, pass)?,
             _ => Vec::new(),
         });
@@ -1234,6 +1235,54 @@ fn fire_source(
         events = fire(vault, workflow, graph, ctx, pass)?;
     }
     marks::set_mark(&mut vault.doc, &workflow.id, &key, &mark);
+    Ok(events)
+}
+
+/// «Ожидаемые деньги» (T114): once per item and event — the mark remembers each item it fired for.
+fn fire_expected(
+    vault: &mut Session,
+    firing: &Firing<'_>,
+    trigger: &Node,
+    pass: &mut WorkflowPass,
+) -> Result<Vec<EmittedEvent>> {
+    let Firing {
+        workflow,
+        graph,
+        now,
+        zone,
+        ..
+    } = *firing;
+    let event = trigger
+        .params
+        .get("event")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("overdue")
+        .to_string();
+    let today = mwt_base::calendar::Calendar::new(zone).date_of(now);
+    let due: Vec<mwt_model::ExpectedItem> = vault
+        .doc
+        .expected
+        .iter()
+        .filter(|item| mwt_workflow::nodes::expected::expected_event_holds(item, &event, today))
+        .filter(|item| {
+            marks::mark(
+                &vault.doc,
+                &workflow.id,
+                &format!("expected:{}:{}", trigger.id, item.id),
+            )
+            .is_none()
+        })
+        .cloned()
+        .collect();
+    let mut events = Vec::new();
+    for item in due {
+        let mut ctx = context(workflow, trigger, now, zone);
+        ctx.trigger_label = trigger_label(&trigger.kind, &item.latest);
+        ctx.trigger_values = mwt_workflow::nodes::expected::expected_trigger_values(&item, today);
+        events.extend(fire(vault, workflow, graph, ctx, pass)?);
+        let key = format!("expected:{}:{}", trigger.id, item.id);
+        marks::set_mark(&mut vault.doc, &workflow.id, &key, &event);
+    }
     Ok(events)
 }
 

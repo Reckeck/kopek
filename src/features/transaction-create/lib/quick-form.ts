@@ -6,6 +6,7 @@ import { dateBoundsError, keepOriginalMoment } from '@/shared/lib/datetime'
 import { positiveAmount, required, type FieldError } from '@/shared/lib/form'
 
 import { type QuickPart, partErrors, partsInput, partsValid } from './exchange-parts'
+import type { QuickExpected } from './quick-expected'
 import type { QuickTemplatePick } from './quick-template'
 
 /** The kinds of the quick form: spending, income, a move between two wallets, an exchange of one currency for another. */
@@ -58,6 +59,8 @@ export interface QuickFormState {
   spread: Spread | null
   /** The template the operation was started from (spec redesign-b B14); `null` — none. */
   template: QuickTemplatePick | null
+  /** v3.4: planned, in transit or a refund awaited; absent or `null` — an ordinary operation. */
+  expected?: QuickExpected | null
 }
 
 export type QuickField =

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { PenLine } from 'lucide-vue-next'
 
+import { IncomeAskCard } from '@/features/income-confirm'
 import { InterestCheckDialog } from '@/features/interest-check'
 import { SortOutSheet } from '@/features/transaction-sort-out'
 import { Money } from '@/entities/currency'
@@ -15,6 +16,7 @@ import { SectionState } from '@/shared/ui/section-state'
 import { TODO_ICON, TODO_ROUTE, todoEntity } from '../lib/todo'
 import type { HomeData } from '../model/use-home'
 import HomeCardHeader from './HomeCardHeader.vue'
+import HomeExpectedTodo from './HomeExpectedTodo.vue'
 import HomeRow from './HomeRow.vue'
 
 /** «Нужно сделать · N» (board 459404): what waits for the person today, each row leads to where it is done. */
@@ -29,8 +31,12 @@ const allTodos = computed(() => query.value.data.value?.todos ?? [])
 const todos = computed(() => (expanded.value ? allTodos.value : allTodos.value.slice(0, HOME_TODOS)))
 /** Operations still without a category: one more row, «разобрать за минуту», opening the filtered list. */
 const uncategorized = computed(() => props.home.uncategorized.data.value?.total ?? 0)
-const total = computed(() => (query.value.data.value?.todos_total ?? 0) + (uncategorized.value > 0 ? 1 : 0))
-const shown = computed(() => todos.value.length + (uncategorized.value > 0 ? 1 : 0))
+/** Planned and in-transit money to answer (BQ7): before the rest, each counted. */
+const expected = computed(() => props.home.expectedTodo.value)
+const total = computed(
+  () => (query.value.data.value?.todos_total ?? 0) + expected.value.length + (uncategorized.value > 0 ? 1 : 0),
+)
+const shown = computed(() => todos.value.length + expected.value.length + (uncategorized.value > 0 ? 1 : 0))
 /** «разобрать за минуту»: the sheet of board 373155 over Home, one operation at a time. */
 const sorting = ref(false)
 /** Q110 «Проценты … — верно?»: the row asks over Home instead of leading away. */
@@ -48,9 +54,11 @@ const checkOpen = computed({
     <HomeCardHeader :title="t('homeScreen.todo.title', { count: total })" />
     <SectionState :loading="query.isPending.value" :error="query.error.value" :rows="2" @retry="query.refetch()">
       <div class="divide-y divide-border">
+        <HomeExpectedTodo v-for="item in expected" :key="item.id" :item="item" :title="props.home.expectedTitle(item)" />
         <template v-for="todo in todos" :key="`${todo.kind}:${todo.source_id}:${todo.date}`">
+          <IncomeAskCard v-if="todo.kind === 'distribution' && todo.ask" :todo="todo" data-home-todo />
           <HomeRow
-            v-if="todo.kind === 'interest_check'"
+            v-else-if="todo.kind === 'interest_check'"
             :title="t('home.tasks.todo.interest_check', { name: todo.title })"
             :subtitle="todo.date ? formatDayMonth(todo.date) : undefined"
             :icon="TODO_ICON[todo.kind]"

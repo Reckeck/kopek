@@ -22,6 +22,7 @@ mod deposit;
 mod device_secrets;
 mod enrichment;
 mod entity_ref;
+mod expected;
 mod ids;
 mod inflation;
 mod iso_date;
@@ -37,6 +38,7 @@ mod schedule_moments;
 mod shared_event;
 mod store;
 mod sync_state;
+mod taxes;
 mod template;
 mod transaction;
 mod vault;
@@ -81,6 +83,7 @@ pub use deposit::{
 pub use device_secrets::{BlockscoutKey, DeviceKey, DeviceSecrets, NetworkEndpoints};
 pub use enrichment::{EnrichmentData, EnrichmentRecord, EnrichmentSource, EnrichmentStatus};
 pub use entity_ref::{EntityKind, EntityRef, Pinned};
+pub use expected::{ExpectedItem, ExpectedKind, ExpectedSource, ExpectedState};
 pub use ids::StoreId;
 pub use inflation::{InflationMode, InflationReading, InflationSource};
 pub use json_value::{json_field, json_number, json_text};
@@ -125,6 +128,10 @@ pub use sync_state::{
     SyncJournalOutcome, SyncState, SyncSummary, TOMBSTONE_DAYS, TransferRecord, TrustedPeer,
     acked_through, device_tag, is_own_device,
 };
+pub use taxes::{
+    BankDetails, IncomeKind, PersonalTaxes, Requisites, TaxDate, TaxPayment, TaxPaymentKind,
+    TaxRegime, TaxReserve, TaxSettings, TaxYear, TxTax,
+};
 pub use template::{
     DistributionRow, DistributionRule, OnOtherAmount, OperationTemplate, PeriodRule, RuleHalf,
     TemplateKind,
@@ -142,7 +149,7 @@ pub use vault::json_schema;
 pub use vault::{
     ACCOUNT_EARN, ACCOUNT_FUND, ACCOUNT_UNIFIED, DailyBudgetMode, DashPeriod, DashboardWidgetCfg,
     ExchangeKeys, Exchanges, FxPoint, ImportKind, ImportRun, ImportSource, MAX_DISCARDED_IMPORTS,
-    MAX_IMPORT_RUNS, ManualPrice, PendingImport, PricePoint, Settings, TxProperty,
+    MAX_IMPORT_RUNS, ManualPrice, PendingImport, PricePoint, ReportBasis, Settings, TxProperty,
     VAULT_FORMAT_VERSION, Valuation, VaultDoc, bybit_key_for, default_fx_interval,
     default_minimize_to_tray, iso_to_millis, now_iso, unix_to_iso,
 };

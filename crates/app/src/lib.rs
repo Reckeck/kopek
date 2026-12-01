@@ -92,6 +92,8 @@ pub fn run() {
                 commands::cryptotrack::wipe::cryptotrack_wipe_commands,
                 commands::enrichment::enrichment_commands,
                 commands::exchange::exchange_commands,
+                commands::expected::expected_commands,
+                commands::taxes::taxes_commands,
                 commands::losses::losses_commands,
                 commands::mobile::mobile_commands,
                 commands::notifications::notifications_commands,

@@ -1284,3 +1284,40 @@ fn never_ask_again_is_refused_while_the_template_rule_asks() {
     assert_eq!(vault.doc.workflow_waits.len(), 1);
     assert!(vault.doc.transactions.is_empty());
 }
+
+/// BQ10: the run waiting on «разложить как обычно?» is a Home todo of its own, with the expected
+/// payout, its currency and the run to answer; the answer takes it away.
+#[test]
+fn a_waiting_distribution_is_a_home_todo_with_its_run() {
+    use mwt_reports::dashboard_today::{DistributionAsk, TodayTodoKind, all_today_todos};
+    let (_dir, mut vault, card, vacation) = setup();
+    let run_id = waiting(&mut vault, &card, vec![five_percent(&vacation)]);
+    let now = unix_secs("2026-11-20T12:00:00Z").unwrap();
+    let todos = all_today_todos(&vault.books(), now, "UTC", None);
+    let asks: Vec<_> = todos
+        .iter()
+        .filter(|todo| todo.kind == TodayTodoKind::Distribution)
+        .collect();
+    assert_eq!(asks.len(), 1);
+    assert_eq!(asks[0].amount, Some(amount("30000")));
+    assert_eq!(
+        asks[0].ask,
+        Some(DistributionAsk {
+            run_id: run_id.clone(),
+            wait_id: vault.doc.workflow_waits[0].id.clone(),
+            currency: "USD".into()
+        })
+    );
+    assert!(
+        todos
+            .iter()
+            .all(|todo| todo.kind != TodayTodoKind::Question)
+    );
+    confirm_at_13(&mut vault, &run_id, "30000", None).unwrap();
+    let after = all_today_todos(&vault.books(), now, "UTC", None);
+    assert!(
+        after
+            .iter()
+            .all(|todo| todo.kind != TodayTodoKind::Distribution)
+    );
+}

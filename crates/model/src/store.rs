@@ -787,6 +787,11 @@ pub struct Store {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub currency: Option<String>,
+    /// A business account (redesign v3.5, ADR 07, v35-q1): its money is out of «Можно потратить» until a transfer
+    /// to a personal account («Вывод на личные») brings it in, and that transfer reads as income there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub business: bool,
 }
 
 impl Store {
@@ -809,8 +814,9 @@ impl Store {
 
     /// Whether this store's income and spending count in the daily budget.
     /// A loan never does: paying it off is a cost, its balance is not money.
+    /// A business account never does either (v35-q1): its money is the business's.
     pub fn in_budget(&self) -> bool {
-        self.purpose == Purpose::Everyday && self.kind != StoreKind::Liability
+        self.purpose == Purpose::Everyday && self.kind != StoreKind::Liability && !self.business
     }
 
     /// Whether the balance may go below zero by design.

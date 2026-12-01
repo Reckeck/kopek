@@ -3,6 +3,7 @@ export const MENU_ROW_IDS = [
   'settings',
   'rules',
   'automations',
+  'planned',
   'sync',
   'backup',
   'tools',

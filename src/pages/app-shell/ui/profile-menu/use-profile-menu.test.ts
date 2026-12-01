@@ -58,7 +58,18 @@ describe('useProfileMenu', () => {
     phone.value = true
     const menu = setup()
     const ids = () => menu.entries.value.map((entry) => entry.id)
-    expect(ids()).toEqual(['settings', 'rules', 'automations', 'sync', 'backup', 'tools', 'raise', 'switch', 'lock'])
+    expect(ids()).toEqual([
+      'settings',
+      'rules',
+      'automations',
+      'planned',
+      'sync',
+      'backup',
+      'tools',
+      'raise',
+      'switch',
+      'lock',
+    ])
     useVaultStore().status = { encrypted: false } as VaultStatus
     expect(ids()).not.toContain('lock')
     expect(ids()).not.toContain('switch')
@@ -70,6 +81,7 @@ describe('useProfileMenu', () => {
     expect(menu.entries.value.map((entry) => entry.id)).toEqual([
       'rules',
       'automations',
+      'planned',
       'sync',
       'backup',
       'tools',

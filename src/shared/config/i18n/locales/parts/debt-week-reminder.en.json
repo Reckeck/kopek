@@ -1,0 +1,8 @@
+{
+  "peopleScreen.remindWeek": "Remind in a week",
+  "peopleScreen.rowMenu": "Person actions",
+  "tour.peopleScreen.rowMore.title": "Person actions",
+  "tour.peopleScreen.rowMore.body": "A row's «⋯»: open the person, and when they owe you, «Remind in a week».",
+  "whatsNew.debtRemindWeek.title": "A debt reminder in a week",
+  "whatsNew.debtRemindWeek.menu": "A person who owes you has «Remind in a week» in the row's «⋯» menu and on right click: the reminder comes in 7 days in the morning and shows in Home «Upcoming»."
+}

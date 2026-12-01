@@ -30,6 +30,22 @@ impl Executor<'_> {
         let today = Calendar::new(&self.ctx.zone).date_of(now);
         match node.kind.as_str() {
             "data.emergency_gap" => self.emergency_gap(node, now),
+            "data.expected" | "data.reserved" => {
+                let reading = self.host.expected_reading(now, &self.ctx.zone);
+                let money = |amount: Amount| WfValue::Money {
+                    amount,
+                    currency: reading.currency.to_lowercase(),
+                };
+                if node.kind == "data.reserved" {
+                    return Ok(single("reserved", money(reading.reserved)));
+                }
+                Ok(BTreeMap::from([
+                    ("open", WfValue::Number(Amount::from(reading.open))),
+                    ("overdue", WfValue::Number(Amount::from(reading.overdue))),
+                    ("incoming", money(reading.incoming)),
+                    ("outgoing", money(reading.outgoing)),
+                ]))
+            }
             "data.key_rate" => Ok(single(
                 "rate",
                 self.host

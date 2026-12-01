@@ -6,5 +6,6 @@
   "tour.reportBasis.switch.title": "By period or by money date",
   "tour.reportBasis.switch.body": "«By period» counts an operation in the month it is for: an October salary paid on 5 November lands in October. «By money date» counts it in the month the money came.",
   "whatsNew.reportBasis.title": "Budget by period",
-  "whatsNew.reportBasis.switch": "The budget, «Where it went» and a category have the switch «By period / By money date»: an October salary paid in November counts in October or in November. The choice holds until the app restarts."
+  "whatsNew.reportBasis.switch": "The budget, «Where it went» and a category have the switch «By period / By money date»: an October salary paid in November counts in October or in November. The choice is kept in the vault: the same after a restart and on the group’s other devices.",
+  "reportBasis.saveFailed": "Could not remember how to count the month"
 }

@@ -375,6 +375,7 @@ pub fn deposit_report(
         interest_day: None,
         interest_check: None,
         pds: None,
+        partial_withdrawal: false,
     });
     let today_raw = today.format("%Y-%m-%d").to_string();
     let rate = terms.rate_on(&today_raw);

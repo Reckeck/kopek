@@ -366,6 +366,19 @@ pub fn sample_trigger_values(
             .map(|(value, _)| BTreeMap::from([("price".to_string(), value)]))
             .unwrap_or_default(),
         "trigger.source" => source_trigger_values(host, trigger).unwrap_or_default(),
+        "trigger.expected" => {
+            let today = Calendar::new(zone).date_of(now);
+            let event = trigger
+                .params
+                .get("event")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("overdue");
+            host.expected_items()
+                .iter()
+                .find(|item| crate::nodes::expected::expected_event_holds(item, event, today))
+                .map(|item| crate::nodes::expected::expected_trigger_values(item, today))
+                .unwrap_or_default()
+        }
         _ => at(),
     }
 }

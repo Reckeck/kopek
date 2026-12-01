@@ -168,7 +168,7 @@
   "settingsScreen.notify.budgetHint": "на 80 % и при превышении",
   "settingsScreen.notify.regular": "Регулярные и коммунальные",
   "settingsScreen.notify.regularHint": "за 3 дня",
-  "settingsScreen.notify.debt": "Долги",
+  "settingsScreen.notify.debt": "Долги и деньги в пути",
   "settingsScreen.notify.prices": "Цены",
   "settingsScreen.notify.strategy": "Стратегия",
   "settingsScreen.notify.strategyHint": "одно сообщение на нарушение",

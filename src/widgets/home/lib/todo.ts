@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import {
+  ArrowDownLeft,
   Bell,
   CircleHelp,
   Clock,
@@ -27,6 +28,7 @@ export const TODO_ROUTE: Record<TodayTodoKind, RouteLocationRaw> = {
   points_expire: { name: 'transactions', query: { view: 'bonuses' } },
   insurance_ends: { name: 'money' },
   interest_check: { name: 'money' },
+  distribution: { name: 'automations-journal' },
 }
 
 export const TODO_ICON: Record<TodayTodoKind, Component> = {
@@ -41,6 +43,7 @@ export const TODO_ICON: Record<TodayTodoKind, Component> = {
   points_expire: PenLine,
   insurance_ends: ShieldAlert,
   interest_check: Percent,
+  distribution: ArrowDownLeft,
 }
 
 /**

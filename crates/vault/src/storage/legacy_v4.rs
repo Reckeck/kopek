@@ -568,6 +568,8 @@ impl From<VaultDocV4> for VaultDoc {
             workflow_state,
             workflow_waits: workflow_waits.into_iter().map(WorkflowWait::from).collect(),
             operation_templates: Vec::new(),
+            expected: Vec::new(),
+            taxes: Default::default(),
             import_runs,
             discarded_imports,
             calc_scenarios,
@@ -670,6 +672,7 @@ impl From<SettingsV4> for Settings {
             schedule_timezone,
             crypto_raise_pending,
             crypto_module_off: false,
+            report_basis: Default::default(),
             migrations_done: Vec::new(),
         }
     }
@@ -687,6 +690,7 @@ impl From<CategoryV4> for Category {
             period_rule: None,
             parent: None,
             icon: None,
+            deductible: None,
             color: None,
         }
     }

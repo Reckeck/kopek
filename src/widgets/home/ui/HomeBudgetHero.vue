@@ -75,6 +75,11 @@ const endNote = computed(() =>
         <template v-else-if="carry < 0">
           − <Money :amount="-carry" :currency="daily.currency" :decimals="0" /> {{ t('homeScreen.summary.carryMinus') }}
         </template>
+        <!-- BQ6 «ждём счёт»: a bill of this period paid later is already out of today's figure. -->
+        <template v-if="Number(daily.waiting_bills) > 0">
+          · <Money :amount="daily.waiting_bills" :currency="daily.currency" :decimals="0" />
+          <span data-home-waiting-bills>{{ t('expected.waitingBills') }}</span>
+        </template>
       </p>
       <HomePaceChart v-if="burn.length > 1" class="mt-2" :days="burn" :today="props.home.today" :label="t('homeScreen.hero.burn')"
         :ring="tone.ring"

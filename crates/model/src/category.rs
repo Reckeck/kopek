@@ -136,6 +136,11 @@ pub struct Category {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub color: Option<String>,
+    /// УСН 15 % «К вычету» by default for its operations (v35-q5, user-editable); `None` is not deductible. No
+    /// category ships on: the spec names none (ADR 07).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub deductible: Option<bool>,
 }
 
 impl Category {
@@ -150,6 +155,7 @@ impl Category {
             period_rule: None,
             parent: None,
             icon: None,
+            deductible: None,
             color: None,
         }
     }

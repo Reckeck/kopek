@@ -28,3 +28,13 @@ export { revertInput } from './lib/revert-input'
 export { runTxEdit, txEditPlan, type TxEditPlan } from './lib/tx-edit'
 export * from './ui/reconcile-dialog'
 export * from './ui/quick-note'
+export {
+  EXPECTED_WINDOWS,
+  type PlanSave,
+  type QuickExpected,
+  type QuickExpectedState,
+  expectedEntries,
+  planSaveOf,
+  quickSaveOf,
+  windowOf,
+} from './lib/quick-expected'

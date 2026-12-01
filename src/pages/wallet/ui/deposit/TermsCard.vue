@@ -65,6 +65,10 @@ const autoAccrue = computed({
   get: () => terms.value.auto_accrue,
   set: (on: boolean) => change({ auto_accrue: on }),
 })
+const partialWithdrawal = computed({
+  get: () => Boolean(terms.value.partial_withdrawal),
+  set: (on: boolean) => change({ partial_withdrawal: on }),
+})
 const interestDay = computed({
   get: () => terms.value.interest_day ?? null,
   set: (day: InterestDay | null) => change({ interest_day: day ?? undefined }),
@@ -98,6 +102,19 @@ const interestDay = computed({
       :value="topupText"
       data-terms-topup
       @click="termOpen = true"
+    />
+    <SwitchRow
+      v-if="props.store.sub_type === 'deposit'"
+      id="deposit-partial-withdrawal"
+      v-model="partialWithdrawal"
+      plain
+      label-class="text-base font-medium"
+      class="py-3"
+      :label="t('depositTerms.partialWithdrawal')"
+      :hint="t('depositTerms.partialWithdrawalHint')"
+      :disabled="save.isPending.value"
+      data-terms-partial
+      data-tour="account-partial-withdrawal"
     />
     <SettingsRow v-if="props.store.sub_type === 'pds'" :label="t('deposit.pds.title')" :value="pdsText" data-terms-pds @click="pdsOpen = true" />
     <SwitchRow

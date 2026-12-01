@@ -19,6 +19,7 @@ import { useCapitalAttention } from '../../model/use-capital-attention'
 import AttentionCard from './AttentionCard.vue'
 import CapitalHero from './CapitalHero.vue'
 import ClassesCard from './ClassesCard.vue'
+import OutsideCard from './OutsideCard.vue'
 
 /**
  * «Капитал» as one focused page (owner, 27.11; Q37), one reading column: the capital with its change over the chart's
@@ -90,6 +91,13 @@ const cryptoLink = computed(() =>
           :changes="capital.changes.value"
           :crypto="cryptoLink"
           :currency="capital.currency.value"
+          :transit="{ total: capital.inTransit.value.total, lines: capital.transit.own.value }"
+        />
+        <OutsideCard
+          v-if="capital.transit.outside.value.length"
+          :lines="capital.transit.outside.value"
+          :total="capital.transit.outsideTotal.value"
+          :currency="capital.transit.currency.value"
         />
         <AttentionCard v-if="attention.length" :items="attention" />
       </div>

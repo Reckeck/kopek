@@ -75,6 +75,13 @@ export const router = createRouter({
           component: () => import('@/pages/people').then((page) => page.ContactPage),
           meta: { i18n: 'nav.section.people' },
         },
+        {
+          // «Запланировано и в пути» (spec redesign-b v3.4, ADR 06): planned and in-transit money; the profile menu leads here.
+          path: 'planned',
+          name: 'planned',
+          component: () => import('@/pages/planned').then((page) => page.PlannedPage),
+          meta: { i18n: 'planned.title' },
+        },
         moneyRoutes,
         cryptoRoutes,
         ...automationsRoutes,

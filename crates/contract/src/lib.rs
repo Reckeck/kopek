@@ -46,6 +46,10 @@ pub use mwt_household::shared_events::inputs::{
 pub mod cryptotrack;
 pub mod events;
 pub mod security;
+pub mod taxes;
+pub use taxes::{
+    TaxBoardView, TaxSettingsView, TaxYearInput, UnsortedIncome, UpdateTaxSettingsInput,
+};
 
 // -- auth --------------------------------------------------------------------
 
@@ -448,6 +452,10 @@ pub struct TxCommonInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub no_period_rule: bool,
+    /// The tax side of the operation (redesign v3.5, ADR 07): «Деловая», income kind, «К вычету», document.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tax: Option<mwt_model::TxTax>,
 }
 
 impl TxCommonInput {
@@ -464,6 +472,10 @@ impl TxCommonInput {
             .filter(|contact| !contact.is_empty());
         meta.period = self.period.clone();
         meta.spread = self.spread.clone();
+        meta.tax = self
+            .tax
+            .clone()
+            .filter(|tax| *tax != mwt_model::TxTax::default());
         meta
     }
 
@@ -2271,7 +2283,7 @@ pub struct LinkTransactionsInput {
 
 // -- dashboard -----------------------------------------------------------------
 
-pub use mwt_model::DashPeriod;
+pub use mwt_model::{DashPeriod, ReportBasis};
 
 pub use mwt_reports::comparison::{BaseKind, Comparison};
 
@@ -2356,6 +2368,9 @@ pub struct UpdateSettingsInput {
     /// code. Currencies whose value did not change are not stamped.
     #[serde(default)]
     pub inflation_manual: Option<std::collections::BTreeMap<String, Amount>>,
+    /// «По периоду / По дате денег» of the budget and the reports (spec redesign-b B12).
+    #[serde(default)]
+    pub report_basis: Option<mwt_model::ReportBasis>,
 }
 
 pub use mwt_model::{FxPoint, PricePoint};
@@ -3799,4 +3814,218 @@ mod distribution_dto_tests {
         };
         assert_eq!(tree.distributed_count(), 2);
     }
+}
+
+// -- planned and in transit (redesign v3.4, ADR 06) ------------------------------------------
+
+/// A planned or in-transit item as the form writes it; the id, the creation time and the link to the operation it
+/// became are the vault's. `state` is `planned` or `in_transit` (arrival is `settle_expected`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct ExpectedInput {
+    pub kind: mwt_model::ExpectedKind,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub from: Option<mwt_model::AccountRef>,
+    pub to_store_id: String,
+    pub asset: AssetRef,
+    pub amount: Amount,
+    pub earliest: String,
+    pub latest: String,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub state: Option<mwt_model::ExpectedState>,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub reserve: Option<bool>,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct UpdateExpectedInput {
+    pub id: String,
+    pub item: ExpectedInput,
+}
+
+/// An item as the list shows it: the record and what is derived from it today.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct ExpectedView {
+    #[serde(flatten)]
+    pub item: mwt_model::ExpectedItem,
+    /// Still open after its last day: «Просрочено».
+    pub overdue: bool,
+    /// It comes from an own store: it stays in capital while in transit (v34-q2).
+    pub own_money: bool,
+}
+
+/// «Пришло» of an expected item: book the operation it becomes (the item's sum and today unless given), or link
+/// one already in the ledger (`tx_id`; its asset must match and its sum be within ±2 %, v34-q5).
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SettleExpectedInput {
+    pub id: String,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub amount: Option<Amount>,
+    /// RFC3339; none = now.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub timestamp: Option<String>,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tx_id: Option<String>,
+    /// The booked income's categories (an income or a refund needs one); none = «Прочие доходы».
+    #[serde(default)]
+    pub categories: Vec<String>,
+}
+
+/// What «Пришло» did: the item now `arrived`, the operation, and whether it was booked here (an undo deletes it) or
+/// linked (an undo only reopens the item).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SettledExpected {
+    pub item: mwt_model::ExpectedItem,
+    pub transaction: mwt_model::Transaction,
+    pub booked: bool,
+    /// The state before arrival, for the undo.
+    pub before: mwt_model::ExpectedState,
+}
+
+/// An operation that may be an expected item arriving: its target store, asset, sum and money date.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct MatchExpectedInput {
+    pub store_id: String,
+    pub asset_symbol: String,
+    pub amount: Amount,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+}
+
+/// What one account waits for and sends in one asset (T106): the band «после поступления» is its balance plus
+/// `incoming` minus `outgoing`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct StoreInTransit {
+    pub store_id: String,
+    pub asset: AssetRef,
+    pub incoming: Amount,
+    pub outgoing: Amount,
+    /// `outgoing` in the base currency at today's rate (the part of the account's class that moves to «В пути»);
+    /// zero when the asset has no rate.
+    pub outgoing_base: Amount,
+}
+
+/// The open planned and in-transit money (T106, v34-q2): own money on the way (it stays in capital: the source still
+/// holds it until the arrival is booked), what each account waits for, and what is reserved out of spendable.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct InTransitSummary {
+    /// Own money in transit, by asset.
+    pub own: Vec<AssetAmount>,
+    /// Outside money expected (an income, a refund), by asset: counted nowhere until it arrives.
+    pub outside: Vec<AssetAmount>,
+    pub by_store: Vec<StoreInTransit>,
+    /// Open items marked `reserve`, by asset.
+    pub reserved: Vec<AssetAmount>,
+    pub overdue: u32,
+    /// The base currency of the `*_base` sums.
+    pub currency: String,
+    /// `own` and `outside` in the base currency at today's rate.
+    pub own_base: Amount,
+    pub outside_base: Amount,
+    /// `reserved` in the base currency.
+    #[serde(default)]
+    pub reserved_base: Amount,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AssetAmount {
+    pub asset: AssetRef,
+    pub amount: Amount,
+}
+
+/// What closing a deposit gives (T112, board «Close deposit»): the sum that comes back, the interest lost by closing
+/// early, the maturity day of a term deposit, and whether it is already closing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DepositClosePreview {
+    pub store_id: String,
+    pub asset: AssetRef,
+    /// The deposit's balance: what comes back on an early closing.
+    pub amount: Amount,
+    /// Interest earned since the last payout (or the opening) that an early closing does not pay.
+    pub lost_interest: Amount,
+    /// Interest still due up to maturity, paid on a closing «в срок».
+    pub at_term_interest: Amount,
+    /// `YYYY-MM-DD` the term ends; none for a deposit without a term.
+    pub maturity: Option<String>,
+    /// An open `deposit_close` item of this deposit already exists.
+    pub closing: bool,
+    /// The open closing's item, for «Вернуть на вклад» (v34-q6).
+    #[serde(default)]
+    pub closing_id: Option<String>,
+    /// v34-q7: the deposit lets part of the money out (its setting).
+    #[serde(default)]
+    pub partial_withdrawal: bool,
+}
+
+/// v34-q6 «Вернуть на вклад»: the money of an open closing stays on the deposit; the interest it earned while waiting
+/// (from the closing day to yesterday, at the deposit's rate) is only offered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DepositReturnPreview {
+    pub expected_id: String,
+    pub store_id: String,
+    pub asset: AssetRef,
+    /// `YYYY-MM-DD` the closing was asked.
+    pub since: String,
+    pub waiting_interest: Amount,
+}
+
+/// v34-q6: cancel an open closing of a deposit; `interest` books that sum as the deposit's interest, none books nothing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct ReturnToDepositInput {
+    pub expected_id: String,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub interest: Option<Amount>,
+}
+
+/// «Закрыть вклад» (T112, v34-q4/q6/q7): early or at term, to an own account, the window the bank returns the money
+/// in, and on an early closing what the bank pays at its reduced rate. Never books a transfer: the money goes «в пути».
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CloseDepositInput {
+    pub store_id: String,
+    pub to_store_id: String,
+    pub early: bool,
+    /// `YYYY-MM-DD`, the window the money is expected in.
+    pub earliest: String,
+    pub latest: String,
+    /// Early closing: the interest the bank still pays at its reduced rate; none = nothing.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub reduced_interest: Option<Amount>,
+    /// v34-q7: take only this much out, the deposit stays open; only when the deposit allows it.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub partial: Option<Amount>,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// BQ8 «Переведу позже»: a distribution part (a transfer to an account) becomes planned for `date`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PlanDistributionPartInput {
+    pub income_id: String,
+    pub part: u32,
+    /// `YYYY-MM-DD` the transfer is meant for.
+    pub date: String,
 }

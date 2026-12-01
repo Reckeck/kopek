@@ -31,6 +31,7 @@ fn window_terms(topup_months: Option<u32>) -> DepositTerms {
         interest_day: None,
         interest_check: None,
         pds: None,
+        partial_withdrawal: false,
     }
 }
 

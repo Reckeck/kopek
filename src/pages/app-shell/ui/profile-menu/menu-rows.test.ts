@@ -10,6 +10,7 @@ describe('menuRowIds', () => {
       'settings',
       'rules',
       'automations',
+      'planned',
       'sync',
       'backup',
       'tools',
@@ -29,7 +30,7 @@ describe('menuRowIds', () => {
 
   it('offers switch and lock only with a password, forget only with a history row, raise below the top', () => {
     const ids = menuRowIds({ ...full, encrypted: false, inHistory: false, canRaise: false })
-    expect(ids).toEqual(['settings', 'rules', 'automations', 'sync', 'backup', 'tools'])
+    expect(ids).toEqual(['settings', 'rules', 'automations', 'planned', 'sync', 'backup', 'tools'])
   })
 
   it('shows no vault actions in the sandbox', () => {
@@ -37,6 +38,7 @@ describe('menuRowIds', () => {
       'settings',
       'rules',
       'automations',
+      'planned',
       'sync',
       'tools',
       'lock',

@@ -15,7 +15,7 @@ export const NOTICE_GROUPS: readonly { id: 'money' | 'capital' | 'other'; rows: 
       { id: 'shortfall', categories: ['shortfall'] },
       { id: 'budget', categories: ['budget', 'goal'], hint: true },
       { id: 'regular', categories: ['reminder', 'utilities', 'rent', 'loan', 'tax', 'vehicle'], hint: true },
-      { id: 'debt', categories: ['debt'] },
+      { id: 'debt', categories: ['debt', 'expected'] },
     ],
   },
   {

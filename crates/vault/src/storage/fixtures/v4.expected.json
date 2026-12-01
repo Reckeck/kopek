@@ -41,7 +41,8 @@
     "crypto": true,
     "schedule_timezone": null,
     "crypto_raise_pending": false,
-    "crypto_module_off": false
+    "crypto_module_off": false,
+    "report_basis": "period"
   },
   "stores": [
     {
@@ -2190,6 +2191,39 @@
     }
   ],
   "operation_templates": [],
+  "expected": [],
+  "taxes": {
+    "enabled": false,
+    "regime": "none",
+    "years": {},
+    "reserve": {
+      "enabled": false,
+      "percent": "6",
+      "extra_percent": "1",
+      "extra_threshold": "300000"
+    },
+    "remind": false,
+    "personal": {
+      "deposits": false,
+      "crypto": false,
+      "deductions": false,
+      "foreign_accounts": false,
+      "crypto_rate": null
+    },
+    "requisites": {
+      "name": "",
+      "inn": "",
+      "ogrnip": "",
+      "address": "",
+      "bank": {
+        "bank": "",
+        "bik": "",
+        "account": "",
+        "corr_account": ""
+      },
+      "logo_attachment": null
+    }
+  },
   "import_runs": [
     {
       "id": "run-1",

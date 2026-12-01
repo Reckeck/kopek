@@ -17,7 +17,7 @@ import {
   isTwoWalletKind,
   QUICK_KEPT_WALLETS,
   quickWalletNodes,
-  templateSaveOf,
+  quickSaveOf,
   txLinkedRequest,
   useQuickAsset,
   useQuickSave,
@@ -167,7 +167,7 @@ function write() {
   waitingForAsset.value = false
   const input = applyMore(quickFormToInput(form.value, asset.value as AssetRef, toAsset.value), more.value, asset.value as AssetRef, form.value, moreContext.value)
   if (edit.base.value) edit.save(input)
-  else save.mutate(split.payload(input) ?? templateSaveOf(form.value, input) ?? input)
+  else save.mutate(quickSaveOf(form.value, input, split.payload(input)))
 }
 watch(assetsReady, (ready) => ready && waitingForAsset.value && write())
 
@@ -239,7 +239,8 @@ function submit(how: QuickSaveMode, event?: Event) {
 
     <template #footer>
       <QuickEditActions v-if="edit.base.value" :tx="edit.base.value" form="quick-add-form" :saving="edit.pending.value || waitingForAsset" @close="open = false" />
-      <QuickAddFooter v-else :kind="form.kind" :saving="save.isPending.value || waitingForAsset" :failed="save.isError.value" @next="submit('next')" @link="submit('link')" />
+      <QuickAddFooter v-else :kind="form.kind" :expected="form.expected?.state" :saving="save.isPending.value || waitingForAsset"
+        :failed="save.isError.value" @next="submit('next')" @link="submit('link')" />
     </template>
   </Dialog>
   <QuickAskSheet v-if="split.asked.value" v-bind="split.asked.value" @close="split.asked.value = null" />
