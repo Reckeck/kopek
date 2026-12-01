@@ -16,6 +16,8 @@ pub mod portfolio;
 pub mod preview;
 pub mod price_info;
 pub mod property_purchase;
+#[cfg(test)]
+mod purchase_tax_tests;
 pub mod rates;
 pub mod rebase;
 #[cfg(test)]

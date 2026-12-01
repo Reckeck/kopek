@@ -2,6 +2,7 @@
 
 import { isFiatCode } from '@/shared/lib/format'
 import { txMeta } from '@/shared/lib/transactions'
+import { checkPurchaseTax, storedTax } from '../taxes/paid'
 import { checkPeriodMeta, periodForNew, settleParts, settleSpread } from '../period'
 import { mockCategories, mockRules } from './seed'
 
@@ -39,9 +40,7 @@ export function meta(common: TxCommonInput, id?: string, origin?: TxOrigin): TxM
     contact_id: common.contact_id,
     origin: origin ?? 'manual',
     // The tax side (ADR 07): an empty one is not stored, as in the core.
-    ...(common.tax && Object.values(common.tax).some((value) => value !== undefined && value !== null)
-      ? { tax: { ...common.tax } }
-      : {}),
+    ...storedTax(common.tax),
     // «По чеку»: kept as given; `check` refuses what the core refuses.
     ...(common.receipt ? { receipt: { ...common.receipt } } : {}),
     // The purchase this income is the cashback of (receipt-tax-cashback D8).
@@ -57,6 +56,7 @@ function check(tx: Transaction) {
     throw { code: 'INVALID_INPUT', message: 'choose a category' }
   }
   checkReceipt(kind, record)
+  checkPurchaseTax(kind, record)
   if (record.meta.cashback_for && kind !== 'topup') {
     throw { code: 'INVALID_INPUT', message: 'only an income can be the cashback of a purchase' }
   }

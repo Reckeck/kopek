@@ -6554,6 +6554,12 @@ type OwnEntry = "opening" | "reconciliation";
  */
 type PackRequirement = { kinds: Array<DocumentKind>, party: Party, field: RequisiteField, why: string, condition?: BlockCondition, };
 
+/**
+ * What a line of the report is. The tax payments the user tagged (`TxTax.payment`) are one kind: the board
+ * already splits them by year and part.
+ */
+type PaidTaxKind = "vat" | "sales_tax" | "service_charge" | "other" | "payment";
+
 type ParamDef = { name: string, kind: ParamKind, label: LocalizedText, 
 /**
  * JSON of the default value.
@@ -7356,6 +7362,25 @@ back: Amount,
  * `spent − back`, never below zero: what budgets count.
  */
 net: Amount, confirmed: Array<CashbackIncome>, expected: Array<ExpectedView>, };
+
+/**
+ * One tax line of a purchase. `amount` is always stored (editable); `percent` is kept only to show and recompute.
+ * The currency is the receipt's when `TxMeta.receipt` is set, else the paid asset.
+ */
+type PurchaseTax = { kind: PurchaseTaxKind, 
+/**
+ * What the receipt calls it («НДС 20 %», «Service charge»); may be empty.
+ */
+label: string, 
+/**
+ * Whole percent (`7` is 7 %) when the user entered one.
+ */
+percent?: Amount, amount: Amount, basis: TaxBasis, };
+
+/**
+ * What the receipt line is. A service charge is not a tax by law, so the report keeps it on its own line.
+ */
+type PurchaseTaxKind = "vat" | "sales_tax" | "service_charge" | "other";
 
 type PurchaseView = { item_id: string, purchase_id: string, 
 /**
@@ -9428,6 +9453,11 @@ unstamped_conflicts: number, };
 type TableRow = "first" | "last" | "by_date";
 
 /**
+ * Whether the price on the receipt already contains the tax or the tax is added to it.
+ */
+type TaxBasis = "included" | "on_top";
+
+/**
  * «Налоги» of a year: the regime's estimate.
  */
 type TaxBoardView = { year: number, regime: TaxRegime, 
@@ -9511,6 +9541,24 @@ type TaxExportView = { export: TaxExport, changed: boolean, };
 type TaxFileFormat = "csv" | "xlsx" | "pack";
 
 type TaxMode = "yearly" | "at_end";
+
+/**
+ * What was paid in one calendar month (`YYYY-MM`), the lines that count in the total only.
+ */
+type TaxPaidMonth = { month: string, amount: Amount, };
+
+/**
+ * One line of the report: a kind and label with its sum in the report currency.
+ */
+type TaxPaidRow = { kind: PaidTaxKind, label: string, amount: Amount, 
+/**
+ * How many operations the line sums.
+ */
+operations: number, 
+/**
+ * `false` for a service charge: shown, but not in the total.
+ */
+in_total: boolean, };
 
 /**
  * A tax payment's tag: what and for which year (and quarter or month, when it is an advance or an НПД month).
@@ -9660,6 +9708,16 @@ checked_on?: string, };
  * One year's values; `confirm` stamps them as checked today, as the user's own.
  */
 type TaxYearInput = { year: number, values: TaxYear, confirm: boolean, };
+
+type TaxesPaidReport = { currency: string, 
+/**
+ * Taxes only (a service charge is outside), in `currency`.
+ */
+total: Amount, rows: Array<TaxPaidRow>, by_month: Array<TaxPaidMonth>, 
+/**
+ * Currencies with no rate at an operation's day: those lines are left out, never guessed.
+ */
+missing_rates: Array<string>, };
 
 type TemplateBlock = { kind: BlockKind, hidden: boolean, condition?: BlockCondition, 
 /**
@@ -10496,7 +10554,11 @@ document_id?: string,
 /**
  * A tax payment's tag (v35-q6).
  */
-payment?: TaxPayment, };
+payment?: TaxPayment, 
+/**
+ * The taxes the receipt of a purchase shows (receipt-tax-cashback, D13); empty = none.
+ */
+purchase?: Array<PurchaseTax>, };
 
 /**
  * What an undo did.

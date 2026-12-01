@@ -2,15 +2,19 @@
 
 use tauri::{AppHandle, State};
 
+use kopek_app_macros::ipc;
+
 use crate::tax_files;
 
 use kopek_model::{Store, TaxExport, TaxExportKind};
 use kopek_reports::taxes::export::TaxExportData;
+use kopek_reports::taxes::paid::TaxesPaidReport;
 use kopek_usecases::ipc_contract::{
     PersonalTaxView, TaxBoardView, TaxExportView, TaxFileFormat, TaxSettingsView,
     UpdateTaxSettingsInput,
 };
-use kopek_usecases::usecases::taxes::{board, business, export, personal, settings};
+use kopek_usecases::service::Session;
+use kopek_usecases::usecases::taxes::{board, business, export, paid, personal, settings};
 
 use crate::commands::AppState;
 use crate::commands::{with_vault, with_vault_mut};
@@ -218,4 +222,16 @@ pub async fn get_personal_taxes(
     })
 }
 
-ipc_commands!(taxes_commands, TAXES_NAMES, commands::taxes: [get_tax_settings, update_tax_settings, set_store_business, get_tax_board, get_tax_export, record_tax_export, list_tax_exports, save_tax_file, save_tax_bank_statement, set_store_country, get_personal_taxes]);
+/// «Сколько заплатил налогов»: the purchase taxes and the tagged tax payments of `from..=to` (`YYYY-MM-DD`),
+/// valued at each operation's day in `currency` (default: the base currency).
+#[ipc(read)]
+pub fn get_taxes_paid(
+    vault: &Session,
+    from: String,
+    to: String,
+    currency: Option<String>,
+) -> kopek_base::Result<TaxesPaidReport> {
+    paid::get_taxes_paid(vault, &from, &to, currency.as_deref())
+}
+
+ipc_commands!(taxes_commands, TAXES_NAMES, commands::taxes: [get_tax_settings, update_tax_settings, set_store_business, get_tax_board, get_tax_export, record_tax_export, list_tax_exports, save_tax_file, save_tax_bank_statement, set_store_country, get_personal_taxes, get_taxes_paid]);

@@ -4,6 +4,7 @@
 pub mod export;
 pub mod files;
 pub mod npd;
+pub mod paid;
 pub mod personal;
 pub mod reserve;
 pub mod usn_expense;

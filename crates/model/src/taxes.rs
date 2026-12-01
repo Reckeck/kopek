@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 
 use kopek_base::Amount;
 
+use crate::purchase_tax::PurchaseTax;
+
 /// How the user is taxed («Как»). `ExportOnly` is ОСНО or an ООО: data for an accountant, no estimate.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -357,6 +359,10 @@ pub struct TxTax {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub payment: Option<TaxPayment>,
+    /// The taxes the receipt of a purchase shows (receipt-tax-cashback, D13); empty = none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<PurchaseTax>>", optional))]
+    pub purchase: Vec<PurchaseTax>,
 }
 
 /// The category of an account's opening balance: money the account already had, never income (ADR 07).

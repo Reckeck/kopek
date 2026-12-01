@@ -4,6 +4,7 @@ import type { QuickAddRequest } from '@/shared/lib/quick-add'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 
 import { type QuickMore, emptyQuickMore } from './quick-more'
+import { draftFromTax } from './quick-taxes'
 
 const LAST_STORE_KEY = 'quick-add.store'
 
@@ -87,5 +88,6 @@ export function startMore(request: QuickAddRequest | null): QuickMore {
     asDebt: request?.asDebt ?? false,
     receiptAmount: request?.receipt?.amount ?? '',
     receiptCurrency: request?.receipt?.currency ?? '',
+    taxes: request?.tax?.purchase?.map(draftFromTax) ?? [],
   }
 }

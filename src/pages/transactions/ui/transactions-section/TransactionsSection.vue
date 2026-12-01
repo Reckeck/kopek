@@ -16,12 +16,13 @@ import { Tabs } from '@/shared/ui/tabs'
 import { type OpsView, opsViewOf, opsViewQuery, opsViews } from '../../lib/ops-views'
 import TransactionsBonuses from '../../TransactionsBonuses.vue'
 import TransactionsCalendar from '../../TransactionsCalendar.vue'
+import TransactionsTaxes from '../../TransactionsTaxes.vue'
 import Transactions from '../../Transactions.vue'
 import CryptoView from '../crypto-view/CryptoView.vue'
 import { OPS_DAY_ASIDE_ID, OPS_TOOLBAR, OPS_TOOLBAR_ID, opsSwitchHidden } from './ops-toolbar'
 
 /**
- * «Operations» as one page (Q33/Q49): the list, the spending calendar (boards 438602, 375046), the bonuses and, with
+ * «Operations» as one page (Q33/Q49): the list, the spending calendar (boards 438602, 375046), the bonuses, the taxes paid and, with
  * the crypto module on, its operations as a segmented switch over `?view=`; the phone's list has none (board 437738):
  * its search row leads to the calendar and its filter dialog to the bonuses and crypto views.
  * The view under it puts its own filter and export into the row beside the switch.
@@ -40,7 +41,7 @@ const view = computed<OpsView>({
   // A view starts clean, as the separate pages did: the list's filter or the calendar's `?day=` belong to their view.
   set: (next) => void router.push({ query: opsViewQuery(next) }),
 })
-const VIEWS = { list: Transactions, calendar: TransactionsCalendar, bonuses: TransactionsBonuses, crypto: CryptoView }
+const VIEWS = { list: Transactions, calendar: TransactionsCalendar, bonuses: TransactionsBonuses, taxes: TransactionsTaxes, crypto: CryptoView }
 
 const nav = useEntityNav()
 const wide = useMediaQuery('(min-width: 1024px)')
@@ -61,6 +62,7 @@ const LABELS: Record<OpsView, string> = {
   list: 'transactions.tab.list',
   calendar: 'transactions.tab.calendar',
   bonuses: 'opsViews.bonuses',
+  taxes: 'opsViews.taxes',
   crypto: 'opsViews.crypto',
 }
 const tabs = computed(() => opsViews(crypto.on.value).map((value) => ({ value, label: t(LABELS[value]) })))

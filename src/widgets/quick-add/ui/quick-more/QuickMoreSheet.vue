@@ -23,6 +23,7 @@ import type { ReceiptFieldContext } from '../../lib/quick-receipt'
 import { useOpenEvents } from '../../model/use-open-events'
 import MoreOptionRow from './MoreOptionRow.vue'
 import QuickReceiptField from './QuickReceiptField.vue'
+import QuickTaxesField from './QuickTaxesField.vue'
 
 /**
  * «More»: the rare fields of the quick form in one panel (a bottom sheet on a phone, a popover by
@@ -43,6 +44,7 @@ const props = defineProps<{
   noteFilled?: boolean
   context?: MoreContext
   receipt?: ReceiptFieldContext
+  taxesError?: string
 }>()
 const more = defineModel<QuickMore>({ required: true })
 const open = ref(false)
@@ -53,7 +55,7 @@ const phone = useIsPhone()
 
 const fields = computed(() => moreFieldsOf(props.kind, props.contactSide, props.context).filter((field) => !(props.row && field === 'payee')))
 const slots = useSlots()
-const ORDER: Array<QuickMoreField | 'contact' | 'note'> = ['note', 'fee', 'receipt', 'files', 'contact', 'payee', 'event', 'property', 'network', 'debt']
+const ORDER: Array<QuickMoreField | 'contact' | 'note'> = ['note', 'fee', 'receipt', 'taxes', 'files', 'contact', 'payee', 'event', 'property', 'network', 'debt']
 const summary = computed(() =>
   ORDER.filter((field) => (field === 'contact' || field === 'note' ? Boolean(slots[field]) : fields.value.includes(field)))
     .slice(0, 3)
@@ -96,6 +98,7 @@ const pickRows = computed(
           <AmountInput id="quick-fee" v-model="more.fee" :aria-invalid="Boolean(props.feeError) || undefined" :calculator="false" />
         </FormField>
         <QuickReceiptField v-if="fields.includes('receipt') && props.receipt" v-model="more" v-bind="props.receipt" />
+        <QuickTaxesField v-if="fields.includes('taxes') && props.receipt" v-model="more" :paid="props.receipt.paid" :symbol="props.receipt.symbol" :error="props.taxesError" />
         <FormField v-if="fields.includes('payee')" for="quick-payee" :label="props.kind === 'topup' ? t('tx.more.fromWhom') : t('tx.more.toWhom')">
           <Input id="quick-payee" v-model="more.payee" maxlength="120" autocomplete="off" />
         </FormField>

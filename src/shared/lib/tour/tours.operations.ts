@@ -1,5 +1,13 @@
 import type { TourStep } from './tours.types.ts'
 
+/** The tour each `?view=` of «Operations» shows; the ids keep the old route names, so the tours already seen stay seen. */
+export const OPERATIONS_VIEW_TOURS: Record<string, string> = {
+  calendar: 'transactions-calendar',
+  bonuses: 'transactions-bonuses',
+  taxes: 'transactions-taxes',
+  crypto: 'crypto-operations',
+}
+
 /** Every «Operations» view starts with the strip over its four routes, then its own content. */
 function operations(own: TourStep[]): TourStep[] {
   return [{ target: 'section-tabs', key: 'transactions.tabs', side: 'bottom' }, ...own]
@@ -60,6 +68,9 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'tx-card-period', key: 'txCard.period', side: 'left' },
     // A payment with a receipt amount: the card's rate against the market (receipt-tax-cashback M1).
     { target: 'tx-card-receipt', key: 'txCard.receipt', side: 'left' },
+    // Shown only while «Ещё» of an expense is open: the receipt's taxes (receipt-tax-cashback M3), then their card lines.
+    { target: 'purchase-tax', key: 'quickAdd.purchaseTax', side: 'left' },
+    { target: 'tx-card-taxes', key: 'txCard.purchaseTax', side: 'left' },
     // A purchase with a cashback or a rule on its card: spent, cashback, net (receipt-tax-cashback M2).
     { target: 'tx-card-cashback', key: 'txCard.cashback', side: 'left' },
     // An income not laid out yet: «Разложить по счетам».
@@ -79,6 +90,11 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'calendar-shares', key: 'transactionsCalendar.shares', side: 'left' },
   ]),
   'transactions-bonuses': operations([{ target: 'bonuses-cashback', key: 'bonuses.cashback', side: 'top' }]),
+  // «Налоги»: the period and the total with its split (receipt-tax-cashback M3).
+  'transactions-taxes': operations([
+    { target: 'taxes-paid-period', key: 'taxesPaid.period', side: 'bottom' },
+    { target: 'taxes-paid-total', key: 'taxesPaid.total', side: 'top' },
+  ]),
   'crypto-operations': operations([{ target: 'crypto-operations', key: 'cryptoOperations.list', side: 'top' }]),
   // Q116: «+ Автоматизация» (the goal picker), «⋯», the «Счёт» chip, the groups, the app's own lines.
   automations: workflows([

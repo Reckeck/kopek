@@ -33,6 +33,7 @@ mod month_balance_tests;
 pub mod portfolio;
 pub mod preview;
 pub mod price_info;
+pub mod purchase_tax;
 pub mod rates;
 pub mod rebase;
 pub mod receipt;

@@ -30,6 +30,13 @@ const PAGE_VIEWS: readonly { id: string; route: string; view: string; section: s
     label: 'transactions.tab.bonuses',
   },
   {
+    id: 'transactions-taxes',
+    route: 'transactions',
+    view: 'taxes',
+    section: 'nav.transactions',
+    label: 'transactions.tab.taxes',
+  },
+  {
     id: 'crypto-operations',
     route: 'transactions',
     view: 'crypto',

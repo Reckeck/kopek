@@ -1,6 +1,6 @@
 import { AUTOMATIONS_TOURS } from './tours.automations.ts'
 import { CATEGORIES_TOURS } from './tours.categories.ts'
-import { OPERATIONS_TOURS } from './tours.operations.ts'
+import { OPERATIONS_TOURS, OPERATIONS_VIEW_TOURS } from './tours.operations.ts'
 import { DOCUMENT_TOURS } from './tours.documents.ts'
 import { SETTINGS_TOURS } from './tours.settings.ts'
 import { TAX_TOURS } from './tours.taxes.ts'
@@ -264,7 +264,7 @@ export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, str
   },
   transactions: {
     key: 'view',
-    tours: { calendar: 'transactions-calendar', bonuses: 'transactions-bonuses', crypto: 'crypto-operations' },
+    tours: OPERATIONS_VIEW_TOURS,
   },
   'money-regular': {
     key: 'view',

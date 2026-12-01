@@ -1,9 +1,9 @@
 /**
- * The views of «Операции» (owner, 27.11, Q33/Q49: fewer nested pages): the list, the spending calendar, the bonuses
- * and the crypto module's operations — once pages of their own (`/transactions/calendar`, `/transactions/bonuses`,
+ * The views of «Операции» (owner, 27.11, Q33/Q49: fewer nested pages): the list, the spending calendar, the bonuses,
+ * the taxes paid and the crypto module's operations — once pages of their own (`/transactions/calendar`, `/transactions/bonuses`,
  * `/transactions/crypto`), now `?view=` of the one page. The crypto view exists only while the module shows.
  */
-export const OPS_VIEWS = ['list', 'calendar', 'bonuses', 'crypto'] as const
+export const OPS_VIEWS = ['list', 'calendar', 'bonuses', 'taxes', 'crypto'] as const
 
 export type OpsView = (typeof OPS_VIEWS)[number]
 
