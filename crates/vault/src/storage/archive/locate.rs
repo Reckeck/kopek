@@ -20,6 +20,8 @@ const FRAME_LEN_FIELD: usize = 4;
 /// The INDEX a reader works from, and where its commit ends.
 pub(super) struct Located {
     pub index: Index,
+    /// Where the INDEX frame starts.
+    pub index_offset: u64,
     /// The end of the FOOTER: bytes `[0, committed_len)` are a consistent archive.
     pub committed_len: u64,
 }
@@ -131,6 +133,7 @@ impl<I: ArchiveIo> Probe<'_, I> {
         }
         Ok(Located {
             index,
+            index_offset: footer.index_offset,
             committed_len: footer_end,
         })
     }

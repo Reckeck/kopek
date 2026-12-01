@@ -102,7 +102,13 @@ const REENCRYPT_TAG: &str = ".reencrypt.";
 /// same directory (the rename that finishes the job works only within one
 /// file system). Unique per run, so two runs never share a file.
 pub fn reencrypt_tmp_path(path: &Path) -> PathBuf {
-    let mut name = reencrypt_prefix(path);
+    tagged_tmp_path(path, REENCRYPT_TAG)
+}
+
+/// [`reencrypt_tmp_path`] for any temp-file family: `tag` is `.reencrypt.`,
+/// `.compact.` and so on, dots included.
+pub fn tagged_tmp_path(path: &Path, tag: &str) -> PathBuf {
+    let mut name = tmp_prefix(path, tag);
     name.push_str(&format!(
         "{}.{}.tmp",
         std::process::id(),
@@ -111,15 +117,15 @@ pub fn reencrypt_tmp_path(path: &Path) -> PathBuf {
     path.with_file_name(name)
 }
 
-fn reencrypt_prefix(path: &Path) -> String {
+fn tmp_prefix(path: &Path, tag: &str) -> String {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    format!(".{name}{REENCRYPT_TAG}")
+    format!(".{name}{tag}")
 }
 
-/// The pid in a re-encryption temp name of `path`'s vault, or `None` when
-/// `name` is anything else.
-fn reencrypt_leftover_pid(path: &Path, name: &str) -> Option<u32> {
-    let rest = name.strip_prefix(&reencrypt_prefix(path))?;
+/// The pid in a temp name of `path`'s vault in the `tag` family, or `None`
+/// when `name` is anything else.
+fn leftover_pid(path: &Path, tag: &str, name: &str) -> Option<u32> {
+    let rest = name.strip_prefix(&tmp_prefix(path, tag))?;
     let rest = rest.strip_suffix(".tmp")?;
     let (pid, random) = rest.split_once('.')?;
     let random_ok = random.len() == 32 && random.bytes().all(|byte| byte.is_ascii_hexdigit());
@@ -132,10 +138,16 @@ fn reencrypt_leftover_pid(path: &Path, name: &str) -> Option<u32> {
 }
 
 /// Removes the re-encryption temp files a crash left next to `path` and says
-/// how many went. Only regular files with exactly the temp scheme's name;
-/// a run of this very process is left alone (it cleans up after itself).
-/// Best-effort: a file that cannot be removed stays for the next time.
+/// how many went. See [`sweep_leftovers`].
 pub fn sweep_reencrypt_leftovers(path: &Path) -> usize {
+    sweep_leftovers(path, REENCRYPT_TAG)
+}
+
+/// Removes the `tag` temp files a crash left next to `path` and says how many
+/// went. Only regular files with exactly the temp scheme's name; a run of this
+/// very process is left alone (it cleans up after itself). Best-effort: a
+/// file that cannot be removed stays for the next time.
+pub fn sweep_leftovers(path: &Path, tag: &str) -> usize {
     let dir = match path.parent() {
         Some(dir) if !dir.as_os_str().is_empty() => dir,
         _ => Path::new("."),
@@ -151,7 +163,7 @@ pub fn sweep_reencrypt_leftovers(path: &Path) -> usize {
             entry
                 .file_name()
                 .to_str()
-                .and_then(|name| reencrypt_leftover_pid(path, name))
+                .and_then(|name| leftover_pid(path, tag, name))
                 .is_some_and(|pid| pid != own)
         })
         .filter(|entry| std::fs::remove_file(entry.path()).is_ok())
@@ -245,7 +257,7 @@ pub(crate) mod tests {
         assert_eq!(first.parent(), vault.parent());
         let name = first.file_name().unwrap().to_str().unwrap();
         assert_eq!(
-            reencrypt_leftover_pid(vault, name),
+            leftover_pid(vault, REENCRYPT_TAG, name),
             Some(std::process::id())
         );
     }

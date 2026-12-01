@@ -24,10 +24,18 @@ pub(super) struct NewArchive {
     pub header: ArchiveHeader,
     pub sealing: Sealing,
     pub index: Index,
+    /// Where the frames start (after the slot region).
+    pub frames_start: u64,
+    /// Where the first INDEX frame sits.
+    pub index_offset: u64,
 }
 
 /// `password: None` makes a KDF_NONE archive (`kdf` is then unused).
-pub(super) fn build(password: Option<&[u8]>, kdf: KdfParams) -> Result<NewArchive> {
+pub(super) fn build(
+    password: Option<&[u8]>,
+    kdf: KdfParams,
+    doc_schema: u32,
+) -> Result<NewArchive> {
     let mut file_id = [0u8; 16];
     rand::rng().fill_bytes(&mut file_id);
     let (header, sealing, slots) = match password {
@@ -52,14 +60,20 @@ pub(super) fn build(password: Option<&[u8]>, kdf: KdfParams) -> Result<NewArchiv
     bytes.extend_from_slice(&header_bytes);
     bytes.extend_from_slice(&LeaseBlock::free(0, FREE_LEASE_SECS).encode());
     bytes.extend_from_slice(&slots);
-    let index = Index::default();
-    let tail = commit_tail(&header_bytes, &sealing, &index, bytes.len() as u64)?;
+    let index = Index {
+        doc_schema,
+        ..Index::default()
+    };
+    let frames_start = bytes.len() as u64;
+    let tail = commit_tail(&header_bytes, &sealing, &index, frames_start)?;
     bytes.extend_from_slice(&tail);
     Ok(NewArchive {
         bytes,
         header,
         sealing,
         index,
+        frames_start,
+        index_offset: frames_start,
     })
 }
 

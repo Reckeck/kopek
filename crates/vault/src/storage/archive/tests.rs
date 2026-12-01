@@ -1,3 +1,4 @@
+use super::fault::{Fault, FaultKind};
 use super::fault::{FaultIo, MemIo};
 use super::io::ArchiveIo;
 use super::locate::read_frame;
@@ -28,7 +29,7 @@ fn two_commits(built: &mut Built) -> usize {
 fn create_writes_a_free_lease_block_and_an_empty_committed_archive() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("v.wallet");
-    let archive = Archive::create(&path, Creds::Password(PASSWORD), cheap_kdf()).unwrap();
+    let archive = Archive::create(&path, Creds::Password(PASSWORD), cheap_kdf(), 0).unwrap();
     assert_eq!(archive.generation(), 0);
     assert_eq!(archive.entries().count(), 0);
     let bytes = std::fs::read(&path).unwrap();
@@ -38,7 +39,7 @@ fn create_writes_a_free_lease_block_and_an_empty_committed_archive() {
         panic!("an all-zero or damaged lease block");
     };
     assert_eq!(block.state, LeaseState::Free);
-    let reopened = Archive::open(&path, Creds::Password(PASSWORD)).unwrap();
+    let reopened = Archive::open(&path, Creds::Password(PASSWORD), OpenMode::ReadOnly).unwrap();
     assert_eq!(reopened.file_id(), archive.file_id());
 }
 
@@ -48,11 +49,11 @@ fn create_refuses_an_existing_file_and_open_a_missing_one() {
     let path = dir.path().join("v.wallet");
     std::fs::write(&path, b"x").unwrap();
     assert!(matches!(
-        Archive::create(&path, Creds::None, cheap_kdf()),
+        Archive::create(&path, Creds::None, cheap_kdf(), 0),
         Err(Error::AlreadyExists(_))
     ));
     assert!(matches!(
-        Archive::open(&dir.path().join("none"), Creds::None),
+        Archive::open(&dir.path().join("none"), Creds::None, OpenMode::ReadOnly),
         Err(Error::NotFound(_))
     ));
 }
@@ -61,19 +62,19 @@ fn create_refuses_an_existing_file_and_open_a_missing_one() {
 fn a_plain_archive_is_never_an_encrypted_one_or_the_other_way() {
     let dir = tempfile::tempdir().unwrap();
     let plain = dir.path().join("p.wallet");
-    Archive::create(&plain, Creds::None, cheap_kdf()).unwrap();
+    Archive::create(&plain, Creds::None, cheap_kdf(), 0).unwrap();
     assert!(matches!(
-        Archive::open(&plain, Creds::Password(PASSWORD)),
+        Archive::open(&plain, Creds::Password(PASSWORD), OpenMode::ReadOnly),
         Err(Error::Unsupported)
     ));
     let encrypted = dir.path().join("e.wallet");
-    Archive::create(&encrypted, Creds::Password(PASSWORD), cheap_kdf()).unwrap();
+    Archive::create(&encrypted, Creds::Password(PASSWORD), cheap_kdf(), 0).unwrap();
     assert!(matches!(
-        Archive::open(&encrypted, Creds::None),
+        Archive::open(&encrypted, Creds::None, OpenMode::ReadOnly),
         Err(Error::Secret)
     ));
     assert!(matches!(
-        Archive::open(&encrypted, Creds::Password(b"wrong")),
+        Archive::open(&encrypted, Creds::Password(b"wrong"), OpenMode::ReadOnly),
         Err(Error::Secret)
     ));
 }
@@ -111,8 +112,23 @@ fn a_frame_stranded_after_the_last_commit_is_not_part_of_it() {
     let mut built = Built::encrypted();
     two_commits(&mut built);
     let committed = built.len();
-    built.put("doc/c", b"uncommitted", Codec::Raw);
-    let archive = open_encrypted(built.bytes().to_vec()).unwrap();
+    let mut writer = Archive::open_io(
+        FaultIo::new(
+            built.mem(),
+            Some(Fault {
+                at: 2,
+                kind: FaultKind::Kill,
+            }),
+        ),
+        Creds::Password(PASSWORD),
+    )
+    .unwrap();
+    writer.mode = OpenMode::Write;
+    writer.put("doc/c", b"uncommitted", Codec::Raw).unwrap();
+    assert!(writer.commit().is_err());
+    let stranded = writer.io.into_inner().0;
+    assert!(stranded.len() > committed);
+    let archive = open_encrypted(stranded).unwrap();
     assert_eq!(archive.generation(), 2);
     assert_eq!(archive.committed_len(), committed as u64);
     assert_eq!(archive.get("doc/c").unwrap(), None);
@@ -201,7 +217,7 @@ fn a_damaged_newest_index_opens_the_older_generation() {
     let mut built = Built::encrypted();
     let first_end = two_commits(&mut built);
     let mut bytes = built.bytes().to_vec();
-    bytes[built.index_offset as usize + 40] ^= 0x01;
+    bytes[built.index_offset() as usize + 40] ^= 0x01;
     let archive = open_encrypted(bytes).unwrap();
     assert_eq!(archive.generation(), 1);
     assert_eq!(archive.committed_len(), first_end as u64);

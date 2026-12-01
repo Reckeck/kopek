@@ -13,27 +13,40 @@
 //! valid INDEX anywhere is `Error::Deserialize` (the existing corruption class,
 //! no new public variant).
 
+mod compact;
 mod image;
 pub mod io;
 mod locate;
+mod recover;
 mod sealing;
+mod write;
 
 #[cfg(test)]
+mod commit_tests;
+#[cfg(test)]
+mod compact_tests;
+#[cfg(test)]
 pub mod fault;
+#[cfg(test)]
+mod recover_tests;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
 mod tests;
 
+use std::collections::BTreeMap;
 use std::fs::File;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use zeroize::Zeroizing;
 
+use self::image::NewArchive;
 use self::io::ArchiveIo;
-use self::locate::{locate_index, read_frame};
+use self::locate::{Located, locate_index, read_frame};
 use self::sealing::Sealing;
-use crate::vault_io::local::atomic_write;
+use self::write::Pending;
+pub use self::write::{CommitInfo, Stats};
+use crate::vault_io::local::{atomic_write, sweep_leftovers};
 use kopek_base::{Error, Result};
 use kopek_crypto::archive::{
     ArchiveHeader, ArchiveKeys, EntryInfo, FrameAad, HEADER_LEN, Index, KeyClass, SLOT_LEN,
@@ -58,7 +71,16 @@ impl Creds<'_> {
     }
 }
 
-/// An open archive: the committed state read at open time.
+/// How an archive is opened. `Write` is for the holder of the vault's lock
+/// only: it may truncate a garbage tail (after saving it) and commit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpenMode {
+    ReadOnly,
+    Write,
+}
+
+/// An open archive: the committed state, plus the changes staged for the next
+/// commit.
 pub struct Archive<I: ArchiveIo = File> {
     io: I,
     header: ArchiveHeader,
@@ -66,46 +88,69 @@ pub struct Archive<I: ArchiveIo = File> {
     sealing: Sealing,
     index: Index,
     committed_len: u64,
+    /// Where the newest INDEX frame starts.
+    index_offset: u64,
+    /// Where the frames start (after the slot region).
+    frames_start: u64,
+    mode: OpenMode,
+    pending: BTreeMap<String, Pending>,
+    /// The file's path, when it has one (compaction replaces it).
+    path: Option<PathBuf>,
 }
 
+/// Which tag the compaction temp files carry (`.<name>.compact.<pid>.<rand>.tmp`).
+const COMPACT_TAG: &str = ".compact.";
+
 impl Archive<File> {
-    /// Writes a new archive to `path` (temp file, fsync, rename) and opens it.
-    /// Refuses an existing file. `kdf` is ignored without a password.
-    pub fn create(path: &Path, creds: Creds<'_>, kdf: KdfParams) -> Result<Self> {
+    /// Writes a new archive to `path` (temp file, fsync, rename) and opens it
+    /// for writing. Refuses an existing file. `kdf` is ignored without a
+    /// password; `doc_schema` is the caller's opaque schema number.
+    pub fn create(path: &Path, creds: Creds<'_>, kdf: KdfParams, doc_schema: u32) -> Result<Self> {
         if path.exists() {
             return Err(Error::AlreadyExists(path.display().to_string()));
         }
-        let new = image::build(creds.password(), kdf)?;
+        let new = image::build(creds.password(), kdf, doc_schema)?;
         atomic_write(path, &new.bytes)?;
         let file = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
             .open(path)?;
-        Ok(Self::from_parts(
-            file,
-            new.header,
-            new.sealing,
-            new.index,
-            new.bytes.len() as u64,
-        ))
+        let mut archive = Self::from_new(file, new);
+        archive.path = Some(path.to_owned());
+        Ok(archive)
     }
 
-    /// Opens the committed state of the archive at `path`; never writes.
-    pub fn open(path: &Path, creds: Creds<'_>) -> Result<Self> {
-        let file = File::open(path).map_err(|err| {
+    /// Opens the committed state of the archive at `path`. `ReadOnly` opens the
+    /// file read-only at the OS level and never writes. `Write` also sweeps
+    /// compaction leftovers and, when bytes follow the committed end, copies
+    /// them to `<vault>.recovered` and truncates (OQ-A8).
+    pub fn open(path: &Path, creds: Creds<'_>, mode: OpenMode) -> Result<Self> {
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true).write(mode == OpenMode::Write);
+        let file = options.open(path).map_err(|err| {
             if err.kind() == std::io::ErrorKind::NotFound {
                 Error::NotFound(path.display().to_string())
             } else {
                 Error::Io(err.to_string())
             }
         })?;
-        Self::open_io(file, creds)
+        let mut archive = match mode {
+            OpenMode::ReadOnly => Self::open_io(file, creds)?,
+            OpenMode::Write => {
+                sweep_leftovers(path, COMPACT_TAG);
+                Self::open_write_io(file, creds, |io, from, to| {
+                    recover::save_tail(io, path, from, to)
+                })?
+            }
+        };
+        archive.path = Some(path.to_owned());
+        Ok(archive)
     }
 }
 
 impl<I: ArchiveIo> Archive<I> {
-    /// [`Archive::open`] on any file: header, slots, then the INDEX (the last
-    /// FOOTER, or the newest valid one found by scanning backwards).
+    /// [`Archive::open`] read-only on any file: header, slots, then the INDEX
+    /// (the last FOOTER, or the newest valid one found by scanning backwards).
     pub fn open_io(io: I, creds: Creds<'_>) -> Result<Self> {
         let file_len = io.file_len()?;
         if file_len < HEADER_LEN as u64 {
@@ -116,30 +161,41 @@ impl<I: ArchiveIo> Archive<I> {
         let header = ArchiveHeader::parse(&head)?;
         let (sealing, frames_start) = unlock(&io, &header, creds, file_len)?;
         let located = locate_index(&io, &header.bytes(), &sealing, frames_start)?;
-        Ok(Self::from_parts(
-            io,
-            header,
-            sealing,
-            located.index,
-            located.committed_len,
-        ))
+        Ok(Self::from_parts(io, header, sealing, frames_start, located))
     }
 
     fn from_parts(
         io: I,
         header: ArchiveHeader,
         sealing: Sealing,
-        index: Index,
-        committed_len: u64,
+        frames_start: u64,
+        located: Located,
     ) -> Self {
         Self {
             header_bytes: header.bytes(),
             io,
             header,
             sealing,
-            index,
-            committed_len,
+            index: located.index,
+            committed_len: located.committed_len,
+            index_offset: located.index_offset,
+            frames_start,
+            mode: OpenMode::ReadOnly,
+            pending: BTreeMap::new(),
+            path: None,
         }
+    }
+
+    /// A just-built archive whose bytes are already in `io`, open for writing.
+    fn from_new(io: I, new: NewArchive) -> Self {
+        let located = Located {
+            committed_len: new.bytes.len() as u64,
+            index_offset: new.index_offset,
+            index: new.index,
+        };
+        let mut archive = Self::from_parts(io, new.header, new.sealing, new.frames_start, located);
+        archive.mode = OpenMode::Write;
+        archive
     }
 
     /// The payload of entry `id`, or `None` when the archive has no such entry.

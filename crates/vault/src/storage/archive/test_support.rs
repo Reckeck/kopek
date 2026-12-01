@@ -1,11 +1,11 @@
-//! Test fixtures: an archive image kept in memory that tests extend commit by
-//! commit (the real `commit` is a later task), so the read path meets files
-//! with several generations, uncommitted frames and torn tails.
+//! Test fixtures: an archive kept in memory that tests extend commit by
+//! commit through the real `put`/`commit`, so the read path meets files with
+//! several generations and torn tails.
 
 use super::fault::MemIo;
-use super::image::{NewArchive, build, commit_tail};
-use kopek_base::Result;
-use kopek_crypto::archive::{Codec, EntryInfo, FrameAad, KeyClass};
+use super::image::build;
+use super::{Archive, CommitInfo};
+use kopek_crypto::archive::Codec;
 use kopek_crypto::kdf_profile::{KDF_MEM_KIB_MIN, KdfParams};
 
 pub(super) const PASSWORD: &[u8] = b"correct horse";
@@ -16,88 +16,48 @@ pub(super) fn cheap_kdf() -> KdfParams {
 }
 
 pub(super) struct Built {
-    pub(super) new: NewArchive,
-    /// File offset of the newest INDEX frame.
-    pub(super) index_offset: u64,
+    pub(super) archive: Archive<MemIo>,
 }
 
 impl Built {
     pub(super) fn plain() -> Self {
-        Self::from(build(None, cheap_kdf()).unwrap())
+        Self::from_build(None)
     }
 
     pub(super) fn encrypted() -> Self {
-        Self::from(build(Some(PASSWORD), cheap_kdf()).unwrap())
+        Self::from_build(Some(PASSWORD))
+    }
+
+    fn from_build(password: Option<&[u8]>) -> Self {
+        let new = build(password, cheap_kdf(), 0).unwrap();
+        let io = MemIo(new.bytes.clone());
+        Self {
+            archive: Archive::from_new(io, new),
+        }
     }
 
     pub(super) fn bytes(&self) -> &[u8] {
-        &self.new.bytes
+        &self.archive.io.0
     }
 
     pub(super) fn len(&self) -> usize {
-        self.new.bytes.len()
+        self.archive.io.0.len()
     }
 
     pub(super) fn mem(&self) -> MemIo {
-        MemIo(self.new.bytes.clone())
+        self.archive.io.clone()
     }
 
-    /// Appends one entry frame after the file's end (committed once `commit` runs).
+    pub(super) fn index_offset(&self) -> u64 {
+        self.archive.index_offset
+    }
+
     pub(super) fn put(&mut self, id: &str, payload: &[u8], codec: Codec) -> &mut Self {
-        let seq = self.new.index.allocate_seq().unwrap();
-        let header = self.new.header.bytes();
-        let aad = FrameAad {
-            header: &header,
-            seq,
-            id,
-        };
-        let frame = self
-            .new
-            .sealing
-            .seal(&KeyClass::Entry, &aad, codec, payload)
-            .unwrap();
-        let info = EntryInfo {
-            seq,
-            offset: self.new.bytes.len() as u64,
-            len: frame.len() as u32,
-            raw_len: payload.len() as u64,
-            codec,
-            parts: Vec::new(),
-        };
-        self.new.index.entries.insert(id.to_owned(), info);
-        self.new.bytes.extend_from_slice(&frame);
+        self.archive.put(id, payload, codec).unwrap();
         self
     }
 
-    /// Appends the next INDEX frame and FOOTER.
-    pub(super) fn commit(&mut self) -> &mut Self {
-        self.try_commit().unwrap();
-        self
-    }
-
-    fn try_commit(&mut self) -> Result<()> {
-        let index = &mut self.new.index;
-        index.prev_index = self.index_offset;
-        index.generation = index.next_generation()?;
-        self.index_offset = self.new.bytes.len() as u64;
-        let tail = commit_tail(
-            &self.new.header.bytes(),
-            &self.new.sealing,
-            &self.new.index,
-            self.index_offset,
-        )?;
-        self.new.bytes.extend_from_slice(&tail);
-        Ok(())
-    }
-}
-
-impl From<NewArchive> for Built {
-    fn from(new: NewArchive) -> Self {
-        let footer_len = 32;
-        let index_offset = {
-            let tail = &new.bytes[new.bytes.len() - footer_len..];
-            u64::from_le_bytes(tail[..8].try_into().unwrap())
-        };
-        Self { new, index_offset }
+    pub(super) fn commit(&mut self) -> CommitInfo {
+        self.archive.commit().unwrap()
     }
 }
