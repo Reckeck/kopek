@@ -11,6 +11,7 @@ import { useQueryFlag } from '../../model/use-query-flag'
 import { useSyncScreen } from '../../model/use-sync-screen'
 import SettingsCard from '../parts/SettingsCard.vue'
 import SettingsRow from '../parts/SettingsRow.vue'
+import TransferCard from '../parts/TransferCard.vue'
 import AddDeviceDialog from '../sheets/AddDeviceDialog.vue'
 import RaiseDialog from '../sheets/RaiseDialog.vue'
 
@@ -69,6 +70,7 @@ const enabled = computed({
       <SettingsRow fixed muted :label="t('settingsScreen.sync.internet')" :value="t('settingsScreen.soon')" />
       <SettingsRow :label="t('settingsScreen.sync.history')" :value="sync.history.value" :to="{ name: 'settings', query: { section: 'sync-history' } }" />
     </SettingsCard>
+    <TransferCard class="max-md:order-3" />
     <AddDeviceDialog v-model:open="addOpen" />
     <RaiseDialog v-model:open="raiseOpen" />
   </div>

@@ -8,7 +8,10 @@ import { useVaultStore } from '@/shared/store/vault'
 
 import Unlock from './Unlock.vue'
 
-vi.mock('vue-router', () => ({ useRouter: () => ({ replace: vi.fn(async () => undefined) }) }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ replace: vi.fn(async () => undefined) }),
+  useRoute: () => ({ query: {} }),
+}))
 
 const mounted: ReturnType<typeof mount>[] = []
 
@@ -29,7 +32,7 @@ describe('Unlock', () => {
     const wrapper = mount(Unlock, {
       global: {
         plugins: [VueQueryPlugin],
-        stubs: { RecentVaults: true, VaultCreateDialog: true, VaultUnlockDialog: true },
+        stubs: { RecentVaults: true, VaultCreateDialog: true, VaultUnlockDialog: true, ReceiveVaultDialog: true },
       },
     })
     mounted.push(wrapper)
@@ -54,7 +57,7 @@ describe('Unlock after a failed read', () => {
     const wrapper = mount(Unlock, {
       global: {
         plugins: [VueQueryPlugin],
-        stubs: { RecentVaults: true, VaultCreateDialog: true, VaultUnlockDialog: true },
+        stubs: { RecentVaults: true, VaultCreateDialog: true, VaultUnlockDialog: true, ReceiveVaultDialog: true },
       },
     })
     mounted.push(wrapper)

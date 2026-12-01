@@ -221,7 +221,10 @@ export const TOURS: Record<string, TourStep[]> = {
   ],
   money: MONTH_STEPS,
   // Before a vault is open: the sandbox.
-  unlock: [{ target: 'unlock-sandbox', key: 'unlock.sandbox', side: 'top' }],
+  unlock: [
+    { target: 'unlock-receive', key: 'unlock.receive', side: 'top' },
+    { target: 'unlock-sandbox', key: 'unlock.sandbox', side: 'top' },
+  ],
 }
 
 /** Routes whose body is the shared placeholder until the W4 task that rebuilds the screen (spec D14). */

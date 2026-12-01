@@ -19,6 +19,7 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
   'settings-sync': [
     { target: 'settings-sync-state', key: 'settingsScreen.syncState', side: 'bottom' },
     { target: 'settings-sync-devices', key: 'settingsScreen.syncDevices', side: 'top' },
+    { target: 'sync-transfer', key: 'settingsScreen.syncTransfer', side: 'top' },
   ],
   'settings-sync-history': [{ target: 'settings-sync-history', key: 'settingsScreen.syncHistory', side: 'bottom' }],
   'settings-notifications': [{ target: 'settings-notifications', key: 'settingsScreen.notifications', side: 'bottom' }],
