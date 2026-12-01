@@ -8,13 +8,14 @@ import { Button } from '@/shared/ui/button'
 import { InitialsAvatar } from '@/shared/ui/initials-avatar'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
 
-import type { NewEvent } from '../model/use-new-event'
+import type { PeopleDraft } from '../model/use-new-event'
 
 /**
  * «Участники» (boards 850259, 1011619): ink pills — «Вы» first and fixed, then the people with a «×», a guest marked
- * «· гость» — and «+ Добавить» (dashed) that picks a contact or, by the typed name, adds a guest.
+ * «· гость» — and «+ Добавить» (dashed) that picks a contact or, by the typed name, adds a guest. «Новое событие» fills a
+ * draft with it; an open event applies each add and remove at once (`PeopleDraft`).
  */
-const props = defineProps<{ draft: NewEvent }>()
+const props = defineProps<{ draft: PeopleDraft }>()
 const { t } = useI18n()
 const open = ref(false)
 const search = ref('')

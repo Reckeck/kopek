@@ -37,6 +37,7 @@ import { WHATS_NEW_Q58 } from './whats-new.q58.ts'
 import { WHATS_NEW_RECONCILE_EDIT } from './whats-new.reconcile-edit.ts'
 import { WHATS_NEW_BACKDATE } from './whats-new.backdate.ts'
 import { WHATS_NEW_ACCOUNT_AUTOMATIONS } from './whats-new.account-automations.ts'
+import { WHATS_NEW_EVENT_PEOPLE } from './whats-new.event-people.ts'
 import { WHATS_NEW_LEFTOVERS_29 } from './whats-new.leftovers-29.ts'
 import { WHATS_NEW_UTILITY_BACKDATE } from './whats-new.utility-backdate.ts'
 import { WHATS_NEW_UTILITY_RATES } from './whats-new.utility-rates.ts'
@@ -84,6 +85,7 @@ import { WHATS_NEW_KOPEK } from './whats-new.kopek.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_EVENT_PEOPLE,
   ...WHATS_NEW_KOPEK,
   ...WHATS_NEW_TAX_SETTINGS,
   ...WHATS_NEW_BUSINESS_ACCOUNT,

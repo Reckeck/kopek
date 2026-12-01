@@ -12,6 +12,14 @@ export interface DraftPerson {
   contactId: string | null
 }
 
+/** What the people chips need: the people and how to add and drop one — a draft's, or an open event's. */
+export interface PeopleDraft {
+  people: Ref<DraftPerson[]>
+  addContact: (contact: Contact) => void
+  addGuest: (name: string) => void
+  remove: (id: string) => void
+}
+
 /** Steps the shares can be rounded to (the backend takes only these); «до 10 ₽» is the board's default. */
 export const ROUNDING_STEPS = ['0.01', '1', '10', '50', '100'] as const
 const DEFAULT_STEP = '10'
