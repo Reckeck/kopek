@@ -7,15 +7,15 @@ use std::collections::{HashMap, HashSet};
 use crate::agenda::{self as rules, UpcomingItem, UpcomingKind, Window};
 use crate::automation_plan::{automation_occurrences, automation_runs, automations};
 use crate::automations::{balance_at, outflow};
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar};
-use mwt_base::time::secs_or_now;
-use mwt_household::contacts::contact_balances_until;
-use mwt_model::Automation;
-use mwt_model::StoreKind;
-use mwt_model::Transaction;
-use mwt_money::books::Books;
-use mwt_money::tree::find_store;
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar};
+use kopek_base::time::secs_or_now;
+use kopek_household::contacts::contact_balances_until;
+use kopek_model::Automation;
+use kopek_model::StoreKind;
+use kopek_model::Transaction;
+use kopek_money::books::Books;
+use kopek_money::tree::find_store;
 
 /// A forecast balance, seeded from the real one on first use.
 fn forecast_balance(

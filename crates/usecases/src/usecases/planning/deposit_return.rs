@@ -9,8 +9,8 @@ use crate::money::interest::{INTEREST_CATEGORY, deposit_asset, interest_between}
 use crate::service::Session;
 use crate::usecases::money::transactions::add_transaction;
 use crate::usecases::planning::expected::set_expected_state;
-use mwt_base::Amount;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_model::{
     ExpectedItem, ExpectedSource, ExpectedState, KindDetails, PriceStamp, TopupTx, Transaction,
     TxMeta,
 };

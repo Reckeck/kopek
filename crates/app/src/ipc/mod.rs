@@ -20,4 +20,4 @@ pub mod opener;
 pub mod run;
 
 pub use error::IpcError;
-pub use mwt_app_macros::ipc;
+pub use kopek_app_macros::ipc;

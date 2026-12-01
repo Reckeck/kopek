@@ -66,10 +66,10 @@
 
 use crate::ports::ChainSource;
 use crate::sources::evm::abi;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, TokenId, normalize_address};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, TokenId, normalize_address};
 
 use super::{
     AdapterFuture, Answer, FeeReading, LegToken, Node, PositionKey, PositionKind, PositionReading,
@@ -534,7 +534,7 @@ impl<C: ChainSource> AaveV3<C> {
                 name: None,
                 decimals: Some(decimals),
             }],
-            read_at: mwt_model::now_iso(),
+            read_at: kopek_model::now_iso(),
         }))
     }
 }

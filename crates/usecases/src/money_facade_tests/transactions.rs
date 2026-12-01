@@ -205,7 +205,7 @@ fn a_replacing_edit_never_drops_the_flow_link() {
 }
 
 fn parted_income(card: &str, cash: &str) -> Transaction {
-    use mwt_model::ReceivedPart;
+    use kopek_model::ReceivedPart;
     let mut tx = income_of(cash, usd(), "120", "1", "salary");
     let Transaction::Topup(inner) = &mut tx else {
         unreachable!()

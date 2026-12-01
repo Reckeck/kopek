@@ -9,16 +9,16 @@
 //! operation is booked at the average of the latest corrected amounts and
 //! marked approximate until the user puts in the real one.
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::VaultDoc;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::VaultDoc;
+use kopek_model::{
     AmountMode, Automation, AutomationOutcome, AutomationPreset, AutomationSpec, RejectReason,
     Schedule, TransactionDraft, WorkdayShift, draft_to_transaction,
 };
-use mwt_model::{AssetRef, Store, StoreKind};
-use mwt_model::{Transaction, TxOrigin};
+use kopek_model::{AssetRef, Store, StoreKind};
+use kopek_model::{Transaction, TxOrigin};
 
 /// Most planned dates one pass creates per automation; older missed dates
 /// are recorded as skipped, so a long time away does not flood the history
@@ -186,7 +186,7 @@ pub fn outflow(tx: &Transaction) -> Option<Outflow> {
     })
 }
 
-pub use mwt_model::describe_reject;
+pub use kopek_model::describe_reject;
 
 /// The template the next run books: with an amount that differs, at the
 /// current estimate.

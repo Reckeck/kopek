@@ -4,9 +4,9 @@
 
 use crate::graph::Graph;
 use crate::model::WorkflowState;
-use mwt_base::time::unix_secs;
-use mwt_model::VaultDoc;
-use mwt_model::{Transaction, TxOrigin};
+use kopek_base::time::unix_secs;
+use kopek_model::VaultDoc;
+use kopek_model::{Transaction, TxOrigin};
 
 /// The state record of a workflow, made when it has none yet.
 pub fn state_mut<'doc>(doc: &'doc mut VaultDoc, workflow_id: &str) -> &'doc mut WorkflowState {
@@ -27,7 +27,7 @@ pub fn state_mut<'doc>(doc: &'doc mut VaultDoc, workflow_id: &str) -> &'doc mut 
     &mut doc.workflow_state[index]
 }
 
-pub use mwt_model::workflow_mark as mark;
+pub use kopek_model::workflow_mark as mark;
 
 pub fn set_mark(doc: &mut VaultDoc, workflow_id: &str, key: &str, value: &str) {
     state_mut(doc, workflow_id)
@@ -74,7 +74,7 @@ pub fn raised_schedule_marks(doc: &VaultDoc) -> Vec<(String, String, String)> {
 /// Start watching from now: schedules count from this moment, operations
 /// from the next one added.
 pub fn arm(doc: &mut VaultDoc, workflow_id: &str, graph: &Graph, now: i64) {
-    let stamp = mwt_base::calendar::iso(now);
+    let stamp = kopek_base::calendar::iso(now);
     let (index, cursor) = (
         doc.transactions.len(),
         doc.transactions.last().map(|tx| tx.meta().id.clone()),

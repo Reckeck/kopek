@@ -1,13 +1,13 @@
 //! Period and spread rules (spec op-period P1, P2, P5, P6, A6).
 
-use mwt_base::Amount;
-use mwt_base::error::Error;
-use mwt_model::{MonthShare, OpPeriod, PeriodKind, Spread, SpreadMode, TxKind, TxMeta};
+use kopek_base::Amount;
+use kopek_base::error::Error;
+use kopek_model::{MonthShare, OpPeriod, PeriodKind, Spread, SpreadMode, TxKind, TxMeta};
 
 use super::check_period_meta;
 use chrono::NaiveDate;
-use mwt_base::calendar::period::months_touched;
-use mwt_base::calendar::period::{by_days_shares, days_in_month_within, even_shares};
+use kopek_base::calendar::period::months_touched;
+use kopek_base::calendar::period::{by_days_shares, days_in_month_within, even_shares};
 
 /// The shares of `amount` over `q4()` as the base helpers give them.
 fn derived_over_q4(mode: SpreadMode) -> Vec<MonthShare> {
@@ -57,11 +57,11 @@ fn meta(period: Option<OpPeriod>, spread: Option<Spread>) -> TxMeta {
     }
 }
 
-fn check(kind: TxKind, meta: &TxMeta) -> mwt_base::Result<()> {
+fn check(kind: TxKind, meta: &TxMeta) -> kopek_base::Result<()> {
     check_period_meta(kind, meta, Some(amount("100.00")))
 }
 
-fn refused(result: mwt_base::Result<()>) {
+fn refused(result: kopek_base::Result<()>) {
     assert!(matches!(result, Err(Error::InvalidInput(_))), "{result:?}");
 }
 

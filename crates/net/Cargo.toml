@@ -1,20 +1,20 @@
 [package]
-name = "mwt-net"
+name = "kopek-net"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker net: price and FX sources, exchange clients, data-source extraction, market candles, update manifest, external-link checks, the chain RPC client (depends on mwt-base and mwt-model only)"
+description = "Kopek net: price and FX sources, exchange clients, data-source extraction, market candles, update manifest, external-link checks, the chain RPC client (depends on kopek-base and kopek-model only)"
 
 [lints]
 workspace = true
 
 [features]
-ts = ["dep:ts-rs", "mwt-base/ts", "mwt-model/ts"]
+ts = ["dep:ts-rs", "kopek-base/ts", "kopek-model/ts"]
 
 [dependencies]
-mwt-base = { path = "../base" }
-mwt-model = { path = "../model" }
+kopek-base = { path = "../base" }
+kopek-model = { path = "../model" }
 serde.workspace = true
 serde_json.workspace = true
 rust_decimal.workspace = true

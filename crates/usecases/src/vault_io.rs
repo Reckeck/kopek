@@ -1,3 +1,3 @@
-//! The facade of `mwt-vault`: every old path `vault_io::<item>` still resolves to the item of the crate.
+//! The facade of `kopek-vault`: every old path `vault_io::<item>` still resolves to the item of the crate.
 
-pub use mwt_vault::vault_io::*;
+pub use kopek_vault::vault_io::*;

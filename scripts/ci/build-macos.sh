@@ -3,9 +3,9 @@
 # Mac: the build-macos job of release.yml (GitHub macOS runner, paused) or cargo xtask build
 # (here or over ssh). Tauri cannot build for macOS from another OS.
 #
-#   MWT_APP_NAME=... [MWT_TAURI_CONFIG=<overlay>] scripts/ci/build-macos.sh <version> <out-dir>
+#   KOPEK_APP_NAME=... [KOPEK_TAURI_CONFIG=<overlay>] scripts/ci/build-macos.sh <version> <out-dir>
 #
-# MWT_APP_NAME is the channel's product name (the .app folder); the overlay is written here by
+# KOPEK_APP_NAME is the channel's product name (the .app folder); the overlay is written here by
 # `cargo xtask tauri-config` when the caller gives none (the Mac has cargo after `mise install`).
 #
 # Signing: with APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD and
@@ -40,11 +40,11 @@ if [[ -z "${APPLE_SIGNING_IDENTITY:-}" ]]; then
   echo "WARNING: no APPLE_SIGNING_IDENTITY - ad-hoc signature, not notarized" >&2
   export APPLE_SIGNING_IDENTITY="-"
 fi
-app_name="${MWT_APP_NAME:?the channel product name}"
-if [[ -z "${MWT_TAURI_CONFIG:-}" ]]; then
-  MWT_TAURI_CONFIG="$(cargo xtask tauri-config --channel "${RELEASE_CHANNEL:-dev}" --version "$version")"
+app_name="${KOPEK_APP_NAME:?the channel product name}"
+if [[ -z "${KOPEK_TAURI_CONFIG:-}" ]]; then
+  KOPEK_TAURI_CONFIG="$(cargo xtask tauri-config --channel "${RELEASE_CHANNEL:-dev}" --version "$version")"
 fi
-config="$MWT_TAURI_CONFIG"
+config="$KOPEK_TAURI_CONFIG"
 # Bundles of an earlier build (the other channel names them differently)
 # would be collected as well.
 rm -rf "$CARGO_TARGET_DIR/universal-apple-darwin/release/bundle"
@@ -54,6 +54,6 @@ bundle="$CARGO_TARGET_DIR/universal-apple-darwin/release/bundle"
 mkdir -p "$out"
 dmgs=("$bundle"/dmg/*.dmg)
 [[ ${#dmgs[@]} -eq 1 && -f "${dmgs[0]}" ]] || { echo "expected one .dmg in $bundle/dmg" >&2; exit 1; }
-cp "${dmgs[0]}" "$out/multi-wallet-tracker-$version-macos-universal.dmg"
-tar -C "$bundle/macos" -czf "$out/multi-wallet-tracker-$version-macos-universal.app.tar.gz" "$app_name.app"
+cp "${dmgs[0]}" "$out/kopek-$version-macos-universal.dmg"
+tar -C "$bundle/macos" -czf "$out/kopek-$version-macos-universal.app.tar.gz" "$app_name.app"
 ls -l "$out"

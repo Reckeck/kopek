@@ -9,24 +9,24 @@ use serde::{Deserialize, Serialize};
 use super::comparison::Comparison;
 use super::dashboard_tiles::net_worth_trend;
 use super::health::capital_health;
-use mwt_base::Amount;
-use mwt_base::calc::invest;
-use mwt_base::calendar::{Calendar, clamp_day, first_of_month, month_key};
-use mwt_base::error::{Error, Result};
-use mwt_household::utilities::utility_bill;
-use mwt_model::DashPeriod;
-use mwt_model::EntityKind;
-use mwt_model::HealthColor;
-use mwt_model::StoreScope;
-use mwt_model::{TopupTx, TransactionDraft, VaultDoc, Workflow};
-use mwt_money::books::Books;
-use mwt_money::tree::{find_store, resolve_scope};
-use mwt_planning::agenda::UpcomingKind;
-use mwt_planning::automation_plan::runs_in;
-use mwt_planning::daily_budget::daily_budget;
-use mwt_planning::goals::store_values_usd;
-use mwt_planning::scenarios::{find_calc_scenario, planned_balance};
-use mwt_planning::upcoming::upcoming;
+use kopek_base::Amount;
+use kopek_base::calc::invest;
+use kopek_base::calendar::{Calendar, clamp_day, first_of_month, month_key};
+use kopek_base::error::{Error, Result};
+use kopek_household::utilities::utility_bill;
+use kopek_model::DashPeriod;
+use kopek_model::EntityKind;
+use kopek_model::HealthColor;
+use kopek_model::StoreScope;
+use kopek_model::{TopupTx, TransactionDraft, VaultDoc, Workflow};
+use kopek_money::books::Books;
+use kopek_money::tree::{find_store, resolve_scope};
+use kopek_planning::agenda::UpcomingKind;
+use kopek_planning::automation_plan::runs_in;
+use kopek_planning::daily_budget::daily_budget;
+use kopek_planning::goals::store_values_usd;
+use kopek_planning::scenarios::{find_calc_scenario, planned_balance};
+use kopek_planning::upcoming::upcoming;
 
 /// The strip shows this many things to do before «Ещё N»; the rest open in place (owner, 29.11: the hidden
 /// questions were out of reach), so every to-do is sent.
@@ -303,7 +303,7 @@ pub fn all_today_todos(
         .doc()
         .workflow_waits
         .iter()
-        .filter(|wait| wait.kind == mwt_model::WaitKind::Confirm)
+        .filter(|wait| wait.kind == kopek_model::WaitKind::Confirm)
     {
         let moment = wait.as_of.as_deref().unwrap_or(&wait.created_at);
         let flow = books

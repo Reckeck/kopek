@@ -5,15 +5,15 @@
 
 use crate::budget::{budget_currency, income_basis, store_currency};
 use crate::goals::store_values_usd;
-use mwt_base::calendar::{self, Calendar};
-use mwt_base::error::Result;
-use mwt_household::debts::{
+use kopek_base::calendar::{self, Calendar};
+use kopek_base::error::Result;
+use kopek_household::debts::{
     DTI_MONTHS, DebtLoad, IncomeBasis, LoanContext, LoanInputs, debt_load_of, finished_months,
     loan_status, loan_stores,
 };
-use mwt_money::books::Books;
-use mwt_money::inflation::inflation_on;
-use mwt_money::interest::key_rate_on;
+use kopek_money::books::Books;
+use kopek_money::inflation::inflation_on;
+use kopek_money::interest::key_rate_on;
 
 /// Every live loan and credit card with a debt or a payment, their class
 /// and DTI. `manual` is the hand-entered inflation table.

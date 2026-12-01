@@ -1,16 +1,16 @@
 use tauri::State;
 
-use mwt_model::CategorizationRule;
-use mwt_model::Category;
-use mwt_model::ChildrenOnDelete;
-use mwt_money::categories::categorization_rules;
-use mwt_money::category_removal::CategoryRemoval;
-use mwt_usecases::ipc_contract::{
+use kopek_model::CategorizationRule;
+use kopek_model::Category;
+use kopek_model::ChildrenOnDelete;
+use kopek_money::categories::categorization_rules;
+use kopek_money::category_removal::CategoryRemoval;
+use kopek_usecases::ipc_contract::{
     CreateCategoryInput, CreateRuleInput, MoveCategoryInput, SetCategoryLookInput,
     UpdateCategoryInput, UpdateRuleInput,
 };
-use mwt_usecases::usecases::household::categories::{self, PeriodRuleChange};
-use mwt_usecases::usecases::money::rebase::rebase_category_input;
+use kopek_usecases::usecases::household::categories::{self, PeriodRuleChange};
+use kopek_usecases::usecases::money::rebase::rebase_category_input;
 
 use crate::commands::AppState;
 use crate::commands::{with_vault, with_vault_mut};

@@ -44,7 +44,7 @@ pub fn export_bundle(vault: &Session, filter: &TxFilter, zone: &str) -> Result<E
         .skip(1)
         .filter_map(|line| line.get(1).cloned())
         .collect();
-    let csv = mwt_reports::overview::csv_text(lines);
+    let csv = kopek_reports::overview::csv_text(lines);
     let mut files = Vec::new();
     let mut missed = Vec::new();
     let mut taken = HashSet::new();

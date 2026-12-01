@@ -2,7 +2,7 @@
 
 ## Overview
 
-Multi Wallet Tracker (MWT) is a Tauri 2 desktop application with a Rust backend split into crates and a
+Kopek is a Tauri 2 desktop application with a Rust backend split into crates and a
 Vue frontend, connected through IPC (invoke + events). All business logic lives in the Rust crates under
 `crates/` (pure Rust, zero dependencies on Tauri) and is covered by unit tests; `crates/app` is a thin
 shell: `tauri::Builder`, commands and state. There is no god object: the open vault is one `Session`, the
@@ -15,23 +15,23 @@ The workspace is `crates/*`: 23 members. The edges are a table in `crates/xtask/
 
 | Crate | What it holds | May depend on |
 |---|---|---|
-| `mwt-macros` | the `#[dto]` attribute (serde + feature-gated ts-rs / schemars derives) | nothing |
-| `mwt-base` | `Amount`, errors, limits, time and calendar, calculators, secrets, route names | macros |
-| `mwt-crypto` | the container codec, key derivation, AEAD seal and open, KDF profiles, `SnapshotFormat` | base |
-| `mwt-model` | `VaultDoc` and the types it holds, ids, record kinds, coin tables, the data of the device secrets (`DeviceSecrets`) | base, macros, crypto |
-| `mwt-net` | price and FX sources, exchange clients, data sources, market candles, updates, the chain RPC client | base, model |
-| `mwt-vault` | the file codec, frozen v1-v4 schemas, vault files, copies, backups, mirrors, JSON stores, the kernel of the open vault | base, crypto, model |
-| `mwt-sync` | device-to-device merge, the Noise channel, the pairing code, transfer | base, crypto, model |
-| `mwt-money` | pure money rules: the books (`Books`), ledger, valuation, cost basis, validation | base, model |
-| `mwt-household` | attachments, contacts, debts, losses, loyalty, property links, relations, shared events, utilities, vehicles | base, model, money |
-| `mwt-workflow` | the node catalog, graph, validation, executor, record, run, mark and variable rules | base, model |
-| `mwt-planning` | budgets, envelopes, goals, allocation, agenda, automations, health, notifications, scenarios | base, model, money, household |
-| `mwt-reports` | overview, dashboard, insights, health, comparison, where-went, notification snapshot | planning, household, money, model, base |
-| `mwt-cryptotrack` | the crypto module: chains, protocols, engine, sources, tokens, the pure service rules | base, model, money |
-| `mwt-contract` | the command input/output types shared with the frontend (`#[dto]`) | the domain crates, sync, crypto, vault, net |
-| `mwt-usecases` | `Session`, the scenarios (`usecases/`), the service shim, ports, sandbox, app config, the type generator `gen_types` (`src/bin`) | everything above |
-| `mwt-testkit` | property strategies, an in-memory persistence, model-only builders (dev-only) | base, model, vault |
-| `mwt-app-macros` | the `#[ipc]` attribute for `crates/app` commands | nothing |
+| `kopek-macros` | the `#[dto]` attribute (serde + feature-gated ts-rs / schemars derives) | nothing |
+| `kopek-base` | `Amount`, errors, limits, time and calendar, calculators, secrets, route names | macros |
+| `kopek-crypto` | the container codec, key derivation, AEAD seal and open, KDF profiles, `SnapshotFormat` | base |
+| `kopek-model` | `VaultDoc` and the types it holds, ids, record kinds, coin tables, the data of the device secrets (`DeviceSecrets`) | base, macros, crypto |
+| `kopek-net` | price and FX sources, exchange clients, data sources, market candles, updates, the chain RPC client | base, model |
+| `kopek-vault` | the file codec, frozen v1-v4 schemas, vault files, copies, backups, mirrors, JSON stores, the kernel of the open vault | base, crypto, model |
+| `kopek-sync` | device-to-device merge, the Noise channel, the pairing code, transfer | base, crypto, model |
+| `kopek-money` | pure money rules: the books (`Books`), ledger, valuation, cost basis, validation | base, model |
+| `kopek-household` | attachments, contacts, debts, losses, loyalty, property links, relations, shared events, utilities, vehicles | base, model, money |
+| `kopek-workflow` | the node catalog, graph, validation, executor, record, run, mark and variable rules | base, model |
+| `kopek-planning` | budgets, envelopes, goals, allocation, agenda, automations, health, notifications, scenarios | base, model, money, household |
+| `kopek-reports` | overview, dashboard, insights, health, comparison, where-went, notification snapshot | planning, household, money, model, base |
+| `kopek-cryptotrack` | the crypto module: chains, protocols, engine, sources, tokens, the pure service rules | base, model, money |
+| `kopek-contract` | the command input/output types shared with the frontend (`#[dto]`) | the domain crates, sync, crypto, vault, net |
+| `kopek-usecases` | `Session`, the scenarios (`usecases/`), the service shim, ports, sandbox, app config, the type generator `gen_types` (`src/bin`) | everything above |
+| `kopek-testkit` | property strategies, an in-memory persistence, model-only builders (dev-only) | base, model, vault |
+| `kopek-app-macros` | the `#[ipc]` attribute for `crates/app` commands | nothing |
 | `trade-app` | the Tauri shell | usecases, app-macros, the plugins |
 | `tauri-plugin-saf`, `-net`, `-biometric`, `-insets` | Android plugins (below) | Tauri only |
 | `xtask` | the build and check engine (`cargo xtask`) | nothing |
@@ -48,9 +48,9 @@ The workspace is `crates/*`: 23 members. The edges are a table in `crates/xtask/
   builds the change, then applies it in a single `Session::transact` (or `transact_now`). The domain
   crates never write the vault.
 - **Ports** are traits owned by the crate that needs them and implemented where both sides are visible:
-  `Persistence` and `ChangeSink` (kernel, `mwt-vault`), `Clock` (`mwt-base::time`), `ChainSource` and
-  `PriceSource` (`mwt-cryptotrack`; the adapters are in `crates/usecases/src/service/ports.rs`),
-  `BooksSource` (`mwt-money`; the `Session` implements it in `service/books.rs`, so the money rules stay
+  `Persistence` and `ChangeSink` (kernel, `kopek-vault`), `Clock` (`kopek-base::time`), `ChainSource` and
+  `PriceSource` (`kopek-cryptotrack`; the adapters are in `crates/usecases/src/service/ports.rs`),
+  `BooksSource` (`kopek-money`; the `Session` implements it in `service/books.rs`, so the money rules stay
   below the vault).
 
 ```
@@ -71,10 +71,10 @@ The workspace is `crates/*`: 23 members. The edges are a table in `crates/xtask/
                            │ scenarios over Session
 ┌──────────────────────────┴──────────────────────────┐
 │         crates/usecases + the domain crates         │
-│  mwt-usecases — Session, scenarios, ports, sandbox  │
-│  mwt-contract — command DTOs (ts-rs -> ipc.gen.d.ts)│
-│  mwt-vault    — file codec, kernel of the open vault│
-│  mwt-model    — VaultDoc and the types it holds     │
+│  kopek-usecases — Session, scenarios, ports, sandbox  │
+│  kopek-contract — command DTOs (ts-rs -> ipc.gen.d.ts)│
+│  kopek-vault    — file codec, kernel of the open vault│
+│  kopek-model    — VaultDoc and the types it holds     │
 │  domain crates, crypto, net, sync: see "Crates"     │
 └─────────────────────────────────────────────────────┘
 ```
@@ -101,7 +101,7 @@ nothing to the webview, Rust calls them (`run_mobile_plugin`):
 A user follows public addresses and exchanges; the module reads them and nothing is typed in by hand. The stored data
 is nine sibling `crypto_*` fields of the vault (no nested object; `docs/data-model.md` -> "The crypto module").
 
-- **The domain crate** (`crates/cryptotrack/src/`, `mwt-cryptotrack`) is pure and Tauri-free: `source.rs` (the traits), `sources/evm` (Blockscout
+- **The domain crate** (`crates/cryptotrack/src/`, `kopek-cryptotrack`) is pure and Tauri-free: `source.rs` (the traits), `sources/evm` (Blockscout
   history + node balances) and `sources/bybit.rs`, `rpc/` (a JSON-RPC client with a per-host limiter and a rule that
   one address's calls are never merged with another's), `tokens/` (identity by network + contract, quarantine),
   `prices.rs` (historic quotes, fetched by `crates/net/src/pricing/llama.rs`) and `engine/` (operations, the user's overrides, cost
@@ -130,16 +130,16 @@ is nine sibling `crypto_*` fields of the vault (no nested object; `docs/data-mod
 
 ## Where things live on disk
 
-Paths are for the dev app (`dev.mwt.desktop`); a release from `main` stores everything
-the same way, but in `mwt.desktop` directories (channels — `docs/ci.md`).
+Paths are for the dev app (`dev.kopek.desktop`); a release from `main` stores everything
+the same way, but in `io.kopek.desktop` directories (channels — `docs/ci.md`).
 
 | Path (Linux) | What | Format |
 |---|---|---|
-| `~/.local/share/dev.mwt.desktop/vault.wallet` | the vault: vault settings, stores, transactions, **price and FX cache** | encrypted (JSON in dev, MessagePack in release) |
-| `~/.config/dev.mwt.desktop/app_settings.json` | theme, language, base currency, favorite currencies | plain JSON |
-| `~/.config/dev.mwt.desktop/currencies.json` | currency catalog cache (fiat + crypto) | plain JSON |
-| `~/.config/dev.mwt.desktop/recent_vaults.json` | recent vaults | plain JSON |
-| `~/.config/dev.mwt.desktop/vault_links.json` | which vault is mirrored to which external file | plain JSON |
+| `~/.local/share/dev.kopek.desktop/vault.wallet` | the vault: vault settings, stores, transactions, **price and FX cache** | encrypted (JSON in dev, MessagePack in release) |
+| `~/.config/dev.kopek.desktop/app_settings.json` | theme, language, base currency, favorite currencies | plain JSON |
+| `~/.config/dev.kopek.desktop/currencies.json` | currency catalog cache (fiat + crypto) | plain JSON |
+| `~/.config/dev.kopek.desktop/recent_vaults.json` | recent vaults | plain JSON |
+| `~/.config/dev.kopek.desktop/vault_links.json` | which vault is mirrored to which external file | plain JSON |
 | `<vault>.secrets` (next to the vault) | device secrets: exchange keys, per-network endpoints, Blockscout key; never synced or backed up | encrypted with a key derived from the vault key |
 
 Paths on other OSes, Android (the vault in app storage, `content://` import) and
@@ -178,21 +178,21 @@ reason in the PR (`crates/xtask/arch-allow.toml`, empty today). An entry that no
 
 | Layer | Crates |
 |---|---|
-| 0 | `mwt-macros`, `mwt-base` |
-| 1 | `mwt-crypto` |
-| 2 | `mwt-model` |
-| 3 | `mwt-vault`, `mwt-sync`, `mwt-net` |
-| 4 | `mwt-money`, `mwt-household`, `mwt-planning`, `mwt-reports`, `mwt-cryptotrack`, `mwt-workflow` |
-| 5 | `mwt-contract`, `mwt-usecases` |
-| 6 | `mwt-testkit` (dev-only) |
+| 0 | `kopek-macros`, `kopek-base` |
+| 1 | `kopek-crypto` |
+| 2 | `kopek-model` |
+| 3 | `kopek-vault`, `kopek-sync`, `kopek-net` |
+| 4 | `kopek-money`, `kopek-household`, `kopek-planning`, `kopek-reports`, `kopek-cryptotrack`, `kopek-workflow` |
+| 5 | `kopek-contract`, `kopek-usecases` |
+| 6 | `kopek-testkit` (dev-only) |
 
-The kernel (`crates/vault/src/kernel/`, re-exported as `kernel::` by `mwt-usecases`) is the one place where a change of the open
+The kernel (`crates/vault/src/kernel/`, re-exported as `kernel::` by `kopek-usecases`) is the one place where a change of the open
 vault is committed. What exists:
 
 - `kernel::session::Write` — the write state of an open vault: dirty flag, revision, the write gate,
-  the store and the event bus. The `Session` of `mwt-usecases` holds one; the secrets and the file lock stay
+  the store and the event bus. The `Session` of `kopek-usecases` holds one; the secrets and the file lock stay
   in the `Session`.
-- `Tx`, `Collection` — a transaction over the document and typed access to its records (the `Record` trait is in `mwt-model`; `Books`, the read context, is in `mwt-money`).
+- `Tx`, `Collection` — a transaction over the document and typed access to its records (the `Record` trait is in `kopek-model`; `Books`, the read context, is in `kopek-money`).
 - `Persistence` (port) — where a sealed snapshot goes: `FileStore`, `SandboxStore`
   (no I/O), `Mirrored` (copy to an external document).
 - `ChangeSink` (port) — told the keys of every local save, so a live sync session can send them on.
@@ -231,4 +231,4 @@ them in every `crates/*/src/**/*.rs` file, comments and tests included.
 
 The backend is already split into crates (above). If it grows, potential slots are: moving heavy
 numeric tasks into a separate background process, data-provider plugins through
-feature flags in `mwt-net`. The IPC contract remains the source of truth for the frontend.
+feature flags in `kopek-net`. The IPC contract remains the source of truth for the frontend.

@@ -388,7 +388,7 @@ fn overspent_envelope_after_a_merge_is_reported() {
         assert_eq!(allocated(vault, &envelope.id), amount("120"));
         let views = crate::planning::envelopes::envelopes(
             &vault.doc,
-            Some(mwt_model::StoreId::from(&cash)),
+            Some(kopek_model::StoreId::from(&cash)),
         );
         assert_eq!(views.len(), 1);
         assert!(views[0].short, "reported as short");

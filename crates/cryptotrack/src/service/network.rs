@@ -27,10 +27,10 @@ use url::Url;
 
 use crate::chains;
 use crate::tracking::{ExplorerSettings, normalize_explorer};
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::{BlockscoutKey, DeviceSecrets, NetworkEndpoints};
-use mwt_money::books::Books;
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::{BlockscoutKey, DeviceSecrets, NetworkEndpoints};
+use kopek_money::books::Books;
 
 /// What a reader of a network uses; `None` is the preset.
 #[derive(Debug, Default)]

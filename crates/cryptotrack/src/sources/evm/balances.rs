@@ -13,9 +13,9 @@ use super::blockscout::is_address;
 use super::model::{BalanceSource, RawAsset, RawBalance, Rejected, SourceBatch};
 use crate::chains;
 use crate::ports::{ChainCall, ChainSource};
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::normalize_address;
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::normalize_address;
 
 /// Calls of one `aggregate3`; keeps the answer far below node limits.
 pub const TOKENS_PER_CALL: usize = 100;

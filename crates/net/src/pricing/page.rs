@@ -4,7 +4,7 @@
 use reqwest::header::{ACCEPT, USER_AGENT};
 
 use super::PricingService;
-use mwt_base::error::{Error, Result};
+use kopek_base::error::{Error, Result};
 
 /// Larger pages are refused: a value is never that far down, and the vault
 /// keeps only the value.
@@ -22,7 +22,7 @@ impl PricingService {
         let mut resp = self
             .client
             .get(url.trim())
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "text/html,application/json,text/csv,*/*;q=0.8")
             .send()
             .await

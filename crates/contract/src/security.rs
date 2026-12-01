@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub use mwt_crypto::level::{
+pub use kopek_crypto::level::{
     ExchangeKeyState, PasswordStrength, PasswordStrengthReport, RaiseStage, SecurityLevel,
 };
 

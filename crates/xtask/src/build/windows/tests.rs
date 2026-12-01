@@ -3,24 +3,18 @@ use super::*;
 
 #[test]
 fn release_names_are_stable() {
-    assert_eq!(
-        setup_name("0.1.0-3"),
-        "multi-wallet-tracker-0.1.0-3-x64-setup.exe"
-    );
-    assert_eq!(
-        msi_name("0.1.0", "ru-RU"),
-        "multi-wallet-tracker-0.1.0-x64-ru-RU.msi"
-    );
+    assert_eq!(setup_name("0.1.0-3"), "kopek-0.1.0-3-x64-setup.exe");
+    assert_eq!(msi_name("0.1.0", "ru-RU"), "kopek-0.1.0-x64-ru-RU.msi");
     assert_eq!(
         portable_name("0.1.0"),
-        "multi-wallet-tracker-0.1.0-windows-x64-portable.zip"
+        "kopek-0.1.0-windows-x64-portable.zip"
     );
 }
 
 #[test]
 fn msi_language_is_the_last_part_of_the_name() {
     assert_eq!(
-        msi_lang("Multi Wallet Tracker_0.1.0_x64_en-US.msi").as_deref(),
+        msi_lang("Kopek_0.1.0_x64_en-US.msi").as_deref(),
         Some("en-US")
     );
     assert_eq!(msi_lang("app_x64_ru-RU.msi").as_deref(), Some("ru-RU"));
@@ -57,8 +51,8 @@ fn sccache_is_used_only_when_present() {
 #[test]
 fn binary_comes_from_the_overlay() {
     assert_eq!(
-        binary_name(r#"{"mainBinaryName":"multi-wallet-tracker-dev"}"#).unwrap(),
-        "multi-wallet-tracker-dev"
+        binary_name(r#"{"mainBinaryName":"kopek-dev"}"#).unwrap(),
+        "kopek-dev"
     );
     assert!(binary_name("{}").is_err());
 }
@@ -83,19 +77,16 @@ fn bundles_are_collected_under_release_names() {
     let out = dir.join("out");
     run(&release, &out, "0.1.0", "app-bin").unwrap();
     for name in [
-        "multi-wallet-tracker-0.1.0-x64-setup.exe",
-        "multi-wallet-tracker-0.1.0-x64-setup.exe.sig",
-        "multi-wallet-tracker-0.1.0-x64-en-US.msi",
-        "multi-wallet-tracker-0.1.0-x64-ru-RU.msi",
-        "multi-wallet-tracker-0.1.0-x64-ru-RU.msi.sig",
-        "multi-wallet-tracker-0.1.0-windows-x64-portable.zip",
+        "kopek-0.1.0-x64-setup.exe",
+        "kopek-0.1.0-x64-setup.exe.sig",
+        "kopek-0.1.0-x64-en-US.msi",
+        "kopek-0.1.0-x64-ru-RU.msi",
+        "kopek-0.1.0-x64-ru-RU.msi.sig",
+        "kopek-0.1.0-windows-x64-portable.zip",
     ] {
         assert!(out.join(name).is_file(), "{name}");
     }
-    assert!(
-        !out.join("multi-wallet-tracker-0.1.0-x64-en-US.msi.sig")
-            .exists()
-    );
+    assert!(!out.join("kopek-0.1.0-x64-en-US.msi.sig").exists());
     let mut archive =
         zip::ZipArchive::new(std::fs::File::open(out.join(portable_name("0.1.0"))).unwrap())
             .unwrap();

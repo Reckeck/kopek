@@ -11,7 +11,7 @@ use crate::model::vault::{VaultDoc, now_iso};
 use crate::planning::templates::{TemplateDraft, plan_create_template};
 use crate::service::Session;
 use crate::workflow::graph::{Graph, Node};
-use mwt_model::{
+use kopek_model::{
     AccountRef, DistKind, DistTarget, DistributionRow, DistributionRule, OnOtherAmount,
     OperationTemplate, TemplateKind, Workflow,
 };

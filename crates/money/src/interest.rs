@@ -15,15 +15,15 @@ use chrono::{Datelike, Duration, NaiveDate};
 use rust_decimal::Decimal;
 
 use crate::books::Books;
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::StoreId;
-use mwt_model::VaultDoc;
-use mwt_model::{AssetRef, Binding, Store, StoreKind, SubType};
-use mwt_model::{Capitalization, DepositTerms, IncomeBracket, KeyRatePoint};
-use mwt_model::{KindDetails, PriceStamp, TopupTx, Transaction, TxMeta, TxOrigin};
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::StoreId;
+use kopek_model::VaultDoc;
+use kopek_model::{AssetRef, Binding, Store, StoreKind, SubType};
+use kopek_model::{Capitalization, DepositTerms, IncomeBracket, KeyRatePoint};
+use kopek_model::{KindDetails, PriceStamp, TopupTx, Transaction, TxMeta, TxOrigin};
 
 /// Category of posted interest and of the programme's co-financing.
 pub const INTEREST_CATEGORY: &str = "deposit_interest";
@@ -210,7 +210,7 @@ pub fn plan_deposit_terms(
             "the top-up window is longer than the term".into(),
         ));
     }
-    if let Some(mwt_model::InterestDay::Day(day)) = terms.interest_day
+    if let Some(kopek_model::InterestDay::Day(day)) = terms.interest_day
         && !(1..=31).contains(&day)
     {
         return Err(Error::InvalidInput("the interest day is 1–31".into()));

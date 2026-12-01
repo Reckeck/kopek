@@ -7,8 +7,8 @@ use regex::RegexBuilder;
 use crate::exec::Executor;
 use crate::graph::Node;
 use crate::types::WfValue;
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
 
 use super::{Outputs, single};
 
@@ -78,7 +78,7 @@ fn read_number(raw: &str) -> Option<Amount> {
 /// `25.11.2026 14:30`, or by a pattern of `ДД ММ ГГГГ ЧЧ мм` (Latin too).
 pub(crate) fn date_from_text(text: &str, pattern: &str, cal: &Calendar) -> Option<NaiveDateTime> {
     let text = text.trim();
-    if let Some(secs) = mwt_base::time::unix_secs(text) {
+    if let Some(secs) = kopek_base::time::unix_secs(text) {
         return Some(cal.local(secs));
     }
     let formats: Vec<String> = if pattern.trim().is_empty() {
@@ -255,7 +255,7 @@ impl Executor<'_> {
                             &cal,
                         )
                         .map(|local| {
-                            WfValue::Date(mwt_base::calendar::iso(cal.at_local_hm(
+                            WfValue::Date(kopek_base::calendar::iso(cal.at_local_hm(
                                 local.date(),
                                 chrono::Timelike::hour(&local),
                                 chrono::Timelike::minute(&local),

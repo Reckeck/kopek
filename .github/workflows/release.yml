@@ -1,6 +1,6 @@
 # Bundles of every platform and a GitHub release, through `cargo xtask`.
 #
-#   push to development   pre-release X.Y.Z-N (dev channel: "Multi Wallet Tracker Dev")
+#   push to development   pre-release X.Y.Z-N (dev channel: "Kopek Dev")
 #   push to main          release X.Y.Z (prod channel), then the back-merge PR and the AUR
 #                         (main comes from release-start.yml: a squashed release PR, or a hotfix)
 #   workflow_dispatch     any branch, channel dev|prod; `publish: false` builds and publishes nothing
@@ -492,7 +492,7 @@ jobs:
         run: gh run cancel "$RUN_ID"
 
   # ------------------------------------------------------------------ aur
-  # multi-wallet-tracker-bin for Arch, from the published tarball. No AUR_SSH_PRIVATE_KEY: skipped
+  # kopek-bin for Arch, from the published tarball. No AUR_SSH_PRIVATE_KEY: skipped
   # with a warning.
   aur:
     needs: [version, publish]

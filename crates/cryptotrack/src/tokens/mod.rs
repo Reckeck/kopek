@@ -17,9 +17,9 @@ pub mod text;
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::VaultDoc;
-use mwt_model::{TokenId, TokenVerdict};
+use kopek_base::Amount;
+use kopek_model::VaultDoc;
+use kopek_model::{TokenId, TokenVerdict};
 
 /// Where a token stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

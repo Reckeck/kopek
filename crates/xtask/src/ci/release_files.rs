@@ -11,7 +11,7 @@ use std::path::Path;
 
 use anyhow::Result;
 
-const PREFIX: &str = "multi-wallet-tracker";
+const PREFIX: &str = "kopek";
 
 /// A name or a pattern with one `*` (the only wildcard the list needs).
 fn matches(pattern: &str, name: &str) -> bool {
@@ -108,7 +108,7 @@ mod tests {
         wanted(VERSION, sign, macos)
             .into_iter()
             .map(|name| {
-                name.replace("*.pkg", "multi-wallet-tracker-1.2.3-1-x86_64.pkg")
+                name.replace("*.pkg", "kopek-1.2.3-1-x86_64.pkg")
                     .replace("x64-*.msi", "x64-en-US.msi")
             })
             .collect()
@@ -140,7 +140,7 @@ mod tests {
     fn globs_need_their_head_and_tail() {
         let names = vec![
             "x.pkg.tar.zst".to_string(),
-            "multi-wallet-tracker-1.2.3-x64-.msi".to_string(),
+            "kopek-1.2.3-x64-.msi".to_string(),
         ];
         assert!(!missing(&names, VERSION, false, false).contains(&"*.pkg.tar.zst".to_string()));
         assert!(!matches("a*b", "ab_"));

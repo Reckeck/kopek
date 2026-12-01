@@ -1,6 +1,6 @@
 #![warn(unreachable_pub)]
 //! IPC command boundary types shared with the frontend.
-//! These are exported to TypeScript by the `gen-types` binary of `mwt-usecases`
+//! These are exported to TypeScript by the `gen-types` binary of `kopek-usecases`
 //! (`crates/usecases/src/bin/gen_types.rs`).
 //! Commands in the `app` crate only translate between these DTOs and the
 //! domain services — never expose internal model directly.
@@ -9,35 +9,35 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_base::secret::Hidden;
-use mwt_household::contacts::ContactDraft;
-use mwt_model::CategoryGroup;
-use mwt_model::Chain;
-use mwt_model::DailyBudgetMode;
-use mwt_model::EntityRef;
-use mwt_model::StoreScope;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_base::secret::Hidden;
+use kopek_household::contacts::ContactDraft;
+use kopek_model::CategoryGroup;
+use kopek_model::Chain;
+use kopek_model::DailyBudgetMode;
+use kopek_model::EntityRef;
+use kopek_model::StoreScope;
+use kopek_model::{
     AccountRef, AdjustmentLine, AdjustmentTx, AssetSellTx, ConvertSide, ConvertTx, DebtEffect,
     DefiAction, DefiTx, Fee, FuturesAction, FuturesCategory, FuturesDirection, KindDetails,
     Liquidity, OpPeriod, PaymentTx, PriceStamp, ReceivedPart, Spread, TopupTx, TradeFuturesTx,
     TradeSide, TradeSpotTx, Transaction, TransferTx, TxKind, TxMeta, allowed_kinds, default_kind,
 };
-use mwt_model::{AlertCondition, BudgetPeriod, BudgetTarget, Schedule, TransactionDraft};
-use mwt_model::{
+use kopek_model::{AlertCondition, BudgetPeriod, BudgetTarget, Schedule, TransactionDraft};
+use kopek_model::{
     AssetRef, Binding, Custody, ExchangeProvider, LiabilityTerms, PropertyInfo, Purpose, StoreKind,
     SubType,
 };
-use mwt_model::{DistKind, DistributionPart, DistributionRow, EnvelopeMove, OnOtherAmount};
-use mwt_planning::agenda::PriceAlertDraft;
-use mwt_planning::automations::AutomationDraft;
-use mwt_planning::budget::BudgetDraft;
-use mwt_planning::distribution::ResolvedDistribution;
-use mwt_planning::goals::GoalDraft;
-use mwt_planning::templates::TemplateDraft;
+use kopek_model::{DistKind, DistributionPart, DistributionRow, EnvelopeMove, OnOtherAmount};
+use kopek_planning::agenda::PriceAlertDraft;
+use kopek_planning::automations::AutomationDraft;
+use kopek_planning::budget::BudgetDraft;
+use kopek_planning::distribution::ResolvedDistribution;
+use kopek_planning::goals::GoalDraft;
+use kopek_planning::templates::TemplateDraft;
 
-pub use mwt_household::shared_events::inputs::{
+pub use kopek_household::shared_events::inputs::{
     AttachPaymentInput, SetShareOverrideInput, SetSharedDueInput, SetSharedItemSplitInput,
     SettleSharedInput, SharedEventDraft, SharedItemDraft, SharedParticipantDraft,
     SharedPurchaseDraft, SharedRemainderInput,
@@ -249,10 +249,10 @@ pub struct CreateStoreInput {
     /// Money the wallet already holds; booked as one opening top-up. With
     /// `card` it goes on the card.
     #[serde(default)]
-    pub opening: Option<mwt_money::stores::OpeningBalance>,
+    pub opening: Option<kopek_money::stores::OpeningBalance>,
     /// A new bank: its first card, created with it (a card is a bank account).
     #[serde(default)]
-    pub card: Option<mwt_money::stores::FirstCard>,
+    pub card: Option<kopek_money::stores::FirstCard>,
     /// Q72: the currency the account is kept in (`Store::currency`); blank = none.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -268,13 +268,13 @@ pub struct CreateStoreInput {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UpdateEnvelopeInput {
     pub id: String,
-    pub draft: mwt_planning::envelopes::EnvelopeDraft,
+    pub draft: kopek_planning::envelopes::EnvelopeDraft,
     /// The version the form loaded. When set, only the fields the user changed against it are
     /// applied onto the current document (an edit never overwrites a remote change to another
     /// field); `None` keeps the whole-input behaviour.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub base: Option<mwt_planning::envelopes::EnvelopeDraft>,
+    pub base: Option<kopek_planning::envelopes::EnvelopeDraft>,
 }
 
 /// `amount > 0` earmarks from the free balance, `< 0` releases.
@@ -314,7 +314,7 @@ pub struct SetImportIntervalInput {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UpdateTerminalStateInput {
     pub store_id: String,
-    pub patch: mwt_cryptotrack::exchange_sync::TerminalPatch,
+    pub patch: kopek_cryptotrack::exchange_sync::TerminalPatch,
 }
 
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]
@@ -360,7 +360,7 @@ pub struct UpdateStoreInput {
     /// field); `None` keeps the whole-input behaviour.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub base: Option<mwt_model::Store>,
+    pub base: Option<kopek_model::Store>,
 }
 
 /// Re-hang a sub-account; `parent_id: None` makes it a top-level wallet.
@@ -456,7 +456,7 @@ pub struct TxCommonInput {
     /// The tax side of the operation (redesign v3.5, ADR 07): «Деловая», income kind, «К вычету», document.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub tax: Option<mwt_model::TxTax>,
+    pub tax: Option<kopek_model::TxTax>,
 }
 
 impl TxCommonInput {
@@ -476,7 +476,7 @@ impl TxCommonInput {
         meta.tax = self
             .tax
             .clone()
-            .filter(|tax| *tax != mwt_model::TxTax::default());
+            .filter(|tax| *tax != kopek_model::TxTax::default());
         meta
     }
 
@@ -959,7 +959,7 @@ pub struct UpdateTransactionInput {
     /// field); `None` keeps the whole-input behaviour.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub base: Option<mwt_model::Transaction>,
+    pub base: Option<kopek_model::Transaction>,
 }
 
 /// A draft to preview; `replaces` is the id of the transaction being edited.
@@ -1128,7 +1128,7 @@ impl DistributionPreview {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct OperationTemplateInput {
     pub name: String,
-    pub kind: mwt_model::TemplateKind,
+    pub kind: kopek_model::TemplateKind,
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub store_id: Option<String>,
@@ -1147,11 +1147,11 @@ pub struct OperationTemplateInput {
     pub contact_id: Option<String>,
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub period_rule: Option<mwt_model::PeriodRule>,
+    pub period_rule: Option<kopek_model::PeriodRule>,
     /// Income only.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub distribution: Option<mwt_model::DistributionRule>,
+    pub distribution: Option<kopek_model::DistributionRule>,
 }
 
 impl OperationTemplateInput {
@@ -1356,7 +1356,7 @@ pub struct SubTypeInfo {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PresetInfo {
-    pub preset: mwt_model::AutomationPreset,
+    pub preset: kopek_model::AutomationPreset,
     pub tx_kind: TxKind,
     pub category: Option<String>,
 }
@@ -1397,11 +1397,11 @@ pub struct WalletCatalog {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PropertyPresetsInfo {
-    pub category: mwt_model::PropertyCategory,
+    pub category: kopek_model::PropertyCategory,
     pub presets: Vec<PresetInfo>,
 }
 
-fn preset_infos(presets: &[mwt_model::AutomationPreset]) -> Vec<PresetInfo> {
+fn preset_infos(presets: &[kopek_model::AutomationPreset]) -> Vec<PresetInfo> {
     presets
         .iter()
         .map(|&preset| PresetInfo {
@@ -1414,7 +1414,7 @@ fn preset_infos(presets: &[mwt_model::AutomationPreset]) -> Vec<PresetInfo> {
 
 impl WalletCatalog {
     pub fn build() -> Self {
-        use mwt_model::BindingShape;
+        use kopek_model::BindingShape;
         let kinds = StoreKind::ALL
             .iter()
             .map(|&kind| WalletKindInfo {
@@ -1451,7 +1451,7 @@ impl WalletCatalog {
             supported: provider.supported(),
         })
         .collect();
-        use mwt_model::PropertyCategory;
+        use kopek_model::PropertyCategory;
         let property_presets = [
             PropertyCategory::Flat,
             PropertyCategory::House,
@@ -1566,7 +1566,7 @@ pub struct CreateCategoryInput {
     /// The period an operation of the category gets when it has none (spec D3).
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub period_rule: Option<mwt_model::PeriodRule>,
+    pub period_rule: Option<kopek_model::PeriodRule>,
     /// Create it as a subcategory of this top-level category (same group).
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1592,7 +1592,7 @@ pub struct SetCategoryLookInput {
     pub key: String,
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub icon: Option<mwt_model::CategoryIcon>,
+    pub icon: Option<kopek_model::CategoryIcon>,
     /// One of `CATEGORY_COLORS`.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1616,7 +1616,7 @@ pub struct UpdateCategoryInput {
     /// `clear_period_rule`).
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub period_rule: Option<mwt_model::PeriodRule>,
+    pub period_rule: Option<kopek_model::PeriodRule>,
     /// Remove the stored period rule; refused together with `period_rule`.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
@@ -1626,7 +1626,7 @@ pub struct UpdateCategoryInput {
     /// field); `None` keeps the whole-input behaviour.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub base: Option<mwt_model::Category>,
+    pub base: Option<kopek_model::Category>,
 }
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1723,7 +1723,7 @@ pub struct ShortcutSupport {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SetLoyaltyInfoInput {
     pub store_id: String,
-    pub info: mwt_model::LoyaltyInfo,
+    pub info: kopek_model::LoyaltyInfo,
 }
 
 /// Create a bonus programme with its points in one action.
@@ -1734,7 +1734,7 @@ pub struct CreateLoyaltyProgramInput {
     pub color: String,
     /// The shop or bank behind the programme, from the contacts.
     pub contact_id: Option<String>,
-    pub info: mwt_model::LoyaltyInfo,
+    pub info: kopek_model::LoyaltyInfo,
 }
 
 /// The odometer of a car, read today.
@@ -1794,7 +1794,7 @@ pub struct AdjustPointsInput {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SetDepositTermsInput {
     pub store_id: String,
-    pub terms: Option<mwt_model::DepositTerms>,
+    pub terms: Option<kopek_model::DepositTerms>,
 }
 
 /// Q110: the answer to «are the booked interest right?» — the operation gets
@@ -1861,7 +1861,7 @@ pub struct EnsureFxInput {
 pub struct EnsureFxOutput {
     /// Rates fetched just now; a point's `ts` is the day its source had, which
     /// may be before the day asked for.
-    pub points: Vec<mwt_model::FxPoint>,
+    pub points: Vec<kopek_model::FxPoint>,
     /// Currencies no source had within the look-back window.
     pub missing: Vec<String>,
 }
@@ -1895,17 +1895,17 @@ pub struct AutomationInput {
     pub name: String,
     pub active: bool,
     #[serde(default)]
-    pub preset: Option<mwt_model::AutomationPreset>,
+    pub preset: Option<kopek_model::AutomationPreset>,
     pub schedule: Schedule,
     /// RFC3339, the first planned date.
     pub starts_at: String,
     pub template: TransactionInput,
     /// The same amount every time, or one that differs (a salary).
     #[serde(default)]
-    pub amount_mode: mwt_model::AmountMode,
+    pub amount_mode: kopek_model::AmountMode,
     /// Where a planned date on a weekend or a holiday goes.
     #[serde(default)]
-    pub workday_shift: mwt_model::WorkdayShift,
+    pub workday_shift: kopek_model::WorkdayShift,
     /// The local time it fires, «HH:MM»; `None` — 09:00, as before.
     #[serde(default)]
     pub time: Option<String>,
@@ -1962,7 +1962,7 @@ pub struct AutomationDatesInput {
     /// RFC3339, the first planned date.
     pub starts_at: String,
     #[serde(default)]
-    pub workday_shift: mwt_model::WorkdayShift,
+    pub workday_shift: kopek_model::WorkdayShift,
     /// «HH:MM»; `None` — 09:00.
     #[serde(default)]
     pub time: Option<String>,
@@ -1971,16 +1971,16 @@ pub struct AutomationDatesInput {
 impl AutomationDatesInput {
     /// The next three dates, RFC3339.
     pub fn upcoming(&self, now: i64, zone: &str) -> Vec<String> {
-        let when = mwt_workflow::automation::When {
+        let when = kopek_workflow::automation::When {
             schedule: self.schedule,
             starts_at: &self.starts_at,
             workday_shift: self.workday_shift,
             time: self.time.as_deref(),
         };
-        let cal = mwt_base::calendar::Calendar::new(zone);
-        mwt_workflow::automation::upcoming(&when, &cal, now, 3)
+        let cal = kopek_base::calendar::Calendar::new(zone);
+        kopek_workflow::automation::upcoming(&when, &cal, now, 3)
             .into_iter()
-            .map(mwt_base::calendar::iso)
+            .map(kopek_base::calendar::iso)
             .collect()
     }
 }
@@ -2107,11 +2107,11 @@ pub struct ReminderInput {
     pub due_at: String,
     /// `None` = once.
     #[serde(default)]
-    pub repeat: Option<mwt_model::ReminderRepeat>,
+    pub repeat: Option<kopek_model::ReminderRepeat>,
     /// "Pay" in the reminder; `None` — no button.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub pay: Option<mwt_model::ReminderPay>,
+    pub pay: Option<kopek_model::ReminderPay>,
 }
 
 /// Emulate the automations ahead: one of them, or all.
@@ -2211,7 +2211,7 @@ pub struct UpdatePriceAlertInput {
 pub struct UtilityInput {
     pub name: String,
     pub active: bool,
-    pub kind: mwt_model::UtilityKind,
+    pub kind: kopek_model::UtilityKind,
     pub currency: String,
     /// The property the bill belongs to.
     pub property_id: String,
@@ -2220,7 +2220,7 @@ pub struct UtilityInput {
     pub category: String,
 }
 
-impl From<UtilityInput> for mwt_household::utilities::UtilityDraft {
+impl From<UtilityInput> for kopek_household::utilities::UtilityDraft {
     fn from(input: UtilityInput) -> Self {
         Self {
             name: input.name,
@@ -2288,7 +2288,7 @@ pub struct AutomationRejectedEvent {
     pub automation_id: String,
     pub name: String,
     pub planned_at: String,
-    pub reason: mwt_model::RejectReason,
+    pub reason: kopek_model::RejectReason,
 }
 
 // -- chains --------------------------------------------------------------------
@@ -2305,9 +2305,9 @@ pub struct LinkTransactionsInput {
 
 // -- dashboard -----------------------------------------------------------------
 
-pub use mwt_model::{DashPeriod, ReportBasis};
+pub use kopek_model::{DashPeriod, ReportBasis};
 
-pub use mwt_reports::comparison::{BaseKind, Comparison};
+pub use kopek_reports::comparison::{BaseKind, Comparison};
 
 #[cfg(test)]
 mod wire_tests {
@@ -2326,19 +2326,19 @@ mod wire_tests {
         let json = serde_json::to_value(&points).unwrap();
         assert_eq!(json["delta"], serde_json::json!("-12.50"));
 
-        let run = mwt_model::WorkflowRun {
+        let run = kopek_model::WorkflowRun {
             as_of: None,
             books_run: None,
             id: "run".into(),
             workflow_id: "flow".into(),
             trigger: String::new(),
             started_at: String::new(),
-            outcome: mwt_model::RunOutcome::Done,
+            outcome: kopek_model::RunOutcome::Done,
             created: Vec::new(),
             queued: 0,
             trace: Vec::new(),
             dry_run: false,
-            planned_date: mwt_base::time::LocalDate::from_ymd_opt(2026, 3, 15),
+            planned_date: kopek_base::time::LocalDate::from_ymd_opt(2026, 3, 15),
         };
         let serialized = serde_json::to_value(&run).unwrap();
         assert_eq!(serialized["planned_date"], serde_json::json!("2026-03-15"));
@@ -2347,7 +2347,7 @@ mod wire_tests {
 
 // -- calc --------------------------------------------------------------------
 
-pub use mwt_base::calc::{CalcInput, CalcResult};
+pub use kopek_base::calc::{CalcInput, CalcResult};
 
 // -- settings ----------------------------------------------------------------
 
@@ -2356,7 +2356,7 @@ pub use mwt_base::calc::{CalcInput, CalcResult};
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UpdateSettingsInput {
     pub display_decimals: Option<u32>,
-    pub dashboard_widgets: Option<Vec<mwt_model::DashboardWidgetCfg>>,
+    pub dashboard_widgets: Option<Vec<kopek_model::DashboardWidgetCfg>>,
     pub fx_refresh_interval_sec: Option<u32>,
     pub minimize_to_tray: Option<bool>,
     /// Share of income planned for savings, 0..1.
@@ -2366,7 +2366,7 @@ pub struct UpdateSettingsInput {
     pub budget_currency: Option<String>,
     /// What to be told about and how far ahead.
     #[serde(default)]
-    pub notifications: Option<mwt_model::NotificationSettings>,
+    pub notifications: Option<kopek_model::NotificationSettings>,
     /// Replaces the list of checklist steps marked "Not needed".
     #[serde(default)]
     pub onboarding_skipped: Option<Vec<String>>,
@@ -2380,7 +2380,7 @@ pub struct UpdateSettingsInput {
     #[serde(default)]
     pub forecast_floor: Option<Amount>,
     #[serde(default)]
-    pub dashboard_period: Option<mwt_model::DashPeriod>,
+    pub dashboard_period: Option<kopek_model::DashPeriod>,
     #[serde(default)]
     pub onboarding_checklist_hidden: Option<bool>,
     /// Switches the crypto module off (`true`) or back on; its data is kept either way.
@@ -2392,14 +2392,14 @@ pub struct UpdateSettingsInput {
     pub inflation_manual: Option<std::collections::BTreeMap<String, Amount>>,
     /// «По периоду / По дате денег» of the budget and the reports (spec redesign-b B12).
     #[serde(default)]
-    pub report_basis: Option<mwt_model::ReportBasis>,
+    pub report_basis: Option<kopek_model::ReportBasis>,
 }
 
-pub use mwt_model::{FxPoint, PricePoint};
+pub use kopek_model::{FxPoint, PricePoint};
 
 // -- tx inspection -----------------------------------------------------------
 
-pub use mwt_money::txinfo::TxInfo;
+pub use kopek_money::txinfo::TxInfo;
 
 /// Chain the user picked when the hash alone was ambiguous. Without it the
 /// backend never guesses an EVM network.
@@ -2440,7 +2440,7 @@ pub struct InspectTxResult {
 
 // -- exchange ----------------------------------------------------------------
 
-use mwt_net::{Category, TradePrefill};
+use kopek_net::{Category, TradePrefill};
 
 /// A fill as offered in the "recent trades" dropdown.
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]
@@ -2469,8 +2469,8 @@ pub struct BybitExecutionsResult {
     pub notice: Option<String>,
 }
 
-impl From<mwt_net::Execution> for BybitExecution {
-    fn from(source: mwt_net::Execution) -> Self {
+impl From<kopek_net::Execution> for BybitExecution {
+    fn from(source: kopek_net::Execution) -> Self {
         BybitExecution {
             symbol: source.symbol.clone(),
             side: source.side.clone(),
@@ -2581,14 +2581,14 @@ pub struct ImportBybitHistoryOutput {
     pub notice: Option<String>,
     /// The sync as kept in the history; `None` without a key.
     #[serde(default)]
-    pub run: Option<mwt_model::ImportRun>,
+    pub run: Option<kopek_model::ImportRun>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SetImportSettingsInput {
     pub store_id: String,
-    pub settings: mwt_model::ImportSettings,
+    pub settings: kopek_model::ImportSettings,
 }
 
 /// What a sync would bring; `notice` (`no_key`, `unreachable`, …) when the
@@ -2596,7 +2596,7 @@ pub struct SetImportSettingsInput {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImportPreviewOutput {
-    pub preview: Option<mwt_cryptotrack::exchange_sync::ImportPreview>,
+    pub preview: Option<kopek_cryptotrack::exchange_sync::ImportPreview>,
     pub notice: Option<String>,
 }
 
@@ -2615,7 +2615,7 @@ pub struct ListImportedTransactionsInput {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub struct ListPendingImportsOutput {
-    pub imports: Vec<mwt_model::PendingImport>,
+    pub imports: Vec<kopek_model::PendingImport>,
 }
 
 /// Turn staged fills into real trades (two legs each, like `add_trade`).
@@ -2778,8 +2778,8 @@ pub struct VaultBackup {
     pub size_bytes: u64,
 }
 
-impl From<mwt_vault::vault_io::backups::BackupFile> for VaultBackup {
-    fn from(file: mwt_vault::vault_io::backups::BackupFile) -> Self {
+impl From<kopek_vault::vault_io::backups::BackupFile> for VaultBackup {
+    fn from(file: kopek_vault::vault_io::backups::BackupFile) -> Self {
         Self {
             name: file.name,
             modified_at: file.modified_at,
@@ -2875,7 +2875,7 @@ pub struct GetCandlesOutput {
 pub struct SaveWorkflowInput {
     #[serde(default)]
     pub id: Option<String>,
-    pub workflow: mwt_workflow::service::records::WorkflowDraft,
+    pub workflow: kopek_workflow::service::records::WorkflowDraft,
 }
 
 /// A workflow from a gallery template: the form's fields by key.
@@ -2907,7 +2907,7 @@ pub struct SetWorkflowActiveInput {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SetMyAutomationActiveInput {
-    pub kind: mwt_planning::my_automations::MineKind,
+    pub kind: kopek_planning::my_automations::MineKind,
     pub id: String,
     pub active: bool,
 }
@@ -3036,7 +3036,7 @@ pub struct RestoreWorkflowVersionInput {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SetWorkflowVarInput {
-    pub scope: mwt_workflow::VarScope,
+    pub scope: kopek_workflow::VarScope,
     pub name: String,
     pub value: String,
 }
@@ -3044,7 +3044,7 @@ pub struct SetWorkflowVarInput {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct DeleteWorkflowVarInput {
-    pub scope: mwt_workflow::VarScope,
+    pub scope: kopek_workflow::VarScope,
     pub name: String,
 }
 
@@ -3060,7 +3060,7 @@ pub struct ValidateWorkflowInput {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SaveWorkflowTestInput {
     pub workflow_id: String,
-    pub test: mwt_workflow::WorkflowTest,
+    pub test: kopek_workflow::WorkflowTest,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -3143,7 +3143,7 @@ pub struct SyncSessionView {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SyncPendingPlan {
     pub reason: SyncConfirmReason,
-    pub summary: mwt_sync::SyncSummary,
+    pub summary: kopek_sync::SyncSummary,
     /// Capital and balances once applied; `None` when it could not be worked out.
     #[serde(default)]
     pub after: Option<AfterApply>,
@@ -3325,7 +3325,7 @@ impl fmt::Debug for TransferSendInput {
     }
 }
 
-pub use mwt_model::SyncCutReason;
+pub use kopek_model::SyncCutReason;
 
 /// A trusted device as the settings list shows it.
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -3402,7 +3402,7 @@ pub struct SyncPlanEvent {
     pub session_id: String,
     pub peer_name: String,
     pub reason: SyncConfirmReason,
-    pub summary: mwt_sync::SyncSummary,
+    pub summary: kopek_sync::SyncSummary,
     #[serde(default)]
     pub after: Option<AfterApply>,
 }
@@ -3412,7 +3412,7 @@ pub struct SyncPlanEvent {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct VaultSyncedEvent {
     pub session_id: String,
-    pub batch: mwt_sync::history::AppliedBatch,
+    pub batch: kopek_sync::history::AppliedBatch,
     /// Sorted distinct collections the batch touched, the dedupe and repair
     /// deletions included (`batch.summary` does not count those and keeps its
     /// `total`). The screens of all of them re-read.
@@ -3580,7 +3580,7 @@ pub enum UpdatePhase {
     },
     /// A newer version exists but this install updates by hand.
     Available {
-        offer: mwt_net::UpdateOffer,
+        offer: kopek_net::UpdateOffer,
     },
     Error {
         message: String,
@@ -3592,8 +3592,8 @@ pub enum UpdatePhase {
 pub struct UpdateStatusDto {
     pub phase: UpdatePhase,
     pub current_version: String,
-    pub install_kind: mwt_net::InstallKind,
-    pub channel: mwt_net::Channel,
+    pub install_kind: kopek_net::InstallKind,
+    pub channel: kopek_net::Channel,
     pub auto_update: bool,
     /// RFC 3339 time of the last finished check.
     pub last_check: Option<String>,
@@ -3691,7 +3691,7 @@ mod secret_debug_tests {
 #[cfg(test)]
 mod period_input_tests {
     use super::*;
-    use mwt_model::{MonthShare, PeriodKind, SpreadMode};
+    use kopek_model::{MonthShare, PeriodKind, SpreadMode};
 
     fn topup(parts: Vec<ReceivedPartInput>) -> TransactionInput {
         TransactionInput::Topup {
@@ -3770,8 +3770,8 @@ mod period_input_tests {
 #[cfg(test)]
 mod distribution_dto_tests {
     use super::*;
-    use mwt_model::PartStatus;
-    use mwt_planning::distribution::ResolvedRow;
+    use kopek_model::PartStatus;
+    use kopek_planning::distribution::ResolvedRow;
 
     fn amount(raw: &str) -> Amount {
         Amount::parse(raw).unwrap()
@@ -3781,7 +3781,7 @@ mod distribution_dto_tests {
     fn a_resolved_rule_becomes_the_preview_rows() {
         let row = DistributionRow {
             kind: DistKind::Remainder,
-            target: mwt_model::DistTarget::None,
+            target: kopek_model::DistTarget::None,
         };
         let resolved = ResolvedDistribution {
             rows: vec![ResolvedRow {
@@ -3805,7 +3805,7 @@ mod distribution_dto_tests {
         let part = |kind| IncomePart {
             part: DistributionPart {
                 kind,
-                target: mwt_model::DistTarget::None,
+                target: kopek_model::DistTarget::None,
                 amount: amount("1"),
                 status: PartStatus::Done,
                 effect: None,
@@ -3845,10 +3845,10 @@ mod distribution_dto_tests {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ExpectedInput {
-    pub kind: mwt_model::ExpectedKind,
+    pub kind: kopek_model::ExpectedKind,
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub from: Option<mwt_model::AccountRef>,
+    pub from: Option<kopek_model::AccountRef>,
     pub to_store_id: String,
     pub asset: AssetRef,
     pub amount: Amount,
@@ -3856,7 +3856,7 @@ pub struct ExpectedInput {
     pub latest: String,
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub state: Option<mwt_model::ExpectedState>,
+    pub state: Option<kopek_model::ExpectedState>,
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub reserve: Option<bool>,
@@ -3876,7 +3876,7 @@ pub struct UpdateExpectedInput {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ExpectedView {
     #[serde(flatten)]
-    pub item: mwt_model::ExpectedItem,
+    pub item: kopek_model::ExpectedItem,
     /// Still open after its last day: «Просрочено».
     pub overdue: bool,
     /// It comes from an own store: it stays in capital while in transit (v34-q2).
@@ -3909,11 +3909,11 @@ pub struct SettleExpectedInput {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SettledExpected {
-    pub item: mwt_model::ExpectedItem,
-    pub transaction: mwt_model::Transaction,
+    pub item: kopek_model::ExpectedItem,
+    pub transaction: kopek_model::Transaction,
     pub booked: bool,
     /// The state before arrival, for the undo.
-    pub before: mwt_model::ExpectedState,
+    pub before: kopek_model::ExpectedState,
 }
 
 /// An operation that may be an expected item arriving: its target store, asset, sum and money date.
@@ -4057,7 +4057,7 @@ pub struct PlanDistributionPartInput {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct DocumentDraftInput {
-    pub kind: mwt_model::DocumentKind,
+    pub kind: kopek_model::DocumentKind,
     pub contact_id: String,
     /// `YYYY-MM-DD`.
     pub date: String,
@@ -4068,9 +4068,9 @@ pub struct DocumentDraftInput {
     #[serde(default)]
     pub language: String,
     #[serde(default)]
-    pub lines: Vec<mwt_model::DocumentLine>,
+    pub lines: Vec<kopek_model::DocumentLine>,
     #[serde(default)]
-    pub template: mwt_model::TemplateRef,
+    pub template: kopek_model::TemplateRef,
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub invoice_id: Option<String>,
@@ -4107,7 +4107,7 @@ pub struct RequisitesFound {
     pub source: RegistrySource,
     /// The name as the registry writes it (the short one where there is one).
     pub name: String,
-    pub requisites: mwt_model::CompanyRequisites,
+    pub requisites: kopek_model::CompanyRequisites,
     /// EGRUL: the company is closed (`e` set); the form warns.
     pub closed: bool,
 }

@@ -1,6 +1,6 @@
 
 mod tauri {
-    pub use mwt_app_macros::passthrough as command;
+    pub use kopek_app_macros::passthrough as command;
     #[derive(Clone)]
     pub struct AppHandle;
 }

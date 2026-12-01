@@ -7,9 +7,9 @@ use chrono::NaiveDate;
 use reqwest::header::{CONTENT_TYPE, USER_AGENT};
 
 use super::PricingService;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::KeyRatePoint;
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::KeyRatePoint;
 
 const CBR_DAILY_INFO: &str = "https://www.cbr.ru/DailyInfoWebServ/DailyInfo.asmx";
 
@@ -67,7 +67,7 @@ impl PricingService {
             .post(CBR_DAILY_INFO)
             .header(CONTENT_TYPE, "text/xml; charset=utf-8")
             .header("SOAPAction", "\"http://web.cbr.ru/KeyRate\"")
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .body(body)
             .send()
             .await

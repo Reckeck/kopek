@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::vault_io::local::atomic_write;
-use mwt_base::{Error, Result};
+use kopek_base::{Error, Result};
 
 /// A backup file as the list shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -176,7 +176,7 @@ pub fn remove_plain(vault: &Path) -> Result<u32> {
     let mut removed = 0;
     for file in list(vault)? {
         let path = resolve(vault, &file.name)?;
-        if mwt_crypto::file_is_encrypted(&path) {
+        if kopek_crypto::file_is_encrypted(&path) {
             continue;
         }
         std::fs::remove_file(&path).map_err(|err| Error::Io(err.to_string()))?;

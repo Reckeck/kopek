@@ -13,15 +13,15 @@ use crate::budget::{
 };
 use crate::flows::{Flow, classify, flow_value, flows_between};
 use crate::period_rule::period_of_rule;
-use mwt_base::Amount;
-use mwt_base::calendar::{self, AUTOMATION_HOUR, Calendar, first_of_month};
-use mwt_model::DailyBudgetMode;
-use mwt_model::StoreKind;
-use mwt_model::Transaction;
-use mwt_model::draft_to_transaction;
-use mwt_model::{Automation, UtilityKind};
-use mwt_money::books::Books;
-use mwt_money::worth::FlowClass;
+use kopek_base::Amount;
+use kopek_base::calendar::{self, AUTOMATION_HOUR, Calendar, first_of_month};
+use kopek_model::DailyBudgetMode;
+use kopek_model::StoreKind;
+use kopek_model::Transaction;
+use kopek_model::draft_to_transaction;
+use kopek_model::{Automation, UtilityKind};
+use kopek_money::books::Books;
+use kopek_money::worth::FlowClass;
 
 /// A probe of what an automation books on its next run.
 fn probe_of(automation: &Automation, id: &str, at: &str) -> Transaction {

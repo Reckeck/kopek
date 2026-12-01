@@ -5,11 +5,11 @@
 
 use chrono::{Duration, NaiveDate};
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar};
-use mwt_base::error::{Error, Result};
-use mwt_model::{HealthColor, HealthReasonCode};
-use mwt_money::books::Books;
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar};
+use kopek_base::error::{Error, Result};
+use kopek_model::{HealthColor, HealthReasonCode};
+use kopek_money::books::Books;
 
 use crate::flows::Basis;
 

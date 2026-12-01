@@ -11,7 +11,7 @@ use crate::money::distribution::{
     EFFECT_MISSING, EFFECT_ORPHAN, INCOME_MISSING, check_distribution,
 };
 use crate::sync::repair::repair_report::RepairReport;
-use mwt_model::{
+use kopek_model::{
     DistKind, DistTarget, DistributionPart, EffectRef, PartStatus, Transaction, VaultDoc,
 };
 
@@ -105,7 +105,7 @@ fn drop_gone_parts(doc: &mut VaultDoc, income_id: &str, report: &mut RepairRepor
     let Some(parts) = topup.distribution.as_mut() else {
         return;
     };
-    let mut freed = mwt_base::Amount::ZERO;
+    let mut freed = kopek_base::Amount::ZERO;
     let mut index = 0;
     parts.retain(|part| {
         let keep = !gone.contains(&index);
@@ -193,7 +193,11 @@ fn adopt_named_effects(doc: &mut VaultDoc, income_id: &str) -> bool {
 }
 
 /// The amount of the surviving record of `effect` when it points back to `income_id`.
-fn effect_amount(doc: &VaultDoc, effect: &EffectRef, income_id: &str) -> Option<mwt_base::Amount> {
+fn effect_amount(
+    doc: &VaultDoc,
+    effect: &EffectRef,
+    income_id: &str,
+) -> Option<kopek_base::Amount> {
     match effect {
         EffectRef::Transfer { tx_id } => doc.transactions.iter().find_map(|tx| match tx {
             Transaction::Transfer(transfer)
@@ -222,7 +226,7 @@ fn effect_amount(doc: &VaultDoc, effect: &EffectRef, income_id: &str) -> Option<
 /// go below zero, or there is none to give back to) the distribution stays and the income is
 /// reported. A record is never changed.
 fn settle_differing_amounts(doc: &mut VaultDoc, income_id: &str, report: &mut RepairReport) {
-    let wanted: Vec<Option<mwt_base::Amount>> = distribution_of(doc, income_id)
+    let wanted: Vec<Option<kopek_base::Amount>> = distribution_of(doc, income_id)
         .unwrap_or_default()
         .iter()
         .map(|part| {
@@ -246,7 +250,7 @@ fn settle_differing_amounts(doc: &mut VaultDoc, income_id: &str, report: &mut Re
     let remainder_at = parts
         .iter()
         .position(|part| matches!(part.kind, DistKind::Remainder));
-    let mut remainder = remainder_at.map_or(mwt_base::Amount::ZERO, |at| parts[at].amount);
+    let mut remainder = remainder_at.map_or(kopek_base::Amount::ZERO, |at| parts[at].amount);
     let mut settled = parts.clone();
     for (part, amount) in settled.iter_mut().zip(&wanted) {
         if let Some(amount) = amount {
@@ -256,7 +260,7 @@ fn settle_differing_amounts(doc: &mut VaultDoc, income_id: &str, report: &mut Re
     }
     let fits = !remainder.is_negative()
         && wanted.iter().flatten().all(|amount| amount.is_positive())
-        && (remainder_at.is_some() || remainder == mwt_base::Amount::ZERO);
+        && (remainder_at.is_some() || remainder == kopek_base::Amount::ZERO);
     if !fits {
         report.unsettled_parts.push(income_id.to_string());
         return;
@@ -328,7 +332,7 @@ mod tests {
     use crate::usecases::household::envelopes::create_envelope;
     use crate::usecases::money::transactions::add_transaction;
     use crate::usecases::planning::distribution::apply_distribution;
-    use mwt_model::{AssetRef, DistributionRow};
+    use kopek_model::{AssetRef, DistributionRow};
 
     struct Fixture {
         _dir: tempfile::TempDir,

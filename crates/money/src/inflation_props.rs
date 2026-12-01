@@ -3,8 +3,8 @@
 use proptest::prelude::*;
 
 use super::inflation::merge_readings;
-use mwt_model::{InflationReading, InflationSource};
-use mwt_testkit::props::amount;
+use kopek_model::{InflationReading, InflationSource};
+use kopek_testkit::props::amount;
 
 fn readings(currencies: &'static [&'static str]) -> impl Strategy<Value = Vec<InflationReading>> {
     prop::collection::vec(

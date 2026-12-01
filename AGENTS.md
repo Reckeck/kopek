@@ -45,35 +45,35 @@ Always use `mise run …` (the `mise.toml` task file), do not hardcode versions:
 | `mise run dev` | Tauri dev (`pnpm tauri dev --features schema`; the Tauri v2 CLI finds `crates/app/tauri.conf.json` from the workspace root by itself) |
 | `pnpm dev` | Vite frontend without Tauri |
 
-Also useful directly: `cargo build --workspace`, `cargo test -p mwt-usecases`.
+Also useful directly: `cargo build --workspace`, `cargo test -p kopek-usecases`.
 
 ## Structure
 
 ```
 Cargo.toml            # cargo workspace: crates/* (edition 2024), the edges are a table in crates/xtask/src/arch/crates.rs
-crates/base/          # mwt-base: Amount (Decimal newtype), Error/Result, limits, time/calendar, calc, secrets, route names
-crates/macros/        # mwt-macros: the #[dto] attribute (serde + feature-gated ts-rs / schemars derives)
-crates/crypto/        # mwt-crypto: container header (55 bytes, AAD), seal/open, KDF profiles, SnapshotFormat
-crates/model/         # mwt-model: VaultDoc and its types (store, transaction, chain, …), ids, DeviceSecrets data
-crates/vault/         # mwt-vault: storage/ (VaultFile, frozen v1-v4), vault_io/ (local file, copies, backups, mirror, device secrets), jsonstore, kernel/ (Write, Tx, Persistence)
-crates/net/           # mwt-net: pricing, exchange clients, datasource, market (OHLCV), updates, chain RPC client
-crates/sync/          # mwt-sync: device-to-device merge, Noise channel, pairing code, transfer
-crates/money/         # mwt-money: Books, ledger, valuation, cost basis, validation (pure rules)
-crates/household/     # mwt-household: contacts, debts, losses, loyalty, property, relations, utilities, vehicles
-crates/workflow/      # mwt-workflow: node catalog, graph, validation, executor, run rules
-crates/planning/      # mwt-planning: budgets, envelopes, goals, agenda, automations, health, notifications, scenarios
-crates/reports/       # mwt-reports: overview, dashboard, insights, comparison, where-went
-crates/cryptotrack/   # mwt-cryptotrack: the crypto module (chains, protocols, engine, sources, tokens)
-crates/contract/      # mwt-contract: command DTOs (IPC inputs/outputs) shared with the frontend
-crates/usecases/      # mwt-usecases: Session (service/), scenarios (usecases/<area>/), ports, sandbox, appconfig, bin/gen_types.rs (generator of src/shared/api/ipc.gen.d.ts); NO Tauri
+crates/base/          # kopek-base: Amount (Decimal newtype), Error/Result, limits, time/calendar, calc, secrets, route names
+crates/macros/        # kopek-macros: the #[dto] attribute (serde + feature-gated ts-rs / schemars derives)
+crates/crypto/        # kopek-crypto: container header (55 bytes, AAD), seal/open, KDF profiles, SnapshotFormat
+crates/model/         # kopek-model: VaultDoc and its types (store, transaction, chain, …), ids, DeviceSecrets data
+crates/vault/         # kopek-vault: storage/ (VaultFile, frozen v1-v4), vault_io/ (local file, copies, backups, mirror, device secrets), jsonstore, kernel/ (Write, Tx, Persistence)
+crates/net/           # kopek-net: pricing, exchange clients, datasource, market (OHLCV), updates, chain RPC client
+crates/sync/          # kopek-sync: device-to-device merge, Noise channel, pairing code, transfer
+crates/money/         # kopek-money: Books, ledger, valuation, cost basis, validation (pure rules)
+crates/household/     # kopek-household: contacts, debts, losses, loyalty, property, relations, utilities, vehicles
+crates/workflow/      # kopek-workflow: node catalog, graph, validation, executor, run rules
+crates/planning/      # kopek-planning: budgets, envelopes, goals, agenda, automations, health, notifications, scenarios
+crates/reports/       # kopek-reports: overview, dashboard, insights, comparison, where-went
+crates/cryptotrack/   # kopek-cryptotrack: the crypto module (chains, protocols, engine, sources, tokens)
+crates/contract/      # kopek-contract: command DTOs (IPC inputs/outputs) shared with the frontend
+crates/usecases/      # kopek-usecases: Session (service/), scenarios (usecases/<area>/), ports, sandbox, appconfig, bin/gen_types.rs (generator of src/shared/api/ipc.gen.d.ts); NO Tauri
   src/service/        # Session: the open vault, transact, saving, sync, backups, exchange keys
   src/usecases/       # the scenarios: money, household, planning, reports, cryptotrack, sync, workflow, react
-crates/testkit/       # mwt-testkit: property strategies, in-memory persistence, record builders (dev-only)
+crates/testkit/       # kopek-testkit: property strategies, in-memory persistence, record builders (dev-only)
 crates/plugin-saf/    # Android: document picker with a persistent grant (Kotlin), android target only
 crates/plugin-net/    # Android: LAN sync multicast lock + Keystore-wrapped device key
 crates/plugin-biometric/ # Android: biometric quick unlock (Keystore key behind BiometricPrompt)
 crates/plugin-insets/ # Android: system bars for the webview (inset CSS variables, bar icons)
-crates/app-macros/    # mwt-app-macros: the #[ipc] attribute for crates/app commands
+crates/app-macros/    # kopek-app-macros: the #[ipc] attribute for crates/app commands
 crates/app/           # Tauri shell: builder, commands/*, tauri.conf.json, capabilities/
   src/commands/       # auth, stores, transactions, categories, contacts, planning, analytics, pricing, portfolio, calc, settings, exchange
   src/platform_fs/    # the ONLY place with file dialogs, content:// and the vault directory: desktop/mobile, copy in an external file
@@ -265,7 +265,7 @@ docs/                 # architecture, data-model, ipc, security, roadmap, ui-des
   inputs). Never commit `*.snap.new`.
 - **CI never writes snapshots:** a changed snapshot fails the run
   (`INSTA_UPDATE=no`); the fix is a reviewed `.snap` in the commit.
-- The libraries are `[dev-dependencies]` only; `mwt-usecases` has none of them in its
+- The libraries are `[dev-dependencies]` only; `kopek-usecases` has none of them in its
   normal dependency tree.
 
 ## CI/CD (GitHub Actions)
@@ -322,20 +322,25 @@ check it with `mise x actionlint@1.7.12 -- actionlint`. GitLab is only a mirror 
   `[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]`
   of `crates/app/Cargo.toml`. Otherwise `build:android` breaks. Check without CI —
   `mise run check-platforms` (see "Building on all platforms").
-- **Identifiers do not change.** Two channels — two apps side by side
+- **Identifiers do not change** (they changed once, to Kopek, on 2026-12-01, with the migration below). Two channels — two apps side by side
   (`crates/xtask/src/channel.rs`, `docs/ci.md` "Channels"): the release from `main` —
-  `mwt.desktop` (desktop; the vault path depends on it), `mwt.app` (Android),
-  `mwt.app.MultiWalletTracker` (Flatpak); dev from `development` and local ones —
-  `dev.mwt.desktop`, `dev.mwt.app` (`tauri.conf.json`,
-  `tauri.android.conf.json`), `dev.mwt.MultiWalletTracker`. In
+  `io.kopek.desktop` (desktop; the vault path depends on it), `io.kopek.app` (Android),
+  `io.kopek.Kopek` (Flatpak); dev from `development` and local ones —
+  `dev.kopek.desktop`, `dev.kopek.app` (`tauri.conf.json`,
+  `tauri.android.conf.json`), `dev.kopek.Kopek`. In
   Rust the identifier is only `app_id::get()`, not a constant. A change = users lose data
-  or cannot update. The former name TradeApp (`dev.tradeapp.desktop`)
-  is migrated once at startup — `crates/app/src/legacy.rs`; do not delete
-  it while anyone may still have the old installation.
-- **Name.** The app is Multi Wallet Tracker (MWT): `productName`, binary and packages
-  `multi-wallet-tracker`, AUR `multi-wallet-tracker-bin`; the dev channel —
-  "Multi Wallet Tracker Dev", `multi-wallet-tracker-dev`. The Rust crate `trade-app`
-  remains an internal name. Do not touch the vault magic bytes and the export format
+  or cannot update. The former names are migrated once at startup —
+  `crates/app/src/legacy.rs` (dirs, keyring entries, autostart) and `crates/vault/src/app_dirs.rs`: the dev app
+  takes `dev.mwt.desktop`, then `dev.tradeapp.desktop`; the release takes `mwt.desktop`. Do not delete
+  it while anyone may still have the old installation. The Android application ids are
+  `ANDROID_ID_PROD` / `ANDROID_ID_DEV` in `channel.rs` (and the dev one in `tauri.android.conf.json`); Android
+  cannot carry app-private data from one application id to another.
+- **Name.** The app is Kopek: `productName`, binary and packages
+  `kopek`, AUR `kopek-bin`; the dev channel —
+  "Kopek Dev", `kopek-dev`. The workspace crates are `kopek-*`; the Rust crate `trade-app`
+  remains an internal name. The old protocol and storage strings that start with `mwt` (sync, SPAKE2 and
+  HKDF labels, mDNS service names, the device-secrets magic, keystore aliases) are wire/format
+  constants of existing vaults and peers: they keep their value. Do not touch the vault magic bytes and the export format
   `trade-app-workflow` — reading old files depends on them.
 - **Release — tag `vX.Y.Z`,** plus `release-base/vX.Y.Z` on the tip of the release
   branch, which version accounting counts from. The version is the same in `crates/app/tauri.conf.json`,

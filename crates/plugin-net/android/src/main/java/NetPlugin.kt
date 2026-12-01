@@ -1,4 +1,4 @@
-package dev.mwt.net
+package io.kopek.net
 
 import android.Manifest
 import android.app.Activity
@@ -157,7 +157,7 @@ class NetPlugin(private val activity: Activity) : Plugin(activity) {
     val wifi = activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     if (args.on) {
       if (lock == null) {
-        lock = wifi.createMulticastLock("mwt-sync").apply { setReferenceCounted(false) }
+        lock = wifi.createMulticastLock("kopek-sync").apply { setReferenceCounted(false) }
       }
       lock?.acquire()
     } else {

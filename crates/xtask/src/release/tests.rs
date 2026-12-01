@@ -85,11 +85,11 @@ fn cargo_versions_follow_their_anchor() {
         "[package]\nversion = \"9.9.9\"\n\n[workspace.package]\nversion = \"0.2.0\"\n"
     );
     assert!(set_workspace_version("[package]\nversion = \"1\"\n", "0.2.0").is_err());
-    let lock = "name = \"mwt-usecases\"\nversion = \"0.1.0\"\n\nname = \"trade-app\"\nversion = \"0.1.0\"\n";
+    let lock = "name = \"kopek-usecases\"\nversion = \"0.1.0\"\n\nname = \"trade-app\"\nversion = \"0.1.0\"\n";
     let out = set_lock_version(lock, "trade-app", "0.2.0").unwrap();
     assert_eq!(
         out,
-        "name = \"mwt-usecases\"\nversion = \"0.1.0\"\n\nname = \"trade-app\"\nversion = \"0.2.0\"\n"
+        "name = \"kopek-usecases\"\nversion = \"0.1.0\"\n\nname = \"trade-app\"\nversion = \"0.2.0\"\n"
     );
     assert!(set_lock_version(lock, "other", "0.2.0").is_err());
 }
@@ -338,17 +338,17 @@ fn nearest_tag_ties_go_to_the_release_base_whatever_the_dates() {
 #[test]
 fn bump_updates_every_member_that_inherits_the_workspace_version() {
     let manifests = [
-        "[package]\nname = \"mwt-base\"\nversion.workspace = true\n".to_string(),
+        "[package]\nname = \"kopek-base\"\nversion.workspace = true\n".to_string(),
         "[package]\nname = \"trade-app\"\nversion.workspace = true\nedition = \"2024\"\n"
             .to_string(),
-        "[package]\nname = \"mwt-net\"\nversion.workspace = true\n".to_string(),
+        "[package]\nname = \"kopek-net\"\nversion.workspace = true\n".to_string(),
         "[package]\nname = \"vendored\"\nversion = \"9.9.9\"\n".to_string(),
     ];
     let names = inheriting_members(&manifests).unwrap();
-    assert_eq!(names, ["mwt-base", "trade-app", "mwt-net"]);
+    assert_eq!(names, ["kopek-base", "trade-app", "kopek-net"]);
 
-    let lock = "[[package]]\nname = \"mwt-base\"\nversion = \"0.1.0\"\n\n\
-                [[package]]\nname = \"mwt-net\"\nversion = \"0.1.0\"\n\n\
+    let lock = "[[package]]\nname = \"kopek-base\"\nversion = \"0.1.0\"\n\n\
+                [[package]]\nname = \"kopek-net\"\nversion = \"0.1.0\"\n\n\
                 [[package]]\nname = \"serde\"\nversion = \"0.1.0\"\n\n\
                 [[package]]\nname = \"trade-app\"\nversion = \"0.1.0\"\n";
     let out = set_lock_versions(lock, &names, "0.2.0").unwrap();

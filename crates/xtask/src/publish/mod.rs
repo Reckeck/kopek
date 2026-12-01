@@ -16,7 +16,7 @@ use anyhow::{Context, Result, bail};
 use clap::Args;
 use sha2::{Digest, Sha256};
 
-pub const DEFAULT_REPO: &str = "Reckeck/mwt";
+pub const DEFAULT_REPO: &str = "Reckeck/kopek";
 const SUMS: &str = "SHA256SUMS";
 
 #[derive(Args)]
@@ -280,12 +280,12 @@ pub fn run_publish(root: &Path, args: &PublishArgs) -> Result<()> {
     } else {
         let changelog = std::fs::read_to_string(root.join("CHANGELOG.md")).unwrap_or_default();
         (
-            format!("Multi Wallet Tracker {}", args.version),
+            format!("Kopek {}", args.version),
             notes::release_notes(&changelog, &args.version, &repo),
         )
     };
     let notes_file = std::env::temp_dir().join(format!(
-        "mwt-notes-{}-{}.md",
+        "kopek-notes-{}-{}.md",
         args.version,
         std::process::id()
     ));

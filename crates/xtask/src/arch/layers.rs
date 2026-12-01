@@ -94,7 +94,7 @@ pub const GROUPS: &[Group] = &[
         modules: &["cryptotrack"],
         may_use: &["base", "model", "money"],
     },
-    // The IPC contract crate `mwt-contract` sits on top of the domain crates (spec fact 2); nothing below may
+    // The IPC contract crate `kopek-contract` sits on top of the domain crates (spec fact 2); nothing below may
     // name it. No module of `crates/usecases/src` belongs to it (`ipc_contract.rs` is the shim over it), so
     // the group only records which crates the contract may depend on (checked by `cargo tree`, T24).
     Group {
@@ -115,7 +115,7 @@ pub const GROUPS: &[Group] = &[
             "net",
         ],
     },
-    // The use-case crate (`mwt-usecases`): scenarios, the service shim, sandbox, config and the test kit
+    // The use-case crate (`kopek-usecases`): scenarios, the service shim, sandbox, config and the test kit
     // (`testkit` and the files gated by the `testkit` feature); it uses every crate.
     // Scenarios naming `crate::testkit` are stopped by the compiler gate `cfg(any(test, feature = "testkit"))`, not by this table.
     Group {
@@ -193,7 +193,7 @@ mod tests {
 
     /// The crate of the crate table that a module group stands for.
     fn crate_of(group: &str) -> String {
-        format!("mwt-{group}")
+        format!("kopek-{group}")
     }
 
     #[test]

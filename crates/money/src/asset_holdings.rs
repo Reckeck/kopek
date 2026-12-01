@@ -1,8 +1,8 @@
 //! One asset across every wallet: where the same ticker is held, how much and
 //! at what value — the «this asset elsewhere» block of the asset sheet.
 
-use mwt_base::Amount;
-use mwt_model::AssetRef;
+use kopek_base::Amount;
+use kopek_model::AssetRef;
 
 use crate::books::Books;
 use crate::portfolio::store_positions;

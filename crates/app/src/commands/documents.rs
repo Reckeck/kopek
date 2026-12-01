@@ -3,14 +3,14 @@
 
 use tauri::{AppHandle, State};
 
-use mwt_model::{
+use kopek_model::{
     BlockKind, Document, DocumentKind, DocumentSettings, DocumentTemplate, TemplateBlock,
 };
-use mwt_usecases::household::document_packs::{DocumentCheck, DocumentPack};
-use mwt_usecases::household::document_sheet::DocumentSheet;
-use mwt_usecases::ipc_contract::{DocumentDraftInput, LookupRequisitesInput, RequisitesFound};
-use mwt_usecases::requisites_lookup;
-use mwt_usecases::usecases::documents::{
+use kopek_usecases::household::document_packs::{DocumentCheck, DocumentPack};
+use kopek_usecases::household::document_sheet::DocumentSheet;
+use kopek_usecases::ipc_contract::{DocumentDraftInput, LookupRequisitesInput, RequisitesFound};
+use kopek_usecases::requisites_lookup;
+use kopek_usecases::usecases::documents::{
     check, drafts, issue, pdf, settings, sheet, states, templates,
 };
 

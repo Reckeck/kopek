@@ -1,4 +1,4 @@
-package dev.mwt.biometric
+package io.kopek.biometric
 
 import android.app.Activity
 import android.os.Build
@@ -204,9 +204,9 @@ class BiometricPlugin(private val activity: Activity) : Plugin(activity) {
         // onAuthenticationFailed (a finger not recognised): the prompt stays and lets the user retry.
       }
       val info = BiometricPrompt.PromptInfo.Builder()
-        .setTitle(host.getString(R.string.mwt_bio_title))
-        .setSubtitle(host.getString(R.string.mwt_bio_subtitle))
-        .setNegativeButtonText(host.getString(R.string.mwt_bio_negative))
+        .setTitle(host.getString(R.string.kopek_bio_title))
+        .setSubtitle(host.getString(R.string.kopek_bio_subtitle))
+        .setNegativeButtonText(host.getString(R.string.kopek_bio_negative))
         .setAllowedAuthenticators(BIOMETRIC_STRONG)
         .setConfirmationRequired(false)
         .build()

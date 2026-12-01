@@ -26,7 +26,7 @@ use crate::usecases::money::transactions::{
 };
 use crate::usecases::planning::automation_rules::expected_payout;
 use crate::usecases::planning::templates::held_quantity;
-use mwt_model::{
+use kopek_model::{
     AccountRef, AssetRef, DistKind, DistTarget, DistributionPart, DistributionRow, EffectRef,
     OpPeriod, TopupTx, Transaction, TransferTx, TxKind, TxMeta, TxOrigin, VaultDoc,
 };

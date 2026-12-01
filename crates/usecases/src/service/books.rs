@@ -9,7 +9,7 @@ use crate::model::device_secrets::DeviceSecrets;
 use crate::model::transaction::Transaction;
 use crate::model::vault::VaultDoc;
 use crate::money::books::{Books, BooksSource};
-use mwt_model::CryptoHistory;
+use kopek_model::CryptoHistory;
 
 use super::Session;
 use crate::money::valuation::ValuationCurve;

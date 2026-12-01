@@ -7,9 +7,9 @@ mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
     use super::super::basis::*;
-    use mwt_base::Amount;
-    use mwt_model::Chain;
-    use mwt_model::{
+    use kopek_base::Amount;
+    use kopek_model::Chain;
+    use kopek_model::{
         CryptoAsset, CryptoDirection, CryptoFee, CryptoLeg, CryptoTx, CryptoTxKind, TokenId,
         TrackingRef,
     };

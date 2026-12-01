@@ -1,12 +1,12 @@
 //! Pure planning of an income split (spec S6, S7, S11): resolve the asked rows against the payout and
 //! diff the result against the parts already stored, so the usecase only touches what changed.
 
-use mwt_base::{Amount, Result};
-use mwt_model::{
+use kopek_base::{Amount, Result};
+use kopek_model::{
     DistKind, DistributionPart, DistributionRow, DistributionRule, EffectRef, OnOtherAmount,
     PartStatus,
 };
-use mwt_money::distribution::check_single_remainder;
+use kopek_money::distribution::check_single_remainder;
 use rust_decimal::Decimal;
 
 /// The rows resolved against a payout.

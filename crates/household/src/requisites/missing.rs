@@ -2,8 +2,8 @@
 //! (spec «Typed contacts», «Дозаполнить»). The bank details count for a client
 //! too (owner 27.11): documents carry them both ways.
 
-use mwt_base::requisite::RequisiteField;
-use mwt_model::{CompanyProfile, CompanyRequisites, Contact, ContactKind};
+use kopek_base::requisite::RequisiteField;
+use kopek_model::{CompanyProfile, CompanyRequisites, Contact, ContactKind};
 
 use super::sets::{RequisiteSet, bank_fields, required_fields, requisite_set};
 

@@ -1,25 +1,25 @@
 [package]
-name = "mwt-sync"
+name = "kopek-sync"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker sync: device-to-device merge of one vault, the Noise channel and the pairing code (depends on mwt-base, mwt-crypto and mwt-model only)"
+description = "Kopek sync: device-to-device merge of one vault, the Noise channel and the pairing code (depends on kopek-base, kopek-crypto and kopek-model only)"
 
 [lints]
 workspace = true
 
 [features]
-# The `ts-rs` derive of `AppliedBatch`; off by default, `mwt-usecases` turns it on.
-ts = ["dep:ts-rs", "mwt-model/ts"]
+# The `ts-rs` derive of `AppliedBatch`; off by default, `kopek-usecases` turns it on.
+ts = ["dep:ts-rs", "kopek-model/ts"]
 
-# Test support for the tests of `mwt-usecases`: `crypto_gate::override_for_tests`, `view::item_key_for_tests`, `repair_restore::{event_names_participant, money_names_record}`.
+# Test support for the tests of `kopek-usecases`: `crypto_gate::override_for_tests`, `view::item_key_for_tests`, `repair_restore::{event_names_participant, money_names_record}`.
 testing = []
 
 [dependencies]
-mwt-base = { path = "../base" }
-mwt-crypto = { path = "../crypto" }
-mwt-model = { path = "../model" }
+kopek-base = { path = "../base" }
+kopek-crypto = { path = "../crypto" }
+kopek-model = { path = "../model" }
 serde.workspace = true
 serde_json.workspace = true
 rmp-serde.workspace = true

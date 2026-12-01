@@ -8,8 +8,8 @@ use crate::ipc_contract::{CloseDepositInput, DepositClosePreview, ExpectedInput}
 use crate::money::interest::{deposit_asset, interest_between};
 use crate::service::Session;
 use crate::usecases::planning::expected::create_expected;
-use mwt_base::Amount;
-use mwt_model::{AccountRef, ExpectedItem, ExpectedKind, ExpectedSource, ExpectedState, Store};
+use kopek_base::Amount;
+use kopek_model::{AccountRef, ExpectedItem, ExpectedKind, ExpectedSource, ExpectedState, Store};
 
 fn invalid(message: &str) -> Error {
     Error::InvalidInput(message.into())
@@ -210,7 +210,7 @@ pub(crate) mod tests {
         )
         .unwrap();
         let mut seed = income_of(&deposit, rub, "250000", "0.01", "salary");
-        if let mwt_model::Transaction::Topup(topup) = &mut seed {
+        if let kopek_model::Transaction::Topup(topup) = &mut seed {
             topup.meta.timestamp = "2026-09-06T09:00:00Z".into();
         }
         add_transaction(vault, seed).unwrap();

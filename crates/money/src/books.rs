@@ -7,12 +7,12 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use mwt_base::Amount;
-use mwt_base::error::Result;
-use mwt_model::CryptoHistory;
-use mwt_model::DeviceSecrets;
-use mwt_model::Transaction;
-use mwt_model::VaultDoc;
+use kopek_base::Amount;
+use kopek_base::error::Result;
+use kopek_model::CryptoHistory;
+use kopek_model::DeviceSecrets;
+use kopek_model::Transaction;
+use kopek_model::VaultDoc;
 
 use super::rates::RateBook;
 use super::shared_ratios::{SharedExtra, shared_extra_flows, shared_payment_ratios};

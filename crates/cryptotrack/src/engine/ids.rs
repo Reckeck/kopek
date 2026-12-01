@@ -18,8 +18,8 @@
 //! | `crec:`  | a difference against the network's own balance      |
 //! | `csnap:` | a snapshot of the module's value                    |
 
-use mwt_model::Chain;
-use mwt_model::{TrackingRef, chain_slug};
+use kopek_model::Chain;
+use kopek_model::{TrackingRef, chain_slug};
 
 /// An operation of a source.
 pub const EVENT: &str = "cev";

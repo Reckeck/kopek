@@ -19,11 +19,13 @@ mod frozen;
 
 use super::{PendingImportV4, VaultDocV4};
 use frozen::{bybit, date_ts, day, math, validate_account};
-use mwt_base::Amount;
-use mwt_model::PendingImport;
-use mwt_model::TxOrigin;
-use mwt_model::{CryptoAccount, CryptoAsset, CryptoPricePoint, CryptoToken, TokenId, TokenVerdict};
-use mwt_model::{Store, StoreKind};
+use kopek_base::Amount;
+use kopek_model::PendingImport;
+use kopek_model::TxOrigin;
+use kopek_model::{
+    CryptoAccount, CryptoAsset, CryptoPricePoint, CryptoToken, TokenId, TokenVerdict,
+};
+use kopek_model::{Store, StoreKind};
 
 /// What the one-time conversion of the old queue did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -294,7 +296,7 @@ fn register_coin(doc: &mut VaultDocV4, symbol: &str) {
         return;
     }
     let token = TokenId::new(bybit::EXCHANGE_CHAIN, &symbol);
-    let known = mwt_model::well_known_coin(&symbol);
+    let known = kopek_model::well_known_coin(&symbol);
     if let Some(record) = doc
         .crypto_tokens
         .iter_mut()

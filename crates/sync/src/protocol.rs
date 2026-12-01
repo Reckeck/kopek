@@ -4,8 +4,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::state::{RecordState, TrustedPeer};
-use mwt_base::error::{Error, Result};
-use mwt_crypto::level::SecurityLevel;
+use kopek_base::error::{Error, Result};
+use kopek_crypto::level::SecurityLevel;
 
 /// Bumped on an incompatible change; devices on different versions refuse
 /// to sync and ask to update instead.

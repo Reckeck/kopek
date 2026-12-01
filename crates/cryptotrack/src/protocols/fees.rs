@@ -43,8 +43,8 @@
 use rust_decimal::Decimal;
 
 use crate::engine::math;
-use mwt_base::Amount;
-use mwt_model::CryptoAsset;
+use kopek_base::Amount;
+use kopek_model::CryptoAsset;
 
 use super::position::AssetAmount;
 
@@ -197,8 +197,8 @@ pub fn net_result(parts: &NetParts) -> Option<Amount> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::Chain;
-    use mwt_model::TokenId;
+    use kopek_model::Chain;
+    use kopek_model::TokenId;
 
     fn amount(text: &str) -> Amount {
         Amount::parse(text).expect("a test amount parses")

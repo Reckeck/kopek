@@ -2,8 +2,8 @@
 //! the same rules through the `Session` delegates.
 
 use super::interest::*;
-use mwt_base::Amount;
-use mwt_model::Capitalization;
+use kopek_base::Amount;
+use kopek_model::Capitalization;
 
 fn amount_str(raw: &str) -> Amount {
     Amount::parse(raw).unwrap()

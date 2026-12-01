@@ -182,12 +182,12 @@ mod tests {
     /// it would reach a vault below level 3.
     #[test]
     fn every_synced_crypto_collection_is_behind_the_gate() {
-        let doc = serde_json::to_value(mwt_model::VaultDoc::default()).expect("doc");
+        let doc = serde_json::to_value(kopek_model::VaultDoc::default()).expect("doc");
         let synced: Vec<String> = doc
             .as_object()
             .expect("object")
             .keys()
-            .filter(|name| mwt_model::level3_collections().any(|known| known == *name))
+            .filter(|name| kopek_model::level3_collections().any(|known| known == *name))
             .filter(|name| !crate::registry::LOCAL.contains(&name.as_str()))
             .cloned()
             .collect();
@@ -213,7 +213,7 @@ mod tests {
     /// kinds less the device-local ones.
     #[test]
     fn the_gate_agrees_with_the_record_kinds() {
-        let mut from_kinds: Vec<&str> = mwt_model::level3_collections()
+        let mut from_kinds: Vec<&str> = kopek_model::level3_collections()
             .filter(|name| !crate::registry::LOCAL.contains(name))
             .collect();
         let mut listed = CRYPTO_COLLECTIONS.to_vec();
@@ -228,7 +228,7 @@ mod tests {
     fn the_gate_agrees_with_the_old_prefix_rule() {
         let old_rule =
             |name: &str| name.starts_with("crypto_") && !crate::registry::LOCAL.contains(&name);
-        let names = mwt_model::record_kinds()
+        let names = kopek_model::record_kinds()
             .iter()
             .map(|kind| kind.collection)
             .chain(crate::registry::COLLECTIONS.iter().map(|coll| coll.name));

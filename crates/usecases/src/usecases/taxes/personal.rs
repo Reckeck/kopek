@@ -10,7 +10,7 @@ use crate::model::notify::NoticeRecord;
 use crate::money::portfolio::realized_pnl_filtered;
 use crate::money::rates::convert_at;
 use crate::service::Session;
-use mwt_reports::taxes::personal::{
+use kopek_reports::taxes::personal::{
     AccountMove, ClosedTrade, ForeignAccountYear, account_year, crypto_gain, foreign_report_notice,
 };
 
@@ -139,8 +139,8 @@ mod tests {
     use crate::usecases::money::transactions::add_transaction;
     use crate::usecases::taxes::business::set_store_country;
     use crate::usecases::taxes::settings::update_tax_settings;
-    use mwt_base::Amount;
-    use mwt_model::{StoreKind, Transaction};
+    use kopek_base::Amount;
+    use kopek_model::{StoreKind, Transaction};
 
     fn usdt_income(store: &str, raw: &str, stamp: &str) -> Transaction {
         let mut tx = income(store, raw, "salary");
@@ -196,7 +196,7 @@ mod tests {
         update_tax_settings(
             &mut vault,
             UpdateTaxSettingsInput {
-                personal: Some(mwt_model::PersonalTaxes {
+                personal: Some(kopek_model::PersonalTaxes {
                     foreign_accounts: true,
                     ..Default::default()
                 }),

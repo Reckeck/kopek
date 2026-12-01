@@ -12,9 +12,9 @@ use super::plan::plan_seen;
 use super::registry::Rule;
 use super::view::{self, record_key, split_key};
 use super::{RecordState, SyncSummary};
-use mwt_base::error::{Error, Result};
-use mwt_crypto::level::SecurityLevel;
-use mwt_model::{VaultDoc, iso_to_millis};
+use kopek_base::error::{Error, Result};
+use kopek_crypto::level::SecurityLevel;
+use kopek_model::{VaultDoc, iso_to_millis};
 
 /// Whether a device protected at `level` may hold the crypto module's records
 /// (only level 3 may, spec E0).

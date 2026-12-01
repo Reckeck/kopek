@@ -15,7 +15,7 @@ description: >
 # Adding/changing a Tauri command
 
 The architectural boundary is hard: **the Rust crates under `crates/` (domain
-crates and `mwt-usecases`) know nothing about Tauri**, and
+crates and `kopek-usecases`) know nothing about Tauri**, and
 `crates/app/src/commands/*` is a thin IPC wrapper that only translates DTOs
 into calls of one scenario in `crates/usecases/src/usecases/<area>/`. Never put domain logic into
 `commands/`.

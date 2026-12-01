@@ -11,8 +11,8 @@ use crate::usecases::documents::drafts::create_document;
 use crate::usecases::planning::expected::{
     create_expected, set_expected_state, settle_expected, update_expected,
 };
-use mwt_base::Amount;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_model::{
     AccountRef, Document, DocumentKind, DocumentState, ExpectedKind, ExpectedState, Transaction,
 };
 
@@ -279,7 +279,7 @@ mod tests {
     use crate::service::test_support::*;
     use crate::usecases::documents::issue::issue_document;
     use crate::usecases::money::transactions::add_transaction;
-    use mwt_model::DocumentLine;
+    use kopek_model::DocumentLine;
 
     fn rub() -> AssetRef {
         AssetRef::fiat("RUB", "RUB")

@@ -2,9 +2,9 @@
 //! scenarios against the delegates they replace.
 
 use super::stores::*;
-use mwt_base::error::{Error, StoreTreeViolation, WalletRule};
-use mwt_model::VaultDoc;
-use mwt_model::{Store, StoreKind};
+use kopek_base::error::{Error, StoreTreeViolation, WalletRule};
+use kopek_model::VaultDoc;
+use kopek_model::{Store, StoreKind};
 
 fn doc_with(stores: Vec<Store>) -> VaultDoc {
     VaultDoc {
@@ -95,17 +95,17 @@ fn moving_to_the_same_parent_is_a_stay() {
     ));
 }
 
-fn holding(store_id: &str, symbol: &str, quantity: &str) -> mwt_model::Holding {
-    mwt_model::Holding {
+fn holding(store_id: &str, symbol: &str, quantity: &str) -> kopek_model::Holding {
+    kopek_model::Holding {
         id: format!("{store_id}-{symbol}"),
         store_id: store_id.into(),
-        asset: mwt_model::AssetRef::fiat(symbol, symbol),
-        quantity: mwt_base::Amount::parse(quantity).unwrap(),
+        asset: kopek_model::AssetRef::fiat(symbol, symbol),
+        quantity: kopek_base::Amount::parse(quantity).unwrap(),
         avg_cost: None,
     }
 }
 
-fn rule_of(result: mwt_base::Result<()>) -> WalletRule {
+fn rule_of(result: kopek_base::Result<()>) -> WalletRule {
     match result {
         Err(Error::WalletRule(rule)) => rule,
         other => panic!("expected a wallet rule, got {other:?}"),

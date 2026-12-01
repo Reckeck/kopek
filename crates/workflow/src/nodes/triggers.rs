@@ -5,16 +5,16 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-use mwt_model::StoreScope;
-use mwt_model::{AccountRef, Transaction, TxOrigin};
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+use kopek_model::StoreScope;
+use kopek_model::{AccountRef, Transaction, TxOrigin};
 
 use super::{json_field, json_number, json_text};
 use crate::host::WorkflowHost;
 use crate::types::WfValue;
 
-pub use mwt_model::schedule_moments_limited;
+pub use kopek_model::schedule_moments_limited;
 
 /// Most missed moments of a schedule run at once; older ones are dropped.
 pub const MAX_SCHEDULE_CATCH_UP: usize = 12;
@@ -39,7 +39,7 @@ fn kind_name(tx: &Transaction) -> String {
 
 /// The amount, asset and account an operation is mostly about.
 pub(crate) fn tx_main(tx: &Transaction) -> (WfValue, WfValue, WfValue) {
-    let Some((account, asset, amount)) = mwt_model::main_leg(tx) else {
+    let Some((account, asset, amount)) = kopek_model::main_leg(tx) else {
         return (WfValue::Null, WfValue::Null, WfValue::Null);
     };
     (
@@ -150,7 +150,7 @@ mod tests {
     }
 
     fn secs(iso: &str) -> i64 {
-        mwt_base::time::unix_secs(iso).unwrap()
+        kopek_base::time::unix_secs(iso).unwrap()
     }
 
     #[test]
@@ -165,7 +165,7 @@ mod tests {
         );
         let dates: Vec<String> = moments
             .iter()
-            .map(|moment| mwt_base::calendar::iso(*moment))
+            .map(|moment| kopek_base::calendar::iso(*moment))
             .collect();
         assert_eq!(
             dates,
@@ -219,7 +219,7 @@ mod tests {
     fn dates_of(moments: &[i64]) -> Vec<String> {
         moments
             .iter()
-            .map(|moment| mwt_base::calendar::iso(*moment))
+            .map(|moment| kopek_base::calendar::iso(*moment))
             .collect()
     }
 

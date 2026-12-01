@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.mwt.insets"
+    namespace = "io.kopek.insets"
     compileSdk = 36
 
     defaultConfig {

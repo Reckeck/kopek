@@ -14,7 +14,7 @@ use crate::planning::envelopes::{
     plan_withdraw_goal, settle_envelopes as settle,
 };
 use crate::service::Session;
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 fn missing_envelope() -> Error {
     Error::Missing("envelope".into())

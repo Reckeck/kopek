@@ -4,7 +4,7 @@ const BASE: &str = "0123456789abcdef0123456789abcdef01234567";
 
 fn facts() -> Facts<'static> {
     Facts {
-        repo: "Reckeck/mwt",
+        repo: "Reckeck/kopek",
         remote: "origin",
         version: "0.2.0",
         base: BASE,
@@ -80,7 +80,7 @@ fn an_open_pr_of_the_same_version_is_closed_and_its_branch_and_tag_deleted_first
     })
     .unwrap();
     let text = lines(&steps);
-    let close = position(&text, "pr close 7 --repo Reckeck/mwt");
+    let close = position(&text, "pr close 7 --repo Reckeck/kopek");
     let branch = position(&text, "push origin --delete release/v0.2.0");
     let tag = position(&text, "push origin --delete refs/tags/release-base/v0.2.0");
     let start = position(&text, "switch -C release/v0.2.0");

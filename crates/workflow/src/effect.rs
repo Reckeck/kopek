@@ -8,9 +8,9 @@
 //! it through `retry_queued_refusal` with the same checks as `Effect::Insert`
 //! (the money and the rules, all or none).
 
-use mwt_model::NoticeRecord;
-use mwt_model::Reminder;
-use mwt_model::Transaction;
+use kopek_model::NoticeRecord;
+use kopek_model::Reminder;
+use kopek_model::Transaction;
 
 use super::exec::{EmittedEvent, Executor};
 use super::host::WorkflowHost;

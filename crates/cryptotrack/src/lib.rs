@@ -1,7 +1,7 @@
 //! The crypto module's engine: where operations come from and what the
 //! module refuses to store (stage 2, spec E0).
 //!
-//! What is *stored* lives in `mwt_model`'s crypto module; this module holds
+//! What is *stored* lives in `kopek_model`'s crypto module; this module holds
 //! the traits a source implements and the input rules every way into the
 //! module goes through.
 

@@ -1,19 +1,19 @@
 use tauri::State;
 
-use mwt_household::contacts::{
+use kopek_household::contacts::{
     ContactBalance, ContactDraft, ContactSummary, ContactTurnover, DebtTermsDraft, debt_terms,
 };
-use mwt_household::requisites::duplicates::ContactDuplicate;
-use mwt_household::requisites::sets::{RequisiteFieldSet, field_set};
-use mwt_household::requisites::versions::RequisitesSnapshot;
-use mwt_household::requisites::{ContactCheck, ContactFilter, ContactOverview};
-use mwt_model::{Contact, DebtTerms};
-use mwt_usecases::ipc_contract::{
+use kopek_household::requisites::duplicates::ContactDuplicate;
+use kopek_household::requisites::sets::{RequisiteFieldSet, field_set};
+use kopek_household::requisites::versions::RequisitesSnapshot;
+use kopek_household::requisites::{ContactCheck, ContactFilter, ContactOverview};
+use kopek_model::{Contact, DebtTerms};
+use kopek_usecases::ipc_contract::{
     ContactRequisitesAtInput, ContactTurnoverInput, DismissContactDuplicateInput,
     UpdateContactInput,
 };
-use mwt_usecases::usecases::household::contacts;
-use mwt_usecases::usecases::money::rebase::rebase_contact_input;
+use kopek_usecases::usecases::household::contacts;
+use kopek_usecases::usecases::money::rebase::rebase_contact_input;
 
 use crate::commands::AppState;
 use crate::commands::{with_vault, with_vault_mut};

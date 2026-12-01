@@ -123,7 +123,7 @@ pub fn check_tasks(root: &Path, overlap_browser: bool, browser_opts: &BrowserOpt
             "test-slow",
             Class::Heavy,
             &[],
-            Cmd::new("cargo").args(["test", "-p", "mwt-usecases", "--lib", "--", SLOW_FILTER]),
+            Cmd::new("cargo").args(["test", "-p", "kopek-usecases", "--lib", "--", SLOW_FILTER]),
         ),
         Task::cmd(
             "test",
@@ -219,7 +219,7 @@ fn gen_types(_root: &Path) -> Task {
         let cmd = Cmd::new("cargo").args([
             "run",
             "-p",
-            "mwt-usecases",
+            "kopek-usecases",
             "--features",
             "ts",
             "--bin",

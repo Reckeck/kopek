@@ -8,7 +8,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub use mwt_model::{DEVICE_TAG_LEN, MAX_FUTURE_MS, Stamp, device_tag};
+pub use kopek_model::{DEVICE_TAG_LEN, MAX_FUTURE_MS, Stamp, device_tag};
 
 /// Unix milliseconds now; a clock before 1970 reads as 0.
 pub fn now_ms() -> u64 {

@@ -8,7 +8,7 @@ use super::plan::SyncSummary;
 /// Lines kept.
 pub const MAX_JOURNAL: usize = 200;
 
-pub use mwt_model::{SyncJournalCount, SyncJournalEntry, SyncJournalOutcome};
+pub use kopek_model::{SyncJournalCount, SyncJournalEntry, SyncJournalOutcome};
 
 pub trait SyncJournalEntryExt: Sized {
     /// Drop the label of a line about a secret collection (written before

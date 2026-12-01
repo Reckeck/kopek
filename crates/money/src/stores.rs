@@ -6,11 +6,11 @@
 //! (reads stay lenient so a hand-edited vault still opens).
 
 use crate::tree::{children_of, depth, find_store, subtree_ids};
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result, StoreTreeViolation, WalletRule};
-use mwt_model::Chain;
-use mwt_model::VaultDoc;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result, StoreTreeViolation, WalletRule};
+use kopek_model::Chain;
+use kopek_model::VaultDoc;
+use kopek_model::{
     AssetRef, Binding, BindingShape, LiabilityTerms, MAX_STORE_DEPTH, Store, StoreKind, SubType,
 };
 
@@ -339,7 +339,7 @@ pub fn edited_binding(
     let fits = doc
         .transactions
         .iter()
-        .flat_map(mwt_model::Transaction::legs)
+        .flat_map(kopek_model::Transaction::legs)
         .filter(|leg| leg.store_id == id)
         .all(|leg| binding.admits(&leg.asset));
     if !fits {

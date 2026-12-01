@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Deserializer, Serializer};
 
-use mwt_base::time::LocalDate;
+use kopek_base::time::LocalDate;
 
 pub(crate) fn serialize<S: Serializer>(
     date: &Option<LocalDate>,

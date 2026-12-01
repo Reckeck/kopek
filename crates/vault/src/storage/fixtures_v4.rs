@@ -5,7 +5,7 @@
 //! two payload formats, `fixtures/v4.expected.json` is that document as JSON. Their password is
 //! [`V4_PASSWORD`] (`v4-fixture-password`); it and the exchange keys inside are throwaway values,
 //! never real secrets. The generator that made them needs the full fixture document of
-//! `mwt-usecases`, so it lives there (`vault_facade_tests/v4_fixtures_gen.rs`).
+//! `kopek-usecases`, so it lives there (`vault_facade_tests/v4_fixtures_gen.rs`).
 
 /// The password of both fixtures.
 pub(super) const V4_PASSWORD: &str = "v4-fixture-password";

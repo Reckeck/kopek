@@ -14,7 +14,7 @@ use crate::usecases::planning::automations::create_automation;
 use crate::usecases::planning::distribution::replace_distribution;
 use crate::usecases::planning::templates::create_operation_template;
 use crate::usecases::workflow::runs::run_due_workflows;
-use mwt_model::{
+use kopek_model::{
     DistKind, DistTarget, DistributionRow, DistributionRule, OnOtherAmount, TemplateKind,
 };
 

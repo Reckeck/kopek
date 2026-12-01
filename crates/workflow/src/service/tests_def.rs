@@ -4,8 +4,8 @@
 
 use crate::exec::RunReport;
 use crate::model::{RunOutcome, TestExpect, Workflow, WorkflowTest};
-use mwt_base::error::{Error, Result};
-use mwt_base::time::unix_secs;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::unix_secs;
 
 /// The outcomes a test may expect.
 const OUTCOMES: [&str; 5] = ["done", "stopped", "failed", "waiting", "partial"];

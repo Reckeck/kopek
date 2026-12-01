@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// A rate in force from a day on.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

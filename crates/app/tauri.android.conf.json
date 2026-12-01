@@ -1,11 +1,11 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "identifier": "dev.mwt.app",
+  "identifier": "dev.kopek.app",
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "Multi Wallet Tracker"
+        "title": "Kopek"
       }
     ]
   }

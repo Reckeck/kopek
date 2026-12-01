@@ -1,4 +1,4 @@
-//! The dev-only rule: no crate lists `mwt-testkit` under `[dependencies]`. It belongs in
+//! The dev-only rule: no crate lists `kopek-testkit` under `[dependencies]`. It belongs in
 //! `[dev-dependencies]`; the one exception is the use-case crate, which reaches it through its `testkit`
 //! feature as an `optional = true` entry.
 
@@ -7,9 +7,9 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
-const DEV_ONLY: &str = "mwt-testkit";
+const DEV_ONLY: &str = "kopek-testkit";
 /// The crate whose `testkit` feature may enable the dev-only crate.
-const USECASES: &str = "mwt-usecases";
+const USECASES: &str = "kopek-usecases";
 
 /// The message for each crate under `crates_dir` that lists the dev-only crate as a normal dependency.
 pub fn check(crates_dir: &Path) -> Result<Vec<String>> {
@@ -65,8 +65,8 @@ mod tests {
     #[test]
     fn a_dev_dependency_is_fine() {
         let text = manifest(
-            "mwt-vault",
-            "[dev-dependencies]\nmwt-testkit = { path = \"../testkit\" }\n",
+            "kopek-vault",
+            "[dev-dependencies]\nkopek-testkit = { path = \"../testkit\" }\n",
         );
         assert_eq!(violations("v", &text).unwrap(), None);
     }
@@ -74,8 +74,8 @@ mod tests {
     #[test]
     fn a_normal_dependency_fails() {
         let text = manifest(
-            "mwt-money",
-            "[dependencies]\nmwt-testkit = { path = \"../testkit\" }\n",
+            "kopek-money",
+            "[dependencies]\nkopek-testkit = { path = \"../testkit\" }\n",
         );
         let message = violations("crates/money/Cargo.toml", &text)
             .unwrap()
@@ -85,17 +85,18 @@ mod tests {
 
     #[test]
     fn only_the_facade_may_list_it_optional() {
-        let optional = "[dependencies]\nmwt-testkit = { path = \"../testkit\", optional = true }\n";
+        let optional =
+            "[dependencies]\nkopek-testkit = { path = \"../testkit\", optional = true }\n";
         assert_eq!(
             violations("f", &manifest(USECASES, optional)).unwrap(),
             None
         );
         assert!(
-            violations("o", &manifest("mwt-money", optional))
+            violations("o", &manifest("kopek-money", optional))
                 .unwrap()
                 .is_some()
         );
-        let plain = "[dependencies]\nmwt-testkit = { path = \"../testkit\" }\n";
+        let plain = "[dependencies]\nkopek-testkit = { path = \"../testkit\" }\n";
         assert!(
             violations("f", &manifest(USECASES, plain))
                 .unwrap()

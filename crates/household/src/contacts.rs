@@ -8,20 +8,20 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::shared_events::view::{shared_debts, shared_tx_links};
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::AssetRef;
-use mwt_model::VaultDoc;
-use mwt_model::{AccountRef, DebtEffect, LegRole, Transaction};
-use mwt_model::{CompanyProfile, Contact, ContactAccount, ContactKind, DebtTerms};
-use mwt_model::{ExchangerProfile, PersonProfile};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::AssetRef;
+use kopek_model::VaultDoc;
+use kopek_model::{AccountRef, DebtEffect, LegRole, Transaction};
+use kopek_model::{CompanyProfile, Contact, ContactAccount, ContactKind, DebtTerms};
+use kopek_model::{ExchangerProfile, PersonProfile};
 
 use crate::contact_kinds::{plan_exchanger, plan_person};
 
 use crate::requisites::{CompanyDraft, plan_company};
-use mwt_money::books::Books;
-use mwt_money::tree::root_of;
+use kopek_money::books::Books;
+use kopek_money::tree::root_of;
 
 /// Money moved with one contact in one asset.
 #[derive(Default, Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

@@ -4,8 +4,8 @@ use crate::model::store::StoreKind;
 use crate::service::Session;
 use crate::service::test_support::*;
 use crate::workflow::service::records::WorkflowDraft;
-use mwt_base::calendar;
-use mwt_model::ExpectedState;
+use kopek_base::calendar;
+use kopek_model::ExpectedState;
 use serde_json::json;
 
 fn save(vault: &mut Session, graph: serde_json::Value) -> String {
@@ -90,7 +90,7 @@ fn expected_trigger_fires_once_per_overdue_item() {
     crate::usecases::planning::expected::create_expected(
         &mut vault,
         crate::ipc_contract::ExpectedInput {
-            kind: mwt_model::ExpectedKind::Refund,
+            kind: kopek_model::ExpectedKind::Refund,
             from: None,
             to_store_id: card.clone(),
             asset: usd(),

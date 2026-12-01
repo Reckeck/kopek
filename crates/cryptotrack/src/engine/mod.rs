@@ -12,7 +12,7 @@
 //! The way through it:
 //!
 //! 1. [`normalize`] turns a source's raw facts into operations
-//!    ([`mwt_model::CryptoTx`]), one per transaction per
+//!    ([`kopek_model::CryptoTx`]), one per transaction per
 //!    followed address, with deterministic ids ([`ids`]).
 //! 2. [`overrides`] lays the user's corrections over those operations. The
 //!    operations themselves are never edited: a refetch rewrites them, and

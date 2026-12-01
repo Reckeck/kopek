@@ -6,12 +6,12 @@
 
 use chrono::{Months, NaiveDate};
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::StoreId;
-use mwt_model::VaultDoc;
-use mwt_model::{CarInfo, Osago, PropertyCategory, ServiceEntry, StoreKind, Transaction};
-use mwt_money::tree::find_store;
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::StoreId;
+use kopek_model::VaultDoc;
+use kopek_model::{CarInfo, Osago, PropertyCategory, ServiceEntry, StoreKind, Transaction};
+use kopek_money::tree::find_store;
 
 fn date_key(date: NaiveDate) -> String {
     date.format("%Y-%m-%d").to_string()

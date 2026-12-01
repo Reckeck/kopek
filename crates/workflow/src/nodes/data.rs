@@ -6,10 +6,10 @@ use crate::exec::Executor;
 use crate::graph::Node;
 use crate::host::GoalReading;
 use crate::types::WfValue;
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-pub(crate) use mwt_base::calendar::workdays::{WorkdayRules, parse_date, parse_dates};
-use mwt_model::AccountRef;
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+pub(crate) use kopek_base::calendar::workdays::{WorkdayRules, parse_date, parse_dates};
+use kopek_model::AccountRef;
 
 use super::{Outputs, json_number, single};
 
@@ -167,7 +167,7 @@ impl Executor<'_> {
             "data.now" => {
                 let date = Calendar::new(&self.ctx.zone).date_of(now);
                 Ok(Outputs::from([
-                    ("now", WfValue::Date(mwt_base::calendar::iso(now))),
+                    ("now", WfValue::Date(kopek_base::calendar::iso(now))),
                     ("day", number(Amount::new(date.day().into()))),
                     (
                         "weekday",

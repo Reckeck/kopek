@@ -25,7 +25,7 @@ fn facts(tarball: bool, host: Option<&str>) -> Facts {
         mac: MacFacts {
             is_mac: false,
             host: host.map(str::to_string),
-            dir: "mwt-build".into(),
+            dir: "kopek-build".into(),
         },
         tarball,
         prebuilt_frontend: false,

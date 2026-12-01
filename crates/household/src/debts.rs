@@ -6,12 +6,12 @@
 //! areas (budget currency, inflation, key rate, income) is the read scenario in
 //! `usecases::household::debts`.
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar};
-use mwt_base::time::secs_or_now;
-use mwt_model::VaultDoc;
-use mwt_model::{LiabilityKind, Store};
-use mwt_money::books::Books;
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar};
+use kopek_base::time::secs_or_now;
+use kopek_model::VaultDoc;
+use kopek_model::{LiabilityKind, Store};
+use kopek_money::books::Books;
 
 /// Points over inflation a rate may reach before it counts as costly, for a
 /// currency without a key rate (plan C2).

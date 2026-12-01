@@ -3,11 +3,11 @@
 //! amount or date edits them. What the event cannot follow (another currency,
 //! another kind of operation, more than is owed) is refused.
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::Transaction;
-use mwt_model::VaultDoc;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::Transaction;
+use kopek_model::VaultDoc;
+use kopek_model::{
     Purchase, RemovedWithPayment, SettleDirection, Settlement, SettlementKind, SharedEvent,
 };
 
@@ -92,7 +92,7 @@ pub fn plan_tx_edit(
                 return Err(refuse());
             }
             purchase.amount = payment.amount;
-            purchase.price_mode = mwt_model::PriceMode::Total;
+            purchase.price_mode = kopek_model::PriceMode::Total;
             purchase.at = new_tx.meta().timestamp.clone();
             found = true;
         }

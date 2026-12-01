@@ -4,13 +4,13 @@
 //! Owner: spec E12. A wipe clears every `crypto_*` field of the document,
 //! marks `crypto_wiped_at` so another device cannot hand the data back, and
 //! only then may the vault's protection go below level 3
-//! (`doc_carries_crypto_data` of `mwt-vault`).
+//! (`doc_carries_crypto_data` of `kopek-vault`).
 //!
 //! Commands: `crates/app/src/commands/cryptotrack/wipe.rs`.
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// How many records each collection of the module holds, so the confirmation
 /// says what goes in numbers rather than in words.
@@ -75,7 +75,7 @@ pub struct CryptoWipePreview {
 
 /// The word the user types to confirm. The window asks for it in the user's
 /// language; what reaches the vault is the one fixed token `WIPE_CONFIRM`
-/// (`mwt_usecases::service::cryptotrack::wipe`), so a stray call with no argument
+/// (`kopek_usecases::service::cryptotrack::wipe`), so a stray call with no argument
 /// cannot wipe anything.
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

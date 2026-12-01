@@ -23,10 +23,10 @@ use crate::flatten;
 use crate::registry;
 use crate::sync_ids;
 use crate::{Stamp, state::RecordStamps};
-use mwt_model::AccountRef;
-use mwt_model::Contact;
-use mwt_model::ME;
-use mwt_model::VaultDoc;
+use kopek_model::AccountRef;
+use kopek_model::Contact;
+use kopek_model::ME;
+use kopek_model::VaultDoc;
 
 /// One link purchase of an operation inside an event.
 struct Link {

@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use crate::header::VaultHeader;
 use crate::{KDF_ITERS, KDF_MEM_KIB, KDF_PAR, SALT_LEN};
-use mwt_base::error::{Error, Result};
+use kopek_base::error::{Error, Result};
 
 const MIB: u32 = 1024;
 const GIB: u32 = 1024 * MIB;

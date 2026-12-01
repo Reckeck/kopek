@@ -2,8 +2,8 @@
 //! blocking thread, the vault lock and error conversion, in one fixed order.
 //! They are plain functions over [`VaultHost`], so tests need no Tauri runtime.
 
-use mwt_base::Error;
-use mwt_usecases::service::Session;
+use kopek_base::Error;
+use kopek_usecases::service::Session;
 use tauri::{AppHandle, Manager};
 use tracing::{Instrument, field, info_span};
 

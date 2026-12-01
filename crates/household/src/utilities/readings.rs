@@ -1,12 +1,12 @@
 //! Meter readings: the rules a new or corrected reading must pass. The
 //! writes are the scenarios in `usecases::household::utilities`.
 
-use mwt_base::Amount;
-use mwt_base::calendar;
-use mwt_base::error::{Error, Result};
-use mwt_base::utilities_formula;
-use mwt_model::VaultDoc;
-use mwt_model::{MeterReading, UtilityItem, UtilityKind};
+use kopek_base::Amount;
+use kopek_base::calendar;
+use kopek_base::error::{Error, Result};
+use kopek_base::utilities_formula;
+use kopek_model::VaultDoc;
+use kopek_model::{MeterReading, UtilityItem, UtilityKind};
 
 use super::month::{readings_in, zones_of};
 

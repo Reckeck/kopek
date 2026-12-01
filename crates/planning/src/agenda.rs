@@ -9,17 +9,19 @@ use std::collections::HashSet;
 use chrono::{Duration, NaiveDate};
 
 use crate::automations::outflow;
-use mwt_base::Amount;
-use mwt_base::calendar::{self, AUTOMATION_HOUR, Calendar, clamp_day, first_of_month, next_month};
-use mwt_base::error::{Error, Result};
-use mwt_base::time::{secs_or_now, unix_secs};
-use mwt_model::DebtTerms;
-use mwt_model::VaultDoc;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::calendar::{
+    self, AUTOMATION_HOUR, Calendar, clamp_day, first_of_month, next_month,
+};
+use kopek_base::error::{Error, Result};
+use kopek_base::time::{secs_or_now, unix_secs};
+use kopek_model::DebtTerms;
+use kopek_model::VaultDoc;
+use kopek_model::{
     AlertCondition, Automation, AutomationOutcome, AutomationRun, PriceAlert, Reminder,
     ReminderPay, ReminderRepeat, UtilityKind,
 };
-use mwt_model::{AssetRef, StoreKind};
+use kopek_model::{AssetRef, StoreKind};
 
 /// How many dates of one repeating reminder the agenda lists at most.
 const MAX_REPEATS_LISTED: usize = 60;

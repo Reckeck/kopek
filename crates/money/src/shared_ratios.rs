@@ -15,10 +15,10 @@
 use std::collections::HashMap;
 
 use super::shared_split::{self as split, FALLBACK_CATEGORY, item_category};
-use mwt_base::Amount;
-use mwt_base::time::secs_or_now;
-use mwt_model::VaultDoc;
-use mwt_model::{ME, SettlementKind};
+use kopek_base::Amount;
+use kopek_base::time::secs_or_now;
+use kopek_model::VaultDoc;
+use kopek_model::{ME, SettlementKind};
 
 /// One extra spending entry of mine: a part of somebody else's purchase or a
 /// write-off, in the event currency.

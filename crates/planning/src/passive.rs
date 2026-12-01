@@ -5,14 +5,16 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::budget::{budget_currency, income_basis};
-use mwt_base::calendar::{self, Calendar};
-use mwt_base::time::secs_or_now;
-use mwt_base::{Amount, Result};
-use mwt_model::Purpose;
-use mwt_model::Transaction;
-use mwt_model::VaultDoc;
-use mwt_model::{CATEGORIES_REV, CATEGORY_ADDITIONS, Category, default_categories, is_passive_key};
-use mwt_money::books::Books;
+use kopek_base::calendar::{self, Calendar};
+use kopek_base::time::secs_or_now;
+use kopek_base::{Amount, Result};
+use kopek_model::Purpose;
+use kopek_model::Transaction;
+use kopek_model::VaultDoc;
+use kopek_model::{
+    CATEGORIES_REV, CATEGORY_ADDITIONS, Category, default_categories, is_passive_key,
+};
+use kopek_money::books::Books;
 
 /// Finished months the passive income and the fact index are measured over.
 const PASSIVE_MONTHS: u32 = 12;
@@ -182,7 +184,7 @@ pub fn passive_income(
         .fold(Amount::ZERO, |sum, value| sum + value)
         .round(2);
     let expected_pct =
-        expected_pct.or_else(|| mwt_money::interest::key_rate_on(books.doc(), today));
+        expected_pct.or_else(|| kopek_money::interest::key_rate_on(books.doc(), today));
     let freedom_potential_pct = match (positive, expected_pct) {
         (Some(value), Some(rate)) => {
             Some((invested * rate / hundred / twelve / value * hundred).round(1))

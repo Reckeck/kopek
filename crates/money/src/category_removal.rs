@@ -6,8 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::error::{Error, Result};
-use mwt_model::{Budget, CategorizationRule, Category, UtilityItem, VaultDoc};
+use kopek_base::error::{Error, Result};
+use kopek_model::{Budget, CategorizationRule, Category, UtilityItem, VaultDoc};
 
 use crate::bulk::TxCategories;
 

@@ -8,10 +8,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-pub use mwt_base::time::{secs_or_now, unix_secs};
-use mwt_model::CryptoPricePoint;
-pub use mwt_model::RateIndex;
-use mwt_model::{FxPoint, PricePoint};
+pub use kopek_base::time::{secs_or_now, unix_secs};
+use kopek_model::CryptoPricePoint;
+pub use kopek_model::RateIndex;
+use kopek_model::{FxPoint, PricePoint};
 
 /// Most points one currency or asset keeps (≈ 83 days hourly, years daily).
 pub const HISTORY_CAP: usize = 2000;
@@ -145,7 +145,7 @@ fn last_per_bucket<P>(points: Vec<(i64, P)>, width: i64) -> Vec<(i64, P)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_base::Amount;
+    use kopek_base::Amount;
 
     fn fx(currency: &str, per_usd: &str, ts: &str) -> FxPoint {
         FxPoint {

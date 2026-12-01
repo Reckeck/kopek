@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::plan::PlannedChange;
 use crate::stamp::now_ms;
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// Write the stamps and tombstones the planned changes bring into `doc.sync`.
 pub fn stamp_changes(doc: &mut VaultDoc, changes: &BTreeMap<String, PlannedChange>) {

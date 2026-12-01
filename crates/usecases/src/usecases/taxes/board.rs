@@ -7,14 +7,14 @@ use chrono::{Datelike, NaiveDate};
 use crate::ipc_contract::{TaxBoardView, UnsortedIncome};
 use crate::money::rates::convert_at;
 use crate::service::Session;
-use mwt_base::Amount;
-use mwt_model::{ContactKind, IncomeKind, TaxPaymentKind, TaxRegime, Transaction, TxTax};
-use mwt_reports::taxes::npd::{NpdBoard, NpdIncome, npd_board};
-use mwt_reports::taxes::reserve::{DeadlineKind, TaxDeadline, tax_reserve};
-use mwt_reports::taxes::usn_expense::{
+use kopek_base::Amount;
+use kopek_model::{ContactKind, IncomeKind, TaxPaymentKind, TaxRegime, Transaction, TxTax};
+use kopek_reports::taxes::npd::{NpdBoard, NpdIncome, npd_board};
+use kopek_reports::taxes::reserve::{DeadlineKind, TaxDeadline, tax_reserve};
+use kopek_reports::taxes::usn_expense::{
     ExpenseStanding, TaxExpense, UsnExpenseBoard, usn_expense_board,
 };
-use mwt_reports::taxes::usn_income::{PaidTax, TaxIncome, UsnIncomeBoard, usn_income_board};
+use kopek_reports::taxes::usn_income::{PaidTax, TaxIncome, UsnIncomeBoard, usn_income_board};
 
 /// The tax currency of the regimes v3.5 covers.
 pub const TAX_CURRENCY: &str = "rub";
@@ -24,14 +24,14 @@ fn day_of(timestamp: &str) -> Option<NaiveDate> {
 }
 
 /// An income to a business account (or marked «Деловая») that is not sorted as something other than activity.
-fn is_activity(vault: &Session, topup: &mwt_model::TopupTx) -> bool {
+fn is_activity(vault: &Session, topup: &kopek_model::TopupTx) -> bool {
     let account = vault
         .doc
         .stores
         .iter()
         .any(|store| store.id == topup.store_id && store.business);
     let tax = topup.meta.tax.as_ref();
-    !mwt_model::is_opening_balance(&topup.meta.categories)
+    !kopek_model::is_opening_balance(&topup.meta.categories)
         && TxTax::business_or(tax, account)
         && tax
             .and_then(|tax| tax.income_kind)
@@ -230,7 +230,7 @@ fn usn_income_deadlines(board: &UsnIncomeBoard) -> Vec<TaxDeadline> {
 fn usn_expense_deadlines(
     board: &UsnExpenseBoard,
     year: i32,
-    values: &mwt_model::TaxYear,
+    values: &kopek_model::TaxYear,
     paid: &[PaidTax],
 ) -> Vec<TaxDeadline> {
     let paid_of = |kinds: &[TaxPaymentKind]| {
@@ -343,7 +343,7 @@ mod tests {
     use crate::usecases::money::transactions::add_transaction;
     use crate::usecases::taxes::business::set_store_business;
     use crate::usecases::taxes::settings::update_tax_settings;
-    use mwt_model::{StoreKind, TaxPayment, TaxPaymentKind};
+    use kopek_model::{StoreKind, TaxPayment, TaxPaymentKind};
 
     fn rub_income(store: &str, raw: &str, stamp: &str, tax: Option<TxTax>) -> Transaction {
         let mut tx = income(store, raw, "salary");
@@ -549,7 +549,7 @@ mod tests {
         let (_dir, mut vault) = empty_vault();
         let card = store(&mut vault, "Card", StoreKind::Bank, None);
         let kind = TxTax {
-            income_kind: Some(mwt_model::IncomeKind::Activity),
+            income_kind: Some(kopek_model::IncomeKind::Activity),
             ..Default::default()
         };
         let saved = add_transaction(
@@ -594,7 +594,7 @@ mod tests {
         let business = store(&mut vault, "Точка", StoreKind::Bank, None);
         set_store_business(&mut vault, &business, true).unwrap();
         let mut opening = rub_income(&business, "200000", "2026-11-01T10:00:00Z", None);
-        opening.meta_mut().categories = vec![mwt_model::OPENING_BALANCE_CATEGORY.to_string()];
+        opening.meta_mut().categories = vec![kopek_model::OPENING_BALANCE_CATEGORY.to_string()];
         add_transaction(&mut vault, opening).unwrap();
         let board = get_tax_board(&vault, Some(2026), today);
         assert_eq!(board.usn_income.unwrap().income, Amount::ZERO);

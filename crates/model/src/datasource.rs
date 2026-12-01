@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// Values kept per source for its chart and for monthly series.
 pub const MAX_SOURCE_HISTORY: usize = 400;

@@ -6,8 +6,8 @@ use crate::model::transaction::Transaction;
 use crate::service::Session;
 use crate::service::test_support::*;
 use crate::time::unix_secs;
-use mwt_reports::insights::*;
-use mwt_reports::overview::{Report, ReportFilter, ReportKind};
+use kopek_reports::insights::*;
+use kopek_reports::overview::{Report, ReportFilter, ReportKind};
 
 const NOW: &str = "2026-06-15T12:00:00Z";
 

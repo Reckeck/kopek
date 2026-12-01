@@ -2,7 +2,7 @@
 //! 1CClientBankExchange movements of a business account, and the table and warnings the app's XLSX writer lays out.
 //! The app writes the files (XLSX, ZIP, the Windows-1251 encoding) through the save dialog.
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 use chrono::{NaiveDate, NaiveDateTime};
 
@@ -176,7 +176,7 @@ pub fn client_bank_exchange(statement: &BankStatement, created: NaiveDateTime) -
         "1CClientBankExchange".into(),
         "ВерсияФормата=1.03".into(),
         "Кодировка=Windows".into(),
-        "Отправитель=MWT".into(),
+        "Отправитель=Kopek".into(),
         "Получатель=".into(),
         format!("ДатаСоздания={}", ru_date(created.date())),
         format!("ВремяСоздания={}", created.format("%H:%M:%S")),

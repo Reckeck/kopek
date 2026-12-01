@@ -42,7 +42,7 @@ mod exchange_keys;
 mod exchange_sync;
 mod password;
 pub mod security_level;
-pub use mwt_cryptotrack::exchange_sync::TerminalPatch;
+pub use kopek_cryptotrack::exchange_sync::TerminalPatch;
 pub(crate) mod peer_sync;
 mod saving;
 mod shared_events;
@@ -57,7 +57,7 @@ pub(crate) mod test_support;
 mod validate;
 mod workflow_templates;
 mod workflows;
-pub use mwt_money::stores::{FirstCard, OpeningBalance};
+pub use kopek_money::stores::{FirstCard, OpeningBalance};
 
 pub use shared_events::{
     EventTotals, ItemShareView, ItemView, MyPosition, PersonView, PlannedPayment, PurchaseView,

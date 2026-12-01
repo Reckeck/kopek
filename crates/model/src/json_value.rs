@@ -3,7 +3,7 @@
 
 use serde_json::{Map, Value};
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// A number from a field: a JSON number or a string with one.
 pub fn json_number(value: &Value) -> Option<Amount> {

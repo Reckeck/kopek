@@ -248,7 +248,7 @@ fn mileage_and_insurance_edited_on_two_devices_both_kept() {
     let day = NaiveDate::from_ymd_opt(2026, 3, 10).unwrap();
     crate::usecases::household::vehicle::vehicle_update_mileage(
         &mut left,
-        &mwt_model::StoreId::from(&id),
+        &kopek_model::StoreId::from(&id),
         42_000,
         day,
     )
@@ -278,14 +278,14 @@ fn revalue_and_car_edited_on_two_devices_both_kept() {
     let day = NaiveDate::from_ymd_opt(2026, 3, 10).unwrap();
     crate::usecases::household::vehicle::vehicle_update_mileage(
         &mut left,
-        &mwt_model::StoreId::from(&id),
+        &kopek_model::StoreId::from(&id),
         7_000,
         day,
     )
     .unwrap();
     crate::usecases::money::valuation::set_revalue_rule(
         &mut right,
-        &mwt_model::StoreId::from(&id),
+        &kopek_model::StoreId::from(&id),
         Some(RevalueRule {
             pct_per_year: Some(amount("5")),
             floor: None,

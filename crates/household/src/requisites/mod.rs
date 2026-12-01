@@ -13,9 +13,9 @@ pub mod versions;
 #[cfg(test)]
 mod checksums_props;
 
-use mwt_base::error::{Error, Result};
-use mwt_base::requisite::{RequisiteField, RequisiteViolation};
-use mwt_model::{CompanyProfile, CompanyRequisites, Contact, ContactKind, DocumentDefaults};
+use kopek_base::error::{Error, Result};
+use kopek_base::requisite::{RequisiteField, RequisiteViolation};
+use kopek_model::{CompanyProfile, CompanyRequisites, Contact, ContactKind, DocumentDefaults};
 use serde::{Deserialize, Serialize};
 
 use check::{normalize_profile, profile_problems};
@@ -226,8 +226,8 @@ pub fn contact_overviews(contacts: &[Contact], filter: &ContactFilter) -> Vec<Co
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_base::requisite::RequisiteProblem;
-    use mwt_model::BankRequisites;
+    use kopek_base::requisite::RequisiteProblem;
+    use kopek_model::BankRequisites;
     use pretty_assertions::assert_eq;
 
     fn romashka() -> CompanyDraft {

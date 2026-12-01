@@ -24,6 +24,14 @@ rejected with `UNSUPPORTED`.
 
 ### Changed — renaming
 
+- **Multi Wallet Tracker (MWT) → Kopek.** The new name in the window, tray, packages and stores. The binary
+  and packages are `kopek` (`kopek-dev`; AUR `kopek-bin`), the identifiers `io.kopek.desktop`,
+  `.app` (Android) and `.Kopek` (Flatpak), each with a `.dev` variant for the dev channel; the repository is
+  `Reckeck/kopek`. On the computer the first start moves the vault, settings, sync pairing, keyring entries
+  and autostart from the old directories and removes the old firewall rule at the next firewall action;
+  deb, rpm and AUR packages replace the old ones. Android installs Kopek as a separate app: save the vault
+  from the old app to a file and open it in Kopek. The vault file and the sync protocol are unchanged.
+
 - **TradeApp → Multi Wallet Tracker (MWT).** The new name in the window, menu and
   packages; the binary and packages are `multi-wallet-tracker` (AUR:
   `multi-wallet-tracker-bin`), identifiers `dev.mwt.desktop`,

@@ -257,7 +257,7 @@ inline script is blocked.
 
 - The PIN delay (see "Security levels") limits guessing through the app only; it
   does not protect a copied file.
-- The decrypted vault key sits in the memory of the `multi-wallet-tracker` process; YubiKey/TPM
+- The decrypted vault key sits in the memory of the `kopek` process; YubiKey/TPM
   key isolation is out of scope for v1.
 - `categories` and prices are not encrypted separately (the whole document body is encrypted as one,
   so this is not a problem).

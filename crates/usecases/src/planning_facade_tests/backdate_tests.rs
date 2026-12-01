@@ -320,7 +320,7 @@ fn an_undone_catch_up_takes_its_questions_back_and_the_occurrences_are_missed_ag
 
 #[test]
 fn each_question_of_a_catch_up_is_a_home_to_do_on_its_own_day() {
-    use mwt_reports::dashboard_today::{TodayTodoKind, all_today_todos};
+    use kopek_reports::dashboard_today::{TodayTodoKind, all_today_todos};
     let (_dir, mut vault) = empty_vault();
     let card = card(&mut vault);
     let id = salary(&mut vault, &card, 1, AmountMode::Varies, false);

@@ -5,8 +5,8 @@ use std::collections::HashMap;
 
 use crate::CryptoPricePoint;
 use crate::{FxPoint, PricePoint};
-use mwt_base::Amount;
-use mwt_base::time::unix_secs;
+use kopek_base::Amount;
+use kopek_base::time::unix_secs;
 
 /// The newest-point lookups over the FX, price and crypto-price caches.
 #[derive(Debug, Default, Clone)]

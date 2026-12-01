@@ -140,15 +140,15 @@ use crate::engine::position_value::held_by_account;
 use crate::engine::{Ledger, math};
 use crate::service::recompute::fold;
 use crate::{chains, tokens};
-use mwt_base::Amount;
-use mwt_base::time::unix_secs;
-use mwt_model::Chain;
-use mwt_model::CryptoAsset;
-use mwt_model::CryptoHistory;
-use mwt_model::VaultDoc;
-use mwt_model::{AssetRef, Holding, StoreKind};
-use mwt_money::books::Books;
-use mwt_money::price_info::price_quote_for;
+use kopek_base::Amount;
+use kopek_base::time::unix_secs;
+use kopek_model::Chain;
+use kopek_model::CryptoAsset;
+use kopek_model::CryptoHistory;
+use kopek_model::VaultDoc;
+use kopek_model::{AssetRef, Holding, StoreKind};
+use kopek_money::books::Books;
+use kopek_money::price_info::price_quote_for;
 
 /// Why something the module knows about stays out of the capital.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -476,7 +476,7 @@ fn native_ref(chain: Chain) -> AssetRef {
         return AssetRef::crypto(row.native.symbol, row.native.name, coin, chain);
     }
     if let Some((ticker, _, name)) =
-        coin.and_then(|id| mwt_model::well_known_coins().find(|(_, known, _)| *known == id))
+        coin.and_then(|id| kopek_model::well_known_coins().find(|(_, known, _)| *known == id))
     {
         return AssetRef::crypto(ticker, name, coin, chain);
     }

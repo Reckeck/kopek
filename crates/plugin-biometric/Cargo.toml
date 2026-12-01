@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Android biometric quick unlock: a Keystore key released only by BiometricPrompt (Multi Wallet Tracker)"
+description = "Android biometric quick unlock: a Keystore key released only by BiometricPrompt (Kopek)"
 links = "tauri-plugin-biometric"
 
 [lints]

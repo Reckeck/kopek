@@ -20,9 +20,9 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 
-use mwt_base::error::{Error, Result};
-pub use mwt_model::BybitCategory as Category;
-use mwt_model::{EarnYield, Execution, InterTransfer};
+use kopek_base::error::{Error, Result};
+pub use kopek_model::BybitCategory as Category;
+use kopek_model::{EarnYield, Execution, InterTransfer};
 
 const MAINNET: &str = "https://api.bybit.com";
 const TESTNET: &str = "https://api-testnet.bybit.com";
@@ -397,7 +397,7 @@ pub fn accounts_in_use(balances: &[(String, Vec<CoinBalance>)]) -> [bool; 3] {
     [holds(ACCOUNT_FUND), true, holds(ACCOUNT_EARN)]
 }
 
-pub(crate) use mwt_model::{ACCOUNT_EARN, ACCOUNT_FUND, ACCOUNT_UNIFIED};
+pub(crate) use kopek_model::{ACCOUNT_EARN, ACCOUNT_FUND, ACCOUNT_UNIFIED};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

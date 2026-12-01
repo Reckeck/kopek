@@ -3,7 +3,7 @@
 //! A protocol answers in 256-bit words, and the arithmetic wave 1 needs does
 //! not fit anything the application already has:
 //!
-//! * [`mwt_base::Amount`] is a `rust_decimal::Decimal`: 96 bits of mantissa, so
+//! * [`kopek_base::Amount`] is a `rust_decimal::Decimal`: 96 bits of mantissa, so
 //!   it cannot even hold `2^128`, let alone a fee growth accumulator;
 //! * [`crate::sources::evm::Uint256`] is a *checked decimal
 //!   string* — it reads a word and scales it into an `Amount`, and that is
@@ -43,8 +43,8 @@
 use core::cmp::Ordering;
 
 use crate::sources::evm::Uint256;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
 
 /// Number of 64-bit limbs in a chain word.
 const LIMBS: usize = 4;

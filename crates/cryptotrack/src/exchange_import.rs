@@ -18,17 +18,17 @@ use super::exchange_sync::{
     children_of, find_store, import_categories, import_route, known_import_ids, remember_discarded,
     root_of,
 };
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result, WalletRule};
-use mwt_model::Chain;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result, WalletRule};
+use kopek_model::Chain;
+use kopek_model::{
     AccountRef, Fee, FuturesAction, FuturesCategory, FuturesDirection, KindDetails, Liquidity,
     PriceStamp, TopupTx, TradeFuturesTx, TradeSide, TradeSpotTx, Transaction, TransferTx, TxMeta,
     TxOrigin,
 };
-use mwt_model::{AssetRef, Binding, ExchangeProfile, MarketKind, TerminalState};
-use mwt_model::{ExchangeKeys, ImportKind, PendingImport, VaultDoc};
-use mwt_money::books::Books;
+use kopek_model::{AssetRef, Binding, ExchangeProfile, MarketKind, TerminalState};
+use kopek_model::{ExchangeKeys, ImportKind, PendingImport, VaultDoc};
+use kopek_money::books::Books;
 
 /// Most drawings JSON a terminal keeps per symbol is bounded by the model;
 /// the number of watched symbols is bounded here.
@@ -44,7 +44,7 @@ pub fn bybit_key_for<'books>(
     books: &Books<'books>,
     store_id: &str,
 ) -> Option<&'books ExchangeKeys> {
-    mwt_model::bybit_key_for(books.doc(), store_id)
+    kopek_model::bybit_key_for(books.doc(), store_id)
 }
 
 /// The live sub-account of `parent_id` that stands for a market.
@@ -76,7 +76,7 @@ pub fn bybit_account_store(books: &Books<'_>, root_id: &str, account: &str) -> O
 /// futures trades are booked.
 pub fn unified_account_of(books: &Books<'_>, store_id: &str) -> Option<String> {
     let root = root_of(books, store_id);
-    bybit_account_store(books, &root, mwt_model::ACCOUNT_UNIFIED)
+    bybit_account_store(books, &root, kopek_model::ACCOUNT_UNIFIED)
 }
 
 /// Where a fill of this category is booked: the sub-account picked for
@@ -84,7 +84,7 @@ pub fn unified_account_of(books: &Books<'_>, store_id: &str) -> Option<String> {
 /// bound to that market, else the key's own store.
 pub(crate) fn import_target(books: &Books<'_>, imp: &PendingImport) -> String {
     if imp.kind == ImportKind::EarnIncome {
-        return bybit_account_store(books, &imp.store_id, mwt_model::ACCOUNT_EARN)
+        return bybit_account_store(books, &imp.store_id, kopek_model::ACCOUNT_EARN)
             .unwrap_or_else(|| imp.store_id.clone());
     }
     let futures = imp.category != "spot";
@@ -107,7 +107,7 @@ pub(crate) fn import_target(books: &Books<'_>, imp: &PendingImport) -> String {
             }
         })
         // Bybit trades spot and derivatives in one unified account.
-        .or_else(|| bybit_account_store(books, &imp.store_id, mwt_model::ACCOUNT_UNIFIED))
+        .or_else(|| bybit_account_store(books, &imp.store_id, kopek_model::ACCOUNT_UNIFIED))
         .or_else(|| bound_child(books, &imp.store_id, market))
         .unwrap_or_else(|| imp.store_id.clone())
 }
@@ -136,7 +136,7 @@ pub(crate) fn asset_for_import(doc: &VaultDoc, symbol: &str) -> AssetRef {
         // priced like one picked by hand); the chain stays unresolved so
         // the user can bind it later, rather than guessing a network.
         None => {
-            let known = mwt_model::well_known_coin(&upper);
+            let known = kopek_model::well_known_coin(&upper);
             let name = known.map_or(upper.as_str(), |(_, name)| name);
             let mut asset = AssetRef::crypto(&upper, name, known.map(|(id, _)| id), Chain::Fiat);
             asset.chain = None;

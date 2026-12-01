@@ -6,8 +6,8 @@
 
 use std::path::Path;
 
-use mwt_base::error::Error;
-use mwt_usecases::external_url::{check_attachment_url, check_external_url};
+use kopek_base::error::Error;
+use kopek_usecases::external_url::{check_attachment_url, check_external_url};
 
 use super::IpcError;
 

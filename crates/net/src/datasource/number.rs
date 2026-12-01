@@ -2,8 +2,8 @@
 
 use std::str::FromStr;
 
-use mwt_base::Amount;
-use mwt_model::NumberFormat;
+use kopek_base::Amount;
+use kopek_model::NumberFormat;
 
 /// A space that groups thousands: plain, no-break or thin.
 fn is_group_space(ch: char) -> bool {

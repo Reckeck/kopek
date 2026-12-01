@@ -16,7 +16,7 @@
 //!   implements those traits by hand.
 //!
 //! ```
-//! use mwt_macros::dto;
+//! use kopek_macros::dto;
 //!
 //! #[dto(rename_all = "camelCase", ts(export))]
 //! struct Point {

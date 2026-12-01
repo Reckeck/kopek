@@ -7,16 +7,16 @@
 
 use std::collections::BTreeMap;
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::StoreId;
-use mwt_model::{KindDetails, PaymentTx, PriceStamp, TopupTx, Transaction, TxMeta};
-use mwt_model::{LoyaltyInfo, StoreKind};
-use mwt_model::{ManualPrice, VaultDoc};
-use mwt_money::books::Books;
-use mwt_money::portfolio::{normalized_symbol, symbol_clash, symbol_taken_by_other};
-use mwt_money::tree::find_store;
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::StoreId;
+use kopek_model::{KindDetails, PaymentTx, PriceStamp, TopupTx, Transaction, TxMeta};
+use kopek_model::{LoyaltyInfo, StoreKind};
+use kopek_model::{ManualPrice, VaultDoc};
+use kopek_money::books::Books;
+use kopek_money::portfolio::{normalized_symbol, symbol_clash, symbol_taken_by_other};
+use kopek_money::tree::find_store;
 
 /// Income category of cashback.
 pub const CASHBACK_CATEGORY: &str = "cashback";

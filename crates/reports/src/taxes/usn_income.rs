@@ -6,8 +6,8 @@
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::{TaxPaymentKind, TaxYear};
+use kopek_base::Amount;
+use kopek_model::{TaxPaymentKind, TaxYear};
 
 /// One activity income, in the tax currency.
 #[derive(Debug, Clone, PartialEq)]

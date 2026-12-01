@@ -6,7 +6,7 @@ use crate::model::store::{AssetRef, StoreKind};
 use crate::service::StoreExtras;
 use crate::service::test_support::*;
 use crate::usecases::money::stores::{create_store_with, set_store_currency};
-use mwt_money::stores::OpeningBalance;
+use kopek_money::stores::OpeningBalance;
 
 fn bank_in(vault: &mut crate::service::Session, currency: &str, opening: &str) -> String {
     create_store_with(

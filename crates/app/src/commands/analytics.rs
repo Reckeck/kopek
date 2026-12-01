@@ -4,26 +4,26 @@
 
 use tauri::{AppHandle, State};
 
-use mwt_base::Amount;
-use mwt_base::calendar::{Calendar, month_key, now_secs};
-use mwt_household::relations::{EntityCard, EntityRef};
-use mwt_model::DashPeriod;
-use mwt_model::Pinned;
-use mwt_model::Transaction;
-use mwt_money::month_balance::MonthBalance;
-use mwt_money::search::{PinnedView, SearchEntry};
-use mwt_planning::flows::Basis;
-use mwt_reports::dashboard::SpendingOverview;
-use mwt_reports::dashboard_tiles::{MonthPace, NetWorthTrend};
-use mwt_reports::dashboard_today::{DashboardToday, ScenarioStatus};
-use mwt_reports::health::HealthReport;
-use mwt_reports::insights::ReportOverview;
-use mwt_reports::overview::{CalendarMonth, Report, ReportFilter, ReportKind, report_csv};
+use kopek_base::Amount;
+use kopek_base::calendar::{Calendar, month_key, now_secs};
+use kopek_household::relations::{EntityCard, EntityRef};
+use kopek_model::DashPeriod;
+use kopek_model::Pinned;
+use kopek_model::Transaction;
+use kopek_money::month_balance::MonthBalance;
+use kopek_money::search::{PinnedView, SearchEntry};
+use kopek_planning::flows::Basis;
+use kopek_reports::dashboard::SpendingOverview;
+use kopek_reports::dashboard_tiles::{MonthPace, NetWorthTrend};
+use kopek_reports::dashboard_today::{DashboardToday, ScenarioStatus};
+use kopek_reports::health::HealthReport;
+use kopek_reports::insights::ReportOverview;
+use kopek_reports::overview::{CalendarMonth, Report, ReportFilter, ReportKind, report_csv};
 
-use mwt_money::search;
-use mwt_reports::{dashboard, dashboard_tiles, dashboard_today, insights, overview};
-use mwt_usecases::usecases::household::{month_balance, relations, search as search_scenarios};
-use mwt_usecases::usecases::planning::health;
+use kopek_money::search;
+use kopek_reports::{dashboard, dashboard_tiles, dashboard_today, insights, overview};
+use kopek_usecases::usecases::household::{month_balance, relations, search as search_scenarios};
+use kopek_usecases::usecases::planning::health;
 
 use crate::commands::AppState;
 use crate::commands::app_settings::current_zone;
@@ -76,7 +76,7 @@ pub async fn capital_health(
 ) -> Result<HealthReport, IpcError> {
     let zone = current_zone(&app);
     with_vault(&state, |vault| {
-        mwt_reports::health::capital_health(&vault.books(), now_secs(), &zone)
+        kopek_reports::health::capital_health(&vault.books(), now_secs(), &zone)
     })
 }
 

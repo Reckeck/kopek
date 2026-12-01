@@ -9,7 +9,7 @@
 //! (payload version 4, container version 1) with
 //!
 //! ```text
-//! cargo test -p mwt-usecases --lib vault_facade_tests::v4_fixtures_gen::generate -- --ignored
+//! cargo test -p kopek-usecases --lib vault_facade_tests::v4_fixtures_gen::generate -- --ignored
 //! ```
 //!
 //! Regenerating after the reset would write a different format: the generator
@@ -21,9 +21,9 @@ use serde_json::{Value as Json, json};
 
 use crate::model::fixtures::{every_transaction, full_doc};
 use crate::storage::{SnapshotFormat, VaultFile};
-use mwt_model::{AssetRef, ExchangeKeys, Exchanges, VaultDoc};
+use kopek_model::{AssetRef, ExchangeKeys, Exchanges, VaultDoc};
 
-/// The password of both fixtures (the one `mwt-vault` opens them with).
+/// The password of both fixtures (the one `kopek-vault` opens them with).
 const V4_PASSWORD: &str = "v4-fixture-password";
 
 /// The version the fixtures claim.
@@ -135,21 +135,21 @@ fn v4_doc() -> VaultDoc {
             futures_store_id: None,
         }],
     };
-    doc.holdings = vec![mwt_model::Holding {
+    doc.holdings = vec![kopek_model::Holding {
         id: "holding-1".into(),
         store_id: doc.stores[0].id.clone(),
         asset: AssetRef::fiat("USD", "US Dollar"),
         quantity: crate::Amount::parse("1500").expect("amount"),
         avg_cost: None,
     }];
-    doc.price_cache = vec![mwt_model::PricePoint {
+    doc.price_cache = vec![kopek_model::PricePoint {
         asset_key: "crypto:btc".into(),
         value_usd: crate::Amount::parse("65000").expect("amount"),
         ts: "2026-10-01T00:00:00Z".into(),
         source: "coingecko".into(),
         change_24h_pct: Some(crate::Amount::parse("1.5").expect("amount")),
     }];
-    doc.fx_cache = vec![mwt_model::FxPoint {
+    doc.fx_cache = vec![kopek_model::FxPoint {
         currency: "rub".into(),
         per_usd: crate::Amount::parse("92.5").expect("amount"),
         ts: "2026-10-01T00:00:00Z".into(),
@@ -177,8 +177,8 @@ fn old_graph(graph: &str) -> String {
 }
 
 /// A run asleep at a "Wait for confirmation" node, carrying a graph of version 2.
-fn wait(graph: &str) -> mwt_model::WorkflowWait {
-    mwt_model::WorkflowWait {
+fn wait(graph: &str) -> kopek_model::WorkflowWait {
+    kopek_model::WorkflowWait {
         as_of: None,
         id: "wait-1".into(),
         workflow_id: "auto-0".into(),
@@ -187,7 +187,7 @@ fn wait(graph: &str) -> mwt_model::WorkflowWait {
         resume_at: "2026-04-02T09:00:00Z".into(),
         memo: "{}".into(),
         trigger: "schedule 2026-04-01T09:00:00Z".into(),
-        kind: mwt_model::WaitKind::Confirm,
+        kind: kopek_model::WaitKind::Confirm,
         question: "Pay the rent?".into(),
         created_at: "2026-04-01T09:00:00Z".into(),
         graph: graph.into(),

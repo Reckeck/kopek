@@ -12,7 +12,7 @@ const CFG_TESTKIT: &str = "#[cfg(any(test, feature = \"testkit\"))]";
 const CRATE_PATH: &str = "crate::";
 
 /// The names `crate::<name>` may stand for: the modules of the tree and the table, and the names
-/// `lib.rs` re-exports (`pub use mwt_x as name;`, `pub use mwt_x::{Item, ..};`), each with the module it
+/// `lib.rs` re-exports (`pub use kopek_x as name;`, `pub use kopek_x::{Item, ..};`), each with the module it
 /// counts as. Anything else after `crate::` is reached through `pub use model::*`.
 #[derive(Debug)]
 pub struct Names {
@@ -41,7 +41,7 @@ impl Names {
 
 /// Every name a `pub use` of `lib.rs` brings in from another path, with its module: an alias of a
 /// whole crate or a lowercase item that is a module counts as itself; any other item as the module
-/// named like its crate (`mwt_crypto` -> `crypto`, the first segment of the path), else like itself in
+/// named like its crate (`kopek_crypto` -> `crypto`, the first segment of the path), else like itself in
 /// lowercase (`Amount` -> `amount`), else as `lib`. An aliased item (`Amount as Money`) is keyed by its
 /// alias and homed by its original name. A statement that is not a flat path with an optional
 /// `{A, B as C}` group, `*`, or `as` is an error naming it.
@@ -53,7 +53,7 @@ fn reexports(lib_text: &str, modules: &BTreeSet<String>) -> Result<BTreeMap<Stri
         };
         let import = read_use(rest)
             .with_context(|| format!("cannot read the statement `{visibility} use {rest};`"))?;
-        let krate = import.krate.strip_prefix("mwt_").unwrap_or(&import.krate);
+        let krate = import.krate.strip_prefix("kopek_").unwrap_or(&import.krate);
         for (original, key) in import.items {
             let lowercase = original.to_lowercase();
             let home = if import.crate_alias {
@@ -101,7 +101,7 @@ struct Import {
     krate: String,
     /// `(original name, name it is reached by)` of each item; `*` is left out.
     items: Vec<(String, String)>,
-    /// `pub use mwt_x as name;`: the whole crate under a new name.
+    /// `pub use kopek_x as name;`: the whole crate under a new name.
     crate_alias: bool,
 }
 
@@ -355,7 +355,7 @@ pub fn read_edges(from_file: &str, from_module: &str, text: &str, names: &Names)
 mod tests {
     use super::*;
 
-    const LIB: &str = "pub use model::*;\npub use mwt_base::{Amount, Result, amount};\npub use mwt_crypto::{SnapshotFormat, VAULT_MAGIC};\npub use mwt_money as money;\npub use storage::VaultFile;\n";
+    const LIB: &str = "pub use model::*;\npub use kopek_base::{Amount, Result, amount};\npub use kopek_crypto::{SnapshotFormat, VAULT_MAGIC};\npub use kopek_money as money;\npub use storage::VaultFile;\n";
 
     fn modules() -> Names {
         let modules = [
@@ -459,7 +459,7 @@ mod tests {
     #[test]
     fn a_restricted_reexport_is_read_not_skipped() {
         let names = names_from(
-            "pub(crate) use mwt_base::Amount;\npub(in crate::a) use mwt_money::Cash;\npub(crate) fn f() {}\n",
+            "pub(crate) use kopek_base::Amount;\npub(in crate::a) use kopek_money::Cash;\npub(crate) fn f() {}\n",
         )
         .unwrap();
         assert_eq!(names.resolve("Amount"), "base");
@@ -468,29 +468,29 @@ mod tests {
 
     #[test]
     fn an_unreadable_restricted_reexport_is_refused_with_its_visibility() {
-        let error = names_from("pub(crate) use mwt_base::{A;\n").unwrap_err();
+        let error = names_from("pub(crate) use kopek_base::{A;\n").unwrap_err();
         assert!(format!("{error:#}").contains("pub(crate) use"), "{error:#}");
     }
 
     #[test]
     fn a_group_after_a_nested_path_maps_each_item_to_its_crate() {
-        let names = names_from("pub use mwt_model::records::{A, B};\n").unwrap();
+        let names = names_from("pub use kopek_model::records::{A, B};\n").unwrap();
         assert_eq!(names.resolve("A"), "model");
         assert_eq!(names.resolve("B"), "model");
     }
 
     #[test]
     fn an_aliased_item_is_keyed_by_its_alias() {
-        let names = names_from("pub use mwt_base::{Amount as Money, Error};\n").unwrap();
+        let names = names_from("pub use kopek_base::{Amount as Money, Error};\n").unwrap();
         assert_eq!(names.resolve("Money"), "base");
         assert_eq!(names.resolve("Error"), "base");
     }
 
     #[test]
     fn a_statement_that_cannot_be_read_is_an_error_naming_it() {
-        let error = names_from("pub use mwt_base::{A, nested::{B}};\n").unwrap_err();
+        let error = names_from("pub use kopek_base::{A, nested::{B}};\n").unwrap_err();
         assert!(
-            format!("{error:#}").contains("pub use mwt_base::{A, nested::{B}};"),
+            format!("{error:#}").contains("pub use kopek_base::{A, nested::{B}};"),
             "{error:#}"
         );
     }

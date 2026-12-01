@@ -7,8 +7,8 @@ use chrono::{Datelike, Days, Months, NaiveDate, NaiveDateTime, NaiveTime, TimeDe
 use crate::exec::Executor;
 use crate::graph::Node;
 use crate::types::WfValue;
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
 
 use super::data::{WorkdayRules, parse_date};
 use super::{Outputs, single};
@@ -135,7 +135,7 @@ impl Executor<'_> {
             WfValue::Text(text) if text.trim().is_empty() => Ok(cal.local(self.now())),
             WfValue::Date(text) | WfValue::Text(text) => {
                 let text = text.trim();
-                if let Some(secs) = mwt_base::time::unix_secs(text) {
+                if let Some(secs) = kopek_base::time::unix_secs(text) {
                     return Ok(cal.local(secs));
                 }
                 parse_date(text, &cal)
@@ -149,7 +149,7 @@ impl Executor<'_> {
     /// A local date-time as the date value that travels on.
     fn date_value(&self, local: NaiveDateTime) -> WfValue {
         let cal = Calendar::new(&self.ctx.zone);
-        WfValue::Date(mwt_base::calendar::iso(cal.at_local_hm(
+        WfValue::Date(kopek_base::calendar::iso(cal.at_local_hm(
             local.date(),
             local.hour(),
             local.minute(),

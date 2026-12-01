@@ -10,16 +10,16 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::NaiveDate;
 
-use mwt_base::Amount;
-use mwt_base::calendar::{Calendar, first_of_month, next_month};
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::StoreScope;
-use mwt_model::{LegRole, Transaction, TxKind, TxOrigin};
+use kopek_base::Amount;
+use kopek_base::calendar::{Calendar, first_of_month, next_month};
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::StoreScope;
+use kopek_model::{LegRole, Transaction, TxKind, TxOrigin};
 
 use crate::books::Books;
 use crate::tree::{ancestors_of, find_store, resolve_scope, root_of};
-use mwt_model::VaultDoc;
+use kopek_model::VaultDoc;
 
 /// More nodes than this and the graph is unreadable (and slow): narrow the filter.
 pub const GRAPH_NODE_CAP: usize = 2000;
@@ -217,7 +217,7 @@ pub struct TxGraph {
 pub fn sort_newest_first<T: std::borrow::Borrow<Transaction>>(txs: &mut [T]) {
     txs.reverse();
     txs.sort_by_key(|tx| {
-        std::cmp::Reverse(mwt_model::iso_to_millis(&tx.borrow().meta().timestamp))
+        std::cmp::Reverse(kopek_model::iso_to_millis(&tx.borrow().meta().timestamp))
     });
 }
 
@@ -463,7 +463,7 @@ fn filtered<'doc>(
     let contact = filter.contact_id.as_deref().filter(|id| !id.is_empty());
     let flow = filter.flow_id.as_deref().filter(|id| !id.is_empty());
     let asset = filter.asset.as_deref().filter(|symbol| !symbol.is_empty());
-    let tree = mwt_model::CategoryTree::new(&doc.categories);
+    let tree = kopek_model::CategoryTree::new(&doc.categories);
     // The P&L replay of the same wallets says which transactions realized something.
     let realized = filter
         .realized
@@ -577,7 +577,7 @@ fn search_text(doc: &VaultDoc, tx: &Transaction) -> String {
         }
     }
     for account in tx.accounts() {
-        if let mwt_model::AccountRef::Raw(raw) = account {
+        if let kopek_model::AccountRef::Raw(raw) = account {
             parts.push(raw.clone());
         }
     }
@@ -587,7 +587,7 @@ fn search_text(doc: &VaultDoc, tx: &Transaction) -> String {
     // File names and link captions: "where was the skycapital receipt?".
     for item in doc.attachments.iter().filter(|item| {
         item.removed_at.is_none()
-            && item.owner.kind == mwt_model::EntityKind::Tx
+            && item.owner.kind == kopek_model::EntityKind::Tx
             && item.owner.id == meta.id
     }) {
         parts.push(item.title.clone());

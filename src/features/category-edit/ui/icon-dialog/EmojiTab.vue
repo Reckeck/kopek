@@ -10,7 +10,7 @@ const props = defineProps<{ picked: string | null }>()
 const emit = defineEmits<{ pick: [emoji: string] }>()
 const { t } = useI18n()
 
-const RECENT_KEY = 'mwt.category-emoji-recent'
+const RECENT_KEY = 'kopek.category-emoji-recent'
 const RECENT_MAX = 5
 function readRecent(): string[] {
   try {

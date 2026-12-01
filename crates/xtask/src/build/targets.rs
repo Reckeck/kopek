@@ -11,9 +11,9 @@ use crate::tauri_config;
 /// The overlay the build scripts pass to `tauri build --config`: written here, one file per lane
 /// (builds run side by side). The frontend is built once on the host (`build:frontend`), so the
 /// overlay has an empty `beforeBuildCommand`.
-pub const OVERLAY_VAR: &str = "MWT_TAURI_CONFIG";
+pub const OVERLAY_VAR: &str = "KOPEK_TAURI_CONFIG";
 /// `xtask bundle android` leaves the committed icons alone when they are a private copy.
-pub const ICONS_VAR: &str = "MWT_ICONS_ISOLATED";
+pub const ICONS_VAR: &str = "KOPEK_ICONS_ISOLATED";
 
 /// Writes the lane's overlay on the host; the path as the build script sees it: the working
 /// copy's own path natively, `/src/...` in a container.

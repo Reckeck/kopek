@@ -4,7 +4,7 @@
 use super::Session;
 use super::test_support::*;
 use crate::model::store::{Binding, StoreKind, SubType};
-use mwt_reports::overview::{Report, ReportFilter, ReportKind};
+use kopek_reports::overview::{Report, ReportFilter, ReportKind};
 
 /// BTC store (`Cold`): buy 1 @ 40 000 (Jan 1), buy 1 @ 50 000 (Jan 2),
 /// sell 1 @ 60 000 (`sale_day`). Base currency usd.

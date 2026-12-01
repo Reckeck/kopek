@@ -1,5 +1,5 @@
 //! Tests of the vault files that need `Session`: it lives in the facade, so this one moved
-//! here from `mwt-vault` with its assertions unchanged.
+//! here from `kopek-vault` with its assertions unchanged.
 
 use crate::model::VaultDoc;
 use crate::service::Session;

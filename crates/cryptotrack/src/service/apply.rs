@@ -28,8 +28,8 @@ use std::collections::BTreeMap;
 
 use crate::prices;
 use crate::sources::evm::{Cursor, SOURCE_ID, Stream};
-use mwt_model::VaultDoc;
-use mwt_model::{CryptoCursor, CryptoPricePoint};
+use kopek_model::VaultDoc;
+use kopek_model::{CryptoCursor, CryptoPricePoint};
 
 /// The `source` of the records that hold an adapter's memory, apart from the
 /// source cursors (their id never starts with `protocol|`).

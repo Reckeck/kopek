@@ -6,20 +6,20 @@
 use std::collections::HashSet;
 
 use chrono::{Datelike, NaiveDate};
-use mwt_base::Amount;
-use mwt_base::calendar::days_in_month;
-use mwt_base::calendar::period::{
+use kopek_base::Amount;
+use kopek_base::calendar::days_in_month;
+use kopek_base::calendar::period::{
     HalfPart, half_bounds, months_touched, quarter_bounds, year_bounds,
 };
-use mwt_base::error::{Error, Result, WalletRule};
-use mwt_base::limits::MAX_PERIOD_DAYS;
-use mwt_model::CategoryGroup;
-use mwt_model::{
+use kopek_base::error::{Error, Result, WalletRule};
+use kopek_base::limits::MAX_PERIOD_DAYS;
+use kopek_model::CategoryGroup;
+use kopek_model::{
     AccountRef, AdjustmentTx, ConvertTx, DebtEffect, FuturesAction, KindDetails, LegRole, OpPeriod,
     PeriodKind, Spread, TopupTx, Transaction, TxKind, TxMeta, allowed_kinds,
 };
-use mwt_model::{Store, StoreKind};
-use mwt_model::{VaultDoc, iso_to_millis};
+use kopek_model::{Store, StoreKind};
+use kopek_model::{VaultDoc, iso_to_millis};
 
 /// How far into the future a timestamp may point (V11): a day of slack for
 /// time zones and a clock that runs a little fast.
@@ -53,7 +53,7 @@ pub fn normalize_categories(tx: &mut Transaction) {
 /// A parent next to its own subcategory is stored as the subcategory only
 /// (spec «Subcategories»: `[groceries, water]` → `[water]`).
 pub fn fold_parent_categories(doc: &VaultDoc, tx: &mut Transaction) {
-    let tree = mwt_model::CategoryTree::new(&doc.categories);
+    let tree = kopek_model::CategoryTree::new(&doc.categories);
     let folded = tree.fold(&tx.meta().categories);
     tx.meta_mut().categories = folded;
 }

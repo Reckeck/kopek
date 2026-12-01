@@ -9,21 +9,21 @@
 use chrono::NaiveDate;
 
 use crate::insights::{Insight, InsightCode};
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-use mwt_base::error::Result;
-use mwt_household::debts::{DebtLoad, LoanClass};
-use mwt_model::{HealthColor, HealthReasonCode};
-use mwt_money::books::Books;
-use mwt_planning::budget::budget_currency;
-use mwt_planning::debt_load::debt_load;
-use mwt_planning::emergency::{EmergencyStatus, emergency_fund_status};
-use mwt_planning::health::{
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+use kopek_base::error::Result;
+use kopek_household::debts::{DebtLoad, LoanClass};
+use kopek_model::{HealthColor, HealthReasonCode};
+use kopek_money::books::Books;
+use kopek_planning::budget::budget_currency;
+use kopek_planning::debt_load::debt_load;
+use kopek_planning::emergency::{EmergencyStatus, emergency_fund_status};
+use kopek_planning::health::{
     DTI_ELEVATED_PCT, DTI_HIGH_PCT, FUND_MIN_MONTHS, FUND_SAFE_MONTHS, HealthReason, RECENT_MONTHS,
     SavingsMonth, finished_months, months_average, percent, savings_figures, savings_series,
     years_back,
 };
-use mwt_planning::passive::{PassiveIncome, passive_income};
+use kopek_planning::passive::{PassiveIncome, passive_income};
 
 /// The whole checkup (plan C4).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

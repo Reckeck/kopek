@@ -4,12 +4,12 @@
 
 use std::collections::HashMap;
 
-use mwt_base::Amount;
-use mwt_household::contacts::contact_balances_until;
-use mwt_model::{LiabilityKind, StoreKind};
-use mwt_money::books::Books;
-use mwt_money::worth::{ClassShare, LiabilityShare, NetWorth};
-use mwt_planning::allocation::{Slot, slot_resolver};
+use kopek_base::Amount;
+use kopek_household::contacts::contact_balances_until;
+use kopek_model::{LiabilityKind, StoreKind};
+use kopek_money::books::Books;
+use kopek_money::worth::{ClassShare, LiabilityShare, NetWorth};
+use kopek_planning::allocation::{Slot, slot_resolver};
 
 /// The bound that takes every contact balance, however late.
 const ALL_BALANCES: i64 = i64::MAX;

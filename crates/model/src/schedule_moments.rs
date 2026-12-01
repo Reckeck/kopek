@@ -4,8 +4,8 @@
 use chrono::{Datelike, Duration, NaiveDate};
 use serde_json::{Map, Value};
 
-use mwt_base::calendar::workdays::{WorkdayRules, WorkdayShift};
-use mwt_base::calendar::{Calendar, clamp_day};
+use kopek_base::calendar::workdays::{WorkdayRules, WorkdayShift};
+use kopek_base::calendar::{Calendar, clamp_day};
 
 use crate::json_value::{json_field, json_number, json_text};
 
@@ -110,12 +110,12 @@ mod tests {
 
     fn dates(params: &Value, after: &str, until: &str) -> Vec<String> {
         let cal = Calendar::new("UTC");
-        let secs = |iso: &str| mwt_base::time::unix_secs(iso).unwrap_or_default();
+        let secs = |iso: &str| kopek_base::time::unix_secs(iso).unwrap_or_default();
         let plan = params.as_object().cloned().unwrap_or_default();
         let (moments, _) = schedule_moments_limited(&plan, &cal, secs(after), secs(until), 50);
         moments
             .iter()
-            .map(|moment| mwt_base::calendar::iso(*moment)[..10].to_string())
+            .map(|moment| kopek_base::calendar::iso(*moment)[..10].to_string())
             .collect()
     }
 

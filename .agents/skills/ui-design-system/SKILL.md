@@ -1,7 +1,7 @@
 ---
 name: ui-design-system
 description: >
-  "How the Multi Wallet Tracker interface looks and behaves: which shared
+  "How the Kopek interface looks and behaves: which shared
   component to take (EmptyState, SectionState, DataTable, FormDialog,
   PageHeader, StatCard, Money/PnlText, SettingsSection, AdvancedFields,
   ConfirmButton), color tokens and the heading scale, forms and field
@@ -14,7 +14,7 @@ description: >
 paths: src/**/*.vue
 ---
 
-# Multi Wallet Tracker UI
+# Kopek UI
 
 The skill answers two questions: **what to build** a screen from and **how it
 should behave**. How to add or fix a shadcn-vue component itself — the

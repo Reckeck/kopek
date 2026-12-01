@@ -24,8 +24,8 @@
 //!
 //! An address added later needs a source too: add it to this comment with it.
 
-use mwt_model::Chain;
-use mwt_model::TokenId;
+use kopek_model::Chain;
+use kopek_model::TokenId;
 
 /// `(chain, contract, symbol)`. EVM contracts are lowercase here, Solana
 /// mints keep their case; comparison goes through [`TokenId::new`], which

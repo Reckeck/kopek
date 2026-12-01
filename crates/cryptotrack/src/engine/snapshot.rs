@@ -37,8 +37,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mwt_base::Amount;
-use mwt_model::{CryptoAsset, CryptoSnapshot};
+use kopek_base::Amount;
+use kopek_model::{CryptoAsset, CryptoSnapshot};
 
 use super::basis::{Ledger, Prices};
 use super::position_value::{PositionInputs, held_by_account};
@@ -130,8 +130,8 @@ mod tests {
     use crate::engine::basis::{Inputs, Quote, fold};
     use crate::engine::overrides;
     use crate::validate::Validate;
-    use mwt_model::Chain;
-    use mwt_model::{
+    use kopek_model::Chain;
+    use kopek_model::{
         CryptoAsset, CryptoDirection, CryptoLeg, CryptoPosition, CryptoTx, CryptoTxKind, TokenId,
         TrackingRef,
     };

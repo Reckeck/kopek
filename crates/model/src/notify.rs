@@ -138,7 +138,7 @@ pub struct NoticeRecord {
     pub category: NoticeCategory,
     pub title: String,
     pub body: String,
-    /// In-app route the notice opens, e.g. `money-regular?view=reminders` (`mwt_base::routes`).
+    /// In-app route the notice opens, e.g. `money-regular?view=reminders` (`kopek_base::routes`).
     pub link: Option<String>,
     /// RFC3339: when it was due.
     pub at: String,
@@ -203,7 +203,8 @@ pub fn notice_at(
     delivered_at: String,
 ) -> NoticeRecord {
     debug_assert!(
-        link.as_deref().is_none_or(mwt_base::routes::is_known_link),
+        link.as_deref()
+            .is_none_or(kopek_base::routes::is_known_link),
         "unknown notice link {link:?}"
     );
     NoticeRecord {

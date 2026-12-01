@@ -1,6 +1,6 @@
 //! Tests of the reports area: the old inline tests (names and bodies unchanged).
 
-use mwt_reports::overview::*;
+use kopek_reports::overview::*;
 use std::collections::BTreeMap;
 
 use crate::Amount;
@@ -16,7 +16,7 @@ use crate::money::ledger::TxFilter;
 use crate::service::test_support::*;
 use crate::service::{Session, StoreExtras};
 use crate::time::unix_secs;
-use mwt_reports::where_went::WhereKind;
+use kopek_reports::where_went::WhereKind;
 
 fn secs(iso: &str) -> i64 {
     unix_secs(iso).unwrap()
@@ -1070,8 +1070,8 @@ fn pnl_counts_a_fee_without_a_rate_as_unpriced() {
 fn the_calendar_pool_ignores_the_period_label_of_the_income() {
     let (_dir, mut vault, card) = vault_with_card();
     let mut salary = earn(&card, "3100", "2026-03-01T08:00:00Z");
-    salary.meta_mut().period = Some(mwt_model::OpPeriod {
-        kind: mwt_model::PeriodKind::Range,
+    salary.meta_mut().period = Some(kopek_model::OpPeriod {
+        kind: kopek_model::PeriodKind::Range,
         start: "2026-02-01".into(),
         end: "2026-02-28".into(),
     });

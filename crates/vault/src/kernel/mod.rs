@@ -8,7 +8,7 @@ pub mod events;
 pub mod persistence;
 /// The record trait and the record-kind tables: the home of the old path `kernel::record`.
 pub mod record {
-    pub use mwt_model::{Record, RecordKind, level3_collections, record_kinds};
+    pub use kopek_model::{Record, RecordKind, level3_collections, record_kinds};
 }
 pub mod session;
 pub mod tx;

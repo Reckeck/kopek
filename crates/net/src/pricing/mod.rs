@@ -25,12 +25,12 @@ use reqwest::Client;
 use reqwest::header::{ACCEPT, USER_AGENT};
 use rust_decimal::Decimal;
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::AssetRef;
-use mwt_model::Chain;
-use mwt_model::TokenId;
-use mwt_model::{FxPoint, PricePoint, VaultDoc};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::AssetRef;
+use kopek_model::Chain;
+use kopek_model::TokenId;
+use kopek_model::{FxPoint, PricePoint, VaultDoc};
 
 const COINGECKO_V3: &str = "https://api.coingecko.com/api/v3";
 
@@ -183,7 +183,7 @@ impl PricingService {
                 value_usd: quote.usd,
                 source: quote.source.into(),
                 change_24h_pct: quote.change_24h_pct,
-                ts: mwt_model::now_iso(),
+                ts: kopek_model::now_iso(),
             });
         }
         // Nothing priced at all is an outage worth reporting.
@@ -203,7 +203,7 @@ impl PricingService {
     /// currency the provider knows, as units per 1 USD.
     pub async fn fetch_fx(&self) -> Result<Vec<FxPoint>> {
         let rates = self.fx_table().await?;
-        let ts = mwt_model::now_iso();
+        let ts = kopek_model::now_iso();
         let mut out: Vec<FxPoint> = rates
             .into_iter()
             .filter(|(_, per_usd)| per_usd.is_positive())
@@ -225,7 +225,7 @@ impl PricingService {
             .client
             .get(url)
             .query(&[("query", query)])
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "application/json")
             .send()
             .await
@@ -281,7 +281,7 @@ impl PricingService {
         let resp = self
             .client
             .get(url)
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "application/json")
             .send()
             .await
@@ -372,7 +372,7 @@ impl PricingService {
                 ("vs_currencies", "usd".into()),
                 ("include_24hr_change", "true".into()),
             ])
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "application/json")
             .send()
             .await
@@ -396,7 +396,7 @@ impl PricingService {
             .client
             .get(&url)
             .query(&[("search", asset.symbol.to_ascii_lowercase())])
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "application/json")
             .send()
             .await
@@ -440,7 +440,7 @@ impl PricingService {
             .client
             .get(&url)
             .query(&[("symbol", pair)])
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "application/json")
             .send()
             .await
@@ -464,7 +464,7 @@ impl PricingService {
         let resp = self
             .client
             .get(&url)
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "application/json")
             .send()
             .await

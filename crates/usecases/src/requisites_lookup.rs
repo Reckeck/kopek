@@ -1,11 +1,11 @@
 //! «Заполнить по ИНН / VAT ID» (ADR 08 §7, T150): the registry's answer mapped to company requisites for the form.
-//! Asked only on the user's button press, only the number is sent (`mwt-net::RegistryClient`), nothing is saved
+//! Asked only on the user's button press, only the number is sent (`kopek-net::RegistryClient`), nothing is saved
 //! here — the form shows the result and the user saves the contact.
 
-use mwt_base::error::{Error, Result};
-use mwt_contract::{LookupRequisitesInput, RegistrySource, RequisitesFound};
-use mwt_model::CompanyRequisites;
-use mwt_net::{EgrulResult, LookupFail, RegistryClient, ViesResult};
+use kopek_base::error::{Error, Result};
+use kopek_contract::{LookupRequisitesInput, RegistrySource, RequisitesFound};
+use kopek_model::CompanyRequisites;
+use kopek_net::{EgrulResult, LookupFail, RegistryClient, ViesResult};
 
 /// A number fit for the registry: ИНН 10 / 12 digits or ОГРН(ИП) 13 / 15; a VAT ID is two letters then 2–13 signs.
 pub fn checked_number(input: &LookupRequisitesInput) -> Result<String> {

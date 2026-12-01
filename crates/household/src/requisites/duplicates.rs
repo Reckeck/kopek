@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use mwt_model::{Contact, ContactKind};
+use kopek_model::{Contact, ContactKind};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -106,7 +106,7 @@ pub fn find_duplicates(contacts: &[Contact]) -> Vec<ContactDuplicate> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::{CompanyProfile, CompanyRequisites};
+    use kopek_model::{CompanyProfile, CompanyRequisites};
     use pretty_assertions::assert_eq;
 
     fn contact(id: &str, name: &str, tax: &str) -> Contact {

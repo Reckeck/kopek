@@ -18,8 +18,8 @@ use chrono::NaiveDate;
 use crate::engine::{ids, math};
 use crate::prices;
 use crate::protocols::PositionKey;
-use mwt_base::Amount;
-use mwt_model::{CryptoAsset, CryptoDirection, CryptoTx, CryptoTxKind, VaultDoc};
+use kopek_base::Amount;
+use kopek_model::{CryptoAsset, CryptoDirection, CryptoTx, CryptoTxKind, VaultDoc};
 
 /// One reading of a position's principal, at the moment of an operation.
 #[derive(Debug, Clone, PartialEq)]

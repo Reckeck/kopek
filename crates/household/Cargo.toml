@@ -1,22 +1,22 @@
 [package]
-name = "mwt-household"
+name = "kopek-household"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker household: attachments, contacts, debts, losses, loyalty, property links, relations, shared events, utilities and vehicles (depends on mwt-money, mwt-model and mwt-base only)"
+description = "Kopek household: attachments, contacts, debts, losses, loyalty, property links, relations, shared events, utilities and vehicles (depends on kopek-money, kopek-model and kopek-base only)"
 
 [lints]
 workspace = true
 
 [features]
-# `ts-rs` derives of the household view and input types; off by default, `mwt-usecases` turns them on.
-ts = ["dep:ts-rs", "mwt-model/ts", "mwt-base/ts", "mwt-money/ts"]
+# `ts-rs` derives of the household view and input types; off by default, `kopek-usecases` turns them on.
+ts = ["dep:ts-rs", "kopek-model/ts", "kopek-base/ts", "kopek-money/ts"]
 
 [dependencies]
-mwt-base = { path = "../base" }
-mwt-model = { path = "../model" }
-mwt-money = { path = "../money" }
+kopek-base = { path = "../base" }
+kopek-model = { path = "../model" }
+kopek-money = { path = "../money" }
 serde.workspace = true
 serde_json.workspace = true
 rust_decimal.workspace = true
@@ -33,7 +33,7 @@ zeroize.workspace = true
 ts-rs = { workspace = true, optional = true }
 
 [dev-dependencies]
-mwt-testkit = { path = "../testkit" }
+kopek-testkit = { path = "../testkit" }
 proptest.workspace = true
 pretty_assertions.workspace = true
 insta.workspace = true

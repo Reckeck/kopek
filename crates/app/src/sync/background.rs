@@ -9,7 +9,7 @@
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
-use mwt_usecases::ipc_contract::SyncPhase;
+use kopek_usecases::ipc_contract::SyncPhase;
 use tauri::AppHandle;
 use tauri_plugin_net::Background;
 

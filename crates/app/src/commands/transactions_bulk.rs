@@ -4,8 +4,8 @@
 
 use tauri::State;
 
-use mwt_money::bulk::{DeletedTransaction, TxCategories, TxDate, TxStore};
-use mwt_usecases::usecases::money::bulk;
+use kopek_money::bulk::{DeletedTransaction, TxCategories, TxDate, TxStore};
+use kopek_usecases::usecases::money::bulk;
 
 use crate::commands::AppState;
 use crate::commands::with_vault_mut;

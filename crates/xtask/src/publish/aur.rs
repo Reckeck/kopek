@@ -1,4 +1,4 @@
-//! `cargo xtask publish-aur`: push multi-wallet-tracker-bin to the AUR for a release. Meant for an
+//! `cargo xtask publish-aur`: push kopek-bin to the AUR for a release. Meant for an
 //! archlinux container (pacman, useradd, makepkg). The key (AUR_SSH_PRIVATE_KEY, a file path or the key
 //! text) only goes into `~/.ssh/aur`: never into a command, an argument or the output.
 
@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail};
 use super::AurArgs;
 use crate::exec::Cmd;
 
-const PACKAGE: &str = "multi-wallet-tracker-bin";
+const PACKAGE: &str = "kopek-bin";
 const KEY_VAR: &str = "AUR_SSH_PRIVATE_KEY";
 
 /// The AUR's SSH host keys, pinned: the private key is sent only to a host that proves one of
@@ -38,7 +38,7 @@ pub(super) fn aur_known_hosts() -> &'static [&'static str] {
 
 /// The workflow annotation for a run without a key (nothing is pushed, the job stays green).
 pub const NO_KEY_WARNING: &str =
-    "::warning::AUR_SSH_PRIVATE_KEY is not set: multi-wallet-tracker-bin is not pushed to the AUR";
+    "::warning::AUR_SSH_PRIVATE_KEY is not set: kopek-bin is not pushed to the AUR";
 
 pub fn key_missing(value: Option<&str>) -> bool {
     value.is_none_or(str::is_empty)
@@ -77,7 +77,7 @@ pub enum Step {
 }
 
 pub fn tarball_name(version: &str) -> String {
-    format!("multi-wallet-tracker-{version}-linux-x86_64.tar.gz")
+    format!("kopek-{version}-linux-x86_64.tar.gz")
 }
 
 pub fn tarball_url(repo: &str, version: &str) -> String {
@@ -300,7 +300,7 @@ pub fn run(root: &Path, args: &AurArgs) -> Result<()> {
         tarball: std::path::absolute(&args.dir)?.join(&name),
         url: tarball_url(&super::repo(), &args.version),
         home: PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/root".into())),
-        work: std::env::temp_dir().join(format!("mwt-aur-{}", std::process::id())),
+        work: std::env::temp_dir().join(format!("kopek-aur-{}", std::process::id())),
         root: root.to_path_buf(),
         git_name: std::env::var("AUR_GIT_NAME").unwrap_or_else(|_| actor.clone()),
         git_email: std::env::var("AUR_GIT_EMAIL")

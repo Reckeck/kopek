@@ -10,8 +10,8 @@ use crate::planning::health::{SAVINGS_MONTHS, SavingsMonth, savings_figures};
 use crate::service::test_support::*;
 use crate::service::{Session, StoreExtras};
 use crate::time::secs_or_now;
-use mwt_reports::health::*;
-use mwt_reports::insights::{Insight, InsightCode};
+use kopek_reports::health::*;
+use kopek_reports::insights::{Insight, InsightCode};
 use pretty_assertions::assert_eq;
 
 fn pct(raw: &str) -> Amount {
@@ -196,7 +196,7 @@ fn creep_compares_with_the_same_months_a_year_back() {
         ],
     );
     let now = secs_or_now("2026-06-15T10:00:00Z");
-    let creep = mwt_reports::health::lifestyle_creep(&vault.books(), now, "UTC").expect("creep");
+    let creep = kopek_reports::health::lifestyle_creep(&vault.books(), now, "UTC").expect("creep");
     assert_eq!(creep.subject.as_deref(), Some("year"));
     assert_eq!(creep.amount, Some(pct("200")));
     assert_eq!(creep.pct, Some(pct("100")));
@@ -222,7 +222,7 @@ fn creep_without_a_year_takes_the_months_before() {
     );
     let now = secs_or_now("2026-07-02T10:00:00Z");
     assert_eq!(
-        mwt_reports::health::lifestyle_creep(&vault.books(), now, "UTC"),
+        kopek_reports::health::lifestyle_creep(&vault.books(), now, "UTC"),
         None,
         "spent grew slower"
     );
@@ -236,7 +236,7 @@ fn creep_without_a_year_takes_the_months_before() {
         )
         .unwrap();
     }
-    let creep = mwt_reports::health::lifestyle_creep(&vault.books(), now, "UTC").expect("creep");
+    let creep = kopek_reports::health::lifestyle_creep(&vault.books(), now, "UTC").expect("creep");
     assert_eq!(creep.subject.as_deref(), Some("previous"));
     assert_eq!(creep.amount, Some(pct("150")));
 }
@@ -248,7 +248,7 @@ fn the_checkup_reads_the_vault_and_notices_only_changes() {
     vault.set_base_currency("usd");
     let cash = store(&mut vault, "Cash", StoreKind::Cash, None);
     let start = secs_or_now("2026-04-02T10:00:00Z");
-    let report = mwt_reports::health::capital_health(&vault.books(), start, "UTC").unwrap();
+    let report = kopek_reports::health::capital_health(&vault.books(), start, "UTC").unwrap();
     assert_eq!(report.color, HealthColor::NoData);
     assert_eq!(
         crate::usecases::planning::health::health_notice(&mut vault, start, "UTC", true).unwrap(),
@@ -269,7 +269,7 @@ fn the_checkup_reads_the_vault_and_notices_only_changes() {
         ],
     );
     let may = secs_or_now("2026-05-03T10:00:00Z");
-    let report = mwt_reports::health::capital_health(&vault.books(), may, "UTC").unwrap();
+    let report = kopek_reports::health::capital_health(&vault.books(), may, "UTC").unwrap();
     assert_eq!(report.color, HealthColor::Yellow);
     // The whole report, pinned: the twelve savings months, the average and the
     // two reasons (fund not set, savings below plan).

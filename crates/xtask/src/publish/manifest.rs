@@ -1,6 +1,10 @@
 //! The updater manifest (`latest.json`, `latest-dev.json` on the dev channel): Tauri's static
 //! JSON format plus two fields of ours (`release_url`, `apk_url`) for installs that only notify.
 //! Built from the `.sig` files next to the bundles; a platform without one is left out.
+//!
+//! The file names and the `dev-updater` tag are what installs of the Multi Wallet Tracker era
+//! read (through GitHub's redirect from the old repository name), so they stay; the artifact
+//! URLs inside point at the new repository and `kopek-*` names, signed with the same key.
 
 use std::collections::BTreeMap;
 
@@ -9,7 +13,7 @@ use serde_json::{Value, json};
 /// The pre-release that holds the dev manifest under a stable URL. Never pruned.
 pub const DEV_RELEASE_TAG: &str = "dev-updater";
 
-const PREFIX: &str = "multi-wallet-tracker";
+const PREFIX: &str = "kopek";
 
 pub fn file_name(pre: bool) -> &'static str {
     if pre {

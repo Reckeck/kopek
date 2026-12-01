@@ -9,20 +9,20 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mwt_base::Amount;
-use mwt_base::calendar;
-use mwt_base::time::secs_or_now;
-use mwt_model::AlertCondition;
-use mwt_model::AssetRef;
-use mwt_model::now_iso;
-use mwt_model::{NoticeCategory, NoticeRecord};
+use kopek_base::Amount;
+use kopek_base::calendar;
+use kopek_base::time::secs_or_now;
+use kopek_model::AlertCondition;
+use kopek_model::AssetRef;
+use kopek_model::now_iso;
+use kopek_model::{NoticeCategory, NoticeRecord};
 
-use mwt_model::{notice, notice_title};
-use mwt_money::books::Books;
-use mwt_planning::agenda::UpcomingKind;
-use mwt_planning::agenda::{next_occurrence, reminder_secs};
-use mwt_planning::auto_reminders::category_of;
-use mwt_planning::upcoming::upcoming;
+use kopek_model::{notice, notice_title};
+use kopek_money::books::Books;
+use kopek_planning::agenda::UpcomingKind;
+use kopek_planning::agenda::{next_occurrence, reminder_secs};
+use kopek_planning::auto_reminders::category_of;
+use kopek_planning::upcoming::upcoming;
 
 /// How far ahead a snapshot looks.
 pub const SNAPSHOT_DAYS: u32 = 60;
@@ -155,7 +155,7 @@ impl NotificationSnapshot {
                         &format!("alert:{}:{at}", alert.alert_id),
                         notice_title(NoticeCategory::PriceAlert, ru),
                         &alert.body,
-                        Some(mwt_base::routes::AUTOMATIONS_ALERTS.into()),
+                        Some(kopek_base::routes::AUTOMATIONS_ALERTS.into()),
                         &at,
                     );
                     (alert.alert_id.clone(), record)
@@ -179,7 +179,7 @@ impl NotificationSnapshot {
             body.to_string()
         };
         // A snapshot written by an older build may hold a link of a merged page.
-        let link = link.as_deref().map(mwt_base::routes::current_link);
+        let link = link.as_deref().map(kopek_base::routes::current_link);
         notice(category, key.to_string(), title, body, link, at.to_string())
     }
 }
@@ -220,7 +220,7 @@ pub fn notification_snapshot(
                 category,
                 title: notice_title(category, ru).to_string(),
                 body: reminder.text.clone(),
-                link: Some(mwt_base::routes::REGULAR_REMINDERS.into()),
+                link: Some(kopek_base::routes::REGULAR_REMINDERS.into()),
                 at: at.clone(),
             });
             let Some(next) = reminder
@@ -251,7 +251,7 @@ pub fn notification_snapshot(
                 } else {
                     format!("«{}» is waiting: unlock the vault to run it", item.title)
                 },
-                link: Some(mwt_base::routes::AUTOMATIONS.into()),
+                link: Some(kopek_base::routes::AUTOMATIONS.into()),
                 at: item.at.clone(),
             });
         }

@@ -1,15 +1,15 @@
 use tauri::{AppHandle, State};
 
-use mwt_base::Amount;
-use mwt_base::calc::invest::{
+use kopek_base::Amount;
+use kopek_base::calc::invest::{
     self, InvestCompare, InvestInput, InvestResult, SolveResult, SolveUnknown,
 };
-use mwt_base::calc::{self, CalcInput, CalcResult};
-use mwt_base::calendar::now_secs;
-use mwt_model::{CalcScenario, ScenarioSource};
-use mwt_planning::scenarios as scenario_reads;
-use mwt_planning::scenarios::{CalcScenarioDeleted, CalcScenarioDraft, ScenarioPrefill};
-use mwt_usecases::usecases::planning::scenarios;
+use kopek_base::calc::{self, CalcInput, CalcResult};
+use kopek_base::calendar::now_secs;
+use kopek_model::{CalcScenario, ScenarioSource};
+use kopek_planning::scenarios as scenario_reads;
+use kopek_planning::scenarios::{CalcScenarioDeleted, CalcScenarioDraft, ScenarioPrefill};
+use kopek_usecases::usecases::planning::scenarios;
 
 use crate::commands::AppState;
 use crate::commands::app_settings::current_zone;
@@ -18,7 +18,7 @@ use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
 
 /// Pure calculator preview (converter / position). Needs no vault state —
-/// the whole computation happens in `mwt_base::calc`.
+/// the whole computation happens in `kopek_base::calc`.
 #[tauri::command]
 pub async fn calc_preview(
     input: CalcInput,

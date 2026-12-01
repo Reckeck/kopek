@@ -1,9 +1,9 @@
 //! The actions of planned and in-transit money (T114): they ask the host (`apply_expected`) and hand the item on.
 
 use chrono::Duration;
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-use mwt_model::{AccountRef, ExpectedItem, ExpectedKind, ExpectedState};
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+use kopek_model::{AccountRef, ExpectedItem, ExpectedKind, ExpectedState};
 
 use crate::catalog::NodeDef;
 use crate::exec::{Executor, Fault, Step};

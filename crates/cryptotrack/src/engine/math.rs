@@ -26,7 +26,7 @@
 //!   A second rounding mode in the money core would be a bug waiting for a
 //!   reconciliation to find it.
 
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// Places a stored USD value keeps: cents.
 pub const USD_PLACES: u32 = 2;

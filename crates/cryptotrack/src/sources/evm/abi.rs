@@ -3,7 +3,7 @@
 //! is untrusted and a decoder must not index past what it was given.
 
 use super::uint::Uint256;
-use mwt_base::error::{Error, Result};
+use kopek_base::error::{Error, Result};
 
 /// Multicall3 is deployed at this address on every network of the table
 /// (<https://github.com/mds1/multicall>, deployments list).

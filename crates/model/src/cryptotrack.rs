@@ -13,8 +13,8 @@
 //! `Default` — so a new source cannot forget [`CryptoTx::tracking`]:
 //!
 //! ```
-//! # use mwt_model::Chain;
-//! # use mwt_model::{CryptoTx, CryptoTxKind, TrackingRef};
+//! # use kopek_model::Chain;
+//! # use kopek_model::{CryptoTx, CryptoTxKind, TrackingRef};
 //! let event = CryptoTx {
 //!     id: "ev-1".into(),
 //!     chain: Chain::Ethereum,
@@ -37,8 +37,8 @@
 //! The same event without `tracking` does not compile:
 //!
 //! ```compile_fail
-//! # use mwt_model::Chain;
-//! # use mwt_model::{CryptoTx, CryptoTxKind};
+//! # use kopek_model::Chain;
+//! # use kopek_model::{CryptoTx, CryptoTxKind};
 //! let event = CryptoTx {
 //!     id: "ev-1".into(),
 //!     chain: Chain::Ethereum,
@@ -63,7 +63,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::chain::Chain;
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// Networks whose addresses are hex and case-insensitive, so the same address
 /// typed in two cases is one address. Everything else (Bitcoin, Solana, Tron,

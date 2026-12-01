@@ -5,7 +5,7 @@
 //! from the same facts, records it in what the run posts, and so a second run
 //! of a known key is either not started or merged away after a sync.
 
-pub use mwt_model::RunKey;
+pub use kopek_model::RunKey;
 
 /// The id of the wait that `node_id` makes in the run named `run_key`: two
 /// devices that start the same run make one wait record.

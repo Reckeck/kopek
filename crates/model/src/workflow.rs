@@ -31,7 +31,7 @@ pub struct Workflow {
     pub react_to_workflows: bool,
     /// Most one run may move, in `max_amount_currency`; `None` = no cap.
     #[serde(default)]
-    pub max_amount: Option<mwt_base::Amount>,
+    pub max_amount: Option<kopek_base::Amount>,
     /// Lowercase currency code of `max_amount`, the base of the device that
     /// set the cap. `None` on a cap from before the label: that one is read
     /// in the base of the device that runs the workflow.
@@ -163,7 +163,7 @@ pub struct WorkflowRun {
     #[serde(default, with = "crate::iso_date")]
     #[cfg_attr(feature = "ts", ts(type = "string | null", optional))]
     #[cfg_attr(feature = "schema", schemars(with = "Option<String>"))]
-    pub planned_date: Option<mwt_base::time::LocalDate>,
+    pub planned_date: Option<kopek_base::time::LocalDate>,
     /// A run started by hand «задним числом»: the moment (RFC3339) it ran as of; its operations
     /// carry that date. `None` for every other run.
     #[serde(default, skip_serializing_if = "Option::is_none")]

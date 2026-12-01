@@ -12,8 +12,8 @@
 
 use super::repair::{children_of, find_store, free_store_name};
 use super::repair_report::RepairReport;
-use mwt_model::StoreKind;
-use mwt_model::VaultDoc;
+use kopek_model::StoreKind;
+use kopek_model::VaultDoc;
 
 /// Merge the root Cash wallets into one (`cash_id` is the id the vault gives its Cash wallet);
 /// the ids of the merged-away go to the report.

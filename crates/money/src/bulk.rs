@@ -4,9 +4,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::error::{Error, Result};
-use mwt_model::Transaction;
-use mwt_model::VaultDoc;
+use kopek_base::error::{Error, Result};
+use kopek_model::Transaction;
+use kopek_model::VaultDoc;
 
 /// A deleted operation and the property it was linked to: enough to put it back.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

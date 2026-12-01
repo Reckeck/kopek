@@ -16,7 +16,7 @@ use crate::service::Session;
 use crate::usecases::money::transactions::{
     CreationRules, add_transaction_distributed, add_transaction_ruled,
 };
-use mwt_model::{
+use kopek_model::{
     DistKind, DistributionRow, DistributionRule, KindDetails, OperationTemplate, PriceStamp,
     TemplateKind, TxMeta,
 };

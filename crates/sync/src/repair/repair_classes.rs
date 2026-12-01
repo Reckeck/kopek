@@ -9,9 +9,9 @@
 use std::collections::HashSet;
 
 use super::repair_report::RepairReport;
-use mwt_base::Amount;
-use mwt_model::AssetClass;
-use mwt_model::VaultDoc;
+use kopek_base::Amount;
+use kopek_model::AssetClass;
+use kopek_model::VaultDoc;
 
 /// Links to a class that is gone point at nothing. `known` are the ids of the
 /// classes in force (the saved ones or the preset).

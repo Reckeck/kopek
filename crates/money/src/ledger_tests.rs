@@ -2,9 +2,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mwt_base::Amount;
-use mwt_base::error::Result;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::Result;
+use kopek_model::{
     AccountRef, AdjustmentLine, AdjustmentTx, AssetRef, CryptoHistory, DeviceSecrets, KindDetails,
     OpPeriod, PaymentTx, PeriodKind, PriceStamp, Store, StoreKind, TopupTx, Transaction,
     TransferTx, TxMeta, VaultDoc,

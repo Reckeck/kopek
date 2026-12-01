@@ -152,7 +152,7 @@ commands and does nothing on GitHub):
 | `cargo xtask prune-prereleases [--keep N]` | keep the `N` latest pre-releases (by default `PRERELEASES_KEPT` or 10), delete the rest and their tags |
 | `cargo xtask release-start [--dry-run]` | start a release from `development`: `release/vX.Y.Z` with the bump and CHANGELOG, tag `release-base/vX.Y.Z`, PR into `main` (creates `main` the first time), `gh pr merge --auto --squash`; real runs in GitHub Actions only |
 | `cargo xtask backmerge --version V --merge` | after a release: branch `backmerge/vX.Y.Z` (release tip + `merge -s ours main` after the tree check; a plain merge of `main` after a hotfix), PR into `development`, `gh pr merge --auto --merge`; without `--merge` only a plain PR `main` into `development` |
-| `cargo xtask publish-aur --version V --dir D` | push `multi-wallet-tracker-bin` to AUR (`AUR_SSH_PRIVATE_KEY`) |
+| `cargo xtask publish-aur --version V --dir D` | push `kopek-bin` to AUR (`AUR_SSH_PRIVATE_KEY`) |
 
 The token is `GH_TOKEN` (or `GITHUB_TOKEN`). They are called by
 `.github/workflows/release.yml` (see the sections "Checks in ci.yml" and
@@ -168,11 +168,11 @@ unit tests of `crates/xtask` compare the names):
 
 | | prod (`main`, release) | dev (`development`, manual, local) |
 |---|---|---|
-| Name (`productName`) | Multi Wallet Tracker | Multi Wallet Tracker Dev |
-| Binary, packages | `multi-wallet-tracker`, AUR `multi-wallet-tracker-bin` | `multi-wallet-tracker-dev`, pacman `multi-wallet-tracker-dev-bin` |
-| Desktop (vault path) | `mwt.desktop` | `dev.mwt.desktop` |
-| Android | `mwt.app` | `dev.mwt.app` |
-| Flatpak | `mwt.app.MultiWalletTracker` | `dev.mwt.MultiWalletTracker` |
+| Name (`productName`) | Kopek | Kopek Dev |
+| Binary, packages | `kopek`, AUR `kopek-bin` | `kopek-dev`, pacman `kopek-dev-bin` |
+| Desktop (vault path) | `io.kopek.desktop` | `dev.kopek.desktop` |
+| Android | `io.kopek.app` | `dev.kopek.app` |
+| Flatpak | `io.kopek.Kopek` | `dev.kopek.Kopek` |
 
 - `tauri.conf.json` / `tauri.android.conf.json` hold the dev values: this is how
   `mise run dev`, `mise run build` and builds without a channel (`none`) are
@@ -181,8 +181,38 @@ unit tests of `crates/xtask` compare the names):
   (`crates/app/src/app_id.rs`), autostart to `productName`, so removing one app
   does not touch the other (`packaging/linux/postrm.sh`,
   `crates/app/windows/autostart-cleanup.wxs`).
-- The TradeApp data migration (`legacy.rs`) is done only by dev: the release
-  under `mwt.desktop` starts with a clean directory.
+- The data migration (`legacy.rs`) is per channel: dev takes `dev.mwt.desktop` (and, older,
+  `dev.tradeapp.desktop`), the release takes `mwt.desktop`. Directories, keyring entries and the
+  autostart entry move on the first start; an existing new directory is never overwritten
+  (the old one stays and a line is logged). The old firewall rule ("Multi Wallet Tracker sync") is
+  removed by the next "Open the firewall" action, the only moment the app has the rights.
+
+### Upgrading from Multi Wallet Tracker
+
+What an installed Multi Wallet Tracker does when Kopek arrives:
+
+- **Updater.** Old installs read `latest.json` / `latest-dev.json` (tag `dev-updater`) under
+  `github.com/Reckeck/mwt/...`; GitHub redirects that to `Reckeck/kopek`, and the file names
+  never changed. The manifest now lists `kopek-*` artifacts signed with the same key. AppImage,
+  NSIS and MSI installs download them; deb/rpm/pacman/Flatpak/Android only get the offer.
+- **deb / rpm.** The package `kopek` (`kopek-dev`) declares `Replaces`, `Conflicts`, `Provides` of
+  `multi-wallet-tracker` (`-dev`) (rpm: `Obsoletes`, `Provides`), set in the overlay
+  (`xtask tauri-config`) and in `tauri.conf.json` for dev. The old package's `postrm` removes the autostart
+  entry of the removed binary, so autostart set through a package has to be switched on once more.
+- **AUR.** `kopek-bin` / `kopek-dev-bin` carry `replaces`, `conflicts` and `provides` of the old
+  `multi-wallet-tracker-bin` / `-dev-bin` (`packaging/aur/PKGBUILD.in`).
+- **Flatpak.** The ID changes (`mwt.app.MultiWalletTracker` -> `io.kopek.Kopek`), so it is a new
+  application: the data of the old one stays in `~/.var/app/<old id>/`. Had the old ID been on Flathub it
+  would need an `end-of-life-rebase` entry in `flathub.json` pointing to the new ID; it was never submitted,
+  so this is only a note.
+- **Windows.** A different product name and identifier install next to the old one (NSIS install
+  directory and uninstall key, MSI upgrade code are derived from them): remove the old app after the first start.
+  The autostart entry is carried over by name while the old app is still installed.
+- **Android.** A new application id is a new app: it installs next to the old one and cannot read
+  its private data. User path: in the old app save the vault to a file (Settings -> Vault -> "Copy in an
+  external file"), open that file in Kopek, then uninstall the old app. To keep the old id (and with it
+  in-place updates and data) set `ANDROID_ID_PROD` / `ANDROID_ID_DEV` in `crates/xtask/src/channel.rs` and
+  `identifier` in `crates/app/tauri.android.conf.json` back to `mwt.app` / `dev.mwt.app`.
 - The Flatpak manifest in the repository is dev; the release `xtask bundle flatpak`
   renders it from that under its own ID.
 
@@ -192,11 +222,11 @@ The container steps (`xtask bundle`, the Windows and macOS scripts) do not ask
 xtask for the channel (there is no cargo in the containers), so the channel names
 and the Tauri config reach them from outside as variables:
 
-- `MWT_TAURI_CONFIG` is the path to the overlay (`tauri build --config`), written
+- `KOPEK_TAURI_CONFIG` is the path to the overlay (`tauri build --config`), written
   by `cargo xtask tauri-config` (by default `.cache/tauri-ci.json`; `cargo xtask
   build` writes its own file per platform, `.cache/tauri-ci-<platform>.json`);
-- `MWT_APP_NAME`, `MWT_APP_BIN`, `MWT_APP_ID`, `MWT_APP_ANDROID_ID`,
-  `MWT_APP_FLATPAK_ID`, `MWT_APP_ICONS` are the channel values from
+- `KOPEK_APP_NAME`, `KOPEK_APP_BIN`, `KOPEK_APP_ID`, `KOPEK_APP_ANDROID_ID`,
+  `KOPEK_APP_FLATPAK_ID`, `KOPEK_APP_ICONS` are the channel values from
   `Channel::env()` (`crates/xtask/src/channel.rs`).
 
 ## Checks in ci.yml
@@ -388,12 +418,12 @@ The release files (`<v>` is the version, decision 12 of the plan):
 
 | Platform | Files |
 |---|---|
-| Linux | `multi-wallet-tracker_<v>_amd64.deb`, `multi-wallet-tracker-<v>-1.x86_64.rpm`, `multi-wallet-tracker-<v>-x86_64.AppImage`, `multi-wallet-tracker-<v>-linux-x86_64.tar.gz` (the AUR source) |
-| Arch / Flatpak | `*.pkg.tar.zst` (pacman), `multi-wallet-tracker-<v>-x86_64.flatpak`; in AUR, `multi-wallet-tracker-bin` (prod) |
-| Android | `multi-wallet-tracker-<v>-android-universal.apk` and `.aab` |
-| Windows | `multi-wallet-tracker-<v>-x64-setup.exe` (NSIS), `multi-wallet-tracker-<v>-x64-<language>.msi`, `multi-wallet-tracker-<v>-windows-x64-portable.zip` |
-| macOS (paused) | `multi-wallet-tracker-<v>-macos-universal.dmg`, `.app.tar.gz` |
-| Updater (with `TAURI_SIGNING_PRIVATE_KEY`) | `multi-wallet-tracker-<v>-x86_64.AppImage.sig`, `...-x64-setup.exe.sig`, `...-x64-<language>.msi.sig`, and the manifest `latest.json` (pre-releases: `latest-dev.json`) |
+| Linux | `kopek_<v>_amd64.deb`, `kopek-<v>-1.x86_64.rpm`, `kopek-<v>-x86_64.AppImage`, `kopek-<v>-linux-x86_64.tar.gz` (the AUR source) |
+| Arch / Flatpak | `*.pkg.tar.zst` (pacman), `kopek-<v>-x86_64.flatpak`; in AUR, `kopek-bin` (prod) |
+| Android | `kopek-<v>-android-universal.apk` and `.aab` |
+| Windows | `kopek-<v>-x64-setup.exe` (NSIS), `kopek-<v>-x64-<language>.msi`, `kopek-<v>-windows-x64-portable.zip` |
+| macOS (paused) | `kopek-<v>-macos-universal.dmg`, `.app.tar.gz` |
+| Updater (with `TAURI_SIGNING_PRIVATE_KEY`) | `kopek-<v>-x86_64.AppImage.sig`, `...-x64-setup.exe.sig`, `...-x64-<language>.msi.sig`, and the manifest `latest.json` (pre-releases: `latest-dev.json`) |
 | All | `SHA256SUMS` |
 
 **Updater manifest.** `cargo xtask publish` builds it after `SHA256SUMS` from the `.sig` files in the
@@ -511,7 +541,7 @@ build and is not suitable for publication. The key is created once and kept
 outside the repository:
 
 ```bash
-keytool -genkeypair -v -keystore release.keystore -alias mwt \
+keytool -genkeypair -v -keystore release.keystore -alias kopek \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
 
@@ -532,9 +562,9 @@ Losing the key means being unable to update the app for users.
   (`tauri android init`) and is not committed; the adaptive icon (background,
   foreground, monochrome layer) is made by `tauri icon` from the manifest
   `crates/app/icons/<channel>/android/manifest.json`. The identifier is
-  `mwt.app` in the release and `dev.mwt.app` in dev
-  (`crates/app/tauri.android.conf.json`), the desktop one is `mwt.desktop` /
-  `dev.mwt.desktop` (the vault path depends on it); see "Channels". The tray,
+  `io.kopek.app` in the release and `dev.kopek.app` in dev
+  (`crates/app/tauri.android.conf.json`), the desktop one is `io.kopek.desktop` /
+  `dev.kopek.desktop` (the vault path depends on it); see "Channels". The tray,
   autostart, the global hotkey, saving the window geometry and the system
   keyring exist only on desktop (`cfg(desktop)`): on Android autostart is always
   off, a hotkey cannot be set (`UNSUPPORTED`), and the reminders of a locked
@@ -542,19 +572,19 @@ Losing the key means being unable to update the app for users.
   not hidden on the phone yet: toggling them there returns an error. Locally:
   `pnpm tauri android init` → `pnpm tauri android dev` (needs the Android SDK,
   NDK and JDK 17, and the variables `ANDROID_HOME`, `NDK_HOME`).
-- **Flatpak.** The ID is `mwt.app.MultiWalletTracker` in the release,
-  `dev.mwt.MultiWalletTracker` in dev (Flatpak does not like an ID ending in
+- **Flatpak.** The ID is `io.kopek.Kopek` in the release,
+  `dev.kopek.Kopek` in dev (Flatpak does not like an ID ending in
   `.desktop`, and it needs at least 3 parts). The data is in
   `~/.var/app/<ID>/`. Autostart does not work from the sandbox. Flathub needs a
   separate PR to flathub with this manifest.
-- **AUR / pacman.** The package `multi-wallet-tracker-bin` installs a ready
+- **AUR / pacman.** The package `kopek-bin` installs a ready
   binary from GitHub Releases, so the repository has to be public. The template
   is `packaging/aur/PKGBUILD.in`, the render is `packaging/aur/render.sh`.
 - **macOS.** A universal build (`--target universal-apple-darwin`),
   `scripts/ci/build-macos.sh`. Without a Developer ID certificate the app is
   signed ad hoc and not notarized: on first launch Gatekeeper asks for
   confirmation (right click → "Open", or
-  `xattr -cr "/Applications/Multi Wallet Tracker.app"`). Tauri cannot build for
+  `xattr -cr "/Applications/Kopek.app"`). Tauri cannot build for
   macOS on another OS. Autostart is a LaunchAgent in `~/Library/LaunchAgents`;
   when the `.app` is moved to the trash it stays (macOS has no uninstall hook),
   but there is nothing left to launch: turn autostart off in the settings before
@@ -562,8 +592,8 @@ Losing the key means being unable to update the app for users.
 - **Autostart after uninstall.** The autostart entry lives in the user profile,
   so uninstalling removes it separately: deb/rpm through
   `packaging/linux/postrm.sh`, pacman/AUR through `post_remove` in
-  `packaging/aur/multi-wallet-tracker-bin.install` (they delete the entries that
-  launch `/usr/bin/multi-wallet-tracker`, for all users), NSIS through the
+  `packaging/aur/kopek-bin.install` (they delete the entries that
+  launch `/usr/bin/kopek`, for all users), NSIS through the
   built-in tauri uninstaller step, MSI through the fragment
   `crates/app/windows/autostart-cleanup.wxs`. On Linux the entry also carries
   `TryExec=<path to the program>` (`crates/app/src/autostart.rs`): the session
@@ -609,7 +639,7 @@ first, a different command waits for it to finish.
 mise run build:all                         # everything
 mise run build:all -- linux android        # selectively
 mise run build:all -- --version 0.2.0-1 windows
-mise run build:all -- --channel prod       # the release app (mwt.*)
+mise run build:all -- --channel prod       # the release app (kopek.*)
 mise run build:all -- --heavy 1            # one heavy build at a time (2 by default)
 mise run build:all -- --list linux pacman  # the task graph without running
 ```
@@ -644,29 +674,29 @@ task (`rustup target add x86_64-unknown-linux-musl` if missing, then `cargo buil
 | `windows` | `ci-linux` + `cargo-xwin` (`scripts/local/windows-cross.Dockerfile`) | NSIS `-setup.exe`, portable `.zip`; no MSI: WiX works only on Windows, a Windows host (`build windows --native`) makes it |
 | `macos` | on a Mac immediately; from Linux on `MACOS_BUILD_HOST=user@mac` over ssh (rsync there and back, the Mac builds the frontend itself) | `.dmg`, `.app.tar.gz`; without a Mac, SKIP |
 
-- The images come from ghcr.io (`ghcr.io/reckeck/mwt/ci-<kind>:<tag>`, the tag is
-  `mise run ci-image-tag`; another registry is `MWT_CI_REGISTRY`), and if they
+- The images come from ghcr.io (`ghcr.io/reckeck/kopek/ci-<kind>:<tag>`, the tag is
+  `mise run ci-image-tag`; another registry is `KOPEK_CI_REGISTRY`), and if they
   are not there, they are built from `scripts/ci/ci.Dockerfile`.
-- The container build directories are volumes `mwt-build-<hash of the copy
+- The container build directories are volumes `kopek-build-<hash of the copy
   path>-*` (separate for each copy: cargo compares file times, and foreign
   artifacts would look fresh; `.rust-target`, `node_modules`, `/root`): the
   host's `.rust-target` and `node_modules` are not touched, and a repeated build
   is incremental. To start from scratch:
-  `podman volume rm $(podman volume ls -q | grep mwt-build-)`.
+  `podman volume rm $(podman volume ls -q | grep kopek-build-)`.
 - The builds run side by side, so each has its own tauri overlay
   (`.cache/tauri-ci-<platform>.json`, the variable `TAURI_CI_CONFIG`), and
   Android works on a private copy of `crates/app/icons`
-  (`MWT_ICONS_ISOLATED=1`): `tauri icon` rewrites the icons while linux and
+  (`KOPEK_ICONS_ISOLATED=1`): `tauri icon` rewrites the icons while linux and
   windows are reading them.
 - The default version is from `tauri.conf.json` (`cargo xtask version`).
 - The first `windows` takes longer: an image with `cargo-xwin` is built, and it
   downloads the Windows SDK (the cache is in the volume
-  `mwt-build-<copy>-windows-home`).
+  `kopek-build-<copy>-windows-home`).
 
 ### In parts
 
 ```bash
 mise run build                                       # deb/rpm/AppImage
 mise run build:all -- linux --native         # the bundles under release names
-packaging/aur/render.sh 0.1.0 release/multi-wallet-tracker-0.1.0-linux-x86_64.tar.gz > PKGBUILD
+packaging/aur/render.sh 0.1.0 release/kopek-0.1.0-linux-x86_64.tar.gz > PKGBUILD
 ```

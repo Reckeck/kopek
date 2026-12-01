@@ -258,14 +258,14 @@ mod tests {
         crate::usecases::household::envelopes::fund_goal(
             &mut left,
             &goal,
-            &mwt_model::StoreId::from(&wallet),
+            &kopek_model::StoreId::from(&wallet),
             amount("100"),
         )
         .unwrap();
         crate::usecases::household::envelopes::fund_goal(
             &mut right,
             &goal,
-            &mwt_model::StoreId::from(&wallet),
+            &kopek_model::StoreId::from(&wallet),
             amount("50"),
         )
         .unwrap();

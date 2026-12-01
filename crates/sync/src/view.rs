@@ -1125,7 +1125,7 @@ mod tests {
 
     #[test]
     fn logs_are_ordered_and_capped() {
-        let cap = mwt_model::MAX_NOTICE_LOG;
+        let cap = kopek_model::MAX_NOTICE_LOG;
         let items: Vec<Value> = (0..cap + 3)
             .rev()
             .map(|index| json!({"key": format!("k{index}"), "delivered_at": format!("{index:05}")}))
@@ -1139,7 +1139,7 @@ mod tests {
 
     #[test]
     fn a_capped_union_keeps_the_same_set_in_any_array_order() {
-        let cap = mwt_model::MAX_DISCARDED_IMPORTS;
+        let cap = kopek_model::MAX_DISCARDED_IMPORTS;
         let items: Vec<Value> = (0..cap + 5)
             .map(|index| json!(format!("k{index:05}")))
             .collect();

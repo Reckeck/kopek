@@ -25,7 +25,7 @@
 //! starting point and the user can set their own (spec E17). Entries that need
 //! an API key in the URL are left out.
 
-use mwt_model::Chain;
+use kopek_model::Chain;
 
 /// The coin a network pays gas in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -7,8 +7,8 @@
 
 use super::record::Record;
 use crate::kernel::tx::Tx;
-use mwt_base::{Error, Result};
-use mwt_model::Rule;
+use kopek_base::{Error, Result};
+use kopek_model::Rule;
 
 /// A view of the `T` records of the document held by a [`Tx`].
 pub struct Collection<'tx, 'doc, T: Record> {
@@ -78,14 +78,14 @@ impl<'tx, 'doc, T: Record> Collection<'tx, 'doc, T> {
 /// Whether the sync registry reads a missing entry of this collection as a
 /// trim, so a deliberate delete must be announced by hand.
 fn is_capped_log(collection: &str) -> bool {
-    mwt_model::find(collection).is_some_and(|found| matches!(found.rule, Rule::Log { .. }))
+    kopek_model::find(collection).is_some_and(|found| matches!(found.rule, Rule::Log { .. }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::Contact;
-    use mwt_model::VaultDoc;
+    use kopek_model::Contact;
+    use kopek_model::VaultDoc;
 
     fn contact(id: &str) -> Contact {
         Contact {

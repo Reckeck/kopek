@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
-use mwt_base::Amount;
-use mwt_base::error::Result;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::Result;
+use kopek_model::{
     AccountRef, AssetRef, CryptoHistory, DistKind, DistTarget, DistributionPart, EffectRef,
     Envelope, EnvelopeMove, KindDetails, PartStatus, PriceStamp, ReceivedPart, Store, StoreKind,
     TopupTx, Transaction, TransferTx, TxKind, TxMeta, VaultDoc,
@@ -41,8 +41,8 @@ impl BooksSource for Source {
     fn keys_on_device(&self) -> bool {
         false
     }
-    fn device_secrets_for_request(&self) -> Result<mwt_model::DeviceSecrets> {
-        Ok(mwt_model::DeviceSecrets::default())
+    fn device_secrets_for_request(&self) -> Result<kopek_model::DeviceSecrets> {
+        Ok(kopek_model::DeviceSecrets::default())
     }
     fn crypto_history(&self, _cutoffs: &[i64], _in_scope: &dyn Fn(&str) -> bool) -> CryptoHistory {
         CryptoHistory::default()
@@ -321,9 +321,9 @@ fn distribution_targets_must_be_own_live_and_the_remainder_alone_has_none() {
 #[test]
 fn distribution_goal_row_store_is_the_goals_own_store() {
     let mut vault = clean_doc();
-    let mut goal = mwt_testkit::builders::goal("Trip", "500");
+    let mut goal = kopek_testkit::builders::goal("Trip", "500");
     goal.id = "trip".into();
-    goal.scope = mwt_model::StoreScope::store("deposit", false);
+    goal.scope = kopek_model::StoreScope::store("deposit", false);
     vault.goals.push(goal);
     let row = |store: &str| {
         part(

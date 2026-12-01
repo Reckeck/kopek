@@ -15,14 +15,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use chrono::NaiveDate;
 
-use mwt_base::Amount;
-use mwt_base::calendar::{self, Calendar, month_index};
-use mwt_base::error::{Error, Result};
-use mwt_base::time::unix_secs;
-use mwt_model::{AccountRef, Leg, LegRole, Transaction};
-use mwt_model::{AssetRef, StoreScope};
-use mwt_model::{VaultDoc, unix_to_iso};
-use mwt_money::tree::{resolve_scope, root_of};
+use kopek_base::Amount;
+use kopek_base::calendar::{self, Calendar, month_index};
+use kopek_base::error::{Error, Result};
+use kopek_base::time::unix_secs;
+use kopek_model::{AccountRef, Leg, LegRole, Transaction};
+use kopek_model::{AssetRef, StoreScope};
+use kopek_model::{VaultDoc, unix_to_iso};
+use kopek_money::tree::{resolve_scope, root_of};
 
 /// What the rates book answers: the value of a leg or a quantity in a
 /// currency at a moment.
@@ -698,8 +698,8 @@ mod timestamp_tests {
 #[cfg(test)]
 mod month_tests {
     use super::*;
-    use mwt_model::Chain;
-    use mwt_model::{ConvertSide, ConvertTx, PriceStamp, TxMeta};
+    use kopek_model::Chain;
+    use kopek_model::{ConvertSide, ConvertTx, PriceStamp, TxMeta};
 
     /// 100 RUB per unit of anything else; no leg is priced as a fee.
     struct Fixed;

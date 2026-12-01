@@ -5,9 +5,9 @@
 
 use crate::model::{VarScope, WorkflowVar};
 use crate::types::WfValue;
-use mwt_base::error::{Error, Result};
-use mwt_model::AssetRef;
-use mwt_model::VaultDoc;
+use kopek_base::error::{Error, Result};
+use kopek_model::AssetRef;
+use kopek_model::VaultDoc;
 
 /// A stored variable value (a `WfValue` in JSON); an unreadable one is empty.
 pub fn value_of(json: &str) -> WfValue {
@@ -82,7 +82,7 @@ pub fn asset(doc: &VaultDoc, symbol: &str) -> AssetRef {
         .unwrap_or_else(|| AssetRef::fiat(symbol, &symbol.to_uppercase()))
 }
 
-pub use mwt_model::recent_average;
+pub use kopek_model::recent_average;
 
 #[cfg(test)]
 mod tests {

@@ -2,8 +2,8 @@
 
 use crate::error::{Error, Result};
 use crate::service::Session;
-use mwt_household::document_packs::{DocumentPack, PACK_IDS, document_pack};
-use mwt_model::{DocumentSettings, DocumentTemplate};
+use kopek_household::document_packs::{DocumentPack, PACK_IDS, document_pack};
+use kopek_model::{DocumentSettings, DocumentTemplate};
 
 /// Every shipped pack, in the boards' order.
 pub fn list_document_packs() -> Vec<DocumentPack> {
@@ -59,7 +59,7 @@ pub fn set_document_settings(
 mod tests {
     use super::*;
     use crate::service::test_support::*;
-    use mwt_model::DocumentSeries;
+    use kopek_model::DocumentSeries;
 
     #[test]
     fn documents_settings_keep_unique_series_with_a_sequence_in_each_mask() {

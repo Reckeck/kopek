@@ -16,7 +16,7 @@ use crate::money::category_tree::{
     plan_regroup,
 };
 use crate::service::Session;
-use mwt_model::{CategoryIcon, ChildrenOnDelete, PeriodRule};
+use kopek_model::{CategoryIcon, ChildrenOnDelete, PeriodRule};
 
 /// Put `category` in place of the one with its key.
 fn replace_category(tx: &mut Tx<'_>, category: Category) -> Result<()> {

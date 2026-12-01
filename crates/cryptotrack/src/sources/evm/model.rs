@@ -1,6 +1,6 @@
 //! What the EVM source hands over: raw, unmerged facts of the network.
 //!
-//! Nothing here is a [`mwt_model::CryptoTx`]: turning facts
+//! Nothing here is a [`kopek_model::CryptoTx`]: turning facts
 //! into operations (a swap is two transfers of one transaction) is the
 //! engine's job (spec E5). The source reports what the explorer said, checked
 //! and with exact quantities.
@@ -8,8 +8,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::uint::Uint256;
-use mwt_base::Amount;
-use mwt_base::error::Result;
+use kopek_base::Amount;
+use kopek_base::error::Result;
 
 /// What moved.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,8 +1,8 @@
 //! The crypto module's capital history as the reports read it (spec core-strangler, D1).
 
-use mwt_base::Amount;
-use mwt_model::AssetRef;
-use mwt_money::books::Books;
+use kopek_base::Amount;
+use kopek_model::AssetRef;
+use kopek_money::books::Books;
 
 /// What the crypto module was worth at each cutoff in USD (`None`: no record that month) and
 /// whether it already counts a replayed wallet's coins.

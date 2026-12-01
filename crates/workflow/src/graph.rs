@@ -101,14 +101,14 @@ impl Default for Graph {
 }
 
 impl Graph {
-    pub fn parse(json: &str) -> mwt_base::Result<Self> {
+    pub fn parse(json: &str) -> kopek_base::Result<Self> {
         if json.trim().is_empty() {
             return Ok(Self::default());
         }
         let graph: Graph = serde_json::from_str(json)
-            .map_err(|err| mwt_base::Error::InvalidInput(format!("workflow graph: {err}")))?;
+            .map_err(|err| kopek_base::Error::InvalidInput(format!("workflow graph: {err}")))?;
         if graph.version > GRAPH_VERSION {
-            return Err(mwt_base::Error::InvalidInput(
+            return Err(kopek_base::Error::InvalidInput(
                 "the workflow was made by a newer app".into(),
             ));
         }

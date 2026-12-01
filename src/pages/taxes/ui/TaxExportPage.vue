@@ -24,7 +24,7 @@ import ExportPreview from './export/ExportPreview.vue'
  * «Экспорт для налоговой» (boards «Tax export», «period», «KUDiR preview», «USN declaration data», «self-employed
  * register», «for accountant», «warnings», «done», «Export history»; T133): the year, what to export, its preview with
  * the warnings, then the files — XLSX, CSV, or a ZIP with the documents — and the 1C statement for the accountant.
- * MWT prepares data and files; it files nothing.
+ * Kopek prepares data and files; it files nothing.
  */
 const { t } = useI18n()
 useScreenTitle(() => t('taxExport.title'))

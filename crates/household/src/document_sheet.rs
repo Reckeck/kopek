@@ -2,8 +2,8 @@
 //! the blocks shown, the totals and the amount in words per language, «М.П.» on each side, the signature lines and
 //! whether a facsimile goes on. The renderer (T142) draws exactly this.
 
-use mwt_base::Amount;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_model::{
     BlockCondition, BlockKind, Document, DocumentKind, SigningSettings, TemplateBlock,
 };
 use serde::{Deserialize, Serialize};
@@ -51,7 +51,7 @@ pub struct SheetContext<'ctx> {
     pub facsimile_requested: bool,
 }
 
-fn signer_of(signer: &mwt_model::Signer) -> SheetSigner {
+fn signer_of(signer: &kopek_model::Signer) -> SheetSigner {
     SheetSigner {
         title: signer.title.clone(),
         basis: signer.basis.clone(),
@@ -132,7 +132,7 @@ pub fn document_sheet(
 mod tests {
     use super::*;
     use crate::document_packs::{document_pack, pack_blocks};
-    use mwt_model::{DocumentLine, Signer};
+    use kopek_model::{DocumentLine, Signer};
 
     fn invoice(currency: &str, language: &str) -> Document {
         Document {

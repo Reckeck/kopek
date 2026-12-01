@@ -13,8 +13,8 @@
 use std::collections::HashSet;
 
 use super::attachments::owner_exists;
-use mwt_model::VaultDoc;
-use mwt_model::{EntityKind, EntityRef};
+use kopek_model::VaultDoc;
+use kopek_model::{EntityKind, EntityRef};
 
 /// The ids of the attachments that go: removed by the user, or whose owner is
 /// gone for good (`owner_may_return` says whether a missing owner may still be

@@ -62,14 +62,14 @@ pub fn due_notices(
     ));
     out.extend(rules::expected_notices(
         &vault.doc.expected,
-        mwt_base::calendar::Calendar::new(zone).date_of(now),
+        kopek_base::calendar::Calendar::new(zone).date_of(now),
         ru,
         &delivered_at,
     ));
     // Tax deadlines (ADR 07): 7 days and 1 day before, while taxes and their reminders are on.
     out.extend(crate::usecases::taxes::reminders::tax_notices(
         vault,
-        mwt_base::calendar::Calendar::new(zone).date_of(now),
+        kopek_base::calendar::Calendar::new(zone).date_of(now),
         ru,
         &delivered_at,
     ));

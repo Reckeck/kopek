@@ -4,12 +4,12 @@
 
 use std::path::Path;
 
-use mwt_base::error::Result;
-use mwt_model::NoticeRecord;
-use mwt_usecases::appconfig::{AppSettings, PendingTrustPref};
-use mwt_usecases::service::Session;
-use mwt_usecases::usecases::sync::peer_sync;
-use mwt_usecases::usecases::sync::trust as sync_trust;
+use kopek_base::error::Result;
+use kopek_model::NoticeRecord;
+use kopek_usecases::appconfig::{AppSettings, PendingTrustPref};
+use kopek_usecases::service::Session;
+use kopek_usecases::usecases::sync::peer_sync;
+use kopek_usecases::usecases::sync::trust as sync_trust;
 
 use super::transfer::Delivered;
 

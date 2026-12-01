@@ -1,12 +1,12 @@
-//! The PDF of a document (T142): its sheet drawn by `mwt-household::document_pdf`, kept in memory until the user saves
+//! The PDF of a document (T142): its sheet drawn by `kopek-household::document_pdf`, kept in memory until the user saves
 //! it (ADR 08 §4: no plaintext at rest).
 
 use crate::error::{Error, Result};
 use crate::service::Session;
 use crate::usecases::documents::check::parties_of;
 use crate::usecases::documents::sheet::sheet_of_document;
-use mwt_household::document_packs::document_pack;
-use mwt_household::document_pdf::render_document_pdf;
+use kopek_household::document_packs::document_pack;
+use kopek_household::document_pdf::render_document_pdf;
 
 /// The PDF bytes and a file name («Счёт 2026-014.pdf» → `invoice-2026-014.pdf`).
 pub fn document_pdf(
@@ -46,7 +46,7 @@ pub fn document_pdf(
 mod tests {
     use super::*;
     use crate::service::test_support::*;
-    use mwt_model::{Document, DocumentKind, DocumentLine};
+    use kopek_model::{Document, DocumentKind, DocumentLine};
 
     #[test]
     fn documents_a_draft_renders_to_pdf_in_memory() {

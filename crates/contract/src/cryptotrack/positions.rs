@@ -1,7 +1,7 @@
 //! IPC types of the DeFi positions an address holds inside a protocol.
 //!
 //! Owner: spec D0 (stage 3). The stored shape
-//! ([`mwt_model::CryptoPosition`]) and its sync rule exist
+//! ([`kopek_model::CryptoPosition`]) and its sync rule exist
 //! from E0 so that the vault schema does not change again for DeFi.
 //!
 //! Commands: `crates/app/src/commands/cryptotrack/positions.rs`.
@@ -22,20 +22,20 @@
 //! `value_usd - invested_usd`, which is itself already inside
 //! [`PositionView::net_usd`]. A screen that adds either of them to the
 //! net result counts it twice. The identity is written out in
-//! [`mwt_cryptotrack::protocols::fees`].
+//! [`kopek_cryptotrack::protocols::fees`].
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::Chain;
-use mwt_model::{AssetRef, CryptoDirection, TrackingRef};
+use kopek_base::Amount;
+use kopek_model::Chain;
+use kopek_model::{AssetRef, CryptoDirection, TrackingRef};
 
 /// One asset a position holds or owes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "ts", ts(rename = "CryptoPositionAsset"))]
 pub struct PositionAssetView {
-    /// The module's own key (`mwt_model::cryptotrack::CryptoAsset::key`).
+    /// The module's own key (`kopek_model::cryptotrack::CryptoAsset::key`).
     pub asset_key: String,
     /// The same coin as a wallet holding it carries it, so the asset screen
     /// can open it.
@@ -141,10 +141,10 @@ pub struct PositionView {
 
 /// What sort of position it is; re-exported from the protocol layer so the
 /// generated TypeScript carries one name for it.
-pub type CryptoPositionKind = mwt_cryptotrack::protocols::PositionKind;
+pub type CryptoPositionKind = kopek_cryptotrack::protocols::PositionKind;
 
 /// Whether the position is still open.
-pub type CryptoPositionStatus = mwt_cryptotrack::protocols::PositionStatus;
+pub type CryptoPositionStatus = kopek_cryptotrack::protocols::PositionStatus;
 
 /// One reading of the positions' value over time (`crypto_positions_value_history`).
 ///

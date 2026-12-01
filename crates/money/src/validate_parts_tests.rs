@@ -1,8 +1,8 @@
 //! Income that arrived in parts (spec op-period S1–S5, S14, A5).
 
-use mwt_base::Amount;
-use mwt_base::error::Error;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::Error;
+use kopek_model::{
     AssetRef, Category, CategoryGroup, DistKind, DistTarget, DistributionPart, KindDetails,
     MonthShare, OpPeriod, PartStatus, PeriodKind, PriceStamp, ReceivedPart, Spread, SpreadMode,
     Store, StoreKind, TopupTx, Transaction, TxMeta, VaultDoc,
@@ -79,11 +79,11 @@ fn two_parts() -> Vec<ReceivedPart> {
     ]
 }
 
-fn check(tx: TopupTx) -> mwt_base::Result<()> {
+fn check(tx: TopupTx) -> kopek_base::Result<()> {
     validate_transaction_at(&doc(), &Transaction::Topup(tx), NOW_MS)
 }
 
-fn refused(result: mwt_base::Result<()>) {
+fn refused(result: kopek_base::Result<()>) {
     assert!(matches!(result, Err(Error::InvalidInput(_))), "{result:?}");
 }
 

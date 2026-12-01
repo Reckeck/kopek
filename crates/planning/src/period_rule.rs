@@ -3,12 +3,12 @@
 //! Pure; the usecase reads the vault and calls these.
 
 use chrono::NaiveDate;
-use mwt_base::Amount;
-use mwt_base::calendar::period::{
+use kopek_base::Amount;
+use kopek_base::calendar::period::{
     HalfPart, PeriodUnit, RuleUnit, by_days_shares, days_in_month_within, even_shares,
     months_touched, resolve_period_rule,
 };
-use mwt_model::{MonthShare, OpPeriod, PeriodKind, PeriodRule, RuleHalf, Spread, SpreadMode};
+use kopek_model::{MonthShare, OpPeriod, PeriodKind, PeriodRule, RuleHalf, Spread, SpreadMode};
 
 fn unit_of(kind: PeriodKind) -> PeriodUnit {
     match kind {

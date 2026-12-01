@@ -41,22 +41,22 @@ pub use adopt::{LegacyAdoption, adopt_bybit};
 #[cfg(any(test, feature = "testing"))]
 pub use adopt::{Stored, event_ids, store_batch};
 
-use mwt_base::Amount;
-use mwt_model::Contact;
-use mwt_model::EnrichmentRecord;
-use mwt_model::Transaction;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_model::Contact;
+use kopek_model::EnrichmentRecord;
+use kopek_model::Transaction;
+use kopek_model::{
     Budget, BudgetPeriod, BudgetTarget, CategorizationRule, Goal, MeterReading, PriceAlert,
     Reminder, UtilityItem,
 };
-use mwt_model::{Category, CategoryGroup};
-use mwt_model::{
+use kopek_model::{Category, CategoryGroup};
+use kopek_model::{
     DailyBudgetMode, DashPeriod, DashboardWidgetCfg, ExchangeKeys, Exchanges, FxPoint, ImportKind,
     ImportRun, ManualPrice, PendingImport, PricePoint, Settings, TxProperty, Valuation, VaultDoc,
     default_fx_interval, default_minimize_to_tray,
 };
-use mwt_model::{Holding, Store};
-use mwt_model::{WaitKind, Workflow, WorkflowWait};
+use kopek_model::{Holding, Store};
+use kopek_model::{WaitKind, Workflow, WorkflowWait};
 
 /// The full plaintext document of a v4 vault.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -95,28 +95,28 @@ pub struct VaultDocV4 {
     pub manual_prices: Vec<ManualPrice>,
     /// Virtual envelopes: earmarked parts of a store's balance.
     #[serde(default)]
-    pub envelopes: Vec<mwt_model::Envelope>,
+    pub envelopes: Vec<kopek_model::Envelope>,
     /// Due dates and notes of debts with contacts.
     #[serde(default)]
-    pub debt_terms: Vec<mwt_model::DebtTerms>,
+    pub debt_terms: Vec<kopek_model::DebtTerms>,
     /// Bank of Russia key rate history, for the deposit-interest tax limit.
     #[serde(default)]
-    pub key_rates: Vec<mwt_model::KeyRatePoint>,
+    pub key_rates: Vec<kopek_model::KeyRatePoint>,
     /// Notices already shown, newest last (payload v2).
     #[serde(default)]
-    pub notification_log: Vec<mwt_model::NoticeRecord>,
+    pub notification_log: Vec<kopek_model::NoticeRecord>,
     /// Node workflows: their graphs, runs, variables, the operations waiting
     /// for confirmation and what their triggers last saw.
     #[serde(default)]
-    pub workflows: Vec<mwt_model::Workflow>,
+    pub workflows: Vec<kopek_model::Workflow>,
     #[serde(default)]
-    pub workflow_runs: Vec<mwt_model::WorkflowRun>,
+    pub workflow_runs: Vec<kopek_model::WorkflowRun>,
     #[serde(default)]
-    pub workflow_vars: Vec<mwt_model::WorkflowVar>,
+    pub workflow_vars: Vec<kopek_model::WorkflowVar>,
     #[serde(default)]
-    pub workflow_queue: Vec<mwt_model::QueuedActions>,
+    pub workflow_queue: Vec<kopek_model::QueuedActions>,
     #[serde(default)]
-    pub workflow_state: Vec<mwt_model::WorkflowState>,
+    pub workflow_state: Vec<kopek_model::WorkflowState>,
     /// Runs asleep at a "Wait" node.
     #[serde(default)]
     pub workflow_waits: Vec<WorkflowWaitV4>,
@@ -128,22 +128,22 @@ pub struct VaultDocV4 {
     pub discarded_imports: Vec<String>,
     /// Saved investment calculator scenarios (plan A).
     #[serde(default)]
-    pub calc_scenarios: Vec<mwt_model::CalcScenario>,
+    pub calc_scenarios: Vec<kopek_model::CalcScenario>,
     /// Inflation by currency and month, fetched in the background (plan I1).
     #[serde(default)]
-    pub inflation_points: Vec<mwt_model::InflationReading>,
+    pub inflation_points: Vec<kopek_model::InflationReading>,
     /// The emergency fund; an empty store list means none (plan C1).
     #[serde(default)]
-    pub emergency_fund: mwt_model::EmergencyFund,
+    pub emergency_fund: kopek_model::EmergencyFund,
     /// The last monthly checkup notice, so the next one comes only on a change.
     #[serde(default)]
-    pub health_last: Option<mwt_model::HealthSnapshot>,
+    pub health_last: Option<kopek_model::HealthSnapshot>,
     /// Portfolio baskets with target shares (plan F); empty = the preset.
     #[serde(default)]
-    pub asset_classes: Vec<mwt_model::AssetClass>,
+    pub asset_classes: Vec<kopek_model::AssetClass>,
     /// Assets placed in a basket by hand, by `AssetRef::key()`.
     #[serde(default)]
-    pub asset_class_of: Vec<mwt_model::AssetClassLink>,
+    pub asset_class_of: Vec<kopek_model::AssetClassLink>,
     /// Dated valuations of property (plan G3).
     #[serde(default)]
     pub valuations: Vec<Valuation>,
@@ -152,27 +152,27 @@ pub struct VaultDocV4 {
     pub tx_properties: Vec<TxProperty>,
     /// The user's own data sources (plan I2).
     #[serde(default)]
-    pub data_sources: Vec<mwt_model::DataSource>,
+    pub data_sources: Vec<kopek_model::DataSource>,
     /// Assets priced by a data source, by `AssetRef::key()`.
     #[serde(default)]
-    pub asset_price_sources: Vec<mwt_model::AssetPriceSource>,
+    pub asset_price_sources: Vec<kopek_model::AssetPriceSource>,
     /// Deposits whose rate a data source follows.
     #[serde(default)]
-    pub deposit_rate_sources: Vec<mwt_model::DepositRateSource>,
+    pub deposit_rate_sources: Vec<kopek_model::DepositRateSource>,
     /// Device-to-device sync bookkeeping: change stamps, deletions, trusted
     /// devices, batches kept for undo (docs/sync.md). Managed by the vault
     /// itself; the JSON editor's copy is ignored on save.
     #[serde(default)]
-    pub sync: mwt_model::SyncState,
+    pub sync: kopek_model::SyncState,
     /// Files and links of operations and goals (Full-New-Attach).
     #[serde(default)]
-    pub attachments: Vec<mwt_model::Attachment>,
+    pub attachments: Vec<kopek_model::Attachment>,
     /// The keys the attachments' files are sealed with.
     #[serde(default)]
-    pub attachment_keys: Vec<mwt_model::AttachmentKey>,
+    pub attachment_keys: Vec<kopek_model::AttachmentKey>,
     /// Shared events: things bought together and split between people.
     #[serde(default)]
-    pub shared_events: Vec<mwt_model::SharedEvent>,
+    pub shared_events: Vec<kopek_model::SharedEvent>,
     // -- the crypto module (stage 2, decision P1 of 2026-11-10) ------------
     //
     // Sibling top-level fields instead of one nested object: a sync stamp, a
@@ -183,33 +183,33 @@ pub struct VaultDocV4 {
     // `every_vault_field_has_a_sync_rule` sees it.
     /// Addresses the crypto module follows.
     #[serde(default)]
-    pub crypto_accounts: Vec<mwt_model::CryptoAccount>,
+    pub crypto_accounts: Vec<kopek_model::CryptoAccount>,
     /// Operations the module read from its sources.
     #[serde(default)]
-    pub crypto_events: Vec<mwt_model::CryptoTx>,
+    pub crypto_events: Vec<kopek_model::CryptoTx>,
     /// The user's corrections over what a source reported.
     #[serde(default)]
-    pub crypto_overrides: Vec<mwt_model::CryptoOverride>,
+    pub crypto_overrides: Vec<kopek_model::CryptoOverride>,
     /// Tokens the module has met, with what it takes to show and price them.
     #[serde(default)]
-    pub crypto_tokens: Vec<mwt_model::CryptoToken>,
+    pub crypto_tokens: Vec<kopek_model::CryptoToken>,
     /// Holdings inside protocols (the DeFi stage fills them).
     #[serde(default)]
-    pub crypto_positions: Vec<mwt_model::CryptoPosition>,
+    pub crypto_positions: Vec<kopek_model::CryptoPosition>,
     /// The module's value over time, so its history survives a refetch.
     #[serde(default)]
-    pub crypto_snapshots: Vec<mwt_model::CryptoSnapshot>,
+    pub crypto_snapshots: Vec<kopek_model::CryptoSnapshot>,
     /// How far each source has read each account: this device's own progress,
     /// never synced (`sync::registry::LOCAL`).
     #[serde(default)]
-    pub crypto_cursors: Vec<mwt_model::CryptoCursor>,
+    pub crypto_cursors: Vec<kopek_model::CryptoCursor>,
     /// Cached token prices; a cache, so it unions silently between devices.
     #[serde(default)]
-    pub crypto_prices: Vec<mwt_model::CryptoPricePoint>,
+    pub crypto_prices: Vec<kopek_model::CryptoPricePoint>,
     /// Wipes of the module, so the other devices learn about one through an
     /// ordinary sync instead of sending the data back.
     #[serde(default)]
-    pub crypto_wiped_at: Vec<mwt_model::CryptoWipe>,
+    pub crypto_wiped_at: Vec<kopek_model::CryptoWipe>,
 }
 
 /// Vault-scoped settings of v4; carries the derived `crypto` flag that the reset drops.
@@ -235,7 +235,7 @@ pub struct SettingsV4 {
     pub budget_currency: String,
     /// What to be told about and how far ahead.
     #[serde(default)]
-    pub notifications: mwt_model::NotificationSettings,
+    pub notifications: kopek_model::NotificationSettings,
     /// The budget settings were saved at least once: the checklist step
     /// "Savings rate" is done even when 10 % was the right answer.
     #[serde(default)]
@@ -246,7 +246,7 @@ pub struct SettingsV4 {
     /// Where each currency's inflation comes from; a currency missing here
     /// reads as [`crate::service::inflation`] decides.
     #[serde(default)]
-    pub inflation_mode: std::collections::BTreeMap<String, mwt_model::InflationMode>,
+    pub inflation_mode: std::collections::BTreeMap<String, kopek_model::InflationMode>,
     /// The data source of each currency in `InflationMode::Source`.
     #[serde(default)]
     pub inflation_source: std::collections::BTreeMap<String, String>,
@@ -267,7 +267,7 @@ pub struct SettingsV4 {
     #[serde(default)]
     pub manual_expenses: Option<Amount>,
     /// The last batch of built-in categories this vault has received
-    /// ([`mwt_model::CATEGORY_ADDITIONS`]): each batch is added
+    /// ([`kopek_model::CATEGORY_ADDITIONS`]): each batch is added
     /// once, so a category the user deleted does not come back.
     #[serde(default)]
     pub categories_rev: u32,
@@ -281,7 +281,7 @@ pub struct SettingsV4 {
     pub carry_since: Option<String>,
     /// The sidebar's «Pinned» block, in its order (plan J2).
     #[serde(default)]
-    pub pinned: Vec<mwt_model::Pinned>,
+    pub pinned: Vec<kopek_model::Pinned>,
     /// The period every dashboard widget measures unless it has its own.
     #[serde(default)]
     pub dashboard_period: DashPeriod,
@@ -808,7 +808,7 @@ mod tests {
     use super::dropped::without_dropped;
     use super::*;
     use crate::storage::fixtures_v4::V4_PASSWORD;
-    use mwt_crypto::format::SnapshotFormat;
+    use kopek_crypto::format::SnapshotFormat;
 
     #[test]
     fn a_budget_without_warn_reads_as_on() {
@@ -839,7 +839,7 @@ mod tests {
     /// The fixture's payload parsed as the frozen document, in its own format.
     fn parse_fixture(name: &str, fmt: SnapshotFormat, bytes: &[u8]) -> VaultDocV4 {
         let (payload, read, _key) =
-            mwt_crypto::open_bytes_keyed(bytes, V4_PASSWORD.as_bytes()).unwrap();
+            kopek_crypto::open_bytes_keyed(bytes, V4_PASSWORD.as_bytes()).unwrap();
         assert_eq!(read, fmt, "{name}");
         match fmt {
             SnapshotFormat::Json => serde_json::from_slice(&payload).unwrap(),

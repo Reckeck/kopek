@@ -2,11 +2,11 @@
 //! payment per line, linked to its item. The plan is all or nothing: a line
 //! that fails leaves the document as it was, because nothing is written yet.
 
-use mwt_base::error::{Error, Result};
-use mwt_model::AssetRef;
-use mwt_model::MeterReading;
-use mwt_model::VaultDoc;
-use mwt_model::{KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
+use kopek_base::error::{Error, Result};
+use kopek_model::AssetRef;
+use kopek_model::MeterReading;
+use kopek_model::VaultDoc;
+use kopek_model::{KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
 
 use super::items::utility_item;
 use super::readings::{ReadingInput, ReadingNamer, plan_reading};

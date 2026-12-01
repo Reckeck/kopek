@@ -2,7 +2,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import { drillTo, lastDay, localDay } from '@/shared/lib/drill'
 
-/** The income category the core counts as cashback (`mwt_household::loyalty::CASHBACK_CATEGORY`). */
+/** The income category the core counts as cashback (`kopek_household::loyalty::CASHBACK_CATEGORY`). */
 export const CASHBACK_CATEGORY = 'cashback'
 
 /** The report's span as the core reads it: from the first day of the month or the year, to its last day. */

@@ -1,24 +1,24 @@
-//! The TxInfo side of the transaction lookup (`mwt-money` keeps the offline half: `HashShape`, `TxInfo`;
-//! `mwt-net` owns the HTTP client and the providers' wire types): optional enrichment from keyless
+//! The TxInfo side of the transaction lookup (`kopek-money` keeps the offline half: `HashShape`, `TxInfo`;
+//! `kopek-net` owns the HTTP client and the providers' wire types): optional enrichment from keyless
 //! public explorers for Bitcoin and Solana.
 
-use mwt_net::{BtcTx, SolTokenAmount, SolTokenBalance, SolTx, TxInfoClient};
+use kopek_net::{BtcTx, SolTokenAmount, SolTokenBalance, SolTx, TxInfoClient};
 
 use crate::error::Result;
-pub use mwt_money::txinfo::*;
+pub use kopek_money::txinfo::*;
 
 /// Satoshis -> BTC, without going through `f64` so 8 decimals stay exact.
 fn sat_to_btc(sats: i64) -> String {
     use rust_decimal::Decimal;
     let btc = Decimal::from(sats) / Decimal::from(100_000_000i64);
-    mwt_base::Amount::new(btc).to_string()
+    kopek_base::Amount::new(btc).to_string()
 }
 
 /// Lamports -> SOL (9 decimals).
 fn lamports_to_sol(lamports: i64) -> String {
     use rust_decimal::Decimal;
     let sol = Decimal::from(lamports) / Decimal::from(1_000_000_000i64);
-    mwt_base::Amount::new(sol).to_string()
+    kopek_base::Amount::new(sol).to_string()
 }
 
 #[derive(Debug, Clone, Default)]
@@ -87,7 +87,7 @@ fn bitcoin_info(tx: BtcTx, tx_hash: &str) -> TxInfo {
         .status
         .as_ref()
         .and_then(|status| status.block_time)
-        .map(mwt_model::unix_to_iso);
+        .map(kopek_model::unix_to_iso);
 
     TxInfo {
         tx_hash: tx.txid.unwrap_or_else(|| tx_hash.to_string()),
@@ -165,7 +165,7 @@ fn solana_info(value: SolTx, tx_hash: &str) -> Option<TxInfo> {
         tx_hash: tx_hash.to_string(),
         network: Some(Chain::Solana),
         explorer_url: Chain::Solana.explorer_url(tx_hash),
-        occurred_at: value.block_time.map(mwt_model::unix_to_iso),
+        occurred_at: value.block_time.map(kopek_model::unix_to_iso),
         status: Some("confirmed".to_string()),
         asset_in: token_before.and_then(|balance| balance.mint.clone()),
         amount_in: balance_amount(token_before, first(&meta.pre_balances)),
@@ -208,7 +208,7 @@ mod tests {
 
     #[test]
     fn bitcoin_info_maps_date_amounts_fee_and_status() {
-        use mwt_net::{BtcPrevout, BtcStatus, BtcVin, BtcVout};
+        use kopek_net::{BtcPrevout, BtcStatus, BtcVin, BtcVout};
         let tx = BtcTx {
             txid: Some("ab".into()),
             fee: Some(141),
@@ -230,7 +230,7 @@ mod tests {
         let info = bitcoin_info(tx, BTC_TXID);
         assert_eq!(
             info.occurred_at,
-            Some(mwt_model::unix_to_iso(1_700_000_000))
+            Some(kopek_model::unix_to_iso(1_700_000_000))
         );
         assert_eq!(info.status.as_deref(), Some("confirmed"));
         assert_eq!(info.amount_in.as_deref(), Some("0.00001"));
@@ -240,7 +240,7 @@ mod tests {
 
     #[test]
     fn solana_info_maps_date_amounts_fee_and_status() {
-        use mwt_net::SolMeta;
+        use kopek_net::SolMeta;
         let balance = |amount: &str, ui: &str| token_balance(amount, 6, Some(ui));
         let tx = SolTx {
             block_time: Some(1_700_000_000),
@@ -255,7 +255,7 @@ mod tests {
         let info = solana_info(tx, "sig").expect("meta present");
         assert_eq!(
             info.occurred_at,
-            Some(mwt_model::unix_to_iso(1_700_000_000))
+            Some(kopek_model::unix_to_iso(1_700_000_000))
         );
         assert_eq!(info.status.as_deref(), Some("confirmed"));
         assert_eq!(info.amount_in.as_deref(), Some("0.000007"));
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn token_balance_never_falls_back_to_sol() {
-        use mwt_net::SolMeta;
+        use kopek_net::SolMeta;
         let tx = SolTx {
             block_time: None,
             meta: Some(SolMeta {

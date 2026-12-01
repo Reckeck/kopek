@@ -2,7 +2,7 @@
 //! flatpak-builder needs bubblewrap: the container must be privileged (GitHub-hosted runners
 //! are; `podman run --privileged` locally).
 //!
-//! `MWT_APP_NAME` and `MWT_APP_FLATPAK_ID` come from the caller (`Channel::env` in crates/xtask).
+//! `KOPEK_APP_NAME` and `KOPEK_APP_FLATPAK_ID` come from the caller (`Channel::env` in crates/xtask).
 
 use std::path::Path;
 
@@ -12,8 +12,8 @@ use super::LinuxArgs;
 use crate::exec::{Cmd, run_inherited, which};
 
 /// The committed manifest and metainfo are the dev app's.
-const TEMPLATE: &str = "dev.mwt.MultiWalletTracker";
-const DEV_NAME: &str = "<name>Multi Wallet Tracker Dev</name>";
+const TEMPLATE: &str = "dev.kopek.Kopek";
+const DEV_NAME: &str = "<name>Kopek Dev</name>";
 const REMOTE: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
 const SHARED_MODULES_URL: &str = "https://github.com/flathub/shared-modules.git";
 /// The `flathub/shared-modules` commit the manifest's module
@@ -37,8 +37,8 @@ fn required(name: &str, what: &str) -> Result<String> {
 }
 
 pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
-    let app_name = required("MWT_APP_NAME", "the channel product name")?;
-    let flatpak_id = required("MWT_APP_FLATPAK_ID", "the channel Flatpak id")?;
+    let app_name = required("KOPEK_APP_NAME", "the channel product name")?;
+    let flatpak_id = required("KOPEK_APP_FLATPAK_ID", "the channel Flatpak id")?;
     let release = root.join(&args.out);
     let version = &args.version;
     if which("flatpak-builder").is_none() {
@@ -81,10 +81,8 @@ pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
         )?;
     }
     std::fs::copy(
-        release.join(format!(
-            "multi-wallet-tracker-{version}-linux-x86_64.tar.gz"
-        )),
-        flatpak.join("multi-wallet-tracker-linux-x86_64.tar.gz"),
+        release.join(format!("kopek-{version}-linux-x86_64.tar.gz")),
+        flatpak.join("kopek-linux-x86_64.tar.gz"),
     )?;
     if flatpak_id != TEMPLATE {
         for suffix in ["yml", "metainfo.xml"] {
@@ -111,7 +109,7 @@ pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
             ])
             .args(["--repo=.flatpak-repo", ".flatpak-build", &manifest]),
     )?;
-    let bundle = release.join(format!("multi-wallet-tracker-{version}-x86_64.flatpak"));
+    let bundle = release.join(format!("kopek-{version}-x86_64.flatpak"));
     run_inherited(
         root,
         &Cmd::new("flatpak")
@@ -135,16 +133,16 @@ mod tests {
 
     #[test]
     fn release_manifest_gets_its_own_id_and_name() {
-        let text = "id: dev.mwt.MultiWalletTracker\n<name>Multi Wallet Tracker Dev</name>\nx dev.mwt.MultiWalletTracker";
+        let text = "id: dev.kopek.Kopek\n<name>Kopek Dev</name>\nx dev.kopek.Kopek";
         assert_eq!(
-            rewrite(text, "mwt.app.MultiWalletTracker", "Multi Wallet Tracker"),
-            "id: mwt.app.MultiWalletTracker\n<name>Multi Wallet Tracker</name>\nx mwt.app.MultiWalletTracker"
+            rewrite(text, "io.kopek.Kopek", "Kopek"),
+            "id: io.kopek.Kopek\n<name>Kopek</name>\nx io.kopek.Kopek"
         );
     }
 
     #[test]
     fn the_dev_template_is_left_as_it_is() {
-        let text = "dev.mwt.MultiWalletTracker";
+        let text = "dev.kopek.Kopek";
         assert_eq!(rewrite(text, TEMPLATE, "x"), text);
     }
 

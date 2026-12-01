@@ -1,11 +1,11 @@
 //! A meter's or an item's bills by month: the average, the change, the
 //! forecast and the anomaly (plan §7.5).
 
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-use mwt_base::error::Result;
-use mwt_model::UtilityKind;
-use mwt_money::books::Books;
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+use kopek_base::error::Result;
+use kopek_model::UtilityKind;
+use kopek_money::books::Books;
 
 use super::items::utility_item;
 use super::month::{metered_amount, monthly_readings, out_of_order_ids, readings_of};

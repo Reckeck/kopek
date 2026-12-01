@@ -17,7 +17,7 @@ use crate::usecases::planning::automations::{
 };
 use crate::usecases::planning::templates::create_operation_template;
 use crate::usecases::workflow::runs::run_due_workflows;
-use mwt_model::{
+use kopek_model::{
     DistKind, DistTarget, DistributionRow, DistributionRule, OnOtherAmount, PeriodRule,
     TemplateKind,
 };
@@ -767,7 +767,7 @@ fn the_expected_payout_of_a_varying_automation_is_its_estimate() {
     // Past corrected advances of 20 000: the estimate the next one is booked at.
     let mut past = income(&card, "20000", "past");
     at(&mut past, "2026-10-20T12:00:00Z");
-    past.meta_mut().origin = mwt_model::TxOrigin::Workflow {
+    past.meta_mut().origin = kopek_model::TxOrigin::Workflow {
         workflow_id: id.clone(),
         run_id: "old".into(),
         planned_at: None,
@@ -852,7 +852,7 @@ fn a_run_links_only_its_income_to_the_property_not_the_transfers() {
         "",
         None,
         crate::service::StoreExtras {
-            property: Some(mwt_model::PropertyInfo::default()),
+            property: Some(kopek_model::PropertyInfo::default()),
             ..crate::service::StoreExtras::default()
         },
     )
@@ -934,7 +934,7 @@ fn a_distribution_transfer_never_counts_toward_the_estimate_of_the_next_run() {
     );
     let mut past = income(&card, "120000", "past");
     at(&mut past, "2026-10-20T12:00:00Z");
-    past.meta_mut().origin = mwt_model::TxOrigin::Workflow {
+    past.meta_mut().origin = kopek_model::TxOrigin::Workflow {
         workflow_id: id.clone(),
         run_id: "old".into(),
         planned_at: None,
@@ -1289,7 +1289,7 @@ fn never_ask_again_is_refused_while_the_template_rule_asks() {
 /// payout, its currency and the run to answer; the answer takes it away.
 #[test]
 fn a_waiting_distribution_is_a_home_todo_with_its_run() {
-    use mwt_reports::dashboard_today::{DistributionAsk, TodayTodoKind, all_today_todos};
+    use kopek_reports::dashboard_today::{DistributionAsk, TodayTodoKind, all_today_todos};
     let (_dir, mut vault, card, vacation) = setup();
     let run_id = waiting(&mut vault, &card, vec![five_percent(&vacation)]);
     let now = unix_secs("2026-11-20T12:00:00Z").unwrap();

@@ -18,9 +18,9 @@ use super::model::{BalanceSource, RawAsset, RawBalance, RawEvent, RawKind, Rejec
 use super::uint::{Uint256, shorten};
 use crate::chains::{self, EvmChain};
 use crate::ports::ChainSource;
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
-use mwt_model::normalize_address;
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
+use kopek_model::normalize_address;
 
 /// Blockscout pages hold 50 items; anything far above that is not a page.
 const MAX_PAGE_ITEMS: usize = 200;

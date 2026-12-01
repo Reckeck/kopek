@@ -3,10 +3,10 @@
 
 use crate::error::{Error, Result};
 use crate::service::Session;
-use mwt_household::document_packs::{DocumentPack, document_pack, pack_blocks};
-use mwt_household::document_sheet::{DocumentSheet, SheetContext, document_sheet};
-use mwt_household::requisites::sets::{RequisiteSet, requisite_set};
-use mwt_model::{Document, DocumentKind, TemplateBlock};
+use kopek_household::document_packs::{DocumentPack, document_pack, pack_blocks};
+use kopek_household::document_sheet::{DocumentSheet, SheetContext, document_sheet};
+use kopek_household::requisites::sets::{RequisiteSet, requisite_set};
+use kopek_model::{Document, DocumentKind, TemplateBlock};
 
 fn pack_of_set(set: RequisiteSet) -> &'static str {
     match set {
@@ -113,7 +113,7 @@ mod tests {
     use crate::model::vault::now_iso;
     use crate::service::test_support::*;
     use crate::usecases::documents::templates::{duplicate_pack_template, save_template_version};
-    use mwt_model::{BlockKind, CompanyProfile, DocumentLine, TemplateRef};
+    use kopek_model::{BlockKind, CompanyProfile, DocumentLine, TemplateRef};
 
     #[test]
     fn documents_the_sheet_reads_the_own_template_and_the_contract_facsimile() {

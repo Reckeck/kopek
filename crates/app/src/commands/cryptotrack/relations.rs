@@ -6,13 +6,13 @@
 
 use tauri::State;
 
-use mwt_usecases::ipc_contract::cryptotrack::relations::{CryptoRelations, CryptoRelationsInput};
+use kopek_usecases::ipc_contract::cryptotrack::relations::{CryptoRelations, CryptoRelationsInput};
 
 use crate::commands::AppState;
 use crate::commands::with_vault;
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
-use mwt_usecases::usecases::cryptotrack::relations;
+use kopek_usecases::usecases::cryptotrack::relations;
 
 /// The relations of one account, each row carrying the operation filter it
 /// opens. Read only.

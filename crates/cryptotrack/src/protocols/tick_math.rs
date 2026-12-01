@@ -14,7 +14,7 @@
 //! [`sqrt_ratio_at_tick`]).
 
 use super::wide::U256;
-use mwt_base::error::{Error, Result};
+use kopek_base::error::{Error, Result};
 
 fn overflow() -> Error {
     Error::Network("a tick computation does not fit a word".into())

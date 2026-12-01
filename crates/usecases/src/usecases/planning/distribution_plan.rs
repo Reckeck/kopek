@@ -11,7 +11,7 @@ use crate::usecases::money::portfolio::recompute_holdings;
 use crate::usecases::money::stores::rebase_and_commit;
 use crate::usecases::money::transactions::prepare_transaction;
 use crate::usecases::planning::expected::{create_expected, set_expected_state, settle_expected};
-use mwt_model::{
+use kopek_model::{
     AccountRef, DistKind, DistTarget, DistributionPart, EffectRef, ExpectedItem, ExpectedKind,
     ExpectedSource, ExpectedState, PartStatus, PriceStamp, TopupTx, Transaction, TransferTx,
     TxMeta,
@@ -194,7 +194,7 @@ mod tests {
     use crate::model::store::StoreKind;
     use crate::service::test_support::*;
     use crate::usecases::money::transactions::add_transaction;
-    use mwt_model::DistributionRow;
+    use kopek_model::DistributionRow;
 
     /// A card with a salary of 100 000 whose rule sends 20 000 to a deposit, the rest stays.
     fn distributed(vault: &mut Session) -> (String, String, String) {

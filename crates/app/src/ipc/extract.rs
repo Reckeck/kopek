@@ -8,7 +8,7 @@
 use std::ops::Deref;
 use std::sync::MutexGuard;
 
-use mwt_usecases::service::Session;
+use kopek_usecases::service::Session;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::ipc::{CommandArg, CommandItem, InvokeError};
@@ -46,7 +46,7 @@ impl<'guard, R: Runtime> CommandArg<'guard, R> for Unlocked<'guard> {
 
 #[cfg(test)]
 mod tests {
-    use mwt_base::error::Error;
+    use kopek_base::error::Error;
 
     use super::*;
     use crate::commands::AppState;

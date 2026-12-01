@@ -173,7 +173,7 @@ mod rate_change_tests {
 #[test]
 fn the_month_pace_plan_figures_ignore_the_basis() {
     use crate::planning::flows::Basis;
-    use mwt_model::{OpPeriod, PeriodKind};
+    use kopek_model::{OpPeriod, PeriodKind};
     let (_dir, mut vault) = empty_vault();
     vault.set_base_currency("usd");
     quote_usd(&mut vault);
@@ -221,7 +221,7 @@ fn the_month_pace_plan_figures_ignore_the_basis() {
 #[test]
 fn the_spending_overview_follows_the_basis_but_not_the_week_strip() {
     use crate::planning::flows::Basis;
-    use mwt_model::{OpPeriod, PeriodKind};
+    use kopek_model::{OpPeriod, PeriodKind};
     let (_dir, mut vault) = empty_vault();
     vault.set_base_currency("usd");
     quote_usd(&mut vault);

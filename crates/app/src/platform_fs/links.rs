@@ -8,16 +8,16 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use mwt_base::error::{Error, Result};
-use mwt_crypto::{self as crypto, SealKey};
-use mwt_usecases::ipc_contract::{ConflictSide, VaultLinkStatus};
-use mwt_usecases::service::{ExternalMerge, Session};
-use mwt_usecases::storage::VaultFile;
-use mwt_usecases::usecases::sync::peer_sync;
-use mwt_usecases::vault_io::mirror::{
+use kopek_base::error::{Error, Result};
+use kopek_crypto::{self as crypto, SealKey};
+use kopek_usecases::ipc_contract::{ConflictSide, VaultLinkStatus};
+use kopek_usecases::service::{ExternalMerge, Session};
+use kopek_usecases::storage::VaultFile;
+use kopek_usecases::usecases::sync::peer_sync;
+use kopek_usecases::vault_io::mirror::{
     PushOutcome, SyncAction, compare_and_push, content_hash, reconcile,
 };
-use mwt_usecases::vault_io::{
+use kopek_usecases::vault_io::{
     VaultLocation,
     import::{probe_open, validate_vault_bytes},
 };
@@ -112,7 +112,7 @@ fn update<T>(app: &AppHandle, change: impl FnOnce(&mut Links) -> T) -> T {
     if links != before
         && let Ok(json) = serde_json::to_string_pretty(&links)
     {
-        let _ = mwt_usecases::vault_io::local::atomic_write(&file, json.as_bytes());
+        let _ = kopek_usecases::vault_io::local::atomic_write(&file, json.as_bytes());
     }
     out
 }
@@ -382,14 +382,14 @@ fn replace_local(vault: &Path, remote: &[u8], key: Option<&SealKey>) -> Result<(
     }
     refuse_cheaper(&std::fs::read(vault)?, remote)?;
     VaultFile::backup(vault)?;
-    mwt_usecases::vault_io::local::atomic_write(vault, remote)?;
+    kopek_usecases::vault_io::local::atomic_write(vault, remote)?;
     Ok(())
 }
 
 /// A pull never lowers the protection: an external copy at a lower level
 /// than the vault here (an old level-2 copy of a level-3 vault) is refused.
 fn refuse_cheaper(local: &[u8], remote: &[u8]) -> Result<()> {
-    if mwt_usecases::service::security_level::container_is_cheaper(local, remote) {
+    if kopek_usecases::service::security_level::container_is_cheaper(local, remote) {
         return Err(Error::SecurityDowngradeRefused);
     }
     Ok(())

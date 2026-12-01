@@ -1,5 +1,5 @@
 //! The HTTP half of the transaction lookup: keyless public explorers for Bitcoin and Solana.
-//! It returns the providers' wire shapes untouched; the mapping to `TxInfo` lives in `mwt-usecases`.
+//! It returns the providers' wire shapes untouched; the mapping to `TxInfo` lives in `kopek-usecases`.
 //! Short timeouts: a slow explorer must never stall the form.
 
 use std::time::Duration;

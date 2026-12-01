@@ -9,11 +9,11 @@ use std::collections::HashSet;
 
 use crate::books::Books;
 use crate::tree::subtree_ids;
-use mwt_base::Amount;
-use mwt_base::calendar::{Calendar, first_of_month, month_key, next_month};
-use mwt_base::time::secs_or_now;
-use mwt_model::StoreId;
-use mwt_model::{Leg, LegRole};
+use kopek_base::Amount;
+use kopek_base::calendar::{Calendar, first_of_month, month_key, next_month};
+use kopek_base::time::secs_or_now;
+use kopek_model::StoreId;
+use kopek_model::{Leg, LegRole};
 
 /// One local calendar month of a wallet, in the base currency.
 #[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

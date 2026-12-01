@@ -7,9 +7,9 @@ use std::collections::{BTreeSet, HashMap};
 use serde::{Deserialize, Serialize};
 
 use super::{SyncBatch, SyncSummary};
-use mwt_base::Amount;
-use mwt_model::NoticeRecord;
-use mwt_model::{VaultDoc, iso_to_millis};
+use kopek_base::Amount;
+use kopek_model::NoticeRecord;
+use kopek_model::{VaultDoc, iso_to_millis};
 
 /// A batch just applied, as the UI shows it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -13,12 +13,12 @@ use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
 use crate::books::Books;
-use mwt_base::Amount;
-use mwt_base::calendar;
-use mwt_base::error::{Error, Result};
-use mwt_model::KeyRatePoint;
-use mwt_model::VaultDoc;
-use mwt_model::{InflationMode, InflationReading, InflationSource};
+use kopek_base::Amount;
+use kopek_base::calendar;
+use kopek_base::error::{Error, Result};
+use kopek_model::KeyRatePoint;
+use kopek_model::VaultDoc;
+use kopek_model::{InflationMode, InflationReading, InflationSource};
 
 /// Months of series the settings screen draws.
 pub const INFLATION_CHART_MONTHS: usize = 24;
@@ -119,7 +119,7 @@ pub fn source_inflation(doc: &VaultDoc, currency: &str) -> Vec<InflationReading>
     let values = source.history.iter().chain(source.last.iter());
     for value in values {
         for point in &value.series {
-            if let Some(date) = mwt_base::calendar::date_label::parse_date_label(&point.label) {
+            if let Some(date) = kopek_base::calendar::date_label::parse_date_label(&point.label) {
                 by_month.insert(date.format("%Y-%m").to_string(), point.value);
             }
         }

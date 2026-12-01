@@ -6,8 +6,8 @@ use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
 use crate::vault_io::backups;
-use mwt_base::{Error, Result};
-use mwt_crypto::VAULT_MAGIC;
+use kopek_base::{Error, Result};
+use kopek_crypto::VAULT_MAGIC;
 
 /// What [`delete_in_app_folder`] removed.
 #[derive(Debug, Clone, PartialEq, Eq)]

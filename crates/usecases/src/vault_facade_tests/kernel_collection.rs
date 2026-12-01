@@ -1,10 +1,10 @@
 //! Tests of `Collection<T>` that commit through `Session`: it lives in the facade, so
-//! these moved here from `mwt-vault` with their assertions unchanged.
+//! these moved here from `kopek-vault` with their assertions unchanged.
 
 use crate::usecases::sync::peer_sync;
 use std::sync::Arc;
 
-use mwt_vault::kernel::session::SaveHook;
+use kopek_vault::kernel::session::SaveHook;
 
 use crate::model::contact::Contact;
 use crate::model::vault::ImportRun;

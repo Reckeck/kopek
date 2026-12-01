@@ -4,9 +4,9 @@
 use crate::error::{Error, Result};
 use crate::service::Session;
 use crate::usecases::documents::issue::issuer;
-use mwt_household::document_packs::{DocumentCheck, check_document, document_pack};
-use mwt_household::requisites::sets::{RequisiteSet, requisite_set};
-use mwt_model::{Document, PartySnapshot};
+use kopek_household::document_packs::{DocumentCheck, check_document, document_pack};
+use kopek_household::requisites::sets::{RequisiteSet, requisite_set};
+use kopek_model::{Document, PartySnapshot};
 
 /// The issuer and the client: frozen on an issued document, live on a draft.
 pub(crate) fn parties_of(
@@ -56,7 +56,7 @@ mod tests {
     use crate::model::contact::{Contact, ContactKind};
     use crate::model::vault::now_iso;
     use crate::service::test_support::*;
-    use mwt_model::{CompanyProfile, Document, DocumentKind};
+    use kopek_model::{CompanyProfile, Document, DocumentKind};
 
     #[test]
     fn documents_check_reads_the_live_client_of_a_draft() {

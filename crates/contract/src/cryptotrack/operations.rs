@@ -10,9 +10,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::Chain;
-use mwt_model::{CryptoDirection, CryptoFee, CryptoTxKind, TrackingRef};
+use kopek_base::Amount;
+use kopek_model::Chain;
+use kopek_model::{CryptoDirection, CryptoFee, CryptoTxKind, TrackingRef};
 
 /// Rows of one page of the list: what one `Show more` adds.
 pub const OPERATIONS_PAGE: usize = 100;

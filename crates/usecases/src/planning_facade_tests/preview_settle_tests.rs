@@ -3,14 +3,14 @@
 
 use super::period_rule_tests::{quarter, salary, vault_with_card, with_spread};
 use crate::usecases::money::transactions::{add_transaction, settle_for_preview};
-use mwt_model::SpreadMode;
+use kopek_model::SpreadMode;
 
 fn preview_error(
     vault: &crate::service::Session,
     mut tx: crate::model::Transaction,
 ) -> Option<String> {
     settle_for_preview(vault, &mut tx, None, false);
-    mwt_money::preview::preview_transaction(&vault.books(), tx, None).error
+    kopek_money::preview::preview_transaction(&vault.books(), tx, None).error
 }
 
 #[test]

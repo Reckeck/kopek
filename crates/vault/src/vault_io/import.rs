@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use crate::storage::SnapshotFormat;
 use crate::vault_io::local::{atomic_write, ensure_wallet_ext};
-use mwt_base::{Error, Result};
-use mwt_crypto::{self as crypto, SealKey};
+use kopek_base::{Error, Result};
+use kopek_crypto::{self as crypto, SealKey};
 
 /// Check `bytes` look like a vault (magic, container version, payload
 /// format) without the password, so a wrong file is refused before it is
@@ -83,7 +83,7 @@ pub fn safe_file_name(name: &str) -> String {
 mod tests {
     use super::*;
     use crate::storage::{SnapshotFormat, encode};
-    use mwt_model::VaultDoc;
+    use kopek_model::VaultDoc;
 
     fn sealed(password: &str) -> Vec<u8> {
         let plaintext = encode(&VaultDoc::default(), SnapshotFormat::Json).unwrap();

@@ -20,8 +20,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mwt_base::Amount;
-use mwt_model::{CryptoAsset, CryptoDirection, CryptoPosition};
+use kopek_base::Amount;
+use kopek_model::{CryptoAsset, CryptoDirection, CryptoPosition};
 
 use super::basis::Ledger;
 use super::math;
@@ -143,8 +143,8 @@ pub fn held_by_account(ledger: &Ledger, inputs: &PositionInputs<'_>) -> Vec<Held
 mod tests {
     use super::super::basis::AssetState;
     use super::*;
-    use mwt_model::Chain;
-    use mwt_model::{CryptoLeg, TokenId};
+    use kopek_model::Chain;
+    use kopek_model::{CryptoLeg, TokenId};
 
     const ME: &str = "acct";
 

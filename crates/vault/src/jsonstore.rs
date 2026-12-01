@@ -21,7 +21,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::vault_io::local::atomic_write;
-use mwt_base::{Error, Result};
+use kopek_base::{Error, Result};
 
 /// Suffix a store that would not parse is kept under.
 const BROKEN_SUFFIX: &str = ".broken";

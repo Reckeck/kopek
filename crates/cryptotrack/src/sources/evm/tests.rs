@@ -14,8 +14,8 @@ use super::abi::{self, Call3};
 use super::cursor::{Cursor, Stream};
 use super::*;
 use crate::test_chain::{Loopback, serve_raw};
-use mwt_base::error::{Error, Result};
-use mwt_model::Chain;
+use kopek_base::error::{Error, Result};
+use kopek_model::Chain;
 
 const ADDRESS: &str = "0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe";
 const USDT: &str = "0xdac17f958d2ee523a2206206994597c13d831ec7";

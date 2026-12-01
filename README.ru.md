@@ -1,28 +1,28 @@
 <div align="center">
 
-<img src="crates/app/icons/prod/128x128.png" alt="Логотип Multi Wallet Tracker" width="120" height="120">
+<img src="crates/app/icons/prod/128x128.png" alt="Логотип Kopek" width="120" height="120">
 
-# Multi Wallet Tracker
+# Kopek
 
 **Учёт крипто- и обычных кошельков, бюджета и общих трат. Всё локально, под шифрованием, без аккаунта.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Reckeck/mwt/ci.yml?branch=development&label=CI&logo=github)](https://github.com/Reckeck/mwt/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Reckeck/mwt?include_prereleases&sort=semver)](https://github.com/Reckeck/mwt/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/Reckeck/kopek/ci.yml?branch=development&label=CI&logo=github)](https://github.com/Reckeck/kopek/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Reckeck/kopek?include_prereleases&sort=semver)](https://github.com/Reckeck/kopek/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS%20%7C%20Android-informational)](#установка)
 
-[Скачать](#установка) · [Документация](docs/user-guide.md) · [Сообщить об ошибке](https://github.com/Reckeck/mwt/issues) · [English](README.md)
+[Скачать](#установка) · [Документация](docs/user-guide.md) · [Сообщить об ошибке](https://github.com/Reckeck/kopek/issues) · [English](README.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img src="docs/images/dashboard-light.png" alt="Главный экран MWT: капитал, траты за месяц, сколько можно потратить сегодня и последние операции" width="900">
+  <img src="docs/images/dashboard-light.png" alt="Главный экран Kopek: капитал, траты за месяц, сколько можно потратить сегодня и последние операции" width="900">
 </picture>
 
 </div>
 
 ## Что это
 
-Multi Wallet Tracker (MWT) собирает все ваши кошельки в один портфель на вашем устройстве: наличные, банковские
+Kopek собирает все ваши кошельки в один портфель на вашем устройстве: наличные, банковские
 счета, биржи и ончейн-кошельки. Данные лежат в одном зашифрованном файле (vault). Ничего не выгружается в
 облако, регистрации нет.
 
@@ -69,10 +69,10 @@ Multi Wallet Tracker (MWT) собирает все ваши кошельки в 
 
 | Платформа | Загрузка |
 |---|---|
-| Windows | [установщик NSIS или MSI](https://github.com/Reckeck/mwt/releases/latest) |
-| macOS | [.dmg](https://github.com/Reckeck/mwt/releases/latest), универсальный (Apple silicon и Intel) |
-| Linux | [AppImage, .deb, .rpm](https://github.com/Reckeck/mwt/releases/latest), бандл Flatpak, Arch: `yay -S multi-wallet-tracker-bin` |
-| Android 7.0+ | [APK](https://github.com/Reckeck/mwt/releases/latest) (вручную), подписан ключом проекта |
+| Windows | [установщик NSIS или MSI](https://github.com/Reckeck/kopek/releases/latest) |
+| macOS | [.dmg](https://github.com/Reckeck/kopek/releases/latest), универсальный (Apple silicon и Intel) |
+| Linux | [AppImage, .deb, .rpm](https://github.com/Reckeck/kopek/releases/latest), бандл Flatpak, Arch: `yay -S kopek-bin` |
+| Android 7.0+ | [APK](https://github.com/Reckeck/kopek/releases/latest) (вручную), подписан ключом проекта |
 
 - Установщики Windows и сборка macOS **не подписаны**. SmartScreen и Gatekeeper предупредят при первом запуске; на macOS откройте через правый клик, «Открыть».
 - Два канала ставятся рядом: **релиз** (`X.Y.Z`, из `main`) и пре-релизы **Dev** (`X.Y.Z-N`, из `development`). У Dev-приложения своё имя, идентификатор и место vault.
@@ -82,7 +82,7 @@ Multi Wallet Tracker (MWT) собирает все ваши кошельки в 
 Нужны [mise](https://mise.jdx.dev) (ставит Node, pnpm и Rust) и [зависимости Tauri v2](https://v2.tauri.app/start/prerequisites/) для вашей ОС.
 
 ```bash
-git clone https://github.com/Reckeck/mwt && cd mwt
+git clone https://github.com/Reckeck/kopek && cd kopek
 mise install
 mise run setup        # pnpm install + cargo fetch
 mise run dev          # Tauri dev; `pnpm dev` запускает UI на мок-бэкенде (пароль: secret)

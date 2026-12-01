@@ -14,9 +14,9 @@ pub use version::AppVersion;
 
 pub fn manifest_url(channel: Channel) -> &'static str {
     match channel {
-        Channel::Prod => "https://github.com/Reckeck/mwt/releases/latest/download/latest.json",
+        Channel::Prod => "https://github.com/Reckeck/kopek/releases/latest/download/latest.json",
         Channel::Dev => {
-            "https://github.com/Reckeck/mwt/releases/download/dev-updater/latest-dev.json"
+            "https://github.com/Reckeck/kopek/releases/download/dev-updater/latest-dev.json"
         }
     }
 }

@@ -4,8 +4,8 @@
 use crate::error::{Error, Result};
 use crate::model::vault::now_iso;
 use crate::service::Session;
-use mwt_household::document_packs::{DocumentPack, document_pack, pack_blocks};
-use mwt_model::{
+use kopek_household::document_packs::{DocumentPack, document_pack, pack_blocks};
+use kopek_model::{
     BlockKind, DocumentKind, DocumentTemplate, TemplateBlock, TemplateRef, TemplateVersion,
 };
 
@@ -147,7 +147,7 @@ pub fn reset_template_block(
 mod tests {
     use super::*;
     use crate::service::test_support::*;
-    use mwt_model::BlockCondition;
+    use kopek_model::BlockCondition;
 
     #[test]
     fn documents_an_own_template_grows_by_versions_and_keeps_the_locked_blocks() {

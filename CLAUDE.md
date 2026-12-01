@@ -26,9 +26,9 @@ Static checks (onboarding, routes, forms, ui, fsd) are the `checks` project, `te
 run them as separate processes (a touch in layout is irreversible for the pointer in the same browser).
 
 ```bash
-cargo test -p mwt-usecases                      # core only
-cargo test -p mwt-usecases service::            # by module path prefix
-cargo test -p mwt-usecases <name> -- --exact --nocapture
+cargo test -p kopek-usecases                      # core only
+cargo test -p kopek-usecases service::            # by module path prefix
+cargo test -p kopek-usecases <name> -- --exact --nocapture
 ```
 
 `CARGO_TARGET_DIR=.rust-target` is set in `mise.toml`; if cargo runs outside
@@ -50,7 +50,7 @@ mise, the artifacts end up in `target/` and the build starts from scratch.
   `platform_fs::resolve_vault_to_open/resolve_new_vault` (Android hands out
   `content://`, which has to be imported). File dialogs, URIs and the vault directory live
   only in `crates/app/src/platform_fs/`, the local write is in
-  `mwt_vault::vault_io`. A linked vault hands its bytes to `VaultMirror` after `persist()`.
+  `kopek_vault::vault_io`. A linked vault hands its bytes to `VaultMirror` after `persist()`.
   Details: `docs/storage-platforms.md`.
 - **Two settings stores.** Theme/language/base currency/favorites are in
   `appconfig.rs` (plain JSON in the config directory, available before unlock,

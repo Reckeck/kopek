@@ -1,11 +1,11 @@
 //! Documents of an entrepreneur (redesign v3.6, ADR 08): an invoice, an act, a contract. A draft reads the issuer and
 //! the client live; issuing freezes their requisites, the template version and the number. It lives in its own
-//! collection `VaultDoc.documents`. Data only: the commands live in `mwt-usecases`.
+//! collection `VaultDoc.documents`. Data only: the commands live in `kopek-usecases`.
 
 use serde::{Deserialize, Serialize};
 
 use crate::contact_company::CompanyRequisites;
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// What a document is.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

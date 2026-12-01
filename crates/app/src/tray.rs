@@ -11,37 +11,37 @@ use tauri::{AppHandle, Manager};
 const SCREENS: [(&str, &str, &str, &str); 6] = [
     (
         "nav_dashboard",
-        mwt_base::routes::DASHBOARD,
+        kopek_base::routes::DASHBOARD,
         "Дашборд",
         "Dashboard",
     ),
     (
         "nav_capital",
-        mwt_base::routes::CAPITAL,
+        kopek_base::routes::CAPITAL,
         "Капитал",
         "Capital",
     ),
     (
         "nav_transactions",
-        mwt_base::routes::TRANSACTIONS,
+        kopek_base::routes::TRANSACTIONS,
         "Операции",
         "Transactions",
     ),
     (
         "nav_calendar",
-        mwt_base::routes::TRANSACTIONS_CALENDAR,
+        kopek_base::routes::TRANSACTIONS_CALENDAR,
         "Календарь",
         "Calendar",
     ),
     (
         "nav_analytics",
-        mwt_base::routes::MONEY,
+        kopek_base::routes::MONEY,
         "Аналитика",
         "Analytics",
     ),
     (
         "nav_planning",
-        mwt_base::routes::AUTOMATIONS,
+        kopek_base::routes::AUTOMATIONS,
         "Планирование",
         "Planning",
     ),
@@ -132,7 +132,7 @@ pub fn create(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("the app has no window icon for the tray")?;
     TrayIconBuilder::with_id("main")
         .icon(icon)
-        .tooltip("Multi Wallet Tracker")
+        .tooltip("Kopek")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {

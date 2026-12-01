@@ -5,9 +5,9 @@
 
 use tauri::State;
 
-use mwt_cryptotrack::tokens::TokenStatus;
-use mwt_model::TokenId;
-use mwt_usecases::ipc_contract::cryptotrack::tokens::{
+use kopek_cryptotrack::tokens::TokenStatus;
+use kopek_model::TokenId;
+use kopek_usecases::ipc_contract::cryptotrack::tokens::{
     SetTokenBasisInput, TokenRefInput, TokenView,
 };
 
@@ -15,7 +15,7 @@ use crate::commands::AppState;
 use crate::commands::{with_vault, with_vault_mut};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
-use mwt_usecases::usecases::cryptotrack::tokens;
+use kopek_usecases::usecases::cryptotrack::tokens;
 
 /// The known and the quarantined tokens of the followed accounts.
 #[tauri::command]

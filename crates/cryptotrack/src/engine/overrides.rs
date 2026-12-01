@@ -15,7 +15,7 @@
 
 use std::collections::BTreeMap;
 
-use mwt_model::{
+use kopek_model::{
     CryptoAsset, CryptoOverride, CryptoTx, CryptoTxKind, chain_slug, normalize_address,
 };
 
@@ -136,8 +136,8 @@ pub fn apply<'doc>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::Chain;
-    use mwt_model::{CryptoOverride, CryptoTx, CryptoTxKind, TrackingRef};
+    use kopek_model::Chain;
+    use kopek_model::{CryptoOverride, CryptoTx, CryptoTxKind, TrackingRef};
 
     fn event(id: &str) -> CryptoTx {
         CryptoTx {
@@ -263,8 +263,8 @@ mod tests {
 #[cfg(test)]
 mod rule_tests {
     use super::*;
-    use mwt_model::Chain;
-    use mwt_model::{CryptoDirection, CryptoLeg, TokenId, TrackingRef};
+    use kopek_model::Chain;
+    use kopek_model::{CryptoDirection, CryptoLeg, TokenId, TrackingRef};
 
     fn event(id: &str) -> CryptoTx {
         CryptoTx {
@@ -278,7 +278,7 @@ mod rule_tests {
             legs: vec![CryptoLeg {
                 direction: CryptoDirection::In,
                 asset: CryptoAsset::Token(TokenId::new(Chain::Ethereum, "0xUSDT")),
-                amount: mwt_base::Amount::from(1),
+                amount: kopek_base::Amount::from(1),
                 counterparty: None,
             }],
             gas: None,

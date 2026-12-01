@@ -13,7 +13,7 @@ use super::stamp::Stamp;
 use super::state::RecordState;
 use super::view::{comparable_record, label, split_key};
 
-pub use mwt_model::{
+pub use kopek_model::{
     ChangeItem, ChangeKind, CollectionChanges, FieldChange, OverwrittenField, SyncSummary,
 };
 

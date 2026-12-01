@@ -6,10 +6,10 @@
 use std::collections::BTreeMap;
 
 use chrono::{Duration, NaiveDate};
-use mwt_base::Amount;
+use kopek_base::Amount;
 
-use mwt_base::calendar::{self, first_of_month, next_month};
-use mwt_base::error::{Error, Result};
+use kopek_base::calendar::{self, first_of_month, next_month};
+use kopek_base::error::{Error, Result};
 
 use crate::books::Books;
 

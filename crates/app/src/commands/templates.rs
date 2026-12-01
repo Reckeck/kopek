@@ -1,16 +1,16 @@
 //! What the operation-template commands of `planning` run (spec op-period I13): the quick-add
 //! translation between the DTOs and the usecase, and the end-to-end tests of the six commands.
 
-use mwt_usecases::ipc_contract::{CreateFromTemplateInput, TemplateOperation};
-use mwt_usecases::service::Session;
-use mwt_usecases::usecases::planning::templates::{QuickAdd, create_from_template};
+use kopek_usecases::ipc_contract::{CreateFromTemplateInput, TemplateOperation};
+use kopek_usecases::service::Session;
+use kopek_usecases::usecases::planning::templates::{QuickAdd, create_from_template};
 
 /// Quick-add: the template's operation, explicit fields winning; a distribution rule applies in
 /// the same write, an `ask` rule only reports it. The booked operation is the first field.
 pub(crate) fn quick_add(
     vault: &mut Session,
     input: CreateFromTemplateInput,
-) -> mwt_base::Result<TemplateOperation> {
+) -> kopek_base::Result<TemplateOperation> {
     let added = create_from_template(
         vault,
         &input.template_id,
@@ -36,18 +36,18 @@ pub(crate) fn operation_id(operation: &TemplateOperation) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_base::Amount;
-    use mwt_base::Error;
-    use mwt_model::Transaction;
-    use mwt_model::{
+    use kopek_base::Amount;
+    use kopek_base::Error;
+    use kopek_model::Transaction;
+    use kopek_model::{
         AssetRef, DistKind, DistTarget, DistributionRow, DistributionRule, OnOtherAmount,
         PeriodRule, StoreKind, TemplateKind,
     };
-    use mwt_planning::envelopes::EnvelopeDraft;
-    use mwt_usecases::ipc_contract::OperationTemplateInput;
-    use mwt_usecases::usecases::household::envelopes::create_envelope;
-    use mwt_usecases::usecases::money::stores::create_store;
-    use mwt_usecases::usecases::planning::templates::{
+    use kopek_planning::envelopes::EnvelopeDraft;
+    use kopek_usecases::ipc_contract::OperationTemplateInput;
+    use kopek_usecases::usecases::household::envelopes::create_envelope;
+    use kopek_usecases::usecases::money::stores::create_store;
+    use kopek_usecases::usecases::planning::templates::{
         archive_operation_template, create_operation_template, delete_operation_template,
         list_operation_templates, update_operation_template,
     };
@@ -226,9 +226,9 @@ mod tests {
 
     #[test]
     fn delete_is_refused_while_an_automation_refers_to_the_template() {
-        use mwt_model::Schedule;
-        use mwt_usecases::ipc_contract::{AutomationInput, TransactionInput, TxCommonInput};
-        use mwt_usecases::usecases::planning::automations::create_automation;
+        use kopek_model::Schedule;
+        use kopek_usecases::ipc_contract::{AutomationInput, TransactionInput, TxCommonInput};
+        use kopek_usecases::usecases::planning::automations::create_automation;
 
         let mut world = world();
         let input = salary(&world);
@@ -245,9 +245,9 @@ mod tests {
                     ..TxCommonInput::default()
                 },
                 store_id: world.card.clone(),
-                asset: mwt_usecases::ipc_contract::AssetIdent {
+                asset: kopek_usecases::ipc_contract::AssetIdent {
                     symbol: "RUB".into(),
-                    chain: Some(mwt_model::Chain::Fiat),
+                    chain: Some(kopek_model::Chain::Fiat),
                     ..Default::default()
                 },
                 amount: amount("100"),

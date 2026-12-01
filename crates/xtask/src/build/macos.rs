@@ -24,7 +24,7 @@ impl MacFacts {
         Self {
             is_mac: cfg!(target_os = "macos"),
             host: var("MACOS_BUILD_HOST"),
-            dir: var("MACOS_BUILD_DIR").unwrap_or_else(|| "mwt-build".into()),
+            dir: var("MACOS_BUILD_DIR").unwrap_or_else(|| "kopek-build".into()),
         }
     }
 

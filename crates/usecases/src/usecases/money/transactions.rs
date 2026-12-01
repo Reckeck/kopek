@@ -20,8 +20,8 @@ use crate::usecases::money::portfolio::recompute_holdings;
 use crate::usecases::planning::distribution::{
     apply_distribution, apply_distribution_unsaved, drop_distribution_of, rows_of,
 };
-use mwt_model::{AccountRef, DistributionRow, PeriodRule};
-use mwt_planning::period_rule::{SpreadBefore, resolve_period_for_new, settle_spread};
+use kopek_model::{AccountRef, DistributionRow, PeriodRule};
+use kopek_planning::period_rule::{SpreadBefore, resolve_period_for_new, settle_spread};
 
 use super::stores::rebase_and_commit;
 

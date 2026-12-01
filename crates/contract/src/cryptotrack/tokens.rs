@@ -3,16 +3,16 @@
 //!
 //! Owner: spec E2 (its browser mock comes with E9). A token's identity is its
 //! network and contract, never its symbol
-//! (`mwt_model::TokenId`), and a name that came from a chain
+//! (`kopek_model::TokenId`), and a name that came from a chain
 //! is untrusted text.
 //!
 //! Commands: `crates/app/src/commands/cryptotrack/tokens.rs`.
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-pub use mwt_cryptotrack::tokens::TokenStatus;
-use mwt_model::Chain;
+use kopek_base::Amount;
+pub use kopek_cryptotrack::tokens::TokenStatus;
+use kopek_model::Chain;
 
 /// Why a token's text deserves a second look.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

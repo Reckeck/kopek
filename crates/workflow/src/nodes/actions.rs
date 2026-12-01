@@ -14,14 +14,14 @@ use crate::graph::Graph;
 use crate::graph::Node;
 use crate::model::{QueuedActions, WaitKind, WorkflowWait};
 use crate::types::WfValue;
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-use mwt_model::NoticeCategory;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+use kopek_model::NoticeCategory;
+use kopek_model::{
     AccountRef, ConvertSide, ConvertTx, PaymentTx, TopupTx, Transaction, TransferTx, TxMeta,
     TxOrigin,
 };
-use mwt_model::{Reminder, TransactionDraft};
+use kopek_model::{Reminder, TransactionDraft};
 
 use super::{json_account, json_number};
 
@@ -147,12 +147,12 @@ impl Executor<'_> {
                     && self.ctx.now - *moment < SAME_RUN_WINDOW_SECS
             })
             .unwrap_or(self.ctx.now);
-        meta.timestamp = mwt_base::calendar::iso(moment);
+        meta.timestamp = kopek_base::calendar::iso(moment);
         meta.categories = category.into_iter().collect();
         meta.origin = TxOrigin::Workflow {
             workflow_id: self.ctx.workflow_id.clone(),
             run_id: self.ctx.run_id.clone(),
-            planned_at: planned.map(mwt_base::calendar::iso),
+            planned_at: planned.map(kopek_base::calendar::iso),
             planned_date: None,
             estimated: false,
             run_key: self.ctx.run_key.clone(),
@@ -164,10 +164,10 @@ impl Executor<'_> {
     fn date_input(&mut self, node: &Node) -> Result<Option<i64>, String> {
         Ok(match self.input(node, "date")? {
             WfValue::Date(text) | WfValue::Text(text) if !text.trim().is_empty() => {
-                let cal = mwt_base::calendar::Calendar::new(&self.ctx.zone);
-                let moment = mwt_base::time::unix_secs(&text).or_else(|| {
+                let cal = kopek_base::calendar::Calendar::new(&self.ctx.zone);
+                let moment = kopek_base::time::unix_secs(&text).or_else(|| {
                     super::data::parse_date(&text, &cal)
-                        .map(|date| cal.at_local(date, mwt_base::calendar::AUTOMATION_HOUR))
+                        .map(|date| cal.at_local(date, kopek_base::calendar::AUTOMATION_HOUR))
                 });
                 Some(moment.ok_or_else(|| format!("«{text}» is not a date"))?)
             }
@@ -243,7 +243,7 @@ impl Executor<'_> {
         let planned = self.date_input(node)?;
         let comment = self.text_param(node, "comment");
         let fresh = self.meta_at(&comment, None, planned);
-        let mut tx = mwt_model::draft_to_transaction(&draft, "", "", &fresh.timestamp);
+        let mut tx = kopek_model::draft_to_transaction(&draft, "", "", &fresh.timestamp);
         match &mut tx {
             Transaction::Topup(inner) => inner.amount = amount,
             Transaction::Payment(inner) => inner.amount = amount,
@@ -263,9 +263,9 @@ impl Executor<'_> {
             && let Some(offset) = self.raw_param(node, "for_month_offset").as_i64()
         {
             let day = self.raw_param(node, "for_month_day").as_u64();
-            let cal = mwt_base::calendar::Calendar::new(&self.ctx.zone);
+            let cal = kopek_base::calendar::Calendar::new(&self.ctx.zone);
             let moment = planned.unwrap_or(self.ctx.now);
-            inner.details.for_month = Some(mwt_base::calendar::for_month::for_month_key(
+            inner.details.for_month = Some(kopek_base::calendar::for_month::for_month_key(
                 cal.date_of(moment),
                 day.and_then(|day| u8::try_from(day).ok()),
                 i8::try_from(offset).unwrap_or(0),
@@ -461,7 +461,7 @@ impl Executor<'_> {
             id: uuid::Uuid::new_v4().to_string(),
             workflow_id: self.ctx.workflow_id.clone(),
             run_id: self.ctx.run_id.clone(),
-            created_at: mwt_base::calendar::iso(self.now()),
+            created_at: kopek_base::calendar::iso(self.now()),
             summary: self.describe(tx).1,
             transactions: vec![tx.clone()],
         };
@@ -525,17 +525,17 @@ impl Executor<'_> {
                     title
                 };
                 let key = format!("wf:{}:{}:{}", self.ctx.run_id, node.id, self.notices.len());
-                self.perform(Effect::Notify(mwt_model::notice(
+                self.perform(Effect::Notify(kopek_model::notice(
                     NoticeCategory::Automation,
                     key,
                     &title,
                     text.clone(),
                     Some(format!(
                         "{}:{}",
-                        mwt_base::routes::WORKFLOW_EDIT,
+                        kopek_base::routes::WORKFLOW_EDIT,
                         self.ctx.workflow_id
                     )),
-                    mwt_base::calendar::iso(now),
+                    kopek_base::calendar::iso(now),
                 )))?;
                 Ok(Step::next(
                     "out",
@@ -572,7 +572,7 @@ impl Executor<'_> {
                     }
                     _ => cal.date_of(now) + chrono::Duration::days(days),
                 };
-                let due = mwt_base::calendar::iso(cal.at_local_hm(date, hour, minute));
+                let due = kopek_base::calendar::iso(cal.at_local_hm(date, hour, minute));
                 let reminder = Reminder::new(&text, &due);
                 self.perform(Effect::Remind(reminder))?;
                 Ok(Step::next(
@@ -613,7 +613,7 @@ impl Executor<'_> {
                 let resume_at = if hours.is_zero() {
                     String::new()
                 } else {
-                    mwt_base::calendar::iso(now + wait_seconds(hours)?)
+                    kopek_base::calendar::iso(now + wait_seconds(hours)?)
                 };
                 Err(Halt::Wait(Box::new(WorkflowWait {
                     as_of: None,
@@ -627,7 +627,7 @@ impl Executor<'_> {
                     trigger: self.ctx.trigger_label.clone(),
                     kind: WaitKind::Confirm,
                     question,
-                    created_at: mwt_base::calendar::iso(now),
+                    created_at: kopek_base::calendar::iso(now),
                 }))
                 .into())
             }
@@ -659,7 +659,7 @@ impl Executor<'_> {
             "action.wait" => {
                 let hours = self.number_input(node, "hours")?.unwrap_or(Amount::ZERO);
                 let wait = wait_seconds(hours)?;
-                let resume_at = mwt_base::calendar::iso(now + wait);
+                let resume_at = kopek_base::calendar::iso(now + wait);
                 if self.ctx.mode == RunMode::DryRun {
                     // The emulation goes on at once, but as at the moment the
                     // real run would wake: dates and reminders after it see that.
@@ -688,7 +688,7 @@ impl Executor<'_> {
                     trigger: self.ctx.trigger_label.clone(),
                     kind: WaitKind::Timer,
                     question: String::new(),
-                    created_at: mwt_base::calendar::iso(now),
+                    created_at: kopek_base::calendar::iso(now),
                 }))
                 .into())
             }
@@ -790,7 +790,7 @@ impl Executor<'_> {
                 return Err(Fault::Error(format!(
                     "«{}»: {}",
                     callee.name,
-                    mwt_model::describe_reject(&reason)
+                    kopek_model::describe_reject(&reason)
                 )));
             }
         };
@@ -805,7 +805,7 @@ impl Executor<'_> {
 }
 
 fn secs_of(timestamp: &str, fallback: i64) -> i64 {
-    mwt_base::time::unix_secs(timestamp).unwrap_or(fallback)
+    kopek_base::time::unix_secs(timestamp).unwrap_or(fallback)
 }
 
 #[cfg(test)]
@@ -813,17 +813,17 @@ mod tests {
     #[test]
     fn a_day_wait_is_exactly_86400_seconds() {
         assert_eq!(
-            super::wait_seconds(mwt_base::Amount::parse("24").unwrap()),
+            super::wait_seconds(kopek_base::Amount::parse("24").unwrap()),
             Ok(86_400)
         );
         assert_eq!(
-            super::wait_seconds(mwt_base::Amount::parse("876000").unwrap()),
+            super::wait_seconds(kopek_base::Amount::parse("876000").unwrap()),
             Ok(876_000 * 3600)
         );
     }
 
     #[test]
     fn a_negative_wait_is_an_error() {
-        assert!(super::wait_seconds(mwt_base::Amount::parse("-1").unwrap()).is_err());
+        assert!(super::wait_seconds(kopek_base::Amount::parse("-1").unwrap()).is_err());
     }
 }

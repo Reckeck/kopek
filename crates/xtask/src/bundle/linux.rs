@@ -1,6 +1,6 @@
 //! Linux bundles (deb, rpm, AppImage) and the portable tarball, under release names.
 //!
-//! `multi-wallet-tracker-<v>-linux-x86_64.tar.gz` is the deb payload (usr/bin, .desktop, icons):
+//! `kopek-<v>-linux-x86_64.tar.gz` is the deb payload (usr/bin, .desktop, icons):
 //! the "native binary" download, and the source of the AUR package.
 
 use std::path::{Path, PathBuf};
@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail};
 use super::LinuxArgs;
 use crate::exec::{Cmd, run_inherited};
 
-const NAME: &str = "multi-wallet-tracker";
+const NAME: &str = "kopek";
 
 /// `X.Y.Z` or `X.Y.Z-N`.
 #[derive(Debug, PartialEq)]
@@ -110,11 +110,13 @@ fn temp_json(label: &str, text: &str) -> Result<PathBuf> {
 }
 
 pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
-    let config = std::env::var("MWT_TAURI_CONFIG")
+    let config = std::env::var("KOPEK_TAURI_CONFIG")
         .ok()
         .filter(|value| !value.is_empty())
         .ok_or_else(|| {
-            anyhow::anyhow!("MWT_TAURI_CONFIG: the Tauri config overlay (cargo xtask tauri-config)")
+            anyhow::anyhow!(
+                "KOPEK_TAURI_CONFIG: the Tauri config overlay (cargo xtask tauri-config)"
+            )
         })?;
     let target = std::env::var("CARGO_TARGET_DIR")
         .ok()

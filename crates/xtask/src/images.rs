@@ -5,8 +5,8 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use sha2::{Digest, Sha256};
 
-/// Where the images live unless `MWT_CI_REGISTRY` says otherwise; `ci-<kind>:<tag>` goes under it.
-pub const DEFAULT_REGISTRY: &str = "ghcr.io/reckeck/mwt";
+/// Where the images live unless `KOPEK_CI_REGISTRY` says otherwise; `ci-<kind>:<tag>` goes under it.
+pub const DEFAULT_REGISTRY: &str = "ghcr.io/reckeck/kopek";
 
 /// The files whose bytes go into the tag, in order.
 const FILES: [&str; 3] = [
@@ -57,7 +57,9 @@ pub fn tag(root: &Path) -> Result<String> {
 }
 
 pub fn registry() -> String {
-    std::env::var("MWT_CI_REGISTRY")
+    // `MWT_CI_REGISTRY` is the old name: a maintainer's shell may still set it.
+    std::env::var("KOPEK_CI_REGISTRY")
+        .or_else(|_| std::env::var("MWT_CI_REGISTRY"))
         .ok()
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| DEFAULT_REGISTRY.into())

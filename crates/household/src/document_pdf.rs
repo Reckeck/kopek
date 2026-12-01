@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use mwt_model::{BlockKind, Document, DocumentKind, PartySnapshot};
+use kopek_model::{BlockKind, Document, DocumentKind, PartySnapshot};
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
 use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
 use subsetter::GlyphRemapper;
@@ -401,7 +401,7 @@ fn write_pdf(sheet: Sheet, width: f32, height: f32) -> Result<Vec<u8>, String> {
             continue;
         };
         let (cid, descriptor, file, cmap) = (alloc(), alloc(), alloc(), alloc());
-        let base = format!("MWTDOC+{}", FONT_NAMES[index]);
+        let base = format!("KOPDOC+{}", FONT_NAMES[index]);
         let base_name = Name(base.as_bytes());
         let units = f32::from(font.face.units_per_em());
         let scale = |value: i16| f32::from(value) * 1000.0 / units;
@@ -468,8 +468,8 @@ mod tests {
     use super::*;
     use crate::document_packs::{document_pack, pack_blocks};
     use crate::document_sheet::{SheetContext, document_sheet};
-    use mwt_base::Amount;
-    use mwt_model::{CompanyRequisites, DocumentLine, SigningSettings};
+    use kopek_base::Amount;
+    use kopek_model::{CompanyRequisites, DocumentLine, SigningSettings};
 
     fn render(pack_id: &str, language: &str, client_name: &str) -> Vec<u8> {
         let pack = document_pack(pack_id).unwrap();
@@ -525,14 +525,14 @@ mod tests {
     #[test]
     fn a_ru_invoice_renders_with_cyrillic_and_georgian_subsets() {
         let bytes = render("ru", "ru", "ООО «Ромашка»");
-        if let Ok(path) = std::env::var("MWT_PDF_SAMPLE") {
+        if let Ok(path) = std::env::var("KOPEK_PDF_SAMPLE") {
             std::fs::write(path, &bytes).unwrap();
         }
         assert!(bytes.starts_with(b"%PDF-"));
         let text = String::from_utf8_lossy(&bytes);
         assert!(
-            text.contains("MWTDOC+NotoSans-Regular")
-                && text.contains("MWTDOC+NotoSansGeorgian-Regular")
+            text.contains("KOPDOC+NotoSans-Regular")
+                && text.contains("KOPDOC+NotoSansGeorgian-Regular")
         );
         assert!(
             bytes.len() < 200_000,

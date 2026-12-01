@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.mwt.biometric"
+    namespace = "io.kopek.biometric"
     compileSdk = 36
 
     defaultConfig {

@@ -14,7 +14,7 @@ const TEST_ALIAS: &str = "test";
 /// `-testkey` marks a build signed with the throwaway key.
 fn file_names(version: &str, testkey: bool) -> (String, String) {
     let suffix = if testkey { "-testkey" } else { "" };
-    let base = format!("multi-wallet-tracker-{version}-android-universal{suffix}");
+    let base = format!("kopek-{version}-android-universal{suffix}");
     (format!("{base}.apk"), format!("{base}.aab"))
 }
 
@@ -88,7 +88,7 @@ pub fn run(root: &Path, version: &str, out: &Path) -> Result<()> {
             .arg(keystore.file.display().to_string())
             .args(["-storepass", TEST_PASSWORD, "-alias", TEST_ALIAS])
             .args(["-keyalg", "RSA", "-keysize", "2048", "-validity", "365"])
-            .args(["-dname", "CN=Multi Wallet Tracker test build"]);
+            .args(["-dname", "CN=Kopek test build"]);
         output(root, &keytool)?;
         (TEST_ALIAS.to_string(), TEST_PASSWORD.to_string(), true)
     } else {
@@ -165,13 +165,13 @@ mod tests {
         assert_eq!(
             file_names("0.1.0-3", true),
             (
-                "multi-wallet-tracker-0.1.0-3-android-universal-testkey.apk".to_string(),
-                "multi-wallet-tracker-0.1.0-3-android-universal-testkey.aab".to_string()
+                "kopek-0.1.0-3-android-universal-testkey.apk".to_string(),
+                "kopek-0.1.0-3-android-universal-testkey.aab".to_string()
             )
         );
         assert_eq!(
             file_names("0.1.0", false).0,
-            "multi-wallet-tracker-0.1.0-android-universal.apk"
+            "kopek-0.1.0-android-universal.apk"
         );
     }
 

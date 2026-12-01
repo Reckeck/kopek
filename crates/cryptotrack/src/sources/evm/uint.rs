@@ -8,8 +8,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
 
 /// 2^256 - 1, the largest `uint256`.
 const MAX_DECIMAL: &str =

@@ -1,22 +1,22 @@
 [package]
-name = "mwt-workflow"
+name = "kopek-workflow"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker workflow: the node catalog, graph, validation, executor and the pure record, run, mark and variable rules (depends on mwt-model and mwt-base only)"
+description = "Kopek workflow: the node catalog, graph, validation, executor and the pure record, run, mark and variable rules (depends on kopek-model and kopek-base only)"
 
 [lints]
 workspace = true
 
 [features]
 # The derives of this crate name model and base types, so both features forward to them.
-ts = ["dep:ts-rs", "mwt-base/ts", "mwt-model/ts"]
-schema = ["dep:schemars", "mwt-base/schema", "mwt-model/schema"]
+ts = ["dep:ts-rs", "kopek-base/ts", "kopek-model/ts"]
+schema = ["dep:schemars", "kopek-base/schema", "kopek-model/schema"]
 
 [dependencies]
-mwt-base = { path = "../base" }
-mwt-model = { path = "../model" }
+kopek-base = { path = "../base" }
+kopek-model = { path = "../model" }
 serde.workspace = true
 serde_json.workspace = true
 rust_decimal.workspace = true

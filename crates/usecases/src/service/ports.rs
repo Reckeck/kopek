@@ -1,9 +1,9 @@
 //! Glue between the ports of the crypto module and the network adapters: an impl of a trait of
 //! one layer for a type of another sits here, in the facade that sees both (as newtypes: the ports
-//! live in `mwt-cryptotrack`, the clients in `mwt-net`).
+//! live in `kopek-cryptotrack`, the clients in `kopek-net`).
 
 use chrono::NaiveDate;
-use mwt_net::{BybitClient, RpcCall, RpcClient};
+use kopek_net::{BybitClient, RpcCall, RpcClient};
 use serde_json::Value;
 use zeroize::Zeroizing;
 
@@ -15,7 +15,7 @@ use crate::model::cryptotrack::{CryptoAsset, CryptoPricePoint};
 use crate::pricing::PricingService;
 
 /// The shared rate-limited client as the production [`ChainSource`]. A newtype, because the port
-/// lives in `mwt-cryptotrack` and the client in `mwt-net`: neither crate may name the other, and
+/// lives in `kopek-cryptotrack` and the client in `kopek-net`: neither crate may name the other, and
 /// the orphan rule forbids the impl for the bare type.
 #[derive(Debug, Clone)]
 pub struct RpcChain(RpcClient);
@@ -56,7 +56,7 @@ impl ChainSource for RpcChain {
 }
 
 /// The DeFiLlama adapter: a borrowed newtype over [`PricingService`] (the port lives in
-/// `mwt-cryptotrack`, the service in `mwt-net`), so `pricing` does not depend on the port.
+/// `kopek-cryptotrack`, the service in `kopek-net`), so `pricing` does not depend on the port.
 #[derive(Debug, Clone, Copy)]
 pub struct LlamaPrices<'pricing>(pub &'pricing PricingService);
 

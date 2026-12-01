@@ -1,6 +1,6 @@
 # User guide
 
-How to use Multi Wallet Tracker (MWT). Sections are added together with features.
+How to use Kopek. Sections are added together with features.
 
 ## Wallets and sub-accounts
 

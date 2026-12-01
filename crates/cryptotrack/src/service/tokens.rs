@@ -13,10 +13,10 @@ use crate::protocols::LegToken;
 use crate::tokens::text::{sanitize_name, sanitize_symbol};
 use crate::tokens::{self, TokenStatus, known};
 use crate::validate::Validate;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::VaultDoc;
-use mwt_model::{CryptoAsset, CryptoToken, TokenId, TokenVerdict};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::VaultDoc;
+use kopek_model::{CryptoAsset, CryptoToken, TokenId, TokenVerdict};
 
 /// Whether an asset takes part in the totals: the native coin always, a token
 /// when `cryptotrack::tokens::counts_in_totals` says so. The one home of this

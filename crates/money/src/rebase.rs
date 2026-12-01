@@ -11,8 +11,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use mwt_base::error::Result;
-use mwt_model::VaultDoc;
+use kopek_base::error::Result;
+use kopek_model::VaultDoc;
 
 /// One value of the three-way merge. Equal to `base` means the user did not
 /// touch it: `current` stays. Objects are merged key by key (sync flattens them
@@ -113,9 +113,9 @@ where
 pub fn rebase_transaction(
     doc: &VaultDoc,
     id: &str,
-    base: Option<&mwt_model::Transaction>,
-    edited: mwt_model::Transaction,
-) -> Result<mwt_model::Transaction> {
+    base: Option<&kopek_model::Transaction>,
+    edited: kopek_model::Transaction,
+) -> Result<kopek_model::Transaction> {
     let current = doc.transactions.iter().find(|known| known.meta().id == id);
     match (base, current) {
         (Some(base), Some(current)) => three_way(base, &edited, current),

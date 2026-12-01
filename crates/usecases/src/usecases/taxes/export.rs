@@ -9,9 +9,9 @@ use crate::ipc_contract::TaxExportView;
 use crate::model::vault::now_iso;
 use crate::money::rates::convert_at;
 use crate::service::Session;
-use mwt_model::{ContactKind, IncomeKind, TaxExport, TaxExportKind, Transaction, TxTax};
-use mwt_reports::taxes::export::{ExportOperation, TaxExportData, export_rows, export_warnings};
-use mwt_reports::taxes::files::BankStatement;
+use kopek_model::{ContactKind, IncomeKind, TaxExport, TaxExportKind, Transaction, TxTax};
+use kopek_reports::taxes::export::{ExportOperation, TaxExportData, export_rows, export_warnings};
+use kopek_reports::taxes::files::BankStatement;
 
 use crate::usecases::household::attachments::read_attachment;
 
@@ -68,7 +68,7 @@ pub fn business_operations(vault: &Session, year: i32) -> Vec<ExportOperation> {
                 return None;
             }
             let tax = meta.tax.as_ref();
-            if mwt_model::is_opening_balance(&meta.categories)
+            if kopek_model::is_opening_balance(&meta.categories)
                 || !TxTax::business_or(tax, business_store(store_id))
             {
                 return None;
@@ -196,7 +196,7 @@ pub fn bank_statement(vault: &Session, year: i32, today: NaiveDate) -> Option<Ba
             business.contains(&leg.store_id.as_str())
                 && leg.asset.symbol.eq_ignore_ascii_case(TAX_CURRENCY)
         })
-        .fold(mwt_base::Amount::ZERO, |sum, leg| sum + leg.amount);
+        .fold(kopek_base::Amount::ZERO, |sum, leg| sum + leg.amount);
     let mut operations: Vec<ExportOperation> = business_operations(vault, year)
         .into_iter()
         .filter(|operation| operation.date.as_str() <= to.format("%Y-%m-%d").to_string().as_str())
@@ -270,7 +270,7 @@ mod tests {
     use crate::usecases::money::transactions::add_transaction;
     use crate::usecases::taxes::business::set_store_business;
     use crate::usecases::taxes::settings::update_tax_settings;
-    use mwt_model::{StoreKind, TaxRegime};
+    use kopek_model::{StoreKind, TaxRegime};
 
     fn rub_income(store: &str, raw: &str, stamp: &str, kind: Option<IncomeKind>) -> Transaction {
         let mut tx = income(store, raw, "salary");
@@ -369,7 +369,7 @@ mod tests {
         let statement = bank_statement(&vault, 2026, today).unwrap();
         assert_eq!(
             statement.opening,
-            mwt_base::Amount::from(1000),
+            kopek_base::Amount::from(1000),
             "the business account's roubles on 1 January"
         );
         assert_eq!(

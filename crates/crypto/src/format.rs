@@ -1,11 +1,11 @@
 //! The snapshot payload encodings a vault container can carry.
 
 use super::header::VaultHeader;
-use mwt_base::error::Error;
+use kopek_base::error::Error;
 
 /// The last release that still reads the formats of before the reset; the
 /// refusal names it. Fixed at release time.
-pub const LAST_LEGACY_BUILD: &str = "Multi Wallet Tracker 0.X.Y";
+pub const LAST_LEGACY_BUILD: &str = "Kopek 0.X.Y";
 
 /// The refusal of a file in a format this build no longer reads (D6): the
 /// format number comes from the payload when it can be read. Used by `storage`.

@@ -14,11 +14,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{DateTime, NaiveDate};
 
-use mwt_base::Amount;
-use mwt_base::error::Result;
-pub use mwt_base::time::{date_secs, date_ts};
-use mwt_model::VaultDoc;
-use mwt_model::{CryptoAsset, CryptoPricePoint};
+use kopek_base::Amount;
+use kopek_base::error::Result;
+pub use kopek_base::time::{date_secs, date_ts};
+use kopek_model::VaultDoc;
+use kopek_model::{CryptoAsset, CryptoPricePoint};
 
 /// What the cache knows about one price.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -104,7 +104,7 @@ pub fn missing_for_account(doc: &VaultDoc, account_id: &str) -> Vec<(CryptoAsset
         for asset in assets {
             let key = asset.key();
             if have.contains(&(key.as_str(), stamp.as_str()))
-                || mwt_model::llama_coin(asset).is_none()
+                || kopek_model::llama_coin(asset).is_none()
             {
                 continue;
             }
@@ -135,9 +135,9 @@ pub fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_base::error::Error;
-    use mwt_model::Chain;
-    use mwt_model::TokenId;
+    use kopek_base::error::Error;
+    use kopek_model::Chain;
+    use kopek_model::TokenId;
 
     fn asset() -> CryptoAsset {
         CryptoAsset::Token(TokenId::new(Chain::Ethereum, "0xabc"))
@@ -240,8 +240,8 @@ mod tests {
         assert!(!found.stale);
     }
 
-    fn event_on(date: &str, asset: CryptoAsset) -> mwt_model::CryptoTx {
-        use mwt_model::{CryptoDirection, CryptoLeg, CryptoTx, CryptoTxKind, TrackingRef};
+    fn event_on(date: &str, asset: CryptoAsset) -> kopek_model::CryptoTx {
+        use kopek_model::{CryptoDirection, CryptoLeg, CryptoTx, CryptoTxKind, TrackingRef};
         CryptoTx {
             id: format!("evt-{date}"),
             chain: Chain::Ethereum,

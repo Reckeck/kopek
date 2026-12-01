@@ -1,5 +1,5 @@
 //! The sandbox (docs/ipc.md, «sandbox»): a temporary vault with demo data to try
-//! the app without touching real data. The work is in `mwt_usecases::sandbox`;
+//! the app without touching real data. The work is in `kopek_usecases::sandbox`;
 //! this file opens and closes it, erases it, and says what is switched off
 //! while it is open.
 //!
@@ -10,9 +10,9 @@
 
 use std::sync::atomic::Ordering;
 
-use mwt_base::Error;
-use mwt_usecases::ipc_contract::VaultInfo;
-use mwt_usecases::sandbox::SandboxDir;
+use kopek_base::Error;
+use kopek_usecases::ipc_contract::VaultInfo;
+use kopek_usecases::sandbox::SandboxDir;
 use tauri::{AppHandle, Manager, State};
 
 use crate::commands::auth::info_of;
@@ -180,7 +180,7 @@ ipc_commands!(sandbox_commands, SANDBOX_NAMES, commands::sandbox: [open_sandbox,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_usecases::service::Session;
+    use kopek_usecases::service::Session;
 
     fn state_with_vault(dir: &std::path::Path, sandbox: bool) -> AppState {
         let state = AppState::new();

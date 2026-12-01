@@ -1,21 +1,21 @@
 [package]
-name = "mwt-model"
+name = "kopek-model"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi Wallet Tracker model: the vault document and the types it holds, ids, record kinds, coin tables (depends on mwt-base only)"
+description = "Kopek model: the vault document and the types it holds, ids, record kinds, coin tables (depends on kopek-base only)"
 
 [lints]
 workspace = true
 
 [features]
-# `ts-rs` / `schemars` derives of the model types; off by default, `mwt-usecases` turns them on.
-ts = ["dep:ts-rs", "mwt-base/ts"]
-schema = ["dep:schemars", "mwt-base/schema"]
+# `ts-rs` / `schemars` derives of the model types; off by default, `kopek-usecases` turns them on.
+ts = ["dep:ts-rs", "kopek-base/ts"]
+schema = ["dep:schemars", "kopek-base/schema"]
 
 [dependencies]
-mwt-base = { path = "../base" }
+kopek-base = { path = "../base" }
 serde.workspace = true
 serde_json.workspace = true
 zeroize.workspace = true

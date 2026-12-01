@@ -91,7 +91,7 @@ pub fn budget_status_by(
     let cal = Calendar::new(zone);
     let today = cal.date_of(now);
     // A category's limit covers its subcategories (spec «Subcategories»).
-    let tree = mwt_model::CategoryTree::new(&books.doc().categories);
+    let tree = kopek_model::CategoryTree::new(&books.doc().categories);
     books
         .doc()
         .budgets

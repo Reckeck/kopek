@@ -2,8 +2,8 @@
 //! from the shared goal fixture, so no record is spelled out twice. They need the model
 //! only; the builders that need an open vault live in the facade's `testkit` module.
 
-use mwt_base::Amount;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_model::{
     AssetRef, Goal, KindDetails, PriceStamp, Store, StoreKind, StoreScope, TopupTx, Transaction,
     TxMeta,
 };

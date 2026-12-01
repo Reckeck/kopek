@@ -4,7 +4,7 @@
 
 use super::stamp::Stamp;
 use super::{SyncState, TrustedPeer};
-use mwt_base::error::{Error, Result};
+use kopek_base::error::{Error, Result};
 
 /// Stamps of the entries already held for `device_id` (and, when given, for
 /// `public_key`): the clock must pass them before it stamps a new entry, or the

@@ -5,15 +5,15 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::{Datelike, NaiveDate};
 
-use mwt_base::Amount;
-use mwt_base::calendar::Calendar;
-use mwt_base::error::{Error, Result};
-use mwt_base::time::secs_or_now;
-use mwt_model::LegRole;
-use mwt_model::StoreScope;
-use mwt_model::VaultDoc;
-use mwt_model::{Envelope, Goal};
-use mwt_money::books::Books;
+use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
+use kopek_base::error::{Error, Result};
+use kopek_base::time::secs_or_now;
+use kopek_model::LegRole;
+use kopek_model::StoreScope;
+use kopek_model::VaultDoc;
+use kopek_model::{Envelope, Goal};
+use kopek_money::books::Books;
 
 use super::scenarios::{find_calc_scenario, planned_balance};
 
@@ -359,7 +359,7 @@ pub fn plan_restore_goal(doc: &VaultDoc, deleted: &GoalDeleted) -> Result<Vec<St
 
 /// Every store id a scope covers.
 pub fn resolve_scope(books: &Books<'_>, scope: &StoreScope) -> HashSet<String> {
-    mwt_money::tree::resolve_scope(books.doc(), scope)
+    kopek_money::tree::resolve_scope(books.doc(), scope)
 }
 
 /// Current USD value of each store.

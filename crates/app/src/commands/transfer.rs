@@ -2,7 +2,7 @@
 //! receiving works without a vault open, sending needs the vault and its
 //! password typed again. The work is in `crate::sync::handover`.
 
-use mwt_usecases::ipc_contract::{
+use kopek_usecases::ipc_contract::{
     TransferNearby, TransferReceiveView, TransferSendInput, TransferSendView,
 };
 use tauri::AppHandle;

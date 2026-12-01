@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Multi Wallet Tracker Dev",
-  "mainBinaryName": "multi-wallet-tracker-dev",
+  "productName": "Kopek Dev",
+  "mainBinaryName": "kopek-dev",
   "version": "0.1.0",
-  "identifier": "dev.mwt.desktop",
+  "identifier": "dev.kopek.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Multi Wallet Tracker",
+        "title": "Kopek",
         "width": 1320,
         "height": 860,
         "minWidth": 360,
@@ -55,12 +55,12 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "publisher": "MWT",
-    "homepage": "https://github.com/Reckeck/mwt",
+    "publisher": "Kopek",
+    "homepage": "https://github.com/Reckeck/kopek",
     "license": "MIT",
     "category": "Finance",
     "shortDescription": "Encrypted finance & crypto portfolio manager",
-    "longDescription": "Multi Wallet Tracker (MWT) — offline-first encrypted transactions, portfolio, prices and charts.",
+    "longDescription": "Kopek — offline-first encrypted transactions, portfolio, prices and charts.",
     "icon": [
       "icons/dev/32x32.png",
       "icons/dev/128x128.png",
@@ -88,16 +88,21 @@
           "windows/autostart-cleanup.wxs"
         ],
         "componentGroupRefs": [
-          "MwtAutostartCleanup"
+          "KopekAutostartCleanup"
         ]
       }
     },
     "linux": {
       "deb": {
-        "postRemoveScript": "../../packaging/linux/postrm.sh"
+        "postRemoveScript": "../../packaging/linux/postrm.sh",
+        "replaces": ["multi-wallet-tracker-dev"],
+        "conflicts": ["multi-wallet-tracker-dev"],
+        "provides": ["multi-wallet-tracker-dev"]
       },
       "rpm": {
-        "postRemoveScript": "../../packaging/linux/postrm.sh"
+        "postRemoveScript": "../../packaging/linux/postrm.sh",
+        "obsoletes": ["multi-wallet-tracker-dev"],
+        "provides": ["multi-wallet-tracker-dev"]
       }
     },
     "android": {

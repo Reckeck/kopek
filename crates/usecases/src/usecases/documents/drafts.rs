@@ -6,8 +6,8 @@ use crate::error::{Error, Result};
 use crate::ipc_contract::DocumentDraftInput;
 use crate::model::vault::now_iso;
 use crate::service::Session;
-use mwt_base::Amount;
-use mwt_model::{Document, DocumentState};
+use kopek_base::Amount;
+use kopek_model::{Document, DocumentState};
 
 fn invalid(message: &str) -> Error {
     Error::InvalidInput(message.into())
@@ -163,7 +163,7 @@ mod tests {
     use super::*;
     use crate::model::contact::{Contact, ContactKind};
     use crate::service::test_support::*;
-    use mwt_model::{DocumentKind, DocumentLine};
+    use kopek_model::{DocumentKind, DocumentLine};
 
     fn romashka(vault: &mut Session) -> String {
         vault.doc.contacts.push(Contact {

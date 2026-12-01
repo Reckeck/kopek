@@ -1,5 +1,5 @@
 //! `Secret<T>`: a value that never prints (rule `N5`). A minimal stub; it lives
-//! in `mwt-base`.
+//! in `kopek-base`.
 //!
 //! `Debug` shows `Secret(..)` and nothing of the value, the value is wiped from
 //! memory on drop, and the only way to read it is the explicit [`Secret::expose`].
@@ -18,10 +18,10 @@
 //! | `cryptotrack::rpc::client` api key (`ApiKey`) | no | `Secret<String>`; test `the_api_key_never_prints` |
 //! | `model::vault::ExchangeKeys` (key, secret) | no | hand `Debug` prints `Secret(..)` (via `Hidden`) for the key and `<redacted>` for the secret (the frozen test `storage::tests::exchange_keys_debug_redacts_the_secret` asserts `<redacted>`); fields stay `String` (T148) |
 //! | `storage::legacy_v4::ExchangeKeysV4` | no | hand `Debug` prints `<redacted>`; parse-only copy of the v4 file, outside T50 files |
-//! | `mwt_contract::SetExchangeKeyInput` (`api_key`, `api_secret`) | no | fixed: hand `Debug` prints `Secret(..)`; test `set_exchange_key_input_debug_hides_key_and_secret` |
-//! | `mwt_contract::{CreateVaultInput, UnlockInput, ChangePasswordInput, SetVaultPasswordInput, RemoveVaultPasswordInput, ResolveVaultConflictInput, TransferSendInput}` (passwords) | no | fixed: hand `Debug` prints `Secret(..)` for passwords; one `*_debug_hides_*` test each in `mwt_contract::secret_debug_tests` |
-//! | `mwt_contract::security::{RaiseToCryptoInput, ValidatePasswordStrengthInput, BiometricEnableInput}` | no (no `Debug` derive, no manual impl) | nothing to print |
-//! | `mwt_contract::cryptotrack::operations::CryptoOpFilter::token` | no | not a secret: a token symbol filter (false positive of the grep) |
+//! | `kopek_contract::SetExchangeKeyInput` (`api_key`, `api_secret`) | no | fixed: hand `Debug` prints `Secret(..)`; test `set_exchange_key_input_debug_hides_key_and_secret` |
+//! | `kopek_contract::{CreateVaultInput, UnlockInput, ChangePasswordInput, SetVaultPasswordInput, RemoveVaultPasswordInput, ResolveVaultConflictInput, TransferSendInput}` (passwords) | no | fixed: hand `Debug` prints `Secret(..)` for passwords; one `*_debug_hides_*` test each in `kopek_contract::secret_debug_tests` |
+//! | `kopek_contract::security::{RaiseToCryptoInput, ValidatePasswordStrengthInput, BiometricEnableInput}` | no (no `Debug` derive, no manual impl) | nothing to print |
+//! | `kopek_contract::cryptotrack::operations::CryptoOpFilter::token` | no | not a secret: a token symbol filter (false positive of the grep) |
 
 #[cfg(feature = "schema")]
 use std::borrow::Cow;
@@ -33,7 +33,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use zeroize::{Zeroize, Zeroizing};
 
 /// Stands in for a secret field in a hand-written `Debug`: prints `Secret(..)`.
-/// Public because the hand `Debug` impls of `mwt-contract` use it.
+/// Public because the hand `Debug` impls of `kopek-contract` use it.
 pub struct Hidden;
 
 impl fmt::Debug for Hidden {
@@ -43,7 +43,7 @@ impl fmt::Debug for Hidden {
 }
 
 /// A value that is wiped on drop and prints as `Secret(..)`.
-#[mwt_macros::dto(manual(serde, ts, schema))]
+#[kopek_macros::dto(manual(serde, ts, schema))]
 #[derive(Clone, PartialEq, Eq)]
 pub struct Secret<T: Zeroize>(Zeroizing<T>);
 

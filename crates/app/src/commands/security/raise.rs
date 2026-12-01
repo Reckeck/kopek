@@ -1,10 +1,10 @@
 use crate::ipc::events::{AppEvent, SecurityRaiseProgress};
-use mwt_base::error::Error;
-use mwt_usecases::ipc_contract::security::{
+use kopek_base::error::Error;
+use kopek_usecases::ipc_contract::security::{
     PasswordStrengthReport, RaiseProgress, RaiseToCryptoInput, RaiseToCryptoReport, SecurityLevel,
     ValidatePasswordStrengthInput,
 };
-use mwt_usecases::service::security_level::password_strength;
+use kopek_usecases::service::security_level::password_strength;
 use tauri::{AppHandle, State};
 
 use crate::commands::{AppState, require_vault};

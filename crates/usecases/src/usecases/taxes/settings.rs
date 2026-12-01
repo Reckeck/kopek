@@ -6,8 +6,8 @@ use chrono::{Datelike, NaiveDate};
 use crate::error::{Error, Result};
 use crate::ipc_contract::{TaxSettingsView, TaxYearInput, UpdateTaxSettingsInput};
 use crate::service::Session;
-use mwt_base::Amount;
-use mwt_model::{PersonalTaxes, Requisites, TaxDate, TaxReserve, TaxSettings, TaxYear};
+use kopek_base::Amount;
+use kopek_model::{PersonalTaxes, Requisites, TaxDate, TaxReserve, TaxSettings, TaxYear};
 
 fn invalid(message: impl Into<String>) -> Error {
     Error::InvalidInput(message.into())
@@ -192,7 +192,7 @@ pub fn update_tax_settings(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::TaxRegime;
+    use kopek_model::TaxRegime;
 
     fn day(raw: &str) -> NaiveDate {
         NaiveDate::parse_from_str(raw, "%Y-%m-%d").unwrap()

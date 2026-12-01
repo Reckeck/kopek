@@ -6,8 +6,8 @@ use serde_json::Value;
 
 use super::number::scaled;
 use super::{Extracted, parse_number};
-use mwt_base::Amount;
-use mwt_model::{NumberFormat, SeriesPoint, SourceOutput};
+use kopek_base::Amount;
+use kopek_model::{NumberFormat, SeriesPoint, SourceOutput};
 
 /// `path` split into keys and array indexes; `items[0].rate` == `items.0.rate`.
 fn segments(path: &str) -> Vec<String> {

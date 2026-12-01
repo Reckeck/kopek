@@ -59,15 +59,13 @@ fn with_try_exec(text: &str) -> Option<String> {
 mod tests {
     use super::*;
 
-    const ENTRY: &str = "[Desktop Entry]\nType=Application\nName=Multi Wallet Tracker\n\
-        Exec=/usr/bin/multi-wallet-tracker --hidden\nTerminal=false";
+    const ENTRY: &str = "[Desktop Entry]\nType=Application\nName=Kopek\n\
+        Exec=/usr/bin/kopek --hidden\nTerminal=false";
 
     #[test]
     fn adds_try_exec_after_exec() {
         let updated = with_try_exec(ENTRY).unwrap();
-        assert!(updated.contains(
-            "Exec=/usr/bin/multi-wallet-tracker --hidden\nTryExec=/usr/bin/multi-wallet-tracker\n"
-        ));
+        assert!(updated.contains("Exec=/usr/bin/kopek --hidden\nTryExec=/usr/bin/kopek\n"));
         assert_eq!(with_try_exec(&updated), None);
     }
 
@@ -81,10 +79,10 @@ mod tests {
 
     #[test]
     fn keeps_spaces_in_the_program_path() {
-        let entry = "Exec=/home/me/My Apps/mwt.AppImage --hidden";
+        let entry = "Exec=/home/me/My Apps/kopek.AppImage --hidden";
         assert_eq!(
             with_try_exec(entry).unwrap(),
-            "Exec=/home/me/My Apps/mwt.AppImage --hidden\nTryExec=/home/me/My Apps/mwt.AppImage\n"
+            "Exec=/home/me/My Apps/kopek.AppImage --hidden\nTryExec=/home/me/My Apps/kopek.AppImage\n"
         );
     }
 

@@ -1,7 +1,7 @@
 ---
 name: frontend-feature
 description: >
-  Multi Wallet Tracker frontend architecture (Vue 3 + Vite + Pinia + TanStack
+  Kopek frontend architecture (Vue 3 + Vite + Pinia + TanStack
   Query + vue-i18n + ECharts): where to put code by FSD, what to keep in Query
   versus Pinia, how to call the backend (`call`, `onEvent`, the mock for
   pnpm dev), query keys and invalidation, ru/en locales, routes, charts,

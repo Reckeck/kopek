@@ -22,7 +22,7 @@ export async function startVite() {
   const vite = spawn('pnpm', ['exec', 'vite', ...args], {
     cwd: root,
     // No watching, no hot updates (vite.config.ts): an edit during a local run does not reset the page's modules.
-    env: { ...process.env, MWT_BROWSER_GATE: '1' },
+    env: { ...process.env, KOPEK_BROWSER_GATE: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let output = ''

@@ -9,10 +9,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mwt_base::Amount;
-use mwt_model::{CategoryGroup, CategoryTree};
-use mwt_money::books::Books;
-use mwt_money::worth::FlowClass;
+use kopek_base::Amount;
+use kopek_model::{CategoryGroup, CategoryTree};
+use kopek_money::books::Books;
+use kopek_money::worth::FlowClass;
 
 use super::overview::{
     CategoriesReport, CategoryGroupBlock, CategoryRow, Ctx, UnpricedSpending, count, hundred, pct,

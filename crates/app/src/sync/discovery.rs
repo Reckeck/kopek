@@ -11,12 +11,12 @@
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
+use kopek_base::error::{Error, Result};
+use kopek_sync::session::{day_of, discovery_tag};
+use kopek_sync::stamp::now_ms;
+use kopek_usecases::ipc_contract::SyncRole;
+use kopek_usecases::usecases::sync::peer_sync;
 use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
-use mwt_base::error::{Error, Result};
-use mwt_sync::session::{day_of, discovery_tag};
-use mwt_sync::stamp::now_ms;
-use mwt_usecases::ipc_contract::SyncRole;
-use mwt_usecases::usecases::sync::peer_sync;
 use tauri::AppHandle;
 use tokio::net::{TcpListener, TcpStream};
 
@@ -157,7 +157,7 @@ impl Announcer {
 
 fn random_instance() -> String {
     let bytes: [u8; 6] = rand::random();
-    mwt_sync::session::hex(&bytes)
+    kopek_sync::session::hex(&bytes)
 }
 
 fn current<H: Host>(app: &H, generation: u64) -> bool {

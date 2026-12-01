@@ -3,15 +3,15 @@
 
 use std::collections::HashMap;
 
-use mwt_base::Amount;
-use mwt_base::error::Result;
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::Result;
+use kopek_model::{
     CryptoHistory, DeviceSecrets, OpPeriod, PeriodKind, StoreKind, Transaction, VaultDoc,
 };
-use mwt_money::books::{Books, BooksSource};
-use mwt_money::valuation::ValuationCurve;
-use mwt_planning::flows::Basis;
-use mwt_testkit::builders::{store, topup};
+use kopek_money::books::{Books, BooksSource};
+use kopek_money::valuation::ValuationCurve;
+use kopek_planning::flows::Basis;
+use kopek_testkit::builders::{store, topup};
 
 use crate::overview::{CashflowReport, Report, ReportFilter, ReportKind, report};
 use crate::where_went::WhereKind;

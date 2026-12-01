@@ -1,5 +1,5 @@
-use mwt_usecases::ipc_contract::security::{SecurityLevel, SecurityState};
-use mwt_usecases::service::security_level::level_of_vault_file;
+use kopek_usecases::ipc_contract::security::{SecurityLevel, SecurityState};
+use kopek_usecases::service::security_level::level_of_vault_file;
 use tauri::{AppHandle, State};
 
 use crate::commands::{AppState, app_settings, lock_vault};

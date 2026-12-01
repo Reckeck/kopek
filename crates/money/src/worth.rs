@@ -8,12 +8,12 @@ use std::collections::HashSet;
 use crate::books::Books;
 use crate::rates::per_usd;
 use crate::tree::{resolve_scope, root_of};
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::CategoryGroup;
-use mwt_model::{AccountRef, Transaction};
-use mwt_model::{LiabilityKind, StoreKind};
-use mwt_model::{ManualPrice, VaultDoc};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::CategoryGroup;
+use kopek_model::{AccountRef, Transaction};
+use kopek_model::{LiabilityKind, StoreKind};
+use kopek_model::{ManualPrice, VaultDoc};
 
 /// Everything the user owns and owes, in the base currency. All parts are
 /// non-negative; `net = financial + non_financial + receivables − liabilities − payables`.

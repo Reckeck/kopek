@@ -5,12 +5,12 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::Duration;
 
-use mwt_base::calendar::{self, Calendar};
-use mwt_base::{Amount, Error, Result};
-use mwt_model::VaultDoc;
-use mwt_model::{AssetClass, AssetClassLink};
-use mwt_model::{Holding, StoreKind};
-use mwt_money::books::Books;
+use kopek_base::calendar::{self, Calendar};
+use kopek_base::{Amount, Error, Result};
+use kopek_model::VaultDoc;
+use kopek_model::{AssetClass, AssetClassLink};
+use kopek_model::{Holding, StoreKind};
+use kopek_money::books::Books;
 
 use crate::flows::Basis;
 

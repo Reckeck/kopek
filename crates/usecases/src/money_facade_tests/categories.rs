@@ -304,7 +304,7 @@ fn the_category_delegates_equal_the_scenarios() {
 
 #[test]
 fn a_category_takes_and_clears_a_period_rule() {
-    use mwt_model::PeriodRule;
+    use kopek_model::PeriodRule;
     let (_dir, mut vault) = setup();
     let made = scenarios::create_category_ruled(
         &mut vault,
@@ -341,7 +341,7 @@ fn a_category_takes_and_clears_a_period_rule() {
 fn an_edit_without_a_period_rule_keeps_it_and_the_d3_period_still_applies() {
     use crate::ipc_contract::UpdateCategoryInput;
     use crate::usecases::money::rebase::rebase_category_input;
-    use mwt_model::PeriodRule;
+    use kopek_model::PeriodRule;
     let (_dir, mut vault) = setup();
     let cash = vault.doc.stores[0].id.clone();
     let made = scenarios::create_category_ruled(
@@ -383,7 +383,7 @@ fn an_edit_without_a_period_rule_keeps_it_and_the_d3_period_still_applies() {
 
 #[test]
 fn clear_period_rule_clears_set_replaces_and_both_are_refused() {
-    use mwt_model::PeriodRule;
+    use kopek_model::PeriodRule;
     assert_eq!(
         PeriodRuleChange::parse(None, true).unwrap(),
         PeriodRuleChange::Clear

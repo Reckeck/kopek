@@ -4,7 +4,7 @@
 
 use crate::error::{Error, Result};
 use crate::service::Session;
-use mwt_model::{Store, StoreKind};
+use kopek_model::{Store, StoreKind};
 
 /// Mark or unmark a business account. A loan is never one: it holds no money.
 pub fn set_store_business(vault: &mut Session, id: &str, business: bool) -> Result<Store> {

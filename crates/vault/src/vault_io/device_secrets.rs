@@ -21,9 +21,9 @@ use std::path::{Path, PathBuf};
 use zeroize::Zeroizing;
 
 use super::local::{atomic_write, read_all};
-use mwt_base::{Error, Result};
-use mwt_crypto::{KEY_LEN, SealKey, open_blob, seal_blob};
-pub use mwt_model::{BlockscoutKey, DeviceKey, DeviceSecrets, NetworkEndpoints};
+use kopek_base::{Error, Result};
+use kopek_crypto::{KEY_LEN, SealKey, open_blob, seal_blob};
+pub use kopek_model::{BlockscoutKey, DeviceKey, DeviceSecrets, NetworkEndpoints};
 
 const MAGIC: &[u8; 8] = b"MWTDSEC\0";
 const VERSION: u8 = 1;
@@ -159,9 +159,9 @@ pub fn rekey_device_secrets(vault: &Path, old: &SealKey, new: &SealKey) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_crypto::kdf_profile::KdfParams;
-    use mwt_model::Chain;
-    use mwt_model::ExchangeKeys;
+    use kopek_crypto::kdf_profile::KdfParams;
+    use kopek_model::Chain;
+    use kopek_model::ExchangeKeys;
 
     fn level3_key(password: &str) -> SealKey {
         SealKey::fresh_with(password.as_bytes(), KdfParams::hardened(64 * 1024, 3, 1)).expect("key")
@@ -187,7 +187,7 @@ mod tests {
     fn the_file_key_differs_from_the_vault_key() {
         let key = level3_key("pw");
         // The vault key, derived again from what built `key`.
-        let vault_key = mwt_crypto::derive_key(b"pw", key.salt(), &key.kdf()).expect("vault key");
+        let vault_key = kopek_crypto::derive_key(b"pw", key.salt(), &key.kdf()).expect("vault key");
         assert_ne!(*file_key(&key), vault_key);
     }
 

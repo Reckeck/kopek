@@ -4,9 +4,9 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::Amount;
-use mwt_model::AssetRef;
-use mwt_model::{AccountRef, Transaction};
+use kopek_base::Amount;
+use kopek_model::AssetRef;
+use kopek_model::{AccountRef, Transaction};
 
 /// What a port carries. Each has its colour in the editor; a wire joins only
 /// compatible ports (see [`PortType::accepts`]).

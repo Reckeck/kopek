@@ -1,8 +1,8 @@
 #![warn(unreachable_pub)]
-//! `mwt-net`: everything that talks to the network or parses what came back: the
+//! `kopek-net`: everything that talks to the network or parses what came back: the
 //! price and FX sources (`PricingService`), the exchange clients, the data-source
 //! extraction, market candles, the update manifest and the external-link checks.
-//! It depends on `mwt-base` and `mwt-model` only. Modules are private; this root
+//! It depends on `kopek-base` and `kopek-model` only. Modules are private; this root
 //! re-lists every public item, and nothing else is public.
 
 mod chain;
@@ -27,8 +27,8 @@ pub use exchange::{
     BybitClient, Category, CoinBalance, EarnYield, Execution, InterTransfer, TradePrefill,
 };
 pub use external_url::{check_attachment_url, check_external_url};
+pub use kopek_model::PendingImportExt;
 pub use market::{Candle, fetch_candles, interval_str, iso_from_millis};
-pub use mwt_model::PendingImportExt;
 pub use pricing::history::{
     HISTORY_CAP, HOURLY_KEEP, RateIndex, merge_fx, merge_prices, secs_or_now, thin_fx, thin_prices,
     unix_secs,

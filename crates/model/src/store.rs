@@ -290,12 +290,12 @@ pub enum LiabilityKind {
 pub struct LiabilityTerms {
     pub kind: LiabilityKind,
     /// Annual interest rate in percent.
-    pub rate: Option<mwt_base::Amount>,
+    pub rate: Option<kopek_base::Amount>,
     /// Credit limit, in the store's currency.
-    pub limit: Option<mwt_base::Amount>,
+    pub limit: Option<kopek_base::Amount>,
     /// Day of the month the mandatory payment is due (1–31).
     pub due_day: Option<u8>,
-    pub monthly_payment: Option<mwt_base::Amount>,
+    pub monthly_payment: Option<kopek_base::Amount>,
 }
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -380,7 +380,7 @@ pub struct ServiceEntry {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mileage: Option<u32>,
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub amount: Option<mwt_base::Amount>,
+    pub amount: Option<kopek_base::Amount>,
     /// Currency code of `amount`, lowercase.
     pub currency: String,
     /// What was done, free text («ТО-4: масло, фильтры»).
@@ -397,7 +397,7 @@ pub struct ServiceEntry {
 #[serde(default)]
 pub struct Osago {
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub amount: Option<mwt_base::Amount>,
+    pub amount: Option<kopek_base::Amount>,
     pub currency: String,
     /// `YYYY-MM-DD` it ends.
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -437,13 +437,13 @@ pub struct LoyaltyInfo {
     /// Ticker of the points, unique among the user's programmes (`СПАСИБО`, `МИЛИ`).
     pub points_symbol: String,
     /// What one point is worth in `currency`.
-    pub point_value: mwt_base::Amount,
+    pub point_value: kopek_base::Amount,
     pub currency: String,
     /// `YYYY-MM-DD` the next batch of points burns, if the programme has one.
     #[serde(default)]
     pub expires_at: Option<String>,
     #[serde(default)]
-    pub expiring_points: Option<mwt_base::Amount>,
+    pub expiring_points: Option<kopek_base::Amount>,
     /// What the programme knows the user by: a phone, a card number, an account.
     #[serde(default)]
     pub login: Option<String>,
@@ -479,10 +479,10 @@ pub struct PropertyInfo {
     pub category: PropertyCategory,
     pub address: String,
     /// Square metres, informational.
-    pub area: Option<mwt_base::Amount>,
+    pub area: Option<kopek_base::Amount>,
     /// YYYY-MM-DD.
     pub purchased_at: Option<String>,
-    pub purchase_price: Option<mwt_base::Amount>,
+    pub purchase_price: Option<kopek_base::Amount>,
     pub currency: String,
     /// Day of the month the utilities are usually paid (1–31), all at once.
     #[serde(default)]
@@ -530,7 +530,7 @@ impl PropertyInfo {
 pub struct RevalueRule {
     /// Percent a year; none = the inflation of the valuation's currency.
     #[serde(default)]
-    pub pct_per_year: Option<mwt_base::Amount>,
+    pub pct_per_year: Option<kopek_base::Amount>,
     /// The value the rule stops at; required when the percent is negative.
     #[serde(default)]
     pub floor: Option<RevalueFloor>,
@@ -543,9 +543,9 @@ pub struct RevalueRule {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RevalueFloor {
     /// A unit price in the property's currency.
-    Amount { amount: mwt_base::Amount },
+    Amount { amount: kopek_base::Amount },
     /// Percent of the purchase price.
-    PctOfPurchase { pct: mwt_base::Amount },
+    PctOfPurchase { pct: kopek_base::Amount },
 }
 
 impl RevalueRule {
@@ -555,9 +555,9 @@ impl RevalueRule {
     pub fn default_for(category: PropertyCategory) -> Option<Self> {
         match category {
             PropertyCategory::Car => Some(Self {
-                pct_per_year: Some(mwt_base::Amount::new(rust_decimal::Decimal::from(-10))),
+                pct_per_year: Some(kopek_base::Amount::new(rust_decimal::Decimal::from(-10))),
                 floor: Some(RevalueFloor::PctOfPurchase {
-                    pct: mwt_base::Amount::new(rust_decimal::Decimal::from(20)),
+                    pct: kopek_base::Amount::new(rust_decimal::Decimal::from(20)),
                 }),
             }),
             PropertyCategory::Flat | PropertyCategory::House | PropertyCategory::Land => {
@@ -746,7 +746,7 @@ pub struct ImportAccountRoute {
     pub store_id: Option<String>,
 }
 
-pub use mwt_base::limits::MAX_STORE_DEPTH;
+pub use kopek_base::limits::MAX_STORE_DEPTH;
 
 /// A "store"/"platform" (a vault-level container) — a portfolio container.
 /// Important: a store is NOT an asset — it holds holdings (`Holding`).
@@ -911,9 +911,9 @@ pub struct Holding {
     pub id: String,
     pub store_id: String,
     pub asset: AssetRef,
-    pub quantity: mwt_base::Amount,
+    pub quantity: kopek_base::Amount,
     /// Optional manual average cost basis per unit (in base currency).
-    pub avg_cost: Option<mwt_base::Amount>,
+    pub avg_cost: Option<kopek_base::Amount>,
 }
 
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

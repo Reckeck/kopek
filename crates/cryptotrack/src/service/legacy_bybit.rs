@@ -31,7 +31,7 @@
 //!
 //! An event's id is a function of the account and of the fill
 //! ([`crate::engine::ids::event`] over
-//! [`mwt_model::TrackingRef::ExchangeHistory`]), the
+//! [`kopek_model::TrackingRef::ExchangeHistory`]), the
 //! account's own id is a function of the wallet's id
 //! ([`bybit::account_id_for`]), and the price points the conversion writes
 //! are keyed by `(asset, day)`. Not one of them reads a clock or a counter.
@@ -59,11 +59,13 @@ use crate::engine::math;
 use crate::prices;
 use crate::sources::bybit;
 use crate::validate::Validate;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::StoreKind;
-use mwt_model::{CryptoAccount, CryptoAsset, CryptoPricePoint, CryptoToken, TokenId, TokenVerdict};
-use mwt_model::{PendingImport, VaultDoc};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::StoreKind;
+use kopek_model::{
+    CryptoAccount, CryptoAsset, CryptoPricePoint, CryptoToken, TokenId, TokenVerdict,
+};
+use kopek_model::{PendingImport, VaultDoc};
 
 /// What storing a batch of exchange records did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -246,7 +248,7 @@ fn register_coin(doc: &mut VaultDoc, symbol: &str) {
         return;
     }
     let token = TokenId::new(bybit::EXCHANGE_CHAIN, &symbol);
-    let known = mwt_model::well_known_coin(&symbol);
+    let known = kopek_model::well_known_coin(&symbol);
     if let Some(record) = doc
         .crypto_tokens
         .iter_mut()
@@ -345,7 +347,7 @@ fn quantity_of(record: &PendingImport, asset: &CryptoAsset) -> Option<Amount> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mwt_model::{ExchangeProfile, ExchangeProvider, Store};
+    use kopek_model::{ExchangeProfile, ExchangeProvider, Store};
 
     fn doc_with_bybit_wallet() -> (VaultDoc, String) {
         let mut doc = VaultDoc::default();

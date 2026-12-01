@@ -2,12 +2,12 @@
 //! and deleting one. The writes are the scenarios in
 //! `usecases::household::utilities`.
 
-use mwt_base::error::{Error, Result};
-use mwt_base::utilities_formula;
-use mwt_model::StoreKind;
-use mwt_model::VaultDoc;
-use mwt_model::{UtilityItem, UtilityKind};
-use mwt_money::tree::find_store;
+use kopek_base::error::{Error, Result};
+use kopek_base::utilities_formula;
+use kopek_model::StoreKind;
+use kopek_model::VaultDoc;
+use kopek_model::{UtilityItem, UtilityKind};
+use kopek_money::tree::find_store;
 
 use super::rates::next_rates;
 use super::types::UtilityDraft;

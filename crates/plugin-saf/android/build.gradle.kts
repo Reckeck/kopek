@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.mwt.saf"
+    namespace = "io.kopek.saf"
     compileSdk = 36
 
     defaultConfig {

@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::chain::Chain;
 use crate::store::{AssetRef, StoreKind};
 use crate::vault::now_iso;
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// Price stamps a money movement can carry.
 ///
@@ -90,7 +90,7 @@ pub enum TxOrigin {
         #[serde(default, with = "crate::iso_date")]
         #[cfg_attr(feature = "ts", ts(type = "string | null", optional))]
         #[cfg_attr(feature = "schema", schemars(with = "Option<String>"))]
-        planned_date: Option<mwt_base::time::LocalDate>,
+        planned_date: Option<kopek_base::time::LocalDate>,
         /// Booked with an approximate amount (a salary that differs every
         /// time); cleared when the user puts in the real one. Lives here, not
         /// in `TxMeta`.
@@ -329,7 +329,7 @@ impl Leg {
     pub fn secs(&self, tx_secs: i64) -> i64 {
         self.timestamp
             .as_deref()
-            .map_or(tx_secs, mwt_base::time::secs_or_now)
+            .map_or(tx_secs, kopek_base::time::secs_or_now)
     }
 
     fn new(

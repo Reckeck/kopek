@@ -99,7 +99,7 @@ mod tests {
 
     #[test]
     fn the_base_is_lower_case() {
-        assert_eq!(base("Reckeck/MWT"), "ghcr.io/reckeck/mwt");
+        assert_eq!(base("Reckeck/Kopek"), "ghcr.io/reckeck/kopek");
     }
 
     #[test]

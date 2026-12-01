@@ -13,7 +13,7 @@ use tauri::Runtime;
 use tauri::plugin::{Builder, TauriPlugin};
 
 #[cfg(target_os = "android")]
-const PLUGIN_IDENTIFIER: &str = "dev.mwt.biometric";
+const PLUGIN_IDENTIFIER: &str = "io.kopek.biometric";
 
 pub type Result<T> = std::result::Result<T, String>;
 

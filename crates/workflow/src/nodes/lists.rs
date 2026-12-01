@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use crate::exec::Executor;
 use crate::graph::Node;
 use crate::types::WfValue;
-use mwt_base::Amount;
-use mwt_model::AccountRef;
+use kopek_base::Amount;
+use kopek_model::AccountRef;
 
 use super::logic::{arithmetic, compare};
 use super::{Outputs, single};

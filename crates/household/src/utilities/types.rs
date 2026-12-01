@@ -1,9 +1,9 @@
 //! The shapes of the utilities area: what the user edits, what the views
 //! return and what the bill dialog sends back.
 
-use mwt_base::Amount;
-use mwt_model::Transaction;
-use mwt_model::{MeterReading, UtilityItem, UtilityKind};
+use kopek_base::Amount;
+use kopek_model::Transaction;
+use kopek_model::{MeterReading, UtilityItem, UtilityKind};
 
 /// Months the average and the forecast look back over.
 pub const TREND_MONTHS: usize = 6;

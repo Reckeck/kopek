@@ -2,7 +2,7 @@
 //! document and the parties when the sheet is drawn. An unknown field stays as typed, so a typo shows on paper
 //! and in «Проверить» instead of vanishing.
 
-use mwt_model::{Document, PartySnapshot};
+use kopek_model::{Document, PartySnapshot};
 
 fn value_of(
     name: &str,

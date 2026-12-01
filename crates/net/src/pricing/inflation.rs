@@ -13,9 +13,9 @@ use chrono::{Datelike, NaiveDate};
 use reqwest::header::{ACCEPT, USER_AGENT};
 
 use super::PricingService;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::{InflationReading, InflationSource};
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::{InflationReading, InflationSource};
 
 const CBR_INFLATION: &str = "https://www.cbr.ru/hd_base/infl/";
 const BLS_CPI: &str = "https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0";
@@ -215,7 +215,7 @@ impl PricingService {
             }
         };
         let resp = request
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "*/*")
             .send()
             .await

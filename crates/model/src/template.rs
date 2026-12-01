@@ -1,13 +1,13 @@
 //! Operation templates and the default rules they and categories carry
 //! (spec op-period 5.0-5.2): the period rule «за что» and the income rule
-//! «Куда раскладывать». Data only; resolution lives in `mwt-base::calendar`
-//! (period) and `mwt-planning` (distribution).
+//! «Куда раскладывать». Data only; resolution lives in `kopek-base::calendar`
+//! (period) and `kopek-planning` (distribution).
 
 use serde::{Deserialize, Serialize};
 
 use crate::store::AssetRef;
 use crate::transaction::{DistKind, DistTarget, PeriodKind};
-use mwt_base::Amount;
+use kopek_base::Amount;
 
 /// Which half of a month a custom period rule picks (spec D1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

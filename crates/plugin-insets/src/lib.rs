@@ -17,7 +17,7 @@ use tauri::webview::PageLoadEvent;
 use tauri::{Manager, Runtime};
 
 #[cfg(target_os = "android")]
-const PLUGIN_IDENTIFIER: &str = "dev.mwt.insets";
+const PLUGIN_IDENTIFIER: &str = "io.kopek.insets";
 
 pub type Result<T> = std::result::Result<T, String>;
 

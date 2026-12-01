@@ -17,9 +17,9 @@ use reqwest::header::{ACCEPT, USER_AGENT};
 use rust_decimal::Decimal;
 
 use super::PricingService;
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::FxPoint;
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::FxPoint;
 
 const FRANKFURTER: &str = "https://api.frankfurter.app";
 const CBR_DAILY: &str = "https://www.cbr.ru/scripts/XML_daily.asp";
@@ -145,7 +145,7 @@ impl PricingService {
             .client
             .get(url)
             .query(&[("from", "USD")])
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .header(ACCEPT, "application/json")
             .send()
             .await
@@ -168,7 +168,7 @@ impl PricingService {
             .client
             .get(CBR_DAILY)
             .query(&[("date_req", date.format("%d/%m/%Y").to_string())])
-            .header(USER_AGENT, "multi-wallet-tracker")
+            .header(USER_AGENT, "kopek")
             .send()
             .await
             .map_err(|err| Error::Network(err.to_string()))?;

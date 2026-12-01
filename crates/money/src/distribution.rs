@@ -4,9 +4,9 @@
 
 use std::collections::HashMap;
 
-use mwt_base::Amount;
-use mwt_base::error::{Error, Result};
-use mwt_model::{
+use kopek_base::Amount;
+use kopek_base::error::{Error, Result};
+use kopek_model::{
     AccountRef, DistKind, DistTarget, DistributionPart, EffectRef, Envelope, TopupTx, Transaction,
     TxKind, VaultDoc,
 };
@@ -183,7 +183,7 @@ fn check_effect(
             .is_some()
             .then(|| violation(EFFECT_SHAPE, "the remainder has no effect"));
     }
-    if part.status == mwt_model::PartStatus::Planned {
+    if part.status == kopek_model::PartStatus::Planned {
         return part
             .effect
             .is_some()

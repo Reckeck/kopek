@@ -251,7 +251,7 @@ fn a_goal_envelope_made_again_after_it_was_deleted_reaches_the_other_device() {
     crate::usecases::household::envelopes::fund_goal(
         &mut left,
         &goal,
-        &mwt_model::StoreId::from(wallet.as_str()),
+        &kopek_model::StoreId::from(wallet.as_str()),
         amount("100"),
     )
     .unwrap();
@@ -265,7 +265,7 @@ fn a_goal_envelope_made_again_after_it_was_deleted_reaches_the_other_device() {
     crate::usecases::household::envelopes::fund_goal(
         &mut left,
         &goal,
-        &mwt_model::StoreId::from(wallet.as_str()),
+        &kopek_model::StoreId::from(wallet.as_str()),
         amount("40"),
     )
     .unwrap();
@@ -286,7 +286,7 @@ fn a_goal_envelope_deleted_on_one_device_and_topped_up_on_the_other_end_equal() 
     crate::usecases::household::envelopes::fund_goal(
         &mut left,
         &goal,
-        &mwt_model::StoreId::from(wallet.as_str()),
+        &kopek_model::StoreId::from(wallet.as_str()),
         amount("100"),
     )
     .unwrap();

@@ -1,25 +1,25 @@
 use tauri::State;
 
-use mwt_base::Amount;
-use mwt_base::calendar::{Calendar, now_secs};
-use mwt_model::Envelope;
-use mwt_model::StoreId;
-use mwt_model::{Store, StoreKind};
-use mwt_money::portfolio;
-use mwt_money::portfolio::{StoreOverview, StoreTreeNode};
-use mwt_money::store_change::{StoreChangeInput, StoreChangePlan, UndoStoreChangeInput};
-use mwt_planning::envelopes as envelope_reads;
-use mwt_planning::envelopes::{EnvelopeDraft, EnvelopeView};
-use mwt_usecases::ipc_contract::{
+use kopek_base::Amount;
+use kopek_base::calendar::{Calendar, now_secs};
+use kopek_model::Envelope;
+use kopek_model::StoreId;
+use kopek_model::{Store, StoreKind};
+use kopek_money::portfolio;
+use kopek_money::portfolio::{StoreOverview, StoreTreeNode};
+use kopek_money::store_change::{StoreChangeInput, StoreChangePlan, UndoStoreChangeInput};
+use kopek_planning::envelopes as envelope_reads;
+use kopek_planning::envelopes::{EnvelopeDraft, EnvelopeView};
+use kopek_usecases::ipc_contract::{
     CreateStoreInput, FundEnvelopeInput, FundGoalInput, MoveEnvelopeInput, MoveStoreInput,
     UpdateEnvelopeInput, UpdateStoreInput, VehicleMileageInput, VehicleServiceDoneInput,
     VehicleServiceRecordInput, WalletCatalog,
 };
-use mwt_usecases::service::StoreExtras;
-use mwt_usecases::usecases::household::{envelopes, vehicle};
-use mwt_usecases::usecases::money::rebase::{rebase_envelope_input, rebase_store_input};
-use mwt_usecases::usecases::money::stores::StoreMoveTargets;
-use mwt_usecases::usecases::money::{property_purchase, store_change, stores, valuation};
+use kopek_usecases::service::StoreExtras;
+use kopek_usecases::usecases::household::{envelopes, vehicle};
+use kopek_usecases::usecases::money::rebase::{rebase_envelope_input, rebase_store_input};
+use kopek_usecases::usecases::money::stores::StoreMoveTargets;
+use kopek_usecases::usecases::money::{property_purchase, store_change, stores, valuation};
 
 use crate::commands::AppState;
 use crate::commands::app_settings::current_zone;
@@ -352,7 +352,7 @@ pub async fn vehicle_service_done(
     state: State<'_, AppState>,
 ) -> Result<Store, IpcError> {
     let date = chrono::NaiveDate::parse_from_str(&input.date, "%Y-%m-%d")
-        .map_err(|_| IpcError::from(mwt_base::Error::InvalidInput("date".into())))?;
+        .map_err(|_| IpcError::from(kopek_base::Error::InvalidInput("date".into())))?;
     with_vault_mut(&state, |vault| {
         vehicle::vehicle_service_done(vault, &StoreId::from(input.store_id), date, input.km)
     })
@@ -365,8 +365,8 @@ pub async fn vehicle_service_record(
     state: State<'_, AppState>,
 ) -> Result<Store, IpcError> {
     let date = chrono::NaiveDate::parse_from_str(&input.date, "%Y-%m-%d")
-        .map_err(|_| IpcError::from(mwt_base::Error::InvalidInput("date".into())))?;
-    let service = mwt_usecases::household::vehicle::NewService {
+        .map_err(|_| IpcError::from(kopek_base::Error::InvalidInput("date".into())))?;
+    let service = kopek_usecases::household::vehicle::NewService {
         id: uuid::Uuid::new_v4().to_string(),
         amount: input.amount,
         currency: input.currency,
@@ -389,7 +389,7 @@ pub async fn vehicle_service_record(
 #[tauri::command]
 pub async fn vehicle_set_osago(
     store_id: String,
-    osago: Option<mwt_model::Osago>,
+    osago: Option<kopek_model::Osago>,
     state: State<'_, AppState>,
 ) -> Result<Store, IpcError> {
     with_vault_mut(&state, |vault| {
@@ -401,7 +401,7 @@ pub async fn vehicle_set_osago(
 #[tauri::command]
 pub async fn vehicle_restore_car(
     store_id: String,
-    car: mwt_model::CarInfo,
+    car: kopek_model::CarInfo,
     state: State<'_, AppState>,
 ) -> Result<Store, IpcError> {
     with_vault_mut(&state, |vault| {
@@ -415,7 +415,7 @@ pub async fn vehicle_costs(
     store_id: String,
     app: tauri::AppHandle,
     state: State<'_, AppState>,
-) -> Result<mwt_usecases::household::vehicle::CarCosts, IpcError> {
+) -> Result<kopek_usecases::household::vehicle::CarCosts, IpcError> {
     let today = Calendar::new(&current_zone(&app)).date_of(now_secs());
     with_vault(&state, |vault| {
         vehicle::vehicle_costs(vault, &StoreId::from(store_id), today)
@@ -426,7 +426,7 @@ pub async fn vehicle_costs(
 #[tauri::command]
 pub async fn property_set_revalue(
     store_id: String,
-    rule: Option<mwt_model::RevalueRule>,
+    rule: Option<kopek_model::RevalueRule>,
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), IpcError> {

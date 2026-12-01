@@ -127,7 +127,7 @@ fn a_loan_is_a_negative_balance_and_a_liability() {
 #[test]
 fn a_liability_store_books_no_profit() {
     use crate::money::ledger::TxFilter;
-    use mwt_reports::overview::{Report, ReportFilter, ReportKind};
+    use kopek_reports::overview::{Report, ReportFilter, ReportKind};
     let (_dir, mut vault) = empty_vault();
     let (card, _interest, _repay) = credit_card_story(&mut vault);
 

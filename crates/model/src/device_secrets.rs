@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use mwt_base::{Error, Result};
+use kopek_base::{Error, Result};
 
 use crate::chain::Chain;
 use crate::vault::ExchangeKeys;
