@@ -268,6 +268,8 @@ pub(crate) struct Executor<'run> {
     shown: HashMap<(String, String), WfValue>,
     evaluating: HashSet<String>,
     steps: usize,
+    /// Bytes of all the values stored so far, against `MAX_RUN_BYTES`.
+    value_bytes: usize,
     pub actions: usize,
     /// Value moved so far, in the currency of the cap, against `max_amount`.
     pub moved: Amount,
@@ -423,6 +425,7 @@ impl<'run> Executor<'run> {
             shown: HashMap::new(),
             evaluating: HashSet::new(),
             steps: 0,
+            value_bytes: 0,
             actions: 0,
             moved: Amount::ZERO,
             created: Vec::new(),
@@ -560,7 +563,8 @@ impl Executor<'_> {
         };
         let title = node_def(&node.kind).map(|def| def.title);
         for (port, value) in &ctx.trigger_values {
-            self.memo.insert(memo_key(&trigger, port), value.clone());
+            self.store(memo_key(&trigger, port), value.clone())
+                .map_err(Halt::Fail)?;
         }
         let (ru, en) = match title {
             Some(title) => (
@@ -976,7 +980,8 @@ impl Executor<'_> {
         (port, value): (&str, WfValue),
     ) -> Result<bool, Halt> {
         self.forget_pure_data();
-        self.memo.insert(memo_key(&node.id, port), value);
+        self.store(memo_key(&node.id, port), value)
+            .map_err(Halt::Fail)?;
         self.memo.insert(
             memo_key(&node.id, "index"),
             WfValue::Number(Amount::new(rust_decimal::Decimal::from(index as u64))),
@@ -1176,14 +1181,26 @@ impl Executor<'_> {
         let result = self.eval_data_node(node, def);
         self.evaluating.remove(node_id);
         for (out_port, value) in result? {
-            self.memo.insert(memo_key(node_id, out_port), value);
+            self.store(memo_key(node_id, out_port), value)?;
         }
         Ok(self.memo.get(&key).cloned().unwrap_or_default())
     }
 
     /// Set a flow node's output for the nodes after it.
-    pub(crate) fn set_output(&mut self, node: &Node, port: &str, value: WfValue) {
-        self.memo.insert(memo_key(&node.id, port), value);
+    pub(crate) fn set_output(
+        &mut self,
+        node: &Node,
+        port: &str,
+        value: WfValue,
+    ) -> Result<(), String> {
+        self.store(memo_key(&node.id, port), value)
+    }
+
+    /// Remember a value for the nodes after it, unless it is too large for the run to hold.
+    fn store(&mut self, key: (String, String), value: WfValue) -> Result<(), String> {
+        crate::value_limits::charge(&mut self.value_bytes, crate::value_limits::weigh(&value)?)?;
+        self.memo.insert(key, value);
+        Ok(())
     }
 
     /// Node outputs so far, as JSON, for a run that sleeps.

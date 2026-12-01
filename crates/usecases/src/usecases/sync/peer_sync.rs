@@ -307,13 +307,31 @@ pub(crate) fn apply_batch_from(
     let base = std::mem::replace(&mut value, applied_value);
     // Rebuilding the typed document is the schema check: a record that
     // does not fit is left out on its own, the rest still applies.
-    let mut doc: VaultDoc = match serde_json::from_value(value.clone()) {
-        Ok(doc) => doc,
-        Err(err) => {
-            let bad = unparsable_keys(&base, &plan);
-            if bad.is_empty() {
-                return Err(Error::InvalidInput(format!("sync: {err}")));
+    // An attachment id that is not a canonical UUID would name a file
+    // outside the attachments folder: that record is left out the same way.
+    let mut unsafe_ids: Vec<String> = plan
+        .changes
+        .iter()
+        .filter(|(key, change)| {
+            change.after.value.is_some()
+                && crate::usecases::household::attachments::check_record_ids([key.as_str()])
+                    .is_err()
+        })
+        .map(|(key, _)| key.clone())
+        .collect();
+    let parsed = serde_json::from_value::<VaultDoc>(value.clone());
+    let mut doc: VaultDoc = match parsed {
+        Ok(doc) if unsafe_ids.is_empty() => doc,
+        outcome => {
+            let mut bad = std::mem::take(&mut unsafe_ids);
+            if let Err(err) = &outcome {
+                bad.extend(unparsable_keys(&base, &plan));
+                if bad.is_empty() {
+                    return Err(Error::InvalidInput(format!("sync: {err}")));
+                }
             }
+            bad.sort();
+            bad.dedup();
             let (left_out, rest): (BTreeMap<_, _>, BTreeMap<_, _>) = incoming
                 .iter()
                 .map(|(key, state)| (key.clone(), state.clone()))

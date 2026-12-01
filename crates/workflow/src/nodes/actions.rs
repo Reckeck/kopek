@@ -499,7 +499,7 @@ impl Executor<'_> {
                         node,
                         "transaction",
                         WfValue::Transaction(Box::new(first.clone())),
-                    );
+                    )?;
                 }
                 Ok(self.said_commit(def, &saved))
             }
@@ -510,7 +510,7 @@ impl Executor<'_> {
                     .iter()
                     .map(|tx| WfValue::Transaction(Box::new(tx.clone())))
                     .collect();
-                self.set_output(node, "created", WfValue::List(list));
+                self.set_output(node, "created", WfValue::List(list))?;
                 Ok(self.said_commit(def, &saved))
             }
             "action.notify" => {
@@ -795,7 +795,7 @@ impl Executor<'_> {
             }
         };
         let text = answer.as_text();
-        self.set_output(node, "result", answer);
+        self.set_output(node, "result", answer)?;
         Ok(Step::next(
             "out",
             format!("«{}»: «{}» ответила {text}", def.title.ru, callee.name),

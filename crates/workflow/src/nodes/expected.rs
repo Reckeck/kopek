@@ -126,7 +126,7 @@ impl Executor<'_> {
         let now = self.now();
         let op = self.expected_op(node, now)?;
         let item: ExpectedItem = self.host.apply_expected(op, now).map_err(Fault::Error)?;
-        self.set_output(node, "item", WfValue::Text(item.id.clone()));
+        self.set_output(node, "item", WfValue::Text(item.id.clone()))?;
         self.set_output(
             node,
             "amount",
@@ -134,7 +134,7 @@ impl Executor<'_> {
                 amount: item.amount,
                 currency: item.asset.symbol.to_lowercase(),
             },
-        );
+        )?;
         Ok(Step::next(
             "out",
             format!("«{}»: {}", def.title.ru, item.amount),

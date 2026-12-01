@@ -3115,6 +3115,7 @@ dependencies = [
  "time",
  "tokio",
  "ts-rs",
+ "zip",
 ]
 
 [[package]]

@@ -392,7 +392,7 @@ impl Executor<'_> {
                 current
             };
             let sum = arithmetic("add", &current, &delta, 8)?;
-            self.set_output(node, "value", sum.clone());
+            self.set_output(node, "value", sum.clone())?;
             sum
         } else {
             self.input(node, "value")?

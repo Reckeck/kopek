@@ -126,6 +126,21 @@ fn checked_id(id: &str) -> Result<&str> {
     }
 }
 
+/// Refuses records (`collection:id` keys) of attachments whose id is not a
+/// canonical UUID: a peer or the JSON editor must not store an id that later
+/// names a file. Deleted records (no value) never reach the disk.
+pub(crate) fn check_record_ids<'a>(keys: impl IntoIterator<Item = &'a str>) -> Result<()> {
+    for key in keys {
+        let id = key
+            .strip_prefix("attachments:")
+            .or_else(|| key.strip_prefix("attachment_keys:"));
+        if let Some(id) = id {
+            checked_id(id)?;
+        }
+    }
+    Ok(())
+}
+
 /// Hide the attachment; [`restore_attachment`] brings it back until the vault
 /// is opened next, when the cleanup deletes the file.
 pub fn remove_attachment(vault: &mut Session, id: &str) -> Result<Attachment> {
