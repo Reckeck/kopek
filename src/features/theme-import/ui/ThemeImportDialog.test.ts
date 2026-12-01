@@ -11,8 +11,6 @@ import { THEME_TOKENS } from '@/shared/lib/theme/tokens'
 import ThemeImportDialog from './ThemeImportDialog.vue'
 
 vi.mock('@/shared/lib/phone', () => ({ useIsPhone: () => ref(false), useCoarsePointer: () => ref(false) }))
-vi.mock('@tauri-apps/plugin-dialog', () => ({ open: vi.fn() }))
-const { open } = await import('@tauri-apps/plugin-dialog')
 
 const css = (header: string, overrides: Record<string, string> = {}) =>
   `${header}\n:root {\n${THEME_TOKENS.map((token) => `  ${token}: ${overrides[token] ?? dracula.tokens[token]};`).join('\n')}\n}\n`
@@ -30,7 +28,7 @@ const entry = {
 let remote = css(NAMED)
 function wire() {
   vi.mocked(call).mockImplementation(async (command: string) => {
-    if (command === 'theme_import_file') return remote
+    if (command === 'theme_import_file') return { fileName: 'mine.css', text: remote }
     if (command === 'theme_fetch_url') return { text: remote, contentTypeWarning: false }
     if (command === 'theme_save') return entry
     if (command === 'theme_list') return []
@@ -63,7 +61,6 @@ const click = async (selector: string) => {
 }
 async function pickFile(text: string) {
   remote = text
-  vi.mocked(open).mockResolvedValue('/tmp/mine.css')
   await click('[data-theme-import-pick]')
 }
 const saveButton = () => find('[data-theme-import-save]') as HTMLButtonElement

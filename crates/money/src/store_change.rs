@@ -343,6 +343,18 @@ pub fn replace_id(value: &mut serde_json::Value, from: &str, to: &str) {
     }
 }
 
+/// Does any string in the document equal `id`? The same reach as
+/// [`replace_id`]: a delete refuses while a reference outside what it cleans
+/// itself is left.
+pub fn mentions_id(value: &serde_json::Value, id: &str) -> bool {
+    match value {
+        serde_json::Value::String(text) => text == id,
+        serde_json::Value::Array(items) => items.iter().any(|entry| mentions_id(entry, id)),
+        serde_json::Value::Object(map) => map.values().any(|entry| mentions_id(entry, id)),
+        _ => false,
+    }
+}
+
 /// Apply the change to `doc` and report on it. On an error the document may
 /// be half-changed: callers work on a copy.
 pub fn change_in_memory(
@@ -420,7 +432,7 @@ fn set_root_kind(doc: &mut VaultDoc, id: &str, kind: StoreKind) -> Result<()> {
 }
 
 /// Exchange keys stop booking fills on an account that is no longer an exchange's.
-fn forget_import_target(doc: &mut VaultDoc, id: &str) {
+pub(crate) fn forget_import_target(doc: &mut VaultDoc, id: &str) {
     for keys in &mut doc.exchanges.bybit {
         if keys.spot_store_id.as_deref() == Some(id) {
             keys.spot_store_id = None;

@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
+import { parseError } from '@/shared/api/ipc'
+import { notify } from '@/shared/lib/notify'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 
 import { useStoreArchive, useStoreDelete } from '../../model/use-store-edit'
@@ -22,12 +24,21 @@ const store = computed(() => props.overview.store)
 const empty = computed(() => props.overview.tx_count === 0 && props.overview.children.length === 0)
 const archiveOpen = ref(false)
 const deleteOpen = ref(false)
+const inUse = ref(false)
 const archive = useStoreArchive()
 const remove = useStoreDelete()
 
 const leave = () => void router.push({ name: 'money-wealth' })
 const confirmArchive = () => archive.mutate(store.value.id, { onSuccess: leave })
-const confirmDelete = () => remove.mutate(store.value.id, { onSuccess: leave })
+const refuseDelete = (err: unknown) => {
+  if (parseError(err).code === 'STORE_IN_USE') inUse.value = true
+  else notify.error(err, 'accountSettings.deleteFailed')
+}
+const confirmDelete = () => remove.mutate(store.value.id, { onSuccess: leave, onError: refuseDelete })
+const openDelete = () => {
+  inUse.value = false
+  deleteOpen.value = true
+}
 </script>
 
 <template>
@@ -39,7 +50,7 @@ const confirmDelete = () => remove.mutate(store.value.id, { onSuccess: leave })
       :value="empty ? undefined : t('accountSettings.delete.onlyEmpty')"
       tone="destructive"
       :disabled="!empty"
-      @click="deleteOpen = true"
+      @click="openDelete"
     />
     <ConfirmDialog
       v-model:open="archiveOpen"
@@ -53,11 +64,12 @@ const confirmDelete = () => remove.mutate(store.value.id, { onSuccess: leave })
     <ConfirmDialog
       v-model:open="deleteOpen"
       overlay="account-delete"
-      :title="t('accountSettings.delete.title', { name: store.name })"
-      :description="t('accountSettings.delete.body')"
-      :confirm-label="t('accountSettings.delete.row')"
-      :pending="remove.isPending.value"
-      @confirm="confirmDelete"
+      :title="inUse ? t('accountSettings.inUse.title', { name: store.name }) : t('accountSettings.delete.title', { name: store.name })"
+      :description="inUse ? t('accountSettings.inUse.body') : t('accountSettings.delete.body')"
+      :confirm-label="inUse ? t('accountSettings.archive.row') : t('accountSettings.delete.row')"
+      :pending="inUse ? archive.isPending.value : remove.isPending.value"
+      data-delete-dialog
+      @confirm="inUse ? confirmArchive() : confirmDelete()"
     />
   </SettingsCard>
 </template>

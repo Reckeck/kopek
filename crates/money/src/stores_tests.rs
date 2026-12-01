@@ -159,3 +159,61 @@ fn only_a_parent_with_a_live_sub_account_can_be_a_group() {
         Err(Error::Missing(_))
     ));
 }
+
+fn template_on(store_id: &str) -> kopek_model::OperationTemplate {
+    kopek_model::OperationTemplate {
+        id: "tpl".into(),
+        name: "Salary".into(),
+        archived: false,
+        created_at: "2026-11-24T00:00:00Z".into(),
+        kind: kopek_model::TemplateKind::Income,
+        store_id: Some(store_id.into()),
+        asset: None,
+        amount: None,
+        categories: Vec::new(),
+        comment: String::new(),
+        contact_id: None,
+        period_rule: None,
+        distribution: None,
+    }
+}
+
+#[test]
+fn a_wallet_that_a_template_still_names_cannot_be_deleted() {
+    let mut doc = doc_with(vec![wallet("card", "Card", None)]);
+    assert!(check_deletable(&doc, "card").is_ok());
+    doc.operation_templates.push(template_on("card"));
+    assert!(matches!(
+        check_deletable(&doc, "card"),
+        Err(Error::StoreInUse)
+    ));
+}
+
+#[test]
+fn exchange_keys_holdings_and_the_fund_do_not_block_a_delete_and_go_with_it() {
+    let mut doc = doc_with(vec![
+        wallet("card", "Card", None),
+        wallet("sub", "Sub", None),
+    ]);
+    doc.exchanges.bybit.push(kopek_model::ExchangeKeys {
+        store_id: "card".into(),
+        api_key: "key".into(),
+        api_secret: "secret".into(),
+        spot_store_id: None,
+        futures_store_id: None,
+    });
+    doc.exchanges.bybit.push(kopek_model::ExchangeKeys {
+        store_id: "other".into(),
+        api_key: "key".into(),
+        api_secret: "secret".into(),
+        spot_store_id: Some("sub".into()),
+        futures_store_id: Some("card".into()),
+    });
+    doc.emergency_fund.scope.store_ids = vec!["card".into()];
+    assert!(check_deletable(&doc, "card").is_ok());
+    forget_deleted_store(&mut doc, "card");
+    assert_eq!(doc.exchanges.bybit.len(), 1);
+    assert_eq!(doc.exchanges.bybit[0].futures_store_id, None);
+    assert_eq!(doc.exchanges.bybit[0].spot_store_id.as_deref(), Some("sub"));
+    assert!(doc.emergency_fund.scope.store_ids.is_empty());
+}

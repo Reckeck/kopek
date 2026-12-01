@@ -193,7 +193,10 @@ pub fn require_contact<'doc>(doc: &'doc VaultDoc, id: &str) -> Result<&'doc Cont
         .ok_or_else(|| Error::Missing(format!("contact {id}")))
 }
 
-/// Whether any transaction or store points at the contact (or one account of it).
+/// Whether any record points at the contact (or one account of it): an
+/// operation, a store, a shared event, an invoice or other document, an
+/// operation template, an expected income or a crypto override. Debt terms are
+/// not a use: they go with the contact.
 pub fn contact_in_use(doc: &VaultDoc, contact_id: &str, account_id: Option<&str>) -> bool {
     let named_by_tx = doc
         .transactions
@@ -213,7 +216,40 @@ pub fn contact_in_use(doc: &VaultDoc, contact_id: &str, account_id: Option<&str>
                 .iter()
                 .any(|person| person.contact_id.as_deref() == Some(contact_id))
         });
-    named_by_tx || named_by_store || named_by_event
+    named_by_tx || named_by_store || named_by_event || named_by_record(doc, contact_id, account_id)
+}
+
+/// Documents, templates, expected items and crypto overrides that name the
+/// contact. Only an expected item can name one account of it.
+fn named_by_record(doc: &VaultDoc, contact_id: &str, account_id: Option<&str>) -> bool {
+    let expected_names = |reference: &AccountRef| match reference {
+        AccountRef::Contact {
+            contact_id: id,
+            account_id: used,
+        } => id == contact_id && account_id.is_none_or(|wanted| used.as_deref() == Some(wanted)),
+        _ => false,
+    };
+    let named_by_expected = doc
+        .expected
+        .iter()
+        .any(|item| item.from.as_ref().is_some_and(expected_names));
+    let whole = account_id.is_none();
+    let named_by_document = whole
+        && doc
+            .documents
+            .iter()
+            .any(|item| item.contact_id == contact_id);
+    let named_by_template = whole
+        && doc
+            .operation_templates
+            .iter()
+            .any(|item| item.contact_id.as_deref() == Some(contact_id));
+    let named_by_override = whole
+        && doc
+            .crypto_overrides
+            .iter()
+            .any(|event| event.contact_id.as_deref() == Some(contact_id));
+    named_by_expected || named_by_document || named_by_template || named_by_override
 }
 
 /// Trim the accounts, refuse one without a value and give a new one (no id

@@ -9,6 +9,7 @@ mod chain;
 mod datasource;
 mod exchange;
 mod external_url;
+mod host_guard;
 mod market;
 mod pricing;
 #[cfg(test)]

@@ -721,7 +721,7 @@ The graph is stored in the vault as JSON (`WorkflowGraph { version, nodes, edges
 | `theme_save` | `input: ThemeSaveInput { text, name, mode, source, url?, fetchedAt?, contrastWarning }` | `ThemeEntry` with a new backend-made id. The text is stored as given (the front end validates it first), at most 64 KiB; at most 50 themes; bad mode/source/empty name → error string |
 | `theme_read` | `id` | `string` — the CSS text of one theme; an unknown or malformed id → error |
 | `theme_delete` | `id` | `()` — removes the entry and its file; an already missing theme is not an error |
-| `theme_import_file` | `path: string` (from the file dialog) | `string` — the text of a `.css` file, size cap 64 KiB enforced while reading; larger or non-UTF-8 → error |
+| `theme_import_file` | — (Rust opens the native file dialog itself; no path from the frontend) | `ThemeFilePicked { fileName, text } \| null` — the picked `.css` file (`null` when the dialog is closed), size cap 64 KiB enforced while reading; larger or non-UTF-8 → error |
 | `theme_export_file` | `text: string`, `fileName: string` (only a suggestion for the dialog) | `Option<String>` — where the user saved the `.css` through the native save dialog (the path comes only from the dialog); `None` if it was closed; text over 64 KiB → error |
 | `theme_fetch_url` | `url: string` (`https://` only) | `ThemeFetchResult { text, contentTypeWarning }` — one GET, no cookies, at most 3 redirects, 10 s, 64 KiB, private/local addresses refused; saves nothing. Runs in Rust, so the WebView `connect-src` stays unchanged |
 

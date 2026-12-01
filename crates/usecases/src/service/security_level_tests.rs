@@ -425,6 +425,23 @@ fn level3_with_key() -> (tempfile::TempDir, Session) {
 }
 
 #[test]
+fn deleting_the_exchange_account_drops_its_key_from_the_doc_and_the_device_file() {
+    let (_dir, mut vault) = level3_with_key();
+    let store = vault.doc.exchanges.bybit[0].store_id.clone();
+    assert!(vault.device_key(&store).unwrap().is_some());
+    crate::usecases::money::stores::delete_store(&mut vault, &store).unwrap();
+    vault.flush_pending().unwrap();
+    assert!(vault.doc.exchanges.bybit.is_empty());
+    assert!(
+        vault
+            .load_device_secrets()
+            .unwrap()
+            .bybit_for(&store)
+            .is_none()
+    );
+}
+
+#[test]
 fn a_vault_with_crypto_data_does_not_go_below_level_three() {
     let (_dir, vault) = empty_vault();
     assert_eq!(vault.min_allowed_level(), SecurityLevel::Ledger);

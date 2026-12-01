@@ -24,7 +24,7 @@
   "tour.wallet.terms.title": "Terms",
   "tour.wallet.terms.body": "The rate with its history, capitalization, term and interest booked on the day the bank pays it.",
   "tour.wallet.danger.title": "Danger zone",
-  "tour.wallet.danger.body": "Change the kind, move or merge the account, archive it. Only an empty one can be deleted.",
+  "tour.wallet.danger.body": "Change the kind, move or merge the account, archive it. Only an empty one can be deleted; one that other records still use is offered the archive instead.",
   "whatsNew.accountInline.title": "Account settings on its page",
   "whatsNew.accountInline.settings": "Instead of the «About» card and the settings window, the account's page shows «General», «Accounting» and «Danger zone» at once: each row changes its value in place.",
   "whatsNew.accountInline.interest": "A savings account, deposit or ПДС has an «Interest» card (earned this month and year, the forecast, the deposit's end, ПДС co-financing) and «Terms»: the rate with its history, capitalization, term, automatic interest.",

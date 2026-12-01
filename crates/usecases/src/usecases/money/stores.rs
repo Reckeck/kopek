@@ -14,7 +14,7 @@ use crate::money::portfolio::StoreTreeNode;
 use crate::money::stores::{
     ExtraClaims, StoreMove, check_deletable, check_group_only, check_root_creatable,
     check_store_extras, check_sub_account, default_sub_account, edited_binding, ensure_unique_name,
-    normalize_store_currency, plan_archive, plan_move, validate_placement,
+    forget_deleted_store, normalize_store_currency, plan_archive, plan_move, validate_placement,
 };
 use crate::money::tree::find_store;
 use crate::money::valuation::initial_rule;
@@ -545,7 +545,7 @@ pub fn delete_store(vault: &mut Session, id: &str) -> Result<()> {
     vault.run(|tx: &mut Tx<'_>| {
         tx.collection::<Store>().remove(id)?;
         let doc = tx.doc_mut();
-        doc.holdings.retain(|holding| holding.store_id != id);
+        forget_deleted_store(doc, id);
         prune_emergency_fund(doc);
         Ok(())
     })?;

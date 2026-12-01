@@ -4,7 +4,8 @@ import { mockTransactionFrom } from './ledger'
 import { mockImportSettings, mockTerminal } from './catalog'
 import { resolve } from './core'
 import type { MockCommands } from './core'
-import { mockPush, mockStores, priceOf } from './demo'
+import { mockFilterTxs, mockPush, mockStores, priceOf } from './demo'
+import { mockTemplates } from './planning/template-store'
 import { mockRecordPurchase } from './property-purchase'
 import { mockApplyStoreChange, mockPlanStoreChange, mockUndoStoreChange } from './store-change'
 import { mockDefaultPurpose, mockSubAccountBinding } from './store-defaults'
@@ -168,7 +169,11 @@ export const storeTreeCommands: MockCommands = {
     return resolve({})
   },
   delete_store: ({ args }) => {
-    const idx = mockStores.findIndex((candidate) => candidate.id === String(args?.id))
+    // Like the core: an account that an operation or a template still names is archived, not deleted.
+    const id = String(args?.id)
+    if (mockFilterTxs([id]).length > 0 || mockTemplates.some((template) => template.store_id === id))
+      throw { code: 'STORE_IN_USE', message: 'store is still used by other records; archive it instead' }
+    const idx = mockStores.findIndex((candidate) => candidate.id === id)
     if (idx >= 0) mockStores.splice(idx, 1)
     return resolve({})
   },

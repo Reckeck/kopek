@@ -18,7 +18,7 @@ use tauri::AppHandle;
 use crate::commands::app_settings::config_dir;
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
-use kopek_usecases::ipc_contract::{ThemeEntry, ThemeFetchResult, ThemeSaveInput};
+use kopek_usecases::ipc_contract::{ThemeEntry, ThemeFetchResult, ThemeFilePicked, ThemeSaveInput};
 
 /// Largest theme text, in bytes.
 pub const MAX_THEME_BYTES: u64 = 64 * 1024;
@@ -212,10 +212,14 @@ pub async fn theme_delete(app: AppHandle, id: String) -> Result<(), IpcError> {
     locked(|| store(&app).delete(&id))
 }
 
-/// The text of a `.css` file the user picked in the dialog (at most 64 KiB).
+/// Open the native dialog and return the `.css` file the user picked (at most
+/// 64 KiB); `None` when the dialog is closed. The path never comes from the
+/// frontend, so no other file can be read through this command.
 #[tauri::command]
-pub async fn theme_import_file(path: String) -> Result<String, IpcError> {
-    read_capped(Path::new(&path)).map_err(IpcError::from)
+pub async fn theme_import_file(app: AppHandle) -> Result<Option<ThemeFilePicked>, IpcError> {
+    let picked = crate::platform_fs::pick_text_dialog(&app, "CSS", &["css"], MAX_THEME_BYTES)
+        .map_err(IpcError::from)?;
+    Ok(picked.map(|(file_name, text)| ThemeFilePicked { file_name, text }))
 }
 
 /// A file name for the save dialog: letters, digits, `-`, `_` and spaces only.

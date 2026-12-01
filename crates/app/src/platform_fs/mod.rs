@@ -165,6 +165,55 @@ pub fn read_location(app: &AppHandle, location: &VaultLocation) -> Result<Vec<u8
     Ok(bytes)
 }
 
+/// A text file the user picked in the open dialog: its name and text. The
+/// path never leaves Rust, so the frontend cannot ask for any other file.
+/// `None` when the dialog was closed; a larger or non-UTF-8 file is refused.
+pub fn pick_text_dialog(
+    app: &AppHandle,
+    filter: &str,
+    extensions: &[&str],
+    max_bytes: u64,
+) -> Result<Option<(String, String)>> {
+    let _own_window = crate::autolock::OwnWindow::open();
+    let Some(picked) = app
+        .dialog()
+        .file()
+        .add_filter(filter, extensions)
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let location = location_of(picked);
+    let mut options = OpenOptions::new();
+    options.read(true);
+    let file = app
+        .fs()
+        .open(file_path(&location), options)
+        .map_err(|err| io_error(&location, &err))?;
+    let text = read_text_capped(file, max_bytes).map_err(|err| match err {
+        Error::Io(message) => Error::Io(format!("{}: {message}", shown(&location))),
+        other => other,
+    })?;
+    Ok(Some((location.display_name(), text)))
+}
+
+/// UTF-8 text of at most `max_bytes`; a longer file is refused without
+/// reading it to the end.
+fn read_text_capped(reader: impl Read, max_bytes: u64) -> Result<String> {
+    let mut bytes = Vec::new();
+    reader
+        .take(max_bytes + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|err| Error::Io(err.to_string()))?;
+    if bytes.len() as u64 > max_bytes {
+        return Err(Error::InvalidInput(format!(
+            "the file is larger than {} KiB",
+            max_bytes / 1024
+        )));
+    }
+    String::from_utf8(bytes).map_err(|_| Error::InvalidInput("the file is not UTF-8 text".into()))
+}
+
 /// Replace a file or document with `bytes`. A path is replaced atomically;
 /// a document is truncated and rewritten (the platform offers nothing else).
 pub fn write_location(app: &AppHandle, location: &VaultLocation, bytes: &[u8]) -> Result<()> {
@@ -259,5 +308,18 @@ mod tests {
             location_of(FilePath::Url(file)),
             VaultLocation::Path(PathBuf::from("/tmp/v.wallet"))
         );
+    }
+
+    #[test]
+    fn a_picked_text_file_is_capped_and_must_be_utf8() {
+        assert_eq!(read_text_capped(&b"abc"[..], 3).unwrap(), "abc");
+        assert!(matches!(
+            read_text_capped(&b"abcd"[..], 3),
+            Err(Error::InvalidInput(_))
+        ));
+        assert!(matches!(
+            read_text_capped(&[0xff, 0xfe][..], 10),
+            Err(Error::InvalidInput(_))
+        ));
     }
 }
