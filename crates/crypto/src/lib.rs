@@ -44,6 +44,8 @@ use crate::header::VaultHeader;
 use crate::kdf_profile::KdfParams;
 use kopek_base::error::{Error, Result};
 
+pub mod archive;
+pub mod crc32;
 pub mod format;
 pub mod header;
 pub mod kdf_profile;
