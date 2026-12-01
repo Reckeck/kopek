@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
 import { useContactBalances, useContactSummaries, useContacts } from '@/shared/api/queries'
+import { decimalCmp, decimalSub } from '@/shared/lib/decimal'
 import { localDate } from '@/shared/lib/planning'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
 import { useSettingsStore } from '@/shared/store/settings'
@@ -61,6 +62,10 @@ export function useContactDebt(contactId: MaybeRefOrGetter<string>) {
   const contact = computed(() => (contacts.data.value ?? []).find((entry) => entry.id === id.value) ?? null)
   const summary = computed(() => (summaries.data.value ?? []).find((entry) => entry.contact_id === id.value) ?? null)
   const net = computed(() => Number(summary.value?.receivable_base ?? 0) - Number(summary.value?.payable_base ?? 0))
+  /** `net` as an exact decimal string: what a settle sheet puts in the amount field. */
+  const netText = computed(
+    () => decimalSub(summary.value?.receivable_base ?? '0', summary.value?.payable_base ?? '0') ?? '0',
+  )
   const parts = computed(() => debtParts(net.value, events.data.value ?? [], currency.value))
   const moves = computed(() => debtMoves(debts.data.value?.items ?? [], currency.value))
   const today = localDate(new Date())
@@ -70,10 +75,10 @@ export function useContactDebt(contactId: MaybeRefOrGetter<string>) {
   /** The debt in its own asset when it is in one: «Записать возврат» starts on that sum (signed: they owe me > 0). */
   const single = computed(() => {
     const own = (balances.data.value ?? []).filter(
-      (row) => row.contact_id === id.value && Number(row.receivable) - Number(row.payable) !== 0,
+      (row) => row.contact_id === id.value && decimalCmp(row.receivable, row.payable) !== 0,
     )
     const [only, ...rest] = own
-    return only && !rest.length ? { asset: only.asset, amount: Number(only.receivable) - Number(only.payable) } : null
+    return only && !rest.length ? { asset: only.asset, amount: decimalSub(only.receivable, only.payable) ?? '0' } : null
   })
 
   const pending = computed(() => contacts.isPending.value || summaries.isPending.value)
@@ -82,6 +87,7 @@ export function useContactDebt(contactId: MaybeRefOrGetter<string>) {
     contact,
     currency,
     net,
+    netText,
     parts,
     days,
     markers,

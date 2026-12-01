@@ -37,8 +37,12 @@ const { t } = useI18n()
 type Way = 'move' | 'raise' | 'keep'
 const way = ref<Way>('move')
 const budget = computed(() => props.target.status.budget)
-const over = computed(() => Math.max(0, -Number(props.target.status.remaining)))
-const donor = computed(() => pickDonor(props.candidates, budget.value, over.value))
+const overText = computed(() => {
+  const remaining = props.target.status.remaining
+  return remaining.startsWith('-') ? remaining.slice(1) : '0'
+})
+const over = computed(() => Number(overText.value))
+const donor = computed(() => pickDonor(props.candidates, budget.value, overText.value))
 watch(open, (isOpen) => {
   if (isOpen) way.value = donor.value ? 'move' : 'raise'
 })
@@ -76,7 +80,7 @@ const pending = computed(() => move.isPending.value || save.isPending.value)
 function apply() {
   const source = donor.value
   if (way.value === 'move' && source) {
-    move.mutate({ from: source.status.budget, to: budget.value, amount: over.value, toName: props.target.name })
+    move.mutate({ from: source.status.budget, to: budget.value, amount: overText.value, toName: props.target.name })
   } else if (way.value === 'raise') {
     const input = { ...budgetInputOf(budget.value), limit: props.target.status.spent }
     save.mutate({ before: budget.value, base: budget.value, name: props.target.name, input })

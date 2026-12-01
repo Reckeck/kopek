@@ -5,6 +5,7 @@ import { Info } from 'lucide-vue-next'
 
 import { useBusinessStores, useTaxBoard, useTaxSettings, useUpdateTaxSettings } from '@/features/tax-settings-edit'
 import { Money } from '@/entities/currency'
+import { decimalAdd } from '@/shared/lib/decimal'
 import { formatDayMonth } from '@/shared/lib/format'
 import { useScreenTitle } from '@/shared/lib/page-title'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
@@ -62,7 +63,8 @@ const purposes = computed(() => {
     { key: 'short', label: t('taxBoard.shortRow'), amount: data.reserve.short, danger: Number(data.reserve.short) > 0 },
   ]
 })
-const short = computed(() => Number(reserve.value?.short ?? 0))
+const shortText = computed(() => reserve.value?.short ?? '0')
+const short = computed(() => Number(shortText.value))
 const suggest = computed(() => reserve.value?.suggest_percent ?? null)
 
 function topUp() {
@@ -71,8 +73,7 @@ function topUp() {
   if (!view || !data) return
   const rule = view.settings.reserve
   const year = String(data.year)
-  const current = Number(rule.topped_up?.[year] ?? 0)
-  update.mutate({ reserve: { ...rule, enabled: true, topped_up: { ...rule.topped_up, [year]: String(current + short.value) } } })
+  update.mutate({ reserve: { ...rule, enabled: true, topped_up: { ...rule.topped_up, [year]: decimalAdd(rule.topped_up?.[year] ?? '0', shortText.value) ?? shortText.value } } })
 }
 function raise() {
   const view = settings.data.value

@@ -1,5 +1,6 @@
 import { computed, ref, watch, type Ref } from 'vue'
 
+import { decimalCmp, decimalSub } from '@/shared/lib/decimal'
 import { dateInputToIso, localDate } from '@/shared/lib/planning'
 import { firstError, integerInRange, required, useFormValidation } from '@/shared/lib/form'
 
@@ -36,7 +37,7 @@ export function useFundForm(
     const amount = Math.round(Number(current.e_mand) * months)
     return {
       amount: String(amount),
-      gap: String(Math.max(0, amount - Number(current.total))),
+      gap: decimalCmp(String(amount), current.total) === 1 ? (decimalSub(String(amount), current.total) ?? '0') : '0',
       currency: current.currency,
     }
   })

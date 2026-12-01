@@ -50,7 +50,7 @@ export function useLimitMove(onMoved: () => void = () => {}) {
       success: (_data, vars) => {
         const { amount, to, toName } = vars as LimitMoveVars
         return t('budgetCategory.moved', {
-          amount: formatMoney(String(amount), { decimals: 0, currency: to.currency }),
+          amount: formatMoney(amount, { decimals: 0, currency: to.currency }),
           name: toName,
         })
       },

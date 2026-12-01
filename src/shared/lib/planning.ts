@@ -18,6 +18,7 @@ export const PLANNING_KEYS = [
   ['reminders'],
   ['price-alerts'],
   ['upcoming'],
+  ['calendar'],
   // `Mine`: under `workflows`, so a workflow write refreshes it too.
   ['workflows', 'mine'],
 ]

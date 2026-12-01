@@ -1,3 +1,4 @@
+import { localDay } from '@/shared/lib/datetime'
 import { parseDecimal } from '@/shared/lib/decimal'
 
 /**
@@ -135,7 +136,7 @@ const amountOrNull = (value: string) => (value.trim() === '' ? null : parseDecim
 function carInfoOf(draft: PropertyDraft, before: CarInfo | null | undefined): CarInfo {
   const mileage = wholeOrNull(draft.mileage)
   const sameMileage = mileage === (before?.mileage_km ?? null)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDay()
   return {
     model: draft.model.trim(),
     year: wholeOrNull(draft.year),

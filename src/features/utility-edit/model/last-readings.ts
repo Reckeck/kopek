@@ -1,10 +1,12 @@
+import { decimalSub } from '@/shared/lib/decimal'
+
 /** One field's last two readings, as numbers in text. */
 export interface ReadingSample {
   previous: string
   current: string
 }
 
-const before = (reading: string, consumption: string) => String(Number(reading) - Number(consumption))
+const before = (reading: string, consumption: string) => decimalSub(reading, consumption) ?? ''
 
 /**
  * The meter's latest month with a consumption, field by field in the order of
