@@ -95,6 +95,27 @@ pub fn when_params(when: &When<'_>) -> Map<String, Value> {
     params
 }
 
+/// The parameters of an automation's schedule trigger, read with the
+/// automation's own start moment: «every N days» counts from the local date
+/// of `starts_at`. A graph saved earlier stored the UTC date of the start as
+/// the anchor (a day early east of UTC); this corrects it at read, without
+/// rewriting the graph. Params without an anchor, a workflow that is no
+/// automation, or a start that is not a moment come back as they are (the
+/// stored date stays the fallback).
+pub fn read_trigger_params(
+    params: &Map<String, Value>,
+    starts_at: Option<&str>,
+) -> Map<String, Value> {
+    let mut read = params.clone();
+    let starts_at = starts_at.filter(|raw| kopek_base::time::unix_secs(raw).is_some());
+    if let Some(starts_at) = starts_at
+        && read.contains_key("anchor")
+    {
+        read.insert("anchor".into(), json!(starts_at));
+    }
+    read
+}
+
 /// One mark of a workflow in the document.
 pub fn workflow_mark(doc: &VaultDoc, workflow_id: &str, key: &str) -> Option<String> {
     doc.workflow_state
@@ -221,6 +242,25 @@ mod tests {
         assert_eq!(
             days,
             ["2026-03-02", "2026-03-05", "2026-03-08", "2026-03-11"]
+        );
+    }
+
+    #[test]
+    fn a_trigger_without_an_anchor_or_a_start_is_read_as_stored() {
+        let stored = json!({ "every": "day", "interval": "3", "anchor": "2026-03-01" })
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(read_trigger_params(&stored, None), stored);
+        let monthly = json!({ "every": "month", "day": 5 })
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+        let spec = Some("2026-03-01T21:00:00Z");
+        assert_eq!(read_trigger_params(&monthly, spec), monthly);
+        assert_eq!(
+            read_trigger_params(&stored, spec).get("anchor"),
+            Some(&json!("2026-03-01T21:00:00Z"))
         );
     }
 }
