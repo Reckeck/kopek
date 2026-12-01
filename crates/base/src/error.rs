@@ -62,6 +62,11 @@ pub enum Error {
     )]
     ContactInUse,
 
+    /// An account that operations or other records still name cannot be
+    /// deleted; the user is offered to archive it instead.
+    #[error("store is still used by other records; archive it instead")]
+    StoreInUse,
+
     #[error("vault is locked")]
     RequiresUnlock,
 
@@ -341,6 +346,7 @@ impl Error {
             Error::Missing(_) => "MISSING",
             Error::Archived(_) => "ARCHIVED",
             Error::ContactInUse => "CONTACT_IN_USE",
+            Error::StoreInUse => "STORE_IN_USE",
             Error::RequiresUnlock => "REQUIRES_UNLOCK",
             Error::StoreTree(violation) => violation.code(),
             Error::WalletRule(rule) => rule.code(),
@@ -392,6 +398,11 @@ mod tests {
             Error::Unsupported.to_string(),
             "unsupported vault file/version"
         );
+    }
+
+    #[test]
+    fn store_in_use_has_its_own_code() {
+        assert_eq!(Error::StoreInUse.code(), "STORE_IN_USE");
     }
 
     #[test]

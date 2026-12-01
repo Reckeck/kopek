@@ -329,9 +329,7 @@ pub fn check_deletable(doc: &VaultDoc, id: &str) -> Result<()> {
         return Err(Error::WalletRule(WalletRule::CashLocked));
     }
     if doc.transactions.iter().any(|tx| tx.touches(id)) {
-        return Err(Error::InvalidInput(
-            "store has transactions; archive instead".into(),
-        ));
+        return Err(Error::StoreInUse);
     }
     if !children_of(doc, id).is_empty() {
         return Err(Error::InvalidInput(
@@ -342,9 +340,7 @@ pub fn check_deletable(doc: &VaultDoc, id: &str) -> Result<()> {
         return Err(Error::Missing("store".into()));
     }
     if still_referenced(doc, id)? {
-        return Err(Error::InvalidInput(
-            "store is still used by other records; clear them or merge instead".into(),
-        ));
+        return Err(Error::StoreInUse);
     }
     Ok(())
 }

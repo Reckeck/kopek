@@ -76,13 +76,19 @@ export function useStoreArchive() {
   })
 }
 
-/** «Удалить»: only an account with no operations and no sub-accounts; the backend refuses the rest. */
+/**
+ * «Удалить»: only an account with no operations and no sub-accounts; the backend refuses the rest. A
+ * `STORE_IN_USE` refusal is answered by the delete dialog itself, which offers «В архив» (`DangerCard`).
+ */
 export function useStoreDelete() {
   const refresh = useRefresh()
   return useMutation({
     mutationFn: (id: string) => call<null>('delete_store', { id }),
     onSuccess: refresh,
-    meta: { success: 'accountSettings.deleted', error: 'accountSettings.deleteFailed' },
+    meta: {
+      success: 'accountSettings.deleted',
+      silent: 'the delete dialog shows the refusal: the in-use one offers «В архив», any other becomes a toast',
+    },
   })
 }
 

@@ -185,7 +185,7 @@ fn a_wallet_that_a_template_still_names_cannot_be_deleted() {
     doc.operation_templates.push(template_on("card"));
     assert!(matches!(
         check_deletable(&doc, "card"),
-        Err(Error::InvalidInput(_))
+        Err(Error::StoreInUse)
     ));
 }
 
