@@ -7,15 +7,16 @@ use super::sealing::Sealing;
 use kopek_base::{Error, Result};
 use kopek_crypto::archive::{
     FOOTER_LEN, Footer, FrameAad, HEADER_LEN, INDEX_ID, Index, KeyClass, MAX_FRAME_LEN,
-    MAX_INDEX_LEN,
+    MAX_INDEX_LEN, TAIL_MAGIC,
 };
 
-const TAIL_MAGIC: &[u8; 8] = b"TRDWIDX\x00";
 const SCAN_CHUNK: u64 = 64 * 1024;
 /// Footers with a valid crc whose INDEX is read before the scan gives up: a
 /// hostile file full of them must not cost a 64 MiB read each.
 const MAX_FRAME_CANDIDATES: usize = 64;
 const FRAME_LEN_FIELD: usize = 4;
+/// The longest whole frame (length field included) a reader takes.
+pub(super) const MAX_WHOLE_FRAME: usize = MAX_FRAME_LEN + FRAME_LEN_FIELD;
 
 /// The INDEX a reader works from, and where its commit ends.
 pub(super) struct Located {
@@ -39,7 +40,7 @@ pub(super) fn read_frame<I: ArchiveIo>(
     let fits = offset
         .checked_add(len as u64)
         .is_some_and(|end| end <= limit);
-    if !fits || !(FRAME_LEN_FIELD..=MAX_FRAME_LEN + FRAME_LEN_FIELD).contains(&len) {
+    if !fits || !(FRAME_LEN_FIELD..=MAX_WHOLE_FRAME).contains(&len) {
         return Err(Error::Secret);
     }
     let mut prefix = [0u8; FRAME_LEN_FIELD];

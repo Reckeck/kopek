@@ -13,6 +13,16 @@ pub use super::lock::{LockMode, VaultLock};
 
 /// Atomic save: write `bytes` to `path` via temp file + fsync + rename.
 pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
+    atomic_write_with(path, bytes, replace_with)
+}
+
+/// [`atomic_write`] with `replace(tmp, path)` as the closing rename; a failed
+/// write or replace removes the temp file.
+pub fn atomic_write_with(
+    path: &Path,
+    bytes: &[u8],
+    replace: impl FnOnce(&Path, &Path) -> Result<()>,
+) -> Result<()> {
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
     if !dir.exists() {
         std::fs::create_dir_all(dir)?;
@@ -27,7 +37,7 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
     );
     let tmp_path = dir.join(tmp_name);
 
-    let result = write_synced(&tmp_path, bytes).and_then(|()| replace_with(&tmp_path, path));
+    let result = write_synced(&tmp_path, bytes).and_then(|()| replace(&tmp_path, path));
     if result.is_err() {
         let _ = std::fs::remove_file(&tmp_path);
     }
@@ -173,11 +183,17 @@ pub fn sweep_leftovers(path: &Path, tag: &str) -> usize {
 /// The second half: `tmp` takes the place of `path` in one step.
 pub fn replace_with(tmp: &Path, path: &Path) -> Result<()> {
     std::fs::rename(tmp, path)?;
+    sync_parent_dir(path);
+    Ok(())
+}
+
+/// Forces the directory entry of `path` out; best-effort (a directory cannot
+/// be opened everywhere).
+pub fn sync_parent_dir(path: &Path) {
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
     if let Ok(handle) = File::open(dir) {
-        let _ = handle.sync_all(); // best-effort dir fsync
+        let _ = handle.sync_all();
     }
-    Ok(())
 }
 
 pub fn read_all(path: &Path) -> Result<Vec<u8>> {

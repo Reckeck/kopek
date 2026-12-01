@@ -8,11 +8,18 @@ use zeroize::Zeroizing;
 
 use super::image::commit_tail;
 use super::io::ArchiveIo;
+use super::locate::MAX_WHOLE_FRAME;
 use super::{Archive, OpenMode};
 use kopek_base::{Error, Result};
 use kopek_crypto::archive::{
     Codec, EntryInfo, FrameAad, Index, KeyClass, MAX_FRAME_LEN, check_entry_id,
 };
+
+/// The frame cap less an encrypted frame's fixed part (length field, nonce, tag,
+/// codec byte, stored length: 49 bytes), the largest payload `put` takes. A
+/// frame that still grows past the cap (a compression hint on noise) is
+/// refused by `commit`.
+const MAX_PAYLOAD_LEN: usize = MAX_FRAME_LEN - 49;
 
 /// A change waiting for the next commit.
 pub(super) enum Pending {
@@ -46,7 +53,7 @@ impl<I: ArchiveIo> Archive<I> {
     pub fn put(&mut self, id: &str, payload: &[u8], codec: Codec) -> Result<()> {
         self.require_write_mode()?;
         check_entry_id(id)?;
-        if payload.len() > MAX_FRAME_LEN {
+        if payload.len() > MAX_PAYLOAD_LEN {
             return Err(Error::InvalidInput("entry too large".into()));
         }
         self.pending.insert(
@@ -82,13 +89,15 @@ impl<I: ArchiveIo> Archive<I> {
     }
 
     /// Writes the staged frames, forces them out, then writes the INDEX frame
-    /// and FOOTER and forces those out. On an error nothing is committed and
-    /// the changes stay staged for a retry.
+    /// and FOOTER and forces those out. Every frame is sealed and size-checked
+    /// before the first write. On an error nothing is committed and the changes
+    /// stay staged for a retry; the seq and generation numbers an attempt that
+    /// reached the file used are never issued again.
     pub fn commit(&mut self) -> Result<CommitInfo> {
         self.require_write_mode()?;
         let mut next = self.index.clone();
         let mut cursor = self.io.file_len()?;
-        let mut frames_written = 0;
+        let mut frames = Vec::new();
         let mut changed = false;
         for (id, change) in &self.pending {
             match change {
@@ -101,21 +110,23 @@ impl<I: ArchiveIo> Archive<I> {
                         id,
                     };
                     let frame = self.sealing.seal(&KeyClass::Entry, &aad, *codec, payload)?;
-                    self.io.write_at(&frame, cursor)?;
+                    let len = u32::try_from(frame.len())
+                        .ok()
+                        .filter(|_| frame.len() <= MAX_WHOLE_FRAME)
+                        .ok_or_else(|| Error::InvalidInput("frame too large".into()))?;
                     next.entries.insert(
                         id.clone(),
                         EntryInfo {
                             seq,
                             offset: cursor,
-                            len: u32::try_from(frame.len())
-                                .map_err(|_| Error::InvalidInput("frame too large".into()))?,
+                            len,
                             raw_len: payload.len() as u64,
                             codec: *codec,
                             parts: Vec::new(),
                         },
                     );
                     cursor += frame.len() as u64;
-                    frames_written += 1;
+                    frames.push((next.entries[id].offset, frame));
                     changed = true;
                 }
             }
@@ -124,21 +135,41 @@ impl<I: ArchiveIo> Archive<I> {
             self.pending.clear();
             return Ok(self.commit_info(0));
         }
-        if frames_written > 0 {
-            self.io.sync()?;
-        }
         next.prev_index = self.index_offset;
-        next.generation = self.index.next_generation()?;
+        next.generation = self.next_generation()?;
         next.live_bytes = live_bytes(&next);
         next.garbage_bytes = (cursor - self.frames_start).saturating_sub(next.live_bytes);
         let tail = commit_tail(&self.header_bytes, &self.sealing, &next, cursor)?;
+        self.burn_numbers(next.next_seq, next.generation)?;
+        for (offset, frame) in &frames {
+            self.io.write_at(frame, *offset)?;
+        }
+        if !frames.is_empty() {
+            self.io.sync()?;
+        }
         self.io.write_at(&tail, cursor)?;
         self.io.sync()?;
         self.index = next;
         self.index_offset = cursor;
         self.committed_len = cursor + tail.len() as u64;
         self.pending.clear();
-        Ok(self.commit_info(frames_written))
+        Ok(self.commit_info(frames.len()))
+    }
+
+    /// The generation the next commit or compaction writes: never one an
+    /// earlier attempt may have put in the file.
+    pub(super) fn next_generation(&self) -> Result<u64> {
+        Ok(self.index.next_generation()?.max(self.generation_floor))
+    }
+
+    /// Called before the first write of an attempt: `next_seq` and `generation`
+    /// may be on the disk from now on, so a retry starts above them.
+    pub(super) fn burn_numbers(&mut self, next_seq: u64, generation: u64) -> Result<()> {
+        self.generation_floor = generation
+            .checked_add(1)
+            .ok_or_else(|| Error::InvalidInput("generation overflow".into()))?;
+        self.index.next_seq = self.index.next_seq.max(next_seq);
+        Ok(())
     }
 
     fn commit_info(&self, frames_written: usize) -> CommitInfo {

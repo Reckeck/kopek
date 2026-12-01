@@ -9,7 +9,8 @@ use crate::crc32::crc32;
 use kopek_base::error::{Error, Result};
 
 pub const FOOTER_LEN: usize = 32;
-const TAIL_MAGIC: &[u8; 8] = b"TRDWIDX\x00";
+/// The last 8 bytes of every FOOTER.
+pub const TAIL_MAGIC: &[u8; 8] = b"TRDWIDX\x00";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Footer {

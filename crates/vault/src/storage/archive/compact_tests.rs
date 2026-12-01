@@ -255,3 +255,32 @@ fn a_read_only_archive_does_not_compact() {
     let mut archive = Archive::open(&path, Creds::None, OpenMode::ReadOnly).unwrap();
     assert!(archive.compact().is_err());
 }
+
+#[test]
+fn a_reopen_that_fails_leaves_the_vault_and_the_archive_as_they_were() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut archive = messy_vault(dir.path(), false);
+    let path = dir.path().join("v.wallet");
+    let original = std::fs::read(&path).unwrap();
+    let result =
+        archive.compact_reopening(|file| file, |_| Err(std::io::Error::other("cannot reopen")));
+    assert!(result.is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    assert_eq!(dir_names(dir.path()), ["v.wallet"]);
+    archive.put("doc/after", b"x", Codec::Raw).unwrap();
+    archive.commit().unwrap();
+    let reopened = Archive::open(&path, Creds::None, OpenMode::ReadOnly).unwrap();
+    assert_eq!(reopened.get("doc/after").unwrap().unwrap(), b"x");
+}
+
+#[test]
+fn a_commit_after_a_compaction_lands_in_the_file_at_the_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut archive = messy_vault(dir.path(), true);
+    let path = dir.path().join("v.wallet");
+    archive.compact().unwrap();
+    archive.put("doc/after", b"x", Codec::Raw).unwrap();
+    archive.commit().unwrap();
+    let reopened = Archive::open(&path, creds(true), OpenMode::ReadOnly).unwrap();
+    assert_eq!(reopened.get("doc/after").unwrap().unwrap(), b"x");
+}

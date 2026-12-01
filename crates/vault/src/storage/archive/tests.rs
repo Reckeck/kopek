@@ -355,3 +355,19 @@ fn a_flood_of_forged_footers_ends_in_corruption_not_a_long_scan() {
     }
     assert!(matches!(open_plain(bytes), Err(Error::Deserialize(_))));
 }
+
+#[test]
+fn a_create_that_fails_before_the_rename_leaves_no_vault_and_no_temp_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("v.wallet");
+    let result = Archive::create_replacing(&path, Creds::None, cheap_kdf(), 0, |tmp, _| {
+        assert!(tmp.exists());
+        Err(Error::Io("killed before the rename".into()))
+    });
+    assert!(result.is_err());
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    assert!(matches!(
+        Archive::open(&path, Creds::None, OpenMode::ReadOnly),
+        Err(Error::NotFound(_))
+    ));
+}

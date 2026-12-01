@@ -35,6 +35,20 @@ impl Archive<File> {
         &mut self,
         wrap: impl FnOnce(File) -> D,
     ) -> Result<()> {
+        self.compact_reopening(wrap, |tmp| {
+            OpenOptions::new().read(true).write(true).open(tmp)
+        })
+    }
+
+    /// [`Archive::compact_with`] also taking how the verified copy is opened
+    /// for the archive to keep: that happens before the rename, so a failure
+    /// leaves the vault and the archive as they were, and the handle is the
+    /// very file the rename puts at `path`.
+    pub(super) fn compact_reopening<D: ArchiveIo>(
+        &mut self,
+        wrap: impl FnOnce(File) -> D,
+        reopen: impl FnOnce(&Path) -> std::io::Result<File>,
+    ) -> Result<()> {
         if self.mode != OpenMode::Write {
             return Err(Error::InvalidInput("archive is open read-only".into()));
         }
@@ -43,13 +57,19 @@ impl Archive<File> {
             .clone()
             .ok_or_else(|| Error::InvalidInput("archive has no path".into()))?;
         let tmp = tagged_tmp_path(&path, COMPACT_TAG);
-        let compacted = self
-            .write_verified_copy(&tmp, wrap)
-            .and_then(|done| replace_with(&tmp, &path).map(|()| done))
+        let generation = self.next_generation()?;
+        let (compacted, file) = self
+            .write_verified_copy(&tmp, generation, wrap)
+            .and_then(|done| {
+                let file = reopen(&tmp)?;
+                replace_with(&tmp, &path)?;
+                Ok((done, file))
+            })
             .inspect_err(|_| {
                 let _ = std::fs::remove_file(&tmp);
             })?;
-        self.io = OpenOptions::new().read(true).write(true).open(&path)?;
+        self.io = file;
+        self.generation_floor = generation + 1;
         self.index = compacted.index;
         self.index_offset = compacted.index_offset;
         self.committed_len = compacted.len;
@@ -60,6 +80,7 @@ impl Archive<File> {
     fn write_verified_copy<D: ArchiveIo>(
         &self,
         tmp: &Path,
+        generation: u64,
         wrap: impl FnOnce(File) -> D,
     ) -> Result<Compacted> {
         let file = OpenOptions::new()
@@ -68,7 +89,7 @@ impl Archive<File> {
             .create_new(true)
             .open(tmp)?;
         let mut dest = wrap(file);
-        let compacted = self.write_compacted(&mut dest)?;
+        let compacted = self.write_compacted(&mut dest, generation)?;
         dest.sync()?;
         drop(dest);
         self.verify_copy(tmp, &compacted)?;
@@ -124,7 +145,7 @@ impl Archive<File> {
 
     /// Writes header, lease block, slots, live frames and the next INDEX to
     /// `dest`.
-    fn write_compacted<D: ArchiveIo>(&self, dest: &mut D) -> Result<Compacted> {
+    fn write_compacted<D: ArchiveIo>(&self, dest: &mut D, generation: u64) -> Result<Compacted> {
         let mut head = vec![0u8; usize::try_from(self.frames_start).map_err(|_| Error::Secret)?];
         self.io.read_at(&mut head, 0)?;
         dest.write_at(&head, 0)?;
@@ -137,7 +158,7 @@ impl Archive<File> {
             index.entries.insert(id.clone(), entry);
         }
         index.prev_index = 0;
-        index.generation = self.index.next_generation()?;
+        index.generation = generation;
         index.live_bytes = live_bytes(&index);
         index.garbage_bytes = 0;
         let tail = commit_tail(&self.header_bytes, &self.sealing, &index, cursor)?;

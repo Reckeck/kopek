@@ -8,7 +8,7 @@ use crate::vault_io::lease::LeaseBlock;
 use kopek_base::{Error, Result};
 use kopek_crypto::archive::{
     ArchiveHeader, ArchiveKeys, Codec, Footer, FrameAad, HEADER_LEN, INDEX_ID, Index, KeyClass,
-    SLOTS_OFFSET, seal_password_slots,
+    MAX_INDEX_LEN, SLOTS_OFFSET, seal_password_slots,
 };
 use kopek_crypto::kdf_profile::KdfParams;
 use kopek_crypto::{KEY_LEN, SALT_LEN, derive_key};
@@ -90,6 +90,9 @@ pub(super) fn commit_tail(
         id: INDEX_ID,
     };
     let frame = sealing.seal(&KeyClass::Index, &aad, Codec::Raw, &index.encode()?)?;
+    if frame.len() > MAX_INDEX_LEN {
+        return Err(Error::InvalidInput("index too large".into()));
+    }
     let footer = Footer {
         index_offset,
         index_len: u32::try_from(frame.len())

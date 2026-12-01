@@ -16,7 +16,7 @@ pub mod plain_frame;
 pub mod slot;
 
 pub use codec::Codec;
-pub use footer::{FOOTER_LEN, Footer};
+pub use footer::{FOOTER_LEN, Footer, TAIL_MAGIC};
 pub use frame::{FrameAad, MAX_FRAME_LEN, open_frame, open_frame_up_to, seal_frame};
 pub use header::{ArchiveHeader, HEADER_LEN, LEASE_LEN, LEASE_OFFSET, SLOTS_OFFSET};
 pub use index::{EntryInfo, INDEX_ID, Index, Part};

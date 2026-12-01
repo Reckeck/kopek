@@ -28,6 +28,8 @@ mod compact_tests;
 #[cfg(test)]
 pub mod fault;
 #[cfg(test)]
+mod limit_tests;
+#[cfg(test)]
 mod recover_tests;
 #[cfg(test)]
 mod test_support;
@@ -46,7 +48,7 @@ use self::locate::{Located, locate_index, read_frame};
 use self::sealing::Sealing;
 use self::write::Pending;
 pub use self::write::{CommitInfo, Stats};
-use crate::vault_io::local::{atomic_write, sweep_leftovers};
+use crate::vault_io::local::{atomic_write_with, replace_with, sweep_leftovers};
 use kopek_base::{Error, Result};
 use kopek_crypto::archive::{
     ArchiveHeader, ArchiveKeys, EntryInfo, FrameAad, HEADER_LEN, Index, KeyClass, SLOT_LEN,
@@ -94,6 +96,9 @@ pub struct Archive<I: ArchiveIo = File> {
     frames_start: u64,
     mode: OpenMode,
     pending: BTreeMap<String, Pending>,
+    /// The lowest generation a commit may still use: attempts that failed after
+    /// reaching the file have used the ones below.
+    generation_floor: u64,
     /// The file's path, when it has one (compaction replaces it).
     path: Option<PathBuf>,
 }
@@ -106,11 +111,23 @@ impl Archive<File> {
     /// for writing. Refuses an existing file. `kdf` is ignored without a
     /// password; `doc_schema` is the caller's opaque schema number.
     pub fn create(path: &Path, creds: Creds<'_>, kdf: KdfParams, doc_schema: u32) -> Result<Self> {
+        Self::create_replacing(path, creds, kdf, doc_schema, replace_with)
+    }
+
+    /// [`Archive::create`] with `replace(tmp, path)` as the rename that
+    /// publishes the file (the crash tests stop it).
+    pub(super) fn create_replacing(
+        path: &Path,
+        creds: Creds<'_>,
+        kdf: KdfParams,
+        doc_schema: u32,
+        replace: impl FnOnce(&Path, &Path) -> Result<()>,
+    ) -> Result<Self> {
         if path.exists() {
             return Err(Error::AlreadyExists(path.display().to_string()));
         }
         let new = image::build(creds.password(), kdf, doc_schema)?;
-        atomic_write(path, &new.bytes)?;
+        atomic_write_with(path, &new.bytes, replace)?;
         let file = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -182,6 +199,7 @@ impl<I: ArchiveIo> Archive<I> {
             frames_start,
             mode: OpenMode::ReadOnly,
             pending: BTreeMap::new(),
+            generation_floor: 0,
             path: None,
         }
     }

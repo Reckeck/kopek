@@ -258,9 +258,46 @@ fn a_failed_commit_keeps_its_changes_and_a_retry_succeeds() {
         assert_eq!(archive.generation(), old.0);
         archive.commit().unwrap();
         let (generation, entries) = snapshot(&open_bytes(archive.io.into_inner().0, false));
-        assert_eq!(generation, 2, "{at}");
+        assert!(generation >= 2, "{at}");
         assert_eq!(entries["doc/a"], b"second a");
         assert_eq!(entries["doc/c"], b"new c");
         assert!(!entries.contains_key("doc/b"));
+    }
+}
+
+fn file_bytes(io: &impl ArchiveIo) -> Vec<u8> {
+    let mut bytes = vec![0u8; usize::try_from(io.file_len().unwrap()).unwrap()];
+    io.read_at(&mut bytes, 0).unwrap();
+    bytes
+}
+
+#[test]
+fn a_retry_after_a_failed_commit_uses_a_new_seq_and_generation() {
+    for encrypted in [false, true] {
+        for at in 2..5 {
+            let built = base(encrypted);
+            let (old_generation, first_seq) =
+                (built.archive.generation(), built.archive.index.next_seq);
+            let old = snapshot(&built.archive);
+            let fault = Fault {
+                at,
+                kind: FaultKind::Fail,
+            };
+            let mut archive = writer(&built, encrypted, Some(fault));
+            assert!(archive.commit().is_err(), "{at}");
+            let after_failure = open_bytes(file_bytes(&archive.io), encrypted);
+            let state = snapshot(&after_failure);
+            assert!(state == old || state.0 == old_generation + 1, "{at}");
+            archive.commit().unwrap();
+            assert!(archive.generation() > old_generation + 1, "{at}");
+            for id in ["doc/a", "doc/c"] {
+                let (_, info) = archive.entries().find(|(name, _)| *name == id).unwrap();
+                assert!(info.seq >= first_seq + 2, "{at} {id}");
+            }
+            let generation = archive.generation();
+            let reopened = open_bytes(archive.io.into_inner().0, encrypted);
+            assert_eq!(reopened.generation(), generation);
+            assert_eq!(snapshot(&reopened).1["doc/a"], b"second a");
+        }
     }
 }

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use super::io::ArchiveIo;
 use super::{Archive, Creds, OpenMode};
+use crate::vault_io::local::sync_parent_dir;
 use kopek_base::{Error, Result};
 
 /// Smaller than one frame (length field + nonce): the torn remainder of a
@@ -102,6 +103,9 @@ pub(super) fn save_tail<I: ArchiveIo>(io: &I, vault: &Path, from: u64, to: u64) 
         Ok(file.write_all(chunk).map(|()| true)?)
     })
     .and_then(|_| file.sync_all().map_err(Error::from));
+    if copied.is_ok() {
+        sync_parent_dir(&path);
+    }
     if copied.is_err() {
         drop(file);
         let _ = std::fs::remove_file(&path);
