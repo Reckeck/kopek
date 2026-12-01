@@ -21,6 +21,7 @@ mod lock_policy;
 mod multicast_lock;
 mod pending;
 mod ports;
+mod qr_pairing;
 #[cfg(test)]
 mod tests;
 mod transfer;
@@ -141,6 +142,8 @@ pub(crate) struct Hub {
     pub announced: std::collections::BTreeSet<(String, Option<String>)>,
     /// The last batch applied or change sent (the background lock counts from it).
     pub last_activity: Option<lock_policy::Since>,
+    /// The QR shortcut of a pairing: the window shown here, the code scanned here.
+    pub qr: qr_pairing::QrPairing,
     failures: HashMap<IpAddr, Vec<Instant>>,
     generation: u64,
 }

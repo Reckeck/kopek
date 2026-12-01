@@ -37,6 +37,7 @@ use tokio::sync::mpsc;
 use tokio::time::Instant;
 
 use super::host::Host;
+use super::qr_pairing::{Gate, ProofResult, Side};
 use super::{Link, Order, set_phase, set_progress, update_link};
 use crate::ipc::events::{SyncClock, SyncOffer, SyncPairing, SyncPlanReady, VaultSynced};
 use kopek_sync::history as history_reads;
@@ -74,6 +75,12 @@ const FORGOTTEN_GRACE: Duration = Duration::from_secs(1);
 #[cfg(test)]
 const FORGOTTEN_GRACE: Duration = Duration::from_millis(300);
 const PAIRING_TIMEOUT: Duration = Duration::from_secs(300);
+/// A device that shows a QR holds its "is nearby" banner back this long for
+/// the scanner's request and proof; without them the banner comes as usual.
+#[cfg(not(test))]
+const QR_PROOF_GRACE: Duration = Duration::from_secs(3);
+#[cfg(test)]
+const QR_PROOF_GRACE: Duration = Duration::from_millis(400);
 #[cfg(not(test))]
 const DECISION_TIMEOUT: Duration = Duration::from_secs(600);
 #[cfg(test)]
@@ -676,16 +683,13 @@ async fn session<H: Host>(
 
     let mut reason = None;
     if !trusted || theirs.needs_pairing {
-        pair(
-            app,
-            &mut wire,
-            &mut orders,
-            &peer,
-            addr,
-            intent,
-            asked_to_pair,
-        )
-        .await?;
+        let qr = app.hub().qr.side(dialer, &peer.remote_key);
+        let start = PairStart {
+            ask_now: intent || matches!(qr, Side::Scanner(_)),
+            asked: asked_to_pair,
+            qr,
+        };
+        pair(app, &mut wire, &mut orders, &peer, addr, start).await?;
         reason = Some(SyncConfirmReason::Paired);
     }
     let _ = addr;
@@ -705,20 +709,35 @@ async fn session<H: Host>(
 
 // -- pairing --------------------------------------------------------------------
 
+/// How a pairing begins: who already asked for it, and the QR part of the connection.
+struct PairStart {
+    /// The user asked on this side ("Pair again", or a scanned QR).
+    ask_now: bool,
+    /// The other side's request opened the session.
+    asked: bool,
+    qr: Side,
+}
+
 async fn pair<H: Host>(
     app: &H,
     wire: &mut Wire,
     orders: &mut mpsc::UnboundedReceiver<Order>,
     peer: &Peer,
     addr: SocketAddr,
-    ask_now: bool,
-    asked: bool,
+    start: PairStart,
 ) -> Flow<()> {
-    set_phase(app, &peer.session_id, SyncPhase::Offer);
-    app.emit_event::<SyncOffer>(&SyncOfferEvent {
-        session_id: peer.session_id.clone(),
-        peer_name: peer.name.clone(),
-    });
+    let PairStart { ask_now, asked, qr } = start;
+    let mut gate = Gate::new(&qr, ask_now, asked);
+    let show_offer = |app: &H| {
+        set_phase(app, &peer.session_id, SyncPhase::Offer);
+        app.emit_event::<SyncOffer>(&SyncOfferEvent {
+            session_id: peer.session_id.clone(),
+            peer_name: peer.name.clone(),
+        });
+    };
+    if gate.is_none() {
+        show_offer(app);
+    }
     let code = wire.pairing_code.clone();
     let expires_ms =
         now_ms().saturating_add(u64::try_from(PAIRING_TIMEOUT.as_millis()).unwrap_or(u64::MAX));
@@ -743,18 +762,26 @@ async fn pair<H: Host>(
     let mut held_peers: Option<Vec<kopek_sync::TrustedPeer>> = None;
     // The pairing was asked for before this point: the user's ("Pair
     // again") or the other side's request that opened the session.
-    if ask_now || asked {
+    if ask_now || (asked && gate.is_none()) {
         shown = true;
         show_code(app);
     }
     if ask_now {
         wire.send(&Message::PairRequest).await?;
+        if let Some(proof) = qr.scanner_proof(wire.channel.handshake_hash()) {
+            wire.send(&Message::QrProof(proof)).await?;
+        }
     }
+    let qr_grace = tokio::time::sleep(QR_PROOF_GRACE);
+    tokio::pin!(qr_grace);
     loop {
         tokio::select! {
             () = &mut deadline => {
                 decline(app, peer);
                 return Err(Stop::Quiet);
+            }
+            () = &mut qr_grace, if gate.as_ref().is_some_and(|held| held.pending) => {
+                settle_banner(app, &mut gate, false, &mut shown, &show_offer, &show_code);
             }
             order = orders.recv() => match order {
                 Some(Order::Dismiss) => {
@@ -785,13 +812,33 @@ async fn pair<H: Host>(
                 Some(Order::Close) | None => return Err(Stop::Quiet),
                 Some(_) => {}
             },
-            message = wire.next() => match message? {
+            message = wire.next() => {
+            let message = message?;
+            if !matches!(message, Some(Message::PairRequest | Message::QrProof(_))) {
+                settle_banner(app, &mut gate, false, &mut shown, &show_offer, &show_code);
+            }
+            match message {
                 Some(Message::Peers { peers }) => held_peers = Some(peers),
                 Some(Message::TakeMain) => peer.take_main_heard.store(true, Ordering::SeqCst),
-                Some(Message::PairRequest) => {
-                    if !shown {
+                Some(Message::PairRequest) => match gate.as_mut().filter(|held| held.pending) {
+                    Some(held) => held.requested = true,
+                    None if !shown => {
                         shown = true;
                         show_code(app);
+                    }
+                    None => {}
+                },
+                Some(Message::QrProof(received)) => {
+                    let verdict = gate
+                        .as_ref()
+                        .filter(|held| held.pending && held.requested)
+                        .map(|held| held.check(wire.channel.handshake_hash(), &received));
+                    if let Some(verdict) = verdict {
+                        if matches!(verdict, ProofResult::Wrong) {
+                            super::note_failure(app, addr.ip());
+                        }
+                        let accepted = matches!(verdict, ProofResult::Accepted);
+                        settle_banner(app, &mut gate, accepted, &mut shown, &show_offer, &show_code);
                     }
                 }
                 Some(Message::Pairing { accept }) => {
@@ -804,6 +851,7 @@ async fn pair<H: Host>(
                 Some(Message::Bye { reason }) => return Err(heard_bye(app, peer, &reason)),
                 None => return Err(Stop::Quiet),
                 Some(_) => {}
+            }
             },
         }
         if mine && theirs {
@@ -821,6 +869,30 @@ async fn pair<H: Host>(
             }
             return Ok(());
         }
+    }
+}
+
+/// The shower's proof window is over (proof checked, or something else came,
+/// or the grace ran out): the banner comes unless the proof held, and the code
+/// the scanner's request was waiting for is shown.
+fn settle_banner<H: Host>(
+    app: &H,
+    gate: &mut Option<Gate>,
+    verified: bool,
+    shown: &mut bool,
+    show_offer: &impl Fn(&H),
+    show_code: &impl Fn(&H),
+) {
+    let Some(held) = gate.as_mut().filter(|held| held.pending) else {
+        return;
+    };
+    held.pending = false;
+    if !verified {
+        show_offer(app);
+    }
+    if held.requested && !*shown {
+        *shown = true;
+        show_code(app);
     }
 }
 

@@ -51,8 +51,13 @@ pub struct Offer {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "snake_case")]
 pub enum TransferMessage {
-    /// Sender → receiver, first.
+    /// Sender → receiver, first: the code is the one the receiver shows.
     Offer(Offer),
+    /// Sender → receiver, first: the sender scanned the receiver's QR and
+    /// proves it with the QR secret as the SPAKE2 password. Unauthenticated
+    /// and harmless: claiming `Offer` instead only gives the normal tries at
+    /// the six digits, and the attempts are shared.
+    OfferQr(Offer),
     /// Receiver → sender: the user accepted and the code is on its screen.
     Accepted {
         device_id: String,
@@ -364,6 +369,17 @@ mod tests {
             message
         );
         assert!(decode(b"\xff\x00garbage").is_err());
+    }
+
+    #[test]
+    fn the_qr_offer_is_its_own_message_and_round_trips() {
+        let offer = offer(b"x");
+        let message = TransferMessage::OfferQr(offer.clone());
+        assert_eq!(
+            decode(&encode(&message).expect("encode")).expect("decode"),
+            message
+        );
+        assert_ne!(message, TransferMessage::Offer(offer));
     }
 
     #[test]

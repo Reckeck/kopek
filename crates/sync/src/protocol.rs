@@ -31,6 +31,11 @@ pub enum Message {
     Identity(Identity),
     /// The user pressed "Pair" on the sender: show the code here too.
     PairRequest,
+    /// Dialer to listener, after [`Message::PairRequest`], only to the device
+    /// whose key matches the scanned QR: `pairing_qr::proof` of the QR secret
+    /// for this handshake. A listener that is not showing a QR, or a proof
+    /// that does not verify, leaves the request as an ordinary one.
+    QrProof(#[serde(with = "serde_bytes")] Vec<u8>),
     /// The user's answer to the pairing code on this side.
     Pairing {
         accept: bool,
@@ -355,5 +360,44 @@ mod tests {
         let bytes =
             rmp_serde::to_vec_named(&serde_json::json!({"from_a_newer_build": {"x": 1}})).unwrap();
         assert!(decode(&bytes).is_err());
+    }
+
+    #[test]
+    fn a_qr_proof_round_trips_and_stays_far_below_the_message_cap() {
+        let message = Message::QrProof(vec![7; 32]);
+        let bytes = encode(&message).unwrap();
+        assert!(bytes.len() < 64 && bytes.len() < MAX_MESSAGE);
+        assert_eq!(decode(&bytes).unwrap(), message);
+    }
+
+    /// The decision of the qr-pairing task: no version bump. `QrProof` is
+    /// sent only to the device a scanned QR names (its key is checked before),
+    /// and only a build that can show a QR is behind that key, so a build
+    /// from before the variant never receives it. Were it sent anyway, that
+    /// build cannot decode it and ends the link as an unknown message; the
+    /// request without a proof is the old one, unchanged on the wire.
+    #[test]
+    fn a_build_without_qr_proof_pairs_the_old_way_and_the_version_stays() {
+        #[derive(Debug, Deserialize, PartialEq)]
+        #[serde(rename_all = "snake_case")]
+        enum MessageBeforeQr {
+            PairRequest,
+            Pairing { accept: bool },
+        }
+        assert_eq!(PROTOCOL_VERSION, 5);
+        let request = encode(&Message::PairRequest).unwrap();
+        assert_eq!(
+            rmp_serde::from_slice::<MessageBeforeQr>(&request).unwrap(),
+            MessageBeforeQr::PairRequest
+        );
+        let old_request = rmp_serde::to_vec_named("pair_request").unwrap();
+        assert_eq!(decode(&old_request).unwrap(), Message::PairRequest);
+        let answer = encode(&Message::Pairing { accept: true }).unwrap();
+        assert_eq!(
+            rmp_serde::from_slice::<MessageBeforeQr>(&answer).unwrap(),
+            MessageBeforeQr::Pairing { accept: true }
+        );
+        let proof = encode(&Message::QrProof(vec![1; 32])).unwrap();
+        assert!(rmp_serde::from_slice::<MessageBeforeQr>(&proof).is_err());
     }
 }
