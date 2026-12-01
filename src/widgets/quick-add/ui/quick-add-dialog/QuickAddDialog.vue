@@ -33,11 +33,12 @@ import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
 
 import { rememberStore, startForm, startMore } from '../../lib/quick-add-start'
-import { applyMore, emptyQuickMore, moreError, quickContactSide } from '../../lib/quick-more'
+import { applyMore, emptyQuickMore, moreError } from '../../lib/quick-more'
+import { receiptError } from '../../lib/quick-receipt'
 import { useLinkToEvent } from '../../model/use-link-event'
 import { useQuickEdit } from '../../model/use-quick-edit'
 import { useQuickWallets } from '../../model/use-quick-wallets'
-import { useMoreContext } from '../../model/use-more-context'
+import { useMoreProps } from '../../model/use-more-props'
 import { type QuickSaveMode, useQuickAddSeries } from '../../model/use-quick-add-series'
 import { walletLeft } from '../../lib/overrun'
 import { useQuickOverrun } from '../../model/use-quick-overrun'
@@ -75,15 +76,15 @@ const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value), () => qui
 const walletToAsset = useQuickAsset(() => form.value.toStoreId, () => (isTwoWalletKind(form.value.kind) ? form.value.toAssetCode : ''))
 const asset = computed(() => (quickAssetCode(form.value) ? walletAsset.value : edit.asset(walletAsset.value)))
 const toAsset = computed(() => (form.value.toAssetCode ? walletToAsset.value : edit.toAsset(walletToAsset.value)))
-const check = useFormValidation<QuickField | 'fee'>(() => ({ ...quickErrors(form.value, { asset: asset.value, toAsset: toAsset.value }), fee: moreError(more.value) }), {
+const check = useFormValidation<QuickField | 'fee' | 'receipt'>(() => ({ ...quickErrors(form.value, { asset: asset.value, toAsset: toAsset.value }), fee: moreError(more.value),
+  receipt: receiptError(form.value.kind, more.value, asset.value?.symbol ?? '') }), {
   resetOn: () => form.value.kind,
 })
 /** A save asked before the wallet's asset is known waits for it instead of failing. */
 const waitingForAsset = ref(false)
 const attach = useAttachPending()
 const linkToEvent = useLinkToEvent()
-const contactSide = computed(() => quickContactSide(form.value))
-const moreContext = useMoreContext(() => [form.value.storeId, form.value.toStoreId])
+const moreProps = useMoreProps(form, asset, (field) => check.error(field))
 const overruns = useQuickOverrun(() => ({ kind: form.value.kind, categories: form.value.categories, storeId: form.value.storeId,
   amount: form.value.amount, currency: asset.value?.symbol ?? '' }))
 
@@ -165,7 +166,7 @@ const assetsReady = computed(() => Boolean(asset.value) && (form.value.kind !== 
 
 function write() {
   waitingForAsset.value = false
-  const input = applyMore(quickFormToInput(form.value, asset.value as AssetRef, toAsset.value), more.value, asset.value as AssetRef, form.value, moreContext.value)
+  const input = applyMore(quickFormToInput(form.value, asset.value as AssetRef, toAsset.value), more.value, asset.value as AssetRef, form.value, moreProps.value.context)
   if (edit.base.value) edit.save(input)
   else save.mutate(quickSaveOf(form.value, input, split.payload(input)))
 }
@@ -206,7 +207,7 @@ function submit(how: QuickSaveMode, event?: Event) {
           <template #contact="side"><QuickSideContacts v-bind="side" /></template>
           <template #period="{ invalid }"><QuickPeriod v-model:form="form" :invalid="invalid" :asset="asset" row /></template>
           <template #more>
-            <QuickMoreSheet v-model="more" row :kind="form.kind" :contact-side="contactSide" :context="moreContext" :fee-error="check.error('fee')" />
+            <QuickMoreSheet v-model="more" row v-bind="moreProps" />
           </template>
         </QuickEditForm>
         <QuickForm v-else v-model:form="form" :errors="shown">
@@ -225,7 +226,7 @@ function submit(how: QuickSaveMode, event?: Event) {
             <OverrunAlert v-if="overrun" :overrun="overrun" :left="left" :left-currency="asset?.symbol" />
           </template>
           <template #more>
-            <QuickMoreSheet v-model="more" :kind="form.kind" :contact-side="contactSide" :context="moreContext" :fee-error="check.error('fee')" :note-filled="form.note !== ''">
+            <QuickMoreSheet v-model="more" v-bind="moreProps" :note-filled="form.note !== ''">
               <template #note><QuickNoteField v-model="form.note" /></template>
               <template v-if="!isTwoWalletKind(form.kind)" #contact>
                 <FormField for="quick-contact" :label="t('quickAdd.contact')"><QuickContactField id="quick-contact" v-model="form.contactId" /></FormField>

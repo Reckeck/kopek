@@ -25,13 +25,28 @@ export interface QuickMore {
   asDebt: boolean
   /** A shared event the expense is linked to as a purchase, or blank for none. */
   eventId: string
+  /** «По чеку» (a payment): what the receipt says, when it is in another currency than the paid asset. */
+  receiptAmount: string
+  /** The receipt's currency code (lower case), blank until chosen. */
+  receiptCurrency: string
   files: PendingAttachment[]
 }
 
-export type QuickMoreField = 'fee' | 'payee' | 'property' | 'network' | 'debt' | 'event' | 'files'
+export type QuickMoreField = 'fee' | 'payee' | 'property' | 'network' | 'debt' | 'event' | 'receipt' | 'files'
 
 export function emptyQuickMore(): QuickMore {
-  return { fee: '', payee: '', propertyId: '', network: '', txHash: '', asDebt: false, eventId: '', files: [] }
+  return {
+    fee: '',
+    payee: '',
+    propertyId: '',
+    network: '',
+    txHash: '',
+    asDebt: false,
+    eventId: '',
+    receiptAmount: '',
+    receiptCurrency: '',
+    files: [],
+  }
 }
 
 /** What the operation's wallets allow (owner, 27.11: «Ещё» follows the picked data). */
@@ -73,7 +88,7 @@ export function moreFieldsOf(
 function kindFields(kind: QuickKind, contactSide: boolean): QuickMoreField[] {
   if (kind === 'convert') return ['fee', 'property', 'files']
   if (kind === 'transfer') return contactSide ? ['fee', 'debt', 'property', 'files'] : ['fee', 'property', 'files']
-  if (kind === 'payment') return ['fee', 'payee', 'property', 'event', 'files']
+  if (kind === 'payment') return ['fee', 'receipt', 'payee', 'property', 'event', 'files']
   return ['fee', 'payee', 'property', 'files']
 }
 
@@ -91,9 +106,16 @@ export function filledMoreCount(
     network: more.network !== '' || more.txHash.trim() !== '',
     debt: more.asDebt,
     event: more.eventId !== '',
+    receipt: more.receiptAmount.trim() !== '',
     files: more.files.length > 0,
   }
   return moreFieldsOf(kind, contactSide, context).filter((field) => filled[field]).length
+}
+
+/** The receipt amount of the rare fields as the backend takes it; `null` while the amount is blank. */
+export function receiptOf(more: QuickMore): ReceiptAmount | null {
+  const amount = more.receiptAmount.trim()
+  return amount ? { amount, currency: more.receiptCurrency.trim().toLowerCase() } : null
 }
 
 /** What is wrong in the rare fields (said on save, rule 13); `null` when all is well. */
@@ -124,6 +146,8 @@ export function applyMore(
   const payee: AccountRef | null = has('payee') && more.payee.trim() ? { raw: more.payee.trim() } : null
   const common: TxCommonInput = { ...input.common }
   if (has('property') && more.propertyId) common.property_id = more.propertyId
+  const receipt = has('receipt') ? receiptOf(more) : null
+  if (receipt) common.receipt = receipt
 
   switch (input.type) {
     case 'payment':

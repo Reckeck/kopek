@@ -1,0 +1,21 @@
+{
+  "receipt.label": "Receipt amount",
+  "receipt.amount": "Amount on the receipt",
+  "receipt.currency": "Receipt currency",
+  "receipt.hint": "When the receipt is in another currency than the charge: 36 USDT left, the receipt says 1,200 THB. Budgets and reports in the receipt currency count the receipt amount.",
+  "receipt.sameCurrency": "The receipt is in the paid currency — leave the receipt amount empty",
+  "receipt.currencyRequired": "Choose the receipt currency",
+  "receipt.dearer": "card is {percent} dearer than the market",
+  "receipt.cheaper": "card is {percent} better than the market",
+  "receipt.atMarket": "at the market rate",
+  "receipt.cost": "overpaid ≈ {cost} {symbol}",
+  "receipt.rateFact": "Receipt rate",
+  "quickAdd.moreName.receipt": "receipt",
+  "tour.quickAdd.receipt.title": "Receipt amount",
+  "tour.quickAdd.receipt.body": "An expense has «Receipt amount» under «More»: what the receipt says when it is in another currency than the charge. The card's rate and its gap to the market rate of the purchase day show right under the field.",
+  "whatsNew.receiptAmount.title": "Expense: the receipt amount",
+  "whatsNew.receiptAmount.field": "An expense has «Receipt amount» under «More»: 36 USDT charged, 1,200 THB on the receipt. Budgets and reports in the receipt currency count the receipt amount, every other currency keeps converting what was charged.",
+  "whatsNew.receiptAmount.card": "The operation card shows the card's rate and its gap to the market rate of the day; balances, wallets and trade results do not change.",
+  "tour.txCard.receipt.title": "Receipt amount in the card",
+  "tour.txCard.receipt.body": "The card's rate and its gap to the market rate of the day. «Edit» opens «More» with the receipt amount."
+}

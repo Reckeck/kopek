@@ -42,6 +42,8 @@ export function meta(common: TxCommonInput, id?: string, origin?: TxOrigin): TxM
     ...(common.tax && Object.values(common.tax).some((value) => value !== undefined && value !== null)
       ? { tax: { ...common.tax } }
       : {}),
+    // «По чеку»: kept as given; `check` refuses what the core refuses.
+    ...(common.receipt ? { receipt: { ...common.receipt } } : {}),
   }
 }
 
@@ -51,6 +53,23 @@ function check(tx: Transaction) {
   const record = (tx as unknown as Record<TxKind, { meta: TxMeta }>)[kind]
   if ((kind === 'topup' || kind === 'payment') && !record.meta.categories.length) {
     throw { code: 'INVALID_INPUT', message: 'choose a category' }
+  }
+  checkReceipt(kind, record)
+}
+
+/** V16: a receipt amount is for a payment, positive, in another currency than the paid asset. */
+function checkReceipt(kind: TxKind, record: { meta: TxMeta }) {
+  const receipt = record.meta.receipt
+  if (!receipt) return
+  const refuse = (message: string) => {
+    throw { code: 'INVALID_INPUT', message }
+  }
+  if (kind !== 'payment') refuse('the receipt amount is for a payment only')
+  if (!(Number(receipt.amount) > 0)) refuse('the receipt amount must be positive')
+  if (!receipt.currency.trim()) refuse('choose the currency of the receipt')
+  const paid = (record as unknown as { asset: AssetRef }).asset
+  if (receipt.currency.trim().toLowerCase() === paid.symbol.toLowerCase()) {
+    refuse('the receipt is in the paid currency: leave the receipt amount empty')
   }
 }
 

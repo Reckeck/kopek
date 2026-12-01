@@ -609,6 +609,7 @@ fn check_meta(doc: &VaultDoc, tx: &Transaction, now_ms: i64) -> Result<()> {
     {
         return Err(Error::Missing(format!("contact {contact_id}")));
     }
+    crate::receipt::check_receipt(tx)?;
     check_period(tx)
 }
 

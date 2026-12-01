@@ -85,5 +85,7 @@ export function startMore(request: QuickAddRequest | null): QuickMore {
     network: request?.network ?? '',
     txHash: request?.txHash ?? '',
     asDebt: request?.asDebt ?? false,
+    receiptAmount: request?.receipt?.amount ?? '',
+    receiptCurrency: request?.receipt?.currency ?? '',
   }
 }

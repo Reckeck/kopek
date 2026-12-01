@@ -113,4 +113,20 @@ describe('revertInput', () => {
     expect(revertInput(income(tax), null)?.common.tax).toEqual(tax)
     expect(revertInput(income(), null)?.common.tax).toEqual({})
   })
+
+  it('carries the receipt amount of an expense so a write-back does not clear it', () => {
+    const tx = {
+      payment: {
+        meta: { ...meta, receipt: { amount: '1200', currency: 'thb' } },
+        store_id: 'card',
+        asset: RUB,
+        amount: '900',
+        fee: null,
+        to: null,
+        details,
+        price,
+      },
+    } as unknown as Transaction
+    expect(revertInput(tx, null)?.common.receipt).toEqual({ amount: '1200', currency: 'thb' })
+  })
 })

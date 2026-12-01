@@ -1,6 +1,7 @@
 /** Month totals, the daily budget, goal progress and the agenda. */
 
 import { isEssential } from '@/shared/lib/categories'
+import { receiptOverride } from '@/shared/lib/receipt'
 import { txLegs, txMeta } from '@/shared/lib/transactions'
 import { countedKeys } from '../category-count'
 import { monthShares } from '../period'
@@ -29,16 +30,24 @@ function groupOf(tx: Transaction, ctx: PlanningMockContext): CategoryGroup | nul
   return null
 }
 
+/** The mock budget reads USD: a receipt in USD replaces what left the account (receipt D3). */
+const BUDGET_CURRENCY = 'USD'
+
 /** Money value of a transaction in USD by its principal legs on budget stores. */
 function flowValue(tx: Transaction, ctx: PlanningMockContext, incoming: boolean): number {
   const inBudget = new Set(
     ctx.stores.filter((store) => store.purpose === 'everyday' && store.kind !== 'liability').map((store) => store.id),
   )
+  const receipt = incoming || !('payment' in tx) ? null : receiptOverride(tx.payment.meta.receipt, BUDGET_CURRENCY)
   return txLegs(tx)
     .filter((leg) => leg.role === 'principal' && inBudget.has(leg.store_id))
     .filter((leg) => Number(leg.amount) > 0 === incoming)
     .reduce(
-      (sum, leg) => sum + Math.abs(Number(leg.amount)) * (Number(leg.price_usd) || ctx.priceOf(leg.asset.symbol)),
+      (sum, leg) =>
+        sum +
+        (receipt === null
+          ? Math.abs(Number(leg.amount)) * (Number(leg.price_usd) || ctx.priceOf(leg.asset.symbol))
+          : Number(receipt)),
       0,
     )
 }
