@@ -3101,7 +3101,7 @@
   "tour.stores.list.body": "Accounts are grouped: everyday, savings, crypto, property — each group has its own total. Open a row to see the account and its sub-accounts.",
   "tour.wallet.about.body": "The account's kind, its group and whether it counts in «Left to spend». «Edit» opens the account settings.",
   "tour.wallet.about.title": "About the account",
-  "tour.wallet.actions.body": "«Transfer» moves money from this account, «Reconcile» corrects the balance to the real one, «More» holds the settings and all operations.",
+  "tour.wallet.actions.body": "«Operation» records an operation on this account (a transfer or withdrawal is there too), «Reconcile» corrects the balance to the real one, «More» holds the settings and all operations.",
   "tour.wallet.actions.title": "Account actions",
   "tour.stores.create.title": "New wallet",
   "tour.stores.create.body": "A 3-step wizard: kind, name and currency, opening balance — it does not count as income.",

@@ -23,7 +23,6 @@
   "businessAccount.statement": "Выписка для 1С",
   "businessAccount.statementSaved": "Выписка для 1С сохранена",
   "businessAccount.statementFailed": "Не удалось сохранить выписку для 1С",
-  "businessAccount.withdraw": "Вывести на личные",
   "businessAccount.holdTitle": "Что на счёте",
   "businessAccount.balance": "Остаток",
   "businessAccount.reservedRow": "Отложено на налоги и взносы",

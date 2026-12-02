@@ -2,17 +2,18 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type RouteLocationRaw, useRouter } from 'vue-router'
-import { ArrowLeftRight, Check, Download, FileText, MoreHorizontal, Plus } from 'lucide-vue-next'
+import { Check, Download, FileText, MoreHorizontal, Plus } from 'lucide-vue-next'
 
 import { useSaveBankStatement } from '@/features/tax-settings-edit'
 import { ReconcileDialog } from '@/features/transaction-create'
-import { openQuickAdd } from '@/shared/lib/quick-add'
 import { ActionMenu } from '@/shared/ui/action-menu'
 import { Button } from '@/shared/ui/button'
 import type { UiAction } from '@/shared/ui/context-menu'
 
+import { openAccountOperation } from '../lib/account-operation'
+
 /**
- * The account's chips (board 386151, Chips): «Перевести» opens Quick add on a transfer from it,
+ * The account's chips (board 386151, Chips): «Операция» opens Quick add on this account (the kind is chosen there; a withdrawal is its transfer),
  * «Сверить» the reconcile sheet (board 1025156), then the rest — «Новый субсчёт» (`addSub`) only when no
  * «Субсчета» card is on the page with its own «Новый ›» (`canAddSub`); the operations card has «Все ›», so no
  * «Все операции счёта» here (owner, 29.11: the same action twice). The settings sit on the page itself (Q68), so no
@@ -50,15 +51,10 @@ const CHIP = 'h-9 gap-1.5 rounded-full px-3 [&_svg]:text-muted-foreground'
 
 <template>
   <div class="flex flex-wrap gap-2" data-account-actions data-tour="account-actions">
-    <!-- A group-only parent holds no money of its own: nothing to transfer from it (owner, 29.11). -->
-    <Button
-      v-if="!props.groupOnly"
-      variant="outline"
-      :class="[CHIP, 'bg-card']"
-      @click="openQuickAdd({ kind: 'transfer', storeId: props.storeId })"
-    >
-      <ArrowLeftRight class="size-5" />
-      {{ t(props.business ? 'businessAccount.withdraw' : 'accountScreen.actions.transfer') }}
+    <!-- A group-only parent holds no money of its own: no operation on it (owner, 29.11). -->
+    <Button v-if="!props.groupOnly" variant="outline" :class="[CHIP, 'bg-card']" data-account-operation @click="openAccountOperation()">
+      <Plus class="size-5" />
+      {{ t('accountScreen.actions.operation') }}
     </Button>
     <Button v-if="!props.groupOnly" variant="outline" :class="[CHIP, 'bg-card']" data-account-reconcile @click="reconciling = true">
       <Check class="size-5" />
