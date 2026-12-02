@@ -5,7 +5,8 @@
 //!   `--native-ime` (1 while the keyboard is up), since Android's WebView
 //!   gives `env(safe-area-inset-*)` as zero;
 //! - the bar icons follow the app's theme (dark icons on a light page);
-//! - «minimise» for the system Back on the home screen.
+//! - «minimise» for the system Back on the home screen;
+//! - `FLAG_SECURE` for screens that show a secret.
 //!
 //! Off Android every call answers that it is not supported.
 
@@ -24,6 +25,11 @@ pub type Result<T> = std::result::Result<T, String>;
 #[derive(Serialize)]
 struct Bars {
     dark: bool,
+}
+
+#[derive(Serialize)]
+struct Secure {
+    on: bool,
 }
 
 /// `app.insets()`.
@@ -49,6 +55,12 @@ impl<R: Runtime> Insets<R> {
     /// Send the app to the background, as Home would.
     pub fn move_to_back(&self) -> Result<()> {
         self.run::<serde::de::IgnoredAny, _>("moveToBack", ())
+            .map(|_| ())
+    }
+
+    /// `FLAG_SECURE` on or off: the window is hidden from screenshots, recordings and the recents thumbnail.
+    pub fn secure_screen(&self, on: bool) -> Result<()> {
+        self.run::<serde::de::IgnoredAny, _>("secureScreen", Secure { on })
             .map(|_| ())
     }
 

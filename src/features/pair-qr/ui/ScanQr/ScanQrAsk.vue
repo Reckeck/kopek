@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button'
 
 /** Before the camera opens: why it is needed, or why it is off. */
 defineProps<{ kind: 'ask' | 'denied' | 'permanent' }>()
-const emit = defineEmits<{ allow: [] }>()
+const emit = defineEmits<{ allow: []; settings: [] }>()
 const { t } = useI18n()
 </script>
 
@@ -17,5 +17,6 @@ const { t } = useI18n()
     <Button v-if="kind !== 'permanent'" @click="emit('allow')">
       {{ kind === 'ask' ? t('pairQr.scan.allow') : t('pairQr.scan.askAgain') }}
     </Button>
+    <Button v-if="kind === 'permanent'" data-pair-settings @click="emit('settings')">{{ t('pairQr.scan.openSettings') }}</Button>
   </div>
 </template>

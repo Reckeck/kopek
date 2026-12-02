@@ -73,6 +73,8 @@ tauri-plugin-net = { path = "../plugin-net" }
 tauri-plugin-insets = { path = "../plugin-insets" }
 # Quick unlock: Keystore key + BiometricPrompt (src/biometric/android.rs).
 tauri-plugin-biometric = { path = "../plugin-biometric" }
+# QR scanning for device pairing (ML Kit, needs Google Play services); pinned, the JS package has the same version.
+tauri-plugin-barcode-scanner = "=2.5.3"
 sha2.workspace = true
 
 # Desktop-only: tray, autostart, global keys, window geometry and the OS keyring

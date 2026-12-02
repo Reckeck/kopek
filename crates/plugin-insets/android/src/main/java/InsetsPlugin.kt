@@ -18,6 +18,11 @@ class BarArgs {
   var dark: Boolean = false
 }
 
+@InvokeArg
+class SecureArgs {
+  var on: Boolean = false
+}
+
 /**
  * The system bars, the cutout and the keyboard as CSS variables on the page
  * (`--native-inset-*` in px, `--native-ime` 1/0): Android's WebView reports
@@ -95,6 +100,19 @@ class InsetsPlugin(private val activity: Activity) : Plugin(activity) {
   @Command
   fun moveToBack(invoke: Invoke) {
     activity.runOnUiThread { activity.moveTaskToBack(true) }
+    invoke.resolve()
+  }
+
+  @Command
+  fun secureScreen(invoke: Invoke) {
+    val args = invoke.parseArgs(SecureArgs::class.java)
+    activity.runOnUiThread {
+      if (args.on) {
+        activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+      } else {
+        activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+      }
+    }
     invoke.resolve()
   }
 }

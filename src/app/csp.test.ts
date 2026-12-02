@@ -38,6 +38,13 @@ describe('window capabilities', () => {
       'notification:default',
     ],
     'desktop.json': ['updater:default'],
+    'mobile.json': [
+      'barcode-scanner:allow-scan',
+      'barcode-scanner:allow-cancel',
+      'barcode-scanner:allow-check-permissions',
+      'barcode-scanner:allow-request-permissions',
+      'barcode-scanner:allow-open-app-settings',
+    ],
   }
 
   it('has exactly the known capability files', () => {

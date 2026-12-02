@@ -1,2 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The QR scanner plugin asks for the camera only when the user taps «QR». -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- The scanner plugin declares the camera as required; a phone without one must still install the app. -->
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false"
+        tools:node="replace" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <!-- The scanner plugin adds VIBRATE; Kopek does not use it. -->
+    <uses-permission android:name="android.permission.VIBRATE" tools:node="remove" />
+</manifest>
