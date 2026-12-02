@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, CheckCircle2, Hourglass } from 'lucide-vue-next'
 
 import { errorCodeText } from '@/shared/lib/error-code-text'
+import { setSecureScreen } from '@/shared/lib/secure-screen'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { Spinner } from '@/shared/ui/spinner'
@@ -24,7 +25,11 @@ const { t, te } = useI18n()
 const show = useShowQr(props.purpose, () => emit('done'))
 const { state, view, wrong, left } = show
 
-onMounted(show.start)
+onMounted(() => {
+  void setSecureScreen(true)
+  void show.start()
+})
+onBeforeUnmount(() => void setSecureScreen(false))
 
 async function cancel() {
   await show.cancel()

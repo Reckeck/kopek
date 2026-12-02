@@ -24,6 +24,7 @@
   "pairQr.scan.connecting": "Connecting…",
   "pairQr.scan.again": "Scan again",
   "pairQr.scan.typeInstead": "Type the code instead",
+  "pairQr.scan.openSettings": "Open settings",
   "pairQr.confirm.transfer": "Send your vault to “{name}”?",
   "pairQr.confirm.unknown": "Unknown device",
   "pairQr.confirm.key": "Device key {key}",

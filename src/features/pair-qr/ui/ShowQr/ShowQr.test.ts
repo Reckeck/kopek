@@ -71,6 +71,13 @@ describe('ShowQr', () => {
     expect(wrapper.find('img').exists()).toBe(false)
   })
 
+  it('turns the secure window on while it is shown and off when it goes away', async () => {
+    const wrapper = await show(view(300_000))
+    expect(vi.mocked(call)).toHaveBeenCalledWith('secure_screen', { on: true })
+    wrapper.unmount()
+    expect(vi.mocked(call)).toHaveBeenCalledWith('secure_screen', { on: false })
+  })
+
   it('Cancel closes the window in the backend and tells the parent', async () => {
     const wrapper = await show(view(300_000))
     await wrapper.find('button').trigger('click')

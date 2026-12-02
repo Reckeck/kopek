@@ -3,6 +3,7 @@ import { computed, onScopeDispose, ref } from 'vue'
 import { call, parseError } from '@/shared/api/ipc'
 
 import { useCameraPort } from './camera-port'
+import { SCAN_CANCELLED } from './scan-errors'
 import { INITIAL_SCAN_STATE, scanTransition, type ScanEvent } from './scan-machine'
 
 /**
@@ -42,7 +43,9 @@ export function useJoinFlow(purpose: PairQrPurpose, onConnected: () => void) {
       if (state.value.kind === 'connecting')
         void finish(call('pair_qr_connect', { input: { token: target.token, password: null } }))
     } catch (raw) {
-      if (!own.signal.aborted) dispatch({ type: 'failed', code: parseError(raw).code })
+      if (own.signal.aborted) return
+      const { code } = parseError(raw)
+      dispatch(code === SCAN_CANCELLED ? { type: 'cancel' } : { type: 'failed', code })
     }
   }
 
@@ -51,6 +54,10 @@ export function useJoinFlow(purpose: PairQrPurpose, onConnected: () => void) {
     if (answer !== 'granted') return dispatch({ type: 'refused', permanent: answer === 'permanent' })
     dispatch({ type: 'granted' })
     void watchCamera()
+  }
+
+  function openSettings() {
+    return camera.openSettings().catch(() => undefined)
   }
 
   async function finish(request: Promise<unknown>) {
@@ -88,5 +95,5 @@ export function useJoinFlow(purpose: PairQrPurpose, onConnected: () => void) {
 
   onScopeDispose(stopCamera)
 
-  return { state, mode, cameraAvailable: camera.available, send, allow, connect, submitCode, retry }
+  return { state, mode, cameraAvailable: camera.available, send, allow, openSettings, connect, submitCode, retry }
 }

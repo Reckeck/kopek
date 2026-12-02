@@ -16,6 +16,7 @@ function cameraPort(overrides: Partial<CameraPort> = {}): CameraPort {
     available: true,
     requestPermission: async () => 'granted',
     scan: () => new Promise(() => undefined),
+    openSettings: async () => undefined,
     ...overrides,
   }
 }
@@ -97,7 +98,8 @@ describe('ScanQr: scanning', () => {
     expect(button(wrapper, 'Ввести код вместо этого')).toBeDefined()
     wrapper.unmount()
 
-    camera = cameraPort({ requestPermission: async () => 'permanent' })
+    const openSettings = vi.fn(async () => undefined)
+    camera = cameraPort({ requestPermission: async () => 'permanent', openSettings })
     wrapper = join()
     await card(wrapper, 'QR').trigger('click')
     await button(wrapper, 'Разрешить камеру')!.trigger('click')
@@ -105,6 +107,8 @@ describe('ScanQr: scanning', () => {
     expect(wrapper.text()).toContain('закрыт в настройках системы')
     expect(button(wrapper, 'Спросить ещё раз')).toBeUndefined()
     expect(button(wrapper, 'Ввести код вместо этого')).toBeDefined()
+    await button(wrapper, 'Открыть настройки')!.trigger('click')
+    expect(openSettings).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 
