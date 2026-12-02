@@ -27,6 +27,8 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
     { target: 'settings-sync-state', key: 'settingsScreen.syncState', side: 'bottom' },
     { target: 'settings-sync-devices', key: 'settingsScreen.syncDevices', side: 'top' },
     { target: 'sync-transfer', key: 'settingsScreen.syncTransfer', side: 'top' },
+    { target: 'pair-qr-join', key: 'pairQr.join', side: 'top' },
+    { target: 'pair-qr-show', key: 'pairQr.show', side: 'top' },
   ],
   'settings-sync-history': [{ target: 'settings-sync-history', key: 'settingsScreen.syncHistory', side: 'bottom' }],
   'settings-notifications': [{ target: 'settings-notifications', key: 'settingsScreen.notifications', side: 'bottom' }],

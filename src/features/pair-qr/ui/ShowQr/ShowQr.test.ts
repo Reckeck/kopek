@@ -1,0 +1,80 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { call } from '@/shared/api/ipc'
+
+import ShowQr from './ShowQr.vue'
+
+const view = (expiresInMs: number): PairQrView => ({
+  payload_svg: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+  name: 'Тихий Банан',
+  short_key: 'ab12 cd34',
+  expires_at_ms: Date.now() + expiresInMs,
+  code: '482913',
+})
+
+async function show(opened: PairQrView | Error) {
+  vi.mocked(call).mockReset()
+  vi.mocked(call).mockImplementation(async (cmd: string) => {
+    if (cmd === 'pair_qr_start') {
+      if (opened instanceof Error) throw { code: 'SYNC_QR_UNREACHABLE', message: 'x' }
+      return opened
+    }
+    return null
+  })
+  const wrapper = mount(ShowQr, { props: { purpose: 'sync' } })
+  await flushPromises()
+  return wrapper
+}
+
+describe('ShowQr', () => {
+  beforeEach(() => vi.useRealTimers())
+
+  it('shows the QR as an image, the typed code big and grouped, the time left and Cancel; no copy button', async () => {
+    const wrapper = await show(view(300_000))
+    expect(wrapper.find('img').attributes('src')).toMatch(/^data:image\/svg\+xml/)
+    expect(wrapper.text()).toContain('482 913')
+    expect(wrapper.text()).toMatch(/Осталось \d:\d\d/)
+    const labels = wrapper.findAll('button').map((node) => node.text())
+    expect(labels).toEqual(['Отмена'])
+    expect(vi.mocked(call)).toHaveBeenCalledWith('pair_qr_start', { purpose: 'sync' })
+  })
+
+  it('peer connected hides the QR and the code, keeps Cancel', async () => {
+    const wrapper = await show(view(300_000))
+    ;(wrapper.vm as unknown as { peerConnected(): void }).peerConnected()
+    await flushPromises()
+    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('482 913')
+    expect(wrapper.text()).toContain('подключается')
+    expect(wrapper.findAll('button').map((node) => node.text())).toEqual(['Отмена'])
+  })
+
+  it('a refused start is the failed state with the error text and «Show a new QR» that opens again', async () => {
+    const wrapper = await show(new Error('x'))
+    expect(wrapper.text()).toContain('Не удалось найти устройство')
+    const again = wrapper.findAll('button').find((node) => node.text() === 'Показать новый QR')
+    expect(again).toBeDefined()
+    vi.mocked(call).mockImplementation(async () => view(300_000))
+    await again!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('img').exists()).toBe(true)
+  })
+
+  it('expires when the deadline passes', async () => {
+    vi.useFakeTimers()
+    const wrapper = await show(view(2_000))
+    vi.advanceTimersByTime(3_000)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Код истёк')
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
+
+  it('Cancel closes the window in the backend and tells the parent', async () => {
+    const wrapper = await show(view(300_000))
+    await wrapper.find('button').trigger('click')
+    await flushPromises()
+    expect(vi.mocked(call)).toHaveBeenCalledWith('pair_qr_cancel')
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+  })
+})
