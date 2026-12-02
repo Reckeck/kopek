@@ -19,7 +19,8 @@ export function useEntityActions() {
       icon: action.icon,
       hidden: action.hidden?.(target) ?? false,
       run: () => {
-        if (action.to) void router.push(action.to(target))
+        if (action.run) action.run(target)
+        else if (action.to) void router.push(action.to(target))
         else if (action.dialog) requestEntityDialog({ dialog: action.dialog, target, title })
       },
     })),

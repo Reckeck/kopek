@@ -10,7 +10,7 @@ describe('showBack', () => {
   it('is on for a section tab and a drill-down on a phone', () => {
     expect(showBack(true, 'money-category')).toBe(true)
     expect(showBack(true, 'wallet')).toBe(true)
-    expect(showBack(true, 'money-calculator')).toBe(true)
+    expect(showBack(true, 'automations')).toBe(true)
   })
   it('is off on a desktop', () => {
     expect(showBack(false, 'wallet')).toBe(false)

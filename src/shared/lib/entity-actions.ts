@@ -18,6 +18,7 @@ import { hereBackQuery } from './drill'
 import { entityPage } from './entity-link'
 import { similarLocation, txId, txStoreId } from './transactions'
 import { txDetailsTx } from './tx-details'
+import { openCalculator } from './tools'
 import { emptyTxFilter, storeTxFilter, txFilterToQuery } from './tx-filter'
 
 /** The dialogs a card can open with the entity filled in. */
@@ -37,6 +38,8 @@ export interface EntityAction {
   labelKey: string
   /** A navigation; a card closes behind it. */
   to?: (target: EntityRef) => RouteLocationRaw
+  /** An action in place (the calculator's dialog over the card). */
+  run?: (target: EntityRef) => void
   /** A dialog the shell opens over the card. */
   dialog?: EntityDialogKind
   /** True when the action makes no sense for this entity (the menu leaves it out). */
@@ -136,11 +139,10 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
   goal: [focusPage('entity.action.openGoals', 'money')],
   scenario: [
     {
-      ...page('entity.action.openCalculator', (target) => ({
-        name: 'money-calculator',
-        query: { scenario: target.id },
-      })),
+      id: 'calculator',
       icon: Calculator,
+      labelKey: 'entity.action.openCalculator',
+      run: (target) => openCalculator(target.id),
     },
   ],
   budget: [focusPage('entity.action.openBudgets', 'money')],

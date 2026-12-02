@@ -13,7 +13,8 @@ for (const base of ['USD', 'EUR']) {
     await app.page.eval(
       `await ${SETTINGS}.updateApp({ base_currency: '${base}', favorite_currencies: ['USD', 'EUR'] }); return true`,
     )
-    await app.at('/settings/rates')
+    await app.at('/settings')
+    await app.click('[data-settings-rates-row]')
     await app.waitFor(`return document.querySelector('[data-rates-group="fiat"] [data-rate-row]') !== null`, 'rows')
     await app.click(ADD)
     await app.clickText('[role="option"]', 'RUB')
@@ -33,7 +34,8 @@ test('«Курсы»: the add picker does not offer followed codes or the base c
   await app.page.eval(
     `await ${SETTINGS}.updateApp({ base_currency: 'USD', favorite_currencies: ['EUR', 'GBP'] }); return true`,
   )
-  await app.at('/settings/rates')
+  await app.at('/settings')
+  await app.click('[data-settings-rates-row]')
   await app.waitFor(`return document.querySelector('[data-rates-group="fiat"] [data-rate-row]') !== null`, 'rows')
   await app.click(ADD)
   await app.waitFor(`return document.querySelector('[role="option"]') !== null`, 'the picker list')

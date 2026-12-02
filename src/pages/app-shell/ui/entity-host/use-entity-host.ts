@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { call } from '@/shared/api/ipc'
 import { type EntityDialogKind, type EntityDialogRequest, entityDialog } from '@/shared/lib/entity-actions'
 import { entityPage, registerEntityOpener, useEntityNav } from '@/shared/lib/entity-link'
+import { openCalculator } from '@/shared/lib/tools'
 import { rememberEntity } from '@/shared/lib/recent-entities'
 import { txCardInline } from '@/shared/lib/tx-details'
 
@@ -30,6 +31,16 @@ export function useEntityHost() {
     (target) => {
       const page = target && PAGE_KINDS.has(target.kind) ? entityPage(target) : null
       if (page) void router.replace(page)
+    },
+    { immediate: true },
+  )
+  // A saved calculator scenario is a dialog now: an `?open=` address of one opens the calculator and leaves the stack.
+  watch(
+    top,
+    (target) => {
+      if (target?.kind !== 'scenario') return
+      openCalculator(target.id)
+      nav.back()
     },
     { immediate: true },
   )

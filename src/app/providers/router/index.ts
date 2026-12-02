@@ -8,7 +8,6 @@ import { automationsRoutes } from './automations.routes'
 import { cryptoRoutes, guardCryptoModule } from './crypto.routes'
 import { moneyRoutes } from './money.routes'
 import { settingsRoutes } from './settings.routes'
-import { toolsRoutes } from './tools.routes'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -114,7 +113,6 @@ export const router = createRouter({
         cryptoRoutes,
         ...automationsRoutes,
         ...settingsRoutes,
-        ...toolsRoutes,
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },

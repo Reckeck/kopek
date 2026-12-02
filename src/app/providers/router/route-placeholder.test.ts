@@ -33,7 +33,6 @@ const REBUILT = new Set([
   'money-tax-export',
   'money-tax-personal',
   'money-tax-foreign',
-  'money-calculator',
   'money-regular',
   'money-together',
   'money-together-event',
@@ -45,9 +44,6 @@ const REBUILT = new Set([
   'automation-rule',
   'workflow-new',
   'settings',
-  'settings-rates',
-  'tools',
-  'tools-converter',
   'money-categories',
   'workflow-edit',
 ])

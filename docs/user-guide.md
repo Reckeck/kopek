@@ -18,10 +18,11 @@ How to use Kopek. The wording of the buttons follows the app; the short "What's 
   person) in a panel next to the column, on a phone in a sheet over it. Names inside the details are links, and a
   right click (on a phone the "⋯" button) on a row, an account or a person opens its quick actions.
 - **The profile menu** (the round button at the top right) holds the vault: its name and protection level, **Lock**,
-  **Categories**, **Recurring and automations**, **Planned**, **Sync and devices**, **Save a backup**, **Tools**
-  and **Switch vault**.
+  **Recurring and automations**, **Planned**, **Sync and devices**, **Save a backup**, **Tools**, **Help and learning**
+  and **Switch vault**. Categories live in **Settings › Accounting**.
 - **Tours and the sandbox.** Every screen has a short tour (**?** in the header; on the first visit it starts by
-  itself). **Settings › About** has "Help and tours", "What's new" and the **Sandbox**: a copy with made-up data where
+  itself); **Help and learning** in the profile menu opens it, the lessons, "What's new" and the shortcuts.
+  **Settings › About** has "Help and tours", "What's new" and the **Sandbox**: a copy with made-up data where
   you can try anything; nothing reaches your vault.
 
 ## Home
@@ -271,7 +272,7 @@ the hash and the network are sent. **Apply** adds the fee if there was none, **D
 - **Limits by category** with shares of subcategories ("Limit +" at a category sets one; a limit can be in any
   currency, spending is converted at the rate of its date).
 - **Regular** payments and incomes, **Goals** and **Where it went**.
-- Links to **Regular**, **Categories** and **Tools**, and **Taxes** if you turned them on.
+- Links to **Regular**, **Categories** and **Tools** (a pop-up), and **Taxes** if you turned them on.
 
 ### Daily budget
 
@@ -330,9 +331,10 @@ skipped, and the run can be undone.
 
 ### Tools
 
-**Tools** (profile menu, Budget) holds the **Savings calculator** (how much to put aside to reach a goal in time,
-and the other way round), the **Currency converter** and **Rates**: which currencies and coins to follow. They
-record nothing.
+**Tools** (profile menu, Budget, Ctrl+K) are small pop-ups, not pages (a sheet from the bottom on a phone): the
+**Savings calculator** (how much to put aside to reach a goal in time, and the other way round), the **Currency
+converter** and **Rates**: which currencies and coins to follow (also in **Settings › Appearance**). They record
+nothing.
 
 ## People
 

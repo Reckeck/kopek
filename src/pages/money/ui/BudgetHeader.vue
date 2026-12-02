@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-vue-next'
 
 import { BasisSwitch } from '@/features/basis-switch'
 import { useIsPhone } from '@/shared/lib/phone'
+import { openTools } from '@/shared/lib/tools'
 import { Button } from '@/shared/ui/button'
 import { MonthPicker } from '@/shared/ui/month-picker'
 
@@ -36,7 +37,6 @@ const picked = computed({ get: () => props.shown.month.value, set: (value: strin
 const LINKS = [
   { key: 'regular', to: { name: 'money-regular' } },
   { key: 'categories', to: { name: 'money-categories' } },
-  { key: 'tools', to: { name: 'tools' } },
 ] as const
 </script>
 
@@ -88,6 +88,15 @@ const LINKS = [
           <RouterLink :to="link.to" :data-budget-link="link.key">{{ t(`budgetOne.links.${link.key}`) }}</RouterLink>
         </Button>
       </template>
+      <span aria-hidden="true">·</span>
+      <Button
+        variant="link"
+        class="h-auto px-0 text-sm font-normal text-muted-foreground hover:text-foreground"
+        data-budget-link="tools"
+        @click="openTools"
+      >
+        {{ t('budgetOne.links.tools') }}
+      </Button>
     </nav>
     <BasisSwitch />
     <p v-if="!props.shown.isCurrent.value" class="text-sm text-muted-foreground" data-budget-past>{{ t('budgetOne.pastNote') }}</p>

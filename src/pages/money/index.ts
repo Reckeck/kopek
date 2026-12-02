@@ -1,6 +1,5 @@
 export { default as MoneySection } from './MoneySection.vue'
 export { default as MoneyMonth } from './MoneyMonth.vue'
-export { default as MoneyCalculator } from './MoneyCalculator.vue'
 export { default as MoneyPace } from './MoneyPace.vue'
 export { default as MoneyCategory } from './MoneyCategory.vue'
 export { default as MoneyGoal } from './MoneyGoal.vue'

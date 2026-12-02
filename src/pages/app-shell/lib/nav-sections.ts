@@ -108,7 +108,7 @@ export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((secti
   ...(section.tops ?? []),
 ])
 
-/** Routes reached from the profile menu, not from a section (settings, automations, the tools, the vault screen). */
+/** Routes reached from the profile menu, not from a section (settings, automations, the vault screen). */
 export const PROFILE_MENU_ROUTES: readonly string[] = [
   'automations',
   'planned',
@@ -119,10 +119,6 @@ export const PROFILE_MENU_ROUTES: readonly string[] = [
   'workflow-new',
   'workflow-edit',
   'settings',
-  'settings-rates',
-  'tools',
-  'tools-converter',
-  'money-calculator',
   'unlock',
 ]
 

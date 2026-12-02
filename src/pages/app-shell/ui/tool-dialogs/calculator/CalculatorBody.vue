@@ -1,29 +1,27 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
+import { CircleHelp } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
 
 import { ScenarioBar } from '@/features/calc-scenario-manage'
 import { GoalDialog, type GoalFromCalc } from '@/features/goal-edit'
 import { COMPARE_FACTOR, InvestCalculatorForm, useInvestCalc } from '@/features/invest-calculator'
+import { CALCULATOR_TOUR, useTour } from '@/shared/lib/tour'
+import { Button } from '@/shared/ui/button'
+import { calculatorScenario } from '@/shared/lib/tools'
 import { formatPct } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
-import { PageColumn } from '@/shared/ui/page-container'
 import { type CompareLine, CompareMenu, InvestResult, useCompareLines } from '@/widgets/invest-result'
 
 const { t } = useI18n()
-const route = useRoute()
-const router = useRouter()
 const calc = useInvestCalc()
+const tour = useTour()
+/** «Как пользоваться»: the calculator's own tour, over the open dialog. */
+const showTour = () => tour.start(CALCULATOR_TOUR)
 const phone = useIsPhone()
 
-/** The open scenario is in the address (`?scenario=`), so a goal card can link straight to it. */
-const scenarioId = computed<string | null>({
-  get: () => (typeof route.query.scenario === 'string' ? route.query.scenario : null),
-  set: (id) => {
-    void router.replace({ query: { ...route.query, scenario: id ?? undefined } })
-  },
-})
+/** The open scenario: a goal card or a link asks for it by `openCalculator(id)`; the bar changes it in place. */
+const scenarioId = calculatorScenario
 
 /** `Compare`: the variants follow the form, the saved scenarios run with their own parameters. */
 const compare = useCompareLines(
@@ -71,9 +69,8 @@ function openGoal(draft: GoalInput) {
 </script>
 
 <template>
-  <!-- One reading column (owner, 27.11): the scenario bar, the form, then the result under it; its own container under
-       «Инструменты» (Q18), where the Budget frame that gave one is gone. -->
-  <PageColumn column-class="gap-4 @container lg:gap-4">
+  <!-- One reading column (owner, 27.11): the scenario bar, the form, then the result under it, in a dialog since 2026-12-02. -->
+  <div class="@container grid gap-4" data-calculator>
     <ScenarioBar
       ref="bar"
       v-model:scenario-id="scenarioId"
@@ -83,10 +80,15 @@ function openGoal(draft: GoalInput) {
       @goal="openGoal"
       @want-goal="wantGoal"
     >
-      <template #actions><CompareMenu :compare="compare" /></template>
+      <template #actions>
+        <Button variant="ghost" size="icon" :aria-label="t('calculator.tourHelp')" :title="t('calculator.tourHelp')" data-calc-tour @click="showTour">
+          <CircleHelp class="size-5" />
+        </Button>
+        <CompareMenu :compare="compare" />
+      </template>
     </ScenarioBar>
     <InvestCalculatorForm :calc="calc" />
     <InvestResult :calc="calc" :compare="compare" @goal="wantGoal" @open="openCompared" />
     <GoalDialog v-model:open="goalOpen" :draft="goalDraft" :from-calc="goalFrom" />
-  </PageColumn>
+  </div>
 </template>

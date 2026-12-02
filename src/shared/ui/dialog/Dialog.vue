@@ -17,7 +17,7 @@ import { useCoarsePointer, useIsPhone } from '@/shared/lib/phone'
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from '@/shared/ui/drawer'
 
 import { dialogWidths, type DialogProps } from './dialog.constants'
-import { keepOpenOnToast } from '@/shared/lib/toast-outside'
+import { keepOpenOnToast, keepOpenOnTour } from '@/shared/lib/toast-outside'
 
 const props = withDefaults(
   defineProps<DialogProps>(),
@@ -119,6 +119,7 @@ function focusFirstField(event: Event) {
         @open-auto-focus="focusFirstField"
         @pointer-down-outside="keepOpenOnToast"
         @interact-outside="keepOpenOnToast"
+        @escape-key-down="keepOpenOnTour"
       >
         <header class="flex items-center gap-3 px-6 pt-5 pb-1">
           <div class="min-w-0 flex-1">

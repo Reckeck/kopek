@@ -1,13 +1,13 @@
 /** Every row the profile menu can show, in the order it shows them: the places first, the vault's own actions last. */
 export const MENU_ROW_IDS = [
   'settings',
-  'rules',
   'automations',
   'planned',
   'notifications',
   'sync',
   'backup',
   'tools',
+  'help',
   'raise',
   'switch',
   'forget',

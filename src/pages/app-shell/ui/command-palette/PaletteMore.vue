@@ -2,13 +2,14 @@
 import { type Component, computed } from 'vue'
 import { type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeftRight, CircleHelp, Flag, LayoutGrid, Lock, Plus, RefreshCw, Settings, Sparkles, Wrench } from 'lucide-vue-next'
+import { ArrowLeftRight, Calculator, CircleHelp, Flag, LayoutGrid, Lock, Plus, RefreshCw, Settings, Sparkles, TrendingUp } from 'lucide-vue-next'
 
 import { walletRow } from '@/entities/store'
 import { usePriceRefresh } from '@/features/price-refresh'
 import { useStoreTree } from '@/shared/api/queries'
 import { CommandGroup } from '@/shared/ui/command'
 import { openConverter } from '@/shared/lib/converter'
+import { openCalculator, openRates } from '@/shared/lib/tools'
 import { CRYPTO_MODULE_OFF_ROUTE, isCryptoModuleLocation, useCryptoModule } from '@/shared/lib/crypto-module'
 import { entityKey } from '@/shared/lib/entity-link'
 import { hotkeyLabel } from '@/shared/lib/hotkeys'
@@ -93,7 +94,8 @@ const actions = computed<PaletteCommand[]>(() =>
     { id: 'whats-new', icon: Sparkles, label: t('whatsNew.title'), run: () => go({ name: 'settings', query: { section: 'about', whatsNew: '1' } }) },
     { id: 'help', icon: CircleHelp, label: t('helpCenter.title'), key: keyOf('?'), keywords: t('palette.keywords.help'), run: () => props.run(() => help.show()) },
     { id: 'converter', icon: ArrowLeftRight, label: t('palette.converter'), run: () => props.run(() => openConverter()) },
-    { id: 'tools', icon: Wrench, label: t('tools.title'), keywords: t('palette.keywords.tools'), run: () => go({ name: 'tools' }) },
+    { id: 'calculator', icon: Calculator, label: t('tools.calculator'), keywords: t('palette.keywords.tools'), run: () => props.run(() => openCalculator()) },
+    { id: 'rates', icon: TrendingUp, label: t('tools.rates'), keywords: t('palette.keywords.tools'), run: () => props.run(() => openRates()) },
     ...(vault.encrypted ? [{ id: 'lock', icon: Lock, label: t('auth.lock'), run: () => props.run(() => emit('lock')) }] : []),
   ],
 )

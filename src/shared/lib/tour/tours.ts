@@ -2,9 +2,9 @@ import { AUTOMATIONS_TOURS } from './tours.automations.ts'
 import { CATEGORIES_TOURS } from './tours.categories.ts'
 import { OPERATIONS_TOURS, OPERATIONS_VIEW_TOURS } from './tours.operations.ts'
 import { DOCUMENT_TOURS } from './tours.documents.ts'
+import { DIALOG_TOURS } from './tours.dialogs.ts'
 import { SETTINGS_TOURS } from './tours.settings.ts'
 import { TAX_TOURS } from './tours.taxes.ts'
-import { TOOLS_TOURS } from './tours.tools.ts'
 import type { TourStep } from './tours.types.ts'
 
 export type { TourStep } from './tours.types.ts'
@@ -32,11 +32,11 @@ const MONTH_STEPS: TourStep[] = [
 ]
 
 export const TOURS: Record<string, TourStep[]> = {
+  ...DIALOG_TOURS,
   ...OPERATIONS_TOURS,
   ...AUTOMATIONS_TOURS,
   ...SETTINGS_TOURS,
   ...TAX_TOURS,
-  ...TOOLS_TOURS,
   ...CATEGORIES_TOURS,
   // v3.4 «Запланировано и в пути».
   planned: [{ target: 'planned-filter', key: 'planned.filter', side: 'bottom' }],
@@ -144,17 +144,6 @@ export const TOURS: Record<string, TourStep[]> = {
   'capital-position': [
     { target: 'position-hero', key: 'positionScreen.hero', side: 'bottom' },
     { target: 'position-breakdown', key: 'positionScreen.breakdown', side: 'top' },
-  ],
-  // The calculator: saved calculations, what to find, stages, data prefill, the result, comparison and the year table.
-  'money-calculator': [
-    { target: 'calc-scenarios', key: 'planningCalculator.scenarios', side: 'bottom' },
-    { target: 'calc-mode', key: 'planningCalculator.mode', side: 'bottom' },
-    { target: 'calc-stages', key: 'planningCalculator.stages', side: 'top' },
-    { target: 'calc-prefill', key: 'planningCalculator.prefill', side: 'top' },
-    { target: 'calc-result', key: 'planningCalculator.result', side: 'left' },
-    { target: 'calc-compare', key: 'planningCalculator.compare', side: 'top' },
-    { target: 'calc-overlay', key: 'planningCalculator.overlay', side: 'top' },
-    { target: 'calc-table', key: 'planningCalculator.table', side: 'top' },
   ],
   // «Темп месяца»: the pool burning down, other ways to spend the rest, the days as a heat map.
   'money-pace': [

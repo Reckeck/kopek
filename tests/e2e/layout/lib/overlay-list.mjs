@@ -60,6 +60,9 @@ const SYNC_RESET = `
 export const OVERLAYS = [
   // 3.1 Shell: what is left while the screens are rebuilt (T72). Every screen's own layers come back with its W4 task.
   { id: 'palette', route: '/', phone: true, open: [{ key: 'Ctrl+K' }], layer: '[data-command-palette][data-open="true"]' },
+  { id: 'tools', route: '/', phone: true, open: [{ eval: flag('/src/shared/lib/tools.ts', 'mod.openTools()') }], layer: overlay('tools') },
+  { id: 'calculator', route: '/', phone: true, open: [{ eval: flag('/src/shared/lib/tools.ts', 'mod.openCalculator()'), wait: 900 }], layer: overlay('calculator') },
+  { id: 'rates', route: '/', phone: true, open: [{ eval: flag('/src/shared/lib/tools.ts', 'mod.openRates()'), wait: 600 }], layer: overlay('rates') },
   { id: 'converter', route: '/', phone: true, open: [{ eval: flag('/src/shared/lib/converter.ts', 'mod.openConverter()') }], layer: overlay('converter') },
   {
     id: 'enrichment-consent', route: '/', phone: true,
@@ -114,7 +117,7 @@ export const OVERLAYS = [
   { id: 'rule-edit', route: '/money/categories?category=groceries', open: [{ click: '[data-category-rule-add]' }], layer: overlay('rule-edit') },
   { id: 'category-delete', route: '/money/categories?category=groceries', open: [{ click: '[data-category-delete]' }], layer: overlay('category-delete') },
   { id: 'category-move', route: '/money/categories?category=taxi', open: [{ click: '[data-category-parent]' }], layer: overlay('category-move') },
-  { id: 'calc-compare', route: '/tools/calculator', phone: true, open: [{ click: '[data-calc-compare]' }], layer: overlay('calc-compare') },
+  { id: 'calc-compare', route: '/', phone: true, open: [{ eval: flag('/src/shared/lib/tools.ts', 'mod.openCalculator()'), wait: 900 }, { click: '[data-calc-compare]' }], layer: overlay('calc-compare') },
   { id: 'sync-pairing', route: '/', phone: true, open: [{ eval: SYNC_SESSION('pairing'), wait: 600 }], layer: overlay('sync-pairing'), cleanup: SYNC_RESET },
 
   // Automations

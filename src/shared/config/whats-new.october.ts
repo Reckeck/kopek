@@ -149,7 +149,7 @@ export const WHATS_NEW_OCTOBER: WhatsNewEntry[] = [
       { key: 'where', route: 'money-where' },
       { key: 'plan', route: 'money' },
       { key: 'wealth', route: 'money-wealth' },
-      { key: 'calculator', route: 'money-calculator' },
+      { key: 'calculator' },
     ],
   },
   {

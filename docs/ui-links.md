@@ -15,7 +15,7 @@ Terms:
 
 | Mechanism | Files | What it does | Back |
 |---|---|---|---|
-| `entityLocation(target, query)` | `src/shared/lib/entity-link.ts` | For `store`, `workflow`, `scenario` it returns a page (`entityPage`): `wallet`, `workflow-edit`, `money-calculator?scenario=`. For the others it puts the target into `?open=` of the current address (a stack of up to 8, a repeat of the top one is not pushed) | Close/"Back" of the card: `router.replace` without the top one; the browser "Back" also pops it (opening is `push`) |
+| `entityLocation(target, query)` | `src/shared/lib/entity-link.ts` | For `store`, `workflow` it returns a page (`entityPage`): `wallet`, `workflow-edit`. A `scenario` has no page: its `?open=scenario:id` opens the calculator dialog (`openCalculator(id)`) and leaves the stack. For the others it puts the target into `?open=` of the current address (a stack of up to 8, a repeat of the top one is not pushed) | Close/"Back" of the card: `router.replace` without the top one; the browser "Back" also pops it (opening is `push`) |
 | `EntityLink` | `src/shared/ui/entity-link/EntityLink.vue` | A `RouterLink` to `entityLocation` + a kind icon + a right click (the `entityActions` menu + "Pin"). The only DOM marker: `data-entity="kind:id"` | see above |
 | Card host | `src/pages/app-shell/ui/entity-host/*` | Renders the top card: `tx`, `goal`, `automation` have their own sheets, the other kinds use the shared `EntitySheet` (`get_entity_card`, `EntityRelations` relation groups) | The "← Back" button exists only in `EntitySheet` (`canGoBack`); the transaction, goal and automation sheets have only the cross/Esc, which also pops the top card |
 | `entityActions` | `src/shared/lib/entity-actions.ts` | One table of kind actions: the card, the link menu (later the palette) | — |
@@ -209,7 +209,7 @@ What exists now:
 What is missing and worth adding **in one point — `EntityLink.vue`** (all entity links pass through it):
 
 1. `data-entity-open="page|card"` — whether to wait for a route change or `?open=`.
-2. Together with it (`data-entity` already exists) a script for every link: click, check the address (`/stores/:id`, `/automations/workflows/:id`, `/money/calculator?scenario=` or `?open=` ends with `kind:id`), make sure the card opened (`[data-entity-card="kind:id"]`, add it to `SheetContent` of all four sheets) without `entity.missing`, and that Esc/"← Back" returns the previous address.
+2. Together with it (`data-entity` already exists) a script for every link: click, check the address (`/stores/:id`, `/automations/workflows/:id`, `?open=` ends with `kind:id`), make sure the card opened (`[data-entity-card="kind:id"]`, add it to `SheetContent` of all four sheets) without `entity.missing`, and that Esc/"← Back" returns the previous address.
 3. For glances — `data-entity` on `Glance` through the `entity` prop.
 4. For the "back" chip `data-back-chip` is enough: the check is that every `drillTo` from a "figure" to a list has the chip.
 5. A rule for the script: any `RouterLink` whose `href` matches an entity route (`/stores/`, `/automations/workflows/`) must have `data-entity` (this catches item 18 of the table).

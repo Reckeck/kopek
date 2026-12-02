@@ -8,7 +8,7 @@ import { useLatePortal } from '@/shared/lib/late-portal'
 import { cn } from '@/shared/lib/utils'
 
 import DrawerOverlay from './DrawerOverlay.vue'
-import { keepOpenOnToast } from '@/shared/lib/toast-outside'
+import { keepOpenOnToast, keepOpenOnTour } from '@/shared/lib/toast-outside'
 
 defineOptions({ inheritAttrs: false })
 
@@ -36,6 +36,7 @@ const portalled = useLatePortal(injectDrawerRootContext().open)
       :data-overlay="props.layer"
       @pointer-down-outside="keepOpenOnToast"
       @interact-outside="keepOpenOnToast"
+      @escape-key-down="keepOpenOnTour"
       v-bind="{ ...$attrs, ...forwarded }"
       :class="
         cn(
