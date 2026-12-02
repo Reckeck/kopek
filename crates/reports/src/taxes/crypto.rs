@@ -8,12 +8,12 @@ use std::collections::BTreeMap;
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-use super::tax_percent;
 use kopek_base::Amount;
 use kopek_model::CryptoMethod;
+use kopek_money::investor_scale::{ScaleTax, scale_tax};
 
-/// One closing trade, in the tax currency. `cost_known` is `false` when the position had no known cost: the trade is
-/// listed, its gain is not guessed (it stays zero).
+/// One closing trade, in the tax currency. `cost_known` is `false` when the position had no known cost: with no
+/// documented expense the whole proceeds are the gain.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ClosedTrade {
     pub date: NaiveDate,
@@ -27,12 +27,12 @@ pub struct ClosedTrade {
 }
 
 impl ClosedTrade {
-    /// `proceeds − cost − fee`; zero while the cost is unknown.
+    /// `proceeds − cost − fee`; the whole proceeds while the cost is unknown (no documented expense).
     pub fn gain(&self) -> Amount {
         if self.cost_known {
             self.proceeds - self.cost - self.fee
         } else {
-            Amount::ZERO
+            self.proceeds
         }
     }
 }
@@ -51,7 +51,7 @@ pub struct CryptoTradeRow {
     /// The sale's fee; it reduces the gain.
     pub fee: Amount,
     pub gain: Amount,
-    /// `false`: the cost of the sold units is unknown, the gain is not counted (shown as «стоимость неизвестна»).
+    /// `false`: the cost of the sold units is unknown, the whole proceeds are the gain (shown as «стоимость неизвестна»).
     pub cost_known: bool,
 }
 
@@ -67,7 +67,8 @@ pub struct CryptoAssetGain {
     pub gain: Amount,
 }
 
-/// «Крипта»: the year's realised gain; `tax` only when the user set a rate.
+/// «Крипта»: the year's realised gain and its tax by the п.6 ст.210 scale (13 % up to 2 400 000 ₽ of the year's п.6
+/// bases, 15 % above; the bases the app knows are counted first, crypto last).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CryptoGain {
@@ -78,13 +79,15 @@ pub struct CryptoGain {
     pub loss: Amount,
     /// `profit + loss`: the 3-НДФЛ line data; the sum of the rows' gains.
     pub gain: Amount,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub rate: Option<Amount>,
-    /// An estimate: `max(gain, 0) × rate`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub tax: Option<Amount>,
+    /// The other п.6 bases of the year taken before the crypto gain (the taxable deposit interest).
+    #[serde(default)]
+    pub earlier_base: Amount,
+    /// The crypto gain's parts at 13 % and 15 % and the tax of each.
+    #[serde(default)]
+    pub scale: ScaleTax,
+    /// An estimate: `scale.tax_low + scale.tax_high`, of `max(gain, 0)`.
+    #[serde(default)]
+    pub tax: Amount,
     /// The trades of the year by date.
     #[serde(default)]
     pub rows: Vec<CryptoTradeRow>,
@@ -147,11 +150,11 @@ fn by_asset(rows: &[CryptoTradeRow]) -> Vec<CryptoAssetGain> {
     sums.into_values().collect()
 }
 
-/// The year's summary of `trades`; the tax is the estimate at the user's own `rate` (ADR 07: no default).
+/// The year's summary of `trades`; the tax follows the п.6 scale after `earlier_base` of the year's other п.6 bases.
 pub fn crypto_gain(
     trades: &[ClosedTrade],
     year: i32,
-    rate: Option<Amount>,
+    earlier_base: Amount,
     method: CryptoMethod,
 ) -> CryptoGain {
     let mut of_year: Vec<&ClosedTrade> = trades
@@ -171,21 +174,15 @@ pub fn crypto_gain(
     let profit = sum_of(&|gain| gain.is_positive());
     let loss = sum_of(&|gain| gain.is_negative());
     let gain = profit + loss;
-    let tax = rate.map(|rate| {
-        let base = if gain.is_positive() {
-            gain
-        } else {
-            Amount::ZERO
-        };
-        tax_percent(rate, base)
-    });
+    let scale = scale_tax(earlier_base, gain);
     CryptoGain {
         trades: rows.len() as u32,
         profit,
         loss,
         gain,
-        rate,
-        tax,
+        earlier_base,
+        tax: scale.total(),
+        scale,
         unknown_cost: rows.iter().filter(|row| !row.cost_known).count() as u32,
         no_rate: 0,
         by_asset: by_asset(&rows),
@@ -220,33 +217,67 @@ mod tests {
     }
 
     #[test]
-    fn personal_tax_crypto_gain_has_no_tax_without_the_users_rate() {
+    fn personal_tax_crypto_is_taxed_at_13_percent_up_to_the_threshold() {
         let trades = [
             trade("2026-03-01", "BTC", "116000", "100000", "0"),
             trade("2026-05-01", "ETH", "8600", "10000", "0"),
             trade("2025-05-01", "BTC", "9999", "0", "0"),
         ];
-        let none = crypto_gain(&trades, 2026, None, CryptoMethod::Fifo);
-        assert_eq!(
-            (none.trades, none.gain, none.tax),
-            (2, amount("14600"), None)
-        );
-        let rated = crypto_gain(&trades, 2026, Some(amount("13")), CryptoMethod::Fifo);
-        assert_eq!(
-            rated.tax,
-            Some(amount("1898")),
-            "board: 14 600 ₽ → ≈ 1 898 ₽"
-        );
+        let summary = crypto_gain(&trades, 2026, Amount::ZERO, CryptoMethod::Fifo);
+        assert_eq!((summary.trades, summary.gain), (2, amount("14600")));
+        assert_eq!(summary.tax, amount("1898"), "board: 14 600 ₽ → ≈ 1 898 ₽");
     }
 
     #[test]
     fn personal_tax_crypto_tax_rounds_half_up_to_whole_roubles() {
         let trades = [trade("2026-03-01", "BTC", "114650", "100000", "0")];
-        let rated = crypto_gain(&trades, 2026, Some(amount("13")), CryptoMethod::Fifo);
+        let summary = crypto_gain(&trades, 2026, Amount::ZERO, CryptoMethod::Fifo);
         assert_eq!(
-            rated.tax,
-            Some(amount("1905")),
+            summary.tax,
+            amount("1905"),
             "13 % of 14 650 is 1 904.50, п.6 ст.52 rounds 50 kopecks up"
+        );
+    }
+
+    #[test]
+    fn personal_tax_crypto_gain_of_two_million_costs_260000() {
+        let trades = [trade("2026-03-01", "BTC", "2000000", "0", "0")];
+        let summary = crypto_gain(&trades, 2026, Amount::ZERO, CryptoMethod::Fifo);
+        assert_eq!(summary.tax, amount("260000"));
+        assert_eq!(summary.scale.base_high, Amount::ZERO);
+    }
+
+    #[test]
+    fn personal_tax_crypto_gain_of_three_million_is_13_then_15_percent() {
+        let trades = [trade("2026-03-01", "BTC", "3000000", "0", "0")];
+        let summary = crypto_gain(&trades, 2026, Amount::ZERO, CryptoMethod::Fifo);
+        assert_eq!(
+            (summary.scale.tax_low, summary.scale.tax_high, summary.tax),
+            (amount("312000"), amount("90000"), amount("402000"))
+        );
+    }
+
+    #[test]
+    fn personal_tax_crypto_shares_the_threshold_with_one_million_of_deposit_interest() {
+        let trades = [trade("2026-03-01", "BTC", "2000000", "0", "0")];
+        let summary = crypto_gain(&trades, 2026, amount("1000000"), CryptoMethod::Fifo);
+        assert_eq!(
+            (summary.scale.base_low, summary.scale.base_high),
+            (amount("1400000"), amount("600000"))
+        );
+        assert_eq!(summary.tax, amount("272000"));
+    }
+
+    #[test]
+    fn personal_tax_crypto_loss_is_not_taxed_and_nets_only_inside_crypto() {
+        let trades = [
+            trade("2026-03-01", "BTC", "100000", "300000", "0"),
+            trade("2026-04-01", "ETH", "250000", "100000", "0"),
+        ];
+        let summary = crypto_gain(&trades, 2026, Amount::ZERO, CryptoMethod::Fifo);
+        assert_eq!(
+            (summary.gain, summary.tax),
+            (amount("-50000"), Amount::ZERO)
         );
     }
 
@@ -257,7 +288,7 @@ mod tests {
             trade("2026-03-01", "BTC", "116000", "100000", "400"),
             trade("2026-03-01", "BTC", "1000", "900", "0.005"),
         ];
-        let summary = crypto_gain(&trades, 2026, None, CryptoMethod::Fifo);
+        let summary = crypto_gain(&trades, 2026, Amount::ZERO, CryptoMethod::Fifo);
         let gains: Vec<Amount> = summary.rows.iter().map(|row| row.gain).collect();
         assert_eq!(
             gains,
@@ -274,7 +305,7 @@ mod tests {
             (amount("15700"), amount("-1400"))
         );
         assert_eq!(summary.method, "fifo");
-        let average = crypto_gain(&trades, 2026, None, CryptoMethod::AverageCost);
+        let average = crypto_gain(&trades, 2026, Amount::ZERO, CryptoMethod::AverageCost);
         assert_eq!(average.method, "average_cost");
     }
 
@@ -285,7 +316,7 @@ mod tests {
             trade("2026-04-01", "BTC", "50", "40", "1"),
             trade("2026-05-01", "ETH", "8600", "10000", "0"),
         ];
-        let summary = crypto_gain(&trades, 2026, None, CryptoMethod::Fifo);
+        let summary = crypto_gain(&trades, 2026, Amount::ZERO, CryptoMethod::Fifo);
         let split: Vec<(&str, u32, Amount)> = summary
             .by_asset
             .iter()
@@ -303,16 +334,16 @@ mod tests {
     }
 
     #[test]
-    fn personal_tax_unknown_cost_is_listed_not_counted() {
-        let mut unknown = trade("2026-06-01", "SOL", "500", "0", "2");
+    fn personal_tax_sale_with_unknown_cost_is_taxed_on_the_whole_proceeds() {
+        let mut unknown = trade("2026-06-01", "SOL", "500000", "0", "2");
         unknown.cost_known = false;
-        let summary = crypto_gain(&[unknown], 2026, Some(amount("13")), CryptoMethod::Fifo);
+        let summary = crypto_gain(&[unknown], 2026, Amount::ZERO, CryptoMethod::Fifo);
         assert_eq!((summary.trades, summary.unknown_cost), (1, 1));
-        assert_eq!(summary.rows[0].gain, Amount::ZERO);
+        assert_eq!(summary.rows[0].gain, amount("500000"));
         assert!(!summary.rows[0].cost_known);
         assert_eq!(
-            (summary.gain, summary.tax),
-            (Amount::ZERO, Some(Amount::ZERO))
+            (summary.gain, summary.scale.base_low, summary.tax),
+            (amount("500000"), amount("500000"), amount("65000"))
         );
     }
 }

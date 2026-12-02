@@ -263,3 +263,112 @@ fn a_deposit_at_one_in_the_morning_in_utc_plus_three_accrues_no_extra_day() {
     // 100 000 × 18.25 % / 365 = 50 ₽ a day, for the 10th only.
     assert_eq!(report.accrued_year, amount_str("50"));
 }
+
+fn key_rate_21(vault: &mut Session) {
+    crate::usecases::money::interest::apply_key_rates(
+        vault,
+        &[KeyRatePoint {
+            date: "2026-01-01".into(),
+            rate: amount_str("21"),
+        }],
+    );
+}
+
+fn post_interest(vault: &mut Session, account: &str, value: &str) {
+    let mut paid = income_of(
+        account,
+        AssetRef::fiat("RUB", "RUB"),
+        value,
+        "0.01",
+        "interest",
+    );
+    paid.meta_mut().categories = vec![INTEREST_CATEGORY.into()];
+    paid.meta_mut().timestamp = "2026-06-30T00:00:00Z".into();
+    crate::usecases::money::transactions::add_transaction(vault, paid).unwrap();
+}
+
+#[test]
+fn interest_tax_of_a_foreign_bank_has_no_free_limit() {
+    let (_dir, mut vault) = empty_vault();
+    key_rate_21(&mut vault);
+    let account = savings(&mut vault, SubType::Savings);
+    crate::usecases::taxes::business::set_store_country(&mut vault, &account, Some("AE".into()))
+        .unwrap();
+    post_interest(&mut vault, &account, "100000");
+    let tax = crate::money::interest::interest_tax(&vault.books(), 2026);
+    assert_eq!(tax.foreign_income, amount_str("100000"));
+    assert_eq!(tax.taxable, amount_str("100000"));
+    assert_eq!(tax.tax, amount_str("13000"));
+    assert_eq!(tax.remaining_free, Some(amount_str("210000")));
+}
+
+#[test]
+fn interest_tax_of_a_russian_bank_keeps_the_free_limit() {
+    let (_dir, mut vault) = empty_vault();
+    key_rate_21(&mut vault);
+    let account = savings(&mut vault, SubType::Savings);
+    post_interest(&mut vault, &account, "100000");
+    let tax = crate::money::interest::interest_tax(&vault.books(), 2026);
+    assert_eq!(
+        (tax.foreign_income, tax.taxable, tax.tax),
+        (Amount::ZERO, Amount::ZERO, Amount::ZERO)
+    );
+}
+
+#[test]
+fn interest_tax_above_the_threshold_is_taxed_at_15_percent() {
+    let (_dir, mut vault) = empty_vault();
+    key_rate_21(&mut vault);
+    let account = savings(&mut vault, SubType::Savings);
+    crate::usecases::taxes::business::set_store_country(&mut vault, &account, Some("AE".into()))
+        .unwrap();
+    post_interest(&mut vault, &account, "3000000");
+    let tax = crate::money::interest::interest_tax(&vault.books(), 2026);
+    assert_eq!(
+        tax.tax,
+        amount_str("402000"),
+        "312 000 at 13 % + 90 000 at 15 %"
+    );
+}
+
+#[test]
+fn interest_tax_leaves_out_accounts_paying_up_to_one_percent() {
+    let (_dir, mut vault) = empty_vault();
+    key_rate_21(&mut vault);
+    let low = savings(&mut vault, SubType::Savings);
+    crate::usecases::money::interest::set_deposit_terms(
+        &mut vault,
+        &StoreId::from(low.as_str()),
+        Some(terms(&[("2026-01-01", "1")])),
+    )
+    .unwrap();
+    post_interest(&mut vault, &low, "250000");
+    let tax = crate::money::interest::interest_tax(&vault.books(), 2026);
+    assert_eq!(tax.excluded_income, amount_str("250000"));
+    assert_eq!(tax.income, Amount::ZERO);
+    assert_eq!(
+        tax.taxable,
+        Amount::ZERO,
+        "250 000 would have exceeded the 210 000 limit"
+    );
+}
+
+#[test]
+fn interest_tax_of_a_sub_account_follows_the_foreign_country_of_its_bank() {
+    let (_dir, mut vault) = empty_vault();
+    key_rate_21(&mut vault);
+    let account = savings(&mut vault, SubType::Savings);
+    let bank = vault
+        .doc
+        .stores
+        .iter()
+        .find(|store| store.id == account)
+        .and_then(|store| store.parent_id.clone())
+        .unwrap();
+    crate::usecases::taxes::business::set_store_country(&mut vault, &bank, Some("GE".into()))
+        .unwrap();
+    post_interest(&mut vault, &account, "100000");
+    let tax = crate::money::interest::interest_tax(&vault.books(), 2026);
+    assert_eq!(tax.foreign_income, amount_str("100000"));
+    assert_eq!(tax.tax, amount_str("13000"));
+}

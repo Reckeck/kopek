@@ -9,8 +9,8 @@ import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
 
 /**
- * The crypto tax of the calendar year the period lies in, as an estimate at the user's own rate (receipt-tax-cashback
- * M5, D15): a line of its own, never in the sum paid. Nothing shows without a rate or when the period spans two years.
+ * The crypto tax of the calendar year the period lies in, as an estimate by the 13 %/15 % scale (receipt-tax-cashback
+ * M5, D15): a line of its own, never in the sum paid. Nothing shows when the period spans two years.
  */
 const props = defineProps<{ first: string; last: string }>()
 const { t } = useI18n()
@@ -18,7 +18,7 @@ const year = computed(() => Number(props.first.slice(0, 4)))
 const sameYear = computed(() => props.first.slice(0, 4) === props.last.slice(0, 4))
 const view = usePersonalTaxes(year)
 const crypto = computed(() => view.data.value?.crypto)
-const shown = computed(() => sameYear.value && crypto.value?.tax !== undefined && crypto.value.rows.length > 0)
+const shown = computed(() => sameYear.value && crypto.value && crypto.value.rows.length > 0)
 </script>
 
 <template>
@@ -27,7 +27,7 @@ const shown = computed(() => sameYear.value && crypto.value?.tax !== undefined &
       <template #value>
         <span class="flex items-center gap-2">
           <Badge variant="outline">{{ t('taxesPaid.crypto.badge') }}</Badge>
-          <Money :amount="crypto.tax ?? 0" :currency="view.data.value?.currency" :convert="false" />
+          <Money :amount="crypto.tax" :currency="view.data.value?.currency" :convert="false" />
         </span>
       </template>
     </ListRow>

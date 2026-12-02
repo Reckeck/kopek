@@ -23,8 +23,8 @@ import TaxCardHead from './TaxCardHead.vue'
 import TaxReserveRows from './TaxReserveRows.vue'
 
 /**
- * «3-НДФЛ · пакет» (board «Tax export — personal pack», T134): the crypto result of the year with the estimate at the
- * rate from Settings (no rate — no estimate), and the way to «Зарубежные счета». Deposits, the broker, deductions and
+ * «3-НДФЛ · пакет» (board «Tax export — personal pack», T134): the crypto result of the year with the estimate by the
+ * 13 %/15 % scale of п.1.1 ст.224 НК РФ, and the way to «Зарубежные счета». Deposits, the broker, deductions and
  * the refund have no model yet. A hint for filling 3-НДФЛ, not a declaration.
  */
 const { t } = useI18n()
@@ -41,7 +41,10 @@ const crypto = computed(() => {
     { key: 'trades', label: t('taxPersonal.trades', { count: gain.trades }), amount: gain.profit },
     { key: 'loss', label: t('taxPersonal.loss'), amount: gain.loss },
     { key: 'gain', label: t('taxPersonal.gain'), amount: gain.gain },
-    ...(gain.rate && gain.tax ? [{ key: 'tax', label: t('taxPersonal.tax', { rate: gain.rate }), amount: gain.tax }] : []),
+    ...(Number(gain.earlier_base) > 0 ? [{ key: 'earlier', label: t('taxPersonal.earlier'), amount: gain.earlier_base }] : []),
+    ...(Number(gain.scale.base_low) > 0 ? [{ key: 'taxLow', label: t('taxPersonal.taxLow'), amount: gain.scale.tax_low }] : []),
+    ...(Number(gain.scale.base_high) > 0 ? [{ key: 'taxHigh', label: t('taxPersonal.taxHigh'), amount: gain.scale.tax_high }] : []),
+    ...(Number(gain.scale.base_high) > 0 ? [{ key: 'tax', label: t('taxPersonal.taxTotal'), amount: gain.tax }] : []),
   ]
 })
 </script>
@@ -75,9 +78,6 @@ const crypto = computed(() => {
         </p>
         <p v-if="personal?.crypto && view.data.value.crypto.no_rate" class="text-sm text-muted-foreground" data-tax-personal-missing-fx>
           {{ t('taxPersonal.missingFx', { count: view.data.value.crypto.no_rate }) }}
-        </p>
-        <p v-if="personal?.crypto && !view.data.value.crypto.rate" class="text-sm text-muted-foreground" data-tax-personal-no-rate>
-          {{ t('taxPersonal.noRate') }}
         </p>
         <Card flush class="overflow-hidden">
           <TaxCardHead :title="t('taxPersonal.foreign')" />

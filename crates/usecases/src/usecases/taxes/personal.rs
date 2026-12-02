@@ -119,11 +119,13 @@ pub fn foreign_accounts(vault: &Session, year: i32, to: NaiveDate) -> Vec<Foreig
         .collect()
 }
 
-/// The year's crypto gain on the personal accounts, with the operations that had no rate counted.
+/// The year's crypto gain on the personal accounts, with the operations that had no rate counted; the year's taxable
+/// deposit interest is the earlier п.6 base of the scale (crypto is applied after it).
 fn year_crypto(vault: &Session, year: i32) -> CryptoGain {
     let personal = &vault.doc.taxes.personal;
     let (trades, no_rate) = closed_trades(vault, personal.crypto_method);
-    let mut crypto = crypto_gain(&trades, year, personal.crypto_rate, personal.crypto_method);
+    let earlier = crate::money::interest::interest_tax(&vault.books(), year).taxable;
+    let mut crypto = crypto_gain(&trades, year, earlier, personal.crypto_method);
     crypto.no_rate = no_rate.iter().filter(|day| day.year() == year).count() as u32;
     crypto
 }
@@ -166,7 +168,7 @@ pub(crate) fn personal_deadlines(vault: &Session, year: i32) -> Vec<TaxDeadline>
             kind: DeadlineKind::PersonalPayment,
             date: PAYMENT_DUE.in_year(year),
             part: None,
-            amount: crypto.tax.unwrap_or(Amount::ZERO),
+            amount: crypto.tax,
             paid,
         },
     ]
@@ -265,7 +267,7 @@ mod tests {
             (Amount::from(1420), Amount::from(4520))
         );
         assert_eq!(view.foreign_due, "2026-06-01");
-        assert_eq!(view.crypto.tax, None, "no rate, no tax");
+        assert_eq!(view.crypto.tax, Amount::ZERO, "no sale, no tax");
 
         assert!(
             foreign_notice(&vault, today, true, "now").is_none(),
@@ -355,11 +357,12 @@ mod tests {
         assert!(!blind.cost_known, "no cost known, flagged");
         assert_eq!(
             (blind.proceeds, blind.gain),
-            (Amount::from(3_000_000), Amount::ZERO)
+            (Amount::from(3_000_000), Amount::from(3_000_000)),
+            "no documented cost: the whole proceeds are the gain"
         );
         assert_eq!(
             (crypto.gain, crypto.unknown_cost),
-            (Amount::from(999_000), 1)
+            (Amount::from(3_999_000), 1)
         );
         assert_eq!(crypto.by_asset.len(), 1);
     }
@@ -417,7 +420,11 @@ mod tests {
         assert_eq!(crypto.trades, 1);
         assert!(!crypto.rows[0].cost_known, "the lot has no rouble cost");
         assert_eq!(crypto.rows[0].proceeds, Amount::from(6_000_000));
-        assert_eq!(crypto.gain, Amount::ZERO, "no gain guessed from dollars");
+        assert_eq!(
+            crypto.gain,
+            Amount::from(6_000_000),
+            "no cost known: the whole proceeds are taxable, the dollars are not read as roubles"
+        );
         assert_eq!((crypto.unknown_cost, crypto.no_rate), (1, 1));
     }
 
@@ -619,7 +626,7 @@ mod tests {
                     Amount::from(2),
                     Amount::from(12_000_000),
                     Amount::ZERO,
-                    Amount::ZERO
+                    Amount::from(12_000_000)
                 )
             );
             assert_eq!(
@@ -629,7 +636,7 @@ mod tests {
             );
             assert_eq!(
                 (crypto.gain, crypto.unknown_cost),
-                (Amount::from(3_000_000), 1)
+                (Amount::from(15_000_000), 1)
             );
         }
     }
@@ -646,10 +653,13 @@ mod tests {
                     false,
                     Amount::from(3),
                     Amount::from(18_000_000),
-                    Amount::ZERO
+                    Amount::from(18_000_000)
                 )
             );
-            assert_eq!((crypto.gain, crypto.unknown_cost), (Amount::ZERO, 1));
+            assert_eq!(
+                (crypto.gain, crypto.unknown_cost),
+                (Amount::from(18_000_000), 1)
+            );
         }
     }
 
@@ -761,7 +771,7 @@ mod tests {
             assert_eq!(
                 rows,
                 [
-                    ("coin:bitcoin", false, Amount::ZERO, Amount::ZERO),
+                    ("coin:bitcoin", false, Amount::ZERO, Amount::from(6_000_000)),
                     ("coin:ethereum", true, Amount::ZERO, Amount::from(1_999_000)),
                 ],
                 "{method:?}: no sale row to carry the fee, so the ETH lot costs 6M + the 1000 fee"
@@ -774,7 +784,6 @@ mod tests {
         let (_dir, mut vault) = empty_vault();
         rub_per_dollar(&mut vault);
         vault.doc.taxes.personal.crypto = true;
-        vault.doc.taxes.personal.crypto_rate = Some(Amount::from(13));
         assert!(
             personal_deadlines(&vault, 2026).is_empty(),
             "nothing to declare"

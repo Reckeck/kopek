@@ -7,7 +7,7 @@
   "taxPersonal.col.fee": "Fee",
   "taxPersonal.col.gain": "Result",
   "taxPersonal.unknownCost": "Cost unknown",
-  "taxPersonal.unknownHint": "Add the purchase — the cost will lower the tax",
+  "taxPersonal.unknownHint": "Add the purchase — the tax will go down",
   "taxPersonal.missingFx": "No rouble rate on the operation date: {count} — such a purchase has an unknown cost and the sale is shown without a gain. Add the rate or the price by hand.",
   "taxPersonal.methodLine": "Cost method: {method}",
   "taxPersonal.method.average_cost": "average cost",
@@ -17,7 +17,7 @@
   "taxPersonal.empty.action": "Add an exchange",
   "taxesPaid.crypto.title": "Crypto tax for {year}",
   "taxesPaid.crypto.badge": "estimate",
-  "taxesPaid.crypto.note": "At the rate from Settings; not part of «paid»",
+  "taxesPaid.crypto.note": "By the 13/15 % scale; not part of «paid»",
   "tour.taxPersonal.rows.title": "Trades and the total per asset",
   "tour.taxPersonal.rows.body": "Every sale of the year: proceeds, cost, fee and result; a trade with an unknown cost is flagged. Below: the total per asset and CSV/Excel files for 3-NDFL. A purchase fee is part of the cost. The cost method (FIFO or average) is chosen in «Settings › Taxes › Personal taxes».",
   "whatsNew.cryptoTaxRows.title": "Crypto trades in taxes",
@@ -26,5 +26,7 @@
   "whatsNew.cryptoMethod.title": "Cost method for crypto",
   "whatsNew.cryptoMethod.setting": "«Settings › Taxes › Personal taxes» lets you choose how the cost of what you sold is taken: FIFO (first bought, first sold) or average cost. FIFO is now the default, so the result of past sales may change.",
   "whatsNew.cryptoMethod.page": "«3-NDFL · pack», the CSV/Excel/ZIP files and the tax estimate in «Taxes» use the chosen method, and the page names it.",
-  "whatsNew.cryptoMethod.fees": "A purchase fee is now part of the cost and lowers the tax base (a sale fee still lowers the result). Selling more than you bought shows a «Cost unknown» row: its proceeds are counted, and a hint suggests adding the purchase."
+  "whatsNew.cryptoMethod.fees": "A purchase fee is now part of the cost and lowers the tax base (a sale fee still lowers the result). Selling more than you bought shows a «Cost unknown» row: its proceeds are counted, and a hint suggests adding the purchase.",
+  "whatsNew.cryptoScale.title": "Crypto and deposit tax",
+  "whatsNew.cryptoScale.scale": "Tax on crypto and deposits — by the 13/15 % scale, a sale without a purchase is taxed in full"
 }

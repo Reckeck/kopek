@@ -102,7 +102,7 @@ mod tests {
             fee: Amount::from(5),
             cost_known: true,
         };
-        let summary = crypto_gain(&[trade], 2026, None, CryptoMethod::AverageCost);
+        let summary = crypto_gain(&[trade], 2026, Amount::ZERO, CryptoMethod::AverageCost);
         let csv = crypto_csv(&summary, "rub", false);
         let lines: Vec<&str> = csv.trim_start_matches('\u{feff}').lines().collect();
         assert_eq!(
@@ -114,7 +114,7 @@ mod tests {
         assert!(lines[2].contains(";195;"));
         assert_eq!(lines[3], "Method;average cost");
         let fifo = crypto_csv(
-            &crypto_gain(&[], 2026, None, CryptoMethod::Fifo),
+            &crypto_gain(&[], 2026, Amount::ZERO, CryptoMethod::Fifo),
             "rub",
             true,
         );
