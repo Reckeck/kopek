@@ -20,6 +20,7 @@ import { TransferProgress } from '../TransferProgress'
  */
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ received: [path: string] }>()
+defineSlots<{ qr?(): unknown }>()
 const { t, te } = useI18n()
 const { view, phase, start, decide, stop } = useReceiveVault()
 
@@ -55,6 +56,8 @@ function openVault() {
 <template>
   <Dialog overlay="vault-receive" v-model:open="open" size="sheet" :title="t('transfer.receive.title')" :description="t('transfer.receive.description')">
     <div class="grid gap-4 py-2" data-transfer-receive :data-phase="phase">
+      <!-- Mounted through every phase: leaving would close the window with the transfer in it. -->
+      <div v-show="waiting" class="order-last" data-transfer-qr><slot name="qr" /></div>
       <template v-if="waiting">
         <div class="grid justify-items-center gap-2 text-center">
           <Smartphone class="size-8 text-muted-foreground" aria-hidden="true" />

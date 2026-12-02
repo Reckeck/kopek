@@ -25,6 +25,6 @@ const { t, te } = useI18n()
       <AlertCircle aria-hidden="true" />
       <AlertDescription>{{ errorCodeText(state.code, t, te) }}</AlertDescription>
     </Alert>
-    <Button @click="emit('retry')">{{ state.via === 'qr' ? t('pairQr.scan.again') : t('pairQr.code.again') }}</Button>
+    <Button data-pair-retry @click="emit('retry')">{{ state.via === 'qr' ? t('pairQr.scan.again') : t('pairQr.code.again') }}</Button>
   </div>
 </template>

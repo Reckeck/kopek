@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Camera, Hash } from 'lucide-vue-next'
 
@@ -16,12 +17,17 @@ import ScanQrStatus from './ScanQrStatus.vue'
  * The joining device: one block with two ways in, «QR» (scan) and «Код» (type). Both lead to the same
  * connect and the same checks — the QR only enters the code for the user.
  */
-const props = defineProps<{ purpose: PairQrPurpose }>()
+/** `codeCard: false` (a vault-transfer sender types its code in its own step): no choice, straight to the QR. */
+const props = withDefaults(defineProps<{ purpose: PairQrPurpose; codeCard?: boolean }>(), { codeCard: true })
 const emit = defineEmits<{ connected: [] }>()
 
 const { t } = useI18n()
 const flow = useJoinFlow(props.purpose, () => emit('connected'))
 const { state } = flow
+
+onMounted(() => {
+  if (!props.codeCard) flow.send({ type: 'pick-qr' })
+})
 
 function pick(value: string | null) {
   if (value === 'qr') flow.send({ type: 'pick-qr' })
@@ -31,16 +37,17 @@ function pick(value: string | null) {
 
 <template>
   <section class="flex flex-col gap-4" data-tour="pair-qr-join" :aria-label="t('pairQr.join.title')">
-    <ChoiceCards :model-value="flow.mode.value" :label="t('pairQr.join.title')" @update:model-value="pick">
+    <ChoiceCards v-if="codeCard" :model-value="flow.mode.value" :label="t('pairQr.join.title')" @update:model-value="pick">
       <ChoiceCard
         value="qr"
+        data-pair-qr
         :icon="Camera"
         :title="t('pairQr.join.qrTitle')"
         :description="t('pairQr.join.qrText')"
         :disabled="!flow.cameraAvailable"
         :disabled-reason="t('pairQr.join.noCamera')"
       />
-      <ChoiceCard value="code" :icon="Hash" :title="t('pairQr.join.codeTitle')" :description="t('pairQr.join.codeText')" />
+      <ChoiceCard value="code" data-pair-code :icon="Hash" :title="t('pairQr.join.codeTitle')" :description="t('pairQr.join.codeText')" />
     </ChoiceCards>
 
     <ScanQrAsk v-if="state.kind === 'ask' || state.kind === 'denied' || state.kind === 'permanent'" :kind="state.kind" @allow="flow.allow" />
@@ -55,7 +62,7 @@ function pick(value: string | null) {
     <ScanQrStatus v-else-if="state.kind === 'connecting' || state.kind === 'rejected'" :state="state" @retry="flow.retry" />
 
     <Button
-      v-if="flow.mode.value === 'qr'"
+      v-if="codeCard && flow.mode.value === 'qr'"
       variant="link"
       class="self-center"
       @click="flow.send({ type: 'use-code' })"

@@ -41,6 +41,23 @@ export function setMockSyncState(
   Object.assign(state, patch)
 }
 
+const phonePeer = (): SyncPeerView => ({
+  ...PHONE,
+  paired_at: new Date().toISOString(),
+  last_synced_at: null,
+  online: true,
+  paused: false,
+  cut_by: null,
+  forgotten: false,
+})
+
+/** The scripted phone is paired and live (a pairing by QR or typed code, no SAS step). */
+export function pairMockPeer() {
+  state.peers = [phonePeer()]
+  state.phase = 'live'
+  push()
+}
+
 /** One line of the journal for `summary`, as the backend writes it. */
 function journalLine(outcome: SyncJournalOutcome, batchId: string | null): SyncJournalEntry {
   const counts = summary.collections.map((changes) => ({
@@ -151,17 +168,7 @@ export const syncCommands: MockCommands = {
   sync_confirm_pairing: ({ body }) => {
     const accept = Boolean((body as SyncDecisionInput).accept)
     if (accept) {
-      state.peers = [
-        {
-          ...PHONE,
-          paired_at: new Date().toISOString(),
-          last_synced_at: null,
-          online: true,
-          paused: false,
-          cut_by: null,
-          forgotten: false,
-        },
-      ]
+      state.peers = [phonePeer()]
       state.phase = 'awaiting_confirm'
     } else state.phase = null
     push()
