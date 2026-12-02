@@ -2358,7 +2358,8 @@ type CryptoFiatRelation = { event_id: string, fiat: CryptoPairFiat,
 filter: CryptoOpFilter, };
 
 /**
- * «Крипта»: the year's realised gain; `tax` only when the user set a rate.
+ * «Крипта»: the year's realised gain and its tax by the п.6 ст.210 scale (13 % up to 2 400 000 ₽ of the year's п.6
+ * bases, 15 % above; the bases the app knows are counted first, crypto last).
  */
 type CryptoGain = { trades: number, 
 /**
@@ -2372,11 +2373,19 @@ loss: Amount,
 /**
  * `profit + loss`: the 3-НДФЛ line data; the sum of the rows' gains.
  */
-gain: Amount, rate?: Amount, 
+gain: Amount, 
 /**
- * An estimate: `max(gain, 0) × rate`.
+ * The other п.6 bases of the year taken before the crypto gain (the taxable deposit interest).
  */
-tax?: Amount, 
+earlier_base: Amount, 
+/**
+ * The crypto gain's parts at 13 % and 15 % and the tax of each.
+ */
+scale: ScaleTax, 
+/**
+ * An estimate: `scale.tax_low + scale.tax_high`, of `max(gain, 0)`.
+ */
+tax: Amount, 
 /**
  * The trades of the year by date.
  */
@@ -3188,7 +3197,7 @@ date: string, store: string, asset: string, quantity: Amount, proceeds: Amount, 
  */
 fee: Amount, gain: Amount, 
 /**
- * `false`: the cost of the sold units is unknown, the gain is not counted (shown as «стоимость неизвестна»).
+ * `false`: the cost of the sold units is unknown, the whole proceeds are the gain (shown as «стоимость неизвестна»).
  */
 cost_known: boolean, };
 
@@ -5439,7 +5448,27 @@ limit: Amount | null,
 /**
  * Interest received this year, rubles.
  */
-income: Amount, taxable: Amount, tax: Amount, 
+income: Amount, 
+/**
+ * The taxable part: the excess over the limit at Russian banks plus all of `foreign_income`.
+ */
+taxable: Amount, 
+/**
+ * The tax by the 13 %/15 % scale (п.1.1 ст.224): `scale.tax_low + scale.tax_high`.
+ */
+tax: Amount, 
+/**
+ * Interest at banks outside Russia: fully taxable, outside the limit; part of `income`.
+ */
+foreign_income: Amount, 
+/**
+ * Interest at accounts whose rate never exceeds 1 %: left out of `income` and of the limit.
+ */
+excluded_income: Amount, 
+/**
+ * The scale split of `taxable`; deposit interest is the first п.6 base of the year.
+ */
+scale: ScaleTax, 
 /**
  * Interest that can still be earned tax-free.
  */
@@ -8155,6 +8184,12 @@ saved: Amount,
  * `saved / income`, percent; `None` without income.
  */
 saved_pct: Amount | null, };
+
+/**
+ * One base taxed by the scale: the parts at 13 % and at 15 % and the exact tax of each; only the total is rounded
+ * (п.6 ст.52 НК РФ: the whole tax to roubles, half up).
+ */
+type ScaleTax = { base_low: Amount, base_high: Amount, tax_low: Amount, tax_high: Amount, };
 
 /**
  * Numbers "From your data" puts into the calculator, with where they came from.

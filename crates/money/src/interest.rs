@@ -15,6 +15,7 @@ use chrono::{Datelike, Duration, NaiveDate};
 use rust_decimal::Decimal;
 
 use crate::books::Books;
+use crate::investor_scale::{ScaleTax, scale_tax};
 use kopek_base::Amount;
 use kopek_base::calendar::Calendar;
 use kopek_base::error::{Error, Result};
@@ -29,8 +30,12 @@ use kopek_model::{KindDetails, PriceStamp, TopupTx, Transaction, TxMeta, TxOrigi
 pub const INTEREST_CATEGORY: &str = "deposit_interest";
 /// Tax-free deposit income is this many rubles × the key rate (НК РФ ст. 214.2).
 pub const TAX_FREE_PRINCIPAL: i64 = 1_000_000;
-/// НДФЛ on the excess, percent.
+/// НДФЛ of the ПДС deduction, percent (the deduction is a refund at the flat 13 %).
 pub const NDFL_RATE_PCT: i64 = 13;
+/// Interest at a rate up to this percent is outside the tax-free limit calculation (ст. 214.2 НК РФ).
+pub const LOW_RATE_PCT: i64 = 1;
+/// The country whose banks the ст. 214.2 limit covers.
+const LIMIT_COUNTRY: &str = "RU";
 /// ПДС: the state adds at most this much a year…
 pub const PDS_MAX_COFINANCING: i64 = 36_000;
 /// …to someone who put in at least this much that year…
@@ -144,8 +149,19 @@ pub struct InterestTaxReport {
     pub limit: Option<Amount>,
     /// Interest received this year, rubles.
     pub income: Amount,
+    /// The taxable part: the excess over the limit at Russian banks plus all of `foreign_income`.
     pub taxable: Amount,
+    /// The tax by the 13 %/15 % scale (п.1.1 ст.224): `scale.tax_low + scale.tax_high`.
     pub tax: Amount,
+    /// Interest at banks outside Russia: fully taxable, outside the limit; part of `income`.
+    #[serde(default)]
+    pub foreign_income: Amount,
+    /// Interest at accounts whose rate never exceeds 1 %: left out of `income` and of the limit.
+    #[serde(default)]
+    pub excluded_income: Amount,
+    /// The scale split of `taxable`; deposit interest is the first п.6 base of the year.
+    #[serde(default)]
+    pub scale: ScaleTax,
     /// Interest that can still be earned tax-free.
     pub remaining_free: Option<Amount>,
 }
@@ -523,8 +539,37 @@ pub fn key_rate_on(doc: &VaultDoc, day: NaiveDate) -> Option<Amount> {
         .map(|point| point.rate)
 }
 
-/// НДФЛ on deposit interest received in `year`, in rubles: 13 % of what
-/// exceeds 1 000 000 ₽ × the highest key rate on the 1st of a month.
+/// Where the account is kept: its own country, else the nearest parent's up the tree, else the tax country.
+fn store_country<'doc>(doc: &'doc VaultDoc, store: &'doc Store) -> &'doc str {
+    let mut current = Some(store);
+    let mut steps = 0;
+    while let Some(node) = current.filter(|_| steps <= doc.stores.len()) {
+        if let Some(country) = node.country.as_deref() {
+            return country;
+        }
+        current = node
+            .parent_id
+            .as_deref()
+            .and_then(|parent| doc.stores.iter().find(|candidate| candidate.id == parent));
+        steps += 1;
+    }
+    &doc.taxes.country
+}
+
+/// Whether the account's interest is outside the tax-free limit: it only ever pays up to `LOW_RATE_PCT`.
+fn pays_only_low_rate(store: &Store) -> bool {
+    store.deposit.as_ref().is_some_and(|terms| {
+        !terms.rates.is_empty()
+            && terms
+                .rates
+                .iter()
+                .all(|period| period.rate <= amount(LOW_RATE_PCT))
+    })
+}
+
+/// НДФЛ on deposit interest received in `year`, in rubles. The interest at Russian banks is free up to
+/// 1 000 000 ₽ × the highest key rate on the 1st of a month (ст. 214.2); accounts that pay up to 1 % are left out; the
+/// interest at foreign banks is taxable in full. The taxable part is a п.6 ст.210 base: 13 % up to 2 400 000 ₽, 15 % above.
 pub fn interest_tax(books: &Books<'_>, year: i32) -> InterestTaxReport {
     let doc = books.doc();
     let max_key_rate = (1..=12)
@@ -534,13 +579,14 @@ pub fn interest_tax(books: &Books<'_>, year: i32) -> InterestTaxReport {
     let limit = max_key_rate.map(|rate| (amount(TAX_FREE_PRINCIPAL) * rate / amount(100)).round(2));
     let book = books.rate_book();
     let calendar = calendar_of(doc);
-    let bank_stores: std::collections::HashSet<&str> = doc
+    let bank_stores: BTreeMap<&str, &Store> = doc
         .stores
         .iter()
         .filter(|store| store.kind == StoreKind::Bank)
-        .map(|store| store.id.as_str())
+        .map(|store| (store.id.as_str(), store))
         .collect();
-    let income = doc
+    let (mut domestic, mut foreign, mut excluded) = (Amount::ZERO, Amount::ZERO, Amount::ZERO);
+    let credited = doc
         .transactions
         .iter()
         .filter(|tx| {
@@ -554,26 +600,44 @@ pub fn interest_tax(books: &Books<'_>, year: i32) -> InterestTaxReport {
             let secs = secs_or_now(&tx.meta().timestamp);
             tx.legs().into_iter().map(move |leg| (secs, leg))
         })
-        .filter(|(_, leg)| bank_stores.contains(leg.store_id.as_str()) && leg.amount.is_positive())
-        .map(|(secs, leg)| {
-            if leg.asset.symbol.eq_ignore_ascii_case("rub") {
-                leg.amount
+        .filter(|(_, leg)| leg.amount.is_positive());
+    for (secs, leg) in credited {
+        let Some(store) = bank_stores.get(leg.store_id.as_str()) else {
+            continue;
+        };
+        let value = if leg.asset.symbol.eq_ignore_ascii_case("rub") {
+            leg.amount
+        } else {
+            book.convert(leg.amount, &leg.asset.symbol, "rub", secs)
+                .unwrap_or(Amount::ZERO)
+        };
+        let country = store_country(doc, store);
+        if country.eq_ignore_ascii_case(LIMIT_COUNTRY) {
+            if pays_only_low_rate(store) {
+                excluded += value;
             } else {
-                book.convert(leg.amount, &leg.asset.symbol, "rub", secs)
-                    .unwrap_or(Amount::ZERO)
+                domestic += value;
             }
-        })
-        .fold(Amount::ZERO, |sum, value| sum + value)
-        .round(2);
-    let taxable = limit.map_or(Amount::ZERO, |limit| (income - limit).max(Amount::ZERO));
+        } else {
+            foreign += value;
+        }
+    }
+    let (domestic, foreign, excluded) = (domestic.round(2), foreign.round(2), excluded.round(2));
+    let income = domestic + foreign;
+    let over_limit = limit.map_or(Amount::ZERO, |limit| (domestic - limit).max(Amount::ZERO));
+    let taxable = over_limit + foreign;
+    let scale = scale_tax(Amount::ZERO, taxable);
     InterestTaxReport {
         year,
         max_key_rate,
         limit,
         income,
         taxable,
-        tax: (taxable * amount(NDFL_RATE_PCT) / amount(100)).round(2),
-        remaining_free: limit.map(|limit| (limit - income).max(Amount::ZERO)),
+        tax: scale.total(),
+        foreign_income: foreign,
+        excluded_income: excluded,
+        scale,
+        remaining_free: limit.map(|limit| (limit - domestic).max(Amount::ZERO)),
     }
 }
 

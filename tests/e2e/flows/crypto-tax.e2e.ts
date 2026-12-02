@@ -8,7 +8,7 @@ async function enableCrypto(app: App, method: 'fifo' | 'average_cost' = 'fifo') 
   await app.unlock({ locale: 'ru' })
   await app.page.eval(`${CALL}
     await call('update_tax_settings', { input: { enabled: true, regime: 'usn_income',
-      personal: { deposits: false, crypto: true, deductions: false, foreign_accounts: false, crypto_rate: '13', crypto_method: '${method}' } } })
+      personal: { deposits: false, crypto: true, deductions: false, foreign_accounts: false, crypto_method: '${method}' } } })
     const { queryClient } = await import('/src/app/providers/query/index.ts')
     await queryClient.invalidateQueries()
     return true`)
@@ -27,7 +27,7 @@ for (const width of [1280, 390] as const) {
     expect(await app.text('[data-tax-personal-method]')).toContain('FIFO')
     expect(await app.text('[data-tax-personal-unknown-hint]')).toContain('Добавьте покупку')
     expect(await app.exists('[data-tax-crypto-save="csv"]')).toBe(true)
-    expect(await app.text('[data-tax-personal-crypto]')).toMatch(/19\s100/)
+    expect(await app.text('[data-tax-personal-crypto]')).toMatch(/169\s100/)
     const overflow = await app.page.eval(`return document.documentElement.scrollWidth > window.innerWidth`)
     expect(overflow).toBe(false)
     await app.screenshot(`crypto-tax-personal-${width}`)
@@ -40,7 +40,7 @@ test('the «Налоги» report shows the crypto tax estimate apart from the s
   await app.waitFor(`return document.querySelector('[data-taxes-crypto-estimate]') !== null`, 'the estimate line')
   const line = await app.text('[data-taxes-crypto-estimate]')
   expect(line).toContain('оценка')
-  expect(line).toMatch(/2\s483/)
+  expect(line).toMatch(/21\s983/)
   await app.screenshot('crypto-tax-estimate-1280')
 })
 

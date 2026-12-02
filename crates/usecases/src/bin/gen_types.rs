@@ -497,6 +497,7 @@ fn main() {
         kopek_contract::AdjustPointsInput,
         kopek_money::interest::PdsReport,
         kopek_money::interest::InterestTaxReport,
+        kopek_money::investor_scale::ScaleTax,
         kopek_contract::SetDepositTermsInput,
         kopek_contract::CheckInterestInput,
         kopek_household::utilities::UtilityBillLine,

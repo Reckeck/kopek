@@ -26,7 +26,6 @@ test('«3-НДФЛ · пакет» → «Зарубежные счета»: the 
   await app.waitFor(`return document.querySelector('[data-tax-export-personal]') !== null`, 'the personal row')
   await app.click('[data-tax-export-personal]')
   await app.waitFor(`return document.querySelector('[data-tax-personal-crypto]') !== null`, 'the pack')
-  expect(await app.exists('[data-tax-personal-no-rate]')).toBe(true)
   await app.click('[data-tax-personal-foreign]')
   await app.waitFor(`return document.querySelector('[data-tax-foreign-row="incoming"]') !== null`, 'the movement')
   expect(await app.text('[data-tax-foreign-row="incoming"]')).toMatch(/3\s100/)

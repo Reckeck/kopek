@@ -29,6 +29,7 @@ mod interest_props;
 #[cfg(test)]
 mod interest_tests;
 pub mod investments;
+pub mod investor_scale;
 pub mod ledger;
 pub mod month_balance;
 #[cfg(test)]

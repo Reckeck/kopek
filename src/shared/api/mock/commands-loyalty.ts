@@ -102,6 +102,9 @@ export const loyaltyDepositCommands: MockCommands = {
       income: '48250.5',
       taxable: '0',
       tax: '0',
+      foreign_income: '0',
+      excluded_income: '0',
+      scale: { base_low: '0', base_high: '0', tax_low: '0', tax_high: '0' },
       remaining_free: '161749.5',
     } satisfies InterestTaxReport)
   },
