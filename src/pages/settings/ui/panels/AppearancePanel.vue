@@ -8,34 +8,33 @@ import { useSettingsStore } from '@/shared/store/settings'
 import { OptionPicker } from '@/shared/ui/option-picker'
 
 import { useAppSetting } from '../../model/use-app-setting'
+import { useCurrentTheme } from '../../model/use-current-theme'
 import { useSettingsSummary } from '../../model/use-settings-summary'
 import SettingsCard from '../parts/SettingsCard.vue'
 import SettingsRow from '../parts/SettingsRow.vue'
 import BaseCurrencyDialog from '../sheets/BaseCurrencyDialog.vue'
+import ThemeDialog from '../sheets/ThemeDialog.vue'
 
 /**
  * «Вид» (boards 394733, 1071721): the theme, the language, the main currency and the followed rates (Q20), each a
  * row that opens its choice (the rates in a dialog).
- * The palettes of a theme are a later task: the row offers the light, dark or system mode.
+ * The theme row names the mode and the palette and opens a sheet with the modes, the palettes, import and the editor.
  */
 const { t } = useI18n()
 const settings = useSettingsStore()
 const summary = useSettingsSummary()
 const save = useAppSetting()
 const currencyOpen = ref(false)
+const themeOpen = ref(false)
+const { theme: currentTheme } = useCurrentTheme()
+/** «Тёмная · Графит»: the mode, then the palette in force (under «Как в системе» the one the system picks). */
+const themeSummary = computed(() => `${t(`settings.theme.${settings.theme}`)} · ${currentTheme.value.name}`)
 /** «Курсы · USD, EUR, BTC ›» (Q20): the followed rates in a dialog. */
 const rates = useRates()
 
-const themes = computed(() =>
-  (['auto', 'light', 'dark'] as const).map((value) => ({ value, label: t(`settings.theme.${value}`) })),
-)
 const languages = computed(() =>
   (['auto', 'ru', 'en'] as const).map((value) => ({ value, label: t(`settings.locale.${value}`) })),
 )
-const theme = computed({
-  get: () => settings.theme,
-  set: (value: string) => save.mutate({ theme: value as Theme }),
-})
 const language = computed({
   get: () => settings.locale,
   set: (value: string) => save.mutate({ locale: value as Locale }),
@@ -44,7 +43,7 @@ const language = computed({
 
 <template>
   <SettingsCard :title="t('settingsScreen.section.appearance')" data-tour="appearance-settings">
-    <OptionPicker v-model="theme" variant="row" :label="t('settingsScreen.theme')" :title="t('settingsScreen.theme')" :options="themes" />
+    <SettingsRow :label="t('settingsScreen.theme')" :value="themeSummary" data-tour="settings-theme" @click="themeOpen = true" />
     <OptionPicker
       v-model="language"
       variant="row"
@@ -64,6 +63,7 @@ const language = computed({
       @click="openRates"
       data-settings-rates-row
     />
+    <ThemeDialog v-model:open="themeOpen" />
     <BaseCurrencyDialog v-model:open="currencyOpen" />
   </SettingsCard>
 </template>

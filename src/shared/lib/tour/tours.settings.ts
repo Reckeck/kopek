@@ -6,6 +6,8 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
   settings: [
     { target: 'settings-sections', key: 'settingsScreen.sections', side: 'right' },
     { target: 'appearance-settings', key: 'settingsScreen.appearance', side: 'bottom' },
+    // «Тема»: the row opens the sheet with the modes, the palettes, import and the editor.
+    { target: 'settings-theme', key: 'settings.appearance', side: 'bottom' },
     { target: 'settings-vault', key: 'settingsScreen.vault', side: 'top' },
     // «Модули»: crypto from level 3, a switch there (owner, Q17).
     { target: 'settings-modules', key: 'settingsScreen.modules', side: 'top' },
