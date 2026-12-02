@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::books::Books;
 use crate::cost_basis::{self, CostStrategy, PositionKey, Replayed, position_key};
+use crate::fifo::FifoLots;
 use crate::price_info::{PriceInfo, PriceOrigin, PriceQuote, price_quote_for};
 use crate::rates::{RateBook, is_fiat_of, per_usd};
 use crate::tree::{ancestors_of, children_of, find_store, resolve_scope, subtree_ids};
@@ -15,7 +16,7 @@ use crate::worth::NetWorth;
 use kopek_base::Amount;
 use kopek_base::error::{Error, Result};
 use kopek_base::time::secs_or_now;
-use kopek_model::{AssetRef, Holding, MAX_STORE_DEPTH, Store, StoreScope};
+use kopek_model::{AssetRef, CryptoMethod, Holding, MAX_STORE_DEPTH, Store, StoreScope};
 use kopek_model::{Leg, LegRole, Transaction};
 use kopek_model::{VaultDoc, iso_to_millis, now_iso};
 
@@ -1035,6 +1036,30 @@ pub fn realized_pnl(books: &Books<'_>) -> RealizedPnl {
 /// Shared PnL replay. `scope` restricts it to the legs booked on those
 /// stores (`None` replays the whole vault).
 pub fn realized_pnl_filtered(books: &Books<'_>, scope: Option<&HashSet<String>>) -> RealizedPnl {
+    replay_pnl(
+        books,
+        scope,
+        CryptoMethod::AverageCost,
+        CostStrategy::default(),
+    )
+}
+
+/// The PnL for the tax return: the cost of a sold unit taken by `method` (the average cost per position, or the
+/// lots oldest first across the whole `scope`) and the fees of a purchase counted into that cost.
+pub fn realized_pnl_by(
+    books: &Books<'_>,
+    scope: Option<&HashSet<String>>,
+    method: CryptoMethod,
+) -> RealizedPnl {
+    replay_pnl(books, scope, method, CostStrategy::with_buy_fees())
+}
+
+fn replay_pnl(
+    books: &Books<'_>,
+    scope: Option<&HashSet<String>>,
+    method: CryptoMethod,
+    mut strategy: CostStrategy,
+) -> RealizedPnl {
     let base = books.base_and_fx().0;
     let book = books.rate_book();
 
@@ -1044,7 +1069,8 @@ pub fn realized_pnl_filtered(books: &Books<'_>, scope: Option<&HashSet<String>>)
     let mut txs: Vec<&Transaction> = books.doc().transactions.iter().collect();
     txs.sort_by(|left, right| left.meta().timestamp.cmp(&right.meta().timestamp));
 
-    let mut strategy = CostStrategy::default();
+    let mut lots = FifoLots::default();
+    let in_scope = |store_id: &str| scope.is_none_or(|ids| ids.contains(store_id));
     let mut total = Amount::ZERO;
     let mut fees = Amount::ZERO;
     let mut legs = Vec::new();
@@ -1056,13 +1082,37 @@ pub fn realized_pnl_filtered(books: &Books<'_>, scope: Option<&HashSet<String>>)
         let ts = &tx.meta().timestamp;
         let secs = secs_or_now(ts);
         let price_of = |leg: &Leg| book.leg_price_in_base(leg, base, secs);
-        for replayed in strategy.apply_transaction(tx.legs(), price_of) {
+        let tx_legs = tx.legs();
+        let costed_sales: Vec<bool> = tx_legs
+            .iter()
+            .map(|leg| {
+                let held = strategy.position(&position_key(leg));
+                let known = match method {
+                    CryptoMethod::Fifo => lots.holds_known_cost(&leg.asset.key()),
+                    CryptoMethod::AverageCost => held.cost.is_some() && held.quantity.is_positive(),
+                };
+                cost_basis::is_sale(leg, &tx_legs)
+                    && in_scope(&leg.store_id)
+                    && known
+                    && !price_of(leg).is_zero()
+            })
+            .collect();
+        let replayed_legs = strategy.apply_transaction_costed(tx_legs, price_of, &costed_sales);
+        let fifo = match method {
+            CryptoMethod::Fifo => lots.replay(&replayed_legs, &in_scope),
+            CryptoMethod::AverageCost => Vec::new(),
+        };
+        for (index, replayed) in replayed_legs.into_iter().enumerate() {
             let Replayed {
                 leg,
                 price,
-                realized,
-                uncosted,
+                mut realized,
+                mut uncosted,
+                ..
             } = replayed;
+            if let Some(sale) = fifo.get(index) {
+                (realized, uncosted) = (sale.realized, sale.uncosted);
+            }
             if leg.asset.is_derivative() || scope.is_some_and(|ids| !ids.contains(&leg.store_id)) {
                 continue;
             }

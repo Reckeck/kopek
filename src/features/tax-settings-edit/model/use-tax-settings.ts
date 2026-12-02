@@ -22,7 +22,7 @@ export function useBusinessStores() {
   return computed(() => (stores.data.value ?? []).filter((store) => store.business && !store.archived))
 }
 
-/** Any change of the tax settings; the board and the reminders read them again. */
+/** Any change of the tax settings; the board, the reminders and the personal taxes (the rate, the cost method) read them again. */
 export function useUpdateTaxSettings() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -30,6 +30,7 @@ export function useUpdateTaxSettings() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: [TAX_SETTINGS_KEY] })
       void queryClient.invalidateQueries({ queryKey: ['tax-board'] })
+      void queryClient.invalidateQueries({ queryKey: ['personal-taxes'] })
     },
     meta: { success: 'taxSettings.saved', error: 'taxSettings.saveFailed' },
   })

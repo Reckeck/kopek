@@ -2234,7 +2234,8 @@
       "crypto": false,
       "deductions": false,
       "foreign_accounts": false,
-      "crypto_rate": null
+      "crypto_rate": null,
+      "crypto_method": "fifo"
     },
     "requisites": {
       "full_name": "",

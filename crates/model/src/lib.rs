@@ -147,9 +147,9 @@ pub use sync_state::{
     acked_through, device_tag, is_own_device,
 };
 pub use taxes::{
-    BankDetails, IncomeKind, OPENING_BALANCE_CATEGORY, PersonalTaxes, Requisites, TaxDate,
-    TaxExport, TaxExportKind, TaxPayment, TaxPaymentKind, TaxRegime, TaxReserve, TaxSettings,
-    TaxYear, TxTax, is_opening_balance,
+    BankDetails, CryptoMethod, IncomeKind, OPENING_BALANCE_CATEGORY, PersonalTaxes, Requisites,
+    TaxDate, TaxExport, TaxExportKind, TaxPayment, TaxPaymentKind, TaxRegime, TaxReserve,
+    TaxSettings, TaxYear, TxTax, is_opening_balance,
 };
 pub use template::{
     DistributionRow, DistributionRule, OnOtherAmount, OperationTemplate, PeriodRule, RuleHalf,

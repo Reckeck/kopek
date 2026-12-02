@@ -16,6 +16,9 @@ pub mod distribution;
 #[cfg(test)]
 mod distribution_tests;
 pub mod enrichment;
+pub mod fifo;
+#[cfg(test)]
+mod fifo_props;
 pub mod inflation;
 #[cfg(test)]
 mod inflation_props;

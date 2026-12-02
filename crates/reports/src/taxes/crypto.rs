@@ -1,7 +1,7 @@
 //! «Крипта» of the personal taxes (receipt-tax-cashback M5, D19): the year's realised gain as the rows it is made of,
 //! the split per asset and the method named. Pure and computed, never stored; the amounts are in the tax currency at
-//! the trade's date. The method is the one the cost basis keeps (average cost per store and asset): the single place
-//! that names it is [`CRYPTO_METHOD`] (owner question Q4, proposal accepted: no FIFO yet).
+//! the trade's date. The method is the user's setting (`PersonalTaxes.crypto_method`, owner decision 2026-12-02:
+//! FIFO or average cost): the rows come ready from the cost basis, this names it.
 
 use std::collections::BTreeMap;
 
@@ -9,9 +9,7 @@ use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
 use kopek_base::Amount;
-
-/// The cost-basis method of the summary; the frontend turns the key into the user's words.
-pub const CRYPTO_METHOD: &str = "average_cost";
+use kopek_model::CryptoMethod;
 
 /// One closing trade, in the tax currency. `cost_known` is `false` when the position had no known cost: the trade is
 /// listed, its gain is not guessed (it stays zero).
@@ -95,7 +93,7 @@ pub struct CryptoGain {
     /// How many rows have an unknown cost.
     #[serde(default)]
     pub unknown_cost: u32,
-    /// [`CRYPTO_METHOD`].
+    /// [`CryptoMethod::key`]: the method the rows were made by.
     #[serde(default)]
     pub method: String,
 }
@@ -146,7 +144,12 @@ fn by_asset(rows: &[CryptoTradeRow]) -> Vec<CryptoAssetGain> {
 }
 
 /// The year's summary of `trades`; the tax is the estimate at the user's own `rate` (ADR 07: no default).
-pub fn crypto_gain(trades: &[ClosedTrade], year: i32, rate: Option<Amount>) -> CryptoGain {
+pub fn crypto_gain(
+    trades: &[ClosedTrade],
+    year: i32,
+    rate: Option<Amount>,
+    method: CryptoMethod,
+) -> CryptoGain {
     let mut of_year: Vec<&ClosedTrade> = trades
         .iter()
         .filter(|trade| trade.date.year() == year)
@@ -182,7 +185,7 @@ pub fn crypto_gain(trades: &[ClosedTrade], year: i32, rate: Option<Amount>) -> C
         unknown_cost: rows.iter().filter(|row| !row.cost_known).count() as u32,
         by_asset: by_asset(&rows),
         rows,
-        method: CRYPTO_METHOD.into(),
+        method: method.key().into(),
     }
 }
 
@@ -218,12 +221,12 @@ mod tests {
             trade("2026-05-01", "ETH", "8600", "10000", "0"),
             trade("2025-05-01", "BTC", "9999", "0", "0"),
         ];
-        let none = crypto_gain(&trades, 2026, None);
+        let none = crypto_gain(&trades, 2026, None, CryptoMethod::Fifo);
         assert_eq!(
             (none.trades, none.gain, none.tax),
             (2, amount("14600"), None)
         );
-        let rated = crypto_gain(&trades, 2026, Some(amount("13")));
+        let rated = crypto_gain(&trades, 2026, Some(amount("13")), CryptoMethod::Fifo);
         assert_eq!(
             rated.tax,
             Some(amount("1898")),
@@ -238,7 +241,7 @@ mod tests {
             trade("2026-03-01", "BTC", "116000", "100000", "400"),
             trade("2026-03-01", "BTC", "1000", "900", "0.005"),
         ];
-        let summary = crypto_gain(&trades, 2026, None);
+        let summary = crypto_gain(&trades, 2026, None, CryptoMethod::Fifo);
         let gains: Vec<Amount> = summary.rows.iter().map(|row| row.gain).collect();
         assert_eq!(
             gains,
@@ -254,7 +257,9 @@ mod tests {
             (summary.profit, summary.loss),
             (amount("15700"), amount("-1400"))
         );
-        assert_eq!(summary.method, "average_cost");
+        assert_eq!(summary.method, "fifo");
+        let average = crypto_gain(&trades, 2026, None, CryptoMethod::AverageCost);
+        assert_eq!(average.method, "average_cost");
     }
 
     #[test]
@@ -264,7 +269,7 @@ mod tests {
             trade("2026-04-01", "BTC", "50", "40", "1"),
             trade("2026-05-01", "ETH", "8600", "10000", "0"),
         ];
-        let summary = crypto_gain(&trades, 2026, None);
+        let summary = crypto_gain(&trades, 2026, None, CryptoMethod::Fifo);
         let split: Vec<(&str, u32, Amount)> = summary
             .by_asset
             .iter()
@@ -285,7 +290,7 @@ mod tests {
     fn personal_tax_unknown_cost_is_listed_not_counted() {
         let mut unknown = trade("2026-06-01", "SOL", "500", "0", "2");
         unknown.cost_known = false;
-        let summary = crypto_gain(&[unknown], 2026, Some(amount("13")));
+        let summary = crypto_gain(&[unknown], 2026, Some(amount("13")), CryptoMethod::Fifo);
         assert_eq!((summary.trades, summary.unknown_cost), (1, 1));
         assert_eq!(summary.rows[0].gain, Amount::ZERO);
         assert!(!summary.rows[0].cost_known);

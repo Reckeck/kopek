@@ -70,6 +70,9 @@ const crypto = computed(() => {
         >
           <Button type="button" variant="outline" @click="openQuickAdd({ kind: 'convert' })">{{ t('taxPersonal.empty.action') }}</Button>
         </EmptyState>
+        <p v-if="personal?.crypto && view.data.value.crypto.unknown_cost" class="text-sm text-muted-foreground" data-tax-personal-unknown-hint>
+          {{ t('taxPersonal.unknownHint') }}
+        </p>
         <p v-if="personal?.crypto && !view.data.value.crypto.rate" class="text-sm text-muted-foreground" data-tax-personal-no-rate>
           {{ t('taxPersonal.noRate') }}
         </p>
