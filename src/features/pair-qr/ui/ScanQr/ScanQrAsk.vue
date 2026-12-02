@@ -14,7 +14,7 @@ const { t } = useI18n()
   <div class="flex flex-col items-center gap-3 text-center">
     <component :is="kind === 'ask' ? Camera : CameraOff" class="size-8 text-muted-foreground" aria-hidden="true" />
     <p class="text-sm text-muted-foreground">{{ t(`pairQr.scan.${kind}`) }}</p>
-    <Button v-if="kind !== 'permanent'" @click="emit('allow')">
+    <Button v-if="kind !== 'permanent'" data-pair-allow @click="emit('allow')">
       {{ kind === 'ask' ? t('pairQr.scan.allow') : t('pairQr.scan.askAgain') }}
     </Button>
     <Button v-if="kind === 'permanent'" data-pair-settings @click="emit('settings')">{{ t('pairQr.scan.openSettings') }}</Button>

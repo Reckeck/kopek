@@ -477,6 +477,16 @@ for the return. It is a hint for filling it in, not a declaration.
 - **Protection:** autolock closes the vault when idle (15 minutes by default), on sleep and on the screen lock; it
   cannot be turned off while the device holds exchange keys. Level 3 can open the vault with Touch ID, Windows Hello
   or an Android fingerprint. There is no password recovery: back up the vault.
+- **Add a device:** **Sync › Add a device** has two choices. On one of the two devices
+  choose **Show a code on this device**: it shows a QR and six digits under it for up to five
+  minutes. On the other device choose **Connect to another** and then **QR** (phones: point the camera at the code;
+  the app asks for the camera only now) or **Code** (type the six digits). Either way the two devices pair on their
+  own: there is nothing to compare or tap, and the code works once. Three wrong tries close it; show a new one. If
+  the camera is refused or missing, **Code** still works. Devices that only find each other show a banner with
+  **Pair**; that path still asks you to compare six digits on both screens.
+- **Send the vault to a new device:** the new device shows a QR and a code in **Receive from another device**; on the
+  old one **Sync › Send to a new device** scans the QR (phone) or picks the device and types the code, then asks for
+  the vault password. See [Vault transfer](sync/transfer.md); how it is protected is in [Security](security.md).
 - **Moving from Multi Wallet Tracker:** on a computer the vault, settings and sync pairing moved by themselves; on
   Android Kopek is a separate app: save the vault from the old app to a file and open it in Kopek.
 

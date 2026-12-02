@@ -19,8 +19,9 @@ id (see below).
 ## A session opens: Noise, Hello and Identity
 
 Every connection, dialed or accepted, starts the same way
-(`crates/app/src/sync/link.rs`, `session`). Since protocol 4 nothing about the
-device leaves before the other side proved it holds the vault:
+(`crates/app/src/sync/link.rs`, `session`). Since protocol 4 (the current protocol
+is 5, see [Compatibility](compatibility.md)) nothing about the device leaves before
+the other side proved it holds the vault:
 
 | Step | Dialer | Listener |
 |---|---|---|
@@ -54,14 +55,95 @@ A trusted key goes straight to the exchange. An unknown key, or one whose
 
 ## Pairing
 
-The pairing code is six digits:
-`HMAC(handshake_hash, "mwt-sas4" || nonce_d || nonce_l)`. A device in the middle
-of the connection (MITM) has two different handshakes, so its two screens show
-two different codes; the user sees the mismatch. The dialer commits to `nonce_d`
-in its `Hello`, before it sees `nonce_l`, and the listener sends `nonce_l` before
-it sees `nonce_d`: neither end of a MITM can try keys or nonces until the two
-codes match, so it gets one guess, 1 in 10^6. (Protocol 3 used the hash alone,
-about 2^20 tries away from a match for someone who also knew the vault id.)
+There are three ways in. All of them run on the same Noise channel, after the
+vault proof above, and all of them end the same way: **trust is stored only after
+both sides accepted**.
+
+| Way | Who starts | What the user does | Checked by |
+|---|---|---|---|
+| QR scan | one device shows a QR, the other scans it | scan, nothing else | a one-time secret from the QR and the key it names |
+| Typed code | one device shows six digits, the other types them | type six digits | SPAKE2 on the code, bound to the Noise handshake |
+| Banner | any device that finds the other ("<name> with this vault is nearby") | press **Pair**, compare six digits on both screens, confirm | the comparison code (SAS) |
+
+Since 2026-12-02 neither the QR nor the typed code ends in a "compare and tap"
+screen: the QR only enters the code for the user, and the checks after it are the
+same for both.
+
+### Showing a code: Settings, Sync, Add a device
+
+**Show a code on this device** (`pair_qr_start`, `crates/app/src/sync/qr_session.rs`)
+opens a pairing window for at most 5 minutes (`RECEIVE_WINDOW_SECS`) and shows two
+things for the same window: a QR and six digits under it. The QR carries a fresh
+128-bit one-time secret and the first 16 bytes of the SHA-256 of this device's
+Noise key (a fingerprint), plus up to two address hints. The six digits are a
+separate, smaller secret of the same window. Neither is derived from the vault, the
+password or a device key, and neither is written to disk or to the log. The
+format is `kopek-pair:1:s:<fingerprint>:<secret>[:<hint>…]`.
+
+The window lives in memory only. It closes on **Cancel**, on leaving the screen, on
+lock, after 5 minutes, and at the first successful pairing (one use). The show
+screen hears `pair-qr-state` (`peer-connected`, `done`, `failed`); `failed` is not
+final while the window is open and attempts remain.
+
+### Scan: the QR pairs on its own
+
+**Connect to another**, then **QR** (`pair_qr_scan`, `pair_qr_connect`):
+
+1. The scanner parses the text strictly (length, alphabets, version, purpose, at
+   most two IP-literal hints, no names). The raw text stays in Rust.
+2. It dials the hints, or the discovered devices of this vault, and checks that the
+   Noise key behind the address is the one the QR names. A different key ends the
+   session at once with `SYNC_QR_KEY_MISMATCH`, before a proof or any secret is sent.
+   Addresses and discovery answers are only hints about where to connect, never
+   about whom to trust.
+3. After the vault proof the scanner sends `PairRequest` and then `QrProof`:
+   `HMAC-SHA256(secret, "kopek-qr-proof" || handshake_hash || role)`, role 0. The
+   secret itself never travels, and a proof recorded on another connection fails
+   because the handshake hash differs.
+4. The shower checks it in constant time against its open window, spends the window
+   and answers with its own proof (role 1, so the scanner's proof cannot be
+   reflected) and `Pairing { accept: true }`. No banner, no code.
+5. The scanner accepts only after it verified the shower's proof; then both store
+   the trust.
+
+A wrong or stale proof is refused, not downgraded to the banner: the window counts
+one attempt, the address counts one failure, and the scanner shows `SYNC_BAD_CODE`.
+A closed window (expired, spent, cancelled, none open) gives `SYNC_QR_EXPIRED`.
+A `PairRequest` without a proof is an ordinary request: it takes the banner path
+below.
+
+### Typed code: SPAKE2 bound to the handshake
+
+**Connect to another**, then **Code** (`pair_code_connect`,
+`crates/app/src/sync/code_join.rs`, `typed_code.rs`). The joining device has no
+address from a QR, so it dials the devices of this vault that discovery listed, one
+after another, and tries the six digits on each; a device that shows no code closes
+at once and costs nothing. The digits are a SPAKE2 password (the same construction
+as the [transfer](transfer.md) code, with its own context `SyncPairing`) bound to
+the handshake hash of this connection with a key confirmation both ways. An
+eavesdropper or a device in the middle gets one guess per connection and nothing to
+test offline. Every protection level and passwordless vaults use it.
+
+### Attempts
+
+The QR proof and the typed code share one counter per window: **3 wrong tries
+close the window** (`CODE_ATTEMPTS`), and the right code no longer works after
+that. A wrong code shows `SYNC_BAD_CODE` and "N tries left" on the showing device.
+Failed handshakes and wrong proofs from one address also count towards the address
+block (`MAX_FAILURES`, below).
+
+### The banner: the one place that still compares
+
+A device that is found but unknown shows the banner with **Pair**. This path has
+no out-of-band secret, so it keeps the comparison code: six digits
+`HMAC(handshake_hash, "mwt-sas4" || nonce_d || nonce_l)` on both screens, confirmed
+by hand on both. A device in the middle of the connection (MITM) has two different
+handshakes, so its two screens show two different codes; the user sees the
+mismatch. The dialer commits to `nonce_d` in its `Hello`, before it sees `nonce_l`,
+and the listener sends `nonce_l` before it sees `nonce_d`: neither end of a MITM can
+try keys or nonces until the two codes match, so it gets one guess, 1 in 10^6.
+(Protocol 3 used the hash alone, about 2^20 tries away from a match for someone who
+also knew the vault id.)
 
 ```mermaid
 sequenceDiagram
@@ -91,9 +173,13 @@ sequenceDiagram
     Note over A,B: the first list of changes is always asked about
 ```
 
+With a QR, steps from "press Pair" to the two accepts collapse: the scanner sends
+`PairRequest` and `QrProof`, the shower answers with its proof and its accept, the
+scanner accepts, and the first exchange follows.
+
 Details:
 
-- The code stays on screen for at most 5 minutes (`PAIRING_TIMEOUT`).
+- The banner's code stays on screen for at most 5 minutes (`PAIRING_TIMEOUT`).
 - Trust is stored only after **both** sides accepted. `Pairing { accept: false }`
   from either side ends the session with `SYNC_REJECTED`.
 - "Not now", a timeout, or a rejected pairing puts the device on the in-memory
@@ -106,7 +192,9 @@ Details:
 
 ![The pairing code on both devices](../images/sync/pairing-code.png)
 
-*The same six digits on both screens; confirm only when they match.*
+*The banner path: the same six digits on both screens; confirm only when they match.*
+
+What is protected and what is not is in [Security](../security.md#pairing-by-qr-and-typed-code).
 
 ## The list of trusted devices
 
@@ -157,7 +245,7 @@ batch is applied the remote key is checked again; a device forgotten while the
 question was open gets nothing, and the question closes as declined.
 
 A forgotten device is shown in the list under "Forgotten devices" with
-**Pair again**. It is refused until a pairing code is confirmed on both devices:
+**Pair again**. It is refused until it is paired again (a QR scan or a confirmed banner code):
 until then it receives no data. A confirmed pairing makes a newer entry and
 brings it back. The vault copy on the forgotten device cannot be revoked; for a
 lost device the advice is to change the vault password.
