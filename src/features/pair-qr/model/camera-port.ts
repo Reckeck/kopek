@@ -20,14 +20,27 @@ export interface CameraPort {
 const MOCK_SCAN_MS = 1200
 const MOCK_SCANNED = 'kopek-pair:1:s:00112233445566778899aabbccddeeff:abcdefghijklmnopqrstuvwxyz'
 
+/**
+ * What the e2e tests set on `globalThis.__mockCamera` to play the user's camera: `permission` (default granted) and
+ * `scanned`, the text the lens reads (default a sync code; a transfer sender needs a `kopek-pair:1:t:` one).
+ */
+interface MockCameraScript {
+  permission?: CameraPermission
+  scanned?: string
+}
+const script = (): MockCameraScript => (globalThis as { __mockCamera?: MockCameraScript }).__mockCamera ?? {}
+
 const mockCamera: CameraPort = {
   available: true,
-  requestPermission: async () => 'granted',
+  requestPermission: async () => script().permission ?? 'granted',
   openSettings: async () => undefined,
   scan: (signal) =>
     new Promise((resolve, reject) => {
       window.setTimeout(
-        () => (signal.aborted ? reject(new DOMException('aborted', 'AbortError')) : resolve(MOCK_SCANNED)),
+        () =>
+          signal.aborted
+            ? reject(new DOMException('aborted', 'AbortError'))
+            : resolve(script().scanned ?? MOCK_SCANNED),
         MOCK_SCAN_MS,
       )
     }),

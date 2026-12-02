@@ -67,7 +67,7 @@ fn told(log: &Log, code: &str) -> bool {
     log.lock().unwrap().errors.iter().any(|seen| seen == code)
 }
 
-fn trusts(host: &TestHost) -> usize {
+pub(super) fn trusts(host: &TestHost) -> usize {
     let me = host.settings().device_id;
     host.with_vault(|vault| {
         Ok(peer_sync::sync_state(vault)
@@ -411,7 +411,10 @@ fn error_codes(mut events: Events) -> Arc<Mutex<Vec<String>>> {
 }
 
 /// What `pair_qr_connect` does for a sync code, as a future to run or spawn.
-fn dial(scanner: &TestHost, target: Pending) -> impl std::future::Future<Output = ()> + use<> {
+pub(super) fn dial(
+    scanner: &TestHost,
+    target: Pending,
+) -> impl std::future::Future<Output = ()> + use<> {
     let host = scanner.clone();
     let token = target.token.clone();
     host.hub().qr.pending = Some(target);
@@ -419,7 +422,11 @@ fn dial(scanner: &TestHost, target: Pending) -> impl std::future::Future<Output 
     qr_session::dial(host, dialing)
 }
 
-fn pending(shower_key: &str, secret: [u8; 16], hints: Vec<std::net::SocketAddr>) -> Pending {
+pub(super) fn pending(
+    shower_key: &str,
+    secret: [u8; 16],
+    hints: Vec<std::net::SocketAddr>,
+) -> Pending {
     Pending {
         token: "token".into(),
         purpose: kopek_sync::pairing_qr::QrPurpose::Sync,
@@ -431,7 +438,7 @@ fn pending(shower_key: &str, secret: [u8; 16], hints: Vec<std::net::SocketAddr>)
     }
 }
 
-async fn listening(shower: &TestHost) -> std::net::SocketAddr {
+pub(super) async fn listening(shower: &TestHost) -> std::net::SocketAddr {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let server = shower.clone();
@@ -444,7 +451,7 @@ async fn listening(shower: &TestHost) -> std::net::SocketAddr {
     addr
 }
 
-fn two_devices() -> (TestHost, Events, TestHost, Events, tempfile::TempDir) {
+pub(super) fn two_devices() -> (TestHost, Events, TestHost, Events, tempfile::TempDir) {
     two_devices_as(SyncRole::Main, SyncRole::Client)
 }
 

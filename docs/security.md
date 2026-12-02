@@ -265,8 +265,43 @@ inline script is blocked.
 ## Device sync
 
 Exchange happens inside a Noise channel after proof that the same vault is
-open on both sides; the first pairing uses the same code on two screens.
-The threat model and protections — `docs/sync.md`.
+open on both sides; the first pairing is a QR scan, six typed digits, or the same
+code compared on two screens (banner). The threat model and protections of sync
+as a whole — `docs/sync.md`; the pairing steps — `docs/sync/pairing.md`.
+
+### Pairing by QR and typed code
+
+What each secret is and what it protects against (the steps are in
+[Pairing and trust](sync/pairing.md)):
+
+- **The QR** carries a fresh 128-bit one-time secret and a 16-byte fingerprint of
+  the Noise key of the device that shows it, never the vault, a password, a key or the typed
+  digits. The scanner checks the key behind the address against the fingerprint
+  before it sends anything, so a device that took over the address or sits in the
+  middle (it has two handshakes and no key to match) gets neither the secret nor a
+  proof. The secret is never sent: only HMACs bound to this connection's handshake
+  hash, one in each direction with different roles, so a recorded proof does not replay
+  and cannot be reflected back.
+- **The six digits** are a SPAKE2 password bound to the handshake hash: an
+  eavesdropper gets one guess per connection and nothing to brute-force offline.
+- **Limits.** One window, 5 minutes, one successful use, 3 wrong tries counted together
+  for the QR and the digits, and 3 failures per address in 10 minutes. The window and
+  both secrets live in memory only, are not logged and are not in any event (the
+  Rust test `qr_secret_not_logged` captures the logs and serialized states of a
+  QR pairing and a typed one and looks for them); the picture is an SVG the IPC returns, the
+  text of the payload is not.
+- **What they do not stop.** Someone who photographs the screen within the five minutes
+  and dials before the owner can pair as the scanner; this is the same exposure as a
+  glance at the six digits, and the owner sees the pairing on the showing device
+  (name, "paired" notice). Keep the screen to yourself while it shows a code. The
+  banner path (no QR, no code) keeps the comparison of six digits on both screens
+  because it has no out-of-band secret.
+- **Screenshots.** On Android the screen that shows the QR sets `FLAG_SECURE` while it
+  is open (no screenshots, no screen recording, a blank thumbnail in the recents) and
+  clears it on leaving. A computer has no such guarantee.
+- **Camera.** It is asked for only when the user presses **QR**, it is read, never
+  recorded or sent, and a refusal leaves the typed code. The app does not require a
+  camera to install.
 
 Transferring a vault to a new device hands over an encrypted file: whoever receives
 it can guess the password offline. So the file is sent only after the

@@ -99,3 +99,29 @@ describe('useCameraPort', () => {
     await expect(androidPort().scan(new AbortController().signal)).rejects.toMatchObject({ code: SCAN_UNAVAILABLE })
   })
 })
+
+describe('the browser mock camera', () => {
+  const script = globalThis as { __mockCamera?: { permission?: 'denied'; scanned?: string } }
+
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.spyOn(ipc, 'isTauri', 'get').mockReturnValue(false)
+  })
+
+  it('grants and reads a sync code unless a test scripts it', async () => {
+    const port = useCameraPort()
+    expect(await port.requestPermission()).toBe('granted')
+    await expect(port.scan(new AbortController().signal)).resolves.toMatch(/^kopek-pair:1:s:/)
+  })
+
+  it('plays the script of an e2e test: a refusal and another text', async () => {
+    script.__mockCamera = { permission: 'denied', scanned: 'kopek-pair:1:t:x' }
+    try {
+      const port = useCameraPort()
+      expect(await port.requestPermission()).toBe('denied')
+      await expect(port.scan(new AbortController().signal)).resolves.toBe('kopek-pair:1:t:x')
+    } finally {
+      delete script.__mockCamera
+    }
+  })
+})
