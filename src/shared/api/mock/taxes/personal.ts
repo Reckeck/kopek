@@ -1,6 +1,6 @@
 /**
  * Personal taxes in the mock (redesign v3.5, ADR 07, v35-q7): `crates/usecases/src/usecases/taxes/personal.rs`. The
- * foreign accounts' movement is counted as in the core; the mock closes no trades, so the crypto gain is empty.
+ * foreign accounts' movement is counted as in the core; the crypto gain is the demo set of `crypto.ts`.
  */
 
 import { txLegs, txMeta } from '@/shared/lib/transactions'
@@ -8,6 +8,7 @@ import { txLegs, txMeta } from '@/shared/lib/transactions'
 import { resolve } from '../core'
 import type { MockCommands } from '../core'
 import { mockStores, mockTransactions } from '../demo'
+import { cryptoGain } from './crypto'
 import { mockTaxes, taxSettingsView } from './settings'
 
 export function foreignAccounts(year: number, to: string): ForeignAccountYear[] {
@@ -57,9 +58,13 @@ export const personalTaxCommands: MockCommands = {
     return resolve({
       year,
       currency: 'rub',
-      crypto: { trades: 0, profit: '0', loss: '0', gain: '0', ...(rate ? { rate, tax: '0' } : {}) },
+      crypto: cryptoGain(year, rate),
       foreign: foreignAccounts(year, end < today ? end : today),
       foreign_due: `${due.next_year ? year + 1 : year}-${String(due.month).padStart(2, '0')}-${String(due.day).padStart(2, '0')}`,
     } satisfies PersonalTaxView)
+  }, // No save dialog in the browser: the file counts as saved under its name.
+  save_personal_tax_file: ({ args }) => {
+    const extension = args?.format === 'pack' ? 'zip' : String(args?.format)
+    return resolve(`personal-${Number(args?.year)}.${extension}`)
   },
 }

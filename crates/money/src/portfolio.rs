@@ -275,6 +275,15 @@ pub struct PnlLeg {
     pub quantity: Amount,
     pub pnl_base: Amount,
     pub side: String,
+    /// What the closed part sold for (a settled futures result: the result itself), base currency.
+    #[serde(default)]
+    pub proceeds_base: Amount,
+    /// What the closed part cost (average cost × quantity), base currency.
+    #[serde(default)]
+    pub cost_base: Amount,
+    /// The fees of the same transaction in scope, on the first closed leg of it only; they reduce the tax gain.
+    #[serde(default)]
+    pub fee_base: Amount,
 }
 
 #[derive(Default, Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -284,6 +293,9 @@ pub struct RealizedPnl {
     /// Fees paid in scope, at their stamped price; not part of `total_base`.
     pub fees_base: Amount,
     pub legs: Vec<PnlLeg>,
+    /// Sales of units whose cost is unknown: listed with their proceeds, never counted as a gain.
+    #[serde(default)]
+    pub uncosted: Vec<PnlLeg>,
 }
 
 /// The positions the transactions leave and their average costs: the whole
@@ -1036,8 +1048,11 @@ pub fn realized_pnl_filtered(books: &Books<'_>, scope: Option<&HashSet<String>>)
     let mut total = Amount::ZERO;
     let mut fees = Amount::ZERO;
     let mut legs = Vec::new();
+    let mut uncosted_legs = Vec::new();
 
     for tx in txs {
+        let first_leg = legs.len();
+        let mut tx_fees = Amount::ZERO;
         let ts = &tx.meta().timestamp;
         let secs = secs_or_now(ts);
         let price_of = |leg: &Leg| book.leg_price_in_base(leg, base, secs);
@@ -1046,6 +1061,7 @@ pub fn realized_pnl_filtered(books: &Books<'_>, scope: Option<&HashSet<String>>)
                 leg,
                 price,
                 realized,
+                uncosted,
             } = replayed;
             if leg.asset.is_derivative() || scope.is_some_and(|ids| !ids.contains(&leg.store_id)) {
                 continue;
@@ -1053,7 +1069,10 @@ pub fn realized_pnl_filtered(books: &Books<'_>, scope: Option<&HashSet<String>>)
             let delta = leg.amount;
             match leg.role {
                 // A fee is a cost of its own, never a sale at a profit.
-                LegRole::Fee => fees += delta.abs() * price,
+                LegRole::Fee => {
+                    fees += delta.abs() * price;
+                    tx_fees += delta.abs() * price;
+                }
                 // Settled by the exchange: the PnL is the amount itself.
                 LegRole::Pnl => {
                     let pnl = delta * price;
@@ -1066,6 +1085,8 @@ pub fn realized_pnl_filtered(books: &Books<'_>, scope: Option<&HashSet<String>>)
                         quantity: delta.abs(),
                         pnl_base: pnl,
                         side: "settled".into(),
+                        proceeds_base: pnl,
+                        ..Default::default()
                     });
                 }
                 // Only the covered part of a sale that leaves the user's
@@ -1081,15 +1102,34 @@ pub fn realized_pnl_filtered(books: &Books<'_>, scope: Option<&HashSet<String>>)
                             quantity: sale.quantity,
                             pnl_base: sale.pnl_base,
                             side: "sell".into(),
+                            proceeds_base: sale.proceeds_base,
+                            cost_base: sale.cost_base,
+                            fee_base: Amount::ZERO,
+                        });
+                    }
+                    if let Some(quantity) = uncosted {
+                        uncosted_legs.push(PnlLeg {
+                            ts: ts.clone(),
+                            tx_id: tx.meta().id.clone(),
+                            store_id: leg.store_id.clone(),
+                            asset_key: leg.asset.key(),
+                            quantity,
+                            side: "sell".into(),
+                            proceeds_base: price * quantity,
+                            ..Default::default()
                         });
                     }
                 }
             }
+        }
+        if let Some(first) = legs.get_mut(first_leg) {
+            first.fee_base = tx_fees;
         }
     }
     RealizedPnl {
         total_base: total,
         fees_base: fees,
         legs,
+        uncosted: uncosted_legs,
     }
 }

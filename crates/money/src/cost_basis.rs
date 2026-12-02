@@ -37,6 +37,10 @@ pub enum Movement {
 pub struct Realized {
     pub quantity: Amount,
     pub pnl_base: Amount,
+    /// `price × quantity` of the covered part, base currency.
+    pub proceeds_base: Amount,
+    /// `average cost × quantity` of the covered part, base currency.
+    pub cost_base: Amount,
 }
 
 #[derive(Debug, Default)]
@@ -99,6 +103,8 @@ fn apply_outgoing(
         Some(cost) if leaves && !price_base.is_zero() && covered.is_positive() => Some(Realized {
             quantity: covered,
             pnl_base: (price_base - cost) * covered,
+            proceeds_base: price_base * covered,
+            cost_base: cost * covered,
         }),
         _ => None,
     };
@@ -109,6 +115,13 @@ fn apply_outgoing(
     realized
 }
 
+#[derive(Debug, Clone, Copy)]
+struct Outcome {
+    market: Amount,
+    realized: Option<Realized>,
+    uncosted: Option<Amount>,
+}
+
 /// One leg of a transaction after the replay.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Replayed {
@@ -117,6 +130,9 @@ pub struct Replayed {
     pub price: Amount,
     /// The covered gain of a sale that leaves the user's wallets.
     pub realized: Option<Realized>,
+    /// The held quantity of a sale that leaves the user's wallets but whose cost is unknown: no gain is
+    /// guessed, the caller lists it as «cost unknown».
+    pub uncosted: Option<Amount>,
 }
 
 /// The cost-basis policy: replays the legs of a transaction into a `CostBook`.
@@ -145,6 +161,20 @@ impl CostStrategy {
             .collect()
     }
 
+    /// The held quantity a sale leaving the wallets closes while the position's cost is unknown.
+    fn uncosted_sale(
+        &self,
+        key: &PositionKey,
+        delta: Amount,
+        price_base: Amount,
+        leaves: bool,
+    ) -> Option<Amount> {
+        let held = self.book.position(key);
+        let covered = delta.abs().min(held.quantity.max(Amount::ZERO));
+        (leaves && held.cost.is_none() && !price_base.is_zero() && covered.is_positive())
+            .then_some(covered)
+    }
+
     /// Replays the legs of one transaction in their order. The source cost of
     /// every move is read before any leg is applied, so the incoming leg of a
     /// move finds it wherever it sits. Zero-amount legs are skipped.
@@ -154,7 +184,7 @@ impl CostStrategy {
         price_of: impl Fn(&Leg) -> Amount,
     ) -> Vec<Replayed> {
         let carried = self.source_costs(&legs);
-        let mut outcomes: Vec<Option<(Amount, Option<Realized>)>> = vec![None; legs.len()];
+        let mut outcomes: Vec<Option<Outcome>> = vec![None; legs.len()];
         for (index, leg) in legs.iter().enumerate() {
             if leg.amount.is_zero() {
                 continue;
@@ -166,6 +196,7 @@ impl CostStrategy {
             } else {
                 Amount::ZERO
             };
+            let mut uncosted = None;
             let realized = if leg.amount.is_positive() {
                 let price_base = match carried.get(&key) {
                     Some(cost) => cost.unwrap_or(Amount::ZERO),
@@ -176,6 +207,7 @@ impl CostStrategy {
             } else {
                 let leaves =
                     leg.role == LegRole::Principal && !moves_between_own_wallets(leg, &legs);
+                uncosted = self.uncosted_sale(&key, leg.amount, price, leaves);
                 self.book.apply(
                     &key,
                     leg.amount,
@@ -185,15 +217,20 @@ impl CostStrategy {
                     },
                 )
             };
-            outcomes[index] = Some((market, realized));
+            outcomes[index] = Some(Outcome {
+                market,
+                realized,
+                uncosted,
+            });
         }
         legs.into_iter()
             .zip(outcomes)
             .filter_map(|(leg, outcome)| {
-                outcome.map(|(price, realized)| Replayed {
+                outcome.map(|found| Replayed {
                     leg,
-                    price,
-                    realized,
+                    price: found.market,
+                    realized: found.realized,
+                    uncosted: found.uncosted,
                 })
             })
             .collect()

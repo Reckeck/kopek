@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { CalendarDays, Receipt } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { usePersonalTaxes } from '@/features/tax-export'
 import { useTaxesPaid } from '@/shared/api/queries'
 import { formatMonthKey } from '@/shared/lib/format'
 import { type MonthRange, presetRange, rangeDays } from '@/shared/lib/period'
@@ -18,6 +19,7 @@ import { SectionState } from '@/shared/ui/section-state'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { rowTitleKey, splitRows } from '../lib/taxes-paid-rows'
+import TaxesPaidCryptoEstimate from './TaxesPaidCryptoEstimate.vue'
 
 /**
  * «Сколько заплатил налогов»: the taxes of the purchase receipts and the tagged tax payments of a period, valued at
@@ -31,6 +33,8 @@ const report = useTaxesPaid(
   () => days.value.first,
   () => days.value.last,
 )
+// The crypto estimate below reads the same query: waiting for it here keeps the estimate line from appearing late.
+const personal = usePersonalTaxes(computed(() => Number(days.value.first.slice(0, 4))))
 const data = computed(() => report.data.value ?? null)
 const lines = computed(() => splitRows(data.value?.rows ?? []))
 const titleOf = (row: TaxPaidRow) => row.label || t(rowTitleKey(row))
@@ -46,7 +50,7 @@ const addTaxes = () => openQuickAdd({ kind: 'payment' })
         <PeriodPicker v-model="range" :default-range="THIS_YEAR" look="chip" data-tour="taxes-paid-period" />
       </div>
     </template>
-    <Skeleton v-if="report.isPending.value" class="h-24 w-full" />
+    <Skeleton v-if="report.isPending.value || personal.isPending.value" class="h-24 w-full" />
     <SectionState v-else-if="report.error.value" :error="report.error.value" compact @retry="report.refetch()" />
     <div v-else-if="data" class="grid grid-cols-[minmax(0,1fr)] gap-4 text-sm" data-tour="taxes-paid-total">
       <div class="grid gap-1">
@@ -93,6 +97,7 @@ const addTaxes = () => openQuickAdd({ kind: 'payment' })
           </ul>
         </div>
       </template>
+      <TaxesPaidCryptoEstimate :first="days.first" :last="days.last" />
     </div>
   </Card>
 </template>

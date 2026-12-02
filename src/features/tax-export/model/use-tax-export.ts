@@ -51,3 +51,16 @@ export function usePersonalTaxes(year: MaybeRefOrGetter<number>) {
     placeholderData: keepPreviousData,
   })
 }
+
+/** «Сделать файлы» of the personal pack: the crypto trades of `year` through the save dialog (`save_personal_tax_file`). */
+export function useSavePersonalTaxFile() {
+  const { t } = useI18n()
+  return useMutation({
+    mutationFn: (input: { year: number; format: TaxFileFormat }) =>
+      call<string | null>('save_personal_tax_file', input),
+    meta: {
+      error: 'taxExport.saveFailed',
+      success: (data) => (data ? { text: t('taxExport.saved'), description: data as string } : ''),
+    },
+  })
+}

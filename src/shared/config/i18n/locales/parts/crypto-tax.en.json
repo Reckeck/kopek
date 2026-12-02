@@ -1,0 +1,23 @@
+{
+  "taxPersonal.rows": "Trades of the year",
+  "taxPersonal.byAsset": "By asset",
+  "taxPersonal.col.trade": "Trade",
+  "taxPersonal.col.proceeds": "Proceeds",
+  "taxPersonal.col.cost": "Cost",
+  "taxPersonal.col.fee": "Fee",
+  "taxPersonal.col.gain": "Result",
+  "taxPersonal.unknownCost": "Cost unknown",
+  "taxPersonal.methodLine": "Cost method: {method}",
+  "taxPersonal.method.average_cost": "average cost",
+  "taxPersonal.empty.title": "No sales this year",
+  "taxPersonal.empty.body": "Exchanges and sales of crypto from personal accounts will be listed here: proceeds, cost, fee and result of each trade, the total per asset and files for the tax office.",
+  "taxPersonal.empty.action": "Add an exchange",
+  "taxesPaid.crypto.title": "Crypto tax for {year}",
+  "taxesPaid.crypto.badge": "estimate",
+  "taxesPaid.crypto.note": "At the rate from Settings; not part of «paid»",
+  "tour.taxPersonal.rows.title": "Trades and the total per asset",
+  "tour.taxPersonal.rows.body": "Every sale of the year: proceeds, cost, fee and result; a trade with an unknown cost is flagged. Below: the total per asset and CSV/Excel files for 3-NDFL.",
+  "whatsNew.cryptoTaxRows.title": "Crypto trades in taxes",
+  "whatsNew.cryptoTaxRows.rows": "«Taxes › Personal» lists the year's trades line by line: proceeds, cost, fee, result, the total per asset and the cost method (average cost).",
+  "whatsNew.cryptoTaxRows.files": "Save the trades table as CSV, Excel or ZIP; in the «Taxes» report the crypto tax estimate has a line of its own, outside the sum paid."
+}

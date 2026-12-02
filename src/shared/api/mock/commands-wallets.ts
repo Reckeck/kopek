@@ -247,7 +247,7 @@ export const overviewCommands: MockCommands = {
     return resolve(mockStoreHistory(String(args?.storeId ?? ''), args?.baseCurrency ? String(args.baseCurrency) : null))
   },
   get_store_pnl: (_call) => {
-    return resolve({ total_base: '1234.56', fees_base: '4.5', legs: [] })
+    return resolve({ total_base: '1234.56', fees_base: '4.5', legs: [], uncosted: [] })
   },
   get_summary: (_call) => {
     // Like the core: the summary's net worth is the same figure `get_net_worth` gives.
@@ -262,7 +262,7 @@ export const overviewCommands: MockCommands = {
     return resolve(mockHistory)
   },
   get_realized_pnl: (_call) => {
-    return resolve({ total_base: '1234.56', fees_base: '4.5', legs: [] })
+    return resolve({ total_base: '1234.56', fees_base: '4.5', legs: [], uncosted: [] })
   },
   get_settings: (_call) => {
     return resolve(mockSettings)
