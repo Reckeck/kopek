@@ -53,6 +53,8 @@ export interface MockFlow {
   /** The top-level categories of the carried ones, each once; `['']` without a category. */
   roots: string[]
   value: number
+  /** The tax withheld from an income, valued like `value` (which is the net after it); 0 otherwise. */
+  withheld: number
   incoming: boolean
   /** Read by period and the operation has a period or a spread: it also counts in a window its month overlaps. */
   periodic?: boolean
@@ -86,6 +88,8 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
     const price = Number(leg.price_usd) || ctx.priceOf(leg.asset.symbol)
     if (ctx.scope && !ctx.scope.has(leg.store_id)) return []
     const value = Math.abs(Number(leg.amount)) * price * (ctx.scale ?? 1)
+    const withheldShare =
+      'topup' in tx && Number(leg.amount) ? Number(meta.tax?.withheld?.amount ?? 0) / Number(leg.amount) : 0
     // The money month is the local one, like the days and `monthsOf` (the core reads the vault's calendar zone).
     return monthShares(meta.period, meta.spread, localDay(meta.timestamp).slice(0, 7), value, basis).map((share) => ({
       month: share.month,
@@ -96,6 +100,7 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
       counted,
       roots,
       value: share.value,
+      withheld: share.value * withheldShare,
       incoming: 'topup' in tx,
       periodic: basis === 'period' && Boolean(meta.period || meta.spread),
       txId: meta.id,

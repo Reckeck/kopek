@@ -38,6 +38,8 @@ pub struct Flow {
     pub class: FlowClass,
     /// In the requested currency.
     pub value: Amount,
+    /// The tax withheld from an income, in the requested currency; `value` is the net after it. Zero otherwise.
+    pub withheld: Amount,
     pub categories: Vec<String>,
     pub stores: Vec<String>,
     pub tx_id: String,
@@ -138,11 +140,13 @@ fn payment_flow(
         value = value * *ratio;
     }
     let date = cal.date_of(secs);
+    let withheld = crate::flows_withheld::withheld_in(tx, class, value);
     Some(Flow {
         date,
         month: month_key(date),
         class,
         value,
+        withheld,
         categories: tx.meta().categories.clone(),
         stores: tx.legs().into_iter().map(|leg| leg.store_id).collect(),
         tx_id: tx.meta().id.clone(),
@@ -185,6 +189,7 @@ fn event_flow(
         month: month_key(date),
         class: spending(category_group(doc, &extra.category)),
         value,
+        withheld: Amount::ZERO,
         categories: vec![extra.category.clone()],
         stores: Vec::new(),
         tx_id: extra.tag.clone(),
@@ -301,20 +306,24 @@ fn period_flows_of(
     let Some(flow) = payment_flow(books, cal, currency, tx) else {
         return Vec::new();
     };
-    let parts = tx
-        .meta()
-        .spread
-        .as_ref()
-        .and_then(|spread| split_by_shares(flow.value, &spread.shares));
+    let shares = tx.meta().spread.as_ref().map(|spread| &spread.shares);
+    let parts = shares.and_then(|shares| split_by_shares(flow.value, shares));
     match parts {
-        Some(parts) => parts
-            .into_iter()
-            .map(|(month, value)| Flow {
-                month,
-                value,
-                ..flow.clone()
-            })
-            .collect(),
+        Some(parts) => {
+            let withheld = shares
+                .and_then(|shares| split_by_shares(flow.withheld, shares))
+                .unwrap_or_default();
+            parts
+                .into_iter()
+                .enumerate()
+                .map(|(index, (month, value))| Flow {
+                    month,
+                    value,
+                    withheld: withheld.get(index).map_or(Amount::ZERO, |(_, part)| *part),
+                    ..flow.clone()
+                })
+                .collect()
+        }
         None => {
             let month = whole_month(tx, &flow.month);
             vec![Flow { month, ..flow }]

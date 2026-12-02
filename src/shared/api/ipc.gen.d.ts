@@ -1406,7 +1406,15 @@ type CashbackWindow = { earliest: string, latest: string, };
 
 type CashflowReport = { meta: ReportMeta, rows: Array<CashflowRow>, total: CashflowRow, };
 
-type CashflowRow = { month: string, income: Amount, fixed: Amount, daily: Amount, savings_moved: Amount, budget_in: Amount, budget_out: Amount, 
+type CashflowRow = { month: string, 
+/**
+ * What arrived (net of the tax an income had withheld): `net` reads this.
+ */
+income: Amount, 
+/**
+ * The tax withheld from the month's income; `income + withheld` is the income before tax.
+ */
+withheld: Amount, fixed: Amount, daily: Amount, savings_moved: Amount, budget_in: Amount, budget_out: Amount, 
 /**
  * `income − fixed − daily`.
  */
@@ -6149,7 +6157,15 @@ type MonthSummary = {
 /**
  * `YYYY-MM`.
  */
-month: string, currency: string, income: Amount, fixed: Amount, daily: Amount, 
+month: string, currency: string, 
+/**
+ * What arrived (net of the tax an income had withheld): the budget math reads this.
+ */
+income: Amount, 
+/**
+ * The tax withheld from the month's income; `income + withheld` is the income before tax.
+ */
+withheld: Amount, fixed: Amount, daily: Amount, 
 /**
  * The part of `daily` in essential categories (plan C1).
  */
@@ -6556,9 +6572,10 @@ type PackRequirement = { kinds: Array<DocumentKind>, party: Party, field: Requis
 
 /**
  * What a line of the report is. The tax payments the user tagged (`TxTax.payment`) are one kind: the board
- * already splits them by year and part.
+ * already splits them by year and part. `IncomeTax` and `DividendTax` are the tax an income had withheld
+ * (receipt-tax-cashback M4): paid by the payer on the user's behalf, so it counts as paid.
  */
-type PaidTaxKind = "vat" | "sales_tax" | "service_charge" | "other" | "payment";
+type PaidTaxKind = "vat" | "sales_tax" | "service_charge" | "other" | "payment" | "income_tax" | "dividend_tax";
 
 type ParamDef = { name: string, kind: ParamKind, label: LocalizedText, 
 /**
@@ -10558,7 +10575,11 @@ payment?: TaxPayment,
 /**
  * The taxes the receipt of a purchase shows (receipt-tax-cashback, D13); empty = none.
  */
-purchase?: Array<PurchaseTax>, };
+purchase?: Array<PurchaseTax>, 
+/**
+ * The tax the payer withheld from an income (receipt-tax-cashback, D16); `None` = nothing withheld.
+ */
+withheld?: Withheld, };
 
 /**
  * What an undo did.
@@ -11658,6 +11679,20 @@ from_month: number,
  * Grow the amount with [`InvestInput::inflation_pct`] every full year.
  */
 index_to_inflation: boolean, };
+
+/**
+ * The tax withheld from one income, in the income's asset.
+ */
+type Withheld = { amount: Amount, kind: WithheldKind, 
+/**
+ * Whole percent of the gross, kept only when the user typed a percent (so the form can show it back).
+ */
+rate?: Amount, };
+
+/**
+ * What was withheld. The report keeps the kinds on their own lines.
+ */
+type WithheldKind = "income_tax" | "dividend_tax" | "other";
 
 /**
  * Where a planned date that falls on a day off goes.

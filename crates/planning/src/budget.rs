@@ -63,7 +63,11 @@ pub struct MonthSummary {
     /// `YYYY-MM`.
     pub month: String,
     pub currency: String,
+    /// What arrived (net of the tax an income had withheld): the budget math reads this.
     pub income: Amount,
+    /// The tax withheld from the month's income; `income + withheld` is the income before tax.
+    #[serde(default)]
+    pub withheld: Amount,
     pub fixed: Amount,
     pub daily: Amount,
     /// The part of `daily` in essential categories (plan C1).
@@ -387,7 +391,10 @@ pub fn month_summary_by(
     ) {
         out.complete &= flow.priced();
         match flow.class {
-            FlowClass::Income => out.income += flow.value,
+            FlowClass::Income => {
+                out.income += flow.value;
+                out.withheld += flow.withheld;
+            }
             FlowClass::Fixed => out.fixed += flow.value,
             FlowClass::Daily => {
                 out.daily += flow.value;

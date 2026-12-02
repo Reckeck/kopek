@@ -11,15 +11,17 @@ export function cashflow(ctx: AnalyticsMockContext, months: string[], filter: Re
   const all = flows(ctx, filter.basis ?? 'period')
   const byDate = flows(ctx, 'money_date')
   const rows = months.map((month): CashflowRow => {
-    const of = (test: (flow: MockFlow) => boolean, source = all) =>
-      source.filter((flow) => flow.month === month && test(flow)).reduce((sum, flow) => sum + flow.value, 0)
+    const of = (test: (flow: MockFlow) => boolean, source = all, field: 'value' | 'withheld' = 'value') =>
+      source.filter((flow) => flow.month === month && test(flow)).reduce((sum, flow) => sum + flow[field], 0)
     const income = of((flow) => flow.incoming && flow.group === 'income')
+    const withheld = of((flow) => flow.incoming && flow.group === 'income', all, 'withheld')
     const incomeByDate = of((flow) => flow.incoming && flow.group === 'income', byDate)
     const fixed = of((flow) => !flow.incoming && flow.group === 'fixed')
     const daily = of((flow) => !flow.incoming && flow.group !== 'fixed' && flow.group !== 'service')
     return {
       month,
       income: money(income),
+      withheld: money(withheld),
       income_by_money_date: money(incomeByDate),
       fixed: money(fixed),
       daily: money(daily),
@@ -36,6 +38,7 @@ export function cashflow(ctx: AnalyticsMockContext, months: string[], filter: Re
     total: {
       month: '',
       income: sum('income'),
+      withheld: sum('withheld'),
       income_by_money_date: sum('income_by_money_date'),
       fixed: sum('fixed'),
       daily: sum('daily'),

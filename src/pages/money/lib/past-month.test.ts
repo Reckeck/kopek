@@ -44,6 +44,7 @@ const categoriesReport = (groups: [CategoryGroup, CategoryRow[]][]): CategoriesR
 const cashRow = (income: string, fixed: string, daily: string): CashflowRow => ({
   month: '2026-10',
   income,
+  withheld: '0',
   fixed,
   daily,
   savings_moved: '0',

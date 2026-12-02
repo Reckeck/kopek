@@ -47,6 +47,7 @@ mod taxes;
 mod template;
 mod transaction;
 mod vault;
+mod withheld;
 mod workflow;
 
 pub use attachment::{Attachment, AttachmentKey, AttachmentKind, MAX_ATTACHMENT_BYTES};
@@ -169,6 +170,7 @@ pub use vault::{
     VAULT_FORMAT_VERSION, Valuation, VaultDoc, bybit_key_for, default_fx_interval,
     default_minimize_to_tray, iso_to_millis, now_iso, unix_to_iso,
 };
+pub use withheld::{Withheld, WithheldKind};
 pub use workflow::{
     GraphVersion, MAX_GRAPH_VERSIONS, MAX_WORKFLOW_RUNS, QueuedActions, RunOutcome, StepStatus,
     TestExpect, TraceStep, VarScope, WaitKind, Workflow, WorkflowRun, WorkflowState, WorkflowTest,

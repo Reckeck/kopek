@@ -2,7 +2,7 @@
 
 import { isFiatCode } from '@/shared/lib/format'
 import { txMeta } from '@/shared/lib/transactions'
-import { checkPurchaseTax, storedTax } from '../taxes/paid'
+import { checkTaxSide, storedTax } from '../taxes/paid'
 import { checkPeriodMeta, periodForNew, settleParts, settleSpread } from '../period'
 import { mockCategories, mockRules } from './seed'
 
@@ -56,7 +56,7 @@ function check(tx: Transaction) {
     throw { code: 'INVALID_INPUT', message: 'choose a category' }
   }
   checkReceipt(kind, record)
-  checkPurchaseTax(kind, record)
+  checkTaxSide(kind, record)
   if (record.meta.cashback_for && kind !== 'topup') {
     throw { code: 'INVALID_INPUT', message: 'only an income can be the cashback of a purchase' }
   }

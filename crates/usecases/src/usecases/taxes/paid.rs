@@ -1,11 +1,12 @@
 //! `get_taxes_paid` (receipt-tax-cashback M3, D15): the taxes of the purchase receipts and the tagged tax payments
 //! («Налоги и взносы») of a period, valued at each operation's day. The grouping is `kopek-reports::taxes::paid`;
-//! this only lists the lines of the vault.
+//! this only lists the lines of the vault. The tax withheld from an income (M4) is a line too, in the income's
+//! asset; the tax board (НПД/УСН) does not read it (owner question Q3, proposal accepted: the board keeps the net).
 
 use chrono::NaiveDate;
 
 use kopek_base::error::{Error, Result};
-use kopek_model::Transaction;
+use kopek_model::{PaymentTx, TopupTx, Transaction};
 use kopek_reports::taxes::paid::{PaidTaxKind, PaidTaxLine, TaxesPaidReport, taxes_paid};
 
 use crate::service::Session;
@@ -20,40 +21,68 @@ fn parse_day(raw: &str) -> Result<NaiveDate> {
 fn paid_lines(vault: &Session) -> Vec<PaidTaxLine> {
     let mut lines = Vec::new();
     for tx in &vault.doc.transactions {
-        let Transaction::Payment(payment) = tx else {
-            continue;
-        };
-        let Some(tax) = payment.meta.tax.as_ref() else {
-            continue;
-        };
-        let operation_id = payment.meta.id.clone();
-        let timestamp = payment.meta.timestamp.clone();
-        let currency = payment.meta.receipt.as_ref().map_or_else(
-            || payment.asset.symbol.to_lowercase(),
-            |receipt| receipt.currency.trim().to_lowercase(),
-        );
-        for purchase in &tax.purchase {
-            lines.push(PaidTaxLine {
-                operation_id: operation_id.clone(),
-                timestamp: timestamp.clone(),
-                kind: purchase.kind.into(),
-                label: purchase.label.clone(),
-                amount: purchase.amount,
-                currency: currency.clone(),
-            });
-        }
-        if tax.payment.is_some() {
-            lines.push(PaidTaxLine {
-                operation_id,
-                timestamp,
-                kind: PaidTaxKind::Payment,
-                label: String::new(),
-                amount: payment.amount,
-                currency: payment.asset.symbol.to_lowercase(),
-            });
+        match tx {
+            Transaction::Payment(payment) => payment_lines(payment, &mut lines),
+            Transaction::Topup(topup) => withheld_line(topup, &mut lines),
+            _ => {}
         }
     }
     lines
+}
+
+/// The purchase taxes of a payment (the receipt's currency when it has a receipt, else the paid asset) and a
+/// tagged tax payment as one line.
+fn payment_lines(payment: &PaymentTx, lines: &mut Vec<PaidTaxLine>) {
+    let Some(tax) = payment.meta.tax.as_ref() else {
+        return;
+    };
+    let operation_id = payment.meta.id.clone();
+    let timestamp = payment.meta.timestamp.clone();
+    let currency = payment.meta.receipt.as_ref().map_or_else(
+        || payment.asset.symbol.to_lowercase(),
+        |receipt| receipt.currency.trim().to_lowercase(),
+    );
+    for purchase in &tax.purchase {
+        lines.push(PaidTaxLine {
+            operation_id: operation_id.clone(),
+            timestamp: timestamp.clone(),
+            kind: purchase.kind.into(),
+            label: purchase.label.clone(),
+            amount: purchase.amount,
+            currency: currency.clone(),
+        });
+    }
+    if tax.payment.is_some() {
+        lines.push(PaidTaxLine {
+            operation_id,
+            timestamp,
+            kind: PaidTaxKind::Payment,
+            label: String::new(),
+            amount: payment.amount,
+            currency: payment.asset.symbol.to_lowercase(),
+        });
+    }
+}
+
+/// The tax an income had withheld, in the income's asset. Nothing withheld, no line.
+fn withheld_line(topup: &TopupTx, lines: &mut Vec<PaidTaxLine>) {
+    let Some(withheld) = topup
+        .meta
+        .tax
+        .as_ref()
+        .and_then(|tax| tax.withheld.as_ref())
+        .filter(|withheld| withheld.amount.is_positive())
+    else {
+        return;
+    };
+    lines.push(PaidTaxLine {
+        operation_id: topup.meta.id.clone(),
+        timestamp: topup.meta.timestamp.clone(),
+        kind: withheld.kind.into(),
+        label: String::new(),
+        amount: withheld.amount,
+        currency: topup.asset.symbol.to_lowercase(),
+    });
 }
 
 /// `get_taxes_paid`: `from..=to` (`YYYY-MM-DD`), in `currency` (default: the vault's base currency).

@@ -55,12 +55,19 @@ function flowValue(tx: Transaction, ctx: PlanningMockContext, incoming: boolean)
     : Math.max(0, gross - cashbackBackUsd(ctx.transactions, ctx.priceOf, tx))
 }
 
+/** The tax withheld from an income, valued like its net `net` (same asset, same moment): `net × withheld / arrived`. */
+function withheldValue(tx: Transaction, net: number): number {
+  if (!('topup' in tx)) return 0
+  const arrived = Number(tx.topup.amount)
+  return arrived > 0 ? (net * Number(tx.topup.meta.tax?.withheld?.amount ?? 0)) / arrived : 0
+}
+
 /**
  * Totals of a month. The daily budget and the per-day spending read the money date; a summary
  * may read `period` (R2): each operation counts in the months it is for, by its spread.
  */
 export function monthTotals(ctx: PlanningMockContext, month: string, basis: MockBasis = 'money_date') {
-  const totals = { income: 0, fixed: 0, daily: 0, essentialDaily: 0, perDay: new Map<string, number>() }
+  const totals = { income: 0, withheld: 0, fixed: 0, daily: 0, essentialDaily: 0, perDay: new Map<string, number>() }
   for (const tx of ctx.transactions) {
     const meta = txMeta(tx)
     const stamp = meta.timestamp
@@ -69,8 +76,11 @@ export function monthTotals(ctx: PlanningMockContext, month: string, basis: Mock
       monthShares(meta.period, meta.spread, stamp.slice(0, 7), value, basis)
         .filter((share) => share.month === month)
         .reduce((sum, share) => sum + share.value, 0)
-    if ('topup' in tx && group === 'income' && !isNettedCashback(ctx.transactions, tx))
-      totals.income += counted(flowValue(tx, ctx, true))
+    if ('topup' in tx && group === 'income' && !isNettedCashback(ctx.transactions, tx)) {
+      const net = flowValue(tx, ctx, true)
+      totals.income += counted(net)
+      totals.withheld += counted(withheldValue(tx, net))
+    }
     if ('payment' in tx && group === 'fixed') totals.fixed += counted(flowValue(tx, ctx, false))
     if ('payment' in tx && group !== 'fixed' && group !== 'service' && group !== 'income') {
       const spent = counted(flowValue(tx, ctx, false))
@@ -115,6 +125,7 @@ export function monthSummary(
     month,
     currency: ctx.budgetCurrency,
     income: money(totals.income),
+    withheld: money(totals.withheld),
     fixed: money(totals.fixed),
     daily: money(totals.daily),
     essential_daily: money(totals.essentialDaily),

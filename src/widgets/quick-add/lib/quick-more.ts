@@ -7,6 +7,7 @@ import { taxPlaces } from '@/shared/lib/purchase-tax'
 
 import { receiptError } from './quick-receipt'
 import { type PurchaseTaxDraft, taxesError, taxesOf } from './quick-taxes'
+import { type WithheldDraft, emptyWithheld, withheldError, withheldOf } from './quick-withheld'
 
 /** True for a transfer with exactly one contact side: only that one can be a loan. The one home of the rule. */
 export function quickContactSide(form: QuickFormState): boolean {
@@ -36,10 +37,22 @@ export interface QuickMore {
   receiptCurrency: string
   /** «Налоги по чеку» (a payment): the tax lines of the receipt, typed as a percent or an amount. */
   taxes: PurchaseTaxDraft[]
+  /** «Налог удержан» (an income): the tax the payer withheld; the form's amount is what arrived. */
+  withheld: WithheldDraft
   files: PendingAttachment[]
 }
 
-export type QuickMoreField = 'fee' | 'payee' | 'property' | 'network' | 'debt' | 'event' | 'receipt' | 'taxes' | 'files'
+export type QuickMoreField =
+  | 'fee'
+  | 'payee'
+  | 'property'
+  | 'network'
+  | 'debt'
+  | 'event'
+  | 'receipt'
+  | 'taxes'
+  | 'withheld'
+  | 'files'
 
 export function emptyQuickMore(): QuickMore {
   return {
@@ -53,6 +66,7 @@ export function emptyQuickMore(): QuickMore {
     receiptAmount: '',
     receiptCurrency: '',
     taxes: [],
+    withheld: emptyWithheld(),
     files: [],
   }
 }
@@ -97,6 +111,7 @@ function kindFields(kind: QuickKind, contactSide: boolean): QuickMoreField[] {
   if (kind === 'convert') return ['fee', 'property', 'files']
   if (kind === 'transfer') return contactSide ? ['fee', 'debt', 'property', 'files'] : ['fee', 'property', 'files']
   if (kind === 'payment') return ['fee', 'receipt', 'taxes', 'payee', 'property', 'event', 'files']
+  if (kind === 'topup') return ['fee', 'withheld', 'payee', 'property', 'files']
   return ['fee', 'payee', 'property', 'files']
 }
 
@@ -116,6 +131,7 @@ export function filledMoreCount(
     event: more.eventId !== '',
     receipt: more.receiptAmount.trim() !== '',
     taxes: more.taxes.length > 0,
+    withheld: more.withheld.amount.trim() !== '' || more.withheld.gross.trim() !== '',
     files: more.files.length > 0,
   }
   return moreFieldsOf(kind, contactSide, context).filter((field) => filled[field]).length
@@ -152,6 +168,7 @@ export function moreErrors(form: QuickFormState, more: QuickMore, paidSymbol: st
     fee: moreError(more),
     receipt: receiptError(form.kind, more, paidSymbol),
     taxes: taxesFieldError(form, more, paidSymbol),
+    withheld: moreFieldsOf(form.kind).includes('withheld') ? withheldError(form.amount, more.withheld) : null,
   }
 }
 
@@ -184,6 +201,8 @@ export function applyMore(
     const { total, places } = taxBaseOf(more, form.amount, asset.symbol)
     common.tax = { ...(common.tax ?? {}), purchase: taxesOf(total, more.taxes, places) }
   }
+  const withheld = has('withheld') ? withheldOf(form.amount, more.withheld) : null
+  if (withheld || common.tax?.withheld) common.tax = { ...common.tax, withheld: withheld ?? undefined }
 
   switch (input.type) {
     case 'payment':

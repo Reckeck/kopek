@@ -76,7 +76,7 @@ const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value), () => qui
 const walletToAsset = useQuickAsset(() => form.value.toStoreId, () => (isTwoWalletKind(form.value.kind) ? form.value.toAssetCode : ''))
 const asset = computed(() => (quickAssetCode(form.value) ? walletAsset.value : edit.asset(walletAsset.value)))
 const toAsset = computed(() => (form.value.toAssetCode ? walletToAsset.value : edit.toAsset(walletToAsset.value)))
-const check = useFormValidation<QuickField | 'fee' | 'receipt' | 'taxes'>(
+const check = useFormValidation<QuickField | 'fee' | 'receipt' | 'taxes' | 'withheld'>(
   () => ({ ...quickErrors(form.value, { asset: asset.value, toAsset: toAsset.value }), ...moreErrors(form.value, more.value, asset.value?.symbol ?? '') }),
   { resetOn: () => form.value.kind },
 )

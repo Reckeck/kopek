@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use kopek_base::Amount;
 
 use crate::purchase_tax::PurchaseTax;
+use crate::withheld::Withheld;
 
 /// How the user is taxed («Как»). `ExportOnly` is ОСНО or an ООО: data for an accountant, no estimate.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -363,6 +364,10 @@ pub struct TxTax {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<PurchaseTax>>", optional))]
     pub purchase: Vec<PurchaseTax>,
+    /// The tax the payer withheld from an income (receipt-tax-cashback, D16); `None` = nothing withheld.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub withheld: Option<Withheld>,
 }
 
 /// The category of an account's opening balance: money the account already had, never income (ADR 07).

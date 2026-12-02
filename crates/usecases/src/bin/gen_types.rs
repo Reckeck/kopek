@@ -269,6 +269,8 @@ fn main() {
         kopek_model::TxTax,
         kopek_model::PurchaseTax,
         kopek_model::PurchaseTaxKind,
+        kopek_model::Withheld,
+        kopek_model::WithheldKind,
         kopek_model::TaxBasis,
         kopek_reports::taxes::paid::TaxesPaidReport,
         kopek_reports::taxes::paid::TaxPaidRow,

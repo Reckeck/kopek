@@ -10,3 +10,5 @@ pub mod settings;
 
 #[cfg(test)]
 mod tx_fields_tests;
+#[cfg(test)]
+mod withheld_tests;
