@@ -140,6 +140,7 @@ pub(crate) mod tests {
             crate::commands::losses::LOSSES_NAMES,
             crate::commands::mobile::MOBILE_NAMES,
             crate::commands::notifications::NOTIFICATIONS_NAMES,
+            crate::commands::pair_qr::PAIR_QR_NAMES,
             crate::commands::planning::PLANNING_NAMES,
             crate::commands::portfolio::PORTFOLIO_NAMES,
             crate::commands::pricing::PRICING_NAMES,
@@ -280,7 +281,7 @@ pub(crate) mod tests {
     /// The spec's 402 counted `#[tauri::command]` attributes: `get_autostart` and
     /// `set_autostart` each carry one per platform (desktop and mobile twins), so two names
     /// are counted twice.
-    const COMMAND_COUNT: usize = 512;
+    const COMMAND_COUNT: usize = 516;
 
     #[test]
     fn the_command_count_is_unchanged() {

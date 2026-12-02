@@ -6620,6 +6620,59 @@ type PackRequirement = { kinds: Array<DocumentKind>, party: Party, field: Requis
  */
 type PaidTaxKind = "vat" | "sales_tax" | "service_charge" | "other" | "payment" | "income_tax" | "dividend_tax";
 
+/**
+ * "Continue" on the confirmation: connect to the scanned device.
+ */
+type PairQrConnectInput = { token: string, 
+/**
+ * The vault password typed again (vault transfer only).
+ */
+password: string | null, };
+
+/**
+ * Which flow a code belongs to.
+ */
+type PairQrPurpose = "transfer" | "sync";
+
+/**
+ * What the screen of the showing device draws.
+ */
+type PairQrView = { 
+/**
+ * The QR as an SVG picture.
+ */
+payload_svg: string, 
+/**
+ * The name other devices see this one by.
+ */
+name: string, 
+/**
+ * The first bytes of this device's key as `ab12 cd34`.
+ */
+short_key: string, 
+/**
+ * When the code stops working (ms since the epoch).
+ */
+expires_at_ms: number, 
+/**
+ * The six digits to type on the other device instead of scanning
+ * (vault transfer only; a sync pairing compares its code afterwards).
+ */
+code: string | null, };
+
+/**
+ * The device a scanned code names, to confirm before anything connects.
+ */
+type PairTarget = { 
+/**
+ * Names this scan in `pair_qr_connect`; carries nothing of the code.
+ */
+token: string, 
+/**
+ * What discovery heard the device called, if it was found.
+ */
+name: string | null, short_key: string, purpose: PairQrPurpose, };
+
 type ParamDef = { name: string, kind: ParamKind, label: LocalizedText, 
 /**
  * JSON of the default value.

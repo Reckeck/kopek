@@ -13,6 +13,7 @@ use kopek_base::error::{Error, PeerSyncFailure, Result};
 use kopek_sync::RecordState;
 use kopek_sync::journal::SyncJournalOutcome;
 use kopek_sync::manifest::Manifest;
+use kopek_sync::pairing_qr::fingerprint_is;
 use kopek_sync::plan::SyncSummaryExt;
 use kopek_sync::protocol::{
     Hello, Identity, MANIFEST_PER_MESSAGE, Message, RECORDS_PER_MESSAGE, decode, encode,
@@ -237,6 +238,19 @@ pub(crate) async fn run<H: Host>(
     generation: u64,
     dialer: bool,
 ) -> bool {
+    run_pinned(app, stream, addr, generation, dialer, None).await
+}
+
+/// [`run`] for the dial of a scanned QR: `pin` is the key fingerprint the QR
+/// names, checked right after the handshake, before a word is said.
+pub(crate) async fn run_pinned<H: Host>(
+    app: H,
+    stream: TcpStream,
+    addr: SocketAddr,
+    generation: u64,
+    dialer: bool,
+    pin: Option<[u8; 16]>,
+) -> bool {
     let session_id = uuid::Uuid::new_v4().to_string();
     let mut to_main = false;
     let mut up = false;
@@ -246,6 +260,7 @@ pub(crate) async fn run<H: Host>(
         addr,
         generation,
         dialer,
+        pin,
         &session_id,
         &mut to_main,
         &mut up,
@@ -364,6 +379,7 @@ async fn session<H: Host>(
     addr: SocketAddr,
     generation: u64,
     dialer: bool,
+    pin: Option<[u8; 16]>,
     session_id: &str,
     to_main_out: &mut bool,
     up: &mut bool,
@@ -414,6 +430,10 @@ async fn session<H: Host>(
         heard: Instant::now(),
     };
     let remote_key = wire.channel.remote_hex();
+    if pin.is_some_and(|named| !fingerprint_is(&remote_key, &named)) {
+        app.hub().qr.reported = true;
+        return Err(failure(PeerSyncFailure::QrKeyMismatch));
+    }
 
     // -- hello --
     // A forgotten (revoked) key is not trusted, so it asks for pairing: it only
@@ -546,9 +566,41 @@ async fn session<H: Host>(
         return Err(Stop::Quiet);
     }
     // Exactly one side of a link is the main device; two main devices sort
-    // it out through discovery.
-    if main_here == theirs.main {
+    // it out through discovery, or through the QR that brought them together.
+    let was_main = main_here;
+    let roles = {
+        let hub = app.hub();
+        let own = hub.run.as_ref().map_or(SyncRole::Searching, |run| run.role);
+        hub.qr.roles(
+            (main_here, theirs.main),
+            dialer,
+            &remote_key,
+            (own, !hub.links.is_empty()),
+        )
+    };
+    let roles = match roles {
+        Ok(roles) => roles,
+        Err(refusal) => {
+            app.hub().qr.reported = true;
+            return Err(failure(refusal));
+        }
+    };
+    let (main_here, theirs_main) = (roles.main_here, roles.theirs_main);
+    if main_here == theirs_main {
         return Err(Stop::Quiet);
+    }
+    // A shower that follows a main device does not take a second one in.
+    if !dialer && (!trusted || theirs.needs_pairing) && follows_main_while_showing(app) {
+        return Err(Stop::Quiet);
+    }
+    // Pairing by QR is for devices that are not paired yet.
+    if (pin.is_some() || roles.provisional) && trusted && !theirs.needs_pairing {
+        return Err(if pin.is_some() {
+            app.hub().qr.reported = true;
+            failure(PeerSyncFailure::QrRole)
+        } else {
+            Stop::Quiet
+        });
     }
     // A forgotten key only returns through a pairing somebody asked for: a
     // pairing request right after the hellos. Anything else is told so.
@@ -568,7 +620,7 @@ async fn session<H: Host>(
             }
         }
     }
-    let to_main = theirs.main;
+    let to_main = theirs_main;
     *to_main_out = to_main;
     let callback = dialer == main_here;
     let mut watch = ClockWatch::new(theirs.now_ms, now_ms());
@@ -604,11 +656,13 @@ async fn session<H: Host>(
         // The user asked to pair this device again: the request goes out first.
         intent = dialer && run.pair_intent.remove(&theirs.device_id);
         if to_main {
-            // A client called back while it was still looking.
-            if run.role == SyncRole::Main {
+            // A client called back while it was still looking. A main device
+            // that scanned a QR gives way only while it leads no one.
+            let gives_way = was_main && !main_here && hub.links.is_empty();
+            if run.role == SyncRole::Main && !gives_way {
                 return Err(Stop::Quiet);
             }
-            run.role = SyncRole::Client;
+            super::discovery::become_client_locked(run);
             run.rank = capped_rank(theirs.rank);
         }
         // Both connections came up at once: keep the one the client dialed.
@@ -688,6 +742,7 @@ async fn session<H: Host>(
             ask_now: intent || matches!(qr, Side::Scanner(_)),
             asked: asked_to_pair,
             qr,
+            provisional: roles.provisional,
         };
         pair(app, &mut wire, &mut orders, &peer, addr, start).await?;
         reason = Some(SyncConfirmReason::Paired);
@@ -709,6 +764,17 @@ async fn session<H: Host>(
 
 // -- pairing --------------------------------------------------------------------
 
+/// This device shows a QR while it is a client with a live link to its main.
+fn follows_main_while_showing<H: Host>(app: &H) -> bool {
+    let hub = app.hub();
+    hub.qr.shows()
+        && hub
+            .run
+            .as_ref()
+            .is_some_and(|run| run.role == SyncRole::Client)
+        && hub.links.values().any(|link| link.to_main)
+}
+
 /// How a pairing begins: who already asked for it, and the QR part of the connection.
 struct PairStart {
     /// The user asked on this side ("Pair again", or a scanned QR).
@@ -716,6 +782,8 @@ struct PairStart {
     /// The other side's request opened the session.
     asked: bool,
     qr: Side,
+    /// The shower leads only once the proof holds (`Roles::provisional`).
+    provisional: bool,
 }
 
 async fn pair<H: Host>(
@@ -726,7 +794,12 @@ async fn pair<H: Host>(
     addr: SocketAddr,
     start: PairStart,
 ) -> Flow<()> {
-    let PairStart { ask_now, asked, qr } = start;
+    let PairStart {
+        ask_now,
+        asked,
+        qr,
+        provisional,
+    } = start;
     let mut gate = Gate::new(&qr, ask_now, asked);
     let show_offer = |app: &H| {
         set_phase(app, &peer.session_id, SyncPhase::Offer);
@@ -756,6 +829,8 @@ async fn pair<H: Host>(
     let deadline = tokio::time::sleep(PAIRING_TIMEOUT);
     tokio::pin!(deadline);
     let (mut shown, mut mine, mut theirs) = (false, false, false);
+    let mut proven = false;
+    let mut answered = false;
     // The other side's list of devices is not merged from a device nobody has
     // confirmed yet (that would let it add trusted devices): kept, and taken
     // in once the pairing is through.
@@ -814,6 +889,7 @@ async fn pair<H: Host>(
             },
             message = wire.next() => {
             let message = message?;
+            answered |= message.is_some();
             if !matches!(message, Some(Message::PairRequest | Message::QrProof(_))) {
                 settle_banner(app, &mut gate, false, &mut shown, &show_offer, &show_code);
             }
@@ -838,6 +914,10 @@ async fn pair<H: Host>(
                             super::note_failure(app, addr.ip());
                         }
                         let accepted = matches!(verdict, ProofResult::Accepted);
+                        if accepted && provisional && !super::discovery::lead(app) {
+                            return Err(Stop::Quiet);
+                        }
+                        proven |= accepted;
                         settle_banner(app, &mut gate, accepted, &mut shown, &show_offer, &show_code);
                     }
                 }
@@ -849,10 +929,19 @@ async fn pair<H: Host>(
                     theirs = true;
                 }
                 Some(Message::Bye { reason }) => return Err(heard_bye(app, peer, &reason)),
+                // The shower hung up on a scan without a word: it cannot lead
+                // (it follows another device, or it is not the one it showed).
+                None if matches!(qr, Side::Scanner(_)) && !answered => {
+                    return Err(failure(PeerSyncFailure::QrRole));
+                }
                 None => return Err(Stop::Quiet),
                 Some(_) => {}
             }
             },
+        }
+        // A shower that took the lead on trust of a proof leads no one without it.
+        if provisional && !proven && gate.as_ref().is_none_or(|held| !held.pending) {
+            return Err(Stop::Quiet);
         }
         if mine && theirs {
             update_link(app, &peer.session_id, |link| {

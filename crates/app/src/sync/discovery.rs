@@ -370,6 +370,35 @@ async fn found<H: Host>(
     }
 }
 
+/// Follow the main device a QR named: a main device that gives way stops
+/// announcing itself as one.
+pub(super) fn become_client_locked(run: &mut Run) {
+    let was_main = run.role == SyncRole::Main;
+    run.role = SyncRole::Client;
+    if was_main && let Some(announce) = &run.announce {
+        let _ = announce.register(false);
+    }
+}
+
+/// A shower whose scanner proved the code takes the lead it was given.
+/// `false` when the device meanwhile chose another role (it follows a main
+/// device): then it leads no one.
+pub(super) fn lead<H: Host>(app: &H) -> bool {
+    let leads = {
+        let mut hub = hub(app);
+        match hub.run.as_mut() {
+            Some(run) if run.role == SyncRole::Searching => {
+                become_main_locked(run);
+                true
+            }
+            Some(run) => run.role == SyncRole::Main,
+            None => false,
+        }
+    };
+    super::emit_status(app);
+    leads
+}
+
 /// Become a client-to-be: stop announcing as main and drop every link.
 fn demote_locked(hub: &mut super::Hub) {
     if let Some(run) = hub.run.as_mut() {
@@ -640,7 +669,7 @@ pub(crate) fn elect_step<H: Host>(app: &H, generation: u64) -> Option<(String, V
     next
 }
 
-fn become_main_locked(run: &mut Run) {
+pub(super) fn become_main_locked(run: &mut Run) {
     run.role = SyncRole::Main;
     if let Some(announce) = &run.announce {
         let _ = announce.register(true);

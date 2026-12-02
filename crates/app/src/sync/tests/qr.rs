@@ -5,7 +5,9 @@ use std::time::Instant;
 use kopek_sync::pairing_qr::{QrSecret, QrWindow, WindowClosed, fingerprint16};
 
 use super::*;
-use crate::sync::qr_pairing::QrScan;
+use crate::sync::qr_pairing::{Pending, QrScan};
+use crate::sync::qr_session;
+use kopek_usecases::ipc_contract::PairQrPurpose;
 
 const SECRET: [u8; 16] = [7; 16];
 
@@ -96,10 +98,26 @@ async fn pair(
     scanner_accepts: bool,
     prepare: impl FnOnce(&TestHost, &TestHost),
 ) -> Pair {
+    pair_as(
+        (SyncRole::Main, SyncRole::Client),
+        shower_accepts,
+        scanner_accepts,
+        prepare,
+    )
+    .await
+}
+
+/// [`pair`] with the roles the two devices hold before they meet.
+async fn pair_as(
+    (shower_role, scanner_role): (SyncRole, SyncRole),
+    shower_accepts: bool,
+    scanner_accepts: bool,
+    prepare: impl FnOnce(&TestHost, &TestHost),
+) -> Pair {
     let dir = tempfile::tempdir().unwrap();
     let (left, right) = same_vault(dir.path());
-    let (shower, shower_events) = device("Laptop", left, SyncRole::Main);
-    let (scanner, scanner_events) = device("Phone", right, SyncRole::Client);
+    let (shower, shower_events) = device("Laptop", left, shower_role);
+    let (scanner, scanner_events) = device("Phone", right, scanner_role);
     prepare(&shower, &scanner);
     let shower_log = watch(shower.clone(), shower_events, shower_accepts);
     let scanner_log = watch(scanner.clone(), scanner_events, scanner_accepts);
@@ -290,4 +308,394 @@ async fn qr_a_forgotten_device_that_scans_returns_without_the_banner() {
         window.lock().unwrap().admit(Instant::now()),
         Err(WindowClosed::Spent)
     );
+}
+
+async fn pairs_as(shower_role: SyncRole, scanner_role: SyncRole) {
+    let pair = pair_as(
+        (shower_role, scanner_role),
+        true,
+        true,
+        |shower, scanner| {
+            open_window(shower, Instant::now());
+            scan(scanner, shower, SECRET);
+        },
+    )
+    .await;
+    until("both links live", || {
+        live(&pair.shower) && live(&pair.scanner)
+    })
+    .await;
+    assert!(!showed(&pair.shower_log, SyncOffer::NAME), "banner shown");
+    assert_eq!(trusts(&pair.shower), 1);
+    assert_eq!(trusts(&pair.scanner), 1);
+    assert_eq!(pair.shower.hub().run.as_ref().unwrap().role, SyncRole::Main);
+    assert_eq!(
+        pair.scanner.hub().run.as_ref().unwrap().role,
+        SyncRole::Client
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_two_devices_still_searching_pair_with_the_shower_as_main() {
+    pairs_as(SyncRole::Searching, SyncRole::Searching).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_two_main_devices_pair_with_the_scanner_giving_way() {
+    pairs_as(SyncRole::Main, SyncRole::Main).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_client_that_shows_is_dialed_by_the_main_device_that_scans() {
+    let pair = pair_as(
+        (SyncRole::Client, SyncRole::Main),
+        true,
+        true,
+        |shower, scanner| {
+            open_window(shower, Instant::now());
+            scan(scanner, shower, SECRET);
+        },
+    )
+    .await;
+    until("both links live", || {
+        live(&pair.shower) && live(&pair.scanner)
+    })
+    .await;
+    assert!(!showed(&pair.shower_log, SyncOffer::NAME), "banner shown");
+    assert_eq!(trusts(&pair.scanner), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_without_a_window_two_main_devices_still_close_quietly() {
+    let pair = pair_as(
+        (SyncRole::Main, SyncRole::Main),
+        true,
+        true,
+        |_shower, _scanner| {},
+    )
+    .await;
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!live(&pair.shower) && !live(&pair.scanner));
+    assert_eq!(trusts(&pair.shower), 0);
+}
+
+// -- the IPC side: show, scan, dial --------------------------------------------
+
+/// The `code` of every error the device announced.
+fn error_codes(mut events: Events) -> Arc<Mutex<Vec<String>>> {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let log = seen.clone();
+    tokio::spawn(async move {
+        while let Some((event, payload)) = events.recv().await {
+            if event == SyncError::NAME
+                && let Some(code) = payload.get("code").and_then(Value::as_str)
+            {
+                log.lock().unwrap().push(code.to_string());
+            }
+        }
+    });
+    seen
+}
+
+/// What `pair_qr_connect` does for a sync code, as a future to run or spawn.
+fn dial(scanner: &TestHost, target: Pending) -> impl std::future::Future<Output = ()> + use<> {
+    let host = scanner.clone();
+    let token = target.token.clone();
+    host.hub().qr.pending = Some(target);
+    let dialing = qr_session::begin_dial(&host, &token).unwrap();
+    qr_session::dial(host, dialing)
+}
+
+fn pending(shower_key: &str, secret: [u8; 16], hints: Vec<std::net::SocketAddr>) -> Pending {
+    Pending {
+        token: "token".into(),
+        purpose: kopek_sync::pairing_qr::QrPurpose::Sync,
+        scan: QrScan {
+            fingerprint: fingerprint16(shower_key),
+            secret: QrSecret::from_bytes(secret),
+        },
+        hints,
+    }
+}
+
+async fn listening(shower: &TestHost) -> std::net::SocketAddr {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = shower.clone();
+    tokio::spawn(async move {
+        while let Ok((stream, peer)) = listener.accept().await {
+            let server = server.clone();
+            tokio::spawn(crate::sync::link::run(server, stream, peer, 1, false));
+        }
+    });
+    addr
+}
+
+fn two_devices() -> (TestHost, Events, TestHost, Events, tempfile::TempDir) {
+    two_devices_as(SyncRole::Main, SyncRole::Client)
+}
+
+fn two_devices_as(
+    shower_role: SyncRole,
+    scanner_role: SyncRole,
+) -> (TestHost, Events, TestHost, Events, tempfile::TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    let (left, right) = same_vault(dir.path());
+    let (shower, shower_events) = device("Laptop", left, shower_role);
+    let (scanner, scanner_events) = device("Phone", right, scanner_role);
+    (shower, shower_events, scanner, scanner_events, dir)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_connect_dials_the_hint_and_pairs() {
+    let (shower, shower_events, scanner, scanner_events, _dir) = two_devices();
+    let shower_log = watch(shower.clone(), shower_events, true);
+    let _scanner_log = watch(scanner.clone(), scanner_events, true);
+    open_window(&shower, Instant::now());
+    let addr = listening(&shower).await;
+    let target = pending(&shower.0.key.public_hex(), SECRET, vec![addr]);
+    tokio::spawn(dial(&scanner, target));
+    until("both links live", || live(&shower) && live(&scanner)).await;
+    assert!(!showed(&shower_log, SyncOffer::NAME), "banner shown");
+    assert!(scanner.hub().qr.scan.is_none());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_connect_reports_a_key_that_is_not_the_one_in_the_code() {
+    let (shower, shower_events, scanner, scanner_events, _dir) = two_devices();
+    let _shower_log = watch(shower.clone(), shower_events, true);
+    let errors = error_codes(scanner_events);
+    open_window(&shower, Instant::now());
+    let addr = listening(&shower).await;
+    let other = DeviceKey::generate().unwrap();
+    let target = pending(&other.public_hex(), SECRET, vec![addr]);
+    dial(&scanner, target).await;
+    until("the mismatch is reported", || {
+        has(&errors, "SYNC_QR_KEY_MISMATCH")
+    })
+    .await;
+    assert!(scanner.hub().qr.scan.is_none(), "the secret was kept");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_connect_reports_an_address_nobody_answers_on() {
+    let (_shower, _shower_events, scanner, scanner_events, _dir) = two_devices();
+    let errors = error_codes(scanner_events);
+    let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = closed.local_addr().unwrap();
+    drop(closed);
+    let key = DeviceKey::generate().unwrap();
+    dial(&scanner, pending(&key.public_hex(), SECRET, vec![addr])).await;
+    until("unreachable is reported", || {
+        has(&errors, "SYNC_QR_UNREACHABLE")
+    })
+    .await;
+
+    let none = pending(&key.public_hex(), SECRET, Vec::new());
+    scanner.hub().announced.clear();
+    dial(&scanner, none).await;
+    assert!(has(&errors, "SYNC_QR_UNREACHABLE"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_the_shown_window_is_cancelled_with_its_screen() {
+    let (shower, _events, _scanner, _scanner_events, _dir) = two_devices();
+    let window = open_window(&shower, Instant::now());
+    shower.hub().qr.pending = Some(pending(&shower.0.key.public_hex(), SECRET, Vec::new()));
+    qr_session::cancel(&shower, PairQrPurpose::Sync);
+    assert_eq!(
+        window.lock().unwrap().admit(Instant::now()),
+        Err(WindowClosed::Cancelled)
+    );
+    assert!(shower.hub().qr.show.is_none());
+    assert!(shower.hub().qr.pending.is_none());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_the_sync_window_shows_a_picture_and_no_typed_code() {
+    let (shower, _events, _scanner, _scanner_events, _dir) = two_devices();
+    shower.hub().run.as_mut().unwrap().port = 4321;
+    let view = qr_session::start_sync(&shower).unwrap();
+    assert!(view.payload_svg.contains("<svg"));
+    assert_eq!(view.code, None);
+    assert_eq!(view.name, "Laptop");
+    assert_eq!(
+        view.short_key,
+        qr_session::short_key(&fingerprint16(&shower.0.key.public_hex()))
+    );
+    assert!(shower.hub().qr.show.is_some());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_device_that_did_not_scan_does_not_make_the_shower_main() {
+    let pair = pair_as(
+        (SyncRole::Searching, SyncRole::Searching),
+        true,
+        true,
+        |shower, _scanner| {
+            open_window(shower, Instant::now());
+        },
+    )
+    .await;
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert_eq!(
+        pair.shower.hub().run.as_ref().unwrap().role,
+        SyncRole::Searching
+    );
+    assert!(!live(&pair.shower));
+    assert_eq!(trusts(&pair.shower), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_wrong_proof_does_not_make_the_shower_main_either() {
+    let pair = pair_as(
+        (SyncRole::Searching, SyncRole::Searching),
+        true,
+        true,
+        |shower, scanner| {
+            open_window(shower, Instant::now());
+            scan(scanner, shower, [9; 16]);
+        },
+    )
+    .await;
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert_eq!(
+        pair.shower.hub().run.as_ref().unwrap().role,
+        SyncRole::Searching
+    );
+    assert_eq!(trusts(&pair.shower), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_client_that_scans_is_not_moved_and_says_so() {
+    let (shower, shower_events, scanner, scanner_events, _dir) =
+        two_devices_as(SyncRole::Client, SyncRole::Client);
+    let _shower_log = watch(shower.clone(), shower_events, true);
+    let errors = error_codes(scanner_events);
+    open_window(&shower, Instant::now());
+    let addr = listening(&shower).await;
+    dial(
+        &scanner,
+        pending(&shower.0.key.public_hex(), SECRET, vec![addr]),
+    )
+    .await;
+    until("the refusal is reported", || has(&errors, "SYNC_QR_ROLE")).await;
+    assert_eq!(shower.hub().run.as_ref().unwrap().role, SyncRole::Client);
+    assert_eq!(scanner.hub().run.as_ref().unwrap().role, SyncRole::Client);
+    assert!(scanner.hub().qr.scan.is_none());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_client_that_shows_is_not_made_main_and_the_scanner_is_told() {
+    let (shower, shower_events, scanner, scanner_events, _dir) =
+        two_devices_as(SyncRole::Client, SyncRole::Searching);
+    let _shower_log = watch(shower.clone(), shower_events, true);
+    let errors = error_codes(scanner_events);
+    open_window(&shower, Instant::now());
+    let addr = listening(&shower).await;
+    dial(
+        &scanner,
+        pending(&shower.0.key.public_hex(), SECRET, vec![addr]),
+    )
+    .await;
+    until("the refusal is reported", || has(&errors, "SYNC_QR_ROLE")).await;
+    assert_eq!(shower.hub().run.as_ref().unwrap().role, SyncRole::Client);
+    assert_eq!(trusts(&shower), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_main_that_leads_others_cannot_scan() {
+    let (shower, shower_events, scanner, scanner_events, _dir) =
+        two_devices_as(SyncRole::Main, SyncRole::Main);
+    let _shower_log = watch(shower.clone(), shower_events, true);
+    let errors = error_codes(scanner_events);
+    let _orders = fake_link(&scanner, "client-session", "key", SyncPhase::Live);
+    open_window(&shower, Instant::now());
+    let addr = listening(&shower).await;
+    dial(
+        &scanner,
+        pending(&shower.0.key.public_hex(), SECRET, vec![addr]),
+    )
+    .await;
+    until("the refusal is reported", || has(&errors, "SYNC_QR_ROLE")).await;
+    assert_eq!(scanner.hub().run.as_ref().unwrap().role, SyncRole::Main);
+    assert_eq!(trusts(&shower), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_devices_that_are_already_paired_end_the_qr_part_at_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let (shower, shower_events, scanner, scanner_events) =
+        trusting_pair(dir.path(), current_versions());
+    let _shower_log = watch(shower.clone(), shower_events, true);
+    let errors = error_codes(scanner_events);
+    open_window(&shower, Instant::now());
+    let addr = listening(&shower).await;
+    dial(
+        &scanner,
+        pending(&shower.0.key.public_hex(), SECRET, vec![addr]),
+    )
+    .await;
+    until("the refusal is reported", || has(&errors, "SYNC_QR_ROLE")).await;
+    assert!(scanner.hub().qr.scan.is_none());
+    assert!(!live(&scanner));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_second_continue_is_refused_and_keeps_its_scan() {
+    let (_shower, _shower_events, scanner, _scanner_events, _dir) = two_devices();
+    let key = DeviceKey::generate().unwrap();
+    scanner.hub().qr.pending = Some(pending(&key.public_hex(), SECRET, Vec::new()));
+    assert!(qr_session::begin_dial(&scanner, "token").is_ok());
+    scanner.hub().qr.pending = Some(pending(&key.public_hex(), SECRET, Vec::new()));
+    assert!(qr_session::begin_dial(&scanner, "token").is_err());
+    assert!(scanner.hub().qr.pending.is_some(), "the scan was lost");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_shower_that_chose_another_role_before_the_proof_leads_no_one() {
+    let (shower, shower_events, scanner, scanner_events, _dir) =
+        two_devices_as(SyncRole::Searching, SyncRole::Searching);
+    let _shower_log = watch(shower.clone(), shower_events, true);
+    let errors = error_codes(scanner_events);
+    open_window(&shower, Instant::now());
+    shower.hub().run.as_mut().unwrap().role = SyncRole::Searching;
+    let addr = listening(&shower).await;
+    let racing = shower.clone();
+    tokio::spawn(async move {
+        loop {
+            if !racing.hub().links.is_empty() {
+                racing.hub().run.as_mut().unwrap().role = SyncRole::Client;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+        }
+    });
+    dial(
+        &scanner,
+        pending(&shower.0.key.public_hex(), SECRET, vec![addr]),
+    )
+    .await;
+    until("the scanner is told", || has(&errors, "SYNC_QR_ROLE")).await;
+    assert!(!live(&shower));
+    assert_eq!(trusts(&shower), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_client_that_follows_a_main_does_not_take_a_second_one_in() {
+    let (shower, shower_events, scanner, scanner_events, _dir) =
+        two_devices_as(SyncRole::Client, SyncRole::Main);
+    let _shower_log = watch(shower.clone(), shower_events, true);
+    let errors = error_codes(scanner_events);
+    let _orders = fake_link(&shower, "to-main", "main-key", SyncPhase::Live);
+    shower.hub().links.get_mut("to-main").unwrap().to_main = true;
+    open_window(&shower, Instant::now());
+    let addr = listening(&shower).await;
+    dial(
+        &scanner,
+        pending(&shower.0.key.public_hex(), SECRET, vec![addr]),
+    )
+    .await;
+    until("the scanner is told", || has(&errors, "SYNC_QR_ROLE")).await;
+    assert_eq!(trusts(&shower), 0);
 }

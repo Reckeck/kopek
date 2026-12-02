@@ -17,6 +17,7 @@ pub mod expected;
 pub mod losses;
 pub mod mobile;
 pub mod notifications;
+pub mod pair_qr;
 pub mod planning;
 pub mod portfolio;
 pub mod pricing;

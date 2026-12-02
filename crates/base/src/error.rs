@@ -304,6 +304,19 @@ pub enum PeerSyncFailure {
     PausedByPeer,
     /// The other device forgot this one.
     ForgottenByPeer,
+    /// A scanned QR is not a Kopek pairing code (or is for the other flow).
+    QrInvalid,
+    /// A scanned QR comes from a format this build does not know.
+    QrVersion,
+    /// The QR window is closed, spent or cancelled.
+    QrExpired,
+    /// The key behind the address is not the one the QR names.
+    QrKeyMismatch,
+    /// No address in the QR answered and the device was not found nearby.
+    QrUnreachable,
+    /// The devices cannot take the roles a QR pairing needs right now (one
+    /// leads or follows others, or they are already paired).
+    QrRole,
 }
 
 impl PeerSyncFailure {
@@ -322,6 +335,12 @@ impl PeerSyncFailure {
             Self::NotAVault => "SYNC_NOT_A_VAULT",
             Self::PausedByPeer => "SYNC_PAUSED_BY_PEER",
             Self::ForgottenByPeer => "SYNC_FORGOTTEN_BY_PEER",
+            Self::QrInvalid => "SYNC_QR_INVALID",
+            Self::QrVersion => "SYNC_QR_VERSION",
+            Self::QrExpired => "SYNC_QR_EXPIRED",
+            Self::QrKeyMismatch => "SYNC_QR_KEY_MISMATCH",
+            Self::QrUnreachable => "SYNC_QR_UNREACHABLE",
+            Self::QrRole => "SYNC_QR_ROLE",
         }
     }
 }
@@ -403,6 +422,21 @@ mod tests {
     #[test]
     fn store_in_use_has_its_own_code() {
         assert_eq!(Error::StoreInUse.code(), "STORE_IN_USE");
+    }
+
+    #[test]
+    fn qr_pairing_failures_have_their_own_codes() {
+        let codes = [
+            (PeerSyncFailure::QrInvalid, "SYNC_QR_INVALID"),
+            (PeerSyncFailure::QrVersion, "SYNC_QR_VERSION"),
+            (PeerSyncFailure::QrExpired, "SYNC_QR_EXPIRED"),
+            (PeerSyncFailure::QrKeyMismatch, "SYNC_QR_KEY_MISMATCH"),
+            (PeerSyncFailure::QrUnreachable, "SYNC_QR_UNREACHABLE"),
+            (PeerSyncFailure::QrRole, "SYNC_QR_ROLE"),
+        ];
+        for (failure, code) in codes {
+            assert_eq!(Error::PeerSync(failure).code(), code);
+        }
     }
 
     #[test]
