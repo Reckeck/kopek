@@ -150,7 +150,7 @@ its price with the source, alerts). Tokens that came to an address on their own 
 
 ## Operations
 
-**Operations** has a switch at the top: **List**, **Calendar**, **Bonuses** and (with the crypto module on)
+**Operations** has a switch at the top: **List**, **Calendar**, **Bonuses**, **Taxes** and (with the crypto module on)
 **Crypto**. The list has a month, an account filter ("All accounts"), **Filter** and **Export**.
 
 ### Quick add
@@ -201,6 +201,35 @@ November counts in October or in November (the choice is kept in the vault).
   list. A regular income can have a **"Where it goes"** rule, and a part can be "Moved later".
 - **Business operations:** on a business account quick add has a "Business" chip, what the money is ("Client
   payment", "Own transfer", …) and how much is set aside for tax.
+
+### Receipt amount
+
+When a purchase is paid in one currency and the receipt is in another (36 USDT left the card, the receipt says
+1,200 THB), open **More** on an expense and fill **По чеку**: the amount and the currency of the receipt.
+
+- Under the field you see the card's rate and how it differs from the **rate of the day** of the purchase ("card is
+  more expensive than the market by …", "at the market rate"), and roughly how much the difference cost you in the
+  paid currency. With no rate for that day only the card's own rate is shown.
+- The receipt amount is a separate field: the balance, the wallets and the result of trades do not change, because
+  what left the account is still the money fact. If the receipt is in the paid currency, leave the field empty.
+- Budgets and reports **in the receipt's currency** count the receipt amount; every other currency still counts what
+  left the account. The operation card shows the rate and the difference, and **Edit** opens **More** again.
+
+### Cashback
+
+- **The card's rule:** in the account settings, the **Кэшбэк** block (**Правило кэшбэка**) sets the percent, the
+  maximum per purchase and per month, **Покупка от** (a minimum), the categories with no cashback (subcategories
+  included), where it arrives (**Куда приходит**, **В чём приходит**) and **Приходит через** (days after the
+  purchase; 0 means do not wait and book it at once).
+- **A proposal per purchase:** on a card with a rule, Quick add shows a chip **Кэшбэк 1 USDT** under the amount. Tap it
+  to change the amount, the asset or the account, or to tick **Уже пришёл**; 0 means no cashback.
+- **Arrived or expected:** an arrived cashback is a separate income in the category "Cashback", linked to the
+  purchase. An expected one stays on the purchase with the date it is due; **Пришло** (also on the operation card) books it with what
+  really came, which may differ in amount and currency. **Отвязать** unlinks it from the purchase.
+- **In the budget:** the card shows **Потрачено 36 USDT · Кэшбэк −1 USDT · Итого 35**, and the budget counts the
+  purchase net of the arrived cashback (36 − 1 = 35) in the month and category of the purchase. A linked cashback is
+  not counted a second time as income. An expected cashback is shown but does not reduce the spend yet. If you
+  delete the purchase, an arrived cashback stays as ordinary income and an expected one is cancelled.
 
 ### Find and change
 
@@ -380,6 +409,40 @@ Both are optional and off until you turn them on.
   states and "overdue", an editor (lines, term, country template, **Issue**, a print-ready PDF and the signed scan),
   "Make the act" on a paid invoice, your own templates, and per-country number masks, signature and stamp. A company's
   page shows its documents.
+
+### Taxes on a receipt
+
+On an expense, **More › Налоги по чеку** records the VAT, sales tax, service charge or another tax shown on the
+receipt: as an amount or a percent, **Включён** in the price or **Сверху**. It is a breakdown of what was already
+paid: the amount and the category do not change. The card lists the taxes under the operation.
+
+### The "Налоги" view: how much tax you paid
+
+**Operations** has a **Налоги** view next to **Bonuses**; it works even when the Taxes section is off. Pick a month,
+a quarter or a year to see the total, the split by kind and by month. Each amount is converted at the rate of its
+operation's day; a currency with no rate is named and left out of the total.
+
+- **In the total:** VAT and sales tax from receipts, tax withheld from incomes and the tax payments you tagged
+  (taxes and contributions).
+- **Apart, not in the total:** the **service charge** (it is not a tax) and the **estimate** of the crypto tax for the
+  year, which is marked "estimate".
+
+### Tax withheld from an income
+
+On an income, **More › Налог удержан** is for a salary or dividends paid after the payer's tax. Type the
+withheld amount or the gross amount (**Начислено**); the other is calculated and the rate is shown. The operation
+amount stays what **arrived**, so the budget counts the net. The card shows **Начислено · Налог · Пришло**, the month
+summary has **Доходы до налога** beside the arrived income, and the **Налоги** view counts the withheld tax as paid.
+Kopek does not calculate this tax; it records what the payer withheld.
+
+### Crypto trades for the tax return
+
+With personal taxes on, **3-НДФЛ · пакет** shows the year's crypto sales and exchanges from your personal accounts:
+**Сделки за год** (proceeds, cost, fee and result of each trade, a trade with an unknown cost is flagged **Стоимость
+неизвестна**) and **По активам**. The cost method is named in the line "Метод учёта стоимости: средняя стоимость"
+(average cost; FIFO and similar methods are not built). The estimate of the tax uses the rate you set in **Settings ›
+Taxes › Личные налоги**; with no rate there is no estimate. The table can be saved as **CSV**, **Excel** or a **ZIP**
+for the return. It is a hint for filling it in, not a declaration.
 
 ## Loans and debts
 

@@ -10,6 +10,7 @@ use crate::model::notify::NoticeRecord;
 use crate::money::portfolio::realized_pnl_filtered;
 use crate::money::rates::convert_at;
 use crate::service::Session;
+use kopek_base::Amount;
 use kopek_reports::taxes::personal::{
     AccountMove, ClosedTrade, ForeignAccountYear, account_year, crypto_gain, foreign_report_notice,
 };
@@ -20,7 +21,8 @@ fn day_of(stamp: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(stamp.get(..10)?, "%Y-%m-%d").ok()
 }
 
-/// The closed trades of the personal accounts, their result in the tax currency at the trade's date.
+/// The closed trades of the personal accounts in the tax currency at the trade's date: proceeds, cost and the sale's
+/// fee, or the proceeds alone when the cost is unknown. A leg no rate converts is left out.
 fn closed_trades(vault: &Session) -> Vec<ClosedTrade> {
     let books = vault.books();
     let base = books.base_and_fx().0.to_string();
@@ -31,13 +33,28 @@ fn closed_trades(vault: &Session) -> Vec<ClosedTrade> {
         .filter(|store| !store.business)
         .map(|store| store.id.clone())
         .collect();
-    realized_pnl_filtered(&books, Some(&personal))
-        .legs
-        .into_iter()
-        .filter_map(|leg| {
+    let names: BTreeMap<&str, &str> = vault
+        .doc
+        .stores
+        .iter()
+        .map(|store| (store.id.as_str(), store.name.as_str()))
+        .collect();
+    let pnl = realized_pnl_filtered(&books, Some(&personal));
+    let known = pnl.legs.iter().map(|leg| (leg, true));
+    let unknown = pnl.uncosted.iter().map(|leg| (leg, false));
+    known
+        .chain(unknown)
+        .filter_map(|(leg, cost_known)| {
+            let tax = |amount: Amount| convert_at(&books, amount, &base, TAX_CURRENCY, &leg.ts);
             Some(ClosedTrade {
                 date: day_of(&leg.ts)?,
-                gain: convert_at(&books, leg.pnl_base, &base, TAX_CURRENCY, &leg.ts)?,
+                store: names.get(leg.store_id.as_str())?.to_string(),
+                asset: leg.asset_key.clone(),
+                quantity: leg.quantity,
+                proceeds: tax(leg.proceeds_base)?,
+                cost: tax(leg.cost_base)?,
+                fee: tax(leg.fee_base)?,
+                cost_known,
             })
         })
         .collect()
@@ -139,7 +156,6 @@ mod tests {
     use crate::usecases::money::transactions::add_transaction;
     use crate::usecases::taxes::business::set_store_country;
     use crate::usecases::taxes::settings::update_tax_settings;
-    use kopek_base::Amount;
     use kopek_model::{StoreKind, Transaction};
 
     fn usdt_income(store: &str, raw: &str, stamp: &str) -> Transaction {
@@ -206,5 +222,82 @@ mod tests {
         )
         .unwrap();
         assert!(foreign_notice(&vault, today, true, "now").is_some());
+    }
+
+    fn rub_per_dollar(vault: &mut Session) {
+        vault.doc.fx_cache.push(kopek_model::FxPoint {
+            currency: "rub".into(),
+            per_usd: Amount::from(100),
+            ts: "2000-01-01T00:00:00Z".into(),
+            source: "test".into(),
+        });
+    }
+
+    fn sale_with_fee(
+        store: &str,
+        quantity: &str,
+        proceeds: &str,
+        price: &str,
+        fee: &str,
+    ) -> Transaction {
+        let mut tx = sell_btc(store, quantity, proceeds, price);
+        if let Transaction::TradeSpot(inner) = &mut tx {
+            inner.fee = fee_usd(fee);
+        }
+        tx
+    }
+
+    #[test]
+    fn personal_taxes_crypto_rows_cost_fee_and_unknown_cost() {
+        let (_dir, mut vault) = empty_vault();
+        rub_per_dollar(&mut vault);
+        let hot = store(&mut vault, "Hot", StoreKind::Exchange, None);
+        let cold = store(&mut vault, "Cold", StoreKind::Exchange, None);
+        let shop = store(&mut vault, "Shop", StoreKind::Exchange, None);
+        crate::usecases::taxes::business::set_store_business(&mut vault, &shop, true).unwrap();
+        for (target, price) in [(&hot, "20000"), (&cold, "0"), (&shop, "20000")] {
+            let mut buy = income_of(target, btc(), "2", price, "buy");
+            at(&mut buy, "2026-01-01T00:00:00Z");
+            add_transaction(&mut vault, buy).unwrap();
+        }
+        let mut sold = sale_with_fee(&hot, "1", "30000", "30000", "10");
+        at(&mut sold, "2026-03-01T00:00:00Z");
+        add_transaction(&mut vault, sold).unwrap();
+        let mut blind = sale_with_fee(&cold, "1", "30000", "30000", "0");
+        at(&mut blind, "2026-04-01T00:00:00Z");
+        add_transaction(&mut vault, blind).unwrap();
+        let mut business = sale_with_fee(&shop, "1", "30000", "30000", "0");
+        at(&mut business, "2026-05-01T00:00:00Z");
+        add_transaction(&mut vault, business).unwrap();
+
+        let today = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
+        let crypto = get_personal_taxes(&vault, Some(2026), today).crypto;
+        assert_eq!(crypto.trades, 2, "the business store is not personal");
+        let row = &crypto.rows[0];
+        assert_eq!(
+            (row.date.as_str(), row.store.as_str()),
+            ("2026-03-01", "Hot")
+        );
+        assert_eq!(
+            (row.proceeds, row.cost, row.fee, row.gain),
+            (
+                Amount::from(3_000_000),
+                Amount::from(2_000_000),
+                Amount::from(1000),
+                Amount::from(999_000)
+            ),
+            "tax currency at the day's rate, the fee off the gain"
+        );
+        let blind = &crypto.rows[1];
+        assert!(!blind.cost_known, "no cost known, flagged");
+        assert_eq!(
+            (blind.proceeds, blind.gain),
+            (Amount::from(3_000_000), Amount::ZERO)
+        );
+        assert_eq!(
+            (crypto.gain, crypto.unknown_cost),
+            (Amount::from(999_000), 1)
+        );
+        assert_eq!(crypto.by_asset.len(), 1);
     }
 }

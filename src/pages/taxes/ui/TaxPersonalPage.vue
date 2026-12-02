@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, Globe } from 'lucide-vue-next'
+import { ChevronRight, Coins, Globe } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 
 import { usePersonalTaxes } from '@/features/tax-export'
 import { useTaxSettings } from '@/features/tax-settings-edit'
+import { openQuickAdd } from '@/shared/lib/quick-add'
 import { useScreenTitle } from '@/shared/lib/page-title'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 
+import TaxCryptoByAsset from './personal/TaxCryptoByAsset.vue'
+import TaxCryptoExport from './personal/TaxCryptoExport.vue'
+import TaxCryptoRows from './personal/TaxCryptoRows.vue'
 import YearChips from './personal/YearChips.vue'
 import TaxCardHead from './TaxCardHead.vue'
 import TaxReserveRows from './TaxReserveRows.vue'
@@ -33,7 +39,7 @@ const crypto = computed(() => {
   if (!gain) return []
   return [
     { key: 'trades', label: t('taxPersonal.trades', { count: gain.trades }), amount: gain.profit },
-    { key: 'loss', label: t('taxPersonal.loss'), amount: `-${gain.loss}` },
+    { key: 'loss', label: t('taxPersonal.loss'), amount: gain.loss },
     { key: 'gain', label: t('taxPersonal.gain'), amount: gain.gain },
     ...(gain.rate && gain.tax ? [{ key: 'tax', label: t('taxPersonal.tax', { rate: gain.rate }), amount: gain.tax }] : []),
   ]
@@ -46,6 +52,24 @@ const crypto = computed(() => {
     <SectionState :loading="view.isPending.value" :error="view.error.value" skeleton="report" @retry="view.refetch()">
       <template v-if="view.data.value">
         <TaxReserveRows v-if="personal?.crypto" :title="t('taxPersonal.crypto')" :rows="crypto" data-tax-personal-crypto />
+        <p v-if="personal?.crypto" class="text-sm text-muted-foreground" data-tax-personal-method>
+          {{ t('taxPersonal.methodLine', { method: t(`taxPersonal.method.${view.data.value.crypto.method}`) }) }}
+        </p>
+        <template v-if="personal?.crypto && view.data.value.crypto.rows.length">
+          <TaxCryptoRows :rows="view.data.value.crypto.rows" :currency="view.data.value.currency" />
+          <TaxCryptoByAsset :assets="view.data.value.crypto.by_asset" :currency="view.data.value.currency" />
+          <TaxCryptoExport :year="year" />
+        </template>
+        <EmptyState
+          v-else-if="personal?.crypto"
+          compact
+          :icon="Coins"
+          :title="t('taxPersonal.empty.title')"
+          :description="t('taxPersonal.empty.body')"
+          data-tax-crypto-empty
+        >
+          <Button type="button" variant="outline" @click="openQuickAdd({ kind: 'convert' })">{{ t('taxPersonal.empty.action') }}</Button>
+        </EmptyState>
         <p v-if="personal?.crypto && !view.data.value.crypto.rate" class="text-sm text-muted-foreground" data-tax-personal-no-rate>
           {{ t('taxPersonal.noRate') }}
         </p>

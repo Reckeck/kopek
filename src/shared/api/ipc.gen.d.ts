@@ -2284,6 +2284,11 @@ wallets: Array<CryptoRetiredWallet>, };
 type CryptoAsset = { "native": { chain: Chain, } } | { "token": TokenId };
 
 /**
+ * The rows of one asset summed.
+ */
+type CryptoAssetGain = { asset: string, trades: number, proceeds: Amount, cost: Amount, fee: Amount, gain: Amount, };
+
+/**
  * One member of the chain an operation is in.
  */
 type CryptoChainMember = { side: ChainSide, id: string, 
@@ -2365,13 +2370,29 @@ profit: Amount,
  */
 loss: Amount, 
 /**
- * `profit + loss`: the 3-НДФЛ line data.
+ * `profit + loss`: the 3-НДФЛ line data; the sum of the rows' gains.
  */
 gain: Amount, rate?: Amount, 
 /**
  * An estimate: `max(gain, 0) × rate`.
  */
-tax?: Amount, };
+tax?: Amount, 
+/**
+ * The trades of the year by date.
+ */
+rows: Array<CryptoTradeRow>, 
+/**
+ * The rows per asset, by asset name.
+ */
+by_asset: Array<CryptoAssetGain>, 
+/**
+ * How many rows have an unknown cost.
+ */
+unknown_cost: number, 
+/**
+ * [`CRYPTO_METHOD`].
+ */
+method: string, };
 
 /**
  * One asset movement of an operation. A swap has two legs, a transfer one.
@@ -3143,6 +3164,23 @@ verdict?: TokenVerdict,
  * `verdict`, so the settings list can say "hidden on <date>".
  */
 verdict_at?: string, };
+
+/**
+ * One line of the year's table: a trade with its parts.
+ */
+type CryptoTradeRow = { 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, store: string, asset: string, quantity: Amount, proceeds: Amount, cost: Amount, 
+/**
+ * The sale's fee; it reduces the gain.
+ */
+fee: Amount, gain: Amount, 
+/**
+ * `false`: the cost of the sold units is unknown, the gain is not counted (shown as «стоимость неизвестна»).
+ */
+cost_known: boolean, };
 
 /**
  * What entering the module would change, computed on demand and stored
@@ -7005,7 +7043,19 @@ tx_id: string, store_id: string, asset_key: string,
 /**
  * Absolute size of the closed-out quantity.
  */
-quantity: Amount, pnl_base: Amount, side: string, };
+quantity: Amount, pnl_base: Amount, side: string, 
+/**
+ * What the closed part sold for (a settled futures result: the result itself), base currency.
+ */
+proceeds_base: Amount, 
+/**
+ * What the closed part cost (average cost × quantity), base currency.
+ */
+cost_base: Amount, 
+/**
+ * The fees of the same transaction in scope, on the first closed leg of it only; they reduce the tax gain.
+ */
+fee_base: Amount, };
 
 type PnlReport = { meta: ReportMeta, rows: Array<PnlRow>, total_realized: Amount, total_fees: Amount, 
 /**
@@ -7489,7 +7539,11 @@ type RealizedPnl = { total_base: Amount,
 /**
  * Fees paid in scope, at their stamped price; not part of `total_base`.
  */
-fees_base: Amount, legs: Array<PnlLeg>, };
+fees_base: Amount, legs: Array<PnlLeg>, 
+/**
+ * Sales of units whose cost is unknown: listed with their proceeds, never counted as a gain.
+ */
+uncosted: Array<PnlLeg>, };
 
 /**
  * The amount on the receipt and its currency (a lower-case fiat code or crypto symbol, as

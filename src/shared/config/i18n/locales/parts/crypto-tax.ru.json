@@ -1,0 +1,23 @@
+{
+  "taxPersonal.rows": "Сделки за год",
+  "taxPersonal.byAsset": "По активам",
+  "taxPersonal.col.trade": "Сделка",
+  "taxPersonal.col.proceeds": "Выручка",
+  "taxPersonal.col.cost": "Стоимость",
+  "taxPersonal.col.fee": "Комиссия",
+  "taxPersonal.col.gain": "Результат",
+  "taxPersonal.unknownCost": "Стоимость неизвестна",
+  "taxPersonal.methodLine": "Метод учёта стоимости: {method}",
+  "taxPersonal.method.average_cost": "средняя стоимость",
+  "taxPersonal.empty.title": "Продаж за этот год нет",
+  "taxPersonal.empty.body": "Здесь появятся обмены и продажи крипты с личных счетов: выручка, стоимость, комиссия и результат каждой сделки, итог по активам и файлы для налоговой.",
+  "taxPersonal.empty.action": "Добавить обмен",
+  "taxesPaid.crypto.title": "Налог с крипты за {year}",
+  "taxesPaid.crypto.badge": "оценка",
+  "taxesPaid.crypto.note": "По ставке из настроек, не входит в «заплачено»",
+  "tour.taxPersonal.rows.title": "Сделки и итог по активам",
+  "tour.taxPersonal.rows.body": "Каждая продажа года: выручка, стоимость, комиссия и результат; сделку без известной стоимости видно сразу. Ниже итог по активам и файлы CSV/Excel для 3-НДФЛ.",
+  "whatsNew.cryptoTaxRows.title": "Сделки с криптой в налогах",
+  "whatsNew.cryptoTaxRows.rows": "«Налоги › Личные» показывают сделки года по строкам: выручка, стоимость, комиссия, результат, итог по активам и метод учёта (средняя стоимость).",
+  "whatsNew.cryptoTaxRows.files": "Таблицу сделок можно сохранить в CSV, Excel или ZIP, а в отчёте «Налоги» оценка налога с крипты стоит отдельной строкой, не в сумме уплаченного."
+}

@@ -173,6 +173,50 @@ pub async fn save_tax_file(
     Ok(saved)
 }
 
+/// The personal pack of `year` (the crypto trades table) through the native save dialog: CSV, XLSX, or a ZIP of both.
+/// `None` when the user closed the dialog. It does not join «История выгрузок» (that is the business exports').
+#[tauri::command]
+pub async fn save_personal_tax_file(
+    year: i32,
+    format: TaxFileFormat,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, IpcError> {
+    let ru = crate::scheduler::russian(&app);
+    let view = with_vault::<_, IpcError>(&state, |vault| {
+        Ok(personal::get_personal_taxes(vault, Some(year), today()))
+    })?;
+    let (gain, currency) = (&view.crypto, view.currency.as_str());
+    let base = format!("personal-{year}");
+    let csv = || kopek_reports::taxes::crypto_files::crypto_csv(gain, currency, ru).into_bytes();
+    let (name, filter, extension, bytes) = match format {
+        TaxFileFormat::Csv => (format!("{base}.csv"), "CSV", "csv", csv()),
+        TaxFileFormat::Xlsx => (
+            format!("{base}.xlsx"),
+            "Excel",
+            "xlsx",
+            tax_files::crypto_xlsx(gain, currency, ru)?,
+        ),
+        TaxFileFormat::Pack => {
+            let files = vec![
+                (format!("{base}.csv"), csv()),
+                (
+                    format!("{base}.xlsx"),
+                    tax_files::crypto_xlsx(gain, currency, ru)?,
+                ),
+            ];
+            (
+                format!("{base}.zip"),
+                "ZIP",
+                "zip",
+                tax_files::zip_pack(&files)?,
+            )
+        }
+    };
+    crate::platform_fs::save_bytes_dialog(&app, &name, filter, &[extension], &bytes)
+        .map_err(IpcError::from)
+}
+
 /// The business accounts' operations of `year` as a 1CClientBankExchange file (Windows-1251) through the save
 /// dialog; `None` when it was closed.
 #[tauri::command]
@@ -234,4 +278,4 @@ pub fn get_taxes_paid(
     paid::get_taxes_paid(vault, &from, &to, currency.as_deref())
 }
 
-ipc_commands!(taxes_commands, TAXES_NAMES, commands::taxes: [get_tax_settings, update_tax_settings, set_store_business, get_tax_board, get_tax_export, record_tax_export, list_tax_exports, save_tax_file, save_tax_bank_statement, set_store_country, get_personal_taxes, get_taxes_paid]);
+ipc_commands!(taxes_commands, TAXES_NAMES, commands::taxes: [get_tax_settings, update_tax_settings, set_store_business, get_tax_board, get_tax_export, record_tax_export, list_tax_exports, save_tax_file, save_tax_bank_statement, set_store_country, get_personal_taxes, save_personal_tax_file, get_taxes_paid]);

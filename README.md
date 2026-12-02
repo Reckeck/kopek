@@ -36,9 +36,11 @@ a click on a row opens its details in a panel next to it.
 - **Home** - what you can spend today, capital and its change, the next payment, the lowest balance in 30 days, "To do" questions, the next 7 days, accounts and recent operations. Choose the blocks with "Customize".
 - **Accounts and capital** - cash, banks, savings and deposits, crypto wallets and exchanges, property and loans, with sub-accounts and envelopes that set money aside. Capital shows what it is made of by class, with history, a valuation of property and a service log for a car.
 - **Operations** - income, expenses, transfers and exchanges with categories, people and a calendar. An operation can be "for" a period (a salary paid in November for October), spread over months, saved as a template, planned or marked "in transit", and an income can be split across accounts, envelopes and goals.
+- **Receipt amount and cashback** - a purchase can carry the receipt amount in another currency (with the card's rate against the rate of the day) and a cashback by the card's rule, counted net in the budget.
 - **Budget** - the month's pace, limits by category, goals, "Where it went", regular payments with a calendar and utilities, categories with rules, and a switch between reading by period or by money date.
 - **People and shared expenses** - who owes whom, debts and reminders, contacts with requisites, and events where you plan, split the bill and settle up.
 - **Taxes and documents** - optional blocks for self-employed, sole traders and personal taxes (deadlines, a reserve, exports for the accountant) and invoices, acts and contracts with country templates.
+- **Taxes paid** - taxes on a receipt, tax withheld from an income (gross and net), a "Taxes" view of what you paid, and crypto trades for the tax return.
 - **Automations** - regular payments and incomes, reminders, price alerts, schemes built from blocks, a journal of runs and your own data sources.
 - **Crypto module** - coins, DeFi positions and operations read from public addresses and a read-only Bybit key (the client has no order endpoints); it is on at protection level 3 and can be turned off.
 - **Offline prices and rates** - a price and FX cache that keeps working without a network, totals in your main currency.

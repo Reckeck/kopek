@@ -3,6 +3,8 @@
 
 use std::io::{Cursor, Write};
 
+use kopek_reports::taxes::crypto::CryptoGain;
+use kopek_reports::taxes::crypto_files::crypto_table;
 use kopek_reports::taxes::export::TaxExportData;
 use kopek_reports::taxes::files::{export_table, warning_lines};
 use rust_xlsxwriter::{Workbook, XlsxError};
@@ -46,6 +48,18 @@ pub fn export_xlsx(data: &TaxExportData, ru: bool) -> Result<Vec<u8>, String> {
         let notes = book.add_worksheet();
         notes.set_name(if ru { "Замечания" } else { "Warnings" })?;
         write_sheet(notes, &warning_lines(data, ru))?;
+        book.save_to_buffer()
+    };
+    build().map_err(|err| err.to_string())
+}
+
+/// The personal pack's crypto rows as a one-sheet workbook.
+pub fn crypto_xlsx(gain: &CryptoGain, currency: &str, ru: bool) -> Result<Vec<u8>, String> {
+    let build = || -> Result<Vec<u8>, XlsxError> {
+        let mut book = Workbook::new();
+        let rows = book.add_worksheet();
+        rows.set_name(if ru { "Крипта" } else { "Crypto" })?;
+        write_sheet(rows, &crypto_table(gain, currency, ru))?;
         book.save_to_buffer()
     };
     build().map_err(|err| err.to_string())
