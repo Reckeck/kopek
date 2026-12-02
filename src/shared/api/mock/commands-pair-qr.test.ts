@@ -8,12 +8,20 @@ const run = (cmd: string, body?: unknown, args?: Record<string, unknown>) =>
 const SCANNED = 'kopek-pair:1:t:00112233445566778899aabbccddeeff:abcdefghijklmnopqrstuvwxyz'
 
 describe('pair-qr mock', () => {
-  it('start answers a picture and a typed code for a transfer, no code for a sync', async () => {
+  it('start answers a picture and a typed code for either flow', async () => {
     const transfer = (await run('pair_qr_start', undefined, { purpose: 'transfer' })) as PairQrView
     expect(transfer.payload_svg).toContain('<svg')
     expect(transfer.code).toMatch(/^\d{6}$/)
     const sync = (await run('pair_qr_start', undefined, { purpose: 'sync' })) as PairQrView
-    expect(sync.code).toBeNull()
+    expect(sync.code).toMatch(/^\d{6}$/)
+  })
+
+  it('a typed code connects only when it equals the code of the channel', async () => {
+    await expect(run('pair_code_connect', undefined, { purpose: 'sync', code: '12' })).rejects.toMatch(/^SYNC_BAD_CODE/)
+    await expect(run('pair_code_connect', undefined, { purpose: 'sync', code: '000000' })).rejects.toMatch(
+      /^SYNC_BAD_CODE/,
+    )
+    await expect(run('pair_code_connect', undefined, { purpose: 'sync', code: '482913' })).resolves.toBeNull()
   })
 
   it('never puts the payload string into what it answers', async () => {

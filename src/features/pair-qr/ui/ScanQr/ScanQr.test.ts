@@ -1,0 +1,171 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { call } from '@/shared/api/ipc'
+
+import type { CameraPort } from '../../model/camera-port'
+import ScanQr from './ScanQr.vue'
+
+let camera: CameraPort
+vi.mock('../../model/camera-port', () => ({ useCameraPort: () => camera }))
+
+const TARGET: PairTarget = { token: 'tok', name: 'Сочный Апельсин', short_key: 'ab12 cd34', purpose: 'sync' }
+
+function cameraPort(overrides: Partial<CameraPort> = {}): CameraPort {
+  return {
+    available: true,
+    requestPermission: async () => 'granted',
+    scan: () => new Promise(() => undefined),
+    ...overrides,
+  }
+}
+
+const card = (wrapper: ReturnType<typeof mount>, title: string) =>
+  wrapper.findAll('[role="radio"]').find((node) => node.text().includes(title))!
+const button = (wrapper: ReturnType<typeof mount>, label: string) =>
+  wrapper.findAll('button').find((node) => node.text() === label)
+
+function join(purpose: PairQrPurpose = 'sync') {
+  return mount(ScanQr, { props: { purpose }, attachTo: document.body })
+}
+
+describe('ScanQr: the two cards', () => {
+  beforeEach(() => {
+    camera = cameraPort()
+    vi.mocked(call).mockReset()
+  })
+
+  it('shows one block with the QR card and the Code card, each with a title and a text', () => {
+    const wrapper = join()
+    expect(wrapper.findAll('[role="radio"]')).toHaveLength(2)
+    expect(card(wrapper, 'QR').text()).toContain('Наведите камеру')
+    expect(card(wrapper, 'Код').text()).toContain('6 цифр')
+    wrapper.unmount()
+  })
+
+  it('without a camera (desktop) the QR card is disabled with the reason and the Code card still works', async () => {
+    camera = cameraPort({ available: false })
+    const wrapper = join()
+    expect(card(wrapper, 'QR').attributes('disabled')).toBeDefined()
+    expect(card(wrapper, 'QR').text()).toContain('нет камеры')
+    await card(wrapper, 'Код').trigger('click')
+    expect(wrapper.find('#pair-qr-code').exists()).toBe(true)
+    wrapper.unmount()
+  })
+})
+
+describe('ScanQr: scanning', () => {
+  beforeEach(() => {
+    vi.mocked(call).mockReset()
+  })
+
+  it('QR asks for the camera first; Allow opens the viewfinder; a scanned code asks for confirmation with name and key', async () => {
+    camera = cameraPort({ scan: async () => 'kopek-pair:1:s:x' })
+    vi.mocked(call).mockResolvedValue(TARGET)
+    const wrapper = join()
+    await card(wrapper, 'QR').trigger('click')
+    expect(wrapper.text()).toContain('Камера нужна только чтобы прочитать QR')
+    await button(wrapper, 'Разрешить камеру')!.trigger('click')
+    await flushPromises()
+    expect(vi.mocked(call)).toHaveBeenCalledWith('pair_qr_scan', { text: 'kopek-pair:1:s:x', purpose: 'sync' })
+    expect(wrapper.text()).toContain('Сопрячься с «Сочный Апельсин»?')
+    expect(wrapper.text()).toContain('ab12 cd34')
+    wrapper.unmount()
+  })
+
+  it('a refused permission shows the denied text; a permanent one has no Ask-again button; typing is offered in both', async () => {
+    camera = cameraPort({ requestPermission: async () => 'denied' })
+    let wrapper = join()
+    await card(wrapper, 'QR').trigger('click')
+    await button(wrapper, 'Разрешить камеру')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Доступ к камере выключен')
+    expect(button(wrapper, 'Спросить ещё раз')).toBeDefined()
+    expect(button(wrapper, 'Ввести код вместо этого')).toBeDefined()
+    wrapper.unmount()
+
+    camera = cameraPort({ requestPermission: async () => 'permanent' })
+    wrapper = join()
+    await card(wrapper, 'QR').trigger('click')
+    await button(wrapper, 'Разрешить камеру')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('закрыт в настройках системы')
+    expect(button(wrapper, 'Спросить ещё раз')).toBeUndefined()
+    expect(button(wrapper, 'Ввести код вместо этого')).toBeDefined()
+    wrapper.unmount()
+  })
+
+  it('a code the backend refuses is rejected with its text, and Scan again reopens the camera', async () => {
+    let scans = 0
+    camera = cameraPort({
+      scan: () => (scans++ === 0 ? Promise.resolve('https://example.com') : new Promise(() => undefined)),
+    })
+    vi.mocked(call).mockRejectedValue({ code: 'SYNC_QR_INVALID', message: 'x' })
+    const wrapper = join()
+    await card(wrapper, 'QR').trigger('click')
+    await button(wrapper, 'Разрешить камеру')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Это не код Kopek')
+    await button(wrapper, 'Сканировать ещё раз')!.trigger('click')
+    expect(wrapper.text()).toContain('Наведите камеру на QR на другом')
+    wrapper.unmount()
+  })
+
+  it('«Type the code instead» on the viewfinder opens the code field', async () => {
+    camera = cameraPort()
+    const wrapper = join()
+    await card(wrapper, 'QR').trigger('click')
+    await button(wrapper, 'Разрешить камеру')!.trigger('click')
+    await flushPromises()
+    await button(wrapper, 'Ввести код вместо этого')!.trigger('click')
+    expect(wrapper.find('#pair-qr-code').exists()).toBe(true)
+    expect(button(wrapper, 'Ввести код вместо этого')).toBeUndefined()
+    wrapper.unmount()
+  })
+})
+
+describe('ScanQr: the typed code', () => {
+  beforeEach(() => {
+    camera = cameraPort()
+    vi.mocked(call).mockReset()
+  })
+
+  async function openCode() {
+    const wrapper = join()
+    await card(wrapper, 'Код').trigger('click')
+    return wrapper
+  }
+
+  it('a short code is not sent: the message sits under the field', async () => {
+    const wrapper = await openCode()
+    await wrapper.find('#pair-qr-code').setValue('12')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Введите 6 цифр')
+    expect(vi.mocked(call)).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('six digits go to the backend; a wrong code is rejected and Try again returns to the field', async () => {
+    vi.mocked(call).mockRejectedValue({ code: 'SYNC_BAD_CODE', message: 'x' })
+    const wrapper = await openCode()
+    await wrapper.find('#pair-qr-code').setValue('111111')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(vi.mocked(call)).toHaveBeenCalledWith('pair_code_connect', { purpose: 'sync', code: '111111' })
+    expect(wrapper.text()).toContain('Код не подошёл')
+    await button(wrapper, 'Попробовать ещё раз')!.trigger('click')
+    expect(wrapper.find('#pair-qr-code').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('the right code connects and tells the parent', async () => {
+    vi.mocked(call).mockResolvedValue(null)
+    const wrapper = await openCode()
+    await wrapper.find('#pair-qr-code').setValue('482913')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.emitted('connected')).toHaveLength(1)
+    wrapper.unmount()
+  })
+})

@@ -20,14 +20,13 @@ const WINDOW_MS = 300_000
 let scanned: { token: string; purpose: PairQrPurpose } | null = null
 
 export const pairQrCommands: MockCommands = {
-  pair_qr_start: ({ args }) => {
-    const purpose = args?.purpose as PairQrPurpose
+  pair_qr_start: () => {
     const view: PairQrView = {
       payload_svg: FAKE_SVG,
       name: 'Тихий Банан',
       short_key: SHORT_KEY,
       expires_at_ms: Date.now() + WINDOW_MS,
-      code: purpose === 'transfer' ? TYPED_CODE : null,
+      code: TYPED_CODE,
     }
     return resolve(view)
   },
@@ -47,6 +46,13 @@ export const pairQrCommands: MockCommands = {
       purpose,
     }
     return resolve(target)
+  },
+  // Not in Rust yet (the owner's «type the code on the joining device» flow): the typed code is checked
+  // against the code of the showing device's channel.
+  pair_code_connect: ({ args }) => {
+    if (!/^\d{6}$/.test(String(args?.code ?? ''))) return Promise.reject('SYNC_BAD_CODE: not six digits')
+    if (args?.code !== TYPED_CODE) return Promise.reject('SYNC_BAD_CODE: the code did not match')
+    return resolve(null)
   },
   pair_qr_connect: ({ body }) => {
     const input = body as PairQrConnectInput
