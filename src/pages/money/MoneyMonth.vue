@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
+import { AutomationEditorHost } from '@/widgets/automation-list'
+import { useAreas } from '@/shared/lib/areas'
+import { useIsPhone } from '@/shared/lib/phone'
 import { PageColumn } from '@/shared/ui/page-container'
 
+import { REGULAR_KIT } from './model/regular-kit'
 import { useBudgetMonth } from './model/use-budget-month'
 import { useMonthView } from './model/use-month-view'
 import { useWhereView } from './model/use-where-view'
@@ -28,6 +32,10 @@ import WhereLines from './ui/where/WhereLines.vue'
  * replaced by the spending by category with a limit per row and the invitation to set them; only a month with no
  * spending at all is the empty screen (boards 1047842, 400909).
  */
+/** The simple level makes a regular payment here, in the editor host; the advanced level goes to «Автоматизации». */
+const areas = useAreas()
+const simple = computed(() => !areas.on.value.advanced)
+const phone = useIsPhone()
 const shown = useBudgetMonth()
 const view = useMonthView(shown)
 const where = useWhereView(() => view.drawnMonth.value)
@@ -74,6 +82,10 @@ const limitsDrawn = ref(false)
         <WhereLines :screen="where" :to="past ? undefined : { name: 'money-where' }" data-tour="budget-where" />
         <TaxesEntry />
       </template>
+    </template>
+    <AutomationEditorHost v-if="simple && phone" :kit="REGULAR_KIT" :account="null" phone />
+    <template v-if="simple && !phone" #panel>
+      <AutomationEditorHost :kit="REGULAR_KIT" :account="null" :phone="false" />
     </template>
   </PageColumn>
   <LimitEditors ref="editors" :disabled="past" />

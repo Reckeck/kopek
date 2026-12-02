@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import { Banknote, CreditCard, Gift, House, KeyRound, Landmark, Link2, Vault } from 'lucide-vue-next'
 
+import type { AreaId } from '@/shared/lib/areas'
 import { localDay } from '@/shared/lib/datetime'
 
 /** The choices of «Новый счёт» (boards 388581, 1024267), in the board's order. */
@@ -29,6 +30,15 @@ export const NEW_ACCOUNT_KINDS: readonly NewAccountKindInfo[] = [
   { id: 'loyalty', group: 'assets', icon: Gift, kind: 'loyalty', purpose: null, opening: true },
   { id: 'loan', group: 'assets', icon: Landmark, kind: 'liability', purpose: null, opening: false },
 ]
+
+/** The kinds an area owns: a vehicle or a home is the «Имущество» module's to create; the accounts that exist stay (D2). */
+const KIND_AREAS: Readonly<Partial<Record<NewAccountKind, AreaId>>> = { property: 'property' }
+
+/** Whether «Новый счёт» offers a kind given which areas are on. */
+export function kindShown(info: NewAccountKindInfo, on: Readonly<Record<AreaId, boolean>>): boolean {
+  const area = KIND_AREAS[info.id]
+  return area === undefined || on[area]
+}
 
 export const NEW_ACCOUNT_GROUPS = ['money', 'crypto', 'assets'] as const
 

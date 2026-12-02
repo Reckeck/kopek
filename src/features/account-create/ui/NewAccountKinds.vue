@@ -3,11 +3,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight } from 'lucide-vue-next'
 
+import { useAreas } from '@/shared/lib/areas'
 import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { Button } from '@/shared/ui/button'
 import { ListRow } from '@/shared/ui/list-row'
 
-import { NEW_ACCOUNT_GROUPS, NEW_ACCOUNT_KINDS, type NewAccountKindInfo } from '../lib/account-kinds'
+import { kindShown, NEW_ACCOUNT_GROUPS, NEW_ACCOUNT_KINDS, type NewAccountKindInfo } from '../lib/account-kinds'
 
 /**
  * «Что это?» of «Новый счёт» (boards 388581, 1024267): the kinds under Деньги, Крипто, Имущество и долги, each a row
@@ -21,7 +22,9 @@ const { t, te } = useI18n()
 /** «Крипто» (a key, an address) is the crypto module's: shown only while it is on (owner, Q17). */
 const crypto = useCryptoModule()
 const groups = computed(() => NEW_ACCOUNT_GROUPS.filter((group) => group !== 'crypto' || crypto.on.value))
-const kindsOf = (group: string) => NEW_ACCOUNT_KINDS.filter((info) => info.group === group)
+/** «Имущество» is the property module's: its kind is offered while the module is on. */
+const areas = useAreas()
+const kindsOf = (group: string) => NEW_ACCOUNT_KINDS.filter((info) => info.group === group && kindShown(info, areas.on.value))
 function hint(info: NewAccountKindInfo) {
   if (info.id === 'cash' && props.cashName) return t('newAccount.cashExists', { name: props.cashName })
   const key = `newAccount.kinds.${info.id}.hint`

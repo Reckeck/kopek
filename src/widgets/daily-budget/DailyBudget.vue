@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Card } from '@/shared/ui/card'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { call } from '@/shared/api/ipc'
+import { useAreas } from '@/shared/lib/areas'
 import { formatDate } from '@/shared/lib/format'
 import { useMonthPace } from '@/shared/api/queries'
 import { SectionState } from '@/shared/ui/section-state'
@@ -22,6 +23,8 @@ const { t } = useI18n()
 const budget = useQuery({ queryKey: ['daily-budget'], queryFn: () => call<DailyBudget>('get_daily_budget') })
 const data = computed(() => budget.data.value ?? null)
 const pace = useMonthPace()
+/** The salary rule is an automation: its entry is the advanced level's (D2). */
+const areas = useAreas()
 const size = useWidgetSize()
 /** Nothing to spread yet: no income, fact or plan, this month. */
 const unset = computed(
@@ -40,7 +43,7 @@ const unset = computed(
 
     <div v-if="unset" class="grid gap-2">
       <p class="text-sm text-muted-foreground">{{ t('dailyBudget.noIncome') }}</p>
-      <RouterLink :to="{ name: 'automations', query: { new: 'salary' } }" :class="buttonVariants({ variant: 'outline', size: 'sm' })" class="w-fit">
+      <RouterLink v-if="areas.on.value.advanced" :to="{ name: 'automations', query: { new: 'salary' } }" :class="buttonVariants({ variant: 'outline', size: 'sm' })" class="w-fit">
         {{ t('dailyBudget.addSalary') }}
       </RouterLink>
     </div>

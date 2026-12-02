@@ -7,6 +7,7 @@ import { loadCustomThemes } from '@/entities/custom-theme'
 import { ThemeImportDialog } from '@/features/theme-import'
 import { type CustomThemeItem, ThemePicker } from '@/features/theme-picker'
 import { call } from '@/shared/api/ipc'
+import { useAreas } from '@/shared/lib/areas'
 import { themeOfMode } from '@/shared/lib/theme'
 import { getTheme } from '@/shared/lib/theme/registry'
 import type { ThemeMode } from '@/shared/lib/theme/types'
@@ -25,6 +26,8 @@ const emit = defineEmits<{ change: [patch: Partial<UpdateAppSettingsInput>] }>()
 
 const { t } = useI18n()
 const settingsStore = useSettingsStore()
+/** Importing a theme is the advanced level's; picking one and resetting stay simple. */
+const areas = useAreas()
 
 /** At most this many custom themes (CS6). */
 const MAX_CUSTOM_THEMES = 50
@@ -136,7 +139,7 @@ function setMode(mode: Theme) {
     </template>
 
     <div class="grid gap-1.5">
-      <Button variant="outline" class="justify-self-start" data-theme-import :disabled="limitReached" @click="importOpen = true">
+      <Button v-if="areas.on.value.advanced" variant="outline" class="justify-self-start" data-theme-import :disabled="limitReached" @click="importOpen = true">
         {{ t('themePicker.import') }}
       </Button>
       <Button variant="outline" class="justify-self-start" data-theme-reset @click="resetTheme">

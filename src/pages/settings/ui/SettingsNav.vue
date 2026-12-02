@@ -5,13 +5,14 @@ import { Blocks, ChevronRight, Eye, FileText, Info, Percent, RefreshCw, Shield, 
 import { RouterLink } from 'vue-router'
 
 import { useTaxSummary } from '@/features/tax-settings-edit'
+import { useAreas } from '@/shared/lib/areas'
 import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
-import { SETTINGS_SECTIONS, type SettingsListSection } from '../lib/sections'
+import { SETTINGS_SECTIONS, type SettingsListSection, sectionShown } from '../lib/sections'
 import { useSettingsSummary } from '../model/use-settings-summary'
 
 /**
@@ -23,6 +24,9 @@ const { t } = useI18n()
 const summary = useSettingsSummary()
 const crypto = useCryptoModule()
 const taxes = useTaxSummary()
+const areas = useAreas()
+/** «Налоги» and «Документы» leave the list while the «Бизнес» module is off (D7). */
+const sections = computed(() => SETTINGS_SECTIONS.filter((id) => sectionShown(id, areas.on.value)))
 
 const ICONS = {
   appearance: Eye,
@@ -52,7 +56,7 @@ const hints = computed<Record<SettingsListSection, string>>(() => ({
   <Card flush class="overflow-hidden" data-tour="settings-sections">
     <nav class="flex flex-col divide-y divide-border" :aria-label="t('settingsShell.title')">
       <Button
-        v-for="id in SETTINGS_SECTIONS"
+        v-for="id in sections"
         :key="id"
         as-child
         variant="ghost"

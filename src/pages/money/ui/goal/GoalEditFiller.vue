@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
+import { useAreas } from '@/shared/lib/areas'
 import { FormField } from '@/shared/ui/form-field'
 
 /**
@@ -13,13 +14,15 @@ const props = defineProps<{ filler: RelationItem | null }>()
 
 const { t } = useI18n()
 const to = computed(() => ({ name: 'automations' }))
+/** The automations page is the advanced level's; the filler's name stays (D2). */
+const areas = useAreas()
 </script>
 
 <template>
   <FormField :label="t('goal.filler')" data-goal-edit-filler>
     <div class="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <span class="min-w-0 flex-1" :class="{ 'text-muted-foreground': !props.filler }">{{ props.filler?.label ?? t('goal.fillerNone') }}</span>
-      <RouterLink :to="to" class="text-primary hover:underline pointer-coarse:py-2">{{ t('goal.fillerEdit') }}</RouterLink>
+      <RouterLink v-if="areas.on.value.advanced" :to="to" class="text-primary hover:underline pointer-coarse:py-2">{{ t('goal.fillerEdit') }}</RouterLink>
     </div>
   </FormField>
 </template>

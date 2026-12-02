@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useDataSources } from '@/entities/data-source'
+import { useAreas } from '@/shared/lib/areas'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { DataSourceList } from '@/widgets/data-source-list'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
@@ -19,6 +23,11 @@ import SettingsRow from './parts/SettingsRow.vue'
  */
 const { t } = useI18n()
 const sources = useSources()
+/** «Свои источники» are the advanced level's (automations); a vault that has some keeps them (D2). */
+const areas = useAreas()
+const own = useDataSources()
+const ownShown = computed(() => areas.on.value.advanced || (own.data.value?.length ?? 0) > 0)
+const ownUndecided = computed(() => !areas.known.value || own.isPending.value)
 </script>
 
 <template>
@@ -46,13 +55,14 @@ const sources = useSources()
         <p class="pb-3 pt-1 text-xs text-muted-foreground">{{ t('requisitesLookup.sources.hint') }}</p>
       </SettingsCard>
     </div>
-    <section class="grid gap-3" data-settings-own-sources>
+    <section v-if="ownShown" class="grid gap-3" data-settings-own-sources>
       <div class="grid gap-0.5 px-1">
         <h2 class="text-base font-medium">{{ t('fewerPages.sources.own') }}</h2>
         <p class="text-sm text-muted-foreground">{{ t('fewerPages.sources.ownHint') }}</p>
       </div>
       <DataSourceList />
     </section>
+    <Skeleton v-else-if="ownUndecided" class="h-40 rounded-xl" data-settings-own-sources-pending />
     <CryptoWipeCard v-if="sources.cryptoModule.value" />
   </div>
 </template>

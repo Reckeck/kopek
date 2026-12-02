@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, Plus } from 'lucide-vue-next'
 
+import { useAreas } from '@/shared/lib/areas'
 import { required, useFormValidation } from '@/shared/lib/form'
 import { currencySymbol } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
@@ -58,6 +59,10 @@ watch(open, (now) => {
   check.reset()
 })
 
+/** Bank details are the advanced level's to add; the ones a contact has stay and open (D2). */
+const areas = useAreas()
+const canAddRequisite = computed(() => areas.on.value.advanced)
+const showRequisites = computed(() => canAddRequisite.value || draft.value.accounts.length > 0)
 const editing = ref<number | null>(null)
 const requisiteOpen = ref(false)
 const editedAccount = computed(() => (editing.value === null ? null : (draft.value.accounts[editing.value] ?? null)))
@@ -109,9 +114,9 @@ function submit(event: Event) {
       <CompanyFields v-if="draft.kind === 'company'" v-model="sections.company" :problems="check.problems.value" :dated="dated" @edited="check.edited" @named="named" />
       <KindFields v-else v-model="sections" :kind="draft.kind" />
       <ContactGroupRow v-model="draft.group" />
-      <p class="pt-3 text-xs text-muted-foreground">{{ t('contactEditor.requisites') }}</p>
+      <p v-if="showRequisites" class="pt-3 text-xs text-muted-foreground">{{ t('contactEditor.requisites') }}</p>
       <!-- No hairline under the last requisite (owner 27.11). -->
-      <div class="divide-y divide-border" data-contact-requisites>
+      <div v-if="showRequisites" class="divide-y divide-border" data-contact-requisites>
         <Button
           v-for="(account, index) in draft.accounts"
           :key="account.id || `new-${index}`"
@@ -130,7 +135,7 @@ function submit(event: Event) {
           <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
         </Button>
       </div>
-      <div>
+      <div v-if="canAddRequisite">
         <Button
           type="button"
           variant="outline"

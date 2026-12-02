@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useSetStoreBusiness, useTaxSummary } from '@/features/tax-settings-edit'
+import { useAreas } from '@/shared/lib/areas'
 import { Switch } from '@/shared/ui/switch'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
@@ -25,10 +26,11 @@ const switches = computed(() => [
   { key: 'home', on: facts.value.home },
   { key: 'capital', on: facts.value.capital },
 ])
-/** «Деловой счёт» (v35-q1): offered while the business taxes block is on, or to turn an account back. */
+/** «Деловой счёт» (v35-q1): offered while the «Бизнес» module and the business taxes block are on, or to turn an account back. */
 const taxes = useTaxSummary()
+const areas = useAreas()
 const setBusiness = useSetStoreBusiness()
-const businessShown = computed(() => props.store.kind !== 'liability' && (taxes.on.value || Boolean(props.store.business)))
+const businessShown = computed(() => props.store.kind !== 'liability' && areas.on.value.business && (taxes.on.value || Boolean(props.store.business)))
 const sheetOpen = ref(false)
 function toggleBusiness(on: boolean) {
   setBusiness.mutate({ id: props.store.id, business: on }, {

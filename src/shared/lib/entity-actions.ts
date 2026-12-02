@@ -14,6 +14,7 @@ import {
 } from 'lucide-vue-next'
 
 import { assetSearchText } from './asset-ref'
+import type { AreaId } from './areas'
 import { hereBackQuery } from './drill'
 import { entityPage } from './entity-link'
 import { similarLocation, txId, txStoreId } from './transactions'
@@ -42,6 +43,8 @@ export interface EntityAction {
   run?: (target: EntityRef) => void
   /** A dialog the shell opens over the card. */
   dialog?: EntityDialogKind
+  /** The area that offers this action: the menu leaves it out while the area is off (spec app-levels D2: an entry to create). */
+  area?: AreaId
   /** True when the action makes no sense for this entity (the menu leaves it out). */
   hidden?: (target: EntityRef) => boolean
 }
@@ -174,7 +177,7 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
   alert: [focusPage('entity.action.openAlerts', 'automations-alerts')],
   asset: [
     operations((id) => emptyTxFilter({ text: assetSearchText(id) }), 'entity.action.assetOperations'),
-    { id: 'new-alert', icon: Bell, labelKey: 'entity.action.newAlert', dialog: 'alert' },
+    { id: 'new-alert', icon: Bell, labelKey: 'entity.action.newAlert', dialog: 'alert', area: 'advanced' },
     page('entity.action.openAlerts', () => ({ name: 'automations-alerts' })),
   ],
   defi_position: [page('entity.action.openPositions', () => ({ name: 'crypto-positions' }))],
