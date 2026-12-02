@@ -1,8 +1,22 @@
 import { computed } from 'vue'
 import type { LocationQuery } from 'vue-router'
 
-import { isAdvancedLocation, resolveAdvanced, useAppLevel, useAppLevelSwitch } from '@/shared/lib/app-level'
-import { type ModuleName, moduleOfLocation, resolveModule, useModule, useModuleSwitch } from '@/shared/lib/modules'
+import {
+  ADVANCED_AREA,
+  isAdvancedLocation,
+  resolveAdvanced,
+  useAppLevel,
+  useAppLevelSwitch,
+} from '@/shared/lib/app-level'
+import { type GatedArea, withoutHiddenArea } from '@/shared/lib/gated-area'
+import {
+  MODULE_AREAS,
+  type ModuleName,
+  moduleOfLocation,
+  resolveModule,
+  useModule,
+  useModuleSwitch,
+} from '@/shared/lib/modules'
 
 /**
  * The areas a vault setting can hide (spec app-levels D6): the advanced level and the modules «Бизнес» and
@@ -66,4 +80,17 @@ export function useAreaSwitch() {
     else modules[area].mutate(true)
   }
   return { pending, turnOn }
+}
+
+const AREAS: Record<AreaId, GatedArea> = { advanced: ADVANCED_AREA, ...MODULE_AREAS }
+
+/**
+ * «Что нового» without what points at a hidden area (the advanced level, «Бизнес», «Имущество»): their points go,
+ * and an entry left with none goes too. The crypto module has its own rule (`withoutHiddenModule`).
+ */
+export function withoutHiddenAreas<Entry extends { points: { route?: string }[] }>(
+  entries: readonly Entry[],
+  on: Readonly<Record<AreaId, boolean>>,
+): Entry[] {
+  return AREA_IDS.reduce<Entry[]>((kept, area) => withoutHiddenArea(kept, AREAS[area], on[area]), [...entries])
 }

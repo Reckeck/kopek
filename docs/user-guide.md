@@ -453,6 +453,32 @@ for the return. It is a hint for filling it in, not a declaration.
 - **Debts with people:** see "Debts with people" in People.
 - **Property:** "Acquire" with a unit price, later a value change; see "Property, a car and utilities".
 
+## Levels and modules
+
+Kopek is several apps in one, so it shows only what you need. Two independent choices:
+
+- **Level.** **Simple** shows the money app: Home, Operations (list and calendar), Quick add with amount, category,
+  account, note and transfer, Budget limits and "Where it went", accounts, goals, regular payments, reminders, debts
+  and people, categories, and the everyday settings (language, theme, currency, protection, backup, sync).
+  **Advanced** adds sub-accounts and envelopes, spending periods, income distribution, exchange chains, fees and
+  losses, receipt amounts, cashback and bonuses, month pace, forecast and scenarios, planned and expected payments,
+  Automations, contact bank details and events, the "Taxes" view of Operations, import and export, the JSON editor
+  and theme import.
+- **Modules.** Whole areas for those who need them: **Crypto** (exchanges, wallets, DeFi; needs protection
+  level 3), **Business** (the tax board, calendar and reserve, the "3-NDFL package", foreign accounts, documents,
+  business accounts, the Taxes and Documents sections of Settings) and **Property** (utilities and meter readings,
+  vehicles, property). A module works at either level.
+
+**Switching deletes nothing.** The level and the modules hide only the places where you *create* something and the
+screens that would be empty. What you already have stays visible and reachable: an envelope in a simple vault still
+shows its rows and its screen, a cashback rule stays on its account, utilities stay on their view. Switch back and
+everything is as it was.
+
+**Where to switch.** A new vault asks once: the **What you need** step of the create wizard has the two level cards
+(Simple is preselected) and the three modules, all off. Later: **Settings › Level and modules**, one tap. A vault
+created before levels existed opens as Advanced, with each module on when the vault has data of it. An old address of
+a hidden area (a link, a bookmark) opens a short explanation with a button that turns the area on.
+
 ## Settings
 
 **Settings** is a list of sections:
@@ -461,7 +487,7 @@ for the return. It is a hint for filling it in, not a declaration.
 |---|---|
 | **Appearance** | theme (Light, Dark, Auto) and a colour theme for each, language, main currency, followed currencies and rates |
 | **Accounting** | categories and rules, data sources, notifications |
-| **Modules** | the crypto module on and off |
+| **Level and modules** | the level (Simple, Advanced) and the modules Crypto, Business and Property on and off |
 | **Taxes and reporting** | the blocks above |
 | **Documents** | country templates, numbering, signature |
 | **Vault** | the protection level (1 password, 2 PIN and fingerprint, 3 device key), autolock, quick entry, changing the password, backups and an external copy |

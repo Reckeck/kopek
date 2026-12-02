@@ -25,11 +25,12 @@ vi.mock('@/shared/lib/notify', () => ({ notify: { saved: vi.fn(), error: vi.fn()
 const mounted: { unmount: () => void }[] = []
 const flush = () => new Promise((resolve) => setTimeout(resolve))
 
-async function mountModal(settings: Record<string, unknown>) {
+async function mountModal(settings: Record<string, unknown>, level: UiLevel = 'advanced') {
   setActivePinia(createPinia())
   Object.assign(mockAppSettings, { theme_id: null, theme_light_id: null, theme_dark_id: null }, settings)
   const store = useSettingsStore()
   await store.loadApp()
+  store.vault = { ui_level: level } as Settings
   const wrapper = mount(AppearanceSettings, {
     attachTo: document.body,
     // The host persists the patch; here the store stands in for it.
@@ -131,6 +132,13 @@ describe('Appearance settings', () => {
     await wrapper.find('[data-theme-import]').trigger('click')
     await flush()
     expect(document.body.textContent).toContain('Импорт темы')
+  })
+
+  it('keeps Import for the advanced level; picking and reset stay at the simple one', async () => {
+    const { wrapper } = await mountModal({ theme: 'dark' }, 'simple')
+    expect(wrapper.find('[data-theme-import]').exists()).toBe(false)
+    expect(wrapper.find('[data-theme-reset]').exists()).toBe(true)
+    expect(wrapper.find('[role="radio"]').exists()).toBe(true)
   })
 
   it('Reset to default is always enabled, clears the slots and keeps the mode', async () => {

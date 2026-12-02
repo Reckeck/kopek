@@ -7,6 +7,8 @@ import type { TourStep } from './tours.types.ts'
 export const CALCULATOR_TOUR = 'calculator'
 export const PAIR_DEVICE_TOUR = 'pair-device'
 
+export const VAULT_NEEDS_TOUR = 'vaultCreateNeeds'
+
 export const DIALOG_TOURS: Record<string, TourStep[]> = {
   // The savings calculator (a dialog since 2026-12-02): saved calculations, what to find, stages, prefill, the result,
   // the comparison, the year table.
@@ -26,6 +28,11 @@ export const DIALOG_TOURS: Record<string, TourStep[]> = {
     { target: 'pair-qr-show', key: 'pairQr.show', side: 'bottom' },
     { target: 'pair-qr-code', key: 'pairQr.code', side: 'top' },
     { target: 'pair-qr-join', key: 'pairQr.join', side: 'bottom' },
+  ],
+  // The create wizard's third step «Что нужно»: the level, then the modules.
+  [VAULT_NEEDS_TOUR]: [
+    { target: 'vault-needs-level', key: 'vaultCreate.needsLevel', side: 'bottom' },
+    { target: 'vault-needs-modules', key: 'vaultCreate.needsModules', side: 'top' },
   ],
 }
 

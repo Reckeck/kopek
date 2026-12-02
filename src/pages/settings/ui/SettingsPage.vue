@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
+import { useAreas } from '@/shared/lib/areas'
 import { useScreenTitle } from '@/shared/lib/page-title'
 import { useIsPhone } from '@/shared/lib/phone'
 
@@ -33,9 +34,10 @@ import VaultPanel from './panels/VaultPanel.vue'
 const { t } = useI18n()
 const route = useRoute()
 const phone = useIsPhone()
-const section = computed(() => sectionOf(route.query.section))
+const areas = useAreas()
+const section = computed(() => sectionOf(route.query.section, areas.on.value))
 /** A phone opens a section alone only when the address names one; otherwise the cards. */
-const alone = computed(() => phone.value && namesSection(route.query.section))
+const alone = computed(() => phone.value && namesSection(route.query.section, areas.on.value))
 useScreenTitle(() => (alone.value ? t(SECTION_TITLE[section.value]) : null))
 const PANELS = {
   appearance: AppearancePanel,

@@ -52,6 +52,8 @@ const areas = useAreas()
 const templates = useSubAccountTemplates(store, computed(() => data.value?.can_add_child ?? false))
 /** A new sub-account is the advanced level's; the ones the account has stay (D2). */
 const canAddSub = computed(() => areas.on.value.advanced && templates.value.length > 0)
+/** The business mark, its line, hold card and 1C statement are the «Бизнес» module's; the account itself stays (D2). */
+const business = computed(() => Boolean(store.value?.business) && areas.on.value.business)
 const subOpen = ref(false)
 /** Cash is one wallet by currency: its rows replace the sub-accounts once there is more than one currency, or old pockets. */
 const cash = useCashBreakdown(data)
@@ -104,10 +106,10 @@ const kind = computed(() => {
         :figure-label="rentedFigureLabel(store, t)"
         :to="history"
       >
-        <template v-if="store.business" #badge>
+        <template v-if="business" #badge>
           <BusinessBand part="badge" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
         </template>
-        <BusinessBand v-if="store.business" part="line" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
+        <BusinessBand v-if="business" part="line" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
         <p v-if="property.isCar.value" class="text-sm text-muted-foreground" data-vehicle-mileage>{{ mileageLine }}</p>
       </AccountBalance>
       <AccountActions
@@ -117,10 +119,10 @@ const kind = computed(() => {
         :currency="currency"
         :can-add-sub="canAddSub && (showCash || !data.children.length)"
         :group-only="isGroupOnly(store)"
-        :business="Boolean(store.business)"
+        :business="business"
         @add-sub="subOpen = true"
       />
-      <BusinessHoldCard v-if="store.business" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
+      <BusinessHoldCard v-if="business" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
       <ExpectedAroundCard :store-ids="[store.id]" />
       <BalanceStepsCard :store-id="store.id" :balance="Number(reading?.amount ?? data.subtree_base)" :currency="currency" />
       <DepositCard v-if="takesDepositTerms(store)" :store="store" />

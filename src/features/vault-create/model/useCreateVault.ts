@@ -4,7 +4,10 @@ import { useRouter } from 'vue-router'
 
 import { useBaseCurrencyChoice } from '@/features/vault-unlock/@x/vault-create'
 import { vaultErrorMessage } from '@/shared/lib/vault-error'
+import { useSettingsStore } from '@/shared/store/settings'
 import { useVaultStore } from '@/shared/store/vault'
+
+import { useVaultNeeds } from './useVaultNeeds'
 
 /** Name suggested for the first vault in app storage (`vault.wallet`). */
 const DEFAULT_VAULT_NAME = 'vault'
@@ -14,6 +17,7 @@ export function useCreateVault() {
   const { t } = useI18n()
   const router = useRouter()
   const vault = useVaultStore()
+  const settings = useSettingsStore()
 
   const path = ref('')
   const password = ref('')
@@ -21,6 +25,7 @@ export function useCreateVault() {
   /** `With a password` (the default) or `no password`: a plain vault skips the password fields altogether. */
   const withPassword = ref(true)
   const baseCurrency = useBaseCurrencyChoice()
+  const needsChoice = useVaultNeeds()
   const error = ref<string | null>(null)
   const busy = ref(false)
 
@@ -29,6 +34,7 @@ export function useCreateVault() {
     passwordRepeat.value = ''
     withPassword.value = true
     baseCurrency.reset()
+    needsChoice.reset()
     error.value = null
     // Pre-fill the default location only while it is still free — suggesting a
     // path that already holds a vault would just fail with ALREADY_EXISTS. In
@@ -62,6 +68,7 @@ export function useCreateVault() {
     try {
       await vault.createVault(target, withPassword.value ? password.value : null)
       await baseCurrency.save()
+      await settings.updateVault(needsChoice.settingsPatch())
       await router.replace({ name: 'dashboard' })
     } catch (err) {
       error.value = vaultErrorMessage(err, t)
@@ -70,5 +77,17 @@ export function useCreateVault() {
     }
   }
 
-  return { path, password, passwordRepeat, withPassword, baseCurrency, error, busy, reset, browse, submit }
+  return {
+    path,
+    password,
+    passwordRepeat,
+    withPassword,
+    baseCurrency,
+    needs: needsChoice.needs,
+    error,
+    busy,
+    reset,
+    browse,
+    submit,
+  }
 }

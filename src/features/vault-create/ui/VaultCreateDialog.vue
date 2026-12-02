@@ -15,20 +15,24 @@ import { NewPasswordFields } from '@/shared/ui/new-password-fields'
 import { WizardSteps } from '@/shared/ui/wizard-steps'
 
 import { useCreateVault } from '../model/useCreateVault'
+import VaultNeedsStep from './VaultNeedsStep.vue'
 import VaultProtectionChoice from './VaultProtectionChoice.vue'
 
 const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
 const vault = useVaultStore()
-const { path, password, passwordRepeat, withPassword, baseCurrency, error, busy, reset, browse, submit } =
+const { path, password, passwordRepeat, withPassword, baseCurrency, needs, error, busy, reset, browse, submit } =
   useCreateVault()
 const { currency, asked } = baseCurrency
 
-/** 1 — `File and protection`, 2 — `Base currency`, asked only on a fresh install (Full-New-Encrypt 1–2). */
+/** `File and protection`, `Base currency` (asked only on a fresh install, Full-New-Encrypt 1–2), `What you need` (spec app-levels D5). */
 const step = ref(1)
-const titles = computed(() => [t('vaultCreate.stepFile'), t('vaultCreate.stepCurrency')])
-const lastStep = computed(() => (asked.value ? 2 : 1))
+const STEP_TITLES = { file: 'vaultCreate.stepFile', currency: 'vaultCreate.stepCurrency', needs: 'vaultCreate.stepNeeds' } as const
+const stepIds = computed(() => (asked.value ? (['file', 'currency', 'needs'] as const) : (['file', 'needs'] as const)))
+const titles = computed(() => stepIds.value.map((id) => t(STEP_TITLES[id])))
+const stepId = computed(() => stepIds.value[step.value - 1])
+const lastStep = computed(() => stepIds.value.length)
 
 watch(open, (isOpen) => {
   if (isOpen) {
@@ -39,7 +43,7 @@ watch(open, (isOpen) => {
 
 const form = useFormValidation(
   () =>
-    step.value === 1
+    stepId.value === 'file'
       ? {
           path: required(path.value),
           password: withPassword.value
@@ -49,13 +53,13 @@ const form = useFormValidation(
             ? (required(passwordRepeat.value) ?? (password.value === passwordRepeat.value ? null : t('auth.passwordMismatch')))
             : null,
         }
-      : { currency: asked.value ? required(currency.value) : null },
+      : { currency: stepId.value === 'currency' ? required(currency.value) : null },
   { resetOn: [open, step] },
 )
 
 /** `Next` checks the first step, `Create` the last one. */
 function onSubmit(event: Event) {
-  if (step.value < lastStep.value) form.submit(() => (step.value = 2), event)
+  if (step.value < lastStep.value) form.submit(() => (step.value += 1), event)
   else form.submit(submit, event)
 }
 </script>
@@ -64,9 +68,9 @@ function onSubmit(event: Event) {
   <!-- Where the file lies and whether it has a password, then how the books are kept; the vault is saved and opened. -->
   <Dialog overlay="vault-create" v-model:open="open" :title="t('auth.createVaultTitle')" size="sheet">
     <form id="create-form" class="grid gap-4" @submit.prevent="onSubmit">
-      <WizardSteps v-if="asked" :step="step" :titles="titles" />
+      <WizardSteps :step="step" :titles="titles" />
 
-      <template v-if="step === 1">
+      <template v-if="stepId === 'file'">
         <!-- App storage (Android/iOS): a name; the file lives inside the app. -->
         <FormField
           v-if="vault.appStorage"
@@ -102,9 +106,9 @@ function onSubmit(event: Event) {
         </p>
       </template>
 
-      <template v-else>
-        <BaseCurrencyField v-model="currency" :error="form.error('currency')" />
-      </template>
+      <BaseCurrencyField v-else-if="stepId === 'currency'" v-model="currency" :error="form.error('currency')" />
+
+      <VaultNeedsStep v-else v-model:level="needs.level" v-model:modules="needs.modules" />
 
       <p
         v-if="error"
@@ -119,7 +123,7 @@ function onSubmit(event: Event) {
       <Button form="create-form" type="submit" :disabled="busy" :loading="busy">
         {{ step < lastStep ? t('actions.next') : t('auth.createVaultButton') }}
       </Button>
-      <Button v-if="step !== 1" variant="outline" @click="step = 1">{{ t('actions.back') }}</Button>
+      <Button v-if="step !== 1" variant="outline" @click="step -= 1">{{ t('actions.back') }}</Button>
     </template>
   </Dialog>
 </template>

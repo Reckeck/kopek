@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowLeftRight, List, Sparkles, TrendingUp } from 'lucide-vue-next'
 
 import { WHATS_NEW } from '@/shared/config/whats-new'
+import { useAreas, withoutHiddenAreas } from '@/shared/lib/areas'
 import { useCryptoModule, withoutHiddenModule } from '@/shared/lib/crypto-module'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
@@ -17,10 +18,11 @@ const props = defineProps<{ version: string }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const ICONS = [ArrowLeftRight, List, TrendingUp]
-/** Crypto news only while the module shows (owner, Q17). */
+/** News of a hidden area (the crypto module, the advanced level, «Бизнес», «Имущество») are not shown. */
 const crypto = useCryptoModule()
+const areas = useAreas()
 const items = computed(() =>
-  withoutHiddenModule(WHATS_NEW, crypto.on.value).slice(0, 3).map((entry, index) => ({
+  withoutHiddenAreas(withoutHiddenModule(WHATS_NEW, crypto.on.value), areas.on.value).slice(0, 3).map((entry, index) => ({
     id: entry.id,
     icon: ICONS[index] ?? Sparkles,
     title: t(`whatsNew.${entry.id}.title`),

@@ -28,6 +28,7 @@ import type { Page } from '../harness/cdp.mjs'
 import { flushTimings, shardOwner, timed } from '../harness/shard'
 import { overlayIds, overlays } from './lib/overlays.mjs'
 import { panelSwap } from './lib/panel-swap.mjs'
+import { simpleLevelViews } from './lib/simple-level.mjs'
 import {
   backCloses,
   confirmStable,
@@ -147,8 +148,9 @@ describe('check-layout', () => {
     'confirm button is stable',
     'toast over a dialog can be clicked',
     'detail panel keeps its place on another pick',
+    'simple level views 1280',
   ]
-  const ONCE_TOUCH = ['Back closes layers']
+  const ONCE_TOUCH = ['Back closes layers', 'simple level views 390']
   const mine = shardOwner('layout', [
     ...sweeps.map(sweepName),
     ...ONCE_MOUSE,
@@ -239,6 +241,10 @@ describe('check-layout', () => {
       await sized(1280, 720, false)
       if (!onlyOverlays) settle('panel swap', await panelSwap(page))
     })
+    runOnce('simple level views 1280', async () => {
+      await sized(1280, 720, false)
+      if (!onlyOverlays) settle('simple level', await simpleLevelViews(page, false))
+    })
     for (const unit of mouseOverlays) runOverlays(unit, false)
   })
 
@@ -250,6 +256,10 @@ describe('check-layout', () => {
     runOnce('Back closes layers', async () => {
       await page.viewport(390, 844, true)
       if (!onlyOverlays) settle('back (phone)', await backCloses(page))
+    })
+    runOnce('simple level views 390', async () => {
+      await sized(390, 844, true)
+      if (!onlyOverlays) settle('simple level (phone)', await simpleLevelViews(page, true))
     })
     for (const unit of touchOverlays) runOverlays(unit, true)
   })

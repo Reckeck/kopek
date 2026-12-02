@@ -5,7 +5,7 @@ import { mockSettings } from '@/shared/api/mock/vault-data'
 import { useSettingsStore } from '@/shared/store/settings'
 
 import { ADVANCED_ROUTES } from './app-level'
-import { AREA_IDS, areaIdOf, areaOfLocation, resolveArea, useAreas } from './areas'
+import { AREA_IDS, areaIdOf, areaOfLocation, resolveArea, useAreas, withoutHiddenAreas } from './areas'
 import { BUSINESS_MODULE_ROUTES } from './modules'
 
 function settingsWith(patch: Partial<Settings>) {
@@ -67,5 +67,32 @@ describe('areas', () => {
     settingsWith({ ui_level: 'simple', business_module_off: false })
     expect(await resolveArea('advanced')).toBe(false)
     expect(await resolveArea('business')).toBe(true)
+  })
+})
+
+describe('withoutHiddenAreas', () => {
+  const entries = [
+    { id: 'board', points: [{ route: 'money-taxes' }] },
+    { id: 'utilities', points: [{ route: 'money-utilities' }, { route: 'dashboard' }] },
+    { id: 'automations', points: [{ route: 'automations' }] },
+    { id: 'plain', points: [{ route: 'dashboard' }] },
+  ]
+  const all = { advanced: true, business: true, property: true }
+
+  it('keeps everything while every area is on', () => {
+    expect(withoutHiddenAreas(entries, all)).toEqual(entries)
+  })
+
+  it('drops the points of an area that is off, and an entry left with none', () => {
+    const kept = withoutHiddenAreas(entries, { advanced: false, business: false, property: false })
+    expect(kept.map((entry) => entry.id)).toEqual(['utilities', 'plain'])
+    expect(kept[0]?.points).toEqual([{ route: 'dashboard' }])
+  })
+
+  it('hides one area at a time', () => {
+    expect(withoutHiddenAreas(entries, { ...all, business: false }).map((entry) => entry.id)).not.toContain('board')
+    expect(withoutHiddenAreas(entries, { ...all, advanced: false }).map((entry) => entry.id)).not.toContain(
+      'automations',
+    )
   })
 })

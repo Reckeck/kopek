@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { ThemeEditor } from '@/features/theme-editor'
 import { AppearanceSettings } from '@/widgets/app-settings'
+import { useAreas } from '@/shared/lib/areas'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 
@@ -20,12 +21,14 @@ const { t } = useI18n()
 const save = useAppSetting()
 const { theme, entry } = useCurrentTheme()
 const editing = ref(false)
+/** The theme editor is the advanced level's; picking a built-in theme stays simple. */
+const areas = useAreas()
 </script>
 
 <template>
   <Dialog v-model:open="open" :title="t('settings.theme.title')" size="sheet" plain overlay="settings-theme">
     <div class="grid gap-4" data-settings-theme>
-      <Button variant="outline" class="justify-self-start" data-theme-edit @click="editing = true">
+      <Button v-if="areas.on.value.advanced" variant="outline" class="justify-self-start" data-theme-edit @click="editing = true">
         {{ t(entry ? 'themeEditor.edit' : 'themeEditor.create') }}
       </Button>
       <AppearanceSettings @change="save.mutate($event)" />

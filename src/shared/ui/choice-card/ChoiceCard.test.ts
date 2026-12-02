@@ -91,3 +91,23 @@ describe('ChoiceCards', () => {
     wrapper.unmount()
   })
 })
+
+describe('ChoiceCard option variant', () => {
+  it('is left-aligned with a radio dot, and keeps the title and the line', () => {
+    const wrapper = mount(ChoiceCard, {
+      props: { title: 'Simple', description: 'Spending', variant: 'option', selected: true },
+    })
+    expect(wrapper.classes()).toContain('text-left')
+    expect(wrapper.find('[data-choice-marker]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Simple')
+    expect(wrapper.text()).toContain('Spending')
+  })
+
+  it('the tile has no dot', () => {
+    expect(
+      mount(ChoiceCard, { props: { title: 'QR' } })
+        .find('[data-choice-marker]')
+        .exists(),
+    ).toBe(false)
+  })
+})

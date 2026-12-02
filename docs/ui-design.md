@@ -107,6 +107,20 @@ possible and sends a slot that used the theme back to Default.
   are unchanged and pinned by a test. A missing or invalid stored theme starts the app with
   Default, and "Reset to default theme" in Settings is always reachable and contrast-guarded.
 
+## Levels and modules
+
+What the simple level and the modules hide is decided by one list per area, not by checks scattered in screens:
+`src/shared/lib/areas.ts` (the advanced level, Business and Property together, `useAreas()`), `app-level.ts`
+(`ADVANCED_ROUTES`, `ADVANCED_VIEWS`, the level switch) and `modules.ts` (`BUSINESS_MODULE_*`, `PROPERTY_MODULE_*`,
+the module switches); the crypto module keeps its own `crypto-module.ts`. The router, the command palette, the
+navigation, tours and "What's new" read the same lists, and a hidden route leads to the `area-off` explain screen.
+
+Rule: **data is never hidden, only creation entry points.** A level or a module removes the buttons and fields that
+*create* something and the screens that would be empty; an envelope, a cashback rule, a contact's bank details or a
+utility the vault already has stays visible and reachable. A gated row waits for the vault settings (`known`) before
+it is drawn, so the layout does not jump when they load (rule 17). Tests: `tests/e2e/flows/levels-*.e2e.ts`; the
+layout of both levels is measured by `check-layout` (`lib/simple-level.mjs`).
+
 ## Checks
 
 `mise run check` includes the interface checks:

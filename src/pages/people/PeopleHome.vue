@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 
 import { ContactEditor } from '@/features/contact-edit'
 import { NewEventDialog } from '@/features/shared-event-create'
+import { useAreas } from '@/shared/lib/areas'
 import { useIsPhone } from '@/shared/lib/phone'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { Button } from '@/shared/ui/button'
@@ -32,6 +33,7 @@ import PeopleSummary from './ui/PeopleSummary.vue'
 const { t } = useI18n()
 const isPhone = useIsPhone()
 const router = useRouter()
+const areas = useAreas()
 const debts = usePeopleDebts()
 const people = debts.people
 const panel = usePersonPanel(computed(() => people.rows.value.map((row) => row.id)))
@@ -63,7 +65,7 @@ function created(contact: Contact) {
   </div>
   <PageColumn v-else data-people="desktop">
     <div class="flex min-w-0 items-center justify-end gap-2" data-people-actions>
-      <Button variant="outline" class="h-9 bg-card px-3.5" data-people-new-event @click="creatingEvent = true">
+      <Button v-if="areas.on.value.advanced" variant="outline" class="h-9 bg-card px-3.5" data-people-new-event @click="creatingEvent = true">
         <Flag class="size-4" />{{ t('eventScreen.new.title') }}
       </Button>
       <Button variant="outline" class="h-9 bg-card px-3.5" data-people-new-contact @click="creatingContact = true">

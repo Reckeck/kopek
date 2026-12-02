@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { ReminderList } from '@/widgets/reminder-list'
 import { ReminderDialog } from '@/features/reminder-edit'
+import { useAreas } from '@/shared/lib/areas'
 import { Button } from '@/shared/ui/button'
 import { Tabs } from '@/shared/ui/tabs'
 
@@ -25,7 +26,14 @@ const view = computed<RegularView>({
   // A view starts clean: the calendar's `?day=` or a utility sheet belong to the view they were in.
   set: (next) => void router.replace({ query: next === 'calendar' ? {} : { view: next } }),
 })
-const tabs = computed(() => REGULAR_VIEWS.map((value) => ({ value, label: t(`fewerPages.regular.${value}`) })))
+const areas = useAreas()
+/** A view of an area that is off leaves the switcher (D7). */
+const tabs = computed(() =>
+  REGULAR_VIEWS.filter((value) => areas.shown('money-regular', { view: value })).map((value) => ({
+    value,
+    label: t(`fewerPages.regular.${value}`),
+  })),
+)
 /** `?new=reminder` (it opened over «Автоматизации» before Q33) opens a new reminder here. */
 const reminderOpen = ref(false)
 watch(
@@ -49,7 +57,7 @@ const VIEWS = { calendar: PaymentsCalendarPage, utilities: UtilitiesPage, remind
   <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-regular-views>
     <div class="grid grid-cols-[minmax(0,1fr)] gap-2">
       <Tabs v-model="view" :tabs="tabs" data-tour="regular-views" />
-      <nav class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground" :aria-label="t('regularScreen.title')" data-regular-links>
+      <nav v-if="areas.on.value.advanced" class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground" :aria-label="t('regularScreen.title')" data-regular-links>
         <template v-for="(link, index) in LINKS" :key="link.key">
           <span v-if="index" aria-hidden="true">·</span>
           <Button as-child variant="link" class="h-auto px-0 text-sm font-normal text-muted-foreground hover:text-foreground">

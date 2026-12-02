@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createStoreInput, NEW_ACCOUNT_KINDS, openingDayError } from './account-kinds'
+import { createStoreInput, kindShown, NEW_ACCOUNT_KINDS, openingDayError } from './account-kinds'
 
 const kind = (id: string) => NEW_ACCOUNT_KINDS.find((info) => info.id === id) ?? NEW_ACCOUNT_KINDS[0]
 const rub = { symbol: 'RUB', name: 'Рубль', coingecko_id: null, contract: null } as unknown as AssetRef
@@ -71,5 +71,19 @@ describe('«На дату» of the opening sum (Q97)', () => {
     expect(openingDayError('2026-11-29', '2026-11-29')).toBeNull()
     expect(openingDayError('2026-09-01', '2026-11-29')).toBeNull()
     expect(openingDayError('', '2026-11-29')).toBeNull()
+  })
+})
+
+describe('kindShown', () => {
+  const on = { advanced: false, business: false, property: false }
+
+  it('offers property only while the «Имущество» module is on', () => {
+    expect(kindShown(kind('property'), on)).toBe(false)
+    expect(kindShown(kind('property'), { ...on, property: true })).toBe(true)
+  })
+
+  it('offers every other kind with the areas off', () => {
+    const others = NEW_ACCOUNT_KINDS.filter((info) => info.id !== 'property')
+    expect(others.every((info) => kindShown(info, on))).toBe(true)
   })
 })

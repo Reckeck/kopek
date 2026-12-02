@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { Pin, PinOff, Trash2 } from 'lucide-vue-next'
 
 import { usePins } from '@/shared/api/pins'
+import { useAreas } from '@/shared/lib/areas'
 import { entityActions, requestEntityDialog } from '@/shared/lib/entity-actions'
 import { isEntityDeletable, requestEntityDelete } from '@/shared/lib/entity-delete'
 import type { UiAction } from '@/shared/ui/context-menu'
@@ -12,12 +13,13 @@ export function useEntityActions() {
   const router = useRouter()
   const { t } = useI18n()
   const pins = usePins()
+  const areas = useAreas()
   return (target: EntityRef, title: string): UiAction[] => [
     ...entityActions(target.kind).map((action) => ({
       id: action.id,
       label: t(action.labelKey),
       icon: action.icon,
-      hidden: action.hidden?.(target) ?? false,
+      hidden: (action.hidden?.(target) ?? false) || (action.area !== undefined && !areas.on.value[action.area]),
       run: () => {
         if (action.run) action.run(target)
         else if (action.to) void router.push(action.to(target))

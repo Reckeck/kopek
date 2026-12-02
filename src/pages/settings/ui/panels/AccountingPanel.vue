@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 
 import { useTaxSummary } from '@/features/tax-settings-edit'
+import { useAreas } from '@/shared/lib/areas'
 
 import { useSettingsSummary } from '../../model/use-settings-summary'
 import { useSourcesSummary } from '../../model/use-sources'
@@ -10,12 +11,13 @@ import SettingsRow from '../parts/SettingsRow.vue'
 
 /**
  * «Учёт» (boards 394733, 1072002): categories (they lead to «Категории и правила», boards 528789, 994844), data
- * sources, notifications and taxes (the regime, or «выключено»).
+ * sources, notifications and taxes (the regime, or «выключено»); taxes and documents only with the «Бизнес» module.
  */
 const { t } = useI18n()
 const summary = useSettingsSummary()
 const sources = useSourcesSummary()
 const taxes = useTaxSummary()
+const areas = useAreas()
 </script>
 
 <template>
@@ -33,6 +35,7 @@ const taxes = useTaxSummary()
       :to="{ name: 'settings', query: { section: 'notifications' } }"
     />
     <SettingsRow
+      v-if="areas.on.value.business"
       :label="t('settingsScreen.section.taxes')"
       :value="taxes.label.value"
       :muted="!taxes.on.value"
@@ -40,6 +43,7 @@ const taxes = useTaxSummary()
       data-settings-taxes-row
     />
     <SettingsRow
+      v-if="areas.on.value.business"
       :label="t('documentSettings.title')"
       :value="t('documentSettings.hint')"
       :to="{ name: 'settings', query: { section: 'documents' } }"

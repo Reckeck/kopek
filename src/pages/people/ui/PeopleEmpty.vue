@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { Users } from 'lucide-vue-next'
 
+import { useAreas } from '@/shared/lib/areas'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -12,6 +13,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
  */
 const emit = defineEmits<{ event: [] }>()
 const { t } = useI18n()
+const areas = useAreas()
 </script>
 
 <template>
@@ -24,7 +26,7 @@ const { t } = useI18n()
   >
     <div class="flex flex-wrap justify-center gap-2">
       <Button variant="outline" data-people-empty-split @click="openQuickAdd({ kind: 'payment' })">{{ t('peopleScreen.split') }}</Button>
-      <Button variant="outline" data-people-empty-event @click="emit('event')">{{ t('eventScreen.new.title') }}</Button>
+      <Button v-if="areas.on.value.advanced" variant="outline" data-people-empty-event @click="emit('event')">{{ t('eventScreen.new.title') }}</Button>
     </div>
   </EmptyState>
 </template>
