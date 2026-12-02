@@ -1,24 +1,33 @@
 import { describe, expect, it } from 'vitest'
 
-import { type MenuRowContext, menuRowIds, newestAt, nextLevel, vaultTitle } from './menu-rows'
+import {
+  MENU_GROUPS,
+  MENU_ROW_IDS,
+  type MenuRowContext,
+  menuGroups,
+  menuRowIds,
+  newestAt,
+  nextLevel,
+  vaultTitle,
+} from './menu-rows'
 
 const full: MenuRowContext = { phone: true, sandbox: false, encrypted: true, inHistory: true, canRaise: true }
 
 describe('menuRowIds', () => {
-  it('lists the places first and the vault actions last on a phone', () => {
+  it('lists the sections, then the vault, then the app on a phone', () => {
     expect(menuRowIds(full)).toEqual([
-      'settings',
       'automations',
       'planned',
       'notifications',
+      'tools',
       'sync',
       'backup',
-      'tools',
-      'help',
       'raise',
       'switch',
       'forget',
       'lock',
+      'settings',
+      'help',
     ])
   })
 
@@ -27,23 +36,24 @@ describe('menuRowIds', () => {
     expect(ids).not.toContain('settings')
     expect(ids).not.toContain('lock')
     expect(ids[0]).toBe('automations')
+    expect(ids.at(-1)).toBe('help')
   })
 
   it('offers switch and lock only with a password, forget only with a history row, raise below the top', () => {
     const ids = menuRowIds({ ...full, encrypted: false, inHistory: false, canRaise: false })
-    expect(ids).toEqual(['settings', 'automations', 'planned', 'notifications', 'sync', 'backup', 'tools', 'help'])
+    expect(ids).toEqual(['automations', 'planned', 'notifications', 'tools', 'sync', 'backup', 'settings', 'help'])
   })
 
   it('shows no vault actions in the sandbox', () => {
     expect(menuRowIds({ ...full, sandbox: true })).toEqual([
-      'settings',
       'automations',
       'planned',
       'notifications',
-      'sync',
       'tools',
-      'help',
+      'sync',
       'lock',
+      'settings',
+      'help',
     ])
   })
 
@@ -51,6 +61,24 @@ describe('menuRowIds', () => {
     const ids: string[] = menuRowIds(full)
     expect(ids.filter((id) => id === 'sync')).toHaveLength(1)
     expect(ids).not.toContain('transfer')
+  })
+})
+
+describe('menuGroups', () => {
+  it('covers every row once, in the order of the groups', () => {
+    expect(new Set(MENU_ROW_IDS).size).toBe(MENU_ROW_IDS.length)
+    expect(menuGroups(full).flatMap((group) => group.rows)).toEqual(MENU_GROUPS.flatMap((group) => group.rows))
+    expect(menuGroups(full).map((group) => group.id)).toEqual(['sections', 'vault', 'app'])
+  })
+
+  it('keeps the rows of every context in group order and drops a group left empty', () => {
+    const bare = { ...full, phone: false, sandbox: true, encrypted: false, inHistory: false, canRaise: false }
+    expect(menuGroups(bare)).toEqual([
+      { id: 'sections', rows: ['automations', 'planned', 'notifications', 'tools'] },
+      { id: 'vault', rows: ['sync'] },
+      { id: 'app', rows: ['help'] },
+    ])
+    expect(menuRowIds(bare)).toEqual(menuGroups(bare).flatMap((group) => group.rows))
   })
 })
 

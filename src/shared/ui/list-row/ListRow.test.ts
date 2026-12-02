@@ -18,6 +18,12 @@ describe('ListRow', () => {
     expect(mount(ListRow, { props: { title: 'A' } }).classes()).toContain('min-h-14')
   })
 
+  it('is 44 px and dense when compact', () => {
+    const wrapper = mount(ListRow, { props: { title: 'A', size: 'compact' } })
+    expect(wrapper.classes()).toContain('min-h-11')
+    expect(wrapper.find('[data-list-row-title]').classes()).toContain('text-sm')
+  })
+
   it('colours the value by tone and defaults to ink', () => {
     const base = { title: 'A', value: '1' }
     expect(mount(ListRow, { props: base }).find('[data-list-row-value]').classes()).toContain('text-foreground')

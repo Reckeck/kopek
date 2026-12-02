@@ -51,30 +51,51 @@ const label = computed(() =>
 <template>
   <!-- «Записать» on a skipped run sits beside the row, not inside it (Q123): one button never holds another. -->
   <ContextMenu :actions="actions">
-    <div class="flex items-center gap-2" :class="(canBook(props.entry) || phone) && 'pr-4'" data-journal-entry>
-    <Button
-      variant="ghost"
-      class="h-auto min-w-0 flex-1 justify-start gap-3 rounded-none px-4 py-2.5 text-left font-normal whitespace-normal focus-visible:ring-inset
-        focus-visible:ring-offset-0"
-      :aria-label="label"
-      :data-journal-row="props.entry.status"
-      :data-journal-confirm="props.entry.wait_id || undefined"
-      :data-journal-link="link.kind"
-      @click="emit('open')"
+    <div
+      class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 md:flex"
+      :class="(canBook(props.entry) || phone) && 'pr-4'"
+      data-journal-entry
     >
-      <IconBadge :icon="MARK_ICON[mark]" />
-      <span class="grid min-w-0 flex-1">
-        <span class="text-base font-medium">{{ props.entry.name }}</span>
-        <span class="text-sm text-muted-foreground">{{ outcome }}</span>
-      </span>
-      <span v-if="mark === 'error'" class="shrink-0 text-sm font-semibold text-destructive">{{ t('automations.journal.fix') }}</span>
-      <span v-else-if="props.entry.money.amount && props.entry.money.currency" class="shrink-0 text-base font-semibold tabular-nums">
-        <Money :amount="props.entry.money.amount" :currency="props.entry.money.currency" :decimals="0" />
-      </span>
-      <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
-    </Button>
-    <BookSkippedButton :entry="props.entry" :run-actions="props.runActions" />
-    <ActionMenu v-if="phone" :actions="actions()" :label="t('runActions.menu')" :sheet="{ title: props.entry.name }" data-journal-more />
+      <Button
+        variant="ghost"
+        class="h-auto min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-start justify-start gap-x-3 gap-y-0.5 rounded-none px-4 py-2.5 text-left
+          font-normal whitespace-normal focus-visible:ring-inset focus-visible:ring-offset-0 max-md:grid md:items-center md:gap-3"
+        :aria-label="label"
+        :data-journal-row="props.entry.status"
+        :data-journal-confirm="props.entry.wait_id || undefined"
+        :data-journal-link="link.kind"
+        @click="emit('open')"
+      >
+        <IconBadge :icon="MARK_ICON[mark]" />
+        <span class="contents md:grid md:min-w-0 md:flex-1">
+          <span class="self-center text-base font-medium max-md:min-w-0 max-md:col-start-2 max-md:row-start-1">{{ props.entry.name }}</span>
+          <span class="text-sm text-muted-foreground max-md:col-span-3 max-md:col-start-1 max-md:row-start-2">{{ outcome }}</span>
+        </span>
+        <span
+          v-if="mark === 'error'"
+          class="shrink-0 self-center text-sm font-semibold text-destructive max-md:col-start-3 max-md:row-start-1"
+        >{{ t('automations.journal.fix') }}</span>
+        <span
+          v-else-if="props.entry.money.amount && props.entry.money.currency"
+          class="shrink-0 self-center text-base font-semibold tabular-nums max-md:col-start-3 max-md:row-start-1"
+        >
+          <Money :amount="props.entry.money.amount" :currency="props.entry.money.currency" :decimals="0" />
+        </span>
+        <ChevronRight class="size-4 shrink-0 text-muted-foreground max-md:hidden" />
+      </Button>
+      <BookSkippedButton
+        class="max-md:col-span-2 max-md:row-start-2 max-md:mb-2 max-md:ml-[4.25rem] max-md:justify-self-start"
+        :entry="props.entry"
+        :run-actions="props.runActions"
+      />
+      <ActionMenu
+        v-if="phone"
+        class="max-md:col-start-2 max-md:row-start-1"
+        :actions="actions()"
+        :label="t('runActions.menu')"
+        :sheet="{ title: props.entry.name }"
+        data-journal-more
+      />
     </div>
   </ContextMenu>
 </template>
