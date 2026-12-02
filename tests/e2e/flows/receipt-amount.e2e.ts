@@ -68,7 +68,12 @@ test('desktop: «По чеку» in «Ещё» shows the rate line, saves, and t
 
   await app.at('/transactions', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tx-open]') !== null`, 'the rows')
-  await app.page.eval(`document.querySelector('[data-tx-open]').click(); return true`)
+  await app.page.eval(
+    `const rows = [...document.querySelectorAll('[data-tx-open]')]
+     const row = rows.find((el) => /(^|\\D)36(\\D|$)/.test(el.closest('[data-tx-row], [data-tx-compact]')?.textContent ?? '') )
+     if (!row) throw new Error('no row: ' + rows.slice(0, 4).map((el) => el.closest('[data-tx-row], [data-tx-compact]')?.textContent).join(' / '))
+     row.click(); return true`,
+  )
   await app.waitFor(`return document.querySelector('[data-tx-card-receipt]') !== null`, 'the receipt in the card')
   await app.screenshot('receipt-card-1280')
   expect(await app.text('[data-tx-card-receipt]')).toContain('По чеку')
@@ -88,7 +93,12 @@ test('phone: the receipt field and the card fit 390 px', async ({ app }) => {
   await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
   await app.at('/transactions', { width: 390 })
   await app.waitFor(`return document.querySelector('[data-tx-open]') !== null`, 'the rows')
-  await app.page.eval(`document.querySelector('[data-tx-open]').click(); return true`)
+  await app.page.eval(
+    `const rows = [...document.querySelectorAll('[data-tx-open]')]
+     const row = rows.find((el) => /(^|\\D)36(\\D|$)/.test(el.closest('[data-tx-row], [data-tx-compact]')?.textContent ?? '') )
+     if (!row) throw new Error('no row: ' + rows.slice(0, 4).map((el) => el.closest('[data-tx-row], [data-tx-compact]')?.textContent).join(' / '))
+     row.click(); return true`,
+  )
   await app.waitFor(`return document.querySelector('[data-tx-card-receipt]') !== null`, 'the receipt in the card')
   await app.screenshot('receipt-card-390')
 })

@@ -33,6 +33,7 @@ mod json_value;
 mod llama_coin;
 mod notify;
 mod planning;
+mod purchase_tax;
 mod rate_index;
 mod receipt;
 mod record;
@@ -113,6 +114,7 @@ pub use planning::{
     Schedule, TransactionDraft, UtilityItem, UtilityKind, UtilityRate, WorkdayShift,
     describe_reject, draft_to_transaction,
 };
+pub use purchase_tax::{PurchaseTax, PurchaseTaxKind, TaxBasis};
 pub use rate_index::RateIndex;
 pub use receipt::ReceiptAmount;
 pub use record::{Record, RecordKind, level3_collections, record_kinds};

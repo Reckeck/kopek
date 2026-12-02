@@ -47,10 +47,11 @@ const back = computed(() => backFromQuery(route.query))
 
 const { query: txs, rows, total } = useTxPages(filter)
 
-/** Bonuses and the crypto module's operations have no board: the filter dialog's last rows lead to those views. */
+/** Bonuses, the taxes paid and the crypto module's operations have no board: the filter dialog's last rows lead to those views. */
 const crypto = useCryptoModule()
 const elsewhere = computed(() => [
   { view: 'bonuses', label: t('transactions.tab.bonuses') },
+  { view: 'taxes', label: t('transactions.tab.taxes') },
   ...(crypto.on.value ? [{ view: 'crypto', label: t('cryptoTrack.operations.title') }] : []),
 ])
 function leave(view: string, close: () => void) {

@@ -34,8 +34,7 @@ import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
 
 import { rememberStore, startForm, startMore } from '../../lib/quick-add-start'
-import { applyMore, emptyQuickMore, moreError } from '../../lib/quick-more'
-import { receiptError } from '../../lib/quick-receipt'
+import { applyMore, emptyQuickMore, moreErrors } from '../../lib/quick-more'
 import { useLinkToEvent } from '../../model/use-link-event'
 import { useQuickCashback } from '../../model/use-quick-cashback'
 import { useQuickEdit } from '../../model/use-quick-edit'
@@ -77,10 +76,10 @@ const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value), () => qui
 const walletToAsset = useQuickAsset(() => form.value.toStoreId, () => (isTwoWalletKind(form.value.kind) ? form.value.toAssetCode : ''))
 const asset = computed(() => (quickAssetCode(form.value) ? walletAsset.value : edit.asset(walletAsset.value)))
 const toAsset = computed(() => (form.value.toAssetCode ? walletToAsset.value : edit.toAsset(walletToAsset.value)))
-const check = useFormValidation<QuickField | 'fee' | 'receipt'>(() => ({ ...quickErrors(form.value, { asset: asset.value, toAsset: toAsset.value }), fee: moreError(more.value),
-  receipt: receiptError(form.value.kind, more.value, asset.value?.symbol ?? '') }), {
-  resetOn: () => form.value.kind,
-})
+const check = useFormValidation<QuickField | 'fee' | 'receipt' | 'taxes'>(
+  () => ({ ...quickErrors(form.value, { asset: asset.value, toAsset: toAsset.value }), ...moreErrors(form.value, more.value, asset.value?.symbol ?? '') }),
+  { resetOn: () => form.value.kind },
+)
 const waitingForAsset = ref(false)
 const attach = useAttachPending()
 const cashback = useQuickCashback(form, asset)

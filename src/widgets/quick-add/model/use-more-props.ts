@@ -13,13 +13,14 @@ export interface MoreProps {
   context: MoreContext
   feeError?: string
   receipt: ReceiptFieldContext
+  taxesError?: string
 }
 
 /** The props of `QuickMoreSheet`, one place for both of its uses (the form's chip and the edit form's row). */
 export function useMoreProps(
   form: Ref<QuickFormState>,
   asset: Ref<AssetRef | null>,
-  errorOf: (field: 'fee' | 'receipt') => string | undefined,
+  errorOf: (field: 'fee' | 'receipt' | 'taxes') => string | undefined,
 ): ComputedRef<MoreProps> {
   const context = useMoreContext(() => [form.value.storeId, form.value.toStoreId])
   return computed(() => ({
@@ -27,6 +28,7 @@ export function useMoreProps(
     contactSide: quickContactSide(form.value),
     context: context.value,
     feeError: errorOf('fee'),
+    taxesError: errorOf('taxes'),
     receipt: {
       paid: form.value.amount,
       symbol: asset.value?.symbol ?? '',

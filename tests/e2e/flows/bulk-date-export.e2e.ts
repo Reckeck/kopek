@@ -22,7 +22,7 @@ async function pickTwo(app: App): Promise<string[]> {
   await app.at(`/transactions?from=${from}&to=${to}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tx-row]') !== null`, 'the rows')
   const shown = await app.page.eval<string[]>(
-    `return [...document.querySelectorAll('[data-tx-row]')].map((row) => row.dataset.txRow).filter((id) => ${JSON.stringify(ids)}.includes(id)).slice(0, 2)`,
+    `return [...document.querySelectorAll('[data-tx-row]')].filter((row) => row.querySelector('[data-tx-select]')).map((row) => row.dataset.txRow).filter((id) => ${JSON.stringify(ids)}.includes(id)).slice(0, 2)`,
   )
   expect(shown.length).toBe(2)
   for (const id of shown) await app.click(`[data-tx-row="${id}"] [data-tx-select]`)

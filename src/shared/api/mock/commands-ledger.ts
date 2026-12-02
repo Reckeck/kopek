@@ -21,7 +21,7 @@ import { cancelAwaitedCashback, keepCashbackLink } from './planning/cashback-lin
 import { expectedCommands, mockExpected } from './planning/expected'
 import { taxBoardCommands } from './taxes/board'
 import { taxExportCommands } from './taxes/export'
-import { personalTaxCommands } from './taxes/personal'
+import { taxReportCommands } from './taxes'
 import { businessCommands } from './taxes/business'
 import { taxCommands } from './taxes/settings'
 import { templateCommands } from './planning/templates'
@@ -166,7 +166,7 @@ export const transactionsCommands: MockCommands = {
   ...businessCommands,
   ...taxBoardCommands,
   ...taxExportCommands,
-  ...personalTaxCommands,
+  ...taxReportCommands,
   ...depositCloseCommands,
   ...depositReturnCommands,
   ...documentCommands,

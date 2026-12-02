@@ -62,6 +62,7 @@ import { WHATS_NEW_CHAIN_ATTACH } from './whats-new.chain-attach.ts'
 import { WHATS_NEW_EXCHANGE_VIA } from './whats-new.exchange-via.ts'
 import { WHATS_NEW_RECEIPT_AMOUNT } from './whats-new.receipt-amount.ts'
 import { WHATS_NEW_CASHBACK_RULE } from './whats-new.cashback-rule.ts'
+import { WHATS_NEW_PURCHASE_TAX } from './whats-new.purchase-tax.ts'
 import { WHATS_NEW_TX_ORIGIN } from './whats-new.tx-origin.ts'
 import { WHATS_NEW_OCTOBER } from './whats-new.october.ts'
 import { WHATS_NEW_AUTOMATIONS_MANAGER } from './whats-new.automations-manager.ts'
@@ -136,6 +137,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_EXCHANGE_VIA,
   ...WHATS_NEW_RECEIPT_AMOUNT,
   ...WHATS_NEW_CASHBACK_RULE,
+  ...WHATS_NEW_PURCHASE_TAX,
   ...WHATS_NEW_CHAIN_ATTACH,
   ...WHATS_NEW_TRANSFER_CONTACT,
   ...WHATS_NEW_PROPERTY_KINDS,

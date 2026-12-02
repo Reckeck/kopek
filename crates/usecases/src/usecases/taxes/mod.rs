@@ -3,6 +3,7 @@
 pub mod board;
 pub mod business;
 pub mod export;
+pub mod paid;
 pub mod personal;
 pub mod reminders;
 pub mod settings;

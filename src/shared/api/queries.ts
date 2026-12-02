@@ -34,6 +34,14 @@ export const useCashbackReport = (period: MaybeRefOrGetter<'month' | 'year'>) =>
     queryFn: () => call<CashbackReport>('get_cashback_report', { period: toValue(period) }),
   })
 
+/** «Сколько заплатил налогов» of `first..last` (`YYYY-MM-DD`) in the base currency (`get_taxes_paid`). */
+export const useTaxesPaid = (first: MaybeRefOrGetter<string>, last: MaybeRefOrGetter<string>) =>
+  useQuery({
+    queryKey: computed(() => ['taxes-paid', toValue(first), toValue(last)]),
+    placeholderData: keepPreviousData,
+    queryFn: () => call<TaxesPaidReport>('get_taxes_paid', { from: toValue(first), to: toValue(last) }),
+  })
+
 export const useContacts = (enabled: MaybeRefOrGetter<boolean> = true) =>
   useQuery({ queryKey: ['contacts'], queryFn: () => call<Contact[]>('list_contacts'), enabled: toRef(enabled) })
 

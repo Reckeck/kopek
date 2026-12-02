@@ -10,8 +10,11 @@ import {
   moreError,
   moreFieldsOf,
   receiptOf,
+  taxBaseOf,
+  taxesFieldError,
 } from './quick-more'
 import { receiptError } from './quick-receipt'
+import { emptyTaxDraft } from './quick-taxes'
 
 const rub: AssetRef = { symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }
 const formOf = (kind: 'payment' | 'transfer' | 'convert') => ({
@@ -138,5 +141,43 @@ describe('«По чеку» (receipt-tax-cashback M1)', () => {
     expect(receiptError('payment', { ...payment, receiptAmount: '0' }, 'USDT')).not.toBeNull()
     expect(receiptError('payment', payment, 'USDT')).toBeNull()
     expect(receiptError('topup', { ...payment, receiptCurrency: '' }, 'USDT')).toBeNull()
+  })
+})
+
+describe('«Налоги по чеку» (receipt-tax-cashback M3)', () => {
+  const vat = { ...emptyTaxDraft(), percent: '25' }
+  const withVat = { ...emptyQuickMore(), taxes: [vat] }
+
+  it('is a field of a payment only and counts as filled with a line', () => {
+    expect(moreFieldsOf('payment')).toContain('taxes')
+    expect(moreFieldsOf('topup')).not.toContain('taxes')
+    expect(filledMoreCount(withVat, 'payment')).toBe(1)
+  })
+
+  it('goes into the request as lines with the amount computed from the paid amount', () => {
+    const sent = applyMore(base('payment'), withVat, rub, formOf('payment'))
+    expect(sent.common.tax?.purchase).toEqual([
+      { kind: 'vat', label: '', percent: '25', amount: '2', basis: 'included' },
+    ])
+    expect(applyMore(base('transfer'), withVat, rub, formOf('transfer')).common.tax).toBeUndefined()
+  })
+
+  it('measures the lines against the receipt amount when there is one', () => {
+    const more = { ...withVat, receiptAmount: '1250', receiptCurrency: 'thb' }
+    expect(taxBaseOf(more, '10', 'RUB')).toEqual({ total: '1250', places: 2 })
+    const sent = applyMore(base('payment'), more, rub, formOf('payment'))
+    expect(sent.common.tax?.purchase?.[0].amount).toBe('250')
+  })
+
+  it('an emptied list still sends an empty purchase so an edit clears the stored lines', () => {
+    const sent = applyMore(base('payment'), emptyQuickMore(), rub, formOf('payment'))
+    expect(sent.common.tax).toEqual({ purchase: [] })
+  })
+
+  it('is checked before the save: a sum over the total is an error', () => {
+    const over = { ...emptyQuickMore(), taxes: [{ ...emptyTaxDraft(), amount: '99', byPercent: false }] }
+    expect(taxesFieldError(formOf('payment'), over, 'RUB')).not.toBeNull()
+    expect(taxesFieldError(formOf('payment'), withVat, 'RUB')).toBeNull()
+    expect(taxesFieldError({ ...formOf('payment'), kind: 'topup' }, over, 'RUB')).toBeNull()
   })
 })
