@@ -6641,6 +6641,20 @@ password: string | null, };
 type PairQrPurpose = "transfer" | "sync";
 
 /**
+ * Where a pairing opened by a shown code stands, for the show screen.
+ */
+type PairQrState = "peer-connected" | "done" | "failed";
+
+/**
+ * Event `pair-qr-state`: carries no code, secret or key.
+ */
+type PairQrStateEvent = { purpose: PairQrPurpose, state: PairQrState, 
+/**
+ * The stable error code (`SYNC_BAD_CODE`, `SYNC_QR_EXPIRED`, ...) of a failure.
+ */
+error_code: string | null, };
+
+/**
  * What the screen of the showing device draws.
  */
 type PairQrView = { 
@@ -6661,8 +6675,7 @@ short_key: string,
  */
 expires_at_ms: number, 
 /**
- * The six digits to type on the other device instead of scanning
- * (vault transfer only; a sync pairing compares its code afterwards).
+ * The six digits to type on the other device instead of scanning.
  */
 code: string | null, };
 

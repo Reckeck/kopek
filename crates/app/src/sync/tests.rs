@@ -24,6 +24,7 @@ mod handshake;
 mod identity;
 mod liveness;
 mod qr;
+mod typed;
 
 use super::host::{Host, lock_hub};
 use super::{Hub, Order, Run, SyncHub};

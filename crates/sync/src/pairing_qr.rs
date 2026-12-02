@@ -383,6 +383,7 @@ pub enum WindowFailure {
 /// and three failures of either kind close it.
 pub struct QrWindow {
     secret: QrSecret,
+    code: Option<Zeroizing<String>>,
     opened: Instant,
     attempts_left: u32,
     closed: Option<WindowClosed>,
@@ -402,10 +403,23 @@ impl QrWindow {
     pub fn open(secret: QrSecret, now: Instant) -> Self {
         Self {
             secret,
+            code: None,
             opened: now,
             attempts_left: CODE_ATTEMPTS,
             closed: None,
         }
+    }
+
+    /// The six digits this window also takes typed (a sync pairing's; a
+    /// vault transfer keeps its code next to the window).
+    #[must_use]
+    pub fn with_code(mut self, code: String) -> Self {
+        self.code = Some(Zeroizing::new(code));
+        self
+    }
+
+    pub fn code(&self) -> Option<&str> {
+        self.code.as_ref().map(|code| code.as_str())
     }
 
     pub fn secret(&self) -> &QrSecret {

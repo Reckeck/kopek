@@ -103,6 +103,7 @@ app_events! {
     "security-raise-progress" => SecurityRaiseProgress(kopek_usecases::ipc_contract::security::RaiseProgress),
     "sync-status" => SyncStatusChanged(kopek_usecases::ipc_contract::SyncStatus),
     "sync-offer" => SyncOffer(kopek_usecases::ipc_contract::SyncOfferEvent),
+    "pair-qr-state" => PairQrStateChanged(kopek_usecases::ipc_contract::PairQrStateEvent),
     "sync-pairing" => SyncPairing(kopek_usecases::ipc_contract::SyncPairingEvent),
     "sync-plan-ready" => SyncPlanReady(kopek_usecases::ipc_contract::SyncPlanEvent),
     "vault-synced" => VaultSynced(kopek_usecases::ipc_contract::VaultSyncedEvent),

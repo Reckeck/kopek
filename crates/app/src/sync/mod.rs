@@ -10,6 +10,7 @@
 
 #[cfg(target_os = "android")]
 pub mod background;
+pub(crate) mod code_join;
 mod discovery;
 pub mod firewall;
 pub mod handover;
@@ -29,6 +30,7 @@ mod tests;
 mod transfer;
 #[cfg(test)]
 mod transfer_tests;
+mod typed_code;
 
 use std::collections::{BTreeMap, HashMap};
 use std::net::IpAddr;

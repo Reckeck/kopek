@@ -25,9 +25,9 @@ use kopek_sync::session::{
 use kopek_sync::stamp::{device_tag, now_ms};
 use kopek_usecases::ipc_contract::security::SecurityLevel;
 use kopek_usecases::ipc_contract::{
-    SyncClockEvent, SyncConfirmReason, SyncCutReason, SyncOfferEvent, SyncPairingEvent,
-    SyncPendingPlan, SyncPhase, SyncPlanEvent, SyncProgress, SyncRole, SyncSessionView,
-    VaultSyncedEvent,
+    PairQrState, SyncClockEvent, SyncConfirmReason, SyncCutReason, SyncOfferEvent,
+    SyncPairingEvent, SyncPendingPlan, SyncPhase, SyncPlanEvent, SyncProgress, SyncRole,
+    SyncSessionView, VaultSyncedEvent,
 };
 use kopek_usecases::service::PeerRef;
 use kopek_usecases::usecases::sync::peer_sync;
@@ -38,7 +38,8 @@ use tokio::sync::mpsc;
 use tokio::time::Instant;
 
 use super::host::Host;
-use super::qr_pairing::{Gate, ProofResult, Side};
+use super::qr_pairing::{Gate, ProofResult, Side, announce};
+use super::typed_code::{Reaction, TypedJoin, Typing};
 use super::{Link, Order, set_phase, set_progress, update_link};
 use crate::ipc::events::{SyncClock, SyncOffer, SyncPairing, SyncPlanReady, VaultSynced};
 use kopek_sync::history as history_reads;
@@ -76,6 +77,8 @@ const FORGOTTEN_GRACE: Duration = Duration::from_secs(1);
 #[cfg(test)]
 const FORGOTTEN_GRACE: Duration = Duration::from_millis(300);
 const PAIRING_TIMEOUT: Duration = Duration::from_secs(300);
+/// A joining device that typed a code waits this long for the other to answer.
+const TYPED_TIMEOUT: Duration = Duration::from_secs(20);
 /// A device that shows a QR holds its "is nearby" banner back this long for
 /// the scanner's request and proof; without them the banner comes as usual.
 #[cfg(not(test))]
@@ -238,7 +241,7 @@ pub(crate) async fn run<H: Host>(
     generation: u64,
     dialer: bool,
 ) -> bool {
-    run_pinned(app, stream, addr, generation, dialer, None).await
+    run_pinned(app, stream, addr, generation, dialer, None, None).await
 }
 
 /// [`run`] for the dial of a scanned QR: `pin` is the key fingerprint the QR
@@ -250,6 +253,7 @@ pub(crate) async fn run_pinned<H: Host>(
     generation: u64,
     dialer: bool,
     pin: Option<[u8; 16]>,
+    typed: Option<TypedJoin>,
 ) -> bool {
     let session_id = uuid::Uuid::new_v4().to_string();
     let mut to_main = false;
@@ -261,6 +265,7 @@ pub(crate) async fn run_pinned<H: Host>(
         generation,
         dialer,
         pin,
+        typed,
         &session_id,
         &mut to_main,
         &mut up,
@@ -380,6 +385,7 @@ async fn session<H: Host>(
     generation: u64,
     dialer: bool,
     pin: Option<[u8; 16]>,
+    typed: Option<TypedJoin>,
     session_id: &str,
     to_main_out: &mut bool,
     up: &mut bool,
@@ -576,6 +582,7 @@ async fn session<H: Host>(
             dialer,
             &remote_key,
             (own, !hub.links.is_empty()),
+            typed.is_some(),
         )
     };
     let roles = match roles {
@@ -594,7 +601,7 @@ async fn session<H: Host>(
         return Err(Stop::Quiet);
     }
     // Pairing by QR is for devices that are not paired yet.
-    if (pin.is_some() || roles.provisional) && trusted && !theirs.needs_pairing {
+    if (pin.is_some() || roles.provisional || typed.is_some()) && trusted && !theirs.needs_pairing {
         return Err(if pin.is_some() {
             app.hub().qr.reported = true;
             failure(PeerSyncFailure::QrRole)
@@ -621,7 +628,7 @@ async fn session<H: Host>(
         }
     }
     let to_main = theirs_main;
-    *to_main_out = to_main;
+    *to_main_out = to_main && !roles.deferred;
     let callback = dialer == main_here;
     let mut watch = ClockWatch::new(theirs.now_ms, now_ms());
     match skew_of(watch.offset()) {
@@ -662,8 +669,10 @@ async fn session<H: Host>(
             if run.role == SyncRole::Main && !gives_way {
                 return Err(Stop::Quiet);
             }
-            super::discovery::become_client_locked(run);
-            run.rank = capped_rank(theirs.rank);
+            if !roles.deferred {
+                super::discovery::become_client_locked(run);
+                run.rank = capped_rank(theirs.rank);
+            }
         }
         // Both connections came up at once: keep the one the client dialed.
         let twins: Vec<(String, bool)> = hub
@@ -737,14 +746,26 @@ async fn session<H: Host>(
 
     let mut reason = None;
     if !trusted || theirs.needs_pairing {
-        let qr = app.hub().qr.side(dialer, &peer.remote_key);
+        let qr = app.hub().qr.side(dialer, &peer.remote_key, typed);
         let start = PairStart {
             ask_now: intent || matches!(qr, Side::Scanner(_)),
             asked: asked_to_pair,
             qr,
             provisional: roles.provisional,
         };
+        let showing = matches!(start.qr, Side::Shower(_));
         pair(app, &mut wire, &mut orders, &peer, addr, start).await?;
+        if showing {
+            announce(app, PairQrState::Done, None);
+        }
+        if roles.deferred {
+            *to_main_out = to_main;
+            let mut hub = app.hub();
+            if let Some(run) = hub.run.as_mut().filter(|run| run.generation == generation) {
+                super::discovery::become_client_locked(run);
+                run.rank = capped_rank(theirs.rank);
+            }
+        }
         reason = Some(SyncConfirmReason::Paired);
     }
     let _ = addr;
@@ -801,6 +822,9 @@ async fn pair<H: Host>(
         provisional,
     } = start;
     let mut gate = Gate::new(&qr, ask_now, asked);
+    let showing = matches!(qr, Side::Shower(_));
+    let mut typing = Typing::new(&qr);
+    let mut connected = false;
     let show_offer = |app: &H| {
         set_phase(app, &peer.session_id, SyncPhase::Offer);
         app.emit_event::<SyncOffer>(&SyncOfferEvent {
@@ -808,7 +832,7 @@ async fn pair<H: Host>(
             peer_name: peer.name.clone(),
         });
     };
-    if gate.is_none() {
+    if gate.is_none() && !typing.is_joining() {
         show_offer(app);
     }
     let code = wire.pairing_code.clone();
@@ -826,7 +850,11 @@ async fn pair<H: Host>(
             code: code.clone(),
         });
     };
-    let deadline = tokio::time::sleep(PAIRING_TIMEOUT);
+    let deadline = tokio::time::sleep(if typing.is_joining() {
+        TYPED_TIMEOUT
+    } else {
+        PAIRING_TIMEOUT
+    });
     tokio::pin!(deadline);
     let (mut shown, mut mine, mut theirs) = (false, false, false);
     let mut proven = false;
@@ -847,6 +875,9 @@ async fn pair<H: Host>(
             wire.send(&Message::QrProof(proof)).await?;
         }
     }
+    if let Some(first) = typing.first() {
+        wire.send(&first).await?;
+    }
     let qr_grace = tokio::time::sleep(QR_PROOF_GRACE);
     tokio::pin!(qr_grace);
     loop {
@@ -855,6 +886,7 @@ async fn pair<H: Host>(
                 decline(app, peer);
                 return Err(Stop::Quiet);
             }
+            () = typing.abandoned() => return Err(Stop::Quiet),
             () = &mut qr_grace, if gate.as_ref().is_some_and(|held| held.pending) => {
                 settle_banner(app, &mut gate, false, &mut shown, &show_offer, &show_code);
             }
@@ -890,7 +922,25 @@ async fn pair<H: Host>(
             message = wire.next() => {
             let message = message?;
             answered |= message.is_some();
-            if !matches!(message, Some(Message::PairRequest | Message::QrProof(_))) {
+            if showing
+                && !connected
+                && matches!(
+                    message,
+                    Some(Message::PairRequest | Message::QrProof(_) | Message::CodePake(_))
+                )
+            {
+                connected = true;
+                announce(app, PairQrState::PeerConnected, None);
+            }
+            if !matches!(
+                message,
+                Some(
+                    Message::PairRequest
+                        | Message::QrProof(_)
+                        | Message::CodePake(_)
+                        | Message::CodeConfirm(_)
+                )
+            ) {
                 settle_banner(app, &mut gate, false, &mut shown, &show_offer, &show_code);
             }
             match message {
@@ -921,6 +971,26 @@ async fn pair<H: Host>(
                         settle_banner(app, &mut gate, accepted, &mut shown, &show_offer, &show_code);
                     }
                 }
+                Some(Message::CodePake(received)) => {
+                    let reaction = typing.on_pake(gate.as_mut(), wire.channel.handshake_hash(), &received);
+                    typed_step(app, wire, &typing, showing, reaction, addr, &mut mine).await?;
+                }
+                Some(Message::CodeConfirm(mac)) => {
+                    let reaction = typing.on_confirm(gate.as_ref(), &mac);
+                    if matches!(reaction, Reaction::Agree(_)) && !typing.is_joining() {
+                        if provisional && !super::discovery::lead(app) {
+                            return Err(Stop::Quiet);
+                        }
+                        proven = true;
+                    }
+                    typed_step(app, wire, &typing, showing, reaction, addr, &mut mine).await?;
+                }
+                Some(Message::Bye { reason }) if typing.heard_bye(&reason).is_some() => {
+                    if let Some(kind) = typing.heard_bye(&reason) {
+                        typing.report(Err(kind));
+                    }
+                    return Err(Stop::Quiet);
+                }
                 Some(Message::Pairing { accept }) => {
                     if !accept {
                         decline(app, peer);
@@ -940,7 +1010,11 @@ async fn pair<H: Host>(
             },
         }
         // A shower that took the lead on trust of a proof leads no one without it.
-        if provisional && !proven && gate.as_ref().is_none_or(|held| !held.pending) {
+        if provisional
+            && !proven
+            && !typing.is_proving()
+            && gate.as_ref().is_none_or(|held| !held.pending)
+        {
             return Err(Stop::Quiet);
         }
         if mine && theirs {
@@ -951,12 +1025,61 @@ async fn pair<H: Host>(
             with_peer_vault(app, peer, |vault| {
                 sync_trust::sync_trust_peer(vault, &peer.device_id, &peer.name, &peer.remote_key)
             })?;
+            typing.report(Ok(()));
             if let Some(peers) = held_peers.take()
                 && take_peers(app, peer, &peers)?
             {
                 return Err(failure(PeerSyncFailure::Revoked));
             }
             return Ok(());
+        }
+    }
+}
+
+/// Carry out what the typed-code exchange asked for: send, accept, or end
+/// the connection (the refusal is counted against the address when asked,
+/// and told to the waiting command or to the show screen).
+async fn typed_step<H: Host>(
+    app: &H,
+    wire: &mut Wire,
+    typing: &Typing,
+    showing: bool,
+    reaction: Reaction,
+    addr: SocketAddr,
+    mine: &mut bool,
+) -> Flow<()> {
+    match reaction {
+        Reaction::Nothing => Ok(()),
+        Reaction::Reply(messages) => {
+            for message in &messages {
+                wire.send(message).await?;
+            }
+            Ok(())
+        }
+        Reaction::Agree(messages) => {
+            for message in &messages {
+                wire.send(message).await?;
+            }
+            *mine = true;
+            Ok(())
+        }
+        Reaction::Refuse {
+            say,
+            failure: kind,
+            counted,
+        } => {
+            if let Some(say) = say {
+                let _ = wire.send(&say).await;
+            }
+            if counted {
+                super::note_failure(app, addr.ip());
+            }
+            if typing.is_joining() {
+                typing.report(Err(kind));
+            } else if showing {
+                announce(app, PairQrState::Failed, Some(kind));
+            }
+            Err(Stop::Quiet)
         }
     }
 }

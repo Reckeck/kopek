@@ -35,6 +35,38 @@ pub const RECEIVE_WINDOW_SECS: u64 = 300;
 
 const PAKE_ID: &[u8] = b"mwt-vault-transfer-v1";
 
+/// What a SPAKE2 code is for: the labels of each use differ, so a key or a
+/// confirmation of one cannot stand for the other. `Transfer` keeps the
+/// labels old peers use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeContext {
+    Transfer,
+    SyncPairing,
+}
+
+impl CodeContext {
+    fn pake_id(self) -> &'static [u8] {
+        match self {
+            Self::Transfer => PAKE_ID,
+            Self::SyncPairing => b"kopek-sync-pairing-v1",
+        }
+    }
+
+    fn key_label(self) -> &'static [u8] {
+        match self {
+            Self::Transfer => b"mwt-transfer-key",
+            Self::SyncPairing => b"kopek-sync-pairing-key",
+        }
+    }
+
+    fn confirm_label(self) -> &'static [u8] {
+        match self {
+            Self::Transfer => b"mwt-transfer-confirm",
+            Self::SyncPairing => b"kopek-sync-pairing-confirm",
+        }
+    }
+}
+
 /// What the sending device proposes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Offer {
@@ -125,15 +157,24 @@ pub fn is_code(code: &str) -> bool {
 pub struct CodeAttempt {
     state: Spake2<Ed25519Group>,
     message: Vec<u8>,
+    context: CodeContext,
 }
 
 impl CodeAttempt {
     pub fn start(code: &str) -> Self {
+        Self::start_in(code, CodeContext::Transfer)
+    }
+
+    pub fn start_in(code: &str, context: CodeContext) -> Self {
         let (state, message) = Spake2::<Ed25519Group>::start_symmetric(
             &Password::new(code.trim().as_bytes()),
-            &Identity::new(PAKE_ID),
+            &Identity::new(context.pake_id()),
         );
-        Self { state, message }
+        Self {
+            state,
+            message,
+            context,
+        }
     }
 
     pub fn message(&self) -> &[u8] {
@@ -148,7 +189,7 @@ impl CodeAttempt {
             .finish(theirs)
             .map_err(|_| Error::PeerSync(PeerSyncFailure::Channel))?;
         let mut mac = keyed(&pake);
-        mac.update(b"mwt-transfer-key");
+        mac.update(self.context.key_label());
         mac.update(handshake_hash);
         Ok(mac.finalize().into_bytes().into())
     }
@@ -161,16 +202,20 @@ fn keyed(key: &[u8]) -> HmacSha256 {
     })
 }
 
-fn confirmation_mac(key: &[u8; 32], sender: bool) -> HmacSha256 {
+fn confirmation_mac(context: CodeContext, key: &[u8; 32], sender: bool) -> HmacSha256 {
     let mut mac = keyed(key);
-    mac.update(b"mwt-transfer-confirm");
+    mac.update(context.confirm_label());
     mac.update(&[u8::from(sender)]);
     mac
 }
 
 /// This side's proof of the key (`sender` = the side that sends the vault).
 pub fn confirmation(key: &[u8; 32], sender: bool) -> Vec<u8> {
-    confirmation_mac(key, sender)
+    confirmation_in(CodeContext::Transfer, key, sender)
+}
+
+pub fn confirmation_in(context: CodeContext, key: &[u8; 32], sender: bool) -> Vec<u8> {
+    confirmation_mac(context, key, sender)
         .finalize()
         .into_bytes()
         .to_vec()
@@ -178,7 +223,16 @@ pub fn confirmation(key: &[u8; 32], sender: bool) -> Vec<u8> {
 
 /// Check the other side's proof (constant time).
 pub fn verify_confirmation(key: &[u8; 32], other_is_sender: bool, mac: &[u8]) -> bool {
-    confirmation_mac(key, other_is_sender)
+    verify_confirmation_in(CodeContext::Transfer, key, other_is_sender, mac)
+}
+
+pub fn verify_confirmation_in(
+    context: CodeContext,
+    key: &[u8; 32],
+    other_is_sender: bool,
+    mac: &[u8],
+) -> bool {
+    confirmation_mac(context, key, other_is_sender)
         .verify_slice(mac)
         .is_ok()
 }

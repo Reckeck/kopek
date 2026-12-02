@@ -143,6 +143,8 @@ fn main() {
         kopek_contract::TransferSendInput,
         kopek_contract::PairQrPurpose,
         kopek_contract::PairQrView,
+        kopek_contract::PairQrState,
+        kopek_contract::PairQrStateEvent,
         kopek_contract::PairTarget,
         kopek_contract::PairQrConnectInput,
         kopek_contract::SyncSettingsInput,
