@@ -127,6 +127,13 @@ function personalSwitch() {
     />
     <SettingsCard v-else :title="t('taxSettings.personal.title')">
       <SettingsRow :label="t('taxSettings.personal.what')" :value="personalList" data-settings-tax-personal-row @click="personalOpen = true" />
+      <SettingsRow
+        v-if="view.settings.personal.crypto"
+        :label="t('taxSettings.personal.method')"
+        :value="t(`taxSettings.personal.method.${view.settings.personal.crypto_method}`)"
+        data-settings-tax-method-row
+        @click="personalOpen = true"
+      />
     </SettingsCard>
     <p v-if="!business && !personalOn" class="flex gap-3 rounded-md bg-muted px-4 py-3 text-sm">
       <Info class="mt-0.5 size-4.5 shrink-0 text-muted-foreground" />

@@ -35,7 +35,7 @@ export function defaultTaxSettings(): TaxSettings {
     years: {},
     reserve: { enabled: false, percent: '6', extra_percent: '1', extra_threshold: '300000' },
     remind: false,
-    personal: { deposits: false, crypto: false, deductions: false, foreign_accounts: false },
+    personal: { deposits: false, crypto: false, deductions: false, foreign_accounts: false, crypto_method: 'fifo' },
     country: 'RU',
     requisites: {
       name: '',
@@ -111,6 +111,9 @@ export const taxCommands: MockCommands = {
     const next = structuredClone(mockTaxes.settings)
     for (const key of ['enabled', 'regime', 'reserve', 'remind', 'personal', 'requisites'] as const)
       if (input[key] !== undefined) Object.assign(next, { [key]: structuredClone(input[key]) })
+    // A field the caller leaves out reads its default, as the core's `#[serde(default)]` does.
+    if (input.personal)
+      next.personal = { ...structuredClone(input.personal), crypto_method: input.personal.crypto_method ?? 'fifo' }
     if (input.year)
       next.years[input.year.year] = { ...input.year.values, checked_on: input.year.confirm ? today() : undefined }
     mockTaxes.settings = next

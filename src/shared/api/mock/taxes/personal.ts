@@ -54,11 +54,11 @@ export const personalTaxCommands: MockCommands = {
     const today = new Date().toISOString().slice(0, 10)
     const end = `${year}-12-31`
     const due = taxSettingsView(mockTaxes.settings, year).values.foreign_report_due
-    const rate = mockTaxes.settings.personal.crypto_rate
+    const { crypto_rate: rate, crypto_method: method } = mockTaxes.settings.personal
     return resolve({
       year,
       currency: 'rub',
-      crypto: cryptoGain(year, rate),
+      crypto: cryptoGain(year, rate, method),
       foreign: foreignAccounts(year, end < today ? end : today),
       foreign_due: `${due.next_year ? year + 1 : year}-${String(due.month).padStart(2, '0')}-${String(due.day).padStart(2, '0')}`,
     } satisfies PersonalTaxView)

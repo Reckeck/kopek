@@ -3,11 +3,21 @@
 
 use kopek_base::Amount;
 
-use super::crypto::{CRYPTO_METHOD, CryptoGain};
+use super::crypto::CryptoGain;
 use crate::overview::csv_text;
 
 fn money(amount: Amount) -> String {
     amount.round(2).into_inner().to_string()
+}
+
+/// The method in the user's words; a key this version does not know is written as it is.
+fn method_name(key: &str, ru: bool) -> &str {
+    match (key, ru) {
+        ("fifo", _) => "FIFO",
+        ("average_cost", true) => "средняя стоимость",
+        ("average_cost", false) => "average cost",
+        _ => key,
+    }
 }
 
 /// Header, one line per trade, then the total and the method line.
@@ -51,11 +61,6 @@ pub fn crypto_table(gain: &CryptoGain, currency: &str, ru: bool) -> Vec<Vec<Stri
             if row.cost_known { "1" } else { "0" }.into(),
         ]);
     }
-    let method = if gain.method.is_empty() {
-        CRYPTO_METHOD
-    } else {
-        gain.method.as_str()
-    };
     lines.push(vec![
         if ru { "Итого" } else { "Total" }.into(),
         currency.to_uppercase(),
@@ -69,7 +74,7 @@ pub fn crypto_table(gain: &CryptoGain, currency: &str, ru: bool) -> Vec<Vec<Stri
     ]);
     lines.push(vec![
         if ru { "Метод" } else { "Method" }.into(),
-        method.into(),
+        method_name(&gain.method, ru).into(),
     ]);
     lines
 }
@@ -83,6 +88,7 @@ mod tests {
     use super::*;
     use crate::taxes::crypto::{ClosedTrade, crypto_gain};
     use chrono::NaiveDate;
+    use kopek_model::CryptoMethod;
 
     #[test]
     fn export_crypto_csv_has_the_rows_the_total_and_the_method() {
@@ -96,7 +102,7 @@ mod tests {
             fee: Amount::from(5),
             cost_known: true,
         };
-        let summary = crypto_gain(&[trade], 2026, None);
+        let summary = crypto_gain(&[trade], 2026, None, CryptoMethod::AverageCost);
         let csv = crypto_csv(&summary, "rub", false);
         let lines: Vec<&str> = csv.trim_start_matches('\u{feff}').lines().collect();
         assert_eq!(
@@ -106,6 +112,12 @@ mod tests {
         assert_eq!(lines[1], "2026-03-01;Bybit;BTC;0.5;1000;800;5;195;1");
         assert!(lines[2].starts_with("Total;RUB"));
         assert!(lines[2].contains(";195;"));
-        assert_eq!(lines[3], "Method;average_cost");
+        assert_eq!(lines[3], "Method;average cost");
+        let fifo = crypto_csv(
+            &crypto_gain(&[], 2026, None, CryptoMethod::Fifo),
+            "rub",
+            true,
+        );
+        assert!(fifo.trim_end().ends_with("Метод;FIFO"));
     }
 }

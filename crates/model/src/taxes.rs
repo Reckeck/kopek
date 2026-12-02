@@ -173,6 +173,28 @@ impl Default for TaxReserve {
     }
 }
 
+/// How the cost of sold crypto is taken for the return («Метод учёта стоимости»): the lots oldest first, or the
+/// average cost of the holding. The owner's choice of 2026-12-02; FIFO is the default.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub enum CryptoMethod {
+    #[default]
+    Fifo,
+    AverageCost,
+}
+
+impl CryptoMethod {
+    /// The key the summary carries and the frontend turns into the user's words.
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Fifo => "fifo",
+            Self::AverageCost => "average_cost",
+        }
+    }
+}
+
 /// «Личные налоги · Что вести».
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -186,6 +208,8 @@ pub struct PersonalTaxes {
     /// The НДФЛ rate of crypto gains, whole percent; the user's own, no default (ADR 07): without it only the gain shows.
     #[cfg_attr(feature = "ts", ts(optional))]
     pub crypto_rate: Option<Amount>,
+    /// How the cost of a sold unit is taken; settings saved before this field read as FIFO.
+    pub crypto_method: CryptoMethod,
 }
 
 /// The bank details of «Мои реквизиты».
@@ -396,6 +420,20 @@ impl TxTax {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn personal_taxes_saved_without_a_method_read_as_fifo() {
+        let old: PersonalTaxes =
+            serde_json::from_str(r#"{"crypto":true,"crypto_rate":"13"}"#).unwrap();
+        assert_eq!(old.crypto_method, CryptoMethod::Fifo);
+        let chosen: PersonalTaxes =
+            serde_json::from_str(r#"{"crypto_method":"average_cost"}"#).unwrap();
+        assert_eq!(chosen.crypto_method, CryptoMethod::AverageCost);
+        assert_eq!(
+            serde_json::to_value(CryptoMethod::AverageCost).unwrap(),
+            CryptoMethod::AverageCost.key()
+        );
+    }
 
     #[test]
     fn tx_tax_reads_the_account_and_the_category_defaults_unless_marked() {

@@ -118,6 +118,9 @@ fn apply_outgoing(
 #[derive(Debug, Clone, Copy)]
 struct Outcome {
     market: Amount,
+    booked_price: Amount,
+    own_move: bool,
+    leaves: bool,
     realized: Option<Realized>,
     uncosted: Option<Amount>,
 }
@@ -133,15 +136,65 @@ pub struct Replayed {
     /// The held quantity of a sale that leaves the user's wallets but whose cost is unknown: no gain is
     /// guessed, the caller lists it as «cost unknown».
     pub uncosted: Option<Amount>,
+    /// The per-unit price the leg went into the cost book at: the carried cost on the incoming side of a move, else
+    /// the leg's price; zero when the leg takes no part in cost basis or the price is unknown.
+    pub booked_price: Amount,
+    /// The leg is a side of a move between the user's own wallets: no sale, no new cost.
+    pub own_move: bool,
+    /// The leg is a principal outgoing leg that leaves the user's wallets: a sale.
+    pub leaves: bool,
 }
 
 /// The cost-basis policy: replays the legs of a transaction into a `CostBook`.
 #[derive(Debug, Default)]
 pub struct CostStrategy {
     book: CostBook,
+    buy_fees: bool,
 }
 
 impl CostStrategy {
+    /// The tax replay: the fees of a purchase are part of what the bought units cost (a sale keeps its fee apart).
+    pub fn with_buy_fees() -> Self {
+        Self {
+            buy_fees: true,
+            ..Self::default()
+        }
+    }
+
+    /// The factor by which the fees of a transaction raise the price of its priced incoming legs: `1 + fees / value`.
+    /// The fee stays with the sale when one of the sold legs (`costed_sales[index]`) gets a row with a known cost, so
+    /// exactly one of the sale row and the bought lots carries it; a transaction without a priced purchase has none.
+    fn buy_fee_factor(
+        &self,
+        legs: &[Leg],
+        carried: &HashMap<PositionKey, Option<Amount>>,
+        price_of: &impl Fn(&Leg) -> Amount,
+        costed_sales: &[bool],
+    ) -> Amount {
+        let one = Amount::from(1);
+        if !self.buy_fees || costed_sales.iter().any(|costed| *costed) {
+            return one;
+        }
+        let fees: Amount = legs
+            .iter()
+            .filter(|leg| leg.role == LegRole::Fee && leg.amount.is_negative())
+            .map(|leg| leg.amount.abs() * price_of(leg))
+            .fold(Amount::ZERO, |sum, fee| sum + fee);
+        let value: Amount = legs
+            .iter()
+            .filter(|leg| {
+                leg.amount.is_positive()
+                    && takes_part(leg)
+                    && !carried.contains_key(&position_key(leg))
+            })
+            .map(|leg| leg.amount * price_of(leg))
+            .fold(Amount::ZERO, |sum, bought| sum + bought);
+        if fees.is_zero() || !value.is_positive() {
+            return one;
+        }
+        one + fees / value
+    }
+
     /// Zero quantity and unknown cost when the key was never seen.
     pub fn position(&self, key: &PositionKey) -> Position {
         self.book.position(key)
@@ -161,7 +214,8 @@ impl CostStrategy {
             .collect()
     }
 
-    /// The held quantity a sale leaving the wallets closes while the position's cost is unknown.
+    /// The quantity a sale leaving the wallets closes without a known cost: the held units while the position's cost
+    /// is unknown, and the part sold beyond everything held.
     fn uncosted_sale(
         &self,
         key: &PositionKey,
@@ -169,10 +223,19 @@ impl CostStrategy {
         price_base: Amount,
         leaves: bool,
     ) -> Option<Amount> {
+        if !leaves || price_base.is_zero() {
+            return None;
+        }
         let held = self.book.position(key);
-        let covered = delta.abs().min(held.quantity.max(Amount::ZERO));
-        (leaves && held.cost.is_none() && !price_base.is_zero() && covered.is_positive())
-            .then_some(covered)
+        let outgoing = delta.abs();
+        let covered = outgoing.min(held.quantity.max(Amount::ZERO));
+        let unknown = if held.cost.is_none() {
+            covered
+        } else {
+            Amount::ZERO
+        };
+        let uncosted = unknown + (outgoing - covered);
+        uncosted.is_positive().then_some(uncosted)
     }
 
     /// Replays the legs of one transaction in their order. The source cost of
@@ -183,7 +246,19 @@ impl CostStrategy {
         legs: Vec<Leg>,
         price_of: impl Fn(&Leg) -> Amount,
     ) -> Vec<Replayed> {
+        self.apply_transaction_costed(legs, price_of, &[])
+    }
+
+    /// [`Self::apply_transaction`] for the tax replay: `costed_sales[index]` says the sold leg at `index` will get a
+    /// row with a known cost, which keeps the transaction's fees with the sale instead of the bought lots.
+    pub fn apply_transaction_costed(
+        &mut self,
+        legs: Vec<Leg>,
+        price_of: impl Fn(&Leg) -> Amount,
+        costed_sales: &[bool],
+    ) -> Vec<Replayed> {
         let carried = self.source_costs(&legs);
+        let fee_factor = self.buy_fee_factor(&legs, &carried, &price_of, costed_sales);
         let mut outcomes: Vec<Option<Outcome>> = vec![None; legs.len()];
         for (index, leg) in legs.iter().enumerate() {
             if leg.amount.is_zero() {
@@ -197,16 +272,22 @@ impl CostStrategy {
                 Amount::ZERO
             };
             let mut uncosted = None;
+            let own_move = if leg.amount.is_positive() {
+                carried.contains_key(&key)
+            } else {
+                moves_between_own_wallets(leg, &legs)
+            };
+            let (mut booked_price, mut leaves) = (price, false);
             let realized = if leg.amount.is_positive() {
                 let price_base = match carried.get(&key) {
                     Some(cost) => cost.unwrap_or(Amount::ZERO),
-                    None => price,
+                    None => price * fee_factor,
                 };
+                booked_price = price_base;
                 let movement = Movement::Incoming { price_base };
                 self.book.apply(&key, leg.amount, movement)
             } else {
-                let leaves =
-                    leg.role == LegRole::Principal && !moves_between_own_wallets(leg, &legs);
+                leaves = leg.role == LegRole::Principal && !own_move;
                 uncosted = self.uncosted_sale(&key, leg.amount, price, leaves);
                 self.book.apply(
                     &key,
@@ -219,6 +300,9 @@ impl CostStrategy {
             };
             outcomes[index] = Some(Outcome {
                 market,
+                booked_price,
+                own_move,
+                leaves,
                 realized,
                 uncosted,
             });
@@ -231,6 +315,9 @@ impl CostStrategy {
                     price: found.market,
                     realized: found.realized,
                     uncosted: found.uncosted,
+                    booked_price: found.booked_price,
+                    own_move: found.own_move,
+                    leaves: found.leaves,
                 })
             })
             .collect()
@@ -243,6 +330,14 @@ pub fn position_key(leg: &Leg) -> PositionKey {
         store_id: leg.store_id.clone(),
         asset_key: leg.asset.key(),
     }
+}
+
+/// A principal outgoing leg of a unit that takes part in cost basis and leaves the user's wallets: a sale.
+pub fn is_sale(leg: &Leg, legs: &[Leg]) -> bool {
+    leg.amount.is_negative()
+        && leg.role == LegRole::Principal
+        && takes_part(leg)
+        && !moves_between_own_wallets(leg, legs)
 }
 
 /// A principal outgoing leg whose same asset arrives on `to_store_id` in the

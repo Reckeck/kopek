@@ -1,8 +1,12 @@
 /**
  * The crypto gain of the mock (receipt-tax-cashback M5): `reports/src/taxes/crypto.rs`. The mock closes no trades, so the
- * year's rows are a fixed demo set (three trades: a profit, a loss, a sale of unknown cost); the summary arithmetic is the
+ * year's rows are a fixed demo set (three trades: a profit, a loss, a sale of unknown cost; the method changes the cost
+ * of the first one); the summary arithmetic is the
  * core's — `gain = proceeds − cost − fee`, the unknown cost counts nothing, the tax is `max(gain, 0) × rate`.
  */
+
+/** The demo's first sale costs less by FIFO (the oldest lot) than by the average of its lots. */
+const AVERAGE_COST_OF: Record<string, string> = { btc: '312000' }
 
 const DEMO: Omit<CryptoTradeRow, 'gain'>[] = [
   {
@@ -37,13 +41,14 @@ const DEMO: Omit<CryptoTradeRow, 'gain'>[] = [
   },
 ]
 
-function rowOf(trade: Omit<CryptoTradeRow, 'gain'>, year: number): CryptoTradeRow {
-  const gain = trade.cost_known ? Number(trade.proceeds) - Number(trade.cost) - Number(trade.fee) : 0
-  return { ...trade, date: `${year}-${trade.date}`, gain: String(gain) }
+function rowOf(trade: Omit<CryptoTradeRow, 'gain'>, year: number, method: CryptoMethod): CryptoTradeRow {
+  const cost = method === 'average_cost' ? (AVERAGE_COST_OF[trade.asset] ?? trade.cost) : trade.cost
+  const gain = trade.cost_known ? Number(trade.proceeds) - Number(cost) - Number(trade.fee) : 0
+  return { ...trade, cost, date: `${year}-${trade.date}`, gain: String(gain) }
 }
 
-export function cryptoGain(year: number, rate: string | undefined): CryptoGain {
-  const rows = DEMO.map((trade) => rowOf(trade, year))
+export function cryptoGain(year: number, rate: string | undefined, method: CryptoMethod): CryptoGain {
+  const rows = DEMO.map((trade) => rowOf(trade, year, method))
   const gains = rows.map((row) => Number(row.gain))
   const profit = gains.filter((gain) => gain > 0).reduce((sum, gain) => sum + gain, 0)
   const loss = gains.filter((gain) => gain < 0).reduce((sum, gain) => sum + gain, 0)
@@ -65,6 +70,6 @@ export function cryptoGain(year: number, rate: string | undefined): CryptoGain {
     rows,
     by_asset: byAsset.sort((left, right) => left.asset.localeCompare(right.asset)),
     unknown_cost: rows.filter((row) => !row.cost_known).length,
-    method: 'average_cost',
+    method,
   }
 }

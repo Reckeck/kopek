@@ -2390,7 +2390,7 @@ by_asset: Array<CryptoAssetGain>,
  */
 unknown_cost: number, 
 /**
- * [`CRYPTO_METHOD`].
+ * [`CryptoMethod::key`]: the method the rows were made by.
  */
 method: string, };
 
@@ -2470,6 +2470,12 @@ type CryptoListOperationsInput = { filter: CryptoOpFilter, offset: number,
  * Capped at [`OPERATIONS_PAGE`].
  */
 limit?: number, };
+
+/**
+ * How the cost of sold crypto is taken for the return («Метод учёта стоимости»): the lots oldest first, or the
+ * average cost of the holding. The owner's choice of 2026-12-02; FIFO is the default.
+ */
+type CryptoMethod = "fifo" | "average_cost";
 
 type CryptoOpFacets = { chains: Array<Chain>, protocols: Array<string>, tokens: Array<CryptoOpTokenFacet>, };
 
@@ -6975,7 +6981,11 @@ type PersonalTaxes = { deposits: boolean, crypto: boolean, deductions: boolean, 
 /**
  * The НДФЛ rate of crypto gains, whole percent; the user's own, no default (ADR 07): without it only the gain shows.
  */
-crypto_rate?: Amount, };
+crypto_rate?: Amount, 
+/**
+ * How the cost of a sold unit is taken; settings saved before this field read as FIFO.
+ */
+crypto_method: CryptoMethod, };
 
 /**
  * A vault file chosen in the system dialog.
