@@ -1,5 +1,6 @@
 /** Tax exports in the mock (redesign v3.5, ADR 07): `crates/usecases/src/usecases/taxes/export.rs`, RUB operations only. */
 
+import { localDay } from '@/shared/lib/datetime'
 import { txMeta } from '@/shared/lib/transactions'
 
 import { resolve } from '../core'
@@ -75,7 +76,7 @@ export function taxExport(kind: TaxExportKind, year: number): TaxExportData {
   const data: TaxExportData = {
     kind,
     year,
-    as_of: new Date().toISOString().slice(0, 10),
+    as_of: localDay(),
     kudir,
     declaration: [],
     operations: rows,

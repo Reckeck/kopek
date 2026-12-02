@@ -3,6 +3,7 @@
  * `crates/reports/src/taxes/usn_income.rs`. Only RUB operations count here; the core converts others at their rate.
  */
 
+import { localDay } from '@/shared/lib/datetime'
 import { txMeta } from '@/shared/lib/transactions'
 
 import { resolve } from '../core'
@@ -178,7 +179,7 @@ export const taxBoardCommands: MockCommands = {
     return resolve({
       year,
       regime: settings.regime,
-      as_of: new Date().toISOString().slice(0, 10),
+      as_of: localDay(),
       currency: 'rub',
       ...(usn ? { usn_income: usn } : {}),
       ...(settings.regime === 'npd' ? { npd: npdBoard(year, view.values, incomes) } : {}),
