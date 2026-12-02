@@ -1,6 +1,6 @@
 {
   "purchaseTax.label": "Receipt taxes",
-  "purchaseTax.hint": "VAT, sales tax or a service charge from the receipt: an amount or a percent, inside the price or on top. It is a breakdown of what was already paid — the amount and the category do not change. A service charge is its own line in the report and is not in the tax total.",
+  "purchaseTax.hint": "VAT, sales tax or a service charge from the receipt: an amount or a percent, inside the price or on top. It is a breakdown of what was already paid — the amount and the category do not change. A service charge counts in the tax total of the report too.",
   "purchaseTax.add": "Add a tax",
   "purchaseTax.remove": "Remove the tax",
   "purchaseTax.kindLabel": "Kind",
@@ -25,10 +25,10 @@
   "taxesPaid.title": "Taxes paid",
   "opsViews.taxes": "Taxes",
   "transactions.tab.taxes": "Taxes",
-  "taxesPaid.totalNote": "VAT, sales taxes, taxes withheld from incomes and tagged tax payments of the period, at each operation's day rate. A service charge is its own line below.",
+  "taxesPaid.totalNote": "VAT, sales taxes, service charges, taxes withheld from incomes and tagged tax payments of the period, at each operation's day rate.",
   "taxesPaid.byKind": "By kind",
   "taxesPaid.apart": "Not in the tax total",
-  "taxesPaid.notInTotal": "service charge, not a tax",
+  "taxesPaid.notInTotal": "service charge",
   "taxesPaid.byMonth": "By month",
   "taxesPaid.operations": "{count} operation | {count} operations",
   "taxesPaid.missingRates": "No rate for {currencies}: these amounts are not in the total.",
@@ -49,8 +49,8 @@
   "tour.taxesPaid.period.title": "Period",
   "tour.taxesPaid.period.body": "Pick a month, a quarter or a year: the report counts the taxes of that period.",
   "tour.taxesPaid.total.title": "How much tax was paid",
-  "tour.taxesPaid.total.body": "The total, split by kind and by month. Receipt taxes and tagged tax payments are valued at the rate of the operation's day; a service charge is its own line and is not in the total.",
+  "tour.taxesPaid.total.body": "The total, split by kind and by month. Receipt taxes and tagged tax payments are valued at the rate of the operation's day; a service charge counts in the total too.",
   "whatsNew.purchaseTax.title": "Receipt taxes and the «Taxes» report",
   "whatsNew.purchaseTax.field": "Under «More» an expense now has «Receipt taxes»: VAT, sales tax or a service charge — a percent or an amount, inside the price or on top. The operation card lists them as rows.",
-  "whatsNew.purchaseTax.report": "In «Operations», next to «Bonuses», there is a «Taxes» view: how much tax was paid in a period, by kind and by month. A service charge is its own line, not in the total."
+  "whatsNew.purchaseTax.report": "In «Operations», next to «Bonuses», there is a «Taxes» view: how much tax was paid in a period, by kind and by month. A service charge counts in the total too."
 }

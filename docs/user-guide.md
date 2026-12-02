@@ -422,10 +422,9 @@ paid: the amount and the category do not change. The card lists the taxes under 
 a quarter or a year to see the total, the split by kind and by month. Each amount is converted at the rate of its
 operation's day; a currency with no rate is named and left out of the total.
 
-- **In the total:** VAT and sales tax from receipts, tax withheld from incomes and the tax payments you tagged
-  (taxes and contributions).
-- **Apart, not in the total:** the **service charge** (it is not a tax) and the **estimate** of the crypto tax for the
-  year, which is marked "estimate".
+- **In the total:** VAT, sales tax and service charge from receipts, tax withheld from incomes and the tax payments
+  you tagged (taxes and contributions).
+- **Apart, not in the total:** the **estimate** of the crypto tax for the year, which is marked "estimate".
 
 ### Tax withheld from an income
 

@@ -9632,7 +9632,7 @@ type TaxPaidRow = { kind: PaidTaxKind, label: string, amount: Amount,
  */
 operations: number, 
 /**
- * `false` for a service charge: shown, but not in the total.
+ * Whether the line counts in the total ([`PaidTaxKind::counts_in_total`]); every kind does today.
  */
 in_total: boolean, };
 
