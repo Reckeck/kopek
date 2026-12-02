@@ -8,6 +8,8 @@ import { resolve } from '../core'
 import type { MockCommands } from '../core'
 import { mockTransactions, priceOf } from '../demo'
 import { mockAppSettings } from '../vault-data'
+import { checkWithheld, withheldLines } from './withheld'
+import type { WithheldLine } from './withheld'
 
 /** The tax side as the core keeps it: an empty one (no field set, no purchase line) is not stored. */
 export function storedTax(tax: TxTax | null | undefined): { tax?: TxTax } {
@@ -43,17 +45,16 @@ export function checkPurchaseTax(kind: TxKind, record: { meta: TxMeta }) {
   if (decimalCmp(sum, total) === 1) refuse('the taxes are more than the receipt total')
 }
 
-interface Line {
-  operation: string
-  day: string
-  kind: PaidTaxKind
-  label: string
-  amount: number
-  currency: string
+/** The checks of the tax side of an operation: the receipt's taxes (V18) and the tax withheld from an income (V19). */
+export function checkTaxSide(kind: TxKind, record: { meta: TxMeta }) {
+  checkPurchaseTax(kind, record)
+  checkWithheld(kind, record)
 }
 
+type Line = WithheldLine
+
 function lines(): Line[] {
-  const out: Line[] = []
+  const out: Line[] = withheldLines(mockTransactions)
   for (const tx of mockTransactions) {
     if (!('payment' in tx) || !tx.payment.meta.tax) continue
     const { meta, asset, amount } = tx.payment

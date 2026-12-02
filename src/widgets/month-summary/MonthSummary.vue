@@ -8,6 +8,7 @@ import { Card } from '@/shared/ui/card'
 import { call } from '@/shared/api/ipc'
 import { useMonthPace } from '@/shared/api/queries'
 import { comparisonDelta } from '@/shared/lib/comparison'
+import { decimalAdd } from '@/shared/lib/decimal'
 import { composeSums, isSum } from '@/shared/lib/money-parts'
 import { MetricTile } from '@/shared/ui/metric-tile'
 import { SectionState } from '@/shared/ui/section-state'
@@ -48,7 +49,9 @@ const tiles = computed(() => {
 const rows = computed(() => {
   const value = data.value
   if (!value) return []
+  const beforeTax = Number(value.withheld) > 0 ? [{ key: 'grossIncome', amount: decimalAdd(value.income, value.withheld) ?? value.income }] : []
   return [
+    ...beforeTax,
     { key: 'fixed', amount: value.fixed },
     { key: 'daily', amount: value.daily },
     { key: 'savingsPlan', amount: value.savings_plan },

@@ -38,7 +38,7 @@ fn is_activity(vault: &Session, topup: &kopek_model::TopupTx) -> bool {
             .is_none_or(|kind| kind == IncomeKind::Activity)
 }
 
-/// The year's activity income (sorted or not) and how much of it is unsorted, in the tax currency. Each income comes with whether a company paid it (НПД: the companies' rate).
+/// The year's activity income (sorted or not) and how much of it is unsorted, in the tax currency. Each income comes with whether a company paid it (НПД: the companies' rate). The base is what arrived (net): the tax an income had withheld (`TxTax.withheld`) is not added back (receipt-tax-cashback owner question Q3, proposal accepted).
 pub(crate) fn activity_income(
     vault: &Session,
     year: i32,

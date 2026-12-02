@@ -25,6 +25,7 @@ import TxCardSplit from './TxCardSplit.vue'
 import TxCardRate from './TxCardRate.vue'
 import TxCardReceipt from './TxCardReceipt.vue'
 import TxCardTaxes from './TxCardTaxes.vue'
+import TxCardWithheld from './TxCardWithheld.vue'
 
 /**
  * The card's content (boards 438825, 438138): the signed amount as the row shows it, what and when,
@@ -95,6 +96,7 @@ function openSimilar() {
 
     <TxCardReceipt :tx="props.tx" />
     <TxCardTaxes :tx="props.tx" />
+    <TxCardWithheld :tx="props.tx" />
     <TxCardCashback :tx="props.tx" />
     <TxCardPeriod :tx="props.tx" />
     <TxCardOrigin :tx="props.tx" />

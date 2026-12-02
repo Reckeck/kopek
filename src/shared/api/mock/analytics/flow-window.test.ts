@@ -11,6 +11,7 @@ const flow = (month: string, date: string, periodic: boolean): MockFlow => ({
   counted: ['salary'],
   roots: ['salary'],
   value: 100,
+  withheld: 0,
   incoming: true,
   periodic,
   txId: 'tx',

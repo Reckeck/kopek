@@ -11,11 +11,12 @@ use serde::{Deserialize, Serialize};
 
 use kopek_base::Amount;
 use kopek_base::time::{secs_or_now, unix_secs};
-use kopek_model::PurchaseTaxKind;
+use kopek_model::{PurchaseTaxKind, WithheldKind};
 use kopek_money::rates::RateBook;
 
 /// What a line of the report is. The tax payments the user tagged (`TxTax.payment`) are one kind: the board
-/// already splits them by year and part.
+/// already splits them by year and part. `IncomeTax` and `DividendTax` are the tax an income had withheld
+/// (receipt-tax-cashback M4): paid by the payer on the user's behalf, so it counts as paid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -25,6 +26,8 @@ pub enum PaidTaxKind {
     ServiceCharge,
     Other,
     Payment,
+    IncomeTax,
+    DividendTax,
 }
 
 impl PaidTaxKind {
@@ -41,6 +44,16 @@ impl From<PurchaseTaxKind> for PaidTaxKind {
             PurchaseTaxKind::SalesTax => Self::SalesTax,
             PurchaseTaxKind::ServiceCharge => Self::ServiceCharge,
             PurchaseTaxKind::Other => Self::Other,
+        }
+    }
+}
+
+impl From<WithheldKind> for PaidTaxKind {
+    fn from(kind: WithheldKind) -> Self {
+        match kind {
+            WithheldKind::IncomeTax => Self::IncomeTax,
+            WithheldKind::DividendTax => Self::DividendTax,
+            WithheldKind::Other => Self::Other,
         }
     }
 }
@@ -315,6 +328,20 @@ mod tests {
         assert_eq!(service.amount, amount("5"));
         assert!(!service.in_total);
         assert_eq!(result.rows.last().unwrap().kind, PaidTaxKind::ServiceCharge);
+    }
+
+    #[test]
+    fn taxes_paid_withheld_income_and_dividend_tax_count_in_the_total_on_their_own_lines() {
+        let lines = [
+            line("a", "2026-11-05", PaidTaxKind::IncomeTax, "", "130", "usd"),
+            line("b", "2026-11-20", PaidTaxKind::DividendTax, "", "15", "usd"),
+            line("c", "2026-12-02", PaidTaxKind::Vat, "VAT", "2", "usd"),
+        ];
+        let result = report(&lines, "usd");
+        assert_eq!(result.total, amount("147"));
+        assert_eq!(result.rows.len(), 3);
+        assert_eq!(result.rows[0].kind, PaidTaxKind::IncomeTax);
+        assert!(result.rows.iter().all(|row| row.in_total));
     }
 
     #[test]

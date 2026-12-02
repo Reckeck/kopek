@@ -71,6 +71,9 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     // Shown only while «Ещё» of an expense is open: the receipt's taxes (receipt-tax-cashback M3), then their card lines.
     { target: 'purchase-tax', key: 'quickAdd.purchaseTax', side: 'left' },
     { target: 'tx-card-taxes', key: 'txCard.purchaseTax', side: 'left' },
+    // The tax withheld from an income: «Ещё» of an income, then gross · tax · arrived in its card (receipt-tax-cashback M4).
+    { target: 'withheld-tax', key: 'quickAdd.withheldTax', side: 'left' },
+    { target: 'tx-card-withheld', key: 'txCard.withheldTax', side: 'left' },
     // A purchase with a cashback or a rule on its card: spent, cashback, net (receipt-tax-cashback M2).
     { target: 'tx-card-cashback', key: 'txCard.cashback', side: 'left' },
     // An income not laid out yet: «Разложить по счетам».

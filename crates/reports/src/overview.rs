@@ -151,7 +151,11 @@ pub(crate) fn loss_report(books: &Books, ctx: &Ctx) -> LossReport {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CashflowRow {
     pub month: String,
+    /// What arrived (net of the tax an income had withheld): `net` reads this.
     pub income: Amount,
+    /// The tax withheld from the month's income; `income + withheld` is the income before tax.
+    #[serde(default)]
+    pub withheld: Amount,
     pub fixed: Amount,
     pub daily: Amount,
     pub savings_moved: Amount,
@@ -849,7 +853,10 @@ pub fn cashflow_report(books: &Books, ctx: &Ctx) -> CashflowReport {
         let value = flow.value;
         let row = &mut rows[index];
         match flow.class {
-            FlowClass::Income => row.income += value,
+            FlowClass::Income => {
+                row.income += value;
+                row.withheld += flow.withheld;
+            }
             FlowClass::Fixed => row.fixed += value,
             FlowClass::Daily => row.daily += value,
             FlowClass::Savings => row.savings_moved += value,
@@ -863,6 +870,7 @@ pub fn cashflow_report(books: &Books, ctx: &Ctx) -> CashflowReport {
     for (row, month) in rows.iter_mut().zip(&ctx.months) {
         for cell in [
             &mut row.income,
+            &mut row.withheld,
             &mut row.income_by_money_date,
             &mut row.fixed,
             &mut row.daily,
@@ -880,6 +888,7 @@ pub fn cashflow_report(books: &Books, ctx: &Ctx) -> CashflowReport {
     for row in &mut rows {
         row.net = row.income - row.fixed - row.daily;
         total.income += row.income;
+        total.withheld += row.withheld;
         total.income_by_money_date += row.income_by_money_date;
         total.fixed += row.fixed;
         total.daily += row.daily;

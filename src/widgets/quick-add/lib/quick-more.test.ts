@@ -8,6 +8,7 @@ import {
   filledMoreCount,
   moreContextOf,
   moreError,
+  moreErrors,
   moreFieldsOf,
   receiptOf,
   taxBaseOf,
@@ -15,6 +16,7 @@ import {
 } from './quick-more'
 import { receiptError } from './quick-receipt'
 import { emptyTaxDraft } from './quick-taxes'
+import { emptyWithheld } from './quick-withheld'
 
 const rub: AssetRef = { symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }
 const formOf = (kind: 'payment' | 'transfer' | 'convert') => ({
@@ -179,5 +181,45 @@ describe('«Налоги по чеку» (receipt-tax-cashback M3)', () => {
     expect(taxesFieldError(formOf('payment'), over, 'RUB')).not.toBeNull()
     expect(taxesFieldError(formOf('payment'), withVat, 'RUB')).toBeNull()
     expect(taxesFieldError({ ...formOf('payment'), kind: 'topup' }, over, 'RUB')).toBeNull()
+  })
+})
+
+describe('«Налог удержан» (receipt-tax-cashback M4)', () => {
+  const income = { ...emptyQuickForm('topup', 'a'), amount: '87000', categories: ['salary'] }
+  const sendIncome = (more: ReturnType<typeof emptyQuickMore>, form = income) =>
+    applyMore(quickFormToInput(form, rub, rub), more, rub, form)
+  const taxed = { ...emptyQuickMore(), withheld: { ...emptyWithheld(), amount: '13000' } }
+
+  it('is a field of an income only and counts as filled with a value', () => {
+    expect(moreFieldsOf('topup')).toContain('withheld')
+    expect(moreFieldsOf('payment')).not.toContain('withheld')
+    expect(filledMoreCount(taxed, 'topup')).toBe(1)
+    expect(filledMoreCount(emptyQuickMore(), 'topup')).toBe(0)
+  })
+
+  it('goes into the request as the tax with its kind, the amount staying what arrived', () => {
+    const sent = sendIncome({ ...taxed, withheld: { ...taxed.withheld, kind: 'dividend_tax' } })
+    expect(sent.common.tax?.withheld).toEqual({ amount: '13000', kind: 'dividend_tax' })
+    expect(sent.type === 'topup' && sent.amount).toBe('87000')
+  })
+
+  it('a typed gross sends the tax that follows what arrived', () => {
+    const more = { ...emptyQuickMore(), withheld: { ...emptyWithheld(), gross: '100000', byGross: true } }
+    expect(sendIncome(more).common.tax?.withheld?.amount).toBe('13000')
+  })
+
+  it('sends no tax side for nothing typed, and clears a stored tax when it is emptied', () => {
+    expect(sendIncome(emptyQuickMore()).common.tax).toBeUndefined()
+    const stored = { ...income, tax: { business: true, withheld: { amount: '1', kind: 'income_tax' as const } } }
+    expect(sendIncome(emptyQuickMore(), stored).common.tax).toEqual({ business: true, withheld: undefined })
+  })
+
+  it('leaves a payment alone and is checked before the save', () => {
+    const payment = formOf('payment')
+    expect(applyMore(base('payment'), taxed, rub, payment).common.tax?.withheld).toBeUndefined()
+    expect(moreErrors(income, taxed, 'RUB').withheld).toBeNull()
+    const below = { ...emptyQuickMore(), withheld: { ...emptyWithheld(), gross: '100', byGross: true } }
+    expect(moreErrors(income, below, 'RUB').withheld).not.toBeNull()
+    expect(moreErrors(payment, below, 'RUB').withheld).toBeNull()
   })
 })
