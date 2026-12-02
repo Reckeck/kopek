@@ -155,8 +155,14 @@ pub(crate) async fn unlock_with(
     state: &AppState,
     typed: bool,
 ) -> Result<VaultInfo, IpcError> {
+    // The typed or released password is wiped when this call ends.
+    let UnlockInput {
+        path: input_path,
+        password,
+    } = input;
+    let password = zeroize::Zeroizing::new(password);
     leave_sandbox(app, state);
-    let path = crate::platform_fs::resolve_vault_to_open(app, &input.path)?;
+    let path = crate::platform_fs::resolve_vault_to_open(app, &input_path)?;
     let pin_key = pin_guarded(&path);
     if let Some(key) = &pin_key {
         let wait = app_settings::current_settings(app).pin_retry_after(key, now_secs());
@@ -169,18 +175,18 @@ pub(crate) async fn unlock_with(
     // A linked vault first takes in what changed in its external copy.
     let open_sync = crate::platform_fs::links::sync_before_open(app, &path)?;
     let device = crate::commands::app_settings::device_id(app);
-    let opened = Session::open_as(path.clone(), &input.password, Some(&device));
+    let opened = Session::open_as(path.clone(), &password, Some(&device));
     if let Some(key) = &pin_key {
         note_pin_attempt(app, key, &opened);
     }
     let mut vault = opened?;
     // Edits made elsewhere reach the opened vault; the password is only
     // needed for this call and is not kept.
-    if crate::platform_fs::links::take_in(app, &mut vault, open_sync, &input.password)?
+    if crate::platform_fs::links::take_in(app, &mut vault, open_sync, &password)?
         == crate::platform_fs::links::TakeIn::Reopen
     {
         drop(vault);
-        vault = Session::open_as(path.clone(), &input.password, Some(&device))?;
+        vault = Session::open_as(path.clone(), &password, Some(&device))?;
     }
     crate::platform_fs::attach_mirror(app, &mut vault);
     crate::vault_writer::install(&mut vault);
@@ -364,10 +370,7 @@ impl LockSteps for AppLockSteps<'_> {
     }
 
     fn close(&mut self) {
-        let state = self.app.state::<AppState>();
-        if let Ok(mut guard) = lock_vault(&state) {
-            *guard = None;
-        }
+        self.app.state::<AppState>().drop_session();
     }
 
     fn publish(&mut self, reason: LockReason, closed: bool) {
@@ -511,6 +514,7 @@ fn store_vault(state: &AppState, vault: Session) -> Result<(), IpcError> {
         previous.flush_pending()?;
     }
     *guard = Some(vault);
+    state.clear_confirmations();
     // Another vault: the readings of the previous one are not its own.
     crate::cryptotrack::jobs::forget_live_positions();
     Ok(())

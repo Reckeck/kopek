@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/utils'
 import { vaultErrorMessage } from '@/shared/lib/vault-error'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { FormField } from '@/shared/ui/form-field'
+import { BiometricConfirm } from '@/shared/ui/biometric-confirm'
 import { Input } from '@/shared/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 import { Spinner } from '@/shared/ui/spinner'
@@ -20,6 +21,9 @@ const { t } = useI18n()
 
 const picked = ref('')
 const password = ref('')
+// A fingerprint is the way on: the password is not asked for until the user types again.
+const byFingerprint = ref(false)
+watch(password, () => (byFingerprint.value = false))
 // The backend's refusal belongs to the password it was given for: typing
 // another one clears it at once.
 const rejected = ref<{ password: string; message: string } | null>(null)
@@ -44,20 +48,35 @@ watch(
   },
 )
 
+function rejectedFor(typed: string) {
+  return rejected.value?.password === typed ? rejected.value.message : null
+}
+
 const form = useFormValidation(() => ({
   device: required(picked.value, 'pick'),
   // A vault without a password asks for none: the backend lets any text through.
-  password: props.encrypted
-    ? (required(password.value) ?? (rejected.value?.password === password.value ? rejected.value.message : null))
+  password: props.encrypted && !byFingerprint.value
+    ? (rejectedFor(password.value) ?? required(password.value))
     : null,
 }))
 const deviceError = computed(() => form.error('device'))
 
 function submit(event: Event) {
+  byFingerprint.value = false
   form.submit(() => {
     tried = password.value
-    emit('submit', { id: picked.value, password: props.encrypted ? password.value : '' })
+    emit('submit', { id: picked.value, password: props.encrypted ? password.value : '', confirmation: null })
   }, event)
+}
+
+// The fingerprint stands in for the password: the backend checked it, nothing typed is sent.
+// A missing device is reported like on a typed send, and the confirmation stays unspent.
+function submitConfirmed(confirmation: string) {
+  byFingerprint.value = true
+  form.submit(() => {
+    tried = ''
+    emit('submit', { id: picked.value, password: '', confirmation })
+  })
 }
 </script>
 
@@ -98,6 +117,7 @@ function submit(event: Event) {
     </FormField>
 
     <p v-else class="text-sm text-warning" data-transfer-no-password>{{ t('transfer.send.noPassword') }}</p>
+    <BiometricConfirm v-if="encrypted" purpose="vault_transfer" :disabled="pending" @confirmed="submitConfirmed" />
     <p class="text-xs text-warning">{{ t('transfer.send.warning') }}</p>
   </form>
 </template>

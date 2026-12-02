@@ -216,13 +216,22 @@ fn pending_purpose<H: Host>(app: &H, token: &str) -> Result<QrPurpose> {
         .ok_or_else(|| Error::NotFound("scanned code".into()))
 }
 
+/// The scan `token` names is for a vault transfer (only that spends a confirmation).
+pub(crate) fn is_transfer<H: Host>(app: &H, token: &str) -> bool {
+    matches!(pending_purpose(app, token), Ok(QrPurpose::Transfer))
+}
+
 /// "Continue" on the confirmation: hand the vault over, or dial to pair. A
 /// wrong password leaves the scan for another try.
-pub(crate) fn connect(app: &AppHandle, input: &PairQrConnectInput) -> Result<()> {
+pub(crate) fn connect(
+    app: &AppHandle,
+    input: &PairQrConnectInput,
+    presence: Option<&handover::Presence>,
+) -> Result<()> {
     match pending_purpose(app, &input.token)? {
         QrPurpose::Transfer => {
-            let password = input.password.as_deref().unwrap_or_default();
-            handover::send_scanned(app, password, || take_pending(app, &input.token)).map(|_| ())
+            let presence = presence.ok_or_else(|| Error::InvalidInput("no password".into()))?;
+            handover::send_scanned(app, presence, || take_pending(app, &input.token)).map(|_| ())
         }
         QrPurpose::Sync => {
             let dialing = begin_dial(app, &input.token)?;

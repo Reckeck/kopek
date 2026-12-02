@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { required, useFormValidation } from '@/shared/lib/form'
 import { Button } from '@/shared/ui/button'
 import { FormField } from '@/shared/ui/form-field'
+import { BiometricConfirm } from '@/shared/ui/biometric-confirm'
 import { Input } from '@/shared/ui/input'
 
 /**
@@ -12,7 +13,7 @@ import { Input } from '@/shared/ui/input'
  * transfer also asks the vault password again, as it always did.
  */
 const props = defineProps<{ target: PairTarget }>()
-const emit = defineEmits<{ confirm: [password: string | null]; cancel: [] }>()
+const emit = defineEmits<{ confirm: [password: string | null, confirmation?: string]; cancel: [] }>()
 
 const { t } = useI18n()
 const password = ref('')
@@ -22,6 +23,9 @@ const form = useFormValidation(() => ({ password: needsPassword ? required(passw
 function submit(event: Event) {
   form.submit(() => emit('confirm', needsPassword ? password.value : null), event)
 }
+
+// The fingerprint stands in for the typed password (the backend checked it).
+const confirmWithFingerprint = (confirmation: string) => emit('confirm', null, confirmation)
 </script>
 
 <template>
@@ -33,6 +37,7 @@ function submit(event: Event) {
     <FormField v-if="needsPassword" for="pair-qr-password" :label="t('pairQr.confirm.password')" required :error="form.error('password')">
       <Input id="pair-qr-password" v-model="password" type="password" autocomplete="current-password" />
     </FormField>
+    <BiometricConfirm v-if="needsPassword" purpose="vault_transfer" @confirmed="confirmWithFingerprint" />
     <div class="flex justify-center gap-2">
       <Button type="submit">{{ t('pairQr.confirm.continue') }}</Button>
       <Button type="button" variant="outline" @click="emit('cancel')">{{ t('actions.cancel') }}</Button>

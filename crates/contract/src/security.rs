@@ -79,6 +79,25 @@ pub struct BiometricUnlockInput {
     pub path: String,
 }
 
+/// What a biometric confirmation lets through (one action, never a password).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum BiometricPurpose {
+    /// Sending the open vault to another device.
+    VaultTransfer,
+}
+
+/// The proof of a fingerprint check: a one-shot token the next command takes
+/// instead of the typed password. It carries nothing of the password.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct BiometricConfirmation {
+    pub token: String,
+    /// Seconds the token stays valid.
+    pub expires_in_secs: u32,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

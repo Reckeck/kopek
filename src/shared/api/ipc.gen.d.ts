@@ -777,7 +777,22 @@ type Binding = "any" | { "asset": AssetRef } | { "pair": { base: AssetRef, quote
  */
 type BindingShapeName = "asset" | "pair" | "market";
 
+/**
+ * The proof of a fingerprint check: a one-shot token the next command takes
+ * instead of the typed password. It carries nothing of the password.
+ */
+type BiometricConfirmation = { token: string, 
+/**
+ * Seconds the token stays valid.
+ */
+expires_in_secs: number, };
+
 type BiometricEnableInput = { password: string, };
+
+/**
+ * What a biometric confirmation lets through (one action, never a password).
+ */
+type BiometricPurpose = "vault_transfer";
 
 type BiometricState = "unavailable" | "available" | "enabled" | "password_required";
 
@@ -6658,7 +6673,11 @@ type PairQrConnectInput = { token: string,
 /**
  * The vault password typed again (vault transfer only).
  */
-password: string | null, };
+password: string | null, 
+/**
+ * A fingerprint confirmation (`biometric_confirm`) instead of the password.
+ */
+confirmation: string | null, };
 
 /**
  * Which flow a code belongs to.
@@ -10354,9 +10373,10 @@ saved_path: string | null,
 error: string | null, };
 
 /**
- * "Send": to whom, and the vault password typed again.
+ * "Send": to whom, and the vault password typed again or a fingerprint
+ * confirmation (`biometric_confirm`) in its place.
  */
-type TransferSendInput = { id: string, password: string, };
+type TransferSendInput = { id: string, password: string, confirmation: string | null, };
 
 /**
  * The sending side (`transfer-send` event, `transfer_send*`).

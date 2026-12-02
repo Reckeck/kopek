@@ -91,6 +91,9 @@ pub struct PairQrConnectInput {
     /// The vault password typed again (vault transfer only).
     #[serde(default)]
     pub password: Option<String>,
+    /// A fingerprint confirmation (`biometric_confirm`) instead of the password.
+    #[serde(default)]
+    pub confirmation: Option<String>,
 }
 
 impl fmt::Debug for PairQrConnectInput {
@@ -98,6 +101,7 @@ impl fmt::Debug for PairQrConnectInput {
         out.debug_struct("PairQrConnectInput")
             .field("token", &self.token)
             .field("password", &Hidden)
+            .field("confirmation", &Hidden)
             .finish()
     }
 }
@@ -126,13 +130,17 @@ mod tests {
         let input = PairQrConnectInput {
             token: "t".into(),
             password: Some("hunter2".into()),
+            confirmation: Some("tok-9f2".into()),
         };
-        assert!(!format!("{input:?}").contains("hunter2"));
+        let printed = format!("{input:?}");
+        assert!(!printed.contains("hunter2"));
+        assert!(!printed.contains("tok-9f2"));
     }
 
     #[test]
     fn a_connect_input_without_a_password_is_read() {
         let input: PairQrConnectInput = serde_json::from_str(r#"{"token":"t"}"#).unwrap();
         assert_eq!(input.password, None);
+        assert_eq!(input.confirmation, None);
     }
 }

@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { call } from '@/shared/api/ipc'
@@ -27,7 +28,7 @@ const button = (wrapper: ReturnType<typeof mount>, label: string) =>
   wrapper.findAll('button').find((node) => node.text() === label)
 
 function join(purpose: PairQrPurpose = 'sync') {
-  return mount(ScanQr, { props: { purpose }, attachTo: document.body })
+  return mount(ScanQr, { props: { purpose }, attachTo: document.body, global: { plugins: [VueQueryPlugin] } })
 }
 
 describe('ScanQr: the two cards', () => {
@@ -84,6 +85,26 @@ describe('ScanQr: scanning', () => {
     await flushPromises()
     expect(vi.mocked(call)).not.toHaveBeenCalledWith('pair_qr_connect', expect.anything())
     expect(wrapper.text()).toContain('ab12 cd34')
+    wrapper.unmount()
+  })
+
+  it('a vault transfer can be confirmed with a fingerprint instead of the typed password', async () => {
+    camera = cameraPort({ scan: async () => 'kopek-pair:1:t:x' })
+    vi.mocked(call).mockImplementation(async (name: string) => {
+      if (name === 'security_state') return { biometric: 'enabled' } as never
+      if (name === 'biometric_confirm') return { token: 'tok-bio', expires_in_secs: 60 } as never
+      if (name === 'pair_qr_scan') return { ...TARGET, purpose: 'transfer' } as never
+      return null as never
+    })
+    const wrapper = join('transfer')
+    await card(wrapper, 'QR').trigger('click')
+    await button(wrapper, 'Разрешить камеру')!.trigger('click')
+    await flushPromises()
+    await button(wrapper, 'Подтвердить отпечатком')!.trigger('click')
+    await flushPromises()
+    expect(vi.mocked(call)).toHaveBeenCalledWith('pair_qr_connect', {
+      input: { token: 'tok', password: null, confirmation: 'tok-bio' },
+    })
     wrapper.unmount()
   })
 

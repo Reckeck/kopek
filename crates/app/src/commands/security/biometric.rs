@@ -5,13 +5,16 @@
 use std::path::Path;
 
 use kopek_usecases::ipc_contract::security::{
-    BiometricEnableInput, BiometricState, BiometricUnlockInput, SecurityLevel,
+    BiometricConfirmation, BiometricEnableInput, BiometricPurpose, BiometricState,
+    BiometricUnlockInput, SecurityLevel,
 };
 use kopek_usecases::ipc_contract::{UnlockInput, VaultInfo};
 use kopek_usecases::service::security_level::level_of_vault_file;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
-use crate::biometric::{BioError, system_gate};
+use crate::biometric::{
+    BioError, Clock, SecretCheck, Spent, SystemClock, judge_open, release_and_check, system_gate,
+};
 use crate::commands::{AppState, app_settings, require_vault};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
@@ -89,11 +92,13 @@ pub async fn biometric_unlock(
     }
     let dir = app_settings::config_dir(&app);
     let id = path.to_string_lossy().into_owned();
-    let secret = tokio::task::spawn_blocking(move || system_gate(&dir).unlock(&id))
+    let mut secret = tokio::task::spawn_blocking(move || system_gate(&dir).unlock(&id))
         .await
         .map_err(|_| BioError::Failed.to_ipc())?
         .map_err(BioError::to_ipc)?;
-    let password = String::from_utf8(secret.to_vec()).map_err(|_| BioError::Failed.to_ipc())?;
+    // The bytes move into the string, which `unlock_with` wipes: no copy is left behind.
+    let password =
+        String::from_utf8(std::mem::take(&mut *secret)).map_err(|_| BioError::Failed.to_ipc())?;
     let opened = crate::commands::auth::unlock_with(
         UnlockInput {
             path: input.path,
@@ -114,4 +119,81 @@ pub async fn biometric_unlock(
     opened
 }
 
-ipc_commands!(security_biometric_commands, SECURITY_BIOMETRIC_NAMES, commands::security::biometric: [biometric_state, biometric_enable, biometric_disable, biometric_unlock]);
+/// Fingerprint instead of retyping the password of the open vault. Only while
+/// quick entry is on and its 7-day window is open; the released password is
+/// checked against the open vault here and never leaves. Typing the password
+/// is what extends the window, so this does not.
+#[tauri::command]
+pub async fn biometric_confirm(
+    purpose: BiometricPurpose,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<BiometricConfirmation, IpcError> {
+    let path = {
+        let guard = require_vault(&state)?;
+        let vault = guard.as_ref().ok_or("Vault is locked")?;
+        if vault.security_level() != SecurityLevel::Crypto {
+            return Err(BioError::Unavailable.to_ipc().into());
+        }
+        vault.path.clone()
+    };
+    let dir = app_settings::config_dir(&app);
+    let id = path.to_string_lossy().into_owned();
+    let vault_id = id.clone();
+    let checking = app.clone();
+    let open_path = path.clone();
+    tokio::task::spawn_blocking(move || {
+        release_and_check(&system_gate(&dir), &id, |secret| {
+            let state = checking.state::<AppState>();
+            let Ok(guard) = state.vault.lock() else {
+                return SecretCheck::NotOpen;
+            };
+            let open = guard.as_ref();
+            judge_open(open.map(|vault| vault.path.as_path()), &open_path, || {
+                open.is_some_and(|vault| vault.check_password(secret).is_ok())
+            })
+        })
+    })
+    .await
+    .map_err(|_| BioError::Failed.to_ipc())?
+    .map_err(BioError::to_ipc)?;
+    let mut confirmations = state
+        .confirmations
+        .lock()
+        .map_err(|_| BioError::Failed.to_ipc())?;
+    Ok(confirmations.issue(purpose, &vault_id, SystemClock.now()))
+}
+
+/// What a send was authorised by: the typed password, or a spent confirmation
+/// (which names the vault it was for, and cannot be made without being spent).
+pub(crate) enum Presence<'input> {
+    Password(&'input str),
+    Confirmed(Spent),
+}
+
+/// Spend `confirmation` when there is one, else take the typed password.
+pub(crate) fn presence_of<'input>(
+    app: &AppHandle,
+    purpose: BiometricPurpose,
+    password: &'input str,
+    confirmation: Option<&str>,
+) -> Result<Presence<'input>, IpcError> {
+    let Some(token) = confirmation else {
+        return Ok(Presence::Password(password));
+    };
+    let state = app.state::<AppState>();
+    let vault_id = {
+        let guard = require_vault(&state)?;
+        let vault = guard.as_ref().ok_or("Vault is locked")?;
+        vault.path.to_string_lossy().into_owned()
+    };
+    let spent = state
+        .confirmations
+        .lock()
+        .map_err(|_| IpcError::from(BioError::Failed.to_ipc()))?
+        .consume(token, purpose, &vault_id, SystemClock.now())
+        .map_err(|err| IpcError::from(err.to_ipc()))?;
+    Ok(Presence::Confirmed(spent))
+}
+
+ipc_commands!(security_biometric_commands, SECURITY_BIOMETRIC_NAMES, commands::security::biometric: [biometric_state, biometric_enable, biometric_disable, biometric_unlock, biometric_confirm]);

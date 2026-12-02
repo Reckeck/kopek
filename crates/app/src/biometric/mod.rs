@@ -14,6 +14,7 @@
 
 #[cfg(target_os = "android")]
 mod android;
+mod confirm;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(not(any(target_os = "macos", windows, target_os = "android")))]
@@ -32,6 +33,7 @@ use zeroize::Zeroizing;
 
 #[cfg(target_os = "android")]
 pub use android::Platform;
+pub use confirm::{Confirmations, SecretCheck, Spent, judge_open, release_and_check};
 #[cfg(target_os = "macos")]
 pub use macos::Platform;
 #[cfg(not(any(target_os = "macos", windows, target_os = "android")))]
@@ -65,6 +67,8 @@ pub enum BioError {
     )]
     Cancelled,
     Failed,
+    /// A fingerprint confirmation that is unknown, spent, expired or for another action.
+    ConfirmationInvalid,
 }
 
 impl BioError {
@@ -77,6 +81,7 @@ impl BioError {
             Self::Invalidated => "BIOMETRIC_INVALIDATED",
             Self::Cancelled => "BIOMETRIC_CANCELLED",
             Self::Failed => "BIOMETRIC_FAILED",
+            Self::ConfirmationInvalid => "BIOMETRIC_CONFIRMATION_INVALID",
         }
     }
 
@@ -246,7 +251,7 @@ mod tests {
     const DAY: u64 = 24 * 60 * 60;
 
     #[derive(Clone, Default)]
-    struct FakeClock(Rc<Cell<u64>>);
+    pub(super) struct FakeClock(pub(super) Rc<Cell<u64>>);
 
     impl Clock for FakeClock {
         fn now(&self) -> u64 {
@@ -256,10 +261,10 @@ mod tests {
 
     /// Keeps the secrets in memory; `bound = false` plays a changed fingerprint set.
     #[derive(Clone)]
-    struct FakeBackend {
+    pub(super) struct FakeBackend {
         available: bool,
-        bound: Rc<Cell<bool>>,
-        secrets: Rc<RefCell<BTreeMap<String, Vec<u8>>>>,
+        pub(super) bound: Rc<Cell<bool>>,
+        pub(super) secrets: Rc<RefCell<BTreeMap<String, Vec<u8>>>>,
     }
 
     impl FakeBackend {
@@ -301,7 +306,7 @@ mod tests {
         }
     }
 
-    fn gate(
+    pub(super) fn gate(
         available: bool,
     ) -> (
         Gate<FakeBackend, FakeClock>,

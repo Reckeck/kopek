@@ -70,12 +70,14 @@ export function useJoinFlow(purpose: PairQrPurpose, onConnected: () => void) {
     }
   }
 
-  function connect(password: string | null) {
+  function connect(password: string | null, confirmation?: string) {
     const current = state.value
     if (current.kind !== 'confirm-target') return
     stopCamera()
     dispatch({ type: 'confirm' })
-    return finish(call('pair_qr_connect', { input: { token: current.target.token, password } }))
+    return finish(
+      call('pair_qr_connect', { input: { token: current.target.token, password, confirmation: confirmation ?? null } }),
+    )
   }
 
   function submitCode(code: string) {

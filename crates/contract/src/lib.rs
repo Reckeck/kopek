@@ -3399,12 +3399,16 @@ pub struct TransferNearby {
     pub kind: String,
 }
 
-/// "Send": to whom, and the vault password typed again.
+/// "Send": to whom, and the vault password typed again or a fingerprint
+/// confirmation (`biometric_confirm`) in its place.
 #[derive(Default, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TransferSendInput {
     pub id: String,
+    #[serde(default)]
     pub password: String,
+    #[serde(default)]
+    pub confirmation: Option<String>,
 }
 
 impl fmt::Debug for TransferSendInput {
@@ -3412,6 +3416,7 @@ impl fmt::Debug for TransferSendInput {
         out.debug_struct("TransferSendInput")
             .field("id", &self.id)
             .field("password", &Hidden)
+            .field("confirmation", &Hidden)
             .finish()
     }
 }
@@ -3774,6 +3779,7 @@ mod secret_debug_tests {
         let input = TransferSendInput {
             id: "t1".into(),
             password: LEAK.into(),
+            confirmation: Some(LEAK.into()),
         };
         assert!(!leaks(format!("{input:?}")));
     }

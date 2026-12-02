@@ -81,9 +81,7 @@ fn close_vault(state: &AppState) {
     if !is_active(state) {
         return;
     }
-    if let Ok(mut guard) = lock_vault(state) {
-        *guard = None;
-    }
+    state.drop_session();
     state.sandbox.store(false, Ordering::SeqCst);
 }
 
@@ -112,6 +110,7 @@ fn open_fresh(app: &AppHandle, state: &AppState) -> Result<VaultInfo, IpcError> 
         }
         // The old sandbox vault closes first: its file is erased and written again.
         *guard = None;
+        state.clear_confirmations();
         let mut vault = sandbox.create(today())?;
         crate::vault_writer::install(&mut vault);
         let info = info_of(&vault);

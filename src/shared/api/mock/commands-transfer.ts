@@ -7,6 +7,7 @@
 
 import { emitMock } from '../mock-bus'
 import { resolve } from './core'
+import { spendConfirmation } from './commands-security-biometric'
 import { mockRecents } from './commands-vault-files'
 import type { MockCommands } from './core'
 
@@ -98,7 +99,10 @@ export const transferCommands: MockCommands = {
   transfer_browse_stop: () => resolve(null),
   transfer_send: ({ body }) => {
     const input = body as TransferSendInput
-    if (input.password !== 'secret') return Promise.reject('SECRET: wrong password')
+    if (input.confirmation) {
+      if (!spendConfirmation(input.confirmation))
+        return Promise.reject('BIOMETRIC_CONFIRMATION_INVALID: spent or expired')
+    } else if (input.password !== 'secret') return Promise.reject('SECRET: wrong password')
     sendView = {
       phase: 'waiting',
       device_name: PHONE.name,
