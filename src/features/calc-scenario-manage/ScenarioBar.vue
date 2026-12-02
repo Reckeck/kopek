@@ -19,7 +19,11 @@ import ScenarioNameDialog from './ui/ScenarioNameDialog.vue'
  * the page, so the bar reads it through `snapshot` and hands loads back via `load`.
  */
 /** `goalButton: false`: the page puts `Create goal` under the answer itself (a phone). */
-const props = withDefaults(defineProps<{ snapshot: () => ScenarioBody; goalButton?: boolean }>(), { goalButton: true })
+/** `scenarios: false` (the simple level, none saved): no picker and no saving; the goal button stays. */
+const props = withDefaults(defineProps<{ snapshot: () => ScenarioBody; goalButton?: boolean; scenarios?: boolean }>(), {
+  goalButton: true,
+  scenarios: true,
+})
 const scenarioId = defineModel<string | null>('scenarioId', { required: true })
 const emit = defineEmits<{
   load: [scenario: CalcScenario]
@@ -29,7 +33,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { list, scenarios, byId, save, autosave, remove, goalDraft } = useScenarios()
+const { list, scenarios: saved, byId, save, autosave, remove, goalDraft } = useScenarios()
 const current = computed(() => byId(scenarioId.value))
 const { saving } = useAutosave(current, props.snapshot, autosave)
 /** `Create goal` on an unsaved run asks for a name first, then goes on to the goal. */
@@ -122,7 +126,7 @@ const actions = computed<UiAction[]>(() => {
 const NONE = '__none'
 const pickerOptions = computed(() => [
   { value: NONE, label: t('invest.scenario.unsaved') },
-  ...scenarios.value.map((scenario) => ({ value: scenario.id, label: scenario.name })),
+  ...saved.value.map((scenario) => ({ value: scenario.id, label: scenario.name })),
 ])
 const picked = computed({
   get: () => scenarioId.value ?? NONE,
@@ -135,23 +139,24 @@ const picked = computed({
 <template>
   <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-tour="calc-scenarios">
     <OptionPicker
+      v-if="props.scenarios"
       v-model="picked"
       class="w-full sm:w-56"
       :title="t('invest.scenario.pick')"
       :aria-label="t('invest.scenario.pick')"
       :options="pickerOptions"
     />
-    <span class="text-xs text-muted-foreground" aria-live="polite" data-calc-saved>
+    <span v-if="props.scenarios" class="text-xs text-muted-foreground" aria-live="polite" data-calc-saved>
       {{ !current ? t('invest.scenario.notSaved') : saving ? t('invest.scenario.saving') : t('invest.scenario.autosaved') }}
     </span>
     <!-- Three buttons do not fit a phone in a row: two side by side, the goal under them (or under the answer). -->
     <div class="ms-auto flex items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
       <!-- What the page adds to the run's actions: `Compare` lives with the chart it draws on. -->
       <slot name="actions" />
-      <Button v-if="!current" variant="outline" :disabled="save.isPending.value" @click="naming = 'new'">
+      <Button v-if="props.scenarios && !current" variant="outline" :disabled="save.isPending.value" @click="naming = 'new'">
         {{ t('invest.scenario.save') }}
       </Button>
-      <ActionMenu v-if="current" :actions="actions" :label="t('actions.more')" />
+      <ActionMenu v-if="props.scenarios && current" :actions="actions" :label="t('actions.more')" />
       <Button
         v-if="props.goalButton"
         class="max-sm:col-span-2"

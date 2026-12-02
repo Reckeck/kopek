@@ -8,10 +8,13 @@ import { BudgetSettings } from '@/widgets/budget-settings'
 import { FixedCosts } from '@/widgets/fixed-costs'
 import { GoalList } from '@/widgets/goal-list'
 import { call } from '@/shared/api/ipc'
+import { useEmergencyStatus } from '@/shared/api/queries'
+import { useAreas } from '@/shared/lib/areas'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
+import { type SettingsPart, settingsPartShown } from '../../lib/settings-parts'
 import PlanCarryOver from '../plan/PlanCarryOver.vue'
 import PlanEmergencyFund from '../plan/PlanEmergencyFund.vue'
 import PlanEnvelopes from '../plan/PlanEnvelopes.vue'
@@ -23,7 +26,7 @@ import SettingsLimits from './SettingsLimits.vue'
  * goal and the plan's settings. The sheet first lists them; a row opens that part in the same sheet, «‹ Все настройки»
  * goes back to the list (one layer, so the system Back closes the sheet).
  */
-type Part = 'limits' | 'envelopes' | 'fund' | 'carry' | 'bills' | 'goals' | 'settings'
+type Part = SettingsPart
 
 const open = defineModel<boolean>('open', { default: false })
 const { t } = useI18n()
@@ -44,8 +47,23 @@ watch(open, (isOpen) => {
 
 /** Fixed bills have a part only when some are on: the list is empty otherwise. */
 const utilities = useQuery({ queryKey: ['utilities'], queryFn: () => call<UtilityItem[]>('list_utility_items') })
+/** Envelopes the vault already has (D2), all wallets at once. */
+const envelopes = useQuery({ queryKey: ['envelopes', 'all'], queryFn: () => call<EnvelopeView[]>('list_envelopes', {}) })
 const hasBills = computed(() => (utilities.data.value ?? []).some((item) => item.active))
-const parts = computed(() => (Object.keys(PARTS) as Part[]).filter((key) => key !== 'bills' || hasBills.value))
+const areas = useAreas()
+const emergency = useEmergencyStatus()
+/** The emergency fund the vault already has (D2) keeps its part at the simple level. */
+const hasFund = computed(() => (emergency.data.value?.fund.scope.store_ids.length ?? 0) > 0)
+const parts = computed(() =>
+  (Object.keys(PARTS) as Part[]).filter((key) =>
+    settingsPartShown(key, {
+      advanced: areas.on.value.advanced,
+      hasBills: hasBills.value,
+      hasFund: hasFund.value,
+      hasEnvelopes: (envelopes.data.value?.length ?? 0) > 0,
+    }),
+  ),
+)
 const title = computed(() => t(part.value ? PARTS[part.value].title : 'budgetOne.settings.title'))
 </script>
 

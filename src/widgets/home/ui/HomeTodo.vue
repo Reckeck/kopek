@@ -13,6 +13,8 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
+import { todoShown } from '../lib/home-level'
+import { useHomeAreas } from '../model/use-home-areas'
 import { TODO_ICON, TODO_ROUTE, todoEntity } from '../lib/todo'
 import type { HomeData } from '../model/use-home'
 import HomeCardHeader from './HomeCardHeader.vue'
@@ -29,7 +31,9 @@ const query = computed(() => props.home.summary)
 /** The first three, then «Ещё N» opens the rest in place (owner, 29.11: hidden questions were out of reach). */
 const HOME_TODOS = 3
 const expanded = ref(false)
-const allTodos = computed(() => query.value.data.value?.todos ?? [])
+const areas = useHomeAreas()
+const fetched = computed(() => query.value.data.value?.todos ?? [])
+const allTodos = computed(() => fetched.value.filter((todo) => todoShown(todo.kind, areas.value)))
 const todos = computed(() => (expanded.value ? allTodos.value : allTodos.value.slice(0, HOME_TODOS)))
 /** Operations still without a category: one more row, «разобрать за минуту», opening the filtered list. */
 const uncategorized = computed(() => props.home.uncategorized.data.value?.total ?? 0)
@@ -38,7 +42,7 @@ const expected = computed(() => props.home.expectedTodo.value)
 /** A tax deadline within a week (T135): one more card, first. */
 const tax = useTaxDue().todo
 const extra = computed(() => expected.value.length + (uncategorized.value > 0 ? 1 : 0) + (tax.value ? 1 : 0))
-const total = computed(() => (query.value.data.value?.todos_total ?? 0) + extra.value)
+const total = computed(() => (query.value.data.value?.todos_total ?? 0) - (fetched.value.length - allTodos.value.length) + extra.value)
 const shown = computed(() => todos.value.length + extra.value)
 /** «разобрать за минуту»: the sheet of board 373155 over Home, one operation at a time. */
 const sorting = ref(false)

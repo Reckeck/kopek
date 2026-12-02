@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { LimitBar } from '@/widgets/budget-list'
+import { useAreas } from '@/shared/lib/areas'
 import { formatDayMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 
@@ -63,13 +64,16 @@ const mark = computed(() => {
   if (past.value) return result.value?.over ? { text: t('budgetScreen.overBadge'), good: false } : { text: t('budgetScreen.withinLimits'), good: true }
   return { text: t(props.view.onPace.value ? 'budgetScreen.onPace' : 'budgetScreen.offPace'), good: props.view.onPace.value }
 })
-const lead = computed(() => (past.value ? {} : { to: { name: 'money-pace' } }))
+/** The running month's summary opens the pace screen, which is the advanced level's; at the simple level it only reads. */
+const areas = useAreas()
+const linked = computed(() => !past.value && areas.on.value.advanced)
+const lead = computed(() => (linked.value ? { to: { name: 'money-pace' } } : {}))
 </script>
 
 <template>
   <!-- The running month's summary opens «Темп месяца» (board 475196, «Бюджет › сводка месяца»). -->
   <component
-    :is="past ? 'div' : RouterLink"
+    :is="linked ? RouterLink : 'div'"
     v-bind="lead"
     :class="cn('grid gap-3 rounded-xl p-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', heroCardClass(state))"
     data-tour="budget-figures"

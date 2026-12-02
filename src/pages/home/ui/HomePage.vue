@@ -3,6 +3,7 @@ import { type Component, computed } from 'vue'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { PageColumn } from '@/shared/ui/page-container'
+import { Skeleton } from '@/shared/ui/skeleton'
 import {
   type HomeBlock,
   HomeAccounts,
@@ -51,12 +52,9 @@ const BLOCKS = computed<Record<HomeBlock, Component>>(() => ({
   <component :is="isPhone ? 'div' : PageColumn" v-else :class="isPhone && 'grid gap-4'" :data-home="isPhone ? 'phone' : 'desktop'">
     <HomeOffline />
     <HomeCustomize />
-    <component
-      :is="BLOCKS[block]"
-      v-for="block in layout.shown.value"
-      :key="block"
-      :home="home"
-      :data-home-block="block"
-    />
+    <template v-for="block in layout.shown.value" :key="block">
+      <Skeleton v-if="layout.pending(block)" class="h-48 w-full rounded-xl" :data-home-block="block" data-home-pending />
+      <component :is="BLOCKS[block]" v-else :home="home" :data-home-block="block" />
+    </template>
   </component>
 </template>

@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router'
 
 import { useTaxBoard, useTaxSettings } from '@/features/tax-settings-edit'
 import { Money } from '@/entities/currency'
+import { useModule } from '@/shared/lib/modules'
 import { Card } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
@@ -15,7 +16,9 @@ import { IconBadge } from '@/shared/ui/icon-badge'
  */
 const { t } = useI18n()
 const settings = useTaxSettings()
+const business = useModule('business')
 const on = computed(() => {
+  if (!business.on.value) return false
   const value = settings.data.value?.settings
   return Boolean(value?.enabled && value.regime !== 'none')
 })

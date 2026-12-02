@@ -7,6 +7,7 @@ import {
   useTaxBoard,
   useTaxSettings,
 } from '@/features/tax-settings-edit'
+import { useModule } from '@/shared/lib/modules'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 
 /** A deadline this close is a «Нужно сделать» card (board «Home — tax deadline»: «через 7 дней»). */
@@ -21,7 +22,9 @@ const postponed = ref(new Set<string>())
  */
 export function useTaxDue() {
   const settings = useTaxSettings()
+  const business = useModule('business')
   const on = computed(() => {
+    if (!business.on.value) return false
     const value = settings.data.value?.settings
     return Boolean(value?.enabled && value.regime !== 'none' && value.regime !== 'export_only')
   })

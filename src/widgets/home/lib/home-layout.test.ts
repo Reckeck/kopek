@@ -29,6 +29,12 @@ describe('home layout', () => {
     expect(moveBlock(DEFAULT_LAYOUT, 'desktop', 'forecast', 1)).toBe(DEFAULT_LAYOUT)
   })
 
+  it('steps over a block the level hides', () => {
+    const visible = DEFAULT_ORDER.desktop.filter((block) => block !== 'taxes')
+    const moved = moveBlock(DEFAULT_LAYOUT, 'desktop', 'upcoming', -1, visible)
+    expect(shownBlocks(moved, 'desktop').slice(0, 4)).toEqual(['figures', 'upcoming', 'todo', 'taxes'])
+  })
+
   it('reads a stored layout back, dropping what it does not know and adding what is missing', () => {
     expect(parseLayout('{"order":["recent","nope","figures"],"hidden":["where","nope"]}')).toEqual({
       order: ['recent', 'figures', ...HOME_BLOCKS.filter((block) => block !== 'recent' && block !== 'figures')],

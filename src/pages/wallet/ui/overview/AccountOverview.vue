@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import { BalanceStepsCard, ExpectedAroundCard } from '@/widgets/expected-around'
 import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccount-create'
 import { rentedFigureLabel, takesDepositTerms } from '@/entities/store'
+import { useAreas } from '@/shared/lib/areas'
 import { formatDayMonth, formatQuantity } from '@/shared/lib/format'
 import { isGroupOnly } from '@/shared/lib/store-group'
 import { storeIcon } from '@/shared/lib/store-icons'
@@ -47,8 +48,10 @@ const { overview, recent, months, reading } = useAccount(id)
 const data = computed(() => overview.data.value)
 const store = computed(() => data.value?.store)
 const line = computed(() => (store.value ? balanceLine(store.value, months.data.value ?? []) : null))
+const areas = useAreas()
 const templates = useSubAccountTemplates(store, computed(() => data.value?.can_add_child ?? false))
-const canAddSub = computed(() => templates.value.length > 0)
+/** A new sub-account is the advanced level's; the ones the account has stay (D2). */
+const canAddSub = computed(() => areas.on.value.advanced && templates.value.length > 0)
 const subOpen = ref(false)
 /** Cash is one wallet by currency: its rows replace the sub-accounts once there is more than one currency, or old pockets. */
 const cash = useCashBreakdown(data)
