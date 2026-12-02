@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { BOTTOM_FAB_CLASS } from './bottom-fab'
+import { BOTTOM_FAB_CLASS, showsBottomFab } from './bottom-fab'
 
 describe('bottom FAB', () => {
   it('is a 3.75rem circle, 1rem from the right and 1rem above the bar', () => {
     expect(BOTTOM_FAB_CLASS).toBe('absolute right-4 bottom-full mb-4 size-15 rounded-full')
+  })
+
+  it('shows on a section root and on an account page, not on other detail pages', () => {
+    expect(showsBottomFab('transactions', ['transactions'])).toBe(true)
+    expect(showsBottomFab('wallet', ['transactions'])).toBe(true)
+    expect(showsBottomFab('capital-asset', ['transactions'])).toBe(false)
+    expect(showsBottomFab(undefined, ['transactions'])).toBe(false)
   })
 })

@@ -1,5 +1,5 @@
 {
-  "accountScreen.actions.transfer": "Перевести",
+  "accountScreen.actions.operation": "Операция",
   "accountScreen.actions.reconcile": "Сверить",
   "accountScreen.actions.more": "Ещё",
   "accountScreen.menu.settings": "Настройки счёта",

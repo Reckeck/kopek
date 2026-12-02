@@ -1,5 +1,5 @@
 {
-  "accountScreen.actions.transfer": "Transfer",
+  "accountScreen.actions.operation": "Operation",
   "accountScreen.actions.reconcile": "Reconcile",
   "accountScreen.actions.more": "More",
   "accountScreen.menu.settings": "Account settings",

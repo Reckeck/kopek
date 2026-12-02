@@ -23,7 +23,6 @@
   "businessAccount.statement": "Statement for 1C",
   "businessAccount.statementSaved": "The 1C statement is saved",
   "businessAccount.statementFailed": "Could not save the 1C statement",
-  "businessAccount.withdraw": "Withdraw to personal",
   "businessAccount.holdTitle": "What the account holds",
   "businessAccount.balance": "Balance",
   "businessAccount.reservedRow": "Set aside for taxes and contributions",

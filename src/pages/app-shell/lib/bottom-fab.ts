@@ -5,7 +5,10 @@
  */
 export const BOTTOM_FAB_CLASS = 'absolute right-4 bottom-full mb-4 size-15 rounded-full'
 
-/** The «+» floats only over a section's root page; a detail, settings or form page has its own actions. */
+/** An account or sub-account page: a detail page whose «+» records an operation on that account (owner, 02.12). */
+export const ACCOUNT_ROUTE = 'wallet'
+
+/** The «+» floats over a section's root page and an account's page; other detail, settings or form pages have their own actions. */
 export function showsBottomFab(routeName: unknown, roots: readonly string[]): boolean {
-  return typeof routeName === 'string' && roots.includes(routeName)
+  return typeof routeName === 'string' && (routeName === ACCOUNT_ROUTE || roots.includes(routeName))
 }

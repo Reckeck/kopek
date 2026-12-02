@@ -32,7 +32,7 @@ test('«Деловой счёт»: the switch, the sheet, the band with the rese
   expect(await app.text('[data-business-reserve]')).toMatch(/свободно 94\s000.*6\s000.*отложено на налоги/)
   expect(await app.exists('[data-account-1c]')).toBe(true)
   expect(await app.text('[data-business-free]')).toMatch(/94\s000/)
-  expect(await app.text('[data-account-actions]')).toMatch(/Вывести на личные/)
+  expect(await app.text('[data-account-actions]')).toMatch(/Операция/)
   await app.screenshot('t128-business-card-390')
 
   // «Капитал»: the business account is a class of its own, «Деловые», first.

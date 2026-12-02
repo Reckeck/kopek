@@ -47,6 +47,7 @@ import { WHATS_NEW_SMALL_LOSSES } from './whats-new.small-losses.ts'
 import { WHATS_NEW_UTILITY_RATES } from './whats-new.utility-rates.ts'
 import { WHATS_NEW_OPS } from './whats-new.ops.ts'
 import { WHATS_NEW_GROUP_ONLY } from './whats-new.group-only.ts'
+import { WHATS_NEW_ACCOUNT_OPERATION } from './whats-new.account-operation.ts'
 import { WHATS_NEW_ACCOUNT_INLINE } from './whats-new.account-inline.ts'
 import { WHATS_NEW_SALARY_BONUS } from './whats-new.salary-bonus.ts'
 import { WHATS_NEW_QUICK_CURRENCY } from './whats-new.quick-currency.ts'
@@ -99,6 +100,7 @@ import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_ACCOUNT_OPERATION,
   ...WHATS_NEW_FEWER_DUPS,
   ...WHATS_NEW_EVENT_PEOPLE,
   ...WHATS_NEW_KOPEK,
