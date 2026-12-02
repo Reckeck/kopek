@@ -34,4 +34,17 @@ describe('tax calendar (board «Tax calendar»)', () => {
     ])
     expect(years[0].lines[3].days).toBe(32)
   })
+
+  it('lists the 3-НДФЛ filing as a filing and the НДФЛ payment as a payment', () => {
+    const [year] = calendarYears(
+      [deadline('personal_filing', '2027-04-30', '0'), deadline('personal_payment', '2027-07-15', '129870')],
+      null,
+      0,
+      '2026-12-02',
+    )
+    expect(year.lines.map((line) => [line.kind, line.state])).toEqual([
+      ['personal_filing', 'filing'],
+      ['personal_payment', 'short'],
+    ])
+  })
 })

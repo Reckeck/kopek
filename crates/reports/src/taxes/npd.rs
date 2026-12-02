@@ -1,6 +1,10 @@
 //! НПД, «Самозанятый» (board «Tax board — self-employed»): a month's tax at the individuals' and the companies' rates,
 //! due the `npd_due_day` of the next month; the months of the year with what was paid; the yearly income limit. The
-//! rates and the limit are the year's values (built-in values until the user edits them).
+//! rates and the limit are the year's values (built-in values until the user edits them). The one-off deduction of
+//! 10 000 ₽ (422-ФЗ ст.12) lowers the rates by 1 and 2 points (4 → 3 %, 6 → 4 %) until it is spent, month by month, in
+//! the order the income came.
+
+use std::collections::BTreeMap;
 
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
@@ -11,12 +15,29 @@ use kopek_model::{TaxPaymentKind, TaxYear};
 
 use super::usn_income::PaidTax;
 
-/// One income of a self-employed person, in the tax currency; `company` when a company or an ИП paid it.
+/// Who paid a self-employed income. `Unmarked` has no contact: it is taxed at the individuals' rate, and listed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Payer {
+    Individual,
+    Company,
+    Unmarked,
+}
+
+/// One income of a self-employed person, in the tax currency.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NpdIncome {
     pub date: NaiveDate,
     pub amount: Amount,
-    pub company: bool,
+    pub payer: Payer,
+}
+
+/// A receipt counted at the individuals' rate because nobody marked who paid it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct NpdUnmarked {
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    pub amount: Amount,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -30,6 +51,9 @@ pub struct NpdMonth {
     pub companies_tax: Amount,
     pub income: Amount,
     pub tax: Amount,
+    /// The part of the deduction this month's tax was lowered by.
+    #[serde(default)]
+    pub deduction_used: Amount,
     pub due_date: String,
     pub paid: Amount,
 }
@@ -45,7 +69,17 @@ pub struct NpdBoard {
     /// «Лимит дохода»: the year's income against the limit.
     pub year_income: Amount,
     pub limit: Amount,
+    /// «Остаток вычета»: what is left of the 10 000 ₽ after the year's last month with income.
+    #[serde(default)]
+    pub deduction_left: Amount,
+    /// «Отметьте плательщика»: the year's receipts with no payer, counted as from an individual.
+    #[serde(default)]
+    pub unmarked: Vec<NpdUnmarked>,
 }
+
+/// How many points the deduction lowers the rate by: from individuals 4 → 3 %, from companies 6 → 4 %.
+const INDIVIDUAL_POINTS: u32 = 1;
+const COMPANY_POINTS: u32 = 2;
 
 /// `day` of the month after `month` of `year`, clamped to that month.
 fn due_date(year: i32, month: u32, day: u8) -> String {
@@ -62,65 +96,84 @@ fn due_date(year: i32, month: u32, day: u8) -> String {
         .to_string()
 }
 
+/// The board of `year`. `incomes` may reach back before it: the deduction is spent from the first month of them,
+/// starting at `deduction_start`.
 pub fn npd_board(
     year: i32,
     values: &TaxYear,
+    deduction_start: Amount,
     incomes: &[NpdIncome],
     payments: &[PaidTax],
 ) -> NpdBoard {
-    let of_year: Vec<&NpdIncome> = incomes
-        .iter()
-        .filter(|income| income.date.year() == year)
-        .collect();
-    let months = (1..=12u32)
-        .rev()
-        .filter_map(|month| {
-            let of_month: Vec<&&NpdIncome> = of_year
+    let mut by_month: BTreeMap<(i32, u32), Vec<&NpdIncome>> = BTreeMap::new();
+    for income in incomes.iter().filter(|income| income.date.year() <= year) {
+        by_month
+            .entry((income.date.year(), income.date.month()))
+            .or_default()
+            .push(income);
+    }
+    let mut left = deduction_start.max(Amount::ZERO);
+    let mut months = Vec::new();
+    for ((month_year, month), of_month) in by_month {
+        let sum = |payer: Payer| {
+            of_month
                 .iter()
-                .filter(|income| income.date.month() == month)
-                .collect();
-            if of_month.is_empty() {
-                return None;
-            }
-            let sum = |company: bool| {
-                of_month
-                    .iter()
-                    .filter(|income| income.company == company)
-                    .fold(Amount::ZERO, |total, income| total + income.amount)
-            };
-            let (from_individuals, from_companies) = (sum(false), sum(true));
-            let individuals_tax = tax_percent(values.npd_individual_rate, from_individuals);
-            let companies_tax = tax_percent(values.npd_company_rate, from_companies);
-            let paid = payments
-                .iter()
-                .filter(|payment| {
-                    payment.kind == TaxPaymentKind::Npd
-                        && payment.year == year
-                        && payment.part == Some(month as u8)
-                })
-                .fold(Amount::ZERO, |total, payment| total + payment.amount);
-            Some(NpdMonth {
-                month: month as u8,
-                from_individuals,
-                individuals_tax,
-                from_companies,
-                companies_tax,
-                income: from_individuals + from_companies,
-                tax: individuals_tax + companies_tax,
-                due_date: due_date(year, month, values.npd_due_day),
-                paid,
+                .filter(|income| income.payer == payer)
+                .fold(Amount::ZERO, |total, income| total + income.amount)
+        };
+        let from_companies = sum(Payer::Company);
+        let from_individuals = sum(Payer::Individual) + sum(Payer::Unmarked);
+        let spend = |points: u32, base: Amount, left: &mut Amount| {
+            let used = tax_percent(Amount::from(points), base).min(*left);
+            *left -= used;
+            used
+        };
+        let individuals_used = spend(INDIVIDUAL_POINTS, from_individuals, &mut left);
+        let companies_used = spend(COMPANY_POINTS, from_companies, &mut left);
+        if month_year != year {
+            continue;
+        }
+        let individuals_tax =
+            tax_percent(values.npd_individual_rate, from_individuals) - individuals_used;
+        let companies_tax = tax_percent(values.npd_company_rate, from_companies) - companies_used;
+        let paid = payments
+            .iter()
+            .filter(|payment| {
+                payment.kind == TaxPaymentKind::Npd
+                    && payment.year == year
+                    && payment.part == Some(month as u8)
             })
-        })
-        .collect();
+            .fold(Amount::ZERO, |total, payment| total + payment.amount);
+        months.push(NpdMonth {
+            month: month as u8,
+            from_individuals,
+            individuals_tax,
+            from_companies,
+            companies_tax,
+            income: from_individuals + from_companies,
+            tax: individuals_tax + companies_tax,
+            deduction_used: individuals_used + companies_used,
+            due_date: due_date(year, month, values.npd_due_day),
+            paid,
+        });
+    }
+    months.reverse();
+    let of_year = || incomes.iter().filter(|income| income.date.year() == year);
     NpdBoard {
         year,
         individual_rate: values.npd_individual_rate,
         company_rate: values.npd_company_rate,
         months,
-        year_income: of_year
-            .iter()
-            .fold(Amount::ZERO, |total, income| total + income.amount),
+        year_income: of_year().fold(Amount::ZERO, |total, income| total + income.amount),
         limit: values.npd_income_limit,
+        deduction_left: left,
+        unmarked: of_year()
+            .filter(|income| income.payer == Payer::Unmarked)
+            .map(|income| NpdUnmarked {
+                date: income.date.format("%Y-%m-%d").to_string(),
+                amount: income.amount,
+            })
+            .collect(),
     }
 }
 
@@ -133,11 +186,24 @@ mod tests {
     }
 
     fn income(date: &str, raw: &str, company: bool) -> NpdIncome {
+        let payer = if company {
+            Payer::Company
+        } else {
+            Payer::Individual
+        };
         NpdIncome {
             date: NaiveDate::parse_from_str(date, "%Y-%m-%d").unwrap(),
             amount: amount(raw),
-            company,
+            payer,
         }
+    }
+
+    fn whole_deduction() -> Amount {
+        amount("10000")
+    }
+
+    fn no_deduction() -> Amount {
+        Amount::ZERO
     }
 
     #[test]
@@ -156,7 +222,13 @@ mod tests {
             date: NaiveDate::from_ymd_opt(2026, 10, 20).unwrap(),
             amount: amount("3720"),
         }];
-        let board = npd_board(2026, &TaxYear::built_in(2026), &incomes, &paid);
+        let board = npd_board(
+            2026,
+            &TaxYear::built_in(2026),
+            no_deduction(),
+            &incomes,
+            &paid,
+        );
         let november = &board.months[0];
         assert_eq!(november.month, 11);
         assert_eq!(november.individuals_tax, amount("1360"), "34 000 × 4 %");
@@ -174,9 +246,85 @@ mod tests {
         let board = npd_board(
             2026,
             &TaxYear::built_in(2026),
+            no_deduction(),
             &[income("2026-12-10", "1000", false)],
             &[],
         );
         assert_eq!(board.months[0].due_date, "2027-01-28");
+    }
+
+    #[test]
+    fn npd_the_deduction_lowers_the_rates_to_3_and_4_percent() {
+        let incomes = [
+            income("2026-11-05", "34000", false),
+            income("2026-11-12", "50000", true),
+        ];
+        let board = npd_board(
+            2026,
+            &TaxYear::built_in(2026),
+            whole_deduction(),
+            &incomes,
+            &[],
+        );
+        let november = &board.months[0];
+        assert_eq!(november.individuals_tax, amount("1020"), "34 000 × 3 %");
+        assert_eq!(november.companies_tax, amount("2000"), "50 000 × 4 %");
+        assert_eq!(november.tax, amount("3020"));
+        assert_eq!(november.deduction_used, amount("1340"), "1 % + 2 %");
+        assert_eq!(board.deduction_left, amount("8660"));
+    }
+
+    #[test]
+    fn npd_the_deduction_runs_out_inside_a_month_and_carries_over_the_years() {
+        let incomes = [
+            income("2025-12-10", "900000", false),
+            income("2026-01-10", "100000", false),
+        ];
+        let january = npd_board(
+            2026,
+            &TaxYear::built_in(2026),
+            whole_deduction(),
+            &incomes,
+            &[],
+        );
+        assert_eq!(
+            january.months[0].tax,
+            amount("3000"),
+            "2025 left 1 000 of it: 100 000 × 4 % − 1 000"
+        );
+        assert_eq!(january.deduction_left, Amount::ZERO);
+        let last_year = npd_board(
+            2025,
+            &TaxYear::built_in(2025),
+            whole_deduction(),
+            &incomes,
+            &[],
+        );
+        assert_eq!(
+            last_year.months[0].tax,
+            amount("27000"),
+            "900 000 × 4 % − 9 000 of the deduction"
+        );
+    }
+
+    #[test]
+    fn npd_an_income_with_no_payer_counts_at_the_individuals_rate_and_is_listed() {
+        let mut unmarked = income("2026-11-05", "1000", false);
+        unmarked.payer = Payer::Unmarked;
+        let board = npd_board(
+            2026,
+            &TaxYear::built_in(2026),
+            no_deduction(),
+            &[unmarked, income("2026-11-06", "1000", true)],
+            &[],
+        );
+        assert_eq!(board.months[0].individuals_tax, amount("40"));
+        assert_eq!(
+            board.unmarked,
+            vec![NpdUnmarked {
+                date: "2026-11-05".into(),
+                amount: amount("1000")
+            }]
+        );
     }
 }

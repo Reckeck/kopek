@@ -29,4 +29,19 @@ describe('tax rates form', () => {
     expect(applied.reserve.percent).toBe('7')
     expect(rateFields('export_only')).toEqual([])
   })
+
+  it('edits the НПД deduction left; unset reads the whole 10 000', () => {
+    const fields = rateFields('npd')
+    expect(rateDraft(fields, builtInTaxYear(), reserve).npd_deduction_left).toBe('10000')
+    expect(rateDraft(fields, builtInTaxYear(), reserve, '340').npd_deduction_left).toBe('340')
+    const applied = applyRates(
+      fields,
+      { ...rateDraft(fields, builtInTaxYear(), reserve), npd_deduction_left: '500' },
+      builtInTaxYear(),
+      reserve,
+      (text) => text,
+    )
+    expect(applied.npdDeduction).toBe('500')
+    expect(applied.values).not.toHaveProperty('npd_deduction_left')
+  })
 })

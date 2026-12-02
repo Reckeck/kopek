@@ -11,4 +11,5 @@ export const WHATS_NEW_TAX_BOARD: WhatsNewEntry[] = [
     ],
   },
   { id: 'taxPrecise', date: '2026-12-02', points: [{ key: 'rules', route: 'money-taxes' }] },
+  { id: 'taxWave2', date: '2026-12-02', points: [{ key: 'rules', route: 'money-taxes' }] },
 ]

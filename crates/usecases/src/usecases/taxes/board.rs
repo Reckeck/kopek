@@ -10,7 +10,7 @@ use crate::money::rates::convert_at;
 use crate::service::Session;
 use kopek_base::Amount;
 use kopek_model::{ContactKind, IncomeKind, TaxPaymentKind, TaxRegime, Transaction, TxTax};
-use kopek_reports::taxes::npd::{NpdBoard, NpdIncome, npd_board};
+use kopek_reports::taxes::npd::{NpdBoard, NpdIncome, Payer, npd_board};
 use kopek_reports::taxes::reserve::{DeadlineKind, TaxDeadline, tax_reserve};
 use kopek_reports::taxes::usn_expense::{
     ExpenseStanding, TaxExpense, UsnExpenseBoard, usn_expense_board,
@@ -43,11 +43,39 @@ fn is_activity(vault: &Session, topup: &kopek_model::TopupTx) -> bool {
             .is_none_or(|kind| kind == IncomeKind::Activity)
 }
 
-/// The year's activity income (sorted or not) and how much of it is unsorted, in the tax currency. Each income comes with whether a company paid it (НПД: the companies' rate). The base is what arrived (net): the tax an income had withheld (`TxTax.withheld`) is not added back (receipt-tax-cashback owner question Q3, proposal accepted).
+/// Who paid an income: a company contact, another contact (an individual), or nobody marked.
+fn payer_of(vault: &Session, topup: &kopek_model::TopupTx) -> Payer {
+    let contact = topup
+        .meta
+        .contact_id
+        .as_deref()
+        .and_then(|id| vault.doc.contacts.iter().find(|contact| contact.id == id));
+    match contact.map(|contact| contact.kind) {
+        Some(ContactKind::Company) => Payer::Company,
+        Some(_) => Payer::Individual,
+        None => Payer::Unmarked,
+    }
+}
+
+/// The year's activity income (sorted or not) and how much of it is unsorted, in the tax currency. Each income comes with who paid it (НПД: the companies' rate). The base is what arrived (net): the tax an income had withheld (`TxTax.withheld`) is not added back (receipt-tax-cashback owner question Q3, proposal accepted).
 pub(crate) fn activity_income(
     vault: &Session,
     year: i32,
-) -> (Vec<(TaxIncome, bool)>, UnsortedIncome) {
+) -> (Vec<(TaxIncome, Payer)>, UnsortedIncome) {
+    let (incomes, unsorted) = activity_income_through(vault, year);
+    let of_year = incomes
+        .into_iter()
+        .filter(|(income, _)| income.date.year() == year)
+        .collect();
+    (of_year, unsorted)
+}
+
+/// Like [`activity_income`] but with the earlier years too (the НПД deduction is spent from the first month); the
+/// unsorted count is the year's alone.
+fn activity_income_through(
+    vault: &Session,
+    year: i32,
+) -> (Vec<(TaxIncome, Payer)>, UnsortedIncome) {
     let books = vault.books();
     let mut incomes = Vec::new();
     let mut unsorted = UnsortedIncome {
@@ -58,7 +86,7 @@ pub(crate) fn activity_income(
         let Transaction::Topup(topup) = tx else {
             continue;
         };
-        let Some(date) = tax_day(vault, &topup.meta.timestamp).filter(|date| date.year() == year)
+        let Some(date) = tax_day(vault, &topup.meta.timestamp).filter(|date| date.year() <= year)
         else {
             continue;
         };
@@ -75,18 +103,11 @@ pub(crate) fn activity_income(
         ) else {
             continue;
         };
-        if kind.is_none() {
+        if kind.is_none() && date.year() == year {
             unsorted.count += 1;
             unsorted.amount += amount;
         }
-        let company = topup.meta.contact_id.as_deref().is_some_and(|id| {
-            vault
-                .doc
-                .contacts
-                .iter()
-                .any(|contact| contact.id == id && contact.kind == ContactKind::Company)
-        });
-        incomes.push((TaxIncome { date, amount }, company));
+        incomes.push((TaxIncome { date, amount }, payer_of(vault, topup)));
     }
     (incomes, unsorted)
 }
@@ -258,35 +279,46 @@ fn usn_income_deadlines(board: &UsnIncomeBoard) -> Vec<TaxDeadline> {
     out
 }
 
-/// УСН «Доходы − расходы»: the year's tax and the fixed contributions. The 1 % part is not computed for this regime:
-/// its base is not stated by the spec or a board (ADR 07).
+/// УСН «Доходы − расходы»: the advances, the year's tax, the fixed contributions and the 1 %.
 fn usn_expense_deadlines(
     board: &UsnExpenseBoard,
     year: i32,
     values: &kopek_model::TaxYear,
     paid: &[PaidTax],
 ) -> Vec<TaxDeadline> {
-    let paid_of = |kinds: &[TaxPaymentKind]| {
+    let paid_of = |kind: TaxPaymentKind| {
         paid.iter()
-            .filter(|payment| payment.year == year && kinds.contains(&payment.kind))
+            .filter(|payment| payment.year == year && payment.kind == kind)
             .fold(Amount::ZERO, |sum, payment| sum + payment.amount)
     };
-    vec![
-        deadline(
-            DeadlineKind::UsnYear,
-            &values.tax_due.in_year(year),
-            None,
-            board.payable,
-            paid_of(&[TaxPaymentKind::UsnAdvance, TaxPaymentKind::UsnYear]),
-        ),
-        deadline(
-            DeadlineKind::ContributionsFixed,
-            &values.fixed_due.in_year(year),
-            None,
-            values.fixed_contributions,
-            paid_of(&[TaxPaymentKind::ContributionsFixed]),
-        ),
-    ]
+    let mut out: Vec<TaxDeadline> = board
+        .periods
+        .iter()
+        .map(|period| {
+            let kind = if period.quarter == 4 {
+                DeadlineKind::UsnYear
+            } else {
+                DeadlineKind::UsnAdvance
+            };
+            let part = (period.quarter < 4).then_some(period.quarter);
+            deadline(kind, &period.due_date, part, period.due, period.paid)
+        })
+        .collect();
+    out.push(deadline(
+        DeadlineKind::ContributionsFixed,
+        &values.fixed_due.in_year(year),
+        None,
+        values.fixed_contributions,
+        paid_of(TaxPaymentKind::ContributionsFixed),
+    ));
+    out.push(deadline(
+        DeadlineKind::ContributionsExtra,
+        &values.extra_due.in_year(year),
+        None,
+        board.extra_contribution,
+        paid_of(TaxPaymentKind::ContributionsExtra),
+    ));
+    out
 }
 
 fn npd_deadlines(board: &NpdBoard) -> Vec<TaxDeadline> {
@@ -315,18 +347,27 @@ pub fn get_tax_board(vault: &Session, year: Option<i32>, today: NaiveDate) -> Ta
     let paid = tax_payments(vault);
     let usn_income = (settings.regime == TaxRegime::UsnIncome)
         .then(|| usn_income_of(vault, year, &incomes, &paid));
-    let usn_expense = (settings.regime == TaxRegime::UsnIncomeExpense)
-        .then(|| usn_expense_board(year, &values, &incomes, &business_expenses(vault, year)));
+    let usn_expense = (settings.regime == TaxRegime::UsnIncomeExpense).then(|| {
+        usn_expense_board(
+            year,
+            &values,
+            &incomes,
+            &business_expenses(vault, year),
+            &paid,
+        )
+    });
     let npd = (settings.regime == TaxRegime::Npd).then(|| {
         npd_board(
             year,
             &values,
-            &paid_by
+            settings.npd_deduction_start(),
+            &activity_income_through(vault, year)
+                .0
                 .iter()
-                .map(|(income, company)| NpdIncome {
+                .map(|(income, payer)| NpdIncome {
                     date: income.date,
                     amount: income.amount,
-                    company: *company,
+                    payer: *payer,
                 })
                 .collect::<Vec<_>>(),
             &paid,
@@ -353,6 +394,8 @@ pub fn get_tax_board(vault: &Session, year: Option<i32>, today: NaiveDate) -> Ta
         .iter()
         .fold(Amount::ZERO, |sum, item| sum + item.paid);
     let reserve = tax_reserve(&settings.reserve, year, income, total, paid_total);
+    deadlines.extend(super::personal::personal_deadlines(vault, year));
+    deadlines.sort_by(|left, right| left.date.cmp(&right.date));
     TaxBoardView {
         year,
         regime: settings.regime,
@@ -624,9 +667,16 @@ mod tests {
         let npd = get_tax_board(&vault, None, today).npd.expect("НПД");
         assert_eq!(
             npd.months[0].tax,
-            amount("4360"),
-            "34 000 × 4 % + 50 000 × 6 %"
+            amount("3020"),
+            "34 000 × 3 % + 50 000 × 4 % while the 10 000 ₽ deduction lasts"
         );
+        assert_eq!(npd.deduction_left, amount("8660"));
+        assert_eq!(
+            npd.unmarked.len(),
+            1,
+            "the 34 000 has no contact: counted as an individual's, listed"
+        );
+        assert_eq!(npd.unmarked[0].amount, amount("34000"));
     }
 
     #[test]
@@ -698,5 +748,93 @@ mod tests {
         assert_eq!(board.usn_income.unwrap().income, Amount::ZERO);
         assert_eq!(board.unsorted.count, 0);
         assert!(crate::usecases::taxes::export::business_operations(&vault, 2026).is_empty());
+    }
+
+    #[test]
+    fn tax_board_npd_deduction_start_is_the_users_setting() {
+        let (_dir, mut vault) = empty_vault();
+        let today = NaiveDate::from_ymd_opt(2026, 11, 26).unwrap();
+        update_tax_settings(
+            &mut vault,
+            UpdateTaxSettingsInput {
+                enabled: Some(true),
+                regime: Some(TaxRegime::Npd),
+                npd_deduction_left: Some(amount("340")),
+                ..Default::default()
+            },
+            today,
+        )
+        .unwrap();
+        let business = store(&mut vault, "Точка", StoreKind::Bank, None);
+        set_store_business(&mut vault, &business, true).unwrap();
+        add_transaction(
+            &mut vault,
+            rub_income(&business, "34000", "2026-11-05T10:00:00Z", None),
+        )
+        .unwrap();
+        let npd = get_tax_board(&vault, None, today).npd.expect("НПД");
+        assert_eq!(
+            npd.months[0].tax,
+            amount("1020"),
+            "340 of deduction: 34 000 × 4 % − 340"
+        );
+        assert_eq!(npd.deduction_left, Amount::ZERO);
+    }
+
+    #[test]
+    fn tax_board_usn_15_has_advances_and_the_one_percent_deadlines() {
+        let (_dir, mut vault) = empty_vault();
+        let today = NaiveDate::from_ymd_opt(2026, 11, 26).unwrap();
+        update_tax_settings(
+            &mut vault,
+            UpdateTaxSettingsInput {
+                enabled: Some(true),
+                regime: Some(TaxRegime::UsnIncomeExpense),
+                ..Default::default()
+            },
+            today,
+        )
+        .unwrap();
+        let business = store(&mut vault, "Точка", StoreKind::Bank, None);
+        set_store_business(&mut vault, &business, true).unwrap();
+        add_transaction(
+            &mut vault,
+            rub_income(&business, "3000000", "2026-02-10T10:00:00Z", activity()),
+        )
+        .unwrap();
+        let mut spend = payment(&business, "1000000", "office");
+        at(&mut spend, "2026-02-12T10:00:00Z");
+        if let Transaction::Payment(inner) = &mut spend {
+            inner.asset.symbol = "RUB".into();
+            inner.meta.tax = Some(TxTax {
+                deductible: Some(true),
+                document_id: Some("doc".into()),
+                ..TxTax::default()
+            });
+        }
+        add_transaction(&mut vault, spend).unwrap();
+        let view = get_tax_board(&vault, None, today);
+        let kinds: Vec<_> = view
+            .deadlines
+            .iter()
+            .map(|item| (item.date.as_str(), item.kind, item.amount))
+            .collect();
+        assert!(
+            kinds.contains(&("2026-04-28", DeadlineKind::UsnAdvance, amount("300000"))),
+            "{kinds:?}"
+        );
+        assert!(
+            kinds
+                .iter()
+                .any(|(_, kind, sum)| *kind == DeadlineKind::ContributionsExtra
+                    && *sum == amount("17000")),
+            "1 % of 3 000 000 − 1 000 000 − 300 000: {kinds:?}"
+        );
+        assert!(
+            kinds
+                .iter()
+                .any(|(date, kind, _)| *date == "2027-04-28" && *kind == DeadlineKind::UsnYear),
+            "{kinds:?}"
+        );
     }
 }

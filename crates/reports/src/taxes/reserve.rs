@@ -18,6 +18,10 @@ pub enum DeadlineKind {
     ContributionsFixed,
     ContributionsExtra,
     NpdMonth,
+    /// The 3-НДФЛ of the personal taxes (30 April of the next year): a filing, no amount.
+    PersonalFiling,
+    /// The НДФЛ on the personal income the 3-НДФЛ declares (15 July of the next year).
+    PersonalPayment,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -35,6 +39,11 @@ pub struct TaxDeadline {
 }
 
 impl TaxDeadline {
+    /// A filing has nothing to pay; the others are told while something is left.
+    fn needs_reminder(&self) -> bool {
+        self.kind == DeadlineKind::PersonalFiling || self.left().is_positive()
+    }
+
     /// What is still to pay by the date.
     pub fn left(&self) -> Amount {
         (self.amount - self.paid).max(Amount::ZERO)
@@ -113,7 +122,7 @@ pub fn tax_notices(
     let day = today.format("%Y-%m-%d").to_string();
     deadlines
         .iter()
-        .filter(|deadline| deadline.left().is_positive())
+        .filter(|deadline| deadline.needs_reminder())
         .filter_map(|deadline| {
             let date = NaiveDate::parse_from_str(&deadline.date, "%Y-%m-%d").ok()?;
             let lead = (date - today).num_days();
@@ -125,16 +134,25 @@ pub fn tax_notices(
                     (DeadlineKind::ContributionsFixed, true) => "страховые взносы",
                     (DeadlineKind::ContributionsExtra, true) => "взносы 1 %",
                     (DeadlineKind::NpdMonth, true) => "налог НПД",
+                    (DeadlineKind::PersonalFiling, true) => "подача 3-НДФЛ",
+                    (DeadlineKind::PersonalPayment, true) => "НДФЛ по 3-НДФЛ",
                     (DeadlineKind::UsnAdvance, false) => "the УСН advance",
                     (DeadlineKind::UsnYear, false) => "the УСН tax for the year",
                     (DeadlineKind::ContributionsFixed, false) => "the fixed contributions",
                     (DeadlineKind::ContributionsExtra, false) => "the 1 % contribution",
                     (DeadlineKind::NpdMonth, false) => "the НПД tax",
+                    (DeadlineKind::PersonalFiling, false) => "filing the 3-НДФЛ",
+                    (DeadlineKind::PersonalPayment, false) => "the НДФЛ of the 3-НДФЛ",
                 };
-                let body = if ru {
-                    format!("До {} — {what}, {sum} ₽", deadline.date)
-                } else {
-                    format!("By {}: {what}, {sum} ₽", deadline.date)
+                let body = match (deadline.kind, ru) {
+                    (DeadlineKind::PersonalFiling, true) => {
+                        format!("До {} — {what}", deadline.date)
+                    }
+                    (DeadlineKind::PersonalFiling, false) => {
+                        format!("By {}: {what}", deadline.date)
+                    }
+                    (_, true) => format!("До {} — {what}, {sum} ₽", deadline.date),
+                    (_, false) => format!("By {}: {what}, {sum} ₽", deadline.date),
                 };
                 notice_at(
                     NoticeCategory::Tax,
@@ -242,5 +260,20 @@ mod tests {
             week[0].key,
             tax_notices(&due, day("2026-12-27"), true, "now")[0].key
         );
+    }
+
+    #[test]
+    fn tax_reminders_tell_a_filing_that_has_no_amount() {
+        let day = |raw: &str| NaiveDate::parse_from_str(raw, "%Y-%m-%d").unwrap();
+        let filing = TaxDeadline {
+            kind: DeadlineKind::PersonalFiling,
+            date: "2027-04-30".into(),
+            part: None,
+            amount: Amount::ZERO,
+            paid: Amount::ZERO,
+        };
+        let told = tax_notices(&[filing], day("2027-04-23"), true, "now");
+        assert_eq!(told.len(), 1);
+        assert_eq!(told[0].body, "До 2027-04-30 — подача 3-НДФЛ");
     }
 }

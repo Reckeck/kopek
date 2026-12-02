@@ -3604,7 +3604,7 @@ type DayStatus = "none" | "under" | "near" | "over" | "future";
 /**
  * What a deadline pays.
  */
-type DeadlineKind = "usn_advance" | "usn_year" | "contributions_fixed" | "contributions_extra" | "npd_month";
+type DeadlineKind = "usn_advance" | "usn_year" | "contributions_fixed" | "contributions_extra" | "npd_month" | "personal_filing" | "personal_payment";
 
 /**
  * Effect of a transfer on a personal debt with a contact.
@@ -6502,13 +6502,34 @@ months: Array<NpdMonth>,
 /**
  * «Лимит дохода»: the year's income against the limit.
  */
-year_income: Amount, limit: Amount, };
+year_income: Amount, limit: Amount, 
+/**
+ * «Остаток вычета»: what is left of the 10 000 ₽ after the year's last month with income.
+ */
+deduction_left: Amount, 
+/**
+ * «Отметьте плательщика»: the year's receipts with no payer, counted as from an individual.
+ */
+unmarked: Array<NpdUnmarked>, };
 
 type NpdMonth = { 
 /**
  * 1…12.
  */
-month: number, from_individuals: Amount, individuals_tax: Amount, from_companies: Amount, companies_tax: Amount, income: Amount, tax: Amount, due_date: string, paid: Amount, };
+month: number, from_individuals: Amount, individuals_tax: Amount, from_companies: Amount, companies_tax: Amount, income: Amount, tax: Amount, 
+/**
+ * The part of the deduction this month's tax was lowered by.
+ */
+deduction_used: Amount, due_date: string, paid: Amount, };
+
+/**
+ * A receipt counted at the individuals' rate because nobody marked who paid it.
+ */
+type NpdUnmarked = { 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, amount: Amount, };
 
 /**
  * How to read a number written for people: «6,35 %», «1 234,5».
@@ -9823,7 +9844,12 @@ remind: boolean, personal: PersonalTaxes, requisites: Requisites,
 /**
  * The tax residence, an ISO code (`RU`): a store in another `Store.country` is a foreign account (v35-q7).
  */
-country: string, };
+country: string, 
+/**
+ * «Остаток вычета НПД» (422-ФЗ ст.12): what is left of the 10 000 ₽ deduction before the first self-employed
+ * income of the vault; `None` is the whole `NPD_DEDUCTION`. The board spends it month by month.
+ */
+npd_deduction_left?: Amount, };
 
 /**
  * The tax object and one year's values as the settings show them.
@@ -11099,7 +11125,11 @@ base?: Store, };
 /**
  * A change of «Налоги и отчётность»: only the given parts change.
  */
-type UpdateTaxSettingsInput = { enabled?: boolean, regime?: TaxRegime, reserve?: TaxReserve, remind?: boolean, personal?: PersonalTaxes, requisites?: Requisites, year?: TaxYearInput, };
+type UpdateTaxSettingsInput = { enabled?: boolean, regime?: TaxRegime, reserve?: TaxReserve, remind?: boolean, personal?: PersonalTaxes, requisites?: Requisites, 
+/**
+ * «Остаток вычета НПД» before the first self-employed income (10 000 ₽ at most).
+ */
+npd_deduction_left?: Amount, year?: TaxYearInput, };
 
 type UpdateTerminalStateInput = { store_id: string, patch: TerminalPatch, };
 
@@ -11147,7 +11177,52 @@ payable: Amount,
 /**
  * «Прикрепите — налог станет меньше на …»: rate × the expenses without a document.
  */
-document_saving: Amount, };
+document_saving: Amount, 
+/**
+ * The advances of the three quarters and the year.
+ */
+periods: Array<UsnExpensePeriod>, 
+/**
+ * «Уплачено авансом»: tagged advances of the year.
+ */
+advances_paid: Amount, 
+/**
+ * «Осталось за год»: payable − advances − the year's payments, never below zero.
+ */
+left: Amount, 
+/**
+ * «1 % сверх 300 000 ₽»: on income − accepted expenses, capped like the УСН «Доходы» one.
+ */
+extra_contribution: Amount, };
+
+/**
+ * One cumulative period: I квартал, Полугодие, 9 месяцев, Год.
+ */
+type UsnExpensePeriod = { 
+/**
+ * 1…4: the quarter the period ends with.
+ */
+quarter: number, 
+/**
+ * Income and accepted expenses from the start of the year to the end of the quarter.
+ */
+cumulative_income: Amount, cumulative_expenses: Amount, 
+/**
+ * Rate × (income − expenses); for the year, never below the minimum tax.
+ */
+tax: Amount, 
+/**
+ * Due for this period: the tax less what earlier periods were due, never below zero.
+ */
+due: Amount, 
+/**
+ * `YYYY-MM-DD`: an advance the `advance_day` of the month after the quarter; the year's tax `tax_due`.
+ */
+due_date: string, 
+/**
+ * Paid against this period (tagged payments).
+ */
+paid: Amount, };
 
 /**
  * The year as the board shows it.

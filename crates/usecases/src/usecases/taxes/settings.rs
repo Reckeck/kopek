@@ -159,6 +159,12 @@ pub fn update_tax_settings(
     if let Some(requisites) = &input.requisites {
         check_requisites(requisites)?;
     }
+    if let Some(left) = input.npd_deduction_left {
+        check_sum("npd_deduction_left", left)?;
+        if left > TaxSettings::default().npd_deduction_start() {
+            return Err(invalid("npd_deduction_left is at most the whole deduction"));
+        }
+    }
     let shown = input.year.as_ref().map_or(today.year(), |year| year.year);
     vault.transact(|tx| {
         let taxes = &mut tx.doc_mut().taxes;
@@ -179,6 +185,9 @@ pub fn update_tax_settings(
         }
         if let Some(requisites) = input.requisites {
             taxes.requisites = requisites;
+        }
+        if let Some(left) = input.npd_deduction_left {
+            taxes.npd_deduction_left = Some(left);
         }
         if let Some(year) = input.year {
             let number = year.year;
