@@ -13,7 +13,7 @@ use kopek_base::error::{Error, PeerSyncFailure, Result};
 use kopek_sync::RecordState;
 use kopek_sync::journal::SyncJournalOutcome;
 use kopek_sync::manifest::Manifest;
-use kopek_sync::pairing_qr::fingerprint_is;
+use kopek_sync::pairing_qr::{WindowClosed, fingerprint_is};
 use kopek_sync::plan::SyncSummaryExt;
 use kopek_sync::protocol::{
     Hello, Identity, MANIFEST_PER_MESSAGE, Message, RECORDS_PER_MESSAGE, decode, encode,
@@ -39,7 +39,7 @@ use tokio::time::Instant;
 
 use super::host::Host;
 use super::qr_pairing::{Gate, ProofResult, Side, announce};
-use super::typed_code::{Reaction, TypedJoin, Typing};
+use super::typed_code::{Reaction, TypedJoin, Typing, bye_failure, closed, wrong};
 use super::{Link, Order, set_phase, set_progress, update_link};
 use crate::ipc::events::{SyncClock, SyncOffer, SyncPairing, SyncPlanReady, VaultSynced};
 use kopek_sync::history as history_reads;
@@ -823,6 +823,8 @@ async fn pair<H: Host>(
     } = start;
     let mut gate = Gate::new(&qr, ask_now, asked);
     let showing = matches!(qr, Side::Shower(_));
+    let scanning = qr.is_scanner();
+    let mut shower_proved = false;
     let mut typing = Typing::new(&qr);
     let mut connected = false;
     let show_offer = |app: &H| {
@@ -832,7 +834,7 @@ async fn pair<H: Host>(
             peer_name: peer.name.clone(),
         });
     };
-    if gate.is_none() && !typing.is_joining() {
+    if gate.is_none() && !typing.is_joining() && !scanning {
         show_offer(app);
     }
     let code = wire.pairing_code.clone();
@@ -850,7 +852,7 @@ async fn pair<H: Host>(
             code: code.clone(),
         });
     };
-    let deadline = tokio::time::sleep(if typing.is_joining() {
+    let deadline = tokio::time::sleep(if typing.is_joining() || scanning {
         TYPED_TIMEOUT
     } else {
         PAIRING_TIMEOUT
@@ -865,7 +867,7 @@ async fn pair<H: Host>(
     let mut held_peers: Option<Vec<kopek_sync::TrustedPeer>> = None;
     // The pairing was asked for before this point: the user's ("Pair
     // again") or the other side's request that opened the session.
-    if ask_now || (asked && gate.is_none()) {
+    if (ask_now && !scanning) || (asked && gate.is_none()) {
         shown = true;
         show_code(app);
     }
@@ -884,7 +886,11 @@ async fn pair<H: Host>(
         tokio::select! {
             () = &mut deadline => {
                 decline(app, peer);
-                return Err(Stop::Quiet);
+                return Err(if scanning {
+                    failure(PeerSyncFailure::QrExpired)
+                } else {
+                    Stop::Quiet
+                });
             }
             () = typing.abandoned() => return Err(Stop::Quiet),
             () = &mut qr_grace, if gate.as_ref().is_some_and(|held| held.pending) => {
@@ -895,6 +901,7 @@ async fn pair<H: Host>(
                     decline(app, peer);
                     return Err(Stop::Quiet);
                 }
+                Some(Order::StartPairing) if scanning => {}
                 Some(Order::StartPairing) => {
                     if !shown {
                         shown = true;
@@ -946,6 +953,7 @@ async fn pair<H: Host>(
             match message {
                 Some(Message::Peers { peers }) => held_peers = Some(peers),
                 Some(Message::TakeMain) => peer.take_main_heard.store(true, Ordering::SeqCst),
+                Some(Message::PairRequest) if scanning => {}
                 Some(Message::PairRequest) => match gate.as_mut().filter(|held| held.pending) {
                     Some(held) => held.requested = true,
                     None if !shown => {
@@ -954,22 +962,33 @@ async fn pair<H: Host>(
                     }
                     None => {}
                 },
-                Some(Message::QrProof(received)) => {
-                    let verdict = gate
-                        .as_ref()
-                        .filter(|held| held.pending && held.requested)
-                        .map(|held| held.check(wire.channel.handshake_hash(), &received));
-                    if let Some(verdict) = verdict {
-                        if matches!(verdict, ProofResult::Wrong) {
-                            super::note_failure(app, addr.ip());
-                        }
-                        let accepted = matches!(verdict, ProofResult::Accepted);
-                        if accepted && provisional && !super::discovery::lead(app) {
-                            return Err(Stop::Quiet);
-                        }
-                        proven |= accepted;
-                        settle_banner(app, &mut gate, accepted, &mut shown, &show_offer, &show_code);
+                Some(Message::QrProof(received)) if scanning => {
+                    shower_proved = qr.shower_proved(wire.channel.handshake_hash(), &received);
+                    if !shower_proved {
+                        return Err(failure(PeerSyncFailure::BadCode));
                     }
+                }
+                Some(Message::QrProof(received)) => {
+                    let reaction = match gate.as_mut().filter(|held| held.proof_open && !mine) {
+                        Some(held) => match held.check(wire.channel.handshake_hash(), &received) {
+                            ProofResult::Accepted(own_proof) => {
+                                if provisional && !super::discovery::lead(app) {
+                                    return Err(Stop::Quiet);
+                                }
+                                held.pending = false;
+                                held.proof_open = false;
+                                proven = true;
+                                Reaction::Agree(vec![
+                                    Message::QrProof(own_proof),
+                                    Message::Pairing { accept: true },
+                                ])
+                            }
+                            ProofResult::Wrong => wrong(),
+                            ProofResult::Closed(window) => closed(window),
+                        },
+                        None => closed(WindowClosed::Cancelled),
+                    };
+                    typed_step(app, wire, &typing, showing, reaction, addr, &mut mine).await?;
                 }
                 Some(Message::CodePake(received)) => {
                     let reaction = typing.on_pake(gate.as_mut(), wire.channel.handshake_hash(), &received);
@@ -997,12 +1016,29 @@ async fn pair<H: Host>(
                         return Err(failure(PeerSyncFailure::Rejected));
                     }
                     theirs = true;
+                    if scanning {
+                        if !shower_proved {
+                            return Err(failure(PeerSyncFailure::BadCode));
+                        }
+                        if !mine {
+                            wire.send(&Message::Pairing { accept: true }).await?;
+                            mine = true;
+                        }
+                    }
                 }
-                Some(Message::Bye { reason }) => return Err(heard_bye(app, peer, &reason)),
+                Some(Message::Bye { reason }) => {
+                    return Err(bye_failure(&reason)
+                        .filter(|_| scanning)
+                        .map_or_else(|| heard_bye(app, peer, &reason), failure));
+                }
                 // The shower hung up on a scan without a word: it cannot lead
                 // (it follows another device, or it is not the one it showed).
-                None if matches!(qr, Side::Scanner(_)) && !answered => {
-                    return Err(failure(PeerSyncFailure::QrRole));
+                None if scanning => {
+                    return Err(failure(if answered {
+                        PeerSyncFailure::QrExpired
+                    } else {
+                        PeerSyncFailure::QrRole
+                    }));
                 }
                 None => return Err(Stop::Quiet),
                 Some(_) => {}

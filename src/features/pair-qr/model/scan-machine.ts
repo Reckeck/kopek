@@ -3,7 +3,9 @@ export type ScanWay = 'qr' | 'code'
 /**
  * The joining device's block: two ways in (scan the QR, type the code) that end in the same
  * `connecting` -> `rejected` steps, so one machine holds both. `use-code` is legal from every state:
- * the user is never stuck on the camera.
+ * the user is never stuck on the camera. A scan that pairs devices (`sync`) goes straight to
+ * `connecting`: like a typed code it needs no compare screen and no tap (ADR 01, D5 superseded). Only a
+ * vault transfer stops at `confirm-target`, to ask the vault password and show whom the vault goes to.
  */
 export type ScanState =
   | { kind: 'choose' }
@@ -47,7 +49,10 @@ export function scanTransition(state: ScanState, event: ScanEvent): ScanState {
         ? { kind: event.permanent ? 'permanent' : 'denied' }
         : state
     case 'scanned':
-      return state.kind === 'scanning' ? { kind: 'confirm-target', target: event.target } : state
+      if (state.kind !== 'scanning') return state
+      return event.target.purpose === 'sync'
+        ? { kind: 'connecting', via: 'qr' }
+        : { kind: 'confirm-target', target: event.target }
     case 'confirm':
       return state.kind === 'confirm-target' ? { kind: 'connecting', via: 'qr' } : state
     case 'submit-code':

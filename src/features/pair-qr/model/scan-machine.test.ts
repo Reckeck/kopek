@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { INITIAL_SCAN_STATE, scanTransition, type ScanEvent, type ScanState } from './scan-machine'
 
 const target: PairTarget = { token: 'tok', name: 'Phone', short_key: 'ab12 cd34', purpose: 'sync' }
+const transferTarget: PairTarget = { ...target, purpose: 'transfer' }
 
 function run(events: ScanEvent[], from: ScanState = INITIAL_SCAN_STATE): ScanState {
   return events.reduce(scanTransition, from)
@@ -23,16 +24,18 @@ const EVERY_STATE: ScanState[] = [
 ]
 
 describe('scanTransition: scanning', () => {
-  it('happy path: choose, ask, scanning, confirm-target, connecting, done', () => {
+  it('pairing happy path: choose, ask, scanning, connecting, done: no compare and no confirm step', () => {
     expect(run([{ type: 'pick-qr' }]).kind).toBe('ask')
     expect(run([{ type: 'pick-qr' }, { type: 'granted' }]).kind).toBe('scanning')
-    expect(run([{ type: 'pick-qr' }, { type: 'granted' }, { type: 'scanned', target }])).toEqual({
-      kind: 'confirm-target',
-      target,
-    })
-    const connecting = run([{ type: 'pick-qr' }, { type: 'granted' }, { type: 'scanned', target }, { type: 'confirm' }])
+    const connecting = run([{ type: 'pick-qr' }, { type: 'granted' }, { type: 'scanned', target }])
     expect(connecting).toEqual({ kind: 'connecting', via: 'qr' })
     expect(run([{ type: 'connected' }], connecting)).toEqual(INITIAL_SCAN_STATE)
+  })
+
+  it('a vault transfer scan still stops at confirm-target (whom the vault goes to, and its password)', () => {
+    const scanned = run([{ type: 'pick-qr' }, { type: 'granted' }, { type: 'scanned', target: transferTarget }])
+    expect(scanned).toEqual({ kind: 'confirm-target', target: transferTarget })
+    expect(run([{ type: 'confirm' }], scanned)).toEqual({ kind: 'connecting', via: 'qr' })
   })
 
   it('a refusal is denied, or permanent when the system will not ask again; granting later still works', () => {

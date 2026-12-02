@@ -170,7 +170,7 @@ async fn typed_three_wrong_codes_close_the_window_for_the_right_one() {
         Err(WindowClosed::TooManyAttempts)
     );
     let result = join(pair.joiner.clone(), CODE).await;
-    assert_eq!(failure_of(result), PeerSyncFailure::QrExpired.code());
+    assert_eq!(failure_of(result), PeerSyncFailure::BadCode.code());
     assert_eq!(trusts(&pair.shower), 0);
 }
 

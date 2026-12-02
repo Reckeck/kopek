@@ -37,7 +37,10 @@ export function useJoinFlow(purpose: PairQrPurpose, onConnected: () => void) {
     scanning = own
     try {
       const text = await camera.scan(own.signal)
-      dispatch({ type: 'scanned', target: await call<PairTarget>('pair_qr_scan', { text, purpose }) })
+      const target = await call<PairTarget>('pair_qr_scan', { text, purpose })
+      dispatch({ type: 'scanned', target })
+      if (state.value.kind === 'connecting')
+        void finish(call('pair_qr_connect', { input: { token: target.token, password: null } }))
     } catch (raw) {
       if (!own.signal.aborted) dispatch({ type: 'failed', code: parseError(raw).code })
     }

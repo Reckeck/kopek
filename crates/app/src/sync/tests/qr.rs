@@ -1,4 +1,4 @@
-//! Pairing by QR: the shower's window, the scanner's proof, SAS kept.
+//! Pairing by QR: the shower's window, the proofs both ways, no code to compare.
 
 use std::time::Instant;
 
@@ -17,6 +17,8 @@ const SECRET: [u8; 16] = [7; 16];
 struct Seen {
     events: Vec<String>,
     codes: Vec<String>,
+    /// The `code` of every error shown.
+    errors: Vec<String>,
 }
 
 type Log = Arc<Mutex<Seen>>;
@@ -33,6 +35,11 @@ fn watch(host: TestHost, mut events: Events, accept: bool) -> Log {
                 .unwrap_or_default()
                 .to_string();
             seen.lock().unwrap().events.push(event.clone());
+            if event == SyncError::NAME
+                && let Some(code) = payload.get("code").and_then(Value::as_str)
+            {
+                seen.lock().unwrap().errors.push(code.to_string());
+            }
             match event.as_str() {
                 SyncOffer::NAME => {
                     crate::sync::send(&host, &session, Order::StartPairing);
@@ -54,6 +61,10 @@ fn watch(host: TestHost, mut events: Events, accept: bool) -> Log {
 
 fn showed(log: &Log, event: &str) -> bool {
     log.lock().unwrap().events.iter().any(|seen| seen == event)
+}
+
+fn told(log: &Log, code: &str) -> bool {
+    log.lock().unwrap().errors.iter().any(|seen| seen == code)
 }
 
 fn trusts(host: &TestHost) -> usize {
@@ -132,7 +143,7 @@ async fn pair_as(
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn qr_a_valid_proof_skips_the_banner_but_both_still_confirm_the_code() {
+async fn qr_a_valid_scan_pairs_by_itself_with_no_code_and_no_tap() {
     let mut window = None;
     let pair = pair(true, true, |shower, scanner| {
         window = Some(open_window(shower, Instant::now()));
@@ -144,12 +155,11 @@ async fn qr_a_valid_proof_skips_the_banner_but_both_still_confirm_the_code() {
     })
     .await;
 
-    assert!(!showed(&pair.shower_log, SyncOffer::NAME), "banner shown");
-    let shower_codes = pair.shower_log.lock().unwrap().codes.clone();
-    let scanner_codes = pair.scanner_log.lock().unwrap().codes.clone();
-    assert_eq!(shower_codes.len(), 1);
-    assert_eq!(shower_codes, scanner_codes);
-    assert_eq!(shower_codes[0].len(), 6);
+    for log in [&pair.shower_log, &pair.scanner_log] {
+        assert!(!showed(log, SyncOffer::NAME), "banner shown");
+        assert!(!showed(log, SyncPairing::NAME), "compare screen shown");
+        assert!(log.lock().unwrap().codes.is_empty());
+    }
     assert_eq!(trusts(&pair.shower), 1);
     assert_eq!(trusts(&pair.scanner), 1);
     assert_eq!(
@@ -160,37 +170,22 @@ async fn qr_a_valid_proof_skips_the_banner_but_both_still_confirm_the_code() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn qr_a_proof_never_trusts_before_both_accept() {
-    let pair = pair(true, false, |shower, scanner| {
-        open_window(shower, Instant::now());
-        scan(scanner, shower, SECRET);
-    })
-    .await;
-    until("both sides answered", || {
-        pair.shower.hub().links.is_empty() && pair.scanner.hub().links.is_empty()
-    })
-    .await;
-    assert_eq!(trusts(&pair.shower), 0);
-    assert_eq!(trusts(&pair.scanner), 0);
-    assert!(!showed(&pair.shower_log, SyncOffer::NAME));
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn qr_a_wrong_proof_falls_back_to_the_banner_and_costs_an_attempt() {
+async fn qr_a_wrong_secret_is_refused_counted_and_pairs_nothing() {
     let mut window = None;
     let pair = pair(true, true, |shower, scanner| {
         window = Some(open_window(shower, Instant::now()));
         scan(scanner, shower, [9; 16]);
     })
     .await;
-    until("both links live", || {
-        live(&pair.shower) && live(&pair.scanner)
+    until("the scanner is told", || {
+        told(&pair.scanner_log, "SYNC_BAD_CODE")
     })
     .await;
 
-    assert!(showed(&pair.shower_log, SyncOffer::NAME));
-    assert_eq!(pair.shower_log.lock().unwrap().codes.len(), 1);
-    assert_eq!(trusts(&pair.shower), 1);
+    assert!(!showed(&pair.shower_log, SyncOffer::NAME));
+    assert!(!showed(&pair.scanner_log, SyncPairing::NAME));
+    assert_eq!(trusts(&pair.shower), 0);
+    assert_eq!(trusts(&pair.scanner), 0);
     let window = window.unwrap();
     let mut window = window.lock().unwrap();
     assert_eq!(window.attempts_left(), 2);
@@ -218,19 +213,37 @@ async fn qr_a_scanner_without_a_proof_pairs_the_old_way_and_leaves_the_window_al
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn qr_an_expired_window_takes_no_proof() {
+async fn qr_an_expired_window_refuses_the_scan_and_pairs_nothing() {
     let stale = Instant::now() - std::time::Duration::from_secs(301);
     let pair = pair(true, true, |shower, scanner| {
         open_window(shower, stale);
         scan(scanner, shower, SECRET);
     })
     .await;
-    until("both links live", || {
-        live(&pair.shower) && live(&pair.scanner)
+    until("the scanner is told", || {
+        told(&pair.scanner_log, "SYNC_QR_EXPIRED")
     })
     .await;
-    assert!(showed(&pair.shower_log, SyncOffer::NAME));
-    assert_eq!(trusts(&pair.shower), 1);
+    assert!(!showed(&pair.shower_log, SyncPairing::NAME));
+    assert_eq!(trusts(&pair.shower), 0);
+    assert_eq!(trusts(&pair.scanner), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_scan_of_a_window_that_was_cancelled_is_refused() {
+    let pair = pair(true, true, |shower, scanner| {
+        scan(scanner, shower, SECRET);
+    })
+    .await;
+    // The shower may refuse before or after its own answer to the plain request
+    // (banner path), so any refusal counts; what must hold is that nothing pairs.
+    until("the scanner is told", || {
+        !pair.scanner_log.lock().unwrap().errors.is_empty()
+    })
+    .await;
+    assert!(!showed(&pair.scanner_log, SyncPairing::NAME));
+    assert_eq!(trusts(&pair.shower), 0);
+    assert_eq!(trusts(&pair.scanner), 0);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -697,5 +710,139 @@ async fn qr_a_client_that_follows_a_main_does_not_take_a_second_one_in() {
     )
     .await;
     until("the scanner is told", || has(&errors, "SYNC_QR_ROLE")).await;
+    assert_eq!(trusts(&shower), 0);
+}
+
+// -- a shower or a scanner by hand ------------------------------------------------
+
+use kopek_sync::pairing_qr::{QrRole, proof};
+use kopek_sync::protocol::Message;
+
+/// A raw device that shows a window (its key is the one returned): it
+/// accepts the one dial of `scanner`, introduces itself as the main device
+/// that needs pairing, and returns the link after the identities.
+async fn raw_shower(scanner: &TestHost) -> (std::net::SocketAddr, String, RawShower) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let vault_id = scanner
+        .with_vault(|vault| Ok(vault.doc.id.clone()))
+        .unwrap();
+    let key = DeviceKey::generate().unwrap();
+    let public_hex = key.public_hex();
+    let handle = tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        let mut raw = RawLink::handshake(stream, &key, false).await;
+        assert!(matches!(raw.next().await, Some(Message::Hello(_))));
+        let mut identity = raw_identity("raw-shower", "Raw");
+        identity.main = true;
+        identity.needs_pairing = true;
+        let hello = kopek_sync::protocol::Hello::first(
+            kopek_sync::protocol::PROTOCOL_VERSION,
+            kopek_model::VAULT_FORMAT_VERSION,
+            raw.channel.proof(&vault_id),
+            String::new(),
+            kopek_sync::session::commit_to(&identity.nonce),
+        );
+        raw.send(&Message::Hello(hello)).await;
+        raw.send(&Message::Identity(identity)).await;
+        assert!(matches!(raw.next().await, Some(Message::Identity(_))));
+        raw
+    });
+    (addr, public_hex, RawShower(handle))
+}
+
+struct RawShower(tokio::task::JoinHandle<RawLink>);
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_shower_that_accepts_without_its_proof_or_with_a_wrong_one_pairs_nothing() {
+    for wrong_proof in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let (_left, right) = same_vault(dir.path());
+        let (scanner, scanner_events) = device("Phone", right, SyncRole::Client);
+        let log = watch(scanner.clone(), scanner_events, true);
+        let (addr, key, shower) = raw_shower(&scanner).await;
+        let dialing = tokio::spawn(dial(&scanner, pending(&key, SECRET, vec![addr])));
+        let mut raw = shower.0.await.unwrap();
+        assert!(matches!(raw.next().await, Some(Message::PairRequest)));
+        assert!(matches!(raw.next().await, Some(Message::QrProof(_))));
+        if wrong_proof {
+            let forged = proof(
+                &QrSecret::from_bytes([9; 16]),
+                raw.channel.handshake_hash(),
+                QrRole::Shower,
+            );
+            raw.send(&Message::QrProof(forged.to_vec())).await;
+        }
+        raw.send(&Message::Pairing { accept: true }).await;
+        until("the scanner is told", || told(&log, "SYNC_BAD_CODE")).await;
+        dialing.await.unwrap();
+        assert_eq!(trusts(&scanner), 0);
+        assert!(!showed(&log, SyncPairing::NAME), "compare screen shown");
+        while let Some(message) = raw.next().await {
+            assert!(
+                !matches!(message, Message::Pairing { accept: true }),
+                "the scanner accepted"
+            );
+        }
+    }
+}
+
+/// The scanner of a shower that is a real device: its request, a pause past
+/// the proof grace, then its proof.
+async fn late_proof(shower_taps: bool) -> (TestHost, RawLink) {
+    let dir = tempfile::tempdir().unwrap();
+    let (left, _right) = same_vault(dir.path());
+    let (shower, shower_events) = device("Laptop", left, SyncRole::Main);
+    open_window(&shower, Instant::now());
+    if shower_taps {
+        watch(shower.clone(), shower_events, true);
+    } else {
+        std::mem::forget(shower_events);
+    }
+    let addr = listening(&shower).await;
+    let mut raw = RawLink::dial(addr, &DeviceKey::generate().unwrap()).await;
+    let vault_id = shower.with_vault(|vault| Ok(vault.doc.id.clone())).unwrap();
+    raw.introduce(&vault_id, raw_identity("raw", "Raw")).await;
+    raw.send(&Message::PairRequest).await;
+    tokio::time::sleep(std::time::Duration::from_millis(900)).await;
+    let late = proof(
+        &QrSecret::from_bytes(SECRET),
+        raw.channel.handshake_hash(),
+        QrRole::Scanner,
+    );
+    raw.send(&Message::QrProof(late.to_vec())).await;
+    std::mem::forget(dir);
+    (shower, raw)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_proof_after_the_grace_still_pairs_when_nobody_tapped() {
+    let (shower, mut raw) = late_proof(false).await;
+    let mut shower_proved = false;
+    while let Some(message) = raw.next().await {
+        match message {
+            Message::QrProof(_) => shower_proved = true,
+            Message::Pairing { accept: true } => {
+                assert!(shower_proved);
+                raw.send(&Message::Pairing { accept: true }).await;
+                break;
+            }
+            _ => {}
+        }
+    }
+    until("the shower trusts the scanner", || trusts(&shower) == 1).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn qr_a_proof_after_the_shower_already_tapped_is_refused_and_pairs_nothing() {
+    let (shower, mut raw) = late_proof(true).await;
+    let mut closed = false;
+    while let Some(message) = raw.next().await {
+        if matches!(message, Message::Bye { .. }) {
+            closed = true;
+            break;
+        }
+    }
+    assert!(closed, "the scanner was not told");
     assert_eq!(trusts(&shower), 0);
 }
