@@ -52,7 +52,11 @@ defineSlots<{
   /** What the save would do, under the categories (the limit line of board 466320). */
   notice?(): unknown
 }>()
-const props = defineProps<{ errors: Partial<Record<QuickField, FieldError | undefined>> }>()
+/** `parts`: «+ Ещё счёт» of an exchange; `expectedEntries`: «Запланировать» and the like under the calendar (both advanced). */
+const props = withDefaults(
+  defineProps<{ errors: Partial<Record<QuickField, FieldError | undefined>>; parts?: boolean; expectedEntries?: boolean }>(),
+  { parts: true, expectedEntries: true },
+)
 const form = defineModel<QuickFormState>('form', { required: true })
 const { t } = useI18n()
 const phone = useIsPhone()
@@ -154,7 +158,7 @@ function pickTab(value: unknown) {
           @activate="typing = 'got'"
         />
       </FormField>
-      <ExchangeParts v-model:form="form" :currency="gotAsset?.symbol ?? ''" :show-errors="Boolean(props.errors.toParts)" />
+      <ExchangeParts v-if="props.parts" v-model:form="form" :currency="gotAsset?.symbol ?? ''" :show-errors="Boolean(props.errors.toParts)" />
       <slot
         name="exchange"
         :gave="form.amount"
@@ -212,7 +216,13 @@ function pickTab(value: unknown) {
 
     <FormField :error="props.errors.timestamp ?? props.errors.period ?? props.errors.spread ?? undefined">
       <div class="flex flex-wrap gap-2" data-quick-chips>
-        <QuickDateChips id="quick-date" v-model="form.timestamp" v-model:expected="form.expected" :kind="form.kind" :invalid="Boolean(props.errors.timestamp)" />
+        <QuickDateChips
+          id="quick-date"
+          v-model="form.timestamp"
+          v-model:expected="form.expected"
+          :kind="props.expectedEntries ? form.kind : undefined"
+          :invalid="Boolean(props.errors.timestamp)"
+        />
         <slot v-if="hasPeriod(form.kind)" name="period" :invalid="Boolean(props.errors.period)" />
         <slot v-if="form.kind === 'topup'" name="split" />
         <QuickBusinessChip v-model:form="form" />

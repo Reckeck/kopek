@@ -18,7 +18,8 @@ import { Kbd } from '@/shared/ui/kbd'
  * boards «Quick add — transfer planned / in transit», «income in transit») says what the save does: «Запланировать»,
  * «Отправил», «Ждать»; an awaited refund books the purchase, so it keeps the kind's word.
  */
-const props = defineProps<{ kind: string; expected?: QuickExpectedState | null; saving: boolean; failed: boolean }>()
+/** `chain`: «Сохранить и связать» (advanced). */
+const props = defineProps<{ kind: string; expected?: QuickExpectedState | null; saving: boolean; failed: boolean; chain: boolean }>()
 const emit = defineEmits<{ next: []; link: [] }>()
 const { t } = useI18n()
 const phone = useIsPhone()
@@ -31,10 +32,18 @@ const label = computed(() => {
   if (props.expected && props.expected !== 'refund') return t(`quickExpected.submit.${props.expected}.${props.kind}`)
   return t(`quickAdd.save.${props.kind}`)
 })
-const actions = computed<UiAction[]>(() => [
-  { id: 'next', label: t('quickAdd.saveNext'), icon: ListPlus, shortcut: keys('saveAndNext'), run: () => emit('next') },
-  { id: 'link', label: t('quickAdd.saveLink'), hint: t('quickAdd.saveLinkHint'), icon: Link2, shortcut: keys('saveAndLink'), run: () => emit('link') },
-])
+const actions = computed<UiAction[]>(() => {
+  const next: UiAction = { id: 'next', label: t('quickAdd.saveNext'), icon: ListPlus, shortcut: keys('saveAndNext'), run: () => emit('next') }
+  const link: UiAction = {
+    id: 'link',
+    label: t('quickAdd.saveLink'),
+    hint: t('quickAdd.saveLinkHint'),
+    icon: Link2,
+    shortcut: keys('saveAndLink'),
+    run: () => emit('link'),
+  }
+  return props.chain ? [next, link] : [next]
+})
 </script>
 
 <template>

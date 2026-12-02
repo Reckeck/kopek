@@ -47,6 +47,8 @@ const props = defineProps<{
   receipt?: ReceiptFieldContext
   taxesError?: string
   withheldError?: string
+  /** The fields the interface level leaves out (spec app-levels). */
+  hidden?: readonly QuickMoreField[]
 }>()
 const more = defineModel<QuickMore>({ required: true })
 const open = ref(false)
@@ -55,8 +57,14 @@ const tree = useStoreTree()
 /** A phone's row holds one short chip (board 531451); a desktop names the first few fields (board 533529). */
 const phone = useIsPhone()
 
-const fields = computed(() => moreFieldsOf(props.kind, props.contactSide, props.context).filter((field) => !(props.row && field === 'payee')))
 const slots = useSlots()
+const fields = computed(() =>
+  moreFieldsOf(props.kind, props.contactSide, props.context).filter(
+    (field) => !(props.row && field === 'payee') && !props.hidden?.includes(field),
+  ),
+)
+/** «Ещё» goes when nothing is left in it: no empty sheet behind a button (D7). */
+const hasContent = computed(() => fields.value.length > 0 || Boolean(slots.note) || Boolean(slots.contact))
 const ORDER: Array<QuickMoreField | 'contact' | 'note'> = ['note', 'fee', 'receipt', 'taxes', 'withheld', 'files', 'contact', 'payee', 'event', 'property', 'network', 'debt']
 const summary = computed(() =>
   ORDER.filter((field) => (field === 'contact' || field === 'note' ? Boolean(slots[field]) : fields.value.includes(field)))
@@ -82,7 +90,7 @@ const pickRows = computed(
 </script>
 
 <template>
-  <AdaptivePanel v-model:open="open" :title="t('quickAdd.moreTitle', { kind: t(`quickAdd.kind.${props.kind}`) })" overlay="quick-more" show-title>
+  <AdaptivePanel v-if="hasContent" v-model:open="open" :title="t('quickAdd.moreTitle', { kind: t(`quickAdd.kind.${props.kind}`) })" overlay="quick-more" show-title>
     <template #trigger>
       <Button type="button" :variant="props.row ? 'ghost' : 'outline'" :class="triggerClass" data-quick-more>
         <span v-if="props.row" class="shrink-0 text-body text-muted-foreground">{{ t('quickAdd.moreRow') }}</span>
