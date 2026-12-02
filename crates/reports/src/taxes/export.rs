@@ -118,7 +118,7 @@ pub fn kudir_rows(operations: &[ExportOperation]) -> Vec<KudirRow> {
         .collect()
 }
 
-/// The board's codes: 110–113 income, 120–123 rate, 130–133 tax, 140–143 contributions, 020/040/070/100 due.
+/// The board's codes (amounts in whole roubles, as the form has them): 110–113 income, 120–123 rate, 130–133 tax, 140–143 contributions, 020/040/070/100 due.
 pub fn declaration_lines(board: &UsnIncomeBoard) -> Vec<DeclarationLine> {
     let line = |code: &str, amount: Amount| DeclarationLine {
         code: code.into(),
@@ -126,19 +126,19 @@ pub fn declaration_lines(board: &UsnIncomeBoard) -> Vec<DeclarationLine> {
     };
     let mut lines = Vec::new();
     for (index, period) in board.periods.iter().enumerate() {
-        lines.push(line(&format!("11{index}"), period.cumulative));
+        lines.push(line(&format!("11{index}"), period.cumulative.round_tax()));
     }
     for index in 0..board.periods.len() {
         lines.push(line(&format!("12{index}"), board.rate));
     }
     for (index, period) in board.periods.iter().enumerate() {
-        lines.push(line(&format!("13{index}"), period.tax));
+        lines.push(line(&format!("13{index}"), period.tax.round_tax()));
     }
     for (index, period) in board.periods.iter().enumerate() {
-        lines.push(line(&format!("14{index}"), period.reduction));
+        lines.push(line(&format!("14{index}"), period.reduction.round_tax()));
     }
     for (code, period) in ["020", "040", "070", "100"].iter().zip(&board.periods) {
-        lines.push(line(code, period.due));
+        lines.push(line(code, period.due.round_tax()));
     }
     lines
 }
@@ -254,6 +254,24 @@ mod tests {
     }
 
     #[test]
+    fn tax_export_declaration_lines_are_whole_roubles() {
+        let board = usn_income_board(
+            2026,
+            &TaxYear::built_in(2026),
+            &[TaxIncome {
+                date: NaiveDate::from_ymd_opt(2026, 2, 10).unwrap(),
+                amount: amount("1000008.60"),
+            }],
+            &[],
+            Amount::ZERO,
+        );
+        let lines = declaration_lines(&board);
+        let of = |code: &str| lines.iter().find(|line| line.code == code).unwrap().amount;
+        assert_eq!(of("110"), amount("1000009"));
+        assert_eq!(of("130"), amount("60001"), "6 % is 60 000.516");
+    }
+
+    #[test]
     fn tax_export_declaration_lines_of_the_board() {
         let day = |raw: &str| NaiveDate::parse_from_str(raw, "%Y-%m-%d").unwrap();
         let incomes = [
@@ -273,7 +291,13 @@ mod tests {
             date: day("2026-10-27"),
             amount: amount("13410"),
         }];
-        let board = usn_income_board(2026, &TaxYear::built_in(2026), &incomes, &paid);
+        let board = usn_income_board(
+            2026,
+            &TaxYear::built_in(2026),
+            &incomes,
+            &paid,
+            Amount::ZERO,
+        );
         let lines = declaration_lines(&board);
         let of = |code: &str| lines.iter().find(|line| line.code == code).unwrap().amount;
         assert_eq!(of("113"), amount("1500000"));

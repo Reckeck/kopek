@@ -297,6 +297,10 @@ pub struct RealizedPnl {
     /// Sales of units whose cost is unknown: listed with their proceeds, never counted as a gain.
     #[serde(default)]
     pub uncosted: Vec<PnlLeg>,
+    /// Timestamps of the transactions with a leg that had no rate at or before its day in the tax replay (see
+    /// [`realized_pnl_in`]); such a leg is priced zero, so a purchase has an unknown cost and a sale is uncosted.
+    #[serde(default)]
+    pub no_rate: Vec<String>,
 }
 
 /// The positions the transactions leave and their average costs: the whole
@@ -1041,6 +1045,8 @@ pub fn realized_pnl_filtered(books: &Books<'_>, scope: Option<&HashSet<String>>)
         scope,
         CryptoMethod::AverageCost,
         CostStrategy::default(),
+        books.base_and_fx().0,
+        false,
     )
 }
 
@@ -1051,7 +1057,25 @@ pub fn realized_pnl_by(
     scope: Option<&HashSet<String>>,
     method: CryptoMethod,
 ) -> RealizedPnl {
-    replay_pnl(books, scope, method, CostStrategy::with_buy_fees())
+    realized_pnl_in(books, scope, method, books.base_and_fx().0)
+}
+
+/// [`realized_pnl_by`] valued in `currency` instead of the vault's base: every leg takes the rate of its own day, so
+/// the cost of a unit is fixed in `currency` on the day it was bought (п.5 ст.210 НК РФ), not on the day it is sold.
+pub fn realized_pnl_in(
+    books: &Books<'_>,
+    scope: Option<&HashSet<String>>,
+    method: CryptoMethod,
+    currency: &str,
+) -> RealizedPnl {
+    replay_pnl(
+        books,
+        scope,
+        method,
+        CostStrategy::with_buy_fees(),
+        currency,
+        true,
+    )
 }
 
 fn replay_pnl(
@@ -1059,8 +1083,9 @@ fn replay_pnl(
     scope: Option<&HashSet<String>>,
     method: CryptoMethod,
     mut strategy: CostStrategy,
+    base: &str,
+    dated_rates: bool,
 ) -> RealizedPnl {
-    let base = books.base_and_fx().0;
     let book = books.rate_book();
 
     // Replay every transaction so a move carries its cost from a wallet out of
@@ -1075,14 +1100,30 @@ fn replay_pnl(
     let mut fees = Amount::ZERO;
     let mut legs = Vec::new();
     let mut uncosted_legs = Vec::new();
+    let mut no_rate = Vec::new();
 
     for tx in txs {
         let first_leg = legs.len();
         let mut tx_fees = Amount::ZERO;
         let ts = &tx.meta().timestamp;
         let secs = secs_or_now(ts);
-        let price_of = |leg: &Leg| book.leg_price_in_base(leg, base, secs);
+        let price_of = |leg: &Leg| {
+            if dated_rates {
+                book.leg_price_dated(leg, base, secs).0
+            } else {
+                book.leg_price_in_base(leg, base, secs)
+            }
+        };
         let tx_legs = tx.legs();
+        if dated_rates
+            && tx_legs.iter().any(|leg| {
+                in_scope(&leg.store_id)
+                    && !leg.asset.is_derivative()
+                    && book.leg_price_dated(leg, base, secs).1
+            })
+        {
+            no_rate.push(ts.clone());
+        }
         let costed_sales: Vec<bool> = tx_legs
             .iter()
             .map(|leg| {
@@ -1181,5 +1222,6 @@ fn replay_pnl(
         fees_base: fees,
         legs,
         uncosted: uncosted_legs,
+        no_rate,
     }
 }

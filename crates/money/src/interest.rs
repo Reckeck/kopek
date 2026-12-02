@@ -67,7 +67,7 @@ pub fn calendar_of(doc: &VaultDoc) -> Calendar {
 /// The day a transaction falls on for the user. A moment is cut at the local
 /// midnight, so a deposit at 01:00 in UTC+3 belongs to that day and not to
 /// the UTC day before; a bare date keeps the day it names (`L14`).
-fn tx_day(calendar: &Calendar, timestamp: &str) -> Option<NaiveDate> {
+pub fn tx_day(calendar: &Calendar, timestamp: &str) -> Option<NaiveDate> {
     calendar
         .date_of_iso(timestamp)
         .or_else(|| day_of(timestamp))

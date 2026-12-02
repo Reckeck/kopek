@@ -70,6 +70,7 @@ export function cryptoGain(year: number, rate: string | undefined, method: Crypt
     rows,
     by_asset: byAsset.sort((left, right) => left.asset.localeCompare(right.asset)),
     unknown_cost: rows.filter((row) => !row.cost_known).length,
+    no_rate: 0,
     method,
   }
 }

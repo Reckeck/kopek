@@ -106,7 +106,7 @@ pub struct TaxPaidMonth {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TaxesPaidReport {
     pub currency: String,
-    /// Taxes only (a service charge is outside), in `currency`.
+    /// Every line that counts in the total (a service charge too, [`PaidTaxKind::counts_in_total`]), in `currency`.
     pub total: Amount,
     pub rows: Vec<TaxPaidRow>,
     pub by_month: Vec<TaxPaidMonth>,

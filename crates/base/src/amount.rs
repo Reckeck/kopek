@@ -4,8 +4,8 @@
 
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 
-use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
+use rust_decimal::{Decimal, RoundingStrategy};
 use serde::de::Visitor;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -101,6 +101,14 @@ impl Amount {
 
     pub fn round(self, dp: u32) -> Self {
         Amount(self.0.round_dp(dp))
+    }
+
+    /// A tax amount to whole roubles, half up (п.6 ст.52 НК РФ: 50 kopecks and more round up). `round` is banker's.
+    pub fn round_tax(self) -> Self {
+        Amount(
+            self.0
+                .round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero),
+        )
     }
 
     /// Internal, unchecked access.
@@ -336,6 +344,15 @@ mod tests {
         let parsed = Amount::parse("123.456").unwrap();
         assert_eq!(parsed.to_string(), "123.456");
         assert!((parsed.round(2)).to_string().starts_with("123.46"));
+    }
+
+    #[test]
+    fn a_tax_rounds_half_up_to_whole_roubles() {
+        let tax = |raw: &str| Amount::parse(raw).unwrap().round_tax();
+        assert_eq!(tax("1904.50"), Amount::parse("1905").unwrap());
+        assert_eq!(tax("1904.49"), Amount::parse("1904").unwrap());
+        assert_eq!(tax("1903.50"), Amount::parse("1904").unwrap());
+        assert_eq!(tax("0.50"), Amount::parse("1").unwrap());
     }
 
     #[test]

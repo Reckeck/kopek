@@ -9,13 +9,16 @@ use crate::ipc_contract::TaxExportView;
 use crate::model::vault::now_iso;
 use crate::money::rates::convert_at;
 use crate::service::Session;
-use kopek_model::{ContactKind, IncomeKind, TaxExport, TaxExportKind, Transaction, TxTax};
+use kopek_model::{
+    ContactKind, IncomeKind, TaxExport, TaxExportKind, TaxRegime, Transaction, TxTax,
+};
 use kopek_reports::taxes::export::{ExportOperation, TaxExportData, export_rows, export_warnings};
 use kopek_reports::taxes::files::BankStatement;
+use kopek_reports::taxes::usn_income::{TaxIncome, UsnIncomeBoard};
 
 use crate::usecases::household::attachments::read_attachment;
 
-use super::board::{TAX_CURRENCY, get_tax_board};
+use super::board::{TAX_CURRENCY, tax_day, tax_payments, usn_income_of};
 
 fn contact_name(vault: &Session, id: Option<&str>) -> Option<(String, bool)> {
     let contact = vault
@@ -63,7 +66,7 @@ pub fn business_operations(vault: &Session, year: i32) -> Vec<ExportOperation> {
                 }
                 _ => return None,
             };
-            let date = NaiveDate::parse_from_str(meta.timestamp.get(..10)?, "%Y-%m-%d").ok()?;
+            let date = tax_day(vault, &meta.timestamp)?;
             if date.year() != year {
                 return None;
             }
@@ -106,6 +109,29 @@ fn digest_of(data: &TaxExportData) -> String {
         .collect()
 }
 
+/// The УСН «Доходы» board the declaration is made from: the sorted receipts only, as in КУДиР; the unsorted ones are
+/// named in the warnings. `None` when the regime is not УСН «Доходы».
+fn declaration_board(
+    vault: &Session,
+    year: i32,
+    operations: &[ExportOperation],
+) -> Option<UsnIncomeBoard> {
+    if vault.doc.taxes.regime != TaxRegime::UsnIncome {
+        return None;
+    }
+    let incomes: Vec<TaxIncome> = operations
+        .iter()
+        .filter(|operation| operation.amount.is_positive() && operation.sorted)
+        .filter_map(|operation| {
+            Some(TaxIncome {
+                date: NaiveDate::parse_from_str(&operation.date, "%Y-%m-%d").ok()?,
+                amount: operation.amount,
+            })
+        })
+        .collect();
+    Some(usn_income_of(vault, year, &incomes, &tax_payments(vault)))
+}
+
 /// `get_tax_export`: the rows of `kind` for `year` with the warnings and the digest.
 pub fn get_tax_export(
     vault: &Session,
@@ -114,8 +140,8 @@ pub fn get_tax_export(
     today: NaiveDate,
 ) -> TaxExportData {
     let operations = business_operations(vault, year);
-    let board = get_tax_board(vault, Some(year), today);
-    let (kudir, declaration, rows) = export_rows(kind, &operations, board.usn_income.as_ref());
+    let board = declaration_board(vault, year, &operations);
+    let (kudir, declaration, rows) = export_rows(kind, &operations, board.as_ref());
     let year_end = NaiveDate::from_ymd_opt(year, 12, 31).unwrap_or(today);
     let mut data = TaxExportData {
         kind,
@@ -338,6 +364,19 @@ mod tests {
         assert!(kudir.warnings.year_open);
         let declaration = get_tax_export(&vault, TaxExportKind::UsnDeclaration, 2026, today);
         assert_eq!(declaration.declaration.len(), 20);
+        let line = |code: &str| {
+            declaration
+                .declaration
+                .iter()
+                .find(|line| line.code == code)
+                .map(|line| line.amount)
+        };
+        assert_eq!(
+            line("113"),
+            Some(kopek_base::Amount::from(80_000)),
+            "the unsorted 15 000 is in the notes, not in lines 110-113"
+        );
+        assert_eq!(declaration.warnings.unsorted, 1);
 
         let made = record_tax_export(&mut vault, TaxExportKind::Kudir, 2026, today).unwrap();
         assert_eq!(made.rows, 1);

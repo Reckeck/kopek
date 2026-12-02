@@ -80,6 +80,10 @@ pub struct TaxYear {
     /// «1 % сверх 300 000 ₽»: the percent, the threshold and the deadline.
     pub extra_rate: Amount,
     pub extra_threshold: Amount,
+    /// The most the 1 % contribution can be in the year (п.1.2 ст.430 НК РФ); zero reads the built-in cap of the
+    /// year, a vault saved before the field existed has none.
+    #[serde(default)]
+    pub extra_cap: Amount,
     pub extra_due: TaxDate,
     /// «Авансы»: the day of the month after a quarter.
     pub advance_day: u8,
@@ -106,10 +110,43 @@ fn built_in_foreign_due() -> TaxDate {
     TaxDate::of(6, 1, true)
 }
 
+/// The statutory fixed contribution and the 1 % cap of an IP, by year (ст.430 НК РФ).
+struct YearLimits {
+    fixed_contributions: &'static str,
+    extra_cap: &'static str,
+}
+
+const LIMITS_2025: YearLimits = YearLimits {
+    fixed_contributions: "53658",
+    extra_cap: "300888",
+};
+const LIMITS_2026: YearLimits = YearLimits {
+    fixed_contributions: "57390",
+    extra_cap: "321818",
+};
+const LIMITS_2027: YearLimits = YearLimits {
+    fixed_contributions: "61154",
+    extra_cap: "343765",
+};
+
+/// The years the built-in table has the law's figures for; a year before or after them reads the nearest row and is
+/// shown with «сверьте ставки».
+const FIRST_CONFIRMED_YEAR: i32 = 2025;
+const LAST_CONFIRMED_YEAR: i32 = 2026;
+
+fn limits_of(year: i32) -> &'static YearLimits {
+    match year {
+        ..=2025 => &LIMITS_2025,
+        2026 => &LIMITS_2026,
+        _ => &LIMITS_2027,
+    }
+}
+
 impl TaxYear {
-    /// The built-in values (ADR 07, decision 2; rates and deadlines confirmed by the owner 2026-12-01). Every year
-    /// reads the same table until the owner's check changes it.
-    pub fn built_in(_year: i32) -> Self {
+    /// The built-in values (ADR 07, decision 2; rates and deadlines confirmed by the owner 2026-12-01). The
+    /// contributions and the 1 % cap follow the year; the rest is one table.
+    pub fn built_in(year: i32) -> Self {
+        let limits = limits_of(year);
         Self {
             usn_income_rate: amount("6"),
             usn_expense_rate: amount("15"),
@@ -118,10 +155,11 @@ impl TaxYear {
             npd_company_rate: amount("6"),
             npd_income_limit: amount("2400000"),
             npd_due_day: 28,
-            fixed_contributions: amount("57390"),
+            fixed_contributions: amount(limits.fixed_contributions),
             fixed_due: TaxDate::of(12, 28, false),
             extra_rate: amount("1"),
             extra_threshold: amount("300000"),
+            extra_cap: amount(limits.extra_cap),
             extra_due: TaxDate::of(7, 1, true),
             advance_day: 28,
             declaration_due: TaxDate::of(4, 25, true),
@@ -131,6 +169,11 @@ impl TaxYear {
             foreign_report_due: built_in_foreign_due(),
             checked_on: None,
         }
+    }
+
+    /// Whether the built-in figures of `year` are the law's (2025 and 2026); other years are an estimate.
+    pub const fn built_in_confirmed(year: i32) -> bool {
+        year >= FIRST_CONFIRMED_YEAR && year <= LAST_CONFIRMED_YEAR
     }
 }
 
@@ -285,10 +328,23 @@ impl Default for TaxSettings {
 impl TaxSettings {
     /// The year's values: the user's, else the built-in ones.
     pub fn year(&self, year: i32) -> TaxYear {
-        self.years
+        let mut values = self
+            .years
             .get(&year)
             .cloned()
-            .unwrap_or_else(|| TaxYear::built_in(year))
+            .unwrap_or_else(|| TaxYear::built_in(year));
+        if values.extra_cap.is_zero() {
+            values.extra_cap = TaxYear::built_in(year).extra_cap;
+        }
+        values
+    }
+
+    /// Whether the year's figures are the user's own or the law's built-in ones; false shows «сверьте ставки».
+    pub fn rates_confirmed(&self, year: i32) -> bool {
+        self.years
+            .get(&year)
+            .is_some_and(|values| values.checked_on.is_some())
+            || TaxYear::built_in_confirmed(year)
     }
 }
 
@@ -480,6 +536,38 @@ mod tests {
         settings.years.insert(2026, own);
         assert_eq!(settings.year(2026).usn_income_rate, amount("4"));
         assert_eq!(settings.year(2027).usn_income_rate, amount("6"));
+    }
+
+    #[test]
+    fn taxes_built_in_contributions_and_the_cap_follow_the_year() {
+        let of = |year: i32| {
+            let values = TaxYear::built_in(year);
+            (values.fixed_contributions, values.extra_cap)
+        };
+        assert_eq!(of(2025), (amount("53658"), amount("300888")));
+        assert_eq!(of(2026), (amount("57390"), amount("321818")));
+        assert_eq!(of(2027), (amount("61154"), amount("343765")));
+    }
+
+    #[test]
+    fn taxes_a_year_without_the_laws_figures_asks_to_check_the_rates_until_confirmed() {
+        let mut settings = TaxSettings::default();
+        assert!(settings.rates_confirmed(2026));
+        assert!(!settings.rates_confirmed(2027));
+        assert!(!settings.rates_confirmed(2024));
+        let mut own = TaxYear::built_in(2027);
+        own.checked_on = Some("2026-12-02".into());
+        settings.years.insert(2027, own);
+        assert!(settings.rates_confirmed(2027));
+    }
+
+    #[test]
+    fn taxes_a_saved_year_without_a_cap_reads_the_built_in_one() {
+        let mut settings = TaxSettings::default();
+        let mut own = TaxYear::built_in(2026);
+        own.extra_cap = Amount::ZERO;
+        settings.years.insert(2026, own);
+        assert_eq!(settings.year(2026).extra_cap, amount("321818"));
     }
 
     #[test]

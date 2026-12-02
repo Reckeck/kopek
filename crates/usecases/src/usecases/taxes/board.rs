@@ -5,6 +5,7 @@
 use chrono::{Datelike, NaiveDate};
 
 use crate::ipc_contract::{TaxBoardView, UnsortedIncome};
+use crate::money::interest::{calendar_of, tx_day};
 use crate::money::rates::convert_at;
 use crate::service::Session;
 use kopek_base::Amount;
@@ -14,13 +15,17 @@ use kopek_reports::taxes::reserve::{DeadlineKind, TaxDeadline, tax_reserve};
 use kopek_reports::taxes::usn_expense::{
     ExpenseStanding, TaxExpense, UsnExpenseBoard, usn_expense_board,
 };
-use kopek_reports::taxes::usn_income::{PaidTax, TaxIncome, UsnIncomeBoard, usn_income_board};
+use kopek_reports::taxes::usn_income::{
+    PaidTax, TaxIncome, UsnIncomeBoard, extra_contribution, usn_income_board,
+};
 
 /// The tax currency of the regimes v3.5 covers.
 pub const TAX_CURRENCY: &str = "rub";
 
-fn day_of(timestamp: &str) -> Option<NaiveDate> {
-    NaiveDate::parse_from_str(timestamp.get(..10)?, "%Y-%m-%d").ok()
+/// The day an operation falls on for the user: the vault's calendar, not the first ten characters of the UTC moment
+/// (a receipt at 22:30 UTC on 31 March is 1 April in Moscow, the second quarter).
+pub(crate) fn tax_day(vault: &Session, timestamp: &str) -> Option<NaiveDate> {
+    tx_day(&calendar_of(&vault.doc), timestamp)
 }
 
 /// An income to a business account (or marked «Деловая») that is not sorted as something other than activity.
@@ -53,7 +58,8 @@ pub(crate) fn activity_income(
         let Transaction::Topup(topup) = tx else {
             continue;
         };
-        let Some(date) = day_of(&topup.meta.timestamp).filter(|date| date.year() == year) else {
+        let Some(date) = tax_day(vault, &topup.meta.timestamp).filter(|date| date.year() == year)
+        else {
             continue;
         };
         if !is_activity(vault, topup) {
@@ -85,6 +91,32 @@ pub(crate) fn activity_income(
     (incomes, unsorted)
 }
 
+/// The 1 % contribution of the year before `year`, from its activity income: paid by 1 July of `year`, it reduces
+/// the tax of `year`.
+fn prior_year_extra(vault: &Session, year: i32) -> Amount {
+    let income = activity_income(vault, year - 1)
+        .0
+        .iter()
+        .fold(Amount::ZERO, |sum, (item, _)| sum + item.amount);
+    extra_contribution(&vault.doc.taxes.year(year - 1), income)
+}
+
+/// The УСН «Доходы» board of `year` over `incomes`: last year's 1 % joins the reduction.
+pub(crate) fn usn_income_of(
+    vault: &Session,
+    year: i32,
+    incomes: &[TaxIncome],
+    payments: &[PaidTax],
+) -> UsnIncomeBoard {
+    usn_income_board(
+        year,
+        &vault.doc.taxes.year(year),
+        incomes,
+        payments,
+        prior_year_extra(vault, year),
+    )
+}
+
 /// The year's business expenses (not tax payments), each with its standing for УСН 15 % (v35-q5): accepted when
 /// deductible with a document, or a contribution paid.
 fn business_expenses(vault: &Session, year: i32) -> Vec<TaxExpense> {
@@ -97,7 +129,8 @@ fn business_expenses(vault: &Session, year: i32) -> Vec<TaxExpense> {
             let Transaction::Payment(payment) = tx else {
                 return None;
             };
-            let date = day_of(&payment.meta.timestamp).filter(|date| date.year() == year)?;
+            let date =
+                tax_day(vault, &payment.meta.timestamp).filter(|date| date.year() == year)?;
             let account = vault
                 .doc
                 .stores
@@ -170,7 +203,7 @@ pub(crate) fn tax_payments(vault: &Session) -> Vec<PaidTax> {
                 kind: tag.kind,
                 year: tag.year,
                 part: tag.part,
-                date: day_of(&payment.meta.timestamp)?,
+                date: tax_day(vault, &payment.meta.timestamp)?,
                 amount,
             })
         })
@@ -281,7 +314,7 @@ pub fn get_tax_board(vault: &Session, year: Option<i32>, today: NaiveDate) -> Ta
     let incomes: Vec<TaxIncome> = paid_by.iter().map(|(income, _)| income.clone()).collect();
     let paid = tax_payments(vault);
     let usn_income = (settings.regime == TaxRegime::UsnIncome)
-        .then(|| usn_income_board(year, &values, &incomes, &paid));
+        .then(|| usn_income_of(vault, year, &incomes, &paid));
     let usn_expense = (settings.regime == TaxRegime::UsnIncomeExpense)
         .then(|| usn_expense_board(year, &values, &incomes, &business_expenses(vault, year)));
     let npd = (settings.regime == TaxRegime::Npd).then(|| {
@@ -331,6 +364,7 @@ pub fn get_tax_board(vault: &Session, year: Option<i32>, today: NaiveDate) -> Ta
         unsorted,
         deadlines,
         reserve,
+        rates_confirmed: settings.rates_confirmed(year),
     }
 }
 
@@ -447,6 +481,72 @@ mod tests {
         assert_eq!(board.income, amount("1500000.01"));
         assert_eq!(board.advances_paid, amount("13410"));
         assert_eq!(board.left, amount("19200"));
+    }
+
+    fn usn_vault(today: NaiveDate) -> (tempfile::TempDir, Session, String) {
+        let (dir, mut vault) = empty_vault();
+        update_tax_settings(
+            &mut vault,
+            UpdateTaxSettingsInput {
+                enabled: Some(true),
+                regime: Some(TaxRegime::UsnIncome),
+                ..Default::default()
+            },
+            today,
+        )
+        .unwrap();
+        let business = store(&mut vault, "Точка", StoreKind::Bank, None);
+        set_store_business(&mut vault, &business, true).unwrap();
+        (dir, vault, business)
+    }
+
+    fn activity() -> Option<TxTax> {
+        Some(TxTax {
+            income_kind: Some(IncomeKind::Activity),
+            ..TxTax::default()
+        })
+    }
+
+    #[test]
+    fn tax_board_last_years_one_percent_reduces_this_years_tax() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 2).unwrap();
+        let (_dir, mut vault, business) = usn_vault(today);
+        for stamp in ["2025-06-10T10:00:00Z", "2026-02-10T10:00:00Z"] {
+            add_transaction(
+                &mut vault,
+                rub_income(&business, "1500000", stamp, activity()),
+            )
+            .unwrap();
+        }
+        let board = get_tax_board(&vault, Some(2026), today)
+            .usn_income
+            .expect("УСН «Доходы»");
+        assert_eq!(board.tax, amount("90000"));
+        assert_eq!(
+            board.payable,
+            amount("20610"),
+            "90 000 − 57 390 − 12 000 (1 % of 2025)"
+        );
+    }
+
+    #[test]
+    fn tax_board_dates_follow_the_users_calendar() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 2).unwrap();
+        let (_dir, mut vault, business) = usn_vault(today);
+        vault.doc.settings.schedule_timezone = Some("Europe/Moscow".into());
+        add_transaction(
+            &mut vault,
+            rub_income(&business, "1000", "2026-03-31T22:30:00Z", activity()),
+        )
+        .unwrap();
+        let board = get_tax_board(&vault, Some(2026), today)
+            .usn_income
+            .expect("УСН «Доходы»");
+        assert_eq!(
+            (board.periods[0].income, board.periods[1].income),
+            (Amount::ZERO, amount("1000")),
+            "01:30 on 1 April in Moscow is the 2nd quarter"
+        );
     }
 
     #[test]

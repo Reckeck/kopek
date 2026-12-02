@@ -2390,6 +2390,10 @@ by_asset: Array<CryptoAssetGain>,
  */
 unknown_cost: number, 
 /**
+ * How many operations of the year had a leg with no rate at its day (valued at zero, listed as unknown cost).
+ */
+no_rate: number, 
+/**
  * [`CryptoMethod::key`]: the method the rows were made by.
  */
 method: string, };
@@ -7606,7 +7610,12 @@ fees_base: Amount, legs: Array<PnlLeg>,
 /**
  * Sales of units whose cost is unknown: listed with their proceeds, never counted as a gain.
  */
-uncosted: Array<PnlLeg>, };
+uncosted: Array<PnlLeg>, 
+/**
+ * Timestamps of the transactions with a leg that had no rate at or before its day in the tax replay (see
+ * [`realized_pnl_in`]); such a leg is priced zero, so a purchase has an unknown cost and a sale is uncosted.
+ */
+no_rate: Array<string>, };
 
 /**
  * The amount on the receipt and its currency (a lower-case fiat code or crypto symbol, as
@@ -9636,6 +9645,10 @@ usn_expense?: UsnExpenseBoard,
  */
 npd?: NpdBoard, unsorted: UnsortedIncome, 
 /**
+ * `false`: the year's rates are the built-in estimate, not the law's figures or the user's own; «сверьте ставки».
+ */
+rates_confirmed: boolean, 
+/**
  * «Ближайшие сроки»: every deadline of the year with its amount and what is paid, by date.
  */
 deadlines: Array<TaxDeadline>, 
@@ -9836,7 +9849,12 @@ fixed_contributions: Amount, fixed_due: TaxDate,
 /**
  * «1 % сверх 300 000 ₽»: the percent, the threshold and the deadline.
  */
-extra_rate: Amount, extra_threshold: Amount, extra_due: TaxDate, 
+extra_rate: Amount, extra_threshold: Amount, 
+/**
+ * The most the 1 % contribution can be in the year (п.1.2 ст.430 НК РФ); zero reads the built-in cap of the
+ * year, a vault saved before the field existed has none.
+ */
+extra_cap: Amount, extra_due: TaxDate, 
 /**
  * «Авансы»: the day of the month after a quarter.
  */
@@ -9865,7 +9883,7 @@ type TaxYearInput = { year: number, values: TaxYear, confirm: boolean, };
 
 type TaxesPaidReport = { currency: string, 
 /**
- * Taxes only (a service charge is outside), in `currency`.
+ * Every line that counts in the total (a service charge too, [`PaidTaxKind::counts_in_total`]), in `currency`.
  */
 total: Amount, rows: Array<TaxPaidRow>, by_month: Array<TaxPaidMonth>, 
 /**
@@ -11131,7 +11149,7 @@ income: Amount, periods: Array<UsnPeriod>,
  */
 tax: Amount, 
 /**
- * «Минус фиксированные взносы» (and the 1 % when it reduces this year).
+ * «Минус фиксированные взносы» (and the 1 %: this year's when it reduces this year, else last year's paid in it).
  */
 reduction: Amount, 
 /**

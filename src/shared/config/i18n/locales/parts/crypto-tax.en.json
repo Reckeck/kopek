@@ -8,6 +8,7 @@
   "taxPersonal.col.gain": "Result",
   "taxPersonal.unknownCost": "Cost unknown",
   "taxPersonal.unknownHint": "Add the purchase — the cost will lower the tax",
+  "taxPersonal.missingFx": "No rouble rate on the operation date: {count} — such a purchase has an unknown cost and the sale is shown without a gain. Add the rate or the price by hand.",
   "taxPersonal.methodLine": "Cost method: {method}",
   "taxPersonal.method.average_cost": "average cost",
   "taxPersonal.method.fifo": "FIFO (first bought, first sold)",
