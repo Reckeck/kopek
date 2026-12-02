@@ -70,7 +70,7 @@ describe('M3 purchase taxes and the taxes report in the mock', () => {
     expect(mockTransactions.length).toBe(before)
   })
 
-  it('the report sums a period, keeps the service charge out of the total and cuts by dates', async () => {
+  it('the report sums a period, counts the service charge in the total and cuts by dates', async () => {
     await mock('add_transaction', payment(card.id, '2023-03-05', { purchase: [vat('2'), vat('3', 'service_charge')] }))
     await mock('add_transaction', payment(card.id, '2023-04-05', { purchase: [vat('4')] }))
     const march = (await mock('get_taxes_paid', {
@@ -78,18 +78,18 @@ describe('M3 purchase taxes and the taxes report in the mock', () => {
       to: '2023-03-31',
       currency: 'usd',
     })) as TaxesPaidReport
-    expect(march.total).toBe('2')
+    expect(march.total).toBe('5')
     expect(march.rows.map((row) => [row.kind, row.in_total])).toEqual([
+      ['service_charge', true],
       ['vat', true],
-      ['service_charge', false],
     ])
-    expect(march.by_month).toEqual([{ month: '2023-03', amount: '2' }])
+    expect(march.by_month).toEqual([{ month: '2023-03', amount: '5' }])
     const both = (await mock('get_taxes_paid', {
       from: '2023-03-01',
       to: '2023-04-30',
       currency: 'usd',
     })) as TaxesPaidReport
-    expect(both.total).toBe('6')
+    expect(both.total).toBe('9')
     expect(both.rows[0].operations).toBe(2)
   })
 

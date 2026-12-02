@@ -84,7 +84,7 @@ export function takeTaxesPaid(from: string, to: string, currency: string): Taxes
       continue
     }
     const value = line.amount * rate
-    const inTotal = line.kind !== 'service_charge'
+    const inTotal = true
     const key = `${line.kind}\u0000${line.label.trim().toLowerCase()}`
     const entry = rows.get(key) ?? {
       row: { kind: line.kind, label: line.label.trim(), amount: '0', operations: 0, in_total: inTotal },

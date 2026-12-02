@@ -1,8 +1,8 @@
 //! «Сколько заплатил налогов» (receipt-tax-cashback, module 3, D15): the taxes the user paid in a period, each line
 //! valued in the report currency at its operation's day, grouped by kind and label and by month. Pure: the caller
 //! lists the lines (purchase taxes, tagged tax payments), this turns them into the report. A service charge is
-//! listed on its own line and is **not** in the total (owner question Q2, proposal accepted): the one place that
-//! says so is [`PaidTaxKind::counts_in_total`].
+//! listed on its own line and counts in the total (owner answer to Q2, 2026-12-02): the one place that says so is
+//! [`PaidTaxKind::counts_in_total`].
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,9 +31,19 @@ pub enum PaidTaxKind {
 }
 
 impl PaidTaxKind {
-    /// A service charge is a price, not a tax (Q2): it is shown, but the total leaves it out.
+    /// Every kind counts in the total; a service charge too (owner answer to Q2, 2026-12-02). The one place that
+    /// decides it, should a kind ever need to stay apart.
     pub fn counts_in_total(self) -> bool {
-        self != Self::ServiceCharge
+        matches!(
+            self,
+            Self::Vat
+                | Self::SalesTax
+                | Self::ServiceCharge
+                | Self::Other
+                | Self::Payment
+                | Self::IncomeTax
+                | Self::DividendTax
+        )
     }
 }
 
@@ -80,7 +90,7 @@ pub struct TaxPaidRow {
     pub amount: Amount,
     /// How many operations the line sums.
     pub operations: u32,
-    /// `false` for a service charge: shown, but not in the total.
+    /// Whether the line counts in the total ([`PaidTaxKind::counts_in_total`]); every kind does today.
     pub in_total: bool,
 }
 
@@ -305,7 +315,7 @@ mod tests {
     }
 
     #[test]
-    fn taxes_paid_service_charge_is_its_own_line_and_not_in_the_total() {
+    fn taxes_paid_service_charge_is_its_own_line_and_in_the_total() {
         let lines = [
             line("a", "2026-11-05", PaidTaxKind::Vat, "VAT", "2", "usd"),
             line(
@@ -318,16 +328,15 @@ mod tests {
             ),
         ];
         let result = report(&lines, "usd");
-        assert_eq!(result.total, amount("2"));
-        assert_eq!(result.by_month[0].amount, amount("2"));
+        assert_eq!(result.total, amount("7"));
+        assert_eq!(result.by_month[0].amount, amount("7"));
         let service = result
             .rows
             .iter()
             .find(|row| row.kind == PaidTaxKind::ServiceCharge)
             .unwrap();
         assert_eq!(service.amount, amount("5"));
-        assert!(!service.in_total);
-        assert_eq!(result.rows.last().unwrap().kind, PaidTaxKind::ServiceCharge);
+        assert!(service.in_total);
     }
 
     #[test]

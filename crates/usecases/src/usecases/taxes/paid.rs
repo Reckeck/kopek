@@ -139,7 +139,7 @@ mod tests {
     }
 
     #[test]
-    fn taxes_paid_counts_purchase_taxes_and_tagged_payments_and_keeps_service_apart() {
+    fn taxes_paid_counts_purchase_taxes_service_charge_and_tagged_payments() {
         let (_dir, mut vault) = empty_vault();
         let card = store(&mut vault, "Card", StoreKind::Bank, None);
         add_transaction(&mut vault, income(&card, "1000", "top up")).unwrap();
@@ -179,13 +179,17 @@ mod tests {
         );
         let report = get_taxes_paid(&vault, "2026-11-01", "2026-11-30", Some("USD")).unwrap();
         assert_eq!(report.currency, "usd");
-        assert_eq!(report.total, amount("38"), "2 VAT + 36 tagged payment");
+        assert_eq!(
+            report.total,
+            amount("41"),
+            "2 VAT + 3 service charge + 36 tagged payment"
+        );
         assert_eq!(report.rows.len(), 3);
         assert!(
             report
                 .rows
                 .iter()
-                .any(|row| !row.in_total && row.amount == amount("3"))
+                .any(|row| row.in_total && row.amount == amount("3"))
         );
         assert_eq!(report.by_month.len(), 1);
     }
