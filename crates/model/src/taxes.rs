@@ -304,7 +304,15 @@ pub struct TaxSettings {
     /// The tax residence, an ISO code (`RU`): a store in another `Store.country` is a foreign account (v35-q7).
     #[serde(default = "home_country")]
     pub country: String,
+    /// «Остаток вычета НПД» (422-ФЗ ст.12): what is left of the 10 000 ₽ deduction before the first self-employed
+    /// income of the vault; `None` is the whole `NPD_DEDUCTION`. The board spends it month by month.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub npd_deduction_left: Option<Amount>,
 }
+
+/// The one-off НПД deduction a self-employed person gets (422-ФЗ ст.12): 10 000 ₽.
+const NPD_DEDUCTION: &str = "10000";
 
 fn home_country() -> String {
     "RU".into()
@@ -321,11 +329,18 @@ impl Default for TaxSettings {
             personal: PersonalTaxes::default(),
             requisites: Requisites::default(),
             country: home_country(),
+            npd_deduction_left: None,
         }
     }
 }
 
 impl TaxSettings {
+    /// What is left of the НПД deduction before the vault's first self-employed income.
+    pub fn npd_deduction_start(&self) -> Amount {
+        self.npd_deduction_left
+            .unwrap_or_else(|| amount(NPD_DEDUCTION))
+    }
+
     /// The year's values: the user's, else the built-in ones.
     pub fn year(&self, year: i32) -> TaxYear {
         let mut values = self

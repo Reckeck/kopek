@@ -181,7 +181,9 @@ export const taxBoardCommands: MockCommands = {
       as_of: new Date().toISOString().slice(0, 10),
       currency: 'rub',
       ...(usn ? { usn_income: usn } : {}),
-      ...(settings.regime === 'npd' ? { npd: npdBoard(year, view.values, incomes) } : {}),
+      ...(settings.regime === 'npd'
+        ? { npd: npdBoard(year, view.values, incomes, Number(settings.npd_deduction_left ?? 10000)) }
+        : {}),
       ...(settings.regime === 'usn_income_expense' ? { usn_expense: usnExpenseBoard(year, view.values, incomes) } : {}),
       unsorted,
       rates_confirmed: year <= 2026,

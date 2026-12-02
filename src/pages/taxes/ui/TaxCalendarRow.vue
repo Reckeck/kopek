@@ -19,12 +19,14 @@ const title = computed(() => {
   if (kind === 'usn_year') return t('taxCalendar.year', { year: props.year })
   if (kind === 'contributions_extra') return t('taxCalendar.extra', { year: props.year })
   if (kind === 'declaration') return t('taxCalendar.declaration', { year: props.year })
+  if (kind === 'personal_filing') return t('taxCalendar.personalFiling', { year: props.year })
+  if (kind === 'personal_payment') return t('taxCalendar.personalPayment', { year: props.year })
   if (kind === 'npd_month') return t('taxCalendar.npd', { part: PERIODS[part ?? 0] ?? part })
   return t('taxCalendar.fixed')
 })
 const icon = computed(() => {
   if (props.line.state === 'paid' || props.line.state === 'none') return Check
-  if (props.line.kind === 'declaration') return FileText
+  if (props.line.kind === 'declaration' || props.line.kind === 'personal_filing') return FileText
   return props.line.kind === 'contributions_fixed' ? CalendarDays : Percent
 })
 const sub = computed(() => {

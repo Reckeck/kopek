@@ -5,15 +5,19 @@ use std::collections::{BTreeMap, HashSet};
 
 use chrono::{Datelike, NaiveDate};
 
+use super::board::tax_payments;
 use crate::ipc_contract::PersonalTaxView;
 use crate::model::notify::NoticeRecord;
 use crate::money::interest::{calendar_of, tx_day};
 use crate::money::portfolio::realized_pnl_in;
 use crate::service::Session;
-use kopek_model::CryptoMethod;
+use kopek_base::Amount;
+use kopek_model::{CryptoMethod, TaxDate, TaxPaymentKind};
+use kopek_reports::taxes::crypto::CryptoGain;
 use kopek_reports::taxes::personal::{
     AccountMove, ClosedTrade, ForeignAccountYear, account_year, crypto_gain, foreign_report_notice,
 };
+use kopek_reports::taxes::reserve::{DeadlineKind, TaxDeadline};
 
 use super::board::TAX_CURRENCY;
 
@@ -115,15 +119,65 @@ pub fn foreign_accounts(vault: &Session, year: i32, to: NaiveDate) -> Vec<Foreig
         .collect()
 }
 
+/// The year's crypto gain on the personal accounts, with the operations that had no rate counted.
+fn year_crypto(vault: &Session, year: i32) -> CryptoGain {
+    let personal = &vault.doc.taxes.personal;
+    let (trades, no_rate) = closed_trades(vault, personal.crypto_method);
+    let mut crypto = crypto_gain(&trades, year, personal.crypto_rate, personal.crypto_method);
+    crypto.no_rate = no_rate.iter().filter(|day| day.year() == year).count() as u32;
+    crypto
+}
+
+/// The 3-НДФЛ is filed by 30 April of the next year (п.1 ст.229 НК РФ), the tax paid by 15 July (п.4 ст.228).
+const FILING_DUE: TaxDate = TaxDate {
+    month: 4,
+    day: 30,
+    next_year: true,
+};
+const PAYMENT_DUE: TaxDate = TaxDate {
+    month: 7,
+    day: 15,
+    next_year: true,
+};
+
+/// The 3-НДФЛ filing and the НДФЛ payment of the personal tax `year`, only when the year has something to declare:
+/// a crypto gain above zero (the one personal income the app computes).
+pub(crate) fn personal_deadlines(vault: &Session, year: i32) -> Vec<TaxDeadline> {
+    if !vault.doc.taxes.personal.crypto {
+        return Vec::new();
+    }
+    let crypto = year_crypto(vault, year);
+    if !crypto.gain.is_positive() {
+        return Vec::new();
+    }
+    let paid = tax_payments(vault)
+        .iter()
+        .filter(|payment| payment.kind == TaxPaymentKind::Ndfl && payment.year == year)
+        .fold(Amount::ZERO, |sum, payment| sum + payment.amount);
+    vec![
+        TaxDeadline {
+            kind: DeadlineKind::PersonalFiling,
+            date: FILING_DUE.in_year(year),
+            part: None,
+            amount: Amount::ZERO,
+            paid: Amount::ZERO,
+        },
+        TaxDeadline {
+            kind: DeadlineKind::PersonalPayment,
+            date: PAYMENT_DUE.in_year(year),
+            part: None,
+            amount: crypto.tax.unwrap_or(Amount::ZERO),
+            paid,
+        },
+    ]
+}
+
 /// `get_personal_taxes`.
 pub fn get_personal_taxes(vault: &Session, year: Option<i32>, today: NaiveDate) -> PersonalTaxView {
     let year = year.unwrap_or(today.year());
     let settings = &vault.doc.taxes;
-    let method = settings.personal.crypto_method;
     let to = NaiveDate::from_ymd_opt(year, 12, 31).map_or(today, |end| end.min(today));
-    let (trades, no_rate) = closed_trades(vault, method);
-    let mut crypto = crypto_gain(&trades, year, settings.personal.crypto_rate, method);
-    crypto.no_rate = no_rate.iter().filter(|day| day.year() == year).count() as u32;
+    let crypto = year_crypto(vault, year);
     PersonalTaxView {
         year,
         currency: TAX_CURRENCY.into(),
@@ -713,5 +767,47 @@ mod tests {
                 "{method:?}: no sale row to carry the fee, so the ETH lot costs 6M + the 1000 fee"
             );
         }
+    }
+
+    #[test]
+    fn personal_deadlines_only_for_a_year_with_a_taxable_gain() {
+        let (_dir, mut vault) = empty_vault();
+        rub_per_dollar(&mut vault);
+        vault.doc.taxes.personal.crypto = true;
+        vault.doc.taxes.personal.crypto_rate = Some(Amount::from(13));
+        assert!(
+            personal_deadlines(&vault, 2026).is_empty(),
+            "nothing to declare"
+        );
+        let hot = store(&mut vault, "Hot", StoreKind::Exchange, None);
+        let mut buy = income_of(&hot, btc(), "2", "20000", "buy");
+        at(&mut buy, "2026-01-01T00:00:00Z");
+        add_transaction(&mut vault, buy).unwrap();
+        let mut sold = sale_with_fee(&hot, "1", "30000", "30000", "10");
+        at(&mut sold, "2026-03-01T00:00:00Z");
+        add_transaction(&mut vault, sold).unwrap();
+        let deadlines = personal_deadlines(&vault, 2026);
+        let shown: Vec<_> = deadlines
+            .iter()
+            .map(|item| (item.kind, item.date.as_str(), item.amount))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                (DeadlineKind::PersonalFiling, "2027-04-30", Amount::ZERO),
+                (
+                    DeadlineKind::PersonalPayment,
+                    "2027-07-15",
+                    Amount::from(129_870)
+                ),
+            ],
+            "13 % of 999 000"
+        );
+        assert!(personal_deadlines(&vault, 2025).is_empty());
+        vault.doc.taxes.personal.crypto = false;
+        assert!(
+            personal_deadlines(&vault, 2026).is_empty(),
+            "the switch is off"
+        );
     }
 }

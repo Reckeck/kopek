@@ -75,6 +75,9 @@ const rows = computed(() => [
             <RadioGroupItem :id="`tax-method-${method}`" :value="method" class="size-6" :data-tax-method="method" />
           </Label>
         </RadioGroup>
+        <p v-if="personal.crypto_method === 'average_cost'" class="rounded-md bg-muted px-4 py-3 text-sm" data-settings-tax-average-warning>
+          {{ t('taxSettings.personalSheet.averageWarning') }}
+        </p>
         <p class="text-xs text-muted-foreground">{{ t('taxSettings.personalSheet.methodNote') }}</p>
       </div>
       <p class="flex gap-3 rounded-md bg-muted px-4 py-3 text-sm">

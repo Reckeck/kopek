@@ -46,6 +46,10 @@ pub struct UpdateTaxSettingsInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub requisites: Option<Requisites>,
+    /// «Остаток вычета НПД» before the first self-employed income (10 000 ₽ at most).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub npd_deduction_left: Option<kopek_base::Amount>,
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub year: Option<TaxYearInput>,

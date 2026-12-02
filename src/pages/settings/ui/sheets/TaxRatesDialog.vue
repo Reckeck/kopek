@@ -35,12 +35,16 @@ watch(
   [open, () => props.view.settings.regime, () => props.view.year],
   ([now]) => {
     if (!now) return
-    draft.value = rateDraft(fields.value, props.view.values, props.view.settings.reserve)
+    draft.value = rateDraft(fields.value, props.view.values, props.view.settings.reserve, props.view.settings.npd_deduction_left)
     reduce.value = props.view.values.reduce_by_contributions
     extraSame.value = props.view.values.extra_reduces_same_year
   },
   { immediate: true },
 )
+const rangeError = (key: string, kind: string, text: string | undefined) => {
+  if (kind === 'day') return integerInRange(text, 1, 28)
+  return key === 'npd_deduction_left' ? integerInRange(text, 0, 10000) : nonNegativeAmount(text)
+}
 const form = useFormValidation(
   computed(() =>
     Object.fromEntries(
@@ -48,7 +52,7 @@ const form = useFormValidation(
         field.key,
         firstError(
           required(draft.value[field.key]),
-          field.kind === 'day' ? integerInRange(draft.value[field.key], 1, 28) : nonNegativeAmount(draft.value[field.key]),
+          rangeError(field.key, field.kind, draft.value[field.key]),
         ),
       ]),
     ),
@@ -65,7 +69,7 @@ const dates = computed(() => {
 })
 
 function save() {
-  const { values, reserve } = applyRates(
+  const { values, reserve, npdDeduction } = applyRates(
     fields.value,
     draft.value,
     { ...props.view.values, reduce_by_contributions: reduce.value, extra_reduces_same_year: extraSame.value },
@@ -73,7 +77,7 @@ function save() {
     (text) => parseDecimal(text) ?? text,
   )
   update.mutate(
-    { year: { year: props.view.year, values, confirm: true }, reserve },
+    { year: { year: props.view.year, values, confirm: true }, reserve, ...(npdDeduction ? { npd_deduction_left: npdDeduction } : {}) },
     { onSuccess: () => (open.value = false) },
   )
 }

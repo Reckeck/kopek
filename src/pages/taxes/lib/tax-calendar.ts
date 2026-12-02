@@ -30,7 +30,8 @@ export function calendarYears(
       const amount = Number(deadline.amount)
       const left = Math.max(0, amount - Number(deadline.paid))
       let state: CalendarState = 'none'
-      if (amount > 0 && left === 0) state = 'paid'
+      if (deadline.kind === 'personal_filing') state = 'filing'
+      else if (amount > 0 && left === 0) state = 'paid'
       else if (left > 0) {
         state = rest >= left ? 'reserved' : 'short'
         if (deadline.date < today) state = 'overdue'

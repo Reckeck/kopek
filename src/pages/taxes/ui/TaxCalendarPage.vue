@@ -22,7 +22,7 @@ useScreenTitle(() => t('taxCalendar.title'))
 const settings = useTaxSettings()
 const on = computed(() => {
   const value = settings.data.value?.settings
-  return Boolean(value?.enabled && value.regime !== 'none')
+  return Boolean(value?.enabled && (value.regime !== 'none' || value.personal.crypto))
 })
 const board = useTaxBoard(on)
 const update = useUpdateTaxSettings()

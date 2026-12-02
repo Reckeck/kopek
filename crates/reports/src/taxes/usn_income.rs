@@ -80,7 +80,7 @@ pub struct UsnIncomeBoard {
     pub paid_total: Amount,
 }
 
-fn positive(value: Amount) -> Amount {
+pub(super) fn positive(value: Amount) -> Amount {
     value.max(Amount::ZERO)
 }
 
@@ -89,12 +89,12 @@ fn quarter_of_month(month: u8) -> u8 {
     (month.max(1) - 1) / 3 + 1
 }
 
-fn quarter_of(date: NaiveDate) -> u8 {
+pub(super) fn quarter_of(date: NaiveDate) -> u8 {
     quarter_of_month(date.month() as u8)
 }
 
 /// The date an advance for `quarter` (1…3) is due: `day` of the month after it, the day clamped to that month.
-fn advance_date(year: i32, quarter: u8, day: u8) -> String {
+pub(super) fn advance_date(year: i32, quarter: u8, day: u8) -> String {
     let month = u32::from(quarter) * 3 + 1;
     let day = (1..=u32::from(day))
         .rev()
@@ -103,7 +103,11 @@ fn advance_date(year: i32, quarter: u8, day: u8) -> String {
     day.format("%Y-%m-%d").to_string()
 }
 
-fn paid_sum(payments: &[PaidTax], year: i32, wanted: impl Fn(&PaidTax) -> bool) -> Amount {
+pub(super) fn paid_sum(
+    payments: &[PaidTax],
+    year: i32,
+    wanted: impl Fn(&PaidTax) -> bool,
+) -> Amount {
     payments
         .iter()
         .filter(|payment| payment.year == year && wanted(payment))

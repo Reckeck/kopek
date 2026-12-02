@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarDays, Check } from 'lucide-vue-next'
+import { CalendarDays, Check, TriangleAlert } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonth, formatMonthKey } from '@/shared/lib/format'
@@ -25,6 +25,10 @@ const past = computed(() =>
     .filter((month) => Number(month.income) > 0)
     .map((month) => ({ ...month, name: monthName(month.month), done: Number(month.paid) >= Number(month.tax), due: formatDayMonth(month.due_date) })),
 )
+// While the deduction lasts the rates are 1 and 2 points lower (422-ФЗ ст.12): 4 → 3 %, 6 → 4 %.
+const lowered = computed(() => Number(current.value?.deduction_used ?? 0) > 0)
+const individualRate = computed(() => Number(props.npd.individual_rate) - (lowered.value ? 1 : 0))
+const companyRate = computed(() => Number(props.npd.company_rate) - (lowered.value ? 2 : 0))
 const share = computed(() => Math.min(100, (Number(props.npd.year_income) / Math.max(1, Number(props.npd.limit))) * 100))
 </script>
 
@@ -40,19 +44,31 @@ const share = computed(() => Math.min(100, (Number(props.npd.year_income) / Math
     </div>
     <div class="divide-y divide-border px-4 pb-1">
       <div class="flex items-center justify-between gap-3 py-3 text-sm">
-        <span class="text-muted-foreground">{{ t('taxBoard.npd.individuals', { rate: npd.individual_rate }) }}</span>
+        <span class="text-muted-foreground">{{ t('taxBoard.npd.individuals', { rate: individualRate }) }}</span>
         <span class="font-medium tabular-nums">
           <Money :amount="current.from_individuals" currency="rub" :decimals="0" /> → <Money :amount="current.individuals_tax" currency="rub" :decimals="0" />
         </span>
       </div>
       <div class="flex items-center justify-between gap-3 py-3 text-sm">
-        <span class="text-muted-foreground">{{ t('taxBoard.npd.companies', { rate: npd.company_rate }) }}</span>
+        <span class="text-muted-foreground">{{ t('taxBoard.npd.companies', { rate: companyRate }) }}</span>
         <span class="font-medium tabular-nums">
           <Money :amount="current.from_companies" currency="rub" :decimals="0" /> → <Money :amount="current.companies_tax" currency="rub" :decimals="0" />
         </span>
       </div>
     </div>
   </Card>
+  <Card v-if="current" flush class="grid gap-1 p-4" data-tax-npd-deduction>
+    <h3 class="text-base font-medium">{{ t('taxBoard.npd.deduction') }}</h3>
+    <p class="text-sm text-muted-foreground">
+      <Money :amount="npd.deduction_left" currency="rub" :decimals="0" /> · {{ t('taxBoard.npd.deductionNote') }}
+    </p>
+  </Card>
+  <p v-if="npd.unmarked.length" class="grid gap-1 rounded-md bg-muted px-4 py-3 text-sm" data-tax-npd-unmarked>
+    <span class="flex items-center gap-2 font-medium"><TriangleAlert class="size-4.5 shrink-0" />{{ t('taxBoard.npd.unmarked', { count: npd.unmarked.length }) }}</span>
+    <span v-for="receipt in npd.unmarked" :key="`${receipt.date}-${receipt.amount}`" class="text-muted-foreground tabular-nums" data-tax-npd-unmarked-row>
+      {{ formatDayMonth(receipt.date) }} · <Money :amount="receipt.amount" currency="rub" :decimals="0" />
+    </span>
+  </p>
   <Card v-if="past.length" flush class="overflow-hidden" data-tax-npd-months>
     <TaxCardHead :title="t('taxBoard.npd.months')" />
     <div class="divide-y divide-border">

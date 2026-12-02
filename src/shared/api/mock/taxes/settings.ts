@@ -96,6 +96,11 @@ function checked(input: UpdateTaxSettingsInput) {
     percent('reserve percent', input.reserve.percent)
     percent('reserve extra_percent', input.reserve.extra_percent)
   }
+  if (
+    input.npd_deduction_left != null &&
+    !(Number(input.npd_deduction_left) >= 0 && Number(input.npd_deduction_left) <= 10000)
+  )
+    fail('npd_deduction_left must be from 0 to 10000')
   if (input.personal?.crypto_rate != null) percent('crypto_rate', input.personal.crypto_rate)
   if (input.requisites) {
     digits('inn', input.requisites.inn, [10, 12])
@@ -115,6 +120,7 @@ export const taxCommands: MockCommands = {
     // A field the caller leaves out reads its default, as the core's `#[serde(default)]` does.
     if (input.personal)
       next.personal = { ...structuredClone(input.personal), crypto_method: input.personal.crypto_method ?? 'fifo' }
+    if (input.npd_deduction_left != null) next.npd_deduction_left = input.npd_deduction_left
     if (input.year)
       next.years[input.year.year] = { ...input.year.values, checked_on: input.year.confirm ? today() : undefined }
     mockTaxes.settings = next

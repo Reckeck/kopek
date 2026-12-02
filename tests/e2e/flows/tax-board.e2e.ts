@@ -61,6 +61,27 @@ test('«Налоги» for НПД and УСН 15 (T131)', async ({ app }) => {
   await app.screenshot('t131-usn15-390')
 })
 
+test('«Налоги» for НПД: the 10 000 ₽ deduction and the receipts without a payer', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.page.eval(`${CALL}
+    await call('update_tax_settings', { input: { enabled: true, regime: 'npd' } })
+    const store = await call('create_store', { input: { kind: 'bank', color: '', note: '', name: 'НПД Точка', opening: { asset: ${RUB}, amount: '0' } } })
+    await call('set_store_business', { id: store.id, business: true })
+    const year = new Date().getFullYear()
+    const common = { timestamp: year + '-01-10T10:00:00Z', comment: 'НПД', categories: ['salary'], flow_id: null, contact_id: null,
+      price_usd: null, fx_override: null, price: null, price_currency: null, tax: { income_kind: 'activity' } }
+    await call('add_transaction', { input: { type: 'topup', common, store_id: store.id, asset: ${RUB},
+      amount: '34000', fee: null, from: null, details: { cash_breakdown: null, unit_price: null, network: null, tx_hash: null } } })
+    const { queryClient } = await import('/src/app/providers/query/index.ts')
+    await queryClient.invalidateQueries()
+    return true`)
+  await app.at('/money/taxes', { width: 390 })
+  await app.waitFor(`return document.querySelector('[data-tax-npd-deduction]') !== null`, 'the deduction card')
+  expect(await app.text('[data-tax-npd-deduction]')).toMatch(/Вычет НПД/)
+  expect(await app.exists('[data-tax-npd-unmarked]')).toBe(true)
+  await app.screenshot('npd-deduction-390')
+})
+
 test('«Сроки»: the deadlines by year, «Напоминать» (T131)', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.page.eval(`${CALL}

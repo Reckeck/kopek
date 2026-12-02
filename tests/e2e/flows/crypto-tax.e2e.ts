@@ -58,6 +58,7 @@ test('the cost method is chosen in the settings and the personal taxes follow it
     `return document.querySelector('[data-tax-method="average_cost"]')?.getAttribute('data-state') === 'checked'`,
     'the average cost chosen',
   )
+  expect(await app.exists('[data-settings-tax-average-warning]')).toBe(true)
   await app.at('/money/taxes/personal', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tax-crypto-rows]') !== null`, 'the trades table')
   await app.waitFor(

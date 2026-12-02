@@ -2,8 +2,10 @@
  * A tax payment is an expense tagged with what it pays (v35-q6): the deadline's kind, the year and, for an advance or an
  * НПД month, its part. «Оплатил» on Home opens the quick add with this tag.
  */
+const PAYMENT_KIND = { npd_month: 'npd', personal_filing: 'ndfl', personal_payment: 'ndfl' } as const
+
 export function paymentTagOf(deadline: TaxDeadline, year: number): TaxPayment {
-  const kind: TaxPaymentKind = deadline.kind === 'npd_month' ? 'npd' : deadline.kind
+  const kind = PAYMENT_KIND[deadline.kind as keyof typeof PAYMENT_KIND] ?? (deadline.kind as TaxPaymentKind)
   return { kind, year, ...(deadline.part ? { part: deadline.part } : {}) }
 }
 
