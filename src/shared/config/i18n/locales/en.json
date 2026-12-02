@@ -1026,6 +1026,7 @@
   "dailyBudget.forecastShort": "Short by the month's end ~",
   "dailyBudget.noIncome": "No income this month yet. Add a salary automation and the daily budget is built on it.",
   "dailyBudget.addSalary": "Add salary",
+  "dailyBudget.noRate": "Operations without a rate, not counted: {count}",
   "monthSummary.title": "This month",
   "monthSummary.income": "Income",
   "monthSummary.fixed": "Mandatory",

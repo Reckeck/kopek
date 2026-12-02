@@ -3,6 +3,12 @@
 //! may only connect to the addresses that were checked (no second DNS answer
 //! between check and connect). Shared by the theme fetch and the data-source
 //! page fetch; each follows its own redirects, calling this for every hop.
+//! The builder decides about a proxy: the page fetch keeps reqwest's default
+//! (the system proxy, like the app's other clients), the theme fetch turns it
+//! off. Through a proxy the target host is still checked here, but the proxy
+//! makes the connection and resolves the name itself, so pinning to the
+//! checked addresses cannot hold; the proxy is the user's own setting and is
+//! trusted to refuse internal targets. Without one the pinning applies.
 //! Errors never carry the URL: it can hold a token in its query.
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
@@ -175,5 +181,16 @@ mod tests {
         let url = Url::parse("http://1.1.1.1/x").unwrap();
         assert!(pinned_client(Client::builder(), &url, false).await.is_err());
         assert!(pinned_client(Client::builder(), &url, true).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_proxy_does_not_loosen_the_host_check() {
+        let proxied =
+            || Client::builder().proxy(reqwest::Proxy::all("http://127.0.0.1:3128").unwrap());
+        let internal = Url::parse("https://10.1.2.3/x").unwrap();
+        let err = pinned_client(proxied(), &internal, true).await.unwrap_err();
+        assert!(matches!(err, Error::InvalidInput(_)), "{err}");
+        let public = Url::parse("https://1.1.1.1/x").unwrap();
+        assert!(pinned_client(proxied(), &public, true).await.is_ok());
     }
 }

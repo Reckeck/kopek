@@ -27,7 +27,7 @@ use crate::service::Session;
 use crate::time::{Clock, FixedClock, secs_or_now, unix_secs};
 use crate::usecases::money::portfolio::recompute_holdings;
 use crate::usecases::money::transactions::prepare_transaction_at;
-use crate::usecases::planning::automation_rules::{run_graph, run_template};
+use crate::usecases::planning::automation_rules::{run_graph, run_template, started_at_spec};
 use crate::usecases::planning::distribution::apply_distribution_at;
 use crate::usecases::planning::notifications::notice;
 use crate::usecases::sync::peer_sync;
@@ -679,10 +679,17 @@ pub fn dry_run_workflow(
     now: i64,
     zone: &str,
 ) -> Result<RunReport> {
-    let graph = Graph::parse(graph_json)?;
+    let known = workflow_id.and_then(|id| workflow_record(&vault.doc, id).ok());
+    let mut graph = Graph::parse(graph_json)?;
+    // The preview reads an automation's schedule as a real run does (an old «every N days» anchor).
+    if let Some(spec) = known
+        .as_ref()
+        .and_then(|workflow| workflow.automation.as_ref())
+    {
+        graph = started_at_spec(spec, graph);
+    }
     let trigger = pick_trigger(&graph, trigger_node)?;
     let mut sandbox = vault.sandbox();
-    let known = workflow_id.and_then(|id| workflow_record(&vault.doc, id).ok());
     let (id, name) = match &known {
         Some(workflow) => (workflow.id.clone(), workflow.name.clone()),
         None => ("draft".to_string(), "Черновик".to_string()),

@@ -10,6 +10,7 @@ use crate::service::Session;
 use crate::service::test_support::*;
 use crate::usecases::planning::automation_rules::run_graph;
 use crate::usecases::planning::automations::create_automation;
+use crate::usecases::workflow::runs::{dry_run_workflow, run_workflow_now};
 use crate::workflow::graph::Graph;
 use crate::workflow::nodes::triggers::schedule_moments_limited;
 use pretty_assertions::assert_eq;
@@ -71,4 +72,47 @@ fn an_old_date_only_anchor_is_read_from_the_start_moment() {
         .map(|moment| cal.date_of(*moment).to_string())
         .collect();
     assert_eq!(days, ["2026-03-02", "2026-03-05", "2026-03-08"]);
+}
+
+#[test]
+fn the_preview_of_an_old_anchor_matches_the_run() {
+    let (_dir, mut vault) = empty_vault();
+    let id = every_three_days(&mut vault);
+    let workflow = vault
+        .doc
+        .workflows
+        .iter_mut()
+        .find(|workflow| workflow.id == id)
+        .unwrap();
+    let mut stored = Graph::parse(&workflow.graph).unwrap();
+    for node in &mut stored.nodes {
+        if node.id == crate::workflow::automation::TRIGGER {
+            node.params.insert("anchor".into(), "2026-03-01".into());
+        }
+    }
+    workflow.graph = stored.to_json();
+    let stored_json = workflow.graph.clone();
+    let now = secs("2026-03-08T23:00:00Z");
+    let zone = "Europe/Moscow";
+
+    let preview = dry_run_workflow(
+        &vault,
+        &stored_json,
+        Some(&id),
+        None,
+        Default::default(),
+        now,
+        zone,
+    )
+    .unwrap();
+    let run = run_workflow_now(&mut vault, &id, None, now, zone).unwrap();
+    let stamps = |report: &crate::workflow::exec::RunReport| -> Vec<String> {
+        report
+            .transactions
+            .iter()
+            .map(|tx| tx.meta().timestamp.clone())
+            .collect()
+    };
+    assert_eq!(stamps(&preview).len(), 1);
+    assert_eq!(stamps(&preview), stamps(&run));
 }

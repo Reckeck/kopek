@@ -1026,6 +1026,7 @@
   "dailyBudget.forecastShort": "К концу месяца не хватит ~",
   "dailyBudget.noIncome": "В этом месяце ещё нет доходов. Добавьте автоматизацию зарплаты — бюджет дня посчитается от неё.",
   "dailyBudget.addSalary": "Добавить зарплату",
+  "dailyBudget.noRate": "Не учтено операций без курса: {count}",
   "monthSummary.title": "Итоги месяца",
   "monthSummary.income": "Доходы",
   "monthSummary.fixed": "Обязательные",

@@ -806,4 +806,8 @@ fn a_loan_payment_without_an_fx_rate_is_skipped_not_counted_as_the_budget_curren
     let now = secs("2026-03-10T12:00:00Z");
     let month = daily_budget(&vault.books(), now, "UTC");
     assert_eq!(month.fixed, Amount::ZERO);
+    assert_eq!(month.skipped_no_rate, 1, "the skipped payment is counted");
+    vault.doc.settings.daily_budget_mode = kopek_model::DailyBudgetMode::UntilIncome;
+    let until = daily_budget(&vault.books(), now, "UTC");
+    assert_eq!(until.skipped_no_rate, 1, "until-income mode counts it too");
 }

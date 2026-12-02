@@ -333,7 +333,7 @@ pub(crate) fn run_graph(doc: &VaultDoc, workflow: &Workflow) -> Result<Graph> {
 
 /// The stored graph with its schedule trigger read from the automation's own start moment
 /// (a graph saved with a date-only anchor counts «every N days» from the right day again).
-fn started_at_spec(spec: &AutomationSpec, mut stored: Graph) -> Graph {
+pub(crate) fn started_at_spec(spec: &AutomationSpec, mut stored: Graph) -> Graph {
     if let Some(trigger) = stored
         .nodes
         .iter_mut()

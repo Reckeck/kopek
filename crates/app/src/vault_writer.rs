@@ -81,6 +81,18 @@ pub fn flush_now(app: &AppHandle) -> Result<()> {
     }
 }
 
+/// Write the batched changes now from a worker thread, off the UI thread that
+/// raised the event: the window was hidden to the tray, or Android paused the
+/// activity (it may kill the app next, the webview cannot be waited for).
+pub fn flush_in_background(app: &AppHandle, what: &'static str) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(err) = flush_now(&app) {
+            eprintln!("vault: save on {what} failed: {err}");
+        }
+    });
+}
+
 /// Quit without the last changes (asked for after a failed write on exit).
 pub fn allow_exit_unsaved() {
     EXIT_ANYWAY.store(true, Ordering::SeqCst);

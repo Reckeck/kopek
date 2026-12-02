@@ -35,7 +35,6 @@ impl PricingService {
         for hop in 0..=MAX_REDIRECTS {
             let builder = Client::builder()
                 .redirect(Policy::none())
-                .no_proxy()
                 .timeout(PAGE_TIMEOUT);
             let client = pinned_client(builder, &current, true).await?;
             let mut resp = client

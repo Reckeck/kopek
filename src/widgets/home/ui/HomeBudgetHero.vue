@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
+import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 
@@ -81,6 +82,9 @@ const endNote = computed(() =>
           <span data-home-waiting-bills>{{ t('expected.waitingBills') }}</span>
         </template>
       </p>
+      <Alert v-if="daily && daily.skipped_no_rate > 0" variant="warning" class="mt-2" data-budget-no-rate>
+        <AlertDescription>{{ t('dailyBudget.noRate', { count: daily.skipped_no_rate }) }}</AlertDescription>
+      </Alert>
       <HomePaceChart v-if="burn.length > 1" class="mt-2" :days="burn" :today="props.home.today" :label="t('homeScreen.hero.burn')"
         :ring="tone.ring"
         :end-note="endNote"
