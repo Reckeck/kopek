@@ -7,6 +7,7 @@
 import { emitMock } from '../mock-bus'
 import { resolve } from './core'
 import type { MockCommands } from './core'
+import { spendConfirmation } from './commands-security-biometric'
 import { pairMockPeer } from './commands-sync'
 
 const FAKE_SVG =
@@ -69,7 +70,10 @@ export const pairQrCommands: MockCommands = {
   pair_qr_connect: ({ body }) => {
     const input = body as PairQrConnectInput
     if (!scanned || scanned.token !== input.token) return Promise.reject('NOT_FOUND: scanned code')
-    if (scanned.purpose === 'transfer' && input.password !== 'secret') {
+    if (scanned.purpose === 'transfer' && input.confirmation) {
+      if (!spendConfirmation(input.confirmation))
+        return Promise.reject('BIOMETRIC_CONFIRMATION_INVALID: spent or expired')
+    } else if (scanned.purpose === 'transfer' && input.password !== 'secret') {
       return Promise.reject('SECRET: wrong password')
     }
     if (scanned.purpose === 'sync') pairMockPeer()

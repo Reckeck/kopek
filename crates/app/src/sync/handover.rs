@@ -28,6 +28,7 @@ use tokio::sync::mpsc;
 use super::qr_pairing::QrScan;
 use super::transfer::{Credential, Incoming, Me, Outgoing, fingerprint_of, receive, send};
 use crate::commands::AppState;
+pub(crate) use crate::commands::security::biometric::Presence;
 use kopek_sync::pairing_qr::{QrSecret, QrWindow};
 
 pub const RECEIVE_SERVICE: &str = "_mwt-recv._tcp.local.";
@@ -668,15 +669,21 @@ struct Prepared {
     path: PathBuf,
 }
 
-/// The password is checked here, before anything leaves.
-fn prepare(app: &AppHandle, password: &str) -> Result<Prepared> {
+/// The password is checked here, before anything leaves; a spent fingerprint
+/// confirmation was checked when it was given.
+fn prepare(app: &AppHandle, presence: &Presence) -> Result<Prepared> {
     let app_state = app.state::<AppState>();
     let mut guard = app_state
         .vault
         .lock()
         .map_err(|_| Error::Crypto("lock poisoned".into()))?;
     let vault = guard.as_mut().ok_or(Error::RequiresUnlock)?;
-    vault.check_password(password)?;
+    match presence {
+        Presence::Password(password) => vault.check_password(password)?,
+        // The confirmation was for one vault: not for whatever is open now.
+        Presence::Confirmed(spent) if spent.vault_id() == vault.path.to_string_lossy() => {}
+        Presence::Confirmed(_) => return Err(Error::RequiresUnlock),
+    }
     // The file is what travels: the batched changes go into it first.
     vault.flush_pending()?;
     let bytes = std::fs::read(&vault.path).map_err(|err| Error::Io(err.to_string()))?;
@@ -707,8 +714,12 @@ struct Target {
 }
 
 /// "Send": `SECRET` when the password is not this vault's.
-pub fn send_start(app: &AppHandle, input: &TransferSendInput) -> Result<TransferSendView> {
-    let prepared = prepare(app, &input.password)?;
+pub fn send_start(
+    app: &AppHandle,
+    input: &TransferSendInput,
+    presence: &Presence,
+) -> Result<TransferSendView> {
+    let prepared = prepare(app, presence)?;
     let (target, fingerprint) = {
         let state = state(app);
         let seen = state
@@ -730,10 +741,10 @@ pub fn send_start(app: &AppHandle, input: &TransferSendInput) -> Result<Transfer
 /// saw under that key; the QR secret takes the place of the typed code.
 pub(crate) fn send_scanned(
     app: &AppHandle,
-    password: &str,
+    presence: &Presence,
     take_scan: impl FnOnce() -> Result<super::qr_pairing::Pending>,
 ) -> Result<TransferSendView> {
-    let prepared = prepare(app, password)?;
+    let prepared = prepare(app, presence)?;
     let super::qr_pairing::Pending { scan, hints, .. } = take_scan()?;
     let hints = hints.as_slice();
     let seen = nearby_by_key(app, &scan.fingerprint);

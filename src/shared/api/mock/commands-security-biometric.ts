@@ -26,6 +26,17 @@ export const mockBiometric = {
   },
 }
 
+/** The one pending confirmation of `biometric_confirm`, as in the app: spent by one send. */
+let pendingConfirmation: string | null = null
+let issued = 0
+
+/** Spend a confirmation token like the backend does; a typed password is judged by the caller. */
+export function spendConfirmation(token: string | null | undefined): boolean {
+  const valid = token != null && token === pendingConfirmation
+  pendingConfirmation = null
+  return valid
+}
+
 export const securityBiometricCommands: MockCommands = {
   biometric_state: () => resolve(current),
   biometric_enable: ({ body }) => {
@@ -37,6 +48,14 @@ export const securityBiometricCommands: MockCommands = {
   biometric_disable: () => {
     if (current !== 'unavailable') current = 'available'
     return resolve(current)
+  },
+  biometric_confirm: () => {
+    if (current === 'unavailable') return fail('BIOMETRIC_UNAVAILABLE', 'no hardware-bound storage')
+    if (current === 'password_required') return fail('BIOMETRIC_PASSWORD_REQUIRED', 'the password is needed')
+    if (current === 'available') return fail('BIOMETRIC_NOT_ENABLED', 'quick entry is off')
+    issued += 1
+    pendingConfirmation = `mock-confirmation-${issued}`
+    return resolve({ token: pendingConfirmation, expires_in_secs: 60 })
   },
   biometric_unlock: ({ body }) => {
     if (current === 'unavailable') return fail('BIOMETRIC_UNAVAILABLE', 'no hardware-bound storage')

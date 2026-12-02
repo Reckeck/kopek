@@ -1,4 +1,5 @@
 import { type App, expect, test } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
 
 /**
  * Handing the vault to a new device (docs/sync/transfer.md): the receiving side on the unlock screen, the sending side in
@@ -172,5 +173,57 @@ test('sending: Cancel in the middle closes the dialog and stops the session', as
   // Opening again starts at the device list, not in the old session.
   await app.click('[data-transfer-send-open]')
   await app.waitFor(phase('idle', 'send'), 'a fresh pick step')
+  await app.click('[data-transfer-cancel]')
+})
+
+/** What the "device" offers for the fingerprint confirmation; the cached security state is dropped so the dialog re-reads it. */
+const setDevice = (state: string) => `
+  ${URL_OF}
+  const biometric = await import(urlOf('shared/api/mock/commands-security-biometric.ts'))
+  biometric.mockBiometric.set(${JSON.stringify(state)})
+  document.querySelector('#app').__vue_app__._context.provides.VUE_QUERY_CLIENT.invalidateQueries()
+  return true`
+const FINGERPRINT = '[data-transfer-pick] [data-biometric-confirm] button'
+
+async function openSend(app: App, device: string) {
+  await app.unlock()
+  await app.at(SYNC, { width: 1280 })
+  await app.page.eval(setDevice(device))
+  await app.click('[data-transfer-send-open]')
+  await app.waitFor(`return document.querySelector('[data-transfer-device]') !== null`, 'the device nearby')
+}
+
+test('sending: a fingerprint stands in for the password', async ({ app }) => {
+  await openSend(app, 'enabled')
+  await app.waitFor(`return document.querySelector('${FINGERPRINT}') !== null`, 'the fingerprint button')
+  // No device picked: the form says so, and the fingerprint does not send anything.
+  await app.click(FINGERPRINT)
+  await app.waitFor(
+    `return document.querySelector('[data-transfer-pick] [data-invalid], [data-transfer-pick] .text-destructive') !== null`,
+    'the missing device',
+  )
+  expect(await app.exists('[data-transfer-send][data-phase="waiting"]')).toBe(false)
+  expect(
+    await app.exists('#transfer-password + [role="alert"], [data-transfer-pick] [data-invalid] #transfer-password'),
+  ).toBe(false)
+  await app.click('[data-transfer-device]')
+  await app.click(FINGERPRINT)
+  await app.waitFor(phase('code', 'send'), 'the code step without a typed password')
+  await app.click('[data-transfer-cancel]')
+  await app.page.eval(setDevice('unavailable'))
+})
+
+test('sending: with the 7-day window closed there is no fingerprint button, only the password', async ({ app }) => {
+  await openSend(app, 'expired')
+  await app.waitFor(`return document.querySelector('#transfer-password') !== null`, 'the password field')
+  expect(await app.exists(FINGERPRINT)).toBe(false)
+  await app.click('[data-transfer-cancel]')
+  await app.page.eval(setDevice('unavailable'))
+})
+
+test('sending: a device without biometrics shows no fingerprint button', async ({ app }) => {
+  await openSend(app, 'unavailable')
+  await app.waitFor(`return document.querySelector('#transfer-password') !== null`, 'the password field')
+  expect(await app.exists(FINGERPRINT)).toBe(false)
   await app.click('[data-transfer-cancel]')
 })

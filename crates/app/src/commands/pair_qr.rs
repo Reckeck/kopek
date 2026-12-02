@@ -2,9 +2,11 @@
 //! one-time code, read one, connect to the device it names. The work is in
 //! `crate::sync::qr_session`; the payload string never crosses this boundary.
 
+use kopek_usecases::ipc_contract::security::BiometricPurpose;
 use kopek_usecases::ipc_contract::{PairQrConnectInput, PairQrPurpose, PairQrView, PairTarget};
 use tauri::AppHandle;
 
+use crate::commands::security::biometric::presence_of;
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
 use crate::sync::qr_session;
@@ -41,7 +43,18 @@ pub async fn pair_qr_scan(
 #[tauri::command]
 pub async fn pair_qr_connect(app: AppHandle, input: PairQrConnectInput) -> Result<(), IpcError> {
     crate::commands::sandbox::refuse_app(&app, "pairing a device")?;
-    qr_session::connect(&app, &input).map_err(IpcError::from)
+    // Only a vault transfer takes the password or a confirmation; a sync pairing spends nothing.
+    let presence = if qr_session::is_transfer(&app, &input.token) {
+        Some(presence_of(
+            &app,
+            BiometricPurpose::VaultTransfer,
+            input.password.as_deref().unwrap_or_default(),
+            input.confirmation.as_deref(),
+        )?)
+    } else {
+        None
+    };
+    qr_session::connect(&app, &input, presence.as_ref()).map_err(IpcError::from)
 }
 
 /// The joining device typed the six digits the other one shows. A transfer

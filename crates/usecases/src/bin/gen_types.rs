@@ -797,6 +797,8 @@ fn main() {
         kopek_contract::security::PasswordStrengthReport,
         kopek_contract::security::BiometricEnableInput,
         kopek_contract::security::BiometricUnlockInput,
+        kopek_contract::security::BiometricPurpose,
+        kopek_contract::security::BiometricConfirmation,
         kopek_contract::security::ExchangeKeyState,
     );
 

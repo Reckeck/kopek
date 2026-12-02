@@ -2,11 +2,13 @@
 //! receiving works without a vault open, sending needs the vault and its
 //! password typed again. The work is in `crate::sync::handover`.
 
+use kopek_usecases::ipc_contract::security::BiometricPurpose;
 use kopek_usecases::ipc_contract::{
     TransferNearby, TransferReceiveView, TransferSendInput, TransferSendView,
 };
 use tauri::AppHandle;
 
+use crate::commands::security::biometric::presence_of;
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
 use crate::sync::handover;
@@ -43,14 +45,21 @@ pub async fn transfer_browse_stop(app: AppHandle) -> Result<(), IpcError> {
     Ok(())
 }
 
-/// "Send": `SECRET` when the password is not this vault's.
+/// "Send": `SECRET` when the password is not this vault's; a fingerprint
+/// confirmation (`biometric_confirm`) stands in for the password.
 #[tauri::command]
 pub async fn transfer_send(
     app: AppHandle,
     input: TransferSendInput,
 ) -> Result<TransferSendView, IpcError> {
     crate::commands::sandbox::refuse_app(&app, "handing the vault over")?;
-    handover::send_start(&app, &input).map_err(IpcError::from)
+    let presence = presence_of(
+        &app,
+        BiometricPurpose::VaultTransfer,
+        &input.password,
+        input.confirmation.as_deref(),
+    )?;
+    handover::send_start(&app, &input, &presence).map_err(IpcError::from)
 }
 
 /// The code shown on the receiving device.

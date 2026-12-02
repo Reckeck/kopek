@@ -2,7 +2,7 @@
   "tour.unlock.receive.title": "Receive from another device",
   "tour.unlock.receive.body": "Your vault is on another device? Receive it over Wi-Fi: this screen shows a code, you type it there. No files, no cloud.",
   "tour.settingsScreen.syncTransfer.title": "Vault transfer",
-  "tour.settingsScreen.syncTransfer.body": "Hand this vault to a new device (name, password, a code from its screen) or receive one from a device of yours.",
+  "tour.settingsScreen.syncTransfer.body": "Hand this vault to a new device (name, password, a code from its screen) or receive one from a device of yours. Sending can be confirmed with a fingerprint instead of the password.",
   "whatsNew.vaultTransferBack.title": "Vault transfer is back",
   "whatsNew.vaultTransferBack.unlock": "On the unlock screen, “Receive from another device” shows a code; when the vault arrives, Open asks for the password only if the vault has one.",
   "whatsNew.vaultTransferBack.send": "Settings → Sync → Vault transfer → Send: pick the new device, type the vault password and the code from its screen."

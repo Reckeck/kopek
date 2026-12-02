@@ -1,0 +1,8 @@
+{
+  "biometric.confirm.button": "Confirm with fingerprint",
+  "biometric.confirm.failed": "The fingerprint was not recognised. Type the password instead.",
+  "biometric.confirm.password": "7 days have passed since the password was last typed. Type it now.",
+  "biometric.confirm.reset": "The fingerprints or the password changed. Type the password; turn quick sign-in on again in the settings.",
+  "whatsNew.vaultTransferFingerprint.title": "Confirm sending the vault with a fingerprint",
+  "whatsNew.vaultTransferFingerprint.send": "Sending the vault can be confirmed with a fingerprint instead of typing the password, when quick sign-in is on (Settings → Protection). The password is still asked once every 7 days."
+}

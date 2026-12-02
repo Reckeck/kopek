@@ -66,6 +66,8 @@ pub struct AppState {
     pub sandbox: AtomicBool,
     /// The only way to open a link or a file in the system.
     pub opener: Opener,
+    /// The pending fingerprint confirmation (`biometric_confirm`), spent by one send.
+    pub confirmations: Mutex<crate::biometric::Confirmations>,
 }
 
 impl AppState {
@@ -77,6 +79,23 @@ impl AppState {
             notify: Mutex::new(crate::notify_store::NotifyMemory::default()),
             sandbox: AtomicBool::new(false),
             opener: Opener::system(),
+            confirmations: Mutex::new(crate::biometric::Confirmations::default()),
+        }
+    }
+}
+
+impl AppState {
+    /// Drop the open vault; a pending fingerprint confirmation goes with it.
+    pub fn drop_session(&self) {
+        if let Ok(mut guard) = self.vault.lock() {
+            *guard = None;
+        }
+        self.clear_confirmations();
+    }
+
+    pub fn clear_confirmations(&self) {
+        if let Ok(mut confirmations) = self.confirmations.lock() {
+            confirmations.clear();
         }
     }
 }
@@ -124,4 +143,30 @@ pub(crate) fn with_vault_mut<T, E: From<IpcError>>(
 ) -> Result<T, E> {
     let mut guard = require_vault(state).map_err(IpcError::from)?;
     Ok(write(guard.as_mut().unwrap()).map_err(IpcError::from)?)
+}
+
+#[cfg(test)]
+mod confirmation_lock_tests {
+    use kopek_usecases::ipc_contract::security::BiometricPurpose;
+
+    use super::*;
+
+    #[test]
+    fn a_fingerprint_confirmation_does_not_survive_the_lock() {
+        let state = AppState::new();
+        let purpose = BiometricPurpose::VaultTransfer;
+        let token = state
+            .confirmations
+            .lock()
+            .unwrap()
+            .issue(purpose, "vault-a", 100)
+            .token;
+        state.drop_session();
+        let spent = state
+            .confirmations
+            .lock()
+            .unwrap()
+            .consume(&token, purpose, "vault-a", 101);
+        assert!(spent.is_err());
+    }
 }
