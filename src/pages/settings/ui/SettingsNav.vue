@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router'
 
 import { useTaxSummary } from '@/features/tax-settings-edit'
 import { useAreas } from '@/shared/lib/areas'
-import { useCryptoModule } from '@/shared/lib/crypto-module'
+import { useAppLevel } from '@/shared/lib/app-level'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -22,7 +22,7 @@ import { useSettingsSummary } from '../model/use-settings-summary'
 const props = defineProps<{ active: SettingsListSection }>()
 const { t } = useI18n()
 const summary = useSettingsSummary()
-const crypto = useCryptoModule()
+const appLevel = useAppLevel()
 const taxes = useTaxSummary()
 const areas = useAreas()
 /** «Налоги» and «Документы» leave the list while the «Бизнес» module is off (D7). */
@@ -42,7 +42,7 @@ const ICONS = {
 const hints = computed<Record<SettingsListSection, string>>(() => ({
   appearance: t('settingsScreen.section.appearanceHint'),
   accounting: t('settingsScreen.section.accountingHint'),
-  modules: t(crypto.reachable.value ? (crypto.on.value ? 'cryptoModule.navOn' : 'cryptoModule.navOff') : 'cryptoModule.navLocked'),
+  modules: appLevel.level.value ? t(`levels.${appLevel.level.value}.title`) : '',
   taxes: taxes.label.value,
   documents: t('documentSettings.hint'),
   vault: t('settingsScreen.section.vaultHint'),

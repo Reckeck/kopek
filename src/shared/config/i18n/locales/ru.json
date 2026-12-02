@@ -6396,7 +6396,7 @@
   "auth.noVaultYet": "Нет хранилища?",
   "auth.createNew": "Создать новое",
   "vaultCreate.stepFile": "Файл и защита",
-  "vaultCreate.stepCurrency": "Базовая валюта",
+  "vaultCreate.stepCurrency": "Валюта",
   "vaultCreate.protection": "Защита",
   "vaultCreate.withPassword": "С паролем",
   "vaultCreate.withPasswordHint": "файл зашифрован: без пароля его не прочитать · рекомендуем",

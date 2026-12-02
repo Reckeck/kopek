@@ -1,5 +1,7 @@
 import type { Component, HTMLAttributes } from 'vue'
 
+export type ChoiceCardVariant = 'tile' | 'option'
+
 export interface ChoiceCardProps {
   title: string
   description?: string
@@ -12,6 +14,8 @@ export interface ChoiceCardProps {
   disabled?: boolean
   /** Why the card is disabled; shown instead of the description so nobody has to guess. */
   disabledReason?: string
+  /** `tile` (default): centred, an icon on top. `option`: left-aligned, a radio dot at the title's end, for a short list of options. */
+  variant?: ChoiceCardVariant
   class?: HTMLAttributes['class']
 }
 

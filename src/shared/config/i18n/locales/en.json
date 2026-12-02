@@ -6396,7 +6396,7 @@
   "auth.noVaultYet": "No vault yet?",
   "auth.createNew": "Create new",
   "vaultCreate.stepFile": "File and protection",
-  "vaultCreate.stepCurrency": "Base currency",
+  "vaultCreate.stepCurrency": "Currency",
   "vaultCreate.protection": "Protection",
   "vaultCreate.withPassword": "With a password",
   "vaultCreate.withPasswordHint": "the file is encrypted: it cannot be read without the password · recommended",
