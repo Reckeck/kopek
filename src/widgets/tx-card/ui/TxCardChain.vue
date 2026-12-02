@@ -9,6 +9,7 @@ import { chainTitle, chainView } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
 import { openChainPick } from '@/shared/lib/chain-attach'
 import { currencySymbol } from '@/shared/lib/format'
+import { useAreas } from '@/shared/lib/areas'
 import { txMeta } from '@/shared/lib/transactions'
 import { openTxChain } from '@/shared/lib/tx-details'
 import { ActionMenu } from '@/shared/ui/action-menu'
@@ -34,6 +35,9 @@ const title = computed(() => {
   return flow ? chainTitle(chainView(flow), t, currencySymbol) : null
 })
 const chainActions = useChainActions()
+/** Starting a chain is the advanced level's; an operation already in one keeps its row (D2). */
+const areas = useAreas()
+const drawn = computed(() => Boolean(flowId.value) || areas.on.value.advanced)
 const actions = computed(() => chainActions(props.tx).filter((action) => action.id !== 'chain-open'))
 /** One row, one button: inside a chain it opens the chain, outside it picks one. */
 const label = computed(() => {
@@ -48,7 +52,7 @@ const ROW = '-mx-2 h-auto min-h-5 min-w-0 flex-1 justify-between gap-3 px-2 py-0
 </script>
 
 <template>
-  <div class="flex min-h-10 items-center gap-2" data-tx-card-chain data-tour="tx-card-chain">
+  <div v-if="drawn" class="flex min-h-10 items-center gap-2" data-tx-card-chain data-tour="tx-card-chain">
     <Button variant="ghost" size="block" :class="ROW" :data-tx-card-chain-open="flowId ? '' : undefined" :data-tx-card-chain-add="flowId ? undefined : ''" @click="go">
       <span class="truncate">{{ label }}</span>
       <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />

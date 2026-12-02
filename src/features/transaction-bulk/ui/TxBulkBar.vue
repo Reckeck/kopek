@@ -5,6 +5,7 @@ import { useEventListener } from '@vueuse/core'
 import { Calendar, CreditCard, Download, Link, Link2, Tag, Trash2 } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
+import { useAreas } from '@/shared/lib/areas'
 import { openChainPick } from '@/shared/lib/chain-attach'
 import { pluralForm } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -32,6 +33,9 @@ const props = defineProps<TxBulkBarProps & { selection: Selection }>()
 
 const { t, locale } = useI18n()
 const phone = useIsPhone()
+/** «В цепочку…» creates chains: the advanced level's. */
+const areas = useAreas()
+const chains = computed(() => areas.on.value.advanced)
 
 const picked = computed(() => props.transactions.filter((tx) => props.selection.has(txId(tx))))
 const ids = () => [...props.selection.ids.value]
@@ -79,7 +83,7 @@ const actions = computed<UiAction[]>(() => [
   { id: 'store', label: t('bulk.menu.store'), icon: CreditCard, opens: true, disabled: cantMove.value, run: () => pick('store') },
   { id: 'date', label: t('bulk.menu.date'), icon: Calendar, opens: true, run: () => (dateOpen.value = true) },
   { id: 'link', label: t('bulk.menu.link'), icon: Link, disabled: count.value < 2, run: () => link.mutate(ids()) },
-  { id: 'chain', label: t('chainAttach.bulk'), icon: Link2, opens: true, run: toChain },
+  { id: 'chain', label: t('chainAttach.bulk'), icon: Link2, opens: true, hidden: !chains.value, run: toChain },
   { id: 'export', label: t('bulk.menu.export'), icon: Download, run: () => exportCsv.mutate(ids()) },
   { id: 'delete', label: t('bulk.delete'), hint: t('bulk.undoable'), icon: Trash2, run: () => remove.mutate(ids()) },
 ])
@@ -139,7 +143,7 @@ const DESK_BUTTON = `${DESK_SIZE} ${OUTLINE}`
     <Button variant="outline" :class="DESK_BUTTON" :disabled="count < 2" :loading="link.isPending.value" @click="link.mutate(ids())">
       <Link />{{ t('bulk.link') }}
     </Button>
-    <Button variant="outline" :class="DESK_BUTTON" data-tx-bulk-chain @click="toChain"><Link2 />{{ t('chainAttach.bulk') }}</Button>
+    <Button v-if="chains" variant="outline" :class="DESK_BUTTON" data-tx-bulk-chain @click="toChain"><Link2 />{{ t('chainAttach.bulk') }}</Button>
     <Button variant="outline" :class="DESK_BUTTON" :loading="exportCsv.isPending.value" data-tx-bulk-export @click="exportCsv.mutate(ids())">
       <Download />{{ t('bulk.export') }}
     </Button>

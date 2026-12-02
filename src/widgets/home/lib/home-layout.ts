@@ -46,17 +46,22 @@ export function shownBlocks(layout: HomeLayout, device: 'desktop' | 'phone'): Ho
   return orderOf(layout, device).filter((block) => !layout.hidden.includes(block))
 }
 
-/** One step up (`-1`) or down (`1`) in this device's order; the result is the user's order from then on. */
+/**
+ * One step up (`-1`) or down (`1`) among the blocks Home draws (`visible`, default every block) in this device's order;
+ * the result is the user's order from then on. A block a level or module hides is stepped over.
+ */
 export function moveBlock(
   layout: HomeLayout,
   device: 'desktop' | 'phone',
   block: HomeBlock,
   delta: -1 | 1,
+  visible: readonly HomeBlock[] = orderOf(layout, device),
 ): HomeLayout {
   const order = [...orderOf(layout, device)]
+  const neighbour = visible[visible.indexOf(block) + delta]
   const from = order.indexOf(block)
-  const to = from + delta
-  if (from < 0 || to < 0 || to >= order.length) return layout
+  const to = neighbour === undefined ? -1 : order.indexOf(neighbour)
+  if (from < 0 || to < 0) return layout
   order.splice(from, 1)
   order.splice(to, 0, block)
   return { ...layout, order }

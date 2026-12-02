@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { type LocationQuery, useRoute } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonthRange } from '@/shared/lib/date-range'
 import { formatDayMonth } from '@/shared/lib/format'
+import { useAreas } from '@/shared/lib/areas'
 import { upcomingLocation } from '@/shared/lib/upcoming-link'
+import { Skeleton } from '@/shared/ui/skeleton'
 
 import { belowFloor } from '../lib/forecast'
 import { HERO_TONE_CLASS, heroState } from '../lib/hero-tone'
@@ -17,6 +19,10 @@ import HomeTile from './HomeTile.vue'
 const props = defineProps<{ home: HomeData }>()
 const { t, locale } = useI18n()
 const route = useRoute()
+const areas = useAreas()
+const advanced = computed(() => areas.on.value.advanced)
+/** Until the settings arrive the row keeps four places, the fourth a skeleton, so nothing moves when they do (rule 17). */
+const simple = computed(() => areas.known.value && !advanced.value)
 
 const daily = computed(() => props.home.daily.data.value)
 const burn = computed(() =>
@@ -33,7 +39,13 @@ const change = computed(() => {
 const currency = computed(() => props.home.summary.data.value?.currency)
 const next = computed(() => props.home.nextPayment.value)
 /** The next payment leads to its item (a regular payment, a reminder, a loan's account), as its row of «Ближайшие 7 дней». */
-const nextTo = computed(() => (next.value ? upcomingLocation(next.value, route.query) : null))
+const nextTo = computed(() => {
+  const location = next.value ? upcomingLocation(next.value, route.query) : null
+  const named = location && typeof location === 'object' && 'name' in location ? location : null
+  return named && !areas.shown(named.name, named.query as LocationQuery | undefined) ? null : location
+})
+/** The forecast's low point and the month's pace are the advanced level's: three figures remain, no hole in the row. */
+const paceTo = computed(() => ({ name: advanced.value ? 'money-pace' : 'money' }))
 const low = computed(() => props.home.forecast.value?.min ?? null)
 const lowBelowZero = computed(() => (low.value?.balance ?? 0) < 0)
 const floor = computed(() => props.home.floor.value)
@@ -43,8 +55,8 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
 
 <template>
   <!-- Four in a row only where each tile keeps its figure on one line (content ≥ 56rem); 2×2 below. -->
-  <div class="grid grid-cols-2 gap-3 lg:gap-6 @4xl:grid-cols-4" data-tour="home-figures">
-    <HomeTile :to="{ name: 'money-pace' }" class="border-transparent p-5" :class="HERO_TONE_CLASS[state?.tone ?? 'pace'].card" data-home-tile="today">
+  <div class="grid grid-cols-2 gap-3 lg:gap-6" :class="simple ? '@4xl:grid-cols-3' : '@4xl:grid-cols-4'" data-tour="home-figures">
+    <HomeTile :to="paceTo" class="border-transparent p-5" :class="HERO_TONE_CLASS[state?.tone ?? 'pace'].card" data-home-tile="today">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('home.figures.leftToday') }}</p>
         <p class="figure">
@@ -74,7 +86,7 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
         </p>
       </div>
     </HomeTile>
-    <HomeTile :to="nextTo" class="p-5" data-home-tile="next">
+    <HomeTile :to="nextTo" class="p-5" :class="simple && 'col-span-2 @4xl:col-span-1'" data-home-tile="next">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.next') }}</p>
         <p class="figure">
@@ -87,7 +99,7 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
         </p>
       </div>
     </HomeTile>
-    <HomeTile :to="{ name: 'money-pace' }" class="p-5" data-home-tile="low">
+    <HomeTile v-if="advanced" :to="{ name: 'money-pace' }" class="p-5" data-home-tile="low">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.low') }}</p>
         <p class="figure">
@@ -103,5 +115,6 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
         </p>
       </div>
     </HomeTile>
+    <Skeleton v-else-if="!areas.known.value" class="min-h-24 rounded-xl" data-home-tile-pending />
   </div>
 </template>

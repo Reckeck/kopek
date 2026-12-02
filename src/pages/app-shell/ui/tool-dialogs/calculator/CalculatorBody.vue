@@ -3,9 +3,10 @@ import { ref } from 'vue'
 import { CircleHelp } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 
-import { ScenarioBar } from '@/features/calc-scenario-manage'
+import { ScenarioBar, useScenarioAccess } from '@/features/calc-scenario-manage'
 import { GoalDialog, type GoalFromCalc } from '@/features/goal-edit'
 import { COMPARE_FACTOR, InvestCalculatorForm, useInvestCalc } from '@/features/invest-calculator'
+import { useAreas } from '@/shared/lib/areas'
 import { CALCULATOR_TOUR, useTour } from '@/shared/lib/tour'
 import { Button } from '@/shared/ui/button'
 import { calculatorScenario } from '@/shared/lib/tools'
@@ -19,6 +20,9 @@ const tour = useTour()
 /** «Как пользоваться»: the calculator's own tour, over the open dialog. */
 const showTour = () => tour.start(CALCULATOR_TOUR)
 const phone = useIsPhone()
+/** Saved scenarios and the comparison are the advanced level's; at the simple level only those already saved stay. */
+const areas = useAreas()
+const scenarios = useScenarioAccess(() => areas.on.value.advanced)
 
 /** The open scenario: a goal card or a link asks for it by `openCalculator(id)`; the bar changes it in place. */
 const scenarioId = calculatorScenario
@@ -76,6 +80,7 @@ function openGoal(draft: GoalInput) {
       v-model:scenario-id="scenarioId"
       :snapshot="calc.snapshot"
       :goal-button="!phone"
+      :scenarios="scenarios"
       @load="load"
       @goal="openGoal"
       @want-goal="wantGoal"
@@ -84,7 +89,7 @@ function openGoal(draft: GoalInput) {
         <Button variant="ghost" size="icon" :aria-label="t('calculator.tourHelp')" :title="t('calculator.tourHelp')" data-calc-tour @click="showTour">
           <CircleHelp class="size-5" />
         </Button>
-        <CompareMenu :compare="compare" />
+        <CompareMenu v-if="scenarios" :compare="compare" />
       </template>
     </ScenarioBar>
     <InvestCalculatorForm :calc="calc" />

@@ -11,7 +11,9 @@ import { upcomingLocation } from '@/shared/lib/upcoming-link'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
+import { upcomingShown } from '../lib/home-level'
 import type { HomeData } from '../model/use-home'
+import { useHomeAreas } from '../model/use-home-areas'
 import HomeCardHeader from './HomeCardHeader.vue'
 
 import HomeRow from './HomeRow.vue'
@@ -22,8 +24,10 @@ const { t } = useI18n()
 const route = useRoute()
 
 const query = computed(() => props.home.upcoming)
-const rows = computed(() => props.home.week.value.slice(0, 5))
-/** Planned and in-transit money whose window opens this week (board «Home — in transit»). */
+const areas = useHomeAreas()
+/** Regular payments and reminders stay at the simple level; utilities follow «Имущество», runs the advanced level. */
+const rows = computed(() => props.home.week.value.filter((item) => upcomingShown(item.kind, areas.value)).slice(0, 5))
+/** Planned and in-transit money whose window opens this week (board «Home — in transit»): the user's own data, every level. */
 const expected = computed(() => props.home.expectedWeek.value.slice(0, 3))
 const subtitle = (item: UpcomingItem) =>
   [formatDayMonth(item.date), t(`homeScreen.upcoming.kind.${item.kind}`)].join(' · ')

@@ -12,6 +12,7 @@ import { Card } from '@/shared/ui/card'
 
 import { HERO_TONE_CLASS, heroState } from '../lib/hero-tone'
 import type { HomeData } from '../model/use-home'
+import { useHomeAreas } from '../model/use-home-areas'
 import HomePaceChart from './HomePaceChart.vue'
 
 /**
@@ -22,6 +23,9 @@ import HomePaceChart from './HomePaceChart.vue'
 const props = defineProps<{ home: HomeData }>()
 const { t } = useI18n()
 
+const areas = useHomeAreas()
+/** The month's pace is the advanced level's: at the simple level the figure leads to the budget. */
+const figureTo = computed(() => ({ name: areas.value.advanced ? 'money-pace' : 'money' }))
 const daily = computed(() => props.home.daily.data.value)
 const carry = computed(() => Number(daily.value?.carry ?? 0))
 const month = computed(() => props.home.calendar.data.value)
@@ -57,7 +61,7 @@ const endNote = computed(() =>
       <!-- The figure leads to the month's pace, as the same tile on a computer (LINKS-AUDIT, Home). -->
       <RouterLink
         v-if="daily && state"
-        :to="{ name: 'money-pace' }"
+        :to="figureTo"
         class="text-hero block w-fit max-w-full rounded-md underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         data-home-hero-figure
       >
@@ -85,7 +89,7 @@ const endNote = computed(() =>
       <Alert v-if="daily && daily.skipped_no_rate > 0" variant="warning" class="mt-2" data-budget-no-rate>
         <AlertDescription>{{ t('dailyBudget.noRate', { count: daily.skipped_no_rate }) }}</AlertDescription>
       </Alert>
-      <HomePaceChart v-if="burn.length > 1" class="mt-2" :days="burn" :today="props.home.today" :label="t('homeScreen.hero.burn')"
+      <HomePaceChart v-if="areas.advanced && burn.length > 1" class="mt-2" :days="burn" :today="props.home.today" :label="t('homeScreen.hero.burn')"
         :ring="tone.ring"
         :end-note="endNote"
       />
