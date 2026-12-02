@@ -1,19 +1,14 @@
-/** Every row the profile menu can show, in the order it shows them: the places first, the vault's own actions last. */
-export const MENU_ROW_IDS = [
-  'settings',
-  'automations',
-  'planned',
-  'notifications',
-  'sync',
-  'backup',
-  'tools',
-  'help',
-  'raise',
-  'switch',
-  'forget',
-  'lock',
+/** The menu's sections, in the order they show; inside a section the rows are in the order they show. */
+export const MENU_GROUPS = [
+  { id: 'sections', rows: ['automations', 'planned', 'notifications', 'tools'] },
+  { id: 'vault', rows: ['sync', 'backup', 'raise', 'switch', 'forget', 'lock'] },
+  { id: 'app', rows: ['settings', 'help'] },
 ] as const
-export type MenuRowId = (typeof MENU_ROW_IDS)[number]
+export type MenuGroupId = (typeof MENU_GROUPS)[number]['id']
+
+/** Every row the profile menu can show, section by section. */
+export const MENU_ROW_IDS = MENU_GROUPS.flatMap((group) => group.rows)
+export type MenuRowId = (typeof MENU_GROUPS)[number]['rows'][number]
 
 /** What decides which rows a menu shows. */
 export interface MenuRowContext {
@@ -41,9 +36,22 @@ function shows(id: MenuRowId, context: MenuRowContext): boolean {
   return true
 }
 
-/** The profile menu's rows for a screen and a vault (Q70: one list, one row style, no row twice). */
+/** A section of the menu with the rows it shows. */
+export interface MenuGroup {
+  id: MenuGroupId
+  rows: MenuRowId[]
+}
+
+/** The profile menu's sections for a screen and a vault (Q70: one row style, no row twice); a section without rows is left out. */
+export function menuGroups(context: MenuRowContext): MenuGroup[] {
+  return MENU_GROUPS.map((group) => ({ id: group.id, rows: group.rows.filter((id) => shows(id, context)) })).filter(
+    (group) => group.rows.length > 0,
+  )
+}
+
+/** The same rows as one list, section after section. */
 export function menuRowIds(context: MenuRowContext): MenuRowId[] {
-  return MENU_ROW_IDS.filter((id) => shows(id, context))
+  return menuGroups(context).flatMap((group) => group.rows)
 }
 
 /** The newest of a list of moments (RFC 3339), or null when none is set: the last backup, the last sync. */

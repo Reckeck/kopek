@@ -59,17 +59,17 @@ describe('useProfileMenu', () => {
     const menu = setup()
     const ids = () => menu.entries.value.map((entry) => entry.id)
     expect(ids()).toEqual([
-      'settings',
       'automations',
       'planned',
       'notifications',
+      'tools',
       'sync',
       'backup',
-      'tools',
-      'help',
       'raise',
       'switch',
       'lock',
+      'settings',
+      'help',
     ])
     useVaultStore().status = { encrypted: false } as VaultStatus
     expect(ids()).not.toContain('lock')
@@ -83,14 +83,20 @@ describe('useProfileMenu', () => {
       'automations',
       'planned',
       'notifications',
+      'tools',
       'sync',
       'backup',
-      'tools',
-      'help',
       'raise',
       'switch',
+      'help',
     ])
     phone.value = true
+  })
+
+  it('groups the rows under labels in the order sections, vault, app', () => {
+    const menu = setup()
+    expect(menu.groups.value.map((group) => group.label)).toEqual(['Разделы', 'Хранилище', 'Приложение'])
+    expect(menu.groups.value.flatMap((group) => group.entries)).toEqual(menu.entries.value)
   })
 
   it('names the menu after the vault file without its extension, the level under it', () => {
@@ -110,7 +116,7 @@ describe('useProfileMenu', () => {
 
   it('relabels the rows when the locale changes', () => {
     const menu = setup()
-    const labelsOf = () => menu.entries.value.map((entry) => `${entry.label}|${entry.hint ?? ''}`)
+    const labelsOf = () => menu.entries.value.map((entry) => `${entry.label}|${entry.value ?? ''}`)
     const russian = labelsOf()
     i18n.global.locale.value = 'en'
     expect(labelsOf()).not.toEqual(russian)

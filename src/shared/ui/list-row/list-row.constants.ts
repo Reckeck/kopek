@@ -14,6 +14,7 @@ export const LIST_ROW_SIZE_CLASS: Record<ListRowSize, string> = {
   withControl: 'min-h-16',
   roomy: 'min-h-16',
   large: 'min-h-16',
+  compact: 'min-h-11 py-1',
 }
 
 /** Title, subtitle and value type per size: the dense rows are Body 14 / Caption 12; `roomy` is 16 / 13, `large` is Body L 16 / Body 14. */
@@ -22,4 +23,5 @@ export const LIST_ROW_TEXT_CLASS: Record<ListRowSize, { title: string; subtitle:
   withControl: { title: 'text-sm', subtitle: 'text-xs', value: 'text-sm' },
   roomy: { title: 'text-base', subtitle: 'text-caption', value: 'text-base' },
   large: { title: 'text-base', subtitle: 'text-sm', value: 'text-base' },
+  compact: { title: 'text-sm', subtitle: 'text-xs', value: 'text-sm' },
 }

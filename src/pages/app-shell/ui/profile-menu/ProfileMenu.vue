@@ -4,7 +4,6 @@ import { UserRound } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
-import { useIsPhone } from '@/shared/lib/phone'
 import { NotificationList } from '@/widgets/notification-list'
 
 import ProfileMenuList from './ProfileMenuList.vue'
@@ -12,13 +11,11 @@ import { useProfileMenu } from './use-profile-menu'
 
 /**
  * The profile menu (boards 961270 desktop, 432122 phone; owner 27.11 Q18, 29.11 Q70): a sheet named after the vault
- * with its protection level under the name, a dialog in the middle on a desktop and a bottom sheet on a phone. One
- * list of rows in one style, every fact on its own row. A dot on the button: sync in trouble.
+ * with its protection level under the name, a dialog in the middle on a desktop and a bottom sheet on a phone. Rows
+ * of one style in labelled sections, one line each, the live fact at the row's end. A dot on the button: sync in trouble.
  */
 const { t } = useI18n()
-const { open, notificationsOpen, unread, attention, vaultName, vaultLevel, entries } = useProfileMenu()
-/** A phone fits every row in one sheet: the rows take the dense size there. */
-const phone = useIsPhone()
+const { open, notificationsOpen, unread, attention, vaultName, vaultLevel, groups } = useProfileMenu()
 </script>
 
 <template>
@@ -44,7 +41,7 @@ const phone = useIsPhone()
     overlay="profile-menu"
     plain
   >
-    <ProfileMenuList :entries="entries" :compact="phone" />
+    <ProfileMenuList :groups="groups" />
   </Dialog>
   <NotificationList v-model:open="notificationsOpen" />
 </template>

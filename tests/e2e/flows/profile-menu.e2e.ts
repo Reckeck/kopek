@@ -13,7 +13,7 @@ async function openMenu(app: App, width: Width) {
   )
 }
 
-const SUBTITLE = (id: string) => `[data-overlay="profile-menu"] [data-profile-item="${id}"] [data-list-row-subtitle]`
+const SUBTITLE = (id: string) => `[data-overlay="profile-menu"] [data-profile-item="${id}"] [data-profile-value]`
 
 /** Run one row of the menu that opens a dialog (a layer named by `data-overlay`) in place. */
 async function runDialogRow(app: App, width: Width, id: string, overlay: string) {
@@ -73,6 +73,17 @@ test('a phone menu lists the board rows; Settings opens the settings page, not t
   await openMenu(app, 390)
   const ids = await rowIds(app)
   expect(ids).toEqual(expect.arrayContaining(['settings', 'automations', 'sync', 'tools', 'help', 'lock']))
+  const groups = await app.page.eval<string[]>(
+    `return [...document.querySelectorAll('[data-overlay="profile-menu"] [data-profile-group]')].map((group) => group.dataset.profileGroup + ':' + [...group.querySelectorAll('[data-profile-item]')].map((row) => row.dataset.profileItem).join(','))`,
+  )
+  expect(groups.map((group) => group.split(':')[0])).toEqual(['sections', 'vault', 'app'])
+  expect(groups.flatMap((group) => group.split(':')[1].split(','))).toEqual(ids)
+  const tall = await app.page.eval<{ scrolls: boolean; wrapped: boolean }>(
+    `const body = document.querySelector('[data-overlay="profile-menu"] [data-dialog-body]') ?? document.querySelector('[data-overlay="profile-menu"]')
+    const lines = [...document.querySelectorAll('[data-overlay="profile-menu"] [data-profile-item]')].map((row) => row.getBoundingClientRect().height)
+    return { scrolls: body.scrollHeight > body.clientHeight + 1, wrapped: Math.max(...lines) > 48 }`,
+  )
+  expect(tall).toEqual({ scrolls: false, wrapped: false })
   await runRow(app, 390, 'settings', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.settings ?? null`)).toBe(null)
   await runRow(app, 390, 'automations', 'automations')

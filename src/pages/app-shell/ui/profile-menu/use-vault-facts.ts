@@ -7,7 +7,6 @@ import { useSyncAgo, useSyncPeers, useSyncStatus } from '@/features/vault-sync'
 import { call } from '@/shared/api/ipc'
 import { useSecurityState } from '@/shared/api/security-state'
 import { dayAndTime } from '@/shared/lib/day-time'
-import { pluralForm } from '@/shared/lib/format'
 
 import { newestAt, nextLevel } from './menu-rows'
 
@@ -16,7 +15,7 @@ const BACKUPS_KEY = ['vault-backups'] as const
 
 /**
  * The open vault's live facts for the profile menu (Q18, Q70): the protection level (the menu's subtitle) and the
- * level one step up, the last sync with the device count, the last backup and «save a copy now». The backups are read
+ * level one step up, the last sync, the last backup and «save a copy now». The backups are read
  * only while the menu is open. An empty string: not known yet.
  */
 export function useVaultFacts(open: Ref<boolean>) {
@@ -44,10 +43,8 @@ export function useVaultFacts(open: Ref<boolean>) {
     if (!status.data.value) return ''
     if (!status.data.value.enabled) return t('profile.menu.syncOff')
     const last = newestAt(peers.value.map((peer) => peer.last_synced_at))
-    const count = peers.value.length + 1
-    const devices = t(`settingsScreen.devices.${pluralForm(count, locale.value)}`, { count })
-    if (!last) return t('profile.menu.syncNever', { devices })
-    return t('profile.menu.syncLast', { when: ago(last, now.value), devices })
+    if (!last) return t('profile.menu.syncNever')
+    return t('profile.menu.syncLast', { when: ago(last, now.value) })
   })
 
   const backup = computed(() => {

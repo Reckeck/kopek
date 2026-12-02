@@ -1,13 +1,16 @@
 {
+  "profile.group.app": "App",
+  "profile.group.vault": "Vault",
+  "profile.group.sections": "Sections",
   "profile.menu.syncOff": "Off",
-  "profile.menu.syncNever": "Not yet · {devices}",
-  "profile.menu.syncLast": "Last: {when} · {devices}",
-  "profile.menu.backup": "Save a backup",
-  "profile.menu.backupNone": "No backups yet",
-  "profile.menu.backupLast": "Last: {when}",
+  "profile.menu.syncNever": "Not yet",
+  "profile.menu.syncLast": "{when}",
+  "profile.menu.backup": "Backup",
+  "profile.menu.backupNone": "No backups",
+  "profile.menu.backupLast": "{when}",
   "profile.menu.raise": "Raise protection",
   "profile.menu.raiseHint": "Next: {level}",
   "whatsNew.profileMenu.title": "The profile is one list",
   "whatsNew.profileMenu.list": "The profile menu is one list: the vault's name and protection level on top, rows of one kind below, nothing twice — sync and sending to another device are one row, «Sync and devices».",
-  "whatsNew.profileMenu.backup": "«Save a backup» is a menu row: a tap saves a copy, the last one's time is under the name. «Raise protection» names the next level."
+  "whatsNew.profileMenu.backup": "«Backup» is a menu row in the «Vault» group: a tap saves a copy, the last one's time is on the right. «Raise protection» names the next level. The menu is grouped and fits a phone screen."
 }
