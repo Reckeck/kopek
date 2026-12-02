@@ -37,6 +37,7 @@ import { storeCurrencyCommands } from './commands-store-currency'
 import { valuationCommands } from './commands-valuation'
 import { vehicleCommands } from './commands-vehicle'
 import { syncCommands } from './commands-sync'
+import { pairQrCommands } from './commands-pair-qr'
 import { transferCommands } from './commands-transfer'
 import { vaultBackupsCommands } from './commands-vault-backups'
 import { vaultFilesCommands } from './commands-vault-files'
@@ -66,6 +67,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...sandboxCommands,
   ...syncCommands,
   ...transferCommands,
+  ...pairQrCommands,
   ...notificationsCommands,
   ...appSettingsOutsideCommands,
   ...contactsCommands,

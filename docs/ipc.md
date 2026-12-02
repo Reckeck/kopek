@@ -218,6 +218,10 @@ The design — `docs/sync.md`. Works while the vault is unlocked and sync is on.
 | `transfer_send` | `TransferSendInput { id, password }` | `TransferSendView`; `SECRET` — the password is not of this vault |
 | `transfer_send_code` | `code` | `()`; the code from the receiver's screen (6 digits); `SYNC_BAD_CODE` — not six digits |
 | `transfer_send_cancel` | — | `()` |
+| `pair_qr_start` | `purpose` (`transfer` or `sync`) | `PairQrView { payload_svg, name, short_key, expires_at_ms, code? }`; opens the 5-minute window and draws its QR (never the payload text); `code` is the six digits to type instead (transfer only); `sync` needs sync on |
+| `pair_qr_cancel` | `purpose` | `()`; the window of that flow stops taking connections, its scan is forgotten |
+| `pair_qr_scan` | `text`, `purpose` | `PairTarget { token, name?, short_key, purpose }`; the string is untrusted: `SYNC_QR_INVALID` (also a code of the other flow), `SYNC_QR_VERSION`; nothing connects yet |
+| `pair_qr_connect` | `PairQrConnectInput { token, password? }` | `()`; "Continue": a transfer sends the vault (`password` = the vault's, `SECRET` if not; progress on `transfer-send`), a sync dials the code's addresses (errors `SYNC_QR_KEY_MISMATCH`, `SYNC_QR_UNREACHABLE`, `SYNC_QR_ROLE` on `sync-error`; a wrong password leaves the scan for another try) |
 | `sync_pair` | `sessionId?`, `deviceId?` | `()`; "Pair" on the banner (`sessionId`): the code appears on both devices. With `deviceId` (the device list, "Pair again" on a device that forgot this one): clears the `cut_by` mark and calls it once with a pairing request |
 | `sync_dismiss_offer` | `sessionId` | `()`; "Not now": the session closes quietly, the device is not offered until sync restarts |
 | `sync_confirm_pairing` | `SyncDecisionInput { session_id, accept }` | `()`; the codes matched (`accept`) or not |

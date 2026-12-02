@@ -14,7 +14,8 @@ use std::time::Duration;
 use kopek_base::error::{Error, PeerSyncFailure, Result};
 use kopek_sync::stamp::now_ms;
 use kopek_sync::transfer::{
-    CODE_ATTEMPTS, Offer, RECEIVE_WINDOW_SECS, TRANSFER_PROTOCOL, is_code, safe_file_name, sha256,
+    CODE_ATTEMPTS, Offer, RECEIVE_WINDOW_SECS, TRANSFER_PROTOCOL, is_code, new_code,
+    safe_file_name, sha256,
 };
 use kopek_usecases::ipc_contract::{
     TransferNearby, TransferPhase, TransferReceiveView, TransferSendInput, TransferSendView,
@@ -24,6 +25,7 @@ use tauri::{AppHandle, Manager};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
 
+use super::qr_pairing::QrScan;
 use super::transfer::{Credential, Incoming, Me, Outgoing, fingerprint_of, receive, send};
 use crate::commands::AppState;
 use kopek_sync::pairing_qr::{QrSecret, QrWindow};
@@ -43,6 +45,19 @@ struct Receiving {
     daemon: Option<ServiceDaemon>,
     /// The shown QR and the attempts left, shared by every request of this window.
     window: Arc<Mutex<QrWindow>>,
+    /// The six digits of this window: shown next to the QR, asked of the
+    /// sender when it did not scan.
+    code: String,
+    port: u16,
+}
+
+/// What the QR of the receive window is made of (never leaves Rust as text).
+pub(crate) struct QrShow {
+    pub window: Arc<Mutex<QrWindow>>,
+    pub code: String,
+    pub port: u16,
+    pub expires_ms: i64,
+    pub name: String,
 }
 
 struct Sending {
@@ -111,6 +126,19 @@ fn is_current(state: &State, generation: u64) -> bool {
         .is_some_and(|receiving| receiving.generation == generation)
 }
 
+/// A window that ended (time, attempts, cancelled) with no request on its
+/// way, or a session that finished: starting again opens a new one.
+fn is_stale(receiving: &Receiving) -> bool {
+    let finished = matches!(
+        receiving.view.phase,
+        TransferPhase::Failed | TransferPhase::Done
+    );
+    let closed = receiving.window.lock().map_or(true, |mut window| {
+        window.admit(std::time::Instant::now()).is_err()
+    });
+    finished || (closed && !receiving.busy)
+}
+
 /// The receive window (`expires_ms`, wall clock) is over at `now_ms`.
 fn window_expired(expires_ms: i64, now: i64) -> bool {
     now >= expires_ms
@@ -167,8 +195,14 @@ async fn listen() -> Result<TcpListener> {
 
 /// "Receive a vault": be visible nearby for five minutes.
 pub async fn receive_start(app: &AppHandle) -> Result<TransferReceiveView> {
-    if state(app).receiving.is_some() {
-        return Ok(receive_view(app));
+    let stale = match state(app).receiving.as_ref() {
+        Some(receiving) if !is_stale(receiving) => return Ok(receive_view(app)),
+        Some(_) => true,
+        None => false,
+    };
+    // A window that ended is never shown again: a new start opens a new one.
+    if stale {
+        receive_stop(app);
     }
     let me = me(app);
     let (key, _) = super::keystore::device_key(app)?;
@@ -202,6 +236,7 @@ pub async fn receive_start(app: &AppHandle) -> Result<TransferReceiveView> {
         QrSecret::generate(),
         std::time::Instant::now(),
     )));
+    let code = new_code();
     let (stop, mut stopped) = tokio::sync::watch::channel(false);
     let (generation, replaced) = {
         let mut state = state(app);
@@ -220,6 +255,8 @@ pub async fn receive_start(app: &AppHandle) -> Result<TransferReceiveView> {
             stop,
             daemon: Some(daemon),
             window: window.clone(),
+            code: code.clone(),
+            port,
         });
         (generation, replaced.and_then(|old| old.daemon))
     };
@@ -256,8 +293,9 @@ pub async fn receive_start(app: &AppHandle) -> Result<TransferReceiveView> {
                         let key = key.clone();
                         let me = me.clone();
                         let window = window.clone();
+                        let code = code.clone();
                         tauri::async_runtime::spawn(async move {
-                            serve(&app, generation, stream, addr, &key, &me, &window).await;
+                            serve(&app, generation, stream, addr, &key, &me, (&window, &code)).await;
                         });
                     }
                 }
@@ -293,6 +331,19 @@ pub async fn receive_start(app: &AppHandle) -> Result<TransferReceiveView> {
     });
     emit_receive(app);
     Ok(receive_view(app))
+}
+
+/// The open receive window as a QR is made from it; `None` when no window is open.
+pub(crate) fn qr_show(app: &AppHandle) -> Option<QrShow> {
+    let state = state(app);
+    let receiving = state.receiving.as_ref()?;
+    Some(QrShow {
+        window: receiving.window.clone(),
+        code: receiving.code.clone(),
+        port: receiving.port,
+        expires_ms: receiving.view.expires_ms.unwrap_or_default(),
+        name: receiving.view.device_name.clone(),
+    })
 }
 
 /// Stop being visible; the view stays until [`receive_stop`].
@@ -348,36 +399,44 @@ async fn serve(
     addr: SocketAddr,
     key: &kopek_sync::session::DeviceKey,
     me: &Me,
-    window: &Mutex<QrWindow>,
+    (window, code): (&Mutex<QrWindow>, &str),
 ) {
     let (decide, mut decisions) = mpsc::unbounded_channel();
     if let Some(receiving) = state(app).receiving.as_mut() {
         receiving.decide = Some(decide);
     }
     let reporter = app.clone();
-    let result = receive(stream, key, me, &mut decisions, window, move |event| {
-        update_receive(&reporter, generation, |view| match event {
-            Incoming::Request { sender_name } => {
-                view.phase = TransferPhase::Request;
-                view.sender_name = Some(sender_name);
-                view.error = None;
-            }
-            Incoming::Code(code) => {
-                view.phase = TransferPhase::Code;
-                view.code = Some(code);
-            }
-            Incoming::WrongCode { .. } => {
-                view.error = Some(Error::PeerSync(PeerSyncFailure::BadCode).code().into());
-            }
-            Incoming::Progress { done, total } => {
-                view.phase = TransferPhase::Transferring;
-                view.code = None;
-                view.error = None;
-                view.done_bytes = done;
-                view.total_bytes = total;
-            }
-        });
-    })
+    let result = receive(
+        stream,
+        key,
+        me,
+        &mut decisions,
+        window,
+        code,
+        move |event| {
+            update_receive(&reporter, generation, |view| match event {
+                Incoming::Request { sender_name } => {
+                    view.phase = TransferPhase::Request;
+                    view.sender_name = Some(sender_name);
+                    view.error = None;
+                }
+                Incoming::Code(code) => {
+                    view.phase = TransferPhase::Code;
+                    view.code = Some(code);
+                }
+                Incoming::WrongCode { .. } => {
+                    view.error = Some(Error::PeerSync(PeerSyncFailure::BadCode).code().into());
+                }
+                Incoming::Progress { done, total } => {
+                    view.phase = TransferPhase::Transferring;
+                    view.code = None;
+                    view.error = None;
+                    view.done_bytes = done;
+                    view.total_bytes = total;
+                }
+            });
+        },
+    )
     .await;
     // The screen was closed while the file was on its way: nothing is saved.
     if result.is_ok() && !is_current(&state(app), generation) {
@@ -602,38 +661,119 @@ fn update_send(app: &AppHandle, generation: u64, edit: impl FnOnce(&mut Transfer
     let _ = TransferSend::emit(app, &send_view(app));
 }
 
-/// "Send": the password is checked here, before anything leaves.
+/// The sealed vault file that is about to travel.
+struct Prepared {
+    bytes: Vec<u8>,
+    file_name: String,
+    path: PathBuf,
+}
+
+/// The password is checked here, before anything leaves.
+fn prepare(app: &AppHandle, password: &str) -> Result<Prepared> {
+    let app_state = app.state::<AppState>();
+    let mut guard = app_state
+        .vault
+        .lock()
+        .map_err(|_| Error::Crypto("lock poisoned".into()))?;
+    let vault = guard.as_mut().ok_or(Error::RequiresUnlock)?;
+    vault.check_password(password)?;
+    // The file is what travels: the batched changes go into it first.
+    vault.flush_pending()?;
+    let bytes = std::fs::read(&vault.path).map_err(|err| Error::Io(err.to_string()))?;
+    let file_name = vault
+        .path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "vault.wallet".into());
+    Ok(Prepared {
+        bytes,
+        file_name,
+        path: vault.path.clone(),
+    })
+}
+
+/// How the sending device proves the code.
+enum Way {
+    /// The six digits typed by the user, for the device announced with this fingerprint.
+    Typed { fingerprint: String },
+    /// A scanned QR.
+    Scanned(QrScan),
+}
+
+/// The device a send goes to: its name and the addresses to try.
+struct Target {
+    name: String,
+    addrs: Vec<SocketAddr>,
+}
+
+/// "Send": `SECRET` when the password is not this vault's.
 pub fn send_start(app: &AppHandle, input: &TransferSendInput) -> Result<TransferSendView> {
-    let (vault, file_name, sent_path) = {
-        let app_state = app.state::<AppState>();
-        let mut guard = app_state
-            .vault
-            .lock()
-            .map_err(|_| Error::Crypto("lock poisoned".into()))?;
-        let vault = guard.as_mut().ok_or(Error::RequiresUnlock)?;
-        vault.check_password(&input.password)?;
-        // The file is what travels: the batched changes go into it first.
-        vault.flush_pending()?;
-        let bytes = std::fs::read(&vault.path).map_err(|err| Error::Io(err.to_string()))?;
-        let name = vault
-            .path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "vault.wallet".into());
-        (bytes, name, vault.path.clone())
-    };
-    let (target, addrs, fingerprint) = {
+    let prepared = prepare(app, &input.password)?;
+    let (target, fingerprint) = {
         let state = state(app);
         let seen = state
             .nearby
             .get(&input.id)
             .ok_or_else(|| Error::NotFound("device".into()))?;
         (
-            seen.view.clone(),
-            seen.addrs.clone(),
+            Target {
+                name: seen.view.name.clone(),
+                addrs: seen.addrs.clone(),
+            },
             seen.fingerprint.clone(),
         )
     };
+    launch(app, prepared, target, Way::Typed { fingerprint })
+}
+
+/// "Send" to the device a QR named: the hints first, then what discovery
+/// saw under that key; the QR secret takes the place of the typed code.
+pub(crate) fn send_scanned(
+    app: &AppHandle,
+    password: &str,
+    take_scan: impl FnOnce() -> Result<super::qr_pairing::Pending>,
+) -> Result<TransferSendView> {
+    let prepared = prepare(app, password)?;
+    let super::qr_pairing::Pending { scan, hints, .. } = take_scan()?;
+    let hints = hints.as_slice();
+    let seen = nearby_by_key(app, &scan.fingerprint);
+    let mut addrs = hints.to_vec();
+    let mut name = String::new();
+    if let Some((seen_name, seen_addrs)) = seen {
+        name = seen_name;
+        addrs.extend(seen_addrs.into_iter().filter(|addr| !hints.contains(addr)));
+    }
+    if addrs.is_empty() {
+        return Err(Error::PeerSync(PeerSyncFailure::QrUnreachable));
+    }
+    launch(app, prepared, Target { name, addrs }, Way::Scanned(scan))
+}
+
+/// The receiving device browsing found under the (16-byte) key of a QR.
+pub(crate) fn nearby_by_key(
+    app: &AppHandle,
+    fingerprint: &[u8; 16],
+) -> Option<(String, Vec<SocketAddr>)> {
+    let announced = kopek_sync::session::hex(&fingerprint[..8]);
+    state(app)
+        .nearby
+        .values()
+        .find(|seen| seen.fingerprint == announced)
+        .map(|seen| (seen.view.name.clone(), seen.addrs.clone()))
+}
+
+fn launch(
+    app: &AppHandle,
+    prepared: Prepared,
+    target: Target,
+    way: Way,
+) -> Result<TransferSendView> {
+    let Prepared {
+        bytes: vault,
+        file_name,
+        path: sent_path,
+    } = prepared;
+    let Target { name, addrs } = target;
     let me = me(app);
     let offer = Offer {
         protocol: TRANSFER_PROTOCOL,
@@ -645,6 +785,7 @@ pub fn send_start(app: &AppHandle, input: &TransferSendInput) -> Result<Transfer
     };
     let (key, _) = super::keystore::device_key(app)?;
     let (codes, mut codes_in) = mpsc::unbounded_channel();
+    let typed = matches!(way, Way::Typed { .. });
     let generation = {
         let mut state = state(app);
         if let Some(task) = state.sending.take().and_then(|sending| sending.task) {
@@ -656,7 +797,7 @@ pub fn send_start(app: &AppHandle, input: &TransferSendInput) -> Result<Transfer
             generation,
             view: TransferSendView {
                 phase: TransferPhase::Waiting,
-                device_name: target.name.clone(),
+                device_name: name,
                 attempts_left: CODE_ATTEMPTS,
                 ..Default::default()
             },
@@ -678,33 +819,40 @@ pub fn send_start(app: &AppHandle, input: &TransferSendInput) -> Result<Transfer
                     break;
                 }
             }
-            let stream = stream.ok_or_else(|| Error::Network("device unreachable".into()))?;
-            let reporter = app.clone();
-            send(
-                stream,
-                &key,
-                offer,
-                &vault,
-                Credential::Typed {
+            let stream = stream.ok_or_else(|| {
+                if typed {
+                    Error::Network("device unreachable".into())
+                } else {
+                    Error::PeerSync(PeerSyncFailure::QrUnreachable)
+                }
+            })?;
+            let credential = match &way {
+                Way::Typed { fingerprint } => Credential::Typed {
                     codes: &mut codes_in,
-                    fingerprint: &fingerprint,
+                    fingerprint,
                 },
-                move |event| {
-                    update_send(&reporter, generation, |view| match event {
-                        Outgoing::Accepted => view.phase = TransferPhase::Code,
-                        Outgoing::WrongCode { attempts_left } => {
-                            view.attempts_left = attempts_left;
-                            view.wrong_code = true;
-                        }
-                        Outgoing::Progress { done, total } => {
-                            view.phase = TransferPhase::Transferring;
-                            view.wrong_code = false;
-                            view.done_bytes = done;
-                            view.total_bytes = total;
-                        }
-                    });
+                Way::Scanned(scan) => Credential::Scanned {
+                    secret: &scan.secret,
+                    fingerprint: scan.fingerprint,
                 },
-            )
+            };
+            let reporter = app.clone();
+            send(stream, &key, offer, &vault, credential, move |event| {
+                update_send(&reporter, generation, |view| match event {
+                    Outgoing::Accepted if typed => view.phase = TransferPhase::Code,
+                    Outgoing::Accepted => {}
+                    Outgoing::WrongCode { attempts_left } => {
+                        view.attempts_left = attempts_left;
+                        view.wrong_code = true;
+                    }
+                    Outgoing::Progress { done, total } => {
+                        view.phase = TransferPhase::Transferring;
+                        view.wrong_code = false;
+                        view.done_bytes = done;
+                        view.total_bytes = total;
+                    }
+                });
+            })
             .await
         }
         .await;
@@ -793,6 +941,8 @@ mod tests {
                 QrSecret::generate(),
                 std::time::Instant::now(),
             ))),
+            code: new_code(),
+            port: 0,
         }
     }
 
@@ -805,6 +955,21 @@ mod tests {
         assert!(!is_current(&state, 2));
         state.receiving = None;
         assert!(!is_current(&state, 3));
+    }
+
+    #[test]
+    fn a_window_that_ended_unused_is_stale_and_one_in_use_is_not() {
+        let mut fresh = receiving(1);
+        assert!(!is_stale(&fresh));
+        fresh.window.lock().unwrap().cancel();
+        assert!(is_stale(&fresh));
+        fresh.busy = true;
+        assert!(!is_stale(&fresh));
+        fresh.view.phase = TransferPhase::Done;
+        assert!(is_stale(&fresh));
+        let mut failed = receiving(2);
+        failed.view.phase = TransferPhase::Failed;
+        assert!(is_stale(&failed));
     }
 
     #[test]

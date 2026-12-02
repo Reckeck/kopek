@@ -46,6 +46,7 @@ pub use kopek_household::shared_events::inputs::{
 pub mod cashback;
 pub mod cryptotrack;
 pub mod events;
+pub mod pair_qr;
 pub mod security;
 pub mod taxes;
 pub use cashback::{
@@ -53,6 +54,7 @@ pub use cashback::{
     CashbackIncome, ProposeCashbackInput, PurchaseCashbackView, PurchaseWithCashback,
     SetCashbackRuleInput,
 };
+pub use pair_qr::{PairQrConnectInput, PairQrPurpose, PairQrView, PairTarget};
 pub use taxes::{
     PersonalTaxView, TaxBoardView, TaxExportView, TaxFileFormat, TaxSettingsView, TaxYearInput,
     UnsortedIncome, UpdateTaxSettingsInput,

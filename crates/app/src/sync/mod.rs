@@ -22,6 +22,8 @@ mod multicast_lock;
 mod pending;
 mod ports;
 mod qr_pairing;
+mod qr_render;
+pub(crate) mod qr_session;
 #[cfg(test)]
 mod tests;
 mod transfer;

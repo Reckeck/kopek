@@ -100,6 +100,7 @@ pub fn run() {
                 commands::losses::losses_commands,
                 commands::mobile::mobile_commands,
                 commands::notifications::notifications_commands,
+                commands::pair_qr::pair_qr_commands,
                 commands::planning::planning_commands,
                 commands::portfolio::portfolio_commands,
                 commands::pricing::pricing_commands,

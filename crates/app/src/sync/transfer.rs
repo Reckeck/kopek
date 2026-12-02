@@ -16,7 +16,7 @@ use kopek_sync::pairing_qr::{
 };
 use kopek_sync::session::{Channel, DeviceKey, Handshake};
 use kopek_sync::transfer::{
-    Assembler, CodeAttempt, Offer, TransferMessage, chunks, confirmation, decode, encode, new_code,
+    Assembler, CodeAttempt, Offer, TransferMessage, chunks, confirmation, decode, encode,
     verify_confirmation,
 };
 use tokio::net::TcpStream;
@@ -31,6 +31,15 @@ const STEP_TIMEOUT: Duration = Duration::from_secs(60);
 /// A step a person takes (accept the request, type the code): bounded like the
 /// receive window, so a stalled sender cannot hold the receiver for ever.
 const PERSON_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// What an ended window is told as: a scanned code has its own words.
+fn expired(scanned: bool) -> PeerSyncFailure {
+    if scanned {
+        PeerSyncFailure::QrExpired
+    } else {
+        PeerSyncFailure::TransferExpired
+    }
+}
 
 fn failure(kind: PeerSyncFailure) -> Error {
     Error::PeerSync(kind)
@@ -132,19 +141,19 @@ pub(crate) struct Received {
 }
 
 /// Why a window takes no more attempts, as the failure the screens know.
-fn closed_failure(closed: WindowClosed) -> Error {
+fn closed_failure(closed: WindowClosed, scanned: bool) -> Error {
     failure(match closed {
         WindowClosed::TooManyAttempts => PeerSyncFailure::BadCode,
-        WindowClosed::Expired | WindowClosed::Spent | WindowClosed::Cancelled => {
-            PeerSyncFailure::TransferExpired
-        }
+        WindowClosed::Expired | WindowClosed::Spent | WindowClosed::Cancelled => expired(scanned),
     })
 }
 
 /// The failure the window closed with, if it is closed: what the receive
 /// screen shows and what ends the receive session.
 pub(crate) fn window_failure(window: &Mutex<QrWindow>) -> Option<Error> {
-    admit(window).err().map(closed_failure)
+    admit(window)
+        .err()
+        .map(|closed| closed_failure(closed, false))
 }
 
 /// Whether a failed session counts against its address (ADR D9): a broken
@@ -168,11 +177,11 @@ fn bye_for(closed: WindowClosed) -> TransferMessage {
 }
 
 /// The failure a sender maps a closed window's `Bye` to.
-fn bye_failure(reason: &str) -> Error {
+fn bye_failure(reason: &str, scanned: bool) -> Error {
     failure(if reason == BYE_LOCKED {
         PeerSyncFailure::BadCode
     } else {
-        PeerSyncFailure::TransferExpired
+        expired(scanned)
     })
 }
 
@@ -211,13 +220,15 @@ fn settle(window: &Mutex<QrWindow>, matched: bool) -> Verdict {
 
 /// Serve one request. `decisions` carries "Accept" (`true`) or "Decline";
 /// `window` is the shown QR with the attempts left, shared by every
-/// connection of this receive session and by both ways of proving the code.
+/// connection of this receive session and by both ways of proving the code;
+/// `code` is the six digits of this window, shown next to the QR.
 pub(crate) async fn receive(
     stream: TcpStream,
     key: &DeviceKey,
     me: &Me,
     decisions: &mut mpsc::UnboundedReceiver<bool>,
     window: &Mutex<QrWindow>,
+    code: &str,
     report: impl Fn(Incoming),
 ) -> Result<Received> {
     let mut pipe = Pipe::open(stream, key, false).await?;
@@ -228,7 +239,7 @@ pub(crate) async fn receive(
     };
     if let Err(closed) = admit(window) {
         let _ = pipe.send(&bye_for(closed)).await;
-        return Err(closed_failure(closed));
+        return Err(closed_failure(closed, scanned));
     }
     let mut assembler = Assembler::new(offer.clone())?;
     report(Incoming::Request {
@@ -242,7 +253,7 @@ pub(crate) async fn receive(
         let _ = pipe.send(&TransferMessage::Declined).await;
         return Err(failure(PeerSyncFailure::TransferDeclined));
     }
-    let typed = (!scanned).then(new_code);
+    let typed = (!scanned).then(|| code.to_string());
     pipe.send(&TransferMessage::Accepted {
         device_id: me.device_id.clone(),
         device_name: me.device_name.clone(),
@@ -284,7 +295,7 @@ pub(crate) async fn receive(
             }
             Verdict::Closed(closed) => {
                 let _ = pipe.send(&bye_for(closed)).await;
-                return Err(closed_failure(closed));
+                return Err(closed_failure(closed, scanned));
             }
             Verdict::Failed { attempts_left } => {
                 if attempts_left == 0 || scanned {
@@ -293,7 +304,7 @@ pub(crate) async fn receive(
                 }
                 if let Err(closed) = admit(window) {
                     let _ = pipe.send(&bye_for(closed)).await;
-                    return Err(closed_failure(closed));
+                    return Err(closed_failure(closed, scanned));
                 }
                 pipe.send(&TransferMessage::CodeWrong { attempts_left })
                     .await?;
@@ -355,9 +366,7 @@ pub(crate) enum Credential<'a> {
         fingerprint: &'a str,
     },
     /// The secret of a scanned QR: one attempt, no typing. Only used against
-    /// the key whose full 16-byte fingerprint the QR carried. Started by the
-    /// scan command that comes with the IPC task; tests drive it until then.
-    #[cfg_attr(not(test), allow(dead_code))]
+    /// the key whose full 16-byte fingerprint the QR carried.
     Scanned {
         secret: &'a QrSecret,
         fingerprint: [u8; 16],
@@ -385,9 +394,13 @@ pub(crate) async fn send(
     report: impl Fn(Outgoing),
 ) -> Result<Delivered> {
     let mut pipe = Pipe::open(stream, key, true).await?;
+    let scanned = matches!(credential, Credential::Scanned { .. });
     // The key behind the address must be the one the device announced.
     if !credential.names(&pipe.channel.remote_hex()) {
-        return Err(failure(PeerSyncFailure::Channel));
+        return Err(failure(match credential {
+            Credential::Typed { .. } => PeerSyncFailure::Channel,
+            Credential::Scanned { .. } => PeerSyncFailure::QrKeyMismatch,
+        }));
     }
     pipe.send(&match credential {
         Credential::Typed { .. } => TransferMessage::Offer(offer),
@@ -402,7 +415,7 @@ pub(crate) async fn send(
             device_name,
         } => (device_id, device_name),
         TransferMessage::Declined => return Err(failure(PeerSyncFailure::TransferDeclined)),
-        TransferMessage::Bye { reason } => return Err(bye_failure(&reason)),
+        TransferMessage::Bye { reason } => return Err(bye_failure(&reason, scanned)),
         _ => return Err(failure(PeerSyncFailure::Channel)),
     };
     report(Outgoing::Accepted);
@@ -436,7 +449,7 @@ pub(crate) async fn send(
                 report(Outgoing::WrongCode { attempts_left });
             }
             TransferMessage::Declined => return Err(failure(PeerSyncFailure::BadCode)),
-            TransferMessage::Bye { reason } => return Err(bye_failure(&reason)),
+            TransferMessage::Bye { reason } => return Err(bye_failure(&reason, scanned)),
             _ => return Err(failure(PeerSyncFailure::Channel)),
         }
     }

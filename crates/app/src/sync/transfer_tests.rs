@@ -101,6 +101,7 @@ async fn run_hooked(
         let incoming = incoming.clone();
         let window = window.clone();
         let cancel_window = window.clone();
+        let typed_code = kopek_sync::transfer::new_code();
         tokio::spawn(async move {
             let (stream, _) = listener.accept().await.unwrap();
             let (decide, mut decisions) = mpsc::unbounded_channel();
@@ -115,6 +116,7 @@ async fn run_hooked(
                 &me,
                 &mut decisions,
                 &window,
+                &typed_code,
                 |event| {
                     if cancel_on_request && matches!(event, Incoming::Request { .. }) {
                         cancel_window.lock().unwrap().cancel();
@@ -359,8 +361,8 @@ async fn a_scanned_secret_works_once() {
     let (first, bytes) = run_in(&shared, true, Way::Scanned(RIGHT_SECRET), false).await;
     assert_eq!(first.received.unwrap().bytes, bytes);
     let (second, _) = run_in(&shared, true, Way::Scanned(RIGHT_SECRET), false).await;
-    assert!(is(&second.received, PeerSyncFailure::TransferExpired));
-    assert!(is(&second.delivered, PeerSyncFailure::TransferExpired));
+    assert!(is(&second.received, PeerSyncFailure::QrExpired));
+    assert!(is(&second.delivered, PeerSyncFailure::QrExpired));
     assert!(second.incoming.is_empty());
 }
 
@@ -371,20 +373,20 @@ async fn an_expired_or_cancelled_window_takes_no_scan() {
         Instant::now() - Duration::from_secs(301),
     )));
     let (run, _) = run_in(&stale, true, Way::Scanned(RIGHT_SECRET), false).await;
-    assert!(is(&run.received, PeerSyncFailure::TransferExpired));
-    assert!(is(&run.delivered, PeerSyncFailure::TransferExpired));
+    assert!(is(&run.received, PeerSyncFailure::QrExpired));
+    assert!(is(&run.delivered, PeerSyncFailure::QrExpired));
 
     let cancelled = window();
     cancelled.lock().unwrap().cancel();
     let (run, _) = run_in(&cancelled, true, Way::Scanned(RIGHT_SECRET), false).await;
-    assert!(is(&run.received, PeerSyncFailure::TransferExpired));
+    assert!(is(&run.received, PeerSyncFailure::QrExpired));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_scan_of_another_key_sends_nothing_and_costs_nothing() {
     let shared = window();
     let (run, _) = run_in(&shared, true, Way::Scanned(RIGHT_SECRET), true).await;
-    assert!(is(&run.delivered, PeerSyncFailure::Channel));
+    assert!(is(&run.delivered, PeerSyncFailure::QrKeyMismatch));
     assert!(run.received.is_err());
     assert!(run.incoming.is_empty());
     assert!(run.outgoing.is_empty());
@@ -394,11 +396,14 @@ async fn a_scan_of_another_key_sends_nothing_and_costs_nothing() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_window_cancelled_between_accept_and_the_code_is_not_spent() {
-    for way in [Way::Scanned(RIGHT_SECRET), Way::Typed(vec![None])] {
+    for (way, told) in [
+        (Way::Scanned(RIGHT_SECRET), PeerSyncFailure::QrExpired),
+        (Way::Typed(vec![None]), PeerSyncFailure::TransferExpired),
+    ] {
         let shared = window();
         let (run, _) = run_hooked(&shared, true, way, false, true).await;
-        assert!(is(&run.received, PeerSyncFailure::TransferExpired));
-        assert!(is(&run.delivered, PeerSyncFailure::TransferExpired));
+        assert!(is(&run.received, told));
+        assert!(is(&run.delivered, told));
         assert_eq!(
             shared.lock().unwrap().admit(Instant::now()),
             Err(kopek_sync::pairing_qr::WindowClosed::Cancelled)
