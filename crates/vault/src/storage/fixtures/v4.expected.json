@@ -42,6 +42,9 @@
     "schedule_timezone": null,
     "crypto_raise_pending": false,
     "crypto_module_off": false,
+    "ui_level": null,
+    "business_module_off": false,
+    "property_module_off": false,
     "report_basis": "period"
   },
   "stores": [

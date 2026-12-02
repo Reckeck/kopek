@@ -4,6 +4,7 @@
 //! and the typed ids. It depends on `kopek-base` only. Modules are private; this root
 //! re-lists every public item, and nothing else is public.
 
+mod app_level;
 mod attachment;
 mod automation_facts;
 mod bybit;
@@ -50,6 +51,7 @@ mod vault;
 mod withheld;
 mod workflow;
 
+pub use app_level::settle_app_level;
 pub use attachment::{Attachment, AttachmentKey, AttachmentKind, MAX_ATTACHMENT_BYTES};
 pub use automation_facts::{
     ESTIMATE_OF, TRIGGER_NODE, When, fire_time, made_by, main_leg, parse_time, read_trigger_params,
@@ -167,7 +169,7 @@ pub use vault::{
     ACCOUNT_EARN, ACCOUNT_FUND, ACCOUNT_UNIFIED, DailyBudgetMode, DashPeriod, DashboardWidgetCfg,
     ExchangeKeys, Exchanges, FxPoint, ImportKind, ImportRun, ImportSource, MAX_DISCARDED_IMPORTS,
     MAX_IMPORT_RUNS, ManualPrice, PendingImport, PricePoint, ReportBasis, Settings, TxProperty,
-    VAULT_FORMAT_VERSION, Valuation, VaultDoc, bybit_key_for, default_fx_interval,
+    UiLevel, VAULT_FORMAT_VERSION, Valuation, VaultDoc, bybit_key_for, default_fx_interval,
     default_minimize_to_tray, iso_to_millis, now_iso, unix_to_iso,
 };
 pub use withheld::{Withheld, WithheldKind};

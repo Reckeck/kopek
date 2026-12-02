@@ -346,6 +346,8 @@ impl Session {
         // The old salary -> deposit automation becomes a template's rule, once (M6, Q14).
         let salary_converted =
             crate::usecases::planning::conversion::convert_salary_to_rule(&mut vault)?;
+        // A vault from before the interface levels opens as advanced with the modules it has data for.
+        let level_settled = kopek_model::settle_app_level(&mut vault.doc);
         // A field became required after the workflow was switched on: off, and said so.
         let incomplete = crate::usecases::workflow::records::disable_incomplete_workflows(
             &mut vault,
@@ -374,6 +376,7 @@ impl Session {
             || envelopes_settled
             || categories_added
             || salary_converted
+            || level_settled
             || incomplete
             || attachments_pruned
             || repaired
@@ -579,6 +582,15 @@ impl Session {
         }
         if let Some(off) = input.crypto_module_off {
             settings.crypto_module_off = off;
+        }
+        if let Some(level) = input.ui_level {
+            settings.ui_level = Some(level);
+        }
+        if let Some(off) = input.business_module_off {
+            settings.business_module_off = off;
+        }
+        if let Some(off) = input.property_module_off {
+            settings.property_module_off = off;
         }
         if let Some(basis) = input.report_basis {
             settings.report_basis = basis;
@@ -3255,6 +3267,9 @@ mod persist_tests {
             schedule_timezone: Some("Asia/Bangkok".into()),
             crypto_raise_pending: true,
             crypto_module_off: true,
+            ui_level: Some(crate::model::vault::UiLevel::Advanced),
+            business_module_off: true,
+            property_module_off: true,
             report_basis: crate::model::vault::ReportBasis::MoneyDate,
             migrations_done: vec!["m6".into()],
         };
@@ -3268,6 +3283,55 @@ mod persist_tests {
             reopened.settings, edited,
             "settings reverted across a restart"
         );
+    }
+
+    #[test]
+    fn an_old_vault_opens_advanced_once_and_a_new_one_simple() {
+        use crate::model::vault::UiLevel;
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("levels.wallet");
+        let mut vault = Session::create(path.clone(), "pw").unwrap();
+        assert_eq!(vault.doc.settings.ui_level, Some(UiLevel::Simple));
+        assert!(vault.doc.settings.business_module_off && vault.doc.settings.property_module_off);
+        // The file as an older version wrote it: no level, and a property in it.
+        vault.doc.settings.ui_level = None;
+        vault.doc.settings.business_module_off = false;
+        vault.doc.settings.property_module_off = false;
+        vault.doc.stores.push(Store {
+            kind: StoreKind::Property,
+            ..Store::default()
+        });
+        vault.persist().unwrap();
+        drop(vault);
+
+        let opened = Session::open(path.clone(), "pw").unwrap();
+        assert_eq!(opened.doc.settings.ui_level, Some(UiLevel::Advanced));
+        assert!(opened.doc.settings.business_module_off, "no business data");
+        assert!(!opened.doc.settings.property_module_off, "has a property");
+        drop(opened);
+
+        let (stored, _) = VaultFile::open(&path, "pw").unwrap();
+        assert_eq!(
+            stored.settings.ui_level,
+            Some(UiLevel::Advanced),
+            "the answer is written back"
+        );
+    }
+
+    #[test]
+    fn the_level_and_module_switches_are_stored() {
+        use crate::model::vault::UiLevel;
+        let (_dir, mut vault) = crate::service::test_support::empty_vault();
+        let settings = vault
+            .update_settings(crate::ipc_contract::UpdateSettingsInput {
+                ui_level: Some(UiLevel::Advanced),
+                business_module_off: Some(false),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(settings.ui_level, Some(UiLevel::Advanced));
+        assert!(!settings.business_module_off);
+        assert!(settings.property_module_off, "untouched");
     }
 
     #[test]

@@ -8410,6 +8410,21 @@ crypto_raise_pending: boolean,
  */
 crypto_module_off: boolean, 
 /**
+ * How much detail the app shows (spec app-levels D4). `None` is a vault file from before the setting existed:
+ * [`crate::app_level::settle_app_level`] turns it into `Advanced` on the first open and writes the answer, so
+ * «absent» (an old vault, nothing is hidden from it) is told apart from an explicit `Simple`.
+ */
+ui_level: UiLevel | null, 
+/**
+ * The user switched the «Бизнес» module off (taxes, documents, business account): its entries and screens are
+ * hidden, its data stays.
+ */
+business_module_off: boolean, 
+/**
+ * The user switched the «Имущество» module off (utilities, meter readings, vehicles, property).
+ */
+property_module_off: boolean, 
+/**
  * The reading switch «По периоду / По дате денег» of the budget and the
  * reports (spec redesign-b B12, BQ4); old vaults read by period.
  */
@@ -10641,6 +10656,11 @@ purchase?: Array<PurchaseTax>,
 withheld?: Withheld, };
 
 /**
+ * How much detail the money app shows (spec app-levels): a level hides entry points, never data.
+ */
+type UiLevel = "simple" | "advanced";
+
+/**
  * What an undo did.
  */
 type UndoReport = { restored: number, 
@@ -10917,6 +10937,18 @@ forecast_floor: Amount | null, dashboard_period: DashPeriod | null, onboarding_c
  * Switches the crypto module off (`true`) or back on; its data is kept either way.
  */
 crypto_module_off: boolean | null, 
+/**
+ * The interface level (spec app-levels D4).
+ */
+ui_level: UiLevel | null, 
+/**
+ * Switches the «Бизнес» module off (`true`) or back on; its data is kept either way.
+ */
+business_module_off: boolean | null, 
+/**
+ * Switches the «Имущество» module off (`true`) or back on; its data is kept either way.
+ */
+property_module_off: boolean | null, 
 /**
  * Replaces the flat inflation table of the group, percent by currency
  * code. Currencies whose value did not change are not stamped.

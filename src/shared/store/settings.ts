@@ -203,6 +203,9 @@ function vaultPatchToInput(patch: Partial<Settings>): UpdateSettingsInput {
     forecast_floor: patch.forecast_floor ?? null,
     inflation_manual: patch.inflation_manual ?? null,
     crypto_module_off: patch.crypto_module_off ?? null,
+    ui_level: patch.ui_level ?? null,
+    business_module_off: patch.business_module_off ?? null,
+    property_module_off: patch.property_module_off ?? null,
     report_basis: patch.report_basis ?? null,
   }
 }
