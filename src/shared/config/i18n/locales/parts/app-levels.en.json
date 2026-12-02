@@ -1,0 +1,16 @@
+{
+  "areaOff.title": "Switched off",
+  "areaOff.kept": "Nothing is deleted: what you already have stays in the vault and comes back with the switch.",
+  "areaOff.advanced.title": "This is part of the advanced level",
+  "areaOff.advanced.hint": "Automations, planned and expected money, the month pace and contact bank details are shown at the advanced level. The simple level keeps the app small.",
+  "areaOff.advanced.turnOn": "Switch to advanced",
+  "areaOff.business.title": "The Business module is off",
+  "areaOff.business.hint": "The NPD/USN board, the tax calendar and reserve, the 3-NDFL package, foreign accounts and documents belong to the Business module.",
+  "areaOff.business.turnOn": "Turn on Business",
+  "areaOff.property.title": "The Property module is off",
+  "areaOff.property.hint": "Utilities with meter readings belong to the Property module, together with vehicles and property.",
+  "areaOff.property.turnOn": "Turn on Property",
+  "tourName.area-off": "A switched-off section",
+  "tour.areaOff.screen.title": "This section is switched off",
+  "tour.areaOff.screen.body": "It belongs to the advanced level or to a module you have not turned on. Press the button and it opens; the data is untouched either way."
+}

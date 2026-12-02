@@ -129,6 +129,8 @@ export const TOURS: Record<string, TourStep[]> = {
   'capital-crypto': [{ target: 'capital-crypto', key: 'capital.crypto', side: 'bottom' }],
   // A crypto screen while the module is hidden: what it is, the raise or «Включить» (owner, Q17).
   'crypto-module': [{ target: 'crypto-module', key: 'cryptoModule.screen', side: 'bottom' }],
+  // An address of the advanced level, «Бизнес» or «Имущество» while it is off: what it is, the switch (spec app-levels D2).
+  'area-off': [{ target: 'area-off', key: 'areaOff.screen', side: 'bottom' }],
   'crypto-positions': [
     { target: 'defi-list', key: 'defi.list', side: 'top' },
     { target: 'defi-net', key: 'defi.net', side: 'bottom' },

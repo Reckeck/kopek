@@ -108,7 +108,7 @@ export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((secti
   ...(section.tops ?? []),
 ])
 
-/** Routes reached from the profile menu, not from a section (settings, automations, the vault screen). */
+/** Routes outside the sections: the profile menu's (settings, automations, the vault screen) and the explain screen of a hidden area. */
 export const PROFILE_MENU_ROUTES: readonly string[] = [
   'automations',
   'planned',
@@ -120,6 +120,7 @@ export const PROFILE_MENU_ROUTES: readonly string[] = [
   'workflow-edit',
   'settings',
   'unlock',
+  'area-off',
 ]
 
 /** The section a route name belongs to; `undefined` for the profile menu and unknown names. */

@@ -1,3 +1,5 @@
+import { isAdvancedLocation } from '@/shared/lib/app-level'
+
 /** The menu's sections, in the order they show; inside a section the rows are in the order they show. */
 export const MENU_GROUPS = [
   { id: 'sections', rows: ['automations', 'planned', 'notifications', 'tools'] },
@@ -21,6 +23,8 @@ export interface MenuRowContext {
   inHistory: boolean
   /** Below the top protection level the menu offers the move up. */
   canRaise: boolean
+  /** The advanced level shows: the rows of its screens (automations, planned) wait for it. */
+  advanced: boolean
 }
 
 /** «Настройки» and «Заблокировать» sit in the desktop sidebar: the menu lists them only on a phone (Q18 a). */
@@ -30,6 +34,8 @@ const VAULT_ROWS: readonly MenuRowId[] = ['backup', 'raise', 'switch', 'forget']
 function shows(id: MenuRowId, context: MenuRowContext): boolean {
   if (!context.phone && SIDEBAR_ROWS.includes(id)) return false
   if (context.sandbox && VAULT_ROWS.includes(id)) return false
+  // A row named like a route of the advanced level («Автоматизации», «Запланировано») leads there: it waits for the level.
+  if (!context.advanced && isAdvancedLocation(id)) return false
   if (id === 'raise') return context.canRaise
   if (id === 'switch' || id === 'lock') return context.encrypted
   if (id === 'forget') return context.inHistory

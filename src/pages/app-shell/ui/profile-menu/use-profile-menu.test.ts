@@ -6,6 +6,8 @@ import { mount } from '@vue/test-utils'
 
 import { i18n } from '@/shared/config/i18n'
 
+import { mockSettings } from '@/shared/api/mock/vault-data'
+import { useSettingsStore } from '@/shared/store/settings'
 import { useVaultStore } from '@/shared/store/vault'
 
 import { useProfileMenu } from './use-profile-menu'
@@ -51,6 +53,7 @@ function setup() {
 describe('useProfileMenu', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    useSettingsStore().vault = { ...mockSettings, ui_level: 'advanced' }
     i18n.global.locale.value = 'ru'
   })
 
@@ -74,6 +77,21 @@ describe('useProfileMenu', () => {
     useVaultStore().status = { encrypted: false } as VaultStatus
     expect(ids()).not.toContain('lock')
     expect(ids()).not.toContain('switch')
+  })
+
+  it('has no automations or planned row at the simple level, nor before the settings arrive', () => {
+    phone.value = true
+    const settings = useSettingsStore()
+    const menu = setup()
+    const ids = () => menu.entries.value.map((entry) => entry.id)
+    settings.vault = { ...mockSettings, ui_level: 'simple' }
+    expect(ids()).not.toContain('automations')
+    expect(ids()).not.toContain('planned')
+    expect(ids()[0]).toBe('notifications')
+    settings.vault = null
+    expect(ids()).not.toContain('automations')
+    settings.vault = { ...mockSettings, ui_level: 'advanced' }
+    expect(ids().slice(0, 2)).toEqual(['automations', 'planned'])
   })
 
   it('leaves Settings and Lock to the sidebar on a desktop', () => {

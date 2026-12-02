@@ -11,7 +11,14 @@ import {
   vaultTitle,
 } from './menu-rows'
 
-const full: MenuRowContext = { phone: true, sandbox: false, encrypted: true, inHistory: true, canRaise: true }
+const full: MenuRowContext = {
+  phone: true,
+  sandbox: false,
+  encrypted: true,
+  inHistory: true,
+  canRaise: true,
+  advanced: true,
+}
 
 describe('menuRowIds', () => {
   it('lists the sections, then the vault, then the app on a phone', () => {
@@ -29,6 +36,14 @@ describe('menuRowIds', () => {
       'settings',
       'help',
     ])
+  })
+
+  it('leaves the rows of the advanced screens out until the level is advanced, leaving no gap', () => {
+    const ids = menuRowIds({ ...full, advanced: false })
+    expect(ids).not.toContain('automations')
+    expect(ids).not.toContain('planned')
+    expect(ids.slice(0, 2)).toEqual(['notifications', 'tools'])
+    expect(menuGroups({ ...full, advanced: false })[0].rows).toEqual(['notifications', 'tools'])
   })
 
   it('leaves Settings and Lock to the desktop sidebar', () => {

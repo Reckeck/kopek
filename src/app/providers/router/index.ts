@@ -4,6 +4,7 @@ import { type RouteLocationNormalized, createRouter, createWebHistory } from 'vu
 import { i18n } from '@/shared/config/i18n'
 import { settingsTarget } from '@/shared/lib/settings-link'
 
+import { areaOffRoute, guardAreas } from './areas.routes'
 import { automationsRoutes } from './automations.routes'
 import { cryptoRoutes, guardCryptoModule } from './crypto.routes'
 import { moneyRoutes } from './money.routes'
@@ -111,6 +112,7 @@ export const router = createRouter({
         },
         moneyRoutes,
         cryptoRoutes,
+        areaOffRoute,
         ...automationsRoutes,
         ...settingsRoutes,
       ],
@@ -130,6 +132,8 @@ function setTitle(route: RouteLocationNormalized) {
 router.beforeEach((to) => settingsTarget(to.query) ?? true)
 // The crypto module's screens only while it is on (owner, Q17).
 guardCryptoModule(router)
+// The advanced level's screens and the modules «Бизнес», «Имущество» likewise (spec app-levels D6).
+guardAreas(router)
 
 router.afterEach(setTitle)
 watch(i18n.global.locale, () => setTitle(router.currentRoute.value))

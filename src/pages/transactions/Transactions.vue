@@ -15,7 +15,6 @@ import { TransactionsList, useTxPages } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
 import { BOTTOM_SLOT_ID } from '@/shared/lib/bottom-slot'
-import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { backFromQuery } from '@/shared/lib/drill'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
 import { txId } from '@/shared/lib/transactions'
@@ -25,9 +24,11 @@ import { BackChip } from '@/shared/ui/back-chip'
 import { Button } from '@/shared/ui/button'
 import { SectionState } from '@/shared/ui/section-state'
 
+import type { OpsView } from './lib/ops-views'
 import { useOpsPick } from './model/use-ops-pick'
 import { useOpsFlows } from './model/use-ops-flows'
 import { useOpsResult } from './model/use-ops-result'
+import { useOpsViewShown } from './model/use-ops-views'
 import { useTxFilterInUrl } from './tx-filter.state'
 import { ResultHead } from './ui/result-head'
 import { OPS_TOOLBAR, OPS_TOOLBAR_ID } from './ui/transactions-section'
@@ -47,13 +48,15 @@ const back = computed(() => backFromQuery(route.query))
 
 const { query: txs, rows, total } = useTxPages(filter)
 
-/** Bonuses, the taxes paid and the crypto module's operations have no board: the filter dialog's last rows lead to those views. */
-const crypto = useCryptoModule()
-const elsewhere = computed(() => [
-  { view: 'bonuses', label: t('transactions.tab.bonuses') },
-  { view: 'taxes', label: t('transactions.tab.taxes') },
-  ...(crypto.on.value ? [{ view: 'crypto', label: t('cryptoTrack.operations.title') }] : []),
-])
+/** Bonuses, the taxes paid and the crypto module's operations have no board: the filter dialog's last rows lead to the views that show. */
+const viewShown = useOpsViewShown()
+const elsewhere = computed(() =>
+  [
+    { view: 'bonuses', label: t('transactions.tab.bonuses') },
+    { view: 'taxes', label: t('transactions.tab.taxes') },
+    { view: 'crypto', label: t('cryptoTrack.operations.title') },
+  ].filter((entry) => viewShown(entry.view as OpsView)),
+)
 function leave(view: string, close: () => void) {
   close()
   void router.push({ query: { view } })
