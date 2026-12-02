@@ -73,6 +73,9 @@ const crypto = computed(() => {
         <p v-if="personal?.crypto && view.data.value.crypto.unknown_cost" class="text-sm text-muted-foreground" data-tax-personal-unknown-hint>
           {{ t('taxPersonal.unknownHint') }}
         </p>
+        <p v-if="personal?.crypto && view.data.value.crypto.no_rate" class="text-sm text-muted-foreground" data-tax-personal-missing-fx>
+          {{ t('taxPersonal.missingFx', { count: view.data.value.crypto.no_rate }) }}
+        </p>
         <p v-if="personal?.crypto && !view.data.value.crypto.rate" class="text-sm text-muted-foreground" data-tax-personal-no-rate>
           {{ t('taxPersonal.noRate') }}
         </p>

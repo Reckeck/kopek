@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
+use super::tax_percent;
 use kopek_base::Amount;
 use kopek_model::CryptoMethod;
 
@@ -93,6 +94,9 @@ pub struct CryptoGain {
     /// How many rows have an unknown cost.
     #[serde(default)]
     pub unknown_cost: u32,
+    /// How many operations of the year had a leg with no rate at its day (valued at zero, listed as unknown cost).
+    #[serde(default)]
+    pub no_rate: u32,
     /// [`CryptoMethod::key`]: the method the rows were made by.
     #[serde(default)]
     pub method: String,
@@ -173,7 +177,7 @@ pub fn crypto_gain(
         } else {
             Amount::ZERO
         };
-        (base * rate / Amount::from(100)).round(0)
+        tax_percent(rate, base)
     });
     CryptoGain {
         trades: rows.len() as u32,
@@ -183,6 +187,7 @@ pub fn crypto_gain(
         rate,
         tax,
         unknown_cost: rows.iter().filter(|row| !row.cost_known).count() as u32,
+        no_rate: 0,
         by_asset: by_asset(&rows),
         rows,
         method: method.key().into(),
@@ -231,6 +236,17 @@ mod tests {
             rated.tax,
             Some(amount("1898")),
             "board: 14 600 ₽ → ≈ 1 898 ₽"
+        );
+    }
+
+    #[test]
+    fn personal_tax_crypto_tax_rounds_half_up_to_whole_roubles() {
+        let trades = [trade("2026-03-01", "BTC", "114650", "100000", "0")];
+        let rated = crypto_gain(&trades, 2026, Some(amount("13")), CryptoMethod::Fifo);
+        assert_eq!(
+            rated.tax,
+            Some(amount("1905")),
+            "13 % of 14 650 is 1 904.50, п.6 ст.52 rounds 50 kopecks up"
         );
     }
 

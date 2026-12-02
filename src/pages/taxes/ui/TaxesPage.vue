@@ -96,6 +96,9 @@ const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
       <Button variant="outline" size="lg" class="w-full gap-2" data-tax-paid-open @click="router.push({ name: 'transactions', query: { view: 'taxes' } })">
         <Receipt class="size-5" />{{ t('taxesPaid.fromTaxes') }}
       </Button>
+      <p v-if="data && !data.rates_confirmed" class="rounded-md bg-muted px-4 py-3 text-sm" data-tax-rates-check>
+        {{ t('taxBoard.ratesCheck') }}
+      </p>
       <p class="text-xs text-muted-foreground" data-tax-footnote>
         {{ t('taxBoard.footnote') }}
       </p>

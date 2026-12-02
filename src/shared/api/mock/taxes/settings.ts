@@ -18,6 +18,7 @@ export function builtInTaxYear(): TaxYear {
     fixed_due: { month: 12, day: 28, next_year: false },
     extra_rate: '1',
     extra_threshold: '300000',
+    extra_cap: '321818',
     extra_due: { month: 7, day: 1, next_year: true },
     advance_day: 28,
     declaration_due: { month: 4, day: 25, next_year: true },

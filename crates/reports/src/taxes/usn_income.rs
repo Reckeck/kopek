@@ -6,6 +6,7 @@
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
+use super::tax_percent;
 use kopek_base::Amount;
 use kopek_model::{TaxPaymentKind, TaxYear};
 
@@ -58,7 +59,7 @@ pub struct UsnIncomeBoard {
     pub periods: Vec<UsnPeriod>,
     /// «Налог 6 %»: rate × income.
     pub tax: Amount,
-    /// «Минус фиксированные взносы» (and the 1 % when it reduces this year).
+    /// «Минус фиксированные взносы» (and the 1 %: this year's when it reduces this year, else last year's paid in it).
     pub reduction: Amount,
     /// «Налог к уплате»: tax − reduction, never below zero.
     pub payable: Amount,
@@ -79,17 +80,17 @@ pub struct UsnIncomeBoard {
     pub paid_total: Amount,
 }
 
-fn percent_of(rate: Amount, base: Amount) -> Amount {
-    (base * rate / Amount::parse("100").unwrap_or_default()).round(2)
-}
-
 fn positive(value: Amount) -> Amount {
     value.max(Amount::ZERO)
 }
 
-fn quarter_of(date: NaiveDate) -> u8 {
+fn quarter_of_month(month: u8) -> u8 {
     // Months 1…12 make quarters 1…4.
-    ((date.month() - 1) / 3 + 1) as u8
+    (month.max(1) - 1) / 3 + 1
+}
+
+fn quarter_of(date: NaiveDate) -> u8 {
+    quarter_of_month(date.month() as u8)
 }
 
 /// The date an advance for `quarter` (1…3) is due: `day` of the month after it, the day clamped to that month.
@@ -109,12 +110,26 @@ fn paid_sum(payments: &[PaidTax], year: i32, wanted: impl Fn(&PaidTax) -> bool) 
         .fold(Amount::ZERO, |sum, payment| sum + payment.amount)
 }
 
-/// The board of `year` from its activity income and tagged payments.
+/// «1 % сверх 300 000 ₽» of a year with `income`: the rate of what is above the threshold, whole roubles, never
+/// more than the year's cap (п.1.2 ст.430 НК РФ).
+pub fn extra_contribution(values: &TaxYear, income: Amount) -> Amount {
+    let due = tax_percent(values.extra_rate, positive(income - values.extra_threshold));
+    if values.extra_cap.is_positive() {
+        due.min(values.extra_cap)
+    } else {
+        due
+    }
+}
+
+/// The board of `year` from its activity income and tagged payments. `prior_extra` is the 1 % contribution of the
+/// year before: paid by `extra_due` of this year, it reduces this year's tax from the quarter it falls in when
+/// «1 % уменьшает налог этого года» is off (п.3.1 ст.346.21 НК РФ).
 pub fn usn_income_board(
     year: i32,
     values: &TaxYear,
     incomes: &[TaxIncome],
     payments: &[PaidTax],
+    prior_extra: Amount,
 ) -> UsnIncomeBoard {
     let of_year: Vec<&TaxIncome> = incomes
         .iter()
@@ -123,8 +138,7 @@ pub fn usn_income_board(
     let income = of_year
         .iter()
         .fold(Amount::ZERO, |sum, item| sum + item.amount);
-    let extra_contribution =
-        percent_of(values.extra_rate, positive(income - values.extra_threshold));
+    let extra_contribution = extra_contribution(values, income);
     let fixed_reduction = if values.reduce_by_contributions {
         values.fixed_contributions
     } else {
@@ -134,6 +148,12 @@ pub fn usn_income_board(
         extra_contribution
     } else {
         Amount::ZERO
+    };
+    let prior_quarter = quarter_of_month(values.extra_due.month);
+    let prior_reduction = if values.extra_reduces_same_year {
+        Amount::ZERO
+    } else {
+        prior_extra
     };
 
     let mut periods = Vec::with_capacity(4);
@@ -145,12 +165,17 @@ pub fn usn_income_board(
             .filter(|item| quarter_of(item.date) == quarter)
             .fold(Amount::ZERO, |sum, item| sum + item.amount);
         cumulative += quarter_income;
-        let tax = percent_of(values.usn_income_rate, cumulative);
+        let tax = tax_percent(values.usn_income_rate, cumulative);
         // The 1 % is known only for the year; an advance is reduced by the fixed contributions alone.
-        let reduction = if quarter == 4 {
-            fixed_reduction + extra_reduction
+        let paid_prior = if quarter >= prior_quarter {
+            prior_reduction
         } else {
-            fixed_reduction
+            Amount::ZERO
+        };
+        let reduction = if quarter == 4 {
+            fixed_reduction + extra_reduction + paid_prior
+        } else {
+            fixed_reduction + paid_prior
         }
         .min(tax);
         let due = positive(tax - reduction - due_before);
@@ -178,8 +203,8 @@ pub fn usn_income_board(
         });
     }
 
-    let tax = percent_of(values.usn_income_rate, income);
-    let reduction = (fixed_reduction + extra_reduction).min(tax);
+    let tax = tax_percent(values.usn_income_rate, income);
+    let reduction = (fixed_reduction + extra_reduction + prior_reduction).min(tax);
     let payable = positive(tax - reduction);
     let advances_paid = paid_sum(payments, year, |payment| {
         payment.kind == TaxPaymentKind::UsnAdvance
@@ -249,7 +274,13 @@ mod tests {
             date: day("2026-10-27"),
             amount: amount("13410"),
         }];
-        usn_income_board(2026, &TaxYear::built_in(2026), &incomes, &paid)
+        usn_income_board(
+            2026,
+            &TaxYear::built_in(2026),
+            &incomes,
+            &paid,
+            Amount::ZERO,
+        )
     }
 
     #[test]
@@ -306,7 +337,13 @@ mod tests {
     fn usn_income_without_the_reduction_toggle_the_contributions_take_nothing_off() {
         let mut values = TaxYear::built_in(2026);
         values.reduce_by_contributions = false;
-        let board = usn_income_board(2026, &values, &[income("2026-02-10", "100000")], &[]);
+        let board = usn_income_board(
+            2026,
+            &values,
+            &[income("2026-02-10", "100000")],
+            &[],
+            Amount::ZERO,
+        );
         assert_eq!(board.payable, amount("6000"));
         assert_eq!(board.periods[0].due, amount("6000"));
         assert_eq!(
@@ -323,6 +360,7 @@ mod tests {
             &TaxYear::built_in(2026),
             &[income("2026-02-10", "100000")],
             &[],
+            Amount::ZERO,
         );
         assert_eq!(board.payable, Amount::ZERO);
         assert_eq!(board.reduction, amount("6000"));
@@ -332,5 +370,85 @@ mod tests {
                 .iter()
                 .all(|period| period.due == Amount::ZERO)
         );
+    }
+
+    fn year_2026_with(income_raw: &str, prior_extra: &str) -> UsnIncomeBoard {
+        usn_income_board(
+            2026,
+            &TaxYear::built_in(2026),
+            &[income("2026-02-10", income_raw)],
+            &[],
+            amount(prior_extra),
+        )
+    }
+
+    #[test]
+    fn usn_income_last_years_one_percent_reduces_this_years_tax() {
+        // 2025 income 1.5 M: the 1 % is 12 000, paid by 1 July 2026.
+        let prior = extra_contribution(&TaxYear::built_in(2025), amount("1500000"));
+        assert_eq!(prior, amount("12000"));
+        let incomes = [
+            income("2026-02-10", "360000"),
+            income("2026-05-10", "420000"),
+            income("2026-08-10", "400000"),
+            income("2026-11-10", "320000"),
+        ];
+        let board = usn_income_board(2026, &TaxYear::built_in(2026), &incomes, &[], prior);
+        assert_eq!(board.tax, amount("90000"));
+        assert_eq!(board.reduction, amount("69390"), "57 390 + 12 000");
+        assert_eq!(board.payable, amount("20610"));
+        let due: Vec<Amount> = board.periods.iter().map(|period| period.due).collect();
+        assert_eq!(
+            due,
+            ["0", "0", "1410", "19200"].map(amount),
+            "the paid 1 % joins from the 3rd quarter, the one 1 July falls in"
+        );
+    }
+
+    #[test]
+    fn usn_income_last_years_one_percent_does_not_cut_an_advance_due_before_it_was_paid() {
+        let board = year_2026_with("2000000", "100000");
+        // The 1st quarter and the half-year are reduced by the fixed contributions alone.
+        assert_eq!(
+            board.periods[0].reduction,
+            amount("57390").min(board.periods[0].tax)
+        );
+        assert_eq!(
+            board.periods[1].reduction,
+            amount("57390").min(board.periods[1].tax)
+        );
+        assert_eq!(
+            board.periods[2].reduction,
+            board.periods[2].tax.min(amount("157390"))
+        );
+    }
+
+    #[test]
+    fn usn_income_the_one_percent_is_capped_at_the_years_limit() {
+        let values = TaxYear::built_in(2026);
+        assert_eq!(
+            extra_contribution(&values, amount("40000000")),
+            amount("321818"),
+            "(40 M − 300 000) × 1 % is 397 000, the cap is 321 818"
+        );
+        assert_eq!(
+            extra_contribution(&values, amount("1500000")),
+            amount("12000")
+        );
+        let board = year_2026_with("40000000", "0");
+        assert_eq!(board.extra_contribution, amount("321818"));
+    }
+
+    #[test]
+    fn usn_income_the_tax_and_the_one_percent_are_whole_roubles() {
+        let board = year_2026_with("1500000.5", "0");
+        assert_eq!(
+            board.tax,
+            amount("90000"),
+            "6 % of 1 500 000.5 is 90 000.03"
+        );
+        assert_eq!(board.extra_contribution, amount("12000"));
+        let board = year_2026_with("1000008.34", "0");
+        assert_eq!(board.tax, amount("60001"), "60 000.5004 rounds half up");
     }
 }

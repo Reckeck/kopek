@@ -10,4 +10,5 @@ export const WHATS_NEW_TAX_BOARD: WhatsNewEntry[] = [
       { key: 'export', route: 'money-tax-export' },
     ],
   },
+  { id: 'taxPrecise', date: '2026-12-02', points: [{ key: 'rules', route: 'money-taxes' }] },
 ]

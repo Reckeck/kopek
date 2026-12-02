@@ -82,6 +82,9 @@ pub struct TaxBoardView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub npd: Option<kopek_reports::taxes::npd::NpdBoard>,
     pub unsorted: UnsortedIncome,
+    /// `false`: the year's rates are the built-in estimate, not the law's figures or the user's own; «сверьте ставки».
+    #[serde(default)]
+    pub rates_confirmed: bool,
     /// «Ближайшие сроки»: every deadline of the year with its amount and what is paid, by date.
     pub deadlines: Vec<kopek_reports::taxes::reserve::TaxDeadline>,
     /// «Отложено на налоги» (v35-q2, v35-q3).

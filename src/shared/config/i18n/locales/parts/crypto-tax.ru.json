@@ -8,6 +8,7 @@
   "taxPersonal.col.gain": "Результат",
   "taxPersonal.unknownCost": "Стоимость неизвестна",
   "taxPersonal.unknownHint": "Добавьте покупку — расход уменьшит налог",
+  "taxPersonal.missingFx": "Нет курса ЦБ на дату операции: {count} — стоимость такой покупки неизвестна, продажа показана без прибыли. Добавьте курс или цену вручную.",
   "taxPersonal.methodLine": "Метод учёта стоимости: {method}",
   "taxPersonal.method.average_cost": "средняя стоимость",
   "taxPersonal.method.fifo": "FIFO (первые купленные продаются первыми)",

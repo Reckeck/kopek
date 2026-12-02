@@ -5,6 +5,7 @@
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
+use super::tax_percent;
 use kopek_base::Amount;
 use kopek_model::{TaxPaymentKind, TaxYear};
 
@@ -44,10 +45,6 @@ pub struct NpdBoard {
     /// «Лимит дохода»: the year's income against the limit.
     pub year_income: Amount,
     pub limit: Amount,
-}
-
-fn percent_of(rate: Amount, base: Amount) -> Amount {
-    (base * rate / Amount::parse("100").unwrap_or_default()).round(2)
 }
 
 /// `day` of the month after `month` of `year`, clamped to that month.
@@ -92,8 +89,8 @@ pub fn npd_board(
                     .fold(Amount::ZERO, |total, income| total + income.amount)
             };
             let (from_individuals, from_companies) = (sum(false), sum(true));
-            let individuals_tax = percent_of(values.npd_individual_rate, from_individuals);
-            let companies_tax = percent_of(values.npd_company_rate, from_companies);
+            let individuals_tax = tax_percent(values.npd_individual_rate, from_individuals);
+            let companies_tax = tax_percent(values.npd_company_rate, from_companies);
             let paid = payments
                 .iter()
                 .filter(|payment| {

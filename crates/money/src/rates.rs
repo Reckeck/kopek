@@ -229,9 +229,39 @@ impl RateBook {
     /// converted at the rate of the moment instead; a record without the
     /// label (older ones) is read as written.
     pub fn leg_price_in_base(&self, leg: &Leg, base: &str, secs: i64) -> Amount {
+        self.leg_price(leg, base, secs, |code, moment| self.fx_at(code, moment))
+            .0
+    }
+
+    /// [`Self::leg_price_in_base`] for a tax return: only a rate at or before the moment counts (a later rate is not
+    /// the rate of that day), and a leg with a USD price but no such rate is priced zero and flagged (`true`)
+    /// instead of passing its USD value off as the base currency.
+    pub fn leg_price_dated(&self, leg: &Leg, base: &str, secs: i64) -> (Amount, bool) {
+        let (price, missing) = self.leg_price(leg, base, secs, |code, moment| {
+            let code = code.trim().to_lowercase();
+            if code == "usd" {
+                return Some(one());
+            }
+            self.fx.at_or_before(&code, moment)
+        });
+        if missing {
+            (Amount::ZERO, true)
+        } else {
+            (price, false)
+        }
+    }
+
+    /// The price and whether it had to fall back to the USD value for want of a rate.
+    fn leg_price(
+        &self,
+        leg: &Leg,
+        base: &str,
+        secs: i64,
+        rate_of: impl Fn(&str, i64) -> Option<Amount>,
+    ) -> (Amount, bool) {
         // The base currency is worth one of itself, whatever a rate says (L3).
         if is_fiat_of(&leg.asset.key(), base) {
-            return one();
+            return (one(), false);
         }
         if let Some(price_base) = leg.price_base {
             let foreign = leg
@@ -241,13 +271,16 @@ impl RateBook {
             let converted = leg
                 .price_usd
                 .filter(|_| foreign)
-                .and_then(|usd| self.fx_at(base, secs).map(|rate| usd * rate));
-            return converted.unwrap_or(price_base);
+                .and_then(|usd| rate_of(base, secs).map(|rate| usd * rate));
+            return (converted.unwrap_or(price_base), false);
         }
         match (leg.price_usd, leg.fx_override) {
-            (Some(usd), Some(fx)) => usd * fx,
-            (Some(usd), None) => self.fx_at(base, secs).map_or(usd, |rate| usd * rate),
-            _ => Amount::ZERO,
+            (Some(usd), Some(fx)) => (usd * fx, false),
+            (Some(usd), None) => match rate_of(base, secs) {
+                Some(rate) => (usd * rate, false),
+                None => (usd, true),
+            },
+            _ => (Amount::ZERO, false),
         }
     }
 

@@ -80,7 +80,7 @@ pub fn tax_reserve(
     let above = (income - rule.extra_threshold).max(Amount::ZERO);
     let topped_up = rule.topped_up_in(year);
     let accrued =
-        ((income * rule.percent + above * rule.extra_percent) / hundred()).round(2) + topped_up;
+        ((income * rule.percent + above * rule.extra_percent) / hundred()).round_tax() + topped_up;
     let set_aside = (accrued - paid).max(Amount::ZERO);
     let need = (total - paid).max(Amount::ZERO);
     let short = (need - set_aside).max(Amount::ZERO);

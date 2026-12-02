@@ -7,10 +7,9 @@ use chrono::{Datelike, NaiveDate};
 
 use crate::ipc_contract::PersonalTaxView;
 use crate::model::notify::NoticeRecord;
-use crate::money::portfolio::realized_pnl_by;
-use crate::money::rates::convert_at;
+use crate::money::interest::{calendar_of, tx_day};
+use crate::money::portfolio::realized_pnl_in;
 use crate::service::Session;
-use kopek_base::Amount;
 use kopek_model::CryptoMethod;
 use kopek_reports::taxes::personal::{
     AccountMove, ClosedTrade, ForeignAccountYear, account_year, crypto_gain, foreign_report_notice,
@@ -18,15 +17,12 @@ use kopek_reports::taxes::personal::{
 
 use super::board::TAX_CURRENCY;
 
-fn day_of(stamp: &str) -> Option<NaiveDate> {
-    NaiveDate::parse_from_str(stamp.get(..10)?, "%Y-%m-%d").ok()
-}
-
-/// The closed trades of the personal accounts in the tax currency at the trade's date: proceeds, cost and the sale's
-/// fee, or the proceeds alone when the cost is unknown. A leg no rate converts is left out.
-fn closed_trades(vault: &Session, method: CryptoMethod) -> Vec<ClosedTrade> {
+/// The closed trades of the personal accounts in the tax currency: the replay values every leg in it at the leg's
+/// own day, so a purchase is costed at its date and a fee at its date (п.5 ст.210 НК РФ), whatever the vault's base
+/// currency is.
+fn closed_trades(vault: &Session, method: CryptoMethod) -> (Vec<ClosedTrade>, Vec<NaiveDate>) {
     let books = vault.books();
-    let base = books.base_and_fx().0.to_string();
+    let calendar = calendar_of(&vault.doc);
     let personal: HashSet<String> = vault
         .doc
         .stores
@@ -40,25 +36,30 @@ fn closed_trades(vault: &Session, method: CryptoMethod) -> Vec<ClosedTrade> {
         .iter()
         .map(|store| (store.id.as_str(), store.name.as_str()))
         .collect();
-    let pnl = realized_pnl_by(&books, Some(&personal), method);
+    let pnl = realized_pnl_in(&books, Some(&personal), method, TAX_CURRENCY);
     let known = pnl.legs.iter().map(|leg| (leg, true));
     let unknown = pnl.uncosted.iter().map(|leg| (leg, false));
-    known
+    let no_rate = pnl
+        .no_rate
+        .iter()
+        .filter_map(|ts| tx_day(&calendar, ts))
+        .collect();
+    let trades = known
         .chain(unknown)
         .filter_map(|(leg, cost_known)| {
-            let tax = |amount: Amount| convert_at(&books, amount, &base, TAX_CURRENCY, &leg.ts);
             Some(ClosedTrade {
-                date: day_of(&leg.ts)?,
+                date: tx_day(&calendar, &leg.ts)?,
                 store: names.get(leg.store_id.as_str())?.to_string(),
                 asset: leg.asset_key.clone(),
                 quantity: leg.quantity,
-                proceeds: tax(leg.proceeds_base)?,
-                cost: tax(leg.cost_base)?,
-                fee: tax(leg.fee_base)?,
+                proceeds: leg.proceeds_base,
+                cost: leg.cost_base,
+                fee: leg.fee_base,
                 cost_known,
             })
         })
-        .collect()
+        .collect();
+    (trades, no_rate)
 }
 
 /// Every foreign account and asset with its movement in `year`, to `to`.
@@ -74,9 +75,10 @@ pub fn foreign_accounts(vault: &Session, year: i32, to: NaiveDate) -> Vec<Foreig
                 .then_some((store.id.as_str(), (store.name.as_str(), country)))
         })
         .collect();
+    let calendar = calendar_of(&vault.doc);
     let mut moves: BTreeMap<(String, String), Vec<AccountMove>> = BTreeMap::new();
     for tx in &vault.doc.transactions {
-        let Some(date) = day_of(&tx.meta().timestamp) else {
+        let Some(date) = tx_day(&calendar, &tx.meta().timestamp) else {
             continue;
         };
         for leg in tx.legs() {
@@ -119,15 +121,13 @@ pub fn get_personal_taxes(vault: &Session, year: Option<i32>, today: NaiveDate) 
     let settings = &vault.doc.taxes;
     let method = settings.personal.crypto_method;
     let to = NaiveDate::from_ymd_opt(year, 12, 31).map_or(today, |end| end.min(today));
+    let (trades, no_rate) = closed_trades(vault, method);
+    let mut crypto = crypto_gain(&trades, year, settings.personal.crypto_rate, method);
+    crypto.no_rate = no_rate.iter().filter(|day| day.year() == year).count() as u32;
     PersonalTaxView {
         year,
         currency: TAX_CURRENCY.into(),
-        crypto: crypto_gain(
-            &closed_trades(vault, method),
-            year,
-            settings.personal.crypto_rate,
-            method,
-        ),
+        crypto,
         foreign: foreign_accounts(vault, year, to),
         foreign_due: settings.year(year).foreign_report_due.in_year(year),
     }
@@ -163,6 +163,7 @@ mod tests {
     use crate::usecases::money::transactions::add_transaction;
     use crate::usecases::taxes::business::set_store_country;
     use crate::usecases::taxes::settings::update_tax_settings;
+    use kopek_base::Amount;
     use kopek_model::{StoreKind, Transaction};
 
     fn usdt_income(store: &str, raw: &str, stamp: &str) -> Transaction {
@@ -307,6 +308,63 @@ mod tests {
             (Amount::from(999_000), 1)
         );
         assert_eq!(crypto.by_asset.len(), 1);
+    }
+
+    #[test]
+    fn personal_taxes_crypto_cost_is_in_roubles_at_the_purchase_date_for_a_dollar_vault() {
+        let (_dir, mut vault) = empty_vault();
+        for (per_usd, stamp) in [
+            ("90", "2026-01-01T00:00:00Z"),
+            ("100", "2026-03-01T00:00:00Z"),
+        ] {
+            vault.doc.fx_cache.push(kopek_model::FxPoint {
+                currency: "rub".into(),
+                per_usd: Amount::parse(per_usd).unwrap(),
+                ts: stamp.into(),
+                source: "test".into(),
+            });
+        }
+        let hot = store(&mut vault, "Hot", StoreKind::Exchange, None);
+        let mut buy = income_of(&hot, btc(), "1", "30000", "buy");
+        at(&mut buy, "2026-01-15T00:00:00Z");
+        add_transaction(&mut vault, buy).unwrap();
+        let mut sold = sale_with_fee(&hot, "1", "60000", "60000", "0");
+        at(&mut sold, "2026-03-15T00:00:00Z");
+        add_transaction(&mut vault, sold).unwrap();
+        let today = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
+        let crypto = get_personal_taxes(&vault, Some(2026), today).crypto;
+        assert_eq!(
+            (crypto.rows[0].proceeds, crypto.rows[0].cost),
+            (Amount::from(6_000_000), Amount::from(2_700_000)),
+            "bought at 90 ₽/$, sold at 100 ₽/$"
+        );
+        assert_eq!(crypto.gain, Amount::from(3_300_000));
+    }
+
+    #[test]
+    fn personal_taxes_a_purchase_without_a_rouble_rate_is_a_cost_unknown_row_not_dollars_as_roubles()
+     {
+        let (_dir, mut vault) = empty_vault();
+        vault.doc.fx_cache.push(kopek_model::FxPoint {
+            currency: "rub".into(),
+            per_usd: Amount::from(100),
+            ts: "2026-02-01T00:00:00Z".into(),
+            source: "test".into(),
+        });
+        let hot = store(&mut vault, "Hot", StoreKind::Exchange, None);
+        let mut buy = income_of(&hot, btc(), "1", "30000", "buy");
+        at(&mut buy, "2026-01-15T00:00:00Z");
+        add_transaction(&mut vault, buy).unwrap();
+        let mut sold = sale_with_fee(&hot, "1", "60000", "60000", "0");
+        at(&mut sold, "2026-03-15T00:00:00Z");
+        add_transaction(&mut vault, sold).unwrap();
+        let today = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
+        let crypto = get_personal_taxes(&vault, Some(2026), today).crypto;
+        assert_eq!(crypto.trades, 1);
+        assert!(!crypto.rows[0].cost_known, "the lot has no rouble cost");
+        assert_eq!(crypto.rows[0].proceeds, Amount::from(6_000_000));
+        assert_eq!(crypto.gain, Amount::ZERO, "no gain guessed from dollars");
+        assert_eq!((crypto.unknown_cost, crypto.no_rate), (1, 1));
     }
 
     fn two_lots_and_a_sale(

@@ -6,6 +6,7 @@
 use chrono::Datelike;
 use serde::{Deserialize, Serialize};
 
+use super::tax_percent;
 use kopek_base::Amount;
 use kopek_model::TaxYear;
 
@@ -61,10 +62,6 @@ pub struct UsnExpenseBoard {
     pub document_saving: Amount,
 }
 
-fn percent_of(rate: Amount, base: Amount) -> Amount {
-    (base * rate / Amount::parse("100").unwrap_or_default()).round(2)
-}
-
 fn group(expenses: &[&TaxExpense], standing: ExpenseStanding) -> ExpenseGroup {
     let chosen = expenses
         .iter()
@@ -93,13 +90,13 @@ pub fn usn_expense_board(
     let no_document = group(&of_year, ExpenseStanding::NoDocument);
     let not_listed = group(&of_year, ExpenseStanding::NotListed);
     let base = (income - accepted.amount).max(Amount::ZERO);
-    let tax = percent_of(values.usn_expense_rate, base);
-    let minimum = percent_of(values.usn_minimum_rate, income);
+    let tax = tax_percent(values.usn_expense_rate, base);
+    let minimum = tax_percent(values.usn_minimum_rate, income);
     UsnExpenseBoard {
         year,
         rate: values.usn_expense_rate,
         income,
-        document_saving: percent_of(values.usn_expense_rate, no_document.amount),
+        document_saving: tax_percent(values.usn_expense_rate, no_document.amount),
         accepted,
         no_document,
         not_listed,
