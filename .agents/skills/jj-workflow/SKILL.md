@@ -33,29 +33,19 @@ snapshotted into the change `@` at the next jj command. Therefore:
 - **Branches are bookmarks**; they point to a change and do not store history:
   `jj bookmark create feature-x -r @-`, `jj bookmark move main`, `jj git push --bookmark main`.
 
-## Gate before committing (mandatory)
+## Gate before committing (mandatory): scoped locally, full in the PR
 
-```bash
-cargo fmt
-mise run check      # cargo xtask check: parallel, fail-fast, logs in .cache/xtask/
-```
-
-`mise run check` is the **full** gate: Biome (lint + format), strict frontend
-typecheck, rule checks (`check-*.mjs`, layout/links `--quick`), `cargo fmt --check`,
-clippy `-D warnings`, all workspace tests, freshness of `ipc.gen.d.ts` and
-compilation for all platforms — in parallel, the first error stops the rest.
-Gate green → you may commit. Not green → commit is forbidden: fix the cause
-first.
-
-A local slice, if the change is obviously narrow (faster, but does not replace
-the final `check`):
+Locally run only the checks of what you touched (AGENTS.md, «Gate before committing»):
 
 | What you touched | What to run |
 |---|---|
-| `src/**` | `mise run lint && mise run typecheck` |
-| `crates/**` | `mise run test` |
-| `ipc_contract.rs`, `model/**`, any DTO | `mise run test && mise run gen-types` |
-| before a commit / refactoring / release | `mise run check` |
+| any Rust | `cargo fmt`, `cargo test -p <touched crates>`, `mise run clippy` |
+| `ipc_contract.rs`, `model/**`, any DTO | the above + `mise run gen-types` (diff `ipc.gen.d.ts`) |
+| `src/**` | `pnpm exec biome check .`, `mise run typecheck`, `pnpm exec vitest run --project checks`, unit of the touched folders, the touched e2e flows |
+
+Scoped green → you may commit. Red → commit forbidden: fix the cause first. The **full** gate (`mise run check`,
+the whole e2e/unit, `check-layout`, `check-links`, `check-platforms`, `cargo test --workspace`) runs only in the
+PR's CI; after opening the PR start a merge watcher at once and fix a red CI on the PR.
 
 **If you changed DTOs or domain structs that go into IPC:** after
 `mise run gen-types`, `src/shared/api/ipc.gen.d.ts` must change. If the file did
