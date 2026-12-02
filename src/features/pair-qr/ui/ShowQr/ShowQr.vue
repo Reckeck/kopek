@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertCircle, Hourglass } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, Hourglass } from 'lucide-vue-next'
 
 import { errorCodeText } from '@/shared/lib/error-code-text'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
@@ -9,18 +9,20 @@ import { Button } from '@/shared/ui/button'
 import { Spinner } from '@/shared/ui/spinner'
 
 import { groupPairCode, svgDataUrl } from '../../lib/pair-code'
+import { attemptsLeft } from '../../model/show-machine'
 import { useShowQr } from '../../model/use-show-qr'
 
 /**
  * The device being joined: a QR and, under it, the six digits that do the same thing typed on the other
  * device. Only a way in — the other device's checks decide. No copy button: the code is read, not pasted.
  */
-const props = defineProps<{ purpose: PairQrPurpose }>()
-const emit = defineEmits<{ cancel: [] }>()
+/** `embedded`: the host dialog has its own Cancel. */
+const props = defineProps<{ purpose: PairQrPurpose; embedded?: boolean }>()
+const emit = defineEmits<{ cancel: []; done: [] }>()
 
 const { t, te } = useI18n()
-const show = useShowQr(props.purpose)
-const { state, view, left } = show
+const show = useShowQr(props.purpose, () => emit('done'))
+const { state, view, wrong, left } = show
 
 onMounted(show.start)
 
@@ -28,8 +30,6 @@ async function cancel() {
   await show.cancel()
   emit('cancel')
 }
-
-defineExpose({ peerConnected: show.peerConnected })
 </script>
 
 <template>
@@ -50,7 +50,15 @@ defineExpose({ peerConnected: show.peerConnected })
         <p class="text-sm text-muted-foreground">{{ t('pairQr.show.orType') }}</p>
         <p class="text-4xl font-semibold tracking-[0.2em] tabular-nums" aria-live="polite">{{ groupPairCode(view.code) }}</p>
       </div>
+      <p v-if="wrong" class="text-sm text-destructive" role="alert" data-pair-wrong>
+        {{ t('pairQr.show.wrong', { left: attemptsLeft(wrong) }) }}
+      </p>
       <p v-if="left" class="text-xs text-muted-foreground">{{ t('pairQr.show.left', { time: left }) }}</p>
+    </template>
+
+    <template v-else-if="state.kind === 'done'">
+      <CheckCircle2 class="size-8 text-success" aria-hidden="true" />
+      <p class="text-sm">{{ t('pairQr.show.done') }}</p>
     </template>
 
     <div v-else-if="state.kind === 'peer-connected'" class="flex min-h-48 flex-col items-center justify-center gap-3">
@@ -70,7 +78,7 @@ defineExpose({ peerConnected: show.peerConnected })
 
     <div class="flex w-full justify-center gap-2">
       <Button v-if="state.kind === 'expired' || state.kind === 'failed'" @click="show.start">{{ t('pairQr.show.again') }}</Button>
-      <Button variant="outline" @click="cancel">{{ t('actions.cancel') }}</Button>
+      <Button v-if="!embedded" variant="outline" @click="cancel">{{ t('actions.cancel') }}</Button>
     </div>
   </section>
 </template>

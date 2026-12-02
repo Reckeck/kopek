@@ -13,7 +13,8 @@ import { usePairingCountdown } from '../../model/use-pairing-countdown'
 import { useSyncStatus } from '../../model/use-sync-status'
 
 /**
- * `Add a device`: both screens show the same six-digit code from the
+ * The compare-both-screens pairing, kept only for a device that knocks without a QR proof: it is reached from the
+ * banner's `Pair` (an incoming request), never from Settings. Both screens show the same six-digit code from the
  * encrypted handshake, big, with the time left. The same code on both means
  * nobody sits in between; the device is trusted only when the user presses
  * `Done` here and the other device confirms too.

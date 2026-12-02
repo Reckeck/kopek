@@ -21,7 +21,7 @@ import { errorCodeText } from '@/shared/lib/error-code-text'
  * recorded and announced on all linked devices.
  */
 const open = defineModel<boolean>('open', { required: true })
-defineSlots<{ 'code-alternatives'?(): unknown }>()
+defineSlots<{ 'code-alternatives'?(): unknown; scan?(): unknown }>()
 const { t, te } = useI18n()
 const vault = useVaultStore()
 // A vault without a password: nothing to type again (the status says, not the form).
@@ -60,6 +60,7 @@ function retry() {
         :encrypted="encrypted"
         @submit="send.mutate"
       />
+      <slot v-if="phase === 'idle'" name="scan" />
 
       <div v-else-if="phase === 'waiting'" class="flex items-center gap-3 text-sm" data-transfer-send-waiting>
         <Spinner />

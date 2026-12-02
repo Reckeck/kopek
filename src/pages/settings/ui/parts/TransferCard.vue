@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Send, Smartphone } from 'lucide-vue-next'
 
+import { ScanQrToggle, ShowQr } from '@/features/pair-qr'
 import { ReceiveVaultDialog, SendVaultDialog } from '@/features/vault-transfer'
 import { useOpenReceivedVault } from '@/features/vault-unlock'
 import { useVaultStore } from '@/shared/store/vault'
@@ -49,7 +50,11 @@ const { switchTo } = useOpenReceivedVault()
         {{ t('transfer.section.receiveButton') }}
       </Button>
     </div>
-    <SendVaultDialog v-model:open="sendOpen" />
-    <ReceiveVaultDialog v-model:open="receiveOpen" @received="(path: string) => void switchTo(path)" />
+    <SendVaultDialog v-model:open="sendOpen">
+      <template #scan><ScanQrToggle purpose="transfer" :code-card="false" /></template>
+    </SendVaultDialog>
+    <ReceiveVaultDialog v-model:open="receiveOpen" @received="(path: string) => void switchTo(path)">
+      <template #qr><ShowQr purpose="transfer" embedded /></template>
+    </ReceiveVaultDialog>
   </SettingsCard>
 </template>

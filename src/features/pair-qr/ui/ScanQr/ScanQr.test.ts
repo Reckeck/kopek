@@ -182,3 +182,19 @@ describe('ScanQr: the typed code', () => {
     wrapper.unmount()
   })
 })
+
+describe('ScanQr: codeCard false', () => {
+  beforeEach(() => {
+    camera = cameraPort()
+    vi.mocked(call).mockReset()
+  })
+
+  it('has no choice cards and no way to the typed code, and goes straight to the camera question', async () => {
+    const wrapper = mount(ScanQr, { props: { purpose: 'transfer', codeCard: false }, attachTo: document.body })
+    await flushPromises()
+    expect(wrapper.findAll('[role="radio"]')).toHaveLength(0)
+    expect(wrapper.find('#pair-qr-code').exists()).toBe(false)
+    expect(button(wrapper, 'Разрешить камеру')).toBeDefined()
+    expect(button(wrapper, 'Ввести код вместо этого')).toBeUndefined()
+  })
+})

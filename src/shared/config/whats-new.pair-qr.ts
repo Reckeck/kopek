@@ -8,6 +8,7 @@ export const WHATS_NEW_PAIR_QR: WhatsNewEntry[] = [
     points: [
       { key: 'join', route: 'settings' },
       { key: 'show', route: 'settings' },
+      { key: 'noCompare', route: 'settings' },
     ],
   },
 ]

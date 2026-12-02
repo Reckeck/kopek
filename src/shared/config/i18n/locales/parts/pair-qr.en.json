@@ -39,5 +39,22 @@
   "tour.pairQr.show.body": "The other device scans this QR or types the 6 digits under it. The code works for five minutes.",
   "whatsNew.pairQr.title": "Pair devices by QR or code",
   "whatsNew.pairQr.join": "On the new device choose «QR» to scan or «Code» to type the 6 digits from the other screen; a wrong code is refused.",
-  "whatsNew.pairQr.show": "The device being joined shows the QR and the code big, with the time left."
+  "whatsNew.pairQr.show": "The device being joined shows the QR and the code big, with the time left.",
+  "pairQr.show.wrong": "Wrong code, {left} tries left",
+  "pairQr.show.done": "Device added",
+  "whatsNew.pairQr.noCompare": "Pairing: QR or code, no comparing digits.",
+  "pairQr.add.title": "Add a device",
+  "pairQr.add.showTitle": "Show a code on this device",
+  "pairQr.add.showText": "The other device scans the QR or types the 6 digits.",
+  "pairQr.add.joinTitle": "Connect to another",
+  "pairQr.add.joinText": "Scan the QR or type the 6 digits from the other device.",
+  "pairQr.add.back": "Back",
+  "tour.pairQr.choice.title": "Two ways",
+  "tour.pairQr.choice.body": "Show a code on this device or connect to the one that shows it: QR or 6 digits, nothing to compare.",
+  "tour.pairQr.code.title": "The digits",
+  "tour.pairQr.code.body": "If the QR cannot be read, type these 6 digits on the other device.",
+  "pairQr.tour": "How it works",
+  "pairQr.scan.open": "Scan a QR",
+  "pairQr.scan.close": "Back to the list",
+  "tourName.pair-device": "Adding a device"
 }

@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 
 import { useSandboxOpen } from '@/features/sandbox-open'
 import { VaultCreateDialog } from '@/features/vault-create'
+import { ShowQr } from '@/features/pair-qr'
 import { ReceiveVaultDialog } from '@/features/vault-transfer'
 import { useOpenReceivedVault, VaultUnlockDialog } from '@/features/vault-unlock'
 import { useVaultStore } from '@/shared/store/vault'
@@ -111,7 +112,9 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
     </main>
     <VaultCreateDialog v-model:open="createOpen" />
     <VaultUnlockDialog v-model:open="fileOpen" :path="null" />
-    <ReceiveVaultDialog v-model:open="receiveOpen" @received="onReceived" />
+    <ReceiveVaultDialog v-model:open="receiveOpen" @received="onReceived">
+      <template #qr><ShowQr purpose="transfer" embedded /></template>
+    </ReceiveVaultDialog>
     <VaultUnlockDialog v-if="receivedPath" v-model:open="receivedOpen" :path="receivedPath" />
   </div>
 </template>

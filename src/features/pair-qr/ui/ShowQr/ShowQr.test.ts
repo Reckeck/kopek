@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { call } from '@/shared/api/ipc'
+import { call, onEvent } from '@/shared/api/ipc'
 
 import ShowQr from './ShowQr.vue'
 
@@ -42,7 +42,8 @@ describe('ShowQr', () => {
 
   it('peer connected hides the QR and the code, keeps Cancel', async () => {
     const wrapper = await show(view(300_000))
-    ;(wrapper.vm as unknown as { peerConnected(): void }).peerConnected()
+    const handler = vi.mocked(onEvent).mock.calls.at(-1)?.[1] as (event: PairQrStateEvent) => void
+    handler({ purpose: 'sync', state: 'peer-connected', error_code: null })
     await flushPromises()
     expect(wrapper.find('img').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('482 913')
@@ -74,7 +75,45 @@ describe('ShowQr', () => {
     const wrapper = await show(view(300_000))
     await wrapper.find('button').trigger('click')
     await flushPromises()
-    expect(vi.mocked(call)).toHaveBeenCalledWith('pair_qr_cancel')
+    expect(vi.mocked(call)).toHaveBeenCalledWith('pair_qr_cancel', { purpose: 'sync' })
     expect(wrapper.emitted('cancel')).toHaveLength(1)
+  })
+
+  describe('backend pair-qr-state', () => {
+    async function emitting() {
+      const wrapper = await show(view(300_000))
+      const handler = vi.mocked(onEvent).mock.calls.at(-1)?.[1] as (event: PairQrStateEvent) => void
+      const send = async (state: PairQrState, error_code: string | null = null) => {
+        handler({ purpose: 'sync', state, error_code })
+        await flushPromises()
+      }
+      return { wrapper, send }
+    }
+
+    it('a refused try keeps the QR and the code and says the tries left; the third closes it', async () => {
+      const { wrapper, send } = await emitting()
+      await send('failed', 'SYNC_BAD_CODE')
+      expect(wrapper.find('img').exists()).toBe(true)
+      expect(wrapper.text()).toContain('482 913')
+      expect(wrapper.find('[data-pair-wrong]').text()).toContain('2')
+      await send('failed', 'SYNC_BAD_CODE')
+      await send('failed', 'SYNC_BAD_CODE')
+      expect(wrapper.find('img').exists()).toBe(false)
+      expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    })
+
+    it('an expired window is final at once', async () => {
+      const { wrapper, send } = await emitting()
+      await send('failed', 'SYNC_QR_EXPIRED')
+      expect(wrapper.text()).toContain('Код истёк')
+    })
+
+    it('peer-connected shows connecting; done tells the parent', async () => {
+      const { wrapper, send } = await emitting()
+      await send('peer-connected')
+      expect(wrapper.text()).toContain('подключается')
+      await send('done')
+      expect(wrapper.emitted('done')).toHaveLength(1)
+    })
   })
 })
