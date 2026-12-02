@@ -59,7 +59,7 @@ describe('ScanQr: scanning', () => {
     vi.mocked(call).mockReset()
   })
 
-  it('QR asks for the camera first; Allow opens the viewfinder; a scanned code asks for confirmation with name and key', async () => {
+  it('QR asks for the camera first; Allow opens the viewfinder; a scanned pairing code connects at once, no confirmation and no tap', async () => {
     camera = cameraPort({ scan: async () => 'kopek-pair:1:s:x' })
     vi.mocked(call).mockResolvedValue(TARGET)
     const wrapper = join()
@@ -68,7 +68,20 @@ describe('ScanQr: scanning', () => {
     await button(wrapper, 'Разрешить камеру')!.trigger('click')
     await flushPromises()
     expect(vi.mocked(call)).toHaveBeenCalledWith('pair_qr_scan', { text: 'kopek-pair:1:s:x', purpose: 'sync' })
-    expect(wrapper.text()).toContain('Сопрячься с «Сочный Апельсин»?')
+    expect(vi.mocked(call)).toHaveBeenCalledWith('pair_qr_connect', { input: { token: 'tok', password: null } })
+    expect(wrapper.text()).not.toContain('Сопрячься с «Сочный Апельсин»?')
+    expect(wrapper.emitted('connected')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('a scanned vault-transfer code still asks for confirmation with name and key', async () => {
+    camera = cameraPort({ scan: async () => 'kopek-pair:1:t:x' })
+    vi.mocked(call).mockResolvedValue({ ...TARGET, purpose: 'transfer' })
+    const wrapper = join('transfer')
+    await card(wrapper, 'QR').trigger('click')
+    await button(wrapper, 'Разрешить камеру')!.trigger('click')
+    await flushPromises()
+    expect(vi.mocked(call)).not.toHaveBeenCalledWith('pair_qr_connect', expect.anything())
     expect(wrapper.text()).toContain('ab12 cd34')
     wrapper.unmount()
   })

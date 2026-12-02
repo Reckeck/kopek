@@ -164,15 +164,34 @@ fn bye(reason: &str) -> Option<Message> {
     })
 }
 
-fn closed(window: WindowClosed) -> Reaction {
-    let failure = match window {
-        WindowClosed::TooManyAttempts => PeerSyncFailure::BadCode,
-        _ => PeerSyncFailure::QrExpired,
+/// The window takes no attempt: the joiner is told and the connection ends.
+pub(super) fn closed(window: WindowClosed) -> Reaction {
+    let (say, failure) = match window {
+        WindowClosed::TooManyAttempts => (CODE_BYE_WRONG, PeerSyncFailure::BadCode),
+        _ => (CODE_BYE_CLOSED, PeerSyncFailure::QrExpired),
     };
     Reaction::Refuse {
-        say: bye(CODE_BYE_CLOSED),
+        say: bye(say),
         failure,
         counted: false,
+    }
+}
+
+/// A wrong secret or code: the joiner is told, the address is counted.
+pub(super) fn wrong() -> Reaction {
+    Reaction::Refuse {
+        say: bye(CODE_BYE_WRONG),
+        failure: PeerSyncFailure::BadCode,
+        counted: true,
+    }
+}
+
+/// What the shower's goodbye of a code or QR pairing tells the joining side.
+pub(super) fn bye_failure(reason: &str) -> Option<PeerSyncFailure> {
+    match reason {
+        CODE_BYE_WRONG => Some(PeerSyncFailure::BadCode),
+        CODE_BYE_CLOSED => Some(PeerSyncFailure::QrExpired),
+        _ => None,
     }
 }
 
@@ -272,11 +291,7 @@ impl Typing {
                 Message::CodeConfirm(key.shower_confirmation()),
                 Message::Pairing { accept: true },
             ]),
-            Confirmed::Wrong => Reaction::Refuse {
-                say: bye(CODE_BYE_WRONG),
-                failure: PeerSyncFailure::BadCode,
-                counted: true,
-            },
+            Confirmed::Wrong => wrong(),
             Confirmed::Closed(window) => closed(window),
         }
     }
@@ -284,11 +299,7 @@ impl Typing {
     /// What the shower's goodbye of a typed pairing tells the joining side.
     pub(super) fn heard_bye(&self, reason: &str) -> Option<PeerSyncFailure> {
         self.join.as_ref()?;
-        match reason {
-            CODE_BYE_WRONG => Some(PeerSyncFailure::BadCode),
-            CODE_BYE_CLOSED => Some(PeerSyncFailure::QrExpired),
-            _ => None,
-        }
+        bye_failure(reason)
     }
 
     /// Completes when the command waiting for this connection gave up: the

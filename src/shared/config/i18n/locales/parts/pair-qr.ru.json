@@ -24,7 +24,6 @@
   "pairQr.scan.connecting": "Подключаемся…",
   "pairQr.scan.again": "Сканировать ещё раз",
   "pairQr.scan.typeInstead": "Ввести код вместо этого",
-  "pairQr.confirm.sync": "Сопрячься с «{name}»?",
   "pairQr.confirm.transfer": "Отправить хранилище на «{name}»?",
   "pairQr.confirm.unknown": "Неизвестное устройство",
   "pairQr.confirm.key": "Ключ устройства {key}",

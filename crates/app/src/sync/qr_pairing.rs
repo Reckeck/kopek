@@ -1,15 +1,18 @@
 //! The QR shortcut of a sync pairing (ADR 01 of the qr-pairing task): the
 //! device that shows the QR keeps a one-time window, the device that scanned
-//! it keeps what it read until the dial. SAS is still compared and trust is
-//! still stored only after both accepts (`link::pair`); the proof only saves
-//! the shower the "is nearby" banner.
+//! it keeps what it read until the dial. A scan pairs by itself, with no
+//! code to compare and nothing to tap (ADR 01, "D5 superseded"): the scanner
+//! proves the one-time secret, the shower proves it back, both bound to this
+//! connection's handshake; trust is stored only when both sides said accept
+//! (`link::pair`).
 
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use kopek_base::error::PeerSyncFailure;
 use kopek_sync::pairing_qr::{
-    QrPurpose, QrRole, QrSecret, QrWindow, WindowFailure, fingerprint_is, proof,
+    QrPurpose, QrRole, QrSecret, QrWindow, WindowClosed, WindowFailure, fingerprint_is, proof,
+    verify_proof,
 };
 use kopek_usecases::ipc_contract::{PairQrPurpose, PairQrState, PairQrStateEvent, SyncRole};
 
@@ -174,6 +177,20 @@ impl Side {
             Self::Plain | Self::Shower(_) | Self::Typed(_) => None,
         }
     }
+
+    pub(super) fn is_scanner(&self) -> bool {
+        matches!(self, Self::Scanner(_))
+    }
+
+    /// The shower's proof of the same secret on this handshake (constant time).
+    pub(super) fn shower_proved(&self, handshake_hash: &[u8], received: &[u8]) -> bool {
+        match self {
+            Self::Scanner(scan) => {
+                verify_proof(&scan.secret, handshake_hash, QrRole::Shower, received)
+            }
+            Self::Plain | Self::Shower(_) | Self::Typed(_) => false,
+        }
+    }
 }
 
 /// The shower's banner, held back while the proof may still come.
@@ -181,13 +198,17 @@ pub(super) struct Gate {
     window: Arc<Mutex<QrWindow>>,
     pub(super) pending: bool,
     pub(super) requested: bool,
+    /// The scanner's proof is still taken: from the start until one was
+    /// checked, also after the banner came (a late proof still pairs).
+    pub(super) proof_open: bool,
 }
 
 /// What the proof did to the window.
 pub(super) enum ProofResult {
-    Accepted,
+    /// The scanner's proof held: the shower's own proof to send back.
+    Accepted(Vec<u8>),
     Wrong,
-    Closed,
+    Closed(WindowClosed),
 }
 
 impl Gate {
@@ -200,6 +221,7 @@ impl Gate {
                 window: window.clone(),
                 pending: true,
                 requested: asked,
+                proof_open: true,
             }),
             _ => None,
         }
@@ -216,12 +238,14 @@ impl Gate {
 
     pub(super) fn check(&self, handshake_hash: &[u8], received: &[u8]) -> ProofResult {
         let Ok(mut window) = self.window.lock() else {
-            return ProofResult::Closed;
+            return ProofResult::Closed(WindowClosed::Cancelled);
         };
         match window.verify_proof(handshake_hash, QrRole::Scanner, received, Instant::now()) {
-            Ok(()) => ProofResult::Accepted,
+            Ok(()) => ProofResult::Accepted(
+                proof(window.secret(), handshake_hash, QrRole::Shower).to_vec(),
+            ),
             Err(WindowFailure::Wrong { .. }) => ProofResult::Wrong,
-            Err(WindowFailure::Closed(_)) => ProofResult::Closed,
+            Err(WindowFailure::Closed(closed)) => ProofResult::Closed(closed),
         }
     }
 }
@@ -233,4 +257,29 @@ pub(super) fn announce<H: Host>(app: &H, state: PairQrState, failure: Option<Pee
         state,
         error_code: failure.map(|kind| kind.code().to_string()),
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scanner(secret: [u8; 16]) -> Side {
+        Side::Scanner(QrScan {
+            fingerprint: [0; 16],
+            secret: QrSecret::from_bytes(secret),
+        })
+    }
+
+    #[test]
+    fn the_scanner_takes_only_the_showers_proof_of_its_secret_on_this_handshake() {
+        let secret = QrSecret::from_bytes([3; 16]);
+        let side = scanner([3; 16]);
+        let theirs = proof(&secret, b"hash", QrRole::Shower);
+        assert!(side.shower_proved(b"hash", &theirs));
+        assert!(!side.shower_proved(b"another hash", &theirs));
+        assert!(!side.shower_proved(b"hash", &proof(&secret, b"hash", QrRole::Scanner)));
+        assert!(!scanner([4; 16]).shower_proved(b"hash", &theirs));
+        assert!(!side.shower_proved(b"hash", &[]));
+        assert!(!Side::Plain.shower_proved(b"hash", &theirs));
+    }
 }
