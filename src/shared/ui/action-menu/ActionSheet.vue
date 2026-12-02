@@ -39,7 +39,7 @@ const ROW = 'h-auto min-h-12 w-full justify-start gap-3 rounded-none px-1 text-l
         </div>
         <b v-if="props.value" class="shrink-0 text-base tabular-nums">{{ props.value }}</b>
       </DrawerHeader>
-      <div class="grid px-4 pb-[calc(1.5rem+var(--safe-bottom))]">
+      <div class="grid px-4 pb-6">
         <template v-for="(action, index) in visibleActions(props.actions)" :key="action.id">
           <div v-if="action.separated && index > 0" class="my-1 h-px bg-border" />
           <Button

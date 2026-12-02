@@ -62,6 +62,7 @@ export const OVERFLOW = `
   const scrollsX = (el) => { const ox = getComputedStyle(el).overflowX; return ox === 'auto' || ox === 'scroll' }
   const inScroller = (el) => { for (let node = el.parentElement; node; node = node.parentElement) if (scrollsX(node)) return true; return false }
   // A vertical scroller (overflow-y only) turns overflow-x into auto too: content wider than it is clipped, not scrolled on purpose.
+  const clippedBelowBody = (el) => { for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) { const ox = getComputedStyle(node).overflowX; if (ox === 'hidden' || ox === 'clip') return true } return false }
   for (const el of (window.__scope ?? document).querySelectorAll('[class*="overflow-y-"]')) {
     if (/overflow-x-/.test(el.className) || !scrollsX(el)) continue
     if (el.scrollWidth > el.clientWidth + 2) out.push('scroll area content ' + (el.scrollWidth - el.clientWidth) + 'px wider than its box: ' + describe(el))
@@ -74,7 +75,8 @@ export const OVERFLOW = `
     const rect = el.getBoundingClientRect()
     if (!rect.width || !rect.height) continue
     if (inScroller(el)) continue
-    if (rect.right > vw + 1 && cs.position !== 'absolute') out.push('past the window edge by ' + Math.round(rect.right - vw) + 'px: ' + describe(el))
+    // body/html clip sideways overflow (the viewport takes their overflow), so a phone may still pan: only a clip below them counts.
+    if ((rect.right > vw + 1 || rect.left < -1) && (cs.position !== 'absolute' || !clippedBelowBody(el))) out.push('past the window edge by ' + Math.round(Math.max(rect.right - vw, -rect.left)) + 'px: ' + describe(el))
     else if (el.children.length && !scrollsX(el) && el.scrollWidth > el.clientWidth + 2 && !/truncate|line-clamp/.test(el.className) && cs.textOverflow !== 'ellipsis' && cs.overflowX !== 'hidden' && cs.overflowX !== 'clip')
       out.push('content ' + (el.scrollWidth - el.clientWidth) + 'px wider than its box: ' + describe(el))
   }
