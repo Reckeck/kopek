@@ -35,7 +35,7 @@ Always use `mise run …` (the `mise.toml` task file), do not hardcode versions:
 | `mise run check-forms` | on forms the save button is not disabled by field validation, fields are validated on save (rule 13); account, asset and currency are chosen with the ready-made components (rule 14) |
 | `mise run changelog` | update the commit list in `## [Unreleased]` of CHANGELOG.md (git-cliff) |
 | `mise run bump` | next version (`auto`/`patch`/`minor`/`major`/`X.Y.Z`) in all files + a CHANGELOG section |
-| `mise run check-platforms` | compilation (clippy) for linux, windows, android, macos; `SKIP` — the machine cannot check that platform (the "Building on all platforms" rule); runs `cargo xtask check clippy @platforms`; the same tasks are part of `mise run check`; selected platforms — `mise run check-platforms -- windows android` |
+| `mise run check-platforms` | compilation (clippy) for linux, windows, android, macos; `SKIP` — the machine cannot check that platform (the "Platform code" rule); runs `cargo xtask check clippy @platforms`; the same tasks are part of `mise run check`; selected platforms — `mise run check-platforms -- windows android` |
 | `mise run check-ci` | CI scripts (`cargo xtask check ci-scripts`, `crates/xtask/src/ci/lint.rs`): `*.ps1` ASCII only, shell scripts parse |
 | `mise run audit` | dependency audit of Rust (cargo-audit) and npm (`pnpm audit`); exceptions with reasons are in `audit-ignore.toml`; not part of `check`, in CI it is `audit.yml` |
 | `mise run check-layout` | the app on the mock backend in headless Chromium at 1920…720 and 390/360, dark and light theme: no overflow and no sideways scroll, hover and loading shift nothing, a dialog opens in place, listeners do not pile up, "Back" closes a layer, touch targets ≥ 40 px, neighbouring blocks of one container do not overlap (rule 17); `--quick` — 1280 and 390, `--report` — without failing, `--jobs N` — N processes (default min(4, cores/2)), `--shard K/N` — the K-th share of N, `--update-weights` — weights from a measurement; screenshots in `.cache/check-layout/` |
@@ -321,7 +321,7 @@ check it with `mise x actionlint@1.7.12 -- actionlint`. GitLab is only a mirror 
   stub under `#[cfg(mobile)]`, plugins go in
   `[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]`
   of `crates/app/Cargo.toml`. Otherwise `build:android` breaks. Check without CI —
-  `mise run check-platforms` (see "Building on all platforms").
+  the PR's `check-platforms` jobs (see "Platform code").
 - **Identifiers do not change** (they changed once, to Kopek, on 2026-12-01, with the migration below). Two channels — two apps side by side
   (`crates/xtask/src/channel.rs`, `docs/ci.md` "Channels"): the release from `main` —
   `io.kopek.desktop` (desktop; the vault path depends on it), `io.kopek.app` (Android),
@@ -367,8 +367,8 @@ in their editor. Therefore:
   gate → `jjc "<topic>"` (the `jj-tooling` skill from `../jj-tools`).
 - **The agent runs the checks itself, not jj-tools.** The scripts `jjc`,
   `jjsplit`, `jjw-finish` do not run the gate: the agent runs `cargo fmt` +
-  `mise run check` (and `check-platforms`) with its own commands, so that the
-  user sees every run and its outcome.
+  the scoped checks of what it touched with its own commands, so that the
+  user sees every run and its outcome; the full gate is the PR's CI.
 - A big task (many files, experiments, several commits) or
   parallel work — **a separate jj workspace next to the repository**:
   `jjw-start <slug>` creates `../work-app-<slug>/` and the bookmark `<slug>`.
@@ -379,54 +379,46 @@ in their editor. Therefore:
   `isolation: worktree` in Claude Code. The user cannot
   open such a copy or switch to it, it is not visible what changes in it, and its
   `biome.json` breaks `mise run check` in the main copy.
-- When done — the gate and `mise run check-platforms` in that folder, then
+- When done — the scoped checks in that folder, then
   `jjw-finish <slug>` **from the main copy** (run from inside the working
   copy it transfers nothing): it moves the changes into the main copy and
-  deletes the folder. After it — the gate again in the main copy, on the merged
-  tree. A copy does not outlive its task; `jjws` checks that no leftovers
+  deletes the folder. The full gate runs in the PR's CI on the merged tree. A copy does not outlive its task; `jjws` checks that no leftovers
   remain.
 - Commits inside `../work-app-*` — plain `jj describe` + `jj new`
-  (`jjc` refuses to work there), the gate — `mise run check` in that folder.
+  (`jjc` refuses to work there), the scoped checks in that folder, the full gate in the PR.
 
-### Gate before committing
+### Gate before committing: scoped locally, full in the PR
 
-```bash
-cargo fmt             # formatting first, then the checks
-mise run check        # cargo xtask: all checks + clippy + tests + gen-types + platforms, fail-fast
-```
-
-Gate green → commit. Not green → commit forbidden, fix first.
-Never "fix" a failing test by deleting or weakening the check.
-
-### Building on all platforms
-
-After the **last** edit, before merging into the main copy (`jjw-finish`) and
-before committing, check that the project compiles on all platforms:
+The full gate runs **only in the PR's CI** (owner, 2026-11-30 and 2026-12-03). Locally, before a commit, run only
+the checks of what you touched:
 
 ```bash
-mise run check-platforms   # linux, windows (cargo-xwin), android (NDK or the ci-android image), macos
+cargo fmt                                         # formatting first
+cargo test -p <touched crates> && mise run clippy # Rust you touched
+mise run gen-types                                # when a DTO changed; the diff of ipc.gen.d.ts is yours only
+pnpm exec biome check . && mise run typecheck     # frontend
+pnpm exec vitest run --project checks             # static rules (onboarding, ui, forms, routes, fsd)
+pnpm exec vitest run --project unit <touched folders>
+pnpm exec vitest run --project e2e <touched flows> # the e2e files of the screens you changed
 ```
 
-- Code under `#[cfg(...)]`, platform dependencies and `platform_fs` do not
-  compile on the host: `mise run check` does not see them, the error surfaces only in
-  CI or at the user's (that is how an `unused import` under Android slipped through in
-  `fix(sync)` on 2026-10-18).
-- Any edit after the check — check again: only a run on the
-  final state counts.
-- `FAIL` — merging and committing are forbidden, as with a red gate.
-- `SKIP` is acceptable only as a system limitation (macOS on Linux without
-  `MACOS_BUILD_HOST`, no cargo-xwin / NDK / podman). Do not "fix" it by
-  skipping: name the skipped platform and the reason to the user.
-- Full bundles — `mise run build:all`; it is not needed to check compilation.
+**Not run locally** (CI runs them on every PR and is the gate): `mise run check`, the whole `--project e2e` or
+`--project unit`, `check-layout`, `check-links`, `check-platforms`, `cargo test --workspace`, repeated/stress runs.
+Agent briefs list only the scoped checks.
 
-Faster, when the edit is clearly local:
+Scoped checks green → commit → push → open the PR → **start a merge watcher at once** that waits for the required
+`ci-ok`, merges when green, rebases a conflicting PR onto `development` and reruns failed jobs once (a red job twice
+is diagnosed from its log and fixed on the PR). A PR is never left without a watcher. Red CI means no merge; never
+"fix" a failing test by deleting or weakening the check.
 
-| Changes | Command |
-|---|---|
-| `src/**` (frontend) | `mise run lint && mise run typecheck && mise run test-frontend` |
-| every Rust crate under `crates/` (`crates/usecases/**`, `crates/app/**`, …) | `mise run test && mise run clippy` |
-| DTOs, models, `ipc_contract.rs` | `mise run test && mise run gen-types` — be sure to diff `src/shared/api/ipc.gen.d.ts`, it must change |
-| final, before committing | `mise run check` |
+### Platform code
+
+Code under `#[cfg(...)]`, platform dependencies and `platform_fs` do not compile on the host — the PR's
+`check-platforms` jobs (linux, windows, android, macos) catch them (that is how an `unused import` under Android
+slipped through in `fix(sync)` on 2026-10-18). When you change such code, you may run
+`mise run check-platforms -- <that platform>` for that one platform before pushing; the full matrix stays in CI.
+`SKIP` in CI is acceptable only as a system limitation; name it to the user. Full bundles — `mise run build:all`;
+not needed to check compilation.
 
 ### Commit
 
@@ -567,9 +559,8 @@ in the working copy; if it appeared — delete it before committing.
 ## Definition of Done
 
 - [ ] `cargo fmt` done, no diff from autoformatting
-- [ ] `mise run check` — green (all checks, clippy, `cargo test --workspace`, gen-types, platforms)
-- [ ] `mise run check-platforms` on the final state — without `FAIL`; every
-      `SKIP` named to the user with the reason
+- [ ] Scoped local checks of what you touched are green (see «Gate before committing»)
+- [ ] The PR's CI is green (`ci-ok`): the full gate, platforms included; a watcher merges it
 - [ ] `mise run gen-types` — `src/shared/api/ipc.gen.d.ts` is up to date (if DTOs changed)
 - [ ] New DTOs in `ipc_contract.rs` are covered by ts-rs and a command in `crates/app`
 - [ ] The command is registered in `generate_handler!` and in the `docs/ipc.md` table
@@ -583,8 +574,7 @@ in the working copy; if it appeared — delete it before committing.
       `AccountRefPicker` / `AssetInput` / `AssetSelect` / `CurrencyPicker`
 - [ ] Shared components and the outcome of every action (rule 15):
       `mise run check-ui` green, the debt baseline did not grow
-- [ ] Stability (rule 17): `mise run check-layout` green (full, not
-      only `--quick` from `check`), if the interface changed; in the Tauri window on
+- [ ] Stability (rule 17): the PR's `check-layout` jobs green, if the interface changed; in the Tauri window on
       Linux (WebKitGTK) hover on rows, filter change,
       dialog opening, quick saves were checked — nothing jumps or freezes
 - [ ] Phone (rule 16): the screen is checked at 390 and 360 px with inset

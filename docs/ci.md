@@ -660,8 +660,8 @@ A quick check without bundles (minutes, not an hour): `cargo clippy -D warnings`
 for linux, windows (`cargo xwin`, `x86_64-pc-windows-msvc`), android
 (`aarch64-linux-android`, the host's NDK, otherwise the `ci-android` image
 through podman with the same volumes as `build:all`) and macos (only on a Mac or
-through `MACOS_BUILD_HOST`). It is mandatory after the last edit, before
-merging and committing (AGENTS.md, "Building on all platforms"). The logs are
+through `MACOS_BUILD_HOST`). CI runs it on every PR and it gates the merge; locally it is
+optional, for one touched platform (AGENTS.md, "Platform code"). The logs are
 `.cache/xtask/<task>.log` (`clippy` = linux, `platform-windows.log` …); it is
 started by `cargo xtask check clippy @platforms` (the same tasks are part of `mise run
 check`); `SKIP` with a reason means the machine cannot check that platform,
