@@ -60,13 +60,13 @@ describe('useProfileMenu', () => {
     const ids = () => menu.entries.value.map((entry) => entry.id)
     expect(ids()).toEqual([
       'settings',
-      'rules',
       'automations',
       'planned',
       'notifications',
       'sync',
       'backup',
       'tools',
+      'help',
       'raise',
       'switch',
       'lock',
@@ -80,13 +80,13 @@ describe('useProfileMenu', () => {
     phone.value = false
     const menu = setup()
     expect(menu.entries.value.map((entry) => entry.id)).toEqual([
-      'rules',
       'automations',
       'planned',
       'notifications',
       'sync',
       'backup',
       'tools',
+      'help',
       'raise',
       'switch',
     ])

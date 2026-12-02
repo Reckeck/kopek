@@ -31,6 +31,9 @@ const PALETTE = [{ desktop: [{ press: 'ctrl+k' }] }, { phone: [{ click: '[data-c
 const QUICK_ADD = [{ desktop: [{ click: '[data-tour="quick-add"]' }] }]
 const COLLAPSE = [{ desktop: [{ press: 'ctrl+b' }] }]
 /** Ctrl B again: the sidebar state is remembered, the next shot starts expanded. */
+/** The calculator is a dialog now (2026-12-02): every `calc` set opens it first. */
+const OPEN_CALC = { eval: "const mod = await import('/src/shared/lib/tools.ts'); mod.openCalculator(); return true" }
+
 const EXPAND = { name: 'sidebar-restore', route: '/', steps: COLLAPSE, phone: false }
 
 /** `Recent` as on Paths 1 · 7: a wallet, the October spending and an operation card were open a moment ago. */
@@ -167,11 +170,12 @@ const stage2b = [
     steps: [{ click: '[data-health-fund-setup]' }, { wait: 400 }],
     canvas: { board: 'Money-3', frame: '17.' },
   },
-  { name: 'calc', route: '/tools/calculator', steps: [{ wait: 1500 }], canvas: { board: 'Money-3', frame: '18.' } },
+  { name: 'calc', route: '/', steps: [OPEN_CALC, { wait: 1500 }], canvas: { board: 'Money-3', frame: '18.' } },
   {
     name: 'calc-compare',
-    route: '/tools/calculator',
+    route: '/',
     steps: [
+      OPEN_CALC,
       { wait: 1200 },
       { click: '[data-calc-compare]' },
       { click: '[data-calc-compare-menu] label:nth-of-type(1)' },
@@ -184,26 +188,27 @@ const stage2b = [
   },
   {
     name: 'calc-compare-menu',
-    route: '/tools/calculator',
-    steps: [{ wait: 1200 }, { click: '[data-calc-compare]' }, { click: '[data-calc-compare-menu] label:nth-of-type(1)' }, { wait: 800 }],
+    route: '/',
+    steps: [OPEN_CALC, { wait: 1200 }, { click: '[data-calc-compare]' }, { click: '[data-calc-compare-menu] label:nth-of-type(1)' }, { wait: 800 }],
     canvas: { board: 'Money-4', frame: '22.' },
   },
   {
     name: 'calc-contribution',
-    route: '/tools/calculator',
-    steps: [{ click: '[data-calc-mode="contribution"]' }, { fill: ['#calc-target', '20000'] }, { wait: 900 }],
+    route: '/',
+    steps: [OPEN_CALC, { click: '[data-calc-mode="contribution"]' }, { fill: ['#calc-target', '20000'] }, { wait: 900 }],
     canvas: { board: 'Money-3', frame: '19.' },
   },
   {
     name: 'calc-prefill',
-    route: '/tools/calculator',
-    steps: [{ click: '[data-calc-prefill] button' }, { wait: 300 }],
+    route: '/',
+    steps: [OPEN_CALC, { click: '[data-calc-prefill] button' }, { wait: 300 }],
     phone: false,
   },
   {
     name: 'calc-withdrawal',
-    route: '/tools/calculator',
+    route: '/',
     steps: [
+      OPEN_CALC,
       { click: '[data-calc-advanced] button' },
       { click: '#calc-withdrawal-on' },
       { fill: ['#calc-withdrawal', '30000'] },
@@ -211,7 +216,7 @@ const stage2b = [
     ],
     canvas: { board: 'Money-3', frame: '21.' },
   },
-  { name: 'calc-goal', route: '/tools/calculator', steps: [{ click: '[data-calc-goal]' }, { wait: 400 }], phone: false },
+  { name: 'calc-goal', route: '/', steps: [OPEN_CALC, { click: '[data-calc-goal]' }, { wait: 400 }], phone: false },
   { name: 'investments', route: '/capital?open=invest', scenarios: ['year', 'empty'], canvas: { board: 'Money-2', frame: '13.' } },
   {
     name: 'trade-record',

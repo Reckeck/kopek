@@ -15,6 +15,14 @@ async function openMenu(app: App, width: Width) {
 
 const SUBTITLE = (id: string) => `[data-overlay="profile-menu"] [data-profile-item="${id}"] [data-list-row-subtitle]`
 
+/** Run one row of the menu that opens a dialog (a layer named by `data-overlay`) in place. */
+async function runDialogRow(app: App, width: Width, id: string, overlay: string) {
+  await openMenu(app, width)
+  await app.click(`[data-overlay="profile-menu"] [data-profile-item="${id}"]`)
+  await app.waitFor(`return document.querySelector('[data-overlay="${overlay}"]') !== null`, `${id} → ${overlay}`)
+  await app.waitFor(`return !document.querySelector('[data-overlay="profile-menu"]')`, 'the menu closed')
+}
+
 const rowIds = (app: App) =>
   app.page.eval<string[]>(
     `return [...document.querySelectorAll('[data-overlay="profile-menu"] [data-profile-item]')].map((row) => row.dataset.profileItem)`,
@@ -47,31 +55,32 @@ test('a desktop menu: the vault name and level, one row per place, every row lea
   expect(ids).not.toContain('lock')
   expect(ids).not.toContain('transfer')
   expect(ids.filter((id) => id === 'sync')).toHaveLength(1)
-  expect(ids).toEqual(expect.arrayContaining(['rules', 'automations', 'sync', 'backup', 'tools']))
+  expect(ids).toEqual(expect.arrayContaining(['automations', 'sync', 'backup', 'tools', 'help']))
   const sizes = await app.page.eval<string[]>(
     `return [...document.querySelectorAll('[data-overlay="profile-menu"] [data-list-row-title]')].map((node) => getComputedStyle(node).fontSize)`,
   )
   expect(new Set(sizes).size).toBe(1)
 
-  await runRow(app, 1280, 'rules', 'money-categories')
+  expect(ids).not.toContain('rules')
   await runRow(app, 1280, 'automations', 'automations')
   await runRow(app, 1280, 'sync', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.section`)).toBe('sync')
-  await runRow(app, 1280, 'tools', 'tools')
+  await runDialogRow(app, 1280, 'tools', 'tools')
 })
 
 test('a phone menu lists the board rows; Settings opens the settings page, not the old window', async ({ app }) => {
   await app.unlock()
   await openMenu(app, 390)
   const ids = await rowIds(app)
-  expect(ids).toEqual(expect.arrayContaining(['settings', 'rules', 'automations', 'sync', 'tools', 'lock']))
+  expect(ids).toEqual(expect.arrayContaining(['settings', 'automations', 'sync', 'tools', 'help', 'lock']))
   await runRow(app, 390, 'settings', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.settings ?? null`)).toBe(null)
-  await runRow(app, 390, 'rules', 'money-categories')
   await runRow(app, 390, 'automations', 'automations')
   await runRow(app, 390, 'sync', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.section`)).toBe('sync')
-  await runRow(app, 390, 'tools', 'tools')
+  await runDialogRow(app, 390, 'tools', 'tools')
+  await app.press('Escape')
+  await runDialogRow(app, 390, 'help', 'help')
 })
 
 test('the backup row saves a copy in place; «Повысить защиту» opens the raise flow below level 3', async ({ app }) => {
@@ -115,24 +124,29 @@ test('the phone Lock row asks the vault to lock', async ({ app }) => {
     return true`)
 })
 
-// The tools page: each row opens its screen; the old calculator address lands on the new one.
-test('«Инструменты» opens the calculator, the converter and the rates', async ({ app }) => {
+// The tools list (owner, 2026-12-02: pop-ups, not pages): each row closes it and opens its own dialog.
+test('«Инструменты» opens the calculator, the converter and the rates as dialogs', async ({ app }) => {
   await app.unlock()
-  await app.at('/')
-  await app.page.eval(
-    `const gp = document.querySelector('#app').__vue_app__.config.globalProperties; await gp.$router.push('/tools/calculator?scenario=x'); return true`,
-  )
-  await app.waitFor(`${ROUTE}.path === '/tools/calculator'`, 'the calculator under «Инструменты»')
-  expect(await app.page.eval(`${ROUTE}.query.scenario`)).toBe('x')
-  for (const [tool, route] of [
-    ['converter', 'tools-converter'],
-    ['rates', 'settings-rates'],
-    ['calculator', 'money-calculator'],
+  for (const [tool, overlay] of [
+    ['converter', 'converter'],
+    ['rates', 'rates'],
+    ['calculator', 'calculator'],
   ]) {
-    await app.at('/tools')
+    await app.at('/')
+    await runDialogRow(app, 1280, 'tools', 'tools')
     await app.click(`[data-tool="${tool}"]`)
-    await app.waitFor(`${ROUTE_NAME} === '${route}'`, `${tool} → ${route}`)
+    await app.waitFor(`return document.querySelector('[data-overlay="${overlay}"]') !== null`, `${tool} → ${overlay}`)
+    await app.waitFor(`return !document.querySelector('[data-overlay="tools"]')`, 'the list closed')
+    expect(await app.page.eval(`${ROUTE}.path`)).toBe('/')
   }
+})
+
+// A link to a saved scenario has no page now: it opens the calculator over the screen and leaves no `?open=` behind.
+test('a link to a calculator scenario opens the calculator dialog', async ({ app }) => {
+  await app.unlock()
+  await app.at('/?open=scenario:x')
+  await app.waitFor(`return document.querySelector('[data-overlay="calculator"]') !== null`, 'the calculator')
+  await app.waitFor(`return ${ROUTE.replace('return ', '')}.query.open === undefined`, 'the card address cleared')
 })
 
 // Q20: «Курсы» edits the followed list; the coin group shows only with the crypto module on.
@@ -141,7 +155,8 @@ test('«Курсы» splits fiat and coins, moves and removes a rate; coins hide
 }) => {
   await app.unlock()
   await app.cryptoModule(true)
-  await app.at('/settings/rates')
+  await app.at('/settings')
+  await app.click('[data-settings-rates-row]')
   await app.waitFor(
     `return document.querySelector('[data-rates-group="crypto"] [data-rate-row]') !== null`,
     'the coins',

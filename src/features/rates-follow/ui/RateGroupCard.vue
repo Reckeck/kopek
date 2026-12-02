@@ -9,8 +9,7 @@ import { ActionMenu } from '@/shared/ui/action-menu'
 import type { UiAction } from '@/shared/ui/context-menu'
 import { ListRow } from '@/shared/ui/list-row'
 
-import { type RateGroup, type RateRow, readsInverted } from '../../lib/rates'
-import SettingsCard from './SettingsCard.vue'
+import { type RateGroup, type RateRow, readsInverted } from '../lib/rates'
 
 /**
  * One group of «Курсы» (Q20): its followed codes, each with the rate in the base, the day change and a «⋯» to move
@@ -47,7 +46,9 @@ const icon = computed(() => (props.group === 'fiat' ? Star : Coins))
 </script>
 
 <template>
-  <SettingsCard :title="props.title" :data-rates-group="props.group">
+  <section class="grid gap-1" :data-rates-group="props.group">
+    <h3 class="text-base font-medium">{{ props.title }}</h3>
+    <div class="flex flex-col divide-y divide-border">
     <div v-for="(row, index) in props.rows" :key="row.code" class="flex items-center gap-2" :data-rate-row="row.code">
       <ListRow :icon="icon" :title="nameOf(row.code)" class="min-w-0 flex-1">
         <template #subtitle>
@@ -78,5 +79,6 @@ const icon = computed(() => (props.group === 'fiat' ? Star : Coins))
       />
       <p class="text-xs text-muted-foreground">{{ props.source }}</p>
     </div>
-  </SettingsCard>
+    </div>
+  </section>
 </template>

@@ -3,6 +3,7 @@ import { type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   Archive,
+  CircleHelp,
   Bell,
   CalendarClock,
   FolderOpen,
@@ -13,7 +14,6 @@ import {
   Repeat,
   Settings,
   ShieldCheck,
-  SlidersHorizontal,
   TriangleAlert,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
@@ -22,11 +22,13 @@ import { useFavoriteCurrencies } from '@/entities/currency'
 import { useVaultForget } from '@/features/vault-forget'
 import { useSyncIndicator } from '@/features/vault-sync'
 import { notify } from '@/shared/lib/notify'
+import { openTools } from '@/shared/lib/tools'
 import { useIsPhone } from '@/shared/lib/phone'
 import { useVaultStore } from '@/shared/store/vault'
 import { useUnreadNotices } from '@/widgets/notification-list'
 
 import { type MenuRowId, menuRowIds, vaultTitle } from './menu-rows'
+import { useHelp } from '../../model/use-help'
 import { useVaultFacts } from './use-vault-facts'
 
 export interface ProfileEntry {
@@ -45,7 +47,7 @@ export interface ProfileEntry {
 
 /**
  * The profile menu's model (boards 961270 / 432122; owner 27.11 Q18, 29.11 Q70): one list of rows in one style — the
- * places first (settings, categories, regular, sync and devices, a backup in place, tools), then the vault's own
+ * places first (settings, regular, sync and devices, a backup in place, tools, help), then the vault's own
  * actions (raise the protection, switch, forget, lock). A desktop leaves «Настройки» and «Заблокировать» to its
  * sidebar. The title is the vault's name, the subtitle its protection level.
  */
@@ -56,6 +58,7 @@ export function useProfileMenu() {
   const phone = useIsPhone()
   const favorites = useFavoriteCurrencies()
   const { forget } = useVaultForget()
+  const help = useHelp()
 
   const open = ref(false)
   const notificationsOpen = ref(false)
@@ -104,14 +107,6 @@ export function useProfileMenu() {
       hint: t('profile.settingsHint'),
       leads: true,
       run: () => go({ name: 'settings' }),
-    },
-    rules: {
-      id: 'rules',
-      icon: SlidersHorizontal,
-      label: t('profile.rules'),
-      hint: t('profile.rulesHint'),
-      leads: true,
-      run: () => go({ name: 'money-categories' }),
     },
     automations: {
       id: 'automations',
@@ -162,7 +157,15 @@ export function useProfileMenu() {
       label: t('profile.tools'),
       hint: rates.value ? t('profile.toolsHintRates', { rates: rates.value }) : t('profile.toolsHintNow'),
       leads: true,
-      run: () => go({ name: 'tools' }),
+      run: () => close(openTools),
+    },
+    // «Помощь и обучение» (owner, 2026-12-02): the help dialog — the page's tour, the lessons, «Что нового», the keys.
+    help: {
+      id: 'help',
+      icon: CircleHelp,
+      label: t('profile.help'),
+      hint: t('profile.helpHint'),
+      run: () => close(help.show),
     },
     raise: {
       id: 'raise',

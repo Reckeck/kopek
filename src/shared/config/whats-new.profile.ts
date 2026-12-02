@@ -17,8 +17,8 @@ export const WHATS_NEW_PROFILE: WhatsNewEntry[] = [
     points: [
       { key: 'card', route: 'dashboard' },
       { key: 'rows', route: 'dashboard' },
-      { key: 'tools', route: 'tools' },
-      { key: 'rates', route: 'settings-rates' },
+      { key: 'tools' },
+      { key: 'rates' },
     ],
   },
 ]

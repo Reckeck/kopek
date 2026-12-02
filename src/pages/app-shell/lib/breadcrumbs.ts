@@ -14,18 +14,11 @@ interface Parent {
   key: string
 }
 
-const SETTINGS_PARENT: Parent = { name: 'settings', key: 'settingsShell.title' }
-const TOOLS_PARENT: Parent = { name: 'tools', key: 'tools.title' }
 const PARENTS: Readonly<Record<string, Parent>> = {
   'money-together-event': { name: 'money-together', key: 'eventScreen.list.title' },
   'crypto-positions': { name: 'capital-crypto', key: 'accountsScreen.group.crypto' },
   'capital-asset': { name: 'capital-crypto', key: 'accountsScreen.group.crypto' },
   'capital-position': { name: 'crypto-positions', key: 'cryptoTrack.positions.title' },
-  // «Настройки» is outside the sections: the rates lead back to it alone (its other screens are sections, Q33).
-  'settings-rates': SETTINGS_PARENT,
-  // «Инструменты» is outside the sections too: «Инструменты › Конвертер» (owner, 27.11).
-  'money-calculator': TOOLS_PARENT,
-  'tools-converter': TOOLS_PARENT,
 }
 
 /** Budget keeps its month on the way back (`?month=`); the other sections start clean. */

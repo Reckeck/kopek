@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import { duplicateLocaleKeys, mergeLocale } from '@/shared/config/i18n/parts'
 import type { LocaleMessages, LocaleParts } from '@/shared/config/i18n/parts'
+import { DIALOG_TOUR_IDS } from '@/shared/lib/tour/tours.dialogs'
 import { TOURLESS_ROUTES, TOURS, VIEW_TOUR_IDS, VIEW_TOURS } from '@/shared/lib/tour/tours'
 import { WHATS_NEW } from '@/shared/config/whats-new'
 
@@ -71,8 +72,9 @@ describe('check-onboarding', () => {
   it('every tour is for a route, has steps, points at existing elements, has its texts', () => {
     const errors: string[] = []
     for (const [route, steps] of Object.entries(TOURS)) {
-      // A view of a page (`?section=`, `?view=`, Q33) has its own tour id, listed in VIEW_TOURS.
-      if (!routes.has(route) && !VIEW_TOUR_IDS.has(route)) errors.push(`tour "${route}" is for no route`)
+      // A dialog's tour (`DIALOG_TOUR_IDS`) has no route either. A view of a page (`?section=`, `?view=`, Q33) has its own tour id, listed in VIEW_TOURS.
+      if (!routes.has(route) && !VIEW_TOUR_IDS.has(route) && !DIALOG_TOUR_IDS.has(route))
+        errors.push(`tour "${route}" is for no route`)
       if (!steps.length) errors.push(`tour "${route}" has no steps`)
       errors.push(...missingKey(`tourName.${route}`, `tour "${route}"`))
       for (const step of steps) {

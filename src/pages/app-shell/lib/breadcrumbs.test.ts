@@ -17,20 +17,6 @@ describe('breadcrumbs', () => {
     expect(breadcrumbs(at('settings'))).toEqual([])
   })
 
-  it('leads the rates back to «Настройки»; its other screens are sections of the page (Q33)', () => {
-    expect(breadcrumbs(at('settings-rates'))).toEqual([{ key: 'settingsShell.title', to: { name: 'settings' } }])
-    expect(breadcrumbs(at('settings', {}, { section: 'security' }))).toEqual([])
-  })
-
-  it('leads a tool back to «Инструменты» and the rates to «Настройки»', () => {
-    expect(breadcrumbs(at('tools'))).toEqual([])
-    expect(breadcrumbs(at('money-calculator', {}, { scenario: 'x' }))).toEqual([
-      { key: 'tools.title', to: { name: 'tools' } },
-    ])
-    expect(breadcrumbs(at('tools-converter'))).toEqual([{ key: 'tools.title', to: { name: 'tools' } }])
-    expect(breadcrumbs(at('settings-rates'))).toEqual([{ key: 'settingsShell.title', to: { name: 'settings' } }])
-  })
-
   it('leads a nested page back to its section root, keeping the Budget month', () => {
     expect(breadcrumbs(at('money-category', { key: 'cafe' }, { month: '2026-10', view: 'x' }))).toEqual([
       { key: 'nav.section.budget', to: { name: 'money', query: { month: '2026-10' } } },

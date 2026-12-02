@@ -7,7 +7,6 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 import { EnrichmentConsentDialog } from '@/features/enrichment-consent'
-import { ConverterDialog } from '@/features/currency-convert'
 import { ReconcileEditHost } from '@/features/transaction-create'
 import { QuickAddDialog } from '@/widgets/quick-add'
 import { AutomationGlance, WalletGlance } from '@/widgets/quick-glance'
@@ -53,6 +52,7 @@ import { CommandPalette } from './ui/command-palette'
 import { EntityHost } from './ui/entity-host'
 import { HelpDialog } from './ui/help-dialog'
 import { SandboxBar } from './ui/sandbox-bar'
+import { ToolDialogs } from './ui/tool-dialogs'
 import { call } from '@/shared/api/ipc'
 import { useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
@@ -230,7 +230,7 @@ const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLEl
     <MoneyTooltipHost />
     <MoneyCardHost />
     <EntityHost />
-    <ConverterDialog />
+    <ToolDialogs />
     <HelpDialog />
     <QuickAddDialog v-model:open="quickAddOpen" />
     <ReconcileEditHost />

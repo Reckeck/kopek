@@ -1,12 +1,15 @@
 /** Pack 2 · Money and `More`: bonuses and investments on a phone, the calculator, the month labels, the menu descriptions. */
+/** The calculator is a dialog now (2026-12-02): every `calc` set opens it first. */
+const OPEN_CALC = { eval: "const mod = await import('/src/shared/lib/tools.ts'); mod.openCalculator(); return true" }
 export const pack2b = [
   { name: 'p2b-bonuses', route: '/transactions?view=bonuses', steps: [{ wait: 900 }] },
   { name: 'p2b-invest', route: '/capital?open=invest', steps: [{ wait: 900 }] },
-  { name: 'p2b-calc', route: '/tools/calculator', steps: [{ wait: 1500 }, { eval: `document.querySelector('[data-calc-result]')?.scrollIntoView({ block: 'center' }); return true` }, { wait: 300 }] },
+  { name: 'p2b-calc', route: '/', steps: [OPEN_CALC, { wait: 1500 }, { eval: `document.querySelector('[data-calc-result]')?.scrollIntoView({ block: 'center' }); return true` }, { wait: 300 }] },
   {
     name: 'p2b-calc-withdrawal',
-    route: '/tools/calculator',
+    route: '/',
     steps: [
+      OPEN_CALC,
       { wait: 900 },
       { click: '[data-calc-advanced] button' },
       { click: '#calc-withdrawal-on' },
