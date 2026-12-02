@@ -512,12 +512,15 @@ async fn qr_the_shown_window_is_cancelled_with_its_screen() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn qr_the_sync_window_shows_a_picture_and_no_typed_code() {
+async fn qr_the_sync_window_shows_a_picture_and_the_code_the_window_takes_typed() {
     let (shower, _events, _scanner, _scanner_events, _dir) = two_devices();
     shower.hub().run.as_mut().unwrap().port = 4321;
     let view = qr_session::start_sync(&shower).unwrap();
     assert!(view.payload_svg.contains("<svg"));
-    assert_eq!(view.code, None);
+    let shown = view.code.clone().expect("the typed code");
+    assert!(kopek_sync::transfer::is_code(&shown));
+    let window = shower.hub().qr.show.clone().unwrap();
+    assert_eq!(window.lock().unwrap().code(), Some(shown.as_str()));
     assert_eq!(view.name, "Laptop");
     assert_eq!(
         view.short_key,

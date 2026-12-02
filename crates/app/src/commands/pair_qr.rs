@@ -44,4 +44,23 @@ pub async fn pair_qr_connect(app: AppHandle, input: PairQrConnectInput) -> Resul
     qr_session::connect(&app, &input).map_err(IpcError::from)
 }
 
-ipc_commands!(pair_qr_commands, PAIR_QR_NAMES, commands::pair_qr: [pair_qr_start, pair_qr_cancel, pair_qr_scan, pair_qr_connect]);
+/// The joining device typed the six digits the other one shows. A transfer
+/// hands them to the send that is waiting for its code; a sync pairing looks
+/// for the device of this vault that shows them (`SYNC_BAD_CODE`,
+/// `SYNC_QR_EXPIRED`, `SYNC_QR_UNREACHABLE`).
+#[tauri::command]
+pub async fn pair_code_connect(
+    app: AppHandle,
+    purpose: PairQrPurpose,
+    code: String,
+) -> Result<(), IpcError> {
+    crate::commands::sandbox::refuse_app(&app, "pairing a device")?;
+    let code = zeroize::Zeroizing::new(code);
+    match purpose {
+        PairQrPurpose::Transfer => crate::sync::handover::send_code(&app, &code),
+        PairQrPurpose::Sync => crate::sync::code_join::join(app.clone(), &code).await,
+    }
+    .map_err(IpcError::from)
+}
+
+ipc_commands!(pair_qr_commands, PAIR_QR_NAMES, commands::pair_qr: [pair_qr_start, pair_qr_cancel, pair_qr_scan, pair_qr_connect, pair_code_connect]);

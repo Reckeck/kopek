@@ -11,7 +11,11 @@ use kopek_base::error::PeerSyncFailure;
 use kopek_sync::pairing_qr::{
     QrPurpose, QrRole, QrSecret, QrWindow, WindowFailure, fingerprint_is, proof,
 };
-use kopek_usecases::ipc_contract::SyncRole;
+use kopek_usecases::ipc_contract::{PairQrPurpose, PairQrState, PairQrStateEvent, SyncRole};
+
+use super::host::Host;
+use super::typed_code::TypedJoin;
+use crate::ipc::events::PairQrStateChanged;
 
 /// What the scanning device read: used once, against the key it names.
 pub(crate) struct QrScan {
@@ -52,20 +56,26 @@ pub(super) enum Side {
     Plain,
     Shower(Arc<Mutex<QrWindow>>),
     Scanner(QrScan),
+    Typed(TypedJoin),
 }
 
 impl QrPairing {
     /// The part of a new connection to the device with key `remote_key`. A
     /// scan is taken only by a dial to the key it names, so the secret
     /// is never used on, nor sent to, any other device.
-    pub(super) fn side(&mut self, dialer: bool, remote_key: &str) -> Side {
+    pub(super) fn side(
+        &mut self,
+        dialer: bool,
+        remote_key: &str,
+        typed: Option<TypedJoin>,
+    ) -> Side {
         if !dialer {
             return self.show.clone().map_or(Side::Plain, Side::Shower);
         }
         let named = self.names(remote_key);
         match self.scan.take_if(|_| named) {
             Some(scan) => Side::Scanner(scan),
-            None => Side::Plain,
+            None => typed.map_or(Side::Plain, Side::Typed),
         }
     }
 
@@ -98,22 +108,25 @@ impl QrPairing {
         dialer: bool,
         remote_key: &str,
         (own, leads): (SyncRole, bool),
+        typed: bool,
     ) -> Result<Roles, PeerSyncFailure> {
         let (main_here, theirs_main) = announced;
         let announced = Roles {
             main_here,
             theirs_main,
             provisional: false,
+            deferred: false,
         };
         if main_here != theirs_main {
             return Ok(announced);
         }
-        if dialer && self.names(remote_key) {
+        if dialer && (self.names(remote_key) || typed) {
             return match (own, leads) {
                 (SyncRole::Searching, _) | (SyncRole::Main, false) => Ok(Roles {
                     main_here: false,
                     theirs_main: true,
                     provisional: false,
+                    deferred: !self.names(remote_key),
                 }),
                 _ => Err(PeerSyncFailure::QrRole),
             };
@@ -124,11 +137,13 @@ impl QrPairing {
                     main_here: true,
                     theirs_main: false,
                     provisional: false,
+                    deferred: false,
                 },
                 SyncRole::Searching => Roles {
                     main_here: true,
                     theirs_main: false,
                     provisional: true,
+                    deferred: false,
                 },
                 _ => announced,
             });
@@ -144,6 +159,9 @@ pub(super) struct Roles {
     /// This device leads only if the scanner's proof holds: until then its
     /// own role is not changed.
     pub provisional: bool,
+    /// This device follows the other only once a typed code was accepted:
+    /// its own role is not changed before.
+    pub deferred: bool,
 }
 
 impl Side {
@@ -153,7 +171,7 @@ impl Side {
             Self::Scanner(scan) => {
                 Some(proof(&scan.secret, handshake_hash, QrRole::Scanner).to_vec())
             }
-            Self::Plain | Self::Shower(_) => None,
+            Self::Plain | Self::Shower(_) | Self::Typed(_) => None,
         }
     }
 }
@@ -187,6 +205,15 @@ impl Gate {
         }
     }
 
+    pub(super) fn window(&self) -> &Arc<Mutex<QrWindow>> {
+        &self.window
+    }
+
+    /// A typed code is being proved: no banner, the window decides.
+    pub(super) fn hold_typed(&mut self) {
+        self.pending = false;
+    }
+
     pub(super) fn check(&self, handshake_hash: &[u8], received: &[u8]) -> ProofResult {
         let Ok(mut window) = self.window.lock() else {
             return ProofResult::Closed;
@@ -197,4 +224,13 @@ impl Gate {
             Err(WindowFailure::Closed(_)) => ProofResult::Closed,
         }
     }
+}
+
+/// Tell the show screen where a pairing of its window stands (no secrets).
+pub(super) fn announce<H: Host>(app: &H, state: PairQrState, failure: Option<PeerSyncFailure>) {
+    app.emit_event::<PairQrStateChanged>(&PairQrStateEvent {
+        purpose: PairQrPurpose::Sync,
+        state,
+        error_code: failure.map(|kind| kind.code().to_string()),
+    });
 }

@@ -111,6 +111,10 @@ export function onSyncOffer(handler: (payload: SyncOfferEvent) => void): Promise
   return onEvent<SyncOfferEvent>('sync-offer', handler)
 }
 
+export function onPairQrState(handler: (payload: PairQrStateEvent) => void): Promise<UnlistenFn> {
+  return onEvent<PairQrStateEvent>('pair-qr-state', handler)
+}
+
 export function onSyncPairing(handler: (payload: SyncPairingEvent) => void): Promise<UnlistenFn> {
   return onEvent<SyncPairingEvent>('sync-pairing', handler)
 }

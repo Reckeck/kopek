@@ -12,7 +12,7 @@ use kopek_base::error::{Error, PeerSyncFailure, Result};
 use kopek_sync::pairing_qr::{QrError, QrPayload, QrPurpose, QrSecret, QrWindow, fingerprint16};
 use kopek_sync::session::hex;
 use kopek_sync::stamp::now_ms;
-use kopek_sync::transfer::RECEIVE_WINDOW_SECS;
+use kopek_sync::transfer::{RECEIVE_WINDOW_SECS, new_code};
 use kopek_usecases::ipc_contract::{PairQrConnectInput, PairQrPurpose, PairQrView, PairTarget};
 use tauri::AppHandle;
 use tokio::net::TcpStream;
@@ -92,7 +92,8 @@ pub(crate) fn start_sync<H: Host>(app: &H) -> Result<PairQrView> {
         .map(|run| run.port)
         .ok_or_else(|| Error::InvalidInput("sync is off".into()))?;
     let key = app.device_key()?;
-    let window = QrWindow::open(QrSecret::generate(), Instant::now());
+    let window = QrWindow::open(QrSecret::generate(), Instant::now()).with_code(new_code());
+    let code = window.code().map(str::to_string);
     let (payload_svg, fingerprint) = picture(QrPurpose::Sync, &key.public_hex(), &window, port)?;
     let replaced = app.hub().qr.show.replace(Arc::new(Mutex::new(window)));
     cancel_window(replaced);
@@ -101,7 +102,7 @@ pub(crate) fn start_sync<H: Host>(app: &H) -> Result<PairQrView> {
         name: super::device_name(&app.settings()),
         short_key: short_key(&fingerprint),
         expires_at_ms: expires_in_window(),
-        code: None,
+        code,
     })
 }
 
@@ -291,6 +292,7 @@ pub(crate) async fn dial<H: Host>(app: H, dialing: Dialing) {
             generation,
             true,
             Some(fingerprint),
+            None,
         )
         .await;
         if app.hub().qr.scan.is_none() {

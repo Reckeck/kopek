@@ -134,6 +134,7 @@ call `app.emit("..")` with a literal: add the event to `app_events!`.
 | `transfer-receive` | a vault receive step: waiting, request, code, progress, done (`saved_path`), error (`SYNC_TRANSFER_EXPIRED`, `SYNC_BAD_CODE`, `SYNC_TRANSFER_DECLINED`, `SYNC_NOT_A_VAULT`) |
 | `transfer-send` | a transfer step: waiting for "Accept", the code (`wrong_code`, `attempts_left`), progress, done, error |
 | `transfer-nearby` | nearby devices waiting to receive |
+| `pair-qr-state` | the show screen of a sync pairing: `{purpose, state: peer-connected \| done \| failed, error_code?}`; no code, secret or key |
 | `vault-changed` | the vault was locked without a window request (Android: background lock, the button on the sync notification); the window goes to the unlock screen |
 | `vault-locked` | the vault was locked, sent from the lock bus next to `vault-changed` (additive; the window still reacts to `vault-changed`) |
 | `vault-save-failed` | the batched vault write failed (it retries by itself); `exiting` — on exit, the window offers "Retry" / "Quit without saving" |
@@ -218,10 +219,11 @@ The design — `docs/sync.md`. Works while the vault is unlocked and sync is on.
 | `transfer_send` | `TransferSendInput { id, password }` | `TransferSendView`; `SECRET` — the password is not of this vault |
 | `transfer_send_code` | `code` | `()`; the code from the receiver's screen (6 digits); `SYNC_BAD_CODE` — not six digits |
 | `transfer_send_cancel` | — | `()` |
-| `pair_qr_start` | `purpose` (`transfer` or `sync`) | `PairQrView { payload_svg, name, short_key, expires_at_ms, code? }`; opens the 5-minute window and draws its QR (never the payload text); `code` is the six digits to type instead (transfer only); `sync` needs sync on |
+| `pair_qr_start` | `purpose` (`transfer` or `sync`) | `PairQrView { payload_svg, name, short_key, expires_at_ms, code? }`; opens the 5-minute window and draws its QR (never the payload text); `code` is the six digits to type instead (both flows; a sync window's code is its own, checked with SPAKE2 inside the encrypted channel); `sync` needs sync on |
 | `pair_qr_cancel` | `purpose` | `()`; the window of that flow stops taking connections, its scan is forgotten |
 | `pair_qr_scan` | `text`, `purpose` | `PairTarget { token, name?, short_key, purpose }`; the string is untrusted: `SYNC_QR_INVALID` (also a code of the other flow), `SYNC_QR_VERSION`; nothing connects yet |
 | `pair_qr_connect` | `PairQrConnectInput { token, password? }` | `()`; "Continue": a transfer sends the vault (`password` = the vault's, `SECRET` if not; progress on `transfer-send`), a sync dials the code's addresses (errors `SYNC_QR_KEY_MISMATCH`, `SYNC_QR_UNREACHABLE`, `SYNC_QR_ROLE` on `sync-error`; a wrong password leaves the scan for another try) |
+| `pair_code_connect` | `purpose`, `code` (six digits) | `()`; the joining device types the code the other one shows. `sync`: dials the devices of this vault that discovery lists, the one showing a window that takes the code pairs (no compare-and-tap, any protection level); `SYNC_BAD_CODE` (wrong; counted in the window's 3 attempts), `SYNC_QR_EXPIRED` (no window open or it closed), `SYNC_QR_UNREACHABLE`. `transfer`: hands the code to the send waiting for it (`transfer_send` started it); the verdict comes on `transfer-send` |
 | `sync_pair` | `sessionId?`, `deviceId?` | `()`; "Pair" on the banner (`sessionId`): the code appears on both devices. With `deviceId` (the device list, "Pair again" on a device that forgot this one): clears the `cut_by` mark and calls it once with a pairing request |
 | `sync_dismiss_offer` | `sessionId` | `()`; "Not now": the session closes quietly, the device is not offered until sync restarts |
 | `sync_confirm_pairing` | `SyncDecisionInput { session_id, accept }` | `()`; the codes matched (`accept`) or not |

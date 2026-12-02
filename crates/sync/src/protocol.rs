@@ -20,6 +20,10 @@ pub const MAX_MESSAGE: usize = 16 * 1024 * 1024;
 pub const RECORDS_PER_MESSAGE: usize = 500;
 /// Manifest entries per [`Message::Manifest`].
 pub const MANIFEST_PER_MESSAGE: usize = 5_000;
+/// `Bye` reason of a device that shows no pairing code (or whose window is closed).
+pub const CODE_BYE_CLOSED: &str = "code_window_closed";
+/// `Bye` reason of a device that took the typed code for wrong.
+pub const CODE_BYE_WRONG: &str = "code_wrong";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -36,6 +40,14 @@ pub enum Message {
     /// for this handshake. A listener that is not showing a QR, or a proof
     /// that does not verify, leaves the request as an ordinary one.
     QrProof(#[serde(with = "serde_bytes")] Vec<u8>),
+    /// Dialer to listener, instead of a pairing request, when the user typed
+    /// the six digits the listener shows: a SPAKE2 message for one attempt at
+    /// the code. A listener answers with its own, or says goodbye
+    /// (`CODE_BYE_*`) when it shows no code.
+    CodePake(#[serde(with = "serde_bytes")] Vec<u8>),
+    /// Both, after [`Message::CodePake`]: `transfer::confirmation` of the key
+    /// both sides derived. The listener answers only a confirmation that holds.
+    CodeConfirm(#[serde(with = "serde_bytes")] Vec<u8>),
     /// The user's answer to the pairing code on this side.
     Pairing {
         accept: bool,
@@ -353,6 +365,18 @@ mod tests {
     fn an_identity_round_trips() {
         let message = Message::Identity(identity());
         assert_eq!(decode(&encode(&message).unwrap()).unwrap(), message);
+    }
+
+    #[test]
+    fn the_typed_code_messages_round_trip_and_stay_small() {
+        for message in [
+            Message::CodePake(vec![3; 33]),
+            Message::CodeConfirm(vec![4; 32]),
+        ] {
+            let bytes = encode(&message).unwrap();
+            assert!(bytes.len() < 64 && bytes.len() < MAX_MESSAGE);
+            assert_eq!(decode(&bytes).unwrap(), message);
+        }
     }
 
     #[test]

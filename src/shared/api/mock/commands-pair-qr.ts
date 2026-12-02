@@ -47,8 +47,7 @@ export const pairQrCommands: MockCommands = {
     }
     return resolve(target)
   },
-  // Not in Rust yet (the owner's «type the code on the joining device» flow): the typed code is checked
-  // against the code of the showing device's channel.
+  // The typed code is checked against the code the showing device shows (`pair_code_connect` in Rust).
   pair_code_connect: ({ args }) => {
     if (!/^\d{6}$/.test(String(args?.code ?? ''))) return Promise.reject('SYNC_BAD_CODE: not six digits')
     if (args?.code !== TYPED_CODE) return Promise.reject('SYNC_BAD_CODE: the code did not match')

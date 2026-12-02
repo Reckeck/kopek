@@ -54,7 +54,9 @@ pub use cashback::{
     CashbackIncome, ProposeCashbackInput, PurchaseCashbackView, PurchaseWithCashback,
     SetCashbackRuleInput,
 };
-pub use pair_qr::{PairQrConnectInput, PairQrPurpose, PairQrView, PairTarget};
+pub use pair_qr::{
+    PairQrConnectInput, PairQrPurpose, PairQrState, PairQrStateEvent, PairQrView, PairTarget,
+};
 pub use taxes::{
     PersonalTaxView, TaxBoardView, TaxExportView, TaxFileFormat, TaxSettingsView, TaxYearInput,
     UnsortedIncome, UpdateTaxSettingsInput,

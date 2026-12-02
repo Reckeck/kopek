@@ -32,8 +32,7 @@ pub struct PairQrView {
     /// When the code stops working (ms since the epoch).
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub expires_at_ms: i64,
-    /// The six digits to type on the other device instead of scanning
-    /// (vault transfer only; a sync pairing compares its code afterwards).
+    /// The six digits to type on the other device instead of scanning.
     pub code: Option<String>,
 }
 
@@ -47,6 +46,29 @@ impl fmt::Debug for PairQrView {
             .field("code", &Hidden)
             .finish()
     }
+}
+
+/// Where a pairing opened by a shown code stands, for the show screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "kebab-case")]
+pub enum PairQrState {
+    /// A device reached this one and is proving the code.
+    PeerConnected,
+    /// The devices trust each other now.
+    Done,
+    /// The attempt ended without pairing (`error_code` says why).
+    Failed,
+}
+
+/// Event `pair-qr-state`: carries no code, secret or key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PairQrStateEvent {
+    pub purpose: PairQrPurpose,
+    pub state: PairQrState,
+    /// The stable error code (`SYNC_BAD_CODE`, `SYNC_QR_EXPIRED`, ...) of a failure.
+    pub error_code: Option<String>,
 }
 
 /// The device a scanned code names, to confirm before anything connects.
