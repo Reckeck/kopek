@@ -195,6 +195,18 @@ pub struct Settings {
     /// the module works at all; below it the module is hidden anyway.
     #[serde(default)]
     pub crypto_module_off: bool,
+    /// How much detail the app shows (spec app-levels D4). `None` is a vault file from before the setting existed:
+    /// [`crate::app_level::settle_app_level`] turns it into `Advanced` on the first open and writes the answer, so
+    /// «absent» (an old vault, nothing is hidden from it) is told apart from an explicit `Simple`.
+    #[serde(default)]
+    pub ui_level: Option<UiLevel>,
+    /// The user switched the «Бизнес» module off (taxes, documents, business account): its entries and screens are
+    /// hidden, its data stays.
+    #[serde(default)]
+    pub business_module_off: bool,
+    /// The user switched the «Имущество» module off (utilities, meter readings, vehicles, property).
+    #[serde(default)]
+    pub property_module_off: bool,
     /// The reading switch «По периоду / По дате денег» of the budget and the
     /// reports (spec redesign-b B12, BQ4); old vaults read by period.
     #[serde(default)]
@@ -203,6 +215,17 @@ pub struct Settings {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
     pub migrations_done: Vec<String>,
+}
+
+/// How much detail the money app shows (spec app-levels): a level hides entry points, never data.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum UiLevel {
+    #[default]
+    Simple,
+    Advanced,
 }
 
 /// How the daily budget is computed (plan D18).
@@ -294,6 +317,9 @@ impl Default for Settings {
             schedule_timezone: None,
             crypto_raise_pending: false,
             crypto_module_off: false,
+            ui_level: Some(UiLevel::Simple),
+            business_module_off: true,
+            property_module_off: true,
             report_basis: ReportBasis::Period,
             migrations_done: Vec::new(),
         }

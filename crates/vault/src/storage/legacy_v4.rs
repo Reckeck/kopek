@@ -676,6 +676,9 @@ impl From<SettingsV4> for Settings {
             schedule_timezone,
             crypto_raise_pending,
             crypto_module_off: false,
+            ui_level: None,
+            business_module_off: false,
+            property_module_off: false,
             report_basis: Default::default(),
             migrations_done: Vec::new(),
         }

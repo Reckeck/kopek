@@ -306,6 +306,10 @@ pub const SETTINGS_SCOPE: &[(&str, Scope)] = &[
     ("onboarding_checklist_hidden", Scope::Group),
     // The crypto module switched off: the household's choice, every device hides it.
     ("crypto_module_off", Scope::Group),
+    // Interface level and the two other modules: the household's choice, the same on every device.
+    ("ui_level", Scope::Group),
+    ("business_module_off", Scope::Group),
+    ("property_module_off", Scope::Group),
     ("schedule_timezone", Scope::Group),
     // Which one-time fixups ran: the vault's, so a second device does not repeat them.
     ("migrations_done", Scope::Group),

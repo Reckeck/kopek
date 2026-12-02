@@ -2461,6 +2461,15 @@ pub struct UpdateSettingsInput {
     /// Switches the crypto module off (`true`) or back on; its data is kept either way.
     #[serde(default)]
     pub crypto_module_off: Option<bool>,
+    /// The interface level (spec app-levels D4).
+    #[serde(default)]
+    pub ui_level: Option<kopek_model::UiLevel>,
+    /// Switches the «Бизнес» module off (`true`) or back on; its data is kept either way.
+    #[serde(default)]
+    pub business_module_off: Option<bool>,
+    /// Switches the «Имущество» module off (`true`) or back on; its data is kept either way.
+    #[serde(default)]
+    pub property_module_off: Option<bool>,
     /// Replaces the flat inflation table of the group, percent by currency
     /// code. Currencies whose value did not change are not stamped.
     #[serde(default)]
