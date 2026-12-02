@@ -29,6 +29,7 @@ sha2.workspace = true
 pdf-writer = "0.15"
 subsetter = { version = "0.2.6", default-features = false }
 ttf-parser = "0.25"
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
 zeroize.workspace = true
 ts-rs = { workspace = true, optional = true }
 

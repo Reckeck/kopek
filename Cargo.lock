@@ -3032,6 +3032,7 @@ dependencies = [
  "kopek-model",
  "kopek-money",
  "kopek-testkit",
+ "miniz_oxide 0.9.1",
  "pdf-writer",
  "pretty_assertions",
  "proptest",

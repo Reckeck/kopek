@@ -5,8 +5,9 @@
 use std::collections::BTreeMap;
 
 use kopek_model::{BlockKind, Document, DocumentKind, PartySnapshot};
+use miniz_oxide::deflate::compress_to_vec_zlib;
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
-use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
+use pdf_writer::{Content, Filter, Finish, Name, Pdf, Rect, Ref, Str};
 use subsetter::GlyphRemapper;
 use ttf_parser::{Face, GlyphId};
 
@@ -361,6 +362,8 @@ pub fn render_document_pdf(
     write_pdf(sheet, width, height)
 }
 
+const FLATE_LEVEL: u8 = 6;
+
 fn write_pdf(sheet: Sheet, width: f32, height: f32) -> Result<Vec<u8>, String> {
     let mut pdf = Pdf::new();
     let catalog = Ref::new(1);
@@ -395,7 +398,8 @@ fn write_pdf(sheet: Sheet, width: f32, height: f32) -> Result<Vec<u8>, String> {
         }
     }
     let body = sheet.content.finish();
-    pdf.stream(contents, &body);
+    pdf.stream(contents, &compress_to_vec_zlib(&body, FLATE_LEVEL))
+        .filter(Filter::FlateDecode);
     for (index, font) in sheet.fonts.iter().enumerate() {
         let Some(type0) = font_refs[index] else {
             continue;
@@ -452,7 +456,12 @@ fn write_pdf(sheet: Sheet, width: f32, height: f32) -> Result<Vec<u8>, String> {
             .font_file2(file);
         let subset =
             subsetter::subset(FONTS[index], 0, &font.remapper).map_err(|err| format!("{err:?}"))?;
-        pdf.stream(file, &subset);
+        pdf.stream(file, &compress_to_vec_zlib(&subset, FLATE_LEVEL))
+            .filter(Filter::FlateDecode)
+            .pair(
+                Name(b"Length1"),
+                i32::try_from(subset.len()).unwrap_or(i32::MAX),
+            );
         let mut unicode = UnicodeCmap::new(Name(b"Custom"), info);
         for (glyph, letter) in &font.unicode {
             unicode.pair(*glyph, *letter);
@@ -539,6 +548,91 @@ mod tests {
             "subsets, not whole fonts: {}",
             bytes.len()
         );
+    }
+
+    /// What `qpdf --check` verifies first: the header, every xref offset pointing at its `N 0 obj`, the
+    /// `startxref` pointing at the table, and the file ending with `%%EOF` (no prefix, no trailing bytes).
+    fn assert_structurally_valid(bytes: &[u8]) {
+        assert!(bytes.starts_with(b"%PDF-1."), "header");
+        assert!(
+            bytes.ends_with(b"%%EOF") || bytes.ends_with(b"%%EOF\n"),
+            "tail"
+        );
+        let text = String::from_utf8_lossy(bytes);
+        let startxref: usize = text
+            .rsplit("startxref")
+            .next()
+            .and_then(|tail| tail.split_whitespace().next())
+            .and_then(|number| number.parse().ok())
+            .expect("startxref");
+        assert!(bytes[startxref..].starts_with(b"xref"), "startxref");
+        let table = String::from_utf8_lossy(&bytes[startxref..]);
+        let mut lines = table.lines().skip(1);
+        let count: usize = lines
+            .next()
+            .and_then(|line| line.split_whitespace().nth(1))
+            .and_then(|number| number.parse().ok())
+            .expect("xref size");
+        for (number, line) in lines.take(count).enumerate().skip(1) {
+            let offset: usize = line[..10].parse().expect("xref offset");
+            let expected = format!("{number} 0 obj");
+            assert!(
+                bytes[offset..].starts_with(expected.as_bytes()),
+                "object {number} sits at {offset}"
+            );
+        }
+        assert!(table.contains("/Root 1 0 R"), "trailer root");
+        assert_font_streams_declare_length1(bytes);
+    }
+
+    /// PDF 1.7 table 127: a TrueType `FontFile2` stream must carry `/Length1`, the decoded length of the font.
+    fn assert_font_streams_declare_length1(bytes: &[u8]) {
+        let text = String::from_utf8_lossy(bytes);
+        let mut checked = 0;
+        for object in text.split("endobj") {
+            if !object.contains("/Length1") {
+                continue;
+            }
+            let declared: usize = object
+                .split("/Length1")
+                .nth(1)
+                .and_then(|tail| tail.split_whitespace().next())
+                .and_then(|number| number.parse().ok())
+                .expect("Length1 value");
+            assert!(object.contains("/FlateDecode"), "font stream is compressed");
+            let number = object.split_whitespace().next().unwrap();
+            let marker = format!("\n{number} 0 obj");
+            let start = bytes
+                .windows(marker.len())
+                .position(|window| window == marker.as_bytes())
+                .unwrap();
+            let from = start
+                + bytes[start..]
+                    .windows(7)
+                    .position(|window| window == b"stream\n")
+                    .unwrap()
+                + 7;
+            let to = from
+                + bytes[from..]
+                    .windows(10)
+                    .position(|window| window == b"\nendstream")
+                    .unwrap();
+            let decoded = miniz_oxide::inflate::decompress_to_vec_zlib(&bytes[from..to]).unwrap();
+            assert_eq!(decoded.len(), declared, "Length1 of object {number}");
+            checked += 1;
+        }
+        assert!(checked >= 2, "every embedded font declares Length1");
+    }
+
+    #[test]
+    fn every_pack_writes_a_structurally_valid_pdf() {
+        for (pack, language, client) in [
+            ("ru", "ru", "ООО «Ромашка»"),
+            ("ge", "ka", "შპს კომპანია"),
+            ("kz", "kk", "ЖШС «Қазақ»"),
+        ] {
+            assert_structurally_valid(&render(pack, language, client));
+        }
     }
 
     #[test]
