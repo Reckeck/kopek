@@ -108,6 +108,8 @@ export const OVERLAYS = [
   },
   { id: 'contact-editor', route: '/contacts/mock-contact-sergey', phone: true, open: [{ click: '[data-contact-requisites-card] button', text: 'Изменить' }], layer: overlay('contact-editor') },
   { id: 'settings-external-copy', route: '/settings?section=backups', phone: true, open: [{ click: '[data-tour="settings-external-copy"]' }], layer: overlay('settings-external-copy'), keys: [] },
+  { id: 'settings-theme', route: '/settings?section=appearance', phone: true, open: [{ click: '[data-tour="settings-theme"]' }], layer: overlay('settings-theme'), keys: [] },
+  { id: 'settings-theme-editor', route: '/settings?section=appearance', phone: true, open: [{ click: '[data-tour="settings-theme"]', wait: 500 }, { click: '[data-theme-edit]' }], layer: overlay('settings-theme-editor'), keys: [] },
   { id: 'settings-quick-add', route: '/settings?section=device', open: [{ click: '[data-tour="settings-quick-add"]' }], layer: overlay('settings-quick-add') },
   // «Настроить бюджет» (Q36): the sheet from the Budget page's head.
   { id: 'budget-settings', route: '/money', phone: true, open: [{ click: '[data-budget-settings]' }], layer: overlay('budget-settings') },

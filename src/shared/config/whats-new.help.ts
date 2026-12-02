@@ -7,4 +7,9 @@ export const WHATS_NEW_HELP: WhatsNewEntry[] = [
     date: '2026-11-28',
     points: [{ key: 'palette', route: 'dashboard' }],
   },
+  {
+    id: 'themesEntry',
+    date: '2026-12-02',
+    points: [{ key: 'where', route: 'settings:appearance' }],
+  },
 ]
