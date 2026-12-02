@@ -5,7 +5,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 
 import { TxCardPanel } from '@/widgets/tx-card'
-import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { useEntityNav } from '@/shared/lib/entity-link'
 import { txCardInline } from '@/shared/lib/tx-details'
 
@@ -14,6 +13,7 @@ import { PageColumn } from '@/shared/ui/page-container'
 import { Tabs } from '@/shared/ui/tabs'
 
 import { type OpsView, opsViewOf, opsViewQuery, opsViews } from '../../lib/ops-views'
+import { useOpsViewShown } from '../../model/use-ops-views'
 import TransactionsBonuses from '../../TransactionsBonuses.vue'
 import TransactionsCalendar from '../../TransactionsCalendar.vue'
 import TransactionsTaxes from '../../TransactionsTaxes.vue'
@@ -35,9 +35,9 @@ const router = useRouter()
 const phone = useIsPhone()
 provide(OPS_TOOLBAR, true)
 
-const crypto = useCryptoModule()
+const viewShown = useOpsViewShown()
 const view = computed<OpsView>({
-  get: () => opsViewOf(route.query.view, crypto.on.value),
+  get: () => opsViewOf(route.query.view, viewShown),
   // A view starts clean, as the separate pages did: the list's filter or the calendar's `?day=` belong to their view.
   set: (next) => void router.push({ query: opsViewQuery(next) }),
 })
@@ -65,7 +65,7 @@ const LABELS: Record<OpsView, string> = {
   taxes: 'opsViews.taxes',
   crypto: 'opsViews.crypto',
 }
-const tabs = computed(() => opsViews(crypto.on.value).map((value) => ({ value, label: t(LABELS[value]) })))
+const tabs = computed(() => opsViews(viewShown).map((value) => ({ value, label: t(LABELS[value]) })))
 </script>
 
 <template>

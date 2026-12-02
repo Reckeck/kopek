@@ -5,8 +5,8 @@ import { Bitcoin, ChevronRight } from 'lucide-vue-next'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { useCryptoModule, useCryptoModuleSwitch } from '@/shared/lib/crypto-module'
+import { AreaExplain } from '@/shared/ui/area-explain'
 import { Button } from '@/shared/ui/button'
-import { EmptyState } from '@/shared/ui/empty-state'
 
 /**
  * Where a crypto screen leads while the module is hidden (owner, Q17): below level 3 — what the module is and
@@ -36,21 +36,21 @@ watch(
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-2xl pt-6 md:pt-16" data-crypto-module data-tour="crypto-module">
-    <EmptyState
-      v-if="module.known.value"
-      :icon="Bitcoin"
-      :title="module.reachable.value ? t('cryptoModule.offTitle') : t('cryptoModule.title')"
-      :description="module.reachable.value ? t('cryptoModule.offHint') : t('cryptoModule.hint')"
-    >
-      <!-- One button: «Включить» at level 3, else a link to the raise in Settings. -->
-      <Button as-child :disabled="toggle.isPending.value" @click="onAction">
-        <component :is="action.is" v-bind="{ ...action, is: undefined }" data-crypto-module-action>
-          {{ module.reachable.value ? t('cryptoModule.turnOn') : t('cryptoModule.raise') }}
-          <ChevronRight v-if="!module.reachable.value" />
-        </component>
-      </Button>
-    </EmptyState>
-    <p class="px-4 pt-4 text-center text-sm text-muted-foreground">{{ t('cryptoModule.wallets') }}</p>
-  </div>
+  <AreaExplain
+    :icon="Bitcoin"
+    :known="module.known.value"
+    :title="module.reachable.value ? t('cryptoModule.offTitle') : t('cryptoModule.title')"
+    :description="module.reachable.value ? t('cryptoModule.offHint') : t('cryptoModule.hint')"
+    :note="t('cryptoModule.wallets')"
+    data-crypto-module
+    data-tour="crypto-module"
+  >
+    <!-- One button: «Включить» at level 3, else a link to the raise in Settings. -->
+    <Button as-child :disabled="toggle.isPending.value" @click="onAction">
+      <component :is="action.is" v-bind="{ ...action, is: undefined }" data-crypto-module-action>
+        {{ module.reachable.value ? t('cryptoModule.turnOn') : t('cryptoModule.raise') }}
+        <ChevronRight v-if="!module.reachable.value" />
+      </component>
+    </Button>
+  </AreaExplain>
 </template>

@@ -1,21 +1,30 @@
 import { describe, expect, it } from 'vitest'
 
-import { opsViewOf, opsViewQuery, opsViews } from './ops-views'
+import { type OpsView, opsViewOf, opsViewQuery, opsViews } from './ops-views'
 
 describe('ops views', () => {
-  it('offers the crypto view only with the module on', () => {
-    expect(opsViews(false)).toEqual(['list', 'calendar', 'bonuses', 'taxes'])
-    expect(opsViews(true)).toEqual(['list', 'calendar', 'bonuses', 'taxes', 'crypto'])
+  const all = () => true
+  const without =
+    (...hidden: OpsView[]) =>
+    (view: OpsView) =>
+      !hidden.includes(view)
+
+  it('offers a view only while its area shows', () => {
+    expect(opsViews(all)).toEqual(['list', 'calendar', 'bonuses', 'taxes', 'crypto'])
+    expect(opsViews(without('crypto'))).toEqual(['list', 'calendar', 'bonuses', 'taxes'])
+    expect(opsViews(without('bonuses', 'taxes'))).toEqual(['list', 'calendar', 'crypto'])
+    expect(opsViews(without('bonuses', 'taxes', 'crypto'))).toEqual(['list', 'calendar'])
   })
 
   it('reads the view, falling back to the list', () => {
-    expect(opsViewOf('calendar', false)).toBe('calendar')
-    expect(opsViewOf('bonuses', true)).toBe('bonuses')
-    expect(opsViewOf('taxes', false)).toBe('taxes')
-    expect(opsViewOf('crypto', true)).toBe('crypto')
-    expect(opsViewOf('crypto', false)).toBe('list')
-    expect(opsViewOf(undefined, true)).toBe('list')
-    expect(opsViewOf('day', true)).toBe('list')
+    expect(opsViewOf('calendar', all)).toBe('calendar')
+    expect(opsViewOf('bonuses', all)).toBe('bonuses')
+    expect(opsViewOf('taxes', without('crypto'))).toBe('taxes')
+    expect(opsViewOf('crypto', all)).toBe('crypto')
+    expect(opsViewOf('crypto', without('crypto'))).toBe('list')
+    expect(opsViewOf('taxes', without('taxes'))).toBe('list')
+    expect(opsViewOf(undefined, all)).toBe('list')
+    expect(opsViewOf('day', all)).toBe('list')
   })
 
   it('gives the list no query', () => {

@@ -20,6 +20,7 @@ import type { Component } from 'vue'
 
 import { useVaultForget } from '@/features/vault-forget'
 import { useSyncIndicator } from '@/features/vault-sync'
+import { useAppLevel } from '@/shared/lib/app-level'
 import { notify } from '@/shared/lib/notify'
 import { openTools } from '@/shared/lib/tools'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -71,6 +72,7 @@ export function useProfileMenu() {
   const { unread } = useUnreadNotices()
   const sync = useSyncIndicator()
   const facts = useVaultFacts(open)
+  const level = useAppLevel()
   /** The profile button's dot: sync in trouble. */
   const attention = computed(() => sync.enabled.value && sync.unreliable.value)
 
@@ -190,6 +192,7 @@ export function useProfileMenu() {
       encrypted: vault.encrypted,
       inHistory: current.value !== undefined,
       canRaise: facts.canRaise.value,
+      advanced: level.advanced.value,
     }).map((group) => ({
       id: group.id,
       label: t(`profile.group.${group.id}`),

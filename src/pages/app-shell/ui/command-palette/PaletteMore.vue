@@ -10,6 +10,7 @@ import { useStoreTree } from '@/shared/api/queries'
 import { CommandGroup } from '@/shared/ui/command'
 import { openConverter } from '@/shared/lib/converter'
 import { openCalculator, openRates } from '@/shared/lib/tools'
+import { AREA_OFF_ROUTE, useAreas } from '@/shared/lib/areas'
 import { CRYPTO_MODULE_OFF_ROUTE, isCryptoModuleLocation, useCryptoModule } from '@/shared/lib/crypto-module'
 import { entityKey } from '@/shared/lib/entity-link'
 import { hotkeyLabel } from '@/shared/lib/hotkeys'
@@ -53,11 +54,17 @@ const wallets = computed(() => {
 const index = usePaletteIndex(computed(() => NAV_SECTIONS.map((section) => section.root)))
 /** Sub-tabs: a heading and its entries. */
 const crypto = useCryptoModule()
-/** The crypto screens only while the module shows (owner, Q17); its explain screen is never a destination. */
+const areas = useAreas()
+/** The screens of the crypto module, the advanced level and the modules only while their area shows (owner, Q17; spec app-levels D6); an explain screen is never a destination. */
 const tabs = computed(() =>
   index.tabs.value.filter((entry) => {
     const { name, query } = entry.to as { name?: string; query?: Record<string, string> }
-    return name !== CRYPTO_MODULE_OFF_ROUTE && (crypto.on.value || !isCryptoModuleLocation(name, query))
+    return (
+      name !== CRYPTO_MODULE_OFF_ROUTE &&
+      name !== AREA_OFF_ROUTE &&
+      (crypto.on.value || !isCryptoModuleLocation(name, query)) &&
+      areas.shown(name, query)
+    )
   }),
 )
 const pages = computed(() =>
@@ -82,13 +89,17 @@ const keyOf = (key: string) => (coarse.value ? undefined : key)
 const actions = computed<PaletteCommand[]>(() =>
   [
     { id: 'quick-add', icon: Plus, label: t('quickAdd.title'), key: keyOf(hotkeyLabel('quickAdd')), run: () => props.run(() => emit('quickAdd')) },
-    {
-      id: 'new-event',
-      icon: Flag,
-      label: t('eventScreen.new.title'),
-      keywords: t('palette.keywords.money-together'),
-      run: () => go({ name: 'money-together', query: { new: '1' } }),
-    },
+    ...(areas.shown('money-together')
+      ? [
+          {
+            id: 'new-event',
+            icon: Flag,
+            label: t('eventScreen.new.title'),
+            keywords: t('palette.keywords.money-together'),
+            run: () => go({ name: 'money-together', query: { new: '1' } }),
+          },
+        ]
+      : []),
     { id: 'refresh', icon: RefreshCw, label: t('store.refresh'), run: () => props.run(() => priceRefresh.mutate()) },
     { id: 'settings', icon: Settings, label: t('settingsShell.title'), run: () => props.run(() => emit('settings')) },
     { id: 'whats-new', icon: Sparkles, label: t('whatsNew.title'), run: () => go({ name: 'settings', query: { section: 'about', whatsNew: '1' } }) },
@@ -143,6 +154,7 @@ const actions = computed<PaletteCommand[]>(() =>
       :icon="entry.icon"
       :title="entry.title"
       :subtitle="entry.path"
+      data-palette-page
       @select="go(entry.to)"
     >
       <span class="sr-only">{{ entry.keywords }}</span>
