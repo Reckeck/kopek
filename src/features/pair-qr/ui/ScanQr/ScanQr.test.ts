@@ -222,4 +222,15 @@ describe('ScanQr: codeCard false', () => {
     expect(button(wrapper, 'Разрешить камеру')).toBeDefined()
     expect(button(wrapper, 'Ввести код вместо этого')).toBeUndefined()
   })
+
+  it('a refused permission does not offer typing the code', async () => {
+    camera = cameraPort({ requestPermission: async () => 'denied' })
+    const wrapper = mount(ScanQr, { props: { purpose: 'transfer', codeCard: false }, attachTo: document.body })
+    await flushPromises()
+    await button(wrapper, 'Разрешить камеру')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Разрешите его, чтобы сканировать, или отмените.')
+    expect(wrapper.text()).not.toContain('введите код')
+    wrapper.unmount()
+  })
 })
