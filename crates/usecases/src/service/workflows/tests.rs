@@ -2903,6 +2903,13 @@ fn rent_graph(card: &str, savings: &str) -> String {
 }
 
 /// A rent workflow whose first run is refused for lack of money.
+// Dated between the refusal (12-01) and the retry (12-03), not «now»: a retry checks the balance at its own time.
+fn salary_before_the_retry(card: &str) -> Transaction {
+    let mut salary = income(card, "5000", "salary");
+    at(&mut salary, "2026-12-02T00:00:00Z");
+    salary
+}
+
 fn refused_rent() -> (tempfile::TempDir, Session, String, Workflow, WorkflowRun) {
     let (dir, mut vault, card, savings) = wallets();
     let workflow = save(&mut vault, "Rent", rent_graph(&card, &savings));
@@ -2944,7 +2951,7 @@ fn a_rejected_retry_leaves_a_tombstone() {
     let (_dir, mut vault, card, _workflow, refused) = refused_rent();
     crate::usecases::money::transactions::add_transaction(
         &mut vault,
-        income(&card, "5000", "salary"),
+        salary_before_the_retry(&card),
     )
     .unwrap();
     let pass = crate::usecases::workflow::runs::retry_workflow_run(
@@ -2968,7 +2975,7 @@ fn a_rejected_retry_does_not_post_twice() {
     let (_dir, mut vault, card, workflow, refused) = refused_rent();
     crate::usecases::money::transactions::add_transaction(
         &mut vault,
-        income(&card, "5000", "salary"),
+        salary_before_the_retry(&card),
     )
     .unwrap();
     post_elsewhere(&mut vault, &card, &workflow);
@@ -3072,7 +3079,7 @@ fn a_refused_run_waits_for_retry_or_skip() {
 
     crate::usecases::money::transactions::add_transaction(
         &mut vault,
-        income(&card, "5000", "salary"),
+        salary_before_the_retry(&card),
     )
     .unwrap();
     let pass = crate::usecases::workflow::runs::retry_workflow_run(
@@ -3311,7 +3318,7 @@ fn a_cleared_rejected_run_does_not_come_back_from_the_other_device() {
     // The laptop gets the money and retries.
     crate::usecases::money::transactions::add_transaction(
         &mut left,
-        income(&card, "5000", "salary"),
+        salary_before_the_retry(&card),
     )
     .unwrap();
     let pass = crate::usecases::workflow::runs::retry_workflow_run(
