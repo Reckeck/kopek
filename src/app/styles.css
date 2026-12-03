@@ -785,14 +785,20 @@ body {
   overflow: hidden;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--muted-foreground);
-  opacity: 0.4;
-  border-radius: 8px;
+/* Styled scrollbars only for a mouse. On a touch screen a styled ::-webkit-scrollbar turns
+   the WebView's thin fading overlay into a classic bar that takes 8px of layout: every
+   scroller then shows a permanent bar and a page as wide as the screen overflows sideways
+   by that width (Android, 2026-12-03). */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--muted-foreground);
+    opacity: 0.4;
+    border-radius: 8px;
+  }
 }
 /* --- overlay surfaces (dialog / dropdown) ---
    Utilities, not plain classes: only a utility gets the `data-[state=open]:` variant
