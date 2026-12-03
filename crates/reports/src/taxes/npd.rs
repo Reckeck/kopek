@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use super::tax_percent;
 use kopek_base::Amount;
+use kopek_base::calendar::workdays::tax_deadline;
 use kopek_model::{TaxPaymentKind, TaxYear};
 
 use super::usn_income::PaidTax;
@@ -91,6 +92,7 @@ fn due_date(year: i32, month: u32, day: u8) -> String {
     (1..=u32::from(day))
         .rev()
         .find_map(|candidate| NaiveDate::from_ymd_opt(year, month, candidate))
+        .map(tax_deadline)
         .unwrap_or_default()
         .format("%Y-%m-%d")
         .to_string()
@@ -235,7 +237,10 @@ mod tests {
         assert_eq!(november.companies_tax, amount("3000"), "50 000 × 6 %");
         assert_eq!(november.tax, amount("4360"));
         assert_eq!(november.due_date, "2026-12-28");
-        assert_eq!(board.months[1].due_date, "2026-11-28");
+        assert_eq!(
+            board.months[1].due_date, "2026-11-30",
+            "the 28th is a Saturday"
+        );
         assert_eq!(board.months[2].paid, amount("3720"));
         assert_eq!(board.year_income, amount("217000"));
         assert_eq!(board.limit, amount("2400000"));

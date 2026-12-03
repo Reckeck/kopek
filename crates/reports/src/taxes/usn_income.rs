@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::tax_percent;
 use kopek_base::Amount;
+use kopek_base::calendar::workdays::tax_deadline;
 use kopek_model::{TaxPaymentKind, TaxYear};
 
 /// One activity income, in the tax currency.
@@ -100,7 +101,7 @@ pub(super) fn advance_date(year: i32, quarter: u8, day: u8) -> String {
         .rev()
         .find_map(|candidate| NaiveDate::from_ymd_opt(year, month, candidate))
         .unwrap_or_default();
-    day.format("%Y-%m-%d").to_string()
+    tax_deadline(day).format("%Y-%m-%d").to_string()
 }
 
 pub(super) fn paid_sum(
@@ -308,6 +309,14 @@ mod tests {
         assert_eq!(board.total, amount("102000"), "налог и взносы за 2026 год");
         assert_eq!(board.fixed_due, "2026-12-28");
         assert_eq!(board.extra_due, "2027-07-01");
+    }
+
+    #[test]
+    fn usn_income_an_advance_due_on_a_day_off_moves_to_the_next_working_day() {
+        // 2026-07-25 is a Saturday, 2026-10-25 a Sunday, 2026-04-25 a Saturday.
+        assert_eq!(advance_date(2026, 1, 25), "2026-04-27");
+        assert_eq!(advance_date(2026, 2, 25), "2026-07-27");
+        assert_eq!(advance_date(2026, 3, 25), "2026-10-26");
     }
 
     #[test]

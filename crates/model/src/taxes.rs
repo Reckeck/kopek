@@ -7,7 +7,9 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use chrono::NaiveDate;
 use kopek_base::Amount;
+use kopek_base::calendar::workdays::tax_deadline;
 
 use crate::purchase_tax::PurchaseTax;
 use crate::withheld::Withheld;
@@ -50,10 +52,14 @@ impl TaxDate {
         }
     }
 
-    /// The date `YYYY-MM-DD` for the tax year `year`.
+    /// The date `YYYY-MM-DD` for the tax year `year`, moved off a day off (art. 6.1(7) of the Tax Code).
     pub fn in_year(self, year: i32) -> String {
         let year = if self.next_year { year + 1 } else { year };
-        format!("{year:04}-{:02}-{:02}", self.month, self.day)
+        let plain = format!("{year:04}-{:02}-{:02}", self.month, self.day);
+        NaiveDate::from_ymd_opt(year, u32::from(self.month), u32::from(self.day))
+            .map_or(plain, |date| {
+                tax_deadline(date).format("%Y-%m-%d").to_string()
+            })
     }
 }
 
@@ -583,6 +589,16 @@ mod tests {
         own.extra_cap = Amount::ZERO;
         settings.years.insert(2026, own);
         assert_eq!(settings.year(2026).extra_cap, amount("321818"));
+    }
+
+    #[test]
+    fn taxes_a_deadline_on_a_day_off_moves_to_the_next_working_day() {
+        let saturday = TaxDate::of(4, 25, false);
+        assert_eq!(saturday.in_year(2026), "2026-04-27");
+        let holiday = TaxDate::of(5, 1, false);
+        assert_eq!(holiday.in_year(2026), "2026-05-04");
+        let next_year_sunday = TaxDate::of(3, 28, true);
+        assert_eq!(next_year_sunday.in_year(2026), "2027-03-29");
     }
 
     #[test]
