@@ -87,9 +87,10 @@ test('desktop: the exchange is two boxes, gave and got, with the deal rate under
   await app.waitFor(`return document.querySelector('#quick-to-store') !== null`, 'the destination wallet')
   // A wallet of another currency turns the transfer into an exchange.
   await app.click('#quick-to-store')
-  await app.waitFor(`return document.querySelector('[role="dialog"] [aria-pressed]') !== null`, 'the wallet list')
-  await app.page.eval(
+  // Found and picked in one step: the picker renders its rows a frame after it opens.
+  await app.waitFor(
     `const rows = [...document.querySelectorAll('[data-tree-row][aria-pressed]')].filter((row) => !row.closest('${DIALOG}') && !/₽/.test(row.textContent)); rows[0]?.click(); return rows.length > 0`,
+    'a wallet of another currency in the list',
   )
   await app.waitFor(
     `return document.querySelectorAll('${DIALOG} [data-exchange-side]').length === 2`,
