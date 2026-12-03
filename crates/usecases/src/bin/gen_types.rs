@@ -114,6 +114,7 @@ fn main() {
         kopek_model::DailyBudgetMode,
         kopek_model::ManualPrice,
         kopek_model::Settings,
+        kopek_model::ModuleData,
         kopek_usecases::appconfig::Theme,
         kopek_usecases::appconfig::Locale,
         kopek_usecases::appconfig::AppSettings,

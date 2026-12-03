@@ -1,6 +1,6 @@
 use tauri::State;
 
-use kopek_model::Settings;
+use kopek_model::{ModuleData, Settings, module_data};
 use kopek_usecases::ipc_contract::UpdateSettingsInput;
 
 use crate::commands::{AppState, require_vault};
@@ -44,6 +44,13 @@ fn editor_command() -> String {
 pub async fn get_settings(state: State<'_, AppState>) -> Result<Settings, IpcError> {
     let guard = require_vault(&state)?;
     Ok(guard.as_ref().unwrap().doc.settings.clone())
+}
+
+/// Which modules the vault holds data of (the «есть данные» mark in Settings › «Уровень и модули»).
+#[tauri::command]
+pub async fn get_module_data(state: State<'_, AppState>) -> Result<ModuleData, IpcError> {
+    let guard = require_vault(&state)?;
+    Ok(module_data(&guard.as_ref().unwrap().doc))
 }
 
 #[tauri::command]
@@ -202,4 +209,4 @@ pub async fn dev_reload_vault_json_from_editor() -> Result<String, IpcError> {
     std::fs::read_to_string(&path).map_err(|err| IpcError::from(format!("IO_ERROR: {err}")))
 }
 
-ipc_commands!(settings_commands, SETTINGS_NAMES, commands::settings: [get_settings, update_settings, #[cfg(debug_assertions)] dev_dump_vault, #[cfg(debug_assertions)] dev_export_vault, #[cfg(debug_assertions)] dev_apply_vault_json, #[cfg(all(debug_assertions, feature = "schema"))] vault_schema, #[cfg(debug_assertions)] dev_open_vault_json_in_editor, #[cfg(debug_assertions)] dev_reload_vault_json_from_editor]);
+ipc_commands!(settings_commands, SETTINGS_NAMES, commands::settings: [get_settings, get_module_data, update_settings, #[cfg(debug_assertions)] dev_dump_vault, #[cfg(debug_assertions)] dev_export_vault, #[cfg(debug_assertions)] dev_apply_vault_json, #[cfg(all(debug_assertions, feature = "schema"))] vault_schema, #[cfg(debug_assertions)] dev_open_vault_json_in_editor, #[cfg(debug_assertions)] dev_reload_vault_json_from_editor]);

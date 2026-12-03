@@ -42,6 +42,7 @@ import { transferCommands } from './commands-transfer'
 import { vaultBackupsCommands } from './commands-vault-backups'
 import { vaultFilesCommands } from './commands-vault-files'
 import { vaultPasswordCommands } from './commands-vault-password'
+import { moduleDataCommands } from './commands-module-data'
 import { overviewCommands, walletsCommands } from './commands-wallets'
 import { resolve } from './core'
 import type { MockCommands } from './core'
@@ -79,6 +80,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...exchangeReadOnlyCommands,
   ...bybitImportStagingCommands,
   ...walletsCommands,
+  ...moduleDataCommands,
   ...storeTreeCommands,
   ...groupOnlyCommands,
   ...storeCurrencyCommands,

@@ -6068,6 +6068,12 @@ type MissedOccurrencesInput = { id: string, from: string, };
 type MissingField = { party: Party, field: RequisiteField, why: string, };
 
 /**
+ * Which optional modules the vault already holds data of, for the «есть данные» mark in Settings › «Уровень и
+ * модули»: switching such a module off hides real data.
+ */
+type ModuleData = { business: boolean, property: boolean, };
+
+/**
  * The months of a period with what each left and what carried over.
  */
 type MonthBalance = { currency: string, 
