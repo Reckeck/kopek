@@ -1,38 +1,23 @@
 import { type ComputedRef, computed } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
-import { useDocuments, useDocumentTemplates } from '@/entities/document'
 import { call } from '@/shared/api/ipc'
 import type { ModuleName } from '@/shared/lib/modules'
 
 /**
- * Whether the vault holds data of a module, for the «есть данные» mark in Settings › «Уровень и модули»: a business
- * account, a document or a template; a utility or a property account. A tax setting or a tax payment alone is not
- * read here (they have no list of their own), so the mark may be missing where only those exist.
+ * Whether the vault holds data of a module, for the «есть данные» mark in Settings › «Уровень и модули». The answer
+ * is the backend's `get_module_data` (the rules of the first-open settle: tax settings, exports and payments, documents,
+ * business accounts; utilities, meter readings, property accounts), so the mark is exact.
  */
 export function useModuleData(): Record<ModuleName, ComputedRef<boolean>> {
-  const stores = useQuery({
-    queryKey: ['stores'],
-    queryFn: () => call<Store[]>('list_stores'),
+  const data = useQuery({
+    queryKey: ['module-data'],
+    queryFn: () => call<ModuleData>('get_module_data'),
+    staleTime: 0,
     placeholderData: keepPreviousData,
   })
-  const utilities = useQuery({
-    queryKey: ['utilities'],
-    queryFn: () => call<UtilityItem[]>('list_utility_items'),
-    placeholderData: keepPreviousData,
-  })
-  const documents = useDocuments()
-  const templates = useDocumentTemplates()
   return {
-    business: computed(
-      () =>
-        (stores.data.value ?? []).some((store) => store.business) ||
-        (documents.data.value?.length ?? 0) > 0 ||
-        (templates.data.value?.length ?? 0) > 0,
-    ),
-    property: computed(
-      () =>
-        (utilities.data.value?.length ?? 0) > 0 || (stores.data.value ?? []).some((store) => store.kind === 'property'),
-    ),
+    business: computed(() => data.data.value?.business ?? false),
+    property: computed(() => data.data.value?.property ?? false),
   }
 }

@@ -51,7 +51,7 @@ mod vault;
 mod withheld;
 mod workflow;
 
-pub use app_level::settle_app_level;
+pub use app_level::{ModuleData, module_data, settle_app_level};
 pub use attachment::{Attachment, AttachmentKey, AttachmentKind, MAX_ATTACHMENT_BYTES};
 pub use automation_facts::{
     ESTIMATE_OF, TRIGGER_NODE, When, fire_time, made_by, main_leg, parse_time, read_trigger_params,

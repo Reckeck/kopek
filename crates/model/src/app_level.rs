@@ -1,8 +1,27 @@
 //! Interface levels and modules (spec app-levels D5): the answer for a vault file from before the
 //! setting existed. Pure, so the rule lives in one place and is tested without a session.
 
+use serde::{Deserialize, Serialize};
+
 use crate::taxes::TaxSettings;
 use crate::vault::{UiLevel, VaultDoc};
+
+/// Which optional modules the vault already holds data of, for the «есть данные» mark in Settings › «Уровень и
+/// модули»: switching such a module off hides real data.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct ModuleData {
+    pub business: bool,
+    pub property: bool,
+}
+
+/// The modules the vault holds data of; the same rules [`settle_app_level`] uses.
+pub fn module_data(doc: &VaultDoc) -> ModuleData {
+    ModuleData {
+        business: has_business_data(doc),
+        property: has_property_data(doc),
+    }
+}
 
 /// Whether the vault holds data of the «Бизнес» module: a tax setting, a tagged tax payment, a tax
 /// export, a document or template, or a business account.
@@ -48,8 +67,10 @@ pub fn settle_app_level(doc: &mut VaultDoc) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::store::{Store, StoreKind};
-    use crate::taxes::TaxRegime;
+    use crate::document::Document;
+    use crate::store::{AssetRef, Store, StoreKind};
+    use crate::taxes::{TaxPayment, TaxPaymentKind, TaxRegime, TxTax};
+    use crate::transaction::{KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
     use crate::vault::Settings;
 
     /// A vault file written before the levels: the three fields are not in it.
@@ -162,6 +183,68 @@ mod tests {
         assert_eq!(
             rmp_serde::from_slice::<Settings>(&packed).unwrap().ui_level,
             None
+        );
+    }
+
+    fn tax_payment_tx() -> Transaction {
+        let mut meta = TxMeta::new("");
+        meta.tax = Some(TxTax {
+            payment: Some(TaxPayment {
+                kind: TaxPaymentKind::Npd,
+                year: 2026,
+                part: Some(3),
+            }),
+            ..TxTax::default()
+        });
+        Transaction::Payment(PaymentTx {
+            meta,
+            store_id: String::new(),
+            asset: AssetRef::default(),
+            amount: kopek_base::Amount::ZERO,
+            fee: None,
+            to: None,
+            details: KindDetails::default(),
+            price: PriceStamp::default(),
+        })
+    }
+
+    #[test]
+    fn an_empty_vault_has_no_module_data() {
+        assert_eq!(module_data(&VaultDoc::default()), ModuleData::default());
+    }
+
+    #[test]
+    fn a_document_or_tax_data_is_business_data_only() {
+        let mut with_document = VaultDoc::default();
+        with_document.documents.push(Document::default());
+        let mut with_settings = VaultDoc::default();
+        with_settings.taxes.regime = TaxRegime::Npd;
+        let mut with_payment = VaultDoc::default();
+        with_payment.transactions.push(tax_payment_tx());
+        for doc in [with_document, with_settings, with_payment] {
+            assert_eq!(
+                module_data(&doc),
+                ModuleData {
+                    business: true,
+                    property: false
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn a_property_store_is_property_data_only() {
+        let mut doc = VaultDoc::default();
+        doc.stores.push(Store {
+            kind: StoreKind::Property,
+            ..Store::default()
+        });
+        assert_eq!(
+            module_data(&doc),
+            ModuleData {
+                business: false,
+                property: true
+            }
         );
     }
 }
