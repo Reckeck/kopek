@@ -50,7 +50,13 @@ function pick(value: string | null) {
       <ChoiceCard value="code" data-pair-code :icon="Hash" :title="t('pairQr.join.codeTitle')" :description="t('pairQr.join.codeText')" />
     </ChoiceCards>
 
-    <ScanQrAsk v-if="state.kind === 'ask' || state.kind === 'denied' || state.kind === 'permanent'" :kind="state.kind" @allow="flow.allow" @settings="flow.openSettings" />
+    <ScanQrAsk
+      v-if="state.kind === 'ask' || state.kind === 'denied' || state.kind === 'permanent'"
+      :kind="state.kind"
+      :code-card="codeCard"
+      @allow="flow.allow"
+      @settings="flow.openSettings"
+    />
     <ScanQrCamera v-else-if="state.kind === 'scanning'" @cancel="flow.send({ type: 'cancel' })" />
     <ScanQrConfirm
       v-else-if="state.kind === 'confirm-target'"
