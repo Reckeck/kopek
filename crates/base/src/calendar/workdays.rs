@@ -106,6 +106,12 @@ impl WorkdayRules {
     }
 }
 
+/// A tax deadline after art. 6.1(7) of the Tax Code: on a weekend or a public holiday it moves to the next
+/// working day. Government transfers of days off are not known here.
+pub fn tax_deadline(date: NaiveDate) -> NaiveDate {
+    WorkdayRules::ru_default().next_workday(date)
+}
+
 /// Where a planned date that falls on a day off goes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -229,5 +235,19 @@ mod tests {
             WorkdayShift::Back.apply(day("2027-01-05"), &rules),
             day("2026-12-31")
         );
+    }
+
+    #[test]
+    fn a_tax_deadline_on_a_day_off_moves_to_the_next_working_day() {
+        // Saturday the 28th of November 2026 -> Monday.
+        assert_eq!(tax_deadline(day("2026-11-28")), day("2026-11-30"));
+        // Friday the 1st of May 2026 is a holiday -> Monday the 4th.
+        assert_eq!(tax_deadline(day("2026-05-01")), day("2026-05-04"));
+        // A working day stays.
+        assert_eq!(tax_deadline(day("2026-12-28")), day("2026-12-28"));
+        // Thursday 31 Dec is a working day; 1 Jan Friday .. 8 Jan holidays, then a weekend -> Monday 11 Jan.
+        assert_eq!(tax_deadline(day("2027-01-01")), day("2027-01-11"));
+        // Holiday on Friday, then the weekend: Friday 8 May 2026 is a working day, Saturday 9 May -> Monday 11.
+        assert_eq!(tax_deadline(day("2026-05-09")), day("2026-05-11"));
     }
 }
