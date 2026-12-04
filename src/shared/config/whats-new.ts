@@ -42,6 +42,7 @@ import { WHATS_NEW_ACCOUNT_AUTOMATIONS } from './whats-new.account-automations.t
 import { WHATS_NEW_EVENT_PEOPLE } from './whats-new.event-people.ts'
 import { WHATS_NEW_LEFTOVERS_29 } from './whats-new.leftovers-29.ts'
 import { WHATS_NEW_UTILITY_BACKDATE } from './whats-new.utility-backdate.ts'
+import { WHATS_NEW_UTILITY_MONTH } from './whats-new.utility-month.ts'
 import { WHATS_NEW_OPS_EXTRAS } from './whats-new.ops-extras.ts'
 import { WHATS_NEW_SMALL_LOSSES } from './whats-new.small-losses.ts'
 import { WHATS_NEW_UTILITY_RATES } from './whats-new.utility-rates.ts'
@@ -146,6 +147,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_SMALL_LOSSES,
   ...WHATS_NEW_UTILITY_RATES,
   ...WHATS_NEW_UTILITY_BACKDATE,
+  ...WHATS_NEW_UTILITY_MONTH,
   ...WHATS_NEW_EXCHANGE_VIA,
   ...WHATS_NEW_RECEIPT_AMOUNT,
   ...WHATS_NEW_CASHBACK_RULE,

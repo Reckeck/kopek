@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useQueries, useQuery } from '@tanstack/vue-query'
 import { Receipt } from 'lucide-vue-next'
 
-import { UtilityBillDialog } from '@/features/utility-bill'
+import { UtilityMonthDialog } from '@/features/utility-month'
 import { Money } from '@/entities/currency'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -109,6 +109,6 @@ const payShown = useHeldWhileClosed(payOpen, payFor)
       </li>
       </EntityMenu>
     </ul>
-    <UtilityBillDialog v-if="payShown" v-model:open="payOpen" :property-id="payShown" :period="billPeriodOf(new Date())" />
+    <UtilityMonthDialog v-if="payShown" v-model:open="payOpen" :property-id="payShown" :period="billPeriodOf(new Date())" />
   </Card>
 </template>

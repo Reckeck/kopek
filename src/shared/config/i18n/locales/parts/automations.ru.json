@@ -7,7 +7,7 @@
   "tour.regularScreen.tour.list.title": "Регулярные",
   "tour.regularScreen.tour.list.body": "Зарплата, аренда, подписки: каждая запись делается сама, с вопросом или только напомнит. Нажмите, чтобы изменить.",
   "tour.utilitiesScreen.tour.bill.title": "Счёт",
-  "tour.utilitiesScreen.tour.bill.body": "Счёт за прошлый месяц: внесите показания и оплатите одной операцией.",
+  "tour.utilitiesScreen.tour.bill.body": "Окно месяца: переключайте месяц сверху, вносите показания, правьте сумму и оплачивайте одной кнопкой — или сохраните только показания.",
   "tour.utilitiesScreen.tour.meters.title": "Счётчики",
   "tour.utilitiesScreen.tour.meters.body": "Счётчики: расход и сумма за месяц, необычно большой расход отмечен.",
   "tour.paymentsCalendar.tour.month.title": "Месяц",

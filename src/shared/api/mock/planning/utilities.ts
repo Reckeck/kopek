@@ -146,11 +146,10 @@ export function planUtilities(
             ? [{ zone: null, reading: line.reading }]
             : []
         for (const { zone, reading } of typed) {
-          remove(
-            readings,
-            readings.find((entry) => entry.item_id === item.id && entry.period === input.period && entry.zone === zone)
-              ?.id ?? '',
+          const stored = readings.find(
+            (entry) => entry.item_id === item.id && entry.period === input.period && entry.zone === zone,
           )
+          if (stored) remove(readings, stored.id)
           readings.push({
             id: uuid(),
             item_id: item.id,
