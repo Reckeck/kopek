@@ -14,6 +14,7 @@ use chrono::{Datelike, Duration, NaiveDate};
 use kopek_base::Amount;
 use kopek_base::calendar::{self, Calendar, clamp_day, first_of_month, next_month};
 use kopek_base::time::secs_or_now;
+use kopek_household::utilities::payment_month;
 use kopek_model::DebtTerms;
 use kopek_model::NoticeCategory;
 use kopek_model::{LegRole, Transaction};
@@ -661,7 +662,7 @@ fn close_paid_reminders(
         };
         let event = cal.date_of(secs_or_now(&reminder.due_at)) + Duration::days(lead);
         let (start, end) = cal.month_bounds(event);
-        if month_is_paid(doc, source, start, end)
+        if month_is_paid(doc, source, cal, start, end)
             && let Some(next) =
                 next_occurrence(repeat, cal, &reminder.due_at, secs_or_now(&reminder.due_at))
         {
@@ -677,12 +678,21 @@ fn close_paid_reminders(
 }
 
 /// Whether what a monthly reminder asks for is already done in `[start, end)`.
-fn month_is_paid(doc: &VaultDoc, source: &ReminderSource, start: i64, end: i64) -> bool {
+fn month_is_paid(
+    doc: &VaultDoc,
+    source: &ReminderSource,
+    cal: &Calendar,
+    start: i64,
+    end: i64,
+) -> bool {
     use ReminderSourceKind::*;
     let in_month = |tx: &Transaction| {
         let secs = secs_or_now(&tx.meta().timestamp);
         secs >= start && secs < end
     };
+    // A utility payment counts for the month it pays, not the day it left.
+    let for_month =
+        |tx: &Transaction| payment_month(tx.meta(), cal) == calendar::month_key(cal_date(start));
     let property_items = |property: &str| -> Vec<String> {
         doc.utility_items
             .iter()
@@ -701,12 +711,12 @@ fn month_is_paid(doc: &VaultDoc, source: &ReminderSource, start: i64, end: i64) 
                 })
         }),
         Rent => doc.transactions.iter().any(|tx| {
-            in_month(tx) && tx.meta().utility_item_id.as_deref() == Some(source.id.as_str())
+            for_month(tx) && tx.meta().utility_item_id.as_deref() == Some(source.id.as_str())
         }),
         Utilities => {
             let items = property_items(&source.id);
             doc.transactions.iter().any(|tx| {
-                in_month(tx)
+                for_month(tx)
                     && tx
                         .meta()
                         .utility_item_id

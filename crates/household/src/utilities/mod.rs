@@ -35,6 +35,7 @@ pub use items::{
 };
 pub use month::{MonthReadings, monthly_readings, out_of_order_ids, readings_of};
 pub use pay::{BillPlan, plan_pay_utility_bill};
+pub use payments::{month_period, payment_month};
 pub use readings::{
     ReadingInput, ReadingMove, ReadingNamer, plan_add_reading, plan_update_reading, require_reading,
 };

@@ -3,7 +3,7 @@
 
 import { fail, iso, now, readings, utilities, uuid } from './state'
 import type { PlanningMockContext } from './state'
-import { paymentsOf } from './utility-calc'
+import { monthPeriod, paymentsOf } from './utility-calc'
 import { meterBill } from './utility-formula'
 import { itemAt } from '@/shared/lib/utility-rates'
 
@@ -68,7 +68,14 @@ function monthAmount(item: UtilityItem, row: BackdateUtilityRow): number {
   return meterBill(priced, zones as FormulaZoneReading[])
 }
 
-function payment(item: UtilityItem, storeId: string, amount: number, ts: string, ctx: PlanningMockContext) {
+function payment(
+  item: UtilityItem,
+  storeId: string,
+  amount: number,
+  ts: string,
+  month: string,
+  ctx: PlanningMockContext,
+) {
   const code = item.currency.toUpperCase()
   const tx = ctx.transactionFrom(
     {
@@ -93,7 +100,10 @@ function payment(item: UtilityItem, storeId: string, amount: number, ts: string,
     } as TransactionInput,
     ts,
   )
-  if ('payment' in tx) tx.payment.meta.utility_item_id = item.id
+  if ('payment' in tx) {
+    tx.payment.meta.utility_item_id = item.id
+    tx.payment.meta.period = monthPeriod(month)
+  }
   ctx.transactions.push(tx)
   return tx
 }
@@ -114,7 +124,7 @@ export function backdateUtility(input: BackdateUtilityInput, ctx: PlanningMockCo
     const amount = monthAmount(item, row)
     if (amount <= 0) continue
     if (!storeId) fail(`${item.name}: pick the store to pay from`)
-    done.payments.push(payment(item, storeId, amount, payDate(item, row.period, ctx), ctx))
+    done.payments.push(payment(item, storeId, amount, payDate(item, row.period, ctx), row.period, ctx))
   }
   return done
 }

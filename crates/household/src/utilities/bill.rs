@@ -16,7 +16,7 @@ use super::items::utility_item;
 use super::month::{
     MonthReadings, billable_month, metered_amount, monthly_readings, zone_months, zones_of,
 };
-use super::payments::paid_by_month;
+use super::payments::{month_period, paid_by_month};
 use super::rates::{item_at, rate_start};
 use super::trend::{hundred, meter_trend};
 use super::types::{TREND_MONTHS, UtilityBill, UtilityBillLine, UtilityPaymentDraft, ZoneBillLine};
@@ -103,6 +103,7 @@ pub fn utility_payment_draft(
     let last_day = calendar::next_month(month) - chrono::Duration::days(1);
     let day = cal.date_of(now).clamp(first_of_month(month), last_day);
     meta.timestamp = calendar::iso(cal.at_local(day, 12));
+    meta.period = Some(month_period(month));
     Ok(UtilityPaymentDraft {
         item_id: item.id.clone(),
         period,
