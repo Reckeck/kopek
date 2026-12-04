@@ -9,6 +9,7 @@
   "monthCalendar.metric.spent": "Траты",
   "monthCalendar.metric.net": "Итог",
   "monthCalendar.metric.count": "Операций",
+  "monthCalendar.amountsIn": "суммы в {currency}",
   "monthCalendar.income": "доход",
   "monthCalendar.over": "сверх лимита",
   "monthCalendar.limit": "лимит дня",
