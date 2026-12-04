@@ -91,6 +91,16 @@ export const MARKUP_RULES = [
     say: 'backdrop blur — WebKitGTK stalls on it; use an opaque bg-card / bg-popover',
   },
   {
+    // Owner, 2026-12-04: one hover + keyboard-focus look for everything clickable, defined once in shared/ui/interactive.
+    id: 'interactive-states',
+    vueOnly: false,
+    skip: (file) => /\.(?:test|spec)\.ts$/.test(file),
+    find: (text) => [
+      ...text.matchAll(/(?<![\w-])(?:pointer-fine:)?hover:bg-|(?<![\w-])focus-visible:(?:ring|bg-)/g),
+    ],
+    say: 'a hand-made hover / focus recipe (hover:bg-*, focus-visible:ring*, focus-visible:bg-*) — use <Interactive kind="row|card|text|overlay"> or interactiveVariants()',
+  },
+  {
     id: 'hover-only',
     primitives: true,
     vueOnly: true,

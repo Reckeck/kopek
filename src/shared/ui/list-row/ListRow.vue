@@ -10,7 +10,9 @@ import type { ListRowProps } from './list-row.types'
  * A row of a list of things (a wallet, a contact): icon circle, title with a
  * subtitle under it, and a value at the end in ink, positive or negative.
  * A `#leading` slot takes another mark (a person's initials), a `#subtitle` slot a line with amounts in it.
- * 56 px tall (64 px with `size="withControl"` or the larger `roomy`); the owner makes it a link or a button by wrapping it.
+ * 56 px tall (64 px with `size="withControl"` or the larger `roomy`); the owner makes it a link or a button by wrapping it,
+ * and the wrapper wears the hover and focus: `<Interactive as-child kind="row"><RouterLink :to><ListRow … /></RouterLink></Interactive>`
+ * (or `interactiveVariants({ kind: 'row' })` as the class of a `Button`).
  */
 const props = withDefaults(defineProps<ListRowProps>(), { subtitle: undefined, icon: undefined, value: undefined, tone: 'ink', size: 'default', wrapSubtitle: false })
 /** `title`: the title with links in it (an entity it names); its text stays `title` for the menus. */

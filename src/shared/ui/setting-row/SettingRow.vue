@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-vue-next'
 
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 /**
  * One line of a settings-like list (the rule editor's «Событие ›», the filter's «Счёт ›»): the name on the left, the
@@ -22,8 +23,8 @@ const props = defineProps<{ label: string; value: string; full?: string; muted?:
     :aria-invalid="props.invalid || undefined"
     :class="
       cn(
-        'h-11 w-full min-w-0 justify-between gap-3 rounded-none px-0 py-0 text-left text-body font-normal',
-        'hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent',
+        'h-11 min-w-0 justify-between gap-3 py-0 text-left text-body font-normal data-[state=open]:bg-transparent',
+        interactiveVariants({ kind: 'row', bleed: true }),
         props.invalid && 'text-destructive',
       )
     "

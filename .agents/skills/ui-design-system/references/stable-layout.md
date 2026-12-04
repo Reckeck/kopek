@@ -11,6 +11,9 @@ mock in headless Chromium).
 
 ## Hover and focus
 
+- **Hover and focus of a clickable place come from `Interactive`.** It changes only colour, background and ring
+  (box-shadow), and the background only under `pointer-fine:`; a `px-0` row uses `bleed` so the tint clears the text
+  without moving it. -> `interactive-states`
 - **Row buttons go in a reserved column.** The place for actions is always
   there (a fixed width or a "⋯" `ActionMenu`); on hover only `opacity`
   changes. Lazy mounting is fine — but into an already occupied place.

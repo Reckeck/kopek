@@ -2,9 +2,11 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import { cn } from '@/shared/lib/utils'
 import { upcomingEntity } from '@/shared/lib/upcoming-entity'
 import { upcomingLocation } from '@/shared/lib/upcoming-link'
 import { useEntityMenu } from '@/shared/ui/entity-link'
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { RowMenu, useOpenAction } from '@/shared/ui/row-menu'
 
 /**
@@ -30,7 +32,7 @@ const actions = () => (entity.value ? menuOf(entity.value, props.item.title, { o
       v-if="to"
       v-bind="$attrs"
       :to="to"
-      class="block hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+      :class="cn('block', interactiveVariants({ kind: 'row' }))"
       data-upcoming-link
     >
       <slot />
