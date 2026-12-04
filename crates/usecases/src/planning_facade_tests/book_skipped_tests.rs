@@ -245,6 +245,32 @@ fn a_run_booked_later_cannot_be_booked_twice() {
     assert!(book_skipped_run(&mut vault, &skipped, None, now, ZONE).is_err());
 }
 
+fn refused_in_upcoming(vault: &Session, now: i64) -> usize {
+    crate::planning::upcoming::upcoming(&vault.books(), 30, now, ZONE)
+        .iter()
+        .filter(|item| item.kind == crate::planning::agenda::UpcomingKind::RejectedRun)
+        .count()
+}
+
+/// «Записать» leaves the refused run as it was, yet its occasion is booked: the payments calendar
+/// must not keep calling it «не прошёл» (owner, 04.12: the salary booked later stayed missed).
+#[test]
+fn a_refused_run_booked_later_leaves_the_upcoming_list_and_returns_with_the_deletion() {
+    let (_dir, mut vault) = empty_vault();
+    let id = rent(&mut vault, AmountMode::Varies);
+    let now = calendar::now_secs();
+    let at = twentieth(&vault, &id, now);
+    let skipped = refused(&mut vault, &id, at);
+    assert_eq!(refused_in_upcoming(&vault, now), 1);
+
+    let reports = book_skipped_run(&mut vault, &skipped, Some(amount("777")), now, ZONE).unwrap();
+    assert_eq!(refused_in_upcoming(&vault, now), 0);
+
+    let ids: Vec<String> = reports.iter().map(|report| report.run.id.clone()).collect();
+    undo_backdated_runs(&mut vault, &ids).unwrap();
+    assert_eq!(refused_in_upcoming(&vault, now), 1);
+}
+
 /// The root cause of Q123: picking the skipped day itself as «Начиная с» listed nothing for it, so
 /// «Задним числом» had no question to create. Now the start day is offered, marked skipped.
 #[test]

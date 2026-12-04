@@ -571,6 +571,14 @@ pub fn debt_items(
     out
 }
 
+/// «Записать» booked the refused run's day later: its occasion is done, whatever amount came.
+fn booked_later(doc: &VaultDoc, run_id: &str) -> bool {
+    doc.workflow_runs
+        .iter()
+        .find(|run| run.id == run_id)
+        .is_some_and(|run| crate::automation_card::booked_late(doc, run).is_some())
+}
+
 /// Rejected runs wait for "Retry / Skip"; operations booked approximately
 /// wait for their real amount.
 pub fn run_items(
@@ -589,6 +597,7 @@ pub fn run_items(
         let secs = secs_or_now(&run.planned_at);
         let date = day_text(cal.date_of(secs));
         match &run.outcome {
+            AutomationOutcome::Rejected { .. } if booked_later(doc, &run.id) => {}
             AutomationOutcome::Rejected { .. } => out.push(bare_item(
                 UpcomingKind::RejectedRun,
                 run.id.clone(),
