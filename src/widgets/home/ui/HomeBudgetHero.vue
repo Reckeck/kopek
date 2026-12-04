@@ -9,6 +9,7 @@ import { formatDayMonth } from '@/shared/lib/format'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
+import { Interactive } from '@/shared/ui/interactive'
 
 import { HERO_TONE_CLASS, heroState } from '../lib/hero-tone'
 import type { HomeData } from '../model/use-home'
@@ -59,14 +60,11 @@ const endNote = computed(() =>
         </Badge>
       </div>
       <!-- The figure leads to the month's pace, as the same tile on a computer (LINKS-AUDIT, Home). -->
-      <RouterLink
-        v-if="daily && state"
-        :to="figureTo"
-        class="text-hero block w-fit max-w-full rounded-md underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        data-home-hero-figure
-      >
-        <Money :amount="state.today" :currency="daily.currency" :decimals="0" />
-      </RouterLink>
+      <Interactive v-if="daily && state" as-child kind="text" underline class="underline-offset-4">
+        <RouterLink :to="figureTo" class="text-hero block w-fit max-w-full" data-home-hero-figure>
+          <Money :amount="state.today" :currency="daily.currency" :decimals="0" />
+        </RouterLink>
+      </Interactive>
       <p v-else class="text-hero">—</p>
       <i18n-t v-if="daily && state?.tone === 'short'" keypath="homeScreen.hero.shortLine" tag="p" class="text-sm text-muted-foreground">
         <template #date>{{ shortUntil }}</template>

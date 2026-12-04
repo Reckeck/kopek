@@ -7,7 +7,7 @@ import { Money } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
 import { formatList } from '@/shared/lib/format'
-import { Button } from '@/shared/ui/button'
+import { Interactive } from '@/shared/ui/interactive'
 import { Card } from '@/shared/ui/card'
 import { Delta } from '@/shared/ui/delta'
 import { EntityMenu } from '@/shared/ui/entity-menu'
@@ -63,10 +63,10 @@ const overText = computed(() => {
         <EntityMenu v-for="row in rows" :key="row.id" :target="{ kind: 'category', id: row.category }" :title="row.name">
         <!-- A row opens its category's month, as the same row of «Бюджет» (LINKS-AUDIT, Home). -->
         <li class="group/where relative grid gap-1" data-home-where-row>
-          <Button as-child variant="ghost" size="block" class="absolute -inset-x-2 -inset-y-1 w-auto rounded-md p-0 hover:bg-transparent">
+          <Interactive as-child kind="overlay" class="-inset-x-2 -inset-y-1 w-auto rounded-md">
             <RouterLink :to="{ name: 'money-category', params: { key: row.category } }" :aria-label="row.name" data-home-where-open />
-          </Button>
-          <div class="flex items-center gap-2 text-sm">
+          </Interactive>
+          <div class="pointer-events-none relative flex items-center gap-2 text-sm">
             <span class="min-w-0 truncate group-hover/where:underline">{{ row.name }}</span>
             <Delta v-if="row.change !== null" chip inverse :calm="CALM_PCT" :value="row.change" :text="pct(row.change)" />
             <span class="ml-auto shrink-0 tabular-nums">

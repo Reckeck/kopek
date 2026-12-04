@@ -12,6 +12,7 @@ import { EntityMenu } from '@/shared/ui/entity-menu'
 import { useCopyAmountAction } from '@/shared/ui/row-menu'
 
 import { positionTitle } from '@/entities/crypto-position'
+import { interactiveVariants } from '@/shared/ui/interactive'
 import type { PositionResultRowProps } from '../position-result.types'
 
 /**
@@ -55,7 +56,7 @@ defineOptions({ inheritAttrs: false })
   <RouterLink
     v-bind="$attrs"
     :to="target"
-    class="flex items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
+    class="flex items-center gap-3" :class="interactiveVariants({ kind: 'row' })"
     data-position-row
     :data-position-id="props.position.id"
   >

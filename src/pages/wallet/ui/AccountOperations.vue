@@ -12,6 +12,7 @@ import { provideTxContext } from '@/shared/lib/tx-context'
 import { storeTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import AccountCardHead from './AccountCardHead.vue'
 
@@ -64,7 +65,7 @@ const all = computed(() => props.allTo ?? { name: 'transactions', query: txFilte
       <RouterLink
         v-if="total > items.length"
         :to="all"
-        class="flex min-h-11 items-center justify-between gap-3 border-t border-border px-4 text-sm text-muted-foreground hover:text-foreground"
+        class="flex min-h-11 items-center justify-between gap-3 border-t border-border px-4 text-sm text-muted-foreground" :class="interactiveVariants({ kind: 'row' })"
         data-account-operations-more
       >
         <span>{{ t('accountScreen.operations.shown', { shown: items.length, total }) }}</span>

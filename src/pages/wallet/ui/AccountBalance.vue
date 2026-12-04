@@ -4,7 +4,9 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { tintStyle } from '@/shared/lib/store-tint'
+import { cn } from '@/shared/lib/utils'
 import { Card } from '@/shared/ui/card'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import type { BalanceLine } from '../lib/balance-line'
 import AccountBalanceLine from './AccountBalanceLine.vue'
@@ -30,6 +32,7 @@ const props = defineProps<{
   /** Q100b: a word in place of the figure (a rented home reads «Аренда», not «0 ₽»), muted, in the figure's line. */
   figureLabel?: string | null
 }>()
+const boxClass = computed(() => cn('block rounded-xl', props.to && [interactiveVariants({ kind: 'card' }), 'bg-card']))
 /**
  * The account's own balance is exact (owner, 29.11: a reconcile to 207 976,90 must read 207 976,90, not 207 977):
  * kopecks shown when there are any, a whole amount stays without «,00».
@@ -38,13 +41,8 @@ const figureDecimals = computed(() => (Number.isInteger(Number(props.amount)) ? 
 </script>
 
 <template>
-  <component
-    :is="props.to ? RouterLink : 'div'"
-    :to="props.to"
-    class="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    data-account-balance
-  >
-    <Card flush class="grid gap-0.5 rounded-xl p-5" :class="props.to && 'pointer-fine:hover:bg-muted/30'">
+  <component :is="props.to ? RouterLink : 'div'" :to="props.to" :class="boxClass" data-account-balance>
+    <Card flush class="grid gap-0.5 rounded-xl p-5" :class="props.to && 'bg-transparent'">
       <slot name="badge" />
       <p class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
         <component

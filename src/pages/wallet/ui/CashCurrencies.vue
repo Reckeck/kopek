@@ -12,6 +12,7 @@ import { Card } from '@/shared/ui/card'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import { ListRow } from '@/shared/ui/list-row'
 import { ArchiveFold } from '@/shared/ui/archive-fold'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import type { CashBreakdown } from '../lib/cash-currencies'
 import { useMergePockets } from '../model/use-cash-wallet'
@@ -42,7 +43,7 @@ const history = (code: string) => ({
 function confirmMerge() {
   merge.mutate({ walletId: props.overview.store.id, pocketIds: pockets.value }, { onSuccess: () => (mergeOpen.value = false) })
 }
-const ROW = 'flex items-center gap-3 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50'
+const ROW = `flex items-center gap-3 px-4 ${interactiveVariants({ kind: 'row' })}`
 const BADGE = 'grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-medium'
 </script>
 

@@ -15,10 +15,16 @@ describe('interactiveVariants', () => {
     expect(classes).not.toMatch(SIZE_STATES)
   })
 
-  it.each(['row', 'card', 'overlay'] as const)('%s tints the background only under a fine pointer', (kind) => {
+  it.each(['row', 'overlay'] as const)('%s tints the background only under a fine pointer', (kind) => {
     const classes = interactiveVariants({ kind })
     expect(classes).toContain('pointer-fine:hover:bg-hover')
     expect(classes).not.toMatch(/(?<![\w:-])hover:bg-/)
+  })
+
+  it('card lays the tint over its own colour, only under a fine pointer', () => {
+    const classes = interactiveVariants({ kind: 'card' })
+    expect(classes).toContain('pointer-fine:hover:shadow-[inset_0_0_0_100vmax_var(--color-hover)]')
+    expect(classes).not.toMatch(/hover:bg-/)
   })
 
   it('row and overlay tint on keyboard focus too, card and text do not', () => {

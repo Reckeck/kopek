@@ -25,9 +25,9 @@ const name = computed(() => props.section.group || t('contactsGroups.none'))
   <RowMenu :actions="props.actions" :sheet="{ title: name }">
     <div class="flex min-h-11 items-center gap-1 bg-card pr-2" :data-contacts-group-header="props.section.group">
       <Button
-        variant="ghost"
+        variant="row"
         size="block"
-        class="h-auto min-w-0 flex-1 justify-start gap-2 rounded-none px-4 py-2.5 text-left font-normal hover:bg-transparent active:bg-transparent"
+        class="h-auto min-w-0 flex-1 justify-start gap-2 rounded-none px-4 py-2.5 text-left font-normal"
         :aria-expanded="!props.collapsed"
         data-contacts-group-toggle
         @click="emit('toggle')"

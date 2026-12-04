@@ -8,6 +8,7 @@ import { LimitBar } from '@/widgets/budget-list'
 import { Money } from '@/entities/currency'
 import { budgetEntity } from '@/shared/lib/entity-link'
 import { Button } from '@/shared/ui/button'
+import { Interactive } from '@/shared/ui/interactive'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 
 import type { SubcategoryTree } from '../../lib/subcategory-view'
@@ -55,10 +56,10 @@ const openMonth = computed(() => {
   <div>
   <EntityMenu :target="budgetEntity(props.budget)" :title="props.name" :open="openMonth">
   <div class="relative grid gap-2 px-4 py-3" :data-focus-row="props.budget.id" data-budget-row>
-    <Button v-if="category" as-child variant="ghost" size="block" class="absolute inset-0 rounded-none p-0 hover:bg-transparent">
+    <Interactive v-if="category" as-child kind="overlay">
       <RouterLink :to="monthOf ?? {}" :aria-label="props.name" data-budget-row-open />
-    </Button>
-    <div class="flex items-baseline gap-2">
+    </Interactive>
+    <div class="pointer-events-none relative flex items-baseline gap-2">
       <p class="min-w-0 flex-1 truncate text-base font-medium">{{ props.name }}</p>
       <Money class="shrink-0 text-base font-medium" :amount="props.status?.spent ?? '0'" :currency="props.budget.currency" :decimals="0" />
       <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
@@ -68,7 +69,7 @@ const openMonth = computed(() => {
         v-if="props.editable"
         variant="ghost"
         size="icon-sm"
-        class="relative z-10 -my-1.5 shrink-0 self-center rounded-full"
+        class="pointer-events-auto relative z-10 -my-1.5 shrink-0 self-center rounded-full"
         :aria-label="t('budget.edit')"
         data-budget-edit
         @click="emit('edit')"
@@ -79,7 +80,7 @@ const openMonth = computed(() => {
         v-if="props.tree"
         variant="ghost"
         size="icon-sm"
-        class="relative z-10 -my-1.5 shrink-0 self-center rounded-full"
+        class="pointer-events-auto relative z-10 -my-1.5 shrink-0 self-center rounded-full"
         :aria-label="t(unfolded ? 'subcatBudget.fold' : 'subcatBudget.unfold')"
         :aria-expanded="unfolded"
         data-subcategory-toggle
@@ -88,8 +89,8 @@ const openMonth = computed(() => {
         <ChevronDown class="size-4 transition-transform" :class="unfolded && 'rotate-180'" />
       </Button>
     </div>
-    <LimitBar :spent="spentNumber" :limit="limitNumber" :warn="props.budget.warn" :pace="props.pace" :label="props.name" />
-    <p class="text-xs tabular-nums" :class="remaining < 0 ? 'text-destructive' : 'text-muted-foreground'">
+    <LimitBar class="pointer-events-none relative" :spent="spentNumber" :limit="limitNumber" :warn="props.budget.warn" :pace="props.pace" :label="props.name" />
+    <p class="pointer-events-none relative text-xs tabular-nums" :class="remaining < 0 ? 'text-destructive' : 'text-muted-foreground'">
       <i18n-t v-if="remaining < 0" keypath="limitBar.overBy" data-limit-over-text>
         <template #amount><Money :amount="String(Math.abs(remaining))" :currency="props.budget.currency" :decimals="0" /></template>
       </i18n-t>

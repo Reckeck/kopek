@@ -14,6 +14,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import TaxCryptoByAsset from './personal/TaxCryptoByAsset.vue'
 import TaxCryptoExport from './personal/TaxCryptoExport.vue'
@@ -83,7 +84,7 @@ const crypto = computed(() => {
           <TaxCardHead :title="t('taxPersonal.foreign')" />
           <RouterLink
             :to="{ name: 'money-tax-foreign' }"
-            class="flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
+            class="flex items-center gap-3 px-4 py-3" :class="interactiveVariants({ kind: 'row' })"
             data-tax-personal-foreign
           >
             <IconBadge :icon="Globe" />

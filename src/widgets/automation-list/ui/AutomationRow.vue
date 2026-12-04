@@ -10,6 +10,7 @@ import { Badge } from '@/shared/ui/badge'
 import type { UiAction } from '@/shared/ui/context-menu'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { Switch } from '@/shared/ui/switch'
+import { Interactive } from '@/shared/ui/interactive'
 
 import { useMine } from '../model/use-mine'
 import { mineEntity } from '../model/use-mine-menu'
@@ -66,14 +67,16 @@ const decimals = (amount: string) => (Number.isInteger(Number(amount)) ? 0 : 2)
       :data-mine-id="props.item.id"
       :aria-current="props.picked ? 'true' : undefined"
     >
-      <RouterLink :to="props.to" class="grid min-w-0 flex-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-        <span class="flex min-w-0 items-center gap-2">
-          <span class="truncate text-base font-medium">{{ props.item.name }}</span>
-          <Badge v-if="props.scheme" variant="neutral" class="shrink-0" data-mine-scheme-mark>{{ t('fewerPages.mine.scheme') }}</Badge>
-          <Badge v-if="props.via" variant="neutral" class="max-w-[45%] shrink-0 truncate" data-mine-via>{{ props.via }}</Badge>
-        </span>
-        <span class="truncate text-sm text-muted-foreground">{{ subtitle(props.item) }}</span>
-      </RouterLink>
+      <Interactive as-child kind="row" bleed>
+        <RouterLink :to="props.to" class="grid min-w-0 flex-1">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate text-base font-medium">{{ props.item.name }}</span>
+            <Badge v-if="props.scheme" variant="neutral" class="shrink-0" data-mine-scheme-mark>{{ t('fewerPages.mine.scheme') }}</Badge>
+            <Badge v-if="props.via" variant="neutral" class="max-w-[45%] shrink-0 truncate" data-mine-via>{{ props.via }}</Badge>
+          </span>
+          <span class="truncate text-sm text-muted-foreground">{{ subtitle(props.item) }}</span>
+        </RouterLink>
+      </Interactive>
       <Money
         v-if="props.item.amount && props.item.asset"
         class="shrink-0 text-sm font-medium"

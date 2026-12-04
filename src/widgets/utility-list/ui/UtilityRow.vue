@@ -6,6 +6,7 @@ import { CalendarClock, ChevronRight, Receipt } from 'lucide-vue-next'
 
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import { useUtilityDraft } from '../model/use-utility-draft'
 
@@ -46,8 +47,7 @@ const actions = () => [
   <RowMenu :actions="actions" :sheet="{ title: props.title, description: props.subtitle }">
   <RouterLink
     :to="props.to"
-    class="flex items-center gap-3 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset
-      pointer-fine:hover:bg-muted/50"
+    class="flex items-center gap-3 px-4" :class="interactiveVariants({ kind: 'row' })"
     data-utility-row
   >
     <ListRow class="min-w-0 flex-1" size="large" :title="props.title" :subtitle="props.subtitle" :icon="props.icon" :tone="props.negative ? 'negative' : 'ink'">

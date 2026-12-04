@@ -14,6 +14,7 @@ import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useOpenAction } from '@/shared/ui/row-menu'
 import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import { SHARED_EVENTS_KEY } from './model/use-shared-event'
 
@@ -40,8 +41,7 @@ const route = useRoute()
 const router = useRouter()
 const creating = ref(route.query.new === '1')
 if (creating.value) void router.replace({ query: {} })
-const ROW_CLASS =
-  'flex items-center gap-3 px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none'
+const ROW_CLASS = `flex items-center gap-3 px-4 ${interactiveVariants({ kind: 'row' })}`
 const openAction = useOpenAction()
 const eventTo = (id: string) => ({ name: 'money-together-event', params: { id } })
 /** An event has no card of its own: its right click (a long press on touch) opens it. */

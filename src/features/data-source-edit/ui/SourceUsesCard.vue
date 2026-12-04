@@ -9,6 +9,7 @@ import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { Interactive } from '@/shared/ui/interactive'
 
 /**
  * «Где используется» (boards 1032831, 478711): a row for each place the value goes. A rule's row
@@ -39,11 +40,8 @@ const ROW = 'flex w-full items-center gap-3 px-4 py-3 text-left'
     <h2 class="px-4 pt-4 pb-1 text-base font-medium">{{ t('sources.editor.uses') }}</h2>
     <ul>
       <li v-for="row in rows" :key="row.key" class="border-b border-border last:border-b-0">
-        <RouterLink
-          v-if="row.link"
-          :to="{ name: 'workflow-edit', params: { id: row.link } }"
-          :class="[ROW, 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none']"
-        >
+        <Interactive v-if="row.link" as-child kind="row">
+        <RouterLink :to="{ name: 'workflow-edit', params: { id: row.link } }" :class="ROW">
           <IconBadge :icon="row.icon" size="md" />
           <span class="grid min-w-0 flex-1">
             <span class="truncate text-base font-medium">{{ row.title }}</span>
@@ -51,6 +49,7 @@ const ROW = 'flex w-full items-center gap-3 px-4 py-3 text-left'
           </span>
           <ChevronRight class="size-5 shrink-0 text-muted-foreground" />
         </RouterLink>
+        </Interactive>
         <Button v-else variant="ghost" :class="[ROW, 'h-auto justify-start rounded-none font-normal whitespace-normal']" @click="emit('edit')">
           <IconBadge :icon="row.icon" size="md" />
           <span class="grid min-w-0 flex-1">

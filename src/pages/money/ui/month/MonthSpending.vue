@@ -10,6 +10,7 @@ import { categoryKeyLabel } from '@/shared/lib/categories'
 import { categoryIcon } from '@/shared/lib/category-icons'
 import { ActionMenu } from '@/shared/ui/action-menu'
 import { Button } from '@/shared/ui/button'
+import { Interactive } from '@/shared/ui/interactive'
 import { Card } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { ProgressBar } from '@/shared/ui/progress-bar'
@@ -86,9 +87,9 @@ const LIMIT = 'relative z-10 shrink-0 gap-1 pointer-coarse:hidden'
     >
       <div class="divide-y divide-border">
         <div v-for="row in rows" :key="row.key" class="group/row relative flex items-center gap-3 px-4 py-3" data-spending-row>
-          <Button as-child variant="ghost" size="block" class="absolute inset-0 rounded-none p-0 hover:bg-transparent pointer-fine:hover:bg-muted/50">
+          <Interactive as-child kind="overlay">
             <RouterLink :to="row.to" :aria-label="row.name" data-spending-row-open />
-          </Button>
+          </Interactive>
           <IconBadge :icon="row.icon" size="sm" class="pointer-events-none relative shrink-0" />
           <span class="pointer-events-none relative grid min-w-0 flex-1 gap-1">
             <span class="flex items-baseline gap-2">

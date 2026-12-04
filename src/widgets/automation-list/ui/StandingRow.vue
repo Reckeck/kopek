@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import { House, Percent } from 'lucide-vue-next'
 
 import { Badge } from '@/shared/ui/badge'
+import { Interactive } from '@/shared/ui/interactive'
 
 import type { StandingLine } from '../lib/account-standing'
 
@@ -31,19 +32,21 @@ const target = computed(() => ({
 
 <template>
   <li class="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0" :data-standing-row="props.line.kind">
-    <RouterLink
-      :to="target"
-      class="flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <Percent v-if="props.line.kind === 'interest'" class="size-4 shrink-0 text-muted-foreground" />
-      <House v-else class="size-4 shrink-0 text-muted-foreground" />
-      <span class="grid min-w-0 flex-1">
-        <span class="flex min-w-0 items-center gap-2">
-          <span class="truncate text-base font-medium">{{ text }}</span>
-          <Badge v-if="props.line.via" variant="neutral" class="max-w-[45%] shrink-0 truncate">{{ props.line.via }}</Badge>
+    <Interactive as-child kind="row" bleed>
+      <RouterLink
+        :to="target"
+        class="flex min-h-10 min-w-0 flex-1 items-center gap-3"
+      >
+        <Percent v-if="props.line.kind === 'interest'" class="size-4 shrink-0 text-muted-foreground" />
+        <House v-else class="size-4 shrink-0 text-muted-foreground" />
+        <span class="grid min-w-0 flex-1">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate text-base font-medium">{{ text }}</span>
+            <Badge v-if="props.line.via" variant="neutral" class="max-w-[45%] shrink-0 truncate">{{ props.line.via }}</Badge>
+          </span>
+          <span class="truncate text-sm text-muted-foreground">{{ t('accountStanding.self') }}</span>
         </span>
-        <span class="truncate text-sm text-muted-foreground">{{ t('accountStanding.self') }}</span>
-      </span>
-    </RouterLink>
+      </RouterLink>
+    </Interactive>
   </li>
 </template>

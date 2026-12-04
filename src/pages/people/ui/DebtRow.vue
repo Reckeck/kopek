@@ -13,6 +13,7 @@ import { useEntityMenu } from '@/shared/ui/entity-link'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { InitialsAvatar } from '@/shared/ui/initials-avatar'
 import { ListRow } from '@/shared/ui/list-row'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import { type DebtRow, debtSide, debtTone } from '../lib/people-balances'
 import { useWeekReminder } from '../model/use-week-reminder'
@@ -58,7 +59,7 @@ const menuOf = useEntityMenu()
 const more = () => menuOf({ kind: 'contact', id: props.row.id }, props.row.name, { actions: actions.value, open: openRow })
 const size = computed(() => (props.compact ? 'default' : 'large'))
 const avatar = computed(() => (props.compact ? 'md' : 'row'))
-const ROW_CLASS = 'flex w-full items-center gap-3 px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none'
+const ROW_CLASS = `flex w-full items-center gap-3 px-4 ${interactiveVariants({ kind: 'row' })}`
 </script>
 
 <template>
@@ -66,7 +67,7 @@ const ROW_CLASS = 'flex w-full items-center gap-3 px-4 hover:bg-muted/50 focus-v
   <div class="flex min-w-0 items-center" :class="props.picked && 'bg-muted/60'">
   <Button
     v-if="props.select"
-    variant="ghost"
+    variant="row"
     size="block"
     :class="[ROW_CLASS, 'min-w-0 flex-1 rounded-none py-0']"
     :aria-current="props.picked || undefined"

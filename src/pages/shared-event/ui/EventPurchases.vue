@@ -21,7 +21,7 @@ const props = defineProps<{ data: SharedEventData }>()
 const emit = defineEmits<{ open: [itemId: string]; add: [] }>()
 const { t } = useI18n()
 
-const ROW_CLASS = 'flex w-full items-center rounded-none px-4 py-0 text-left hover:bg-muted/50'
+const ROW_CLASS = 'flex w-full items-center rounded-none px-4 py-0 text-left'
 const lineOf = (row: PurchaseRow) => {
   const split = splitLabel(row.split, row.among)
   return `${row.buyers.map((buyer) => props.data.buyerName(buyer)).join(', ')} · ${t(split.key, { count: split.count })}`
@@ -48,7 +48,7 @@ const iconOf = (row: PurchaseRow) => (row.category ? categoryIcon(row.category) 
         <Button
           v-for="row in props.data.purchases.value"
           :key="row.id"
-          variant="ghost"
+          variant="row"
           size="block"
           :class="ROW_CLASS"
           :data-event-purchase="row.id"

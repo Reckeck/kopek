@@ -8,8 +8,8 @@ import { Money } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { drillTo, localDay } from '@/shared/lib/drill'
 import { useIsPhone } from '@/shared/lib/phone'
-import { Button } from '@/shared/ui/button'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { Interactive } from '@/shared/ui/interactive'
 
 /**
  * A row of «Лимиты на месяц» (boards 439865): the category, what is spent with the way to those operations, the limit.
@@ -44,26 +44,21 @@ const spentLink = computed(() => {
 </script>
 
 <template>
-  <div class="relative flex items-center gap-3 px-4 py-2.5 hover:bg-muted/50" :data-focus-row="props.budget.id" data-budget-row>
-    <IconBadge :icon="ChartPie" size="md" />
-    <div class="min-w-0 flex-1">
-      <Button
-        variant="ghost"
-        class="block h-auto max-w-full truncate rounded-sm p-0 text-left text-base font-medium after:absolute after:inset-0
-          hover:bg-transparent"
-        data-budget-edit
-        @click="emit('edit')"
-      >
+  <div class="relative flex items-center gap-3 px-4 py-2.5" :data-focus-row="props.budget.id" data-budget-row>
+    <Interactive as="button" type="button" kind="overlay" :aria-label="props.name" data-budget-edit @click="emit('edit')" />
+    <IconBadge :icon="ChartPie" size="md" class="pointer-events-none relative" />
+    <div class="pointer-events-none relative min-w-0 flex-1">
+      <p class="max-w-full truncate text-base font-medium">
         {{ props.name }}
         <span v-if="!props.budget.active" class="text-sm font-normal text-muted-foreground"> · {{ t('budget.paused') }}</span>
-      </Button>
+      </p>
       <p class="text-sm text-muted-foreground">
         <i18n-t :keypath="isPhone ? 'budgetScreen.spentShort' : 'budgetScreen.spentHint'">
           <template #amount>
             <RouterLink
               v-if="spentLink"
               :to="spentLink"
-              class="relative z-10 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              class="pointer-events-auto relative z-10 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               data-tour="budget-spent"
             >
               <Money :amount="props.status?.spent ?? '0'" :currency="props.budget.currency" :decimals="0" />
@@ -74,7 +69,7 @@ const spentLink = computed(() => {
         <span v-if="covers" data-budget-covers> · {{ t('subcatBudget.covers') }}</span>
       </p>
     </div>
-    <Money class="shrink-0 text-base font-medium" :amount="props.budget.limit" :currency="props.budget.currency" :decimals="0" />
-    <ChevronRight class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <Money class="pointer-events-none relative shrink-0 text-base font-medium" :amount="props.budget.limit" :currency="props.budget.currency" :decimals="0" />
+    <ChevronRight class="pointer-events-none relative size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
   </div>
 </template>

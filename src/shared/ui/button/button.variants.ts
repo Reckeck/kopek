@@ -1,5 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 
+import { interactiveVariants } from '../interactive/interactive.variants'
+
 import { CHIP_CLASSES } from './chip-classes'
 
 export const buttonVariants = cva(
@@ -34,6 +36,10 @@ export const buttonVariants = cva(
           'hover:bg-[color-mix(in_oklab,transparent,var(--foreground)_8%)]',
           'active:bg-[color-mix(in_oklab,transparent,var(--foreground)_14%)]',
         ],
+        /** A button inside something that already wears the hover (a table row): no fill of its own, the ring stays. */
+        bare: 'bg-transparent',
+        /** A list or table row that is one big button: the shared row hover and inset ring, none of the ghost fill. */
+        row: [interactiveVariants({ kind: 'row' }), 'bg-transparent focus-visible:ring-offset-0'],
         link: 'text-primary underline-offset-4 hover:underline',
         /** A select / filter / removable chip: a pill that turns ink when picked (`aria-pressed`, `data-state=on`). */
         chip: CHIP_CLASSES,
