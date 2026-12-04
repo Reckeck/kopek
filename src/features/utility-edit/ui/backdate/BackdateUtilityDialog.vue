@@ -6,7 +6,6 @@ import { ComboStoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { formatMonthKey } from '@/shared/lib/format'
-import { shiftPeriod } from '@/shared/lib/utility-period'
 import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { Dialog } from '@/shared/ui/dialog'
@@ -32,7 +31,6 @@ const { current, from, readingsOnly, storeId, rows, metered, zones, needsStore, 
 const tree = useStoreTree()
 const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && node.store.kind !== 'property'))
 const unit = computed(() => (props.item && 'metered' in props.item.kind ? props.item.kind.metered.unit : ''))
-const latest = shiftPeriod(current, -1)
 /** The columns' heads: the unit or each zone of a meter, the currency of a fixed bill. */
 const heads = computed(() =>
   metered.value ? zones.value.map((zone) => zone || unit.value) : [(props.item?.currency ?? '').toUpperCase()],
@@ -55,7 +53,7 @@ function submit(event?: Event) {
     <form id="utility-backdate-form" class="grid" data-utility-backdate data-tour="utility-backdate" @submit.prevent="submit($event)">
       <div class="flex min-h-11 items-center justify-between gap-3 border-b border-border py-1.5">
         <span class="text-body text-muted-foreground">{{ t('utilityBackdate.from') }}</span>
-        <MonthPicker v-model="from" :label="formatMonthKey(from)" :title="t('utilityBackdate.from')" :max="latest" data-backdate-from />
+        <MonthPicker v-model="from" :label="formatMonthKey(from)" :title="t('utilityBackdate.from')" :max="current" data-backdate-from />
       </div>
       <div class="flex justify-end gap-1.5 pt-2 text-xs text-muted-foreground" aria-hidden="true">
         <span v-for="head in heads" :key="head" class="w-24 truncate text-right md:w-28">{{ head }}</span>
