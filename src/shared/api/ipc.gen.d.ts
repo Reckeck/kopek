@@ -834,11 +834,116 @@ type Budget = { id: string, active: boolean, target: BudgetTarget, period: Budge
  */
 warn: boolean, };
 
+type BudgetCategory = { 
+/**
+ * `Category::key` of a top-level category; empty for operations without one.
+ */
+category_id: string, name: string, spent: Amount, 
+/**
+ * The month limit in the budget currency.
+ */
+limit: Amount | null, 
+/**
+ * Mean of the three previous full months.
+ */
+avg3: Amount, 
+/**
+ * Six months, oldest first; the shown month's slot is its forecast.
+ */
+months: Array<Amount>, 
+/**
+ * The month's end: the pace so far, or what is spent plus what is scheduled for a category paid by schedule.
+ */
+forecast: Amount, 
+/**
+ * Where `spent` is made of: each operation once, so they add up to `spent`.
+ */
+subcategories: Array<BudgetSubcategory>, };
+
+type BudgetDay = { 
+/**
+ * Day of the month, from 1.
+ */
+day: number, 
+/**
+ * Mandatory plus everyday.
+ */
+spent: Amount, 
+/**
+ * A scheduled payment falls on (or fell on) the day.
+ */
+scheduled: boolean, };
+
+type BudgetHero = { 
+/**
+ * What is left for everyday spending to the month's end: the month's pool less what is spent. `None` without
+ * income to plan from.
+ */
+left: Amount | null, 
+/**
+ * `left` spread over the days after the day shown: the same number the pace screen reads.
+ */
+per_day: Amount | null, 
+/**
+ * What an even pace would leave by now.
+ */
+plan_left_today: Amount | null, 
+/**
+ * Left at the month's end at the pace so far; negative is a shortfall.
+ */
+forecast_end: Amount | null, income: Amount, 
+/**
+ * Mandatory plus everyday.
+ */
+spent: Amount, spent_fixed: Amount, spent_flexible: Amount, 
+/**
+ * Moved to savings and goal stores.
+ */
+put_aside: Amount, 
+/**
+ * Share of the income not spent, percent.
+ */
+savings_rate_pct: Amount, 
+/**
+ * The plan's savings share, percent, when one is set.
+ */
+savings_target_pct: Amount | null, 
+/**
+ * Days to the next planned income (the running month only).
+ */
+days_to_payday: number | null, upcoming: UpcomingTotal, };
+
 type BudgetInput = { active: boolean, target: BudgetTarget, period: BudgetPeriod, limit: Amount, currency: string, 
 /**
  * Notify near the limit; on when the caller does not say.
  */
 warn?: boolean, };
+
+type BudgetOverview = { currency: string, 
+/**
+ * `YYYY-MM`.
+ */
+month: string, hero: BudgetHero, 
+/**
+ * Left for everyday spending at the end of each day lived so far.
+ */
+burn: Array<BurnPoint>, 
+/**
+ * Everyday (flexible) categories, biggest spending first.
+ */
+categories: Array<BudgetCategory>, 
+/**
+ * Oldest first, the shown month last.
+ */
+structure: Array<StructureMonth>, 
+/**
+ * Every day of the month.
+ */
+days: Array<BudgetDay>, 
+/**
+ * The rows add up to the income exactly.
+ */
+where: BudgetWhere, };
 
 type BudgetPeriod = "day" | "week" | "month";
 
@@ -861,7 +966,21 @@ used: Amount, period_start: string, period_end: string,
  */
 not_valued: boolean, };
 
+type BudgetSubcategory = { id: string, name: string, spent: Amount, };
+
 type BudgetTarget = "total" | { "category": string } | { "store": StoreScope };
+
+type BudgetWhere = { income: Amount, rows: Array<BudgetWhereRow>, };
+
+type BudgetWhereKind = "spent" | "put_aside" | "invested" | "lent" | "exchange_losses" | "left";
+
+type BudgetWhereRow = { kind: BudgetWhereKind, value: Amount, };
+
+type BurnPoint = { 
+/**
+ * Day of the month, from 1.
+ */
+day: number, left: Amount, };
 
 /**
  * One document (ADR 08 §1).
@@ -9456,6 +9575,16 @@ type StoreValue = { store_id: string, name: string, value_usd: Amount, value_bas
 
 type StoresReport = { meta: ReportMeta, rows: Array<StoreReportRow>, };
 
+type StructureMonth = { 
+/**
+ * `YYYY-MM`.
+ */
+month: string, fixed: Amount, flexible: Amount, put_aside: Amount, income: Amount, 
+/**
+ * The shown month only: everyday spending at its end (the sum of the categories' forecasts).
+ */
+flexible_forecast: Amount | null, };
+
 /**
  * A sub-account template. Which ones a wallet offers depends on its kind,
  * see [`StoreKind::sub_types`].
@@ -10938,6 +11067,8 @@ shortfall: Amount | null,
 estimated: boolean, };
 
 type UpcomingKind = "automation" | "housing" | "loan_payment" | "reminder" | "rejected_run" | "unconfirmed_run" | "debt";
+
+type UpcomingTotal = { count: number, amount: Amount, };
 
 /**
  * Rename an account, change its note or stop counting it.

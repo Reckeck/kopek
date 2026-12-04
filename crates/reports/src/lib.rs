@@ -2,6 +2,7 @@
 //! over the books (no vault, no I/O; crate-split T19).
 #![warn(unreachable_pub)]
 
+pub mod budget_overview;
 mod categories;
 pub mod comparison;
 pub(crate) mod crypto_module;
@@ -16,5 +17,7 @@ pub mod overview;
 pub mod taxes;
 pub mod where_went;
 
+#[cfg(test)]
+mod budget_overview_tests;
 #[cfg(test)]
 mod where_went_tests;
