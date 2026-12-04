@@ -1,7 +1,7 @@
 //! The plan of a month from the automations and the daily budget on top of
 //! it (plan §7.3). They read the books, never transact.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use chrono::{Duration, NaiveDate};
 
@@ -441,5 +441,43 @@ pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
         out.available = out.available.min(limit);
     }
     out.left_today = out.available - spent_today;
+    out
+}
+
+/// Whole days from today to the next planned income; `None` when no active automation plans one.
+pub fn days_to_payday(books: &Books<'_>, now: i64, zone: &str) -> Option<u32> {
+    let cal = Calendar::new(zone);
+    let today = cal.date_of(now);
+    next_income_date(books, &automations(books), &cal, today)
+        .map(|date| (date - today).num_days().max(0) as u32)
+}
+
+/// What active automations still book as everyday spending from today to the end of the month of `today`, per the
+/// first category of their operation (`""` without one), in `currency`. The forecast of a category that is paid by
+/// schedule adds this to what is spent instead of extending the pace linearly.
+pub fn scheduled_daily_by_category(
+    books: &Books<'_>,
+    now: i64,
+    zone: &str,
+    currency: &str,
+) -> BTreeMap<String, Amount> {
+    let cal = Calendar::new(zone);
+    let today = cal.date_of(now);
+    let end = calendar::next_month(first_of_month(today));
+    let book = books.rate_book();
+    let mut out: BTreeMap<String, Amount> = BTreeMap::new();
+    for automation in automations(books).iter().filter(|item| item.active) {
+        let probe = probe_of(automation, "", "");
+        if classify(books, &probe) != FlowClass::Daily {
+            continue;
+        }
+        let count = automation_occurrences(automation, &cal, now, cal.start_of(end) - 1).len();
+        if count == 0 {
+            continue;
+        }
+        let (value, _) = flow_value(book, &probe, FlowClass::Daily, currency);
+        let key = probe.meta().categories.first().cloned().unwrap_or_default();
+        *out.entry(key).or_default() += value * amount_of_days(count as u32);
+    }
     out
 }

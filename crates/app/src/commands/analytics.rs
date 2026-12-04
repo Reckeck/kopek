@@ -13,6 +13,7 @@ use kopek_model::Transaction;
 use kopek_money::month_balance::MonthBalance;
 use kopek_money::search::{PinnedView, SearchEntry};
 use kopek_planning::flows::Basis;
+use kopek_reports::budget_overview::{self, BudgetOverview};
 use kopek_reports::dashboard::SpendingOverview;
 use kopek_reports::dashboard_tiles::{MonthPace, NetWorthTrend};
 use kopek_reports::dashboard_today::{DashboardToday, ScenarioStatus};
@@ -192,6 +193,27 @@ pub async fn get_month_pace(
     })
 }
 
+/// The Budget page in one read (budget rework B1): hero, flexible categories, six months of structure, spending by
+/// day and where the income went, for a `YYYY-MM` month, in the budget currency.
+#[tauri::command]
+pub async fn get_budget_overview(
+    month: String,
+    basis: Option<Basis>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<BudgetOverview, IpcError> {
+    let zone = current_zone(&app);
+    with_vault(&state, |vault| {
+        budget_overview::budget_overview(
+            &vault.books(),
+            &month,
+            basis.unwrap_or(Basis::Period),
+            now_secs(),
+            &zone,
+        )
+    })
+}
+
 /// "Net worth" (plan H3): the holdings now against the period's start, and
 /// their series; the dashboard period when omitted.
 #[tauri::command]
@@ -306,4 +328,4 @@ pub async fn set_pinned(
     })
 }
 
-ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);
+ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);

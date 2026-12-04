@@ -2,6 +2,7 @@
 
 import { txId, txMeta } from '@/shared/lib/transactions'
 import {
+  mockBudgetOverview,
   mockCalendar,
   mockMonthBalance,
   mockMonthPace,
@@ -84,6 +85,10 @@ export const devReportCommands: MockCommands = {
   get_month_pace: ({ args }) => {
     const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
     return resolve(mockMonthPace(analyticsContext(), Number(mockSettings.savings_rate), basis))
+  },
+  get_budget_overview: ({ args }) => {
+    const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
+    return resolve(mockBudgetOverview(String(args?.month), basis, analyticsContext()))
   },
   get_net_worth_trend: ({ args }) => {
     const period = (args?.period as DashPeriod | undefined) ?? mockSettings.dashboard_period
