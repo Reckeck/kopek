@@ -1,13 +1,12 @@
 import { type MaybeRefOrGetter, computed, toValue } from 'vue'
-import { useQueries, useQuery } from '@tanstack/vue-query'
+import { useQuery } from '@tanstack/vue-query'
 
+import { automated, isPaid } from '@/features/utility-month'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { keepPreviousFor } from '@/shared/lib/query'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { billDueDate, billPeriodOf } from '@/shared/lib/utility-period'
-
-import { meterRowOf, splitItems } from '../lib/utility-rows'
 
 /**
  * The property whose bills are shown: the one asked for (`?property=`), else the
@@ -37,28 +36,13 @@ export function useUtilityProperty(asked?: MaybeRefOrGetter<string | undefined>)
 }
 
 /**
- * Everything the utilities cards read for one property: its active items split into
- * meters and the rest, each meter's month, and the bill of the month before today
- * (paid in this month for the last one), with its due day.
+ * What the bill card reads for one property: the bill of the month before today and
+ * whether it is all paid, with its due day.
  */
 export function useUtilityOverview(asked?: MaybeRefOrGetter<string | undefined>) {
   const { tree, items, property } = useUtilityProperty(asked)
   const propertyId = computed(() => property.value?.id ?? '')
   const period = billPeriodOf(new Date())
-
-  const own = computed(() => (items.data.value ?? []).filter((item) => item.property_id === propertyId.value))
-  const split = computed(() => splitItems(own.value))
-  const trends = useQueries({
-    queries: computed(() =>
-      split.value.meters.map((item) => ({
-        queryKey: ['utility-trend', item.id],
-        queryFn: () => call<UtilityTrend>('get_meter_trend', { itemId: item.id }),
-      })),
-    ),
-  })
-  const meters = computed(() =>
-    split.value.meters.map((item, index) => meterRowOf(item, trends.value[index]?.data, period)),
-  )
 
   const bill = useQuery({
     queryKey: computed(() => ['utility-bill', propertyId.value, period]),
@@ -70,18 +54,15 @@ export function useUtilityOverview(asked?: MaybeRefOrGetter<string | undefined>)
   /** Nothing of the bill is left to pay: every counted line already has its payment. */
   const paid = computed(() => {
     const lines = bill.data.value?.lines ?? []
-    return lines.length > 0 && lines.every((line) => Number(line.paid) > 0 || automatedLine(line))
+    return lines.length > 0 && lines.every((line) => isPaid(line) || automated(line))
   })
-  const currency = computed(() => own.value[0]?.currency ?? '')
+  const currency = computed(() => bill.data.value?.lines[0]?.item.currency ?? '')
   const pending = computed(() => tree.isPending.value || items.isPending.value)
 
   return {
     property,
     propertyId,
     period,
-    own,
-    meters,
-    fixed: computed(() => split.value.fixed),
     bill,
     due,
     paid,
@@ -90,9 +71,5 @@ export function useUtilityOverview(asked?: MaybeRefOrGetter<string | undefined>)
     items,
   }
 }
-
-/** Rent an automation pays: it never sits in the bill to pay by hand. */
-export const automatedLine = (line: UtilityBillLine) =>
-  'housing' in line.item.kind && Boolean(line.item.kind.housing.automation_id)
 
 export type UtilityOverview = ReturnType<typeof useUtilityOverview>

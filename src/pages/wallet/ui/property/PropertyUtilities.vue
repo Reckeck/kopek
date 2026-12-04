@@ -5,14 +5,14 @@ import { RouterLink, useRoute } from 'vue-router'
 import { Zap } from 'lucide-vue-next'
 
 import { UtilityMonthsCard } from '@/widgets/utility-stats'
-import { UtilityBillCard, UtilityFixedCard, UtilityMetersCard, UtilitySheets, useUtilityProperty, utilityHereLink } from '@/widgets/utility-list'
+import { UtilityMonthBlock, UtilitySheets, useUtilityProperty, utilityHereLink } from '@/widgets/utility-list'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
 
 /**
- * A home's utilities on its own page (owner Q74, 29.11: «коммунальные далеко от объекта»): the month's bill with
- * «Показания» and «Оплатить», «Счётчики», «Без счётчика» with «Статья ›» and the months chart — the cards of
- * «Коммунальные» for this property, their sheets opening over this page. Without items: «Добавить коммунальные».
+ * A home's utilities on its own page (owner Q74, 29.11: «коммунальные далеко от объекта»): the months strip with a
+ * status row per item («✓ оплачено», «к оплате», «нет показаний», U2) and the months chart, their sheets
+ * opening over this page. Without items: «Добавить коммунальные».
  */
 const props = defineProps<{ storeId: string }>()
 const { t } = useI18n()
@@ -24,9 +24,7 @@ const hasItems = computed(() => properties.value.some((store) => store.id === pr
 <template>
   <section v-if="pending" class="h-43 rounded-xl bg-warning-soft" aria-hidden="true" />
   <div v-else-if="hasItems" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-property-utilities data-tour="account-utilities">
-    <UtilityBillCard :property-id="props.storeId" in-place />
-    <UtilityMetersCard :property-id="props.storeId" in-place data-tour="utilities-meters" />
-    <UtilityFixedCard :property-id="props.storeId" in-place />
+    <UtilityMonthBlock :key="props.storeId" :property-id="props.storeId" data-tour="utilities-month" />
     <UtilityMonthsCard :property-id="props.storeId" />
   </div>
   <EmptyState

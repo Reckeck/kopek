@@ -1,0 +1,16 @@
+{
+  "utilityStatus.title": "Utilities and rent · {month}",
+  "utilityStatus.open": "Open",
+  "utilityStatus.paidTotal": "Paid",
+  "utilityStatus.toPayTotal": "to pay",
+  "utilityStatus.due": "to pay ",
+  "utilityStatus.until": "by {date}",
+  "utilityStatus.noReading": "no readings",
+  "utilityStatus.automated": "an automation pays on {date}",
+  "utilityStatus.pay": "Pay",
+  "utilityStatus.enter": "Enter",
+  "utilityStatus.addItem": "+ Item",
+  "whatsNew.utility-status.title": "The month's status of utilities and rent on a home's page",
+  "whatsNew.utility-status.strip": "Above the items there is a strip of the last six months with a dot: paid, partly paid or not. Tap a month and the items below switch to it.",
+  "whatsNew.utility-status.rows": "Each item says what became of it: «✓ paid 17.11 · sum · account» linking to the operation, «to pay», «no readings» or «an automation pays». «Pay» and «Enter» open the month sheet right on that month; the head shows what is paid and what is left."
+}

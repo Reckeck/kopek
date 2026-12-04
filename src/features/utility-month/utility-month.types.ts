@@ -4,6 +4,8 @@ export interface UtilityMonthDialogProps {
   propertyId: string
   /** `YYYY-MM`: the month the sheet opens on (the bill month); the chips go six months back from it. */
   period: string
+  /** `YYYY-MM`: the month picked on the home's page; the bill month when not given. */
+  initial?: string
   /** Opens with the first reading field focused («Показания»). */
   focusReading?: boolean
 }
