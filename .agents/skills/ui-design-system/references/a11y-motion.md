@@ -17,6 +17,9 @@
 - Focus is visible: `focus-visible:ring-2 focus-visible:ring-ring` (the
   `shared/ui` components already have it; your own button made from `<button>`
   is a `check-ui` violation).
+  A row, tile or link that opens something gets hover and focus from `Interactive` /
+  `interactiveVariants` (`row`, `card`, `text`, `overlay`), never from pasted `hover:bg-*` /
+  `focus-visible:ring*` (`check-ui` `interactive-states`).
 - An open dialog puts focus on the first field (in Reka — `@open-auto-focus`);
   a closed one returns it to the button that opened it.
 - After a failed save, focus goes to the first field with an error (done by

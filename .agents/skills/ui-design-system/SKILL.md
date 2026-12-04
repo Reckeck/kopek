@@ -129,6 +129,7 @@ yourself.
 | a filter bar for a list or report | `FilterBar` (frequent ones in the slot, rare ones in `#more`, `active` -> "Reset (N)"; the field is `FILTER_FIELD_CLASS`) | `shared/ui/filter-bar` |
 | a list row or card that is one big button | `Button size="block"` (the layout itself via classes) | `shared/ui/button` |
 | a small "×" in a chip or row | `Button variant="ghost" size="icon-xs"` (`icon-sm` — 32 px) | `shared/ui/button` |
+| hover + keyboard focus of anything that opens something: a row, a tile, a text link, an invisible full-row button | `Interactive` / `interactiveVariants` — `kind` `row` (list, table, picker rows; `bleed` for a `px-0` row), `card` (tile that opens something), `text` (link; `underline` for underline on hover), `overlay` (`absolute inset-0` button over a row). Wrap a link/button: `<Interactive as-child kind="row"><RouterLink>…</RouterLink></Interactive>`. No own `hover:bg-*` / `focus-visible:ring*` (`check-ui` `interactive-states`) | `shared/ui/interactive` |
 | a table without sorting (months in order, a cell spanning several columns) | shadcn `Table` parts | `shared/ui/table` |
 | delete / remove with confirmation | `ConfirmButton` | `shared/ui/confirm-button` |
 | a "⋯" menu of a row or card | `ActionMenu` | `shared/ui/action-menu` |
@@ -198,7 +199,7 @@ what you need is missing — `pnpm dlx shadcn-vue@latest search`, then `add`.
 
 | Script | Catches |
 |---|---|
-| `mise run check-ui` | raw `button`/`checkbox`/`radio`/`table`, a hand-made empty state, `emerald`/`red`/hex, `transition-all`, `toFixed` in `.vue`, `div @click` without a role, `formatMoney` in a template, `h-screen`/`vh`, `fixed` at an edge without `*-safe`, a wide width without a prefix, `useMutation` without `meta`, a file longer than the limit |
+| `mise run check-ui` | a hand-made hover/focus recipe (`interactive-states`), raw `button`/`checkbox`/`radio`/`table`, a hand-made empty state, `emerald`/`red`/hex, `transition-all`, `toFixed` in `.vue`, `div @click` without a role, `formatMoney` in a template, `h-screen`/`vh`, `fixed` at an edge without `*-safe`, a wide width without a prefix, `useMutation` without `meta`, a file longer than the limit |
 | `mise run check-forms` | a save button blocked by field validation, a manual check in `@submit`, home-made lists of accounts/assets/currencies |
 | `mise run check-onboarding` | a screen without a tour, a step without an element, no text, ru keys != en |
 | `mise run check-layout` | the application in headless Chromium: sideways scroll, overflow, shift on hover and loading, dialog jump, listener leaks, "Back", touch targets |

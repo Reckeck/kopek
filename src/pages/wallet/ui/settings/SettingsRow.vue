@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next'
 
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 /**
  * One row of the account settings (board 1025421, «Общее» and «Опасная зона»): the label on the
@@ -18,8 +20,12 @@ const props = defineProps<{ label: string; value?: string; tone?: 'destructive';
     type="button"
     variant="ghost"
     :disabled="props.disabled || props.fixed"
-    class="h-auto w-full justify-between gap-3 rounded-none px-0 py-3 text-sm font-normal
-      hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent hover:text-foreground disabled:opacity-100"
+    :class="
+      cn(
+        'h-auto justify-between gap-3 py-3 text-sm font-normal data-[state=open]:bg-transparent hover:text-foreground disabled:opacity-100',
+        interactiveVariants({ kind: 'row', bleed: true }),
+      )
+    "
   >
     <span class="shrink-0 truncate text-muted-foreground">{{ props.label }}</span>
     <span class="flex min-w-0 items-center gap-2">

@@ -16,6 +16,9 @@ import {
   Zap,
 } from 'lucide-vue-next'
 
+import { cn } from '@/shared/lib/utils'
+import { interactiveVariants } from '@/shared/ui/interactive'
+
 /** One icon per kind of entity, the same in links, cards and the palette. */
 export const ENTITY_ICONS: Record<EntityKind, Component> = {
   store: Wallet,
@@ -35,6 +38,7 @@ export const ENTITY_ICONS: Record<EntityKind, Component> = {
 }
 
 /** The link itself: inline, truncating, underlined on hover; the caller may add a colour. */
-export const ENTITY_LINK_CLASS =
-  'inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm align-bottom text-foreground underline-offset-2 ' +
-  'hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+export const ENTITY_LINK_CLASS = cn(
+  'inline-flex max-w-full min-w-0 items-center gap-1 align-bottom text-foreground',
+  interactiveVariants({ kind: 'text', underline: true }),
+)

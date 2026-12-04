@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Check, ChevronRight } from 'lucide-vue-next'
 
+import { cn } from '@/shared/lib/utils'
+import { interactiveVariants } from '@/shared/ui/interactive'
+
 /**
  * One choice of a Picker (board 1097003): 40 px on a desktop, 48 on a phone; an icon circle
  * (`icon` slot, 28/32 px), the title 14/20 medium with an optional subtitle, an optional amount
@@ -22,8 +25,14 @@ defineEmits<{ click: [] }>()
 <template>
   <button
     type="button"
-    class="flex min-h-12 w-full items-center gap-2.5 rounded-sm px-2 text-left outline-none hover:bg-hover focus-visible:bg-hover md:min-h-10"
-    :class="[props.selected && 'bg-selected', props.indent && 'pl-9']"
+    :class="
+      cn(
+        'flex min-h-12 w-full items-center gap-2.5 rounded-sm px-2 text-left md:min-h-10',
+        interactiveVariants({ kind: 'row' }),
+        props.selected && 'bg-selected',
+        props.indent && 'pl-9',
+      )
+    "
     :aria-pressed="props.selected"
     @click="$emit('click')"
   >

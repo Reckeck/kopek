@@ -121,7 +121,7 @@ function headerLabel(column: Column<DataTableFeatures, TData, unknown>): string 
         <TableRow
           v-for="row in table.getRowModel().rows"
           :key="row.id"
-          :class="cn(props.clickable && 'cursor-pointer focus-visible:bg-muted/50 focus-visible:outline-none', props.rowClass?.(row.original))"
+          :class="cn(props.clickable && 'cursor-pointer', props.rowClass?.(row.original))"
           :tabindex="props.clickable ? 0 : undefined"
           @click="props.clickable && emit('row-click', row.original)"
           @keydown.enter="props.clickable && emit('row-click', row.original)"

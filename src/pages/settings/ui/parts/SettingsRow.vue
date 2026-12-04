@@ -4,7 +4,9 @@ import { ChevronRight } from 'lucide-vue-next'
 import type { RouteLocationRaw } from 'vue-router'
 import { RouterLink } from 'vue-router'
 
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 /**
  * One row of a settings card (board 394733 «Field row»): the name on the left in grey, the value in ink and `›` on
@@ -22,8 +24,12 @@ const target = computed(() => (link.value ? { is: RouterLink, to: props.to } : {
   <Button
     as-child
     variant="ghost"
-    class="h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-sm font-normal hover:bg-transparent
-      active:bg-transparent data-[state=open]:bg-transparent disabled:opacity-100"
+    :class="
+      cn(
+        'h-auto min-h-11 justify-between gap-3 py-3 text-sm font-normal data-[state=open]:bg-transparent disabled:opacity-100',
+        interactiveVariants({ kind: 'row', bleed: true }),
+      )
+    "
     @click="!link && emit('click')"
   >
     <component :is="target.is" v-bind="{ ...target, is: undefined }" data-settings-row>
