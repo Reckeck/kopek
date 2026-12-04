@@ -834,6 +834,62 @@ type Budget = { id: string, active: boolean, target: BudgetTarget, period: Budge
  */
 warn: boolean, };
 
+type BudgetAction = { code: BudgetActionCode, 
+/**
+ * The category, goal or payee the item is about: what a button opens and what a dismissal names.
+ */
+subject_id: string | null, subject_name: string | null, 
+/**
+ * The headline sum: the overrun, the forecast overrun, the growth, the monthly gap or the typical payment.
+ */
+amount: Amount | null, limit: Amount | null, forecast: Amount | null, 
+/**
+ * The mean of the three previous months.
+ */
+usual: Amount | null, extra: BudgetActionExtra | null, };
+
+/**
+ * Which kind of item it is; the order here is the order of importance.
+ */
+type BudgetActionCode = "overspent" | "forecast_over" | "goal_behind" | "recurring_unautomated" | "growing_unlimited";
+
+/**
+ * What only some codes carry.
+ */
+type BudgetActionExtra = { "kind": "growing", 
+/**
+ * Spending of the first and the last month of the growth.
+ */
+first: Amount, last: Amount, 
+/**
+ * Months it grew over.
+ */
+months: number, } | { "kind": "goal", 
+/**
+ * What the goal needs each month, in the budget currency.
+ */
+need_per_month: Amount | null, 
+/**
+ * Put into the goal this month, in the budget currency.
+ */
+contributed: Amount, 
+/**
+ * The pace misses the deadline.
+ */
+projected_miss: boolean, 
+/**
+ * An automation or a saving workflow already funds it.
+ */
+automated: boolean, } | { "kind": "recurring", category_id: string | null, category_name: string | null, 
+/**
+ * Typical day of the month.
+ */
+day: number, 
+/**
+ * Months in a row it repeated.
+ */
+months: number, };
+
 type BudgetCategory = { 
 /**
  * `Category::key` of a top-level category; empty for operations without one.
@@ -8740,7 +8796,12 @@ report_basis: ReportBasis,
 /**
  * One-time fixups already run on this vault, by name (spec M6, Q14).
  */
-migrations_done?: Array<string>, };
+migrations_done?: Array<string>, 
+/**
+ * Budget «what to do» items the user dismissed, one `month|code|subject` entry each: an item stays hidden for
+ * that month only.
+ */
+dismissed_budget_actions?: Array<string>, };
 
 /**
  * Which way the money of a settlement went, relative to the organizer.

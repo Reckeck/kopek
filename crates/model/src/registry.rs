@@ -313,6 +313,8 @@ pub const SETTINGS_SCOPE: &[(&str, Scope)] = &[
     ("schedule_timezone", Scope::Group),
     // Which one-time fixups ran: the vault's, so a second device does not repeat them.
     ("migrations_done", Scope::Group),
+    // A dismissed budget item stays hidden on every device of the household.
+    ("dismissed_budget_actions", Scope::Group),
 ];
 
 /// Most days of cached prices and rates the first sync sends.

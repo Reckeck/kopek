@@ -67,13 +67,14 @@ function seedPinnedWallets() {
   mockSettings.pinned = pinned.map((store) => ({ type: 'entity', target: { kind: 'store', id: store.id } }))
 }
 
-/** A month limit and three category limits for «Куда ушли деньги» (Home · 1108482): groceries and transport within, cafés over. */
+/** A month limit and three category limits for «Куда ушли деньги» (Home · 1108482): groceries and transport within, clothing over. */
 function seedBudgets(scale: number) {
   const limits: [target: BudgetTarget, limit: number][] = [
     ['total', 140000],
     [{ category: 'groceries' }, 32000],
     [{ category: 'transport' }, 8000],
     [{ category: 'entertainment' }, 2000],
+    [{ category: 'clothing' }, 5000],
   ]
   if (manyCategoriesOn) limits.push(...MANY_LIMITS)
   for (const [target, limit] of limits) {
