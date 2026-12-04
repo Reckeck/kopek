@@ -25,7 +25,7 @@ import LimitsInvite from './LimitsInvite.vue'
 /**
  * «Траты по категориям» of a month without limits (Q117): the month's categories biggest first with their sum, their
  * share of the spending and a bar; a row opens the category's month. The running month offers a limit per row
- * («Лимит +» on hover with a mouse, «⋯» on touch, `add`) and the invitation to set limits at the top. A closed month
+ * («Лимит +» always with a mouse, «⋯» on touch, `add`) and the invitation to set limits at the top. A closed month
  * only reads.
  */
 const props = defineProps<{ view: MonthView; screen: WhereScreen }>()
@@ -62,8 +62,8 @@ const drawn = defineModel<boolean>('drawn', { default: false })
 watchEffect(() => {
   if (!loading.value) drawn.value = true
 })
-const LIMIT = `relative z-10 shrink-0 gap-1 pointer-coarse:hidden pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100
-  pointer-fine:focus-visible:opacity-100`
+// Always shown with a mouse (owner 04.12: a button that appears on hover «выглядит странно»); a phone has the «⋯» menu.
+const LIMIT = 'relative z-10 shrink-0 gap-1 pointer-coarse:hidden'
 </script>
 
 <template>
