@@ -7,6 +7,7 @@ import { Money } from '@/entities/currency'
 import { BookSkippedButton, type RunActions, canBook } from '@/features/automation-book-skipped'
 import { formatDayMonth } from '@/shared/lib/format'
 import { bookNote, journalLink, journalOutcome } from '@/shared/lib/journal-run'
+import { useJournalNames } from '@/shared/lib/use-journal-names'
 import { Button } from '@/shared/ui/button'
 import { useIsPhone } from '@/shared/lib/phone'
 import { ActionMenu } from '@/shared/ui/action-menu'
@@ -24,6 +25,7 @@ const props = defineProps<{ entry: JournalEntry; runActions: RunActions }>()
 const emit = defineEmits<{ open: [] }>()
 const phone = useIsPhone()
 const { t } = useI18n()
+const names = useJournalNames()
 
 const MARK_ICON = { wait: Clock, done: Check, skip: Minus, error: AlertTriangle } as const
 const mark = computed(() => runMark(props.entry))
@@ -36,7 +38,7 @@ const outcome = computed(() => {
   return `${day} · ${said} · ${t('journalRun.recorded', { date: runTime(props.entry.at) })}`
 })
 function sayOutcome() {
-  const { key, params } = journalOutcome(props.entry)
+  const { key, params } = journalOutcome(props.entry, names.value)
   const said = params ? t(key, params) : t(key)
   // A skipped day booked some other way says why it has no «Записать» (Q123).
   const note = bookNote(props.entry)

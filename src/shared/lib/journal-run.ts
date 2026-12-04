@@ -26,8 +26,27 @@ export interface OutcomeText {
   params?: Record<string, string>
 }
 
-export function journalOutcome(entry: JournalEntry): OutcomeText {
+/** The names a failed run's problem is worded with; `''` when the record is not known (any more). */
+export interface ProblemNames {
+  store: (id: string) => string
+  category: (key: string) => string
+}
+
+/**
+ * A failed run that could not use an account or a category says which one and what to do (owner, 04.12); without a
+ * known name the text still reads on, never showing the id.
+ */
+function problemOutcome(problem: RunProblem, names: ProblemNames | undefined): OutcomeText {
+  const kind = problem.code.startsWith('store') ? 'store' : 'category'
+  const name = names?.[kind](problem.id) ?? ''
+  const key = `journalRun.problem.${problem.code}`
+  return name ? { key, params: { name } } : { key: `${key}Unnamed` }
+}
+
+export function journalOutcome(entry: JournalEntry, names?: ProblemNames): OutcomeText {
   const note = entry.note
+  if (entry.problem && (entry.status === 'failed' || entry.status === 'partial'))
+    return problemOutcome(entry.problem, names)
   // A skipped run booked later by «Записать» (Q123): «записано позже · 30 нояб.».
   if (entry.booked_late_at)
     return { key: 'journalRun.bookedLate', params: { date: formatDayMonth(entry.booked_late_at) } }

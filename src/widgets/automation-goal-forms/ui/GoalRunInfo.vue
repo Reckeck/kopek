@@ -15,6 +15,7 @@ import { openEntity } from '@/shared/lib/entity-link'
 import { formatDayMonth } from '@/shared/lib/format'
 import { bookNote, journalDays, journalLink, journalOutcome } from '@/shared/lib/journal-run'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
+import { useJournalNames } from '@/shared/lib/use-journal-names'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 import { useIsPhone } from '@/shared/lib/phone'
 import { ActionMenu } from '@/shared/ui/action-menu'
@@ -39,10 +40,11 @@ const card = useQuery({
 })
 const shown = computed(() => (card.data.value?.id === props.automationId ? card.data.value : null))
 const next = computed(() => (shown.value?.next_at ? formatDayMonth(shown.value.next_at) : ''))
+const names = useJournalNames()
 const TONE: Record<string, Component> = { done: Check, failed: TriangleAlert, waiting: Clock, asking: Clock }
 const rows = computed(() =>
   newestRuns(shown.value?.runs ?? [], 3).map((run) => {
-    const { key, params } = journalOutcome(run)
+    const { key, params } = journalOutcome(run, names.value)
     const said = params ? t(key, params) : t(key)
     const note = bookNote(run)
     const days = journalDays(run)
@@ -97,7 +99,7 @@ function open(run: JournalEntry) {
           :data-goal-run-link="row.link.kind"
           @click="open(row.run)"
         >
-          <ListRow :title="row.title" :subtitle="row.subtitle" :icon="TONE[row.run.status] ?? Minus" class="min-w-0 flex-1">
+          <ListRow :title="row.title" :subtitle="row.subtitle" :icon="TONE[row.run.status] ?? Minus" wrap-subtitle class="min-w-0 flex-1">
             <template v-if="row.run.money.amount && row.run.money.currency" #value>
               <Money :amount="row.run.money.amount" :currency="row.run.money.currency" :at="row.run.at" />
             </template>

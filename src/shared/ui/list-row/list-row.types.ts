@@ -20,4 +20,6 @@ export interface ListRowProps {
   /** Colour of the value: ink by default, positive green, negative red. */
   tone?: ListRowTone
   size?: ListRowSize
+  /** The subtitle wraps instead of being cut off: a sentence the user has to read whole. */
+  wrapSubtitle?: boolean
 }

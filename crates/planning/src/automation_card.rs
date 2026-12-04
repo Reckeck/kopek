@@ -8,6 +8,7 @@
 use serde_json::{Map, Value};
 
 use crate::my_automations::MineKind;
+use crate::run_problem::{RunProblem, run_problem};
 use kopek_base::Amount;
 use kopek_base::calendar;
 use kopek_model::VaultDoc;
@@ -160,6 +161,10 @@ pub struct JournalEntry {
     pub wait_id: Option<String>,
     /// The reason or the error, as the run wrote it.
     pub note: String,
+    /// The record a failed run could not use (an archived account …), for the row to name it.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub problem: Option<RunProblem>,
     /// A run made «задним числом»: the moment (RFC3339) it ran as of.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -358,6 +363,9 @@ pub fn journal_entry(
         wait_id: wait
             .filter(|_| status == JournalStatus::Asking)
             .map(|wait| wait.id.clone()),
+        problem: matches!(status, JournalStatus::Failed | JournalStatus::Partial)
+            .then(|| run_problem(&note))
+            .flatten(),
         note,
         as_of: run.as_of.clone(),
         tx_ids: booked
@@ -399,6 +407,7 @@ pub fn notice_entries(notices: Vec<NoticeRecord>) -> Vec<JournalEntry> {
             money: CardMoney::default(),
             wait_id: None,
             note: notice.body,
+            problem: None,
             as_of: None,
             tx_ids: Vec::new(),
             booked_late_at: None,
