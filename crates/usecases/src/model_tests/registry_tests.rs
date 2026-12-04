@@ -25,6 +25,7 @@ fn every_vault_field_has_a_sync_rule() {
 fn full_settings() -> serde_json::Value {
     let settings = crate::model::vault::Settings {
         migrations_done: vec!["m6".into()],
+        dismissed_budget_actions: vec!["2026-11|overspent|dining".into()],
         ..Default::default()
     };
     serde_json::to_value(settings).expect("settings")

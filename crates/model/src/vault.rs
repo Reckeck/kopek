@@ -215,6 +215,11 @@ pub struct Settings {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
     pub migrations_done: Vec<String>,
+    /// Budget «what to do» items the user dismissed, one `month|code|subject` entry each: an item stays hidden for
+    /// that month only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub dismissed_budget_actions: Vec<String>,
 }
 
 /// How much detail the money app shows (spec app-levels): a level hides entry points, never data.
@@ -322,6 +327,7 @@ impl Default for Settings {
             property_module_off: true,
             report_basis: ReportBasis::Period,
             migrations_done: Vec::new(),
+            dismissed_budget_actions: Vec::new(),
         }
     }
 }

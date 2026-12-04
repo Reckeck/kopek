@@ -9,7 +9,7 @@ import { whereReport } from './where'
 const MONTHS = 6
 const AVERAGE_MONTHS = 3
 
-const monthKeyOf = (year: number, monthIndex: number) => {
+export const monthKeyOf = (year: number, monthIndex: number) => {
   const date = new Date(year, monthIndex, 1)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }
@@ -44,7 +44,13 @@ function fold(list: MockFlow[], keys: string[]): Folded {
   return folded
 }
 
-export function mockBudgetOverview(month: string, basis: MockBasis, ctx: AnalyticsMockContext): BudgetOverview {
+/** `limits`: the month limit of a category in the flows' currency, by category key. */
+export function mockBudgetOverview(
+  month: string,
+  basis: MockBasis,
+  ctx: AnalyticsMockContext,
+  limits: ReadonlyMap<string, number> = new Map(),
+): BudgetOverview {
   const [year, monthNumber] = month.split('-').map(Number)
   const keys = Array.from({ length: MONTHS }, (_unused, slot) =>
     monthKeyOf(year, monthNumber - 1 - (MONTHS - 1 - slot)),
@@ -75,7 +81,7 @@ export function mockBudgetOverview(month: string, basis: MockBasis, ctx: Analyti
         category_id: key,
         name: nameOf(key),
         spent: money(spent),
-        limit: null,
+        limit: limits.has(key) ? money(limits.get(key) ?? 0) : null,
         avg3: money(usual / AVERAGE_MONTHS),
         months: [...entry.months.slice(0, last), forecast].map(money),
         forecast: money(forecast),

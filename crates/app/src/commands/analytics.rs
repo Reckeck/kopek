@@ -20,6 +20,7 @@ use kopek_reports::dashboard_today::{DashboardToday, ScenarioStatus};
 use kopek_reports::health::HealthReport;
 use kopek_reports::insights::ReportOverview;
 use kopek_reports::overview::{CalendarMonth, Report, ReportFilter, ReportKind, report_csv};
+use kopek_usecases::usecases::reports::budget_actions::{self, BudgetAction, BudgetActionCode};
 
 use kopek_money::search;
 use kopek_reports::{dashboard, dashboard_tiles, dashboard_today, insights, overview};
@@ -214,6 +215,40 @@ pub async fn get_budget_overview(
     })
 }
 
+/// The Budget page's «what to do» list for a `YYYY-MM` month, most important first, without the items dismissed
+/// for that month (budget rework B2).
+#[tauri::command]
+pub async fn get_budget_actions(
+    month: String,
+    basis: Option<Basis>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<BudgetAction>, IpcError> {
+    let zone = current_zone(&app);
+    with_vault(&state, |vault| {
+        budget_actions::budget_actions(
+            &vault.books(),
+            &month,
+            basis.unwrap_or(Basis::Period),
+            now_secs(),
+            &zone,
+        )
+    })
+}
+
+/// Hide one «what to do» item for `month`; `subject_id` is the item's category, goal or payee.
+#[tauri::command]
+pub async fn dismiss_budget_action(
+    month: String,
+    code: BudgetActionCode,
+    subject_id: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<(), IpcError> {
+    with_vault_mut(&state, |vault| {
+        budget_actions::dismiss_budget_action(vault, &month, code, subject_id.as_deref())
+    })
+}
+
 /// "Net worth" (plan H3): the holdings now against the period's start, and
 /// their series; the dashboard period when omitted.
 #[tauri::command]
@@ -328,4 +363,4 @@ pub async fn set_pinned(
     })
 }
 
-ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);
+ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_budget_actions, dismiss_budget_action, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);

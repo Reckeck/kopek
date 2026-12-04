@@ -681,6 +681,7 @@ impl From<SettingsV4> for Settings {
             property_module_off: false,
             report_basis: Default::default(),
             migrations_done: Vec::new(),
+            dismissed_budget_actions: Vec::new(),
         }
     }
 }

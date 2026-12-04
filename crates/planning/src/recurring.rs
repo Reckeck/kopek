@@ -21,7 +21,7 @@ pub struct RecurringCheck {
 }
 
 /// Who a payment went to: the contact, the «whom» account or the comment.
-fn payee(payment: &PaymentTx) -> Option<String> {
+pub(crate) fn payee_key(payment: &PaymentTx) -> Option<String> {
     if let Some(contact) = &payment.meta.contact_id {
         return Some(format!("contact:{contact}"));
     }
@@ -52,7 +52,7 @@ pub fn recurring_check(doc: &VaultDoc, tx: &Transaction) -> RecurringCheck {
     let Transaction::Payment(payment) = tx else {
         return fresh;
     };
-    let (Some(key), Some(at)) = (payee(payment), unix_secs(&payment.meta.timestamp)) else {
+    let (Some(key), Some(at)) = (payee_key(payment), unix_secs(&payment.meta.timestamp)) else {
         return fresh;
     };
     let category = payment.meta.categories.first();
@@ -67,7 +67,7 @@ pub fn recurring_check(doc: &VaultDoc, tx: &Transaction) -> RecurringCheck {
         .filter(|earlier| earlier.meta.id != payment.meta.id)
         .filter(|earlier| earlier.asset == payment.asset)
         .filter(|earlier| earlier.meta.categories.first() == category)
-        .filter(|earlier| payee(earlier).as_ref() == Some(&key))
+        .filter(|earlier| payee_key(earlier).as_ref() == Some(&key))
         .filter_map(|earlier| {
             let secs = unix_secs(&earlier.meta.timestamp)?;
             (secs < at && secs >= since).then_some((secs, earlier.amount))
