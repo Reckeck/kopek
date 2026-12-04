@@ -984,6 +984,9 @@ body .driver-popover-close-btn {
     overflow-y: auto;
     scrollbar-gutter: stable;
   }
+  [data-scroller][data-gutter='none'] {
+    scrollbar-gutter: auto;
+  }
   [data-scroller][data-orientation='horizontal'] {
     overflow-x: auto;
   }
