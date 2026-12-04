@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { getPropertyIcon } from '@/shared/lib/store-icons'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
+import { DayOfMonthPicker } from '@/shared/ui/day-of-month-picker'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -40,6 +41,13 @@ function pick(value: unknown) {
   if (typeof value !== 'string' || value === kind.value) return
   draft.value.category = value as PropertyKind
 }
+// The draft keeps the day as text; the field picks it from the days 1–31 (owner 04.12: «можно сделать календарём»).
+const payDay = computed({
+  get: () => (draft.value.payDay ? Number(draft.value.payDay) : null),
+  set: (day: number | null) => {
+    draft.value.payDay = day === null ? '' : String(day)
+  },
+})
 const id = (name: string) => `${props.idPrefix}-${name}`
 const areaLabel = computed(() => (kind.value === 'land' ? t('property.areaSotki') : t('property.area')))
 </script>
@@ -88,7 +96,7 @@ const areaLabel = computed(() => (kind.value === 'land' ? t('property.areaSotki'
         <Input :id="id('area')" v-model="draft.area" inputmode="decimal" autocomplete="off" />
       </FormField>
       <FormField v-if="fields.payDay" :for="id('pay-day')" :label="t('utilities.payDay')" :error="props.error('payDay')">
-        <Input :id="id('pay-day')" v-model="draft.payDay" inputmode="numeric" autocomplete="off" :placeholder="t('utilities.payDayHint')" />
+        <DayOfMonthPicker :id="id('pay-day')" v-model="payDay" :title="t('utilities.payDay')" :invalid="Boolean(props.error('payDay'))" />
       </FormField>
     </div>
     <slot v-if="fields.purchase && props.purchaseRecorded" name="purchase" />

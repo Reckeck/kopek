@@ -7,7 +7,7 @@ import { Bell, BellOff } from 'lucide-vue-next'
 import { Button } from '@/shared/ui/button'
 import { FormDialog } from '@/shared/ui/form-dialog'
 import { FormField } from '@/shared/ui/form-field'
-import { Input } from '@/shared/ui/input'
+import { DayOfMonthPicker } from '@/shared/ui/day-of-month-picker'
 import { useFormValidation } from '@/shared/lib/form'
 
 import { payDayError } from '../lib/pay-day'
@@ -28,6 +28,13 @@ const day = ref('')
 const current = computed(() => props.store.property?.utilities_pay_day ?? null)
 watch(open, (isOpen) => {
   if (isOpen) day.value = current.value ? String(current.value) : ''
+})
+
+const pickedDay = computed({
+  get: () => (day.value ? Number(day.value) : null),
+  set: (picked: number | null) => {
+    day.value = picked === null ? '' : String(picked)
+  },
 })
 
 const form = useFormValidation(() => ({
@@ -65,12 +72,11 @@ function switchOff() {
       :error="form.error('day')"
       :hint="t('utilityReminders.dayHint')"
     >
-      <Input
+      <DayOfMonthPicker
         id="utility-reminders-day"
-        v-model="day"
-        type="text"
-        inputmode="numeric"
-        :aria-invalid="form.invalidAttr('day')"
+        v-model="pickedDay"
+        :title="t('utilities.payDay')"
+        :invalid="Boolean(form.error('day'))"
       />
     </FormField>
     <p class="text-sm text-muted-foreground">{{ t('utilityReminders.what') }}</p>

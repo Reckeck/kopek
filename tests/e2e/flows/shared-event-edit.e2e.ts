@@ -16,6 +16,7 @@ for (const width of [1280, 390] as const) {
     await app.waitFor(`return document.querySelector('[data-event-people-open]') !== null`, 'the shares card')
     await app.click('[data-event-people-open]')
     await app.waitFor(`return document.querySelector('[data-event-people-edit]') !== null`, 'the people sheet')
+    await app.waitFor(`${count('[data-event-share-row]')} > 0`, 'the share rows')
     const before = await app.page.eval<number>(count('[data-event-share-row]'))
 
     for (const name of [first, second]) {

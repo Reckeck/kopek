@@ -1637,7 +1637,6 @@
   "utilities.draftFailed": "Не удалось посчитать платёж",
   "utilities.depositIncluded": "В первый платёж включён залог.",
   "utilities.payDay": "День оплаты ЖКХ",
-  "utilities.payDayHint": "например, 10",
   "utilityReminders.button": "Напомнить",
   "utilityReminders.buttonOn": "Напоминания: {day}-го",
   "utilityReminders.title": "Напоминания о ЖКХ",
