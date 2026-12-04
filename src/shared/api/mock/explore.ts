@@ -8,6 +8,8 @@ import { liveAttachments, mockAttachedTxIds } from './attachments'
 import { matchesCategory } from './category-count'
 import { mockCategories } from './ledger/seed'
 import { priceOf } from './prices'
+import { utilities } from './planning/state'
+import { mockPropertyLinks } from './property-links'
 import { txContactIds, txId, txKind, txLegs, txMeta, txSearchText, txSides } from '@/shared/lib/transactions'
 
 export interface ExploreMockContext {
@@ -77,15 +79,30 @@ function intersectsPeriod(period: OpPeriod | undefined, day: string, span: Perio
   return start <= span.to && end >= span.from
 }
 
+/** Like `property_tx_ids` of the core: on the property's wallets, linked to it, or paid for one of its utility items. */
+function propertyTxIds(propertyId: string, ctx: ExploreMockContext): Set<string> {
+  const own = new Set(ctx.scope(propertyId, true))
+  const linked = new Set(mockPropertyLinks.filter((row) => row.property_id === propertyId).map((row) => row.tx_id))
+  const items = new Set(utilities.filter((item) => item.property_id === propertyId).map((item) => item.id))
+  const ids = new Set<string>()
+  for (const tx of ctx.transactions) {
+    const billed = 'payment' in tx && items.has(tx.payment.meta.utility_item_id ?? '')
+    if (billed || linked.has(txId(tx)) || storesOf(tx).some((id) => own.has(id))) ids.add(txId(tx))
+  }
+  return ids
+}
+
 function filtered(filter: TxFilter, ctx: ExploreMockContext): Transaction[] {
   const ids = filter.scope.store_ids.length
     ? new Set(filter.scope.store_ids.flatMap((id) => ctx.scope(id, filter.scope.include_children)))
     : null
+  const ofProperty = filter.property_id ? propertyTxIds(filter.property_id, ctx) : null
   const needle = filter.text?.trim().toLowerCase() ?? ''
   const nameOf = (id: string) => flatten(ctx.tree).find((node) => node.store.id === id)?.store.name ?? ''
   const attached = filter.with_attachments ? mockAttachedTxIds() : new Set<string>()
   return ctx.transactions.filter((tx) => {
     if (ids && !storesOf(tx).some((id) => ids.has(id))) return false
+    if (ofProperty && !ofProperty.has(txId(tx))) return false
     if (filter.kinds.length && !filter.kinds.includes(txKind(tx))) return false
     // As the core: a leg in that currency, and with a wallet scope the leg sits in a scoped wallet.
     if (filter.asset) {

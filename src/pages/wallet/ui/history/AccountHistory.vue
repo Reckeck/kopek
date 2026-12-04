@@ -28,13 +28,13 @@ const { t } = useI18n()
 const route = useRoute()
 const isPhone = useIsPhone()
 const id = computed(() => String(route.params.id ?? ''))
-const { overview, recent, months, reading } = useAccount(id)
+const { overview, recent, months, reading, isProperty } = useAccount(id)
 const data = computed(() => overview.data.value)
 /** Q72: an account in one currency of its own reads in it; the core values its series in it too. */
 const currency = computed(() => reading.value?.currency ?? data.value?.base_currency ?? '')
 const current = computed(() => Number(reading.value?.amount ?? data.value?.subtree_base ?? 0))
 const seriesCurrency = computed(() => (reading.value?.native ? reading.value.currency : null))
-const { history, monthTxs, days, range, today } = useAccountHistory(id, current, seriesCurrency)
+const { history, monthTxs, days, range, today } = useAccountHistory(id, current, seriesCurrency, isProperty)
 const { span } = useChartSpan()
 const store = computed(() => data.value?.store)
 const label = computed(() => {
@@ -80,7 +80,7 @@ const loading = computed(
         :group-only="isGroupOnly(store)"
       />
       <MonthCard v-if="summary" :summary="summary" :currency="currency" />
-      <AccountOperations :store-id="store.id" :query="recent" :all-to="statement" />
+      <AccountOperations :store-id="store.id" :query="recent" :property="isProperty" :all-to="statement" />
     </div>
   </SectionState>
 </template>

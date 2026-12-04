@@ -28,6 +28,16 @@ export function storeTxFilter(storeId: string, includeChildren = true): TxFilter
   return emptyTxFilter({ scope: { store_ids: [storeId], include_children: includeChildren } })
 }
 
+/** A property's operations: on its wallets, linked to it, its utility bills and loan payments (the core's `property_id`). */
+export function propertyTxFilter(propertyId: string): TxFilter {
+  return emptyTxFilter({ property_id: propertyId })
+}
+
+/** What an account page lists: a property's operations with its bills and rent, any other store's own. */
+export function accountTxFilter(storeId: string, isProperty: boolean): TxFilter {
+  return isProperty ? propertyTxFilter(storeId) : storeTxFilter(storeId)
+}
+
 /** How many fields narrow the list — for a «Filters (3)» badge. */
 export function activeFilterCount(filter: TxFilter): number {
   return [
@@ -41,6 +51,7 @@ export function activeFilterCount(filter: TxFilter): number {
     Boolean(filter.text?.trim()),
     filter.category !== null,
     Boolean(filter.asset),
+    Boolean(filter.property_id),
     filter.with_fee,
     filter.realized,
     Boolean(filter.amount_min || filter.amount_max),
@@ -75,6 +86,8 @@ export function txFilterToQuery(filter: TxFilter): Record<string, string | undef
     exact: filter.category !== null && filter.category_exact ? '1' : undefined,
     // A currency or asset symbol: «the cash wallet's dollars».
     asset: filter.asset || undefined,
+    // «Объект»: the operations of a property, with its bills and linked rent.
+    property: filter.property_id || undefined,
     fee: filter.with_fee ? '1' : undefined,
     realized: filter.realized ? '1' : undefined,
     min: filter.amount_min || undefined,
@@ -103,6 +116,7 @@ export const TX_FILTER_QUERY_KEYS = [
   'cat',
   'exact',
   'asset',
+  'property',
   'fee',
   'realized',
   'min',
@@ -138,6 +152,7 @@ export function txFilterFromQuery(query: Query): TxFilter | null {
     category,
     ...(category !== null && one('exact') === '1' ? { category_exact: true } : {}),
     ...(one('asset') ? { asset: one('asset') ?? undefined } : {}),
+    ...(one('property') ? { property_id: one('property') ?? undefined } : {}),
     with_fee: one('fee') === '1',
     realized: one('realized') === '1',
     amount_min: one('min'),

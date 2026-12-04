@@ -1703,6 +1703,7 @@
   "filter.search": "Search",
   "filter.hideInternal": "Hide internal",
   "filter.flow": "Chain",
+  "filter.property": "Property: {name}",
   "filter.kindsCount": "Transaction kinds: {n}",
   "filter.withFee": "With a fee",
   "filter.realized": "Closed positions",
@@ -7039,5 +7040,8 @@
   "themeEditor.exported": "Theme exported",
   "themeEditor.exportFailed": "Couldn't export the theme",
   "themePicker.reset": "Reset to default theme",
-  "themePicker.loadFailed": "Theme \"{name}\" could not be loaded, the default theme is on"
+  "themePicker.loadFailed": "Theme \"{name}\" could not be loaded, the default theme is on",
+  "whatsNew.homeOperations.title": "A home's operations include rent and utilities",
+  "whatsNew.homeOperations.list": "A flat's «Operations» now show its utility bills paid from any account, the rent linked to it and its loan payments.",
+  "whatsNew.homeOperations.journal": "«All ›» opens the journal filtered by «Property: <name>» — every operation of that home."
 }

@@ -11,9 +11,11 @@ use kopek_base::error::{Error, Result};
 use kopek_base::time::secs_or_now;
 use kopek_model::UtilityItem;
 use kopek_model::{PaymentTx, Transaction};
-use kopek_model::{Store, StoreKind};
+use kopek_model::{Store, StoreKind, StoreScope};
 use kopek_model::{TxProperty, VaultDoc};
 use kopek_money::books::Books;
+use kopek_money::tree::resolve_scope;
+use std::collections::HashSet;
 
 /// The summary's look back: a year.
 const YEAR_SECS: i64 = 365 * 86_400;
@@ -85,6 +87,38 @@ pub fn item_payments<'doc>(
         };
         linked.then_some(payment)
     })
+}
+
+/// Every operation of a property, for the operations list: those on the
+/// property's own wallets (sub-accounts too), those linked to it (rent
+/// received, fuel), the payments of its utility items and the payments into
+/// the loans it secures: the set `property_year` adds up.
+pub fn property_tx_ids(doc: &VaultDoc, property_id: &str) -> HashSet<String> {
+    let own = resolve_scope(doc, &StoreScope::store(property_id, true));
+    let loans: Vec<&str> = doc
+        .stores
+        .iter()
+        .filter(|loan| loan.secured_by.as_deref() == Some(property_id))
+        .map(|loan| loan.id.as_str())
+        .collect();
+    let mut ids: HashSet<String> = doc
+        .transactions
+        .iter()
+        .filter(|tx| {
+            own.iter().any(|id| tx.touches(id))
+                || property_of_tx(doc, &tx.meta().id) == Some(property_id)
+                || loans.iter().any(|loan| tx.touches(loan))
+        })
+        .map(|tx| tx.meta().id.clone())
+        .collect();
+    for item in doc
+        .utility_items
+        .iter()
+        .filter(|item| item.property_id == property_id)
+    {
+        ids.extend(item_payments(doc, item).map(|payment| payment.meta.id.clone()));
+    }
+    ids
 }
 
 /// The rent, the expenses and the loss of value of a property over the

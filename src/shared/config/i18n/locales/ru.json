@@ -1703,6 +1703,7 @@
   "filter.search": "Поиск",
   "filter.hideInternal": "Скрыть внутренние",
   "filter.flow": "Цепочка",
+  "filter.property": "Объект: {name}",
   "filter.kindsCount": "Видов операций: {n}",
   "filter.withFee": "С комиссией",
   "filter.realized": "Закрытые позиции",
@@ -7039,5 +7040,8 @@
   "themeEditor.exported": "Тема экспортирована",
   "themeEditor.exportFailed": "Не удалось экспортировать тему",
   "themePicker.reset": "Сбросить тему по умолчанию",
-  "themePicker.loadFailed": "Тема «{name}» не загрузилась, включена тема по умолчанию"
+  "themePicker.loadFailed": "Тема «{name}» не загрузилась, включена тема по умолчанию",
+  "whatsNew.homeOperations.title": "Операции жилья — вместе с арендой и ЖКХ",
+  "whatsNew.homeOperations.list": "На странице квартиры в «Операциях» теперь видны и счета ЖКХ, оплаченные с любого счёта, и аренда, привязанная к объекту, и платежи по её кредиту.",
+  "whatsNew.homeOperations.journal": "«Все ›» открывает журнал с фильтром «Объект: <название>» — весь список операций этого жилья."
 }

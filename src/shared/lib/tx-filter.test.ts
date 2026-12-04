@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { activeFilterCount, emptyTxFilter, txFilterFromQuery, txFilterToQuery } from './tx-filter'
+import { activeFilterCount, emptyTxFilter, propertyTxFilter, txFilterFromQuery, txFilterToQuery } from './tx-filter'
 
 describe('tx filter query', () => {
   it('round-trips «without a subcategory» (category_exact)', () => {
@@ -33,6 +33,15 @@ describe('tx filter asset', () => {
   it('is no filter when the asset is absent', () => {
     expect(txFilterToQuery(emptyTxFilter()).asset).toBeUndefined()
     expect(txFilterFromQuery({})).toBeNull()
+  })
+})
+
+describe('tx filter property', () => {
+  it('round-trips the property of an operation', () => {
+    const filter = propertyTxFilter('flat-1')
+    expect(txFilterToQuery(filter).property).toBe('flat-1')
+    expect(txFilterFromQuery(txFilterToQuery(filter))).toEqual(filter)
+    expect(activeFilterCount(filter)).toBe(1)
   })
 })
 

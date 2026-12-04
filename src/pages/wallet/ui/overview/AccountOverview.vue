@@ -43,7 +43,7 @@ import SubAccounts from '../SubAccounts.vue'
 const { t } = useI18n()
 const route = useRoute()
 const id = computed(() => String(route.params.id ?? ''))
-const { overview, recent, months, reading } = useAccount(id)
+const { overview, recent, months, reading, isProperty } = useAccount(id)
 
 const data = computed(() => overview.data.value)
 const store = computed(() => data.value?.store)
@@ -130,7 +130,7 @@ const kind = computed(() => {
       <PropertyUtilities v-if="property.isHome.value" :store-id="store.id" />
       <CashCurrencies v-if="showCash" :overview="data" :breakdown="cash" />
       <SubAccounts v-else-if="data.children.length" :overview="data" :can-add="canAddSub" @add="subOpen = true" />
-      <AccountOperations :store-id="store.id" :query="recent" />
+      <AccountOperations :store-id="store.id" :query="recent" :property="isProperty" />
       <AccountSettings :overview="data" />
       <NewSubAccountDialog v-model:open="subOpen" :parent="store" :templates="templates" />
     </div>

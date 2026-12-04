@@ -34,6 +34,10 @@ impl FilterSources for NoSources {
     fn unpriced_tx_ids(&self) -> std::collections::HashSet<String> {
         unreachable!("the filter does not ask for unpriced operations")
     }
+
+    fn property_tx_ids(&self, _property_id: &str) -> std::collections::HashSet<String> {
+        unreachable!("the filter does not ask for a property")
+    }
 }
 
 /// Card with a sub-account «Savings», an exchange, four operations.
@@ -450,4 +454,90 @@ fn the_pure_list_reads_a_read_context_and_the_delegate_agrees() {
         crate::usecases::household::ledger::list_transactions(&vault, &filter, "UTC").unwrap()
     );
     assert!(!pure.is_empty());
+}
+
+/// A flat with a bill paid from a wallet, rent linked to it, a purchase on the flat itself
+/// and a wallet operation that has nothing to do with it.
+fn flat_ledger() -> (tempfile::TempDir, Session, String) {
+    let (dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    let flat = store(&mut vault, "Flat", StoreKind::Property, None);
+    vault.doc.utility_items.push(kopek_model::UtilityItem {
+        id: "water".into(),
+        name: "Water".into(),
+        active: true,
+        kind: kopek_model::UtilityKind::Static {
+            amount: amount("10"),
+        },
+        currency: "usd".into(),
+        property_id: flat.clone(),
+        store_id: None,
+        category: "utilities".into(),
+        rates: Vec::new(),
+    });
+    let mut bill = payment(&card, "10", "water bill");
+    bill.meta_mut().utility_item_id = Some("water".into());
+    let rent = income(&card, "500", "rent");
+    let rent_id = rent.meta().id.clone();
+    let mut upkeep = income(&flat, "1", "repair");
+    if let Transaction::Topup(topup) = &mut upkeep {
+        topup.details.unit_price = Some(amount("20"));
+        topup.asset = kopek_model::AssetRef {
+            symbol: "FLAT".into(),
+            name: "Flat".into(),
+            coingecko_id: None,
+            chain: None,
+            contract: None,
+            quote: "FLAT".into(),
+        };
+    }
+    let unrelated = payment(&card, "5", "coffee");
+    for (tx, day) in [
+        (bill, "2026-03-05"),
+        (rent, "2026-04-05"),
+        (upkeep, "2026-03-09"),
+        (unrelated, "2026-03-07"),
+    ] {
+        let tx = at(tx, &format!("{day}T10:00:00Z"));
+        crate::usecases::money::transactions::add_transaction(&mut vault, tx).unwrap();
+    }
+    crate::usecases::household::property_links::set_property_link(
+        &mut vault,
+        &rent_id,
+        Some(&flat),
+    );
+    (dir, vault, flat)
+}
+
+fn comments(vault: &Session, filter: &TxFilter) -> Vec<String> {
+    let mut found: Vec<String> =
+        crate::usecases::household::ledger::list_transactions(vault, filter, "UTC")
+            .unwrap()
+            .iter()
+            .map(|tx| tx.meta().comment.clone())
+            .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn property_filter_keeps_bills_linked_rent_and_the_flats_own_operations() {
+    let (_dir, vault, flat) = flat_ledger();
+    let filter = TxFilter {
+        property_id: Some(flat),
+        ..TxFilter::default()
+    };
+    assert_eq!(comments(&vault, &filter), ["rent", "repair", "water bill"]);
+}
+
+#[test]
+fn property_filter_combines_with_the_period_by_and() {
+    let (_dir, vault, flat) = flat_ledger();
+    let filter = TxFilter {
+        property_id: Some(flat),
+        from: Some("2026-03-01".into()),
+        to: Some("2026-03-31".into()),
+        ..TxFilter::default()
+    };
+    assert_eq!(comments(&vault, &filter), ["repair", "water bill"]);
 }
