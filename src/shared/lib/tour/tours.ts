@@ -177,6 +177,11 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'where-lines', key: 'budgetWhere.lines', side: 'top' },
     { target: 'where-moved', key: 'budgetWhere.moved', side: 'top' },
   ],
+  // «Отчёты»: the five tabs, then the chosen report.
+  'money-reports': [
+    { target: 'reports-tabs', key: 'budgetReports.tabs', side: 'bottom' },
+    { target: 'reports-body', key: 'budgetReports.body', side: 'top' },
+  ],
   // «Люди»: the actions in the head, the summary line, the balances (a click opens the person), the events, the debts.
   contacts: [
     { target: 'people-split', key: 'peopleScreen.split', side: 'bottom' },

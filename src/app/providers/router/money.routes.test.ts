@@ -17,8 +17,8 @@ describe('money routes', () => {
     const tabs = (frame?.children ?? []).map((child) => child.name)
     expect(tabs).toEqual(budgetSectionRoutes())
     // The calculator is a dialog now (2026-12-02); the month, plan, utilities and calendar pages left (Q33), «Здоровье» too (Q49);
-    // «Налоги» joined (v35-q11).
-    expect(tabs).toHaveLength(13)
+    // «Налоги» joined (v35-q11), «Отчёты» too.
+    expect(tabs).toHaveLength(14)
     expect(tabs).not.toContain('money-calculator')
   })
 
