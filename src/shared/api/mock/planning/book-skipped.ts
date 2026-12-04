@@ -41,7 +41,7 @@ function skippedOf(entry: JournalEntry): Skipped | null {
 const liveTx = (id: string) => mockTransactions.find((tx) => txId(tx) === id)
 
 /** The run that booked `runId` later and still has a live operation. */
-const bookedLate = (runId: string) =>
+export const bookedLate = (runId: string) =>
   workflowRuns.find((run) => run.books_run === runId && run.created.some((id) => liveTx(id)))
 
 /** A run whose operations were all deleted («Отменить запись», Q123). */

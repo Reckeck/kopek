@@ -2,6 +2,7 @@
 
 import { txLegs } from '@/shared/lib/transactions'
 import { estimateOf } from './automation-workflow'
+import { bookedLate } from './book-skipped'
 import { automations, isRejected, iso, now, plannedDates, reminders, runs } from './state'
 
 export function upcoming(days: number): UpcomingItem[] {
@@ -60,7 +61,7 @@ export function upcoming(days: number): UpcomingItem[] {
       estimated: false,
     })
   }
-  for (const run of runs.filter((entry) => isRejected(entry.outcome))) {
+  for (const run of runs.filter((entry) => isRejected(entry.outcome) && !bookedLate(entry.id))) {
     items.push({
       kind: 'rejected_run',
       source_id: run.id,
