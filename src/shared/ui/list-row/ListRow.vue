@@ -12,7 +12,7 @@ import type { ListRowProps } from './list-row.types'
  * A `#leading` slot takes another mark (a person's initials), a `#subtitle` slot a line with amounts in it.
  * 56 px tall (64 px with `size="withControl"` or the larger `roomy`); the owner makes it a link or a button by wrapping it.
  */
-const props = withDefaults(defineProps<ListRowProps>(), { subtitle: undefined, icon: undefined, value: undefined, tone: 'ink', size: 'default' })
+const props = withDefaults(defineProps<ListRowProps>(), { subtitle: undefined, icon: undefined, value: undefined, tone: 'ink', size: 'default', wrapSubtitle: false })
 /** `title`: the title with links in it (an entity it names); its text stays `title` for the menus. */
 defineSlots<{ value?(): unknown; leading?(): unknown; subtitle?(): unknown; title?(): unknown }>()
 </script>
@@ -22,7 +22,11 @@ defineSlots<{ value?(): unknown; leading?(): unknown; subtitle?(): unknown; titl
     <slot name="leading"><IconBadge v-if="props.icon" :icon="props.icon" size="md" data-list-row-icon /></slot>
     <div class="min-w-0 flex-1">
       <p :class="cn('truncate font-medium', LIST_ROW_TEXT_CLASS[props.size].title)" data-list-row-title><slot name="title">{{ props.title }}</slot></p>
-      <p v-if="props.subtitle || $slots.subtitle" :class="cn('truncate text-muted-foreground', LIST_ROW_TEXT_CLASS[props.size].subtitle)" data-list-row-subtitle>
+      <p
+        v-if="props.subtitle || $slots.subtitle"
+        :class="cn(!props.wrapSubtitle && 'truncate', 'text-muted-foreground', LIST_ROW_TEXT_CLASS[props.size].subtitle)"
+        data-list-row-subtitle
+      >
         <slot name="subtitle">{{ props.subtitle }}</slot>
       </p>
     </div>

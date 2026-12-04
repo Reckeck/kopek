@@ -37,6 +37,7 @@ pub mod period;
 mod period_props;
 pub mod period_rule;
 pub mod recurring;
+pub mod run_problem;
 pub mod scenarios;
 pub mod schedule;
 pub mod templates;

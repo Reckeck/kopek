@@ -54,6 +54,39 @@ describe('journalOutcome', () => {
       params: { reason: 'no account' },
     })
   })
+
+  describe('a failed run that could not use an account or a category', () => {
+    const names = {
+      store: (id: string) => (id === 'store-1' ? 'Т-Банк · Накопительный' : ''),
+      category: (key: string) => (key === 'food' ? 'Еда' : ''),
+    }
+    const failed = (problem: JournalEntry['problem']) =>
+      entry({ status: 'failed', note: 'Create an operation: store is archived: store-1', problem })
+
+    it('names the archived account', () => {
+      expect(journalOutcome(failed({ code: 'store_archived', id: 'store-1' }), names)).toEqual({
+        key: 'journalRun.problem.store_archived',
+        params: { name: 'Т-Банк · Накопительный' },
+      })
+    })
+    it('names the category', () => {
+      expect(journalOutcome(failed({ code: 'category_missing', id: 'food' }), names)).toEqual({
+        key: 'journalRun.problem.category_missing',
+        params: { name: 'Еда' },
+      })
+    })
+    it('reads on without the id when the name is unknown', () => {
+      expect(journalOutcome(failed({ code: 'store_missing', id: 'gone' }), names)).toEqual({
+        key: 'journalRun.problem.store_missingUnnamed',
+      })
+      expect(journalOutcome(failed({ code: 'store_archived', id: 'store-1' }))).toEqual({
+        key: 'journalRun.problem.store_archivedUnnamed',
+      })
+    })
+    it('keeps the raw text for an error without a problem', () => {
+      expect(journalOutcome(failed(undefined), names).key).toBe('journalRun.error')
+    })
+  })
 })
 
 describe('journalDays', () => {

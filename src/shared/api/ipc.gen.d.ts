@@ -5678,6 +5678,10 @@ wait_id: string | null,
  */
 note: string, 
 /**
+ * The record a failed run could not use (an archived account …), for the row to name it.
+ */
+problem?: RunProblem, 
+/**
  * A run made «задним числом»: the moment (RFC3339) it ran as of.
  */
 as_of?: string, 
@@ -8117,6 +8121,16 @@ type RuleHalf = "first" | "second";
 type RunMode = "live" | "dry_run";
 
 type RunOutcome = "done" | { "stopped": { reason: string, } } | { "failed": { message: string, } } | { "waiting": { until: string, } } | { "asking": { node_id: string, question: string, until: string | null, } } | { "partial": { failed: Array<string>, } } | { "rejected": { reason: RejectReason, trigger_node: string, planned_at: string | null, } } | { "dropped": { reason: string, } };
+
+/**
+ * A failed run's problem: the code and the id (the category key) of the record.
+ */
+type RunProblem = { code: RunProblemCode, id: string, };
+
+/**
+ * Which record a failed run could not use.
+ */
+type RunProblemCode = "store_archived" | "store_missing" | "category_archived" | "category_missing";
 
 /**
  * Everything a run did. The vault already holds its operations; the caller
