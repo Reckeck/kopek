@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { Badge } from '@/shared/ui/badge'
@@ -14,7 +15,7 @@ import GoalSheetChart from './GoalSheetChart.vue'
 /**
  * A goal of the sheet (mockup «Цели»): its name and status chip, saved of the target with what a month needs and when,
  * the bar with where it should stand by now. The featured (first behind) goal draws its projection and the two buttons:
- * «Пополнить» puts money aside, «Автоперевод» sets up the share of income that goes to it.
+ * the name opens the goal's screen; «Пополнить» puts money aside, «Автоперевод» sets up the share of income that goes to it.
  */
 const props = defineProps<{ progress: GoalProgress; featured: boolean; canTopUp: boolean }>()
 const emit = defineEmits<{ topUp: []; autopay: [] }>()
@@ -31,7 +32,9 @@ const value = computed(() => Math.min(100, Math.max(0, Number(props.progress.pct
 <template>
   <div class="grid gap-2 py-3.5" :data-focus-row="goal.id" :data-goal-sheet-row="goal.id" :data-goal-status="status.kind">
     <div class="flex items-baseline justify-between gap-3">
-      <p class="min-w-0 truncate text-base font-semibold">{{ goal.name }}</p>
+      <RouterLink :to="{ name: 'money-goal', params: { id: goal.id } }" class="min-w-0 truncate text-base font-semibold hover:underline" data-goal-row>
+        {{ goal.name }}
+      </RouterLink>
       <Badge :variant="BADGE[status.kind]" class="shrink-0" data-goal-chip>
         <template v-if="status.kind === 'behind'">
           <i18n-t keypath="budgetSheets.goals.behind" tag="span">

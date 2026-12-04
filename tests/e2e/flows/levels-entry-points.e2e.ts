@@ -94,7 +94,7 @@ test('Budget and calculator: no envelopes, scenarios or sub-accounts at the simp
   await setLevel(app, 'simple')
 
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-settings]') !== null`, 'the budget head')
+  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
   expect(await present(app, '[data-taxes-entry]')).toBe(false)
   await openPlan(app)
   expect(await present(app, '[data-plan-formula]')).toBe(true)
@@ -123,7 +123,7 @@ test('Budget and calculator: no envelopes, scenarios or sub-accounts at the simp
     await queryClient.invalidateQueries()
     return true`)
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-settings]') !== null`, 'the budget head')
+  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
   await openPlan(app)
   await app.waitFor(
     `return document.querySelector('[data-plan-envelopes]') !== null`,

@@ -147,6 +147,7 @@ export function useCategoryView(key: MaybeRefOrGetter<string>, shownMonth?: stri
     limit,
     filter,
     operations,
+    spends,
     report,
     months,
     monthsLimit,

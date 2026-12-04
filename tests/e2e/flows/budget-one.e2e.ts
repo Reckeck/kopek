@@ -14,19 +14,27 @@ test('a new-limit request opens the limits sheet on the Budget page', async ({ a
   expect(await app.exists('[data-budget-switch]')).toBe(false)
 })
 
-test('the pencil of a category row opens the limits sheet', async ({ app }) => {
+test('the limit button of a category panel opens the limits sheet on that category', async ({ app }) => {
   await app.unlock()
   await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-budget-row] [data-budget-edit]') !== null`, 'a limit row')
-  await app.click('[data-budget-row] [data-budget-edit]')
+  await app.waitFor(
+    `return document.querySelector('[data-category-row] [data-category-pick]') !== null`,
+    'a category row',
+  )
+  await app.click('[data-category-row] [data-category-pick]')
+  await app.waitFor(
+    `return document.querySelector('[data-category-detail] [data-category-limit]') !== null`,
+    'the panel',
+  )
+  await app.click('[data-category-detail] [data-category-limit]')
   await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') !== null`, 'the limits sheet')
 })
 
-test('«Настроить бюджет» opens the limits sheet; the plan and the goals open by ?sheet=', async ({ app }) => {
+test('the Limits button opens the limits sheet; the plan and the goals open by ?sheet=', async ({ app }) => {
   await app.unlock()
   await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-budget-settings]') !== null`, 'the settings button')
-  await app.click('[data-budget-settings]')
+  await app.waitFor(`return document.querySelector('[data-bar="limits"]') !== null`, 'the limits button')
+  await app.click('[data-bar="limits"]')
   await app.waitFor(
     `return document.querySelector('[data-overlay="budget-limits"] [data-budget-limits]') !== null`,
     'the limits',
@@ -47,14 +55,13 @@ test('«Настроить бюджет» opens the limits sheet; the plan and t
   )
 })
 
-test('a past month reads only: no pencil, no regular payments or goals', async ({ app }) => {
+test('a past month reads the same page: the note, the categories and the figures of that month', async ({ app }) => {
   await app.unlock()
   await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-budget-edit]') !== null`, 'the running month')
+  await app.waitFor(`return document.querySelector('[data-category-row]') !== null`, 'the running month')
   await app.click('[data-month-step="prev"]')
   await app.waitFor(`return document.querySelector('[data-budget-past]') !== null`, 'the read-only note')
-  await app.waitFor(`return document.querySelector('[data-budget-row]') !== null`, 'the limits')
-  await app.waitFor(`return document.querySelector('[data-budget-edit]') === null`, 'no pencil')
-  expect(await app.exists('[data-regular-row]')).toBe(false)
-  expect(await app.exists('[data-goal-row]')).toBe(false)
+  await app.waitFor(`return location.search.includes('month=')`, 'the month in the address')
+  await app.waitFor(`return document.querySelector('[data-category-row]') !== null`, 'the categories')
+  expect(await app.exists('[data-budget-hero]')).toBe(true)
 })

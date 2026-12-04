@@ -11,6 +11,7 @@ import {
   mockReport,
   mockSpendingOverview,
 } from './analytics'
+import { categoryLimits } from './commands-budget-actions'
 import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockTransactions } from './demo'
@@ -88,7 +89,7 @@ export const devReportCommands: MockCommands = {
   },
   get_budget_overview: ({ args }) => {
     const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
-    return resolve(mockBudgetOverview(String(args?.month), basis, analyticsContext()))
+    return resolve(mockBudgetOverview(String(args?.month), basis, analyticsContext(), categoryLimits()))
   },
   get_net_worth_trend: ({ args }) => {
     const period = (args?.period as DashPeriod | undefined) ?? mockSettings.dashboard_period

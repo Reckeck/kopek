@@ -1,4 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue'
+import type { RegularPreset } from '@/shared/lib/regular-preset'
 import { useI18n } from 'vue-i18n'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
@@ -22,7 +23,11 @@ import {
 import { templateErrors } from '../lib/template-input'
 
 /** The state of «Регулярный платёж» (boards 482064, 1029000): its fields, the pickers' items, the next dates and the checks. */
-export function useRegularPayment(open: Ref<boolean>, automation: () => Automation | null) {
+export function useRegularPayment(
+  open: Ref<boolean>,
+  automation: () => Automation | null,
+  preset: () => RegularPreset | null = () => null,
+) {
   const { t } = useI18n()
   const tree = useStoreTree()
   const categories = useCategories()
@@ -38,7 +43,7 @@ export function useRegularPayment(open: Ref<boolean>, automation: () => Automati
       const template = stored ? (stored.template as unknown as Transaction) : null
       const everyday = nodes.value.find((node) => node.store.purpose === 'everyday') ?? nodes.value[0]
       const storeId = (template && txLegs(template)[0]?.store_id) || everyday?.store.id || ''
-      fields.value = regularFieldsOf(stored, storeId, today)
+      fields.value = regularFieldsOf(stored, storeId, today, preset())
     },
     () => automation()?.id ?? null,
   )

@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { useBudgetRows } from './use-budget-rows'
 import { type CategoryHistory, limitFromHistory, useCategoryHistory } from '@/features/budget-edit'
+import { useBudgetOverview } from '@/entities/report'
 import { call } from '@/shared/api/ipc'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
@@ -51,6 +52,10 @@ export function useLimitsSheet(
   const limits = computed(() => monthLimits(budgets.rows.value.flatMap((row) => (row.status ? [row.status] : []))))
   const currency = computed(() => limits.value?.currency ?? (settings.vault?.budget_currency || settings.baseCurrency))
   const { histories } = useCategoryHistory(currency, open)
+  const overview = useBudgetOverview(month, { enabled: open })
+  const flexible = computed(() =>
+    overview.data.value ? new Set(overview.data.value.categories.map((row) => row.category_id)) : null,
+  )
 
   const formula = computed(() => {
     const own = planFormula(calendar.data.value?.pool)
@@ -92,6 +97,7 @@ export function useLimitsSheet(
     const wanted = toValue(focus)
     const rows = [...histories.value]
       .filter(([key]) => !limited.value.has(key) && !limited.value.has(parentOf(key) ?? ''))
+      .filter(([key]) => !flexible.value || flexible.value.has(parentOf(key) ?? key))
       .map(([key, history]) => ({
         key,
         name: categoryKeyLabel(key, categories.data.value, t),

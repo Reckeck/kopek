@@ -13,7 +13,7 @@ import { automations, budgets } from './planning/state'
 import { mockSettings } from './vault-data'
 
 /** The active month category limits in the flows' currency (USD, like every mock flow). */
-function categoryLimits(): Map<string, number> {
+export function categoryLimits(): Map<string, number> {
   const limits = new Map<string, number>()
   for (const budget of budgets) {
     if (!budget.active || budget.period !== 'month' || typeof budget.target !== 'object') continue

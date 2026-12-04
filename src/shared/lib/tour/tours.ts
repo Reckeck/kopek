@@ -14,21 +14,17 @@ export type { TourStep } from './tours.types.ts'
  * tour back; the rest are in `PLACEHOLDER_ROUTES` until their W4 task brings the screen and its tour back
  * (the `check-onboarding` gate reads both, see the `onboarding` skill).
  */
-/** The one Budget page's steps (Q36), month, settings, then top to bottom. */
+/** The Budget page's steps, top to bottom: the month, the reading, the five buttons, then the blocks. */
 const MONTH_STEPS: TourStep[] = [
   { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
-  { target: 'budget-settings', key: 'budgetOne.settings', side: 'bottom' },
-  { target: 'budget-links', key: 'budgetOne.links', side: 'bottom' },
-  // B12: the reading switch «По периоду / По дате денег».
   { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
+  { target: 'budget-bar', key: 'budgetPage.bar', side: 'bottom' },
   { target: 'budget-figures', key: 'money.monthLeft', side: 'bottom' },
-  { target: 'budget-categories', key: 'budgetOne.limits', side: 'top' },
-  // Q117: without limits the spending by category and the invitation stand in for the limits.
-  { target: 'budget-spending', key: 'budgetNoLimits.spending', side: 'top' },
-  { target: 'budget-limits-invite', key: 'budgetNoLimits.invite', side: 'bottom' },
-  { target: 'plan-regular', key: 'budgetScreen.regular', side: 'top' },
-  { target: 'plan-goals', key: 'planningGoals.content', side: 'top' },
-  { target: 'budget-where', key: 'budgetOne.where', side: 'top' },
+  { target: 'budget-todo', key: 'budgetPage.todo', side: 'top' },
+  { target: 'budget-categories', key: 'budgetPage.cat', side: 'top' },
+  { target: 'budget-structure', key: 'budgetPage.structure', side: 'top' },
+  { target: 'budget-days', key: 'budgetPage.days', side: 'top' },
+  { target: 'budget-where', key: 'budgetPage.where', side: 'top' },
 ]
 
 export const TOURS: Record<string, TourStep[]> = {

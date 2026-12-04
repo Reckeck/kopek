@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import {
@@ -16,6 +17,7 @@ import { useCategories, useContacts } from '@/shared/api/queries'
 import { categoryKeyLabel, categoryOptions } from '@/shared/lib/categories'
 import { formatMoney } from '@/shared/lib/format'
 import { PLANNING_KEYS } from '@/shared/lib/planning'
+import { PRESET_KEY, readPreset } from '@/shared/lib/regular-preset'
 import { useSettingsStore } from '@/shared/store/settings'
 
 import { regularName, toContactLabel } from '../lib/goal-name'
@@ -31,6 +33,7 @@ export function useRegularGoal(
   saved: (id: string) => void,
 ) {
   const { t, locale } = useI18n()
+  const route = useRoute()
   const settings = useSettingsStore()
   const queryClient = useQueryClient()
   const categories = useCategories()
@@ -38,7 +41,12 @@ export function useRegularGoal(
   const automations = useQuery({ queryKey: ['automations'], queryFn: () => call<Automation[]>('list_automations') })
   const automation = computed(() => automations.data.value?.find((entry) => entry.id === props.automationId()) ?? null)
   const open = ref(true)
-  const view = useRegularPayment(open, () => automation.value)
+  const preset = computed(() => (props.automationId() ? null : readPreset(route.query[PRESET_KEY])))
+  const view = useRegularPayment(
+    open,
+    () => automation.value,
+    () => preset.value,
+  )
   const fields = view.fields
 
   // A new one from the page's «Счёт: …» filter starts on that account (Q113).
@@ -76,7 +84,7 @@ export function useRegularGoal(
   const sum = () => (Number(amount()) ? formatMoney(amount(), { currency: currency.value, decimals: 0 }) : '')
   const autoName = computed(() => regularName({ label: label(), sum: sum(), when: fields.value.when }, t))
   const typedName = ref<string | null>(null)
-  watch(automation, (stored) => (typedName.value = stored?.name ?? null), { immediate: true })
+  watch(automation, (stored) => (typedName.value = stored?.name ?? preset.value?.payee ?? null), { immediate: true })
   const name = computed({
     get: () => typedName.value ?? autoName.value,
     set: (value: string) => (typedName.value = value.trim() ? value : null),

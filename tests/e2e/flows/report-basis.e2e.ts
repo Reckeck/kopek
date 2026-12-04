@@ -16,7 +16,7 @@ const lastDay = (month: string) => {
   return `${month}-${pad(new Date(year, number, 0).getDate())}`
 }
 
-const TITLE = `document.querySelector('[data-where-lines] h3')`
+const TITLE = `document.querySelector('[data-budget-where] h2')`
 const SETTLED = `const { queryClient } = await import('/src/app/providers/query/index.ts')
   return queryClient.isFetching() === 0 && /\\d/.test(${TITLE}?.textContent ?? '')`
 

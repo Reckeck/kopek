@@ -8,49 +8,51 @@ const dropLimits = `const { call } = await import('/src/shared/api/ipc.ts')
   await queryClient.invalidateQueries()
   return true`
 
-// Owner Q117 («Бюджет это мем»): without limits the page still shows the month, the spending by category, the
-// regular payments and the invitation to set limits — not an empty screen.
-test('a vault without limits shows the month, the spending rows, the regular payments and the invitation', async ({
-  app,
-}) => {
+// Owner Q117 («Бюджет это мем»): without limits the page still shows the month, the categories with «без лимита» and the
+// figures — not an empty screen; every row leads to setting its limit.
+test('a vault without limits shows the figures, the categories and the actions', async ({ app }) => {
   await app.unlock()
   await app.page.eval(dropLimits)
   await app.at('/money')
-  await app.waitFor(
-    `return document.querySelector('[data-month-spending] [data-spending-row]') !== null`,
-    'the spending rows',
-  )
-  expect(await app.exists('[data-month-hero]')).toBe(true)
-  expect(await app.exists('[data-month-hero-ahead]')).toBe(true)
+  await app.waitFor(`return document.querySelector('[data-category-row]') !== null`, 'the category rows')
+  expect(await app.exists('[data-budget-hero]')).toBe(true)
   expect(await app.exists('[data-month-empty]')).toBe(false)
-  expect(await app.text('[data-spending-row]')).toMatch(/\d/)
-  await app.waitFor(`return document.querySelector('[data-tour="plan-regular"]') !== null`, 'the regular payments')
-  expect(await app.exists('[data-limits-invite]')).toBe(true)
+  const noLimit = await app.page.eval<number>(`return document.querySelectorAll('[data-category-no-limit]').length`)
+  const rows = await app.page.eval<number>(`return document.querySelectorAll('[data-category-row]').length`)
+  expect(noLimit).toBe(rows)
+  expect(await app.text('[data-bar="limits"]')).toMatch(/0 of \d+ categories/)
 })
 
-test('«Set limits» of the invitation opens the limits sheet', async ({ app }) => {
+test("a row's «no limit» opens the limits sheet on its category", async ({ app }) => {
   await app.unlock()
+  await app.page.eval(dropLimits)
   await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-limits-invite-set]') !== null`, 'the invitation')
-  await app.click('[data-limits-invite-set]')
+  await app.waitFor(`return document.querySelector('[data-category-no-limit]') !== null`, 'a row without a limit')
+  await app.click('[data-category-no-limit]')
   await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') !== null`, 'the limits sheet')
   await app.press('Escape')
 })
 
-test("a row's «Limit +» opens the limits sheet on its category", async ({ app }) => {
+test('the limits sheet offers only flexible categories without a limit', async ({ app }) => {
   await app.unlock()
-  await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-spending-limit]') !== null`, 'a row with «Limit +»')
-  await app.click('[data-spending-limit]')
-  await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') !== null`, 'the limits sheet')
-  await app.press('Escape')
-})
-
-test('«Not now» hides the invitation', async ({ app }) => {
-  await app.unlock()
-  await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-limits-invite-later]') !== null`, 'the invitation')
-  await app.click('[data-limits-invite-later]')
-  await app.waitFor(`return document.querySelector('[data-limits-invite]') === null`, 'no invitation')
-  expect(await app.exists('[data-spending-row]')).toBe(true)
+  await app.page.eval(dropLimits)
+  await app.at('/money?sheet=limits')
+  await app.waitFor(`return document.querySelector('[data-no-limit-row]') !== null`, 'the categories without a limit')
+  const offered = await app.page.eval<string[]>(
+    `return [...document.querySelectorAll('[data-no-limit-row]')].map((row) => row.dataset.focusRow)`,
+  )
+  const flexible = await app.page.eval<string[]>(
+    `const { call } = await import('/src/shared/api/ipc.ts')
+     const overview = await call('get_budget_overview', { month: new Date().toISOString().slice(0, 7), basis: 'period' })
+     const categories = await call('list_categories')
+     const parent = (key) => categories.find((entry) => entry.key === key)?.parent ?? key
+     return overview.categories.map((row) => row.category_id).concat(overview.categories.map((row) => parent(row.category_id)))`,
+  )
+  const parentOf = await app.page.eval<Record<string, string>>(
+    `const { call } = await import('/src/shared/api/ipc.ts')
+     const categories = await call('list_categories')
+     return Object.fromEntries(categories.map((entry) => [entry.key, entry.parent ?? entry.key]))`,
+  )
+  expect(offered.length).toBeGreaterThan(0)
+  for (const key of offered) expect(flexible).toContain(parentOf[key] ?? key)
 })

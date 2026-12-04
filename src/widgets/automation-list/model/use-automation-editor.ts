@@ -1,6 +1,8 @@
 import { type Ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { PRESET_KEY } from '@/shared/lib/regular-preset'
+
 import type { GoalCard } from './goal-kit'
 import { useMine } from './use-mine'
 
@@ -52,7 +54,7 @@ export function useAutomationEditor(goals: readonly GoalCard[], account: Ref<str
   })
   const replace = (patch: Record<string, string | undefined>) =>
     void router.replace({ query: { ...route.query, ...patch } })
-  const close = () => replace({ new: undefined, edit: undefined, kind: undefined })
+  const close = () => replace({ new: undefined, edit: undefined, kind: undefined, [PRESET_KEY]: undefined })
   const pick = (goal: string) => replace(pickerQuery(goal))
   /** The key the panel swaps its content by (Q85). */
   const key = computed(() => {

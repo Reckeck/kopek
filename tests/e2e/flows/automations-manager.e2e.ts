@@ -108,7 +108,7 @@ test('on a phone «+ Автоматизация» opens the picker in a sheet (Q
   )
 })
 
-test('«Регулярные» has no «Платежи» view; the budget card leads to «Автоматизации» (Q116, D1)', async ({ app }) => {
+test('«Регулярные» has no «Платежи» view; the budget menu leads to «Автоматизации» (Q116, D1)', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/money/regular', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-regular-views]') !== null`, 'the page')
@@ -118,9 +118,14 @@ test('«Регулярные» has no «Платежи» view; the budget card l
   )
   expect(tabs).not.toContain('Платежи')
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-tour="plan-regular"]') !== null`, 'the budget card')
-  expect(await app.exists('[data-tour="plan-regular"] a[href="/automations"]')).toBe(true)
-  expect(await app.exists('[data-tour="plan-regular"] a[href="/automations?new=regular"]')).toBe(true)
+  await app.waitFor(`return document.querySelector('[data-bar="regular"]') !== null`, 'the budget button')
+  await app.click('[data-bar="regular"]')
+  await app.waitFor(`return document.querySelector('[data-regular-all]') !== null`, 'the regular menu')
+  await app.click('[data-regular-new]')
+  await app.waitFor(
+    `return location.pathname === '/automations' && location.search.includes('new=regular')`,
+    'the new regular payment',
+  )
 })
 
 /** The owner's shapes (29.11): a rule from the old «Новое правило» (schedule + confirm + expense 99) and an inactive scheme. */
