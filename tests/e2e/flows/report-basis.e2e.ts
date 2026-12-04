@@ -46,6 +46,18 @@ async function flip(app: App, basis: 'period' | 'money_date') {
   )
 }
 
+const HINT = `document.querySelector('[data-basis-same]')`
+
+/** The month's page once every query has landed, then whether the «both readings match» hint shows. */
+async function sameHint(app: App, month: string): Promise<boolean> {
+  await whereIncome(app, month)
+  await app.waitFor(
+    `const { queryClient } = await import('/src/app/providers/query/index.ts'); return queryClient.isFetching() === 0`,
+    `the readings of ${month}`,
+  )
+  return app.page.eval<boolean>(`return ${HINT} !== null`)
+}
+
 // B12: a salary for one month paid in the next counts in the month it is for «По периоду» and in the month it was paid
 // «По дате денег»; the switch on the Budget page moves it.
 test('an income paid in one month for the month before moves between months when the reading switches', async ({
@@ -80,6 +92,11 @@ test('an income paid in one month for the month before moves between months when
 
   await flip(app, 'period')
   expect(await whereIncome(app, forMonth)).toBeGreaterThanOrEqual(INCOME)
+
+  // The hint says the readings agree only in a month the shifted income does not touch.
+  expect(await sameHint(app, forMonth)).toBe(false)
+  expect(await sameHint(app, paid)).toBe(false)
+  expect(await sameHint(app, monthBack(3))).toBe(true)
 })
 
 // BQ4: the reading is kept in the vault (`Settings.report_basis`): a flip is written, and after a lock and an unlock in
