@@ -9,6 +9,7 @@ import { useIsPhone } from '@/shared/lib/phone'
 import { openTools } from '@/shared/lib/tools'
 import { Button } from '@/shared/ui/button'
 import { MonthPicker } from '@/shared/ui/month-picker'
+import { PropertyInfo } from '@/shared/ui/property-info'
 
 import { FIRST_MONTH } from '../lib/budget-month'
 import { monthTitle } from '../lib/month-title'
@@ -20,8 +21,8 @@ import { useBasisSame } from '../model/use-basis-same'
  * month, the title opens the month grid; only the running month and the ones before it exist — and «Настроить бюджет»
  * (`settings`), which opens what the plan does beyond the page. Under it the ways on (owner option A, Q9):
  * «Регулярные · Категории · Инструменты», then the reading switch «По периоду / По дате денег» (B12).
- * When both readings give the month the same figures, a muted line beside the switch says so (it wraps under it on a
- * narrow screen). A closed month says it only reads.
+ * When both readings give the month the same figures, a muted line beside the switch says so; on a phone it is an ⓘ in a
+ * slot kept beside the switch, so the page never moves when the two readings land. A closed month says it only reads.
  */
 const props = defineProps<{ shown: BudgetMonth }>()
 const emit = defineEmits<{ settings: [] }>()
@@ -101,9 +102,12 @@ const LINKS = [
         {{ t('budgetOne.links.tools') }}
       </Button>
     </nav>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div class="flex items-center gap-3">
       <BasisSwitch />
-      <p v-if="basisSame" class="min-w-0 flex-1 basis-60 text-xs text-muted-foreground" data-basis-same>
+      <span v-if="isPhone" class="inline-flex size-4 shrink-0" data-basis-same-slot>
+        <PropertyInfo v-if="basisSame" label="" label-class="hidden" :info="t('reportBasis.sameMonth')" data-basis-same />
+      </span>
+      <p v-else-if="basisSame" class="line-clamp-2 min-w-0 flex-1 text-xs text-muted-foreground" data-basis-same>
         {{ t('reportBasis.sameMonth') }}
       </p>
     </div>
