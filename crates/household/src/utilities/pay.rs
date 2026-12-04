@@ -2,6 +2,7 @@
 //! payment per line, linked to its item. The plan is all or nothing: a line
 //! that fails leaves the document as it was, because nothing is written yet.
 
+use kopek_base::calendar;
 use kopek_base::error::{Error, Result};
 use kopek_model::AssetRef;
 use kopek_model::MeterReading;
@@ -9,6 +10,7 @@ use kopek_model::VaultDoc;
 use kopek_model::{KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
 
 use super::items::utility_item;
+use super::payments::month_period;
 use super::readings::{ReadingInput, ReadingNamer, plan_reading};
 use super::types::{PayUtilityBillInput, UtilityBill};
 
@@ -35,6 +37,8 @@ pub fn plan_pay_utility_bill(
         .clone()
         .filter(|raw| !raw.trim().is_empty())
         .unwrap_or_else(|| bill.due_at.clone());
+    let month = calendar::parse_month(&bill.period)
+        .ok_or_else(|| Error::InvalidInput(format!("month {}: expected YYYY-MM", bill.period)))?;
     // Readings of this bill count against each other, as if already stored.
     let mut stored = doc.meter_readings.clone();
     let mut plan = BillPlan {
@@ -97,6 +101,7 @@ pub fn plan_pay_utility_bill(
         meta.categories = vec![item.category.clone()];
         meta.utility_item_id = Some(item.id.clone());
         meta.timestamp = timestamp.clone();
+        meta.period = Some(month_period(month));
         let mut tx = Transaction::Payment(PaymentTx {
             meta,
             store_id,

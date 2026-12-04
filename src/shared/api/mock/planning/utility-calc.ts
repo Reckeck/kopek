@@ -196,12 +196,24 @@ export function billTotals(lines: UtilityBillLine[], period: string) {
   }
 }
 
-/** Payments linked to a bill, by `YYYY-MM`. */
+/** The period of a utility payment for `YYYY-MM`: the whole month. */
+export function monthPeriod(month: string): OpPeriod {
+  const [year, number] = month.split('-').map(Number)
+  const last = new Date(Date.UTC(year, number, 0)).getUTCDate()
+  return { kind: 'month', start: `${month}-01`, end: `${month}-${String(last).padStart(2, '0')}` }
+}
+
+/** The month (`YYYY-MM`) a utility payment is for: its period's start, else the month of its date. */
+export function paymentMonth(meta: { period?: OpPeriod | null; timestamp: string }): string {
+  return (meta.period?.start ?? meta.timestamp).slice(0, 7)
+}
+
+/** Payments linked to a bill, by `YYYY-MM` of the month they pay for. */
 export function paymentsOf(item: UtilityItem): Map<string, Transaction[]> {
   const out = new Map<string, Transaction[]>()
   for (const tx of mockContext.value?.transactions ?? []) {
     if (!('payment' in tx) || tx.payment.meta.utility_item_id !== item.id) continue
-    const period = tx.payment.meta.timestamp.slice(0, 7)
+    const period = paymentMonth(tx.payment.meta)
     out.set(period, [...(out.get(period) ?? []), tx])
   }
   return out

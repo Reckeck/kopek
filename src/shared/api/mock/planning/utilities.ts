@@ -6,7 +6,7 @@ import { mockPropertyYear } from '../property-links'
 import { fail, iso, now, readings, remove, replace, utilities, uuid } from './state'
 import type { PlanningMockContext } from './state'
 import { backdateUtility, undoUtilityBackdate } from './utility-backdate'
-import { billTotals, paymentsOf, utilityTrend } from './utility-calc'
+import { billTotals, monthPeriod, paymentsOf, utilityTrend } from './utility-calc'
 import { meterBill, previewFormula } from './utility-formula'
 import { itemAt, nextRates } from '@/shared/lib/utility-rates'
 
@@ -186,7 +186,10 @@ export function planUtilities(
           } as TransactionInput,
           ts,
         )
-        if ('payment' in tx) tx.payment.meta.utility_item_id = item.id
+        if ('payment' in tx) {
+          tx.payment.meta.utility_item_id = item.id
+          tx.payment.meta.period = monthPeriod(input.period)
+        }
         ctx.transactions.push(tx)
         saved.push(tx)
       }

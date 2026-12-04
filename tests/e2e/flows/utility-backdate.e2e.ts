@@ -82,3 +82,34 @@ test('past months of a meter are booked in their months at their tariff, skipped
   )
   expect(await app.page.eval<[string, number][]>(paidMonths(itemId))).toEqual(booked)
 })
+
+// Owner 04.12: a bill paid today for last month pays that month, not the month of the payment date.
+test('paying last month on screen today marks last month paid in the past-months sheet', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  const { propertyId, itemId, month } = await app.page.eval<{
+    propertyId: string
+    itemId: string
+    month: string
+  }>(`${CALL}
+    const { billPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
+    const month = shiftPeriod(billPeriodOf(new Date()), -1)
+    const stores = await call('list_stores')
+    const property = stores.find((entry) => entry.kind === 'property' && !entry.parent_id)
+    const wallet = stores.find((entry) => entry.kind !== 'property' && !entry.archived)
+    const item = await call('create_utility_item', { input: {
+      name: 'Оплата за прошлый месяц', active: true, kind: { static: { amount: '700' } },
+      currency: 'usd', property_id: property.id, store_id: wallet.id, category: 'utilities',
+    } })
+    await call('pay_utility_bill', { input: {
+      property_id: property.id, period: month, store_id: wallet.id, timestamp: new Date().toISOString(),
+      lines: [{ item_id: item.id, amount: '700', reading: null, reading_day: null, zone_readings: [] }],
+    } })
+    ${REFRESH}
+    return { propertyId: property.id, itemId: item.id, month }`)
+
+  await app.at(`/stores/${propertyId}?backdate=${itemId}`, { width: 1280 })
+  await app.waitFor(
+    `return !!document.querySelector('${SHEET} [data-backdate-month="${month}"] [data-backdate-paid]')`,
+    'the paid month shown filled',
+  )
+})

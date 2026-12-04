@@ -8,13 +8,13 @@ use std::collections::BTreeSet;
 use kopek_base::Amount;
 use kopek_base::calendar::{self, Calendar, clamp_day, first_of_month};
 use kopek_base::error::{Error, Result};
-use kopek_base::time::secs_or_now;
 use kopek_model::{AssetRef, KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
 use kopek_model::{MeterReading, UtilityItem, UtilityKind, VaultDoc};
 
 use super::items::utility_item;
 use super::month::{metered_amount, monthly_readings};
 use super::pay::BillPlan;
+use super::payments::{month_period, payment_month};
 use super::rates::item_at;
 use super::readings::{ReadingInput, ReadingNamer, plan_reading};
 use super::types::ZoneReadingInput;
@@ -68,7 +68,7 @@ pub struct BackdateContext<'ctx> {
 
 fn paid_months(doc: &VaultDoc, item: &UtilityItem, cal: &Calendar) -> BTreeSet<String> {
     item_payments(doc, item)
-        .map(|payment| calendar::month_key(cal.date_of(secs_or_now(&payment.meta.timestamp))))
+        .map(|payment| payment_month(&payment.meta, cal))
         .collect()
 }
 
@@ -141,12 +141,19 @@ fn row_readings(row: &BackdateUtilityRow) -> Vec<(Amount, Option<&str>)> {
         .collect()
 }
 
-fn payment(item: &UtilityItem, store_id: &str, amount: Amount, timestamp: String) -> Transaction {
+fn payment(
+    item: &UtilityItem,
+    store_id: &str,
+    amount: Amount,
+    timestamp: String,
+    month: chrono::NaiveDate,
+) -> Transaction {
     let code = item.currency.to_uppercase();
     let mut meta = TxMeta::new(&item.name);
     meta.categories = vec![item.category.clone()];
     meta.utility_item_id = Some(item.id.clone());
     meta.timestamp = timestamp;
+    meta.period = Some(month_period(month));
     Transaction::Payment(PaymentTx {
         meta,
         store_id: store_id.to_string(),
@@ -217,7 +224,7 @@ pub fn plan_backdate_utility(
         let store_id = store_id.as_deref().ok_or_else(|| {
             Error::InvalidInput(format!("{}: pick the store to pay from", item.name))
         })?;
-        let mut tx = payment(item, store_id, amount, calendar::iso(timestamp));
+        let mut tx = payment(item, store_id, amount, calendar::iso(timestamp), month);
         (ctx.prepare)(&mut tx)?;
         plan.payments.push(tx);
     }
