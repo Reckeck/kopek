@@ -4,7 +4,7 @@ import { RouterLink, type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, Pencil } from 'lucide-vue-next'
 
-import { LimitBar } from '@/widgets/budget-list'
+import { LimitBar } from '@/widgets/budget-sheets'
 import { Money } from '@/entities/currency'
 import { budgetEntity } from '@/shared/lib/entity-link'
 import { Button } from '@/shared/ui/button'

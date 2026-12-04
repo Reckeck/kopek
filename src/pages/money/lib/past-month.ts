@@ -1,6 +1,6 @@
 import { shiftMonth } from '@/shared/lib/period'
 
-import { isMonthCategory, type MonthLimits } from './month-view'
+import { isMonthCategory, type MonthLimits } from '@/widgets/budget-sheets'
 
 /**
  * A closed month of the Budget from history: the limits in force today against what that month spent (the categories

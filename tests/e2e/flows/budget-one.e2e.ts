@@ -5,41 +5,46 @@ const ROUTER = `document.querySelector('#app').__vue_app__.config.globalProperti
 
 // Budget = one page (owner, 27.11, Q36; no `/money/plan` since Q33): a new-limit request opens on the page, a limit is
 // edited in place, the rest of the plan sits in «Настроить бюджет».
-test('a new-limit request opens the limit editor on the Budget page', async ({ app }) => {
+test('a new-limit request opens the limits sheet on the Budget page', async ({ app }) => {
   await app.unlock()
   await app.at('/money')
   await app.page.eval(`await ${ROUTER}.push('/money?new=limit&category=groceries'); return true`)
   await app.waitFor(`return ${ROUTE}.name === 'money'`, 'the Budget page')
-  await app.waitFor(`return document.querySelector('[data-overlay="limit"]') !== null`, 'the limit editor')
+  await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') !== null`, 'the limits sheet')
   expect(await app.exists('[data-budget-switch]')).toBe(false)
 })
 
-test('a category row edits its limit in place', async ({ app }) => {
+test('the pencil of a category row opens the limits sheet', async ({ app }) => {
   await app.unlock()
   await app.at('/money')
   await app.waitFor(`return document.querySelector('[data-budget-row] [data-budget-edit]') !== null`, 'a limit row')
   await app.click('[data-budget-row] [data-budget-edit]')
-  await app.waitFor(`return document.querySelector('[data-overlay="limit"]') !== null`, 'the limit editor')
+  await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') !== null`, 'the limits sheet')
 })
 
-test('«Настроить бюджет» lists the plan settings and opens a part in the same sheet', async ({ app }) => {
+test('«Настроить бюджет» opens the limits sheet; the plan and the goals open by ?sheet=', async ({ app }) => {
   await app.unlock()
   await app.at('/money')
   await app.waitFor(`return document.querySelector('[data-budget-settings]') !== null`, 'the settings button')
   await app.click('[data-budget-settings]')
   await app.waitFor(
-    `return document.querySelector('[data-overlay="budget-settings"] [data-budget-settings-list]') !== null`,
-    'the list',
+    `return document.querySelector('[data-overlay="budget-limits"] [data-budget-limits]') !== null`,
+    'the limits',
   )
-  for (const part of ['limits', 'envelopes', 'fund', 'carry', 'goals', 'settings'])
-    expect(await app.exists(`[data-budget-settings-part="${part}"]`)).toBe(true)
-  await app.click('[data-budget-settings-part="limits"]')
+  await app.press('Escape')
+  await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') === null`, 'the limits closed')
+  await app.page.eval(`await ${ROUTER}.push('/money?sheet=plan'); return true`)
   await app.waitFor(
-    `return document.querySelector('[data-overlay="budget-settings"] [data-settings-limits]') !== null`,
-    'all limits',
+    `return document.querySelector('[data-overlay="budget-plan"] [data-budget-plan]') !== null`,
+    'the plan',
   )
-  await app.click('[data-budget-settings-back]')
-  await app.waitFor(`return document.querySelector('[data-budget-settings-list]') !== null`, 'the list again')
+  await app.press('Escape')
+  await app.waitFor(`return document.querySelector('[data-overlay="budget-plan"]') === null`, 'the plan closed')
+  await app.page.eval(`await ${ROUTER}.push('/money?sheet=goals'); return true`)
+  await app.waitFor(
+    `return document.querySelector('[data-overlay="budget-goals"] [data-budget-goals]') !== null`,
+    'the goals',
+  )
 })
 
 test('a past month reads only: no pencil, no regular payments or goals', async ({ app }) => {

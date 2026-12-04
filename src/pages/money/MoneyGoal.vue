@@ -11,7 +11,7 @@ import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 import { Skeleton } from '@/shared/ui/skeleton'
 
-import { useGoalView } from './model/use-goal-view'
+import { useGoalView } from '@/widgets/budget-sheets'
 import GoalActions from './ui/goal/GoalActions.vue'
 import GoalEditFiller from './ui/goal/GoalEditFiller.vue'
 import GoalExpected from './ui/goal/GoalExpected.vue'

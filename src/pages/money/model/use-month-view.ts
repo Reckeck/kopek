@@ -1,14 +1,14 @@
 import { computed, shallowRef, watchEffect } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 
-import { useBudgetRows } from '@/widgets/budget-list'
+import { useBudgetRows } from '@/widgets/budget-sheets'
 import { call } from '@/shared/api/ipc'
 import { useMonthPace } from '@/shared/api/queries'
 import { lastDay } from '@/shared/lib/drill'
 import { localDate } from '@/shared/lib/planning'
 import { useReportBasisStore } from '@/shared/store'
 
-import { isMonthCategory, monthElapsed, monthLimits } from '../lib/month-view'
+import { isMonthCategory, monthElapsed, monthLimits } from '@/widgets/budget-sheets'
 import { monthResult, paceFigures, pastMonthBudgets } from '../lib/past-month'
 import type { BudgetMonth } from './use-budget-month'
 import { usePastMonth } from './use-past-month'

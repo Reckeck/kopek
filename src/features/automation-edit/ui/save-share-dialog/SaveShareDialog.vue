@@ -21,6 +21,8 @@ import { SALARY_SHARE_PCT } from '../../lib/salary-plan'
  * `Pay yourself first` (Auto-2 · 12): a share of each income from one wallet
  * goes to a goal's wallet. Three fields and what it makes of the usual salary.
  */
+/** `presetGoal` preselects the goal the share goes to; the first one with a wallet otherwise. */
+const props = withDefaults(defineProps<{ presetGoal?: string }>(), { presetGoal: '' })
 const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
@@ -62,6 +64,7 @@ watch(
     if (!wasOpen) {
       pct.value = String(SALARY_SHARE_PCT)
       source.value = flat.value.find((node) => node.store.kind === 'bank' && !node.store.archived)?.store.id ?? ''
+      goalId.value = props.presetGoal
     }
     if (!targets.value.some((goal) => goal.id === goalId.value)) goalId.value = targets.value[0]?.id ?? ''
   },

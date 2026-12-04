@@ -2,7 +2,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
-import { useBudgetRows } from '@/widgets/budget-list'
+import { useBudgetRows } from '@/widgets/budget-sheets'
 import { useMonthBalance, useReport } from '@/entities/report'
 import { call } from '@/shared/api/ipc'
 import { useCategories } from '@/shared/api/queries'
@@ -24,7 +24,7 @@ import {
   limitCrossed,
   monthsSummary,
 } from '../lib/category-view'
-import { monthBalanceFilter } from '../lib/month-filter'
+import { monthBalanceFilter } from '@/widgets/budget-sheets'
 import { ownLimitOf, subcategoryTree } from '../lib/subcategory-view'
 import { useMonthSubcategories } from './use-month-subcategories'
 

@@ -28,21 +28,21 @@ test('a vault without limits shows the month, the spending rows, the regular pay
   expect(await app.exists('[data-limits-invite]')).toBe(true)
 })
 
-test('«Set limits» of the invitation opens the limit flow', async ({ app }) => {
+test('«Set limits» of the invitation opens the limits sheet', async ({ app }) => {
   await app.unlock()
   await app.at('/money')
   await app.waitFor(`return document.querySelector('[data-limits-invite-set]') !== null`, 'the invitation')
   await app.click('[data-limits-invite-set]')
-  await app.waitFor(`return document.querySelector('[data-overlay="budget"]') !== null`, 'the limit form')
+  await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') !== null`, 'the limits sheet')
   await app.press('Escape')
 })
 
-test("a row's «Limit +» opens the limit editor for its category", async ({ app }) => {
+test("a row's «Limit +» opens the limits sheet on its category", async ({ app }) => {
   await app.unlock()
   await app.at('/money')
   await app.waitFor(`return document.querySelector('[data-spending-limit]') !== null`, 'a row with «Limit +»')
   await app.click('[data-spending-limit]')
-  await app.waitFor(`return document.querySelector('[data-overlay="limit"]') !== null`, 'the limit editor')
+  await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') !== null`, 'the limits sheet')
   await app.press('Escape')
 })
 

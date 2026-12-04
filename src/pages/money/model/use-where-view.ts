@@ -1,11 +1,11 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 
-import { useBudgetRows } from '@/widgets/budget-list'
+import { useBudgetRows } from '@/widgets/budget-sheets'
 import { useReport } from '@/entities/report'
 import { currentMonth } from '@/shared/lib/period'
 import { useReportBasisStore } from '@/shared/store'
 
-import { monthLimits } from '../lib/month-view'
+import { monthLimits } from '@/widgets/budget-sheets'
 import { spendingOverlap, whereCategories } from '../lib/subcategory-view'
 import { whereView } from '../lib/where-view'
 import { useMonthSubcategories } from './use-month-subcategories'

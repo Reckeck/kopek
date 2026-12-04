@@ -6,7 +6,7 @@ import { Money } from '@/entities/currency'
 
 import { paceVsUsual, plannedOut, poolUsed, weeklySpend } from '../../lib/no-limits'
 import type { MonthView } from '../../model/use-month-view'
-import PaceBar from './PaceBar.vue'
+import { PaceBar } from '@/widgets/budget-sheets'
 
 /**
  * The month's summary without limits (Q117): what is spent this month; while money of the month's pool is still free,

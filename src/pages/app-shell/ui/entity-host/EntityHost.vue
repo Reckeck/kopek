@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { LimitEditor } from '@/features/budget-edit'
 import { ChainAttachHost } from '@/features/chain-attach'
 import { GoalDialog } from '@/features/goal-edit'
 import { PriceAlertDialog } from '@/features/price-alert-edit'
+import { LimitsSheet } from '@/widgets/budget-sheets'
 import { EntitySheet } from '@/widgets/entity-sheet'
 import { TxCardSheet } from '@/widgets/tx-card'
+
+import { currentMonth } from '@/shared/lib/period'
 
 import EntityDeleteDialog from './EntityDeleteDialog.vue'
 import { useEntityHost } from './use-entity-host'
@@ -27,7 +29,7 @@ const { txCardOpen, cardOpen, goalOpen, budgetOpen, alertOpen } = host
   />
 
   <GoalDialog v-model:open="goalOpen" :store-id="host.request.value?.target.id" />
-  <LimitEditor v-model:open="budgetOpen" :category="host.request.value?.target.id" />
+  <LimitsSheet v-model:open="budgetOpen" :month="currentMonth()" :focus-category-id="host.request.value?.target.id" />
   <PriceAlertDialog v-model:open="alertOpen" :preset="host.request.value ? { symbol: host.request.value.title, price: '' } : null" />
   <EntityDeleteDialog />
   <ChainAttachHost />

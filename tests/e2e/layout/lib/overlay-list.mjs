@@ -93,8 +93,9 @@ export const OVERLAYS = [
   { id: 'vault-create', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-unlock-other]', wait: 400 }, { click: '[data-unlock-sheet-create]' }], layer: overlay('vault-create') },
   { id: 'vault-unlock', route: '/unlock', locked: true, phone: true, open: [{ click: '[data-unlock-other]', wait: 400 }, { click: '[data-recents-other]' }], layer: overlay('vault-unlock') },
   // Money: the one Budget page (Q36) and the calculator
-  { id: 'budget', route: '/money', phone: true, open: [{ query: { new: 'limit' } }], layer: overlay('budget'), keys: ['new'] },
-  { id: 'limit', route: '/money', phone: true, open: [{ query: { new: 'limit', category: 'groceries' } }], layer: overlay('limit'), keys: ['new'] },
+  { id: 'budget-limits', route: '/money', phone: true, open: [{ query: { new: 'limit', category: 'groceries' } }], layer: overlay('budget-limits'), keys: ['new'] },
+  { id: 'budget-plan', route: '/money', phone: true, open: [{ query: { sheet: 'plan' } }], layer: overlay('budget-plan'), keys: ['sheet'] },
+  { id: 'budget-goals', route: '/money', phone: true, open: [{ query: { sheet: 'goals' } }], layer: overlay('budget-goals'), keys: ['sheet'] },
   { id: 'goal', route: '/money', phone: true, open: [{ click: '[data-plan-goal]' }], layer: overlay('goal') },
   // An account's settings sit on its page (Q68): «Сменить вид или объединить» of «Опасная зона» opens its dialog.
   { id: 'account-change', route: '/stores/{store:bank}', phone: true, open: [{ click: '[data-account-change]' }], layer: overlay('account-change') },
@@ -112,7 +113,6 @@ export const OVERLAYS = [
   { id: 'settings-theme-editor', route: '/settings?section=appearance', phone: true, open: [{ click: '[data-tour="settings-theme"]', wait: 500 }, { click: '[data-theme-edit]' }], layer: overlay('settings-theme-editor'), keys: [] },
   { id: 'settings-quick-add', route: '/settings?section=device', open: [{ click: '[data-tour="settings-quick-add"]' }], layer: overlay('settings-quick-add') },
   // «Настроить бюджет» (Q36): the sheet from the Budget page's head.
-  { id: 'budget-settings', route: '/money', phone: true, open: [{ click: '[data-budget-settings]' }], layer: overlay('budget-settings') },
   // «Категории и правила»: a category's actions, its editor, a rule's editor, the delete question.
   { id: 'category-details', route: '/money/categories', phone: 'only', open: [{ click: '[data-category-row] button' }], layer: overlay('category-details'), keys: ['category'] },
   { id: 'category-edit', route: '/money/categories?category=groceries', open: [{ click: '[data-category-edit]' }], layer: overlay('category-edit') },

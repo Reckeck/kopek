@@ -15,7 +15,7 @@ import { IconBadge } from '@/shared/ui/icon-badge'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { interactiveVariants } from '@/shared/ui/interactive'
-import { regularFlow, regularItems } from '../../lib/plan-view'
+import { regularFlow, regularItems } from '@/widgets/budget-sheets'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
 /**

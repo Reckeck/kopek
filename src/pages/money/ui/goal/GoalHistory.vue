@@ -12,7 +12,7 @@ import { txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
-import type { GoalView } from '../../model/use-goal-view'
+import type { GoalView } from '@/widgets/budget-sheets'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
 /**

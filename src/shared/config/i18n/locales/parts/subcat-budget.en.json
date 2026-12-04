@@ -13,11 +13,5 @@
   "subcatBudget.whereEmpty": "No spending this month",
   "subcatBudget.foldAll": "Collapse",
   "subcatBudget.unfoldAll": "Expand",
-  "subcatBudget.overlap": "Categories add up to more than the total: some operations are in several categories at once.",
-  "subcatBudget.parentLimit": "“{name}” limit",
-  "subcatBudget.withLimits": "Subcategories with limits:",
-  "subcatBudget.rest": "The others share what is left:",
-  "subcatBudget.tooHigh": "It cannot be more than {amount}: a subcategory’s limit cannot exceed the “{name}” limit.",
-  "subcatBudget.removeOwn": "No own limit",
-  "subcatBudget.covers": "covers subcategories"
+  "subcatBudget.overlap": "Categories add up to more than the total: some operations are in several categories at once."
 }

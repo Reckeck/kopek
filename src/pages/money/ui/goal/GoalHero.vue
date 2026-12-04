@@ -10,10 +10,10 @@ import { Card } from '@/shared/ui/card'
 import { ChartSpanHead, ChartSpanLink } from '@/shared/ui/chart-span'
 import { ProgressBar } from '@/shared/ui/progress-bar'
 
-import { GOAL_CHART } from '../../lib/goal-chart'
-import { forecastMonth } from '../../lib/plan-view'
-import type { GoalView } from '../../model/use-goal-view'
-import GoalChart from './GoalChart.vue'
+import { GOAL_CHART } from '@/widgets/budget-sheets'
+import { forecastMonth } from '@/widgets/budget-sheets'
+import type { GoalView } from '@/widgets/budget-sheets'
+import { GoalChart } from '@/widgets/budget-sheets'
 
 /**
  * The goal's card (boards 529264, 995356): its name, what is saved, «из 180 000 ₽ · к июлю 2027», the bar, the

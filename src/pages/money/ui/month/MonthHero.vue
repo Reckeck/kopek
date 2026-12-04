@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
-import { LimitBar } from '@/widgets/budget-list'
+import { LimitBar } from '@/widgets/budget-sheets'
 import { useAreas } from '@/shared/lib/areas'
 import { formatDayMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
@@ -12,7 +12,7 @@ import { cn } from '@/shared/lib/utils'
 import { interactiveVariants } from '@/shared/ui/interactive'
 import { heroCardClass, heroState, overBar, overrunAmount } from '../../lib/hero-state'
 import type { MonthView } from '../../model/use-month-view'
-import PaceBar from './PaceBar.vue'
+import { PaceBar } from '@/widgets/budget-sheets'
 
 /**
  * The phone's month summary (board 439319): left to the month's end, the pace, then income, spent and saved; it opens

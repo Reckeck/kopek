@@ -8,11 +8,11 @@ import { PageColumn } from '@/shared/ui/page-container'
 
 import { REGULAR_KIT } from './model/regular-kit'
 import { useBudgetMonth } from './model/use-budget-month'
+import { useBudgetSheets } from './model/use-budget-sheets'
 import { useMonthView } from './model/use-month-view'
 import { useWhereView } from './model/use-where-view'
 import BudgetHeader from './ui/BudgetHeader.vue'
 import TaxesEntry from './ui/TaxesEntry.vue'
-import LimitEditors from './ui/month/LimitEditors.vue'
 import MonthCategories from './ui/month/MonthCategories.vue'
 import MonthEmpty from './ui/month/MonthEmpty.vue'
 import MonthHero from './ui/month/MonthHero.vue'
@@ -20,7 +20,7 @@ import MonthHeroPlain from './ui/month/MonthHeroPlain.vue'
 import MonthSpending from './ui/month/MonthSpending.vue'
 import PlanGoals from './ui/plan/PlanGoals.vue'
 import PlanRegular from './ui/plan/PlanRegular.vue'
-import BudgetSettingsSheet from './ui/settings/BudgetSettingsSheet.vue'
+import { GoalsSheet, LimitsSheet, PlanSheet } from '@/widgets/budget-sheets'
 import WhereLines from './ui/where/WhereLines.vue'
 
 /**
@@ -56,24 +56,25 @@ const loading = computed(() => view.budgets.loading.value || (noLimits.value && 
 /** Nothing spent and no limits (a new vault): the empty screen with the first step (rule 12). */
 const empty = computed(() => noLimits.value && !where.categories.value.length)
 const past = computed(() => view.isPast.value)
-const editors = ref<InstanceType<typeof LimitEditors> | null>(null)
-const settingsOpen = ref(false)
+const sheets = useBudgetSheets()
+const limitTarget = (budget: Budget) =>
+  typeof budget.target === 'object' && 'category' in budget.target ? budget.target.category : budget.id
 /** The limits are drawn: only then the blocks below them appear, so nothing is pushed down by the limits' own load. */
 const limitsDrawn = ref(false)
 </script>
 
 <template>
   <PageColumn>
-    <BudgetHeader :shown="shown" @settings="settingsOpen = true" />
+    <BudgetHeader :shown="shown" @settings="sheets.show('limits')" />
     <!-- Until the limits are known nothing is drawn below the head: the page is either the empty screen or the full
          one, and swapping one for the other after load would move it (rule 17). -->
     <template v-if="loading" />
-    <MonthEmpty v-else-if="empty" :view="view" @add="editors?.openNew()" />
+    <MonthEmpty v-else-if="empty" :view="view" @add="sheets.show('limits')" />
     <template v-else>
       <MonthHeroPlain v-if="noLimits" :view="view" />
       <MonthHero v-else :view="view" />
-      <MonthSpending v-if="noLimits" v-model:drawn="limitsDrawn" :view="view" :screen="where" @add="editors?.openNew($event)" />
-      <MonthCategories v-else v-model:drawn="limitsDrawn" :view="view" @edit="editors?.openEdit($event)" @add="editors?.openNew()" />
+      <MonthSpending v-if="noLimits" v-model:drawn="limitsDrawn" :view="view" :screen="where" @add="sheets.show('limits', $event)" />
+      <MonthCategories v-else v-model:drawn="limitsDrawn" :view="view" @edit="sheets.show('limits', limitTarget($event))" @add="sheets.show('limits')" />
       <template v-if="limitsDrawn">
         <template v-if="!past">
           <PlanRegular />
@@ -88,6 +89,7 @@ const limitsDrawn = ref(false)
       <AutomationEditorHost :kit="REGULAR_KIT" :account="null" :phone="false" />
     </template>
   </PageColumn>
-  <LimitEditors ref="editors" :disabled="past" />
-  <BudgetSettingsSheet v-model:open="settingsOpen" />
+  <LimitsSheet :open="sheets.isOpen('limits')" :month="shown.month.value" :focus-category-id="sheets.focus.value" @update:open="sheets.setOpen('limits', $event)" />
+  <PlanSheet :open="sheets.isOpen('plan')" :month="shown.month.value" @update:open="sheets.setOpen('plan', $event)" />
+  <GoalsSheet :open="sheets.isOpen('goals')" :month="shown.month.value" @update:open="sheets.setOpen('goals', $event)" />
 </template>

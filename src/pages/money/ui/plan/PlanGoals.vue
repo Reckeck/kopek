@@ -13,8 +13,8 @@ import { Card } from '@/shared/ui/card'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
 
-import { forecastMonth, goalPace } from '../../lib/plan-view'
-import PaceBar from '../month/PaceBar.vue'
+import { forecastMonth, goalPace } from '@/widgets/budget-sheets'
+import { PaceBar } from '@/widgets/budget-sheets'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
 /**
