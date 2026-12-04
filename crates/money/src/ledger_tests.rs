@@ -61,6 +61,9 @@ impl FilterSources for NoSources {
     fn unpriced_tx_ids(&self) -> HashSet<String> {
         HashSet::new()
     }
+    fn property_tx_ids(&self, _property_id: &str) -> HashSet<String> {
+        HashSet::new()
+    }
 }
 
 fn income(id: &str, timestamp: &str, period: Option<(&str, &str)>) -> Transaction {

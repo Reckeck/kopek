@@ -30,6 +30,10 @@ impl FilterSources for VaultSources<'_> {
     fn unpriced_tx_ids(&self) -> HashSet<String> {
         crate::usecases::planning::budget::unpriced_tx_ids(&self.0.books())
     }
+
+    fn property_tx_ids(&self, property_id: &str) -> HashSet<String> {
+        crate::household::property_links::property_tx_ids(&self.0.doc, property_id)
+    }
 }
 
 /// The wallet tree in display order, parents before their sub-accounts.

@@ -20,7 +20,7 @@ export interface FilterChip {
 }
 
 /** Chips a computer shows in the row itself: they have no field there (a report or a link set them). */
-export const ROW_CHIP_KEYS = ['kinds', 'fee', 'realized', 'flow', 'asset']
+export const ROW_CHIP_KEYS = ['kinds', 'fee', 'realized', 'flow', 'asset', 'property']
 
 /**
  * Every set filter but the search, in the order of the `Filters` screen: the phone's line under the
@@ -76,6 +76,12 @@ export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => Fi
       filter.amount_min || filter.amount_max,
       () => `${t('filter.amount')} ${filter.amount_min ?? ''}–${filter.amount_max ?? ''}`,
       { amount_min: null, amount_max: null },
+    )
+    add(
+      'property',
+      filter.property_id,
+      () => t('filter.property', { name: context.storeName(filter.property_id ?? '') }),
+      { property_id: undefined },
     )
     add('flow', filter.flow_id, () => t('filter.flow'), { flow_id: null })
     add('fee', filter.with_fee, () => t('filter.withFee'), { with_fee: false })

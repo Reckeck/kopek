@@ -2,7 +2,7 @@ import { computed, type Ref, ref } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { storeTxFilter } from '@/shared/lib/tx-filter'
+import { accountTxFilter } from '@/shared/lib/tx-filter'
 import { useChartRange } from '@/shared/lib/use-chart-span'
 
 import { BALANCE_RANGES, dailyBalances, fillDays } from '../lib/balance-chart'
@@ -20,7 +20,12 @@ export function localDay(date: Date): string {
  * month for its summary and the chart's range (a preset or «Период…»), kept in the URL (`?range=`) so it survives Back. With
  * a `currency` (the account's own, Q72) the core values the series in it instead of the base currency.
  */
-export function useAccountHistory(id: Ref<string>, current: Ref<number>, currency: Ref<string | null> = ref(null)) {
+export function useAccountHistory(
+  id: Ref<string>,
+  current: Ref<number>,
+  currency: Ref<string | null> = ref(null),
+  isProperty: Ref<boolean> = ref(false),
+) {
   const today = localDay(new Date())
   const monthStart = `${today.slice(0, 8)}01`
 
@@ -30,10 +35,10 @@ export function useAccountHistory(id: Ref<string>, current: Ref<number>, currenc
     placeholderData: keepPreviousData,
   })
   const monthTxs = useQuery({
-    queryKey: computed(() => ['transactions', 'account-month', id.value, monthStart]),
+    queryKey: computed(() => ['transactions', 'account-month', id.value, monthStart, isProperty.value]),
     queryFn: () =>
       call<TxPage>('list_transactions_page', {
-        filter: { ...storeTxFilter(id.value), from: monthStart, to: today },
+        filter: { ...accountTxFilter(id.value, isProperty.value), from: monthStart, to: today },
         offset: 0,
         limit: MONTH_TX_LIMIT,
       }),

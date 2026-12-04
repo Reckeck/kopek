@@ -34,6 +34,9 @@ pub trait FilterSources {
     fn tx_ids_with_attachments(&self) -> Vec<String>;
     /// Ids of the operations the budget could not value.
     fn unpriced_tx_ids(&self) -> HashSet<String>;
+    /// Ids of the operations of a property: on its wallets, linked to it,
+    /// its utility bills and the payments into its loans.
+    fn property_tx_ids(&self, property_id: &str) -> HashSet<String>;
 }
 
 /// One wallet of the tree in display order, parents before their sub-accounts:
@@ -107,6 +110,11 @@ pub struct TxFilter {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub asset: Option<String>,
+    /// Only the operations of this property: on its wallets, linked to it,
+    /// its utility bills and the payments into its loans; `""` = no term.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub property_id: Option<String>,
     /// Only transactions that paid a fee (what "Losses" are made of).
     #[serde(default)]
     pub with_fee: bool,
@@ -475,6 +483,12 @@ fn filtered<'doc>(
         HashSet::new()
     };
 
+    let property = filter
+        .property_id
+        .as_deref()
+        .filter(|id| !id.is_empty())
+        .map(|id| sources.property_tx_ids(id));
+
     let unpriced: HashSet<String> = if filter.unpriced {
         sources.unpriced_tx_ids()
     } else {
@@ -490,6 +504,11 @@ fn filtered<'doc>(
         .filter(|tx| {
             ids.as_ref()
                 .is_none_or(|ids| ids.iter().any(|id| tx.touches(id)))
+        })
+        .filter(|tx| {
+            property
+                .as_ref()
+                .is_none_or(|set| set.contains(&tx.meta().id))
         })
         .filter(|tx| filter.kinds.is_empty() || filter.kinds.contains(&tx.kind()))
         .filter(|tx| {

@@ -10585,6 +10585,11 @@ category_exact?: boolean,
  */
 asset?: string, 
 /**
+ * Only the operations of this property: on its wallets, linked to it,
+ * its utility bills and the payments into its loans; `""` = no term.
+ */
+property_id?: string, 
+/**
  * Only transactions that paid a fee (what "Losses" are made of).
  */
 with_fee: boolean, 
