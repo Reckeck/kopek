@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Plus } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
+import { Scroller } from '@/shared/ui/scroller'
 
 import { useContractPages } from '../model/use-contract-pages'
 import ContractPageThumb from './ContractPageThumb.vue'
@@ -35,7 +36,7 @@ function pick(event: Event) {
 
 <template>
   <div class="grid gap-2" data-contract-pages>
-    <div v-if="props.itemId" class="flex gap-2 overflow-x-auto pb-1">
+    <Scroller v-if="props.itemId" orientation="horizontal" class="flex gap-2 pb-1">
       <ContractPageThumb
         v-for="(page, index) in store.pages.value"
         :key="page.id"
@@ -56,7 +57,7 @@ function pick(event: Event) {
         <Plus class="size-5" />
       </Button>
       <input ref="picker" type="file" multiple accept="image/*,application/pdf" class="hidden" data-contract-input @change="pick" />
-    </div>
+    </Scroller>
     <p v-else class="text-sm text-muted-foreground">{{ t('rentContract.pagesAfterSave') }}</p>
     <p v-if="props.itemId" class="text-xs text-muted-foreground">{{ t('rentContract.pagesHint') }}</p>
     <ContractViewer v-model:open="viewing" v-model:index="at" :pages="store.pages.value" :title="props.title" :actions="store" />
