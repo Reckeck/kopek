@@ -1637,7 +1637,6 @@
   "utilities.draftFailed": "Could not work out the payment",
   "utilities.depositIncluded": "The deposit is included in the first payment.",
   "utilities.payDay": "Utilities pay day",
-  "utilities.payDayHint": "e.g. 10",
   "utilityReminders.button": "Remind",
   "utilityReminders.buttonOn": "Reminders: on the {day}th",
   "utilityReminders.title": "Utility reminders",
