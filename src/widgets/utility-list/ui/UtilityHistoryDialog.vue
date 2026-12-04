@@ -10,7 +10,7 @@ import { useUtilityOverview } from '../model/use-utility-overview'
 import UtilityHistory from './UtilityHistory.vue'
 
 /**
- * «История ›» of «Счётчики»: every meter's last months — the readings, corrected or removed in place, and the
+ * «История ›» of the home's block: every meter's last months — the readings, corrected or removed in place, and the
  * payments, each opening its operation. The mockup draws no board of it; it is the list the old meter card held.
  */
 const open = defineModel<boolean>('open', { required: true })
@@ -18,7 +18,11 @@ const props = defineProps<{ propertyId?: string }>()
 const { t } = useI18n()
 const view = useUtilityOverview(() => props.propertyId)
 
-const meters = computed(() => view.meters.value.map((row) => row.item))
+const meters = computed(() =>
+  (view.items.data.value ?? []).filter(
+    (item) => item.active && item.property_id === view.propertyId.value && 'metered' in item.kind,
+  ),
+)
 const trends = useQueries({
   queries: computed(() =>
     meters.value.map((item) => ({

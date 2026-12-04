@@ -43,6 +43,7 @@ import { WHATS_NEW_EVENT_PEOPLE } from './whats-new.event-people.ts'
 import { WHATS_NEW_LEFTOVERS_29 } from './whats-new.leftovers-29.ts'
 import { WHATS_NEW_UTILITY_BACKDATE } from './whats-new.utility-backdate.ts'
 import { WHATS_NEW_UTILITY_MONTH } from './whats-new.utility-month.ts'
+import { WHATS_NEW_UTILITY_STATUS } from './whats-new.utility-status.ts'
 import { WHATS_NEW_OPS_EXTRAS } from './whats-new.ops-extras.ts'
 import { WHATS_NEW_SMALL_LOSSES } from './whats-new.small-losses.ts'
 import { WHATS_NEW_UTILITY_RATES } from './whats-new.utility-rates.ts'
@@ -104,6 +105,7 @@ import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_UTILITY_STATUS,
   ...WHATS_NEW_LEVELS,
   ...WHATS_NEW_ACCOUNT_OPERATION,
   ...WHATS_NEW_FEWER_DUPS,

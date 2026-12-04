@@ -1,6 +1,6 @@
 import { type Ref, computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/vue-query'
+import { useQuery } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
@@ -8,8 +8,10 @@ import { required, useFormValidation } from '@/shared/lib/form'
 import { localDate } from '@/shared/lib/planning'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 
-import { lastMonths, monthStatus, totalOf } from '../lib/month-calc'
+import { totalOf } from '../lib/month-calc'
 import type { UtilityMonthDialogProps } from '../utility-month.types'
+import { useItemTrends } from './use-item-trends'
+import { useMonthBills } from './use-month-bills'
 import { useMonthRows } from './use-month-rows'
 import { useMonthSave } from './use-month-save'
 
@@ -19,40 +21,19 @@ import { useMonthSave } from './use-month-save'
  */
 export function useUtilityMonth(props: UtilityMonthDialogProps, open: Ref<boolean>) {
   const { t } = useI18n()
-  const period = ref(props.period)
-  const months = computed(() => lastMonths(props.period))
+  const period = ref(props.initial ?? props.period)
   const pickedDate = ref<string | null>(null)
   const storeId = ref('')
 
-  const bills = useQueries({
-    queries: computed(() =>
-      months.value.map((month) => ({
-        queryKey: ['utility-bill', props.propertyId, month],
-        queryFn: () => call<UtilityBill>('get_utility_bill', { propertyId: props.propertyId, period: month }),
-        enabled: open.value && Boolean(props.propertyId),
-        placeholderData: keepPreviousData,
-      })),
-    ),
-  })
-  const bill = computed(() => bills.value[months.value.indexOf(period.value)]?.data)
-  const statuses = computed(() =>
-    months.value.map((month, index) => ({ month, status: monthStatus(bills.value[index]?.data) })),
+  const { months, billOf, statuses } = useMonthBills(
+    () => props.propertyId,
+    () => props.period,
+    open,
   )
+  const bill = computed(() => billOf(period.value))
 
   const itemIds = computed(() => (bill.value?.lines ?? []).map((line) => line.item.id))
-  const trendQueries = useQueries({
-    queries: computed(() =>
-      itemIds.value.map((itemId) => ({
-        queryKey: ['utility-trend', itemId],
-        queryFn: () => call<UtilityTrend>('get_meter_trend', { itemId }),
-        enabled: open.value,
-        placeholderData: keepPreviousData,
-      })),
-    ),
-  })
-  const trends = computed(
-    () => new Map(itemIds.value.map((itemId, index) => [itemId, trendQueries.value[index]?.data])),
-  )
+  const trends = useItemTrends(itemIds, open)
 
   const automations = useQuery({
     queryKey: ['automations'],
@@ -100,7 +81,7 @@ export function useUtilityMonth(props: UtilityMonthDialogProps, open: Ref<boolea
   watch(period, clear)
   watch(open, (isOpen) => {
     if (!isOpen) return
-    period.value = props.period
+    period.value = props.initial ?? props.period
     clear()
   })
 

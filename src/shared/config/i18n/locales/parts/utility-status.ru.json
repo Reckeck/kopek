@@ -1,0 +1,16 @@
+{
+  "utilityStatus.title": "ЖКХ и аренда · {month}",
+  "utilityStatus.open": "Открыть",
+  "utilityStatus.paidTotal": "Оплачено",
+  "utilityStatus.toPayTotal": "к оплате",
+  "utilityStatus.due": "к оплате ",
+  "utilityStatus.until": "до {date}",
+  "utilityStatus.noReading": "нет показаний",
+  "utilityStatus.automated": "платит автоматизация {date}",
+  "utilityStatus.pay": "Оплатить",
+  "utilityStatus.enter": "Внести",
+  "utilityStatus.addItem": "+ Статья",
+  "whatsNew.utility-status.title": "Статус месяца ЖКХ и аренды на странице жилья",
+  "whatsNew.utility-status.strip": "Над статьями — полоса последних шести месяцев с точкой: оплачен, оплачен частично или нет. Нажмите на месяц — ниже статьи этого месяца.",
+  "whatsNew.utility-status.rows": "У каждой статьи видно, что с ней: «✓ оплачено 17.11 · сумма · счёт» со ссылкой на операцию, «к оплате», «нет показаний» или «платит автоматизация». «Оплатить» и «Внести» открывают окно месяца сразу на нужном месяце; вверху — сколько оплачено и сколько осталось."
+}

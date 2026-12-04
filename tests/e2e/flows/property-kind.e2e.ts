@@ -70,10 +70,13 @@ test('a new flat offers its utilities, and «Показания» opens over its
     ${REFRESH}
     return true`)
   await app.waitFor(
-    `return document.querySelector('[data-property-utilities] [data-utility-bill-card]') !== null`,
+    `return document.querySelector('[data-property-utilities] [data-utility-month-block]') !== null`,
     'the bill',
   )
-  expect(await app.exists('[data-property-utilities] [data-utility-meters]')).toBe(true)
+  await app.waitFor(
+    `return document.querySelector('[data-property-utilities] [data-utility-row][data-state="noReading"]') !== null`,
+    'the unread meter row',
+  )
   await app.click('[data-property-utilities] [data-utility-readings]')
   await app.waitFor(`return document.querySelector('[data-overlay="utility-month"]') !== null`, 'the month sheet')
   expect(await app.page.eval<string>(`return location.pathname`)).toBe(`/stores/${id}`)
