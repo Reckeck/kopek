@@ -32,6 +32,7 @@ import { useOpsViewShown } from './model/use-ops-views'
 import { useTxFilterInUrl } from './tx-filter.state'
 import { ResultHead } from './ui/result-head'
 import { OPS_TOOLBAR, OPS_TOOLBAR_ID } from './ui/transactions-section'
+import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
@@ -205,7 +206,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         <template #day-total="{ amount, date }">
           <RouterLink
             :to="{ name: 'transactions', query: { view: 'calendar', day: date, month: date.slice(0, 7) } }"
-            class="rounded-sm underline-offset-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            :class="TEXT_LINK_UNDERLINE"
             data-tx-day-total
           >
             <i18n-t :keypath="amount < 0 ? 'tx.daySpent' : 'tx.dayCame'" tag="span">

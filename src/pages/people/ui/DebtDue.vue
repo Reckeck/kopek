@@ -30,14 +30,14 @@ const label = computed(() => (model.value ? t('peopleScreen.debtSheet.dueOn', { 
       :label="label"
       :placeholder="t('peopleScreen.debtSheet.due')"
       @update:model-value="model = $event ?? ''"
-      :class="model ? 'border-transparent bg-transparent pr-1 text-primary-foreground hover:bg-transparent hover:text-primary-foreground' : 'bg-card font-medium text-foreground'"
+      :class="model ? 'border-transparent bg-transparent pr-1 text-primary-foreground hover:text-primary-foreground' : 'bg-card font-medium text-foreground'"
     />
     <Button
       v-if="model"
       type="button"
-      variant="ghost"
+      variant="row"
       size="icon-xs"
-      class="mr-2 rounded-full text-primary-foreground hover:bg-transparent hover:text-primary-foreground"
+      class="mr-2 rounded-full text-primary-foreground"
       :aria-label="t('peopleScreen.debtSheet.dueClear')"
       data-debt-due-clear
       @click="model = ''"

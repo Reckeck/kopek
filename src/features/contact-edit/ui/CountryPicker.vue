@@ -6,6 +6,7 @@ import { Check, ChevronRight } from 'lucide-vue-next'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { PICKER_COUNTRIES, countryName, setOf } from '../lib/company-fields'
 
 /**
@@ -39,10 +40,8 @@ function pick(code: string) {
     <template #trigger>
       <Button
         type="button"
-        variant="ghost"
-        class="h-auto min-h-11 w-full justify-between gap-3 rounded-none border-b border-border px-0 py-3 text-left font-normal hover:bg-transparent
-          active:bg-transparent data-[state=open]:bg-transparent"
-        :class="props.invalid && 'border-destructive'"
+        variant="row"
+        :class="[PICKER_ROW, 'rounded-none border-b border-border', props.invalid && 'border-destructive']"
         data-contact-country
       >
         <span class="shrink-0 text-body text-muted-foreground">{{ t('companyFields.field.country') }}<span class="text-destructive"> *</span></span>

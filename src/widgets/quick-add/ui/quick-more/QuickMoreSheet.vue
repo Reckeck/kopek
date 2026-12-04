@@ -92,7 +92,7 @@ const pickRows = computed(
 <template>
   <AdaptivePanel v-if="hasContent" v-model:open="open" :title="t('quickAdd.moreTitle', { kind: t(`quickAdd.kind.${props.kind}`) })" overlay="quick-more" show-title>
     <template #trigger>
-      <Button type="button" :variant="props.row ? 'ghost' : 'outline'" :class="triggerClass" data-quick-more>
+      <Button type="button" :variant="props.row ? 'row' : 'outline'" :class="triggerClass" data-quick-more>
         <span v-if="props.row" class="shrink-0 text-body text-muted-foreground">{{ t('quickAdd.moreRow') }}</span>
         <span :class="props.row && ['ml-auto min-w-0 truncate text-right text-body', filled ? 'font-medium text-foreground' : 'text-muted-foreground']">
           {{ props.row ? summary : phone ? t('quickAdd.moreDetails') : t('quickAdd.moreOf', { list: summary }) }}

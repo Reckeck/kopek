@@ -153,7 +153,7 @@ onMounted(() => {
               cn(
                 'flex w-full items-center gap-2 rounded-md px-2 text-left text-sm max-md:min-h-11',
                 props.docked ? 'py-2.5' : 'py-1.5',
-                index === active ? 'bg-accent' : 'hover:bg-muted',
+                index === active && 'bg-accent',
               )
             "
             @mouseenter="active = index"

@@ -7,6 +7,7 @@ import { useContacts } from '@/shared/api/queries'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { contactGroups } from '../lib/contact-draft'
 
 /**
@@ -35,9 +36,8 @@ const ROW = 'h-auto w-full justify-start px-2 py-3 text-left font-normal'
     <template #trigger>
       <Button
         type="button"
-        variant="ghost"
-        class="h-auto min-h-11 w-full justify-between gap-3 rounded-none border-b border-border px-0 py-3 text-left font-normal hover:bg-transparent
-          active:bg-transparent data-[state=open]:bg-transparent"
+        variant="row"
+        :class="[PICKER_ROW, 'rounded-none border-b border-border']"
         data-contact-group
       >
         <span class="shrink-0 text-body text-muted-foreground">{{ t('contactEditor.group') }}</span>

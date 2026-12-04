@@ -40,7 +40,7 @@ const label = computed(() => {
       :default-range="thisMonth"
       look="chip"
       :label="label"
-      :trigger-class="months ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90' : 'border-dashed border-border-strong text-muted-foreground'"
+      :trigger-class="months ? 'border-primary bg-primary text-primary-foreground' : 'border-dashed border-border-strong text-muted-foreground'"
     />
     <p class="basis-full text-xs text-muted-foreground">{{ t('filter.forPeriod.hint') }}</p>
   </div>

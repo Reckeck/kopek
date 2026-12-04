@@ -13,6 +13,7 @@ import { IconBadge } from '@/shared/ui/icon-badge'
 import { Input } from '@/shared/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { hasRequisites } from '../lib/company-fields'
 import { type KindSections, contactDraft, kindSections, requisiteDetail, requisiteTitle, withSection } from '../lib/contact-draft'
 import { REQUISITE_ICONS } from '../lib/requisite-icons'
@@ -121,9 +122,9 @@ function submit(event: Event) {
           v-for="(account, index) in draft.accounts"
           :key="account.id || `new-${index}`"
           type="button"
-          variant="ghost"
+          variant="row"
           size="block"
-          class="flex w-full items-center gap-3 rounded-none px-0 py-3 hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent"
+          :class="[PICKER_ROW, 'flex justify-start']"
           :data-contact-requisite="index"
           @click="openRequisite(index)"
         >

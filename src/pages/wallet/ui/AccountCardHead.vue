@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import { Button } from '@/shared/ui/button'
+import { CARD_HEAD_LINK } from '@/shared/ui/card'
 
 /**
  * A card's head on the account page (board 386151, Card header): the title and «Все ›» / «Изменить ›» (or the `link`
@@ -18,8 +19,7 @@ const emit = defineEmits<{ link: [] }>()
     <RouterLink
       v-if="props.to"
       :to="props.to"
-      class="inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm font-medium text-muted-foreground
-        hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      :class="[CARD_HEAD_LINK, 'font-medium']"
     >
       <slot name="link">{{ props.link }}</slot>
       <ChevronRight class="size-4" />

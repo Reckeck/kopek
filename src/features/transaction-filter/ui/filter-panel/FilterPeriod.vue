@@ -55,7 +55,7 @@ function choose(preset: PeriodPreset) {
         :default-range="thisMonth"
         look="chip"
         :label="onChip ? t('filter.dates') : days || undefined"
-        :trigger-class="onChip ? 'border-dashed border-border-strong text-muted-foreground' : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'"
+        :trigger-class="onChip ? 'border-dashed border-border-strong text-muted-foreground' : 'border-primary bg-primary text-primary-foreground'"
       />
     </div>
   </div>

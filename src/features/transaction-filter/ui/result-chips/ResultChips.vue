@@ -6,6 +6,7 @@ import { Plus, Search, SlidersVertical, X } from 'lucide-vue-next'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { useFilterChips } from '../../lib/filter-chips'
 
 /**
@@ -36,9 +37,9 @@ const CHIP = 'h-9 gap-1.5 rounded-full ps-3 pe-1 text-sm font-medium [&_svg]:siz
         <component :is="chip.icon" v-if="chip.icon" aria-hidden="true" />
         <span class="max-w-48 truncate">{{ chip.label }}</span>
         <Button
-          variant="ghost"
           size="icon-sm"
-          class="rounded-full text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+          variant="row"
+        class="rounded-full text-primary-foreground"
           :aria-label="t('filter.chipRemove', { name: chip.label })"
           @click="filter = { ...filter, ...chip.clear }"
         >
@@ -48,8 +49,8 @@ const CHIP = 'h-9 gap-1.5 rounded-full ps-3 pe-1 text-sm font-medium [&_svg]:siz
     </li>
     <li v-if="props.counted">
       <Button
-        variant="ghost"
-        class="h-9 gap-1.5 rounded-full border border-border bg-card px-3 font-medium hover:bg-muted"
+        variant="bare"
+        :class="[interactiveVariants({ kind: 'card' }), 'h-9 gap-1.5 rounded-full border border-border bg-card px-3 font-medium']"
         data-filter-more
         @click="emit('more')"
       >

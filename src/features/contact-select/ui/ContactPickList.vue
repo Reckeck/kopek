@@ -39,8 +39,8 @@ const SECTION = 'px-2 pt-2 pb-1 text-2xs font-medium text-muted-foreground'
   <Button
     v-if="props.creatable"
     type="button"
-    variant="ghost"
-    class="h-12 w-full justify-start gap-2.5 rounded-sm px-2 text-left text-sm font-medium hover:bg-hover focus-visible:bg-hover md:h-10"
+    variant="row"
+    class="h-12 w-full justify-start gap-2.5 rounded-sm px-2 text-left text-sm font-medium md:h-10"
     data-contact-create
     @click="emit('create', typed)"
   >

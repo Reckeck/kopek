@@ -16,6 +16,7 @@ import { Dialog } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { PeriodPicker } from '@/shared/ui/period-picker'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { dayPeriodLabel, filterMonths, monthsFilter } from './lib/filter-period'
 import { useFilterDraft } from './model/use-filter-draft'
 import { isFilterResult } from './lib/filter-result'
@@ -129,8 +130,8 @@ function show() {
       <PeriodPicker v-model="period" :default-range="thisMonth" look="chip" :label="days" />
       <StoreNodeSelect v-model:scope="scope" multiple :nodes="nodes" variant="chip" :empty-label="t('filter.allStores')" :placeholder="t('filter.stores')" />
       <Button
-        variant="ghost"
-        class="relative h-9 gap-1.5 rounded-full border border-border bg-card px-3 font-medium hover:bg-muted"
+        variant="bare"
+        :class="[interactiveVariants({ kind: 'card' }), 'relative h-9 gap-1.5 rounded-full border border-border bg-card px-3 font-medium']"
         :aria-expanded="open"
         data-filter-more
         @click="open = true"

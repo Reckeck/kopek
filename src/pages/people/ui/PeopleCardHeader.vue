@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import { Button } from '@/shared/ui/button'
+import { CARD_HEAD_LINK } from '@/shared/ui/card'
 
 /**
  * A People card's head (board 847604: padding 16 at the top, title 16 Medium, action 14 with a chevron 16). The action
@@ -25,8 +26,7 @@ defineSlots<{ subtitle?(): unknown }>()
     <RouterLink
       v-if="allTo && allLink"
       :to="allTo"
-      class="-my-2.5 inline-flex shrink-0 items-center gap-0.5 rounded-md py-2.5 text-sm text-muted-foreground hover:text-foreground
-        focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      :class="[CARD_HEAD_LINK, '-my-2.5 py-2.5']"
       data-people-all
     >
       {{ allLink }}
@@ -35,16 +35,15 @@ defineSlots<{ subtitle?(): unknown }>()
     <RouterLink
       v-if="to && link"
       :to="to"
-      class="-my-2.5 inline-flex shrink-0 items-center gap-0.5 rounded-md py-2.5 text-sm text-muted-foreground hover:text-foreground
-        focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      :class="[CARD_HEAD_LINK, '-my-2.5 py-2.5']"
     >
       {{ link }}
       <ChevronRight class="size-4" />
     </RouterLink>
     <Button
       v-else-if="link"
-      variant="ghost"
-      class="-my-2.5 -mr-2 h-auto shrink-0 gap-0.5 px-2 py-2.5 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+      variant="bare"
+      class="-my-2.5 -mr-2 h-auto shrink-0 gap-0.5 px-2 py-2.5 text-sm font-normal text-muted-foreground hover:text-foreground"
       @click="emit('action')"
     >
       {{ link }}

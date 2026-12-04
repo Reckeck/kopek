@@ -9,6 +9,7 @@ import { useAreas } from '@/shared/lib/areas'
 import { formatDayMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { heroCardClass, heroState, overBar, overrunAmount } from '../../lib/hero-state'
 import type { MonthView } from '../../model/use-month-view'
 import PaceBar from './PaceBar.vue'
@@ -75,7 +76,7 @@ const lead = computed(() => (linked.value ? { to: { name: 'money-pace' } } : {})
   <component
     :is="linked ? RouterLink : 'div'"
     v-bind="lead"
-    :class="cn('grid gap-3 rounded-xl p-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', heroCardClass(state))"
+    :class="cn('grid gap-3 rounded-xl p-5', linked && interactiveVariants({ kind: 'card' }), heroCardClass(state))"
     data-tour="budget-figures"
     data-month-hero
   >

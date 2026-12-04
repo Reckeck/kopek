@@ -6,7 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { useAreas } from '@/shared/lib/areas'
 import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
+import { Card, CARD_HEAD_LINK } from '@/shared/ui/card'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { useAutomationsManager } from '../model/use-account-automations'
@@ -44,8 +44,7 @@ const create = () => void router.replace({ query: { ...route.query, ...pickerQue
       <RouterLink
         v-if="advanced"
         :to="all"
-        class="inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground
-          focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        :class="[CARD_HEAD_LINK, 'font-medium']"
         data-account-automations-all
       >
         {{ t('accountAutomations.all') }}

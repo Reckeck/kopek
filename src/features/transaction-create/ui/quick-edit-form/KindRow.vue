@@ -24,7 +24,7 @@ function pick(kind: EditKind) {
 <template>
   <AdaptivePanel v-model:open="open" :title="t('quickAdd.kindRow')" overlay="quick-kind" show-title>
     <template #trigger>
-      <Button type="button" variant="ghost" :class="EDIT_ROW" data-quick-kind-row>
+      <Button type="button" variant="row" :class="EDIT_ROW" data-quick-kind-row>
         <span class="shrink-0 text-body text-muted-foreground">{{ t('quickAdd.kindRow') }}</span>
         <span class="ml-auto min-w-0 truncate text-right text-body font-medium">{{ t(`quickAdd.kind.${model}`) }}</span>
         <ChevronRight class="size-4 shrink-0 text-muted-foreground" />

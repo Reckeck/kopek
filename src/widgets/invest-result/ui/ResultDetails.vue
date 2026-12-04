@@ -11,6 +11,7 @@ import { chartAxisColor } from '@/shared/lib/echarts-theme'
 import { useTheme } from '@/shared/lib/theme'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { resultChart } from '../model/result-chart'
 import type { ContributionAlternative } from '../model/use-answer-extras'
 import type { CompareLine, CompareLines } from '../model/use-compare-lines'
@@ -91,7 +92,8 @@ const comparing = computed(() => !props.outcome.solved && Number(props.outcome.r
 
     <Collapsible v-model:open="yearsOpen" class="grid gap-2 border-t pt-3">
       <CollapsibleTrigger
-        class="touch-hit flex w-full items-center justify-between gap-3 rounded-md text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        class="touch-hit flex w-full items-center justify-between gap-3 text-left"
+      :class="interactiveVariants({ kind: 'text' })"
       >
         <span class="grid min-w-0 gap-0.5">
           <span class="text-sm font-medium">{{ t('invest.byYears') }}</span>

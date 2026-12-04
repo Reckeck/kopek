@@ -12,6 +12,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { useUtilityLink } from '../model/use-utility-link'
 import { useUtilityOverview } from '../model/use-utility-overview'
+import { CARD_HEAD_LINK } from '@/shared/ui/card'
 
 /**
  * The month's bill (boards 482279, 1029216, 483684): «ЖКХ · Квартира», what it comes to («≈» while a meter is
@@ -43,8 +44,7 @@ const total = computed(() => view.bill.data.value?.total ?? null)
         <RouterLink
           v-if="props.openProperty"
           :to="{ name: 'wallet', params: { id: view.property.value.id } }"
-          class="inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-muted-foreground hover:text-foreground
-            pointer-coarse:-my-2.5 pointer-coarse:py-2.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          :class="[CARD_HEAD_LINK, 'pointer-coarse:-my-2.5 pointer-coarse:py-2.5']"
           data-utility-open-property
           data-tour="utilities-open"
         >

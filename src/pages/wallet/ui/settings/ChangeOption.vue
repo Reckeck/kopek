@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { PICKER_ROW } from '@/shared/ui/interactive'
 
 /**
  * One way of board «Сменить вид или перенести» (1025591): a 40 px icon circle, the title, what it
@@ -15,10 +16,9 @@ const props = defineProps<{ icon: Component; title: string; subtitle: string; pi
 <template>
   <Button
     type="button"
-    variant="ghost"
+    variant="row"
     :aria-pressed="props.picked"
-    class="h-auto w-full justify-start gap-3 rounded-none border-b border-border px-0 py-3 last:border-b-0 text-left font-normal
-      hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent hover:text-foreground"
+    :class="[PICKER_ROW, 'justify-start rounded-none border-b border-border last:border-b-0']"
   >
     <IconBadge :icon="props.icon" size="md" />
     <span class="grid min-w-0 flex-1">

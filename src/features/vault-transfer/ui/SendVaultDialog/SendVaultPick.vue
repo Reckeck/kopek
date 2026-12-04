@@ -13,6 +13,7 @@ import { BiometricConfirm } from '@/shared/ui/biometric-confirm'
 import { Input } from '@/shared/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 import { Spinner } from '@/shared/ui/spinner'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 /** Step one: the device to hand the vault to, and the vault password again. */
 const props = defineProps<{ nearby: TransferNearby[]; pending: boolean; failure: unknown; encrypted: boolean }>()
@@ -97,7 +98,8 @@ function submitConfirmed(confirmation: string) {
           :for="`transfer-device-${device.id}`"
           :class="
             cn(
-              'flex cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2 text-sm transition-colors hover:bg-accent',
+              interactiveVariants({ kind: 'card' }),
+              'flex cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2 text-sm',
               'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
               picked === device.id && 'border-primary bg-primary/5',
             )

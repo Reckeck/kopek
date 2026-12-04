@@ -23,7 +23,7 @@ const target = computed(() => (link.value ? { is: RouterLink, to: props.to } : {
 <template>
   <Button
     as-child
-    variant="ghost"
+    variant="row"
     :class="
       cn(
         'h-auto min-h-11 justify-between gap-3 py-3 text-sm font-normal data-[state=open]:bg-transparent disabled:opacity-100',

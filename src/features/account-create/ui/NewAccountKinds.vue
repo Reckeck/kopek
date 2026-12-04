@@ -8,6 +8,7 @@ import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { Button } from '@/shared/ui/button'
 import { ListRow } from '@/shared/ui/list-row'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { kindShown, NEW_ACCOUNT_GROUPS, NEW_ACCOUNT_KINDS, type NewAccountKindInfo } from '../lib/account-kinds'
 
 /**
@@ -39,10 +40,9 @@ function hint(info: NewAccountKindInfo) {
       <Button
         v-for="info in kindsOf(group)"
         :key="info.id"
-        variant="ghost"
+        variant="row"
         size="block"
-        class="flex h-auto w-full items-center gap-3 rounded-none border-b border-border px-0 py-0 last:border-b-0 hover:bg-transparent
-          active:bg-transparent data-[state=open]:bg-transparent"
+        :class="[PICKER_ROW, 'flex min-h-0 justify-start rounded-none border-b border-border py-0 last:border-b-0']"
         :disabled="!info.kind"
         :data-new-account-kind="info.id"
         @click="emit('pick', info)"

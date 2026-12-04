@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { CARD_HEAD_LINK } from '@/shared/ui/card'
 
 /**
  * A Home card's head (board 459404: title 16/24 Medium, action 14 Medium, 16 top, 8 to the content): the title, a line under
@@ -31,8 +32,7 @@ defineSlots<{ link?(): unknown; subtitle?(): unknown }>()
     <RouterLink
       v-if="to"
       :to="to"
-      class="inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground
-        focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      :class="[CARD_HEAD_LINK, 'font-medium']"
     >
       <slot name="link">{{ link }}</slot>
       <ChevronRight class="size-4" />

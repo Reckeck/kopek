@@ -10,6 +10,7 @@ import { Button } from '@/shared/ui/button'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormField } from '@/shared/ui/form-field'
 import { TimeInput } from '@/shared/ui/time-input'
+import { PICKER_ROW } from '@/shared/ui/interactive'
 
 /** «Когда · Завтра, 10:00» (board 483316): the reminder's date and time in a row; both are set in its panel. */
 const props = defineProps<{ invalid?: boolean }>()
@@ -32,9 +33,8 @@ const shown = computed(() => {
     <template #trigger>
       <Button
         type="button"
-        variant="ghost"
-        class="h-auto w-full justify-between gap-3 rounded-none border-b border-border px-0 py-3 font-normal hover:bg-transparent
-          active:bg-transparent data-[state=open]:bg-transparent"
+        variant="row"
+        :class="[PICKER_ROW, 'rounded-none border-b border-border']"
         :aria-invalid="props.invalid || undefined"
         data-reminder-when
       >

@@ -25,9 +25,9 @@ function clearAll() {
       <Badge variant="neutral" class="gap-1 pe-1" data-filter-chip>
         <span class="max-w-48 truncate">{{ chip.label }}</span>
         <Button
-          variant="ghost"
+          variant="row"
           size="icon-xs"
-          class="rounded-full hover:bg-border"
+          class="rounded-full"
           :aria-label="t('filter.chipRemove', { name: chip.label })"
           @click="filter = { ...filter, ...chip.clear }"
         >

@@ -13,6 +13,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { OptionPicker } from '@/shared/ui/option-picker'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { whatText } from '../lib/what-text'
 import { useSourceActions } from '../model/use-source-actions'
 import { useSourceDraft } from '../model/use-source-draft'
@@ -89,8 +90,8 @@ function save(event: Event) {
           <div class="grid [&>*:not(:last-child)]:border-b [&>*]:border-border" data-tour="source-method">
             <Button
               type="button"
-              variant="ghost"
-              class="h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent"
+              variant="row"
+              :class="PICKER_ROW"
               :data-invalid="form.error('target') ? '' : undefined"
               @click="pickOpen = true"
             >

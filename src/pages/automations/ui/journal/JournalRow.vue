@@ -59,9 +59,9 @@ const label = computed(() =>
       data-journal-entry
     >
       <Button
-        variant="ghost"
+        variant="row"
         class="h-auto min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-start justify-start gap-x-3 gap-y-0.5 rounded-none px-4 py-2.5 text-left
-          font-normal whitespace-normal focus-visible:ring-inset focus-visible:ring-offset-0 max-md:grid md:items-center md:gap-3"
+          font-normal whitespace-normal max-md:grid md:items-center md:gap-3"
         :aria-label="label"
         :data-journal-row="props.entry.status"
         :data-journal-confirm="props.entry.wait_id || undefined"

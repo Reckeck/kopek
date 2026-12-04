@@ -18,7 +18,7 @@ const props = defineProps<{ label: string; value?: string; tone?: 'destructive';
 <template>
   <Button
     type="button"
-    variant="ghost"
+    variant="row"
     :disabled="props.disabled || props.fixed"
     :class="
       cn(

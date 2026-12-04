@@ -7,6 +7,7 @@ import { Plus } from 'lucide-vue-next'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { BOTTOM_FAB_CLASS, showsBottomFab } from '../../lib/bottom-fab'
 import { NAV_SECTIONS, SECTION_TOP_ROUTES } from '../../lib/nav-sections'
 
@@ -31,9 +32,10 @@ const tabs = computed(() =>
 const fab = computed(() => showsBottomFab(route.name, SECTION_TOP_ROUTES))
 
 /** Board 431905: five equal columns 52 high (`basis-0`, no gap), a 52×30 pill over an 11 Medium label, 3 apart. */
-const ITEM =
-  'flex h-13 min-w-0 shrink grow basis-0 flex-col items-center justify-center gap-[3px] rounded-md px-0.5 text-[0.6875rem] font-medium transition-colors ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const ITEM = cn(
+  interactiveVariants({ kind: 'row' }),
+  'flex h-13 min-w-0 shrink grow basis-0 flex-col items-center justify-center gap-[3px] rounded-md px-0.5 text-[0.6875rem] font-medium',
+)
 const PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full transition-colors'
 </script>
 

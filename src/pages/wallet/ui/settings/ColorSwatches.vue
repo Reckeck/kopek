@@ -21,11 +21,11 @@ const { t } = useI18n()
         v-for="swatch in props.swatches"
         :key="swatch || 'none'"
         type="button"
-        variant="ghost"
+        variant="bare"
         size="icon"
         :aria-pressed="model === swatch"
         :aria-label="swatch ? swatch : t('accountSettings.noColor')"
-        class="rounded-full hover:bg-transparent"
+        class="rounded-full"
         :data-account-color="swatch || 'none'"
         @click="model = swatch"
       >

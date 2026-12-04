@@ -6,6 +6,7 @@ import { ChevronDown, PenLine } from 'lucide-vue-next'
 import { Badge } from '@/shared/ui/badge'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { collectionKey, sortedChanges } from '../../lib/collections'
 import { SyncChangeItem } from '../SyncChangeItem'
 import type { SyncChangesProps } from './sync-changes.types'
@@ -21,7 +22,7 @@ const groups = computed(() => sortedChanges(props.summary))
   <div class="grid gap-2">
     <p v-if="!props.summary.total" class="text-sm text-muted-foreground">{{ t('sync.plan.nothing') }}</p>
     <Collapsible v-for="group in groups" :key="group.collection" class="rounded-md border border-border">
-      <CollapsibleTrigger class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <CollapsibleTrigger class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" :class="interactiveVariants({ kind: 'row' })">
         <span class="min-w-0 flex-1 truncate font-medium">{{ t(collectionKey(group.collection)) }}</span>
         <Badge v-if="group.added" variant="secondary" class="gap-1 tabular-nums">+{{ group.added }}</Badge>
         <Badge v-if="group.updated" variant="outline" class="gap-1 tabular-nums">

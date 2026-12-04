@@ -76,7 +76,7 @@ const chip = computed(() =>
           cn(
             chip,
             'border-input bg-background font-medium text-foreground shadow-none',
-            'hover:border-foreground/40 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+            'hover:border-foreground/40',
             'data-[state=open]:border-foreground/60 data-[state=open]:bg-muted',
           )
         "

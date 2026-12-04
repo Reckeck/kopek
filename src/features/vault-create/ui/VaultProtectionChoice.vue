@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { cn } from '@/shared/lib/utils'
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 /** `true` = the file is encrypted with a password (the default and the recommended). */
 const withPassword = defineModel<boolean>({ required: true })
@@ -33,7 +34,8 @@ const choice = computed({
         :for="`vault-protection-${entry.value}`"
         :class="
           cn(
-            'flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-accent',
+            interactiveVariants({ kind: 'card' }),
+            'flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3',
             'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
             choice === entry.value && 'border-primary bg-primary/5',
           )

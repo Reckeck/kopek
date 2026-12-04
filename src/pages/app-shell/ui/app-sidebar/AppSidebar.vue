@@ -63,6 +63,7 @@ const NAV_ROWS = computed(() => [...NAV_SECTIONS, AUTOMATIONS_NAV].filter((row) 
 const TOUR_TARGETS: Partial<Record<string, string>> = { people: 'open-contacts' }
 /** A navigation row of board 459404 (Navigation item, 1108285). */
 const NAV_ITEM = 'h-10 gap-3 rounded-sm px-3 font-medium [&>svg]:size-5'
+// check-ui-ignore interactive-states: the quick-add call to action sits on the shadcn sidebar button, whose own hover is sidebar-accent; this swaps it for a primary tint
 </script>
 
 <template>

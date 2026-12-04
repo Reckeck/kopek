@@ -31,9 +31,9 @@ const set = (on: boolean) => (form.value = withBusiness(form.value, on, business
       {{ t('quickBusiness.chip') }}
       <Button
         type="button"
-        variant="ghost"
         size="icon-sm"
-        class="rounded-full text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+        variant="row"
+        class="rounded-full text-primary-foreground"
         :aria-label="t('quickBusiness.personal')"
         data-quick-business-clear
         @click="set(false)"

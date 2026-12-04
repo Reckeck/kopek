@@ -11,6 +11,7 @@ import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { advancedSummary } from '../lib/advanced-summary'
 import { FREQS } from '../model/calc-form'
 import type { InvestCalc } from '../model/use-invest-calc'
@@ -42,7 +43,8 @@ function pickTaxMode(value: unknown) {
 <template>
   <Collapsible v-model:open="open" class="grid gap-3 border-t pt-3" data-calc-advanced>
     <CollapsibleTrigger
-      class="touch-hit flex w-full items-center justify-between gap-3 rounded-md text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      class="touch-hit flex w-full items-center justify-between gap-3 text-left"
+      :class="interactiveVariants({ kind: 'text' })"
     >
       <span class="grid min-w-0 gap-0.5">
         <span class="text-sm font-medium">{{ t('invest.advanced') }}</span>

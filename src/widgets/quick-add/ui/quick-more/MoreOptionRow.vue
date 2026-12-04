@@ -34,7 +34,7 @@ function pick(value: string) {
 <template>
   <AdaptivePanel v-model:open="open" :title="props.label" :overlay="`quick-more-${props.id}`" show-title>
     <template #trigger>
-      <Button :id="props.id" type="button" variant="ghost" :class="EDIT_ROW">
+      <Button :id="props.id" type="button" variant="row" :class="EDIT_ROW">
         <span class="shrink-0 text-body text-muted-foreground">{{ props.label }}</span>
         <span class="ml-auto min-w-0 truncate text-right text-body" :class="current ? 'font-medium' : 'text-muted-foreground'">
           {{ current?.label ?? props.noneLabel }}

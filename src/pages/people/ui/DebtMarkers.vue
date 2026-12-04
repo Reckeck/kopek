@@ -6,12 +6,13 @@ import { Money } from '@/entities/currency'
 import { entityLocation } from '@/shared/lib/entity-link'
 
 import type { ContactDebt } from '../model/use-contact-debt'
+import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 /** What the numbered marks of the debt chart are (board 858478 «① 2-е: вы одолжили 10 000 ₽»); each opens its operation's card. */
 const props = defineProps<{ debt: ContactDebt }>()
 const { t } = useI18n()
 const route = useRoute()
-const LINK = 'inline-flex items-center gap-1 rounded-sm underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+const LINK = `${TEXT_LINK_UNDERLINE} inline-flex items-center gap-1`
 </script>
 
 <template>
