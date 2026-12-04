@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-vue-next'
 
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { PICKER_ROW } from '@/shared/ui/interactive'
 
 /**
  * The closed `StoreLeafSelect` as a line of a form card (board 529064 «Где копим»): the name on the left (with the red
@@ -25,9 +26,8 @@ const { t } = useI18n()
 <template>
   <Button
     :id="props.id"
-    variant="ghost"
-    :class="cn('h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent', 'active:bg-transparent data-[state=open]:bg-transparent',
-      props.invalid && 'text-destructive')"
+    variant="row"
+    :class="cn(PICKER_ROW, props.invalid && 'text-destructive')"
     :aria-invalid="props.invalid || undefined"
     aria-haspopup="listbox"
     :aria-expanded="props.open"

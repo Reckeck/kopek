@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
 import { SettingRow } from '@/shared/ui/setting-row'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { checkedStores, toggleStore } from '../../lib/multi-scope'
 import { walletRow } from '../../lib/wallet-option'
 import { walletTreeGroups } from '../../lib/wallet-tree'
@@ -146,11 +147,12 @@ const label = computed(() => {
   return name ?? props.emptyLabel ?? props.placeholder ?? t('quickAdd.pickStore')
 })
 /** One trigger for every look, so the field is never swapped for another control (rule 17). */
+const TRIGGER_VARIANT = { field: 'outline', plate: 'bare', inline: 'ghost', chip: 'bare', row: 'ghost' } as const
 const TRIGGER_CLASS: Record<Variant, string> = {
   field: 'w-full justify-between gap-2 px-3 font-normal',
-  plate: 'h-13 w-full justify-start gap-3 rounded-xl bg-muted px-3.5 text-left font-normal hover:bg-muted/80',
+  plate: cn(interactiveVariants({ kind: 'card' }), 'h-13 w-full justify-start gap-3 rounded-xl bg-muted px-3.5 text-left font-normal'),
   inline: 'h-auto min-w-0 justify-start gap-3 px-1 py-1 text-left font-normal',
-  chip: 'h-9 min-w-0 gap-1.5 rounded-full border border-border bg-card px-3 font-medium text-foreground hover:bg-muted',
+  chip: cn(interactiveVariants({ kind: 'card' }), 'h-9 min-w-0 gap-1.5 rounded-full border border-border bg-card px-3 font-medium text-foreground'),
   row: '',
 }
 const INVALID_CLASS = { field: 'border-destructive', plate: 'ring-1 ring-destructive', inline: 'text-destructive', chip: 'border-destructive', row: 'text-destructive' }
@@ -165,7 +167,6 @@ const triggerClass = computed(() =>
 
 /** A part's heading: above the purpose headings of the tree, in the foreground. */
 const SECTION_TITLE = 'px-1.5 pt-3 pb-1 text-sm font-semibold text-foreground first:pt-1'
-
 function pick(id: string) {
   if (props.multiple) {
     scope.value = id ? toggleStore(props.nodes, scope.value, id) : { store_ids: [], include_children: true }
@@ -200,7 +201,7 @@ function pick(id: string) {
         <Button
           v-else
           type="button"
-          :variant="props.variant === 'field' ? 'outline' : 'ghost'"
+          :variant="TRIGGER_VARIANT[props.variant]"
           v-bind="attrs"
           :data-wallet-plate="props.variant === 'plate' || undefined"
           :data-wallet-inline="props.variant === 'inline' || undefined"

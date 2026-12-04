@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/shared/ui/button'
 import { PickerSearch } from '@/shared/ui/picker-search'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { matchingIcons } from '../../lib/category-look-draft'
 
 /** «Иконка»: the search line and the grid of icons; the picked one is ink on white. */
@@ -23,9 +24,9 @@ const icons = computed(() => matchingIcons(query.value, (name) => t(`categoryIco
         v-for="entry in icons"
         :key="entry.name"
         type="button"
-        variant="ghost"
+        variant="bare"
         class="h-12 rounded-xl bg-muted p-0 [&_svg]:size-5"
-        :class="props.picked === entry.name && 'bg-foreground text-background hover:bg-foreground hover:text-background'"
+        :class="[interactiveVariants({ kind: 'card' }), props.picked === entry.name && 'bg-foreground text-background']"
         :aria-label="t(`categoryIcon.name.${entry.name}`).split(',')[0]"
         :aria-pressed="props.picked === entry.name"
         :data-category-icon-pick="entry.name"

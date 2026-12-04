@@ -160,7 +160,7 @@ function retryCatalog() {
             class="w-full min-w-0 justify-between gap-2 px-3 font-normal data-[state=open]:border-primary"
             :class="[
               props.error && 'border-destructive',
-              props.chip && 'h-7 gap-1 rounded-none border-0 border-l bg-transparent pl-2 pr-1 text-foreground shadow-none hover:bg-transparent dark:bg-transparent',
+              props.chip && 'h-7 gap-1 rounded-none border-0 border-l bg-transparent pl-2 pr-1 text-foreground shadow-none dark:bg-transparent',
             ]"
           >
             <span v-if="selected" class="flex min-w-0 items-baseline gap-1.5">

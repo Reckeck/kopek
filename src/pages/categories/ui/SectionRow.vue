@@ -13,7 +13,7 @@ const emit = defineEmits<{ add: [] }>()
 </script>
 
 <template>
-  <TableRow :class="cn('hover:bg-transparent', props.dropTarget && 'bg-muted outline-2 -outline-offset-2 outline-ring')">
+  <TableRow plain :class="cn(props.dropTarget && 'bg-muted outline-2 -outline-offset-2 outline-ring')">
     <TableCell :colspan="props.columns" :class="cn('sticky top-7 z-sticky p-0', props.dropTarget ? 'bg-muted' : 'bg-card')">
       <CardHead :title="props.title" data-category-add @add="emit('add')" />
     </TableCell>

@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/button'
 import { Drawer, DrawerContent, DrawerTitle } from '@/shared/ui/drawer'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
+import { interactiveVariants, TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 import MonthPanel from './MonthPanel.vue'
 import RangeSwitch from './RangeSwitch.vue'
 import { canStepRange } from './period-bounds'
@@ -65,12 +66,16 @@ function apply() {
 function reset() {
   draft.value = { ...props.defaultRange }
 }
-const TRIGGER =
-  'flex h-9 min-w-0 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm data-[state=open]:ring-2 data-[state=open]:ring-ring/40'
-const TITLE_TRIGGER =
-  'flex h-9 min-w-0 items-center rounded-md text-base font-semibold outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
-const CHIP_TRIGGER =
-  'flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium hover:bg-muted data-[state=open]:ring-2 data-[state=open]:ring-ring/40'
+const CARD = interactiveVariants({ kind: 'card' })
+const TRIGGER = cn(
+  CARD,
+  'flex h-9 min-w-0 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm data-[state=open]:ring-2 data-[state=open]:ring-ring/40',
+)
+const TITLE_TRIGGER = cn(TEXT_LINK_UNDERLINE, 'flex h-9 min-w-0 items-center rounded-md text-base font-semibold')
+const CHIP_TRIGGER = cn(
+  CARD,
+  'flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium data-[state=open]:ring-2 data-[state=open]:ring-ring/40',
+)
 /** The trigger of each look: an outline field, a round chip, a heading. */
 const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title: TITLE_TRIGGER })[props.look])
 </script>
@@ -96,7 +101,7 @@ const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title:
             v-for="preset in PERIOD_PRESETS"
             :key="preset"
             type="button"
-            :class="cn('flex items-center justify-between rounded-md px-2.5 py-2 text-left text-sm hover:bg-accent', active === preset && 'bg-muted')"
+            :class="cn(interactiveVariants({ kind: 'row' }), 'flex items-center justify-between rounded-md px-2.5 py-2 text-left text-sm', active === preset && 'bg-muted')"
             @click="choose(preset)"
           >
             <span>{{ t(`period.preset.${preset}`) }}</span>

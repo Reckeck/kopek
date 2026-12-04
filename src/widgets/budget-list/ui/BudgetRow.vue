@@ -9,7 +9,7 @@ import { useCategories } from '@/shared/api/queries'
 import { drillTo, localDay } from '@/shared/lib/drill'
 import { useIsPhone } from '@/shared/lib/phone'
 import { IconBadge } from '@/shared/ui/icon-badge'
-import { Interactive } from '@/shared/ui/interactive'
+import { Interactive, TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 /**
  * A row of «Лимиты на месяц» (boards 439865): the category, what is spent with the way to those operations, the limit.
@@ -58,7 +58,7 @@ const spentLink = computed(() => {
             <RouterLink
               v-if="spentLink"
               :to="spentLink"
-              class="pointer-events-auto relative z-10 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              :class="[TEXT_LINK_UNDERLINE, 'pointer-events-auto relative z-10']"
               data-tour="budget-spent"
             >
               <Money :amount="props.status?.spent ?? '0'" :currency="props.budget.currency" :decimals="0" />

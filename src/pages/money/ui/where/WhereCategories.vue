@@ -11,6 +11,8 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
+import { cn } from '@/shared/lib/utils'
 import type { WhereScreen } from '../../model/use-where-view'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 import SubcategoryLines from '../SubcategoryLines.vue'
@@ -57,8 +59,10 @@ const headOf = (row: { key: string; amount: number }) => ({
   bar: (row.amount / biggest.value) * 100,
   currency: currency.value,
 })
-const ROW = `flex h-auto w-full min-w-0 items-start justify-start gap-3 rounded-md px-0 py-1 text-left font-normal
-  whitespace-normal hover:bg-transparent pointer-fine:hover:bg-muted/50`
+const ROW = cn(
+  interactiveVariants({ kind: 'row', bleed: true }),
+  'flex h-auto min-w-0 items-start justify-start gap-3 py-1 text-left font-normal whitespace-normal',
+)
 </script>
 
 <template>
@@ -81,7 +85,7 @@ const ROW = `flex h-auto w-full min-w-0 items-start justify-start gap-3 rounded-
       <div class="grid gap-1 px-4 pb-4">
         <div v-for="row in rows" :key="row.key" class="grid gap-1" :data-where-category="row.key">
           <Button
-            variant="ghost"
+            variant="row"
             :class="ROW"
             :aria-expanded="row.tree ? !folded.has(row.key) : undefined"
             data-where-category-open

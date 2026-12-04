@@ -56,9 +56,9 @@ const issueText = (issue: GraphIssue) => (locale.value.startsWith('ru') ? issue.
       <ul v-if="props.issues.length" class="grid grid-cols-[minmax(0,1fr)] gap-1 [&>*]:min-w-0">
         <li v-for="(issue, index) in props.issues" :key="index">
           <Button
-            variant="ghost"
+            variant="row"
             size="block"
-            class="px-2 py-1 text-xs w-full rounded-md px-2 py-1 text-left text-xs hover:bg-muted"
+            class="w-full rounded-md px-2 py-1 text-left text-xs"
             :class="issue.level === 'error' ? 'text-destructive' : 'text-muted-foreground'"
             :disabled="!issue.node_id"
             @click="issue.node_id && emit('focus', issue.node_id)"

@@ -91,7 +91,7 @@ const CELL = 'px-0 pt-2.5 pb-2.5 align-top text-sm font-medium tabular-nums'
     <div class="pb-3">
       <Table container-class="overflow-visible">
         <TableHeader class="sticky -top-2 z-sticky bg-card">
-          <TableRow class="hover:bg-transparent">
+          <TableRow plain>
             <SortHead :label="t('contactsScreen.column.contact')" :dir="view.dirOf('contact')" :class="[HEAD, 'pl-4']" @sort="view.cycle('contact')">
               <template #trail><ColumnsMenu :columns="columnItems" :shown="view.isShown" @toggle="view.toggle" /></template>
             </SortHead>
@@ -116,7 +116,7 @@ const CELL = 'px-0 pt-2.5 pb-2.5 align-top text-sm font-medium tabular-nums'
           </TableRow>
         </TableHeader>
         <TableBody v-for="section in shownSections" :key="section.group" :data-contacts-section="section.group" @keydown="move">
-          <TableRow v-if="props.grouped" class="hover:bg-transparent">
+          <TableRow v-if="props.grouped" plain>
             <TableCell :colspan="span" class="sticky top-5 z-sticky bg-card p-0">
               <ContactsGroupHeader
                 :section="section"

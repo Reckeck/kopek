@@ -11,6 +11,7 @@ import { pluralForm } from '@/shared/lib/plural-form'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { useSettingsSummary } from '../../model/use-settings-summary'
 import ChoiceList from '../parts/ChoiceList.vue'
 
@@ -59,8 +60,8 @@ const picked = computed({
       <CurrencyPicker v-model="picked">
         <template #trigger>
           <Button
-            variant="ghost"
-            class="-mt-4 h-auto min-h-11 w-full justify-between gap-3 rounded-none border-t border-border px-0 py-3 font-normal hover:bg-transparent active:bg-transparent"
+            variant="row"
+            :class="[PICKER_ROW, '-mt-4 rounded-none border-t border-border']"
             data-settings-currency-other
           >
             <span class="text-sm text-muted-foreground">{{ t('settingsScreen.currency.other') }}</span>

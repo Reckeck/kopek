@@ -18,8 +18,8 @@ const emit = defineEmits<{ pick: [] }>()
 <template>
   <Button
     type="button"
-    variant="ghost"
-    class="h-auto min-h-12 w-full justify-start gap-2.5 rounded-sm px-2 py-1 text-left text-sm font-medium hover:bg-hover focus-visible:bg-hover md:min-h-10"
+    variant="row"
+    class="h-auto min-h-12 w-full justify-start gap-2.5 rounded-sm px-2 py-1 text-left text-sm font-medium md:min-h-10"
     :class="props.picked && 'bg-selected'"
     :aria-pressed="props.picked"
     data-category-row

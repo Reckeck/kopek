@@ -2,6 +2,7 @@
 import { ChevronRight } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
+import { PICKER_ROW } from '@/shared/ui/interactive'
 
 /**
  * A line of the filter (board 06 «Фильтр»): what it narrows on the left, muted; what is chosen on the
@@ -13,9 +14,8 @@ const props = defineProps<{ label: string; value?: string }>()
 <template>
   <Button
     type="button"
-    variant="ghost"
-    class="h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-left font-normal hover:bg-transparent
-      active:bg-transparent data-[state=open]:bg-transparent"
+    variant="row"
+    :class="PICKER_ROW"
   >
     <span class="shrink-0 text-sm text-muted-foreground">{{ props.label }}</span>
     <span class="flex min-w-0 items-center gap-2">

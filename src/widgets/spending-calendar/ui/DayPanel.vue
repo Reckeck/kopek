@@ -16,6 +16,7 @@ import { SectionState } from '@/shared/ui/section-state'
 import { weekdayIndex, weekdayRatio } from '../lib/day-heat'
 import CalendarAhead from './CalendarAhead.vue'
 import DayShares from './DayShares.vue'
+import { CARD_HEAD_LINK } from '@/shared/ui/card'
 
 /**
  * The chosen day in the calendar's panel (boards 375046 and 409200 in one, owner 27.11: no separate day page):
@@ -81,8 +82,7 @@ function openList() {
       <RouterLink
         v-if="perDay !== null"
         :to="{ name: 'money' }"
-        class="mt-1 inline-flex w-fit items-center gap-0.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground
-          focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        :class="[CARD_HEAD_LINK, 'mt-1 w-fit font-medium']"
         data-tour="calendar-balance"
       >
         {{ t('calendar.canToday') }}&nbsp;<Money :amount="perDay" :decimals="0" :currency="currency" :convert="false" />

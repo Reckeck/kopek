@@ -5,6 +5,7 @@ import { Users } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { ListRow } from '@/shared/ui/list-row'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 /**
  * Q101: spending of the day with no operation of mine behind it — my part of what another participant of a shared
@@ -22,7 +23,8 @@ const { t } = useI18n()
         v-for="(share, index) in props.shares"
         :key="`${share.event_id}-${index}`"
         :to="{ name: 'money-together-event', params: { id: share.event_id } }"
-        class="block px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+        class="block px-4"
+        :class="interactiveVariants({ kind: 'row' })"
         data-day-share
       >
         <ListRow :title="share.title" :subtitle="t('calendarShares.hint')" :icon="Users">

@@ -60,7 +60,7 @@ const isFuture = (key: string) => key > new Date().toISOString().slice(0, 7)
     <div class="overflow-x-auto">
       <Table class="tabular-nums">
         <TableHeader>
-          <TableRow class="hover:bg-transparent">
+          <TableRow plain>
             <SortHead :label="t('goalCalendar.month')" :dir="view.dirOf('month')" @sort="view.cycle('month')">
               <template #trail><ColumnsMenu :columns="columnItems" :shown="view.isShown" @toggle="view.toggle" /></template>
             </SortHead>

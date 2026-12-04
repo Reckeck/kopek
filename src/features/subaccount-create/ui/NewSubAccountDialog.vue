@@ -17,6 +17,7 @@ import { Input } from '@/shared/ui/input'
 import { InfoRow } from '@/shared/ui/info-row'
 import { OptionPicker } from '@/shared/ui/option-picker'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { emptyTermsDraft, type SubAccountDraft, subAccountInput, subAccountTerms, takesCurrency } from '../lib/sub-account'
 import { useSubAccountCreate } from '../model/use-subaccount-create'
 import TermsSection from './TermsSection.vue'
@@ -73,8 +74,8 @@ function save() {
   const terms = withTerms.value ? subAccountTerms(draft.value, today()) : null
   create.mutate({ input: subAccountInput(props.parent, draft.value, template.value), terms })
 }
-const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 border-b border-border text-body'
 const QUIET = 'focus-visible:border-foreground focus-visible:ring-0 focus-visible:ring-offset-0'
+// check-ui-ignore interactive-states: QUIET is a text field on focus (border turns ink, no ring): a field, not something that opens
 </script>
 
 <template>
@@ -116,8 +117,8 @@ const QUIET = 'focus-visible:border-foreground focus-visible:ring-0 focus-visibl
           <template #trigger="{ open: openPicker }">
             <Button
               type="button"
-              variant="ghost"
-              :class="[ROW, 'h-auto rounded-none px-0 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent']"
+              variant="row"
+              :class="[PICKER_ROW, 'min-h-13 rounded-none border-b border-border py-0 text-body']"
               data-new-sub-account-currency
               @click="openPicker"
             >

@@ -17,6 +17,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { OptionPicker } from '@/shared/ui/option-picker'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { useCreateEvent } from '../model/use-create-event'
 import { ROUNDING_STEPS, useNewEvent } from '../model/use-new-event'
 import EventPeopleChips from './EventPeopleChips.vue'
@@ -49,7 +50,6 @@ const create = useCreateEvent((view) => {
   void router.push({ name: 'money-together-event', params: { id: view.event.id } })
 })
 const submit = (event: Event) => draft.form.submit(() => create.mutate(draft.toDraft()), event)
-const ROW = 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
 </script>
 
 <template>
@@ -65,7 +65,7 @@ const ROW = 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-nor
       </div>
       <CurrencyPicker v-model="draft.currency.value" label="" :kinds="['fiat']" :error="draft.form.error('currency')">
         <template #trigger>
-          <Button type="button" variant="ghost" :class="[ROW, 'border-b border-border']" data-event-currency>
+          <Button type="button" variant="row" :class="[PICKER_ROW, 'rounded-none border-b border-border']" data-event-currency>
             <span class="shrink-0 text-body text-muted-foreground">{{ t('eventScreen.new.currency') }}</span>
             <span class="ml-auto min-w-0 truncate text-right text-body font-medium">{{ currencyName }}</span>
             <ChevronRight class="size-4 shrink-0 text-muted-foreground" />

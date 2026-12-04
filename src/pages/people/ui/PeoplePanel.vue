@@ -21,6 +21,8 @@ import { useContactDebt } from '../model/use-contact-debt'
 import DebtDialog from './DebtDialog.vue'
 import RemindDialog from './RemindDialog.vue'
 import SettleDebtDialog from './SettleDebtDialog.vue'
+import { CARD_HEAD_LINK } from '@/shared/ui/card'
+import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 /**
  * The person picked on «Люди» or «Долги» (owner 27.11, Q34: only on a click, never auto-picked), as the sticky panel
@@ -54,7 +56,7 @@ watch(
     <div class="flex flex-col gap-4 p-6">
       <RouterLink
         :to="{ name: 'people-contact', params: { id: props.contactId } }"
-        class="mr-10 min-w-0 truncate rounded-md text-xl font-semibold hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        :class="[TEXT_LINK_UNDERLINE, 'mr-10 min-w-0 truncate rounded-md text-xl font-semibold']"
         data-people-panel-name
       >
         {{ debt.contact.value?.name ?? '' }}
@@ -87,8 +89,7 @@ watch(
           <h3 class="text-base font-medium">{{ t('peopleScreen.history', { name: debt.contact.value?.name ?? '' }) }}</h3>
           <RouterLink
             :to="all"
-            class="-my-2.5 inline-flex shrink-0 items-center gap-0.5 rounded-md py-2.5 text-sm text-muted-foreground hover:text-foreground
-              focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            :class="[CARD_HEAD_LINK, '-my-2.5 py-2.5']"
           >
             {{ t('peopleScreen.all') }}<ChevronRight class="size-4" />
           </RouterLink>

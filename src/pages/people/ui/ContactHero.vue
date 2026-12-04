@@ -15,6 +15,7 @@ import { debtSide } from '../lib/people-balances'
 import type { ContactDebt } from '../model/use-contact-debt'
 import DebtChart from './DebtChart.vue'
 import DebtMarkers from './DebtMarkers.vue'
+import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 /**
  * The debt box (boards 858478, 1013767, the panel of 848546): who owes whom and how much, what it is made of, the
@@ -66,7 +67,7 @@ const name = computed(() => props.debt.contact.value?.name ?? '')
             <RouterLink
               v-if="part.eventId"
               :to="{ name: 'money-together-event', params: { id: part.eventId } }"
-              class="rounded-sm underline-offset-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              :class="TEXT_LINK_UNDERLINE"
               data-contact-part-event
               >{{ t('peopleScreen.part.event', { title: part.title }) }}</RouterLink
             >

@@ -18,6 +18,7 @@ import ContactAbout from './ContactAbout.vue'
 import DuplicateNotice from './DuplicateNotice.vue'
 import DebtDialog from './DebtDialog.vue'
 import SettleDebtDialog from './SettleDebtDialog.vue'
+import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 /**
  * The picked contact beside «Контакты» on a desktop (board 850008, «Detail panel»: 400 wide, the window's height,
@@ -55,7 +56,7 @@ function pickTab(value: unknown) {
       <div class="flex items-start justify-between gap-3">
         <RouterLink
           :to="{ name: 'people-contact', params: { id: props.contactId } }"
-          class="min-w-0 truncate rounded-md text-xl font-semibold hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          :class="[TEXT_LINK_UNDERLINE, 'min-w-0 truncate rounded-md text-xl font-semibold']"
           data-contacts-panel-name
         >
           {{ debt.contact.value?.name ?? '' }}

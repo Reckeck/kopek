@@ -7,6 +7,7 @@ import { CurrencyPicker, currencyName } from '@/entities/currency'
 import { type PropertyDraft, type PropertyField, PropertyFields } from '@/entities/store'
 import { currencySymbol } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
+import { PICKER_ROW } from '@/shared/ui/interactive'
 
 /**
  * «Имущество» of «Новый счёт» (owner Q75, 29.11): the kind and its fields, then the currency its purchase and value
@@ -28,9 +29,8 @@ const label = computed(() => {
         <template #trigger="{ open }">
           <Button
             type="button"
-            variant="ghost"
-            class="flex h-auto min-h-13 w-full items-center justify-between gap-3 rounded-none border-b border-border px-0 text-body font-normal
-              hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent"
+            variant="row"
+            :class="[PICKER_ROW, 'min-h-13 rounded-none border-b border-border py-0 text-body']"
             data-new-property-currency
             @click="open"
           >

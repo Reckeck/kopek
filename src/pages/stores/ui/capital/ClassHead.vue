@@ -8,6 +8,7 @@ import { formatPct } from '@/shared/lib/format'
 import { CollapsibleTrigger } from '@/shared/ui/collapsible'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import type { CapitalChange, CapitalClass, CapitalClassKey } from '../../lib/capital-classes'
 
 /**
@@ -31,8 +32,8 @@ const accounts = computed(() => props.entry.nodes.length)
 
 <template>
   <CollapsibleTrigger
-    class="flex w-full items-center gap-3 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring
-      focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
+    class="flex w-full items-center gap-3 px-4 py-3 text-left"
+    :class="interactiveVariants({ kind: 'row' })"
     :aria-label="t('capitalScreen.classes.toggle', { name })"
     data-capital-class-toggle
   >

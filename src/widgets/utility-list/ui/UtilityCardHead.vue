@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { CARD_HEAD_LINK } from '@/shared/ui/card'
 
 /**
  * The head of a utilities card (board 482279): the title and its way on («История ›», «Статья ›»).
@@ -8,8 +9,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
  */
 defineProps<{ title: string; link: string; to: RouteLocationRaw }>()
 
-const LINK = `inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-muted-foreground hover:text-foreground
-  pointer-coarse:-my-2.5 pointer-coarse:py-2.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`
+const LINK = `${CARD_HEAD_LINK} pointer-coarse:-my-2.5 pointer-coarse:py-2.5`
 </script>
 
 <template>

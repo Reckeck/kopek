@@ -24,6 +24,7 @@ import { Input } from '@/shared/ui/input'
 import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { draftOf, formOf, type CategoryForm } from '../lib/category-draft'
 import { type CategoryLookDraft, lookOf, lookSummary, sameLook } from '../lib/category-look-draft'
 import { parentCandidates } from '../lib/category-parent'
@@ -120,8 +121,8 @@ const title = computed(() => {
     <form id="category-edit" class="grid gap-4" novalidate @submit.prevent="validation.submit(save, $event)">
       <Button
         type="button"
-        variant="ghost"
-        class="h-auto min-h-16 justify-start gap-3 rounded-xl px-0 py-1 text-left font-normal hover:bg-transparent"
+        variant="row"
+        :class="[PICKER_ROW, 'min-h-16 justify-start py-1']"
         data-category-edit-icon
         @click="iconOpen = true"
       >
@@ -178,8 +179,8 @@ const title = computed(() => {
         <Button
           v-if="ownLimit"
           type="button"
-          variant="ghost"
-          class="h-auto min-h-11 justify-between gap-3 rounded-none px-0 py-3 text-sm font-normal hover:bg-transparent"
+          variant="row"
+          :class="[PICKER_ROW, 'text-sm']"
           data-category-edit-limit
           @click="emit('limit')"
         >
@@ -195,8 +196,8 @@ const title = computed(() => {
         <Button
           v-if="props.category"
           type="button"
-          variant="ghost"
-          class="h-auto min-h-11 justify-between gap-3 rounded-none px-0 py-3 text-sm font-normal hover:bg-transparent"
+          variant="row"
+          :class="[PICKER_ROW, 'text-sm']"
           data-category-edit-rules
           @click="emit('rules')"
         >

@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-vue-next'
 import { Money } from '@/entities/currency'
 import { ExpectedRow } from '@/widgets/expected-around'
 import type { ExpectedLine } from '@/entities/expected'
-import { Card } from '@/shared/ui/card'
+import { Card, CARD_HEAD_LINK } from '@/shared/ui/card'
 
 import CardHead from './CardHead.vue'
 
@@ -29,8 +29,7 @@ const { t } = useI18n()
       <template #action>
         <RouterLink
           :to="{ name: 'planned' }"
-          class="inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm font-medium text-muted-foreground
-            hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          :class="[CARD_HEAD_LINK, 'font-medium']"
           data-expected-all
         >
           {{ t('expected.all') }}<ChevronRight class="size-4" />

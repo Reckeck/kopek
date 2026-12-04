@@ -14,6 +14,7 @@ import { EntityMenu } from '@/shared/ui/entity-menu'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { SectionState } from '@/shared/ui/section-state'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { regularFlow, regularItems } from '../../lib/plan-view'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
@@ -73,8 +74,8 @@ const day = (item: MineItem) => (item.next_at ? new Date(item.next_at).getDate()
         <li>
           <RouterLink
             :to="cardOf(item)"
-            class="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none
-              focus-visible:ring-inset"
+            class="flex items-center gap-3 px-4 py-2.5"
+            :class="interactiveVariants({ kind: 'row' })"
             data-regular-row
           >
             <IconBadge :icon="Repeat" size="md" />

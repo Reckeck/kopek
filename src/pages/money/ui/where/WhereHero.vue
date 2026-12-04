@@ -8,6 +8,7 @@ import { formatMonthKey, numberFormat } from '@/shared/lib/format'
 
 import { whereIncomeTo, whereLineTo } from '../../lib/where-links'
 import type { WhereScreen } from '../../model/use-where-view'
+import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 /**
  * The month's summary of «Куда делись» (board 450765): what came in, what was spent against the limits — own transfers
@@ -24,7 +25,7 @@ const monthName = computed(() => {
   return name.charAt(0).toUpperCase() + name.slice(1)
 })
 /** The income and the spending lead to their operations (LINKS-AUDIT, Budget). */
-const LINK = 'rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+const LINK = TEXT_LINK_UNDERLINE
 const plain = (value: number) => numberFormat({ maximumFractionDigits: 0 }).format(value)
 </script>
 

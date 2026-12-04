@@ -3,6 +3,8 @@ import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import { Button } from '@/shared/ui/button'
+import { CARD_HEAD_LINK } from '@/shared/ui/card'
+import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 /**
  * A Budget card's head (boards 439638, 439865): the title and the way on («Лимиты ›», «Добавить ›»):
@@ -15,8 +17,7 @@ defineOptions({ inheritAttrs: false })
 defineProps<{ title: string; link?: string; to?: RouteLocationRaw; titleTo?: RouteLocationRaw }>()
 const emit = defineEmits<{ action: [] }>()
 
-const LINK = `inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-muted-foreground hover:text-foreground
-  pointer-coarse:-my-2.5 pointer-coarse:py-2.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`
+const LINK = `${CARD_HEAD_LINK} pointer-coarse:-my-2.5 pointer-coarse:py-2.5`
 </script>
 
 <template>
@@ -25,7 +26,7 @@ const LINK = `inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm text-
       <RouterLink
         v-if="titleTo"
         :to="titleTo"
-        class="rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        :class="TEXT_LINK_UNDERLINE"
         data-budget-card-title
         >{{ title }}</RouterLink
       >

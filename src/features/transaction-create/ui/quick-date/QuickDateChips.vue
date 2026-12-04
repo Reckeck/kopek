@@ -117,7 +117,7 @@ const chip = (lit: boolean) => `h-9 gap-1.5 rounded-full px-3 text-sm font-norma
       mode="datetime"
       :placeholder="t('quickAdd.otherDate')"
       :invalid="props.invalid"
-      :class="which === 'other' ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground' : 'bg-card text-foreground'"
+      :class="which === 'other' ? 'border-primary bg-primary text-primary-foreground hover:text-primary-foreground' : 'bg-card text-foreground'"
       data-date-chip="other"
     >
       <template v-if="props.kind" #extra="{ close }"><QuickExpectedEntries :kind="props.kind" @pick="pickState($event, close)" /></template>

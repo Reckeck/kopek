@@ -17,7 +17,7 @@ const props = defineProps<{ label: string; value: string; full?: string; muted?:
 <template>
   <Button
     type="button"
-    variant="ghost"
+    variant="row"
     data-setting-row
     :disabled="props.disabled"
     :aria-invalid="props.invalid || undefined"

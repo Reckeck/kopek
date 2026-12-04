@@ -15,6 +15,7 @@ import { SectionState } from '@/shared/ui/section-state'
 
 import type { PaceView } from '../../model/use-pace-view'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
+import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 /**
  * «Траты по дням» (boards 475205, 996696) on the shared month calendar (owner, 27.11): the month's spending against the
@@ -53,7 +54,7 @@ function pick(date: string) {
       <RouterLink
         v-if="priciest"
         :to="dayTo(priciest.date)"
-        class="rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        :class="TEXT_LINK_UNDERLINE"
         data-pace-priciest
       >
         {{ t('budgetPace.priciest', { date: formatDayMonth(`${priciest.date}T12:00:00`) }) }}

@@ -50,7 +50,7 @@ function pick(next: OpPeriod | null) {
         <Button
           id="quick-period"
           type="button"
-          :variant="props.row ? 'ghost' : period ? 'default' : 'outline'"
+          :variant="props.row ? 'row' : period ? 'default' : 'outline'"
           :class="trigger"
           :aria-label="props.row ? undefined : `${t('period.chip.label')}: ${label}`"
           :aria-invalid="props.invalid || undefined"
@@ -74,7 +74,7 @@ function pick(next: OpPeriod | null) {
     <Button
       v-if="period"
       type="button"
-      :variant="props.row ? 'ghost' : 'outline'"
+      :variant="props.row ? 'row' : 'outline'"
       :size="props.row ? 'icon-xs' : 'icon'"
       :class="props.row ? 'text-muted-foreground' : 'rounded-full bg-card text-foreground'"
       :aria-label="t('period.chip.remove')"

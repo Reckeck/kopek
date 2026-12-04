@@ -17,9 +17,9 @@ const { t } = useI18n()
     {{ t(`quickExpected.chip.${expected.state}`, { range: windowText(expected) }) }}
     <Button
       type="button"
-      variant="ghost"
       size="icon-sm"
-      class="rounded-full text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+      variant="row"
+        class="rounded-full text-primary-foreground"
       :aria-label="t('quickExpected.clear')"
       data-quick-expected-clear
       @click="expected = null"

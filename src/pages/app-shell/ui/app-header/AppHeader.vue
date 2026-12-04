@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/button'
 import { PageContainer } from '@/shared/ui/page-container'
 import { useIsPhone } from '@/shared/lib/phone'
 
+import { TEXT_LINK } from '@/shared/ui/interactive'
 import { goBackOrToRoot } from '../../lib/header-back'
 import { showBack as showsBack } from '../../lib/show-back'
 import { ProfileMenu } from '../profile-menu'
@@ -64,8 +65,8 @@ const HAIRLINE_CLASS =
         <template v-for="crumb in trail" :key="crumb.label">
           <RouterLink
             :to="crumb.to"
-            class="heading-page truncate rounded-sm text-muted-foreground transition-colors hover:text-foreground"
-            :class="'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'"
+            class="heading-page truncate text-muted-foreground"
+            :class="TEXT_LINK"
             data-header-crumb
           >
             {{ crumb.label }}

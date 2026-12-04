@@ -10,6 +10,7 @@ import { AdaptivePanel } from '@/shared/ui/adaptive-panel'
 import { Button } from '@/shared/ui/button'
 import { PickerSearch } from '@/shared/ui/picker-search'
 
+import { PICKER_ROW } from '@/shared/ui/interactive'
 import { type CategoryCreateRequest, useCategoryCreate } from '../../model/use-category-create'
 import { useCategoryMonth } from '../../model/use-category-month'
 import type { CategoryChoice } from './category-select.types'
@@ -113,8 +114,7 @@ const chipClass = (picked: boolean) => `h-9 max-w-full shrink-0 gap-1.5 rounded-
 /** The dashed «Ещё» chip, or a line of a form (`rowLabel`) with the category on the right. */
 const triggerClass = computed(() =>
   props.rowLabel
-    ? cn('h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-left font-normal hover:bg-transparent',
-        'active:bg-transparent data-[state=open]:bg-transparent', props.invalid && 'text-destructive')
+    ? cn(PICKER_ROW, props.invalid && 'text-destructive')
     : cn(chipClass(false), 'border-dashed text-muted-foreground'),
 )
 

@@ -12,7 +12,9 @@ import { categoryIcon } from '@/shared/lib/category-icons'
 import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
+import { cn } from '@/shared/lib/utils'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { TEXT_LINK } from '@/shared/ui/interactive'
 
 import { markOf, rulesOf } from '../lib/category-rules'
 import CategoryChildren from './CategoryChildren.vue'
@@ -44,7 +46,7 @@ const parentName = computed(() =>
 const operations = computed(() => ({ name: 'transactions', query: txFilterToQuery(emptyTxFilter({ category: category.value.key })) }))
 
 const ROW = 'flex min-h-11 min-w-0 items-center justify-between gap-3 border-b border-border py-2.5 text-sm'
-const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`
+const LINK = cn(TEXT_LINK, ROW, 'rounded-none')
 </script>
 
 <template>
@@ -66,7 +68,7 @@ const LINK = `${ROW} rounded-none hover:text-foreground focus-visible:ring-2 foc
         <span class="text-muted-foreground">{{ t('categoriesScreen.column.mark') }}</span>
         <span class="truncate font-medium">{{ mark ? t(`categoryTree.sub.${mark}`) : t('categoriesScreen.none') }}</span>
       </div>
-      <Button v-if="movable" variant="ghost" :class="[LINK, 'h-auto w-full min-w-0 px-0 font-normal hover:bg-transparent']" data-category-parent @click="emit('move')">
+      <Button v-if="movable" variant="bare" :class="[LINK, 'h-auto w-full min-w-0 px-0 font-normal']" data-category-parent @click="emit('move')">
         <span class="shrink-0 text-muted-foreground">{{ t('subcatScreen.edit.parent') }}</span>
         <span class="flex min-w-0 items-center gap-2">
           <span class="truncate font-medium">{{ parentName }}</span><ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />

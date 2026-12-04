@@ -14,6 +14,7 @@ import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
 import { SectionState } from '@/shared/ui/section-state'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import type { WhereScreen } from '../../model/use-where-view'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
@@ -62,11 +63,11 @@ const subtitle = (item: WhereItem) => [formatDayMonth(item.at), item.comment].fi
           :actions="actionsOf(item)"
           :sheet="{ title: t('budgetWhere.to', { name: item.to ?? item.label }), description: subtitle(item) }"
         >
-        <div class="relative flex items-center gap-2 px-4 pointer-fine:hover:bg-muted/50">
+        <div class="relative flex items-center gap-2 px-4">
           <RouterLink
             :to="drillTo({ from: dayOf(item), kinds: ['transfer'] })"
             :aria-label="t('budgetWhere.to', { name: item.to ?? item.label })"
-            class="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            :class="interactiveVariants({ kind: 'overlay' })"
             data-where-move
           />
           <ListRow

@@ -46,9 +46,9 @@ const CHIP = 'inline-flex h-9 items-center gap-1 rounded-full bg-primary pl-3 te
       {{ person.name }}<template v-if="!person.contactId"> · {{ t('eventScreen.new.guest') }}</template>
       <Button
         type="button"
-        variant="ghost"
         size="icon-xs"
-        class="rounded-full text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+        variant="row"
+        class="rounded-full text-primary-foreground"
         :aria-label="t('eventScreen.new.remove', { name: person.name })"
         @click="props.draft.remove(person.id)"
       >

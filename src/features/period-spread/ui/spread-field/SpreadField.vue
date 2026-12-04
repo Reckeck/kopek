@@ -77,7 +77,7 @@ function remove() {
 <template>
   <AdaptivePanel v-model:open="open" :title="t('spread.title')" overlay="period-spread" show-title>
     <template #trigger>
-      <Button type="button" :variant="props.row ? 'ghost' : spread ? 'default' : 'outline'" :class="trigger" data-spread-chip data-tour="quick-spread">
+      <Button type="button" :variant="props.row ? 'row' : spread ? 'default' : 'outline'" :class="trigger" data-spread-chip data-tour="quick-spread">
         <span v-if="props.row" class="shrink-0 text-body text-muted-foreground">{{ t('spread.row') }}</span>
         <CalendarDays v-else aria-hidden="true" />
         <span :class="props.row ? 'ml-auto min-w-0 truncate text-right text-body font-medium' : 'truncate'">

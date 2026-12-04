@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { CARD_HEAD_LINK } from '@/shared/ui/card'
 
 /** A card's head on «Налоги» (board «Tax board»): the title and a link on its right («Календарь ›»). */
 const props = defineProps<{ title: string; link?: string; to?: RouteLocationRaw }>()
@@ -12,8 +13,7 @@ const props = defineProps<{ title: string; link?: string; to?: RouteLocationRaw 
     <RouterLink
       v-if="props.to && props.link"
       :to="props.to"
-      class="inline-flex shrink-0 items-center gap-0.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground
-        focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      :class="[CARD_HEAD_LINK, 'font-medium']"
     >
       {{ props.link }}
       <ChevronRight class="size-4" />

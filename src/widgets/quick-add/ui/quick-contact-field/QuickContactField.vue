@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-vue-next'
 import { ContactEditor } from '@/features/contact-edit'
 import { ContactPicker } from '@/features/contact-select'
 import { Button } from '@/shared/ui/button'
+import { PICKER_ROW } from '@/shared/ui/interactive'
 
 /**
  * The counterparty of a new operation: the contact picker with «+ Новый контакт» at its end (board 05 «Новый
@@ -27,8 +28,8 @@ function create(typed: string) {
       <Button
         :id="props.id"
         type="button"
-        variant="ghost"
-        class="h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-sm font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent"
+        variant="row"
+        :class="[PICKER_ROW, 'text-sm']"
         data-contact-row
       >
         <span class="shrink-0 text-muted-foreground">{{ props.label }}</span>

@@ -34,7 +34,7 @@ const { t } = useI18n()
 const STEP = 20
 const parts = computed(() => highlightParts(props.item.name, props.search))
 const levels = computed(() => Array.from({ length: props.item.depth }, (_, level) => level))
-const ROW = 'min-w-0 flex-1 justify-start gap-2 rounded-sm px-1.5 text-left font-normal hover:bg-hover focus-visible:bg-hover'
+const ROW = 'min-w-0 flex-1 justify-start gap-2 rounded-sm px-1.5 text-left font-normal'
 </script>
 
 <template>
@@ -63,7 +63,7 @@ const ROW = 'min-w-0 flex-1 justify-start gap-2 rounded-sm px-1.5 text-left font
     </span>
     <Button
       type="button"
-      variant="ghost"
+      variant="row"
       :class="cn(ROW, props.phone ? 'h-11 text-base' : 'h-9 text-sm', props.picked && !props.multi && 'bg-selected', !props.item.row && 'text-muted-foreground')"
       :aria-pressed="props.item.row ? props.picked : undefined"
       :aria-expanded="props.item.row ? undefined : props.open"

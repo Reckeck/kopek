@@ -161,6 +161,7 @@ const hasRows = computed(
 )
 
 const subtitle = useAssetSubtitle(filterFiat)
+// check-ui-ignore interactive-states: the asset search input draws its own field focus ring: a field, not something that opens
 </script>
 
 <template>

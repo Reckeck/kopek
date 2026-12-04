@@ -10,10 +10,21 @@ import { cva, type VariantProps } from 'class-variance-authority'
  * - `text`: a link in a sentence or a heading; the colour turns ink, or with `underline` the text is underlined.
  * - `overlay`: an invisible full-row button over a row; it paints the hover and the ring of the row it covers.
  */
+const ROW_STATES =
+  'pointer-fine:hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+
+/** The bleed row paints on `::before`; the cancels win over a `row` Button's own states when merged by `cn`. */
+const BLEED_STATES = [
+  'relative isolate px-0 pointer-fine:hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0',
+  'before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-md before:transition-colors',
+  'pointer-fine:hover:before:bg-hover focus-visible:before:bg-hover',
+  'focus-visible:before:ring-2 focus-visible:before:ring-ring focus-visible:before:ring-inset',
+]
+
 export const interactiveVariants = cva('outline-none transition-colors', {
   variants: {
     kind: {
-      row: 'pointer-fine:hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+      row: '',
       card: [
         'pointer-fine:hover:shadow-[inset_0_0_0_100vmax_var(--color-hover)]',
         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
@@ -23,13 +34,17 @@ export const interactiveVariants = cva('outline-none transition-colors', {
         'absolute inset-0 rounded-[inherit] pointer-fine:hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
     },
     underline: { true: '', false: '' },
-    /** A row with no padding of its own: grows 8 px each side so the tint clears the text, and the content stays where it was. */
+    /**
+     * A row with no padding of its own: the tint and the ring are drawn 8 px past the text on each side by a pseudo
+     * element, so the row's box, its rule and its text stay where they were.
+     */
     bleed: { true: '', false: '' },
   },
   compoundVariants: [
     { kind: 'text', underline: false, class: 'hover:text-foreground' },
     { kind: 'text', underline: true, class: 'underline-offset-2 hover:underline' },
-    { kind: 'row', bleed: true, class: '-mx-2 w-[calc(100%+1rem)] rounded-md px-2' },
+    { kind: 'row', bleed: false, class: ROW_STATES },
+    { kind: 'row', bleed: true, class: BLEED_STATES },
   ],
   defaultVariants: { kind: 'row', underline: false, bleed: false },
 })

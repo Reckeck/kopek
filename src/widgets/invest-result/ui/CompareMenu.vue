@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { type CompareLines, MAX_COMPARED } from '../model/use-compare-lines'
 
 /**
@@ -32,7 +33,8 @@ const full = () => props.compare.picked.value.length >= MAX_COMPARED
         v-for="option in props.compare.options.value"
         :key="option.key"
         :for="`calc-compare-${option.key}`"
-        class="touch-hit flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent has-disabled:cursor-default has-disabled:opacity-50"
+        class="touch-hit flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm has-disabled:cursor-default has-disabled:opacity-50"
+        :class="interactiveVariants({ kind: 'row' })"
       >
         <Checkbox
           :id="`calc-compare-${option.key}`"

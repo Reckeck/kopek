@@ -46,6 +46,7 @@ function pick(id: string) {
   storeId.value = id
   open.value = false
 }
+// check-ui-ignore interactive-states: the picker search is a text field whose ring is switched off inside a sheet: a field, not something that opens
 </script>
 
 <template>

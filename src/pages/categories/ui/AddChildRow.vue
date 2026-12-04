@@ -15,7 +15,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <TableRow v-if="props.table" class="border-b-0 hover:bg-transparent">
+  <TableRow v-if="props.table" plain class="border-b-0">
     <TableCell :colspan="props.columns" class="p-0 pl-2">
       <div class="ml-6 border-l border-border pb-1.5 pl-1">
         <Button variant="ghost" size="block" class="w-auto gap-3 px-2 py-1.5 text-sm font-normal text-muted-foreground" data-category-add-child @click="emit('add')">

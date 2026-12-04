@@ -33,9 +33,9 @@ const COLOR: Record<StepStatus, string> = {
   <ol v-if="props.steps.length" class="grid gap-1.5">
     <li v-for="(step, index) in props.steps" :key="index">
       <Button
-        variant="ghost"
+        variant="row"
         size="block"
-        class="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-muted"
+        class="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-sm"
         @click="emit('focus', step.node_id)"
       >
         <component :is="ICON[step.status]" :class="cn('mt-0.5 size-4 shrink-0', COLOR[step.status])" />

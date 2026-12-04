@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router'
 
 import { useAreas } from '@/shared/lib/areas'
 
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { companyFacts, contractFacts, defaultFacts } from '../lib/company-facts'
 import { longDay } from '../lib/requisites-history'
 import CompanyFactsCard from './CompanyFactsCard.vue'
@@ -33,7 +34,8 @@ const since = computed(() =>
       <li class="-mx-4 border-t border-border first:border-t-0">
         <RouterLink
           :to="{ name: 'people-contact-requisites', params: { id: props.contact.id } }"
-          class="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          class="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-sm"
+          :class="interactiveVariants({ kind: 'row' })"
           data-company-history-link
         >
           <span class="shrink-0 text-muted-foreground">{{ t('requisitesHistory.title') }}</span>

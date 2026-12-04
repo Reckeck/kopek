@@ -108,7 +108,7 @@ const headDrop = {
     <!-- Fixed layout (Q73): the columns share the card's width, a long head or chip never pushes the table past it. -->
     <Table container-class="overflow-visible" class="table-fixed">
       <TableHeader class="sticky -top-2 z-sticky bg-card">
-        <TableRow class="hover:bg-transparent">
+        <TableRow plain>
           <SortHead
             :label="t('categoriesScreen.column.category')"
             :dir="view.dirOf('category')"
@@ -193,14 +193,14 @@ const headDrop = {
         </template>
       </TableBody>
       <TableBody v-if="list.nothingFound.value">
-        <TableRow class="hover:bg-transparent">
+        <TableRow plain>
           <TableCell :colspan="span" class="py-10 text-center text-sm text-muted-foreground" data-categories-nothing>
             {{ t('categoriesScreen.nothingFound', { text: list.text.value.trim() }) }}
           </TableCell>
         </TableRow>
       </TableBody>
       <TableBody v-else-if="list.archivedCount.value && !list.searching.value">
-        <TableRow class="hover:bg-transparent">
+        <TableRow plain>
           <TableCell :colspan="span" class="p-0">
             <ArchiveRow :count="list.archivedCount.value" :open="list.archiveOn.value" @toggle="list.toggleArchive" />
           </TableCell>

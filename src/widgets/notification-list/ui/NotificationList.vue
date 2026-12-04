@@ -68,9 +68,9 @@ function openNotice(record: NoticeRecord) {
         <Button
           v-for="record in records"
           :key="record.key"
-          variant="ghost"
+          variant="row"
           size="block"
-          :class="cn('grid gap-0.5 rounded-md px-3 py-2 text-left text-sm hover:bg-accent', !record.read && 'bg-primary/5')"
+          :class="cn('grid gap-0.5 rounded-md px-3 py-2 text-left text-sm', !record.read && 'bg-primary/5')"
           :data-notice="record.key"
           :data-unread="!record.read || undefined"
           @click="openNotice(record)"

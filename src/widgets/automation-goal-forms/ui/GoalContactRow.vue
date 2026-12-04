@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-vue-next'
 
 import { ContactPicker } from '@/features/contact-select'
 import { Button } from '@/shared/ui/button'
+import { PICKER_ROW } from '@/shared/ui/interactive'
 
 /** «От кого» of a regular income (Q76) as one of the form's rows: the name on the left, the contact and `›` on the right. */
 const props = defineProps<{ id: string; label: string; placeholder: string }>()
@@ -15,9 +16,8 @@ const model = defineModel<string>({ default: '' })
       <Button
         :id="props.id"
         type="button"
-        variant="ghost"
-        class="h-11 w-full min-w-0 justify-between gap-3 rounded-none px-0 py-0 text-body font-normal
-          hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent"
+        variant="row"
+        :class="[PICKER_ROW, 'h-11 min-h-0 min-w-0 py-0 text-body']"
         data-contact-row
       >
         <span class="shrink-0 text-muted-foreground">{{ props.label }}</span>
