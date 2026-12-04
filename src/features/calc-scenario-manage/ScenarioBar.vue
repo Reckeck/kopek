@@ -137,20 +137,20 @@ const picked = computed({
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-tour="calc-scenarios">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap" data-tour="calc-scenarios">
     <OptionPicker
       v-if="props.scenarios"
       v-model="picked"
-      class="w-full sm:w-56"
+      class="min-w-0 flex-1 basis-48"
       :title="t('invest.scenario.pick')"
       :aria-label="t('invest.scenario.pick')"
       :options="pickerOptions"
     />
-    <span v-if="props.scenarios" class="text-xs text-muted-foreground" aria-live="polite" data-calc-saved>
+    <span v-if="props.scenarios" class="text-xs whitespace-nowrap text-muted-foreground" aria-live="polite" data-calc-saved>
       {{ !current ? t('invest.scenario.notSaved') : saving ? t('invest.scenario.saving') : t('invest.scenario.autosaved') }}
     </span>
-    <!-- Three buttons do not fit a phone in a row: two side by side, the goal under them (or under the answer). -->
-    <div class="ms-auto flex items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
+    <!-- One row of actions on the right; on a phone they take their own row and the buttons share it. -->
+    <div class="ms-auto flex shrink-0 items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
       <!-- What the page adds to the run's actions: `Compare` lives with the chart it draws on. -->
       <slot name="actions" />
       <Button v-if="props.scenarios && !current" variant="outline" :disabled="save.isPending.value" @click="naming = 'new'">
@@ -159,8 +159,7 @@ const picked = computed({
       <ActionMenu v-if="props.scenarios && current" :actions="actions" :label="t('actions.more')" />
       <Button
         v-if="props.goalButton"
-        class="max-sm:col-span-2"
-        :disabled="goalDraft.isPending.value || save.isPending.value"
+                :disabled="goalDraft.isPending.value || save.isPending.value"
         data-calc-goal
         @click="emit('wantGoal')"
       >
