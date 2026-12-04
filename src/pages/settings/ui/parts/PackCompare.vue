@@ -4,6 +4,7 @@ import { Check, Minus } from 'lucide-vue-next'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * «Шаблоны стран» side by side (T148, design-misc-q3): paper, stamp, the signature line, languages and the currency of
@@ -33,7 +34,7 @@ const summary = (pack: DocumentPack) =>
       </span>
     </li>
   </ul>
-  <div v-else class="overflow-x-auto" data-pack-compare>
+  <Scroller orientation="horizontal" v-else  data-pack-compare>
     <Table>
       <TableHeader>
         <TableRow>
@@ -62,5 +63,5 @@ const summary = (pack: DocumentPack) =>
         </TableRow>
       </TableBody>
     </Table>
-  </div>
+  </Scroller>
 </template>

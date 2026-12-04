@@ -9,6 +9,7 @@ import { FormDialog } from '@/shared/ui/form-dialog'
 
 import { type ImportedContact, newOnes, parseContacts } from '../lib/contact-import'
 import { useContactImport } from '../model/use-contact-import'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * «Импорт контактов» (T149): a vCard (`.vcf`, a phone's address book) or a CSV with a header row; the new names are
@@ -65,12 +66,12 @@ function submit() {
       <Button variant="outline" class="w-fit" data-contact-import-pick @click="input?.click()">
         <Upload class="size-4" />{{ fileName || t('contactImport.pickFile') }}
       </Button>
-      <ul v-if="fresh.length" class="grid max-h-60 gap-1 overflow-y-auto text-sm" data-contact-import-list>
+      <Scroller v-if="fresh.length" class="grid max-h-60 gap-1 text-sm" data-contact-import-list>
         <li v-for="contact in fresh" :key="contact.name" class="flex justify-between gap-3">
           <span class="truncate">{{ contact.name }}</span>
           <span class="shrink-0 text-muted-foreground">{{ t(contact.company ? 'contactImport.company' : 'contactImport.person') }}</span>
         </li>
-      </ul>
+      </Scroller>
       <p v-if="error" class="text-sm text-destructive" role="alert" data-contact-import-error>{{ error }}</p>
     </div>
   </FormDialog>

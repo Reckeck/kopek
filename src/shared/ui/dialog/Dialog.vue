@@ -18,6 +18,7 @@ import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } fr
 
 import { dialogWidths, type DialogProps } from './dialog.constants'
 import { keepOpenOnToast, keepOpenOnTour } from '@/shared/lib/toast-outside'
+import { Scroller } from '@/shared/ui/scroller'
 
 const props = withDefaults(
   defineProps<DialogProps>(),
@@ -92,9 +93,9 @@ function focusFirstField(event: Event) {
         </DrawerClose>
       </header>
 
-      <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-4">
+      <Scroller v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overscroll-contain px-4 pt-3 pb-4">
         <slot />
-      </div>
+      </Scroller>
 
       <!-- Phone: the footer's buttons share one line (Q23), the primary action first (Q56). -->
       <footer
@@ -136,9 +137,9 @@ function focusFirstField(event: Event) {
           </DialogClose>
         </header>
 
-        <div v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 overflow-y-auto px-6 pt-3 pb-6">
+        <Scroller v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 px-6 pt-3 pb-6">
           <slot />
-        </div>
+        </Scroller>
 
         <!-- Boards 971380, 1000421: the footer's buttons are 44 px tall and share the width (Q23, as on a phone). -->
         <footer

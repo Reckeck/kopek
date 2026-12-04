@@ -19,6 +19,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import type { AutomationSimulationDialogProps } from '../automation-simulate.types'
 import { simulationRows, simulationTotal } from '../lib/simulation-view'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * «Проверка за 90 дней» (phone 484850, desktop 1031530): what the rule would do over the next 90 days, played out on a
@@ -78,7 +79,7 @@ function finish() {
             <Money :amount="total.amount" :currency="total.currency ?? undefined" :decimals="0" />:
           </template>
         </p>
-        <ul v-if="rows.length" class="grid max-h-80 divide-y divide-border overflow-y-auto">
+        <Scroller v-if="rows.length" class="grid max-h-80 divide-y divide-border">
           <li v-for="row in rows" :key="row.key" class="flex min-h-14 items-center gap-3 py-2" data-simulation-run>
             <IconBadge :icon="ArrowLeftRight" size="md" />
             <span class="min-w-0 flex-1">
@@ -87,7 +88,7 @@ function finish() {
             </span>
             <Money v-if="row.amount" class="shrink-0 text-sm font-medium" :amount="row.amount" :currency="row.currency ?? undefined" :decimals="0" />
           </li>
-        </ul>
+        </Scroller>
         <p
           v-for="row in simulation.data.value.balances"
           :key="`${row.store_id}:${row.asset.symbol}`"

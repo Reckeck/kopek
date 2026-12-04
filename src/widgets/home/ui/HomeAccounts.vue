@@ -16,6 +16,7 @@ import { Interactive } from '@/shared/ui/interactive'
 
 import type { HomeData } from '../model/use-home'
 import HomeCardHeader from './HomeCardHeader.vue'
+import { Scroller } from '@/shared/ui/scroller'
 
 /** «Счета» (board 459404): the live top-level accounts, capital in the header link. */
 const props = defineProps<{ home: HomeData }>()
@@ -60,7 +61,7 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
       :rows="1"
       @retry="query.refetch()"
     >
-      <div class="flex snap-x gap-2 overflow-x-auto" data-home-accounts-scroll>
+      <Scroller orientation="horizontal" class="flex snap-x gap-2" data-home-accounts-scroll>
         <EntityMenu v-for="{ node, rent } in rows" :key="node.store.id" :target="{ kind: 'store', id: node.store.id }" :title="node.store.name">
         <Interactive as-child kind="row">
         <RouterLink
@@ -84,7 +85,7 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
         </RouterLink>
         </Interactive>
         </EntityMenu>
-      </div>
+      </Scroller>
     </SectionState>
   </section>
   <Card v-else flush class="overflow-hidden" data-home-card="accounts">

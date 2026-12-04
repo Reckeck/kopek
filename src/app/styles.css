@@ -951,3 +951,103 @@ body .driver-popover-close-btn {
     height: 36px;
   }
 }
+
+/* --- the scroller (shared/ui/scroller): overflow, and a soft fade where content continues past an edge ---
+   A mask, not a blur (backdrop-filter is forbidden, rule 17) and not a coloured overlay, so it suits both themes and
+   changes no size. The depth animates through registered custom properties (an unregistered one would jump). */
+@property --scroll-fade-above {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-below {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-before {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-after {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+:root {
+  --scroll-fade-depth-y: 1.25rem;
+  --scroll-fade-depth-x: 1.5rem;
+}
+@layer components {
+  [data-scroller][data-orientation='vertical'] {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  [data-scroller][data-orientation='horizontal'] {
+    overflow-x: auto;
+  }
+  [data-scroller][data-orientation='both'] {
+    overflow: auto;
+  }
+  [data-scroller][data-fade] {
+    transition:
+      --scroll-fade-above 0.2s ease,
+      --scroll-fade-below 0.2s ease,
+      --scroll-fade-before 0.2s ease,
+      --scroll-fade-after 0.2s ease;
+  }
+  [data-scroller][data-fade-top] {
+    --scroll-fade-above: var(--scroll-fade-depth-y);
+  }
+  [data-scroller][data-fade-bottom] {
+    --scroll-fade-below: var(--scroll-fade-depth-y);
+  }
+  [data-scroller][data-fade-left] {
+    --scroll-fade-before: var(--scroll-fade-depth-x);
+  }
+  [data-scroller][data-fade-right] {
+    --scroll-fade-after: var(--scroll-fade-depth-x);
+  }
+  [data-scroller]:is([data-fade-top], [data-fade-bottom]) {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--scroll-fade-above),
+      #000 calc(100% - var(--scroll-fade-below)),
+      transparent
+    );
+  }
+  [data-scroller]:is([data-fade-left], [data-fade-right]) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--scroll-fade-before),
+      #000 calc(100% - var(--scroll-fade-after)),
+      transparent
+    );
+  }
+  [data-scroller]:is([data-fade-top], [data-fade-bottom]):is([data-fade-left], [data-fade-right]) {
+    mask-image:
+      linear-gradient(
+        to bottom,
+        transparent,
+        #000 var(--scroll-fade-above),
+        #000 calc(100% - var(--scroll-fade-below)),
+        transparent
+      ),
+      linear-gradient(
+        to right,
+        transparent,
+        #000 var(--scroll-fade-before),
+        #000 calc(100% - var(--scroll-fade-after)),
+        transparent
+      );
+    mask-composite: intersect;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-scroller][data-fade] {
+    transition: none;
+  }
+}

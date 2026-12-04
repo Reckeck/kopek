@@ -14,6 +14,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { combinationOf } from '../../lib/shortcut'
 import { useQuickAddShortcut } from '../../model/use-quick-add-shortcut'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * «Быстрая операция»: the key that opens «+ Операция» from any program. Press the combination in the field (Backspace
@@ -55,7 +56,7 @@ function submit(shortcut: string | null) {
       <Skeleton v-if="support.isPending.value" class="h-28 w-full" />
       <div v-else-if="support.data.value && !support.data.value.global_keys" class="grid gap-2">
         <p class="text-sm">{{ t('quickAdd.waylandHint') }}</p>
-        <code class="block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">{{ binding }}</code>
+        <Scroller orientation="horizontal" :fade="false" class="block rounded-md bg-muted px-3 py-2 font-mono text-xs">{{ binding }}</Scroller>
         <Button variant="outline" size="lg" class="gap-2" @click="copyText(binding, 'quickAdd.copied')">
           <Copy class="size-4" />{{ t('quickAdd.copy') }}
         </Button>

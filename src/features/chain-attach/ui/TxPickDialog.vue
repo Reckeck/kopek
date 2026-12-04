@@ -16,6 +16,7 @@ import { PickerSearch } from '@/shared/ui/picker-search'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 import { useTxPick } from '../model/use-tx-pick'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * «+ Добавить операцию» of a chain card, and the second step of «Новая цепочка с …» (Q79): the journal with a search,
@@ -64,14 +65,14 @@ const title = computed(() => t(props.flow ? 'chainAttach.opsTitle' : 'chainAttac
       </div>
       <SwitchRow v-if="props.flow" id="chain-ops-near" v-model="near" :label="t('chainAttach.near')" :hint="t('chainAttach.nearHint')" />
       <FormField :label="t('chainAttach.opsLabel')" required :error="form.error('ops')">
-        <div class="grid max-h-[45dvh] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" data-chain-ops-list>
+        <Scroller class="grid max-h-[45dvh] overscroll-contain [scrollbar-gutter:stable]" data-chain-ops-list>
           <p v-if="pick.query.isPending.value" class="py-3 text-sm text-muted-foreground">{{ t('ui.loading') }}</p>
           <p v-else-if="!rows.length" class="py-3 text-sm text-muted-foreground" data-chain-ops-empty>{{ t('chainAttach.opsEmpty') }}</p>
           <div v-for="row in rows" :key="row.id" class="flex items-center gap-3 border-b border-border last:border-b-0" :data-chain-ops-row="row.id">
             <Checkbox :model-value="row.ticked" :aria-label="t('chainAttach.tick')" class="touch-hit" @update:model-value="pick.toggle(row.id)" />
             <TransactionRow class="min-w-0 flex-1" :tx="row.tx" density="compact" openable day-last @open="pick.toggle(row.id)" />
           </div>
-        </div>
+        </Scroller>
       </FormField>
     </div>
   </FormDialog>

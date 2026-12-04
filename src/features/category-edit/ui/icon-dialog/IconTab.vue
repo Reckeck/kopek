@@ -7,6 +7,7 @@ import { PickerSearch } from '@/shared/ui/picker-search'
 
 import { interactiveVariants } from '@/shared/ui/interactive'
 import { matchingIcons } from '../../lib/category-look-draft'
+import { Scroller } from '@/shared/ui/scroller'
 
 /** «Иконка»: the search line and the grid of icons; the picked one is ink on white. */
 const props = defineProps<{ picked: string | null }>()
@@ -19,7 +20,7 @@ const icons = computed(() => matchingIcons(query.value, (name) => t(`categoryIco
 <template>
   <div class="grid gap-3" data-category-icon-tab="icon">
     <PickerSearch v-model="query" :label="t('categoryIcon.search')" />
-    <div v-if="icons.length" class="grid max-h-60 grid-cols-5 gap-2 overflow-y-auto pr-1">
+    <Scroller v-if="icons.length" class="grid max-h-60 grid-cols-5 gap-2 pr-1">
       <Button
         v-for="entry in icons"
         :key="entry.name"
@@ -34,7 +35,7 @@ const icons = computed(() => matchingIcons(query.value, (name) => t(`categoryIco
       >
         <component :is="entry.icon" aria-hidden="true" />
       </Button>
-    </div>
+    </Scroller>
     <p v-else class="py-6 text-center text-sm text-muted-foreground">{{ t('categoryIcon.noIcons') }}</p>
   </div>
 </template>

@@ -37,5 +37,14 @@
   "long-line src/shared/ui/toggle-group/ToggleGroupItem.vue": 1,
   "long-line src/shared/ui/toggle/index.ts": 1,
   "long-line src/shared/ui/tooltip/TooltipContent.vue": 1,
-  "long-line src/shared/ui/widget-frame/WidgetFrame.vue": 2
+  "long-line src/shared/ui/widget-frame/WidgetFrame.vue": 2,
+  "raw-scroll src/pages/automations/ui/AutomationsSection.vue": 2,
+  "raw-scroll src/pages/automations/ui/WorkflowEdit.vue": 1,
+  "raw-scroll src/shared/ui/date-time-picker/DateTimePicker.vue": 1,
+  "raw-scroll src/shared/ui/dropdown-menu/DropdownMenu.vue": 1,
+  "raw-scroll src/shared/ui/popover/PopoverContent.vue": 1,
+  "raw-scroll src/widgets/automation-list/ui/editor/AutomationEditorHost.vue": 1,
+  "raw-scroll src/widgets/entity-sheet/EntitySheet.vue": 1,
+  "raw-scroll src/widgets/workflow-editor/ui/MobileSteps.vue": 1,
+  "raw-scroll src/widgets/workflow-editor/ui/WorkflowEditor.vue": 1
 }

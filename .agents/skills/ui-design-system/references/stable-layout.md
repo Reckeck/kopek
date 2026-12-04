@@ -36,6 +36,13 @@ mock in headless Chromium).
   button is no wider than usual: the left icon is swapped for a `Spinner` of
   the same size, or the spinner goes over the text. -> `control-swap`
 
+## Scrolling
+
+- **Every scroller is a `Scroller`.** It gives `scrollbar-gutter: stable` (vertical) and a soft CSS-mask fade only on the
+  edge where content continues (depth `--scroll-fade-depth-y/x`); a mask changes no size, and there is no blur
+  (`backdrop-filter` is forbidden). A scroller with its own background or border passes `:fade="false"`, otherwise the
+  surface fades. -> `raw-scroll`
+
 ## Data
 
 - **Changing a key does not empty the screen.** A query with

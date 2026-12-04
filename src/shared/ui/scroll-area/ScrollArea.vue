@@ -1,33 +1,11 @@
 <script setup lang="ts">
-import type { ScrollAreaRootProps } from 'reka-ui'
-import type { HTMLAttributes } from 'vue'
-import { reactiveOmit } from '@vueuse/core'
-import {
-  ScrollAreaCorner,
-  ScrollAreaRoot,
-  ScrollAreaViewport,
-} from 'reka-ui'
-import { cn } from '@/shared/lib/utils'
-import ScrollBar from './ScrollBar.vue'
+import { Scroller } from '@/shared/ui/scroller'
 
-const props = defineProps<ScrollAreaRootProps & { class?: HTMLAttributes['class'] }>()
-
-const delegatedProps = reactiveOmit(props, 'class')
+/** Kept for the shadcn name: a Scroller (the one scroll primitive) with the fade; no custom scrollbar of its own. */
 </script>
 
 <template>
-  <ScrollAreaRoot
-    data-slot="scroll-area"
-    v-bind="delegatedProps"
-    :class="cn('relative', props.class)"
-  >
-    <ScrollAreaViewport
-      data-slot="scroll-area-viewport"
-      class="focus-visible:ring-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-3 focus-visible:outline-1"
-    >
-      <slot />
-    </ScrollAreaViewport>
-    <ScrollBar />
-    <ScrollAreaCorner />
-  </ScrollAreaRoot>
+  <Scroller data-slot="scroll-area" class="relative">
+    <slot />
+  </Scroller>
 </template>

@@ -12,6 +12,7 @@ import { Button } from '@/shared/ui/button'
 
 import { type QuickAddChoice, fitFor, matchScore, quickExpression } from '../../model/quick-add'
 import type { QuickAddPanelProps } from './quick-add-panel.types'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * Ctrl+Space: a search box at the cursor. It offers only the nodes that fit
@@ -26,7 +27,7 @@ const { catalog, def } = useNodeCatalog()
 const query = ref('')
 const active = ref(0)
 const field = ref<InstanceType<typeof Input> | null>(null)
-const list = ref<HTMLElement | null>(null)
+const list = ref<InstanceType<typeof Scroller> | null>(null)
 const panel = ref<HTMLElement | null>(null)
 
 // A click anywhere else closes the panel, like Escape.
@@ -103,7 +104,7 @@ function onKey(event: KeyboardEvent) {
     return
   }
   event.preventDefault()
-  void nextTick(() => list.value?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' }))
+  void nextTick(() => list.value?.el?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' }))
 }
 
 const text = (value: LocalizedText | string) => (typeof value === 'string' ? value : localized(value, locale.value))
@@ -139,7 +140,7 @@ onMounted(() => {
   >
     <Input ref="field" v-model="query" :placeholder="t('workflow.quick.placeholder')" :aria-label="t('workflow.quick.placeholder')" />
     <p v-if="!props.docked" class="px-1 text-xs text-muted-foreground" data-quick-context>{{ contextText }}</p>
-    <ul ref="list" :class="props.docked ? 'max-h-[50dvh] overflow-y-auto' : 'max-h-72 overflow-y-auto'">
+    <Scroller ref="list" as="ul" :class="props.docked ? 'max-h-[50dvh]' : 'max-h-72'">
       <template v-for="section in sections" :key="section.group ?? 'found'">
         <li v-if="section.group" class="px-2 pt-2 pb-1 text-xs text-muted-foreground">{{ t(`workflow.group.${section.group}`) }}</li>
         <li v-for="{ row, index } in section.items" :key="`${row.choice.kind}-${row.choice.hint}`">
@@ -168,7 +169,7 @@ onMounted(() => {
         </li>
       </template>
       <li v-if="!rows.length" class="px-2 py-3 text-sm text-muted-foreground">{{ t('workflow.quick.none') }}</li>
-    </ul>
+    </Scroller>
     <p v-if="!props.docked" class="px-1 text-xs text-muted-foreground">{{ t('workflow.quick.tips') }}</p>
   </div>
 </template>

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { CATEGORY_EMOJI_SET } from '@/shared/lib/category-icon-set'
 import { Button } from '@/shared/ui/button'
+import { Scroller } from '@/shared/ui/scroller'
 
 /** «Эмодзи»: the recent ones in a row, then the frequent ones in a grid. Own emoji go through «Символ». */
 const props = defineProps<{ picked: string | null }>()
@@ -47,7 +48,7 @@ const CELL = 'h-11 rounded-xl p-0 text-xl'
     </section>
     <section class="grid gap-2 rounded-2xl bg-muted p-2">
       <h4 class="px-1 text-xs font-medium text-muted-foreground">{{ t('categoryIcon.frequent') }}</h4>
-      <div class="grid max-h-48 grid-cols-8 gap-1 overflow-y-auto">
+      <Scroller class="grid max-h-48 grid-cols-8 gap-1">
         <Button
           v-for="emoji in CATEGORY_EMOJI_SET"
           :key="emoji"
@@ -60,7 +61,7 @@ const CELL = 'h-11 rounded-xl p-0 text-xl'
         >
           {{ emoji }}
         </Button>
-      </div>
+      </Scroller>
     </section>
   </div>
 </template>

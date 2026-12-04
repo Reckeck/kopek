@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/shared/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { Scroller } from '@/shared/ui/scroller'
 
 /** The first rows of a CSV or XLSX file; a header picks the column. */
 const props = defineProps<{ rows: string[][]; selected: string }>()
@@ -13,7 +14,7 @@ const { t } = useI18n()
 <template>
   <div class="grid gap-1.5">
     <p class="text-xs text-muted-foreground">{{ t('sources.picker.rowsHint') }}</p>
-    <div class="h-80 overflow-auto rounded-md border [scrollbar-gutter:stable] md:h-96" data-tour="source-picker">
+    <Scroller orientation="both" :fade="false" class="h-80 rounded-md border [scrollbar-gutter:stable] md:h-96" data-tour="source-picker">
       <Table v-if="props.rows.length">
         <TableHeader>
           <TableRow>
@@ -35,6 +36,6 @@ const { t } = useI18n()
           </TableRow>
         </TableBody>
       </Table>
-    </div>
+    </Scroller>
   </div>
 </template>

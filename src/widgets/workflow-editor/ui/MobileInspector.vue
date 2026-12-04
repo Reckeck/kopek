@@ -6,6 +6,7 @@ import { Drawer, DrawerContent, DrawerTitle } from '@/shared/ui/drawer'
 import { Tabs } from '@/shared/ui/tabs'
 
 import type { MobileInspectorTab } from '../workflow-editor.types'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * The phone's side panel: a sheet over the lower part of the canvas that
@@ -36,11 +37,11 @@ const tabs = computed(() => [
       <div class="px-3 pt-2">
         <Tabs :model-value="tab" :tabs="tabs" @update:model-value="(value) => (tab = value as MobileInspectorTab)" />
       </div>
-      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3" :style="halfRoom">
+      <Scroller class="min-h-0 flex-1 overscroll-contain p-3" :style="halfRoom">
         <slot v-if="tab === 'inspector'" name="inspector" />
         <slot v-else-if="tab === 'run'" name="run" />
         <slot v-else name="lesson" />
-      </div>
+      </Scroller>
     </DrawerContent>
   </Drawer>
 </template>

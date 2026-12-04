@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue'
+import type { Component, HTMLAttributes } from 'vue'
 
 import { cn } from '@/shared/lib/utils'
 
@@ -12,7 +12,7 @@ import type { PageInset } from './page-container.types'
  * one place for all pages. `class` goes on the outer box (a scroller, a header), `body-class` on the inner one.
  */
 const props = withDefaults(
-  defineProps<{ inset?: PageInset; as?: string; class?: HTMLAttributes['class']; bodyClass?: HTMLAttributes['class'] }>(),
+  defineProps<{ inset?: PageInset; as?: string | Component; class?: HTMLAttributes['class']; bodyClass?: HTMLAttributes['class'] }>(),
   { inset: 'page', as: 'div', class: undefined, bodyClass: undefined },
 )
 </script>

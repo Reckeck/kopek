@@ -118,6 +118,7 @@ yourself.
 | a share: budget, goal, file transfer (a bar) | `ProgressBar` | `shared/ui/progress-bar` |
 | a table with sorting, numbers on the right | `DataTable` (`ColumnDef` columns, `meta.align`) | `shared/ui/data-table` |
 | label + big number | `StatCard` | `shared/ui/stat-card` |
+| a scrolling box (a dialog body, a list, a chip strip, the page): content fades where it continues | `Scroller` (`orientation`, `fade`, `as`; `el` is the element); never a raw `overflow-*-auto` (`raw-scroll`) | `shared/ui/scroller` |
 | an amount with a currency and a rate hint | `Money` (`colored` — sign and color) | `entities/currency` |
 | profit/loss, with percent | `PnlText` | `entities/currency` |
 | a dialog with one form | `FormDialog` (`form-id`, `pending`, `@submit`) | `shared/ui/form-dialog` |
