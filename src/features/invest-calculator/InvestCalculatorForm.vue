@@ -61,8 +61,8 @@ function pickMode(value: unknown) {
         </AmountInput>
       </FormField>
 
-      <div class="grid grid-cols-2 gap-3">
-        <FormField for="calc-initial" :label="t('invest.initial')" :error="error('initial') ?? error('currency')" class="@max-sm:col-span-2">
+      <div class="grid gap-3 @md:grid-cols-2">
+        <FormField for="calc-initial" :label="t('invest.initial')" :error="error('initial') ?? error('currency')">
           <AmountInput id="calc-initial" v-model="form.initial" :decimals="2" placeholder="0">
             <template #suffix>
               <CurrencyPicker
@@ -87,7 +87,6 @@ function pickMode(value: unknown) {
           for="calc-years"
           :label="t('invest.term')"
           :error="error('years') ?? error('months')"
-          class="col-span-2"
         >
           <div class="grid grid-cols-2 gap-2">
             <AmountInput id="calc-years" v-model="form.years" :decimals="0" placeholder="0">
@@ -98,7 +97,7 @@ function pickMode(value: unknown) {
             </AmountInput>
           </div>
         </FormField>
-        <FormField for="calc-cap" :label="t('invest.capitalization')" :class="form.mode === 'term' && 'col-span-2'">
+        <FormField for="calc-cap" :label="t('invest.capitalization')">
           <OptionPicker
             id="calc-cap"
             v-model="form.capitalization"
