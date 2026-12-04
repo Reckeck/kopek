@@ -16,6 +16,7 @@ import { Dialog } from '@/shared/ui/dialog'
 import { parentCandidates, pathOf } from '../lib/category-parent'
 import { useCategoryMutations } from '../model/use-category-mutations'
 import { useCategoryOperations } from '../model/use-category-uses'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * «Переместить «Такси»» (boards 523170 phone, 999789 desktop): «Наверх» — a category of its own — or one of the
@@ -83,7 +84,7 @@ const BADGE = 'grid size-9 shrink-0 place-items-center rounded-full bg-muted [&_
   <Dialog v-model:open="open" overlay="category-move" size="sm" plain :title="t('subcatScreen.move.title', { name })">
     <div class="grid grid-cols-[minmax(0,1fr)] gap-3" data-category-move>
       <p class="text-sm text-muted-foreground">{{ lead }}</p>
-      <div class="-mx-2 grid max-h-[min(26rem,50dvh)] overflow-y-auto px-2 [scrollbar-gutter:stable]" data-category-move-list>
+      <Scroller class="-mx-2 grid max-h-[min(26rem,50dvh)] px-2 [scrollbar-gutter:stable]" data-category-move-list>
         <Button
           variant="ghost"
           size="block"
@@ -118,7 +119,7 @@ const BADGE = 'grid size-9 shrink-0 place-items-center rounded-full bg-muted [&_
           </span>
           <Check :class="cn('size-4.5 shrink-0', picked !== parent.key && 'invisible')" aria-hidden="true" />
         </Button>
-      </div>
+      </Scroller>
       <p v-if="note || joining" class="flex gap-2.5 rounded-md bg-muted px-3 py-2.5 text-sm" data-category-move-note>
         <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span class="min-w-0">

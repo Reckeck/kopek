@@ -12,6 +12,7 @@ import { useVaultStore } from '@/shared/store/vault'
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { RecentVaults } from '@/widgets/recent-vaults'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * The way in (mockup page 12). A first run (nothing opened here yet) is the welcome — «Тихая бухгалтерия», create,
@@ -49,7 +50,7 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
 </script>
 
 <template>
-  <div class="flex h-full flex-col overflow-y-auto bg-background px-6 pt-safe pb-safe">
+  <Scroller :fade="false" class="flex h-full flex-col bg-background px-6 pt-safe pb-safe">
     <main
       v-if="firstRun"
       class="mx-auto flex w-full max-w-sm flex-1 flex-col pt-[20dvh] pb-6 md:max-w-105 md:justify-center md:pt-6"
@@ -116,5 +117,5 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
       <template #qr><ShowQr purpose="transfer" embedded /></template>
     </ReceiveVaultDialog>
     <VaultUnlockDialog v-if="receivedPath" v-model:open="receivedOpen" :path="receivedPath" />
-  </div>
+  </Scroller>
 </template>

@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button'
 
 import type { MonthStatus } from '../lib/month-calc'
 import { MONTH_DOT } from '../lib/month-dot'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * The last months as chips (mockup U3): the dot says how much of the month is paid — all, some, none — and a tap
@@ -13,10 +14,10 @@ import { MONTH_DOT } from '../lib/month-dot'
 const props = defineProps<{ statuses: { month: string; status: MonthStatus | null }[] }>()
 const period = defineModel<string>({ required: true })
 
-const root = ref<HTMLElement | null>(null)
+const root = ref<{ el: HTMLElement | null } | null>(null)
 /** The picked chip stays in view when the row is longer than the sheet is wide. */
 const showPicked = () =>
-  void nextTick(() => root.value?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'end' }))
+  void nextTick(() => root.value?.el?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'end' }))
 onMounted(showPicked)
 watch(period, showPicked)
 
@@ -27,7 +28,7 @@ const label = (month: string) => {
 </script>
 
 <template>
-  <div ref="root" class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-gutter:stable]" data-month-chips>
+  <Scroller ref="root" orientation="horizontal" class="-mx-4 flex gap-1.5 px-4 pb-1 [scrollbar-gutter:stable]" data-month-chips>
     <Button
       v-for="entry in props.statuses"
       :key="entry.month"
@@ -43,5 +44,5 @@ const label = (month: string) => {
       <span class="size-1.5 shrink-0 rounded-full" :class="entry.status ? MONTH_DOT[entry.status] : 'bg-transparent'" aria-hidden="true" />
       {{ label(entry.month) }}
     </Button>
-  </div>
+  </Scroller>
 </template>

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import JsonNode from './JsonNode.vue'
+import { Scroller } from '@/shared/ui/scroller'
 
 /** A JSON answer as a tree: a click on a value gives its path; an array is a series. */
 const props = defineProps<{ json: string; selected: string }>()
@@ -21,7 +22,7 @@ const parsed = computed<unknown>(() => {
 <template>
   <div class="grid gap-1.5">
     <p class="text-xs text-muted-foreground">{{ t('sources.picker.jsonHint') }}</p>
-    <div class="h-80 overflow-auto rounded-md border p-1 [scrollbar-gutter:stable] md:h-96" data-tour="source-picker">
+    <Scroller orientation="both" :fade="false" class="h-80 rounded-md border p-1 [scrollbar-gutter:stable] md:h-96" data-tour="source-picker">
       <JsonNode
         name="$"
         :value="parsed"
@@ -30,6 +31,6 @@ const parsed = computed<unknown>(() => {
         :depth="0"
         @pick="(path, array) => emit('pick', path, array)"
       />
-    </div>
+    </Scroller>
   </div>
 </template>

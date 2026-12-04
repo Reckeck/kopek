@@ -14,6 +14,7 @@ import { call } from '@/shared/api/ipc'
 import { useQuery } from '@tanstack/vue-query'
 
 import { useRunSummary } from '../model/use-run-summary'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * The last emulation or run under the canvas (Auto-3 · 15): what it asks,
@@ -38,7 +39,7 @@ const nameOf = (id: string) => (workflows.data.value ?? []).find((entry) => entr
 </script>
 
 <template>
-  <section class="grid max-h-80 shrink-0 gap-2 overflow-y-auto rounded-lg border border-border bg-card px-4 py-3" data-tour="workflow-run-panel">
+  <Scroller :fade="false" class="grid max-h-80 shrink-0 gap-2 rounded-lg border border-border bg-card px-4 py-3" data-tour="workflow-run-panel">
     <header class="flex items-center gap-2">
       <Badge variant="secondary" class="shrink-0">{{ dry ? t('workflow.runPanel.dry') : t('workflow.runPanel.live') }}</Badge>
       <h3 v-if="question" class="min-w-0 flex-1 truncate text-sm font-semibold">{{ t('workflow.runPanel.askTitle') }}</h3>
@@ -90,5 +91,5 @@ const nameOf = (id: string) => (workflows.data.value ?? []).find((entry) => entr
       </Button>
       <span v-if="dry" class="text-xs text-muted-foreground">{{ t('workflow.runPanel.nothingWritten') }}</span>
     </footer>
-  </section>
+  </Scroller>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
 import { cn } from '@/shared/lib/utils'
+import { Scroller } from '@/shared/ui/scroller'
 
 const props = defineProps<{
   class?: HTMLAttributes['class']
@@ -10,9 +11,9 @@ const props = defineProps<{
 </script>
 
 <template>
-  <div data-slot="table-container" :class="cn('relative w-full overflow-auto', props.containerClass)">
+  <Scroller orientation="horizontal" data-slot="table-container" :class="cn('relative w-full', props.containerClass)">
     <table data-slot="table" :class="cn('w-full caption-bottom text-sm', props.class)">
       <slot />
     </table>
-  </div>
+  </Scroller>
 </template>

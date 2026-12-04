@@ -7,6 +7,7 @@ import { compactExpr, evaluateAmountExpr, hasOperator } from '@/shared/lib/amoun
 import { normalizeAmount } from '@/shared/lib/amount-input'
 import { Button } from '@/shared/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/shared/ui/drawer'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * The phone's calculator for an amount field: a bottom sheet with digits and
@@ -116,9 +117,9 @@ function done() {
       </DrawerHeader>
       <div class="px-4 pt-2">
         <div class="rounded-lg border bg-background px-3 py-2 text-right">
-          <div class="min-h-8 overflow-x-auto text-2xl font-semibold tabular-nums whitespace-nowrap" data-keypad-expr>
+          <Scroller orientation="horizontal" class="min-h-8 text-2xl font-semibold tabular-nums whitespace-nowrap" data-keypad-expr>
             {{ shown }}
-          </div>
+          </Scroller>
           <div
             class="min-h-5 text-sm tabular-nums"
             :class="errorText || failed ? 'text-destructive' : 'text-muted-foreground'"

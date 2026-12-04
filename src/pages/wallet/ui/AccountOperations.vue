@@ -15,6 +15,7 @@ import { SectionState } from '@/shared/ui/section-state'
 import { interactiveVariants } from '@/shared/ui/interactive'
 
 import AccountCardHead from './AccountCardHead.vue'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * «Операции» of the account (board 386151, Card): its latest operations as the card's short rows (`сегодня · Пятёрочка`),
@@ -47,8 +48,8 @@ const all = computed(() => props.allTo ?? { name: 'transactions', query: txFilte
       :rows="4"
       @retry="props.query.refetch()"
     >
-      <div
-        :class="['divide-y divide-border', items.length > SCROLL_FROM && 'max-h-[60dvh] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]']"
+      <Scroller
+        :class="['divide-y divide-border', items.length > SCROLL_FROM && 'max-h-[60dvh] overscroll-contain']"
         data-account-operations-rows
       >
         <TransactionRow
@@ -61,7 +62,7 @@ const all = computed(() => props.allTo ?? { name: 'transactions', query: txFilte
           openable
           @open="openTxDetails"
         />
-      </div>
+      </Scroller>
       <RouterLink
         v-if="total > items.length"
         :to="all"

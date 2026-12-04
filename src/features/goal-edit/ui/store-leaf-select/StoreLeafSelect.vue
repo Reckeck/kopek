@@ -14,6 +14,7 @@ import StoreLeafList from './StoreLeafList.vue'
 import StoreLeafRow from './StoreLeafRow.vue'
 import StoreLeafTrigger from './StoreLeafTrigger.vue'
 import { leafGroups, pickedLeaf } from './store-leaf-select.lib'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * One wallet out of the tree (Full-New-Fixes 1): the lists of groups with the
@@ -72,7 +73,9 @@ function pick(id: string) {
         <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input v-model="search" class="h-10 border-0 pl-9 shadow-none focus-visible:ring-0" :placeholder="t('store.findWallet')" :aria-label="t('store.findWallet')" />
       </div>
-      <StoreLeafList :groups="groups" :picked="storeId" :currency="settings.baseCurrency" class="max-h-72 overflow-y-auto p-1" @pick="pick" />
+      <Scroller class="max-h-72 p-1">
+        <StoreLeafList :groups="groups" :picked="storeId" :currency="settings.baseCurrency" @pick="pick" />
+      </Scroller>
     </PopoverContent>
   </Popover>
 </template>

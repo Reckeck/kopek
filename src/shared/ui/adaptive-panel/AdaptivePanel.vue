@@ -7,6 +7,7 @@ import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/shared/ui/drawer'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * A panel opened from a button: a bottom sheet on a phone (rule 16; the dialogs' `Drawer` — a grab handle, a swipe down closes it), a popover next to the trigger
@@ -58,9 +59,9 @@ const picker = computed(() => props.surface === 'picker')
         </DrawerClose>
       </DrawerHeader>
       <slot name="header" />
-      <div :class="picker ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2' : '-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2'">
+      <Scroller :class="picker ?'min-h-0 flex-1 overscroll-contain pb-2' :'-mx-1 min-h-0 flex-1 overscroll-contain px-1 pb-2'">
         <slot />
-      </div>
+      </Scroller>
       <DrawerFooter v-if="$slots.footer" class="p-0 pb-2">
         <slot name="footer" />
       </DrawerFooter>
@@ -86,9 +87,9 @@ const picker = computed(() => props.surface === 'picker')
     >
       <p v-if="props.showTitle" class="px-1 pt-1 text-sm font-semibold">{{ props.title }}</p>
       <slot name="header" />
-      <div :class="picker ? 'min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]' : 'min-h-0 flex-1 overflow-y-auto p-1 [scrollbar-gutter:stable]'">
+      <Scroller :class="picker ?'min-h-0 flex-1 [scrollbar-gutter:stable]' :'min-h-0 flex-1 p-1 [scrollbar-gutter:stable]'">
         <slot />
-      </div>
+      </Scroller>
       <div v-if="$slots.footer" class="flex justify-end gap-2 px-1 pb-1">
         <slot name="footer" />
       </div>

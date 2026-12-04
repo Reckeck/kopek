@@ -19,6 +19,7 @@ import { foreignReportCsv, reportYear } from '../lib/foreign-report'
 import ForeignAccountCard from './personal/ForeignAccountCard.vue'
 import YearChips from './personal/YearChips.vue'
 import TaxCardHead from './TaxCardHead.vue'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * «Зарубежные счета» (board «Tax export — foreign accounts», T134, v35-q7): each foreign account's movement of the year
@@ -72,7 +73,7 @@ const draft = computed(() => {
     </Button>
     <Card v-if="rows.length" flush class="overflow-hidden" data-tax-foreign-draft>
       <TaxCardHead :title="t('taxForeign.draft')" />
-      <pre class="mx-4 overflow-x-auto rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap">{{ draft }}</pre>
+      <Scroller orientation="horizontal" :fade="false" class="mx-4 rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap">{{ draft }}</Scroller>
       <div class="p-4">
         <Button variant="outline" class="w-full gap-2" data-tax-foreign-draft-copy @click="copyText(draft, 'taxForeign.draftCopied')">
           <Copy class="size-4" />{{ t('taxForeign.copyDraft') }}

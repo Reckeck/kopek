@@ -12,6 +12,7 @@ import { ColumnsMenu, SortHead } from '@/shared/ui/table-head'
 import { useTableView } from '@/shared/lib/use-table-view'
 import { call } from '@/shared/api/ipc'
 import { formatMonthKey } from '@/shared/lib/format'
+import { Scroller } from '@/shared/ui/scroller'
 
 const { t } = useI18n()
 
@@ -57,7 +58,7 @@ const isFuture = (key: string) => key > new Date().toISOString().slice(0, 7)
         </div>
       </div>
     </template>
-    <div class="overflow-x-auto">
+    <Scroller orientation="horizontal">
       <Table class="tabular-nums">
         <TableHeader>
           <TableRow plain>
@@ -85,6 +86,6 @@ const isFuture = (key: string) => key > new Date().toISOString().slice(0, 7)
           </TableRow>
         </TableBody>
       </Table>
-    </div>
+    </Scroller>
   </Card>
 </template>

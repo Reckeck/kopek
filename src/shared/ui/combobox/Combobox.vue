@@ -15,6 +15,7 @@ import {
 } from 'reka-ui'
 
 import type { ComboboxOption, ComboboxProps } from './combobox.types'
+import { Scroller } from '@/shared/ui/scroller'
 
 const props = defineProps<ComboboxProps>()
 const emit = defineEmits<{ create: [text: string]; guest: [text: string] }>()
@@ -175,7 +176,8 @@ function onBackspace() {
         class="z-[60] w-[var(--reka-combobox-trigger-width)] min-w-44 overflow-hidden rounded-sm border border-border bg-popover text-popover-foreground shadow-lg"
         :side-offset="4"
       >
-        <ComboboxViewport class="max-h-64 overflow-y-auto p-1">
+        <ComboboxViewport as-child>
+          <Scroller class="max-h-64 p-1">
           <ComboboxGroup v-for="group in groups" :key="group.key">
             <ComboboxLabel v-if="group.label" class="px-2 pt-2 pb-1 text-xs text-muted-foreground">
               {{ group.label }}
@@ -221,6 +223,7 @@ function onBackspace() {
           >
             {{ props.emptyLabel }}
           </p>
+          </Scroller>
         </ComboboxViewport>
       </ComboboxContent>
     </ComboboxPortal>

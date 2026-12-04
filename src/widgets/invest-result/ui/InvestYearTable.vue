@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/button'
 import { useTableView } from '@/shared/lib/use-table-view'
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/shared/ui/table'
 import { ColumnsMenu, SortHead } from '@/shared/ui/table-head'
+import { Scroller } from '@/shared/ui/scroller'
 
 const COLUMNS = ['contributed', 'interest', 'tax', 'withdrawn', 'balance'] as const
 
@@ -39,7 +40,7 @@ function toggle(year: number) {
 </script>
 
 <template>
-  <div class="overflow-x-auto [scrollbar-gutter:stable]" data-tour="calc-table">
+  <Scroller orientation="horizontal" class="[scrollbar-gutter:stable]" data-tour="calc-table">
     <Table>
       <TableHeader>
         <TableRow>
@@ -83,5 +84,5 @@ function toggle(year: number) {
         </template>
       </TableBody>
     </Table>
-  </div>
+  </Scroller>
 </template>

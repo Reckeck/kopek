@@ -49,6 +49,15 @@ const ICON_CIRCLE_ALLOW = new Map([
 
 export const MARKUP_RULES = [
   {
+    // Scroll edges fade where content continues (Scroller); a raw overflow box scrolls without it.
+    id: 'raw-scroll',
+    vueOnly: true,
+    primitives: true,
+    skip: (file) => file.startsWith('src/shared/ui/scroller/') || file.startsWith('src/shared/ui/scroll-area/'),
+    find: (text) => [...text.matchAll(/\boverflow-(?:[xy]-)?(?:auto|scroll)\b/g)],
+    say: 'a raw overflow-auto/scroll box — use Scroller from @/shared/ui/scroller (edge fade, stable gutter)',
+  },
+  {
     // Q112: a native <select> is neither the project's picker nor a bottom sheet on a phone.
     id: 'raw-select',
     vueOnly: true,

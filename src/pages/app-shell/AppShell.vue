@@ -56,6 +56,7 @@ import { ToolDialogs } from './ui/tool-dialogs'
 import { call } from '@/shared/api/ipc'
 import { useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * The frame around every unlocked screen: sidebar, top bar, the page, and the
@@ -169,7 +170,7 @@ const bottomNav = computed(() => phone.value && !fullscreen.value && !typing.val
 const pageClass = computed(() => {
   // The sandbox bar above takes the status bar's inset itself.
   if (fullscreen.value) return ['overflow-hidden pb-safe', !vault.sandbox && 'pt-safe']
-  return 'overflow-y-auto pt-2'
+  return 'pt-2'
 })
 /** What covers the scroller's bottom: the «+» over a section root, the bottom bar, or the gesture bar. */
 const bottomInset = computed(() => {
@@ -201,8 +202,15 @@ const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLEl
         </template>
       </AppHeader>
 
+      <!-- Under the header, outside the scroller (its edge fade): an arriving banner must not push the page (rule 17). -->
+      <div class="banner-stack pointer-events-none fixed inset-x-0 z-banner flex flex-col items-center gap-2 px-4">
+        <div class="grid w-full max-w-md gap-2">
+          <SyncBanner />
+          <UpdateNotice />
+        </div>
+      </div>
       <PageContainer
-        ref="scroller"
+        ref="scroller" :as="Scroller"
         :inset="fullscreen ? 'none' : 'page'"
         class="@container min-h-0 flex-1 scrollbar-stable"
         :class="pageClass"
@@ -210,13 +218,6 @@ const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLEl
         :body-class="route.meta.fullscreen ? 'h-full max-w-none' : ['min-h-full', PAGE_BOTTOM_CLASS]"
         data-page-scroller
       >
-        <!-- Floats under the header: a banner arriving must not push the page down (rule 17). -->
-        <div class="banner-stack pointer-events-none fixed inset-x-0 z-banner flex flex-col items-center gap-2 px-4">
-          <div class="grid w-full max-w-md gap-2">
-            <SyncBanner />
-            <UpdateNotice />
-          </div>
-        </div>
         <!-- Keyed by the page and its params, not the path: /stores/a → /stores/b gets a fresh
              page (its widgets keep local state per wallet), while a sub-tab of a section
              (/transactions?view=calendar) keeps the section mounted (rule 17). -->

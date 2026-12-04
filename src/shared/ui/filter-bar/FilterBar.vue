@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/shared/ui/sheet'
 
 import type { FilterBarProps } from './filter-bar.types'
+import { Scroller } from '@/shared/ui/scroller'
 
 /**
  * A row of filters without labels (each field names itself to a screen
@@ -110,10 +111,10 @@ function apply() {
           <SheetTitle class="flex-1 text-xl font-semibold">{{ t('filter.open') }}</SheetTitle>
           <Button variant="link" class="px-2" @click="emit('clear')">{{ t('period.reset') }}</Button>
         </div>
-        <div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-4 pb-4">
+        <Scroller class="grid min-h-0 flex-1 content-start gap-4 overscroll-contain px-4 pb-4">
           <slot name="more" />
           <div class="grid gap-3"><slot name="switches" /></div>
-        </div>
+        </Scroller>
         <div class="shrink-0 px-4 pt-2 pb-4">
           <Button class="h-12 w-full text-base" data-filter-apply @click="apply">{{ props.applyLabelFull || props.applyLabel }}</Button>
         </div>
