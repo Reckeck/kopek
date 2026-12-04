@@ -38,7 +38,7 @@ function amountOf(item: UtilityItem, period: string, month: UtilityMonth | undef
 }
 
 /**
- * The months from `from` up to the bill on screen (`current`, not included), oldest first, filled with what is there:
+ * The months from `from` up to and including the bill on screen (`current`), oldest first, filled with what is there:
  * a month's readings, a paid month's amount (it is skipped), else the price in force then.
  */
 export function buildBackdateRows(
@@ -48,7 +48,7 @@ export function buildBackdateRows(
   current: string,
 ): BackdateRow[] {
   const rows: BackdateRow[] = []
-  for (let period = from; period < current; period = shiftPeriod(period, 1)) {
+  for (let period = from; period <= current; period = shiftPeriod(period, 1)) {
     const month = trend?.months.find((entry) => entry.period === period)
     rows.push({
       period,

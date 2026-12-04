@@ -34,8 +34,8 @@ test('past months of a meter are booked in their months at their tariff, skipped
   const fill = async (shot?: string) => {
     await app.at(`/stores/${propertyId}?backdate=${itemId}`, { width: 1280 })
     await app.waitFor(
-      `return document.querySelectorAll('${SHEET} [data-backdate-month]').length === 3`,
-      'three past months',
+      `return document.querySelectorAll('${SHEET} [data-backdate-month]').length === 4`,
+      'three past months and the bill on screen',
     )
     for (const [index, value] of ['1100', '1250', '1300'].entries())
       await app.type(`${SHEET} [data-backdate-field="${months[index]}:"]`, value)

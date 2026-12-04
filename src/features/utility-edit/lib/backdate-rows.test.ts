@@ -37,7 +37,7 @@ const trend = (months: UtilityMonth[]): UtilityTrend => ({
 })
 
 describe('buildBackdateRows', () => {
-  it('lists the months from the start up to the bill on screen, filled with what is there', () => {
+  it('lists the months from the start up to and including the bill on screen, filled with what is there', () => {
     const rows = buildBackdateRows(
       meter(),
       trend([month('2026-07', '1000'), month('2026-08', '1100', true)]),
@@ -48,6 +48,7 @@ describe('buildBackdateRows', () => {
       ['2026-07', '1000', false],
       ['2026-08', '1100', true],
       ['2026-09', '', false],
+      ['2026-10', '', false],
     ])
   })
 
@@ -60,7 +61,7 @@ describe('buildBackdateRows', () => {
         { from: '2026-09', tariff: null, formula: null, amount: '700' },
       ],
     }
-    expect(buildBackdateRows(fixed, null, '2026-08', '2026-10').map((row) => row.amount)).toEqual(['500', '700'])
+    expect(buildBackdateRows(fixed, null, '2026-08', '2026-10').map((row) => row.amount)).toEqual(['500', '700', '700'])
   })
 
   it('a multi-rate meter asks a reading per zone', () => {
