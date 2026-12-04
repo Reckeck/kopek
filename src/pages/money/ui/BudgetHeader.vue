@@ -13,18 +13,21 @@ import { MonthPicker } from '@/shared/ui/month-picker'
 import { FIRST_MONTH } from '../lib/budget-month'
 import { monthTitle } from '../lib/month-title'
 import type { BudgetMonth } from '../model/use-budget-month'
+import { useBasisSame } from '../model/use-basis-same'
 
 /**
  * The head of the one Budget page (owner, 27.11, Q36; it replaced the «Месяц / План» switch): the month — ‹ › step a
  * month, the title opens the month grid; only the running month and the ones before it exist — and «Настроить бюджет»
  * (`settings`), which opens what the plan does beyond the page. Under it the ways on (owner option A, Q9):
- * «Регулярные · Категории · Инструменты», then the reading switch «По периоду / По дате денег» (B12). A closed month
- * says it only reads.
+ * «Регулярные · Категории · Инструменты», then the reading switch «По периоду / По дате денег» (B12).
+ * When both readings give the month the same figures, a muted line beside the switch says so (it wraps under it on a
+ * narrow screen). A closed month says it only reads.
  */
 const props = defineProps<{ shown: BudgetMonth }>()
 const emit = defineEmits<{ settings: [] }>()
 const { t } = useI18n()
 const isPhone = useIsPhone()
+const basisSame = useBasisSame(props.shown.month)
 
 /** «Ноябрь 2026» for the running month; another month of the running year drops the year on a phone. */
 const title = computed(() => {
@@ -98,7 +101,12 @@ const LINKS = [
         {{ t('budgetOne.links.tools') }}
       </Button>
     </nav>
-    <BasisSwitch />
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <BasisSwitch />
+      <p v-if="basisSame" class="min-w-0 flex-1 basis-60 text-xs text-muted-foreground" data-basis-same>
+        {{ t('reportBasis.sameMonth') }}
+      </p>
+    </div>
     <p v-if="!props.shown.isCurrent.value" class="text-sm text-muted-foreground" data-budget-past>{{ t('budgetOne.pastNote') }}</p>
   </div>
 </template>
