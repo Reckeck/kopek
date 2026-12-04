@@ -170,6 +170,10 @@ fn the_first_rent_payment_carries_the_deposit() {
                 deposit: Some(amount("40000")),
                 due_day: 5,
                 automation_id: None,
+                contract_from: None,
+                contract_to: None,
+                remind_days: 30,
+                contact_id: None,
             },
             currency: "rub".into(),
             property_id: flat,
@@ -1178,6 +1182,10 @@ fn a_housing_item_needs_its_automation_to_exist() {
         deposit: None,
         due_day: 5,
         automation_id: Some("auto-1".into()),
+        contract_from: None,
+        contract_to: None,
+        remind_days: 30,
+        contact_id: None,
     };
     assert!(plan_create_utility(&vault.doc, draft.clone(), &|_| false).is_err());
     assert!(plan_create_utility(&vault.doc, draft, &|id| id == "auto-1").is_ok());

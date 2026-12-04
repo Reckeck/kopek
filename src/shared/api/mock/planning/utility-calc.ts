@@ -142,7 +142,18 @@ export function seedUtilityDemo(propertyId: string) {
   const rent: UtilityItem = {
     id: uuid(),
     name: 'Аренда',
-    kind: { housing: { amount: '35000', deposit: null, due_day: 10, automation_id: uuid() } },
+    kind: {
+      housing: {
+        amount: '35000',
+        deposit: null,
+        due_day: 10,
+        automation_id: uuid(),
+        contract_from: null,
+        contract_to: null,
+        remind_days: 30,
+        contact_id: null,
+      },
+    },
     ...base,
     category: 'housing',
   }
@@ -206,6 +217,15 @@ export function monthPeriod(month: string): OpPeriod {
 /** The month (`YYYY-MM`) a utility payment is for: its period's start, else the month of its date. */
 export function paymentMonth(meta: { period?: OpPeriod | null; timestamp: string }): string {
   return (meta.period?.start ?? meta.timestamp).slice(0, 7)
+}
+
+/** The company a home's bills are paid through: the one linked to its rent item (`payee_of` in Rust). */
+export function payeeOf(item: UtilityItem): string | null {
+  for (const entry of utilities) {
+    if (entry.property_id === item.property_id && 'housing' in entry.kind && entry.kind.housing.contact_id)
+      return entry.kind.housing.contact_id
+  }
+  return null
 }
 
 /** Payments linked to a bill, by `YYYY-MM` of the month they pay for. */

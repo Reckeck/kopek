@@ -473,6 +473,10 @@ pub fn full_doc() -> VaultDoc {
             deposit: Some(amount("30000")),
             due_day: 5,
             automation_id: Some("auto-0".into()),
+            contract_from: None,
+            contract_to: None,
+            remind_days: 30,
+            contact_id: None,
         },
     ];
     doc.utility_items = kinds

@@ -94,6 +94,20 @@ pub fn read_attachment(vault: &Session, id: &str) -> Result<(Attachment, Vec<u8>
     Ok((item, bytes))
 }
 
+/// The mime types the in-app viewer draws; anything else is opened by the system.
+const PREVIEW_MIMES: [&str; 4] = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
+/// An image file's mime and bytes for the viewer; a link, or a file that is not a
+/// plain raster image (a PDF, an SVG), is refused: those go to `open_attachment`.
+pub fn preview_attachment(vault: &Session, id: &str) -> Result<(String, Vec<u8>)> {
+    let (item, bytes) = read_attachment(vault, id)?;
+    let mime = item.mime.unwrap_or_default().to_lowercase();
+    if !PREVIEW_MIMES.contains(&mime.as_str()) {
+        return Err(Error::InvalidInput("not an image".into()));
+    }
+    Ok((mime, bytes))
+}
+
 /// What "open" does with an attachment.
 pub enum OpenTarget {
     /// A link: hand the address to the system.

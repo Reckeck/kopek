@@ -33,8 +33,40 @@ function auto(kind: ReminderSourceKind, store: Store, text: string, day: number)
   }
 }
 
+/** «The rent contract ends» `remind_days` before its last day (`RentEnd` in `auto_reminders.rs`). */
+function rentEndReminders(): Reminder[] {
+  const today = new Date().toISOString().slice(0, 10)
+  return utilities.flatMap((item) => {
+    if (!item.active || !('housing' in item.kind)) return []
+    const { contract_to: end, remind_days: lead } = item.kind.housing
+    if (!end || end < today) return []
+    const due = new Date(`${end}T09:00:00`)
+    due.setDate(due.getDate() - lead)
+    const day = `${end.slice(8)}.${end.slice(5, 7)}.${end.slice(0, 4)}`
+    return [
+      {
+        id: `auto-rent_end-${item.id}`,
+        text: `Договор аренды «${item.name}» заканчивается ${day}`,
+        due_at: new Date(Math.max(due.getTime(), Date.now())).toISOString(),
+        done: false,
+        repeat: null,
+        source: { kind: 'rent_end' as const, id: item.id },
+        muted: false,
+        user_edited: false,
+        snoozed_until: null,
+        source_key: `rent_end:${item.id}:${end}:${lead}`,
+        pay: null,
+      },
+    ]
+  })
+}
+
 /** «Pay the utilities» on the property's pay day, «Send the readings» before it when it has meters. */
 export function autoUtilityReminders(ctx: PlanningMockContext): Reminder[] {
+  return [...rentEndReminders(), ...propertyReminders(ctx)]
+}
+
+function propertyReminders(ctx: PlanningMockContext): Reminder[] {
   return ctx.stores
     .filter((store) => store.kind === 'property' && !store.archived)
     .flatMap((store) => {

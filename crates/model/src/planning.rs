@@ -559,6 +559,8 @@ pub enum ReminderSourceKind {
     VehicleInsurance,
     /// A car's service is due by date or by mileage.
     VehicleService,
+    /// A rent contract ends.
+    RentEnd,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -741,7 +743,25 @@ pub enum UtilityKind {
         deposit: Option<Amount>,
         due_day: u8,
         automation_id: Option<String>,
+        /// The contract term, `YYYY-MM-DD`; its pages are attachments of the item.
+        #[serde(default)]
+        contract_from: Option<String>,
+        #[serde(default)]
+        contract_to: Option<String>,
+        /// Days before `contract_to` the end reminder fires.
+        #[serde(default = "default_remind_days")]
+        remind_days: u16,
+        /// The company (contact) the rent is paid to.
+        #[serde(default)]
+        contact_id: Option<String>,
     },
+}
+
+/// Days before a contract ends that its reminder fires, when none is stored.
+const DEFAULT_REMIND_DAYS: u16 = 30;
+
+fn default_remind_days() -> u16 {
+    DEFAULT_REMIND_DAYS
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

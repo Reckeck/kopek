@@ -338,6 +338,7 @@ fn main() {
         kopek_contract::AddAttachmentLinkInput,
         kopek_contract::AddAttachmentFileInput,
         kopek_contract::AttachmentIdInput,
+        kopek_contract::AttachmentPreview,
         kopek_contract::RenameAttachmentInput,
         kopek_contract::ContactTurnoverInput,
         kopek_contract::DismissContactDuplicateInput,

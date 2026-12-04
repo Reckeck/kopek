@@ -6,8 +6,8 @@ use kopek_household::attachments as attachment_reads;
 use kopek_household::attachments::NewFile;
 use kopek_model::Attachment;
 use kopek_usecases::ipc_contract::{
-    AddAttachmentFileInput, AddAttachmentLinkInput, AttachmentIdInput, ListAttachmentsInput,
-    RenameAttachmentInput,
+    AddAttachmentFileInput, AddAttachmentLinkInput, AttachmentIdInput, AttachmentPreview,
+    ListAttachmentsInput, RenameAttachmentInput,
 };
 use kopek_usecases::usecases::household::attachments::{self, OpenTarget};
 use kopek_vault::kernel::events::EventBus;
@@ -60,6 +60,21 @@ pub async fn add_attachment_file(
                 bytes: &bytes,
             },
         )
+    })
+}
+
+/// An image page for the in-app viewer (the contract of a rent); other files use `open_attachment`.
+#[tauri::command]
+pub async fn preview_attachment(
+    input: AttachmentIdInput,
+    state: State<'_, AppState>,
+) -> Result<AttachmentPreview, IpcError> {
+    with_vault(&state, |vault| {
+        let (mime, bytes) = attachments::preview_attachment(vault, &input.id)?;
+        Ok(AttachmentPreview {
+            mime,
+            data_base64: BASE64.encode(bytes),
+        })
     })
 }
 
@@ -213,4 +228,4 @@ pub async fn save_attachment_as(
     )?)
 }
 
-ipc_commands!(attachments_commands, ATTACHMENTS_NAMES, commands::attachments: [list_attachments, add_attachment_link, add_attachment_file, open_attachment, remove_attachment, restore_attachment, rename_attachment, save_attachment_as]);
+ipc_commands!(attachments_commands, ATTACHMENTS_NAMES, commands::attachments: [list_attachments, add_attachment_link, add_attachment_file, open_attachment, remove_attachment, restore_attachment, rename_attachment, save_attachment_as, preview_attachment]);

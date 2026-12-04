@@ -9,6 +9,7 @@ import { call } from '@/shared/api/ipc'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { billPeriodOf } from '@/shared/lib/utility-period'
 
+import ContractFields from './ContractFields.vue'
 import UtilityHistoryDialog from './UtilityHistoryDialog.vue'
 
 /**
@@ -76,6 +77,8 @@ const itemSheetOpen = computed({
 <template>
   <UtilityMonthDialog v-model:open="monthOpen" :property-id="props.propertyId" :period="period" :initial="shownMonth" :focus-reading="meterOpen" />
   <UtilityHistoryDialog v-model:open="historyOpen" :property-id="props.propertyId" />
-  <UtilityDialog v-model:open="itemSheetOpen" :item="item" :property-id="props.propertyId" :kind="newKind" />
+  <UtilityDialog v-model:open="itemSheetOpen" :item="item" :property-id="props.propertyId" :kind="newKind">
+    <template #rent-extra="{ form }"><ContractFields :state="form" /></template>
+  </UtilityDialog>
   <BackdateUtilityDialog v-model:open="backdateOpen" :item="backdateItem" />
 </template>

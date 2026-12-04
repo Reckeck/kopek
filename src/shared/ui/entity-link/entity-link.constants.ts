@@ -7,6 +7,7 @@ import {
   Coins,
   FileText,
   Gauge,
+  House,
   Layers,
   Tag,
   Target,
@@ -35,6 +36,7 @@ export const ENTITY_ICONS: Record<EntityKind, Component> = {
   scenario: Calculator,
   defi_position: Layers,
   document: FileText,
+  utility_item: House,
 }
 
 /** The link itself: inline, truncating, underlined on hover; the caller may add a colour. */

@@ -11,7 +11,7 @@ use kopek_base::error::{Error, Result};
 use kopek_model::{AssetRef, KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
 use kopek_model::{MeterReading, UtilityItem, UtilityKind, VaultDoc};
 
-use super::items::utility_item;
+use super::items::{payee_of, utility_item};
 use super::month::{metered_amount, monthly_readings};
 use super::pay::BillPlan;
 use super::payments::{month_period, payment_month};
@@ -142,6 +142,7 @@ fn row_readings(row: &BackdateUtilityRow) -> Vec<(Amount, Option<&str>)> {
 }
 
 fn payment(
+    payee: Option<String>,
     item: &UtilityItem,
     store_id: &str,
     amount: Amount,
@@ -152,6 +153,7 @@ fn payment(
     let mut meta = TxMeta::new(&item.name);
     meta.categories = vec![item.category.clone()];
     meta.utility_item_id = Some(item.id.clone());
+    meta.contact_id = payee;
     meta.timestamp = timestamp;
     meta.period = Some(month_period(month));
     Transaction::Payment(PaymentTx {
@@ -224,7 +226,14 @@ pub fn plan_backdate_utility(
         let store_id = store_id.as_deref().ok_or_else(|| {
             Error::InvalidInput(format!("{}: pick the store to pay from", item.name))
         })?;
-        let mut tx = payment(item, store_id, amount, calendar::iso(timestamp), month);
+        let mut tx = payment(
+            payee_of(doc, &item.property_id),
+            item,
+            store_id,
+            amount,
+            calendar::iso(timestamp),
+            month,
+        );
         (ctx.prepare)(&mut tx)?;
         plan.payments.push(tx);
     }

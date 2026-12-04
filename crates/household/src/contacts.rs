@@ -12,6 +12,7 @@ use kopek_base::Amount;
 use kopek_base::error::{Error, Result};
 use kopek_base::time::secs_or_now;
 use kopek_model::AssetRef;
+use kopek_model::UtilityKind;
 use kopek_model::VaultDoc;
 use kopek_model::{AccountRef, DebtEffect, LegRole, Transaction};
 use kopek_model::{CompanyProfile, Contact, ContactAccount, ContactKind, DebtTerms};
@@ -249,7 +250,15 @@ fn named_by_record(doc: &VaultDoc, contact_id: &str, account_id: Option<&str>) -
             .crypto_overrides
             .iter()
             .any(|event| event.contact_id.as_deref() == Some(contact_id));
-    named_by_expected || named_by_document || named_by_template || named_by_override
+    let named_by_rent = whole
+        && doc.utility_items.iter().any(|item| {
+            matches!(&item.kind, UtilityKind::Housing { contact_id: Some(id), .. } if id == contact_id)
+        });
+    named_by_expected
+        || named_by_document
+        || named_by_template
+        || named_by_override
+        || named_by_rent
 }
 
 /// Trim the accounts, refuse one without a value and give a new one (no id

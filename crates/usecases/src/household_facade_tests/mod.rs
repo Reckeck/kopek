@@ -14,6 +14,7 @@ mod loyalty_tests;
 mod property_links_tests;
 mod purchases_tests;
 mod relations_tests;
+mod rent_contract_tests;
 mod root_tests;
 mod settle_tests;
 // The scenarios the shared events tests share.

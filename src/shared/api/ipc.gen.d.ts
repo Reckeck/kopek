@@ -491,6 +491,15 @@ type AttachmentIdInput = { id: string, };
 type AttachmentKind = "file" | "link";
 
 /**
+ * An image attachment's bytes for the in-app viewer.
+ */
+type AttachmentPreview = { mime: string, 
+/**
+ * The image, base64.
+ */
+data_base64: string, };
+
+/**
  * Sleep and the lock screen always close the vault, so there is no field for them.
  */
 type AutolockSettings = { enabled: boolean, 
@@ -4304,7 +4313,7 @@ transaction?: Transaction, };
 /**
  * A kind of thing the app can open a card of.
  */
-type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario" | "defi_position" | "document";
+type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario" | "defi_position" | "document" | "utility_item";
 
 /**
  * The address of one entity: what the `?open=kind:id` link carries.
@@ -7880,7 +7889,7 @@ type ReminderSource = { kind: ReminderSourceKind, id: string, };
  * What an automatic reminder is made from (plan §15). Its `id` is the id of
  * the store, utility item, contact debt or goal it follows.
  */
-type ReminderSourceKind = "loan_payment" | "credit_card_payment" | "rent" | "utilities" | "meter_readings" | "deposit_end" | "pds_contribution" | "loyalty_expiry" | "debt" | "goal_saving" | "goal_deadline" | "property_tax" | "interest_tax" | "vehicle_insurance" | "vehicle_service";
+type ReminderSourceKind = "loan_payment" | "credit_card_payment" | "rent" | "utilities" | "meter_readings" | "deposit_end" | "pds_contribution" | "loyalty_expiry" | "debt" | "goal_saving" | "goal_deadline" | "property_tax" | "interest_tax" | "vehicle_insurance" | "vehicle_service" | "rent_end";
 
 /**
  * Take the password off the open vault.
@@ -11499,7 +11508,19 @@ formula: string | null,
  * Tariff zones of a multi-rate meter ("day", "night"): a reading per
  * zone; empty = one reading.
  */
-zones: Array<string>, } } | { "static": { amount: Amount, } } | { "housing": { amount: Amount, deposit: Amount | null, due_day: number, automation_id: string | null, } };
+zones: Array<string>, } } | { "static": { amount: Amount, } } | { "housing": { amount: Amount, deposit: Amount | null, due_day: number, automation_id: string | null, 
+/**
+ * The contract term, `YYYY-MM-DD`; its pages are attachments of the item.
+ */
+contract_from: string | null, contract_to: string | null, 
+/**
+ * Days before `contract_to` the end reminder fires.
+ */
+remind_days: number, 
+/**
+ * The company (contact) the rent is paid to.
+ */
+contact_id: string | null, } };
 
 /**
  * One month of an item's bills.
