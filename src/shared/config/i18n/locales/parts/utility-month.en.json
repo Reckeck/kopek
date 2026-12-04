@@ -1,0 +1,18 @@
+{
+  "utilityMonth.title": "{month} · Utilities and rent",
+  "utilityMonth.paidOn": "paid",
+  "utilityMonth.operation": "operation",
+  "utilityMonth.was": "was",
+  "utilityMonth.now": "now",
+  "utilityMonth.zone.day": "day",
+  "utilityMonth.zone.night": "night",
+  "utilityMonth.zone.peak": "peak",
+  "utilityMonth.typeReading": "type the reading — the sum is worked out",
+  "utilityMonth.byFormula": "by formula = {amount}",
+  "utilityMonth.toPay": "To pay · {count} items",
+  "utilityMonth.charged": "will be charged ≈",
+  "utilityMonth.readingsOnly": "Readings only",
+  "whatsNew.utility-month.title": "One month sheet for utilities and rent",
+  "whatsNew.utility-month.sheet": "«Readings» and «Bill for …» are one sheet now: the months on top (any of the last six, the dot says whether it is paid), below the items with «was → now» readings, the calculation and the amount you really paid. The tick says whether the item is paid now; paid ones show «✓ paid … · operation ›».",
+  "whatsNew.utility-month.readings": "«Readings only» saves what you typed without paying; «Pay» books the payments with the chosen date and wallet into the chosen month."
+}

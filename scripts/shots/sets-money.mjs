@@ -24,7 +24,7 @@ const toWallet = (name) => `
   if (link) await gp.$router.push(link.getAttribute('href'))
   ${PAUSE}`
 const PAY_BILL = `
-  ;[...document.querySelectorAll('[data-bill-pay]')].find((button) => button.offsetParent)?.click()
+  ;[...document.querySelectorAll('[data-month-pay]')].find((button) => button.offsetParent)?.click()
   ${PAUSE}`
 const TOAST = `
   const { notify } = await import('/src/shared/lib/notify/index.ts')

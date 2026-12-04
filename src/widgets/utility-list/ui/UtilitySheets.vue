@@ -3,8 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 
-import { MeterReadingsDialog } from '@/features/meter-reading'
-import { UtilityBillDialog } from '@/features/utility-bill'
+import { UtilityMonthDialog } from '@/features/utility-month'
 import { BackdateUtilityDialog, UtilityDialog } from '@/features/utility-edit'
 import { call } from '@/shared/api/ipc'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
@@ -13,8 +12,8 @@ import { billPeriodOf } from '@/shared/lib/utility-period'
 import UtilityHistoryDialog from './UtilityHistoryDialog.vue'
 
 /**
- * The sheets of «Коммунальные» and of a home's page (Q74), opened by the address so «Назад» closes them: `?meter=1` the readings, `?bill=1` the
- * bill, `?history=1` the meters' history, `?item=<id>` an item and `?item=new` a new one (`&kind=housing`: a rent),
+ * The sheets of «Коммунальные» and of a home's page (Q74), opened by the address so «Назад» closes them: `?bill=1` the month sheet, `?meter=1` the same sheet with the
+ * first reading focused, `?history=1` the meters' history, `?item=<id>` an item and `?item=new` a new one (`&kind=housing`: a rent),
  * `?backdate=<id>` an item's past months (Q93b).
  */
 const props = defineProps<{ propertyId: string }>()
@@ -34,6 +33,13 @@ function flag(key: string) {
 }
 const meterOpen = flag('meter')
 const billOpen = flag('bill')
+/** One sheet for «Показания» and «Оплатить»: either address opens it, closing drops both. */
+const monthOpen = computed({
+  get: () => meterOpen.value || billOpen.value,
+  set: (open: boolean) => {
+    if (!open) void router.replace({ query: { ...route.query, meter: undefined, bill: undefined } })
+  },
+})
 const historyOpen = flag('history')
 const itemOpen = flag('item')
 
@@ -60,8 +66,7 @@ const itemSheetOpen = computed({
 </script>
 
 <template>
-  <MeterReadingsDialog v-model:open="meterOpen" :property-id="props.propertyId" :period="period" />
-  <UtilityBillDialog v-model:open="billOpen" :property-id="props.propertyId" :period="period" />
+  <UtilityMonthDialog v-model:open="monthOpen" :property-id="props.propertyId" :period="period" :focus-reading="meterOpen" />
   <UtilityHistoryDialog v-model:open="historyOpen" :property-id="props.propertyId" />
   <UtilityDialog v-model:open="itemSheetOpen" :item="item" :property-id="props.propertyId" :kind="newKind" />
   <BackdateUtilityDialog v-model:open="backdateOpen" :item="backdateItem" />

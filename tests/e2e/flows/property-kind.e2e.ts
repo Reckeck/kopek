@@ -75,6 +75,6 @@ test('a new flat offers its utilities, and «Показания» opens over its
   )
   expect(await app.exists('[data-property-utilities] [data-utility-meters]')).toBe(true)
   await app.click('[data-property-utilities] [data-utility-readings]')
-  await app.waitFor(`return document.querySelector('[data-overlay="utility-readings"]') !== null`, 'the readings sheet')
+  await app.waitFor(`return document.querySelector('[data-overlay="utility-month"]') !== null`, 'the month sheet')
   expect(await app.page.eval<string>(`return location.pathname`)).toBe(`/stores/${id}`)
 })

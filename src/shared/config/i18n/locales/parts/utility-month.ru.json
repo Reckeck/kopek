@@ -1,0 +1,18 @@
+{
+  "utilityMonth.title": "{month} · ЖКХ и аренда",
+  "utilityMonth.paidOn": "оплачено",
+  "utilityMonth.operation": "операция",
+  "utilityMonth.was": "было",
+  "utilityMonth.now": "сейчас",
+  "utilityMonth.zone.day": "день",
+  "utilityMonth.zone.night": "ночь",
+  "utilityMonth.zone.peak": "пик",
+  "utilityMonth.typeReading": "введите показание — сумма посчитается",
+  "utilityMonth.byFormula": "по формуле = {amount}",
+  "utilityMonth.toPay": "Оплачу · {count} ст.",
+  "utilityMonth.charged": "спишется ≈",
+  "utilityMonth.readingsOnly": "Только показания",
+  "whatsNew.utility-month.title": "Одно окно месяца для ЖКХ и аренды",
+  "whatsNew.utility-month.sheet": "«Показания» и «Счёт за …» слились в одно окно: сверху месяцы (любой из последних шести, точка — оплачен ли он), ниже статьи с показаниями «было → сейчас», расчётом и суммой, которую вы реально заплатили. Галочка — платим ли статью сейчас; оплаченные показаны строкой «✓ оплачено … · операция ›».",
+  "whatsNew.utility-month.readings": "«Только показания» сохраняет введённое без оплаты, «Оплатить» записывает платежи с выбранной датой и счёта в выбранный месяц."
+}

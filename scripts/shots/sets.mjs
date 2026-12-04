@@ -67,7 +67,7 @@ const openLine = (name) => `
   await new Promise((done) => setTimeout(done, 900)); return true`
 /** `Pay the bill` on the home's bill card (Wallets-2 · 13); the visible one of the two layouts. */
 const PAY_BILL = `
-  ;[...document.querySelectorAll('[data-bill-pay]')].find((button) => button.offsetParent)?.click()
+  ;[...document.querySelectorAll('[data-month-pay]')].find((button) => button.offsetParent)?.click()
   await new Promise((done) => setTimeout(done, 900)); return true`
 /** `+ Item` on the property's bill tab (Wallets-3 · 14); the visible one of the two layouts. */
 const NEW_ITEM = `
@@ -534,8 +534,8 @@ const stage4 = [
     steps: [
       { eval: toWallet('Квартира') },
       { eval: PAY_BILL },
-      { fill: ['[aria-label="Электричество: день"]', '13520'] },
-      { fill: ['[aria-label="Электричество: ночь"]', '5190'] },
+      { fill: ['[aria-label^="Электричество: день"]', '13520'] },
+      { fill: ['[aria-label^="Электричество: ночь"]', '5190'] },
       { wait: 900 },
     ],
     canvas: { board: 'Wallets-2', frame: '13.' },
