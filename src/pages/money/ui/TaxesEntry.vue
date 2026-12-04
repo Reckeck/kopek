@@ -9,6 +9,7 @@ import { Money } from '@/entities/currency'
 import { useModule } from '@/shared/lib/modules'
 import { Card } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 /**
  * «Налоги и отчётность» in the Budget (board «Report — taxes entry», v35-q11), only for an entrepreneur: the year's
@@ -25,7 +26,7 @@ const on = computed(() => {
 const board = useTaxBoard(on)
 const usn = computed(() => board.data.value?.usn_income)
 const regime = computed(() => settings.data.value?.settings.regime ?? 'none')
-const ROW = 'flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50'
+const ROW = `flex items-center gap-3 px-4 py-3 ${interactiveVariants({ kind: 'row' })}`
 </script>
 
 <template>

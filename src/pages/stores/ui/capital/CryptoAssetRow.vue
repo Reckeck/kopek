@@ -9,6 +9,7 @@ import { pageEntityKey } from '@/shared/lib/entity-link'
 import { formatPct, formatQuantity } from '@/shared/lib/format'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { ListRow } from '@/shared/ui/list-row'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import { type CryptoAsset, isStablecoin } from '../../lib/capital-shares'
 
@@ -31,8 +32,7 @@ const target = computed(() => ({ name: 'capital-asset', params: { id: props.item
     :to="target"
     :data-entity="pageEntityKey(target)"
     data-entity-open="page"
-    class="flex items-center gap-3 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset
-      pointer-fine:hover:bg-muted/50"
+    class="flex items-center gap-3 px-4" :class="interactiveVariants({ kind: 'row' })"
     :data-crypto-asset="props.item.key"
   >
     <ListRow class="min-w-0 flex-1" size="large" :title="props.item.asset.symbol" :subtitle="subtitle" :icon="Coins">

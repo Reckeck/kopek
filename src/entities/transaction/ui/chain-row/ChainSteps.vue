@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { dateFormat } from '@/shared/lib/format'
 import { txId, txIsMove, txKind, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 import { useTxContext } from '@/shared/lib/tx-context'
-import { Button } from '@/shared/ui/button'
+import { Interactive } from '@/shared/ui/interactive'
 
 import { useTxTitle } from '../../lib/tx-title'
 import TransactionRowAmounts from '../transaction-row/TransactionRowAmounts.vue'
@@ -34,10 +34,8 @@ const steps = computed(() =>
   <ol class="ms-[1.0625rem] border-s border-border" data-tx-chain-steps>
     <li v-for="step in steps" :key="step.id" class="relative flex min-h-11 items-center gap-3 py-1 ps-5 text-sm" data-tx-chain-step>
       <span class="absolute top-1/2 -left-[4.5px] size-2 -translate-y-1/2 rounded-full bg-muted-foreground" aria-hidden="true" />
-      <Button
-        variant="ghost"
-        size="block"
-        class="absolute inset-0 rounded-none p-0 hover:bg-transparent active:bg-transparent"
+      <Interactive
+        as="button" type="button" kind="overlay"
         :aria-label="step.title"
         @click="emit('open', step.tx)"
       />

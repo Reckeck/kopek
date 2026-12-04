@@ -15,8 +15,8 @@ const open = defineModel<boolean>('open', { default: false })
 <template>
   <Button
     type="button"
-    variant="ghost"
-    class="h-12 w-full justify-between rounded-none px-4 text-sm font-normal text-muted-foreground hover:bg-transparent"
+    variant="row"
+    class="h-12 w-full justify-between rounded-none px-4 text-sm font-normal text-muted-foreground"
     :aria-expanded="open"
     data-archive-fold
     v-bind="$attrs"

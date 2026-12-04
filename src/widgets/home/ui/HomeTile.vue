@@ -2,6 +2,7 @@
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import { Card } from '@/shared/ui/card'
+import { Interactive } from '@/shared/ui/interactive'
 
 /**
  * One figure tile of Home's summary: a card that leads to the screen behind its figure when it has `to` (LINKS-AUDIT,
@@ -13,13 +14,10 @@ defineProps<{ to?: RouteLocationRaw | null }>()
 </script>
 
 <template>
-  <RouterLink
-    v-if="to"
-    :to="to"
-    class="group/tile block min-w-0 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    data-home-tile-link
-  >
-    <Card flush v-bind="$attrs" class="h-full [&_.figure]:underline-offset-4 group-hover/tile:[&_.figure]:underline"><slot /></Card>
-  </RouterLink>
+  <Interactive v-if="to" as-child kind="card" class="group/tile">
+    <RouterLink :to="to" class="block min-w-0 rounded-lg bg-card" data-home-tile-link>
+      <Card flush v-bind="$attrs" class="h-full bg-transparent [&_.figure]:underline-offset-4 group-hover/tile:[&_.figure]:underline"><slot /></Card>
+    </RouterLink>
+  </Interactive>
   <Card v-else flush v-bind="$attrs"><slot /></Card>
 </template>

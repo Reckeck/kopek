@@ -7,7 +7,7 @@ import { currencySymbol, pluralForm } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { useTxContext } from '@/shared/lib/tx-context'
 import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
+import { Interactive } from '@/shared/ui/interactive'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { chainTitle, chainView } from '../../lib/chain'
@@ -43,10 +43,8 @@ const related = computed(() => view.value.related)
 <template>
   <div data-tx-chain data-tour="tx-chain">
     <div class="relative flex items-center gap-3 py-2" :class="phone ? 'min-h-16 text-base' : 'min-h-13 text-sm'">
-      <Button
-        variant="ghost"
-        size="block"
-        class="absolute inset-0 rounded-none p-0 hover:bg-transparent active:bg-transparent"
+      <Interactive
+        as="button" type="button" kind="overlay"
         :aria-label="title"
         :aria-expanded="props.open"
         data-tx-chain-open

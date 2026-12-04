@@ -8,6 +8,7 @@ import { Collapsible, CollapsibleContent } from '@/shared/ui/collapsible'
 import { ListRow } from '@/shared/ui/list-row'
 
 import type { ExpectedLine } from '@/entities/expected'
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { type CapitalChange, type CapitalClass, type CapitalClassKey, classLines } from '../../lib/capital-classes'
 import AccountRow from '../AccountRow.vue'
 import CardHead from './CardHead.vue'
@@ -67,8 +68,7 @@ const cryptoSubtitle = () =>
             <RouterLink
               v-if="entry.key === 'crypto' && props.crypto"
               :to="{ name: 'capital-crypto' }"
-              class="flex items-center gap-3 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset
-                pointer-fine:hover:bg-muted/50"
+              class="flex items-center gap-3 px-4" :class="interactiveVariants({ kind: 'row' })"
               data-capital-crypto-row
             >
               <ListRow class="min-w-0 flex-1" :title="t('capitalScreen.classes.coins')" :subtitle="cryptoSubtitle()" :icon="Layers" />

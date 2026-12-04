@@ -8,6 +8,7 @@ import { formatDateRange } from '@/shared/lib/date-range'
 import { activeLocale } from '@/shared/lib/locale'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { Interactive } from '@/shared/ui/interactive'
 
 import type { SharedEventData } from '../model/use-shared-event'
 
@@ -25,25 +26,27 @@ const dates = computed(() => formatDateRange({ start: event.value?.starts_on ?? 
 </script>
 
 <template>
-  <RouterLink
-    :to="{ query: { view: 'summary' } }"
-    class="grid min-w-0 gap-0.5 rounded-xl border border-border bg-card p-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    data-tour="event-hero"
-    data-event-hero
-  >
-    <p class="truncate text-sm text-muted-foreground">
-      {{ event?.title }}<template v-if="props.data.view.value"> · {{ t(`eventScreen.status.${props.data.view.value.status}`) }}</template>
-    </p>
-    <p class="figure truncate">
-      <Skeleton v-if="!props.data.view.value" class="my-1 h-6.5 w-32" />
-      <Money v-else :amount="props.data.spent.value" :currency="props.data.currency.value" :decimals="0" />
-    </p>
-    <p class="truncate text-sm text-muted-foreground">
-      {{ t('peopleScreen.peopleCount', { count: props.data.people.value }, props.data.people.value) }}
-      <template v-if="!isPhone && dates"> · {{ dates }}</template>
-      <template v-if="share !== null">
-        · {{ t('eventScreen.myShare') }} <Money :amount="share" :currency="props.data.currency.value" :decimals="0" />
-      </template>
-    </p>
-  </RouterLink>
+  <Interactive as-child kind="card">
+    <RouterLink
+      :to="{ query: { view: 'summary' } }"
+      class="grid min-w-0 gap-0.5 rounded-xl border border-border bg-card p-5"
+      data-tour="event-hero"
+      data-event-hero
+    >
+      <p class="truncate text-sm text-muted-foreground">
+        {{ event?.title }}<template v-if="props.data.view.value"> · {{ t(`eventScreen.status.${props.data.view.value.status}`) }}</template>
+      </p>
+      <p class="figure truncate">
+        <Skeleton v-if="!props.data.view.value" class="my-1 h-6.5 w-32" />
+        <Money v-else :amount="props.data.spent.value" :currency="props.data.currency.value" :decimals="0" />
+      </p>
+      <p class="truncate text-sm text-muted-foreground">
+        {{ t('peopleScreen.peopleCount', { count: props.data.people.value }, props.data.people.value) }}
+        <template v-if="!isPhone && dates"> · {{ dates }}</template>
+        <template v-if="share !== null">
+          · {{ t('eventScreen.myShare') }} <Money :amount="share" :currency="props.data.currency.value" :decimals="0" />
+        </template>
+      </p>
+    </RouterLink>
+  </Interactive>
 </template>

@@ -10,6 +10,7 @@ import { entityLocation } from '@/shared/lib/entity-link'
 import { formatDate } from '@/shared/lib/format'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Card } from '@/shared/ui/card'
+import { interactiveVariants } from '@/shared/ui/interactive'
 import { ListRow } from '@/shared/ui/list-row'
 import { SectionState } from '@/shared/ui/section-state'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -37,6 +38,8 @@ const data = computed(() => report.data.value ?? null)
 const total = computed(() => (data.value ? Number(data.value.cashback_base) + Number(data.value.points_base) : 0))
 const soon = (iso: string | null) => !!iso && new Date(iso).getTime() - Date.now() < 30 * 86_400_000
 const storeLink = (id: string) => entityLocation({ kind: 'store', id }, route.query)
+
+const ROW_LINK = `block ${interactiveVariants({ kind: 'row', bleed: true })}`
 </script>
 
 <template>
@@ -76,7 +79,7 @@ const storeLink = (id: string) => entityLocation({ kind: 'store', id }, route.qu
         <p class="text-xs text-muted-foreground">{{ t('cashback.bySource') }}</p>
         <ul class="divide-y divide-border">
           <li v-for="row in data.by_source" :key="row.store_id ?? 'none'">
-            <component :is="row.store_id ? RouterLink : 'div'" :to="row.store_id ? storeLink(row.store_id) : undefined" class="block">
+            <component :is="row.store_id ? RouterLink : 'div'" :to="row.store_id ? storeLink(row.store_id) : undefined" :class="row.store_id ? ROW_LINK : 'block'">
               <ListRow :title="row.name || t('cashback.unknownSource')" :icon="CreditCard">
                 <template #value>
                   <Money :amount="Number(row.cashback_base) + Number(row.points_base)" :currency="data.base_currency" :convert="false" />
@@ -91,7 +94,7 @@ const storeLink = (id: string) => entityLocation({ kind: 'store', id }, route.qu
         <p class="text-xs text-muted-foreground">{{ t('cashback.programmes') }}</p>
         <ul class="divide-y divide-border">
           <li v-for="row in data.programmes" :key="row.store_id">
-            <RouterLink :to="storeLink(row.store_id)" class="block">
+            <RouterLink :to="storeLink(row.store_id)" :class="ROW_LINK">
               <ListRow
                 :title="row.name"
                 :icon="Sparkles"

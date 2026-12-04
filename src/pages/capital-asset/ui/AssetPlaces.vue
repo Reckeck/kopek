@@ -11,6 +11,7 @@ import { storeIcon } from '@/shared/lib/store-icons'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Card } from '@/shared/ui/card'
 import { ListRow } from '@/shared/ui/list-row'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import type { AssetView } from '../model/use-asset-view'
 import AssetCardHead from './AssetCardHead.vue'
@@ -49,8 +50,7 @@ const rows = computed(() =>
         :key="`${entry.row.store_id}:${entry.row.asset.chain}`"
         :to="entry.to"
         :data-entity="pageEntityKey(entry.to)"
-        class="flex items-center gap-3 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset
-          pointer-fine:hover:bg-muted/50"
+        class="flex items-center gap-3 px-4" :class="interactiveVariants({ kind: 'row' })"
         data-asset-place
       >
         <ListRow class="min-w-0 flex-1" size="large" :title="entry.row.store_name" :subtitle="entry.subtitle" :icon="entry.icon">

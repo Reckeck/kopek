@@ -38,9 +38,9 @@ const line = computed(() => {
 <template>
   <div class="flex min-h-11 min-w-0 items-center gap-3" data-attachment-row>
     <Button
-      variant="ghost"
+      variant="row"
       size="block"
-      class="min-w-0 flex-1 gap-3 px-0 hover:bg-transparent"
+      class="min-w-0 flex-1 gap-3 px-0"
       :title="props.item.kind === 'link' ? props.item.url ?? undefined : props.item.title"
       @click="emit('open')"
     >

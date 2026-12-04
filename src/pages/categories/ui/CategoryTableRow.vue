@@ -64,7 +64,7 @@ const CELL = 'max-w-0 truncate py-2 text-sm'
   <!-- The right click (a long press on touch) lists the same actions as «⋯». -->
   <RowMenu :actions="actions" :sheet="{ title: label }">
   <TableRow
-    :class="cn('cursor-pointer hover:bg-transparent data-[state=selected]:bg-muted/60 pointer-fine:hover:bg-muted/40',
+    :class="cn('cursor-pointer data-[state=selected]:bg-muted/60',
       nested && 'border-b-0', props.dropTarget && 'bg-muted outline-2 -outline-offset-2 outline-ring')"
     :data-state="props.picked ? 'selected' : undefined"
     :data-category-row="category.key"
@@ -75,9 +75,9 @@ const CELL = 'max-w-0 truncate py-2 text-sm'
     <TableCell class="max-w-0 p-0 pl-2">
       <div :class="cn('flex items-center', nested && 'ml-6 border-l border-border pl-1')">
         <Button
-          variant="ghost"
+          variant="bare"
           size="block"
-          :class="cn('min-w-0 flex-1 gap-3 rounded-none px-2 hover:bg-transparent active:bg-transparent', nested ? 'py-1.5' : 'py-2')"
+          :class="cn('min-w-0 flex-1 gap-3 rounded-none px-2', nested ? 'py-1.5' : 'py-2')"
           :aria-pressed="props.picked"
           @click.stop="emit('select')"
         >

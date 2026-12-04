@@ -12,6 +12,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useOpenAction } from '@/shared/ui/row-menu'
 import { SectionState } from '@/shared/ui/section-state'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import type { PeopleData } from '../model/use-people'
 import PeopleCardHeader from './PeopleCardHeader.vue'
@@ -35,7 +36,7 @@ const openAction = useOpenAction()
 const eventTo = (id: string) => ({ name: 'money-together-event', params: { id } })
 /** An event has no card of its own: its right click (a long press on touch) opens it. */
 const menuOf = (id: string) => [openAction(() => void router.push(eventTo(id)))]
-const ROW_CLASS = 'flex items-center gap-3 px-4 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none'
+const ROW_CLASS = `flex items-center gap-3 px-4 ${interactiveVariants({ kind: 'row' })}`
 </script>
 
 <template>

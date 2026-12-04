@@ -12,6 +12,7 @@ import { lastDay } from '@/shared/lib/drill'
 import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { ProgressBar } from '@/shared/ui/progress-bar'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import type { SubcategoryLine, SubcategoryTree } from '../lib/subcategory-view'
 
@@ -57,8 +58,7 @@ const lines = computed(() =>
     over: line.own ? line.own.spent > line.own.limit : false,
   })),
 )
-const LINK = `flex min-w-0 gap-3 rounded-md py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring
-  pointer-fine:hover:bg-muted/50`
+const LINK = `flex min-w-0 gap-3 rounded-md py-2 ${interactiveVariants({ kind: 'row' })}`
 </script>
 
 <template>

@@ -39,9 +39,9 @@ function create(name: string) {
       <Button
         :id="props.id"
         type="button"
-        variant="ghost"
+        variant="row"
         size="block"
-        class="flex w-full items-center gap-3 rounded-none border-b px-0 py-2 hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent"
+        class="flex w-full items-center gap-3 rounded-none border-b px-0 py-2"
         :class="props.invalid ? 'border-destructive' : 'border-transparent'"
         :aria-invalid="props.invalid || undefined"
         data-debt-person

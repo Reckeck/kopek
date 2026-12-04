@@ -37,22 +37,19 @@ const nested = props.depth > 0
 const BADGE = nested ? 'size-7 [&_svg]:size-3.5' : props.look === 'list' ? 'size-10 [&_svg]:size-5' : 'size-9 [&_svg]:size-5'
 const TITLE = nested ? 'text-sm' : 'text-base'
 const SUBTITLE = props.look === 'list' && !nested ? 'text-sm' : 'text-xs'
-/** The whole row takes the hover and press fill (owner, 27.11: no fill that stops short of the row's end). */
-const ROW_FILL =
-  'transition-colors hover:bg-[color-mix(in_oklab,transparent,var(--foreground)_8%)] has-[[data-row-main]:active]:bg-[color-mix(in_oklab,transparent,var(--foreground)_14%)]'
 </script>
 
 <template>
   <div
-    :class="cn(ROW_FILL, 'flex items-center gap-1', props.look === 'list' ? 'border-b border-border pr-2 last:border-b-0' : 'rounded-md')"
+    :class="cn('flex items-center gap-1', props.look === 'list' ? 'border-b border-border pr-2 last:border-b-0' : 'rounded-md')"
     :data-category-row="props.depth"
   >
     <Button
-      variant="ghost"
+      variant="row"
       size="block"
       :class="
         cn(
-          'min-w-0 flex-1 gap-3 hover:bg-transparent active:bg-transparent',
+          'min-w-0 flex-1 gap-3',
           props.look === 'list' ? 'min-h-16 rounded-none px-4 py-2.5' : nested ? 'min-h-11 px-2 py-1.5' : 'min-h-15 px-2 py-2.5',
         )
       "

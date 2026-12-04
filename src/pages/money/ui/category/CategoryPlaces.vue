@@ -12,6 +12,7 @@ import { Card } from '@/shared/ui/card'
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
 import { SectionState } from '@/shared/ui/section-state'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import { CATEGORY_PLACES } from '../../lib/category-view'
 import type { CategoryView } from '../../model/use-category-view'
@@ -64,7 +65,7 @@ const actionsOf = (place: { label: string; amount: string | number }) => () => [
         >
         <RouterLink
           :to="placeLink(place.label)"
-          class="flex items-center gap-2 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
+          class="flex items-center gap-2 px-4" :class="interactiveVariants({ kind: 'row' })"
           data-category-place
         >
           <ListRow

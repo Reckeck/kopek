@@ -6,6 +6,7 @@ import { ChevronRight, FileText } from 'lucide-vue-next'
 
 import { useDocuments } from '@/entities/document'
 import { Card } from '@/shared/ui/card'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 /** «Документы» of a company (v3.6, T149): how many invoices, acts and contracts it has; the row opens them on /documents. */
 const props = defineProps<{ contactId: string }>()
@@ -18,7 +19,7 @@ const count = computed(() => (documents.data.value ?? []).filter((doc) => doc.co
   <Card class="p-0" data-contact-documents data-tour="contact-documents">
     <RouterLink
       :to="{ name: 'documents', query: { contact: props.contactId } }"
-      class="flex min-h-12 items-center gap-3 px-4 py-3 hover:bg-muted/50"
+      class="flex min-h-12 items-center gap-3 px-4 py-3" :class="interactiveVariants({ kind: 'row' })"
     >
       <FileText class="size-4 text-muted-foreground" />
       <span class="flex-1 font-medium">{{ t('documents.title') }}</span>

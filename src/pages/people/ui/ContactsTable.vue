@@ -145,9 +145,9 @@ const CELL = 'px-0 pt-2.5 pb-2.5 align-top text-sm font-medium tabular-nums'
               >
                 <TableCell class="max-w-0 p-0 align-top">
                   <Button
-                    variant="ghost"
+                    variant="bare"
                     size="block"
-                    class="grid h-auto w-full justify-items-start gap-0 rounded-none px-4 py-2.5 text-left font-normal hover:bg-transparent active:bg-transparent"
+                    class="grid h-auto w-full justify-items-start gap-0 rounded-none px-4 py-2.5 text-left font-normal"
                     :aria-pressed="row.id === props.picked"
                     data-contacts-pick
                     @click.stop="emit('select', row.id)"

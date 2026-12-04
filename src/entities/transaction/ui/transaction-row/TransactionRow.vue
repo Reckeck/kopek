@@ -8,6 +8,7 @@ import { Checkbox } from '@/shared/ui/checkbox'
 import { KeptMark } from '@/shared/ui/kept-mark'
 import { EntityLink } from '@/shared/ui/entity-link'
 import { Button } from '@/shared/ui/button'
+import { Interactive } from '@/shared/ui/interactive'
 import { RowMenu } from '@/shared/ui/row-menu'
 import { call } from '@/shared/api/ipc'
 import { formatDateTime, formatDayMonth } from '@/shared/lib/format'
@@ -163,11 +164,9 @@ const line = computed(() => lineParts.value.map((part) => part.map((piece) => pi
 
     <!-- An openable row opens from a see-through button over its body; the wallet names sit above it. -->
     <div class="relative min-w-0 flex-1">
-      <Button
+      <Interactive
         v-if="props.openable"
-        variant="ghost"
-        size="block"
-        class="absolute inset-0 rounded-none p-0 hover:bg-transparent active:bg-transparent"
+        as="button" type="button" kind="overlay"
         :title="t('txDetails.open')"
         :aria-label="t('txDetails.open')"
         data-tx-open

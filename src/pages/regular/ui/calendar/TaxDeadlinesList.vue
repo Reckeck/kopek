@@ -7,6 +7,7 @@ import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
 import { ListRow } from '@/shared/ui/list-row'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import RegularCardHead from '../RegularCardHead.vue'
 
@@ -23,7 +24,7 @@ const { t } = useI18n()
         v-for="line in lines"
         :key="`${line.deadline.kind}-${line.deadline.date}`"
         :to="{ name: 'money-tax-calendar' }"
-        class="block px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
+        class="block px-4" :class="interactiveVariants({ kind: 'row' })"
         :data-payments-tax="line.deadline.kind"
       >
         <ListRow

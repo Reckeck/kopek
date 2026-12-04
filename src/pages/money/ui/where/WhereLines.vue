@@ -8,6 +8,7 @@ import { Money } from '@/entities/currency'
 import { formatMoney } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
+import { Interactive } from '@/shared/ui/interactive'
 
 import { whereLineTo } from '../../lib/where-links'
 import type { WhereScreen } from '../../model/use-where-view'
@@ -40,19 +41,18 @@ const TONE = { spending: 'font-medium', left: 'font-medium text-success' } as Re
     >
       <div class="grid px-4 pb-3">
         <!-- A line leads to what it is made of (LINKS-AUDIT, Budget): the month's operations, the people, the capital. -->
-        <RouterLink
-          v-for="line in view?.lines ?? []"
-          :key="line.key"
-          :to="whereLineTo(line.key, props.screen.month.value)"
-          class="group/line flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0 focus-visible:ring-2
-            focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
-          :data-where-line="line.key"
-        >
-          <span class="text-muted-foreground underline-offset-4 group-hover/line:text-foreground group-hover/line:underline">
-            {{ t(`budgetWhere.line.${line.key}`) }}
-          </span>
-          <Money class="tabular-nums" :class="TONE[line.key] ?? 'text-muted-foreground'" :amount="line.value" :currency="props.screen.currency.value" :decimals="0" />
-        </RouterLink>
+        <Interactive v-for="line in view?.lines ?? []" :key="line.key" as-child kind="row" bleed class="rounded-none">
+          <RouterLink
+            :to="whereLineTo(line.key, props.screen.month.value)"
+            class="group/line flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-b-0"
+            :data-where-line="line.key"
+          >
+            <span class="text-muted-foreground underline-offset-4 group-hover/line:text-foreground group-hover/line:underline">
+              {{ t(`budgetWhere.line.${line.key}`) }}
+            </span>
+            <Money class="tabular-nums" :class="TONE[line.key] ?? 'text-muted-foreground'" :amount="line.value" :currency="props.screen.currency.value" :decimals="0" />
+          </RouterLink>
+        </Interactive>
       </div>
     </SectionState>
   </Card>

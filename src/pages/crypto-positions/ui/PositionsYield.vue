@@ -8,6 +8,7 @@ import { positionTitle } from '@/entities/crypto-position'
 import { Money } from '@/entities/currency'
 import { formatPct } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import { positionYield } from '../lib/positions-overview'
 
@@ -56,8 +57,7 @@ const ROW = 'flex min-h-11 items-center justify-between gap-3 border-b border-bo
         v-for="entry in extremes"
         :key="entry.key"
         :to="{ name: 'capital-position', params: { id: entry.position.id } }"
-        class="-mx-4 flex min-h-11 items-center gap-3 border-b border-border px-4 py-2.5 text-sm outline-none focus-visible:ring-2
-          focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
+        class="-mx-4 flex min-h-11 items-center gap-3 border-b border-border px-4 py-2.5 text-sm" :class="interactiveVariants({ kind: 'row' })"
         :data-positions-extreme="entry.key"
       >
         <span class="shrink-0 text-muted-foreground">{{ t(`cryptoTrack.overview.${entry.key}`) }}</span>

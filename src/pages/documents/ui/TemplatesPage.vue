@@ -10,6 +10,7 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import NewTemplateDialog from './NewTemplateDialog.vue'
 
@@ -37,7 +38,7 @@ const newOpen = ref(false)
           <li v-for="template in templates" :key="template.id">
             <RouterLink
               :to="{ name: 'document-template', params: { id: template.id } }"
-              class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-muted/50"
+              class="flex min-h-14 items-center gap-3 px-4 py-2" :class="interactiveVariants({ kind: 'row' })"
               :data-template-row="template.id"
             >
               <span class="grid min-w-0 flex-1">

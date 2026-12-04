@@ -24,12 +24,10 @@ const icon = computed(() => (props.reminder.source?.kind === 'vehicle_insurance'
 <template>
   <!-- A right click (a long press on touch): «Открыть» opens the reminder, as the row does, then its card's actions. -->
   <EntityMenu :target="{ kind: 'reminder', id: props.reminder.id }" :title="props.reminder.text" :open="() => emit('open')">
-  <div class="group flex items-center gap-1 pr-3 hover:bg-muted/50" :data-reminder-row="props.group">
+  <div class="group flex items-center gap-1 pr-3" :data-reminder-row="props.group">
     <Button
-      variant="ghost"
-      class="h-auto min-w-0 flex-1 justify-start gap-3 rounded-none py-2.5 pr-0 pl-4 text-left font-normal whitespace-normal hover:bg-transparent
-        active:bg-transparent data-[state=open]:bg-transparent
-        focus-visible:ring-inset focus-visible:ring-offset-0"
+      variant="row"
+      class="h-auto min-w-0 flex-1 justify-start gap-3 rounded-none py-2.5 pr-0 pl-4 text-left font-normal whitespace-normal"
       :aria-label="t('reminder.edit')"
       @click="emit('open')"
     >

@@ -12,6 +12,7 @@ import { storeColor, tintStyle } from '@/shared/lib/store-tint'
 import { Card } from '@/shared/ui/card'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { SectionState } from '@/shared/ui/section-state'
+import { Interactive } from '@/shared/ui/interactive'
 
 import type { HomeData } from '../model/use-home'
 import HomeCardHeader from './HomeCardHeader.vue'
@@ -61,6 +62,7 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
     >
       <div class="flex snap-x gap-2 overflow-x-auto" data-home-accounts-scroll>
         <EntityMenu v-for="{ node, rent } in rows" :key="node.store.id" :target="{ kind: 'store', id: node.store.id }" :title="node.store.name">
+        <Interactive as-child kind="row">
         <RouterLink
           :to="{ name: 'wallet', params: { id: node.store.id } }"
           class="grid w-[150px] shrink-0 snap-start gap-2.5 rounded-lg border border-border bg-card p-3.5"
@@ -80,6 +82,7 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
             <Money v-else :amount="node.subtree_base" :currency="currency" :decimals="0" />
           </span>
         </RouterLink>
+        </Interactive>
         </EntityMenu>
       </div>
     </SectionState>

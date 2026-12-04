@@ -10,7 +10,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { call } from '@/shared/api/ipc'
 import { formatDateTime } from '@/shared/lib/format'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
-import { Button } from '@/shared/ui/button'
+import { Interactive } from '@/shared/ui/interactive'
 import { EntityLink } from '@/shared/ui/entity-link'
 
 /** The journal: every run (or those of `workflowId`), newest first, with its steps in words. */
@@ -34,10 +34,8 @@ const empty = computed(() => runs.isSuccess.value && !(runs.data.value ?? []).le
     <Card v-for="run in runs.data.value ?? []" :key="run.id" size="sm">
       <!-- The toggle is a see-through button under the row; the workflow's name above it is a link. -->
       <div class="relative">
-        <Button
-          variant="ghost"
-          size="block"
-          class="absolute inset-0 p-0 hover:bg-transparent"
+        <Interactive
+          as="button" type="button" kind="overlay"
           :aria-expanded="open === run.id"
           :aria-label="nameOf(run.workflow_id)"
           @click="open = open === run.id ? null : run.id"

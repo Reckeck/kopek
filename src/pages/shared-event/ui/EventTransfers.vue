@@ -24,7 +24,7 @@ const { t } = useI18n()
 const titleOf = (row: TransferRow) => props.data.transferTitle(row.from, row.to)
 const lineOf = (row: TransferRow) => (row.items.length ? t('eventScreen.forItems', { items: forList(row.items, t('eventScreen.and')) }) : '')
 const toneOf = (row: TransferRow) => (row.to === ME ? 'positive' : row.from === ME ? 'negative' : 'ink')
-const ROW_CLASS = 'flex w-full items-center gap-3 rounded-none px-4 py-0 text-left hover:bg-muted/50'
+const ROW_CLASS = 'flex w-full items-center gap-3 rounded-none px-4 py-0 text-left'
 </script>
 
 <template>
@@ -34,7 +34,7 @@ const ROW_CLASS = 'flex w-full items-center gap-3 rounded-none px-4 py-0 text-le
       <Button
         v-for="row in props.data.transfers.value"
         :key="`${row.from}-${row.to}`"
-        variant="ghost"
+        variant="row"
         size="block"
         :class="ROW_CLASS"
         :data-event-transfer="`${row.from}-${row.to}`"

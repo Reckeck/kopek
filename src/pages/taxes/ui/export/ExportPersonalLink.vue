@@ -7,6 +7,7 @@ import { RouterLink } from 'vue-router'
 import { useTaxSettings } from '@/features/tax-settings-edit'
 import { Card } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 /** «Личное: 3-НДФЛ и зарубежные счета» under «Что выгрузить» (board «Tax export»): shown when a personal tax is kept. */
 const { t } = useI18n()
@@ -21,7 +22,7 @@ const shown = computed(() => {
   <Card v-if="shown" flush class="overflow-hidden">
     <RouterLink
       :to="{ name: 'money-tax-personal' }"
-      class="flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:hover:bg-muted/50"
+      class="flex items-center gap-3 px-4 py-3" :class="interactiveVariants({ kind: 'row' })"
       data-tax-export-personal
     >
       <IconBadge :icon="User" />

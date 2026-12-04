@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import { useIsPhone } from '@/shared/lib/phone'
-import { Button } from '@/shared/ui/button'
+import { Interactive } from '@/shared/ui/interactive'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { PART_ICON, movedParts, partPlace, useDistributionNames } from '../../lib/distribution'
@@ -34,10 +34,8 @@ const rows = computed(() =>
   <div v-if="body" class="ms-[2.125rem] me-4 border-s border-border ps-3" data-tx-parts>
     <div class="divide-y divide-border">
       <div v-for="row in rows" :key="row.key" class="relative flex items-center gap-3 py-2" :class="phone ? 'min-h-16 text-base' : 'min-h-13 text-sm'" data-tx-part>
-        <Button
-          variant="ghost"
-          size="block"
-          class="absolute inset-0 rounded-none p-0 hover:bg-transparent active:bg-transparent"
+        <Interactive
+          as="button" type="button" kind="overlay"
           :aria-label="names.title(row.part)"
           @click="emit('open', row.transfer ?? props.income)"
         />

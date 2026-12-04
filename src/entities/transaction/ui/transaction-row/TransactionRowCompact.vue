@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useTxContext } from '@/shared/lib/tx-context'
 import { txDebt, txForMonthLabel, txIsMove, txKind, txLegForStore, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
+import { Interactive } from '@/shared/ui/interactive'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 import { shortDay } from '../../lib/day-heading'
@@ -68,11 +68,9 @@ const line = computed((): RowLinePart[] => {
 <template>
   <!-- 52 px: a 36 px circle, a 14 px title over a 12 px line, the sum at the right edge (boards 386151, 459404). -->
   <div class="relative flex min-h-13 items-center gap-3 py-2 text-sm" data-tx-compact>
-    <Button
+    <Interactive
       v-if="props.openable"
-      variant="ghost"
-      size="block"
-      class="absolute inset-0 rounded-none p-0 hover:bg-transparent active:bg-transparent"
+      as="button" type="button" kind="overlay"
       :aria-label="t('txDetails.open')"
       data-tx-open
       @click="emit('open', props.tx)"

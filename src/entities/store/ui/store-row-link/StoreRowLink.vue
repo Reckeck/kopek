@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { pageEntityKey } from '@/shared/lib/entity-link'
 import { EntityMenu } from '@/shared/ui/entity-menu'
 import { ListRow } from '@/shared/ui/list-row'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import StoreBadge from '../store-badge/StoreBadge.vue'
 import type { StoreRowLinkProps } from './store-row-link.types'
@@ -32,8 +33,8 @@ const tone = computed(() => (Number(props.node.subtree_base) < 0 ? 'negative' : 
     v-bind="$attrs"
     :to="target"
     :data-entity="pageEntityKey(target)"
-    class="block outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-fine:hover:bg-muted/50"
-    :class="props.size === 'large' ? 'px-4 focus-visible:ring-inset' : 'rounded-md px-1'"
+    class="block"
+    :class="[interactiveVariants({ kind: 'row' }), props.size === 'large' ? 'px-4' : 'rounded-md px-1']"
     data-store-row
   >
     <ListRow :title="props.node.store.name" :subtitle="subtitle" :tone="tone" :size="props.size === 'large' ? 'large' : undefined">
