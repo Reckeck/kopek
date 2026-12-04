@@ -60,7 +60,7 @@ const when = computed(() => {
       />
       <FormField :label="t('regularDistribution.other')">
         <ToggleGroup v-model="mode" type="single" variant="segmented" :spacing="1" class="w-full flex-wrap">
-          <ToggleGroupItem v-for="entry in MODES" :key="entry" :value="entry" class="flex-1 px-3" :data-regular-other="entry">
+          <ToggleGroupItem v-for="entry in MODES" :key="entry" :value="entry" class="basis-full px-3" :data-regular-other="entry">
             {{ t(`regularDistribution.mode.${entry}`) }}
           </ToggleGroupItem>
         </ToggleGroup>
