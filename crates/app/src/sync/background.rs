@@ -10,10 +10,13 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use kopek_usecases::ipc_contract::SyncPhase;
+use kopek_usecases::usecases::sync::peer_sync;
 use tauri::AppHandle;
 use tauri_plugin_net::Background;
 
+use super::host::Host;
 use super::lock_policy::{self, Since};
+use super::notice::{self, Activity};
 use crate::platform_net;
 
 const POLL_EVERY: Duration = Duration::from_secs(2);
@@ -32,6 +35,8 @@ struct State {
     /// In the background since.
     since: Option<Since>,
     shown: Background,
+    /// Trusted devices besides this one, as of the last look.
+    paired: usize,
 }
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
@@ -55,7 +60,7 @@ pub fn arm(app: &AppHandle, on: bool) {
         state.polling |= start;
         start
     };
-    show(app, 0);
+    show(app, 0, 0);
     if start_polling {
         spawn_poller(app.clone());
     }
@@ -83,37 +88,53 @@ fn spawn_poller(app: AppHandle) {
     });
 }
 
-/// The notification's texts, in the app's language.
-fn texts(app: &AppHandle, armed: bool, linked: usize) -> Background {
+/// The notification's texts, in the app's language. It only exists while
+/// [`notice::service_wanted`]; the plugin stops the service otherwise.
+fn texts(app: &AppHandle, activity: &Activity) -> Background {
     let ru = crate::scheduler::russian(app);
     let pick = |ru_text: &str, en_text: &str| crate::scheduler::pick(ru, ru_text, en_text);
-    let text = if linked == 0 {
-        pick(
-            "Ищу устройства с этим vault",
-            "Looking for devices with this vault",
-        )
-    } else {
-        format!(
-            "{}{linked}",
-            pick("Связано устройств: ", "Devices linked: ")
-        )
-    };
     Background {
-        armed,
+        armed: notice::service_wanted(activity),
         // Keeps the CPU awake only while a link is Live.
-        wake: armed && linked > 0,
+        wake: notice::keeps_cpu_awake(activity),
         channel: pick("Синхронизация", "Sync"),
-        title: pick("Синхронизация vault в фоне", "Vault sync in the background"),
-        text,
+        title: "Kopek".to_string(),
+        text: notice::text(activity, ru),
         lock: pick("Заблокировать", "Lock"),
         stop: pick("Остановить", "Stop"),
     }
 }
 
+/// Devices this vault trusts besides this one; `None` while the vault is
+/// locked (the last known number stays).
+fn paired_devices(app: &AppHandle) -> Option<usize> {
+    let me = crate::commands::app_settings::current_settings(app).device_id;
+    Host::with_vault(app, |vault| {
+        Ok(peer_sync::sync_state(vault)
+            .peers
+            .iter()
+            .filter(|peer| peer.device_id != me)
+            .count())
+    })
+    .ok()
+}
+
 /// Send the notification's state when it changed.
-fn show(app: &AppHandle, linked: usize) {
-    let armed = state().armed;
-    let next = texts(app, armed, linked);
+fn show(app: &AppHandle, live: usize, exchanging: usize) {
+    let paired = paired_devices(app);
+    let activity = {
+        let mut state = state();
+        if let Some(paired) = paired {
+            state.paired = paired;
+        }
+        Activity {
+            armed: state.armed,
+            paired: state.paired,
+            live,
+            exchanging,
+        }
+    };
+    let next = texts(app, &activity);
     {
         let mut state = state();
         if state.shown == next {
@@ -166,15 +187,18 @@ fn tick(app: &AppHandle) -> bool {
     }
     let mut last_activity = None;
     if armed {
-        let linked = {
+        let (live, exchanging) = {
             let hub = super::hub(app);
             last_activity = hub.last_activity;
-            hub.links
-                .values()
-                .filter(|link| link.view.phase == SyncPhase::Live)
-                .count()
+            let count = |phase: SyncPhase| {
+                hub.links
+                    .values()
+                    .filter(|link| link.view.phase == phase)
+                    .count()
+            };
+            (count(SyncPhase::Live), count(SyncPhase::Exchanging))
         };
-        show(app, linked);
+        show(app, live, exchanging);
         // Here and not in `status`: see `platform_net::refresh_notifications`.
         if platform_net::refresh_notifications(app) {
             super::emit_status(app);

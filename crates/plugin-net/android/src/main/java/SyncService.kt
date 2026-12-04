@@ -136,8 +136,17 @@ class SyncService : Service() {
   private fun builder(): Notification.Builder {
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= 26) {
+      // A channel's importance cannot be lowered after creation, so the quiet
+      // one has its own id; the old «kopek-sync» (LOW) is dropped when allowed.
+      try {
+        manager.deleteNotificationChannel(OLD_CHANNEL)
+      } catch (ex: Exception) {
+        Logger.error("cannot delete the old sync channel: ${ex.message}")
+      }
       manager.createNotificationChannel(
-        NotificationChannel(CHANNEL, texts.channel, NotificationManager.IMPORTANCE_LOW)
+        NotificationChannel(CHANNEL, texts.channel, NotificationManager.IMPORTANCE_MIN).apply {
+          setShowBadge(false)
+        }
       )
     }
     return if (Build.VERSION.SDK_INT >= 26) {
@@ -180,7 +189,8 @@ class SyncService : Service() {
   )
 
   companion object {
-    private const val CHANNEL = "kopek-sync"
+    private const val CHANNEL = "kopek-sync-quiet"
+    private const val OLD_CHANNEL = "kopek-sync"
     private const val NOTIFICATION_ID = 7317
     private const val ACTION_LOCK = "io.kopek.net.LOCK"
     private const val ACTION_STOP = "io.kopek.net.STOP"
