@@ -9,6 +9,7 @@
   "monthCalendar.metric.spent": "Spent",
   "monthCalendar.metric.net": "Net",
   "monthCalendar.metric.count": "Operations",
+  "monthCalendar.amountsIn": "amounts in {currency}",
   "monthCalendar.income": "income",
   "monthCalendar.over": "over the limit",
   "monthCalendar.limit": "day limit",
