@@ -20,6 +20,8 @@ mod lan;
 mod link;
 mod lock_policy;
 mod multicast_lock;
+#[cfg(any(test, target_os = "android"))]
+mod notice;
 mod pending;
 mod ports;
 mod qr_pairing;
