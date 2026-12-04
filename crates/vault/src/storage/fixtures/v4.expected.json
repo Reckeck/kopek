@@ -1426,7 +1426,11 @@
           "amount": "30000",
           "deposit": "30000",
           "due_day": 5,
-          "automation_id": "auto-0"
+          "automation_id": "auto-0",
+          "contract_from": null,
+          "contract_to": null,
+          "remind_days": 30,
+          "contact_id": null
         }
       },
       "currency": "rub",
