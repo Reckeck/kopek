@@ -73,7 +73,7 @@ const tabs = computed(() => opsViews(viewShown).map((value) => ({ value, label: 
   <PageColumn column-class="gap-4 lg:gap-4 @container">
     <div class="flex flex-wrap items-center gap-3">
       <!-- On a phone the switch fills the row; the calendar's month joins it when both fit, else wraps under it. -->
-      <div v-if="switchShown" class="flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
+      <div v-if="switchShown" class="min-w-0 flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
         <Tabs v-model="view" :tabs="tabs" look="segmented" data-ops-views />
       </div>
       <!-- The controls take a row of their own under the switch, whether or not the operation card is open, so
