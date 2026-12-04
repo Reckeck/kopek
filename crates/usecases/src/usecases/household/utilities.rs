@@ -6,13 +6,15 @@
 use crate::error::Result;
 use crate::household::utilities::{
     BackdateContext, BackdateUtilityInput, BackdateUtilityResult, BillPlan, PayUtilityBillInput,
-    PropertySummary, ReadingInput, UtilityBill, UtilityDraft, UtilityPaymentDraft,
+    PropertySummary, ReadingInput, UtilityBill, UtilityDraft, UtilityPaymentDraft, link_payments,
     plan_add_reading, plan_backdate_utility, plan_create_utility, plan_delete_utility,
     plan_pay_utility_bill, plan_update_reading, plan_update_utility_from, require_reading,
-    utility_bill as bill_of, utility_payment_draft as draft_of,
+    unlinked_payment_ids, utility_bill as bill_of, utility_payment_draft as draft_of,
 };
 use crate::kernel::tx::Tx;
+use crate::model::VaultDoc;
 use crate::model::planning::{MeterReading, UtilityItem};
+use crate::model::planning::{TransactionDraft, UtilityKind};
 use crate::model::transaction::Transaction;
 use crate::model::vault::now_iso;
 use crate::service::Session;
@@ -59,10 +61,33 @@ fn automation_known(vault: &Session) -> impl Fn(&str) -> bool + '_ {
     |id| crate::usecases::planning::automations::automation(vault, id).is_ok()
 }
 
+/// The rent automation books its payments through the item's company too.
+fn stamp_automation_company(doc: &mut VaultDoc, item: &UtilityItem) {
+    let UtilityKind::Housing {
+        automation_id: Some(automation_id),
+        contact_id,
+        ..
+    } = &item.kind
+    else {
+        return;
+    };
+    let template = doc
+        .workflows
+        .iter_mut()
+        .filter(|workflow| workflow.id == *automation_id)
+        .filter_map(|workflow| workflow.automation.as_mut())
+        .map(|automation| &mut automation.template)
+        .next();
+    if let Some(TransactionDraft::Payment(payment)) = template {
+        payment.meta.contact_id = contact_id.clone();
+    }
+}
+
 pub fn create_utility_item(vault: &mut Session, draft: UtilityDraft) -> Result<UtilityItem> {
     let item = plan_create_utility(&vault.doc, draft, &automation_known(vault))?;
     vault.transact(|tx| {
         tx.collection::<UtilityItem>().insert(item.clone())?;
+        stamp_automation_company(tx.doc_mut(), &item);
         Ok(item)
     })
 }
@@ -85,10 +110,37 @@ pub fn update_utility_item_from(
 ) -> Result<UtilityItem> {
     let item = plan_update_utility_from(&vault.doc, id, draft, &automation_known(vault), from)?;
     vault.transact(|tx| {
-        tx.collection::<UtilityItem>().update(id, |stored| {
+        let saved = tx.collection::<UtilityItem>().update(id, |stored| {
             *stored = item.clone();
             item
-        })
+        })?;
+        stamp_automation_company(tx.doc_mut(), &saved);
+        Ok(saved)
+    })
+}
+
+/// How many past payments of the rent item's home (rent and utilities) still name no company.
+pub fn unlinked_rent_payments(vault: &Session, item_id: &str) -> Result<usize> {
+    let item = crate::household::utilities::utility_item(&vault.doc, item_id)?;
+    Ok(unlinked_payment_ids(&vault.doc, &item.property_id).len())
+}
+
+/// Point the home's past payments (rent and utilities) without a company at its company,
+/// in one transaction; a second call changes nothing. Returns how many changed.
+pub fn relink_rent_payments(vault: &mut Session, item_id: &str) -> Result<usize> {
+    let item = crate::household::utilities::utility_item(&vault.doc, item_id)?;
+    let ids = unlinked_payment_ids(&vault.doc, &item.property_id);
+    let Some(contact_id) = crate::household::utilities::payee_of(&vault.doc, &item.property_id)
+    else {
+        return Ok(0);
+    };
+    if ids.is_empty() {
+        return Ok(0);
+    }
+    vault.transact(|tx| {
+        let changed = link_payments(tx.doc_mut(), &ids, &contact_id);
+        tx.touch();
+        Ok(changed)
     })
 }
 

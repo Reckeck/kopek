@@ -79,6 +79,13 @@ export const attachmentCommands: MockCommands = {
     globalThis.open?.(url, '_blank', 'noopener')
     return resolve(null)
   },
+  preview_attachment: ({ body }) => {
+    const item = find((body as AttachmentIdInput).id)
+    const mime = (item.mime ?? '').toLowerCase()
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(mime))
+      throw { code: 'INVALID_INPUT', message: 'not an image' }
+    return resolve({ mime, data_base64: mockAttachmentData.get(item.id) ?? '' })
+  },
   remove_attachment: ({ body }) => {
     const item = find((body as AttachmentIdInput).id)
     item.removed_at = new Date().toISOString()

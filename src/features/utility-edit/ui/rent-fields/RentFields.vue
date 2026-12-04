@@ -53,5 +53,6 @@ const day = computed({ get: () => Number(dueDay.value) || null, set: (next: numb
     <ItemRow for="utility-automation" :label="t('utilityEdit.automation')" :info="t('utilityEdit.info.automation')">
       <OptionPicker id="utility-automation" v-model="automationId" :title="t('utilityEdit.automation')" :options="pickerOptions" class="h-9 w-48" />
     </ItemRow>
+    <slot name="extra" />
   </template>
 </template>

@@ -73,6 +73,7 @@ import { WHATS_NEW_CRYPTO_TAX_ROWS } from './whats-new.crypto-tax-rows.ts'
 import { WHATS_NEW_PURCHASE_TAX } from './whats-new.purchase-tax.ts'
 import { WHATS_NEW_WITHHELD_TAX } from './whats-new.withheld-tax.ts'
 import { WHATS_NEW_HOME_OPERATIONS } from './whats-new.home-operations.ts'
+import { WHATS_NEW_RENT_CONTRACT } from './whats-new.rent-contract.ts'
 import { WHATS_NEW_TX_ORIGIN } from './whats-new.tx-origin.ts'
 import { WHATS_NEW_OCTOBER } from './whats-new.october.ts'
 import { WHATS_NEW_AUTOMATIONS_MANAGER } from './whats-new.automations-manager.ts'
@@ -159,6 +160,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_CRYPTO_METHOD,
   ...WHATS_NEW_WITHHELD_TAX,
   ...WHATS_NEW_HOME_OPERATIONS,
+  ...WHATS_NEW_RENT_CONTRACT,
   ...WHATS_NEW_CHAIN_ATTACH,
   ...WHATS_NEW_TRANSFER_CONTACT,
   ...WHATS_NEW_PROPERTY_KINDS,

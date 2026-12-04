@@ -9,7 +9,7 @@ use kopek_model::MeterReading;
 use kopek_model::VaultDoc;
 use kopek_model::{KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
 
-use super::items::utility_item;
+use super::items::{payee_of, utility_item};
 use super::payments::month_period;
 use super::readings::{ReadingInput, ReadingNamer, plan_reading};
 use super::types::{PayUtilityBillInput, UtilityBill};
@@ -100,6 +100,7 @@ pub fn plan_pay_utility_bill(
         let mut meta = TxMeta::new(&item.name);
         meta.categories = vec![item.category.clone()];
         meta.utility_item_id = Some(item.id.clone());
+        meta.contact_id = payee_of(doc, &item.property_id);
         meta.timestamp = timestamp.clone();
         meta.period = Some(month_period(month));
         let mut tx = Transaction::Payment(PaymentTx {

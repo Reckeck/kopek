@@ -6,6 +6,7 @@ import { takesDepositTerms } from '@/entities/store'
 
 import TermsCard from '../deposit/TermsCard.vue'
 import PropertyCard from '../property/PropertyCard.vue'
+import RentCard from '../property/RentCard.vue'
 import AccountingCard from './AccountingCard.vue'
 import CashbackCard from './CashbackCard.vue'
 import ChangeDialog from './ChangeDialog.vue'
@@ -29,6 +30,7 @@ const changeOpen = ref(false)
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-account-settings>
     <PropertyCard v-if="store.kind === 'property' && !store.parent_id" :store="store" />
+    <RentCard v-if="store.kind === 'property' && !store.parent_id" :store="store" />
     <GeneralCard :overview="props.overview" @change="changeOpen = true" />
     <ExchangeCard v-if="store.kind === 'exchange' && !store.parent_id" :store-id="store.id" />
     <LoyaltyCard v-if="store.kind === 'loyalty'" :store="store" />

@@ -25,6 +25,18 @@ pub fn utility_item<'doc>(doc: &'doc VaultDoc, id: &str) -> Result<&'doc Utility
         .ok_or_else(|| Error::Missing(format!("utility {id}")))
 }
 
+/// The company a home's bills are paid to: the one linked to its rent item. Every payment of
+/// the home's items (rent and utilities) is booked through it.
+pub fn payee_of(doc: &VaultDoc, property_id: &str) -> Option<String> {
+    doc.utility_items
+        .iter()
+        .filter(|item| item.property_id == property_id)
+        .find_map(|item| match &item.kind {
+            UtilityKind::Housing { contact_id, .. } => contact_id.clone(),
+            _ => None,
+        })
+}
+
 /// A meter as stored: zones trimmed, an empty formula dropped.
 fn tidy_meter(kind: &mut UtilityKind) {
     if let UtilityKind::Metered { formula, zones, .. } = kind {
@@ -119,7 +131,17 @@ pub(super) fn check_utility(
             deposit,
             due_day,
             automation_id,
+            contract_from,
+            contract_to,
+            contact_id,
+            ..
         } => {
+            check_contract(
+                doc,
+                contract_from.as_deref(),
+                contract_to.as_deref(),
+                contact_id.as_deref(),
+            )?;
             if !amount.is_positive() || deposit.is_some_and(|value| value.is_negative()) {
                 return Err(Error::InvalidInput("rent must be positive".into()));
             }
@@ -133,6 +155,32 @@ pub(super) fn check_utility(
             }
         }
         UtilityKind::Static { .. } => {}
+    }
+    Ok(())
+}
+
+/// The contract term runs forward and the company exists.
+fn check_contract(
+    doc: &VaultDoc,
+    from: Option<&str>,
+    to: Option<&str>,
+    contact_id: Option<&str>,
+) -> Result<()> {
+    let date = |raw: &str| chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d");
+    for raw in [from, to].into_iter().flatten() {
+        date(raw).map_err(|_| Error::InvalidInput("contract dates are YYYY-MM-DD".into()))?;
+    }
+    if let (Some(start), Some(end)) = (from, to)
+        && matches!((date(start), date(end)), (Ok(first), Ok(last)) if last < first)
+    {
+        return Err(Error::InvalidInput(
+            "the contract ends before it starts".into(),
+        ));
+    }
+    if let Some(id) = contact_id
+        && !doc.contacts.iter().any(|contact| contact.id == id)
+    {
+        return Err(Error::Missing(format!("contact {id}")));
     }
     Ok(())
 }

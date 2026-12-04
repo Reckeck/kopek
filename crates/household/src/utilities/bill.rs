@@ -12,7 +12,7 @@ use kopek_model::{KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
 use kopek_model::{UtilityItem, UtilityKind};
 use kopek_money::books::Books;
 
-use super::items::utility_item;
+use super::items::{payee_of, utility_item};
 use super::month::{
     MonthReadings, billable_month, metered_amount, monthly_readings, zone_months, zones_of,
 };
@@ -99,6 +99,7 @@ pub fn utility_payment_draft(
     let mut meta = TxMeta::new(&item.name);
     meta.categories = vec![item.category.clone()];
     meta.utility_item_id = Some(item.id.clone());
+    meta.contact_id = payee_of(books.doc(), &item.property_id);
     // Dated today when the month is this one, else inside that month.
     let last_day = calendar::next_month(month) - chrono::Duration::days(1);
     let day = cal.date_of(now).clamp(first_of_month(month), last_day);

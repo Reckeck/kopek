@@ -35,6 +35,8 @@ pub(crate) enum When {
     Yearly(u32, u32),
     /// Once.
     Once(NaiveDate),
+    /// Once, at exactly this day: the lead is already counted in.
+    Exact(NaiveDate),
 }
 
 /// One reminder the data asks for.
@@ -74,7 +76,7 @@ pub fn category_of(kind: ReminderSourceKind) -> NoticeCategory {
     use ReminderSourceKind::*;
     match kind {
         LoanPayment | CreditCardPayment => NoticeCategory::Loan,
-        Rent => NoticeCategory::Rent,
+        Rent | RentEnd => NoticeCategory::Rent,
         Utilities | MeterReadings => NoticeCategory::Utilities,
         DepositEnd | PdsContribution => NoticeCategory::Deposit,
         LoyaltyExpiry => NoticeCategory::Loyalty,
@@ -184,6 +186,29 @@ pub(crate) fn auto_specs(
                 format!("Rent «{}»: {amount} {code} on the {due_day}th", item.name)
             };
             push(Rent, &item.id, text, When::Monthly(*due_day));
+        }
+        if let UtilityKind::Housing {
+            contract_to: Some(raw),
+            remind_days,
+            ..
+        } = &item.kind
+            && let Some(end) = ymd(raw).filter(|end| *end >= today)
+        {
+            let text = if ru {
+                format!(
+                    "Договор аренды «{}» заканчивается {}",
+                    item.name,
+                    date_text(end)
+                )
+            } else {
+                format!(
+                    "The rent contract «{}» ends on {}",
+                    item.name,
+                    date_text(end)
+                )
+            };
+            let remind = end - Duration::days(i64::from(*remind_days));
+            push(RentEnd, &item.id, text, When::Exact(remind));
         }
     }
     for property in live().filter(|store| store.kind == StoreKind::Property) {
@@ -541,6 +566,7 @@ pub fn synced_reminders(
                 When::Monthly(day) => format!("m{day}"),
                 When::Yearly(month, day) => format!("y{month:02}-{day:02}"),
                 When::Once(date) => format!("d{date}"),
+                When::Exact(date) => format!("x{date}"),
             }
         );
         let key = keyed(&spec.source, &schedule);
@@ -576,9 +602,13 @@ pub fn synced_reminders(
                         }),
                     )
                 }
-                When::Once(date) => (date, None),
+                When::Once(date) | When::Exact(date) => (date, None),
             };
-            let due = (event - Duration::days(lead)).max(today.min(event));
+            let due = if matches!(spec.when, When::Exact(_)) {
+                event.max(today)
+            } else {
+                (event - Duration::days(lead)).max(today.min(event))
+            };
             Some((calendar::iso(cal.at_local_hm(due, hour, minute)), repeat))
         };
         match index.get(&spec.source).copied() {

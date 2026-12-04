@@ -16,10 +16,12 @@ import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { useSettingsStore } from '@/shared/store/settings'
 
+import { contractEndIssue } from '../lib/contract-term'
 import { unitIssue, utilityInputOf } from '../lib/utility-fields'
 import { type MeterMode, useFormulaPreview, zoneKey } from '../meter-formula'
 import type { UtilityKindName, ZoneCount } from '../utility-edit.constants'
 import type { UtilityDialogProps } from '../utility-edit.types'
+import { useContractState } from './use-contract-state'
 import { lastReadings } from './last-readings'
 
 /**
@@ -50,6 +52,7 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
   const deposit = ref('')
   const dueDay = ref('')
   const automationId = ref('')
+  const contract = useContractState()
   const currency = ref('')
   const storeId = ref('')
   const propertyId = ref('')
@@ -97,6 +100,7 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
     const rent = current && 'housing' in current ? current.housing : null
     deposit.value = rent?.deposit ?? ''
     automationId.value = rent?.automation_id ?? ''
+    contract.fill(rent)
     storeId.value = item?.store_id ?? ''
     propertyId.value = item?.property_id || props.propertyId || properties.value[0]?.store.id || ''
     // Q100b: a new rent starts on the home's pay day
@@ -173,6 +177,7 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
         deposit: deposit.value.trim() || null,
         due_day: Number(dueDay.value),
         automation_id: automationId.value || null,
+        ...contract.input(),
       },
     }
   })
@@ -229,6 +234,7 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
         amount: metered ? null : positiveAmount(amount.value),
         deposit: rent ? nonNegativeAmount(deposit.value) : null,
         dueDay: rent ? firstError(required(dueDay.value), integerInRange(dueDay.value, 1, 31)) : null,
+        contractTo: rent ? contractEndIssue(contract.contractFrom.value, contract.contractTo.value) : null,
       }
     },
     { resetOn: open },
@@ -240,6 +246,7 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
 
   return {
     editing,
+    item: computed(() => props.item ?? null),
     name,
     kind,
     unit,
@@ -253,6 +260,7 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
     deposit,
     dueDay,
     automationId,
+    ...contract.refs,
     currency,
     storeId,
     propertyId,

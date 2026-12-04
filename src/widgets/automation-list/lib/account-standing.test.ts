@@ -40,7 +40,18 @@ describe('accountStanding', () => {
   it('takes a housing item’s due day when the property has no pay day of its own', () => {
     const rent = utility('rent', 'cash', {
       property_id: 'dacha',
-      kind: { housing: { amount: '9000', deposit: null, due_day: 5, automation_id: null } },
+      kind: {
+        housing: {
+          amount: '9000',
+          deposit: null,
+          due_day: 5,
+          automation_id: null,
+          contract_from: null,
+          contract_to: null,
+          remind_days: 30,
+          contact_id: null,
+        },
+      },
     })
     expect(accountStanding(roots, [rent, utility('gas', 'cash', { property_id: 'dacha' })], 'cash')).toEqual([
       { kind: 'utility', propertyId: 'dacha', property: 'Дача', via: null, day: 5 },

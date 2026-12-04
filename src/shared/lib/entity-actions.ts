@@ -182,6 +182,7 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
   ],
   defi_position: [page('entity.action.openPositions', () => ({ name: 'crypto-positions' }))],
   document: [page('entity.action.openDocument', (target) => ({ name: 'document', params: { id: target.id } }))],
+  utility_item: [],
 }
 
 export function entityActions(kind: EntityKind): EntityAction[] {

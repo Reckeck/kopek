@@ -1564,6 +1564,15 @@ pub struct AddAttachmentFileInput {
     pub data_base64: String,
 }
 
+/// An image attachment's bytes for the in-app viewer.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AttachmentPreview {
+    pub mime: String,
+    /// The image, base64.
+    pub data_base64: String,
+}
+
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AttachmentIdInput {

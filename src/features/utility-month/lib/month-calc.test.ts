@@ -26,7 +26,18 @@ const line = (name: string, paid: string, kind: UtilityKind): UtilityBillLine =>
 })
 const bill = (lines: UtilityBillLine[]) => ({ lines }) as UtilityBill
 const fixed: UtilityKind = { static: { amount: '100' } }
-const automatedRent: UtilityKind = { housing: { amount: '900', deposit: null, due_day: 5, automation_id: 'auto' } }
+const automatedRent: UtilityKind = {
+  housing: {
+    amount: '900',
+    deposit: null,
+    due_day: 5,
+    automation_id: 'auto',
+    contract_from: null,
+    contract_to: null,
+    remind_days: 30,
+    contact_id: null,
+  },
+}
 
 describe('monthStatus', () => {
   it('is paid when every counted line is paid, partly for some, none for no payment', () => {

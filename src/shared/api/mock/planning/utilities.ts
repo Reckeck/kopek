@@ -6,9 +6,19 @@ import { mockPropertyYear } from '../property-links'
 import { fail, iso, now, readings, remove, replace, utilities, uuid } from './state'
 import type { PlanningMockContext } from './state'
 import { backdateUtility, undoUtilityBackdate } from './utility-backdate'
-import { billTotals, monthPeriod, paymentsOf, utilityTrend } from './utility-calc'
+import { billTotals, monthPeriod, payeeOf, paymentsOf, utilityTrend } from './utility-calc'
 import { meterBill, previewFormula } from './utility-formula'
 import { itemAt, nextRates } from '@/shared/lib/utility-rates'
+
+/** The past payments of the rent item's home (rent and utilities) that name no company yet, once one is linked. */
+function unlinkedRentPayments(id: string): Transaction[] {
+  const item = utilities.find((entry) => entry.id === id)
+  if (!item || !payeeOf(item)) return []
+  return utilities
+    .filter((entry) => entry.property_id === item.property_id)
+    .flatMap((entry) => [...paymentsOf(entry).values()].flat())
+    .filter((tx) => 'payment' in tx && !tx.payment.meta.contact_id)
+}
 
 /** Planning commands: Utility bills: items, meter readings, bills and payments. `undefined` when `cmd` is not one. */
 export function planUtilities(
@@ -31,6 +41,15 @@ export function planUtilities(
       const stored = utilities.find((entry) => entry.id === input.id) ?? fail('not found', 'MISSING')
       const rates = nextRates(stored, input.item.kind, input.rates_from ?? null)
       return replace(utilities, input.id, { ...input.item, rates: rates.length ? rates : undefined })
+    }
+    case 'get_rent_unlinked_payments':
+      return unlinkedRentPayments(String(args?.id)).length
+    case 'relink_rent_payments': {
+      const item = utilities.find((entry) => entry.id === String(args?.id)) ?? fail('not found', 'MISSING')
+      const contact = payeeOf(item)
+      const loose = unlinkedRentPayments(item.id)
+      for (const tx of loose) if (contact && 'payment' in tx) tx.payment.meta.contact_id = contact
+      return contact ? loose.length : 0
     }
     case 'delete_utility_item':
       remove(utilities, String(args?.id))
@@ -170,7 +189,7 @@ export function planUtilities(
               comment: item.name,
               categories: [item.category],
               flow_id: null,
-              contact_id: null,
+              contact_id: payeeOf(item),
               price_usd: null,
               fx_override: null,
               price: null,

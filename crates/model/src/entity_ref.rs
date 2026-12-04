@@ -28,6 +28,8 @@ pub enum EntityKind {
     DefiPosition,
     /// An invoice, act or contract (redesign v3.6, ADR 08): its signed scan and sent PDF are its attachments.
     Document,
+    /// A utility or rent item: a rent contract's pages are its attachments.
+    UtilityItem,
 }
 
 /// The address of one entity: what the `?open=kind:id` link carries.

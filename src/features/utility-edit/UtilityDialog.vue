@@ -88,7 +88,7 @@ function toggleActive() {
         <Input id="utility-name" v-model="name" class="h-9 w-48 text-right" :placeholder="t('utilities.namePlaceholder')" />
       </ItemRow>
       <MeterFields v-if="kind === 'metered'" />
-      <RentFields v-else />
+      <RentFields v-else><template #extra><slot name="rent-extra" :form="state" /></template></RentFields>
       <RatesHistory v-if="editing && props.item" :item="props.item" />
       <RatesFromField v-if="editing && ratesFrom.changed.value" :state="ratesFrom" />
       <Button v-if="editing" type="button" variant="ghost" class="h-11 justify-self-start px-0 text-body" data-utility-backdate-open @click="openBackdate">

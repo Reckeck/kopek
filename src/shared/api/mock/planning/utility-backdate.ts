@@ -3,7 +3,7 @@
 
 import { fail, iso, now, readings, utilities, uuid } from './state'
 import type { PlanningMockContext } from './state'
-import { monthPeriod, paymentsOf } from './utility-calc'
+import { monthPeriod, payeeOf, paymentsOf } from './utility-calc'
 import { meterBill } from './utility-formula'
 import { itemAt } from '@/shared/lib/utility-rates'
 
@@ -85,7 +85,7 @@ function payment(
         comment: item.name,
         categories: [item.category],
         flow_id: null,
-        contact_id: null,
+        contact_id: payeeOf(item),
         price_usd: null,
         fx_override: null,
         price: null,

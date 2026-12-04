@@ -3,7 +3,7 @@
 import { txId } from '@/shared/lib/transactions'
 import { mockTransactions } from './demo'
 import { mockDocuments } from './documents/documents'
-import { goals } from './planning/state'
+import { goals, utilities } from './planning/state'
 
 const MAX_BYTES = 25 * 1024 * 1024
 
@@ -72,7 +72,9 @@ export function checkOwner(owner: EntityRef) {
       ? mockTransactions.some((tx) => txId(tx) === owner.id)
       : owner.kind === 'document'
         ? mockDocuments.some((doc) => doc.id === owner.id)
-        : owner.kind === 'goal' && goals.some((goal) => goal.id === owner.id)
+        : owner.kind === 'utility_item'
+          ? utilities.some((item) => item.id === owner.id)
+          : owner.kind === 'goal' && goals.some((goal) => goal.id === owner.id)
   if (!exists) throw { code: 'MISSING', message: `${owner.kind} ${owner.id}` }
 }
 

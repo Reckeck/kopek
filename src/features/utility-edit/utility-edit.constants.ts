@@ -6,6 +6,11 @@ export type UtilityKindName = (typeof UTILITY_KINDS)[number]
 /** The icon of each kind's card on step 1 (Wallets-3 · 14). */
 export const KIND_ICONS = { metered: Scale, static: Wallet, housing: House } as const
 
+/** Days before a rent contract ends that its reminder fires, when none is picked (`DEFAULT_REMIND_DAYS` in Rust). */
+export const DEFAULT_REMIND_DAYS = 30
+/** The «Напомнить за» choices. */
+export const REMIND_DAYS_CHOICES = [7, 14, 30, 60, 90] as const
+
 /** How many readings a meter has (Wallets-3 · 15): one, day and night, three zones. */
 export const ZONE_COUNTS = ['one', 'two', 'three'] as const
 export type ZoneCount = (typeof ZONE_COUNTS)[number]

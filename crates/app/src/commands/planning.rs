@@ -1010,6 +1010,25 @@ pub async fn preview_utility_formula(
     Ok(kopek_household::utilities::preview_utility_formula(&input))
 }
 
+/// How many past payments of a rent item still name no company.
+#[tauri::command]
+pub async fn get_rent_unlinked_payments(
+    id: String,
+    state: State<'_, AppState>,
+) -> Result<u32, IpcError> {
+    with_vault(&state, |vault| {
+        utilities::unlinked_rent_payments(vault, &id).map(|count| count as u32)
+    })
+}
+
+/// Point the rent item's past payments without a company at its company; returns how many.
+#[tauri::command]
+pub async fn relink_rent_payments(id: String, state: State<'_, AppState>) -> Result<u32, IpcError> {
+    with_vault_mut(&state, |vault| {
+        utilities::relink_rent_payments(vault, &id).map(|count| count as u32)
+    })
+}
+
 /// The "Pay" for one month (`YYYY-MM`, default: this month).
 #[tauri::command]
 pub async fn get_utility_payment_draft(
@@ -1029,4 +1048,4 @@ pub async fn get_utility_payment_draft(
     })
 }
 
-ipc_commands!(planning_commands, PLANNING_NAMES, commands::planning: [list_automations, create_automation, update_automation, delete_automation, run_automation, simulate_automations, list_automation_runs, retry_automation_run, skip_automation_run, confirm_estimated_amount, detach_automation, list_budgets, create_budget, update_budget, delete_budget, get_budget_status, get_daily_budget, get_month_summary, resolve_period_rule, preview_spread, preview_period_change, preview_distribution_rule, confirm_distribution, list_operation_templates, create_operation_template, update_operation_template, archive_operation_template, delete_operation_template, create_transaction_from_template, list_goals, create_goal, update_goal, delete_goal, restore_goal, get_goal_progress, get_goal_calendar, goal_from_scenario, emergency_fund_get, emergency_fund_set, emergency_fund_toggle, list_reminders, create_reminder, update_reminder, delete_reminder, set_reminder_done, finish_reminder_series, snooze_reminder, list_price_alerts, create_price_alert, update_price_alert, delete_price_alert, get_upcoming, list_my_automations, set_my_automation_active, get_automation_card, preview_automation_dates, list_automation_journal, set_loyalty_info, create_loyalty_program, adjust_points, get_cashback_report, set_deposit_terms, check_interest, get_deposit_report, get_interest_tax, list_utility_items, create_utility_item, update_utility_item, delete_utility_item, add_meter_reading, delete_meter_reading, update_meter_reading, get_utility_bill, pay_utility_bill, backdate_utility, undo_utility_backdate, preview_utility_formula, get_meter_trend, get_property_summary, get_utility_payment_draft]);
+ipc_commands!(planning_commands, PLANNING_NAMES, commands::planning: [list_automations, create_automation, update_automation, delete_automation, run_automation, simulate_automations, list_automation_runs, retry_automation_run, skip_automation_run, confirm_estimated_amount, detach_automation, list_budgets, create_budget, update_budget, delete_budget, get_budget_status, get_daily_budget, get_month_summary, resolve_period_rule, preview_spread, preview_period_change, preview_distribution_rule, confirm_distribution, list_operation_templates, create_operation_template, update_operation_template, archive_operation_template, delete_operation_template, create_transaction_from_template, list_goals, create_goal, update_goal, delete_goal, restore_goal, get_goal_progress, get_goal_calendar, goal_from_scenario, emergency_fund_get, emergency_fund_set, emergency_fund_toggle, list_reminders, create_reminder, update_reminder, delete_reminder, set_reminder_done, finish_reminder_series, snooze_reminder, list_price_alerts, create_price_alert, update_price_alert, delete_price_alert, get_upcoming, list_my_automations, set_my_automation_active, get_automation_card, preview_automation_dates, list_automation_journal, set_loyalty_info, create_loyalty_program, adjust_points, get_cashback_report, set_deposit_terms, check_interest, get_deposit_report, get_interest_tax, list_utility_items, create_utility_item, update_utility_item, delete_utility_item, add_meter_reading, delete_meter_reading, update_meter_reading, get_utility_bill, pay_utility_bill, backdate_utility, undo_utility_backdate, preview_utility_formula, get_meter_trend, get_property_summary, get_utility_payment_draft, get_rent_unlinked_payments, relink_rent_payments]);

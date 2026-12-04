@@ -17,6 +17,7 @@ mod pay;
 mod payments;
 mod rates;
 mod readings;
+mod rent_company;
 mod summary;
 mod trend;
 mod types;
@@ -30,8 +31,8 @@ pub use formula::{
     FormulaZoneReading, UtilityFormulaInput, UtilityFormulaPreview, preview_utility_formula,
 };
 pub use items::{
-    plan_create_utility, plan_delete_utility, plan_update_utility, plan_update_utility_from,
-    utility_item, utility_items,
+    payee_of, plan_create_utility, plan_delete_utility, plan_update_utility,
+    plan_update_utility_from, utility_item, utility_items,
 };
 pub use month::{MonthReadings, monthly_readings, out_of_order_ids, readings_of};
 pub use pay::{BillPlan, plan_pay_utility_bill};
@@ -39,6 +40,7 @@ pub use payments::{month_period, payment_month};
 pub use readings::{
     ReadingInput, ReadingMove, ReadingNamer, plan_add_reading, plan_update_reading, require_reading,
 };
+pub use rent_company::{link_payments, unlinked_payment_ids};
 pub use summary::property_summary;
 pub use trend::meter_trend;
 pub use types::{
