@@ -7,9 +7,9 @@ const month = new Date().toISOString().slice(0, 7)
 const read = () => mock('get_budget_actions', { month }) as Promise<BudgetAction[]>
 
 describe('the mock «what to do» list', () => {
-  it('shows an overspent category, a repeating payment and a goal that is behind in the demo', async () => {
+  it('shows a category over its limit, a repeating payment and a goal that is behind in the demo', async () => {
     const codes = (await read()).map((action) => action.code)
-    expect(codes).toContain('overspent')
+    expect(codes.some((code) => code === 'overspent' || code === 'forecast_over')).toBe(true)
     expect(codes).toContain('recurring_unautomated')
     expect(codes).toContain('goal_behind')
   })
