@@ -3,7 +3,7 @@ use tauri::State;
 use kopek_model::{ModuleData, Settings, module_data};
 use kopek_usecases::ipc_contract::UpdateSettingsInput;
 
-use crate::commands::{AppState, require_vault};
+use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
 
@@ -11,7 +11,7 @@ use crate::ipc::commands::ipc_commands;
 #[cfg(debug_assertions)]
 fn vault_json(state: &AppState) -> Result<String, IpcError> {
     let guard = require_vault(state)?;
-    let json = kopek_usecases::storage::VaultFile::export_json(&guard.as_ref().unwrap().doc)
+    let json = kopek_usecases::storage::VaultFile::export_json(&guard.vault()?.doc)
         .map_err(|err| format!("{}: {}", err.code(), err))?;
     Ok(json)
 }
@@ -43,14 +43,14 @@ fn editor_command() -> String {
 #[tauri::command]
 pub async fn get_settings(state: State<'_, AppState>) -> Result<Settings, IpcError> {
     let guard = require_vault(&state)?;
-    Ok(guard.as_ref().unwrap().doc.settings.clone())
+    Ok(guard.vault()?.doc.settings.clone())
 }
 
 /// Which modules the vault holds data of (the «есть данные» mark in Settings › «Уровень и модули»).
 #[tauri::command]
 pub async fn get_module_data(state: State<'_, AppState>) -> Result<ModuleData, IpcError> {
     let guard = require_vault(&state)?;
-    Ok(module_data(&guard.as_ref().unwrap().doc))
+    Ok(module_data(&guard.vault()?.doc))
 }
 
 #[tauri::command]
@@ -60,8 +60,7 @@ pub async fn update_settings(
 ) -> Result<Settings, IpcError> {
     let mut guard = require_vault(&state)?;
     guard
-        .as_mut()
-        .unwrap()
+        .vault_mut()?
         .update_settings(input)
         .map_err(IpcError::from)
 }
@@ -146,7 +145,7 @@ pub async fn dev_apply_vault_json(
     let base = base.as_deref().map(decode).transpose()?;
 
     let mut guard = require_vault(&state)?;
-    let vault = guard.as_mut().unwrap();
+    let vault = guard.vault_mut()?;
     kopek_usecases::storage::VaultFile::backup(&vault.path)?;
     match base {
         Some(base) => vault.apply_document_edit(&base, decoded),

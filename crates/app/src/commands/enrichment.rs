@@ -11,7 +11,7 @@ use kopek_usecases::txinfo::TxInfoService;
 use kopek_usecases::usecases::money::enrichment as enrichment_cases;
 
 use crate::commands::app_settings::current_settings;
-use crate::commands::{AppState, require_vault};
+use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::commands::{with_vault, with_vault_mut};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
@@ -31,7 +31,7 @@ pub async fn enrich(app: &AppHandle, tx_id: &str) -> Result<Option<EnrichmentRec
     let info = TxInfoService::default().inspect(&hash, network).await?;
     let record = {
         let mut guard = require_vault(&state)?;
-        let vault = guard.as_mut().unwrap();
+        let vault = guard.vault_mut()?;
         let record = enrichment_cases::apply_enrichment_result(vault, tx_id, &info);
         if record.is_some() {
             vault.persist()?;

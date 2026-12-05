@@ -138,9 +138,12 @@ pub fn run() {
             // Decrypted attachments a crashed run left for other programs go too.
             commands::attachments::wipe_opened(app.handle());
             // Resolve the default vault location once (`platform_fs::vaults_dir`).
-            let default_path = platform_fs::default_vault_path(app.handle());
+            let default_path = platform_fs::default_vault_path(app.handle())?;
             let state = app.state::<AppState>();
-            *state.vault_path.lock().expect("vault_path lock") = default_path;
+            *state
+                .vault_path
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = default_path;
 
             // What was scheduled to be told while the vault is locked survives a
             // restart (encrypted with a key from the OS keyring).

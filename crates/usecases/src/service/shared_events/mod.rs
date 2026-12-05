@@ -9,7 +9,6 @@ mod text;
 mod view;
 
 mod settle;
-pub(crate) mod split;
 pub use view::{
     EventTotals, ItemShareView, ItemView, MyPosition, PersonView, PlannedPayment, PurchaseView,
     SettlementView,

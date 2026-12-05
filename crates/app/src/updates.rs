@@ -33,8 +33,15 @@ pub struct UpdateState {
 }
 
 impl UpdateState {
+    /// The state stays usable after a panic elsewhere: it holds plain values.
+    fn locked(&self) -> std::sync::MutexGuard<'_, Inner> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
     fn phase(&self) -> UpdatePhase {
-        let guard = self.inner.lock().expect("update state");
+        let guard = self.locked();
         guard.phase.clone().unwrap_or(UpdatePhase::Idle)
     }
 }
@@ -133,11 +140,7 @@ pub fn status(app: &AppHandle) -> UpdateStatusDto {
 }
 
 fn set_phase(app: &AppHandle, phase: UpdatePhase) {
-    app.state::<UpdateState>()
-        .inner
-        .lock()
-        .expect("update state")
-        .phase = Some(phase);
+    app.state::<UpdateState>().locked().phase = Some(phase);
     let _ = crate::ipc::events::UpdateState::emit(app, &status(app));
 }
 
@@ -257,11 +260,7 @@ async fn check_self_update(app: &AppHandle) -> Result<UpdatePhase, String> {
         )
         .await
         .map_err(|err| err.to_string())?;
-    app.state::<UpdateState>()
-        .inner
-        .lock()
-        .expect("update state")
-        .pending = Some((update, bytes));
+    app.state::<UpdateState>().locked().pending = Some((update, bytes));
     Ok(UpdatePhase::Ready { version })
 }
 
@@ -274,13 +273,7 @@ async fn check_self_update(_app: &AppHandle) -> Result<UpdatePhase, String> {
 /// exits the process; elsewhere the new files are used at the next start.
 #[cfg(desktop)]
 pub fn apply_pending(app: &AppHandle) -> Result<bool, String> {
-    let pending = app
-        .state::<UpdateState>()
-        .inner
-        .lock()
-        .expect("update state")
-        .pending
-        .take();
+    let pending = app.state::<UpdateState>().locked().pending.take();
     let Some((update, bytes)) = pending else {
         return Ok(false);
     };

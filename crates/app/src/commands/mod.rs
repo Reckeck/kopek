@@ -126,6 +126,22 @@ pub fn require_vault(
     Ok(guard)
 }
 
+/// The open session inside the vault slot, or `RequiresUnlock` when it is empty.
+pub(crate) trait VaultSlot {
+    fn vault(&self) -> Result<&Session, Error>;
+    fn vault_mut(&mut self) -> Result<&mut Session, Error>;
+}
+
+impl VaultSlot for Option<Session> {
+    fn vault(&self) -> Result<&Session, Error> {
+        self.as_ref().ok_or(Error::RequiresUnlock)
+    }
+
+    fn vault_mut(&mut self) -> Result<&mut Session, Error> {
+        self.as_mut().ok_or(Error::RequiresUnlock)
+    }
+}
+
 /// Run `read` against the open vault. `E` is `IpcError`, or `String` for a
 /// command not yet converted (the shim goes with T24).
 pub(crate) fn with_vault<T, E: From<IpcError>>(
@@ -133,7 +149,7 @@ pub(crate) fn with_vault<T, E: From<IpcError>>(
     read: impl FnOnce(&Session) -> kopek_base::Result<T>,
 ) -> Result<T, E> {
     let guard = require_vault(state).map_err(IpcError::from)?;
-    Ok(read(guard.as_ref().unwrap()).map_err(IpcError::from)?)
+    Ok(read(guard.vault().map_err(IpcError::from)?).map_err(IpcError::from)?)
 }
 
 /// Run `write` against the open vault; `E` as in `with_vault`.
@@ -142,7 +158,7 @@ pub(crate) fn with_vault_mut<T, E: From<IpcError>>(
     write: impl FnOnce(&mut Session) -> kopek_base::Result<T>,
 ) -> Result<T, E> {
     let mut guard = require_vault(state).map_err(IpcError::from)?;
-    Ok(write(guard.as_mut().unwrap()).map_err(IpcError::from)?)
+    Ok(write(guard.vault_mut().map_err(IpcError::from)?).map_err(IpcError::from)?)
 }
 
 #[cfg(test)]

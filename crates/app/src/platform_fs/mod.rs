@@ -56,10 +56,8 @@ pub fn vaults_dir(app: &AppHandle) -> Result<PathBuf> {
         .map_err(|err| Error::Io(format!("app data dir: {err}")))
 }
 
-pub fn default_vault_path(app: &AppHandle) -> PathBuf {
-    vaults_dir(app)
-        .expect("app data dir")
-        .join(DEFAULT_VAULT_FILE)
+pub fn default_vault_path(app: &AppHandle) -> Result<PathBuf> {
+    Ok(vaults_dir(app)?.join(DEFAULT_VAULT_FILE))
 }
 
 /// The local file a new vault goes to. A bare name (what the mobile form
