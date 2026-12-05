@@ -3,15 +3,7 @@ import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
 import { pluralForm } from '@/shared/lib/format'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
-
-/** Every query an operation can show up in. */
-const STALE_KEYS: ReadonlyArray<readonly string[]> = [
-  ...LEDGER_KEYS,
-  ...PLANNING_KEYS,
-  ['contacts', 'balances'],
-  ['entity-card'],
-]
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 export interface BulkCategory {
   ids: string[]
@@ -36,7 +28,7 @@ export function useTransactionBulk(onDone: () => void) {
   const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const refresh = () => {
-    for (const queryKey of STALE_KEYS) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
     onDone()
   }
   const counted = (key: string, count: number, values: Record<string, unknown> = {}) =>

@@ -11,9 +11,8 @@ import { ERROR_TOAST_MS, notify, TOAST_MS } from '@/shared/lib/notify'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { rejectText } from '@/shared/lib/planning'
 import { isFreshBudgetNotice } from '@/shared/lib/planning-fresh'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 import { STORE_TREE_QUERY_KEY, flattenStoreTree } from '@/shared/lib/store-tree'
-
-import { PLANNING_AND_LEDGER } from './use-cache-events'
 
 /**
  * Notices from the background with something to do right away: a rejected
@@ -26,7 +25,7 @@ export function useBackendNotices() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const refreshPlanning = () => {
-    for (const queryKey of PLANNING_AND_LEDGER) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
 
   useBackendEvent<AutomationRejectedEvent>('automation-rejected', (payload) => {

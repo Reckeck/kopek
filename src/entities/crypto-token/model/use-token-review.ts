@@ -1,9 +1,9 @@
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 
 import type { QuarantineRow } from '../crypto-token.types'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 const ref = (row: QuarantineRow): TokenRefInput => ({ chain: row.chain, contract: row.contract })
 
@@ -12,9 +12,7 @@ const ref = (row: QuarantineRow): TokenRefInput => ({ chain: row.chain, contract
  * and every figure read off the holdings (wallet totals, planning) are refetched.
  */
 function refreshAfterVerdict(queryClient: QueryClient) {
-  for (const queryKey of [['crypto'], ...LEDGER_KEYS, ...PLANNING_KEYS]) {
-    void queryClient.invalidateQueries({ queryKey })
-  }
+  void invalidateVaultData(queryClient)
 }
 
 /** The user's verdict on a quarantined token: recognise or hide. `Undo` returns it to the quarantine. */

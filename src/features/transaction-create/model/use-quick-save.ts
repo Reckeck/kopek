@@ -2,11 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { quickAddOpen } from '@/shared/lib/quick-add'
 
 import type { PlanSave } from '../lib/quick-expected'
 import type { TemplateSave } from '../lib/quick-template'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** «Раскладываю сам» (B9, B10): the income and its distribution in one `distribute_income` call. */
 export interface DistributeSave {
@@ -67,17 +67,7 @@ export function useQuickSave(onSaved: (tx: Transaction, ask: boolean, booked?: C
   return useMutation({
     mutationFn: write,
     onSuccess: ({ tx, ask, booked }) => {
-      for (const queryKey of [
-        ...LEDGER_KEYS,
-        ...PLANNING_KEYS,
-        ['contacts', 'balances'],
-        ['contacts', 'summaries'],
-        ['envelopes'],
-        ['goals'],
-        ['expected'],
-        ['purchase-cashback'],
-      ])
-        void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       if (tx) onSaved(tx, ask, booked)
       else quickAddOpen.value = false
     },

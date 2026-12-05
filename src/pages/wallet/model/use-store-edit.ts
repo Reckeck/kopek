@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** What an account's own fields change on the screen: its card, the account list, the ledger. */
 function useRefresh() {
   const queryClient = useQueryClient()
   return () => {
-    for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
 }
 

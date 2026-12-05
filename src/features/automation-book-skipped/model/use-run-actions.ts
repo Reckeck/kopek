@@ -6,12 +6,11 @@ import { BookOpen, CalendarCheck, CalendarX, ReceiptText, SkipForward, Workflow 
 
 import { call } from '@/shared/api/ipc'
 import { openEntity } from '@/shared/lib/entity-link'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
-import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 import type { UiAction } from '@/shared/ui/context-menu'
 
 import { canBook } from '../lib/book-skipped'
 import { useBookSkipped, useVaries } from './use-book-skipped'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** Where the menu is shown: a place inside the journal or the automation leaves out the item that leads there. */
 export interface RunActionsHost {
@@ -24,14 +23,7 @@ export interface RunActionsHost {
 function useRefresh() {
   const queryClient = useQueryClient()
   return () => {
-    for (const queryKey of [
-      WORKFLOW_KEYS.list,
-      WORKFLOW_KEYS.runs,
-      WORKFLOW_KEYS.waits,
-      ...LEDGER_KEYS,
-      ...PLANNING_KEYS,
-    ])
-      void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
 }
 

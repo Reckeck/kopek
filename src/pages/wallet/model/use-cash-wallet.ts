@@ -2,10 +2,10 @@ import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
 import { storeTxFilter } from '@/shared/lib/tx-filter'
 
 import { cashBreakdown, usedCurrencies } from '../lib/cash-currencies'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** How many of the cash wallet's operations are read to find the currencies it once held. */
 const CASH_HISTORY_LIMIT = 2000
@@ -47,7 +47,7 @@ export function useMergePockets() {
         })
     },
     onSuccess: () => {
-      for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
     },
     meta: { success: 'cashWallet.merged', error: 'cashWallet.mergeFailed' },
   })

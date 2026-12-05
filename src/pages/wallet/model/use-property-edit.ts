@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
 
 import { storeUpdateInput } from './use-store-edit'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** `update_store` with a new `PropertyInfo`; the rest of the account stays as it is. */
 export function propertyUpdateInput(store: Store, property: PropertyInfo): UpdateStoreInput {
@@ -17,9 +17,7 @@ export function propertyUpdateInput(store: Store, property: PropertyInfo): Updat
 export function usePropertyUpdate() {
   const queryClient = useQueryClient()
   const refresh = () => {
-    for (const queryKey of [...LEDGER_KEYS, ['reminders'], ['upcoming'], ['utility-bill'], ['property-summary']]) {
-      void queryClient.invalidateQueries({ queryKey })
-    }
+    void invalidateVaultData(queryClient)
   }
   return useMutation({
     mutationFn: (input: UpdateStoreInput) => call<Store>('update_store', { input }),

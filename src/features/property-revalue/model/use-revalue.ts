@@ -2,7 +2,7 @@ import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClie
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** A property's value story (`property_valuations`), the same cache as its «Объект» card. */
 export const usePropertyValues = (storeId: MaybeRefOrGetter<string>) =>
@@ -14,8 +14,7 @@ export const usePropertyValues = (storeId: MaybeRefOrGetter<string>) =>
 
 /** A new value moves the capital: the wallet, the tree and the history read it. */
 function refresh(queryClient: QueryClient) {
-  for (const queryKey of [['store'], ['stores'], ['capital'], ['net-worth'], ...LEDGER_KEYS])
-    void queryClient.invalidateQueries({ queryKey })
+  void invalidateVaultData(queryClient)
 }
 
 export interface RevalueDraft {

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * «Запустить сейчас» of a repeat: the operation of the automation is booked now, the funds are checked as the
@@ -12,7 +12,7 @@ export function useRunAutomation() {
   return useMutation({
     mutationFn: (id: string) => call<Transaction>('run_automation', { id }),
     onSuccess: () => {
-      for (const queryKey of [...PLANNING_KEYS, ...LEDGER_KEYS]) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
     },
     meta: { error: 'automation.runFailed', success: 'automation.ranNow' },
   })

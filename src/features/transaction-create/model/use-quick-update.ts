@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
 import { txDetailsTx } from '@/shared/lib/tx-details'
 
 import { revertInput } from '../lib/revert-input'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** What an edit sends: the form's input and the version the form was filled from (`base`, three-way merge). */
 export interface QuickUpdateVars {
@@ -35,14 +35,7 @@ export function useQuickUpdate(onSaved: (tx: Transaction) => void) {
   return useMutation({
     mutationFn: (input: QuickUpdateVars) => call<Transaction>('update_transaction', { input }),
     onSuccess: (tx) => {
-      const keys = [
-        ...LEDGER_KEYS,
-        ...PLANNING_KEYS,
-        ['contacts', 'balances'],
-        ['contacts', 'summaries'],
-        ['entity-card'],
-      ]
-      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       onSaved(tx)
     },
     meta: { success: 'quickAdd.updated', error: 'form.saveFailed', undo: undoEdit },

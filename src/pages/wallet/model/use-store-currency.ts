@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** What the «Валюта» row changes: the account and the currency it was kept in before, for «Отменить». */
 export interface StoreCurrencyChange {
@@ -16,7 +16,7 @@ export function useStoreCurrency() {
   return useMutation({
     mutationFn: ({ id, currency }: StoreCurrencyChange) => call<Store>('set_store_currency', { id, currency }),
     onSuccess: () => {
-      for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
     },
     meta: {
       success: 'accountSettings.currencySaved',
@@ -24,7 +24,7 @@ export function useStoreCurrency() {
       undo: async (_data, input) => {
         const { id, before } = input as StoreCurrencyChange
         await call<Store>('set_store_currency', { id, currency: before })
-        for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+        void invalidateVaultData(queryClient)
       },
     },
   })

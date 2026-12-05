@@ -4,7 +4,7 @@ import { zonedDay } from './app-zone'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
-/** Query keys a planning write makes stale. */
+/** Query keys a planning-only write (no operation touched) makes stale. */
 export const PLANNING_KEYS = [
   ['automations'],
   ['automation-runs'],
@@ -23,26 +23,6 @@ export const PLANNING_KEYS = [
   ['calendar'],
   // `Mine`: under `workflows`, so a workflow write refreshes it too.
   ['workflows', 'mine'],
-]
-
-/** Keys a transaction write makes stale on top of the planning ones. */
-export const LEDGER_KEYS = [
-  ['transactions'],
-  ['store'],
-  ['store-history'],
-  ['store-pnl'],
-  // An account's inflow and outflow by month (its page and statement, board 442759).
-  ['store-months'],
-  ['summary'],
-  ['stores'],
-  ['history'],
-  ['net-worth'],
-  ['report'],
-  ['calendar'],
-  ['tx-property-links'],
-  ['property-summary'],
-  // A correction's «ledger» column is the balance at its moment: any change of history moves it.
-  ['adjustment-draft'],
 ]
 
 export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const

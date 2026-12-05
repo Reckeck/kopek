@@ -3,9 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
 
 import { subAccountTemplates } from '../lib/sub-account'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** What every wallet kind allows (`get_wallet_catalog`): static domain data, asked once. */
 export function useWalletCatalog(enabled: Ref<boolean>) {
@@ -39,7 +39,7 @@ export function useSubAccountCreate(onCreated: (store: Store) => void) {
       return terms ? call<Store>('set_deposit_terms', { input: { store_id: store.id, terms } }) : store
     },
     onSuccess: (store) => {
-      for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       onCreated(store)
     },
     meta: {

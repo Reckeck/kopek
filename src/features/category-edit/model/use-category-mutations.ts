@@ -3,13 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
 import { categoryLabel } from '@/shared/lib/categories'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 
 import type { CategoryDraft } from '../lib/category-draft'
 import { type CategoryLookDraft, lookInput, lookOf } from '../lib/category-look-draft'
-
-/** What a saved category may have changed: every list that names or counts categories. */
-const KEYS = [['categories'], ['categorization-rules'], ...LEDGER_KEYS, ...PLANNING_KEYS]
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** Put a category back as it was: its name, kind and flags (the undo of an edit and of a re-created one). */
 function restore(category: Category) {
@@ -53,7 +50,7 @@ export function useCategoryMutations() {
   const { t } = useI18n()
   const queryClient = useQueryClient()
   const refresh = () => {
-    for (const queryKey of KEYS) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
   const named = (category: Category) => ({ text: '', description: categoryLabel(category, t) })
 

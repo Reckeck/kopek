@@ -1,7 +1,7 @@
-// check-ui-ignore invalidate-all: an undo may revert any mutation, and the cache does not know its keys
 import { MutationCache, QueryClient } from '@tanstack/vue-query'
 
 import { type MutationNotice, notify, textOf } from '@/shared/lib/notify'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 export { VueQueryPlugin } from '@tanstack/vue-query'
 
@@ -37,7 +37,7 @@ const mutationCache = new MutationCache({
                 Promise.resolve(undo(data, variables))
                   .then(() => {
                     notify.info('toast.undone')
-                    return queryClient.invalidateQueries()
+                    return invalidateVaultData(queryClient)
                   })
                   .catch((err: unknown) => notify.error(err))
               },

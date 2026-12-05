@@ -2,8 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { CRYPTO_ACCOUNTS_KEY } from '@/entities/crypto-account'
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
-import { STORE_TREE_QUERY_KEY } from '@/shared/lib/store-tree'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** «Обновить сейчас» and «Убрать адрес» of a followed address. */
 export function useCryptoAddressActions() {
@@ -19,9 +18,7 @@ export function useCryptoAddressActions() {
     mutationFn: (accountId: string) =>
       call<null>('crypto_forget_account', { input: { account_id: accountId } satisfies CryptoAccountRefInput }),
     onSettled: () => {
-      for (const queryKey of [CRYPTO_ACCOUNTS_KEY, STORE_TREE_QUERY_KEY, ...LEDGER_KEYS, ...PLANNING_KEYS]) {
-        void queryClient.invalidateQueries({ queryKey })
-      }
+      void invalidateVaultData(queryClient)
     },
     // No undo: the address is connected again from the same dialog; its wallet stays in the archive.
     meta: { success: 'cryptoTrack.addresses.forgotten', error: 'cryptoTrack.addresses.forgetFailed' },

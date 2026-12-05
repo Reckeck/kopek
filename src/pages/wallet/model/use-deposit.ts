@@ -2,7 +2,7 @@ import { computed, type Ref } from 'vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** Q69: what a savings account, deposit or ПДС earned and will earn (`get_deposit_report`, interest by the day). */
 export function useDepositReport(id: Ref<string>) {
@@ -25,7 +25,7 @@ export function useDepositTermsSave() {
   return useMutation({
     mutationFn: ({ input }: DepositTermsSave) => call<Store>('set_deposit_terms', { input }),
     onSuccess: () => {
-      for (const queryKey of [...LEDGER_KEYS, ['deposit-report']]) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
     },
     meta: {
       success: 'depositTerms.saved',

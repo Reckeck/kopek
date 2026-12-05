@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
-import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * «Да, записать» of «Записать?» (board «Run confirmation»): the run goes on, at the sum the user may have changed;
@@ -12,14 +11,7 @@ import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 export function useBookAnswer() {
   const queryClient = useQueryClient()
   const refresh = () => {
-    for (const queryKey of [
-      WORKFLOW_KEYS.list,
-      WORKFLOW_KEYS.runs,
-      WORKFLOW_KEYS.waits,
-      ...LEDGER_KEYS,
-      ...PLANNING_KEYS,
-    ])
-      void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
   return useMutation({
     mutationFn: (input: { id: string; amount?: string }) =>

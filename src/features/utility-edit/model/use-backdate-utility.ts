@@ -4,10 +4,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { call } from '@/shared/api/ipc'
 import { useFormValidation } from '@/shared/lib/form'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { billPeriodOf, shiftPeriod } from '@/shared/lib/utility-period'
 
 import { type BackdateRow, backdateInput, buildBackdateRows, readingsBefore, zonesOf } from '../lib/backdate-rows'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** Ids a run wrote: its undo takes back exactly them. */
 const idsOf = (done: BackdateUtilityResult) => [
@@ -108,8 +108,7 @@ export function useBackdateUtility(item: Ref<UtilityItem | null>, open: Ref<bool
         ),
       }),
     onSuccess: () => {
-      for (const queryKey of [['utilities'], ['utility-trend'], ['utility-bill'], ...LEDGER_KEYS, ...PLANNING_KEYS])
-        void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       open.value = false
     },
     meta: {

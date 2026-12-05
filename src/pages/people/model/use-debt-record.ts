@@ -4,10 +4,10 @@ import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
 import { formatMoney } from '@/shared/lib/format'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
 
 import { type DebtDraft, debtTransferInput } from '../lib/debt-input'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 export interface DebtRecord {
   draft: DebtDraft
@@ -25,8 +25,7 @@ export function useDebtRecord(onDone: () => void) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
   const sync = () => {
-    for (const queryKey of [...LEDGER_KEYS, ...PLANNING_KEYS, ['contacts'], ['debt-terms']])
-      void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
   return useMutation({
     mutationFn: async (record: DebtRecord) => {

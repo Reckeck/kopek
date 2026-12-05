@@ -2,13 +2,12 @@ import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClie
 import { type MaybeRefOrGetter, toValue } from 'vue'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** A car's log or ОСАГО changed: the wallet, the tree, the reminders and the costs read them. */
 function refresh(queryClient: QueryClient) {
-  for (const queryKey of [['stores'], ['store'], ['reminders'], ['upcoming'], ['vehicle-costs'], ...LEDGER_KEYS])
-    void queryClient.invalidateQueries({ queryKey })
+  void invalidateVaultData(queryClient)
 }
 
 /** What owning the car costs per month and per km, and the month's fuel (ADR 09). */

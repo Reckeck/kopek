@@ -2,7 +2,7 @@ import { computed, type Ref } from 'vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** The three ways of board «Сменить вид или перенести» (1025591 / 389743). */
 export type ChangeWay = 'kind' | 'move' | 'merge'
@@ -53,7 +53,7 @@ export function useStoreChangeApply() {
   return useMutation({
     mutationFn: (input: StoreChangeInput) => call<StoreChangePlan>('apply_store_change', { input }),
     onSuccess: () => {
-      for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
     },
     meta: { success: 'accountSettings.change.done', error: 'accountSettings.change.failed', undo: undoStoreChange },
   })

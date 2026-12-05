@@ -86,8 +86,12 @@ describe('useSyncEvents: vault-synced', () => {
   it('refreshes the screens of a collection only the event names (dedupe and repair deletions)', () => {
     const spy = mountEvents()
     handlers.get('vault-synced')?.(synced(0, ['transactions']))
-    // A ledger collection: the whole app re-reads (an unfiltered invalidate).
-    expect(spy.mock.calls.some(([filters]) => filters === undefined)).toBe(true)
+    // A ledger collection: everything derived from the vault re-reads (a predicate, not a key list).
+    expect(
+      spy.mock.calls.some(
+        ([filters]) => typeof (filters as { predicate?: unknown } | undefined)?.predicate === 'function',
+      ),
+    ).toBe(true)
   })
 
   it('refreshes the own queries of a non-ledger collection in `collections`', () => {

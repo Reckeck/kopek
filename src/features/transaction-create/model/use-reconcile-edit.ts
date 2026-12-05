@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
 
 import type { ReconcileEditPlan } from '../lib/reconcile-edit'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * Saves «Изменить сверку»: the correction is replaced in place (`update_transaction`), or deleted when the
@@ -18,8 +18,7 @@ export function useReconcileEdit(onSaved: () => void) {
         ? call<null>('delete_transaction', { id: plan.id })
         : call<Transaction>('update_transaction', { input: { id: plan.id, transaction: plan.input, base: plan.base } }),
     onSuccess: () => {
-      for (const queryKey of [...LEDGER_KEYS, ...PLANNING_KEYS, ['entity-card']])
-        void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       onSaved()
     },
     meta: {

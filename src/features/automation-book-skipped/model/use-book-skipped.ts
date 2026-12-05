@@ -4,10 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { call } from '@/shared/api/ipc'
 import { openEntity } from '@/shared/lib/entity-link'
 import { formatDayMonth } from '@/shared/lib/format'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
-import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 
 import { bookedRunIds, bookedTxIds } from '../lib/book-skipped'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** The repeats, for their amount mode: one whose amount differs asks it first (the confirm dialog's key). */
 export function useVaries() {
@@ -25,14 +24,7 @@ export function useBookSkipped() {
   const { t } = useI18n()
   const queryClient = useQueryClient()
   function refresh() {
-    for (const queryKey of [
-      WORKFLOW_KEYS.list,
-      WORKFLOW_KEYS.runs,
-      WORKFLOW_KEYS.waits,
-      ...LEDGER_KEYS,
-      ...PLANNING_KEYS,
-    ])
-      void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
   return useMutation({
     mutationFn: (input: BookSkippedRunInput & { day: string }) =>

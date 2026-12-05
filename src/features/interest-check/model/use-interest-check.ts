@@ -2,7 +2,7 @@ import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** Q110: an answer to «проценты верно?» — the sum the operation gets and whether it is checked; `before` undoes it. */
 export interface InterestCheckAnswer {
@@ -20,8 +20,7 @@ const checkInterest = (storeId: string, amount: string, confirmed: boolean) =>
 export function useInterestCheck(onDone?: () => void) {
   const queryClient = useQueryClient()
   const refresh = () => {
-    for (const queryKey of [...PLANNING_KEYS, ...LEDGER_KEYS, ['deposit-report']])
-      void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
   return useMutation({
     mutationFn: ({ storeId, amount, confirmed }: InterestCheckAnswer) => checkInterest(storeId, amount, confirmed),
