@@ -5,11 +5,12 @@
 
 use crate::error::Result;
 use crate::household::utilities::{
-    BackdateContext, BackdateUtilityInput, BackdateUtilityResult, BillPlan, PayUtilityBillInput,
-    PropertySummary, ReadingInput, UtilityBill, UtilityDraft, UtilityPaymentDraft, link_payments,
-    plan_add_reading, plan_backdate_utility, plan_create_utility, plan_delete_utility,
-    plan_pay_utility_bill, plan_update_reading, plan_update_utility_from, require_reading,
-    unlinked_payment_ids, utility_bill as bill_of, utility_payment_draft as draft_of,
+    BackdateContext, BackdateUtilityInput, BackdateUtilityResult, BillPlan, FormulaAudit,
+    PayUtilityBillInput, PropertySummary, ReadingInput, UtilityBill, UtilityDraft,
+    UtilityPaymentDraft, link_payments, plan_add_reading, plan_backdate_utility,
+    plan_create_utility, plan_delete_utility, plan_pay_utility_bill, plan_update_reading,
+    plan_update_utility_from, require_reading, unlinked_payment_ids, utility_bill as bill_of,
+    utility_payment_draft as draft_of,
 };
 use crate::kernel::tx::Tx;
 use crate::model::VaultDoc;
@@ -55,6 +56,11 @@ pub fn utility_bill(
         zone,
         calendar::now_secs(),
     )
+}
+
+/// A meter's formula against what was paid, with the formulas that would have given the paid money.
+pub fn utility_formula_audit(vault: &Session, item_id: &str, zone: &str) -> Result<FormulaAudit> {
+    crate::household::utilities::formula_audit(&vault.books(), item_id, zone)
 }
 
 fn automation_known(vault: &Session) -> impl Fn(&str) -> bool + '_ {

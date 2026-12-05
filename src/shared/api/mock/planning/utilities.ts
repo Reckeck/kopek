@@ -7,6 +7,7 @@ import { fail, iso, now, readings, remove, replace, utilities, uuid } from './st
 import type { PlanningMockContext } from './state'
 import { backdateUtility, undoUtilityBackdate } from './utility-backdate'
 import { billTotals, monthPeriod, payeeOf, paymentsOf, utilityTrend } from './utility-calc'
+import { utilityFormulaAudit } from './utility-formula-audit'
 import { meterBill, previewFormula } from './utility-formula'
 import { firstPaymentOf, planRentMove } from './utility-move'
 import { monthReadings, writeLineReadings } from './utility-split'
@@ -221,6 +222,8 @@ export function planUtilities(
     }
     case 'preview_utility_formula':
       return previewFormula(body as UtilityFormulaInput)
+    case 'utility_formula_audit':
+      return utilityFormulaAudit(args?.itemId)
     case 'get_meter_trend': {
       const item = utilities.find((entry) => entry.id === args?.itemId) ?? fail('not found', 'MISSING')
       return utilityTrend(item)

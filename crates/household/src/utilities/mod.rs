@@ -11,6 +11,7 @@
 mod backdate;
 mod bill;
 mod formula;
+mod formula_audit;
 mod items;
 mod month;
 mod pay;
@@ -31,6 +32,7 @@ pub use bill::{utility_bill, utility_payment_draft};
 pub use formula::{
     FormulaZoneReading, UtilityFormulaInput, UtilityFormulaPreview, preview_utility_formula,
 };
+pub use formula_audit::{AuditMonth, FitKind, FormulaAudit, FormulaFit, formula_audit};
 pub use items::{
     payee_of, plan_create_utility, plan_delete_utility, plan_update_utility,
     plan_update_utility_from, utility_item, utility_items,

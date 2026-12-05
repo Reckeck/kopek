@@ -500,6 +500,19 @@ type AttachmentPreview = { mime: string,
 data_base64: string, };
 
 /**
+ * One paid month: what the formula gave and what was paid.
+ */
+type AuditMonth = { period: string, consumption: Amount, formula_amount: Amount, paid: Amount, 
+/**
+ * `paid − formula_amount`.
+ */
+diff: Amount, 
+/**
+ * `diff` to `formula_amount`, %; zero when the formula gave nothing.
+ */
+diff_pct: Amount, };
+
+/**
  * Sleep and the lock screen always close the vault, so there is no field for them.
  */
 type AutolockSettings = { enabled: boolean, 
@@ -4872,6 +4885,8 @@ type FirstCard = { name: string,
  */
 currency: string, };
 
+type FitKind = "tariff" | "tariff_fee" | "factor" | "fee";
+
 /**
  * One side of a chain's result.
  */
@@ -4914,6 +4929,33 @@ type ForeignAccountYear = { store_id: string, name: string, country: string, ass
  * ≤ 0.
  */
 outgoing: Amount, end: Amount, };
+
+type FormulaAudit = { months: Array<AuditMonth>, 
+/**
+ * Best first (the smallest largest miss).
+ */
+fits: Array<FormulaFit>, 
+/**
+ * One paid month only: the offer is a guess.
+ */
+note_few_months: boolean, };
+
+/**
+ * A candidate formula fitted to the paid months.
+ */
+type FormulaFit = { kind: FitKind, 
+/**
+ * In the formula syntax, ready to be written to the item.
+ */
+formula: string, tariff: Amount | null, fee: Amount | null, factor: Amount | null, 
+/**
+ * The largest `|paid − fit|` over the months.
+ */
+max_miss: Amount, 
+/**
+ * The largest miss to what was paid, %.
+ */
+max_miss_pct: Amount, matches: boolean, };
 
 /**
  * What is wrong with a formula, worded for the form, and where (1-based character).
