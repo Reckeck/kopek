@@ -519,6 +519,8 @@ fn main() {
         kopek_household::utilities::UtilityBillLine,
         kopek_household::utilities::PayUtilityBillInput,
         kopek_household::utilities::PayUtilityLine,
+        kopek_household::utilities::MoveSplitInput,
+        kopek_household::utilities::MeterSplit,
         kopek_household::utilities::BackdateUtilityRow,
         kopek_household::utilities::BackdateUtilityInput,
         kopek_household::utilities::BackdateUtilityResult,

@@ -65,12 +65,12 @@ fn automation_known(vault: &Session) -> impl Fn(&str) -> bool + '_ {
 fn stamp_automation_company(doc: &mut VaultDoc, item: &UtilityItem) {
     let UtilityKind::Housing {
         automation_id: Some(automation_id),
-        contact_id,
         ..
     } = &item.kind
     else {
         return;
     };
+    let contact_id = crate::household::utilities::payee_of(doc, &item.property_id);
     let template = doc
         .workflows
         .iter_mut()
@@ -79,7 +79,7 @@ fn stamp_automation_company(doc: &mut VaultDoc, item: &UtilityItem) {
         .map(|automation| &mut automation.template)
         .next();
     if let Some(TransactionDraft::Payment(payment)) = template {
-        payment.meta.contact_id = contact_id.clone();
+        payment.meta.contact_id = contact_id;
     }
 }
 
@@ -173,6 +173,7 @@ pub fn add_meter_reading(
         period,
         day,
         zone,
+        restart: false,
     };
     let reading = plan_add_reading(&vault.doc, input, &reading_id, &now_iso())?;
     vault.transact(|tx| {

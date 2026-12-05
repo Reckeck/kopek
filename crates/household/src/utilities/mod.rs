@@ -49,7 +49,7 @@ pub use rent_move::{
 pub use summary::property_summary;
 pub use trend::meter_trend;
 pub use types::{
-    PayUtilityBillInput, PayUtilityLine, PropertySummary, TREND_MONTHS, UtilityBill,
-    UtilityBillLine, UtilityDraft, UtilityMonth, UtilityPaymentDraft, UtilityTrend, ZoneBillLine,
-    ZoneMonth, ZoneReadingInput,
+    MeterSplit, MoveSplitInput, PayUtilityBillInput, PayUtilityLine, PropertySummary, TREND_MONTHS,
+    UtilityBill, UtilityBillLine, UtilityDraft, UtilityMonth, UtilityPaymentDraft, UtilityTrend,
+    ZoneBillLine, ZoneMonth, ZoneReadingInput,
 };
