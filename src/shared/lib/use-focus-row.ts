@@ -8,6 +8,13 @@ export const FOCUS_ATTR = 'data-focus-row'
 const FLASH_CLASSES = ['bg-accent', 'ring-2', 'ring-ring']
 const FLASH_MS = 2200
 
+/** Scroll a row to the middle and light it for a moment. */
+export function flashRow(row: HTMLElement): ReturnType<typeof setTimeout> {
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  row.classList.add(...FLASH_CLASSES)
+  return setTimeout(() => row.classList.remove(...FLASH_CLASSES), FLASH_MS)
+}
+
 /**
  * A list scrolls to the row named by `?focus=<id>` and lights it for a moment,
  * then drops the key from the address. Rows carry `data-focus-row`. A list that
@@ -27,10 +34,8 @@ export function useFocusRow(ready: MaybeRefOrGetter<boolean>) {
         (node) => node.getAttribute(FOCUS_ATTR) === focus,
       )
       if (!row) return
-      row.scrollIntoView({ block: 'center', behavior: 'smooth' })
-      row.classList.add(...FLASH_CLASSES)
       clearTimeout(timer)
-      timer = setTimeout(() => row.classList.remove(...FLASH_CLASSES), FLASH_MS)
+      timer = flashRow(row)
       const { [FOCUS_QUERY_KEY]: _focus, ...rest } = route.query
       void router.replace({ query: rest })
     },

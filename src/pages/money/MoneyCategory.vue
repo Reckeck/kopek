@@ -3,8 +3,9 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { BasisSwitch } from '@/features/basis-switch'
-import { LimitEditor, OverspendDialog } from '@/features/budget-edit'
+import { OverspendDialog } from '@/features/budget-edit'
 import { useIsPhone } from '@/shared/lib/phone'
+import { currentMonth } from '@/shared/lib/period'
 import { PageColumn } from '@/shared/ui/page-container'
 
 import { monthFromQuery } from './lib/budget-month'
@@ -17,12 +18,13 @@ import CategoryMonths from './ui/category/CategoryMonths.vue'
 import CategoryOperations from './ui/category/CategoryOperations.vue'
 import CategoryPlaces from './ui/category/CategoryPlaces.vue'
 import CategorySubcategories from './ui/category/CategorySubcategories.vue'
+import { LimitsSheet } from '@/widgets/budget-sheets'
 
 /**
  * A category's month (phone 475463, desktop 476072), from a category row of the Budget: the burn-up against the
  * limit, the actions, the last six months, where it was spent and its operations. The desktop reads one column (owner,
- * 27.11): hero → limit → operations → subcategories → months → actions. «Изменить лимит» opens the limit's
- * editor, «Перенести из другой» the overspend sheet (board 475736), which lands on the Budget with its toast.
+ * 27.11): hero → limit → operations → subcategories → months → actions. «Изменить лимит» opens the limits
+ * sheet on this category, «Перенести из другой» the overspend sheet (board 475736), which lands on the Budget with its toast.
  * A row of a closed month carries `?month=`: the screen shows that month, and an overspend there is history, not moved.
  */
 const route = useRoute()
@@ -57,7 +59,7 @@ const moved = () => void router.push({ name: 'money' })
     <CategoryMonths :view="view" />
     <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
   </PageColumn>
-  <LimitEditor v-model:open="editOpen" :budget="view.budget.value" :category="view.category.value" />
+  <LimitsSheet v-model:open="editOpen" :month="currentMonth()" :focus-category-id="view.category.value" />
   <OverspendDialog
     v-if="overspend.target.value"
     v-model:open="moveOpen"

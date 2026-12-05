@@ -5,7 +5,7 @@ import type { LimitCandidate } from '@/features/budget-edit'
 import { call } from '@/shared/api/ipc'
 
 import { freeAfterLimits } from '../lib/limits-view'
-import { monthLimits } from '../lib/month-view'
+import { monthLimits } from '@/widgets/budget-sheets'
 import type { CategoryView } from './use-category-view'
 
 /**

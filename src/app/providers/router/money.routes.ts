@@ -47,6 +47,13 @@ export const moneyRoutes: RouteRecordRaw = {
           meta: { i18n: 'money.tab.where', group: 'where' },
         },
         {
+          // «Отчёты» (mockup budget sub-menus): flow, year, categories, compare and inflation, the tab in `:kind`; the month stays in `?month=`.
+          path: 'reports/:kind?',
+          name: 'money-reports',
+          component: () => import('@/pages/money').then((page) => page.MoneyReports),
+          meta: { i18n: 'budgetReports.title', group: 'month' },
+        },
+        {
           // «Регулярные» (boards 481915, 1028828, 483684): the repeats, the subscriptions and the utilities' bill; the
           // calendar, the utilities and the reminders are its `?view=` (Q33).
           path: 'regular',

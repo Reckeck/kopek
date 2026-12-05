@@ -6,7 +6,7 @@ import { call } from '@/shared/api/ipc'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 
 /** Query key of `list_my_automations`: under `workflows`, so a write there refreshes it. */
-export const MINE_KEY = [...WORKFLOW_KEYS.list, 'mine']
+export const MINE_KEY = [...WORKFLOW_KEYS.mine]
 
 export type MineFilter = 'all' | MineKind
 const FILTERS: MineFilter[] = ['all', 'repeat', 'scheme', 'reminder', 'alert']

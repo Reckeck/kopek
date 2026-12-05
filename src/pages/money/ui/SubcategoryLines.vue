@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
-import { LimitBar, limitBarGeometry } from '@/widgets/budget-list'
+import { LimitBar, limitBarGeometry } from '@/widgets/budget-sheets'
 import { Money } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { categoryIcon } from '@/shared/lib/category-icons'

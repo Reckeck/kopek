@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { LimitEditor } from '@/features/budget-edit'
+import { LimitsSheet } from '@/widgets/budget-sheets'
+import { currentMonth } from '@/shared/lib/period'
 import { CategoryDeleteDialog, CategoryEditDialog, CategoryMoveDialog } from '@/features/category-edit'
 import { RuleEditDialog } from '@/features/categorization-rule-edit'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -45,7 +46,7 @@ function deleted(key: string) {
     @rules="openRules"
     @limit="limit.open.value = true"
   />
-  <LimitEditor v-model:open="limit.open.value" :budget="limit.own.value" :category="screen.picked.value?.key" />
+  <LimitsSheet v-model:open="limit.open.value" :month="currentMonth()" :focus-category-id="screen.picked.value?.key" />
   <RuleEditDialog
     v-model:open="screen.ruleOpen.value"
     :rule="screen.pickedRule.value"

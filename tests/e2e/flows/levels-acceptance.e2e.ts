@@ -49,6 +49,16 @@ async function setAreas(app: App, areas: Areas) {
 
 const present = (app: App, selector: string) => app.exists(selector)
 
+async function openPlan(app: App) {
+  await app.page.eval(
+    `await document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/money?sheet=plan'); return true`,
+  )
+  await app.waitFor(
+    `return document.querySelector('[data-budget-plan] [data-plan-set-aside]') !== null`,
+    'the plan sheet',
+  )
+}
+
 async function paletteTitles(app: App, query: string): Promise<string[]> {
   await app.click('[data-command-palette-trigger]')
   await app.waitFor(`return document.querySelector('[data-command-palette]') !== null`, 'the palette')
@@ -130,13 +140,12 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
   expect(await present(app, '[data-home-tile="low"]')).toBe(false)
 
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-settings]') !== null`, 'the budget head')
+  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
   expect(await present(app, '[data-taxes-entry]')).toBe(false)
-  await app.click('[data-budget-settings]')
-  await app.waitFor(`return document.querySelector('[data-budget-settings-list]') !== null`, 'the budget settings')
-  expect(await present(app, '[data-budget-settings-part="limits"]')).toBe(true)
-  expect(await present(app, '[data-budget-settings-part="envelopes"]')).toBe(false)
-  expect(await present(app, '[data-budget-settings-part="carry"]')).toBe(false)
+  await openPlan(app)
+  expect(await present(app, '[data-plan-formula]')).toBe(true)
+  expect(await present(app, '[data-plan-envelopes]')).toBe(false)
+  expect(await present(app, '[data-plan-carry]')).toBe(false)
   await app.press('Escape')
 
   await app.at('/transactions', { width: 1280 })
@@ -238,10 +247,9 @@ test('3: the existing vault (advanced, modules on) keeps every entry point', asy
   expect(tabs.some((tab) => /bonuses/.test(tab))).toBe(true)
 
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-settings]') !== null`, 'the budget head')
-  await app.click('[data-budget-settings]')
-  await app.waitFor(`return document.querySelector('[data-budget-settings-list]') !== null`, 'the budget settings')
-  expect(await present(app, '[data-budget-settings-part="carry"]')).toBe(true)
+  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
+  await openPlan(app)
+  expect(await present(app, '[data-plan-carry]')).toBe(true)
   await app.press('Escape')
 
   await app.at('/settings', { width: 1280 })
@@ -281,12 +289,9 @@ test('4: an envelope, a cashback rule and a utility made at advanced stay visibl
   await pickLevel(app, 'simple')
 
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-settings]') !== null`, 'the budget head')
-  await app.click('[data-budget-settings]')
-  await app.waitFor(
-    `return document.querySelector('[data-budget-settings-part="envelopes"]') !== null`,
-    'the envelope part of the budget settings',
-  )
+  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
+  await openPlan(app)
+  await app.waitFor(`return document.querySelector('[data-plan-envelopes]') !== null`, 'the envelopes row of the plan')
   await app.press('Escape')
 
   await app.at(`/stores/${made.bankId}`, { width: 1280 })

@@ -1,4 +1,4 @@
-import type { MonthLimits } from './month-view'
+import type { MonthLimits } from '@/widgets/budget-sheets'
 
 /** «Свободно после лимитов» (board 528012): the month's income less the limits and the savings plan. */
 export interface FreeAfterLimits {

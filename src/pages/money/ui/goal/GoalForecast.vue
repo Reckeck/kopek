@@ -5,8 +5,8 @@ import { useI18n } from 'vue-i18n'
 import { Money } from '@/entities/currency'
 import { Card } from '@/shared/ui/card'
 
-import { forecastMonth } from '../../lib/plan-view'
-import type { GoalView } from '../../model/use-goal-view'
+import { forecastMonth } from '@/widgets/budget-sheets'
+import type { GoalView } from '@/widgets/budget-sheets'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
 /**

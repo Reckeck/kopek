@@ -1,5 +1,6 @@
 import { dateInputToIso, isoToDateInput } from '@/shared/lib/planning'
 
+import type { RegularPreset } from '@/shared/lib/regular-preset'
 import { type TemplateDraft, templateDraftOf } from './template-input'
 
 /**
@@ -47,12 +48,23 @@ export function scheduleOfWhen(when: string): Schedule | null {
 }
 
 /** The fields of a stored repeat, or of a new expense booked from `storeId` on today's day of the month. */
-export function regularFieldsOf(automation: Automation | null, storeId: string, today: string): RegularFields {
+export function regularFieldsOf(
+  automation: Automation | null,
+  storeId: string,
+  today: string,
+  preset: RegularPreset | null = null,
+): RegularFields {
   if (!automation) {
+    const day = preset?.day ?? Number(today.slice(8, 10))
     return {
-      draft: templateDraftOf(null),
+      draft: {
+        ...templateDraftOf(null),
+        ...(preset?.amount ? { amount: preset.amount } : {}),
+        ...(preset?.category ? { category: preset.category } : {}),
+        ...(preset?.payee ? { comment: preset.payee } : {}),
+      },
       storeId,
-      when: `m${Math.min(28, Number(today.slice(8, 10)) || 1)}`,
+      when: `m${Math.min(28, Math.max(1, day || 1))}`,
       period: '',
       workdayShift: 'none',
       mode: 'asks',

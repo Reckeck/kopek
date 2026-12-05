@@ -49,9 +49,14 @@ async function setUpTaxes(app: App) {
     return true`)
 }
 
-async function openBudgetSettings(app: App) {
-  await app.click('[data-budget-settings]')
-  await app.waitFor(`return document.querySelector('[data-budget-settings-list]') !== null`, 'the settings list')
+async function openPlan(app: App) {
+  await app.page.eval(
+    `await document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/money?sheet=plan'); return true`,
+  )
+  await app.waitFor(
+    `return document.querySelector('[data-budget-plan] [data-plan-set-aside]') !== null`,
+    'the plan sheet',
+  )
 }
 
 test('Home: no forecast, pace tile or taxes block at the simple level; the advanced level brings them back', async ({
@@ -89,12 +94,12 @@ test('Budget and calculator: no envelopes, scenarios or sub-accounts at the simp
   await setLevel(app, 'simple')
 
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-settings]') !== null`, 'the budget head')
+  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
   expect(await present(app, '[data-taxes-entry]')).toBe(false)
-  await openBudgetSettings(app)
-  expect(await present(app, '[data-budget-settings-part="limits"]')).toBe(true)
-  expect(await present(app, '[data-budget-settings-part="envelopes"]')).toBe(false)
-  expect(await present(app, '[data-budget-settings-part="carry"]')).toBe(false)
+  await openPlan(app)
+  expect(await present(app, '[data-plan-formula]')).toBe(true)
+  expect(await present(app, '[data-plan-envelopes]')).toBe(false)
+  expect(await present(app, '[data-plan-carry]')).toBe(false)
   await app.press('Escape')
 
   await app.page.eval(`${URL_OF}
@@ -118,19 +123,19 @@ test('Budget and calculator: no envelopes, scenarios or sub-accounts at the simp
     await queryClient.invalidateQueries()
     return true`)
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-settings]') !== null`, 'the budget head')
-  await openBudgetSettings(app)
+  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
+  await openPlan(app)
   await app.waitFor(
-    `return document.querySelector('[data-budget-settings-part="envelopes"]') !== null`,
-    'the part of an existing envelope',
+    `return document.querySelector('[data-plan-envelopes]') !== null`,
+    'the row of an existing envelope',
   )
   await app.press('Escape')
 
   await setLevel(app, 'advanced')
   await app.at('/money', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-taxes-entry]') !== null`, 'the taxes entry again')
-  await openBudgetSettings(app)
-  expect(await present(app, '[data-budget-settings-part="carry"]')).toBe(true)
+  await openPlan(app)
+  expect(await present(app, '[data-plan-carry]')).toBe(true)
 })
 
 test('Operations: a picked row cannot start a chain at the simple level', async ({ app }) => {

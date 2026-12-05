@@ -29,7 +29,7 @@ The host of address layers (query parsing):
 | `?new=blank` | the automation wizard | `NewAutomation.vue:24` |
 | `?new=reminder\|alert\|salary\|save_share` | a dialog on the automations page, the key is removed immediately | `NewAutomation.vue:39` |
 | `?new=salary` | the "salary" preset in the automation list | `use-new-from-route.ts:14` |
-| `?new=limit[&category=]` | the limit dialog on "Plan" | `PlanLimits.vue:80` |
+| `?new=limit[&category=]`, `?sheet=limits\|plan\|goals` | the limits sheet (on the category) / the plan / the goals sheet on the Budget | `pages/money/model/use-budget-sheets.ts` |
 | `?edit=<id>` | the automation form | `use-new-from-route.ts:31` |
 | `?whatsNew=1` | "What's new" (the whole history) | `WhatsNewDialog.vue:18` |
 | `?tour=<route>`, `?lesson=` | a tour (driver.js) | `use-shell-state.ts:40` |
@@ -144,8 +144,8 @@ Legend. "Selector": **shared** — only Reka's `[role="dialog"]` (`Dialog` on de
 | # | Layer | Component | Inside | Entries | Desktop / phone | Selector | Check |
 |---|---|---|---|---|---|---|---|
 | 59 | `category-sheet` | `pages/money/ui/category-sheet/CategorySheet.vue` | a category: transactions, limit | `?category=`; a click on a category in "Spending" | a `Sheet`, on a phone a screen | exists: `data-tour="category-sheet"`, `data-category-sheet-limit` | no |
-| 60 | `budget` | `features/budget-edit/BudgetDialog.vue` | a limit on all spending or a wallet, a new one of any kind | "Limit" on "Plan" (`data-plan-limit`), `?new=limit`, Ctrl K | sheet | shared | no |
-| 60a | `limit` | `features/budget-edit/LimitEditor.vue` | a category's limit on the keypad (boards 527781, 993833) | a category row of the limits, `?new=limit&category=`, the glance "Set a limit", a category card | sheet | shared | no |
+| 60 | `budget-limits` | `widgets/budget-sheets/ui/LimitsSheet.vue` | the month's limits: the total, each category limit edited in place, «Поставить N», fills from history | «Настроить бюджет» (`data-budget-settings`), a limit row's pencil, `?new=limit&category=`, the glance "Set a limit", a category card | sheet | `data-overlay` | yes: both sizes |
+| 60a | `budget-plan`, `budget-goals` | `widgets/budget-sheets/ui/PlanSheet.vue`, `GoalsSheet.vue` | the month plan (formula, income, fixed, put aside, carry-over) and the goals with status chips | `?sheet=plan`, `?sheet=goals` (until the page buttons) | sheet | `data-overlay` | yes: both sizes |
 | 61 | `goal` | `features/goal-edit/GoalDialog.vue` | a goal | "Plan", "Where the money is", the calculator, a wallet, a wallet card | sheet | shared | no |
 | 62 | `goal-delete` | `features/goal-delete/ui/GoalDelete.vue` | confirmation, inside `GoalDetailsSheet` | the goal card | a dialog over a sheet | shared | no |
 | 63 | `plan-calculator` | `features/plan-calculator/PlanCalculatorDialog.vue` | the plan calculator | a wallet | sheet | shared | no |
@@ -213,7 +213,6 @@ Layers of the redesigned screens, all checked by `overlays.mjs` (`tests/e2e/layo
 | 102 | `goal` (entry `goal-edit`) | `features/goal-edit/GoalDialog.vue` | the goal form | «Изменить» on the goal screen (`data-goal-edit`); a new goal on Budget | sheet | `data-overlay` | yes: both sizes |
 | 103 | `tx-card` | `widgets/tx-card/TxCardSheet.vue` (a phone), `TxCardPanel.vue` (the inline panel of the desktop list) | the operation card, its chain | a row of the Operations list (`data-tx-open`), `?open=tx:id` | phone: a sheet; desktop: drawn inline beside the list | `data-overlay` | yes: 390 only |
 | 104 | `account-change`, `account-field`, `account-color-note`, `account-group`, `account-archive`, `account-delete`, `deposit-rates`, `deposit-term`, `deposit-pds` | `pages/wallet/ui/settings/*`, `pages/wallet/ui/deposit/*` | the account's settings rows (Q68: on the account page itself, no sheet and no `?view=settings`) and a savings account's terms (Q69) | rows of «Общее», «Условия», «Опасная зона»; «Проценты» head / «Указать ставку» | sheet | `data-overlay` | `account-change`: both sizes |
-| 105 | `budget-settings` | `pages/money/ui/settings/BudgetSettingsSheet.vue` | the budget's settings | «Настроить бюджет» (`data-budget-settings`) | sheet | `data-overlay` | yes: both sizes |
 | 106 | `category-details` | `pages/categories/ui/CategoriesPhone.vue` | a category's facts and actions | a category row on a phone (`data-category-row`; `?category=`) | phone only: a sheet; on desktop the detail panel stands beside the list | `data-overlay` | yes: 390 only |
 | 107 | `category-edit` | `features/category-edit/ui/CategoryEditDialog.vue` | the category form | «Изменить» in the detail panel (`data-category-edit`) | sheet | `data-overlay` | yes: both sizes |
 | 108 | `rule-edit` | `features/categorization-rule-edit/ui/RuleEditDialog.vue` | a categorisation rule | «Добавить правило» / a rule row (`data-category-rule-add`) | sheet | `data-overlay` | yes: both sizes |
@@ -302,7 +301,7 @@ export const OVERLAYS = [
     layer: '[data-glance]' },
   { id: 'budget-from-link', route: '/money/plan', phone: true,
     open: [{ query: { new: 'limit', category: 'food' } }],
-    layer: '[data-overlay="limit"]' },
+    layer: '[data-overlay="budget-limits"]' },
   { id: 'password-set', route: '/?settings=vault', phone: true,
     open: [{ click: '[data-overlay-open="password-set"]' }],
     layer: '[data-overlay="password-set"]' },
