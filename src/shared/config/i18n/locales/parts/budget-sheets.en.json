@@ -1,5 +1,5 @@
 {
-  "budgetSheets.limits.average": "3-month average",
+  "budgetSheets.limits.average": "3-month avg.",
   "budgetSheets.limits.setTotal": "Set an overall limit",
   "budgetSheets.limits.title": "Limits · {month}",
   "budgetSheets.limits.flexible": "For flexible spending this month",
@@ -7,7 +7,9 @@
   "budgetSheets.limits.set": "Set across limits {amount}",
   "budgetSheets.limits.free": "free {amount}",
   "budgetSheets.limits.overSet": "over by {amount}",
-  "budgetSheets.limits.with": "With a limit · change the sum right in the row",
+  "budgetSheets.limits.with": "With a limit",
+  "budgetSheets.limits.withHint": "Change the sum right in the row",
+  "budgetSheets.limits.menu": "Actions: {name}",
   "budgetSheets.limits.without": "Without a limit",
   "budgetSheets.limits.spent": "{amount} spent",
   "budgetSheets.limits.usual": "usually {amount}",

@@ -67,7 +67,8 @@ watch(
           :currency="data.currency.value"
         />
         <section v-if="rows.length" class="grid" data-limits-with>
-          <h3 class="pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{{ t('budgetSheets.limits.with') }}</h3>
+          <h3 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">{{ t('budgetSheets.limits.with') }}</h3>
+          <p class="pb-1 text-xs text-muted-foreground">{{ t('budgetSheets.limits.withHint') }}</p>
           <div class="divide-y divide-border">
             <LimitRow
               v-for="row in rows"
