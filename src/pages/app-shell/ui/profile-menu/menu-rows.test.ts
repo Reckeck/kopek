@@ -23,7 +23,6 @@ const full: MenuRowContext = {
 describe('menuRowIds', () => {
   it('lists the sections, then the vault, then the app on a phone', () => {
     expect(menuRowIds(full)).toEqual([
-      'automations',
       'planned',
       'notifications',
       'tools',
@@ -40,7 +39,6 @@ describe('menuRowIds', () => {
 
   it('leaves the rows of the advanced screens out until the level is advanced, leaving no gap', () => {
     const ids = menuRowIds({ ...full, advanced: false })
-    expect(ids).not.toContain('automations')
     expect(ids).not.toContain('planned')
     expect(ids.slice(0, 2)).toEqual(['notifications', 'tools'])
     expect(menuGroups({ ...full, advanced: false })[0].rows).toEqual(['notifications', 'tools'])
@@ -50,18 +48,17 @@ describe('menuRowIds', () => {
     const ids = menuRowIds({ ...full, phone: false })
     expect(ids).not.toContain('settings')
     expect(ids).not.toContain('lock')
-    expect(ids[0]).toBe('automations')
+    expect(ids[0]).toBe('planned')
     expect(ids.at(-1)).toBe('help')
   })
 
   it('offers switch and lock only with a password, forget only with a history row, raise below the top', () => {
     const ids = menuRowIds({ ...full, encrypted: false, inHistory: false, canRaise: false })
-    expect(ids).toEqual(['automations', 'planned', 'notifications', 'tools', 'sync', 'backup', 'settings', 'help'])
+    expect(ids).toEqual(['planned', 'notifications', 'tools', 'sync', 'backup', 'settings', 'help'])
   })
 
   it('shows no vault actions in the sandbox', () => {
     expect(menuRowIds({ ...full, sandbox: true })).toEqual([
-      'automations',
       'planned',
       'notifications',
       'tools',
@@ -89,7 +86,7 @@ describe('menuGroups', () => {
   it('keeps the rows of every context in group order and drops a group left empty', () => {
     const bare = { ...full, phone: false, sandbox: true, encrypted: false, inHistory: false, canRaise: false }
     expect(menuGroups(bare)).toEqual([
-      { id: 'sections', rows: ['automations', 'planned', 'notifications', 'tools'] },
+      { id: 'sections', rows: ['planned', 'notifications', 'tools'] },
       { id: 'vault', rows: ['sync'] },
       { id: 'app', rows: ['help'] },
     ])

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { AUTOMATIONS_NAV, NAV_SECTIONS, PROFILE_MENU_ROUTES, sectionOfRoute } from './nav-sections'
+import { NAV_SECTIONS, PROFILE_MENU_ROUTES, sectionOfRoute } from './nav-sections'
 
 const routerDir = join(process.cwd(), 'src/app/providers/router')
 
@@ -42,7 +42,9 @@ describe('nav sections', () => {
     expect(sectionOfRoute('money-together-event')?.id).toBe('people')
   })
 
-  it('keeps the sidebar «Автоматизации» on routes of the profile menu', () => {
-    for (const name of AUTOMATIONS_NAV.routes) expect(PROFILE_MENU_ROUTES).toContain(name)
+  it('keeps the screens of «Автоматизации» under Budget, the active section', () => {
+    for (const name of ['automations', 'automations-journal', 'workflow-edit']) {
+      expect(sectionOfRoute(name)?.id).toBe('budget')
+    }
   })
 })

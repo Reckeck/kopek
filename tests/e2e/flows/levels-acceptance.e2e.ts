@@ -14,7 +14,7 @@ const REFRESH = `const { queryClient } = await import('/src/app/providers/query/
 const RUB = `{ symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }`
 const ROUTE_NAME = `return document.querySelector('#app').__vue_app__.config.globalProperties.$route.name`
 const QUICK = '[data-overlay="quick-add"]'
-const AUTOMATIONS_ROW = '[data-sidebar="sidebar"] a[href="/automations"]'
+const AUTOMATIONS_ROW = '[data-bar="automations"]'
 
 type Areas = { ui_level: 'simple' | 'advanced'; business_module_off: boolean; property_module_off: boolean }
 const SIMPLE_NO_MODULES: Areas = { ui_level: 'simple', business_module_off: true, property_module_off: true }
@@ -134,7 +134,11 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
 
   await app.at('/', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-home-tile="today"]') !== null`, 'Home')
-  await app.waitFor(`return document.querySelector('${AUTOMATIONS_ROW}') === null`, 'no Automations in the sidebar')
+  await app.at('/money', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-budget-hero]') !== null`, 'Budget')
+  expect(await app.exists(AUTOMATIONS_ROW)).toBe(false)
+  await app.at('/', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-home-tile="today"]') !== null`, 'Home')
   expect(await present(app, '[data-home-card="forecast"]')).toBe(false)
   expect(await present(app, '[data-home-card="taxes"]')).toBe(false)
   expect(await present(app, '[data-home-tile="low"]')).toBe(false)
@@ -234,8 +238,9 @@ test('3: the existing vault (advanced, modules on) keeps every entry point', asy
       return { ui_level, business_module_off, property_module_off }`),
   ).toEqual(ADVANCED_ALL)
 
+  await app.at('/money', { width: 1280 })
+  await app.waitFor(`return document.querySelector('${AUTOMATIONS_ROW}') !== null`, 'Automations in the Budget bar')
   await app.at('/', { width: 1280 })
-  await app.waitFor(`return document.querySelector('${AUTOMATIONS_ROW}') !== null`, 'Automations in the sidebar')
   await app.waitFor(`return document.querySelector('[data-home-card="forecast"]') !== null`, 'the forecast')
   expect(await paletteHas(app, 'Automations', /^automations$/i)).toBe(true)
   expect(await paletteHas(app, 'Taxes', /^taxes$/i)).toBe(true)

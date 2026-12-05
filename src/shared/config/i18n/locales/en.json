@@ -4532,7 +4532,7 @@
   "workflow.mobile.add": "Add a node",
   "workflow.canvas.emptyTouch": "Start with a trigger, for example «On a schedule»: it decides when the workflow runs.",
   "tour.dashboard.bottomNav.title": "Sections under your thumb",
-  "tour.dashboard.bottomNav.body": "Five tabs: Home, Operations, Budget, People and Capital. The «+» button above the bar adds a transaction; the profile menu holds the vault, automations and settings.",
+  "tour.dashboard.bottomNav.body": "Five tabs: Home, Operations, Budget, People and Capital. The «+» button above the bar adds a transaction; the profile menu holds the vault and settings.",
   "tour.workflowEditor.addTouch.title": "Add a node",
   "tour.workflowEditor.addTouch.body": "The «+» opens the node search; the new node lands in the middle of the canvas. Tap a node to open its settings below.",
   "whatsNew.stable.title": "A steadier interface",

@@ -4,11 +4,11 @@ import { URL_OF } from '../harness/in-page'
 
 /**
  * The advanced level and the modules are one list each (spec app-levels D2, D6, D7): at the simple level with the
- * modules off, «Автоматизации» leave the sidebar and the palette, «Налоги» leave the palette, an old address opens the
+ * modules off, «Автоматизации» leave the Budget bar and the palette, «Налоги» leave the palette, an old address opens the
  * explain screen, and the switch brings the area back.
  */
 const ROUTE_NAME = `return document.querySelector('#app').__vue_app__.config.globalProperties.$route.name`
-const AUTOMATIONS_ROW = '[data-sidebar="sidebar"] a[href="/automations"]'
+const AUTOMATIONS_ROW = '[data-bar="automations"]'
 
 async function setLevel(
   app: App,
@@ -44,17 +44,20 @@ test('a simple vault with the modules off hides their entries, explains an old l
   app,
 }) => {
   await app.unlock({ locale: 'en' })
-  await app.at('/', { width: 1280 })
+  await app.at('/money', { width: 1280 })
   await app.waitFor(
     `return document.querySelector('${AUTOMATIONS_ROW}') !== null`,
-    'Automations in the sidebar at the advanced level',
+    'Automations in the Budget bar at the advanced level',
   )
   expect((await paletteTitles(app, 'Automations')).some((title) => /^automations$/i.test(title))).toBe(true)
   expect((await paletteTitles(app, 'Taxes')).some((title) => /^taxes$/i.test(title))).toBe(true)
 
   try {
     await setLevel(app, { ui_level: 'simple', business_module_off: true, property_module_off: true })
-    await app.waitFor(`return document.querySelector('${AUTOMATIONS_ROW}') === null`, 'no Automations in the sidebar')
+    await app.waitFor(
+      `return document.querySelector('${AUTOMATIONS_ROW}') === null`,
+      'no Automations in the Budget bar',
+    )
     expect((await paletteTitles(app, 'Automations')).some((title) => /^automations$/i.test(title))).toBe(false)
     expect((await paletteTitles(app, 'Taxes')).some((title) => /^taxes$/i.test(title))).toBe(false)
 
@@ -65,9 +68,10 @@ test('a simple vault with the modules off hides their entries, explains an old l
     expect(await app.page.eval<string>(ROUTE_NAME)).toBe('area-off')
     await app.click('[data-area-off-action]')
     await app.waitFor(`${ROUTE_NAME} === 'automations'`, 'back on Automations once the level is advanced')
+    await app.at('/money', { width: 1280 })
     await app.waitFor(
       `return document.querySelector('${AUTOMATIONS_ROW}') !== null`,
-      'Automations is back in the sidebar',
+      'Automations is back in the Budget bar',
     )
     expect((await paletteTitles(app, 'Automations')).some((title) => /^automations$/i.test(title))).toBe(true)
   } finally {

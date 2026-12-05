@@ -2,7 +2,7 @@ import { isAdvancedLocation } from '@/shared/lib/app-level'
 
 /** The menu's sections, in the order they show; inside a section the rows are in the order they show. */
 export const MENU_GROUPS = [
-  { id: 'sections', rows: ['automations', 'planned', 'notifications', 'tools'] },
+  { id: 'sections', rows: ['planned', 'notifications', 'tools'] },
   { id: 'vault', rows: ['sync', 'backup', 'raise', 'switch', 'forget', 'lock'] },
   { id: 'app', rows: ['settings', 'help'] },
 ] as const
@@ -23,7 +23,7 @@ export interface MenuRowContext {
   inHistory: boolean
   /** Below the top protection level the menu offers the move up. */
   canRaise: boolean
-  /** The advanced level shows: the rows of its screens (automations, planned) wait for it. */
+  /** The advanced level shows: the rows of its screens (planned) wait for it. */
   advanced: boolean
 }
 

@@ -1,3 +1,4 @@
+import { RUN_ERRORS } from '@/widgets/automation-list'
 import { dateFormat, formatDayMonth, TIME_CYCLE } from '@/shared/lib/format'
 
 /** The journal's chips (board 1032412, Q84): everything, what waits for the user, what ran, what did not, what broke. */
@@ -5,7 +6,7 @@ export type JournalShow = 'all' | 'waiting' | 'done' | 'skipped' | 'errors'
 export const JOURNAL_SHOWS: JournalShow[] = ['all', 'waiting', 'done', 'skipped', 'errors']
 
 const WAITING: JournalStatus[] = ['asking', 'waiting']
-const ERRORS: JournalStatus[] = ['failed', 'partial']
+const ERRORS = RUN_ERRORS
 const DONE: JournalStatus[] = ['done', 'shown']
 
 export function shows(entry: JournalEntry, show: JournalShow): boolean {

@@ -7,6 +7,7 @@ export const WHATS_NEW_BUDGET_PAGE: WhatsNewEntry[] = [
     date: '2026-12-05',
     points: [
       { key: 'bar', route: 'money' },
+      { key: 'automations', route: 'money' },
       { key: 'todo', route: 'money' },
       { key: 'categories', route: 'money' },
       { key: 'structure', route: 'money' },

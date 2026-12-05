@@ -62,7 +62,6 @@ describe('useProfileMenu', () => {
     const menu = setup()
     const ids = () => menu.entries.value.map((entry) => entry.id)
     expect(ids()).toEqual([
-      'automations',
       'planned',
       'notifications',
       'tools',
@@ -79,26 +78,23 @@ describe('useProfileMenu', () => {
     expect(ids()).not.toContain('switch')
   })
 
-  it('has no automations or planned row at the simple level, nor before the settings arrive', () => {
+  it('has no planned row at the simple level, nor before the settings arrive', () => {
     phone.value = true
     const settings = useSettingsStore()
     const menu = setup()
     const ids = () => menu.entries.value.map((entry) => entry.id)
     settings.vault = { ...mockSettings, ui_level: 'simple' }
-    expect(ids()).not.toContain('automations')
     expect(ids()).not.toContain('planned')
     expect(ids()[0]).toBe('notifications')
     settings.vault = null
-    expect(ids()).not.toContain('automations')
     settings.vault = { ...mockSettings, ui_level: 'advanced' }
-    expect(ids().slice(0, 2)).toEqual(['automations', 'planned'])
+    expect(ids().slice(0, 2)).toEqual(['planned', 'notifications'])
   })
 
   it('leaves Settings and Lock to the sidebar on a desktop', () => {
     phone.value = false
     const menu = setup()
     expect(menu.entries.value.map((entry) => entry.id)).toEqual([
-      'automations',
       'planned',
       'notifications',
       'tools',

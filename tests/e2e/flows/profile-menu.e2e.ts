@@ -55,14 +55,14 @@ test('a desktop menu: the vault name and level, one row per place, every row lea
   expect(ids).not.toContain('lock')
   expect(ids).not.toContain('transfer')
   expect(ids.filter((id) => id === 'sync')).toHaveLength(1)
-  expect(ids).toEqual(expect.arrayContaining(['automations', 'sync', 'backup', 'tools', 'help']))
+  expect(ids).toEqual(expect.arrayContaining(['sync', 'backup', 'tools', 'help']))
   const sizes = await app.page.eval<string[]>(
     `return [...document.querySelectorAll('[data-overlay="profile-menu"] [data-list-row-title]')].map((node) => getComputedStyle(node).fontSize)`,
   )
   expect(new Set(sizes).size).toBe(1)
 
   expect(ids).not.toContain('rules')
-  await runRow(app, 1280, 'automations', 'automations')
+  expect(ids).not.toContain('automations')
   await runRow(app, 1280, 'sync', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.section`)).toBe('sync')
   await runDialogRow(app, 1280, 'tools', 'tools')
@@ -72,7 +72,7 @@ test('a phone menu lists the board rows; Settings opens the settings page, not t
   await app.unlock()
   await openMenu(app, 390)
   const ids = await rowIds(app)
-  expect(ids).toEqual(expect.arrayContaining(['settings', 'automations', 'sync', 'tools', 'help', 'lock']))
+  expect(ids).toEqual(expect.arrayContaining(['settings', 'sync', 'tools', 'help', 'lock']))
   const groups = await app.page.eval<string[]>(
     `return [...document.querySelectorAll('[data-overlay="profile-menu"] [data-profile-group]')].map((group) => group.dataset.profileGroup + ':' + [...group.querySelectorAll('[data-profile-item]')].map((row) => row.dataset.profileItem).join(','))`,
   )
@@ -86,7 +86,6 @@ test('a phone menu lists the board rows; Settings opens the settings page, not t
   expect(tall).toEqual({ scrolls: false, wrapped: false })
   await runRow(app, 390, 'settings', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.settings ?? null`)).toBe(null)
-  await runRow(app, 390, 'automations', 'automations')
   await runRow(app, 390, 'sync', 'settings')
   expect(await app.page.eval(`${ROUTE}.query.section`)).toBe('sync')
   await runDialogRow(app, 390, 'tools', 'tools')
