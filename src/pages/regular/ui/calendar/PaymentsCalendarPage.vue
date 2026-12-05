@@ -68,6 +68,7 @@ function close() {
           :loading="calendar.isPending.value"
           total-planned
           week-totals
+          :week-currency="view.currency.value"
           :total-label="t('monthCalendar.monthTotal')"
           @pick="pick"
         >

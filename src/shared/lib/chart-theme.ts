@@ -1,6 +1,7 @@
 import { shallowRef } from 'vue'
 
-import { formatMoney, numberFormat } from '@/shared/lib/format'
+import { formatMonthKey, formatMoney, numberFormat } from '@/shared/lib/format'
+import { activeLocale } from '@/shared/lib/locale'
 
 /** Bumped when the theme flips, so a computed that reads the colours redraws its chart. */
 const revision = shallowRef(0)
@@ -89,4 +90,10 @@ export function axisNumber(value: number): string {
 export function axisMoney(value: number, currency?: string): string {
   const clean = Object.is(value, -0) || Math.abs(value) < 1e-9 ? 0 : value
   return formatMoney(clean, { currency, compact: true, decimals: 1 })
+}
+
+/** A month's name on a chart axis, one form everywhere: three letters in Russian («янв», «мар»), the short name else («Jan»). */
+export function chartMonth(key: string, locale: string = activeLocale.value): string {
+  if (locale.startsWith('ru')) return formatMonthKey(key, { month: 'long' }, locale).slice(0, 3)
+  return formatMonthKey(key, { month: 'short' }, locale).replace(/\.$/, '')
 }

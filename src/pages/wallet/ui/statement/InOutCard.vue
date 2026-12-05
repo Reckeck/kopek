@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { axisNumber, chartMonth } from '@/shared/lib/chart-theme'
 import { formatChartSpan, spanEdgeLabel, spanIndexes, spanOperations } from '@/shared/lib/chart-span'
 import { formatMonthKey, numberFormat } from '@/shared/lib/format'
 import { useChartSpan } from '@/shared/lib/use-chart-span'
@@ -80,12 +81,6 @@ function pick(event: PointerEvent) {
   const row = index === null ? undefined : props.months[index]
   if (row) month.value = row.month
 }
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (value >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (value >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat().format(value / 1_000) })
-  return numberFormat().format(value)
-}
 const number = (value: number) => numberFormat({ maximumFractionDigits: 0 }).format(value)
 const legend = computed(() => [
   { label: t('accountScreen.statement.inflow'), tone: 'income' as const },
@@ -124,7 +119,7 @@ const legend = computed(() => [
             :class="tick.value === 0 ? 'stroke-strong' : 'stroke-chart-grid'"
             stroke-width="1"
           />
-          <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+          <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
         </g>
         <line
           v-if="readout && hovered !== null"
@@ -140,7 +135,7 @@ const legend = computed(() => [
           <rect :x="bar.inflow.x" :y="bar.inflow.y" :width="chart.barWidth" :height="bar.inflow.height" rx="2" class="fill-chart-income" />
           <rect :x="bar.outflow.x" :y="bar.outflow.y" :width="chart.barWidth" :height="bar.outflow.height" rx="2" class="fill-chart-actual" />
           <text :x="bar.x" :y="INOUT_CHART.height - 4" text-anchor="middle" class="fill-tertiary text-2xs font-medium">
-            {{ formatMonthKey(bar.key, { month: 'short' }, locale).replace('.', '') }}
+            {{ chartMonth(bar.key, locale) }}
           </text>
         </g>
       </svg>

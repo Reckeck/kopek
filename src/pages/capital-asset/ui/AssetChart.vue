@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
-import { formatDayMonth, formatDayMonthShort, formatMonthKey, formatPct, numberFormat } from '@/shared/lib/format'
+import { axisNumber, chartMonth } from '@/shared/lib/chart-theme'
+import { formatDayMonth, formatDayMonthShort, formatPct } from '@/shared/lib/format'
 
 import { ASSET_CHART, type AssetPoint, assetGeometry, assetPointAt } from '../lib/asset-chart'
 import type { TradeMark } from '../lib/asset-view'
@@ -22,19 +23,11 @@ const { width } = useElementSize(box)
 const wash = useId()
 const geometry = computed(() => assetGeometry(props.points, Math.round(width.value) || ASSET_CHART.width, props.height, props.invested))
 
-/** «200 тыс», «1,2 млн». */
-function tickLabel(value: number) {
-  if (Math.abs(value) >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (Math.abs(value) >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat({ maximumFractionDigits: 1 }).format(value / 1_000) })
-  return numberFormat({ maximumFractionDigits: 0 }).format(value)
-}
 /** «мар» under a month's first day; «5 ноя» on the weekly marks of «1М». */
 function dateLabel(index: number) {
   const ts = props.points[index]?.ts ?? ''
   if (props.points.length <= 31) return formatDayMonthShort(ts)
-  return locale.value.startsWith('ru')
-    ? formatMonthKey(ts, { month: 'long' }, locale.value).slice(0, 3)
-    : formatMonthKey(ts, { month: 'short' }, locale.value).replace(/\.$/, '')
+  return chartMonth(ts, locale.value)
 }
 
 const notes = computed(() => {
@@ -91,7 +84,7 @@ const dot = computed(() => readout.value?.spot ?? geometry.value?.points.at(-1) 
       </defs>
       <g v-for="tick in geometry.ticks" :key="tick.value">
         <line :x1="ASSET_CHART.left" :x2="geometry.width - ASSET_CHART.right" :y1="tick.y" :y2="tick.y" class="stroke-chart-grid" stroke-width="1" />
-        <text :x="ASSET_CHART.left - 8" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text :x="ASSET_CHART.left - 8" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <path :d="geometry.area" :fill="`url(#${wash})`" />
       <g v-if="geometry.reference !== null && props.invested !== null" data-asset-invested>

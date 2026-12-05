@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatMonthKey } from '@/shared/lib/format'
+import { chartMonth } from '@/shared/lib/chart-theme'
 
 /**
  * Six months of one category as bars, the oldest first; the last bar is the shown month: what is spent so far solid and
@@ -10,7 +10,7 @@ const props = defineProps<{ months: string[]; values: number[]; spent: number; l
 
 const top = computed(() => Math.max(1, props.limit ?? 0, ...props.values))
 const share = (value: number) => `${Math.min(100, (value / top.value) * 100)}%`
-const label = (month: string) => formatMonthKey(month, { month: 'short' }).replace('.', '')
+const label = (month: string) => chartMonth(month)
 const bars = computed(() =>
   props.values.map((value, index) => {
     const current = index === props.values.length - 1

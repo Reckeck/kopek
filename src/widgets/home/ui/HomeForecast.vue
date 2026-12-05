@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { axisNumber } from '@/shared/lib/chart-theme'
 import { formatDayAbbr, formatDayMonthRange } from '@/shared/lib/date-range'
-import { formatDayMonth, numberFormat } from '@/shared/lib/format'
+import { formatDayMonth } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
@@ -35,13 +36,6 @@ const currency = computed(() => props.home.summary.data.value?.currency)
 const pending = computed(() => props.home.upcoming.isPending.value || props.home.tree.isPending.value)
 const error = computed(() => props.home.upcoming.error.value ?? props.home.tree.error.value)
 
-/** «150 тыс», «0»; past a million the short form of the locale. */
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (Math.abs(value) >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (Math.abs(value) >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat().format(value / 1_000) })
-  return numberFormat().format(value)
-}
 const dateLabel = (date: string, month: boolean) => (month ? formatDayAbbr(date, locale.value) : String(Number(date.slice(8))))
 
 /** The day under the pointer or finger; at rest the low point, as on the board. */
@@ -107,7 +101,7 @@ const readoutLeft = computed(() => {
               :class="position === geometry.ticks.length - 1 ? 'stroke-strong' : 'stroke-chart-grid'"
               stroke-width="1"
             />
-            <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+            <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
           </g>
           <path :d="geometry.band" class="fill-strong" fill-opacity="0.25" />
           <line

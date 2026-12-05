@@ -1,4 +1,4 @@
-import { formatMonthKey } from '@/shared/lib/format'
+import { chartMonth } from '@/shared/lib/chart-theme'
 
 /** The tabs of «Отчёты»; the first is the default address. */
 export const REPORT_KINDS = ['flow', 'year', 'categories', 'compare', 'inflation'] as const
@@ -179,7 +179,7 @@ export function inflationView(report: InflationReport | null | undefined): Infla
 }
 
 /** The month's short name for an axis: «янв», «Jan». */
-export const monthShort = (month: string) => formatMonthKey(month, { month: 'short' })
+export const monthShort = (month: string) => chartMonth(month)
 
 /** The insight facts a sentence exists for here, as the keys of the sentences; the rest are for other reports. */
 const SENTENCES: Partial<Record<InsightCode, { key: string; absKey?: string }>> = {

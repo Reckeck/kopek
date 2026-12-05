@@ -6987,6 +6987,7 @@
   "themeImport.diffChanged": "{count} values changed:",
   "themeImport.diffToken": "{token}: {before} -> {after}",
   "themePicker.custom": "custom",
+  "themePicker.default": "Default",
   "themePicker.contrastWarning": "low contrast",
   "themePicker.import": "Import a theme",
   "themePicker.limit": "You have reached the limit of {max} custom themes. Delete one to import another.",

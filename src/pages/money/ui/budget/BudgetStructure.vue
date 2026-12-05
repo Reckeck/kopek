@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Money } from '@/entities/currency'
-import { formatMonthKey } from '@/shared/lib/format'
+import { chartMonth } from '@/shared/lib/chart-theme'
 
 import { flexibleAverage, structureScale } from '../../lib/budget-page'
 import BudgetBlock from './BudgetBlock.vue'
@@ -18,7 +18,7 @@ const { t } = useI18n()
 const scale = computed(() => structureScale(props.overview.structure))
 const average = computed(() => flexibleAverage(props.overview.structure))
 const pct = (value: number) => `${(value / scale.value.top) * 100}%`
-const label = (month: string) => formatMonthKey(month, { month: 'short' }).replace('.', '')
+const label = (month: string) => chartMonth(month)
 const LEGEND = [
   { key: 'fixed', swatch: 'bg-muted-foreground/50' },
   { key: 'flexible', swatch: 'bg-foreground/80' },

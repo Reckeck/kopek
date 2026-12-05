@@ -5,7 +5,8 @@ import { useElementSize } from '@vueuse/core'
 
 import { usePositionsValueHistory } from '@/entities/crypto-position'
 import { Money } from '@/entities/currency'
-import { formatDayMonth, formatDayMonthShort, numberFormat } from '@/shared/lib/format'
+import { axisNumber } from '@/shared/lib/chart-theme'
+import { formatDayMonth, formatDayMonthShort } from '@/shared/lib/format'
 
 import { POSITIONS_CHART, positionsGeometry, positionsPointAt, positionsSeries } from '../lib/positions-chart'
 
@@ -24,10 +25,6 @@ const { width } = useElementSize(box)
 const wash = useId()
 const geometry = computed(() => positionsGeometry(series.value, Math.round(width.value) || POSITIONS_CHART.width, HEIGHT))
 
-function tickLabel(value: number) {
-  if (Math.abs(value) >= 1_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  return numberFormat({ maximumFractionDigits: 0 }).format(value)
-}
 
 const hovered = ref<number | null>(null)
 function track(event: PointerEvent) {
@@ -73,7 +70,7 @@ const dot = computed(() => readout.value?.spot ?? geometry.value?.points.at(-1) 
       </defs>
       <g v-for="tick in geometry.ticks" :key="tick.value">
         <line :x1="POSITIONS_CHART.left" :x2="geometry.width - POSITIONS_CHART.right" :y1="tick.y" :y2="tick.y" class="stroke-chart-grid" stroke-width="1" />
-        <text :x="POSITIONS_CHART.left - 8" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text :x="POSITIONS_CHART.left - 8" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <path :d="geometry.area" :fill="`url(#${wash})`" />
       <path :d="geometry.invested" fill="none" class="stroke-chart-reference" stroke-width="1.5" stroke-dasharray="5 4" stroke-linejoin="round" data-positions-invested />
