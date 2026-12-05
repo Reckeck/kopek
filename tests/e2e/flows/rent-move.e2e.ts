@@ -16,11 +16,7 @@ const prepare = (periodCode: string) => `${CALL}
     lines: [{ item_id: item.id, amount: '18000', reading: null, reading_day: null, zone_readings: [] }] } })`
 const PREPARE = `${prepare('day(0).slice(0, 7)')}\n${REFRESH}`
 
-async function openDialog(
-  app: App,
-  propertyId: string,
-  width: 1280 | 390,
-) {
+async function openDialog(app: App, propertyId: string, width: 1280 | 390) {
   await app.at(`/stores/${propertyId}`, { width, theme: 'dark' })
   await app.waitFor(`return document.querySelector('[data-rent-move]') !== null`, 'the move action')
   await app.page.eval(`document.querySelector('[data-rent-move]').scrollIntoView({ block: 'center' })`)

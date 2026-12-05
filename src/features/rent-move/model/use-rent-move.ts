@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { call } from '@/shared/api/ipc'
 import { nonNegativeAmount, positiveAmount, required, useFormValidation } from '@/shared/lib/form'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 import { rentTermsOf } from '../lib/rent-terms'
 
@@ -84,8 +84,7 @@ export function useRentMove(item: Ref<UtilityItem | null>, open: Ref<boolean>) {
   const save = useMutation({
     mutationFn: () => call<RentMoveResult>('move_rent', { input: input.value }),
     onSuccess: () => {
-      for (const queryKey of [['utilities'], ['utility-bill'], ['utility-trend'], ...LEDGER_KEYS, ...PLANNING_KEYS])
-        void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       open.value = false
     },
     meta: {
