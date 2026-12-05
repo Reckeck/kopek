@@ -7,6 +7,7 @@ import { WorkflowImportDialog } from '@/features/workflow-manage'
 import { WorkflowVars } from '@/widgets/workflow-vars'
 import { LessonList } from '@/entities/workflow'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
+import { Scroller } from '@/shared/ui/scroller'
 import { useIsPhone } from '@/shared/lib/phone'
 
 import { NewAutomation } from './new-automation'
@@ -37,22 +38,26 @@ const phone = useIsPhone()
     <NewAutomation />
     <WorkflowImportDialog v-model:open="importOpen" @imported="(workflow) => router.push({ name: 'workflow-edit', params: { id: workflow.id } })" />
     <Sheet v-model:open="lessonsOpen">
-      <SheetContent overlay="scheme-lessons" :side="phone ? 'bottom' : 'right'" :class="[phone && 'max-h-[90dvh]', 'w-full overflow-y-auto sm:max-w-xl']">
+      <SheetContent overlay="scheme-lessons" :side="phone ? 'bottom' : 'right'" :class="[phone && 'max-h-[90dvh]', 'w-full sm:max-w-xl']">
+      <Scroller class="flex min-h-0 flex-1 flex-col gap-4">
         <SheetHeader>
           <SheetTitle>{{ t('fewerPages.lessonsTitle') }}</SheetTitle>
           <SheetDescription>{{ t('fewerPages.lessonsHint') }}</SheetDescription>
         </SheetHeader>
         <div class="px-4 pb-4"><LessonList /></div>
-      </SheetContent>
+        </Scroller>
+    </SheetContent>
     </Sheet>
     <Sheet v-model:open="varsOpen">
-      <SheetContent overlay="workflow-vars" side="right" class="w-full overflow-y-auto sm:max-w-2xl">
+      <SheetContent overlay="workflow-vars" side="right" class="w-full sm:max-w-2xl">
+      <Scroller class="flex min-h-0 flex-1 flex-col gap-4">
         <SheetHeader>
           <SheetTitle>{{ t('workflow.tab.vars') }}</SheetTitle>
           <SheetDescription>{{ t('workflow.vars.sheetHint') }}</SheetDescription>
         </SheetHeader>
         <div class="px-4 pb-4"><WorkflowVars /></div>
-      </SheetContent>
+        </Scroller>
+    </SheetContent>
     </Sheet>
   </div>
 </template>
