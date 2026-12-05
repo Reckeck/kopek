@@ -102,7 +102,7 @@ mise.toml             # tools + env + tasks
 scripts/ci/           # CI job logic (bootstrap, bundle collection, Android signing, release, AUR)
 crates/xtask/         # cargo xtask: the gate (check with task groups), bundles (build), release (release/, publish/)
 packaging/            # flatpak/ (manifest + metainfo), aur/ (PKGBUILD.in + render.sh), linux/ (postrm deb/rpm)
-docs/                 # architecture, data-model, ipc, security, roadmap, ui-design, json-editor, ci
+docs/                 # architecture, data-model, ipc, security, roadmap, ui-design, ci
 ```
 
 ## Code rules
@@ -479,7 +479,6 @@ code, not after:
 | `frontend-feature` | frontend architecture: layers, Query/Pinia, IPC and mock, query keys, i18n, routes, charts |
 | `ui-design-system` | UI look and behavior: catalog of shared components, tokens, forms, action notifications, loading/error/empty, tables and money, keyboard, texts |
 | `shadcn-vue` | any shadcn component: add, find, fix, compose |
-| `json-editor` | the vault editor in JSON format (Settings → View JSON) |
 | `pricing-offline` | prices/FX, providers, cache, offline degradation |
 | `onboarding` | any user-visible feature: tours, hints, empty states, "What's new", the learning center (rule 12) |
 | `subtask-pipeline` | any plan task that can be handed to a subagent: brief, Sonnet executor, Opus review (see "Subtasks") |

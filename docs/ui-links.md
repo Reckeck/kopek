@@ -102,7 +102,6 @@ These are places where an entity name is shown but there is no `EntityLink`/glan
 | 5 | Wallet | `entities/transaction/ui/tx-preview/TxPreviewCard.vue:69` | A preview in a form (acceptable: a form) |
 | 6 | Category | `widgets/analytics-overview/AnalyticsOverview.vue:75` | "Top category" |
 | 7 | Category, wallet | `widgets/dashboard-budgets/DashboardBudgets.vue:43`, `widgets/budget-list/BudgetList.vue:95` | The limit target: "Groceries · month" |
-| 8 | Wallet (real estate) | `widgets/utilities-due/UtilitiesDue.vue:78` | The apartment name in "Utilities due soon" |
 | 9 | Wallet | `widgets/cashback-bonuses/CashbackBonuses.vue:51,63` | The source and the program |
 | 10 | Wallet | `widgets/bonus-programs/ui/ProgramList.vue:55`, `ProgramTable.vue:48` | The program name (a row selects the program in place, which is acceptable) |
 | 11 (closed, stage 6½) | Wallet | `features/automation-simulate/AutomationSimulationDialog.vue:120` | Balances in the simulation (a dialog) |
@@ -136,7 +135,6 @@ Type: **B** — broken (a button does not work), **T** — non-clickable text, *
 | 4 (closed, stage 6½) | T | `TransactionRow.vue:165,196,152` | The category, contact and asset in a transaction row are text; the menu has the wallet and contact, but no category or asset | Contact and category: move into a slot or `EntityLink plain` with `pointer-events-auto relative` (as for `#side`); menu: items "Category X", "Asset" via `openEntity`. The row already has a transparent overlay button, the touch targets on a phone are in the card | no (the canvas menu has "Similar", wallet, contact) |
 | 5 (closed, stage 6½) | T | `ContactDetails.vue:198`, `CategorySheet.vue:92`, `SpendingCalendar.vue:179`, `StoreTransactions.vue:71`, `ExchangeImported.vue:46` | `TransactionsList` without the `#side`/`#origin` slots: "from → to" and "auto" are not clickable, although in the same rows on "Transactions" they are | One shared wrapper slot inside `TransactionsList` (`WalletGlance`/`AutomationGlance` by default), so that pages do not copy the same templates (it is in 3 places) | yes (the Paths-2 · 10 frame says "From: What changed, Transactions, wallet") |
 | 6 (closed, stage 6½) | T | `AnalyticsOverview.vue:75`, `DashboardBudgets.vue:43`, `BudgetList.vue:95` | The category/target of a limit is text | `EntityLink` `category` (or `budget` for the whole limit row) | no |
-| 7 (closed, stage 6½) | T | `UtilitiesDue.vue:78` | The apartment in "Utilities due soon" is text | `EntityLink` `store` | no |
 | 8 (closed, stage 6½) | T | `CashbackBonuses.vue:51,63` | The source and the bonus program are text | `EntityLink` `store` (`row.store_id`) | no |
 | 9 (closed, stage 6½) | T | `WorkflowQueue.vue:48,76,97`, `RunPanel.vue:75`, `WorkflowRuns.vue:41` | The scheme name is text, while `WorkflowRuns.vue:51` has a duplicate link | Replace the first `<span>` with `EntityLink workflow`, remove the duplicate | no |
 | 10 (closed, stage 6½) | T | `PriceAlertList.vue:79` | The alert ticker is text | `EntityLink` `alert` or `asset` | no |
