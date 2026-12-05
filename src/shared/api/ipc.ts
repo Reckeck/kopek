@@ -32,8 +32,12 @@ export function parseError(raw: unknown): AppError {
 
 export async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!isTauri) {
-    const { mock } = await import('./mock')
-    return mock(cmd, args) as Promise<T>
+    // The mock is for the browser preview and the gates, which run on the Vite dev server; a production build drops it.
+    if (import.meta.env.DEV) {
+      const { mock } = await import('./mock')
+      return mock(cmd, args) as Promise<T>
+    }
+    throw { code: 'NO_BACKEND', message: 'The desktop backend is not available' } satisfies AppError
   }
   try {
     return await invoke<T>(cmd, args)

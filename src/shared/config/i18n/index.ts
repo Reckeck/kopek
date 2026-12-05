@@ -1,18 +1,8 @@
 import { createI18n } from 'vue-i18n'
 
-import en from '@/shared/config/i18n/locales/en.json'
-import ru from '@/shared/config/i18n/locales/ru.json'
-import { mergeLocale } from '@/shared/config/i18n/parts'
 import { ruPlural } from '@/shared/config/i18n/plural'
-import type { LocaleMessages } from '@/shared/config/i18n/parts'
 
 export const LOCALE_STORAGE_KEY = 'trade-app:locale'
-
-/** `locales/parts/*`: picked up by themselves, so adding one touches no shared list. */
-export const LOCALE_PARTS = import.meta.glob<LocaleMessages>('./locales/parts/*.{ru,en}.json', {
-  eager: true,
-  import: 'default',
-})
 
 /** Concrete locales the UI ships translations for. */
 export type ResolvedLocale = 'en' | 'ru'
@@ -38,11 +28,26 @@ export const i18n = createI18n({
   legacy: false,
   locale: resolveLocale(detectLocalePreference()),
   fallbackLocale: 'en',
-  messages: { en: mergeLocale(en, 'en', LOCALE_PARTS), ru: mergeLocale(ru, 'ru', LOCALE_PARTS) },
+  messages: {},
   pluralRules: { ru: ruPlural },
 })
 
 /** Persist a preference so the next cold start honours it before the vault opens. */
 export function persistLocale(pref: LocalePreference): void {
   localStorage.setItem(LOCALE_STORAGE_KEY, pref)
+}
+
+const LOADERS: Record<ResolvedLocale, () => Promise<{ default: Record<string, string> }>> = {
+  ru: () => import('@/shared/config/i18n/locale-ru'),
+  en: () => import('@/shared/config/i18n/locale-en'),
+}
+
+/**
+ * Fetch the messages of a language once; until then `t` would return raw keys, so the app awaits this
+ * before mounting and before a language switch.
+ */
+export async function loadLocale(locale: ResolvedLocale): Promise<void> {
+  if (i18n.global.availableLocales.includes(locale)) return
+  const { default: messages } = await LOADERS[locale]()
+  i18n.global.setLocaleMessage(locale, messages)
 }

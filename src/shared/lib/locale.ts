@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue'
 
-import { detectLocalePreference, i18n, persistLocale, resolveLocale } from '@/shared/config/i18n'
+import { detectLocalePreference, i18n, loadLocale, persistLocale, resolveLocale } from '@/shared/config/i18n'
 import type { LocalePreference, ResolvedLocale } from '@/shared/config/i18n'
 import { useSettingsStore } from '@/shared/store/settings'
 
@@ -14,9 +14,10 @@ import { useSettingsStore } from '@/shared/store/settings'
  */
 export const activeLocale = ref<ResolvedLocale>(resolveLocale(detectLocalePreference()))
 
-/** Push a preference into vue-i18n and the shared `activeLocale` ref. */
-export function applyLocale(pref: LocalePreference): ResolvedLocale {
+/** Push a preference into vue-i18n and the shared `activeLocale` ref, once its messages are loaded. */
+export async function applyLocale(pref: LocalePreference): Promise<ResolvedLocale> {
   const resolved = resolveLocale(pref)
+  await loadLocale(resolved)
   activeLocale.value = resolved
   i18n.global.locale.value = resolved
   // Hyphenation and the screen reader's voice follow the page language.
@@ -33,7 +34,7 @@ export function applyLocale(pref: LocalePreference): ResolvedLocale {
  */
 export async function setLocalePreference(pref: LocalePreference): Promise<void> {
   persistLocale(pref)
-  applyLocale(pref)
+  await applyLocale(pref)
 
   const settingsStore = useSettingsStore()
   if (settingsStore.app) {
@@ -53,7 +54,7 @@ export function useLocale() {
   watch(
     preference,
     (pref) => {
-      applyLocale(pref)
+      void applyLocale(pref)
       persistLocale(pref)
     },
     { immediate: true },
