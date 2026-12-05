@@ -177,7 +177,7 @@ const bottomInset = computed(() => {
   if (!bottomNav.value) return pageBottomInset('edge')
   return pageBottomInset(showsBottomFab(route.name, SECTION_TOP_ROUTES) && !bottomSlotTaken.value ? 'fab' : 'bar')
 })
-const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLElement }>('scroller'), fullscreen, bottomInset)
+const { scrolled, fabHidden, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLElement }>('scroller'), fullscreen, bottomInset)
 </script>
 
 <template>
@@ -225,7 +225,7 @@ const { scrolled, scrollerStyle } = usePageScroller(useTemplateRef<{ $el: HTMLEl
       </PageContainer>
       <!-- A page's own bar (the picked operations) takes the bottom bar's place on a phone. -->
       <div :id="BOTTOM_SLOT_ID" class="shrink-0 empty:hidden" data-bottom-bar />
-      <AppBottomNav v-if="bottomNav && !bottomSlotTaken" @quick-add="quickAddOpen = true" />
+      <AppBottomNav v-if="bottomNav && !bottomSlotTaken" :fab-hidden="fabHidden" @quick-add="quickAddOpen = true" />
     </SidebarInset>
 
     <MoneyTooltipHost />
