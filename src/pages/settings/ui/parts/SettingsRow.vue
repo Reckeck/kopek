@@ -26,16 +26,16 @@ const target = computed(() => (link.value ? { is: RouterLink, to: props.to } : {
     variant="row"
     :class="
       cn(
-        'h-auto min-h-11 justify-between gap-3 py-3 text-sm font-normal data-[state=open]:bg-transparent disabled:opacity-100',
+        'h-auto min-h-11 justify-between rounded-none gap-3 py-3 text-sm font-normal data-[state=open]:bg-transparent disabled:opacity-100',
         interactiveVariants({ kind: 'row', bleed: true }),
       )
     "
     @click="!link && emit('click')"
   >
     <component :is="target.is" v-bind="{ ...target, is: undefined }" data-settings-row>
-      <span class="truncate text-muted-foreground">{{ props.label }}</span>
+      <span class="shrink-0 text-muted-foreground">{{ props.label }}</span>
       <span class="flex min-w-0 items-center gap-2">
-        <span v-if="props.value" class="truncate font-medium" :class="props.muted ? 'text-muted-foreground' : 'text-foreground'">
+        <span v-if="props.value" class="truncate text-right font-medium" :class="props.muted ? 'text-muted-foreground' : 'text-foreground'">
           {{ props.value }}
         </span>
         <ChevronRight v-if="!props.fixed" class="size-4.5 shrink-0 text-muted-foreground" />

@@ -8,13 +8,14 @@ import { budgetInputOf, useBudgetDelete, useLimitSave } from '@/features/budget-
 import { Money } from '@/entities/currency'
 import { currencySymbol } from '@/shared/lib/format'
 import { AmountInput } from '@/shared/ui/amount-input'
-import { Button } from '@/shared/ui/button'
+import { ActionMenu } from '@/shared/ui/action-menu'
+import type { UiAction } from '@/shared/ui/context-menu'
 
 import { evenPace } from '../lib/month-view'
 
 /**
  * A limit of the sheet (mockup «Лимиты»): its name, what it spent and what the category usually spends, the pace bar
- * with the even-pace tick, and the sum edited in place — saved when the field is left. The bin takes the limit away.
+ * with the even-pace tick, and the sum edited in place — saved when the field is left. The last control, the «⋯» menu, takes the limit away.
  */
 const props = defineProps<{ budget: Budget; status: BudgetStatus | null; name: string; usual: number | null; focusId: string }>()
 const { t } = useI18n()
@@ -25,6 +26,15 @@ watch(
 )
 const save = useLimitSave(() => undefined)
 const remove = useBudgetDelete()
+const actions = computed<UiAction[]>(() => [
+  {
+    id: 'remove',
+    label: t('budgetSheets.limits.remove'),
+    icon: Trash2,
+    destructive: true,
+    run: () => remove.mutate({ budget: props.budget, name: props.name }),
+  },
+])
 
 const pace = computed(() => (props.status ? evenPace(props.status.period_start, props.status.period_end) : undefined))
 const note = computed(() => (props.budget.period === 'month' ? null : t(`budget.per.${props.budget.period}`)))
@@ -41,7 +51,7 @@ function commit() {
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)_9.5rem_2.5rem] items-center gap-3 rounded-lg py-2.5" :data-focus-row="props.focusId" data-limit-row>
+  <div class="grid grid-cols-[minmax(0,1fr)_9.5rem_2.5rem] items-center gap-3 py-2.5" :data-focus-row="props.focusId" data-limit-row>
     <div class="grid min-w-0 gap-1.5">
       <p class="truncate text-base font-medium">{{ props.name }}</p>
       <p class="text-xs text-muted-foreground tabular-nums">
@@ -75,16 +85,12 @@ function commit() {
     >
       <template #suffix><span class="px-2 text-sm text-muted-foreground">{{ currencySymbol(props.budget.currency) }}</span></template>
     </AmountInput>
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      class="justify-self-end rounded-full"
-      :loading="remove.isPending.value"
-      :aria-label="t('budgetSheets.limits.remove')"
-      data-limit-remove
-      @click="remove.mutate({ budget: props.budget, name: props.name })"
-    >
-      <Trash2 class="size-4" />
-    </Button>
+    <ActionMenu
+      :actions="actions"
+      :label="t('budgetSheets.limits.menu', { name: props.name })"
+      :sheet="{ title: props.name }"
+      class="justify-self-end"
+      data-limit-menu
+    />
   </div>
 </template>

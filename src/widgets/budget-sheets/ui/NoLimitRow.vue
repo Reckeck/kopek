@@ -30,7 +30,7 @@ function create(limit: string) {
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg py-2.5" :data-focus-row="props.row.key" data-no-limit-row>
+  <div class="grid grid-cols-[minmax(0,1fr)_9.5rem_2.5rem] items-center gap-3 py-2.5" :data-focus-row="props.row.key" data-no-limit-row>
     <div class="grid min-w-0 gap-0.5">
       <p class="truncate text-base font-medium">{{ props.row.name }}</p>
       <p v-if="props.row.usual" class="text-xs text-muted-foreground tabular-nums">
@@ -39,7 +39,7 @@ function create(limit: string) {
         </i18n-t>
       </p>
     </div>
-    <Button v-if="props.row.usual" variant="outline" :loading="save.isPending.value" data-limit-set @click="create(String(props.row.usual))">
+    <Button v-if="props.row.usual" variant="outline" class="w-full px-2" :loading="save.isPending.value" data-limit-set @click="create(String(props.row.usual))">
       <i18n-t keypath="budgetSheets.limits.setTo" tag="span">
         <template #amount><Money :amount="String(props.row.usual)" :currency="props.currency" :decimals="0" /></template>
       </i18n-t>
@@ -49,7 +49,7 @@ function create(limit: string) {
       v-model="typed"
       :decimals="2"
       :calculator="false"
-      class="w-30 text-right"
+      class="text-right"
       :aria-label="t('budgetSheets.limits.amount', { name: props.row.name })"
       data-limit-new
       @change="create(typed.trim())"

@@ -36,8 +36,8 @@ const total = computed(() => view.bill.data.value?.total ?? null)
 </script>
 
 <template>
-  <section v-if="view.pending.value" class="h-43 rounded-xl bg-warning-soft" aria-hidden="true" />
-  <section v-else-if="view.property.value" class="grid min-w-0 gap-4 rounded-xl bg-warning-soft p-5" data-utility-bill-card>
+  <section v-if="view.pending.value" class="h-43 rounded-xl border border-border bg-card" aria-hidden="true" />
+  <section v-else-if="view.property.value" class="grid min-w-0 gap-4 rounded-xl border border-border bg-card p-5" data-utility-bill-card>
     <div class="grid min-w-0 gap-0.5">
       <div class="flex min-w-0 items-center justify-between gap-3">
         <p class="truncate text-sm text-muted-foreground">{{ t('utilitiesScreen.bill.head', { name: view.property.value.name }) }}</p>
@@ -61,10 +61,10 @@ const total = computed(() => view.bill.data.value?.total ?? null)
       <p class="truncate text-sm text-muted-foreground">{{ note }}</p>
     </div>
     <ButtonRow>
-      <Button as-child class="h-11 text-base">
+      <Button as-child :variant="view.paid.value ? 'default' : 'outline'" class="h-11 text-base">
         <RouterLink :to="link({ meter: '1' })" data-utility-readings>{{ t('utilitiesScreen.bill.readings') }}</RouterLink>
       </Button>
-      <Button as-child variant="outline" class="h-11 bg-card text-base">
+      <Button as-child :variant="view.paid.value ? 'outline' : 'default'" class="h-11 text-base">
         <RouterLink :to="link({ bill: '1' })" data-utility-pay>{{ t('utilitiesScreen.bill.pay') }}</RouterLink>
       </Button>
     </ButtonRow>
