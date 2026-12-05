@@ -199,6 +199,8 @@ fn item_of(id: String, mut draft: UtilityDraft) -> UtilityItem {
         store_id: draft.store_id,
         category: draft.category,
         rates: Vec::new(),
+        credit_formula: None,
+        move_credit: None,
     }
 }
 
@@ -236,6 +238,8 @@ pub fn plan_update_utility_from(
     let stored = utility_item(doc, id)?;
     let mut item = item_of(id.to_string(), draft);
     item.rates = next_rates(stored, &item.kind, from);
+    item.credit_formula.clone_from(&stored.credit_formula);
+    item.move_credit.clone_from(&stored.move_credit);
     Ok(item)
 }
 

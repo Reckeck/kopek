@@ -112,7 +112,7 @@ pub use planning::{
     AlertCondition, AmountMode, AssetClass, AssetClassLink, Automation, AutomationOutcome,
     AutomationPreset, AutomationRun, AutomationSpec, Budget, BudgetPeriod, BudgetTarget,
     CalcScenario, CategorizationRule, EmergencyFund, Envelope, EnvelopeMove, Goal, HealthColor,
-    HealthReasonCode, HealthSnapshot, MeterReading, PriceAlert, RejectReason, Reminder,
+    HealthReasonCode, HealthSnapshot, MeterReading, MoveCredit, PriceAlert, RejectReason, Reminder,
     ReminderPay, ReminderRepeat, ReminderSource, ReminderSourceKind, RepeatUnit, ScenarioSource,
     Schedule, TransactionDraft, UtilityItem, UtilityKind, UtilityRate, WorkdayShift,
     describe_reject, draft_to_transaction,

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { CalendarClock, Receipt } from 'lucide-vue-next'
+import { ArrowRightLeft, CalendarClock, Receipt } from 'lucide-vue-next'
 
+import { RentMoveDialog } from '@/features/rent-move'
 import { MonthPaidLine } from '@/features/utility-month'
 import { Money } from '@/entities/currency'
+import { call } from '@/shared/api/ipc'
 import { formatDayMonth } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { TEXT_LINK } from '@/shared/ui/interactive'
@@ -29,6 +32,9 @@ const openAction = useOpenAction()
 const copyAmount = useCopyAmountAction()
 
 const item = computed(() => props.row.line.item)
+const rooms = useQuery({ queryKey: ['utilities'], queryFn: () => call<UtilityItem[]>('list_utility_items'), placeholderData: keepPreviousData })
+/** After a move: the room whose paid days come off this first payment. */
+const creditedFrom = computed(() => rooms.data.value?.find((room) => room.id === item.value.move_credit?.from_item)?.name ?? '')
 const status = computed(() => props.row.status)
 const here = (sheet: Record<string, string>) => utilityHereLink(sheet, route.query)
 const itemLink = computed(() => here({ item: item.value.id }))
@@ -50,11 +56,14 @@ const sum = computed(() => {
   const amount = kind === 'paid' || kind === 'due' ? status.value.amount : null
   return amount === null ? null : { amount, currency: item.value.currency }
 })
+const moving = ref(false)
+const isRent = computed(() => 'housing' in item.value.kind)
 const actions = () => [
   openAction(() => void router.push(itemLink.value)),
   ...(sum.value ? [copyAmount(sum.value.amount, { currency: sum.value.currency, decimals: 0 })] : []),
   { id: 'record', label: t('utilities.recordExpense'), icon: Receipt, run: () => draft.mutate(item.value.id) },
   { id: 'backdate', label: t('utilityBackdate.action'), icon: CalendarClock, run: () => void router.push(here({ backdate: item.value.id })) },
+  ...(isRent.value ? [{ id: 'move', label: t('rentMove.action'), icon: ArrowRightLeft, run: () => (moving.value = true) }] : []),
 ]
 </script>
 
@@ -76,10 +85,15 @@ const actions = () => [
           </template>
           <template v-else>{{ t('utilityStatus.automated', { date: automationDay }) }}</template>
         </p>
+        <p v-if="props.row.line.credit && status.kind === 'due'" class="text-sm tabular-nums text-success" data-utility-credit>
+          {{ t('rentMove.billCredit', { name: creditedFrom }) }}
+          <Money :amount="props.row.line.credit" :currency="item.currency" :decimals="2" />
+        </p>
       </div>
       <Button v-if="action" as-child variant="outline" size="sm" class="min-w-24 shrink-0">
         <RouterLink :to="action.to" v-bind="action.attrs">{{ action.label }}</RouterLink>
       </Button>
     </li>
   </RowMenu>
+  <RentMoveDialog v-if="isRent" v-model:open="moving" :item="item" />
 </template>

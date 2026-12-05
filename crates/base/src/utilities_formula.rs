@@ -110,6 +110,17 @@ pub fn evaluate(formula: &str, input: &FormulaInput) -> Result<Amount, FormulaIs
     Ok(Amount::new(expr.eval(&vars)?).round(2))
 }
 
+/// The result of a formula over variables the caller names itself (rent credit: `amount`,
+/// `days_left`, …), rounded to kopecks. A name not in `vars` is an issue.
+pub fn evaluate_with(
+    formula: &str,
+    vars: &BTreeMap<String, Decimal>,
+) -> Result<Amount, FormulaIssue> {
+    let expr = parse(formula)?;
+    expr.names(vars)?;
+    Ok(Amount::new(expr.eval(vars)?).round(2))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Op {
     Add,

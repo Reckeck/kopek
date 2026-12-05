@@ -18,6 +18,7 @@ mod payments;
 mod rates;
 mod readings;
 mod rent_company;
+mod rent_move;
 mod summary;
 mod trend;
 mod types;
@@ -41,6 +42,10 @@ pub use readings::{
     ReadingInput, ReadingMove, ReadingNamer, plan_add_reading, plan_update_reading, require_reading,
 };
 pub use rent_company::{link_payments, unlinked_payment_ids};
+pub use rent_move::{
+    DEFAULT_CREDIT_FORMULA, RentMoveInput, RentMovePlan, RentMovePreview, plan_rent_move,
+    preview_rent_move, retarget_rent_automation,
+};
 pub use summary::property_summary;
 pub use trend::meter_trend;
 pub use types::{

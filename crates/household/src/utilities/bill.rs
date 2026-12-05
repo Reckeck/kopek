@@ -57,6 +57,7 @@ pub fn utility_payment_draft(
     let paid = paid_by_month(books, &item, &cal);
     let mut consumption = None;
     let mut includes_deposit = false;
+    let mut credit = None;
     let amount = match &item.kind {
         UtilityKind::Metered { .. } => {
             match billable_month(books.doc(), &item.id, &period, &paid) {
@@ -86,13 +87,22 @@ pub fn utility_payment_draft(
         UtilityKind::Housing {
             amount, deposit, ..
         } => {
-            includes_deposit = deposit.is_some_and(|value| value.is_positive()) && paid.is_empty();
-            *amount
-                + if includes_deposit {
-                    deposit.unwrap_or_default()
-                } else {
-                    Amount::ZERO
-                }
+            let first = paid.is_empty();
+            let moved = stored
+                .move_credit
+                .as_ref()
+                .filter(|moved| first && period.as_str() >= moved.month.as_str());
+            let extra = match moved {
+                Some(moved) => moved.deposit_delta,
+                None if first => deposit.unwrap_or_default(),
+                None => Amount::ZERO,
+            };
+            includes_deposit = extra.is_positive();
+            credit = moved
+                .map(|moved| moved.total_credit())
+                .filter(Amount::is_positive);
+            let due = *amount + extra.max(Amount::ZERO) - credit.unwrap_or_default();
+            due.max(Amount::ZERO)
         }
     };
     let code = item.currency.to_uppercase();
@@ -120,6 +130,7 @@ pub fn utility_payment_draft(
         }),
         consumption,
         includes_deposit,
+        credit,
     })
 }
 
@@ -167,6 +178,7 @@ pub fn utility_bill(
             amount: None,
             paid,
             includes_deposit: false,
+            credit: None,
             zones: Vec::new(),
             estimate: None,
         };
@@ -204,6 +216,7 @@ pub fn utility_bill(
             line.amount = Some(payment.amount);
             line.consumption = draft.consumption;
             line.includes_deposit = draft.includes_deposit;
+            line.credit = draft.credit;
         }
         if unread && let Ok(trend) = meter_trend(books, &item.id, zone) {
             line.estimate = trend.forecast.filter(Amount::is_positive).or(trend.average);

@@ -21,6 +21,7 @@ const line = (name: string, paid: string, kind: UtilityKind): UtilityBillLine =>
   amount: '100',
   paid,
   includes_deposit: false,
+  credit: null,
   zones: [],
   estimate: null,
 })

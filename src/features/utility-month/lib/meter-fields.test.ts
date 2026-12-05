@@ -11,6 +11,7 @@ const line = (item: UtilityItem, zones: ZoneBillLine[] = []): UtilityBillLine =>
   amount: '184',
   paid: '0',
   includes_deposit: false,
+  credit: null,
   zones,
   estimate: null,
 })

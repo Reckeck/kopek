@@ -90,6 +90,10 @@ pub struct UtilityPaymentDraft {
     pub consumption: Option<Amount>,
     /// Housing: the deposit is part of this (first) payment.
     pub includes_deposit: bool,
+    /// Housing after a move: what the previous room's paid days and a smaller deposit take
+    /// off this (first) payment.
+    #[serde(default)]
+    pub credit: Option<Amount>,
 }
 
 /// One property at a glance: what it is worth, what is owed on it and what
@@ -141,6 +145,9 @@ pub struct UtilityBillLine {
     /// Already paid for this month, in the item's currency.
     pub paid: Amount,
     pub includes_deposit: bool,
+    /// Rent after a move: the credit already taken off `amount`.
+    #[serde(default)]
+    pub credit: Option<Amount>,
     /// A multi-rate meter: the previous and this month's reading per zone.
     #[serde(default)]
     pub zones: Vec<ZoneBillLine>,

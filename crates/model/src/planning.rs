@@ -786,6 +786,45 @@ pub struct UtilityItem {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<UtilityRate>>", optional))]
     pub rates: Vec<UtilityRate>,
+    /// Rent: how the unused days of this room are credited when moving to another room of
+    /// the company (`amount`, `days_in_month`, `days_used`, `days_left`); `None` = the default
+    /// `amount / days_in_month * days_left`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub credit_formula: Option<String>,
+    /// Rent: this room replaced another one of the company; set on the new room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub move_credit: Option<MoveCredit>,
+}
+
+/// What the new room's first payment is reduced by after a move: the unused part of the
+/// previous room's paid period and the change of the deposit. Never a transaction itself.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct MoveCredit {
+    /// The room moved from.
+    pub from_item: String,
+    /// The month of the move, `YYYY-MM`.
+    pub month: String,
+    /// The credit for the previous room's unused days.
+    pub amount: Amount,
+    /// The amount was typed, not computed.
+    #[serde(default)]
+    pub manual: bool,
+    /// New deposit minus the old one: added to the first payment when positive, a credit
+    /// when negative.
+    #[serde(default)]
+    pub deposit_delta: Amount,
+}
+
+impl MoveCredit {
+    /// The total taken off the first payment: the days' credit plus a smaller deposit's drop
+    /// (a bigger deposit is added to the payment instead).
+    pub fn total_credit(&self) -> Amount {
+        self.amount + (Amount::ZERO - self.deposit_delta).max(Amount::ZERO)
+    }
 }
 
 /// The price of a utility from a month on: a meter's tariff and formula, a
