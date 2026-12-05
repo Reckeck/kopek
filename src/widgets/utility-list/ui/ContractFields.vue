@@ -41,7 +41,7 @@ async function createCompany() {
     <OptionPicker id="utility-remind" v-model="remindDays" :title="t('rentContract.remind')" :options="remindOptions" class="h-9 w-48" />
   </ItemRow>
   <ItemRow for="utility-company" :label="t('rentContract.company')" :info="t('rentContract.companyInfo')">
-    <ContactPicker id="utility-company" v-model="contactId" class="w-48" />
+    <div class="w-48"><ContactPicker id="utility-company" v-model="contactId" /></div>
   </ItemRow>
   <div v-if="!contactId" class="grid pb-2 pt-2">
     <Button type="button" variant="outline" class="h-11" :loading="company.create.isPending.value" data-rent-company-create @click="createCompany">

@@ -35,7 +35,6 @@ const { terms, moveDate, newName, amount, dueDay, deposit, contractTo, manual, c
     form-id="rent-move-form"
     :submit-label="t('rentMove.save')"
     :pending="save.isPending.value"
-    data-rent-move-dialog
     @submit="form.submit(save.mutate, $event)"
   >
     <FormField for="rent-move-date" :label="t('rentMove.date')" required :error="form.error('moveDate')">

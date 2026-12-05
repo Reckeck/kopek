@@ -59,7 +59,7 @@ test('moving to another room: the credit is shown live, the new room bills it on
   await app.type('#rent-move-formula', '')
   await app.screenshot('rent-move-dialog-1280')
   await app.click('[data-form-dialog-submit]')
-  await app.waitFor(`return document.querySelector('[data-rent-move-dialog]') === null`, 'the dialog closed')
+  await app.waitFor(`return document.querySelector('[data-overlay="rent-move"]') === null`, 'the dialog closed')
 
   const items = await app.page.eval<UtilityItem[]>(`${CALL} return await call('list_utility_items')`)
   const old = items.find((row) => row.name === 'Номер 101')
@@ -91,7 +91,7 @@ test('a move can be typed by hand and is taken back by the undo', async ({ app }
   )
   await app.screenshot('rent-move-dialog-390')
   await app.click('[data-form-dialog-submit]')
-  await app.waitFor(`return document.querySelector('[data-rent-move-dialog]') === null`, 'the dialog closed')
+  await app.waitFor(`return document.querySelector('[data-overlay="rent-move"]') === null`, 'the dialog closed')
   const moved = await app.page.eval<UtilityItem>(
     `${CALL} return (await call('list_utility_items')).find((row) => row.name === 'Номер 303')`,
   )
