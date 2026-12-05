@@ -29,7 +29,7 @@
   "budgetPage.reports.inflation.hint": "personal",
   "budgetPage.hero.leftUntil": "Left until {date} for flexible spending",
   "budgetPage.hero.spentTitle": "Spent on flexible costs",
-  "budgetPage.hero.pace": "Month pace ›",
+  "budgetPage.hero.pace": "Month pace",
   "budgetPage.hero.fasterThanPlan": "faster than plan by",
   "budgetPage.hero.slowerThanPlan": "slower than plan by",
   "budgetPage.hero.perDay": "a day — and you end at zero.",
