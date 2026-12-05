@@ -11,7 +11,6 @@ import {
   Link,
   Lock,
   LogOut,
-  Repeat,
   Settings,
   ShieldCheck,
   TriangleAlert,
@@ -105,13 +104,6 @@ export function useProfileMenu() {
       label: t('settingsShell.title'),
       leads: true,
       run: () => go({ name: 'settings' }),
-    },
-    automations: {
-      id: 'automations',
-      icon: Repeat,
-      label: t('nav.automations'),
-      leads: true,
-      run: () => go({ name: 'automations' }),
     },
     // «Запланировано» (v34-q9): planned and in-transit money, from the top bar on a phone too.
     planned: {

@@ -4,6 +4,8 @@ export { default as AutomationEditorHost } from './ui/editor/AutomationEditorHos
 export { default as AutomationRow } from './ui/AutomationRow.vue'
 export { default as StandingRow } from './ui/StandingRow.vue'
 export { MINE_KEY, useMine } from './model/use-mine'
+export { JOURNAL_KEY, useJournal } from './model/use-journal'
+export { activeCount, failedCount, RUN_ERRORS } from './lib/automation-state'
 export { mineEntity, useMineMenu } from './model/use-mine-menu'
 export { useAccountFilter, useAutomationsManager } from './model/use-account-automations'
 export { editorQuery, pickerQuery } from './model/use-automation-editor'

@@ -4,11 +4,16 @@ import { describe, expect, it } from 'vitest'
 
 import { moneyRoutes } from './money.routes'
 
-/** The route names of the budget entry in `NAV_SECTIONS` (read as text: the app layer may not import a page's internals). */
+/**
+ * The `/money` route names of the budget entry in `NAV_SECTIONS` (read as text: the app layer may not import a page's
+ * internals). The section also lights up on the automations routes, which keep their own address and frame.
+ */
 function budgetSectionRoutes(): string[] {
   const source = readFileSync(join(process.cwd(), 'src/pages/app-shell/lib/nav-sections.ts'), 'utf8')
   const budget = source.match(/id: 'budget',[\s\S]*?routes: \[([^\]]*)\]/)
-  return [...(budget?.[1] ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1])
+  return [...(budget?.[1] ?? '').matchAll(/'([^']+)'/g)]
+    .map((match) => match[1])
+    .filter((name) => name === 'money' || name.startsWith('money-'))
 }
 
 describe('money routes', () => {

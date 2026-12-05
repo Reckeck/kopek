@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
-import { editorQuery, pickerQuery, useMine } from '@/widgets/automation-list'
+import { activeCount, editorQuery, failedCount, pickerQuery, useJournal, useMine } from '@/widgets/automation-list'
 import { goalStatus } from '@/widgets/budget-sheets'
 import { useBudgetActions, useBudgetOverview, useDismissBudgetAction } from '@/entities/report'
 import { call } from '@/shared/api/ipc'
@@ -36,6 +36,7 @@ export function useBudgetPage() {
   const sheets = useBudgetSheets()
   const categories = useCategories()
   const mine = useMine()
+  const journal = useJournal()
   const progress = useQuery({
     queryKey: ['goal-progress'],
     queryFn: () => call<GoalProgress[]>('get_goal_progress'),
@@ -46,6 +47,10 @@ export function useBudgetPage() {
   const currency = computed(() => data.value?.currency ?? '')
   const rows = computed(() => regularRows(mine.list.data.value ?? [], shown.month.value))
   const regular = computed(() => regularTotal(rows.value, currency.value))
+  const automations = computed(() => ({
+    active: activeCount(mine.list.data.value ?? []),
+    failed: failedCount(journal.data.value ?? []),
+  }))
   const goalsBehind = computed(
     () => (progress.data.value ?? []).filter((entry) => goalStatus(entry).kind === 'behind').length,
   )
@@ -62,6 +67,7 @@ export function useBudgetPage() {
 
   /** The simple level makes a regular payment in the editor over this page; the advanced level on «Автоматизации». */
   const advanced = computed(() => areas.on.value.advanced)
+  const automationsShown = computed(() => areas.shown('automations'))
   const editorOf = (item: MineItem) =>
     advanced.value
       ? { name: 'automations', query: { edit: item.id, kind: item.kind } }
@@ -89,6 +95,7 @@ export function useBudgetPage() {
     progress,
     rows,
     regular,
+    automations,
     goalsBehind,
     limited,
     selected,
@@ -97,6 +104,7 @@ export function useBudgetPage() {
     operationsOf,
     ruleOf,
     openReport,
+    automationsShown,
     editorOf,
     newRegularTo,
     openEditor,

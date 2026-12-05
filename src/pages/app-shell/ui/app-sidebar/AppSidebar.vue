@@ -22,7 +22,7 @@ import { hotkeyLabel } from '@/shared/lib/hotkeys'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { useVaultStore } from '@/shared/store/vault'
 
-import { AUTOMATIONS_NAV, NAV_SECTIONS, sectionOfRoute } from '../../lib/nav-sections'
+import { NAV_SECTIONS, sectionOfRoute } from '../../lib/nav-sections'
 
 /**
  * Shell · 7 (board 459404): the brand block, «New operation», the five sections, then settings and
@@ -51,13 +51,10 @@ watch(
   },
 )
 
-const activeSection = computed(() => {
-  const name = String(route.name ?? '')
-  return (AUTOMATIONS_NAV.routes as readonly string[]).includes(name) ? AUTOMATIONS_NAV.id : sectionOfRoute(name)?.id
-})
-/** The five sections, then «Автоматизации» (Q116) while the advanced level shows (it waits for the settings: no jump). */
+const activeSection = computed(() => sectionOfRoute(String(route.name ?? ''))?.id)
+/** The five sections; one that belongs to a hidden area waits for it (and for the settings: no jump). */
 const areas = useAreas()
-const NAV_ROWS = computed(() => [...NAV_SECTIONS, AUTOMATIONS_NAV].filter((row) => areas.shown(row.root)))
+const NAV_ROWS = computed(() => NAV_SECTIONS.filter((row) => areas.shown(row.root)))
 
 /** Section ids whose tour anchor stays on the item. */
 const TOUR_TARGETS: Partial<Record<string, string>> = { people: 'open-contacts' }

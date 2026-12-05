@@ -12,7 +12,7 @@ import BarButton from './BarButton.vue'
 
 /**
  * «Регулярные ▾»: this month's regular payments with the day, the amount and a tick when one has run, «Новый
- * автоплатёж» and the way to every automation. At the simple level the editor opens over this page, at the advanced
+ * автоплатёж». At the simple level the editor opens over this page, at the advanced
  * level on «Автоматизации».
  */
 const props = defineProps<{ page: BudgetPage }>()
@@ -59,11 +59,6 @@ const ROW = 'h-auto min-h-10 w-full justify-between gap-3 px-2 py-1.5 font-norma
       <li>
         <Button variant="row" :class="ROW" data-regular-new @click="go(props.page.newRegularTo())">
           {{ t('budgetPage.regular.new') }}<Plus class="size-4 text-muted-foreground" />
-        </Button>
-      </li>
-      <li>
-        <Button variant="row" :class="ROW" data-regular-all @click="go({ name: 'automations' })">
-          {{ t('budgetPage.regular.all') }}
         </Button>
       </li>
     </ul>

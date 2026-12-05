@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/vue-query'
 
 import { RunAmountSheet, useRunActions } from '@/features/automation-book-skipped'
 import { AutomationConfirmDialog } from '@/features/workflow-manage'
+import { useJournal } from '@/widgets/automation-list'
 import { WorkflowQueue } from '@/widgets/workflow-queue'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
@@ -19,7 +20,6 @@ import { SectionState } from '@/shared/ui/section-state'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import { groupByDay, JOURNAL_SHOWS, type JournalDay, type JournalShow, shows } from '../model/journal-days'
-import { useJournal } from '../model/use-journal'
 import JournalRow from './journal/JournalRow.vue'
 
 /**
