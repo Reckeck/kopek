@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createI18n } from 'vue-i18n'
 
-import { LOCALE_PARTS } from '@/shared/config/i18n'
-
 import { duplicateLocaleKeys, mergeLocale } from './parts'
+import type { LocaleMessages } from './parts'
+
+const LOCALE_PARTS = import.meta.glob<LocaleMessages>('./locales/parts/*.{ru,en}.json', {
+  eager: true,
+  import: 'default',
+})
 
 const PARTS = {
   './locales/parts/demo.ru.json': { 'demo.title': 'Заголовок' },

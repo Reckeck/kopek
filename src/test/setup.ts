@@ -33,6 +33,7 @@ vi.mock('@/shared/api/ipc', async (importOriginal) => ({
 }))
 
 // The real ru locale, so components render the same strings as in the app.
-const { i18n } = await import('@/shared/config/i18n')
+const { i18n, loadLocale } = await import('@/shared/config/i18n')
+await loadLocale('ru')
 i18n.global.locale.value = 'ru'
 config.global.plugins = [i18n]

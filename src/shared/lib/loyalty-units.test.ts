@@ -7,8 +7,8 @@ import { loyaltyUnitOf, registerLoyaltyPrograms } from './loyalty-units'
 const NBSP = ' '
 
 describe('loyalty amounts', () => {
-  beforeEach(() => {
-    applyLocale('ru')
+  beforeEach(async () => {
+    await applyLocale('ru')
     registerLoyaltyPrograms([
       { symbol: 'ТИНЬКОФФ', unit: 'points' },
       { symbol: 'AEROFLOT', unit: 'miles' },
@@ -36,14 +36,14 @@ describe('loyalty amounts', () => {
     expect(formatMoney(2.5, { currency: 'тинькофф' })).toBe(`2,5${NBSP}бонуса`)
   })
 
-  it('speaks English', () => {
-    applyLocale('en')
+  it('speaks English', async () => {
+    await applyLocale('en')
     expect(formatMoney(1, { currency: 'тинькофф' })).toBe(`1${NBSP}bonus`)
     expect(formatMoney(1240, { currency: 'тинькофф' })).toBe(`1,240${NBSP}bonuses`)
   })
 
-  it('leaves ordinary currencies alone', () => {
-    applyLocale('ru')
+  it('leaves ordinary currencies alone', async () => {
+    await applyLocale('ru')
     expect(loyaltyUnitOf('usd')).toBeUndefined()
     expect(formatMoney(5, { currency: 'usd' })).toBe(`5,00${NBSP}$`)
   })
