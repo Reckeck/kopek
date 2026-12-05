@@ -7,6 +7,7 @@ import { mockEnvelopeView, mockEnvelopes, mockWalletCatalog, recordEnvelopeMove 
 import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockFilterTxs, mockStores } from './demo'
+import { priceOf } from './prices'
 import { mockHistory, mockNetWorth, mockSummary } from './market'
 import { mockInvestments } from './investments'
 import { mockStoreHistory } from './store-history'
@@ -236,7 +237,8 @@ export const overviewCommands: MockCommands = {
       row.tx_count += 1
       for (const leg of txLegs(tx).filter((entry) => entry.store_id === storeId && entry.role === 'principal')) {
         const own = currency !== '' && leg.asset.chain === 'fiat' && leg.asset.symbol.toUpperCase() === currency
-        const value = Math.abs(Number(leg.amount)) * (own ? 1 : Number(leg.price_usd ?? 1))
+        const rate = Number(leg.price_usd) || priceOf(leg.asset.symbol) || 1
+        const value = Math.abs(Number(leg.amount)) * (own ? 1 : rate)
         if (Number(leg.amount) < 0) row.outflow = String(Number(row.outflow) + value)
         else row.inflow = String(Number(row.inflow) + value)
       }

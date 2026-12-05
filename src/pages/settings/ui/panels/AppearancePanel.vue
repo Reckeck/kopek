@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useRates } from '@/features/rates-follow'
+import { isDefaultTheme } from '@/shared/lib/theme/registry'
 import { openRates } from '@/shared/lib/tools'
 import { useSettingsStore } from '@/shared/store/settings'
 import { OptionPicker } from '@/shared/ui/option-picker'
@@ -27,8 +28,11 @@ const save = useAppSetting()
 const currencyOpen = ref(false)
 const themeOpen = ref(false)
 const { theme: currentTheme } = useCurrentTheme()
-/** «Тёмная · Графит»: the mode, then the palette in force (under «Как в системе» the one the system picks). */
-const themeSummary = computed(() => `${t(`settings.theme.${settings.theme}`)} · ${currentTheme.value.name}`)
+/** «Тёмная · Dracula»: the mode, then the palette in force (under «Как в системе» the one the system picks); a default theme is just the mode. */
+const themeSummary = computed(() => {
+  const mode = t(`settings.theme.${settings.theme}`)
+  return isDefaultTheme(currentTheme.value.id) ? mode : `${mode} · ${currentTheme.value.name}`
+})
 /** «Курсы · USD, EUR, BTC ›» (Q20): the followed rates in a dialog. */
 const rates = useRates()
 

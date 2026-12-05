@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { chartMonth } from '@/shared/lib/chart-theme'
 import { formatMonthKey, numberFormat, pluralForm } from '@/shared/lib/format'
 
 import { RESULT_CHART, resultChartGeometry } from '../lib/result-chart'
@@ -46,7 +47,7 @@ function pick(event: PointerEvent) {
 }
 
 /** «янв», «фев»: three letters, as on the board (the locale's own short form is «февр.»). */
-const monthLabel = (key: string) => formatMonthKey(key, { month: 'short' }).replace(/\.$/, '').slice(0, 3)
+const monthLabel = (key: string) => chartMonth(key)
 /** «6 тыс», «0»; past a million the locale's short form. */
 function tickLabel(value: number) {
   if (value === 0) return '0'

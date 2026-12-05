@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { formatDayMonth, formatWeekday } from '@/shared/lib/format'
+import { formatDayMonth, formatMoney, formatWeekday } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { dayKey } from '@/shared/lib/period'
 import { cn } from '@/shared/lib/utils'
@@ -29,6 +29,7 @@ const props = withDefaults(defineProps<MonthCalendarProps>(), {
   max: undefined,
   totalLabel: undefined,
   format: undefined,
+  weekCurrency: undefined,
   compact: undefined,
 })
 const month = defineModel<string>('month', { required: true })
@@ -55,7 +56,9 @@ const textOf = (date: string) => {
 }
 const weekTotal = (week: string[]) => {
   const value = totalOf(week, month.value, props.cells, props.totalPlanned)
-  return value === null ? '' : format(value)
+  if (value === null) return ''
+  if (props.weekCurrency && !props.format) return formatMoney(value, { currency: props.weekCurrency, compact: true, decimals: 1, signed: true })
+  return format(value)
 }
 const monthSum = computed(() => totalOf(weeks.value.flat(), month.value, props.cells, props.totalPlanned))
 

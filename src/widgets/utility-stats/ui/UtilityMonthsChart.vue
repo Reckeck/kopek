@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
-import { formatMonthKey, formatPct, numberFormat } from '@/shared/lib/format'
+import { axisNumber, chartMonth } from '@/shared/lib/chart-theme'
+import { formatMonthKey, formatPct } from '@/shared/lib/format'
 
 import { MONTHS_CHART, monthsGeometry } from '../lib/months-geometry'
 import type { MonthBar } from '../lib/utility-months'
@@ -21,12 +22,7 @@ const box = useTemplateRef<HTMLElement>('box')
 const { width } = useElementSize(box)
 const geometry = computed(() => monthsGeometry(props.bars, props.average, Math.round(width.value) || 318, props.height))
 
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (value >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat().format(value / 1_000) })
-  return numberFormat().format(value)
-}
-const monthShort = (period: string) => formatMonthKey(period, { month: 'short' }).replace('.', '').slice(0, 3).toLowerCase()
+const monthShort = (period: string) => chartMonth(period)
 const showLabel = (index: number) => !props.everyOther || (props.bars.length - 1 - index) % 2 === 0
 
 const hovered = ref<number | null>(null)
@@ -64,7 +60,7 @@ const readout = computed(() => {
     >
       <g v-for="(tick, position) in geometry.ticks" :key="tick.value">
         <line :x1="MONTHS_CHART.left" :x2="geometry.width" :y1="tick.y" :y2="tick.y" :class="position === 0 ? 'stroke-strong' : 'stroke-chart-grid'" stroke-width="1" />
-        <text :x="MONTHS_CHART.left - 6" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text :x="MONTHS_CHART.left - 6" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <g v-for="(spot, index) in geometry.bars" :key="props.bars[index].period">
         <rect

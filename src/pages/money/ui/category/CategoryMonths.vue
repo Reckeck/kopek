@@ -5,6 +5,7 @@ import { useElementSize } from '@vueuse/core'
 
 import { RESULT_CHART, type ResultBar, resultChartGeometry } from '@/widgets/tx-result'
 import { Money } from '@/entities/currency'
+import { chartMonth } from '@/shared/lib/chart-theme'
 import { formatMonthKey, numberFormat, pluralForm } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Card } from '@/shared/ui/card'
@@ -43,7 +44,7 @@ function track(event: PointerEvent) {
   if (offset < plotLeft || offset > plotRight || !months.value.length) return
   hovered.value = Math.min(months.value.length - 1, Math.floor(((offset - plotLeft) / (plotRight - plotLeft)) * months.value.length))
 }
-const monthLabel = (key: string) => formatMonthKey(key, { month: 'short' }).replace(/\.$/, '').slice(0, 3)
+const monthLabel = (key: string) => chartMonth(key)
 const longName = (key: string) => formatMonthKey(key, { month: 'long' }).toLowerCase()
 function tickLabel(value: number) {
   if (value === 0) return '0'

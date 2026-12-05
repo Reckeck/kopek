@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { axisNumber } from '@/shared/lib/chart-theme'
 import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
 import { formatDayAbbr } from '@/shared/lib/date-range'
-import { formatDayMonth, numberFormat } from '@/shared/lib/format'
+import { formatDayMonth } from '@/shared/lib/format'
 import { useSpanDrag } from '@/shared/lib/use-span-drag'
 import { ChartSpanShade } from '@/shared/ui/chart-span'
 
@@ -29,13 +30,6 @@ const geometry = computed(() => debtGeometry(days.value, props.debt.markers.valu
 const lineClass = computed(() => (props.debt.net.value < 0 ? 'stroke-money-expense' : 'stroke-money-income'))
 const dotClass = computed(() => (props.debt.net.value < 0 ? 'fill-money-expense' : 'fill-money-income'))
 
-/** «12 тыс», «0»; past a million the short form of the locale. */
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (Math.abs(value) >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (Math.abs(value) >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat().format(value / 1_000) })
-  return numberFormat().format(value)
-}
 
 const keys = computed(() => days.value.map((day) => day.date))
 const drag = useSpanDrag({
@@ -89,7 +83,7 @@ const name = computed(() => props.debt.contact.value?.name ?? '')
           :class="tick.value === 0 ? 'stroke-strong' : 'stroke-chart-grid'"
           stroke-width="1"
         />
-        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <template v-if="readout">
         <line :x1="readout.spot.x" :x2="readout.spot.x" :y1="56" :y2="readout.spot.y" class="stroke-strong" stroke-width="1" />

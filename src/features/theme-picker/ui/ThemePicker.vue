@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { builtinThemes } from '@/shared/lib/theme/registry'
+import { builtinThemes, isDefaultTheme } from '@/shared/lib/theme/registry'
 import type { Theme, ThemeMode } from '@/shared/lib/theme/types'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -96,7 +96,7 @@ function onKeydown(event: KeyboardEvent, theme: Theme) {
               :style="swatchStyle(theme, token)"
             />
           </span>
-          <span class="truncate">{{ theme.name }}</span>
+          <span class="truncate">{{ isDefaultTheme(theme.id) ? t('themePicker.default') : theme.name }}</span>
           <span v-if="customById.has(theme.id)" class="flex flex-wrap gap-1">
             <Badge variant="neutral" data-custom-label>{{ t('themePicker.custom') }}</Badge>
             <Badge v-if="customById.get(theme.id)?.contrastWarning" variant="warning" data-contrast-badge>
