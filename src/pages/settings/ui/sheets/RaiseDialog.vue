@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Info, RefreshCw, Shield } from 'lucide-vue-next'
 
+import { useSecurityState } from '@/shared/api/security-state'
 import { required, useFormValidation } from '@/shared/lib/form'
 import { cryptoPasswordOk } from '@/shared/lib/vault-password'
 import { Button } from '@/shared/ui/button'
@@ -23,6 +24,11 @@ import StrengthMeter from '../parts/StrengthMeter.vue'
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const { stage, run, percent } = useRaise()
+const security = useSecurityState()
+const plain = computed(() => security.data.value?.level === 'ledger')
+const currentLabel = computed(() =>
+  security.data.value?.level === 'pin' ? t('settingsScreen.raise.currentPin') : t('settingsScreen.raise.currentPassword'),
+)
 
 const current = ref('')
 const next = ref('')
@@ -38,7 +44,7 @@ watch(open, (isOpen) => {
 })
 const form = useFormValidation(
   () => ({
-    current: required(current.value),
+    current: plain.value ? null : required(current.value),
     next: required(next.value) ?? (cryptoPasswordOk(next.value) ? null : t('settingsScreen.raise.tooWeak')),
     repeat: required(repeat.value) ?? (repeat.value !== next.value ? t('settingsScreen.password.mismatch') : null),
   }),
@@ -47,7 +53,7 @@ const form = useFormValidation(
 function submit() {
   started.value = true
   run.mutate(
-    { current: current.value, next: next.value },
+    { current: plain.value ? '' : current.value, next: next.value },
     {
       onSuccess: () => (open.value = false),
       onError: () => (started.value = false),
@@ -74,7 +80,7 @@ const stages = computed(() =>
   <Dialog v-model:open="open" :title="t('settingsScreen.raise.title')" size="sheet" plain overlay="settings-raise">
     <form v-if="!started" class="grid gap-4" novalidate data-settings-raise @submit.prevent="form.submit(submit, $event)">
       <p class="text-sm text-muted-foreground">{{ t('settingsScreen.raise.lead') }}</p>
-      <FormField for="settings-raise-current" :label="t('settingsScreen.raise.currentPassword')" required :error="form.error('current')">
+      <FormField v-if="!plain" for="settings-raise-current" :label="currentLabel" required :error="form.error('current')">
         <Input id="settings-raise-current" v-model="current" type="password" autocomplete="current-password" />
       </FormField>
       <FormField for="settings-raise-new" :label="t('settingsScreen.password.new')" required :error="form.error('next')">

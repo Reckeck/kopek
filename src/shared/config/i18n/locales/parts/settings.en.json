@@ -94,6 +94,7 @@
   "settingsScreen.raise.title": "Moving to level 3",
   "settingsScreen.raise.lead": "Exchange keys and crypto data work only at level 3. The password is 16 characters or more.",
   "settingsScreen.raise.currentPassword": "Current password or PIN",
+  "settingsScreen.raise.currentPin": "Current PIN",
   "settingsScreen.raise.start": "Move",
   "settingsScreen.raise.tooWeak": "16 characters or more, not too simple",
   "settingsScreen.raise.backup": "1 · Copy",
