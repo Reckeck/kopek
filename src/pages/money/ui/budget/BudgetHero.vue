@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ChevronRight } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
@@ -7,8 +8,7 @@ import { Money } from '@/entities/currency'
 import { lastDay } from '@/shared/lib/drill'
 import { formatDayMonth } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
-import { Card } from '@/shared/ui/card'
-import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
+import { Card, CARD_HEAD_LINK } from '@/shared/ui/card'
 
 import { burnChart } from '../../lib/burn-chart'
 import BudgetBurnChart from './BudgetBurnChart.vue'
@@ -47,7 +47,9 @@ const LEGEND = [
         <p class="text-sm text-muted-foreground">
           {{ t(hero.left === null ? 'budgetPage.hero.spentTitle' : 'budgetPage.hero.leftUntil', { date: end }) }}
         </p>
-        <RouterLink :to="{ name: 'money-pace' }" :class="[TEXT_LINK_UNDERLINE, 'shrink-0 text-xs']" data-hero-pace>{{ t('budgetPage.hero.pace') }}</RouterLink>
+        <RouterLink :to="{ name: 'money-pace' }" :class="[CARD_HEAD_LINK, 'whitespace-nowrap']" data-hero-pace>
+          {{ t('budgetPage.hero.pace') }}<ChevronRight class="size-4" />
+        </RouterLink>
       </div>
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <p class="figure" data-hero-left>

@@ -43,7 +43,9 @@ const spanned = computed(() => {
 })
 
 const side = computed(() => debtSide(props.debt.net.value))
-const TINT = { owesMe: 'bg-success-soft', iOwe: 'bg-destructive-soft', settled: 'bg-muted' } as const
+const TINT = { owesMe: 'bg-success-soft', iOwe: 'bg-destructive-soft', settled: 'border border-border bg-card' } as const
+/** A chart with no history, or only zeros, is a flat line: it stays hidden until there is a debt to draw. */
+const hasHistory = computed(() => props.debt.days.value.some((day) => day.balance !== null && day.balance !== 0) || props.debt.markers.value.length > 0)
 const name = computed(() => props.debt.contact.value?.name ?? '')
 </script>
 
@@ -77,7 +79,7 @@ const name = computed(() => props.debt.contact.value?.name ?? '')
         <template v-else>&nbsp;</template>
       </p>
     </div>
-    <template v-if="props.chart">
+    <template v-if="props.chart && hasHistory">
       <DebtChart v-model:span="span" :debt="props.debt" />
       <ChartSpanLink v-if="spanned" :to="spanned.to" class="-my-1" />
       <DebtMarkers :debt="props.debt" />

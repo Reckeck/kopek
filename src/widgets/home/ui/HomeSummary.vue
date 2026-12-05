@@ -30,6 +30,8 @@ const burn = computed(() =>
 )
 /** The same green / amber / red as the phone's hero (boards 1049287, 1049541). */
 const state = computed(() => (daily.value ? heroState(daily.value, burn.value, props.home.today) : null))
+/** On pace the tile is a card like the others; only a tight or short day tints it, because the colour then says something. */
+const todayTint = computed(() => (state.value && state.value.tone !== 'pace' ? HERO_TONE_CLASS[state.value.tone].card : ''))
 const capital = computed(() => props.home.capital.value)
 const change = computed(() => {
   const value = capital.value
@@ -56,7 +58,7 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
 <template>
   <!-- Four in a row only where each tile keeps its figure on one line (content ≥ 56rem); 2×2 below. -->
   <div class="grid grid-cols-2 gap-3 lg:gap-6" :class="simple ? '@4xl:grid-cols-3' : '@4xl:grid-cols-4'" data-tour="home-figures">
-    <HomeTile :to="paceTo" class="border-transparent p-5" :class="HERO_TONE_CLASS[state?.tone ?? 'pace'].card" data-home-tile="today">
+    <HomeTile :to="paceTo" class="p-5" :class="todayTint" data-home-tile="today">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('home.figures.leftToday') }}</p>
         <p class="figure">
@@ -91,7 +93,7 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
         <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.next') }}</p>
         <p class="figure">
           <template v-if="next">≈ <Money :amount="Math.abs(Number(next.amount))" :currency="next.asset?.symbol" :decimals="0" /></template>
-          <template v-else>—</template>
+          <template v-else>{{ t('homeScreen.summary.none') }}</template>
         </p>
         <p class="truncate text-sm font-medium text-muted-foreground">
           <template v-if="next">{{ next.title }} · {{ t('homeScreen.summary.until', { date: formatDayMonth(next.date) }) }}</template>
@@ -103,13 +105,17 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.low') }}</p>
         <p class="figure">
-          <i18n-t v-if="under && floor !== null" keypath="homeScreen.summary.below">
-            <template #floor><Money :amount="floor" :currency="currency" :decimals="0" /></template>
-          </i18n-t>
-          <Money v-else-if="low" :amount="low.balance" :currency="currency" :decimals="0" />
-          <template v-else>—</template>
+          <Money v-if="low" :amount="low.balance" :currency="currency" :decimals="0" />
+          <template v-else>{{ t('homeScreen.summary.none') }}</template>
         </p>
-        <p v-if="under" class="truncate text-sm font-medium text-destructive">{{ formatDayMonthRange(under, locale) }}</p>
+        <template v-if="under && floor !== null">
+          <p class="truncate text-sm font-medium text-destructive">
+            <i18n-t keypath="homeScreen.summary.below">
+              <template #floor><Money :amount="floor" :currency="currency" :decimals="0" /></template>
+            </i18n-t>
+          </p>
+          <p class="truncate text-sm font-medium text-muted-foreground">{{ formatDayMonthRange(under, locale) }}</p>
+        </template>
         <p v-else-if="low" :class="['truncate text-sm font-medium', lowBelowZero ? 'text-destructive' : 'text-muted-foreground']">
           {{ formatDayMonth(low.date) }}
         </p>
