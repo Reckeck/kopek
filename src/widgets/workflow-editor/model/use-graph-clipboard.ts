@@ -32,7 +32,7 @@ export function useGraphClipboard(editor: EditorGraph) {
       editor.connect(fresh.get(edge.from) ?? '', edge.from_port, fresh.get(edge.to) ?? '', edge.to_port)
     }
     flow.removeSelectedElements()
-    void nextTick(() =>
+    void nextTick().then(() =>
       flow.addSelectedNodes(nodes.value.filter((node) => copies.some((copy) => copy.id === node.id)) as never),
     )
   }

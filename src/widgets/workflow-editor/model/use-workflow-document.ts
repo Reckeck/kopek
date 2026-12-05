@@ -65,7 +65,7 @@ export function useWorkflowDocument(
   const history = useHistory((json) => {
     restoring = true
     loadGraph(parseGraph(json))
-    void nextTick(() => {
+    void nextTick().then(() => {
       restoring = false
     })
   })
@@ -108,14 +108,14 @@ export function useWorkflowDocument(
       // Taken after the canvas settles, since mounting nodes measures them into the graph.
       savedSnapshot.value = snapshot()
       if (!source.workflowId()) {
-        void nextTick(() => {
+        void nextTick().then(() => {
           savedSnapshot.value = snapshot()
         })
       }
       rememberSaved()
       history.reset(graphJson.value)
       // Not below half size: a long graph is panned rather than shrunk past reading.
-      void nextTick(() => editor.flow.fitView({ padding: 0.2, maxZoom: 1, minZoom: 0.5 }))
+      void nextTick().then(() => editor.flow.fitView({ padding: 0.2, maxZoom: 1, minZoom: 0.5 }))
     },
     { immediate: true },
   )
@@ -174,7 +174,7 @@ export function useWorkflowDocument(
     loadGraph(parseGraph(saved.graph))
     report.value = null
     draftOpened.value = false
-    void nextTick(() => history.reset(graphJson.value))
+    void nextTick().then(() => history.reset(graphJson.value))
   }
 
   /* --- a draft: edits kept aside without touching the saved workflow --- */
@@ -206,7 +206,7 @@ export function useWorkflowDocument(
     if (!kept) return
     loadGraph(parseGraph(kept.graph))
     draftOpened.value = true
-    void nextTick(() => history.record(graphJson.value))
+    void nextTick().then(() => history.record(graphJson.value))
   }
 
   function dropDraft() {
@@ -219,7 +219,7 @@ export function useWorkflowDocument(
     active.value = restored.active
     loadGraph(parseGraph(restored.graph))
     report.value = null
-    void nextTick(() => {
+    void nextTick().then(() => {
       savedSnapshot.value = snapshot()
       history.reset(graphJson.value)
     })

@@ -80,19 +80,21 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
         <Skeleton class="h-7 w-1/2" />
         <Skeleton class="h-5 w-2/3" />
       </div>
-      <RecentVaults v-show="ready" v-model:list-open="listOpen">
-        <template #sheet>
-          <div class="grid gap-1 border-t border-border pt-2">
-            <Button variant="ghost" class="min-h-10 justify-start" data-unlock-sheet-create @click="listOpen = false; createOpen = true">{{ t('unlockScreen.create') }}</Button>
-            <Button variant="ghost" class="min-h-10 justify-start" data-unlock-sheet-receive @click="listOpen = false; receiveOpen = true">
-              {{ t('transfer.receive.cardButton') }}
-            </Button>
-            <Button variant="ghost" class="min-h-10 justify-start" :loading="sandbox.isPending.value" @click="sandbox.mutate()">
-              {{ t('unlockScreen.sandbox') }}
-            </Button>
-          </div>
-        </template>
-      </RecentVaults>
+      <div v-show="ready" class="contents">
+        <RecentVaults v-model:list-open="listOpen">
+          <template #sheet>
+            <div class="grid gap-1 border-t border-border pt-2">
+              <Button variant="ghost" class="min-h-10 justify-start" data-unlock-sheet-create @click="listOpen = false; createOpen = true">{{ t('unlockScreen.create') }}</Button>
+              <Button variant="ghost" class="min-h-10 justify-start" data-unlock-sheet-receive @click="listOpen = false; receiveOpen = true">
+                {{ t('transfer.receive.cardButton') }}
+              </Button>
+              <Button variant="ghost" class="min-h-10 justify-start" :loading="sandbox.isPending.value" @click="sandbox.mutate()">
+                {{ t('unlockScreen.sandbox') }}
+              </Button>
+            </div>
+          </template>
+        </RecentVaults>
+      </div>
       <nav v-show="ready" class="mt-auto flex flex-wrap justify-center gap-x-2 pt-6 md:mt-4 md:pt-2" data-unlock-links>
         <Button variant="ghost" data-unlock-other @click="listOpen = true">{{ t('unlockScreen.other') }}</Button>
         <Button variant="ghost" class="max-md:hidden" data-unlock-create @click="createOpen = true">{{ t('unlockScreen.create') }}</Button>

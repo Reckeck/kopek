@@ -104,7 +104,7 @@ function onKey(event: KeyboardEvent) {
     return
   }
   event.preventDefault()
-  void nextTick(() => list.value?.el?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' }))
+  void nextTick().then(() => list.value?.el?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' }))
 }
 
 const text = (value: LocalizedText | string) => (typeof value === 'string' ? value : localized(value, locale.value))
@@ -119,7 +119,7 @@ const contextText = computed(() => {
 })
 
 onMounted(() => {
-  void nextTick(() => (field.value?.$el as HTMLInputElement | undefined)?.focus())
+  void nextTick().then(() => (field.value?.$el as HTMLInputElement | undefined)?.focus())
 })
 // check-ui-ignore fixed-width: floats at the cursor on a desktop only; a phone docks it in a sheet
 </script>

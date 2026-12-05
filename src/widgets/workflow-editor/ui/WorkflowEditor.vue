@@ -102,7 +102,7 @@ const sheet = useMobileSheet(editor, report, phone)
 /** The phone shows the steps; `Canvas` swaps in the canvas, kept mounted so the selection lives on. */
 const showCanvas = ref(false)
 // Hidden, the nodes had no size: fit once the canvas has been measured.
-watch(showCanvas, (shown) => shown && void nextTick(() => setTimeout(() => flow.fitView({ padding: 0.2 }), 120)))
+watch(showCanvas, (shown) => shown && void nextTick().then(() => setTimeout(() => flow.fitView({ padding: 0.2 }), 120)))
 const barState = computed(() => ({
   nameError: form.error('name'),
   message: form.firstMessage(),

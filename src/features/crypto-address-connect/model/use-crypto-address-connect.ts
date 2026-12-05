@@ -60,7 +60,7 @@ export function useCryptoAddressConnect(open: Ref<boolean>) {
       address.value = ''
       refused.value = true
       addressKey.value += 1
-      void nextTick(() => document.getElementById('crypto-address')?.focus())
+      void nextTick().then(() => document.getElementById('crypto-address')?.focus())
       return
     }
     refused.value = false

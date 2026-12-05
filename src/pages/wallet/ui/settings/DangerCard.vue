@@ -68,7 +68,6 @@ const openDelete = () => {
       :description="inUse ? t('accountSettings.inUse.body') : t('accountSettings.delete.body')"
       :confirm-label="inUse ? t('accountSettings.archive.row') : t('accountSettings.delete.row')"
       :pending="inUse ? archive.isPending.value : remove.isPending.value"
-      data-delete-dialog
       @confirm="inUse ? confirmArchive() : confirmDelete()"
     />
   </SettingsCard>

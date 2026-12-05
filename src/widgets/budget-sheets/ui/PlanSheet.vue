@@ -46,11 +46,11 @@ const SECTION = 'pb-1 text-xs font-medium tracking-wide text-muted-foreground up
       <PlanFormulaStrip v-if="formula && calendar.data.value" :formula="formula" :currency="calendar.data.value.currency" />
       <section>
         <h3 :class="SECTION">{{ t('budgetSheets.plan.income') }}</h3>
-        <PlanRegularLines flow="income" :empty-text="t('budgetSheets.plan.incomeNone')" data-plan-income />
+        <PlanRegularLines flow="income" :empty-text="t('budgetSheets.plan.incomeNone')" />
       </section>
       <section>
         <h3 :class="SECTION">{{ t('budgetSheets.plan.fixedTitle') }}</h3>
-        <PlanRegularLines flow="expense" :empty-text="t('budgetSheets.plan.fixedNone')" data-plan-fixed />
+        <PlanRegularLines flow="expense" :empty-text="t('budgetSheets.plan.fixedNone')" />
         <FixedCosts v-if="hasBills" class="mt-2" />
       </section>
       <section>

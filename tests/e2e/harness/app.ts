@@ -328,6 +328,12 @@ export const test = base.extend<{ app: App }>({
         const where = await app.page.eval<string>(`return location.href`).catch(() => 'no answer')
         if (path) console.error(`e2e: screenshot of the failure: ${path} (page: ${where})`)
       }
+      const diagnostics = app.page.takeDiagnostics()
+      if (diagnostics.length) {
+        throw new Error(
+          `the page reported ${diagnostics.length} Vue warning(s) / uncaught error(s):\n${diagnostics.join('\n')}`,
+        )
+      }
     } finally {
       if (cryptoOn) await app.cryptoModule(false).catch(() => {})
       await app.leaveScreen().catch(() => {})

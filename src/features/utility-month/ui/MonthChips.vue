@@ -17,7 +17,7 @@ const period = defineModel<string>({ required: true })
 const root = ref<{ el: HTMLElement | null } | null>(null)
 /** The picked chip stays in view when the row is longer than the sheet is wide. */
 const showPicked = () =>
-  void nextTick(() => root.value?.el?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'end' }))
+  void nextTick().then(() => root.value?.el?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'end' }))
 onMounted(showPicked)
 watch(period, showPicked)
 

@@ -49,6 +49,7 @@
       "preset": "recommended",
       "style": {
         "useVueMultiWordComponentNames": "off",
+        "useVueConsistentVOnStyle": "off",
         "useNamingConvention": {
           "level": "error",
           "options": {

@@ -99,7 +99,7 @@ export function useEditorGraph(catalog: Pick<ReturnType<typeof useNodeCatalog>, 
   /* --- selection --- */
   function select(nodeId: string) {
     flow.removeSelectedElements()
-    void nextTick(() => {
+    void nextTick().then(() => {
       const target = nodeById(nodeId)
       if (target) flow.addSelectedNodes([target as never])
     })

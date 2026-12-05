@@ -7,6 +7,8 @@ export interface Page {
   viewport(width: number, height: number, touch: boolean): Promise<void>
   mouse(x: number, y: number): Promise<void>
   shot(path: string): Promise<void>
+  /** The Vue warnings and uncaught exceptions the page reported since the last call (or the attach). */
+  takeDiagnostics(): string[]
   close(): Promise<void>
 }
 export function findChromium(): string | null

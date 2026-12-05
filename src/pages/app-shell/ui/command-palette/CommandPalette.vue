@@ -50,7 +50,7 @@ const convert = usePaletteConvert(open, search)
 
 function show() {
   open.value = true
-  void nextTick(() => input.value?.focus())
+  void nextTick().then(() => input.value?.focus())
 }
 function close() {
   open.value = false
