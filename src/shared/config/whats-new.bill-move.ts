@@ -8,6 +8,7 @@ export const WHATS_NEW_BILL_MOVE: WhatsNewEntry[] = [
     points: [
       { key: 'move', route: 'wallet' },
       { key: 'rent', route: 'wallet' },
+      { key: 'audit', route: 'wallet' },
     ],
   },
 ]

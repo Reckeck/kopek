@@ -20,7 +20,7 @@ import MonthRow from './MonthRow.vue'
 const props = defineProps<UtilityMonthDialogProps>()
 const open = defineModel<boolean>('open', { required: true })
 /** «Оформить переезд аренды»: the sheet that owns the rent-move dialog opens it for the home's rent. */
-const emit = defineEmits<{ rentMove: [item: UtilityItem] }>()
+const emit = defineEmits<{ rentMove: [item: UtilityItem]; audit: [item: UtilityItem] }>()
 const { t } = useI18n()
 const month = useUtilityMonth(props, open)
 const { state, form } = month
@@ -63,6 +63,7 @@ const accountOf = (row: { paidTx: Transaction | null }) =>
           @into="month.move.setInto"
           @amount="(value) => state.setAmount(row.line.item.id, value)"
           @tick="(value) => state.setTick(row.line.item.id, value)"
+          @audit="emit('audit', row.line.item)"
         />
       </ul>
       <p v-if="form.error('lines')" class="text-xs text-destructive" role="alert">{{ form.error('lines') }}</p>

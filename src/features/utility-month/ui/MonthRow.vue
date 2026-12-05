@@ -2,10 +2,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { MoneyPhrase } from '@/entities/currency'
+import { Money, MoneyPhrase } from '@/entities/currency'
+import { formatPct, signClass } from '@/shared/lib/format'
+import { Button } from '@/shared/ui/button'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { Checkbox } from '@/shared/ui/checkbox'
 
+import { formulaGap } from '../lib/formula-gap'
 import { moveReadings } from '../lib/month-move'
 import type { MoveTyped } from '../lib/month-move'
 import { monthNote } from '../lib/month-note'
@@ -36,6 +39,7 @@ const emit = defineEmits<{
   into: [key: string, value: string]
   amount: [value: string]
   tick: [value: boolean]
+  audit: []
 }>()
 const { t } = useI18n()
 
@@ -48,6 +52,8 @@ const moved = computed(() => {
   return props.row.fields.length === 1 && field && (field.split || moveReadings(field, props.move)) ? field : null
 })
 const movedKey = computed(() => moved.value?.key ?? '')
+/** A meter whose typed amount is not what its formula gives: «Расхождение с формулой». */
+const gap = computed(() => (open.value ? formulaGap(props.row.amount, props.row.calculated) : null))
 const note = computed(() =>
   monthNote(
     { line: props.row.line, period: props.period, used: props.row.used, calculated: props.row.calculated },
@@ -107,6 +113,13 @@ const note = computed(() =>
         @input="(key, value) => emit('reading', key, value)"
       />
       <p class="min-h-5 text-sm text-muted-foreground tabular-nums" data-month-calc><MoneyPhrase :parts="note" /></p>
+      <p v-if="gap" class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground tabular-nums" data-month-gap>
+        <span>
+          {{ t('utilityMonth.formulaGap') }}
+          <span :class="signClass(gap.diff)"><Money :amount="gap.diff" :currency="item.currency" signed /> ({{ formatPct(gap.pct, { signed: true, decimals: 0 }) }})</span>
+        </span>
+        <Button type="button" variant="link" class="h-auto p-0 text-sm" data-month-audit @click="emit('audit')">{{ t('utilityMonth.formulaFit') }}</Button>
+      </p>
     </template>
   </li>
 </template>
