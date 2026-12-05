@@ -14,8 +14,8 @@ import GoalSheetChart from './GoalSheetChart.vue'
 
 /**
  * A goal of the sheet (mockup «Цели»): its name and status chip, saved of the target with what a month needs and when,
- * the bar with where it should stand by now. The featured (first behind) goal draws its projection and the two buttons:
- * the name opens the goal's screen; «Пополнить» puts money aside, «Автоперевод» sets up the share of income that goes to it.
+ * the bar with where it should stand by now. The featured (first behind) goal draws its projection and the two secondary buttons (the sheet's one primary is «Новая цель»):
+ * the name opens the goal's screen; «Отложить» puts money aside, «Автоперевод» sets up the share of income that goes to it.
  */
 const props = defineProps<{ progress: GoalProgress; featured: boolean; canTopUp: boolean }>()
 const emit = defineEmits<{ topUp: []; autopay: [] }>()
@@ -61,7 +61,7 @@ const value = computed(() => Math.min(100, Math.max(0, Number(props.progress.pct
       <GoalSheetChart :goal-id="goal.id" :aria-label="t('budgetSheets.goals.chart', { name: goal.name })" data-goal-sheet-chart />
       <div class="flex gap-2">
         <Button variant="outline" class="h-10 flex-1" :disabled="!props.canTopUp" data-goal-sheet-topup @click="emit('topUp')">{{ t('budgetSheets.goals.topUp') }}</Button>
-        <Button class="h-10 flex-1" data-goal-sheet-autopay @click="emit('autopay')">{{ t('budgetSheets.goals.autopay') }}</Button>
+        <Button variant="outline" class="h-10 flex-1" data-goal-sheet-autopay @click="emit('autopay')">{{ t('budgetSheets.goals.autopay') }}</Button>
       </div>
     </template>
     <PaceBar v-else :value="value" tone="primary" :pace="goalPace(progress)" :label="goal.name" />

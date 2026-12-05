@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { axisNumber, chartMonth } from '@/shared/lib/chart-theme'
 import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
-import { formatDayMonth, formatMonthKey, numberFormat } from '@/shared/lib/format'
+import { formatDayMonth, formatMonthKey } from '@/shared/lib/format'
 import { currentMonth } from '@/shared/lib/period'
 import { useSpanDrag } from '@/shared/lib/use-span-drag'
 import { ChartSpanShade } from '@/shared/ui/chart-span'
@@ -28,18 +29,9 @@ const { width } = useElementSize(box)
 const wash = useId()
 const geometry = computed(() => capitalGeometry(props.months, Math.round(width.value) || CAPITAL_CHART.width, props.height))
 
-/** «4,4 млн», «850 тыс». */
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (Math.abs(value) >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (Math.abs(value) >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat({ maximumFractionDigits: 1 }).format(value / 1_000) })
-  return numberFormat().format(value)
-}
 /** «май», «ноя». */
 function monthLabel(month: string) {
-  return locale.value.startsWith('ru')
-    ? formatMonthKey(month, { month: 'long' }, locale.value).slice(0, 3)
-    : formatMonthKey(month, { month: 'short' }, locale.value).replace(/\.$/, '')
+  return chartMonth(month, locale.value)
 }
 
 const notes = computed(() => {
@@ -107,7 +99,7 @@ const dot = computed(() => readout.value?.spot ?? geometry.value?.points.at(-1) 
       </defs>
       <g v-for="tick in geometry.ticks" :key="tick.value">
         <line :x1="CAPITAL_CHART.left" :x2="geometry.width - CAPITAL_CHART.right" :y1="tick.y" :y2="tick.y" class="stroke-chart-grid" stroke-width="1" />
-        <text :x="CAPITAL_CHART.left - 8" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text :x="CAPITAL_CHART.left - 8" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <path :d="geometry.area" :fill="`url(#${wash})`" />
       <ChartSpanShade v-if="shade" v-bind="shade" />

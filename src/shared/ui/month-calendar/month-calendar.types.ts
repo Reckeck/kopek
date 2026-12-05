@@ -40,6 +40,8 @@ export interface MonthCalendarProps {
   totalPlanned?: boolean
   /** How a figure reads; the short signed money (`−1,2к`) by default. */
   format?: (value: number) => string
+  /** A week's total reads as short signed money in this currency (`−45 тыс. $`), not as the bare figure. */
+  weekCurrency?: string
   /** Dots instead of figures, smaller cells; by default on a phone. */
   compact?: boolean
   /** The data is on its way: the cells stay, empty, so the grid keeps its height. */

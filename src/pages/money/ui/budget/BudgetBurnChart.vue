@@ -2,7 +2,7 @@
 import { computed, useId, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
 
-import { numberFormat } from '@/shared/lib/format'
+import { axisNumber } from '@/shared/lib/chart-theme'
 
 import type { BurnChart } from '../../lib/burn-chart'
 import { PACE_CHART, paceGeometry } from '../../lib/pace-chart'
@@ -21,7 +21,6 @@ const { width } = useElementSize(box)
 const wash = useId()
 const geometry = computed(() => paceGeometry(props.chart.days, props.chart.pool, Math.round(width.value) || PACE_CHART.width))
 const today = computed(() => geometry.value.points[geometry.value.today])
-const tick = (value: number) => (value === 0 ? '0' : numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value))
 </script>
 
 <template>
@@ -42,7 +41,7 @@ const tick = (value: number) => (value === 0 ? '0' : numberFormat({ notation: 'c
           :class="position === geometry.ticks.length - 1 ? 'stroke-strong' : 'stroke-chart-grid'"
           stroke-width="1"
         />
-        <text x="0" :y="mark.y + 4" class="fill-tertiary text-2xs font-medium">{{ tick(mark.value) }}</text>
+        <text x="0" :y="mark.y + 4" class="fill-tertiary text-2xs font-medium">{{ axisNumber(mark.value) }}</text>
       </g>
       <path :d="geometry.area" :fill="`url(#${wash})`" />
       <path :d="geometry.plan" fill="none" class="stroke-strong" stroke-width="1.5" stroke-dasharray="4 4" />

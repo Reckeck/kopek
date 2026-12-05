@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { axisNumber } from '@/shared/lib/chart-theme'
 import { formatDayAbbr } from '@/shared/lib/date-range'
-import { formatDayMonth, numberFormat } from '@/shared/lib/format'
+import { formatDayMonth } from '@/shared/lib/format'
 
 import { PACE_CHART, paceDayAt, paceGeometry } from '../../lib/pace-chart'
 import type { PaceView } from '../../model/use-pace-view'
@@ -38,13 +39,6 @@ const markers = computed(() => {
   })
 })
 
-/** «90 тыс», «0»; past a million the short form of the locale. */
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (Math.abs(value) >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (Math.abs(value) >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat().format(value / 1_000) })
-  return numberFormat().format(value)
-}
 
 const hovered = ref<number | null>(null)
 function track(event: PointerEvent) {
@@ -99,7 +93,7 @@ const lastDay = computed(() => props.view.monthEnd.value)
           :class="position === geometry.ticks.length - 1 ? 'stroke-strong' : 'stroke-chart-grid'"
           stroke-width="1"
         />
-        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <path :d="geometry.area" :fill="`url(#${wash})`" />
       <path :d="geometry.plan" fill="none" class="stroke-strong" stroke-width="1.5" stroke-dasharray="4 4" />

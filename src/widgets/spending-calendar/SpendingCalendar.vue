@@ -58,6 +58,7 @@ function pick(date: string) {
         :loading="calendar.isPending.value"
         :format="metric === 'count' ? countFormat : undefined"
         week-totals
+        :week-currency="calendar.data.value?.currency"
         spans
         :total-label="t('monthCalendar.monthTotal')"
         @pick="pick"

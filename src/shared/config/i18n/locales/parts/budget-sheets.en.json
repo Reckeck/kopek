@@ -49,7 +49,7 @@
   "budgetSheets.goals.ok": "on schedule",
   "budgetSheets.goals.behind": "behind by {amount}",
   "budgetSheets.goals.paused": "paused",
-  "budgetSheets.goals.topUp": "Top up",
+  "budgetSheets.goals.topUp": "Put aside",
   "budgetSheets.goals.autopay": "Auto-transfer",
   "budgetSheets.goals.chart": "Projection of {name}"
 }

@@ -2,6 +2,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import { formatDateRange } from '@/shared/lib/date-range'
 import { hereBackQuery } from '@/shared/lib/drill'
+import { chartMonth } from '@/shared/lib/chart-theme'
 import { formatMonthKey } from '@/shared/lib/format'
 import { dayKey } from '@/shared/lib/period'
 import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
@@ -113,11 +114,7 @@ export function formatChartSpan(span: ChartSpan, locale: string, today = dayKey(
   if (!isWholeMonths(span, today)) return formatDateRange({ start: span.from, end: span.to }, locale)
   const from = span.from.slice(0, 7)
   const to = span.to.slice(0, 7)
-  const ru = locale.startsWith('ru')
-  const short = (month: string) =>
-    ru
-      ? formatMonthKey(month, { month: 'long' }, locale).slice(0, 3)
-      : formatMonthKey(month, { month: 'short' }, locale).replace(/\.$/, '')
+  const short = (month: string) => chartMonth(month, locale)
   if (from === to) return formatMonthKey(from, { month: 'long' }, locale).toLowerCase()
   if (from.slice(0, 4) !== to.slice(0, 4)) return `${short(from)} ${from.slice(0, 4)} – ${short(to)} ${to.slice(0, 4)}`
   return `${short(from)} – ${short(to)}`
@@ -126,9 +123,7 @@ export function formatChartSpan(span: ChartSpan, locale: string, today = dayKey(
 /** An edge of the shaded span on the chart: a month by its short name, a day as «12 мар». */
 export function spanEdgeLabel(key: string, locale: string): string {
   if (key.length === 10) return formatDateRange({ start: key, end: null }, locale)
-  return locale.startsWith('ru')
-    ? formatMonthKey(key, { month: 'long' }, locale).slice(0, 3)
-    : formatMonthKey(key, { month: 'short' }, locale).replace(/\.$/, '')
+  return chartMonth(key, locale)
 }
 
 /** «Операции за период»: the Operations list over the span, narrowed to what the chart is about, with a chip back here. */

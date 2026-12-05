@@ -49,7 +49,7 @@
   "budgetSheets.goals.ok": "в графике",
   "budgetSheets.goals.behind": "отстаёт на {amount}",
   "budgetSheets.goals.paused": "на паузе",
-  "budgetSheets.goals.topUp": "Пополнить",
+  "budgetSheets.goals.topUp": "Отложить",
   "budgetSheets.goals.autopay": "Автоперевод",
   "budgetSheets.goals.chart": "Прогноз цели «{name}»"
 }

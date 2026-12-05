@@ -76,6 +76,11 @@ export function isBuiltinTheme(id: string): boolean {
   return builtinThemes.some((theme) => theme.id === id)
 }
 
+/** The two default themes carry an English file name; the UI names them by their mode instead. */
+export function isDefaultTheme(id: string): boolean {
+  return id === defaultLight.id || id === defaultDark.id
+}
+
 /** A built-in id always wins; a custom id resolves like a built-in one. */
 export function getTheme(id: string): Theme | undefined {
   return builtinThemes.find((theme) => theme.id === id) ?? customThemes.value.find((theme) => theme.id === id)

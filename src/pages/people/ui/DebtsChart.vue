@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { axisNumber, chartMonth } from '@/shared/lib/chart-theme'
 import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
-import { formatMonthKey, numberFormat } from '@/shared/lib/format'
+import { formatMonthKey } from '@/shared/lib/format'
 import { useSpanDrag } from '@/shared/lib/use-span-drag'
 import { ChartSpanShade } from '@/shared/ui/chart-span'
 
@@ -22,10 +23,7 @@ const span = defineModel<ChartSpan | null>('span', { default: null })
 const { t, locale } = useI18n()
 
 /** «июн», «ноя» (board 858694): the first three letters in Russian, the short name elsewhere. */
-const monthAbbr = (month: string) =>
-  locale.value.startsWith('ru')
-    ? formatMonthKey(month, { month: 'long' }).slice(0, 3)
-    : formatMonthKey(month, { month: 'short' }).replace('.', '')
+const monthAbbr = (month: string) => chartMonth(month, locale.value)
 
 const box = useTemplateRef<HTMLElement>('box')
 const { width } = useElementSize(box)
@@ -35,12 +33,6 @@ const geometry = computed(() => debtsGeometry(months.value, drawn.value))
 const bar = computed(() => debtsBarWidth(months.value.length, drawn.value))
 const currency = computed(() => props.debts.people.currency.value)
 
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (Math.abs(value) >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (Math.abs(value) >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat().format(value / 1_000) })
-  return numberFormat().format(value)
-}
 
 const keys = computed(() => months.value.map((month) => month.month))
 const drag = useSpanDrag({
@@ -91,7 +83,7 @@ const readoutLeft = computed(() => {
           :class="tick.value === 0 ? 'stroke-strong' : 'stroke-chart-grid'"
           stroke-width="1"
         />
-        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <line v-if="readout && hovered !== null" :x1="readout.spot.x" :x2="readout.spot.x" :y1="56" :y2="readout.spot.dot.y" class="stroke-strong" stroke-width="1" />
       <ChartSpanShade v-if="shade" v-bind="shade" />

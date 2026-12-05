@@ -6987,6 +6987,7 @@
   "themeImport.diffChanged": "Изменилось значений: {count}",
   "themeImport.diffToken": "{token}: {before} -> {after}",
   "themePicker.custom": "своя",
+  "themePicker.default": "Стандартная",
   "themePicker.contrastWarning": "низкий контраст",
   "themePicker.import": "Импортировать тему",
   "themePicker.limit": "Достигнут предел: {max} своих тем. Удалите одну, чтобы импортировать другую.",

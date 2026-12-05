@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { axisNumber } from '@/shared/lib/chart-theme'
 import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
 import { formatDayAbbr } from '@/shared/lib/date-range'
-import { formatDayMonth, numberFormat } from '@/shared/lib/format'
+import { formatDayMonth } from '@/shared/lib/format'
 import { useSpanDrag } from '@/shared/lib/use-span-drag'
 import { ChartSpanShade } from '@/shared/ui/chart-span'
 
@@ -41,13 +42,6 @@ const geometry = computed(() =>
 )
 const over = computed(() => props.view.over.value > 0)
 
-/** «12 тыс», «0»; past a million the short form of the locale. */
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (Math.abs(value) >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (Math.abs(value) >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat().format(value / 1_000) })
-  return numberFormat().format(value)
-}
 
 const keys = computed(() => burn.value.map((day) => day.date))
 const drag = useSpanDrag({
@@ -111,7 +105,7 @@ const monthEnd = lastDay(props.view.month)
           :class="position === geometry.ticks.length - 1 ? 'stroke-strong' : 'stroke-chart-grid'"
           stroke-width="1"
         />
-        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <line
         v-if="geometry.limit !== null"

@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { axisNumber } from '@/shared/lib/chart-theme'
 import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
 import { formatDayAbbr } from '@/shared/lib/date-range'
-import { formatDayMonth, numberFormat } from '@/shared/lib/format'
+import { formatDayMonth } from '@/shared/lib/format'
 import { tintStyle } from '@/shared/lib/store-tint'
 import { useSpanDrag } from '@/shared/lib/use-span-drag'
 import { ChartSpanShade } from '@/shared/ui/chart-span'
@@ -29,12 +30,6 @@ const { width } = useElementSize(box)
 const tint = computed(() => tintStyle(props.color))
 const geometry = computed(() => balanceGeometry(props.days, Math.round(width.value) || BALANCE_CHART.width))
 
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (Math.abs(value) >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (Math.abs(value) >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat().format(value / 1_000) })
-  return numberFormat().format(value)
-}
 /** The first date and each new month by its short name, the days between by their number: «19 окт · 29 · 8 ноя · 18». */
 function dateLabel(index: number, position: number) {
   const date = props.days[index]?.date ?? ''
@@ -104,7 +99,7 @@ const readoutLeft = computed(() => {
           :class="tick.value === 0 ? 'stroke-strong' : 'stroke-chart-grid'"
           stroke-width="1"
         />
-        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text x="0" :y="tick.y + 4" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <path :d="geometry.area" fill="url(#balance-fill)" />
       <ChartSpanShade v-if="shade" v-bind="shade" />

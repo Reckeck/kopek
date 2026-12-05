@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useElementSize } from '@vueuse/core'
 
 import { Money } from '@/entities/currency'
+import { axisNumber, chartMonth } from '@/shared/lib/chart-theme'
 import { type ChartSpan, spanEdgeLabel } from '@/shared/lib/chart-span'
-import { formatMonthKey, formatPct, numberFormat } from '@/shared/lib/format'
+import { formatMonthKey, formatPct } from '@/shared/lib/format'
 import { useSpanDrag } from '@/shared/lib/use-span-drag'
 import { ChartSpanShade } from '@/shared/ui/chart-span'
 
@@ -43,18 +44,9 @@ const geometry = computed(() =>
     : null,
 )
 
-/** «50 тыс», «0»; past a million the short form of the locale. */
-function tickLabel(value: number) {
-  if (value === 0) return '0'
-  if (Math.abs(value) >= 1_000_000) return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
-  if (Math.abs(value) >= 1_000) return t('homeScreen.forecast.thousands', { value: numberFormat().format(value / 1_000) })
-  return numberFormat().format(value)
-}
 /** «май», «ноя»; the end with its year: «июл 27». */
 function monthLabel(month: string, last: boolean) {
-  const name = locale.value.startsWith('ru')
-    ? formatMonthKey(month, { month: 'long' }, locale.value).slice(0, 3)
-    : formatMonthKey(month, { month: 'short' }, locale.value).replace(/\.$/, '')
+  const name = chartMonth(month, locale.value)
   return last ? `${name} ${month.slice(2, 4)}` : name
 }
 
@@ -121,7 +113,7 @@ const readoutLeft = computed(() => {
           :class="position === geometry.ticks.length - 1 ? 'stroke-strong' : 'stroke-chart-grid'"
           stroke-width="1"
         />
-        <text :x="GOAL_CHART.left - 8" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ tickLabel(tick.value) }}</text>
+        <text :x="GOAL_CHART.left - 8" :y="tick.y + 4" text-anchor="end" class="fill-tertiary text-2xs font-medium">{{ axisNumber(tick.value) }}</text>
       </g>
       <line
         :x1="GOAL_CHART.left"
