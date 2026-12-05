@@ -12,6 +12,7 @@ import { ENTITY_ICONS, EntityBack, useEntityActions } from '@/shared/ui/entity-l
 import { EmptyState } from '@/shared/ui/empty-state'
 import { SectionState } from '@/shared/ui/section-state'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
+import { Scroller } from '@/shared/ui/scroller'
 
 import type { EntitySheetProps } from './entity-sheet.types'
 import { useEntityName } from './model/use-entity-name'
@@ -36,11 +37,12 @@ const actions = computed(() => (card.value && !card.value.missing ? actionsOf(ca
   <Sheet v-model:open="open">
     <SheetContent overlay="entity-card"
       :side="phone ? 'bottom' : 'right'"
-      class="w-full overflow-y-auto sm:max-w-md"
+      class="w-full sm:max-w-md"
       :class="phone && 'max-h-[85dvh]'"
       data-tour="entity-card"
       :data-entity-card="card ? `${card.target.kind}:${card.target.id}` : undefined"
     >
+      <Scroller class="flex min-h-0 flex-1 flex-col gap-4">
       <SheetHeader>
         <SheetTitle class="flex min-w-0 items-center gap-2">
           <component :is="ENTITY_ICONS[card.target.kind]" v-if="card" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -87,6 +89,7 @@ const actions = computed(() => (card.value && !card.value.missing ? actionsOf(ca
           </template>
         </SectionState>
       </div>
+      </Scroller>
     </SheetContent>
   </Sheet>
 </template>

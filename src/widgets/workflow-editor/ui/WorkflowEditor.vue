@@ -10,6 +10,7 @@ import { required, useFormValidation } from '@/shared/lib/form'
 import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
 import { useSettingsStore } from '@/shared/store/settings'
+import { Scroller } from '@/shared/ui/scroller'
 
 import { useCanvasInsert } from '../model/use-canvas-insert'
 import { useEditorGraph } from '../model/use-editor-graph'
@@ -233,12 +234,9 @@ defineExpose({
         />
       </div>
 
-      <EditorSidePanel
-        v-model:help="helpOpen"
-        class="overflow-x-hidden overflow-y-auto"
-        v-bind="panel"
-        @lesson="(id) => emit('lesson', id)"
-      />
+      <Scroller class="min-h-0 overflow-x-hidden">
+        <EditorSidePanel v-model:help="helpOpen" v-bind="panel" @lesson="(id) => emit('lesson', id)" />
+      </Scroller>
     </div>
 
     <QuickAddHost :state="quick" :simple="simple" :phone="phone" @pick="insert.onQuickPick" @close="quick = null" />

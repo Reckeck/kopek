@@ -10,6 +10,7 @@ import { useShownWhileOpen } from '@/shared/lib/close-reset'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/shared/ui/sheet'
+import { Scroller } from '@/shared/ui/scroller'
 
 // `Automations ›` and the name live in the editor's own toolbar (Auto-2 · 13).
 const { t } = useI18n()
@@ -108,11 +109,13 @@ function throwAway() {
       @lesson="(id) => router.push({ name: 'workflow-new', query: { lesson: id } })"
     />
     <Sheet v-model:open="runsOpen">
-      <SheetContent overlay="workflow-runs" side="right" class="flex w-full flex-col gap-3 overflow-y-auto p-4 sm:max-w-[560px]">
+      <SheetContent overlay="workflow-runs" side="right" class="flex w-full flex-col gap-3 p-4 sm:max-w-[560px]">
+      <Scroller class="flex min-h-0 flex-1 flex-col gap-3">
         <SheetTitle>{{ t('workflow.runs.title') }}</SheetTitle>
         <SheetDescription class="sr-only">{{ t('workflow.runs.intro') }}</SheetDescription>
         <WorkflowRuns v-if="runsShown" :workflow-id="workflowId" />
-      </SheetContent>
+        </Scroller>
+    </SheetContent>
     </Sheet>
     <!-- A new workflow has nothing saved to keep running: its own title and text. -->
     <Dialog overlay="workflow-leave"

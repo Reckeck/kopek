@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ChevronRight, Plus } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
+import { Scroller } from '@/shared/ui/scroller'
 import { pluralForm } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { GROUP_COLOR, localized } from '@/shared/lib/workflow'
@@ -61,7 +62,7 @@ const meta = computed(() => {
 </script>
 
 <template>
-  <div :class="cn('flex flex-col gap-3', !canvas && 'min-h-0 flex-1 overflow-y-auto pb-4')" data-tour="workflow-steps">
+  <Scroller :fade="!canvas" :gutter="!canvas" :class="cn('flex flex-col gap-3', !canvas && 'min-h-0 flex-1 pb-4')" data-tour="workflow-steps">
     <div class="flex items-center gap-3">
       <p class="min-w-0 flex-1 truncate text-sm text-muted-foreground">{{ meta }}</p>
       <Button variant="outline" class="h-10" data-steps-canvas @click="canvas = !canvas">
@@ -106,5 +107,5 @@ const meta = computed(() => {
       </Button>
       <slot />
     </template>
-  </div>
+  </Scroller>
 </template>
