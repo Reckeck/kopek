@@ -157,7 +157,6 @@ yourself.
 | a wallet value chart | `StoreChart` | `entities/store` |
 | a price chart with drawing and an alert | `TradingChart` (`can-alert`, `@alert`) | `widgets/trading-chart` |
 | an alert: create / list | `PriceAlertDialog` (`preset`), `PriceAlertList` (`asset`, `preset`) | `features/price-alert-edit`, `widgets/price-alert-list` |
-| shares: a ring | `AllocationPie` (`slices`, `bare`) | `widgets/allocation-pie` |
 | open a transaction card | `openTxDetails(tx)` (one sheet in the shell) | `shared/lib/tx-details` |
 | currency converter | `openConverter(code)`, inside a page — `ConverterPanel` | `shared/lib/converter`, `features/currency-convert` |
 | a list intro + a "Create" button | `ListHeader` | `shared/ui/list-header` |
