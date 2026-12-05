@@ -34,7 +34,7 @@ const firstStep = computed(() =>
         <RouterLink :to="firstStep.to">{{ firstStep.label }}</RouterLink>
       </Button>
     </EmptyState>
-    <section v-if="pending" class="h-43 rounded-xl bg-warning-soft" aria-hidden="true" />
+    <section v-if="pending" class="h-43 rounded-xl border border-border bg-card" aria-hidden="true" />
     <div v-if="properties.length" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-tour="utilities-bill">
       <UtilityBillCard v-for="home in properties" :key="home.id" :property-id="home.id" open-property />
     </div>

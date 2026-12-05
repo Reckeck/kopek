@@ -23,7 +23,7 @@ const props = defineProps<{ label: string; value: string; full?: string; muted?:
     :aria-invalid="props.invalid || undefined"
     :class="
       cn(
-        'h-11 min-w-0 justify-between gap-3 py-0 text-left text-body font-normal data-[state=open]:bg-transparent',
+        'h-11 min-w-0 justify-between gap-3 rounded-none py-0 text-left text-body font-normal data-[state=open]:bg-transparent',
         interactiveVariants({ kind: 'row', bleed: true }),
         props.invalid && 'text-destructive',
       )

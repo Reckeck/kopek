@@ -137,7 +137,8 @@ function focusFirstField(event: Event) {
           </DialogClose>
         </header>
 
-        <Scroller v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 px-6 pt-3 pb-6">
+        <!-- The 8 px scrollbar gutter (fine pointer) comes out of the right padding, so the body and the footer end at one edge. -->
+        <Scroller v-if="$slots.default" data-dialog-body class="min-h-0 flex-1 pl-6 pr-6 pointer-fine:pr-4 pt-3 pb-6">
           <slot />
         </Scroller>
 

@@ -1,5 +1,5 @@
 {
-  "budgetSheets.limits.average": "По среднему за 3 месяца",
+  "budgetSheets.limits.average": "Среднее за 3 мес.",
   "budgetSheets.limits.setTotal": "Задать общий лимит",
   "budgetSheets.limits.title": "Лимиты · {month}",
   "budgetSheets.limits.flexible": "На гибкие траты в месяц",
@@ -7,7 +7,9 @@
   "budgetSheets.limits.set": "Распределено по лимитам {amount}",
   "budgetSheets.limits.free": "свободно {amount}",
   "budgetSheets.limits.overSet": "сверх на {amount}",
-  "budgetSheets.limits.with": "С лимитом · сумма меняется прямо в строке",
+  "budgetSheets.limits.with": "С лимитом",
+  "budgetSheets.limits.withHint": "Сумму можно менять прямо в строке",
+  "budgetSheets.limits.menu": "Действия: {name}",
   "budgetSheets.limits.without": "Без лимита",
   "budgetSheets.limits.spent": "{amount} потрачено",
   "budgetSheets.limits.usual": "обычно {amount}",

@@ -172,10 +172,10 @@ const line = computed(() => lineParts.value.map((part) => part.map((piece) => pi
         data-tx-open
         @click="emit('open', props.tx)"
       />
-      <!-- One line, never wrapped: the title truncates, the tags keep their place (board 438602). -->
-      <div class="pointer-events-none relative flex min-w-0 items-center gap-2 overflow-hidden">
+      <!-- One line, never wrapped: the title truncates, the tags keep their place (board 438602). On a phone the name keeps its whole width and the tags wrap below it. -->
+      <div class="pointer-events-none relative flex min-w-0 items-center gap-2 overflow-hidden" :class="phone && 'flex-wrap gap-y-0.5'">
         <!-- With a control beside it (board 454015) the title keeps its word; tags after it give way. -->
-        <span :class="slots.tag ? 'max-w-full shrink-0' : 'min-w-8'" class="truncate font-medium" :title="title.text" data-tx-title>
+        <span :class="slots.tag || phone ? 'max-w-full shrink-0' : 'min-w-8'" class="truncate font-medium" :title="title.text" data-tx-title>
           <EntityLink v-if="linked && title.target" :target="title.target" :label="title.text" plain :menu="false" class="pointer-events-auto relative" />
           <template v-else>{{ title.text }}</template>
         </span>
