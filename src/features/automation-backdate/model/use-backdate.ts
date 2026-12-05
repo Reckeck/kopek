@@ -5,10 +5,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { call } from '@/shared/api/ipc'
 import { notify } from '@/shared/lib/notify'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 
 import { refusalText, runIdsOf } from '../lib/backdate'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** Under `workflows`: a run, a switch or a catch-up refreshes the count. */
 export const missedKey = (id: string | null, from: string | null) => [...WORKFLOW_KEYS.list, 'missed', id, from]
@@ -63,14 +63,7 @@ export function useBackdateActions() {
   /** The questions wait in «Нужно сделать» on Home (Q114): the toast leads there. */
   const toTodo = () => ({ label: t('backdate.openTodo'), onClick: () => void router.push({ name: 'dashboard' }) })
   function refresh() {
-    for (const queryKey of [
-      WORKFLOW_KEYS.list,
-      WORKFLOW_KEYS.runs,
-      WORKFLOW_KEYS.waits,
-      ...LEDGER_KEYS,
-      ...PLANNING_KEYS,
-    ])
-      void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
   const failed = (error: unknown) => {
     if (!refusalText(error, t)) notify.error(error, 'backdate.failed')

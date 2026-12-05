@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
-import { EXPECTED_KEY } from '@/entities/expected'
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** «Сдвинуть» moves the window by a week. */
 export const SHIFT_DAYS = 7
@@ -30,8 +29,7 @@ export function inputOf(item: ExpectedItem, days = 0): ExpectedInput {
 function useRefresh() {
   const queryClient = useQueryClient()
   return () => {
-    for (const queryKey of [EXPECTED_KEY, ...PLANNING_KEYS, ...LEDGER_KEYS])
-      void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
 }
 

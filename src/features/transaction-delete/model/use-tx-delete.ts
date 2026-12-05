@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * «Удалить» of an operation (boards 373011, 466943): no question, the toast offers «Отменить»,
@@ -13,8 +13,7 @@ export function useTxDelete(onDeleted?: () => void) {
   return useMutation({
     mutationFn: (tx: Transaction) => call<DeletedTransaction[]>('delete_transactions', { ids: [txId(tx)] }),
     onSuccess: () => {
-      for (const queryKey of [...LEDGER_KEYS, ...PLANNING_KEYS, ['entity-card']])
-        void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       onDeleted?.()
     },
     meta: {

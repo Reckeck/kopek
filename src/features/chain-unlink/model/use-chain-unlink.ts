@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * «Разорвать связь» of a chain (board 371443): each of its operations leaves the chain, they stay as
@@ -14,7 +14,7 @@ export function useChainUnlink(onDone: () => void) {
       for (const id of input.ids) await call('unlink_transaction', { id })
     },
     onSuccess: () => {
-      for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       onDone()
     },
     meta: {

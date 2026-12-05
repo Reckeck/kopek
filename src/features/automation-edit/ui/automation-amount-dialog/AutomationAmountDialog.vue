@@ -9,9 +9,9 @@ import { FormDialog } from '@/shared/ui/form-dialog'
 import { FormField } from '@/shared/ui/form-field'
 import { call } from '@/shared/api/ipc'
 import { positiveAmount, useFormValidation } from '@/shared/lib/form'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 
 import type { AutomationAmountDialogProps } from './automation-amount-dialog.types'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * `How much arrived`: the real amount of an operation an automation booked
@@ -34,7 +34,7 @@ const form = useFormValidation(() => ({ amount: positiveAmount(amount.value) }),
 const save = useMutation({
   mutationFn: () => call<Transaction>('confirm_estimated_amount', { input: { tx_id: props.txId, amount: amount.value } }),
   onSuccess: () => {
-    for (const queryKey of [...PLANNING_KEYS, ...LEDGER_KEYS]) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
     open.value = false
   },
   meta: { error: 'automation.amount.failed', success: 'automation.amount.saved' },

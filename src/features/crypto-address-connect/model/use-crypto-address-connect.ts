@@ -2,15 +2,15 @@ import { type Ref, computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
-import { CONNECTABLE_NETWORKS, CRYPTO_ACCOUNTS_KEY, networkLabel, useCryptoSyncStatus } from '@/entities/crypto-account'
+import { CONNECTABLE_NETWORKS, networkLabel, useCryptoSyncStatus } from '@/entities/crypto-account'
 import { call, parseError } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { looksLikeSecret } from '@/shared/lib/crypto-secret'
 import { localDay } from '@/shared/lib/datetime'
 import { type FieldError, required, useFormValidation } from '@/shared/lib/form'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 
 import { defaultWalletName, isEvmAddress, isStartDate } from '../lib/address'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * «Подключить адрес»: the network, the public address, a name and the day the history counts from. Without the
@@ -96,9 +96,7 @@ export function useCryptoAddressConnect(open: Ref<boolean>) {
       })
     },
     onSuccess: () => {
-      for (const queryKey of [CRYPTO_ACCOUNTS_KEY, ...LEDGER_KEYS, ...PLANNING_KEYS]) {
-        void queryClient.invalidateQueries({ queryKey })
-      }
+      void invalidateVaultData(queryClient)
       // Start reading at once; a device that does not run the tracking just answers no.
       void call('crypto_sync_now').catch(() => undefined)
       open.value = false

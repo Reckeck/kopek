@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** A Home to-do «Пришёл доход?» (BQ10): the automation, its expected payout and the run that waits. */
 export interface IncomeAsk {
@@ -46,7 +46,7 @@ export function useUsualRows(ask: MaybeRefOrGetter<IncomeAsk | null>, amount?: M
 function useRefresh() {
   const queryClient = useQueryClient()
   return () => {
-    for (const queryKey of [...PLANNING_KEYS, ...LEDGER_KEYS]) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
 }
 

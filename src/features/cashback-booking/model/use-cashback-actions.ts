@@ -1,22 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
-import { EXPECTED_KEY } from '@/entities/expected'
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 
-import { PURCHASE_CASHBACK_KEY } from './use-purchase-cashback'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 function useRefresh() {
   const queryClient = useQueryClient()
   return () => {
-    for (const queryKey of [
-      ...LEDGER_KEYS,
-      ...PLANNING_KEYS,
-      EXPECTED_KEY,
-      PURCHASE_CASHBACK_KEY,
-      ['cashback-proposal'],
-    ])
-      void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
 }
 

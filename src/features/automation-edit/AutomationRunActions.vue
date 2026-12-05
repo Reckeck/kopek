@@ -5,10 +5,10 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { Button } from '@/shared/ui/button'
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 
 import type { AutomationRunActionsProps } from './automation-edit.types'
 import { AutomationAmountDialog } from './ui/automation-amount-dialog'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** What a run still waits for: `Retry / Skip` a refusal, or the real amount of an approximate one. */
 const props = withDefaults(defineProps<AutomationRunActionsProps>(), { name: '' })
@@ -24,7 +24,7 @@ const { t } = useI18n()
 const queryClient = useQueryClient()
 
 function refresh() {
-  for (const queryKey of [...PLANNING_KEYS, ...LEDGER_KEYS]) void queryClient.invalidateQueries({ queryKey })
+  void invalidateVaultData(queryClient)
 }
 
 /** Funds are checked again now; the transaction is dated now. */

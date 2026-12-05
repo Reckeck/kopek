@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
 import { notify } from '@/shared/lib/notify'
 import { WORKFLOW_KEYS, outcomeDetail, outcomeKey } from '@/shared/lib/workflow'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * What the user does with a workflow: save, switch on or off, run, emulate,
@@ -25,7 +25,7 @@ export function useWorkflowActions() {
     ]) {
       void queryClient.invalidateQueries({ queryKey })
     }
-    if (ledger) for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+    if (ledger) void invalidateVaultData(queryClient)
   }
   const failed = (title: string) => (err: unknown) => notify.error(err, title)
 

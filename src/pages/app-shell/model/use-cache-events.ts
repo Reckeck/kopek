@@ -4,11 +4,8 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { PRICED_KEYS } from '@/features/price-refresh'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
 import { notify } from '@/shared/lib/notify'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
-
-/** Every key a planning or ledger change can touch. */
-export const PLANNING_AND_LEDGER = [...PLANNING_KEYS, ...LEDGER_KEYS]
 
 /**
  * What the background (scheduler, poller, price refresh) changed, so the
@@ -46,8 +43,8 @@ export function useCacheEvents() {
   // operations, tokens and read status all change, and so does every holding the
   // engine contributes — a wallet's sum and the dashboard total are built from them.
   // Without this the screen keeps 30-second-stale data until the user navigates away.
-  useBackendEvent('crypto-updated', () => invalidate([['crypto'], ...LEDGER_KEYS]))
-  useBackendEvent('automation-created', () => invalidate(PLANNING_AND_LEDGER))
+  useBackendEvent('crypto-updated', () => void invalidateVaultData(queryClient))
+  useBackendEvent('automation-created', () => void invalidateVaultData(queryClient))
   // Runs in the background may leave questions, queued operations or sleeping runs.
   useBackendEvent('workflows-ran', () => invalidate([WORKFLOW_KEYS.runs, WORKFLOW_KEYS.queue, WORKFLOW_KEYS.waits]))
   useBackendEvent('price-alert', () => invalidate([['price-alerts']]))

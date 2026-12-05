@@ -2,22 +2,11 @@ import type { Ref } from 'vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
-import { CRYPTO_OPERATIONS_KEY } from '@/entities/crypto-tx'
 import { call } from '@/shared/api/ipc'
 import { notify } from '@/shared/lib/notify'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 
-import { EXCHANGE_KEY_STATUS_KEY, IMPORT_RUNS_KEY } from './use-exchange-connection'
-
-/** Everything a sync can change. */
-const SYNC_KEYS: ReadonlyArray<readonly unknown[]> = [
-  CRYPTO_OPERATIONS_KEY,
-  [IMPORT_RUNS_KEY],
-  ['imported-transactions'],
-  ['bybit-balances'],
-  ...LEDGER_KEYS,
-  ...PLANNING_KEYS,
-]
+import { EXCHANGE_KEY_STATUS_KEY } from './use-exchange-connection'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * «Импортировать сейчас» and «Отключить» of one exchange wallet. Since spec E7 a record the exchange reports becomes an
@@ -32,7 +21,7 @@ export function useExchangeActions(storeId: Ref<string>) {
   const syncNow = useMutation({
     mutationFn: () => call<ImportBybitHistoryOutput>('import_bybit_history', { input: { store_id: storeId.value } }),
     onSuccess: async (result) => {
-      await refreshAll(SYNC_KEYS)
+      await invalidateVaultData(queryClient)
       if (result.notice) notify.warning(`import.notice.${result.notice}`)
     },
     meta: {

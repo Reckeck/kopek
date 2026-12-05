@@ -1,4 +1,3 @@
-// check-ui-ignore invalidate-all: a batch that moved the ledger changes what every screen derives
 import { useQueryClient } from '@tanstack/vue-query'
 import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -6,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { call } from '@/shared/api/ipc'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
 import { notify } from '@/shared/lib/notify'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 import { useSettingsStore } from '@/shared/store/settings'
 import { useVaultStore } from '@/shared/store/vault'
 
@@ -56,7 +56,7 @@ export function useSyncEvents() {
   /** Re-read what a batch changed: the whole app only when the ledger moved. */
   function refreshAfter(summary: SyncSummary, collections: readonly string[] = []) {
     const keys = keysOfBatch(summary, collections)
-    if (keys === 'all') void queryClient.invalidateQueries()
+    if (keys === 'all') void invalidateVaultData(queryClient)
     else for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey })
     if (touchesSettings(summary, collections)) void settingsStore.loadVault().catch(() => undefined)
   }

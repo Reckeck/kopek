@@ -2,11 +2,11 @@ import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId, txMeta } from '@/shared/lib/transactions'
 import { txDetailsTx } from '@/shared/lib/tx-details'
 
 import { periodInput } from '../lib/tx-period'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 interface PeriodChangeVars {
   tx: Transaction
@@ -60,7 +60,7 @@ export function usePeriodChange(
       return call<Transaction>('update_transaction', { input: { id: txId(stored), transaction, base: stored } })
     },
     onSuccess: (saved) => {
-      for (const queryKey of [...LEDGER_KEYS, ...PLANNING_KEYS]) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       shown(saved)
     },
     meta: { success: 'txPeriod.saved', error: 'form.saveFailed', undo: undoChange },

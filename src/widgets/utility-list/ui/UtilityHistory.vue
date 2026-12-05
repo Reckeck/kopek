@@ -12,10 +12,11 @@ import { EntityLink } from '@/shared/ui/entity-link'
 import { TapHint } from '@/shared/ui/tap-hint'
 import { ConfirmButton } from '@/shared/ui/confirm-button'
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, readingDate, readingDateParts } from '@/shared/lib/planning'
+import { readingDate, readingDateParts } from '@/shared/lib/planning'
 import { positiveAmount, useFormValidation } from '@/shared/lib/form'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { formatMonthKey } from '@/shared/lib/format'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * The last months of one bill: the reading can be corrected or removed in
@@ -30,7 +31,7 @@ const unit = computed(() => ('metered' in props.item.kind ? props.item.kind.mete
 const monthLabel = (period: string) => formatMonthKey(period, { month: 'long', year: 'numeric' })
 
 function refresh() {
-  for (const queryKey of [['utility-trend'], ['utility-bill'], ...LEDGER_KEYS]) void queryClient.invalidateQueries({ queryKey })
+  void invalidateVaultData(queryClient)
 }
 
 /* --- correcting a reading --- */

@@ -3,9 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
 import { useResetAfterClose } from '@/shared/lib/close-reset'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** How many operations one sitting goes through: the count in the title is out of these. */
 const BATCH = 50
@@ -66,8 +66,7 @@ export function useSortOut(open: Ref<boolean>) {
       return { before, ruleId: rule?.id ?? null }
     },
     onSuccess: () => {
-      for (const queryKey of [...LEDGER_KEYS, ...PLANNING_KEYS, ['categorization-rules']])
-        void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       next()
     },
     meta: {

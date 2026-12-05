@@ -5,11 +5,11 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { call } from '@/shared/api/ipc'
 import { useCategories } from '@/shared/api/queries'
 import { notify } from '@/shared/lib/notify'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
 import { openTxDetails } from '@/shared/lib/tx-details'
 
 import { savedText } from '../lib/saved-text'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** How a save ends: close (Enter), the next one (Ctrl Enter), the next one linked into a chain (Ctrl Alt Enter, Q78). */
 export type QuickSaveMode = 'close' | 'next' | 'link'
@@ -36,7 +36,7 @@ export function useQuickAddSeries(handlers: {
   /** The operation the next save joins in a chain (after a «save and link»). */
   const linkTo = ref('')
   const invalidate = () => {
-    for (const queryKey of [...LEDGER_KEYS, ...PLANNING_KEYS]) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
 
   const undo = useMutation({

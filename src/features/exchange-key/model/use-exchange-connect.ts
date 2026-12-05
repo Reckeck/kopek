@@ -3,10 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
-import { STORE_TREE_QUERY_KEY } from '@/shared/lib/store-tree'
-
-import { EXCHANGE_KEY_STATUS_KEY } from './use-exchange-connection'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * Stores a read-only Bybit key for an exchange wallet. The backend asks Bybit for the key's rights first (that is the
@@ -33,8 +30,7 @@ export function useExchangeConnect(storeId: Ref<string>) {
       return ids.length
     },
     onSuccess: () => {
-      for (const queryKey of [[EXCHANGE_KEY_STATUS_KEY], ['exchange-key-state'], STORE_TREE_QUERY_KEY, ...LEDGER_KEYS])
-        void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
     },
     meta: {
       success: (count) => ({

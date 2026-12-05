@@ -3,11 +3,11 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 
 import type { MeterField } from '../lib/meter-fields'
 import type { MonthRowModel, UtilityMonthDialogProps } from '../utility-month.types'
 import type { useMonthRows } from './use-month-rows'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 export interface SaveContext {
   props: UtilityMonthDialogProps
@@ -74,8 +74,7 @@ export function useMonthSave(context: SaveContext) {
   }
 
   const refresh = () => {
-    for (const queryKey of [...LEDGER_KEYS, ...PLANNING_KEYS, ['utility-trend'], ['utility-bill'], ['utilities']])
-      void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
 
   const saveOnly = useMutation({

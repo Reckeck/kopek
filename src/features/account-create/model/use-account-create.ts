@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
 import { STORE_TREE_QUERY_KEY } from '@/shared/lib/store-tree'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * «Создать счёт» (board 388875): the new account with its opening sum. «Отменить» puts it into the archive — the
@@ -13,7 +13,7 @@ export function useAccountCreate(onCreated: (store: Store) => void) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
   const refresh = () => {
-    for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
   return useMutation({
     mutationFn: (input: CreateStoreInput) => call<Store>('create_store', { input }),

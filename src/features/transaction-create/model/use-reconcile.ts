@@ -2,8 +2,8 @@ import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId, txMeta } from '@/shared/lib/transactions'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** The account's ledger balances now (`get_adjustment_draft`), asked when the reconcile opens; for an edit, at the correction's moment without it. */
 export function useReconcileDraft(storeId: Ref<string>, open: Ref<boolean>, edit?: Ref<Transaction | null>) {
@@ -26,7 +26,7 @@ export function useReconcileSave(onSaved: () => void) {
   return useMutation({
     mutationFn: (input: TransactionInput) => call<Transaction>('add_transaction', { input }),
     onSuccess: () => {
-      for (const queryKey of [...LEDGER_KEYS, ...PLANNING_KEYS]) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
       onSaved()
     },
     meta: {

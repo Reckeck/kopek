@@ -3,9 +3,9 @@ import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
 import { pluralForm } from '@/shared/lib/format'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
 import { txId, txMeta } from '@/shared/lib/transactions'
 import { openTxChain } from '@/shared/lib/tx-details'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** Operations going into a chain: an existing one, or `null` for a new one («Новая цепочка с …»). */
 export interface ChainJoin {
@@ -47,7 +47,7 @@ export function useChainChange(onDone: () => void = () => {}) {
   const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const refresh = () => {
-    for (const queryKey of [...LEDGER_KEYS, ['entity-card']]) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
   const counted = (key: string, count: number) => t(`${key}.${pluralForm(count, locale.value)}`, { count })
 

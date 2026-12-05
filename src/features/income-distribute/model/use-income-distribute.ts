@@ -2,13 +2,11 @@ import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { LEDGER_KEYS, PLANNING_KEYS } from '@/shared/lib/planning'
 import { txId } from '@/shared/lib/transactions'
 import { txDetailsTx } from '@/shared/lib/tx-details'
 
 import { type SplitRow, cutRows, distributionRows, rowProblem, storeOf } from '../lib/split-rows'
-
-const KEYS = [...LEDGER_KEYS, ...PLANNING_KEYS, ['envelopes'], ['goals']]
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /** An open card of the income shows the version just written. */
 function shown(income: Transaction) {
@@ -23,7 +21,7 @@ const storedRows = (parts: readonly DistributionPart[]): DistributionRow[] =>
 function useRefresh() {
   const queryClient = useQueryClient()
   return () => {
-    for (const queryKey of KEYS) void queryClient.invalidateQueries({ queryKey })
+    void invalidateVaultData(queryClient)
   }
 }
 

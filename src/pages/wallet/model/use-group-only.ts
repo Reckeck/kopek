@@ -2,9 +2,9 @@ import { type Ref, ref } from 'vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call, parseError } from '@/shared/api/ipc'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { holdsOwnMoney } from '@/shared/lib/store-group'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * Q61: «Выключить основной счёт» — the parent's own balance off, so it is only a group of its sub-accounts — and back on.
@@ -17,7 +17,7 @@ export function useGroupOnly(overview: Ref<StoreOverview | undefined>) {
   const mutation = useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) => call<Store>('set_store_group_only', { id, groupOnly: on }),
     onSuccess: () => {
-      for (const queryKey of LEDGER_KEYS) void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
     },
     onError: (err) => {
       if (parseError(err).code === 'OWN_BALANCE_NOT_EMPTY') blocked.value = true

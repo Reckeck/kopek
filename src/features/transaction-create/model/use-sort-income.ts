@@ -2,10 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
 import { TX_PROPERTY_LINKS_KEY } from '@/shared/api/queries'
-import { LEDGER_KEYS } from '@/shared/lib/planning'
 import { txId, txMeta } from '@/shared/lib/transactions'
 
 import { revertInput } from '../lib/revert-input'
+import { invalidateVaultData } from '@/shared/lib/vault-data'
 
 /**
  * «Это доход от деятельности?» (board «Home — taxes», ADR 07): the income is written back as stored with its kind set;
@@ -26,8 +26,7 @@ export function useSortIncome() {
       return call<Transaction>('update_transaction', { input: { id: txId(tx), transaction, base: tx } })
     },
     onSuccess: () => {
-      for (const queryKey of [...LEDGER_KEYS, ['tax-board'], ['tax-export']])
-        void queryClient.invalidateQueries({ queryKey })
+      void invalidateVaultData(queryClient)
     },
     meta: { success: 'homeTaxes.sorted', error: 'form.saveFailed' },
   })
