@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
+import { RentMoveDialog } from '@/features/rent-move'
 import { ContractPages, RentCompanyCallout, contractStatus } from '@/widgets/utility-list'
 import { Money } from '@/entities/currency'
 import { call } from '@/shared/api/ipc'
@@ -11,6 +12,7 @@ import { formatDate } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 
 import SettingsCard from '../settings/SettingsCard.vue'
+import RentMoves from './RentMoves.vue'
 
 /**
  * «Аренда» of a rented home (mockup 1): the rent and its day, the deposit, «Договор до …» (warm inside the reminder window,
@@ -29,6 +31,7 @@ const today = new Date().toISOString().slice(0, 10)
 const status = computed(() => (terms.value ? contractStatus(terms.value.contract_to, terms.value.remind_days, today) : null))
 const TONE = { ok: 'text-foreground', soon: 'text-warning', expired: 'text-destructive' } as const
 const edit = () => item.value && void router.replace({ query: { ...route.query, item: item.value.id } })
+const moving = ref(false)
 const day = (value: string) => formatDate(`${value}T12:00`)
 </script>
 
@@ -42,6 +45,7 @@ const day = (value: string) => formatDate(`${value}T12:00`)
         </span>
         <Button type="button" variant="ghost" size="sm" data-rent-edit @click="edit">{{ t('rentContract.edit') }}</Button>
       </div>
+      <RentMoves :item="item" :items="utilities.data.value ?? []" />
       <span v-if="terms.deposit" class="text-muted-foreground">
         {{ t('rentContract.deposit') }} <Money :amount="terms.deposit" :currency="item.currency" :decimals="0" />
       </span>
@@ -55,5 +59,11 @@ const day = (value: string) => formatDate(`${value}T12:00`)
     </div>
     <div class="py-3"><ContractPages :item-id="item.id" :title="t('rentContract.viewerTitle')" /></div>
     <div class="py-3"><RentCompanyCallout :item="item" :home-name="props.store.name" /></div>
+    <div class="py-3">
+      <Button type="button" variant="outline" class="h-11 w-full" data-rent-move data-tour="rent-move" @click="moving = true">
+        {{ t('rentMove.action') }}
+      </Button>
+    </div>
+    <RentMoveDialog v-model:open="moving" :item="item" />
   </SettingsCard>
 </template>

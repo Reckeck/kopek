@@ -497,6 +497,8 @@ pub fn full_doc() -> VaultDoc {
                 formula: Some("used * tariff".into()),
                 amount: Some(amount("1200")),
             }],
+            credit_formula: None,
+            move_credit: None,
         })
         .collect();
     doc.meter_readings = vec![MeterReading {

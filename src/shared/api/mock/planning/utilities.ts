@@ -8,6 +8,7 @@ import type { PlanningMockContext } from './state'
 import { backdateUtility, undoUtilityBackdate } from './utility-backdate'
 import { billTotals, monthPeriod, payeeOf, paymentsOf, utilityTrend } from './utility-calc'
 import { meterBill, previewFormula } from './utility-formula'
+import { firstPaymentOf, planRentMove } from './utility-move'
 import { itemAt, nextRates } from '@/shared/lib/utility-rates'
 
 /** The past payments of the rent item's home (rent and utilities) that name no company yet, once one is linked. */
@@ -28,6 +29,8 @@ export function planUtilities(
   _settings: Settings,
 ): unknown {
   const body = args?.input as Record<string, unknown> | undefined
+  const moved = planRentMove(cmd, args)
+  if (moved !== undefined) return moved
   switch (cmd) {
     case 'list_utility_items':
       return utilities
@@ -107,6 +110,7 @@ export function planUtilities(
           const fixed =
             'static' in item.kind ? item.kind.static.amount : 'housing' in item.kind ? item.kind.housing.amount : null
           const consumption = current !== null && previous !== null ? Number(current) - Number(previous) : null
+          const first = fixed === null ? null : firstPaymentOf(item, period, fixed)
           const paid = (paymentsOf(item).get(period) ?? []).reduce(
             (sum, tx) => sum + ('payment' in tx ? Number(tx.payment.amount) : 0),
             0,
@@ -130,9 +134,10 @@ export function planUtilities(
                         })),
                       ),
                     )
-                : fixed,
+                : (first?.amount ?? fixed),
             paid: money(paid),
             includes_deposit: false,
+            credit: first?.credit ?? null,
             zones: zones.map((zone, index) => ({
               zone,
               previous_reading: parts[index].previous,
@@ -250,6 +255,8 @@ export function planUtilities(
     case 'get_utility_payment_draft': {
       const item = utilities.find((entry) => entry.id === args?.itemId) ?? fail('not found', 'MISSING')
       const trend = utilityTrend(item)
+      const period = String(args?.period ?? iso(now()).slice(0, 7))
+      const first = firstPaymentOf(item, period, trend.monthly)
       const code = item.currency.toUpperCase()
       const tx = ctx.transactionFrom(
         {
@@ -267,7 +274,7 @@ export function planUtilities(
           },
           store_id: item.store_id ?? '',
           asset: { symbol: code, name: code, coingecko_id: null, chain: 'fiat', contract: null },
-          amount: trend.monthly,
+          amount: first.amount,
           fee: null,
           to: null,
           details: { cash_breakdown: null, unit_price: null, network: null, tx_hash: null },
@@ -276,10 +283,11 @@ export function planUtilities(
       )
       return {
         item_id: item.id,
-        period: String(args?.period ?? iso(now()).slice(0, 7)),
+        period,
         transaction: tx,
         consumption: null,
         includes_deposit: false,
+        credit: first.credit,
       } satisfies UtilityPaymentDraft
     }
     default:

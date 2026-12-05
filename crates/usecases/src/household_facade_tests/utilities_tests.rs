@@ -1139,6 +1139,8 @@ fn the_items_are_listed_by_name_on_a_bare_document() {
             store_id: None,
             category: "utilities".into(),
             rates: Vec::new(),
+            credit_formula: None,
+            move_credit: None,
         });
     }
     let names: Vec<String> = utility_items(&doc)

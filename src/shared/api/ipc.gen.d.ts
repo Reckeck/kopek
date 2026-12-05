@@ -6503,6 +6503,33 @@ complete: boolean, };
  */
 type MoveCategoryInput = { key: string, parent?: string, };
 
+/**
+ * What the new room's first payment is reduced by after a move: the unused part of the
+ * previous room's paid period and the change of the deposit. Never a transaction itself.
+ */
+type MoveCredit = { 
+/**
+ * The room moved from.
+ */
+from_item: string, 
+/**
+ * The month of the move, `YYYY-MM`.
+ */
+month: string, 
+/**
+ * The credit for the previous room's unused days.
+ */
+amount: Amount, 
+/**
+ * The amount was typed, not computed.
+ */
+manual: boolean, 
+/**
+ * New deposit minus the old one: added to the first payment when positive, a credit
+ * when negative.
+ */
+deposit_delta: Amount, };
+
 type MoveEnvelopeInput = { from: string, to: string, amount: Amount, };
 
 /**
@@ -8077,6 +8104,69 @@ type RemoveVaultPasswordInput = { current_password: string,
 external_copy_too: boolean, };
 
 type RenameAttachmentInput = { id: string, title: string, };
+
+/**
+ * What the user fills in for a move.
+ */
+type RentMoveInput = { 
+/**
+ * The room moved from.
+ */
+item_id: string, 
+/**
+ * The first day in the new room, `YYYY-MM-DD`.
+ */
+move_date: string, new_name: string, amount: Amount, due_day: number, deposit: Amount | null, 
+/**
+ * The new contract's end, `YYYY-MM-DD`.
+ */
+contract_to: string | null, 
+/**
+ * Typed credit; `None` = computed.
+ */
+credit: Amount | null, 
+/**
+ * The company's way of counting; `None` = the old room's, else the default.
+ */
+credit_formula: string | null, };
+
+/**
+ * The credit a move would give, live in the form.
+ */
+type RentMovePreview = { 
+/**
+ * By the formula and the days; zero when nothing is paid for the move month.
+ */
+computed: Amount, 
+/**
+ * What will be credited: the typed amount, else `computed`.
+ */
+credit: Amount, manual: boolean, 
+/**
+ * The old room's price in force in the move month.
+ */
+old_amount: Amount, 
+/**
+ * Paid for the old room in the move month.
+ */
+paid: Amount, days_used: number, days_left: number, days_in_month: number, 
+/**
+ * New deposit minus the old one.
+ */
+deposit_delta: Amount, 
+/**
+ * The new room's first payment: amount − credit + deposit change, not below zero.
+ */
+first_payment: Amount, 
+/**
+ * The formula in use.
+ */
+formula: string, issue: FormulaIssue | null, };
+
+/**
+ * What a move wrote: both rooms, and the old one as it was, to take the move back.
+ */
+type RentMoveResult = { old: UtilityItem, new: UtilityItem, previous: UtilityItem, };
 
 /**
  * Unit of a reminder's repeat interval.
@@ -11636,6 +11726,10 @@ amount: Amount | null,
  */
 paid: Amount, includes_deposit: boolean, 
 /**
+ * Rent after a move: the credit already taken off `amount`.
+ */
+credit: Amount | null, 
+/**
  * A multi-rate meter: the previous and this month's reading per zone.
  */
 zones: Array<ZoneBillLine>, 
@@ -11689,7 +11783,17 @@ category: string,
  * Empty = the values in `kind` hold for every month (an older vault).
  * When not empty, `kind` carries the last entry's values.
  */
-rates?: Array<UtilityRate>, };
+rates?: Array<UtilityRate>, 
+/**
+ * Rent: how the unused days of this room are credited when moving to another room of
+ * the company (`amount`, `days_in_month`, `days_used`, `days_left`); `None` = the default
+ * `amount / days_in_month * days_left`.
+ */
+credit_formula?: string, 
+/**
+ * Rent: this room replaced another one of the company; set on the new room.
+ */
+move_credit?: MoveCredit, };
 
 type UtilityKind = { "metered": { unit: string, tariff: Amount, 
 /**
@@ -11772,7 +11876,12 @@ consumption: Amount | null,
 /**
  * Housing: the deposit is part of this (first) payment.
  */
-includes_deposit: boolean, };
+includes_deposit: boolean, 
+/**
+ * Housing after a move: what the previous room's paid days and a smaller deposit take
+ * off this (first) payment.
+ */
+credit: Amount | null, };
 
 /**
  * The price of a utility from a month on: a meter's tariff and formula, a
