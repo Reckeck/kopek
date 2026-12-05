@@ -19,8 +19,11 @@ def projectsDeclareRepositories = true
 
 // Settings are not evaluated yet: what is added here comes before the repositories of
 // settings.gradle (plugin resolution, which buildSrc and the kotlin-dsl plugin go through).
+// A non-empty plugin repository list drops Gradle's implicit Plugin Portal, so it is added back
+// behind the mirror (buildSrc has no settings of its own; without it kotlin-dsl is not found).
 gradle.beforeSettings { settings ->
     addMirror(settings.pluginManagement.repositories)
+    settings.pluginManagement.repositories.gradlePluginPortal()
     addMirror(settings.dependencyResolutionManagement.repositories)
 }
 
