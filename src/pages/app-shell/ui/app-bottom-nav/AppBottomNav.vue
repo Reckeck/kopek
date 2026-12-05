@@ -13,8 +13,10 @@ import { NAV_SECTIONS, SECTION_TOP_ROUTES } from '../../lib/nav-sections'
 
 /**
  * The phone's bar (Shell · phone bottom bar): the five sections, icon over label with a pill on the
- * active one, and a round «+» that floats above the bar's right edge and opens quick add.
+ * active one, and a round «+» that floats above the bar's right edge and opens quick add. While the page
+ * scrolls down the «+» fades out (opacity only, it keeps its place) and comes back on a scroll up.
  */
+const props = defineProps<{ fabHidden?: boolean }>()
 const emit = defineEmits<{ quickAdd: [] }>()
 
 const { t } = useI18n()
@@ -60,7 +62,9 @@ const PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full transitio
     <Button
       v-if="fab"
       size="icon"
-      :class="BOTTOM_FAB_CLASS"
+      :class="cn(BOTTOM_FAB_CLASS, 'transition-opacity duration-200', props.fabHidden && 'pointer-events-none opacity-0')"
+      :aria-hidden="props.fabHidden || undefined"
+      :tabindex="props.fabHidden ? -1 : undefined"
       :aria-label="t('quickAdd.title')"
       data-bottom-fab
       data-tour="quick-add"
