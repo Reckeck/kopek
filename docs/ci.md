@@ -58,6 +58,20 @@ What makes CI fast and what must not be broken:
   the other jobs read it. The cache is visible to its own ref, the PR's base
   branch and `development`; `main` runs without caches (a release is built from
   scratch).
+- **Gradle (Android).** Maven Central answers shared runner IPs with 429, so the
+  Android build neither downloads everything on every run nor trusts one host.
+  `GRADLE_USER_HOME` is `.cache/gradle` in the checkout the container mounts;
+  `release.yml` (job `build`, android, pre-releases only) restores and saves it
+  as the Actions cache `gradle-<hash of pnpm-lock.yaml, tauri.android.conf.json,
+  scripts/ci/gradle>` (restore-keys prefix `gradle-`, older ones pruned with
+  `deps-prune`), also after a failed build, so a rerun resumes where the
+  downloads stopped. `xtask bundle android` copies `scripts/ci/gradle/mirror.init.gradle`
+  into `$GRADLE_USER_HOME/init.d`: Google's Maven Central mirror
+  (`maven-central.storage-download.googleapis.com`) comes first for plugins,
+  `buildSrc` and dependencies, the declared `google()`, `mavenCentral()` and
+  Plugin Portal stay as fallbacks. `cargo xtask build` sets Gradle's network
+  retries (`GRADLE_OPTS`, `Env::run_ci`; the daemon stays off). The `check-android`
+  lane only runs clippy and needs none of this.
 - **sccache locally.** `cargo xtask` (`mise run check`, `check-platforms`) sets
   `RUSTC_WRAPPER=sccache` for all cargo tasks on the host and starts the server
   before the graph; there is one cache per machine: `~/.cache/sccache/host`

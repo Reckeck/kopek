@@ -270,6 +270,32 @@ fn dev_container_builds_without_lto_unless_the_run_chose() {
 }
 
 #[test]
+fn gradle_gets_retries_and_keeps_the_host_options_last() {
+    assert!(env::gradle_opts(None).contains("-Dorg.gradle.internal.repository.max.retries=5"));
+    assert!(env::gradle_opts(Some(" ")).ends_with("backoff=2000"));
+    assert!(env::gradle_opts(Some("-Xmx2g")).ends_with(" -Xmx2g"));
+}
+
+#[test]
+fn container_gradle_home_is_the_cached_checkout_folder() {
+    let mut shared = env();
+    Arc::get_mut(&mut shared).unwrap().engine = Some("docker".into());
+    let _ = shared.set_musl_xtask("/tmp/xtask".into());
+    let Ok(cmd) = shared.run_ci("android", "image", "true", Vec::new()) else {
+        panic!("no command");
+    };
+    assert!(
+        cmd.args
+            .contains(&"GRADLE_USER_HOME=/src/.cache/gradle".to_string())
+    );
+    assert!(
+        cmd.args
+            .iter()
+            .any(|arg| arg.starts_with("GRADLE_OPTS=-Dorg.gradle.daemon=false"))
+    );
+}
+
+#[test]
 fn native_windows_needs_no_static_xtask() {
     let mut native = env();
     Arc::get_mut(&mut native).unwrap().native = true;
