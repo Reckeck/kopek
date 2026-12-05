@@ -96,7 +96,7 @@ export const OVERLAYS = [
   { id: 'budget-limits', route: '/money', phone: true, open: [{ query: { new: 'limit', category: 'groceries' } }], layer: overlay('budget-limits'), keys: ['new'] },
   { id: 'budget-plan', route: '/money', phone: true, open: [{ query: { sheet: 'plan' } }], layer: overlay('budget-plan'), keys: ['sheet'] },
   { id: 'budget-goals', route: '/money', phone: true, open: [{ query: { sheet: 'goals' } }], layer: overlay('budget-goals'), keys: ['sheet'] },
-  { id: 'goal', route: '/money', phone: true, open: [{ query: { sheet: 'goals' } }, { click: '[data-goal-sheet-new]' }], layer: overlay('goal'), keys: ['sheet'] },
+  { id: 'goal', route: '/money/goal/{goal}', phone: true, open: [{ click: '[data-goal-edit]' }], layer: overlay('goal') },
   // An account's settings sit on its page (Q68): «Сменить вид или объединить» of «Опасная зона» opens its dialog.
   { id: 'account-change', route: '/stores/{store:bank}', phone: true, open: [{ click: '[data-account-change]' }], layer: overlay('account-change') },
   // The small features restored after T72: the account's basket editor and loyalty programme, a contact's sheet (with «В архив»),
