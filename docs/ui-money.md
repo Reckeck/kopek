@@ -105,8 +105,6 @@ The "currency / date" column: where the currency comes from and whether there is
 | OF13 | `features/base-currency-change/model/use-base-currency-change.ts:48-49` | "was → will be" in the base currency change confirmation | both currencies | S |
 | OF14 | `features/property-sell/ui/property-sell-dialog/PropertySellDialog.vue:32-66` | book value, profit (colored) | property currency | M |
 | OF15 | `features/invest-calculator/lib/advanced-summary.ts:24` | the summary line of a collapsed section | form currency | T |
-| OF16 | `features/plan-calculator/lib/result-rows.ts:22-31` | plan calculator result rows | base / symbols | M |
-| OF17 | `features/plan-calculator/model/use-calc-preview.ts:112` | a price ratio (rate, numberFormat) | — | X |
 | OF18 | `features/utility-bill/model/line-note.ts:31-51; features/utility-edit/ui/meter-fields/MeterFields.vue:28-46,127` | captions under bill lines, a tariff calculation example | service currency | S |
 | OF19 | `features/budget-edit/ui/BudgetAmountStep.vue:25-47; BudgetTargetStep.vue:23; BudgetDialog.vue:108` | spending, "usually", limit, confirmation | budget currency | M (47), S (the rest) |
 | OF20 | `features/goal-edit/ui/GoalWhereStep.vue:47-77` | "already saved" (77), "after" and "pay in now" (59,72) | goal currency | M (77), S |
@@ -157,7 +155,6 @@ The "currency / date" column: where the currency comes from and whether there is
 | # | file:line | what amount | currency / date | decision |
 |---|---|---|---|---|
 | A1 | `widgets/analytics-reports/views/CategoriesView.vue:24,133` | category table cells | report currency; at — month | M |
-| A2 | `widgets/allocation-pie/AllocationPie.vue:39` | the pie tooltip WITHOUT conversions (a comment "hover belongs to the numbers beside") | currency | G |
 | A3 | `widgets/analytics-reports/views/PortfolioView.vue:87` | the pie tooltip WITHOUT conversions (its own formatter on top of useMoneyChartTooltip) | currency | G |
 | A4 | `charts with useMoneyChartTooltip: Cashflow, Pnl, Networth, Saldo, Inflation, Losses, Portfolio(line), StoreChart, MonthDaysChart, WealthChart, InvestResult, UtilityStats` | a tooltip with conversions (+ "≈" under the value) | chart currency | T (already correct) |
 | A5 | `shared/lib/chart-theme.ts:65 (axisMoney: StoreChart, WealthChart, views/chart.ts, result-chart.ts, echarts.ts)` | axis labels | currency | T |
