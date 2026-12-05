@@ -1,0 +1,39 @@
+// Gradle init script for CI builds: Google's Maven Central mirror is asked first, because Maven
+// Central itself answers 429 (Too Many Requests) to shared runner IPs. Everything the mirror
+// lacks (a 404 there) falls through to the repositories the build declares: google(),
+// mavenCentral(), gradlePluginPortal().
+//
+// xtask copies this file into $GRADLE_USER_HOME/init.d before the Android build (it applies to
+// every build of the run, buildSrc included).
+
+def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def addMirror = { RepositoryHandler repositories ->
+    repositories.maven {
+        name = 'ci-maven-central-mirror'
+        url = uri(mirrorUrl)
+    }
+}
+
+def projectsDeclareRepositories = true
+
+// Settings are not evaluated yet: what is added here comes before the repositories of
+// settings.gradle (plugin resolution, which buildSrc and the kotlin-dsl plugin go through).
+gradle.beforeSettings { settings ->
+    addMirror(settings.pluginManagement.repositories)
+    addMirror(settings.dependencyResolutionManagement.repositories)
+}
+
+gradle.settingsEvaluated { settings ->
+    projectsDeclareRepositories =
+        settings.dependencyResolutionManagement.repositoriesMode.get() ==
+            RepositoriesMode.PREFER_PROJECT
+}
+
+// Before build.gradle is evaluated: the mirror precedes the project's own repositories.
+gradle.beforeProject { project ->
+    addMirror(project.buildscript.repositories)
+    if (projectsDeclareRepositories) {
+        addMirror(project.repositories)
+    }
+}

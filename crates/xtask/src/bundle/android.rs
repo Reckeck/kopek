@@ -42,6 +42,21 @@ fn targets(value: Option<&str>) -> Vec<String> {
     }
 }
 
+/// The init script every Gradle build of the run picks up from `$GRADLE_USER_HOME/init.d`.
+const GRADLE_INIT_SCRIPT: &str = "scripts/ci/gradle/mirror.init.gradle";
+
+/// Puts the Maven Central mirror script into `<gradle_home>/init.d`. The folder may come back
+/// from the Actions cache, so the file is always written afresh.
+fn install_gradle_init(root: &Path, gradle_home: &Path) -> Result<()> {
+    let init_dir = gradle_home.join("init.d");
+    std::fs::create_dir_all(&init_dir)?;
+    std::fs::copy(
+        root.join(GRADLE_INIT_SCRIPT),
+        init_dir.join("mirror.init.gradle"),
+    )?;
+    Ok(())
+}
+
 fn required(name: &str, what: &str) -> Result<String> {
     match std::env::var(name) {
         Ok(value) if !value.is_empty() => Ok(value),
@@ -70,6 +85,11 @@ pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
         "the Android Tauri config overlay (cargo xtask tauri-config --android)",
     )?;
     let app_icons = required("KOPEK_APP_ICONS", "the channel icon folder, e.g. icons/dev")?;
+    if let Some(gradle_home) =
+        std::env::var_os("GRADLE_USER_HOME").filter(|value| !value.is_empty())
+    {
+        install_gradle_init(root, Path::new(&gradle_home))?;
+    }
     build(root, &config, &app_icons)?;
     sign::run(root, &args.version, &root.join(&args.out))
 }

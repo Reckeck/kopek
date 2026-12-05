@@ -19,6 +19,22 @@ fn sccache_port(lane: &str) -> u16 {
         }
 }
 
+/// Gradle in a container: no daemon (the container is gone after the build) and patient network
+/// retries, because Maven Central answers runner IPs with 429 now and then.
+const GRADLE_OPTS: &str = "-Dorg.gradle.daemon=false \
+-Dorg.gradle.internal.http.connectionTimeout=60000 \
+-Dorg.gradle.internal.http.socketTimeout=60000 \
+-Dorg.gradle.internal.repository.max.retries=5 \
+-Dorg.gradle.internal.repository.initial.backoff=2000";
+
+/// The switches above, then whatever the host set in `GRADLE_OPTS` (later options win).
+pub(super) fn gradle_opts(host: Option<&str>) -> String {
+    match host.map(str::trim).filter(|value| !value.is_empty()) {
+        Some(extra) => format!("{GRADLE_OPTS} {extra}"),
+        None => GRADLE_OPTS.to_string(),
+    }
+}
+
 pub const ARCH_IMAGE: &str = "docker.io/library/archlinux:base-devel";
 
 pub struct Env {
@@ -225,6 +241,11 @@ impl Env {
                 "-e",
                 "GRADLE_USER_HOME=/src/.cache/gradle",
                 "-e",
+                &format!(
+                    "GRADLE_OPTS={}",
+                    gradle_opts(std::env::var("GRADLE_OPTS").ok().as_deref())
+                ),
+                "-e",
                 &format!("RELEASE_CHANNEL={}", self.channel.label()),
             ]);
         for (name, value) in self.channel.env() {
@@ -247,10 +268,9 @@ impl Env {
             // Updater signing: the build scripts make .sig files when the key is set.
             "TAURI_SIGNING_PRIVATE_KEY",
             "TAURI_SIGNING_PRIVATE_KEY_PASSWORD",
-            // CI: AppImage without FUSE, Gradle without a daemon.
+            // CI: AppImage without FUSE.
             "APPIMAGE_EXTRACT_AND_RUN",
             "NO_STRIP",
-            "GRADLE_OPTS",
         ] {
             cmd = cmd.args(["-e", name]);
         }

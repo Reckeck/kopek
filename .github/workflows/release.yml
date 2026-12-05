@@ -232,7 +232,6 @@ jobs:
       # linuxdeploy (AppImage) is an AppImage itself: no FUSE in containers.
       APPIMAGE_EXTRACT_AND_RUN: "1"
       NO_STRIP: "true"
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
       # The channel decides the ABI set: prod ships every ABI, dev builds only aarch64 to save CI time.
       ANDROID_TARGETS: ${{ needs.version.outputs.channel == 'prod' && 'aarch64 armv7 x86_64' || 'aarch64' }}
       CONTAINER_ENGINE: docker
@@ -269,6 +268,17 @@ jobs:
           path: ${{ env.SCCACHE_PATH }}
           key: ${{ steps.key.outputs.key }}
           restore-keys: build-${{ matrix.name }}-
+      # Gradle's downloads (xtask mounts the checkout, GRADLE_USER_HOME is .cache/gradle in it):
+      # Maven Central answers runner IPs with 429, so a build must not fetch everything again.
+      # Saved even after a failed build: the next run resumes where the downloads stopped.
+      - name: Restore the Gradle cache
+        id: gradle
+        if: env.USE_CACHE == 'true' && matrix.name == 'android'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/gradle
+          key: gradle-${{ hashFiles('pnpm-lock.yaml', 'crates/app/tauri.android.conf.json', 'scripts/ci/gradle/**') }}
+          restore-keys: gradle-
 
       # ---- linux, android
       - name: Log in to ghcr.io
@@ -320,7 +330,19 @@ jobs:
       # user) fails on it with "Permission denied". Hand it back, also after a failed build.
       - name: Hand the container cache back to the runner user
         if: always() && env.USE_CACHE == 'true' && matrix.name != 'windows'
-        run: sudo chown -R "$(id -u):$(id -g)" "$HOME/.cache/sccache" || true
+        run: sudo chown -R "$(id -u):$(id -g)" "$HOME/.cache/sccache" .cache/gradle || true
+      - name: Save the Gradle cache
+        if: always() && env.USE_CACHE == 'true' && matrix.name == 'android' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/gradle
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
+      - name: Delete the older Gradle caches on this ref
+        if: always() && env.USE_CACHE == 'true' && matrix.name == 'android' && steps.gradle.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bin/xtask deps-prune gradle '${{ steps.gradle.outputs.cache-primary-key }}'
       - name: Save the lane cache
         if: env.USE_CACHE == 'true' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
