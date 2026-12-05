@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 
+import { RentMoveDialog } from '@/features/rent-move'
 import { UtilityMonthDialog } from '@/features/utility-month'
 import { BackdateUtilityDialog, UtilityDialog } from '@/features/utility-edit'
 import { call } from '@/shared/api/ipc'
@@ -49,6 +50,13 @@ const askedMonth = computed(() => {
   return typeof value === 'string' && MONTH.test(value) ? value : period
 })
 const shownMonth = useHeldWhileClosed(monthOpen, askedMonth)
+/** «Оформить переезд аренды» of the month sheet: the rent dialog opens over it. */
+const rentMoveItem = ref<UtilityItem | null>(null)
+const rentMoveOpen = ref(false)
+function moveRent(rent: UtilityItem) {
+  rentMoveItem.value = rent
+  rentMoveOpen.value = true
+}
 const historyOpen = flag('history')
 const itemOpen = flag('item')
 
@@ -75,7 +83,8 @@ const itemSheetOpen = computed({
 </script>
 
 <template>
-  <UtilityMonthDialog v-model:open="monthOpen" :property-id="props.propertyId" :period="period" :initial="shownMonth" :focus-reading="meterOpen" />
+  <UtilityMonthDialog v-model:open="monthOpen" :property-id="props.propertyId" :period="period" :initial="shownMonth" :focus-reading="meterOpen" @rent-move="moveRent" />
+  <RentMoveDialog v-model:open="rentMoveOpen" :item="rentMoveItem" />
   <UtilityHistoryDialog v-model:open="historyOpen" :property-id="props.propertyId" />
   <UtilityDialog v-model:open="itemSheetOpen" :item="item" :property-id="props.propertyId" :kind="newKind">
     <template #rent-extra="{ form }"><ContractFields :state="form" /></template>

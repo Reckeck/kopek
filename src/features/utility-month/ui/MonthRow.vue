@@ -6,34 +6,51 @@ import { MoneyPhrase } from '@/entities/currency'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { Checkbox } from '@/shared/ui/checkbox'
 
+import { moveReadings } from '../lib/month-move'
+import type { MoveTyped } from '../lib/month-move'
 import { monthNote } from '../lib/month-note'
 import type { MonthRowModel } from '../utility-month.types'
 import MonthPaidLine from './MonthPaidLine.vue'
+import MonthMoveReadings from './MonthMoveReadings.vue'
 import MonthReadings from './MonthReadings.vue'
 
 /**
  * One item of the home in the month sheet (mockup U3): its name, the amount actually paid (prefilled from the
- * calculation, typed over by hand) and the tick «платим сейчас»; a metered item adds «было → сейчас» and the live
- * calculation line; an item paid already is one «✓ оплачено …» line instead.
+ * calculation, typed over by hand) and the tick «платим сейчас»; a metered item adds «было → сейчас» (around a move
+ * «было → при выезде», «при въезде → сейчас») and the live calculation line; an item paid already is one «✓ оплачено …»
+ * line instead.
  */
 const props = defineProps<{
   row: MonthRowModel
   values: Record<string, string>
   period: string
-  automation: string | null
+  /** The move typed in the sheet, `null` while the switch is off. */
+  move: MoveTyped | null
   account: string
   errors: Record<string, string | null | undefined>
   focusReading?: boolean
 }>()
-const emit = defineEmits<{ reading: [key: string, value: string]; amount: [value: string]; tick: [value: boolean] }>()
+const emit = defineEmits<{
+  reading: [key: string, value: string]
+  out: [key: string, value: string]
+  into: [key: string, value: string]
+  amount: [value: string]
+  tick: [value: boolean]
+}>()
 const { t } = useI18n()
 
 const item = computed(() => props.row.line.item)
 const id = computed(() => `month-row-${item.value.id}`)
 const open = computed(() => props.row.state === 'open')
+/** The one field of a meter that is around a move: typed with the switch on, or read as such already. */
+const moved = computed(() => {
+  const [field] = props.row.fields
+  return props.row.fields.length === 1 && field && (field.split || moveReadings(field, props.move)) ? field : null
+})
+const movedKey = computed(() => moved.value?.key ?? '')
 const note = computed(() =>
   monthNote(
-    { line: props.row.line, period: props.period, used: props.row.used, calculated: props.row.calculated, automation: props.automation },
+    { line: props.row.line, period: props.period, used: props.row.used, calculated: props.row.calculated },
     t,
   ),
 )
@@ -71,8 +88,18 @@ const note = computed(() =>
       :currency="item.currency"
     />
     <template v-else>
+      <MonthMoveReadings
+        v-if="moved"
+        :field="moved"
+        :values="props.values"
+        :move="props.move"
+        :error="props.errors[moved.key]"
+        @out="(value) => emit('out', movedKey, value)"
+        @into="(value) => emit('into', movedKey, value)"
+        @now="(value) => emit('reading', movedKey, value)"
+      />
       <MonthReadings
-        v-if="props.row.fields.length"
+        v-else-if="props.row.fields.length"
         :fields="props.row.fields"
         :values="props.values"
         :errors="props.errors"

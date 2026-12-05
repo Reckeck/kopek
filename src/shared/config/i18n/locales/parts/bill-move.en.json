@@ -1,0 +1,23 @@
+{
+  "utilityMonth.move": "Moved this month",
+  "utilityMonth.moveInfo": "One bill for two rooms: for each meter you enter the old room's reading at move-out and the new room's at move-in. The amount counts the use of both.",
+  "utilityMonth.moveDay": "First day in the new room",
+  "utilityMonth.moveOut": "at move-out",
+  "utilityMonth.moveIn": "at move-in",
+  "utilityMonth.rentMove": "Move the rent",
+  "utilityMonth.belowMoveIn": "The reading cannot be below the reading at move-in",
+  "rentMove.short": "Move",
+  "rentContract.pay": "Pay the rent",
+  "propertyRent.company": "Company",
+  "propertyRent.companyInfo": "Who you pay the rent to: the rent and utility payments of this home go through it.",
+  "propertyRent.amount": "Rent a month",
+  "propertyRent.dueDay": "Due day",
+  "propertyRent.deposit": "Deposit",
+  "propertyRent.created": "Rent created",
+  "propertyRent.createFailed": "The home was created, but its rent could not be saved",
+  "tour.propertyPage.rentPay.title": "Pay the rent",
+  "tour.propertyPage.rentPay.body": "The rent is paid on its day, by an automation or with «Pay the rent»: an operation opens with the amount, deposit and company, check it and save. The month's bill leaves the rent out.",
+  "whatsNew.billMove.title": "A move in the month's bill, rent entered once",
+  "whatsNew.billMove.move": "In «Pay for the month» — «Moved this month»: enter each meter's reading at move-out and move-in, the amount counts both rooms.",
+  "whatsNew.billMove.rent": "Enter the rent and the company once, when you create the home. The company belongs to the home: every utility payment goes through it, the rent is paid with «Pay the rent» on its card and the month's bill leaves it out."
+}
