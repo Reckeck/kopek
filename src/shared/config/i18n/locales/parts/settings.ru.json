@@ -94,6 +94,7 @@
   "settingsScreen.raise.title": "Переход на уровень 3",
   "settingsScreen.raise.lead": "Ключи бирж и крипто-данные работают только на уровне 3. Пароль — от 16 символов.",
   "settingsScreen.raise.currentPassword": "Текущий пароль или PIN",
+  "settingsScreen.raise.currentPin": "Текущий PIN",
   "settingsScreen.raise.start": "Перейти",
   "settingsScreen.raise.tooWeak": "От 16 символов, не слишком простой",
   "settingsScreen.raise.backup": "1 · Копия",
