@@ -29,7 +29,7 @@
   "budgetPage.reports.inflation.hint": "личная",
   "budgetPage.hero.leftUntil": "Осталось до {date} на гибкие траты",
   "budgetPage.hero.spentTitle": "Потрачено на гибкие траты",
-  "budgetPage.hero.pace": "Темп месяца ›",
+  "budgetPage.hero.pace": "Темп месяца",
   "budgetPage.hero.fasterThanPlan": "быстрее плана на",
   "budgetPage.hero.slowerThanPlan": "медленнее плана на",
   "budgetPage.hero.perDay": "в день — и выйдете в ноль.",

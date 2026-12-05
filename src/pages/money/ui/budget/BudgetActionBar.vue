@@ -4,8 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Gauge, Rows3, Target, Zap } from 'lucide-vue-next'
 
-import { Scroller } from '@/shared/ui/scroller'
-
 import type { BudgetPage } from '../../model/use-budget-page'
 import BarButton from './BarButton.vue'
 import BudgetRegularMenu from './BudgetRegularMenu.vue'
@@ -13,13 +11,13 @@ import BudgetReportsMenu from './BudgetReportsMenu.vue'
 
 /**
  * The six buttons under the head (five below the advanced level), each with its state under the label: three open a sheet, two open a menu, one opens «Автоматизации». On a
- * phone, and wherever the column is too narrow for two rows of three (a detail panel beside it), the bar is one strip that
- * scrolls sideways; the width asked is the column's own (a container query), not the window's.
+ * phone, and wherever the column is narrow (a detail panel beside it), the bar is two columns; it widens to three and six
+ * by the column's own width (a container query), not the window's.
  */
 const props = defineProps<{ page: BudgetPage }>()
 const { t } = useI18n()
-const GRID_SIX = '@[36rem]:grid-flow-row @[36rem]:grid-cols-3 @[70rem]:grid-cols-6'
-const GRID_FIVE = '@[60rem]:grid-flow-row @[60rem]:grid-cols-5'
+const GRID_SIX = 'grid-cols-2 @[36rem]:grid-cols-3 @[70rem]:grid-cols-6'
+const GRID_FIVE = 'grid-cols-2 @[36rem]:grid-cols-3 @[60rem]:grid-cols-5'
 const router = useRouter()
 const goalsState = computed(() => {
   const count = t('budgetPage.bar.goalsState', { count: props.page.progress.data.value?.length ?? 0 })
@@ -34,9 +32,8 @@ const automationsState = computed(() => {
 </script>
 
 <template>
-  <div class="@container min-w-0">
-  <Scroller orientation="horizontal" class="-mx-4 px-4 md:mx-0 md:px-0" data-budget-bar data-tour="budget-bar">
-    <div class="grid auto-cols-[minmax(11rem,1fr)] grid-flow-col gap-2" :class="props.page.automationsShown.value ? GRID_SIX : GRID_FIVE">
+  <div class="@container min-w-0" data-budget-bar data-tour="budget-bar">
+    <div class="grid gap-2" :class="props.page.automationsShown.value ? GRID_SIX : GRID_FIVE">
       <BarButton :icon="Gauge" :label="t('budgetPage.bar.limits')" data-bar="limits" @click="props.page.sheets.show('limits')">
         <template #state>{{ t('budgetPage.bar.limitsState', { count: props.page.limited.value, total: props.page.data.value?.categories.length ?? 0 }) }}</template>
       </BarButton>
@@ -60,6 +57,5 @@ const automationsState = computed(() => {
         <template #state>{{ automationsState }}</template>
       </BarButton>
     </div>
-  </Scroller>
   </div>
 </template>
