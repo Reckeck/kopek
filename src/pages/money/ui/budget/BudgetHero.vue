@@ -58,14 +58,12 @@ const LEGEND = [
           <Money class="ml-1" :amount="Math.abs(ahead)" :currency="money" :decimals="0" />
         </Badge>
       </div>
-      <p v-if="hero.per_day !== null && Number(hero.left) > 0" class="text-sm text-muted-foreground" data-hero-per-day>
-        <Money :amount="hero.per_day" :currency="money" :decimals="0" /> {{ t('budgetPage.hero.perDay') }}
-        <template v-if="shortfall !== null && shortfall < 0">
-          · <i18n-t keypath="budgetPage.hero.shortfall" tag="span" class="text-destructive">
-            <template #amount><Money :amount="Math.abs(shortfall)" :currency="money" :decimals="0" /></template>
-          </i18n-t>
-        </template>
-      </p>
+      <div v-if="hero.per_day !== null && Number(hero.left) > 0" class="grid gap-0.5 text-sm" data-hero-per-day>
+        <p class="text-muted-foreground"><Money :amount="hero.per_day" :currency="money" :decimals="0" /> {{ t('budgetPage.hero.perDay') }}</p>
+        <i18n-t v-if="shortfall !== null && shortfall < 0" keypath="budgetPage.hero.shortfall" tag="p" class="text-destructive">
+          <template #amount><Money :amount="Math.abs(shortfall)" :currency="money" :decimals="0" /></template>
+        </i18n-t>
+      </div>
       <p v-else-if="hero.left !== null" class="text-sm text-destructive" data-hero-over>{{ t('budgetPage.hero.noneLeft') }}</p>
       <BudgetBurnChart v-if="chart" :chart="chart" class="mt-2" />
       <ul v-if="chart" class="flex flex-wrap gap-x-3.5 gap-y-1 text-2xs font-medium text-muted-foreground">
