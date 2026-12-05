@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/shared/ui/button'
 import { DayOfMonthPicker } from '@/shared/ui/day-of-month-picker'
-import { FormField } from '@/shared/ui/form-field'
+import { Label } from '@/shared/ui/label'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 /**
@@ -20,9 +20,13 @@ const { t } = useI18n()
 <template>
   <div class="grid gap-2 border-b border-border py-3" data-month-move>
     <SwitchRow id="month-move-on" v-model="on" plain :label="t('utilityMonth.move')" :info="t('utilityMonth.moveInfo')" data-month-move-on />
-    <FormField v-if="on" for="month-move-day" :label="t('utilityMonth.moveDay')" required :error="props.error ?? undefined">
-      <DayOfMonthPicker id="month-move-day" v-model="day" :title="t('utilityMonth.moveDay')" :invalid="Boolean(props.error)" />
-    </FormField>
+    <div v-if="on" class="grid gap-1" :data-invalid="props.error ? 'true' : undefined">
+      <div class="flex items-center justify-between gap-3">
+        <Label for="month-move-day" required>{{ t('utilityMonth.moveDay') }}</Label>
+        <DayOfMonthPicker id="month-move-day" v-model="day" :title="t('utilityMonth.moveDay')" :invalid="Boolean(props.error)" />
+      </div>
+      <p v-if="props.error" class="text-xs text-destructive" role="alert">{{ props.error }}</p>
+    </div>
     <Button v-if="props.offerRentMove" type="button" variant="outline" class="h-11 w-full" data-month-rent-move @click="emit('rentMove')">
       {{ t('utilityMonth.rentMove') }}
     </Button>

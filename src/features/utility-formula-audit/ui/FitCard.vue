@@ -13,19 +13,19 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <li class="grid gap-x-3 gap-y-2 rounded-lg md:grid-cols-[minmax(0,1fr)_auto] md:items-center border border-border p-3" data-audit-fit :data-fit-kind="props.fit.kind">
-    <div class="grid min-w-0 gap-1">
-      <div class="flex flex-wrap items-center gap-2">
-        <code class="font-mono text-body [overflow-wrap:normal] break-normal" data-audit-fit-formula>{{ props.fit.formula }}</code>
-        <Badge v-if="props.fit.matches" variant="success">{{ t('formulaAudit.matches') }}</Badge>
-      </div>
-      <p class="text-sm text-muted-foreground tabular-nums">
-        {{ t('formulaAudit.maxMiss') }}: <Money :amount="props.fit.max_miss" :currency="props.currency" />
-        ({{ formatPct(props.fit.max_miss_pct, { decimals: 1 }) }})
-      </p>
+  <li class="grid gap-1 rounded-lg border border-border p-3" data-audit-fit :data-fit-kind="props.fit.kind">
+    <div class="flex flex-wrap items-center gap-2">
+      <code class="font-mono text-body break-normal [overflow-wrap:normal]" data-audit-fit-formula>{{ props.fit.formula }}</code>
+      <Badge v-if="props.fit.matches" variant="success">{{ t('formulaAudit.matches') }}</Badge>
     </div>
-    <Button type="button" variant="outline" class="h-11 w-full md:w-auto" :loading="props.pending" data-audit-apply @click="emit('apply')">
-      {{ t('formulaAudit.apply') }}
-    </Button>
+    <div class="flex items-center justify-between gap-3">
+      <p class="min-w-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+        {{ t('formulaAudit.maxMiss') }} <Money :amount="props.fit.max_miss" :currency="props.currency" /> ·
+        {{ formatPct(props.fit.max_miss_pct, { decimals: 1 }) }}
+      </p>
+      <Button type="button" variant="outline" class="h-10 shrink-0" :loading="props.pending" data-audit-apply @click="emit('apply')">
+        {{ t('formulaAudit.apply') }}
+      </Button>
+    </div>
   </li>
 </template>

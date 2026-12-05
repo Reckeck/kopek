@@ -31,7 +31,7 @@
   "formulaAudit.diff": "Difference",
   "formulaAudit.fits": "Matching formulas",
   "formulaAudit.matches": "matches",
-  "formulaAudit.maxMiss": "largest miss",
+  "formulaAudit.maxMiss": "misses up to",
   "formulaAudit.apply": "Apply",
   "formulaAudit.applied": "The formula is written from the next unpaid month",
   "formulaAudit.applyFailed": "Could not write the formula",

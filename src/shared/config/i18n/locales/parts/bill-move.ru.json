@@ -31,7 +31,7 @@
   "formulaAudit.diff": "Разница",
   "formulaAudit.fits": "Подходящие формулы",
   "formulaAudit.matches": "сходится",
-  "formulaAudit.maxMiss": "наибольший промах",
+  "formulaAudit.maxMiss": "промах до",
   "formulaAudit.apply": "Применить",
   "formulaAudit.applied": "Формула записана со следующего неоплаченного месяца",
   "formulaAudit.applyFailed": "Не удалось записать формулу",
