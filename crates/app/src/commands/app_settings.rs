@@ -21,10 +21,14 @@ use crate::commands::{AppState, lock_vault};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
 
-/// App config directory. Panics only if the platform refuses to name it, which
-/// would leave the app with nowhere to keep either this or the recent vaults.
+/// App config directory. If the platform refuses to name it, a folder in the
+/// temp directory stands in (with a warning), so settings and recent vaults
+/// still have a place and nothing aborts.
 pub fn config_dir(app: &AppHandle) -> PathBuf {
-    app.path().app_config_dir().expect("app config dir")
+    app.path().app_config_dir().unwrap_or_else(|error| {
+        tracing::warn!(%error, "app config dir unavailable, using a fallback");
+        std::env::temp_dir().join("kopek")
+    })
 }
 
 /// The IANA zone days and months are cut in (plan §7.6): the one chosen in

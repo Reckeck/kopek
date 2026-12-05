@@ -11,7 +11,7 @@ use kopek_usecases::usecases::money::inflation;
 use kopek_usecases::usecases::planning::notifications;
 use tauri::{AppHandle, Manager, State};
 
-use crate::commands::{AppState, require_vault};
+use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::commands::{with_vault, with_vault_mut};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
@@ -54,7 +54,7 @@ pub async fn refresh_rates_now(app: &AppHandle) -> Result<Vec<InflationCurrency>
     let russian = crate::scheduler::russian(app);
     let (fresh, overview) = {
         let mut guard = require_vault(&state)?;
-        let vault = guard.as_mut().unwrap();
+        let vault = guard.vault_mut()?;
         let notices = inflation::apply_rates(vault, &fetched, russian)?;
         let fresh = notifications::log_notices(vault, notices)?;
         (fresh, inflation_reads::inflation_overview(&vault.doc))

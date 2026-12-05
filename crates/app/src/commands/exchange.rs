@@ -30,7 +30,7 @@ use kopek_usecases::txinfo::{TxInfo, TxInfoService};
 use kopek_usecases::usecases::cryptotrack::{exchange_import, exchange_sync};
 use kopek_usecases::vault_io::device_secrets::DeviceKey;
 
-use crate::commands::{AppState, require_vault};
+use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
 
@@ -115,7 +115,7 @@ fn hints_from(info: &TxInfo) -> Vec<TxFieldHint> {
 /// Below level 3 a key still in the vault gives `SECURITY_LEVEL_REQUIRED`.
 fn request_key(state: &AppState, store_id: Option<&str>) -> Result<Option<DeviceKey>, Error> {
     let guard = require_vault(state)?;
-    guard.as_ref().unwrap().request_key(store_id)
+    guard.vault()?.request_key(store_id)
 }
 
 /// A key saved while Bybit could not be asked is checked before its first
@@ -132,8 +132,7 @@ async fn ensure_read_only(state: &AppState, key: &mut DeviceKey) -> Result<(), E
         Ok(KeyCheck::ReadOnly) => {
             let mut guard = require_vault(state)?;
             guard
-                .as_mut()
-                .unwrap()
+                .vault_mut()?
                 .mark_device_key_verified(&key.keys.store_id)?;
             key.verified = true;
             Ok(())
@@ -217,7 +216,7 @@ pub async fn exchange_key_status(
     state: State<'_, AppState>,
 ) -> Result<ExchangeKeyStatus, IpcError> {
     let guard = require_vault(&state)?;
-    let vault = guard.as_ref().unwrap();
+    let vault = guard.vault()?;
     match import_reads::bybit_key_for(&vault.books(), &input.store_id) {
         Some(entry) => Ok(exchange_import::exchange_key_status(vault, &entry.store_id)),
         None => Ok(ExchangeKeyStatus::default()),
@@ -244,8 +243,7 @@ pub async fn set_exchange_key(
     {
         let guard = require_vault(&state)?;
         guard
-            .as_ref()
-            .unwrap()
+            .vault()?
             .check_exchange_key_input(&input.store_id, &api_key, &api_secret)?;
     }
     let verified = match BybitClient::default()
@@ -258,7 +256,7 @@ pub async fn set_exchange_key(
         Err(_) => false,
     };
     let mut guard = require_vault(&state)?;
-    let vault = guard.as_mut().unwrap();
+    let vault = guard.vault_mut()?;
     vault.store_device_key(&input.store_id, &api_key, &api_secret, verified)?;
     vault.persist()?;
     Ok(exchange_import::exchange_key_status(vault, &input.store_id))
@@ -272,7 +270,7 @@ pub async fn set_exchange_targets(
 ) -> Result<ExchangeKeyStatus, IpcError> {
     let mut guard = require_vault(&state)?;
     exchange_import::set_exchange_targets(
-        guard.as_mut().unwrap(),
+        guard.vault_mut()?,
         &input.store_id,
         input.spot_store_id,
         input.futures_store_id,
@@ -287,12 +285,8 @@ pub async fn set_import_interval(
     state: State<'_, AppState>,
 ) -> Result<(), IpcError> {
     let mut guard = require_vault(&state)?;
-    exchange_import::set_import_interval(
-        guard.as_mut().unwrap(),
-        &input.store_id,
-        input.interval_sec,
-    )
-    .map_err(IpcError::from)
+    exchange_import::set_import_interval(guard.vault_mut()?, &input.store_id, input.interval_sec)
+        .map_err(IpcError::from)
 }
 
 /// Everything the exchange's trading terminal remembers.
@@ -302,7 +296,7 @@ pub async fn get_terminal_state(
     state: State<'_, AppState>,
 ) -> Result<TerminalState, IpcError> {
     let guard = require_vault(&state)?;
-    import_reads::terminal_state(&guard.as_ref().unwrap().doc, &store_id).map_err(IpcError::from)
+    import_reads::terminal_state(&guard.vault()?.doc, &store_id).map_err(IpcError::from)
 }
 
 /// Patch the terminal: only the fields present change.
@@ -312,7 +306,7 @@ pub async fn update_terminal_state(
     state: State<'_, AppState>,
 ) -> Result<TerminalState, IpcError> {
     let mut guard = require_vault(&state)?;
-    exchange_import::update_terminal_state(guard.as_mut().unwrap(), &input.store_id, input.patch)
+    exchange_import::update_terminal_state(guard.vault_mut()?, &input.store_id, input.patch)
         .map_err(IpcError::from)
 }
 
@@ -324,7 +318,7 @@ pub async fn save_terminal_drawings(
 ) -> Result<(), IpcError> {
     let mut guard = require_vault(&state)?;
     exchange_import::save_terminal_drawings(
-        guard.as_mut().unwrap(),
+        guard.vault_mut()?,
         &input.store_id,
         &input.symbol,
         &input.json,
@@ -339,7 +333,7 @@ pub async fn clear_exchange_key(
     state: State<'_, AppState>,
 ) -> Result<ExchangeKeyStatus, IpcError> {
     let mut guard = require_vault(&state)?;
-    guard.as_mut().unwrap().clear_device_key(&input.store_id)?;
+    guard.vault_mut()?.clear_device_key(&input.store_id)?;
     Ok(ExchangeKeyStatus::default())
 }
 
@@ -380,7 +374,7 @@ pub async fn create_bybit_accounts(
         }
     }
     let mut guard = require_vault(&state)?;
-    let vault = guard.as_mut().unwrap();
+    let vault = guard.vault_mut()?;
     let names = [
         input.funding_name.trim(),
         input.unified_name.trim(),
@@ -408,7 +402,7 @@ pub async fn bybit_balances(
         .balances(&key.keys.api_key, &key.keys.api_secret)
         .await?;
     let mut guard = require_vault(&state)?;
-    let vault = guard.as_mut().unwrap();
+    let vault = guard.vault_mut()?;
     exchange_sync::reconcile_exchange(vault, &root_id, &balances, now_secs())?;
     Ok(exchange_import::bybit_reconcile(
         &vault.books(),
@@ -521,7 +515,7 @@ pub async fn preview_bybit_import(
         Ok(imports) => {
             let guard = require_vault(&state)?;
             let preview = sync_reads::preview_exchange_sync(
-                &guard.as_ref().unwrap().books(),
+                &guard.vault()?.books(),
                 imports,
                 &input.settings,
             );
@@ -567,7 +561,7 @@ pub async fn get_import_settings(
     state: State<'_, AppState>,
 ) -> Result<ImportSettings, IpcError> {
     let guard = require_vault(&state)?;
-    sync_reads::import_settings(&guard.as_ref().unwrap().books(), &store_id).map_err(IpcError::from)
+    sync_reads::import_settings(&guard.vault()?.books(), &store_id).map_err(IpcError::from)
 }
 
 #[tauri::command]
@@ -576,7 +570,7 @@ pub async fn set_import_settings(
     state: State<'_, AppState>,
 ) -> Result<ImportSettings, IpcError> {
     let mut guard = require_vault(&state)?;
-    exchange_sync::set_import_settings(guard.as_mut().unwrap(), &input.store_id, input.settings)
+    exchange_sync::set_import_settings(guard.vault_mut()?, &input.store_id, input.settings)
         .map_err(IpcError::from)
 }
 
@@ -587,10 +581,7 @@ pub async fn list_import_runs(
     state: State<'_, AppState>,
 ) -> Result<Vec<ImportRun>, IpcError> {
     let guard = require_vault(&state)?;
-    Ok(sync_reads::import_runs(
-        &guard.as_ref().unwrap().books(),
-        &store_id,
-    ))
+    Ok(sync_reads::import_runs(&guard.vault()?.books(), &store_id))
 }
 
 /// Operations brought in from one exchange wallet, newest first.
@@ -601,7 +592,7 @@ pub async fn list_imported_transactions(
 ) -> Result<ImportedTransactions, IpcError> {
     let guard = require_vault(&state)?;
     Ok(sync_reads::imported_transactions(
-        &guard.as_ref().unwrap().books(),
+        &guard.vault()?.books(),
         &input.store_id,
         input.limit.unwrap_or(50).clamp(1, 500) as usize,
         input.offset.unwrap_or(0) as usize,
@@ -614,7 +605,7 @@ pub async fn list_pending_imports(
     state: State<'_, AppState>,
 ) -> Result<ListPendingImportsOutput, IpcError> {
     let guard = require_vault(&state)?;
-    let vault = guard.as_ref().unwrap();
+    let vault = guard.vault()?;
     Ok(ListPendingImportsOutput {
         imports: import_reads::pending_imports(&vault.doc),
     })
@@ -627,7 +618,7 @@ pub async fn confirm_pending_imports(
     state: State<'_, AppState>,
 ) -> Result<ConfirmPendingImportsOutput, IpcError> {
     let mut guard = require_vault(&state)?;
-    let vault = guard.as_mut().unwrap();
+    let vault = guard.vault_mut()?;
     let confirmed = exchange_import::confirm_pending_imports(vault, &input.exec_ids)?;
     Ok(ConfirmPendingImportsOutput { confirmed })
 }
@@ -639,7 +630,7 @@ pub async fn discard_pending_imports(
     state: State<'_, AppState>,
 ) -> Result<DiscardPendingImportsOutput, IpcError> {
     let mut guard = require_vault(&state)?;
-    let vault = guard.as_mut().unwrap();
+    let vault = guard.vault_mut()?;
     let discarded = exchange_import::discard_pending_imports(vault, &input.exec_ids)?;
     Ok(DiscardPendingImportsOutput { discarded })
 }

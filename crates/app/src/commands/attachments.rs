@@ -12,7 +12,7 @@ use kopek_usecases::ipc_contract::{
 use kopek_usecases::usecases::household::attachments::{self, OpenTarget};
 use kopek_vault::kernel::events::EventBus;
 
-use crate::commands::{AppState, require_vault};
+use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::commands::{with_vault, with_vault_mut};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
@@ -89,7 +89,7 @@ pub async fn open_attachment(
 ) -> Result<(), IpcError> {
     let target = {
         let guard = require_vault(&state)?;
-        attachments::open_attachment(guard.as_ref().unwrap(), &input.id)?
+        attachments::open_attachment(guard.vault()?, &input.id)?
     };
     let (item, bytes) = match target {
         // The record may have come from a paired device or the JSON editor,
@@ -214,7 +214,7 @@ pub async fn save_attachment_as(
 ) -> Result<Option<String>, IpcError> {
     let (item, bytes) = {
         let guard = require_vault(&state)?;
-        attachments::read_attachment(guard.as_ref().unwrap(), &input.id)?
+        attachments::read_attachment(guard.vault()?, &input.id)?
     };
     let name = safe_name(&item.title);
     let extension = name.rsplit_once('.').map(|(_, ext)| ext.to_string());

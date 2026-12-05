@@ -11,7 +11,7 @@ use kopek_usecases::ipc_contract::{
 };
 use kopek_usecases::usecases::money::rates;
 
-use crate::commands::{AppState, require_vault};
+use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::commands::{with_vault, with_vault_mut};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
@@ -76,7 +76,7 @@ pub async fn refresh_all(
     let favorites = crate::commands::app_settings::current_settings(&app).favorite_currencies;
     let assets = {
         let guard = require_vault(&state)?;
-        let vault = guard.as_ref().unwrap();
+        let vault = guard.vault()?;
         let mut seen = std::collections::HashSet::new();
         let held = vault
             .doc
@@ -121,7 +121,7 @@ pub async fn refresh_all(
     };
 
     let mut guard = require_vault(&state)?;
-    let vault = guard.as_mut().unwrap();
+    let vault = guard.vault_mut()?;
     rates::apply_prices(vault, &prices);
     rates::apply_fx(vault, &fx);
     let restamped = rates::restamp_missing(vault);

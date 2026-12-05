@@ -4,7 +4,7 @@ use kopek_usecases::ipc_contract::ExchangeKeyStatusInput;
 use kopek_usecases::ipc_contract::security::ExchangeKeyState;
 use tauri::State;
 
-use crate::commands::{AppState, require_vault};
+use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
 
@@ -18,7 +18,7 @@ pub async fn read_exchange_key_state(
     state: State<'_, AppState>,
 ) -> Result<ExchangeKeyState, IpcError> {
     let guard = require_vault(&state)?;
-    Ok(guard.as_ref().unwrap().exchange_key_state(&input.store_id))
+    Ok(guard.vault()?.exchange_key_state(&input.store_id))
 }
 
 ipc_commands!(security_keys_commands, SECURITY_KEYS_NAMES, commands::security::keys: [read_exchange_key_state]);

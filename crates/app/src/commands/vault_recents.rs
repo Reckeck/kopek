@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
 use crate::commands::{AppState, lock_vault};
 use crate::ipc::IpcError;
@@ -22,10 +22,7 @@ const MAX_RECENTS: usize = 10;
 
 /// Get app config directory path for recents file
 fn recents_path(app: &AppHandle) -> PathBuf {
-    app.path()
-        .app_config_dir()
-        .expect("app config dir")
-        .join(RECENTS_FILE)
+    crate::commands::app_settings::config_dir(app).join(RECENTS_FILE)
 }
 
 /// Load recents from disk
