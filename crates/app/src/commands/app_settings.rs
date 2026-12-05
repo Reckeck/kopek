@@ -21,15 +21,13 @@ use crate::commands::{AppState, lock_vault};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
 
-/// App config directory. If the platform refuses to name it, the user config
-/// directory of the OS (then the temp directory) stands in, so settings and
-/// recent vaults still have a place and nothing aborts.
+/// App config directory. If the platform refuses to name it, a folder in the
+/// temp directory stands in (with a warning), so settings and recent vaults
+/// still have a place and nothing aborts.
 pub fn config_dir(app: &AppHandle) -> PathBuf {
     app.path().app_config_dir().unwrap_or_else(|error| {
         tracing::warn!(%error, "app config dir unavailable, using a fallback");
-        dirs::config_dir()
-            .unwrap_or_else(std::env::temp_dir)
-            .join("kopek")
+        std::env::temp_dir().join("kopek")
     })
 }
 
