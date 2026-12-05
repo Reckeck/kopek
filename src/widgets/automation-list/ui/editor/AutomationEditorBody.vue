@@ -42,7 +42,7 @@ const head = useTemplateRef<HTMLElement>('head')
 /** A dialog opened from «⋯» gives the focus back to «⋯» when it closes: the menu item it came from is gone by then. */
 watch([checkOpen, backdateOpen], (now, was) => {
   if (now.some(Boolean) || !was.some(Boolean)) return
-  void nextTick(() => head.value?.querySelector<HTMLElement>('button[aria-label]')?.focus())
+  void nextTick().then(() => head.value?.querySelector<HTMLElement>('button[aria-label]')?.focus())
 })
 </script>
 

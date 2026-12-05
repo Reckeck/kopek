@@ -98,7 +98,7 @@ function keydown(event: KeyboardEvent) {
   event.preventDefault()
   if (!next.startsWith(month.value)) month.value = next.slice(0, 7)
   focused.value = next
-  void nextTick(() => grid.value?.querySelector<HTMLElement>(`[data-date="${next}"]`)?.focus())
+  void nextTick().then(() => grid.value?.querySelector<HTMLElement>(`[data-date="${next}"]`)?.focus())
 }
 const labelOf = (date: string) => [formatDayMonth(`${date}T12:00:00`), textOf(date)].filter(Boolean).join(', ')
 const columns = computed(() => (totals.value ? 'grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,0.9fr)]' : 'grid-cols-7'))

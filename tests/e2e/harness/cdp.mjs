@@ -19,6 +19,19 @@ function describeException(failure) {
   return fields ? `thrown {${fields}}` : (thrown?.value ?? failure.text)
 }
 
+/** A console call's arguments as one line: strings as they are, objects by their description. */
+function describeConsoleArgs(args) {
+  return args.map((arg) => arg.value ?? arg.description ?? arg.type).join(' ')
+}
+
+/** What a page reports on its own, to be read by the harness: Vue warnings and uncaught exceptions. */
+function pageDiagnostic(msg) {
+  if (msg.method === 'Runtime.exceptionThrown') return `uncaught: ${describeException(msg.params.exceptionDetails)}`
+  if (msg.method !== 'Runtime.consoleAPICalled') return null
+  const text = describeConsoleArgs(msg.params.args ?? [])
+  return text.startsWith('[Vue warn]') ? text : null
+}
+
 export function findChromium() {
   const wanted = process.env.CHROMIUM
   if (wanted) return wanted
@@ -89,8 +102,11 @@ export async function attach(port) {
   })
   let seq = 0
   const pending = new Map()
+  let diagnostics = []
   ws.addEventListener('message', (event) => {
     const msg = JSON.parse(event.data)
+    const diagnostic = pageDiagnostic(msg)
+    if (diagnostic) diagnostics.push(diagnostic)
     if (msg.id && pending.has(msg.id)) {
       pending.get(msg.id)(msg)
       pending.delete(msg.id)
@@ -112,6 +128,12 @@ export async function attach(port) {
   return {
     send,
     sleep,
+    /** The Vue warnings and uncaught exceptions the page reported since the last call (or the attach). */
+    takeDiagnostics() {
+      const taken = diagnostics
+      diagnostics = []
+      return taken
+    },
     /** Run `code` (an async function body) in the page and return its JSON value; throws on a page error. */
     async eval(code) {
       let timer

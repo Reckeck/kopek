@@ -28,7 +28,8 @@ const months = computed({
   get: () => ({ from: draft.value.from.slice(0, 7), to: draft.value.to.slice(0, 7) }),
   set: (value: { from: string; to: string }) => {
     const end = monthEndDay(value.to)
-    draft.value = { from: `${value.from}-01`, to: end > today ? today : end }
+    // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
+    draft.value = { from: `${value.from}-01`, to: end < today ? end : today }
   },
 })
 const from = computed({

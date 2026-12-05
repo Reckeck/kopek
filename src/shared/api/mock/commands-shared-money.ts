@@ -159,6 +159,7 @@ function remainder(input: SharedRemainderInput, kind: 'write_off' | 'reassign') 
     kind,
     participant_id: input.participant_id,
     direction: 'to_organizer',
+    // biome-ignore lint/complexity/useMathMinMax: bigint, Math.min takes numbers
     amount: fmt(wanted < row.saldo ? wanted : row.saldo),
     at: new Date().toISOString(),
     tx_id: null,

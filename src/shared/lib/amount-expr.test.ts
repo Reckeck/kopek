@@ -69,7 +69,7 @@ describe('evaluateAmountExpr', () => {
   })
 
   it('never throws on garbage', () => {
-    for (const junk of ['((((', '1/', '%', '%%', '1%%', '9'.repeat(500) + '*' + '9'.repeat(500)]) {
+    for (const junk of ['((((', '1/', '%', '%%', '1%%', `${'9'.repeat(500)}*${'9'.repeat(500)}`]) {
       expect(() => evaluateAmountExpr(junk)).not.toThrow()
     }
   })

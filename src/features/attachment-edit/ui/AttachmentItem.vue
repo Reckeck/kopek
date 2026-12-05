@@ -23,7 +23,7 @@ const field = ref<InstanceType<typeof Input> | null>(null)
 function startRename() {
   draft.value = props.item.title
   renaming.value = true
-  void nextTick(() => {
+  void nextTick().then(() => {
     const input = field.value?.$el as HTMLInputElement | undefined
     input?.focus()
     input?.select()

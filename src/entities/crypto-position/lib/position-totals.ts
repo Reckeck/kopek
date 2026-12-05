@@ -7,15 +7,13 @@ export interface PositionTotals {
 }
 
 export function positionTotals(positions: CryptoPositionView[]): PositionTotals {
-  return positions
-    .filter((position) => position.status === 'open')
-    .reduce<PositionTotals>(
-      (totals, position) =>
-        position.value_usd === undefined || position.value_usd === null
-          ? { ...totals, missing: totals.missing + 1 }
-          : { ...totals, value: totals.value + Number(position.value_usd) },
-      { value: 0, missing: 0 },
-    )
+  const totals: PositionTotals = { value: 0, missing: 0 }
+  for (const position of positions) {
+    if (position.status !== 'open') continue
+    if (position.value_usd === undefined || position.value_usd === null) totals.missing += 1
+    else totals.value += Number(position.value_usd)
+  }
+  return totals
 }
 
 /** The protocols that appear in the list, once each and in order of appearance. */

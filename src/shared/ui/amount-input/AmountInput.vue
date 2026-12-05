@@ -111,7 +111,7 @@ function onInput(event: Event) {
     // Past the cap, only a shorter text (Backspace, Delete, a cut) is accepted; more is undone, and the hint says why.
     if (growsPastCap(next.canonical, display.value, options.value)) {
       target.value = display.value
-      void nextTick(() => target.setSelectionRange(Math.min(caret, display.value.length), Math.min(caret, display.value.length)))
+      void nextTick().then(() => target.setSelectionRange(Math.min(caret, display.value.length), Math.min(caret, display.value.length)))
       return
     }
   }
@@ -119,7 +119,7 @@ function onInput(event: Event) {
   target.value = next.display
   model.value = next.canonical
   const position = caretAfterSignificant(next.display, keep)
-  void nextTick(() => target.setSelectionRange(position, position))
+  void nextTick().then(() => target.setSelectionRange(position, position))
 }
 
 /** Backspace right after a group space deletes the digit before it, not the space. */

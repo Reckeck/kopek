@@ -34,7 +34,7 @@ function confirm() {
 /** The red button, not «Cancel», takes the focus: Enter confirms what was asked for. */
 function focusConfirm(event: Event) {
   event.preventDefault()
-  void nextTick(() => (confirmRef.value?.$el as HTMLElement | undefined)?.focus())
+  void nextTick().then(() => (confirmRef.value?.$el as HTMLElement | undefined)?.focus())
 }
 </script>
 

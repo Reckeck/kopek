@@ -40,7 +40,7 @@ function confirmReset() {
     <FlaskConical class="size-4 shrink-0 text-warning" aria-hidden="true" />
     <p class="min-w-0 flex-1 truncate text-sm">
       <b class="font-semibold">{{ t('sandbox.name') }}</b>
-      <template v-if="!isPhone">{{ ' ' + t('sandbox.barRest') }}</template>
+      <template v-if="!isPhone">{{ ` ${t('sandbox.barRest')}` }}</template>
     </p>
     <Button variant="outline" size="sm" class="shrink-0 gap-1.5" data-sandbox-reset @click="resetOpen = true">
       <RotateCcw class="size-3.5" aria-hidden="true" />

@@ -31,7 +31,7 @@ export const distributionPlanCommands: MockCommands = {
     const income = incomeOf(input.income_id)
     const part = income.distribution?.[input.part]
     const target = part?.target
-    if (!part || !part.effect || !('transfer' in part.effect) || target === 'none' || !target || !('store' in target))
+    if (!part?.effect || !('transfer' in part.effect) || target === 'none' || !target || !('store' in target))
       return fail('only a done transfer to an account is planned')
     dropEffect(part.effect)
     part.status = 'planned'

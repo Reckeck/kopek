@@ -59,7 +59,8 @@ describe('useScrollEdges', () => {
   it('follows scrolling, one read per frame, and stops with the scope', async () => {
     const element = box(tall)
     const scope = effectScope()
-    const edges = scope.run(() => useScrollEdges(ref(element)))!
+    const edges = scope.run(() => useScrollEdges(ref(element)))
+    if (!edges) throw new Error('the scope is not active')
     await nextTick()
     await new Promise((resolve) => setTimeout(resolve, 5))
     expect(edges.bottom).toBe(true)

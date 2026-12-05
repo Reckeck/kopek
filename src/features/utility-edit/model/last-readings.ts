@@ -22,8 +22,10 @@ export function lastReadings(trend: UtilityTrend | undefined, zones: string[]): 
   }
   for (const month of months) {
     const parts = zones.map((zone) => month.zones.find((entry) => entry.zone === zone))
-    if (parts.every((part) => part?.consumption != null))
-      return parts.map((part) => ({ previous: before(part!.reading, part!.consumption!), current: part!.reading }))
+    const samples = parts.flatMap((part) =>
+      part?.consumption != null ? [{ previous: before(part.reading, part.consumption), current: part.reading }] : [],
+    )
+    if (samples.length === parts.length) return samples
   }
   return null
 }
