@@ -12,6 +12,8 @@ export function useOpsViewShown(): OpsViewShown {
   const crypto = useCryptoModule()
   return (view) => {
     const query = { view }
-    return areas.shown('transactions', query) && (crypto.on.value || !isCryptoModuleLocation('transactions', query))
+    return (
+      areas.shown('money-operations', query) && (crypto.on.value || !isCryptoModuleLocation('money-operations', query))
+    )
   }
 }

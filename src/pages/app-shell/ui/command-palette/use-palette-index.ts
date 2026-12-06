@@ -17,28 +17,28 @@ export interface PaletteEntry {
 const PAGE_VIEWS: readonly { id: string; route: string; view: string; section: string; label: string }[] = [
   {
     id: 'transactions-calendar',
-    route: 'transactions',
+    route: 'money-operations',
     view: 'calendar',
     section: 'nav.transactions',
     label: 'transactions.tab.calendar',
   },
   {
     id: 'transactions-bonuses',
-    route: 'transactions',
+    route: 'money-operations',
     view: 'bonuses',
     section: 'nav.transactions',
     label: 'transactions.tab.bonuses',
   },
   {
     id: 'transactions-taxes',
-    route: 'transactions',
+    route: 'money-operations',
     view: 'taxes',
     section: 'nav.transactions',
     label: 'transactions.tab.taxes',
   },
   {
     id: 'crypto-operations',
-    route: 'transactions',
+    route: 'money-operations',
     view: 'crypto',
     section: 'nav.transactions',
     label: 'cryptoTrack.operations.title',

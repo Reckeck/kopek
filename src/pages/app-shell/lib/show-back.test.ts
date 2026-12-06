@@ -4,7 +4,7 @@ import { showBack } from './show-back'
 
 describe('showBack', () => {
   it('is off at a section root', () => {
-    expect(showBack(true, 'transactions')).toBe(false)
+    expect(showBack(true, 'money-operations')).toBe(false)
     expect(showBack(true, 'dashboard')).toBe(false)
   })
   it('is on for a section tab and a drill-down on a phone', () => {

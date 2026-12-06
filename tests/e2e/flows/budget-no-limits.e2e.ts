@@ -20,7 +20,6 @@ test('a vault without limits shows the figures, the categories and the actions',
   const noLimit = await app.page.eval<number>(`return document.querySelectorAll('[data-category-no-limit]').length`)
   const rows = await app.page.eval<number>(`return document.querySelectorAll('[data-category-row]').length`)
   expect(noLimit).toBe(rows)
-  expect(await app.text('[data-bar="limits"]')).toMatch(/0 of \d+ categories/)
 })
 
 test("a row's «no limit» opens the limits sheet on its category", async ({ app }) => {

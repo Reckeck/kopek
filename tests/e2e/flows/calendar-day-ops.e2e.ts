@@ -11,7 +11,7 @@ test('Q101: a past day with spending lists its operations in the day panel', asy
     `const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
      return yesterday.getFullYear() + '-' + String(yesterday.getMonth() + 1).padStart(2, '0')`,
   )
-  await app.at(`/transactions?view=calendar&month=${monthKey}`, { width: 1280 })
+  await app.at(`/money/operations?view=calendar&month=${monthKey}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-calendar-cell]') !== null`, 'the calendar')
 
   const mismatches = await app.page.eval<string[]>(
@@ -54,7 +54,7 @@ test('Q101: a past day with spending lists its operations in the day panel', asy
     `return document.querySelector('[data-detail-panel][data-overlay="tx-card"]') !== null`,
     'the card in the panel',
   )
-  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/transactions')
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/operations')
   await app.click('[data-tx-card-close]')
   await app.waitFor(
     `return document.querySelector('[data-overlay="tx-card"]') === null && document.querySelector('[data-calendar-day-panel] [data-tx-open]') !== null`,

@@ -2,7 +2,7 @@
 // measure them, so a hidden row leaves no gap and the layout does not jump at either level.
 import { measureView, open } from './scenario.mjs'
 
-export const SIMPLE_VIEWS = ['/', '/money', '/transactions', '/settings']
+export const SIMPLE_VIEWS = ['/', '/money', '/money/operations', '/settings']
 
 const AREAS = {
   simple: { ui_level: 'simple', business_module_off: true, property_module_off: true },

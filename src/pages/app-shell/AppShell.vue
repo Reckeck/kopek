@@ -220,7 +220,7 @@ const { scrolled, fabHidden, scrollerStyle } = usePageScroller(useTemplateRef<{ 
       >
         <!-- Keyed by the page and its params, not the path: /stores/a → /stores/b gets a fresh
              page (its widgets keep local state per wallet), while a sub-tab of a section
-             (/transactions?view=calendar) keeps the section mounted (rule 17). -->
+             (/money/operations?view=calendar) keeps the section mounted (rule 17). -->
         <RouterView :key="pageKey" />
       </PageContainer>
       <!-- A page's own bar (the picked operations) takes the bottom bar's place on a phone. -->

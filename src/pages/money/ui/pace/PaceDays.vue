@@ -40,7 +40,7 @@ const priciest = computed(() => {
 })
 const currency = computed(() => calendar.data.value?.currency ?? props.view.currency.value)
 
-const dayTo = (date: string) => ({ name: 'transactions', query: { view: 'calendar', day: date, month: date.slice(0, 7) } })
+const dayTo = (date: string) => ({ name: 'money-operations', query: { view: 'calendar', day: date, month: date.slice(0, 7) } })
 function pick(date: string) {
   void router.push(dayTo(date))
 }
@@ -48,7 +48,7 @@ function pick(date: string) {
 
 <template>
   <Card flush class="overflow-hidden" data-tour="pace-days" data-pace-days>
-    <BudgetCardHeader :title="t('budgetPace.days')" :link="t('budgetPace.calendar')" :to="{ name: 'transactions', query: { view: 'calendar' } }" />
+    <BudgetCardHeader :title="t('budgetPace.days')" :link="t('budgetPace.calendar')" :to="{ name: 'money-operations', query: { view: 'calendar' } }" />
     <p class="-mt-1 px-4 text-xs text-muted-foreground">
       <!-- The dearest day opens in the calendar's panel, as a tap on its cell (LINKS-AUDIT, Budget). -->
       <RouterLink

@@ -14,6 +14,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   useSidebar,
 } from '@/shared/ui/sidebar'
@@ -22,7 +25,7 @@ import { hotkeyLabel } from '@/shared/lib/hotkeys'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { useVaultStore } from '@/shared/store/vault'
 
-import { NAV_SECTIONS, sectionOfRoute } from '../../lib/nav-sections'
+import { NAV_SECTIONS, type NavSection, sectionOfRoute } from '../../lib/nav-sections'
 
 /**
  * Shell · 7 (board 459404): the brand block, «New operation», the five sections, then settings and
@@ -52,14 +55,22 @@ watch(
 )
 
 const activeSection = computed(() => sectionOfRoute(String(route.name ?? ''))?.id)
+/** The month travels between the pages of «Бюджет» (the month, the payments calendar and the reports read it). */
+const pageQuery = computed(() =>
+  activeSection.value === 'budget' && typeof route.query.month === 'string' ? { month: route.query.month } : {},
+)
 /** The five sections; one that belongs to a hidden area waits for it (and for the settings: no jump). */
 const areas = useAreas()
 const NAV_ROWS = computed(() => NAV_SECTIONS.filter((row) => areas.shown(row.root)))
 
+/** The open sidebar marks the section's open page under its row instead of the row; a screen under a page marks the row. */
+const marksPage = (section: NavSection) => unfolded.value && !!section.pages?.some((page) => page.name === route.name)
 /** Section ids whose tour anchor stays on the item. */
 const TOUR_TARGETS: Partial<Record<string, string>> = { people: 'open-contacts' }
 /** A navigation row of board 459404 (Navigation item, 1108285). */
 const NAV_ITEM = 'h-10 gap-3 rounded-sm px-3 font-medium [&>svg]:size-5'
+/** A page under a section's row: the same height as a row, quieter until it is the open one. */
+const NAV_PAGE = 'h-9 rounded-sm px-3 text-muted-foreground data-[active=true]:font-medium data-[active=true]:text-foreground'
 // check-ui-ignore interactive-states: the quick-add call to action sits on the shadcn sidebar button, whose own hover is sidebar-accent; this swaps it for a primary tint
 </script>
 
@@ -111,7 +122,7 @@ const NAV_ITEM = 'h-10 gap-3 rounded-sm px-3 font-medium [&>svg]:size-5'
               <SidebarMenuButton
                 as-child
                 :class="NAV_ITEM"
-                :is-active="activeSection === section.id"
+                :is-active="activeSection === section.id && !marksPage(section)"
                 :tooltip="t(section.key)"
                 :data-tour="TOUR_TARGETS[section.id]"
               >
@@ -120,6 +131,26 @@ const NAV_ITEM = 'h-10 gap-3 rounded-sm px-3 font-medium [&>svg]:size-5'
                   <span>{{ t(section.key) }}</span>
                 </RouterLink>
               </SidebarMenuButton>
+              <!-- The section's pages (budget rework W2): always open, so every page is one click away from anywhere
+                   and nothing moves when the section changes; folded to icons, the page's own tab row takes over. -->
+              <SidebarMenuSub
+                v-if="section.pages"
+                class="mx-0 ml-5 gap-0.5 px-2 py-1"
+                data-section-pages
+                :data-tour="unfolded ? 'budget-tabs' : undefined"
+              >
+                <SidebarMenuSubItem v-for="page in section.pages" :key="page.name">
+                  <SidebarMenuSubButton as-child :class="NAV_PAGE" :is-active="route.name === page.name">
+                    <RouterLink
+                      :to="{ name: page.name, query: pageQuery }"
+                      :aria-current="route.name === page.name ? 'page' : undefined"
+                      :data-section-page="page.name"
+                    >
+                      <span>{{ t(page.key) }}</span>
+                    </RouterLink>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroupContent>

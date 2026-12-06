@@ -66,7 +66,7 @@ test('desktop: «По чеку» in «Ещё» shows the rate line, saves, and t
   await app.click('[data-quick-add-submit]')
   await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
 
-  await app.at('/transactions', { width: 1280 })
+  await app.at('/money/operations', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tx-open]') !== null`, 'the rows')
   await app.page.eval(
     `const rows = [...document.querySelectorAll('[data-tx-open]')]
@@ -91,7 +91,7 @@ test('phone: the receipt field and the card fit 390 px', async ({ app }) => {
   await app.press('Escape')
   await app.click('[data-quick-add-submit]')
   await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
-  await app.at('/transactions', { width: 390 })
+  await app.at('/money/operations', { width: 390 })
   await app.waitFor(`return document.querySelector('[data-tx-open]') !== null`, 'the rows')
   await app.page.eval(
     `const rows = [...document.querySelectorAll('[data-tx-open]')]

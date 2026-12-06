@@ -39,7 +39,7 @@ test('a hover on a sum in a link shows its card, which stays under the pointer a
 // in a row drawn as a stretched link (Home «Последние операции») the link lies over the sum and the hover finds
 // the sum under the pointer, the click stays the row's.
 for (const where of [
-  { route: '/transactions', sum: '[data-tx-row] [data-money-convertible]' },
+  { route: '/money/operations', sum: '[data-tx-row] [data-money-convertible]' },
   { route: '/', sum: '[data-home-card="recent"] [data-money-convertible]' },
 ]) {
   test(`a hover on an operation's sum at ${where.route} shows its card`, async ({ app }) => {

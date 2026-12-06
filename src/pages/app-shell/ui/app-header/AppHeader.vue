@@ -11,6 +11,7 @@ import { useIsPhone } from '@/shared/lib/phone'
 
 import { TEXT_LINK } from '@/shared/ui/interactive'
 import { goBackOrToRoot } from '../../lib/header-back'
+import { sectionOfPage } from '../../lib/nav-sections'
 import { showBack as showsBack } from '../../lib/show-back'
 import { ProfileMenu } from '../profile-menu'
 
@@ -39,6 +40,12 @@ const phone = useIsPhone()
 const showBack = computed(() => showsBack(phone.value, route.name))
 /** A phone has Back for this; a desktop gets the trail (owner, 27.11). */
 const trail = computed(() => (phone.value ? [] : (props.crumbs ?? [])))
+
+/** A phone's page of a section sits under the section's tab row, which names it: the bar names the section («Бюджет»). */
+const title = computed(() => {
+  const section = phone.value ? sectionOfPage(route.name) : undefined
+  return section ? t(section.key) : props.title
+})
 
 const goBack = () => goBackOrToRoot(router, route)
 /** Drawn over the bar's own box, so showing it moves nothing (rule 17). */
@@ -74,7 +81,7 @@ const HAIRLINE_CLASS =
           <ChevronRight class="size-5 shrink-0 text-tertiary" aria-hidden="true" />
         </template>
       </nav>
-      <h1 class="heading-page min-w-0 truncate">{{ props.title }}</h1>
+      <h1 class="heading-page min-w-0 truncate">{{ title }}</h1>
     </div>
 
     <Badge v-if="!props.online" variant="destructive" class="gap-1">

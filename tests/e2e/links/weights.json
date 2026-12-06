@@ -1,6 +1,6 @@
 {
   "1280 /": 1.2,
-  "1280 /transactions": 1.2,
+  "1280 /money/operations": 1.2,
   "390 /": 1.2,
-  "390 /transactions": 1.2
+  "390 /money/operations": 1.2
 }

@@ -6,7 +6,7 @@ export const WHATS_NEW_DIALOGS: WhatsNewEntry[] = [
     id: 'dialogsQ56',
     date: '2026-11-28',
     points: [
-      { key: 'buttons', route: 'transactions' },
+      { key: 'buttons', route: 'money-operations' },
       { key: 'search', route: 'dashboard' },
     ],
   },

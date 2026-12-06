@@ -13,11 +13,11 @@ describe('cashbackLinks', () => {
   it('opens cashback income and the loyalty top-ups of the span', () => {
     const links = cashbackLinks('month', ['loyal-1', 'loyal-2'], '2026-11-30')
     expect(links.cashback).toMatchObject({
-      name: 'transactions',
+      name: 'money-operations',
       query: { from: '2026-11-01', to: '2026-11-30', cat: 'cashback', kind: 'topup' },
     })
     expect(links.points).toMatchObject({
-      name: 'transactions',
+      name: 'money-operations',
       query: { from: '2026-11-01', to: '2026-11-30', store: 'loyal-1,loyal-2', kind: 'topup' },
     })
   })

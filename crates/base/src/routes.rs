@@ -19,8 +19,8 @@ macro_rules! routes {
 routes! {
     DASHBOARD = "dashboard",
     CAPITAL = "money-wealth",
-    TRANSACTIONS = "transactions",
-    TRANSACTIONS_CALENDAR = "transactions?view=calendar",
+    TRANSACTIONS = "money-operations",
+    TRANSACTIONS_CALENDAR = "money-operations?view=calendar",
     MONEY = "money",
     AUTOMATIONS = "automations",
     AUTOMATIONS_JOURNAL = "automations-journal",
@@ -48,6 +48,11 @@ const RENAMED: &[(&str, &str)] = &[
     ("/stores", CAPITAL),
     ("transactions-calendar", TRANSACTIONS_CALENDAR),
     ("/transactions/calendar", TRANSACTIONS_CALENDAR),
+    // «Операции» became a tab of «Бюджет» (budget rework W2): `/transactions` → `/money/operations`.
+    ("transactions", TRANSACTIONS),
+    ("/transactions", TRANSACTIONS),
+    ("transactions?view=calendar", TRANSACTIONS_CALENDAR),
+    ("/transactions?view=calendar", TRANSACTIONS_CALENDAR),
 ];
 
 /// The route name of a link, without its `:id` or `?query`.
@@ -100,6 +105,7 @@ mod tests {
         assert!(is_known_link("open:goal:abc"));
         assert!(!is_known_link("planning-alerts"));
         assert!(!is_known_link("money-health"));
+        assert!(!is_known_link("transactions"));
     }
 
     #[test]
@@ -110,6 +116,12 @@ mod tests {
         assert_eq!(current_link("stores"), CAPITAL);
         assert_eq!(current_link("transactions-calendar"), TRANSACTIONS_CALENDAR);
         assert_eq!(current_link("/automations/reminders"), REGULAR_REMINDERS);
+        assert_eq!(current_link("transactions"), "money-operations");
+        assert_eq!(current_link("/transactions"), TRANSACTIONS);
+        assert_eq!(
+            current_link("transactions?view=calendar"),
+            TRANSACTIONS_CALENDAR
+        );
         assert_eq!(current_link("wallet:abc"), "wallet:abc");
         assert_eq!(current_link(AUTOMATIONS), AUTOMATIONS);
         for (_, new) in RENAMED {

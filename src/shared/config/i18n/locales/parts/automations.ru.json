@@ -1,5 +1,5 @@
 {
-  "regularScreen.title": "Регулярные",
+  "regularScreen.title": "Платежи",
   "utilitiesScreen.title": "Коммунальные",
   "paymentsCalendar.title": "Календарь платежей",
   "tour.regularScreen.tour.summary.title": "До конца месяца",
@@ -75,7 +75,7 @@
   "regularScreen.mode.self": "записывается сама",
   "regularScreen.mode.asks": "спросить",
   "regularScreen.mode.varies": "сумма каждый раз разная",
-  "tourName.money-regular": "Регулярные",
+  "tourName.money-regular": "Платежи",
   "tourName.money-utilities": "Коммунальные",
   "tourName.money-payments-calendar": "Календарь платежей",
   "simulation.checkTitle": "Проверка за {days} дней",

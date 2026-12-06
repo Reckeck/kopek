@@ -45,5 +45,5 @@ export function similarLocation(tx: Transaction): RouteLocationRaw | null {
   if (!filter) return null
   const query: Record<string, string> = {}
   for (const [key, value] of Object.entries(txFilterToQuery(filter))) if (value) query[key] = value
-  return { name: 'transactions', query }
+  return { name: 'money-operations', query }
 }

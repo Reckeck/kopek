@@ -6,8 +6,8 @@ export const WHATS_NEW_INCOME_SPLIT: WhatsNewEntry[] = [
     id: 'incomeSplit',
     date: '2026-12-01',
     points: [
-      { key: 'card', route: 'transactions' },
-      { key: 'edit', route: 'transactions' },
+      { key: 'card', route: 'money-operations' },
+      { key: 'edit', route: 'money-operations' },
     ],
   },
 ]

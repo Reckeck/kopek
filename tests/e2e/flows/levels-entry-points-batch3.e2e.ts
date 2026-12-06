@@ -172,19 +172,15 @@ test('Contacts: no bank details or event to add at the simple level; existing de
   await app.waitFor(`return document.querySelector('[data-contact-requisites-card]') !== null`, 'the card again')
 })
 
-test('Budget at the simple level: «Новый автоплатёж» in «Регулярные» creates a regular payment in place', async ({
-  app,
-}) => {
+test('«Платежи» at the simple level: «Новый платёж» creates a regular payment in place', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await setAreas(app, true)
-  await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-bar="regular"]') !== null`, 'the regular button')
-  await app.click('[data-bar="regular"]')
-  await app.waitFor(`return document.querySelector('[data-regular-new]') !== null`, 'the regular menu')
+  await app.at('/money/regular', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-regular-new]') !== null`, 'the payments list')
   await app.click('[data-regular-new]')
   const PANEL = '[data-goal="regular"]'
   await app.waitFor(`return document.querySelector('${PANEL} [data-goal-kind]') !== null`, 'the regular form')
-  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money')
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/regular')
 
   await app.type('#goal-regular-amount', '77')
   await app.click(`${PANEL} [data-category-strip] button`)
@@ -194,9 +190,8 @@ test('Budget at the simple level: «Новый автоплатёж» in «Ре�
     `${CALL} const list = await call('list_automations'); return list.some((item) => item.name === ${JSON.stringify(name)})`,
     'the regular payment saved',
   )
-  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money')
-  await app.click('[data-bar="regular"]')
-  await app.waitFor(`return document.querySelector('[data-regular-item]') !== null`, 'the payment in the menu')
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/regular')
+  await app.waitFor(`return document.querySelector('[data-regular-item]') !== null`, 'the payment in the list')
 })
 
 test('Settings › sources: own data sources leave the simple level; the consent switches stay', async ({ app }) => {

@@ -4,16 +4,15 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import { formatMonthKey } from '@/shared/lib/format'
-import { Scroller } from '@/shared/ui/scroller'
-import { Tabs } from '@/shared/ui/tabs'
+import { OptionPicker } from '@/shared/ui/option-picker'
 
 import { REPORT_KINDS, type ReportTab } from '../../lib/reports-view'
 import type { ReportsScreen } from '../../model/use-reports'
 
 /**
- * The head of «Отчёты»: the report's title for the month and the five tabs in a fading, sideways-scrolling strip. A tab is
- * an address of its own (`/money/reports/<kind>`) that keeps the month and replaces the previous one, so the top bar's
- * Back and trail («Бюджет › Отчёты») lead to the Budget of the same month, not to the tab before.
+ * The head of «Отчёты»: the report's title for the month and the picker «Отчёт» with the five kinds — a field, not a
+ * second row of tabs under the section's pages (budget rework W2, revised). A kind is an address of its own
+ * (`/money/reports/<kind>`) that keeps the month and replaces the previous one.
  */
 const props = defineProps<{ screen: ReportsScreen }>()
 const { t } = useI18n()
@@ -31,7 +30,7 @@ const heading = computed(() =>
     previous: monthName(props.screen.previous.value),
   }),
 )
-const tabs = computed(() => REPORT_KINDS.map((kind) => ({ value: kind, label: t(`budgetReports.tab.${kind}`) })))
+const kinds = computed(() => REPORT_KINDS.map((kind) => ({ value: kind, label: t(`budgetReports.tab.${kind}`) })))
 
 function open(kind: string) {
   if (kind === props.screen.tab.value) return
@@ -40,15 +39,17 @@ function open(kind: string) {
 </script>
 
 <template>
-  <header class="grid min-w-0 gap-3" data-reports-head>
-    <h2 class="truncate text-lg font-semibold" data-reports-heading>{{ heading }}</h2>
-    <Scroller
-      orientation="horizontal"
-      class="scrollbar-none min-w-0 [&_[role=tablist]]:max-w-none [&_[role=tablist]]:overflow-visible"
-      data-tour="reports-tabs"
-      data-reports-tabs
-    >
-      <Tabs :model-value="props.screen.tab.value" :tabs="tabs" @update:model-value="open" />
-    </Scroller>
+  <header class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3" data-reports-head>
+    <h2 class="min-w-0 truncate text-lg font-semibold" data-reports-heading>{{ heading }}</h2>
+    <div class="w-full sm:w-52" data-tour="reports-tabs" data-reports-tabs>
+      <OptionPicker
+        :model-value="props.screen.tab.value"
+        :options="kinds"
+        :title="t('budgetReports.kind.label')"
+        :aria-label="t('budgetReports.kind.label')"
+        data-reports-kind
+        @update:model-value="open"
+      />
+    </div>
   </header>
 </template>

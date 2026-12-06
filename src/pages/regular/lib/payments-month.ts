@@ -5,7 +5,7 @@ export interface RegularRow {
 }
 
 /**
- * The month's regular payments for the menu, by day: the repeats that pay money out. Reminders, alerts, schemes and
+ * The month's payments of «Платежи», by day: the repeats that pay money out. Reminders, alerts, schemes and
  * incomes are not payments, so the list holds what its caption counts. A repeat whose next run is already in a later
  * month has run this month, so it is paid; one still to come this month is not.
  */

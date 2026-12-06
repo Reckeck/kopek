@@ -9,7 +9,7 @@ import { useSettingsStore } from '@/shared/store/settings'
 import { areaOffRoute, guardAreas } from './areas.routes'
 
 const page = { render: () => null }
-const NAMES = ['dashboard', 'automations', 'money-taxes', 'money-regular', 'transactions']
+const NAMES = ['dashboard', 'automations', 'money-taxes', 'money-regular', 'money-operations']
 
 function guardedRouter() {
   const router = createRouter({
@@ -45,15 +45,15 @@ describe('area guard', () => {
     expect(router.currentRoute.value.query).toEqual({ area: 'business', from: '/money-taxes' })
     await router.push('/money-regular?view=utilities')
     expect(router.currentRoute.value.query).toEqual({ area: 'property', from: '/money-regular?view=utilities' })
-    await router.push('/transactions?view=taxes')
+    await router.push('/money-operations?view=taxes')
     expect(router.currentRoute.value.query.area).toBe('advanced')
   })
 
   it('lets everything else through, and everything once the area is on', async () => {
     useSettingsStore().vault = { ...mockSettings, ui_level: 'simple', business_module_off: true }
     const router = guardedRouter()
-    await router.push('/transactions?view=calendar')
-    expect(router.currentRoute.value.name).toBe('transactions')
+    await router.push('/money-operations?view=calendar')
+    expect(router.currentRoute.value.name).toBe('money-operations')
     await router.push('/money-regular')
     expect(router.currentRoute.value.name).toBe('money-regular')
     useSettingsStore().vault = {
@@ -62,7 +62,12 @@ describe('area guard', () => {
       business_module_off: false,
       property_module_off: false,
     }
-    for (const path of ['/automations', '/money-taxes', '/money-regular?view=utilities', '/transactions?view=taxes']) {
+    for (const path of [
+      '/automations',
+      '/money-taxes',
+      '/money-regular?view=utilities',
+      '/money-operations?view=taxes',
+    ]) {
       await router.push(path)
       expect(router.currentRoute.value.fullPath).toBe(path)
     }

@@ -7,7 +7,7 @@ export const WHATS_NEW_WITHHELD_TAX: WhatsNewEntry[] = [
     date: '2026-12-02',
     points: [
       { key: 'field', route: 'dashboard' },
-      { key: 'report', route: 'transactions' },
+      { key: 'report', route: 'money-operations' },
     ],
   },
 ]

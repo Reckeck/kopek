@@ -2,11 +2,12 @@ import type { TourStep } from './tours.types.ts'
 
 /** The tours of page 11 of the mockup: the regular payments, their utilities and the payments calendar. */
 export const AUTOMATIONS_TOURS: Record<string, TourStep[]> = {
-  // The calendar is the first view (Q116: the payments list moved to «Автоматизации»).
+  // «Платежи» (budget rework W2): the month's list is the first view; the calendar has its own tour.
   'money-regular': [
+    { target: 'budget-tabs', key: 'budgetTabs.tabs', side: 'bottom' },
     { target: 'regular-views', key: 'fewerPages.regularViews', side: 'bottom' },
-    { target: 'payments-month', key: 'paymentsCalendar.tour.month', side: 'bottom' },
-    { target: 'payments-days', key: 'paymentsCalendar.tour.days', side: 'top' },
+    { target: 'payments-list', key: 'payments.list', side: 'top' },
+    { target: 'payments-new', key: 'payments.new', side: 'bottom' },
   ],
   'money-utilities': [
     { target: 'utilities-bill', key: 'utilitiesScreen.tour.bill', side: 'bottom' },

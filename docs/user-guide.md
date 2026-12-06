@@ -5,9 +5,11 @@ How to use Kopek. The wording of the buttons follows the app; the short "What's 
 
 ## Getting around
 
-- **The sidebar** has six sections: **Home**, **Operations**, **Budget**, **People**, **Capital** and
-  **Automations**. At the bottom are **Settings** and **Lock**. On a phone the first five sections are a
-  bottom bar and Automations are in the profile menu.
+- **The sidebar** has four sections: **Home**, **Budget**, **People** and **Capital**. At the bottom are
+  **Settings** and **Lock**. On a phone the four sections are a bottom bar. **Budget** has four pages —
+  **Month**, **Operations** (the journal), **Payments** (what is scheduled; **Automations** open from its **More** block
+  at the advanced level) and **Reports**: sub-items under **Budget** in the sidebar, one row of tabs over the page on a
+  phone. Alt 1–4 open the sections.
 - **New transaction** (the button at the top of the sidebar, a "+" on a phone) opens the quick add form from any
   screen. In **Settings › Device › Keys** you can set a shortcut that opens it even from another program (off by
   default; on Hyprland and other tiling managers you add a line to the compositor config, the app shows the ready
@@ -151,8 +153,8 @@ its price with the source, alerts). Tokens that came to an address on their own 
 
 ## Operations
 
-**Operations** has a switch at the top: **List**, **Calendar**, **Bonuses**, **Taxes** and (with the crypto module on)
-**Crypto**. The list has a month, an account filter ("All accounts"), **Filter** and **Export**.
+**Operations** (a page of **Budget**) has a switch at the top: **List**, **Calendar**, **Bonuses**, **Taxes** and (with the crypto module on)
+**Crypto**; on a phone the calendar opens from the search row and the others from **Filter**, and a chip leads back to the list. The list has a month, an account filter ("All accounts"), **Filter** and **Export**.
 
 ### Quick add
 
@@ -310,8 +312,9 @@ budget. A category can have a default period and can be marked essential or pass
 
 ### Regular, calendar and utilities
 
-**Budget › Regular** is one page with a switch: **Calendar** of payments and incomes by day, **Utilities** and
-**Reminders**; its links lead to **Automations** and the **Journal**. The calendar and the budget also show what will
+**Budget › Payments** is one page: the month's payments as a list or a **Calendar** by day (the two icons at the top
+left) and **New payment**; the **More** block under them opens **Utilities** and **Reminders** (a chip leads back) and,
+at the advanced level, **Automations** and their **Journal**. The calendar and the budget also show what will
 still go out this month.
 
 **Utilities** live inside property: a home's page or **Regular › Utilities**. Three kinds of bills:

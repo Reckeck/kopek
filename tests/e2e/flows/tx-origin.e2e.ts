@@ -42,14 +42,14 @@ test('«Только созданные автоматически» lists only 
   app,
 }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/transactions?manual=1')
+  await app.at('/money/operations?manual=1')
   await app.waitFor(
     `return document.body.textContent.includes('· Вручную') && document.querySelectorAll('[data-tx-row]').length > 0`,
     'the rows entered by hand',
   )
   expect(await app.page.eval<number>(`return document.querySelectorAll('[data-tx-origin]').length`)).toBe(0)
 
-  await app.at('/transactions?auto=1')
+  await app.at('/money/operations?auto=1')
   await app.waitFor(
     `return document.body.textContent.includes('· Создано автоматически') && document.querySelectorAll('[data-tx-auto]').length > 0`,
     'the automation rows',

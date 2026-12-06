@@ -42,7 +42,7 @@ test('a utility bill paid from a wallet shows in the property operations and in 
   for (const type of ['mousePressed', 'mouseReleased'])
     await app.page.send('Input.dispatchMouseEvent', { type, x: left, y: top, button: 'left', clickCount: 1 })
   await app.clickText('[role="menuitem"]', '(Открыть в журнале|Open in the journal)')
-  await app.waitFor(`return location.pathname === '/transactions'`, 'the journal')
+  await app.waitFor(`return location.pathname === '/money/operations'`, 'the journal')
   expect(await app.page.eval<string>(`return location.search`)).toContain(`property=${propertyId}`)
   expect(await app.page.eval<string>(`return location.search`)).not.toContain(`store=${walletId}`)
   await app.waitFor(

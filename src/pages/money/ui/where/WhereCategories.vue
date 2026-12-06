@@ -48,7 +48,7 @@ function open(row: { key: string; tree: unknown }) {
 }
 const name = (key: string) => categoryKeyLabel(key, categories.data.value, t)
 const operations = (key: string) => ({
-  name: 'transactions',
+  name: 'money-operations',
   query: txFilterToQuery(emptyTxFilter({ from: `${props.screen.month.value}-01`, to: lastDay(props.screen.month.value), category: key })),
 })
 const headOf = (row: { key: string; amount: number }) => ({

@@ -6,8 +6,8 @@ export const WHATS_NEW_ACCOUNT_PICKER: WhatsNewEntry[] = [
     id: 'accountPicker',
     date: '2026-11-27',
     points: [
-      { key: 'tree', route: 'transactions' },
-      { key: 'keys', route: 'transactions' },
+      { key: 'tree', route: 'money-operations' },
+      { key: 'keys', route: 'money-operations' },
     ],
   },
 ]

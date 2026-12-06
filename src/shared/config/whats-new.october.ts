@@ -10,7 +10,7 @@ export const WHATS_NEW_OCTOBER: WhatsNewEntry[] = [
       { key: 'items', route: 'money-together-event' },
       { key: 'split', route: 'money-together-event' },
       { key: 'guests', route: 'money-together-event' },
-      { key: 'payment', route: 'transactions' },
+      { key: 'payment', route: 'money-operations' },
       { key: 'sidebar', route: 'dashboard' },
     ],
   },
@@ -33,7 +33,7 @@ export const WHATS_NEW_OCTOBER: WhatsNewEntry[] = [
   {
     id: 'amountCalculator',
     date: '2026-10-29',
-    points: [{ key: 'field', route: 'transactions' }, { key: 'note' }],
+    points: [{ key: 'field', route: 'money-operations' }, { key: 'note' }],
   },
   {
     id: 'appIcon',
@@ -45,7 +45,7 @@ export const WHATS_NEW_OCTOBER: WhatsNewEntry[] = [
     date: '2026-10-28',
     points: [
       { key: 'payouts', route: 'automations' },
-      { key: 'forMonth', route: 'transactions' },
+      { key: 'forMonth', route: 'money-operations' },
     ],
   },
   {
@@ -93,8 +93,8 @@ export const WHATS_NEW_OCTOBER: WhatsNewEntry[] = [
     date: '2026-10-24',
     points: [
       { key: 'roles' },
-      { key: 'sum', route: 'transactions' },
-      { key: 'exchange', route: 'transactions' },
+      { key: 'sum', route: 'money-operations' },
+      { key: 'exchange', route: 'money-operations' },
       { key: 'incomplete', route: 'money' },
       { key: 'stale', route: 'dashboard' },
       { key: 'palette' },
@@ -115,8 +115,8 @@ export const WHATS_NEW_OCTOBER: WhatsNewEntry[] = [
     id: 'newFiles',
     date: '2026-10-24',
     points: [
-      { key: 'attach', route: 'transactions' },
-      { key: 'filter', route: 'transactions' },
+      { key: 'attach', route: 'money-operations' },
+      { key: 'filter', route: 'money-operations' },
       { key: 'goal', route: 'money' },
       { key: 'delete', route: 'money' },
     ],
@@ -125,9 +125,9 @@ export const WHATS_NEW_OCTOBER: WhatsNewEntry[] = [
     id: 'newOps',
     date: '2026-10-24',
     points: [
-      { key: 'select', route: 'transactions' },
-      { key: 'calendar', route: 'transactions' },
-      { key: 'contacts', route: 'transactions' },
+      { key: 'select', route: 'money-operations' },
+      { key: 'calendar', route: 'money-operations' },
+      { key: 'contacts', route: 'money-operations' },
       { key: 'form' },
     ],
   },
@@ -138,8 +138,8 @@ export const WHATS_NEW_OCTOBER: WhatsNewEntry[] = [
       { key: 'glance', route: 'dashboard' },
       { key: 'back', route: 'money' },
       { key: 'palette' },
-      { key: 'menu', route: 'transactions' },
-      { key: 'auto', route: 'transactions' },
+      { key: 'menu', route: 'money-operations' },
+      { key: 'auto', route: 'money-operations' },
     ],
   },
   {

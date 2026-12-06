@@ -25,9 +25,9 @@ describe('crypto module', () => {
   })
 
   it('gates the Operations crypto view by the view, not the route name (Q49)', () => {
-    expect(isCryptoModuleLocation('transactions', { view: 'crypto' })).toBe(true)
-    expect(isCryptoModuleLocation('transactions', { view: 'calendar' })).toBe(false)
-    expect(isCryptoModuleLocation('transactions')).toBe(false)
+    expect(isCryptoModuleLocation('money-operations', { view: 'crypto' })).toBe(true)
+    expect(isCryptoModuleLocation('money-operations', { view: 'calendar' })).toBe(false)
+    expect(isCryptoModuleLocation('money-operations')).toBe(false)
     expect(isCryptoModuleLocation('capital-crypto')).toBe(true)
   })
 

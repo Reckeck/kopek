@@ -7,7 +7,7 @@ const WIDTHS = [1280, 390] as const
 const ready = `return document.querySelector('[data-budget-hero]') !== null && document.querySelector('[data-category-row]') !== null`
 
 for (const width of WIDTHS) {
-  test(`the header buttons open the three sheets and the two menus at ${width}`, async ({ app }) => {
+  test(`the header buttons open the three sheets at ${width}`, async ({ app }) => {
     await app.unlock({ locale: 'en' })
     await app.at('/money', { width })
     await app.waitFor(ready, 'the page')
@@ -24,27 +24,40 @@ for (const width of WIDTHS) {
         `the ${bar} sheet closed`,
       )
     }
-    await app.click('[data-bar="regular"]')
-    await app.waitFor(`return document.querySelector('[data-regular-menu]') !== null`, 'the regular menu')
-    expect(await app.exists('[data-regular-new]')).toBe(true)
-    expect(await app.exists('[data-regular-all]')).toBe(false)
-    await app.press('Escape')
-    await app.waitFor(`return document.querySelector('[data-regular-menu]') === null`, 'the regular menu closed')
-    await app.click('[data-bar="reports"]')
-    await app.waitFor(`return document.querySelectorAll('[data-report-item]').length === 5`, 'the five reports')
-    await app.press('Escape')
-    await app.waitFor(`return document.querySelector('[data-reports-menu]') === null`, 'the reports menu closed')
   })
 
-  test(`a reports menu item lands on the report of the same month at ${width}`, async ({ app }) => {
+  // The pages of «Бюджет» (budget rework W2, revised): sub-items of the sidebar's «Бюджет» on a desktop and no row in
+  // the content; one tab row over the page on a phone, where the top bar names the section.
+  test(`the «Reports» page opens the reports of the same month at ${width}`, async ({ app }) => {
     await app.unlock({ locale: 'en' })
     await app.at('/money?month=2026-11', { width })
     await app.waitFor(ready, 'the page')
-    await app.click('[data-bar="reports"]')
-    await app.waitFor(`return document.querySelector('[data-report-item="year"]') !== null`, 'the menu')
-    await app.click('[data-report-item="year"]')
-    await app.waitFor(`return location.pathname.endsWith('/money/reports/year')`, 'the year report')
+    const phone = width === 390
+    const pages = phone ? '[data-budget-tabs] [role="tab"]' : '[data-section-pages] [data-section-page]'
+    const names = await app.page.eval<string[]>(
+      `return [...document.querySelectorAll(${JSON.stringify(pages)})].map((page) => page.textContent.trim())`,
+    )
+    expect(names).toEqual(['Month', 'Operations', 'Payments', 'Reports'])
+    expect(await app.exists('[data-budget-tabs]')).toBe(phone)
+    if (phone) {
+      expect(await app.text('header h1')).toBe('Budget')
+      await app.page.eval(
+        `document.querySelector('[data-budget-tabs] [role="tab"][id$="-trigger-money-reports"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); return true`,
+      )
+    } else {
+      await app.click('[data-section-page="money-reports"]')
+    }
+    await app.waitFor(`return location.pathname.endsWith('/money/reports')`, 'the reports')
     expect(await app.page.eval<string>(`return location.search`)).toContain('month=2026-11')
+    expect(await app.exists('[data-budget-tabs]')).toBe(phone)
+    // One row of tabs at most: the report kinds are a select, not a second row.
+    expect(await app.page.eval<number>(`return document.querySelectorAll('main [role="tablist"]').length`)).toBe(
+      phone ? 1 : 0,
+    )
+    if (!phone) {
+      expect(await app.exists('[data-section-page="money-reports"][aria-current="page"]')).toBe(true)
+      expect(await app.text('header h1')).toBe('Reports')
+    }
   })
 
   test(`the page does not overflow sideways and the category names are whole at ${width}`, async ({ app }) => {
@@ -168,9 +181,7 @@ test('rows with no spending and no limit fold into one expandable line', async (
   await app.waitFor(`return document.querySelectorAll('[data-category-row]').length > ${before}`, 'the rows unfolded')
 })
 
-test('with the category panel open the bar becomes a strip: no button overlaps and the page does not overflow', async ({
-  app,
-}) => {
+test('with the category panel open no button of the head overlaps and the page does not overflow', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/money', { width: 1280 })
   await app.waitFor(ready, 'the page')
@@ -190,10 +201,6 @@ test('with the category panel open the bar becomes a strip: no button overlaps a
      return out`,
   )
   expect(overlaps).toEqual([])
-  const narrow = await app.page.eval<number>(
-    `return document.querySelector('[data-bar="limits"]').getBoundingClientRect().width`,
-  )
-  expect(narrow).toBeGreaterThanOrEqual(170)
   expect(
     await app.page.eval<boolean>(`return document.documentElement.scrollWidth <= document.documentElement.clientWidth`),
   ).toBe(true)
@@ -207,24 +214,16 @@ const OVERLAPS = `const boxes = [...document.querySelectorAll('[data-bar]')].map
       if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom && b.top < a.bottom) out.push(nameA + '/' + nameB)
     }
   return out`
-const CUT_LINES = `return [...document.querySelectorAll('[data-bar] span.truncate')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent)`
 
-test('the Automations button shows the state line and lands on the automations page, Budget stays active', async ({
-  app,
-}) => {
+test('«Автоматизации» open from «Платежи» at the advanced level, Budget stays active', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await setLevel(app, 'advanced')
-  await app.at('/money', { width: 1280 })
-  await app.waitFor(ready, 'the page')
-  await app.waitFor(
-    `return /\\d+ активных/.test(document.querySelector('[data-bar="automations"]')?.textContent ?? '')`,
-    'the state line',
-  )
+  await app.at('/money/regular', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-regular-link="automations"]') !== null`, 'the link')
   expect(await app.exists('[data-sidebar="sidebar"] a[href="/automations"]')).toBe(false)
-  await app.click('[data-bar="automations"]')
+  await app.click('[data-regular-link="automations"]')
   await app.waitFor(`return location.pathname === '/automations'`, 'the automations page')
   await app.waitFor(`return document.querySelector('[data-mine-page]') !== null`, 'the list')
-  expect(await app.exists('[data-sidebar="sidebar"] a[href="/automations"]')).toBe(false)
   expect(
     await app.page.eval<string>(
       `return document.querySelector('[data-sidebar="sidebar"] [data-active="true"]')?.getAttribute('href') ?? ''`,
@@ -232,74 +231,23 @@ test('the Automations button shows the state line and lands on the automations p
   ).toBe('/money')
 })
 
-test('six buttons sit in one row at 1920 without overlap or a cut state line', async ({ app }) => {
-  await app.unlock({ locale: 'ru' })
-  await setLevel(app, 'advanced')
-  await app.at('/money', { width: 1280 })
-  await app.page.viewport(1920, 1080, false)
-  await app.waitFor(ready, 'the page')
-  await app.waitFor(`return document.querySelector('[data-bar="automations"]') !== null`, 'the sixth button')
-  expect(await app.page.eval<number>(`return document.querySelectorAll('[data-bar]').length`)).toBe(6)
-  expect(
-    await app.page.eval<number>(
-      `return new Set([...document.querySelectorAll('[data-bar]')].map((el) => Math.round(el.getBoundingClientRect().top))).size`,
-    ),
-  ).toBe(1)
-  expect(await app.page.eval<string[]>(OVERLAPS)).toEqual([])
-  expect(await app.page.eval<string[]>(CUT_LINES)).toEqual([])
-})
-
-test('at 1280 all six buttons are visible in two rows of three, equal and not cut', async ({ app }) => {
-  await app.unlock({ locale: 'ru' })
-  await setLevel(app, 'advanced')
-  await app.at('/money', { width: 1280 })
-  await app.waitFor(ready, 'the page')
-  await app.waitFor(`return document.querySelector('[data-bar="automations"]') !== null`, 'the sixth button')
-  expect(await app.page.eval<string[]>(OVERLAPS)).toEqual([])
-  expect(await app.page.eval<string[]>(CUT_LINES)).toEqual([])
-  expect(
-    await app.page.eval<number>(
-      `return new Set([...document.querySelectorAll('[data-bar]')].map((el) => Math.round(el.getBoundingClientRect().top))).size`,
-    ),
-  ).toBe(2)
-  expect(
-    await app.page.eval<number>(
-      `return new Set([...document.querySelectorAll('[data-bar]')].map((el) => Math.round(el.getBoundingClientRect().height))).size`,
-    ),
-  ).toBe(1)
-  expect(
-    await app.page.eval<boolean>(
-      `const bar = document.querySelector('[data-budget-bar]').getBoundingClientRect(); return [...document.querySelectorAll('[data-bar]')].every((el) => el.getBoundingClientRect().right <= bar.right + 1)`,
-    ),
-  ).toBe(true)
-  expect(
-    await app.page.eval<boolean>(`return document.documentElement.scrollWidth <= document.documentElement.clientWidth`),
-  ).toBe(true)
-})
-
-test('the bar is a scrolling strip at 390 with six buttons and no overlap', async ({ app }) => {
-  await app.unlock({ locale: 'ru' })
-  await setLevel(app, 'advanced')
-  await app.at('/money', { width: 390 })
-  await app.waitFor(ready, 'the page')
-  await app.waitFor(`return document.querySelector('[data-bar="automations"]') !== null`, 'the sixth button')
-  expect(await app.page.eval<string[]>(OVERLAPS)).toEqual([])
-  expect(
-    await app.page.eval<boolean>(`return document.documentElement.scrollWidth <= document.documentElement.clientWidth`),
-  ).toBe(true)
-  await app.click('[data-bar="automations"]')
-  await app.waitFor(`return location.pathname === '/automations'`, 'the automations page')
-})
-
-test('the simple level has no Automations button and the bar keeps five columns', async ({ app }) => {
-  await app.unlock({ locale: 'en' })
-  await setLevel(app, 'simple')
-  try {
-    await app.at('/money', { width: 1280 })
+for (const width of [1280, 390] as const) {
+  test(`the three buttons under the head sit in one row of one height at ${width}`, async ({ app }) => {
+    await app.unlock({ locale: 'ru' })
+    await app.at('/money', { width })
     await app.waitFor(ready, 'the page')
-    expect(await app.exists('[data-bar="automations"]')).toBe(false)
-    expect(await app.page.eval<number>(`return document.querySelectorAll('[data-bar]').length`)).toBe(5)
-  } finally {
-    await setLevel(app, 'advanced')
-  }
-})
+    expect(await app.page.eval<number>(`return document.querySelectorAll('[data-bar]').length`)).toBe(3)
+    for (const side of ['top', 'height'] as const)
+      expect(
+        await app.page.eval<number>(
+          `return new Set([...document.querySelectorAll('[data-bar]')].map((el) => Math.round(el.getBoundingClientRect().${side}))).size`,
+        ),
+      ).toBe(1)
+    expect(await app.page.eval<string[]>(OVERLAPS)).toEqual([])
+    expect(
+      await app.page.eval<boolean>(
+        `return document.documentElement.scrollWidth <= document.documentElement.clientWidth`,
+      ),
+    ).toBe(true)
+  })
+}

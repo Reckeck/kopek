@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { NAV_SECTIONS, PROFILE_MENU_ROUTES, sectionOfRoute } from './nav-sections'
+import { NAV_SECTIONS, PROFILE_MENU_ROUTES, SECTION_TOP_ROUTES, sectionOfPage, sectionOfRoute } from './nav-sections'
 
 const routerDir = join(process.cwd(), 'src/app/providers/router')
 
@@ -17,8 +17,29 @@ function namedRoutes(): string[] {
 }
 
 describe('nav sections', () => {
-  it('lists the five sections', () => {
-    expect(NAV_SECTIONS.map((section) => section.id)).toEqual(['home', 'operations', 'budget', 'people', 'capital'])
+  it('lists the four sections', () => {
+    expect(NAV_SECTIONS.map((section) => section.id)).toEqual(['home', 'budget', 'people', 'capital'])
+  })
+
+  it('keeps «Операции» under Budget, its tabs at the top level (budget rework W2)', () => {
+    expect(sectionOfRoute('money-operations')?.id).toBe('budget')
+    for (const name of ['money-operations', 'money-regular', 'money-reports'])
+      expect(SECTION_TOP_ROUTES).toContain(name)
+    expect(SECTION_TOP_ROUTES).not.toContain('money-category')
+  })
+
+  it('lists the pages of «Бюджет» for the sidebar and the phone row, the root first (budget rework W2, revised)', () => {
+    const budget = NAV_SECTIONS.find((section) => section.id === 'budget')
+    expect(budget?.pages?.map((page) => page.name)).toEqual([
+      'money',
+      'money-operations',
+      'money-regular',
+      'money-reports',
+    ])
+    expect(budget?.pages?.[0].name).toBe(budget?.root)
+    expect(sectionOfPage('money-regular')?.id).toBe('budget')
+    expect(sectionOfPage('money-category')).toBeUndefined()
+    expect(sectionOfPage('dashboard')).toBeUndefined()
   })
 
   it('maps every named router route to exactly one section or the profile menu', () => {

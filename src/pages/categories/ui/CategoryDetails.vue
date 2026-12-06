@@ -43,7 +43,7 @@ const movable = computed(() => canMove(categories.data.value, category.value))
 const parentName = computed(() =>
   category.value.parent ? categoryKeyLabel(category.value.parent, categories.data.value, t) : t('subcatScreen.edit.top'),
 )
-const operations = computed(() => ({ name: 'transactions', query: txFilterToQuery(emptyTxFilter({ category: category.value.key })) }))
+const operations = computed(() => ({ name: 'money-operations', query: txFilterToQuery(emptyTxFilter({ category: category.value.key })) }))
 
 const ROW = 'flex min-h-11 min-w-0 items-center justify-between gap-3 border-b border-border py-2.5 text-sm'
 const LINK = cn(TEXT_LINK, ROW, 'rounded-none')

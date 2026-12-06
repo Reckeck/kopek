@@ -20,9 +20,9 @@ describe('view tours (Q33)', () => {
   })
 
   it('opens the Operations and wallet views (Q49), a wallet one only with a wallet to show', () => {
-    expect(tourIdOf('transactions', { view: 'bonuses' })).toBe('transactions-bonuses')
+    expect(tourIdOf('money-operations', { view: 'bonuses' })).toBe('transactions-bonuses')
     expect(tourLocation('transactions-calendar', null)).toEqual({
-      name: 'transactions',
+      name: 'money-operations',
       query: { view: 'calendar', tour: 'transactions-calendar' },
     })
     // The settings sit on the account itself (Q68): no view, no tour of their own.

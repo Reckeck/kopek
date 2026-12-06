@@ -12,8 +12,8 @@ describe('breadcrumbs', () => {
   it('has none on a section top and outside the sections', () => {
     expect(breadcrumbs(at('money'))).toEqual([])
     // The Operations views (`?view=calendar|bonuses|crypto`, Q49) are its top level.
-    expect(breadcrumbs(at('transactions', {}, { view: 'calendar' }))).toEqual([])
-    expect(breadcrumbs(at('transactions', {}, { view: 'bonuses' }))).toEqual([])
+    expect(breadcrumbs(at('money-operations', {}, { view: 'calendar' }))).toEqual([])
+    expect(breadcrumbs(at('money-operations', {}, { view: 'bonuses' }))).toEqual([])
     expect(breadcrumbs(at('settings'))).toEqual([])
   })
 
@@ -50,12 +50,11 @@ describe('breadcrumbs', () => {
     ])
   })
 
-  it('puts the regular payments (every view of them, Q33) and a goal right under the Budget page', () => {
-    for (const name of ['money-regular', 'money-goal'])
+  it('puts a goal and a category right under the Budget page; its tabs are the top level (budget rework W2)', () => {
+    for (const name of ['money-category', 'money-goal'])
       expect(breadcrumbs(at(name)).map((crumb) => crumb.key)).toEqual(['nav.section.budget'])
-    expect(breadcrumbs(at('money-regular', {}, { view: 'calendar' })).map((crumb) => crumb.key)).toEqual([
-      'nav.section.budget',
-    ])
+    for (const name of ['money-operations', 'money-regular', 'money-reports']) expect(breadcrumbs(at(name))).toEqual([])
+    expect(breadcrumbs(at('money-regular', {}, { view: 'calendar' }))).toEqual([])
   })
 
   it('puts a coin under «Крипто» and a DeFi position under «DeFi-позиции»', () => {

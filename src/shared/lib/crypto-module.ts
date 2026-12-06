@@ -23,7 +23,7 @@ export const CRYPTO_MODULE_ROUTES: readonly string[] = [
  * route name; `tour` is the view's tour id, which «Что нового» points at.
  */
 export const CRYPTO_MODULE_VIEWS: readonly GatedView[] = [
-  { route: 'transactions', key: 'view', value: 'crypto', tour: 'crypto-operations' },
+  { route: 'money-operations', key: 'view', value: 'crypto', tour: 'crypto-operations' },
 ]
 
 /** The screen a crypto route leads to while the module is hidden. */

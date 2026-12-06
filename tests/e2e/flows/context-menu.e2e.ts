@@ -40,7 +40,7 @@ test('a right click on a Home account lists its actions without opening it, and 
   expect(await app.page.eval<string>(`${ROUTE}.name`)).toBe('dashboard')
 
   await app.clickText('[data-context-menu] [role="menuitem"]', '^Operations$')
-  await app.waitFor(`${ROUTE}.name === 'transactions'`, 'the operations list')
+  await app.waitFor(`${ROUTE}.name === 'money-operations'`, 'the operations list')
   expect(
     await app.page.eval<number>(`return Object.keys(${ROUTE.replace('return ', '')}.query).length`),
   ).toBeGreaterThan(0)

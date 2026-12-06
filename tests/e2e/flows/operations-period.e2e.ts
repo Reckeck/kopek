@@ -20,7 +20,7 @@ async function expenseForOctober(app: App) {
 }
 
 async function rows(app: App, query: string): Promise<number> {
-  await app.at(`/transactions?q=${encodeURIComponent(COMMENT)}&${query}`, { width: 1280 })
+  await app.at(`/money/operations?q=${encodeURIComponent(COMMENT)}&${query}`, { width: 1280 })
   await app.waitFor(
     `const { queryClient } = await import('/src/app/providers/query/index.ts')
      return queryClient.isFetching() === 0 && document.querySelector('[data-tour="section-content"]') !== null`,
@@ -50,7 +50,7 @@ test('an expense of 3 November for October shows «за окт» and is found by
 
 test('the filter dialog has «За период» beside the money dates', async ({ app }) => {
   await app.unlock()
-  await app.at('/transactions?pfrom=2026-10-01&pto=2026-10-31', { width: 1280 })
+  await app.at('/money/operations?pfrom=2026-10-01&pto=2026-10-31', { width: 1280 })
   await app.click('[data-filter-more]')
   await app.waitFor(
     `return document.querySelector('[data-filter-for-period] [data-period-trigger]') !== null`,

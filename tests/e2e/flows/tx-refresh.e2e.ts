@@ -56,7 +56,7 @@ test('deleting a utility payment makes its month unpaid and moves the balance, w
   await app.at(`/stores/${ids.walletId}`, { width: 1280 })
   await app.waitFor(`return ${balanceText} !== ${JSON.stringify(before)}`, 'the balance after the payment')
 
-  await app.at(`/transactions?open=tx:${paymentId}`, { width: 1280 })
+  await app.at(`/money/operations?open=tx:${paymentId}`, { width: 1280 })
   await app.click('[data-tx-card-delete]')
   await app.waitFor(`return document.querySelector('[data-tx-card-delete]') === null`, 'the card to close')
 

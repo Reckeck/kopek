@@ -6,7 +6,7 @@ export const WHATS_NEW_OPS_EXTRAS: WhatsNewEntry[] = [
     id: 'ops-extras',
     date: '2026-12-02',
     points: [
-      { key: 'files', route: 'transactions' },
+      { key: 'files', route: 'money-operations' },
       { key: 'runNow', route: 'automations' },
       { key: 'utility', route: 'money-utilities' },
     ],

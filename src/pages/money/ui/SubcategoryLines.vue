@@ -32,7 +32,7 @@ const nameOf = (line: SubcategoryLine) =>
   line.key ? categoryKeyLabel(line.key, categories.data.value, t) : t('subcatBudget.direct')
 const iconOf = (line: SubcategoryLine) => categoryIcon(line.key || props.tree.parent, props.tree.parent)
 const operations = (category: string, exact: boolean): RouteLocationRaw => ({
-  name: 'transactions',
+  name: 'money-operations',
   query: txFilterToQuery(
     emptyTxFilter({
       from: `${props.month}-01`,

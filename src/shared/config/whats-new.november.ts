@@ -6,8 +6,8 @@ export const WHATS_NEW_NOVEMBER: WhatsNewEntry[] = [
     id: 'exchangeVia',
     date: '2026-11-14',
     points: [
-      { key: 'via', route: 'transactions' },
-      { key: 'split', route: 'transactions' },
+      { key: 'via', route: 'money-operations' },
+      { key: 'split', route: 'money-operations' },
     ],
   },
   {
@@ -100,7 +100,7 @@ export const WHATS_NEW_NOVEMBER: WhatsNewEntry[] = [
     date: '2026-11-04',
     points: [
       { key: 'noDoubles', route: 'settings:sync:sync-devices' },
-      { key: 'keep', route: 'transactions' },
+      { key: 'keep', route: 'money-operations' },
       { key: 'protocol', route: 'settings:sync:sync-devices' },
     ],
   },

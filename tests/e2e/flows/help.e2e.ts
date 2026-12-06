@@ -34,7 +34,7 @@ test('the ? key opens the help outside a field, not inside one', async ({ app })
   await app.waitFor(`return document.querySelector('${HELP}') !== null`, 'the help on ?')
   await app.press('Escape')
   await app.waitFor(`return document.querySelector('${HELP}') === null`, 'the help closed')
-  await app.at('/transactions', { width: 1280 })
+  await app.at('/money/operations', { width: 1280 })
   await app.page.eval(
     `const field = document.createElement('input'); field.id = 'q52'; document.body.append(field); field.focus()
      field.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true })); return true`,

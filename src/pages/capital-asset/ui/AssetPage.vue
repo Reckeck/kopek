@@ -31,7 +31,7 @@ const view = useAssetView(key)
 useScreenTitle(() => view.asset.value.symbol)
 
 const operations = computed(() => ({
-  name: 'transactions',
+  name: 'money-operations',
   query: { ...txFilterToQuery(emptyTxFilter({ text: assetSearchText(key.value) })), ...hereBackQuery() },
 }))
 </script>

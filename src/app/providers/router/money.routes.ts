@@ -19,6 +19,14 @@ export const moneyRoutes: RouteRecordRaw = {
           meta: { i18n: 'nav.section.budget', group: 'month' },
         },
         {
+          // «Операции» (boards 438602, 375046; budget rework W2: the second tab of «Бюджет»): the list, the calendar, the
+          // bonuses and the crypto module's operations are its `?view=` (Q33/Q49).
+          path: 'operations',
+          name: 'money-operations',
+          component: () => import('@/pages/transactions').then((page) => page.TransactionsSection),
+          meta: { i18n: 'nav.transactions', group: 'operations' },
+        },
+        {
           // «Темп месяца» (boards 475205, 996696): the month's summary leads here.
           path: 'pace',
           name: 'money-pace',
