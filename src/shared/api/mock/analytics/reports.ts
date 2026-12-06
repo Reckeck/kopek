@@ -89,6 +89,9 @@ function shapeOf(ctx: AnalyticsMockContext, rows: CashflowRow[]): CashflowShape 
           forecast_spent: money(Math.max(spent(running), (spent(running) / today.getDate()) * days)),
         }
       : null,
+    skipped_no_rate: flows(ctx, 'money_date').filter(
+      (flow) => flow.unpriced !== null && rows.some((row) => row.month === flow.month),
+    ).length,
   }
 }
 

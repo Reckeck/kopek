@@ -20,7 +20,9 @@ import { mockTransactions } from './demo'
 import type { MockBasis } from './period'
 import { mockScratchJson } from './exchange-data'
 import { analyticsContext, mockFlows, mockFxTable, mockLossOf } from './market'
+import { planningContext } from './planning-context'
 import { mockCandles } from './market-assets'
+import { mockPutAside } from './planning/plan-preview'
 import { mockPotPlan } from './planning/savings'
 import { mockEntityCard } from './relations'
 import { mockPinned, mockSearchIndex, mockSearchTransactions, mockSetPinned } from './search'
@@ -96,8 +98,12 @@ export const devReportCommands: MockCommands = {
   },
   get_month_flow: ({ args }) => {
     const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
-    const pots = (pool: number) => mockPotPlan(mockSettings, pool)
-    return resolve(mockMonthFlow(String(args?.month), basis, analyticsContext(), categoryLimits(), pots))
+    // One number for the month's put-aside: the stored plan's, the one `list_savings` and the plan dialog show.
+    const plan = {
+      putAside: mockPutAside(planningContext(), mockSettings),
+      pots: (pool: number) => mockPotPlan(mockSettings, pool),
+    }
+    return resolve(mockMonthFlow(String(args?.month), basis, analyticsContext(), categoryLimits(), plan))
   },
   get_flow_row_days: ({ args }) => {
     const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'

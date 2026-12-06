@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { useReport } from '@/entities/report'
@@ -8,6 +8,7 @@ import { useReportBasisStore } from '@/shared/store'
 
 import { categoryTrends } from '../lib/category-trend'
 import { flowReport, pickedMonth } from '../lib/report-flow'
+import { type ReportPick, pickShown } from '../lib/report-panel'
 import { inflationView, reportKinds, reportTab } from '../lib/reports-view'
 import { useBudgetMonth } from './use-budget-month'
 
@@ -53,6 +54,9 @@ export function useReports() {
   const flowView = computed(() => flowReport(flowData.value))
   /** The month picked on the «Поток» chart or in its table; the shown month until one is. */
   const picked = ref<string | null>(null)
+  /** What the page's panel shows: the month or the category the user selected (W7); none until one is. */
+  const selection = ref<ReportPick | null>(null)
+  watch([month, () => reading.basis], () => (selection.value = null))
 
   return {
     budget,
@@ -64,7 +68,21 @@ export function useReports() {
     queries: { flow, categories, inflation },
     flow: flowView,
     picked: computed(() => pickedMonth(flowView.value, picked.value)),
-    pick: (key: string) => (picked.value = key),
+    pick: (key: string) => {
+      picked.value = key
+      selection.value = { kind: 'month', month: key }
+    },
+    pickCategory: (key: string) => (selection.value = { kind: 'category', key }),
+    selection: computed(() => pickShown(selection.value, tab.value)),
+    unpick: () => (selection.value = null),
+    /** Operations of the report's months left out of its sums for want of a rate. */
+    skipped: computed(() =>
+      tab.value === 'flow'
+        ? (flowData.value?.shape.skipped_no_rate ?? 0)
+        : tab.value === 'categories'
+          ? (categoriesData.value?.unpriced.count ?? 0)
+          : 0,
+    ),
     categories: computed(() => categoryTrends(categoriesData.value)),
     categoryMonths: computed(() => categoriesData.value?.meta.months ?? []),
     inflation: computed(() => inflationView(inflationData.value)),

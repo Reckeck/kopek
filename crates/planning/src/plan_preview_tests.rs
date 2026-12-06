@@ -8,14 +8,16 @@ use kopek_base::Amount;
 use kopek_base::calendar::Calendar;
 use kopek_base::calendar::workdays::WorkdayShift;
 use kopek_model::{
-    AccountRef, AssetRef, Automation, DailyBudgetMode, Holding, PriceStamp, PutAsideRule, Schedule,
-    Store, StoreKind, Transaction, TransactionDraft, TransferTx, TxMeta, VaultDoc, Workflow,
+    AccountRef, AssetRef, Automation, DailyBudgetMode, EmergencyFund, Holding, PotShare,
+    PriceStamp, PutAsideRule, Schedule, Store, StoreKind, Transaction, TransactionDraft,
+    TransferTx, TxMeta, VaultDoc, Workflow,
 };
 use kopek_money::books::Books;
 use kopek_testkit::builders::{goal, store, topup};
 
 use super::{MarkerKind, PlanDraft, PlanPreview, PutAside, draft_of, plan_preview, pot_effects};
 use crate::automations::spec_of;
+use crate::emergency::EmergencyStatus;
 use crate::flows_basis_tests::Source;
 use crate::goals::GoalProgress;
 
@@ -349,4 +351,115 @@ fn goals_share_the_put_aside_and_get_a_month() {
     assert_eq!(effects[0].reach_after.as_deref(), Some("2028-02"));
     let nothing = pot_effects(&books, &goals, None, pools("0", "0"), "usd", now(), today());
     assert_eq!(nothing[0].reach_after, None);
+}
+
+fn fund_status(goal_id: Option<&str>) -> EmergencyStatus {
+    EmergencyStatus {
+        fund: EmergencyFund {
+            goal_id: goal_id.map(str::to_string),
+            ..EmergencyFund::default()
+        },
+        currency: "usd".into(),
+        stores: Vec::new(),
+        total: money("1000"),
+        e_mand: Some(money("500")),
+        e_mand_months: 3,
+        months_covered: Some(money("2")),
+        target_amount: Some(money("3000")),
+        surplus: None,
+        interest_12m: Amount::ZERO,
+        candidates: Vec::new(),
+    }
+}
+
+fn line(pot: &str, share: &str) -> PotShare {
+    PotShare {
+        pot: pot.into(),
+        share: Some(money(share)),
+        fixed: None,
+    }
+}
+
+/// The goal that is the fund has no row of its own (W5c's «Копилки», now the plan's «Что даст план» too): the
+/// fund's row carries the goal's id and month, and what both lines of the rule add.
+#[test]
+fn the_fund_and_its_goal_are_one_row() {
+    let source = Source(VaultDoc::default());
+    let books = Books::new(&source);
+    let goals = [
+        progress("cushion", "3000", "1000", "100"),
+        progress("trip", "3000", "0", "100"),
+    ];
+    let rule = PutAsideRule {
+        pots: vec![
+            line("fund", "25"),
+            line("goal:trip", "25"),
+            line("goal:cushion", "50"),
+        ],
+    };
+    let sides = || {
+        (
+            PutAside {
+                pool: money("400"),
+                rule: &rule,
+            },
+            PutAside {
+                pool: money("800"),
+                rule: &rule,
+            },
+        )
+    };
+    let linked = fund_status(Some("cushion"));
+    let effects = pot_effects(
+        &books,
+        &goals,
+        Some(&linked),
+        sides(),
+        "usd",
+        now(),
+        today(),
+    );
+    let pots: Vec<&str> = effects.iter().map(|effect| effect.pot.as_str()).collect();
+    assert_eq!(pots, ["fund", "goal:trip"]);
+    let fund = &effects[0];
+    assert_eq!(fund.goal_id, "cushion");
+    assert_eq!(fund.name, "");
+    // 25 % + 50 % of the put-aside.
+    assert_eq!(
+        (fund.adds_before, fund.adds_after),
+        (money("300"), money("600"))
+    );
+    // 2 000 left by 600 a month is 4 months, December 2026 the first: March 2027.
+    assert_eq!(fund.reach_after.as_deref(), Some("2027-03"));
+    // (1 000 + 600) over 500 of mandatory spending a month.
+    assert_eq!(fund.months_covered, Some(money("3.2")));
+
+    // Not linked: the fund and the goal stay two rows.
+    let apart = fund_status(None);
+    let effects = pot_effects(&books, &goals, Some(&apart), sides(), "usd", now(), today());
+    assert_eq!(effects.len(), 3);
+    assert_eq!(effects[0].goal_id, "fund");
+
+    // A goal alone in the rule, linked to the fund: still the fund's row.
+    let only = PutAsideRule {
+        pots: vec![line("goal:cushion", "100")],
+    };
+    let side = |pool: &str| PutAside {
+        pool: money(pool),
+        rule: &only,
+    };
+    let effects = pot_effects(
+        &books,
+        &goals,
+        Some(&linked),
+        (side("400"), side("400")),
+        "usd",
+        now(),
+        today(),
+    );
+    assert_eq!(effects.len(), 1);
+    assert_eq!(
+        (effects[0].pot.as_str(), effects[0].goal_id.as_str()),
+        ("fund", "cushion")
+    );
 }

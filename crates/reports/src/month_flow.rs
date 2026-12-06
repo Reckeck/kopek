@@ -465,14 +465,7 @@ fn planned_rows(
                 .position(|flow| booked_by(item, flow, txs))
                 .map(|index| left.remove(index));
             let (source, key) = match item.source {
-                PlannedSource::Automation => (
-                    FlowSource::Automation,
-                    format!(
-                        "automation:{}:{}",
-                        item.id,
-                        item.date.map(|date| date.to_string()).unwrap_or_default()
-                    ),
-                ),
+                PlannedSource::Automation => (FlowSource::Automation, automation_key(item)),
                 PlannedSource::Utility => (FlowSource::Utility, format!("utility:{}", item.id)),
                 PlannedSource::Loan => (FlowSource::Loan, format!("loan:{}", item.id)),
             };
@@ -683,14 +676,54 @@ fn pot_stores(doc: &kopek_model::VaultDoc, key: &str) -> (String, Vec<String>) {
         .unwrap_or_default()
 }
 
+/// The scheduled savings transfers of the month: their rows in «Отложить» and the items they were made of.
+struct Scheduled<'plan> {
+    rows: &'plan [FlowRow],
+    items: &'plan [PlannedItem],
+}
+
+impl Scheduled<'_> {
+    /// What the schedule brings to `stores` this month: the booked transfers as they came and the runs still
+    /// ahead (or missed) by their plan.
+    fn brought_to(&self, stores: &[String], flows: &[&Flow]) -> Amount {
+        let into = |flow: &&Flow| flow.stores.iter().any(|id| stores.contains(id));
+        let booked = sum(flows.iter().copied().filter(|flow| {
+            into(flow) && self.rows.iter().any(|row| row.tx_ids.contains(&flow.tx_id))
+        }));
+        let waiting = self
+            .items
+            .iter()
+            .filter(|item| {
+                item.class == FlowClass::Savings
+                    && item.source == PlannedSource::Automation
+                    && item.into.as_ref().is_some_and(|id| stores.contains(id))
+                    && self
+                        .rows
+                        .iter()
+                        .any(|row| row.tx_ids.is_empty() && row.key == automation_key(item))
+            })
+            .fold(Amount::ZERO, |total, item| total + item.value);
+        booked + waiting
+    }
+}
+
+/// The key of an automation occurrence's row.
+fn automation_key(item: &PlannedItem) -> String {
+    format!(
+        "automation:{}:{}",
+        item.id,
+        item.date.map(|date| date.to_string()).unwrap_or_default()
+    )
+}
+
 /// The put-aside by the stored rule (budget rework W5c): a row per pot the rule gives a part of `pool`, with what
-/// went to the pot's accounts outside a schedule. What a scheduled transfer (`planned`, its booked rows) already
-/// brought to those accounts is taken off the pot's plan, so a pot filled by its auto-transfer adds no second
+/// went to the pot's accounts outside a schedule. What a scheduled transfer brings to those accounts — booked
+/// already or still to run — is taken off the pot's plan, so a pot filled by its auto-transfer adds no second
 /// row. The rule is today's: a finished month keeps its rows as they were. Takes its flows out of `left`.
 fn pot_rows<'flow>(
     scope: &Scope<'_, '_>,
     pool: Amount,
-    planned: &[FlowRow],
+    planned: &Scheduled<'_>,
     left: &mut Vec<&'flow Flow>,
     flows: &[&'flow Flow],
     txs: &Transactions<'_>,
@@ -704,9 +737,7 @@ fn pot_rows<'flow>(
     for (key, share) in split_put_aside(&rule, pool) {
         let (name, stores) = pot_stores(doc, &key);
         let into = |flow: &&Flow| flow.stores.iter().any(|id| stores.contains(id));
-        let scheduled = sum(flows.iter().copied().filter(|flow| {
-            into(flow) && planned.iter().any(|row| row.tx_ids.contains(&flow.tx_id))
-        }));
+        let scheduled = planned.brought_to(&stores, flows);
         let own: Vec<&Flow> = left.iter().copied().filter(|flow| into(flow)).collect();
         left.retain(|flow| !into(flow));
         let plan = (share - scheduled).max(Amount::ZERO);
@@ -899,7 +930,10 @@ pub fn month_flow(
     let pots = pot_rows(
         &scope,
         allowance.savings_plan,
-        &aside_rows,
+        &Scheduled {
+            rows: &aside_rows,
+            items: &items,
+        },
         &mut left,
         &savings,
         &txs,

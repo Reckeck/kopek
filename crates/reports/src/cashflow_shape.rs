@@ -6,11 +6,12 @@
 use kopek_base::Amount;
 use kopek_base::calendar;
 use kopek_money::books::Books;
+use kopek_money::worth::FlowClass;
 
 use crate::month_flow::{
     FlowGroupKind, MIN_USUAL_MONTHS, USUAL_MONTHS, first_data_month, median, month_flow,
 };
-use crate::overview::{CashflowReport, CashflowRow, Ctx};
+use crate::overview::{CashflowReport, CashflowRow, Ctx, report_flows};
 
 /// The running month inside the report: its sums are partial.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -40,6 +41,9 @@ pub struct CashflowShape {
     pub best_month: Option<String>,
     pub worst_month: Option<String>,
     pub running: Option<RunningMonth>,
+    /// Operations of the report's months left out of its sums for want of a rate (they count as zero).
+    #[serde(default)]
+    pub skipped_no_rate: u32,
 }
 
 fn spent(row: &CashflowRow) -> Amount {
@@ -106,7 +110,20 @@ pub fn cashflow_shape(books: &Books, ctx: &Ctx, report: &CashflowReport) -> Cash
         best_month: extreme(true),
         worst_month: extreme(false),
         running,
+        skipped_no_rate: skipped_no_rate(books, ctx),
     }
+}
+
+/// The flows the report sums that have no rate, in its months.
+fn skipped_no_rate(books: &Books, ctx: &Ctx) -> u32 {
+    report_flows(books, ctx, ctx.start(), ctx.end())
+        .iter()
+        .filter(|flow| {
+            flow.class != FlowClass::Ignored
+                && !flow.priced()
+                && ctx.index_of(Ctx::flow_month(flow)).is_some()
+        })
+        .count() as u32
 }
 
 /// The month flow's own forecast, so «Поток» and «Месяц» name one number; never below what is already spent.

@@ -66,12 +66,25 @@ export function potEffects(
   after: { pool: number; rule: PutAsideRule },
   rateOf: (symbol: string) => number,
 ): GoalEffect[] {
-  const was = allocation(ctx, before.rule, before.pool, rateOf)
-  const will = allocation(ctx, after.rule, after.pool, rateOf)
   const fund = emergencyStatus(ctx)
+  // The goal that is the fund is the fund's row, as `fold_fund_line`.
+  const goalKey = fund.fund.goal_id ? `goal:${fund.fund.goal_id}` : null
+  const linked = goalKey ? potTarget(ctx, goalKey) : null
+  const folded = (side: Map<string, number>) => {
+    if (!goalKey || !linked) return side
+    const out = new Map<string, number>()
+    for (const [key, amount] of side) {
+      const pot = key === goalKey ? 'fund' : key
+      out.set(pot, (out.get(pot) ?? 0) + amount)
+    }
+    return out
+  }
+  const was = folded(allocation(ctx, before.rule, before.pool, rateOf))
+  const will = folded(allocation(ctx, after.rule, after.pool, rateOf))
   const out: GoalEffect[] = []
   for (const key of new Set([...will.keys(), ...was.keys()])) {
-    const pot = potTarget(ctx, key)
+    const open = key === 'fund' && linked?.left ? { ...linked, name: '' } : null
+    const pot = open ?? potTarget(ctx, key)
     if (!pot || (pot.left !== null && pot.left <= 0)) continue
     const adds = (amount: number) => {
       const value = amount / rateOf(pot.currency)
@@ -79,6 +92,7 @@ export function potEffects(
     }
     const [addsBefore, addsAfter] = [adds(was.get(key) ?? 0), adds(will.get(key) ?? 0)]
     const month = Number(fund.e_mand ?? 0)
+    const added = addsAfter * rateOf(pot.currency)
     out.push({
       pot: key,
       goal_id: pot.id,
@@ -88,7 +102,7 @@ export function potEffects(
       adds_after: money(addsAfter),
       reach_before: pot.left === null ? null : reachMonth(pot.left, addsBefore),
       reach_after: pot.left === null ? null : reachMonth(pot.left, addsAfter),
-      months_covered: key === 'fund' && month > 0 ? money((Number(fund.total) + addsAfter) / month) : null,
+      months_covered: key === 'fund' && month > 0 ? money((Number(fund.total) + added) / month) : null,
     })
   }
   return out

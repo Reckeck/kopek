@@ -1677,7 +1677,11 @@ usual_net: Amount | null,
 /**
  * The finished month with the biggest `net`, and with the smallest; `None` with fewer than two.
  */
-best_month: string | null, worst_month: string | null, running: RunningMonth | null, };
+best_month: string | null, worst_month: string | null, running: RunningMonth | null, 
+/**
+ * Operations of the report's months left out of its sums for want of a rate (they count as zero).
+ */
+skipped_no_rate: number, };
 
 /**
  * «Догнать пропущенные»: a question for each chosen missed occurrence (RFC3339 moments).
@@ -5264,7 +5268,8 @@ type GoalEffect = {
  */
 pot: string, 
 /**
- * The goal's or the envelope's id; `fund` for the emergency fund.
+ * The goal's or the envelope's id; `fund` for the emergency fund — or the id of the goal that is the fund,
+ * whose line of the rule and target this row then carries.
  */
 goal_id: string, 
 /**

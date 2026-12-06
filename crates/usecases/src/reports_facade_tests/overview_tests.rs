@@ -1142,4 +1142,27 @@ fn the_cashflow_report_knows_the_shape_of_its_months() {
         (past.shape.usual_spent, past.shape.best_month.clone()),
         (None, None)
     );
+    assert_eq!(
+        (report.shape.skipped_no_rate, past.shape.skipped_no_rate),
+        (0, 0)
+    );
+
+    // An operation without a rate counts as zero in its month: the report says how many it left out, and only
+    // those of its own months.
+    let mut baht = spend(&card, "500", "groceries", "2026-04-12T10:00:00Z");
+    if let Transaction::Payment(inner) = &mut baht {
+        inner.asset = AssetRef::fiat("THB", "Thai Baht");
+        inner.price = PriceStamp::default();
+    }
+    crate::usecases::money::transactions::add_transaction(&mut vault, baht).unwrap();
+    let skipped = |from: &str, to: &str| {
+        let Report::Cashflow(report) = run(&vault, ReportKind::Cashflow, &range(from, to)) else {
+            panic!()
+        };
+        report.shape.skipped_no_rate
+    };
+    assert_eq!(
+        (skipped("2025-07", "2026-06"), skipped("2026-03", "2026-03")),
+        (1, 0)
+    );
 }

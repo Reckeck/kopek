@@ -94,6 +94,80 @@ test('the categories rank by trend and compare the month with the usual or the p
   )
 })
 
+// W7: a selection opens the page's panel with the operations it is made of.
+test('a picked month opens the panel with exactly that month’s operations', async ({ app }) => {
+  await app.unlock()
+  await app.at('/money/reports/flow', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-flow-row-month]') !== null`, 'the table')
+  expect(await app.exists('[data-report-panel]')).toBe(false)
+  const month = await app.page.eval<string>(
+    `return [...document.querySelectorAll('[data-flow-row-month]')].at(-2).dataset.flowRowMonth`,
+  )
+  await app.click(`[data-flow-row-month="${month}"] button`)
+  await app.waitFor(
+    `return document.querySelector('[data-report-panel] [data-report-feed] [data-feed-row]') !== null`,
+    'the feed',
+  )
+  expect(await app.page.eval<string>(`return document.querySelector('[data-report-detail]').dataset.reportPick`)).toBe(
+    'month',
+  )
+  const feed = await app.page.eval<{ days: string[]; count: number; total: number }>(
+    `const { call } = await import('/src/shared/api/ipc.ts'); const { emptyTxFilter } = await import('/src/shared/lib/tx-filter.ts')
+     const last = new Date(${month.slice(0, 4)}, ${Number(month.slice(5, 7))}, 0).getDate()
+     const page = await call('list_transactions_page', { filter: emptyTxFilter({ from: '${month}-01', to: '${month}-' + String(last).padStart(2, '0') }), offset: 0, limit: 1 })
+     const root = document.querySelector('[data-report-feed]')
+     return { days: [...root.querySelectorAll('[data-feed-day]')].map((day) => day.dataset.feedDay), count: Number(root.querySelector('[data-feed-count]').textContent), total: page.total }`,
+  )
+  expect(feed.count).toBe(feed.total)
+  expect(feed.days.length).toBeGreaterThan(0)
+  expect(feed.days.every((day) => day.startsWith(month))).toBe(true)
+
+  // An operation's card takes the panel's place; closing it shows the month again.
+  await app.click('[data-report-feed] [data-tx-open]')
+  await app.waitFor(`return document.querySelector('[data-detail-panel][data-overlay="tx-card"]') !== null`, 'the card')
+  expect(await app.page.eval<number>(`return document.querySelectorAll('[data-detail-panel]').length`)).toBe(1)
+  await app.click('[data-tx-card-close]')
+  await app.waitFor(
+    `return document.querySelector('[data-report-panel] [data-report-feed]') !== null`,
+    'the month again',
+  )
+  await app.click('[data-detail-panel-close]')
+  await app.waitFor(`return document.querySelector('[data-report-panel]') === null`, 'the panel closed')
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/reports/flow')
+})
+
+test('a picked category opens the panel with its operations; on a phone it is a sheet', async ({ app }) => {
+  await app.unlock()
+  await app.at('/money/reports/categories', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-trend-row] [data-trend-pick]') !== null`, 'the trend table')
+  const key = await app.page.eval<string>(`return document.querySelector('[data-trend-row]').dataset.trendRow`)
+  await app.click(`[data-trend-row="${key}"] [data-trend-pick]`)
+  await app.waitFor(`return document.querySelector('[data-report-panel] [data-report-feed]') !== null`, 'the panel')
+  expect(await app.page.eval<string>(`return document.querySelector('[data-report-detail]').dataset.reportPick`)).toBe(
+    'category',
+  )
+  expect(
+    await app.page.eval<string>(
+      `return document.querySelector('[data-trend-row="${key}"] [data-trend-pick]').getAttribute('aria-pressed')`,
+    ),
+  ).toBe('true')
+  expect(
+    await app.page.eval<string>(`return document.querySelector('[data-report-detail-open]').getAttribute('href')`),
+  ).toContain(`/money/category/${key}`)
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/reports/categories')
+  await app.click('[data-detail-panel-close]')
+  await app.waitFor(`return document.querySelector('[data-report-panel]') === null`, 'the panel closed')
+
+  await app.at('/money/reports/categories', { width: 390 })
+  await app.waitFor(`return document.querySelector('[data-trend-row] [data-trend-pick]') !== null`, 'the trend table')
+  await app.click(`[data-trend-row="${key}"] [data-trend-pick]`)
+  await app.waitFor(`return document.querySelector('[data-report-sheet] [data-report-feed]') !== null`, 'the sheet')
+  expect(await app.exists('[data-detail-panel]')).toBe(false)
+  expect(await app.page.eval<boolean>(`return document.documentElement.scrollWidth <= window.innerWidth`)).toBe(true)
+  await app.press('Escape')
+  await app.waitFor(`return document.querySelector('[data-report-sheet]') === null`, 'the sheet closed')
+})
+
 test('the removed reports read as the flow', async ({ app }) => {
   await app.unlock()
   for (const kind of ['year', 'compare']) {
