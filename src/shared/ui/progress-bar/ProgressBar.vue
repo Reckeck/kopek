@@ -27,7 +27,7 @@ const markerAt = computed(() => (props.marker === undefined ? null : clamp(props
     "
   >
     <div
-      :class="cn('h-full w-full rounded-full transition-transform duration-300 motion-reduce:transition-none', PROGRESS_TONE_CLASS[props.tone])"
+      :class="cn('h-full w-full rounded-full transition-transform duration-(--motion-base) ease-out motion-reduce:transition-none', PROGRESS_TONE_CLASS[props.tone])"
       :style="{ transform: `translateX(${shown - 100}%)` }"
     />
     <!-- The limit's tick: a left offset on a 1px line, not a width (rule 17). -->

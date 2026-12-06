@@ -10,6 +10,7 @@ import { formatDayMonth } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Card, CARD_HEAD_LINK } from '@/shared/ui/card'
 
+import { showsSavingsRate } from '../../lib/budget-hero'
 import { burnChart } from '../../lib/burn-chart'
 import BudgetBurnChart from './BudgetBurnChart.vue'
 import BudgetFigure from './BudgetFigure.vue'
@@ -17,14 +18,17 @@ import BudgetFigure from './BudgetFigure.vue'
 /**
  * «Итог»: what is left for everyday spending until the month's end and at which pace, the burn-down of it, and the
  * month's figures (income, spent, put aside, savings rate, payday, what is ahead). Everything is in the overview's
- * currency and comes from the one query, so the day's allowance is the same number the chart ends on.
+ * currency and comes from the one query, so the day's allowance is the same number the chart ends on. `plannedIncome`
+ * is the income the month's pool counts on: with it «Пришло» reads "actual of planned", so the figure does not look
+ * like the whole income of a month whose paydays are still ahead.
  */
-const props = defineProps<{ overview: BudgetOverview }>()
+const props = defineProps<{ overview: BudgetOverview; plannedIncome?: string | null }>()
 const { t } = useI18n()
 
 const hero = computed(() => props.overview.hero)
 const chart = computed(() => burnChart(props.overview))
 const money = computed(() => props.overview.currency)
+const savingsRateShown = computed(() => showsSavingsRate(props.overview.month, hero.value.put_aside))
 const end = computed(() => formatDayMonth(`${lastDay(props.overview.month)}T12:00:00`))
 const ahead = computed(() => {
   const plan = hero.value.plan_left_today
@@ -75,14 +79,22 @@ const LEGEND = [
       </ul>
     </div>
     <dl class="grid min-w-0 content-start gap-2 text-sm" data-hero-figures>
-      <BudgetFigure :label="t('budgetPage.hero.income')"><Money :amount="hero.income" :currency="money" :decimals="0" /></BudgetFigure>
+      <BudgetFigure :label="t('budgetPage.hero.income')">
+        <i18n-t v-if="props.plannedIncome" keypath="budgetPage.hero.incomeOf" tag="span" data-hero-income-of>
+          <template #actual><Money :amount="hero.income" :currency="money" :decimals="0" /></template>
+          <template #planned>
+            <Money class="font-normal text-muted-foreground" :amount="props.plannedIncome" :currency="money" :decimals="0" />
+          </template>
+        </i18n-t>
+        <Money v-else :amount="hero.income" :currency="money" :decimals="0" />
+      </BudgetFigure>
       <BudgetFigure :label="t('budgetPage.hero.spent')"><Money :amount="hero.spent" :currency="money" :decimals="0" /></BudgetFigure>
       <BudgetFigure sub :label="t('budgetPage.hero.fixed')"><Money :amount="hero.spent_fixed" :currency="money" :decimals="0" /></BudgetFigure>
       <BudgetFigure sub :label="t('budgetPage.hero.flexible')"><Money :amount="hero.spent_flexible" :currency="money" :decimals="0" /></BudgetFigure>
       <BudgetFigure rule tone="text-success" :label="t('budgetPage.hero.putAside')">
         <Money :amount="hero.put_aside" :currency="money" :decimals="0" />
       </BudgetFigure>
-      <BudgetFigure :label="t('budgetPage.hero.savingsRate')">
+      <BudgetFigure v-if="savingsRateShown" :label="t('budgetPage.hero.savingsRate')" data-hero-savings-rate>
         {{ Math.round(Number(hero.savings_rate_pct)) }} %
         <span v-if="hero.savings_target_pct !== null" class="font-normal text-muted-foreground">
           {{ t('budgetPage.hero.target', { pct: Math.round(Number(hero.savings_target_pct)) }) }}

@@ -7,7 +7,8 @@ import { interactiveVariants } from '@/shared/ui/interactive'
 /**
  * One choice of a Picker (board 1097003): 40 px on a desktop, 48 on a phone; an icon circle
  * (`icon` slot, 28/32 px), the title 14/20 medium with an optional subtitle, an optional amount
- * on the right with a `≈ base` line under it, and a check when picked. `chevron` marks a row that
+ * on the right with a `≈ base` line under it (the `amount` slot takes a `Money` instead of the preformatted text), and a
+ * check when picked. `chevron` marks a row that
  * opens its own list, `indent` a row nested under the one above. Hover and keyboard focus tint it.
  */
 const props = defineProps<{
@@ -47,8 +48,8 @@ defineEmits<{ click: [] }>()
       <span v-if="props.subtitle" class="truncate text-xs text-muted-foreground">{{ props.subtitle }}</span>
     </span>
     <!-- money: plain — the caller passes the balance and its base preformatted -->
-    <span v-if="props.amount" class="grid shrink-0 text-right tabular-nums">
-      <span class="text-sm font-semibold">{{ props.amount }}</span>
+    <span v-if="props.amount || $slots.amount" class="grid shrink-0 text-right tabular-nums">
+      <span class="text-sm font-semibold"><slot name="amount">{{ props.amount }}</slot></span>
       <span v-if="props.amountHint" class="text-xs text-muted-foreground">{{ props.amountHint }}</span>
     </span>
     <ChevronRight v-if="props.chevron" class="size-[18px] shrink-0 text-tertiary" aria-hidden="true" />

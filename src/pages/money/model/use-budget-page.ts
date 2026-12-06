@@ -13,6 +13,7 @@ import { drillTo } from '@/shared/lib/drill'
 import { type RegularPreset, presetQuery } from '@/shared/lib/regular-preset'
 import { useI18n } from 'vue-i18n'
 
+import { plannedIncome as plannedIncomeOf } from '../lib/budget-hero'
 import { regularRows, regularTotal } from '../lib/regular-menu'
 import { useBudgetMonth } from './use-budget-month'
 import { useBudgetSheets } from './use-budget-sheets'
@@ -43,8 +44,25 @@ export function useBudgetPage() {
     placeholderData: keepPreviousData,
   })
 
+  /** The month's pool, the same query the plan and the limits dialogs read. */
+  const calendar = useQuery({
+    queryKey: computed(() => ['calendar', shown.month.value]),
+    queryFn: () => call<CalendarMonth>('get_calendar', { month: shown.month.value }),
+    placeholderData: keepPreviousData,
+  })
+
   const data = computed(() => overview.data.value ?? null)
   const currency = computed(() => data.value?.currency ?? '')
+  const plannedIncome = computed(() =>
+    data.value && calendar.data.value?.month === data.value.month
+      ? plannedIncomeOf(
+          data.value.hero.income,
+          data.value.currency,
+          calendar.data.value.pool,
+          calendar.data.value.currency,
+        )
+      : null,
+  )
   const rows = computed(() => regularRows(mine.list.data.value ?? [], shown.month.value))
   const regular = computed(() => regularTotal(rows.value, currency.value))
   const automations = computed(() => ({
@@ -88,6 +106,7 @@ export function useBudgetPage() {
     overview,
     data,
     currency,
+    plannedIncome,
     actions,
     dismiss,
     sheets,

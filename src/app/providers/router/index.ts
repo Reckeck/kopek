@@ -8,6 +8,7 @@ import { areaOffRoute, guardAreas } from './areas.routes'
 import { automationsRoutes } from './automations.routes'
 import { cryptoRoutes, guardCryptoModule } from './crypto.routes'
 import { moneyRoutes } from './money.routes'
+import { installPageTransition } from './page-transition'
 import { settingsRoutes } from './settings.routes'
 
 export const router = createRouter({
@@ -134,6 +135,9 @@ router.beforeEach((to) => settingsTarget(to.query) ?? true)
 guardCryptoModule(router)
 // The advanced level's screens and the modules «Бизнес», «Имущество» likewise (spec app-levels D6).
 guardAreas(router)
+
+// After the guards above: only a navigation that will commit takes the old page's picture.
+installPageTransition(router)
 
 router.afterEach(setTitle)
 watch(i18n.global.locale, () => setTitle(router.currentRoute.value))
