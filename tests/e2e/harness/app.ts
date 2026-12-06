@@ -26,6 +26,12 @@ const NO_MOTION = `(() => {
   if (document.documentElement) put(); else document.addEventListener('DOMContentLoaded', put)
 })()`
 
+/** View transitions and the transitions built on the motion tokens: off in every browser check (styles.css, `motionAllowed`). */
+const MOTION_OFF = `(() => {
+  const put = () => { document.documentElement.dataset.motion = 'off' }
+  if (document.documentElement) put(); else document.addEventListener('DOMContentLoaded', put)
+})()`
+
 const APP = `const app = document.querySelector('#app').__vue_app__; const gp = app.config.globalProperties;`
 
 export interface App {
@@ -255,7 +261,10 @@ function describeApp(page: Page, env: { url: string }): App & Between {
 }
 
 export interface ConnectOptions {
-  /** Switch CSS animations and transitions off (default). Layout checks measure motion and keep them. */
+  /**
+   * Switch CSS animations and transitions off (default). Layout checks measure motion and keep them; view
+   * transitions and the token-based transitions (`data-motion="off"`) are off in both.
+   */
   animations?: boolean
 }
 
@@ -272,6 +281,8 @@ export async function connect({
   // Every module URL the page loads, for `urlOf` (see `in-page.ts`); a file's first test starts on a new document.
   const logged = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: MODULE_LOG })
   await page.eval(`${MODULE_LOG}; return true`).catch(() => {})
+  const still = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: MOTION_OFF })
+  await page.eval(`${MOTION_OFF}; return true`).catch(() => {})
   if (!animations) {
     await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     const { result } = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_MOTION })
@@ -285,6 +296,9 @@ export async function connect({
     async close() {
       await page
         .send('Page.removeScriptToEvaluateOnNewDocument', { identifier: logged.result.identifier })
+        .catch(() => {})
+      await page
+        .send('Page.removeScriptToEvaluateOnNewDocument', { identifier: still.result.identifier })
         .catch(() => {})
       if (identifier) {
         await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }).catch(() => {})
