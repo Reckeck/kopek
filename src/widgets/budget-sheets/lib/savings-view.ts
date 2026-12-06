@@ -12,6 +12,8 @@ export interface PotLine {
   target: string | null
   /** 0..100 for the bar; `null` when the currency has no target. */
   pct: number | null
+  /** A line of the goal that is the fund, under the fund's own line. */
+  goal: boolean
 }
 
 const clamp = (percent: number) => Math.min(100, Math.max(0, Number.isFinite(percent) ? percent : 0))
@@ -33,28 +35,40 @@ export function potStatus(
 
 /**
  * One line per currency the pot holds or aims at. The fund is one line in the budget currency: its accounts are
- * valued together against the months it aims at.
+ * valued together against the months it aims at; a fund that is also a goal (`id`) adds that goal's targets.
  */
 export function potLines(
-  pot: Pick<SavingsPot, 'kind' | 'total' | 'target_total' | 'pct' | 'balances'>,
+  pot: Pick<SavingsPot, 'kind' | 'total' | 'target_total' | 'pct' | 'balances'> & { id?: string | null },
   budgetCurrency: string,
 ): PotLine[] {
-  if (pot.kind === 'fund')
-    return [
-      {
-        currency: budgetCurrency.toLowerCase(),
-        saved: pot.total,
-        target: pot.target_total,
-        pct: pot.pct === null ? null : clamp(Number(pot.pct)),
-      },
-    ]
-  return pot.balances.map((part) => ({
-    currency: part.currency,
-    saved: part.saved,
-    target: part.target,
-    pct: part.pct === null ? null : clamp(Number(part.pct)),
-  }))
+  const parts =
+    pot.kind === 'fund' ? pot.balances.filter((part) => Boolean(pot.id) && part.target !== null) : pot.balances
+  const own: PotLine[] =
+    pot.kind === 'fund'
+      ? [
+          {
+            currency: budgetCurrency.toLowerCase(),
+            saved: pot.total,
+            target: pot.target_total,
+            pct: pot.pct === null ? null : clamp(Number(pot.pct)),
+            goal: false,
+          },
+        ]
+      : []
+  return own.concat(
+    parts.map((part) => ({
+      currency: part.currency,
+      saved: part.saved,
+      target: part.target,
+      pct: part.pct === null ? null : clamp(Number(part.pct)),
+      goal: pot.kind === 'fund',
+    })),
+  )
 }
+
+/** The goal behind a pot's actions (top up, its own screen): a goal, or the goal that is the fund. */
+export const potGoalId = (pot: Pick<SavingsPot, 'kind' | 'id'>): string | null =>
+  pot.kind === 'envelope' ? null : pot.id
 
 /** The currencies a goal's pot can be topped up in: its targets, then whatever else it already holds. */
 export const potCurrencies = (pot: Pick<SavingsPot, 'balances'>): string[] => pot.balances.map((part) => part.currency)

@@ -9,6 +9,7 @@ export const WHATS_NEW_POTS: WhatsNewEntry[] = [
       { key: 'list', route: 'money' },
       { key: 'currencies', route: 'money' },
       { key: 'rule', route: 'money' },
+      { key: 'fundGoal', route: 'money' },
     ],
   },
 ]

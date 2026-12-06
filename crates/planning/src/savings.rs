@@ -52,7 +52,8 @@ pub struct SavingsPot {
     /// `fund`, `goal:<id>` or `envelope:<id>`: what the put-aside rule names.
     pub key: String,
     pub kind: PotKind,
-    /// The goal's or the envelope's id; `None` for the fund.
+    /// The goal's or the envelope's id. For the fund: the goal that is the fund (`EmergencyFund.goal_id`), whose
+    /// row the fund takes — `deadline` and `balances` are then that goal's; `None` without one.
     pub id: Option<String>,
     /// Empty for the fund: the interface words it.
     pub name: String,
@@ -452,6 +453,7 @@ pub fn savings_list(
         }
         total += pot.total - twice;
     }
+    fold_fund_goal(&mut pots, fund.fund.goal_id.as_deref());
     SavingsList {
         currency: currency.to_string(),
         total,
@@ -460,6 +462,27 @@ pub fn savings_list(
         unassigned: (put_aside - assigned).max(Amount::ZERO),
         rule,
         pots,
+    }
+}
+
+/// The goal that is the fund gives its row to the fund: one pot with the goal's targets, date and plan.
+fn fold_fund_goal(pots: &mut Vec<SavingsPot>, goal_id: Option<&str>) {
+    let Some(goal_id) = goal_id else { return };
+    let Some(at) = pots
+        .iter()
+        .position(|pot| pot.kind == PotKind::Goal && pot.id.as_deref() == Some(goal_id))
+    else {
+        return;
+    };
+    if !pots.iter().any(|pot| pot.kind == PotKind::Fund) {
+        return;
+    }
+    let goal = pots.remove(at);
+    if let Some(fund) = pots.iter_mut().find(|pot| pot.kind == PotKind::Fund) {
+        fund.id = goal.id;
+        fund.deadline = goal.deadline;
+        fund.balances = goal.balances;
+        fund.month_planned += goal.month_planned;
     }
 }
 

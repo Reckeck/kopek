@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { goalAfter, topUpCurrencies } from './goal-money-way'
+import { goalAfter, topUpCurrencies, accountsHolding } from './goal-money-way'
 
 describe('goalAfter', () => {
   it('adds what is put aside and takes off what is given back', () => {
@@ -34,5 +34,19 @@ describe('topUpCurrencies', () => {
         { currency: 'eur', target: null },
       ]),
     ).toEqual(['usd', 'thb'])
+  })
+})
+
+describe('accountsHolding', () => {
+  const node = (id: string, ...symbols: string[]) => ({
+    store: { id } as Store,
+    balances: symbols.map((symbol) => ({ asset: { symbol } as AssetRef, quantity: '1', value_base: '1' })),
+  })
+
+  it('offers only the accounts that hold the currency', () => {
+    const nodes = [node('card', 'RUB'), node('trip', 'USD', 'THB'), node('cash', 'usd')]
+    expect(accountsHolding(nodes, 'usd').map((entry) => entry.store.id)).toEqual(['trip', 'cash'])
+    expect(accountsHolding(nodes, 'THB').map((entry) => entry.store.id)).toEqual(['trip'])
+    expect(accountsHolding(nodes, 'eur')).toEqual([])
   })
 })

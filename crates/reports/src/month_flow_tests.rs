@@ -539,3 +539,60 @@ fn without_periods_nothing_moves() {
 fn the_owners_december() {
     insta::assert_json_snapshot!(flow_of(doc(), "2026-12"));
 }
+
+/// W5c: «Отложить» follows the stored rule — a row per pot with its part of the month's put-aside; a pot nothing
+/// is planned for has no row, and a finished month is not rewritten by today's rule.
+#[test]
+fn put_aside_rows_follow_the_stored_rule() {
+    use kopek_model::{Goal, PotShare, PutAsideRule};
+    let mut doc = doc();
+    let goal = |id: &str, name: &str| Goal {
+        id: id.into(),
+        name: name.into(),
+        active: true,
+        target_amount: money("100000"),
+        currency: "rub".into(),
+        starts_at: "2026-01-01T00:00:00Z".into(),
+        deadline: None,
+        priority: 3,
+        monthly_commitment: None,
+        scope: kopek_model::StoreScope {
+            store_ids: vec![format!("pot-{id}")],
+            include_children: false,
+        },
+        created_at: "2026-01-01T00:00:00Z".into(),
+        scenario_id: None,
+        expected_return: None,
+        parts: Vec::new(),
+    };
+    doc.goals = vec![goal("trip", "Trip"), goal("car", "Car")];
+    doc.settings.put_aside = PutAsideRule {
+        pots: vec![
+            PotShare {
+                pot: "goal:trip".into(),
+                share: Some(money("50")),
+                fixed: None,
+            },
+            PotShare {
+                pot: "goal:car".into(),
+                share: None,
+                fixed: Some(money("0")),
+            },
+        ],
+    };
+    let flow = flow_of(doc.clone(), "2026-12");
+    let aside = group(&flow, FlowGroupKind::PutAside);
+    let keys: Vec<&str> = aside.rows.iter().map(|row| row.key.as_str()).collect();
+    assert_eq!(keys, ["pot:goal:trip"]);
+    let trip = &aside.rows[0];
+    assert_eq!(trip.name, "Trip");
+    assert_eq!(trip.source, FlowSource::Pot);
+    assert_eq!(trip.planned, Some(aside.planned / money("2")));
+    assert_eq!(
+        (trip.actual, trip.status),
+        (Amount::ZERO, FlowStatus::Ahead)
+    );
+
+    let november = flow_of(doc, "2026-11");
+    assert!(group(&november, FlowGroupKind::PutAside).rows.is_empty());
+}

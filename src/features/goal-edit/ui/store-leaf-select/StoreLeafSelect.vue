@@ -24,6 +24,8 @@ import { Scroller } from '@/shared/ui/scroller'
  */
 const props = defineProps<{ nodes: StoreTreeNode[]; placeholder?: string; invalid?: boolean; id?: string; rowLabel?: string; required?: boolean }>()
 const storeId = defineModel<string>({ default: '' })
+// Two roots (the trigger and its sheet on a phone): a `class` from the form goes to the trigger, not nowhere.
+defineOptions({ inheritAttrs: false })
 
 const { t } = useI18n()
 const settings = useSettingsStore()
@@ -53,7 +55,7 @@ function pick(id: string) {
 <template>
   <!-- A phone gets a bottom sheet (the dialog turns into one), a desktop a popover under the field. -->
   <template v-if="phone">
-    <component :is="trigger" v-bind="{ ...triggerProps, onClick: () => (open = true) }" />
+    <component :is="trigger" v-bind="{ ...triggerProps, ...$attrs, onClick: () => (open = true) }" />
     <Dialog v-model:open="open" overlay="store-leaf" :title="props.placeholder ?? t('store.pickLeaf')">
       <div class="grid gap-3">
         <div class="relative">
@@ -66,7 +68,7 @@ function pick(id: string) {
   </template>
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child>
-      <component :is="trigger" v-bind="triggerProps" />
+      <component :is="trigger" v-bind="{ ...triggerProps, ...$attrs }" />
     </PopoverTrigger>
     <PopoverContent overlay="store-leaf" class="w-(--reka-popover-trigger-width) min-w-[min(16rem,calc(100vw-2rem))] p-0">
       <div class="relative border-b border-border">

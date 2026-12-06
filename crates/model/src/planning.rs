@@ -497,6 +497,8 @@ pub struct EmergencyFund {
     pub target_months: u8,
     /// Finished months mandatory spending is averaged over.
     pub avg_months: u8,
+    /// The goal that is this fund (budget rework W5c): «Копилки» shows the two as one pot. `None` — no such goal.
+    pub goal_id: Option<String>,
 }
 
 impl Default for EmergencyFund {
@@ -508,6 +510,7 @@ impl Default for EmergencyFund {
             },
             target_months: 6,
             avg_months: 6,
+            goal_id: None,
         }
     }
 }

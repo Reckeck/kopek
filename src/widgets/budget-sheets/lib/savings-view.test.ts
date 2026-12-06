@@ -68,7 +68,24 @@ describe('potLines', () => {
       }),
       'RUB',
     )
-    expect(lines).toEqual([{ currency: 'rub', saved: '400000', target: '360000', pct: 100 }])
+    expect(lines).toEqual([{ currency: 'rub', saved: '400000', target: '360000', pct: 100, goal: false }])
+  })
+  it("adds the targets of the goal that is the fund under the fund's line", () => {
+    const lines = potLines(
+      pot({
+        kind: 'fund',
+        id: 'goal-1',
+        total: '400000',
+        target_total: '360000',
+        pct: '111',
+        balances: [part('usd', '473', '5000'), part('eur', '10', null)],
+      }),
+      'RUB',
+    )
+    expect(lines.map((line) => [line.currency, line.goal, line.target])).toEqual([
+      ['rub', false, '360000'],
+      ['usd', true, '5000'],
+    ])
   })
 })
 

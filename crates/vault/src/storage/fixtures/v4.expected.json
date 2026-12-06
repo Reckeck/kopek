@@ -2324,7 +2324,8 @@
       "include_children": false
     },
     "target_months": 3,
-    "avg_months": 12
+    "avg_months": 12,
+    "goal_id": null
   },
   "health_last": {
     "month": "2026-03",

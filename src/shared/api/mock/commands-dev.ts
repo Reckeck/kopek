@@ -21,6 +21,7 @@ import type { MockBasis } from './period'
 import { mockScratchJson } from './exchange-data'
 import { analyticsContext, mockFlows, mockFxTable, mockLossOf } from './market'
 import { mockCandles } from './market-assets'
+import { mockPotPlan } from './planning/savings'
 import { mockEntityCard } from './relations'
 import { mockPinned, mockSearchIndex, mockSearchTransactions, mockSetPinned } from './search'
 import { mockSettings, mockVaultDoc } from './vault-data'
@@ -95,7 +96,8 @@ export const devReportCommands: MockCommands = {
   },
   get_month_flow: ({ args }) => {
     const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
-    return resolve(mockMonthFlow(String(args?.month), basis, analyticsContext(), categoryLimits()))
+    const pots = (pool: number) => mockPotPlan(mockSettings, pool)
+    return resolve(mockMonthFlow(String(args?.month), basis, analyticsContext(), categoryLimits(), pots))
   },
   get_flow_row_days: ({ args }) => {
     const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'

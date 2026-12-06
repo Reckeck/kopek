@@ -28,7 +28,8 @@ expression: report
         "include_children": false
       },
       "target_months": 6,
-      "avg_months": 6
+      "avg_months": 6,
+      "goal_id": null
     },
     "currency": "usd",
     "stores": [],

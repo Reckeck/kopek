@@ -4,6 +4,7 @@ import { mockAttachmentData, mockAttachments } from '../attachments'
 import { mockEnvelopes } from '../catalog'
 import { mockStores, mockTransactions, priceOf } from '../demo'
 import { mockTransactionFrom } from '../ledger'
+import { fund } from './emergency'
 import { seedShare } from './share-seed'
 import { goals, iso, now, uuid } from './state'
 
@@ -80,6 +81,8 @@ export function seedGoal() {
     parts: [],
   }
   goals.push(goal)
+  // The demo's «Подушка безопасности» is the fund's goal: once the fund has accounts, «Копилки» shows one pot.
+  fund.goal_id = goal.id
   const envelopeId = uuid()
   mockEnvelopes.push({
     id: envelopeId,

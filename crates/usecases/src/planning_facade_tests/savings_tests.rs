@@ -267,3 +267,49 @@ fn a_rule_that_does_not_add_up_is_refused() {
     assert!(vault.doc.settings.put_aside.is_empty());
     let _ = Amount::ZERO;
 }
+
+/// W5c: a goal that is the fund gives its row to the fund — one pot, the goal's targets and plan on it, the
+/// money counted once.
+#[test]
+fn the_goal_that_is_the_fund_is_one_pot_with_it() {
+    use crate::model::store::Purpose;
+    use crate::usecases::planning::emergency::set_emergency_fund;
+    let (_dir, mut vault, bank) = household();
+    let reserve = store(&mut vault, "Reserve", StoreKind::Bank, None);
+    vault
+        .doc
+        .stores
+        .iter_mut()
+        .find(|entry| entry.id == reserve)
+        .unwrap()
+        .purpose = Purpose::Savings;
+    let goal = create_goal(&mut vault, trip(&bank, Vec::new())).unwrap();
+    fund_goal_in(
+        &mut vault,
+        &goal.id,
+        &StoreId::from(&bank),
+        amount("500"),
+        None,
+    )
+    .unwrap();
+    let mut fund = vault.doc.emergency_fund.clone();
+    fund.scope.store_ids = vec![reserve.clone()];
+    set_emergency_fund(&mut vault, fund.clone()).unwrap();
+
+    let apart = list_savings(&vault, secs(NOW), "UTC");
+    let kinds: Vec<PotKind> = apart.pots.iter().map(|pot| pot.kind).collect();
+    assert_eq!(kinds, [PotKind::Fund, PotKind::Goal]);
+
+    fund.goal_id = Some(goal.id.clone());
+    set_emergency_fund(&mut vault, fund.clone()).unwrap();
+    let list = list_savings(&vault, secs(NOW), "UTC");
+    assert_eq!(list.pots.len(), 1);
+    let pot = &list.pots[0];
+    assert_eq!((pot.kind, pot.id.as_ref()), (PotKind::Fund, Some(&goal.id)));
+    assert_eq!(pot.balances, apart.pots[1].balances);
+    assert_eq!(list.total, apart.total);
+    assert_eq!(list.by_currency, apart.by_currency);
+
+    fund.goal_id = Some("gone".into());
+    assert_eq!(set_emergency_fund(&mut vault, fund).unwrap().goal_id, None);
+}

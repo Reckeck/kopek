@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
+import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { Money } from '@/entities/currency'
 import { ComboStoreNodeSelect } from '@/entities/store'
@@ -11,6 +13,7 @@ import { AdvancedFields } from '@/shared/ui/advanced-fields'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { FormDialog } from '@/shared/ui/form-dialog'
 import { FormField } from '@/shared/ui/form-field'
+import { OptionPicker } from '@/shared/ui/option-picker'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 import { useFundForm } from './model/use-fund-form'
@@ -24,7 +27,15 @@ const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
 const tree = useStoreTree(open)
-const { storeIds, targetMonths, avgMonths, makeGoal, goal, form, set, save } = useFundForm(
+/** The goals one of which can be the fund itself (W5c): «Копилки» then shows the two as one pot. */
+const goals = useQuery({ queryKey: ['goals'], queryFn: () => call<Goal[]>('list_goals'), enabled: open })
+const linkable = computed(() => [
+  { value: '', label: t('pots.fundGoal.none') },
+  ...(goals.data.value ?? [])
+    .filter((entry) => entry.active || entry.id === goalId.value)
+    .map((entry) => ({ value: entry.id, label: entry.name })),
+])
+const { storeIds, targetMonths, avgMonths, makeGoal, goalId, goal, form, set, save } = useFundForm(
   () => props.fund,
   () => props.status,
   open,
@@ -80,7 +91,10 @@ const monthsHint = computed(() => {
         :empty-label="t('emergency.dialog.none')"
       />
     </FormField>
-    <template v-if="goal">
+    <FormField for="emergency-goal" :label="t('pots.fundGoal.label')" :hint="t('pots.fundGoal.hint')">
+      <OptionPicker id="emergency-goal" v-model="goalId" :options="linkable" :title="t('pots.fundGoal.label')" class="w-full" data-fund-goal-link />
+    </FormField>
+    <template v-if="goal && !goalId">
       <div class="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-muted/60 px-3 py-2.5 text-sm" data-fund-goal>
         <span class="text-muted-foreground">{{ t('emergency.dialog.goal') }}</span>
         <i18n-t :keypath="Number(goal.gap) > 0 ? 'emergency.dialog.goalGap' : 'emergency.dialog.goalDone'" tag="b" class="font-medium tabular-nums">

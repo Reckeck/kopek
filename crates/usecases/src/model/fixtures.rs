@@ -607,6 +607,7 @@ pub fn full_doc() -> VaultDoc {
         },
         target_months: 3,
         avg_months: 12,
+        goal_id: None,
     };
     doc.health_last = Some(crate::model::planning::HealthSnapshot {
         month: "2026-03".into(),

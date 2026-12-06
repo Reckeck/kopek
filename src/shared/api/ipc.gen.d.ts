@@ -4370,7 +4370,11 @@ target_months: number,
 /**
  * Finished months mandatory spending is averaged over.
  */
-avg_months: number, };
+avg_months: number, 
+/**
+ * The goal that is this fund (budget rework W5c): «Копилки» shows the two as one pot. `None` — no such goal.
+ */
+goal_id: string | null, };
 
 /**
  * The fund at a glance (plan C1).
@@ -4986,7 +4990,7 @@ planned_date: string | null, };
 
 type FlowRow = { 
 /**
- * `automation:<id>:<date>`, `utility:<id>`, `loan:<store>`, `category:<key>`, `goal:<store>`,
+ * `automation:<id>:<date>`, `utility:<id>`, `loan:<store>`, `category:<key>`, `goal:<store>`, `pot:<pot key>`,
  * `operation:<tx>`, `transfer`, `lent`, `exchange_loss`.
  */
 key: string, 
@@ -5031,7 +5035,7 @@ forecast: Amount | null,
  */
 tx_ids: Array<string>, };
 
-type FlowSource = "automation" | "utility" | "loan" | "category" | "goal" | "operation" | "transfer" | "lent" | "exchange_loss";
+type FlowSource = "automation" | "utility" | "loan" | "category" | "goal" | "pot" | "operation" | "transfer" | "lent" | "exchange_loss";
 
 type FlowStatus = "done" | "ahead" | "overdue" | "unplanned";
 
@@ -9019,7 +9023,8 @@ type SavingsPot = {
  */
 key: string, kind: PotKind, 
 /**
- * The goal's or the envelope's id; `None` for the fund.
+ * The goal's or the envelope's id. For the fund: the goal that is the fund (`EmergencyFund.goal_id`), whose
+ * row the fund takes — `deadline` and `balances` are then that goal's; `None` without one.
  */
 id: string | null, 
 /**

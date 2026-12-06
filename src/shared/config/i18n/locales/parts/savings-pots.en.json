@@ -46,5 +46,10 @@
   "whatsNew.pots.title": "Pots: goals, envelopes and the emergency fund together",
   "whatsNew.pots.list": "“Goals” in “Put aside” became “Pots”: the emergency fund, goals and pots without a target in one list, with the balance in every currency and what the month plan gives each.",
   "whatsNew.pots.currencies": "A pot can save in several currencies at once, such as dollars and baht: “+ Currency” in the pot's form adds a currency with its own sum, “Top up” asks for the currency and the account.",
-  "whatsNew.pots.rule": "The month plan has a rule: which percent of the put-aside or which sum a month every pot gets. The result shows on the right at once."
+  "whatsNew.pots.rule": "The month plan has a rule: which percent of the put-aside or which sum a month every pot gets. The result shows on the right at once.",
+  "pots.fundGoal.line": "goal",
+  "pots.fundGoal.label": "The fund's goal",
+  "pots.fundGoal.hint": "The goal that is the fund: «Pots» shows them as one row, with the goal's sum and date.",
+  "pots.fundGoal.none": "No goal",
+  "whatsNew.pots.fundGoal": "The emergency fund and its goal are no longer two pots with one name: pick the fund's goal in the fund's settings and the list keeps one row. The month's «Put aside» now shows what the rule gives each pot."
 }
