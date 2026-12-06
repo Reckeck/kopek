@@ -12,7 +12,9 @@ import type { NoLimitRow } from '../model/use-limits-sheet'
 
 /**
  * A category that spends without a limit (mockup «Без лимита»): what it usually spends and «Поставить N» that makes the
- * monthly limit of that sum (`create_budget`); a category with nothing to go by takes a typed sum instead.
+ * monthly limit of that sum (`create_budget`); a category with nothing to go by takes a typed sum instead. The grid is
+ * `LimitRow`'s, whose last track holds the row menu; this row has none, so its control takes both tracks and ends at
+ * the dialog's edge.
  */
 const props = defineProps<{ row: NoLimitRow; currency: string }>()
 const { t } = useI18n()
@@ -39,7 +41,7 @@ function create(limit: string) {
         </i18n-t>
       </p>
     </div>
-    <Button v-if="props.row.usual" variant="outline" class="w-full px-2" :loading="save.isPending.value" data-limit-set @click="create(String(props.row.usual))">
+    <Button v-if="props.row.usual" variant="outline" class="col-span-2 w-full px-2" :loading="save.isPending.value" data-limit-set @click="create(String(props.row.usual))">
       <i18n-t keypath="budgetSheets.limits.setTo" tag="span">
         <template #amount><Money :amount="String(props.row.usual)" :currency="props.currency" :decimals="0" /></template>
       </i18n-t>
@@ -49,7 +51,7 @@ function create(limit: string) {
       v-model="typed"
       :decimals="2"
       :calculator="false"
-      class="text-right"
+      class="col-span-2 text-right"
       :aria-label="t('budgetSheets.limits.amount', { name: props.row.name })"
       data-limit-new
       @change="create(typed.trim())"
