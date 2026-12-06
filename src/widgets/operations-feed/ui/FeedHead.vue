@@ -26,11 +26,11 @@ const actions = computed(() => [{ id: 'journal', label: t('operationsFeed.journa
       <span v-if="props.count != null" class="ms-1 text-sm font-normal text-muted-foreground tabular-nums" data-feed-count>{{ props.count }}</span>
     </h3>
     <span v-if="$slots.aside" class="shrink-0 text-sm text-muted-foreground tabular-nums"><slot name="aside" /></span>
-    <div v-if="props.filterable || props.journal" class="-me-2 flex shrink-0 items-center gap-1">
+    <div v-if="props.filterable || props.journal" class="-me-2 flex shrink-0 items-center gap-2">
       <Button
         v-if="props.filterable"
         variant="ghost"
-        size="icon-sm"
+        size="icon"
         class="relative text-muted-foreground"
         :aria-label="t('filter.title')"
         :aria-expanded="open"
