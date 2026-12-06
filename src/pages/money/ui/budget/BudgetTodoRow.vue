@@ -53,7 +53,7 @@ const slots = computed(() => Object.entries(text.value.parts))
     </div>
     <Button
       variant="ghost"
-      size="icon-xs"
+      size="icon"
       class="col-start-3 row-start-1 shrink-0 md:col-start-4"
       :aria-label="t('budgetPage.todo.dismiss')"
       data-todo-dismiss

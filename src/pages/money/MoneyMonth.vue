@@ -43,7 +43,7 @@ const basis = provideBasisDiff(page.shown.month)
   <PageColumn>
     <BudgetHeader :shown="page.shown" />
     <BasisNote v-if="data && basis.diff.value" class="-mt-2" :diff="basis.diff.value" :other="basis.otherBasis.value" :currency="data.currency" />
-    <Skeleton v-if="!data" class="h-72 w-full rounded-lg" />
+    <Skeleton v-if="!data || page.actions.isPending.value" class="h-72 w-full rounded-lg" />
     <EmptyState
       v-else-if="empty"
       class="mt-8 border-transparent bg-transparent"
