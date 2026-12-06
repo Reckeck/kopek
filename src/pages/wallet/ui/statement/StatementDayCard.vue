@@ -23,6 +23,7 @@ const scope = computed(() => ({ ...props.filter, from: props.day.date, to: props
     :rows="props.day.txs.length"
     :store-id="props.storeId"
     :dated="false"
+    :totals="false"
     data-statement-day
   >
     <template #aside><Money :amount="props.day.total" :currency="props.currency" :decimals="0" signed /></template>

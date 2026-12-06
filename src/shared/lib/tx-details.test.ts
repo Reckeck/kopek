@@ -1,7 +1,7 @@
 import { effectScope, nextTick, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 
-import { claimTxCard, txCardInline, useTxCardHost } from './tx-details'
+import { claimTxCard, txCardInline, txNeighbours, useTxCardHost } from './tx-details'
 
 describe('tx card host registry', () => {
   it('falls back to the sheet when nobody claims the card', () => {
@@ -34,5 +34,25 @@ describe('tx card host registry', () => {
     await nextTick()
     scope.stop()
     expect(txCardInline.value).toBe(false)
+  })
+})
+
+describe('txNeighbours', () => {
+  const row = (id: string) => ({ payment: { meta: { id } } }) as unknown as Transaction
+  const list = [row('first'), row('second'), row('third')]
+
+  it('names the place and both neighbours of a row inside the list', () => {
+    expect(txNeighbours(list, 'second')).toEqual({ place: 2, total: 3, previous: list[0], next: list[2] })
+  })
+
+  it('has no step past an end', () => {
+    expect(txNeighbours(list, 'first')?.previous).toBeNull()
+    expect(txNeighbours(list, 'third')?.next).toBeNull()
+  })
+
+  it('is nothing for an operation outside the list, alone in it, or with no card', () => {
+    expect(txNeighbours(list, 'elsewhere')).toBeNull()
+    expect(txNeighbours([list[0]], 'first')).toBeNull()
+    expect(txNeighbours(list, null)).toBeNull()
   })
 })

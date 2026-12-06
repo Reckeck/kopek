@@ -4,5 +4,16 @@
   "operationsFeed.menu": "Actions: {title}",
   "operationsFeed.locked": "Set by the page",
   "whatsNew.operationsFeed.title": "Operations right on the page",
-  "whatsNew.operationsFeed.chip": "The lists of operations on an account, a category, a person, a goal, Home and the calendar are now one block: “Show more” grows the list in place, the filter icon narrows it by period, category or search, and an operation opens on the right of the same page (as a sheet on a phone). “Open in the journal” under “⋯” leads to the journal."
+  "whatsNew.operationsFeed.chip": "The lists of operations on an account, a category, a person, a goal, Home and the calendar are now one block: “Show more” grows the list in place, the filter icon narrows it by period, category or search, and an operation opens on the right of the same page (as a sheet on a phone). “Open in the journal” under “⋯” leads to the journal.",
+  "operationsFeed.dayTotal": "The day's total in the base currency: in minus out, without moves between your own accounts",
+  "operationsFeed.monthTotal": "The month's total in the base currency: in minus out, without moves between your own accounts",
+  "operationsFeed.totalPartial": "The total leaves out operations that have no rate",
+  "opCard.step.previous": "Previous operation (←)",
+  "opCard.step.next": "Next operation (→)",
+  "opCard.step.place": "{place} of {total}",
+  "whatsNew.feedDays.totals": "In the lists of operations on pages the rows stand under their days, each day with its total; a list that spans several months names each month and its total.",
+  "whatsNew.feedDays.step": "The operation card has “‹” and “›”: the previous and the next operation of the same list open in place. On a keyboard, the ← and → keys.",
+  "tour.transactions.cardStep.title": "Neighbouring operations",
+  "tour.transactions.cardStep.body": "“‹” and “›” step through the operations of the list the card was opened from. On a keyboard, the ← and → keys.",
+  "whatsNew.feedDays.title": "Day totals and neighbouring operations"
 }

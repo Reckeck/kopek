@@ -69,6 +69,8 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'tx-chain', key: 'transactions.chain', side: 'bottom' },
     // Shown while an operation's or a chain's card is open beside the list (Q79).
     { target: 'tx-card-chain', key: 'transactions.chainAttach', side: 'left' },
+    // ‹ › of a card opened from a list: its neighbours in place (budget rework, W1b).
+    { target: 'tx-card-step', key: 'transactions.cardStep', side: 'left' },
     // An income's or an expense's period in its card (spec redesign-b, Operation detail).
     { target: 'tx-card-period', key: 'txCard.period', side: 'left' },
     // A payment with a receipt amount: the card's rate against the market (receipt-tax-cashback M1).

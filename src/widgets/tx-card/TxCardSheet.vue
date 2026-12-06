@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { Dialog } from '@/shared/ui/dialog'
 
 import { useTxChain } from './model/use-tx-chain'
+import TxCardStep from './ui/TxCardStep.vue'
 import TxCardView from './ui/TxCardView.vue'
 import TxChainView from './ui/TxChainView.vue'
 
@@ -30,6 +31,7 @@ const chain = useTxChain(shownId)
 
 <template>
   <Dialog v-model:open="open" overlay="tx-card" size="sheet" plain :title="chain.title.value ?? t('opCard.title')">
+    <template #actions><TxCardStep v-if="open && !chain.flow.value" :tx-id="shownId" modal /></template>
     <div :data-entity-card="shownId ? `tx:${shownId}` : undefined" data-tour="tx-card">
       <TxChainView v-if="chain.flow.value && chain.view.value" :flow="chain.flow.value" :view="chain.view.value" @close="open = false" />
       <TxCardView v-else :tx-id="shownId" @close="open = false" />
