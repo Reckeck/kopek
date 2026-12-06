@@ -51,6 +51,30 @@ export function useTxCardHost(active: MaybeRefOrGetter<boolean> = true) {
 /** The rows the card was opened from: its ‹ › step through them. */
 export const txDetailsList = ref<Transaction[]>([])
 
+export interface TxNeighbours {
+  /** 1-based place of the operation in its list. */
+  place: number
+  total: number
+  /** The row above (newer in a journal) and the row below; `null` at an end. */
+  previous: Transaction | null
+  next: Transaction | null
+}
+
+/** Where operation `id` stands in `list` and what ‹ › lead to; `null` when it is not of the list or the list is it alone. */
+export function txNeighbours(list: Transaction[], id: string | null): TxNeighbours | null {
+  if (!id || list.length < 2) return null
+  const at = list.findIndex((row) => txId(row) === id)
+  if (at < 0) return null
+  return { place: at + 1, total: list.length, previous: list[at - 1] ?? null, next: list[at + 1] ?? null }
+}
+
+/** ‹ › of the card: the neighbour takes the card's place (no new layer, `Back` still closes the card). */
+export function stepTxDetails(tx: Transaction) {
+  txDetailsTx.value = tx
+  txDetailsChain.value = null
+  openEntity({ kind: 'tx', id: txId(tx) }, 'replace')
+}
+
 /**
  * The chain (`flow_id`) the card of operation `txId` shows whole instead of that one operation (boards 371443, 372261):
  * set by `openTxChain`, cleared by `openTxDetails`. Tied to its operation: a card of another operation opened any

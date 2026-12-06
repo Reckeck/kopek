@@ -46,6 +46,7 @@ export function useOperationsFeed(options: {
   return {
     user,
     filter,
+    loaded,
     shown,
     total,
     next: computed(() => frame.value.next),

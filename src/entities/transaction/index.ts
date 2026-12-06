@@ -3,7 +3,7 @@ export * from './ui/transactions-list'
 export { type TxTitle, txTitle, useTxTitle } from './lib/tx-title'
 export { exchangeLegs } from './lib/row-line'
 export { txLegFlow } from './lib/tx-flow'
-export { shortDay } from './lib/day-heading'
+export { dayHeading, shortDay } from './lib/day-heading'
 export {
   PART_ICON,
   type PartPlace,

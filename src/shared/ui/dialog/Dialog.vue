@@ -89,6 +89,7 @@ function focusFirstField(event: Event) {
           <DrawerTitle class="truncate heading-section"><slot name="title">{{ props.title }}</slot></DrawerTitle>
           <DrawerDescription v-if="props.description" class="mt-1 text-sm text-muted-foreground">{{ props.description }}</DrawerDescription>
         </div>
+        <slot name="actions" />
         <DrawerClose
           class="-mr-1 flex size-11 shrink-0 self-start rounded-full text-foreground [&>svg]:size-5 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -133,6 +134,7 @@ function focusFirstField(event: Event) {
               {{ props.description }}
             </DialogDescription>
           </div>
+          <slot name="actions" />
           <DialogClose
             class="-mr-2 flex size-11 shrink-0 self-start rounded-full text-foreground [&>svg]:size-5 items-center justify-center transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >

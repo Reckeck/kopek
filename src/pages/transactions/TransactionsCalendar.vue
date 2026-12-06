@@ -28,6 +28,7 @@ const wide = useMediaQuery('(min-width: 1024px)')
         :locked="{ from: date, to: date }"
         :rows="10"
         :dated="false"
+        :totals="false"
         counted
         :empty-title="t('calendar.dayEmpty')"
       />

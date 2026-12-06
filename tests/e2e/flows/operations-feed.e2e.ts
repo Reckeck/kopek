@@ -50,3 +50,80 @@ test('on a phone the card is a sheet over the page', async ({ app }) => {
   expect(await app.exists('[data-detail-panel]')).toBe(false)
   expect(await app.page.eval<string>(`return location.pathname`)).toBe('/')
 })
+
+// W1b: the rows stand under their days, a day says what it came to.
+test('the feed puts its rows under day headers with the day’s total', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/', { width: 1280 })
+  await app.waitFor(`return ${ROWS} === 5`, 'five rows')
+  await app.waitFor(
+    `return document.querySelector('${FEED} [data-feed-day] [data-feed-total]') !== null`,
+    'a day total',
+  )
+  const head = await app.page.eval<{ first: string; headers: number; height: number }>(`
+    const rows = document.querySelector('${FEED} [data-feed-rows]')
+    const days = [...rows.querySelectorAll('[data-feed-day]')]
+    return { first: rows.firstElementChild?.matches('[data-feed-day], [data-feed-month]') ? 'header' : 'row', headers: days.length, height: days[0].getBoundingClientRect().height }`)
+  expect(head.first).toBe('header')
+  expect(head.headers).toBeGreaterThan(0)
+  expect(head.height).toBe(32)
+  expect(await app.text(`${FEED} [data-feed-total]`)).toMatch(/[+−-]?\d/)
+})
+
+const CARD_ID = `document.querySelector('[data-entity-card^="tx:"]')?.dataset.entityCard`
+
+// W1b: ‹ › in the card step through the rows of the list it was opened from.
+test('‹ › and the arrow keys step through the feed’s operations in the page panel', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/', { width: 1280 })
+  await app.waitFor(`return ${ROWS} === 5`, 'five rows')
+  await app.click(`${FEED} [data-tx-open]`)
+  await app.waitFor(
+    `return document.querySelector('[data-detail-panel] [data-tx-card-step]') !== null`,
+    'the step control',
+  )
+  expect(await app.text('[data-tx-card-place]')).toBe('1 из 5')
+  expect(await app.page.eval<boolean>(`return document.querySelector('[data-tx-card-previous]').disabled`)).toBe(true)
+  const first = await app.page.eval<string>(`return ${CARD_ID}`)
+  const depth = await app.page.eval<number>(`return history.length`)
+
+  await app.click('[data-tx-card-next]')
+  await app.waitFor(
+    `return document.querySelector('[data-tx-card-place]')?.textContent.trim() === '2 из 5'`,
+    'the second row',
+  )
+  expect(await app.page.eval<string>(`return ${CARD_ID}`)).not.toBe(first)
+
+  await app.page.eval(`document.activeElement?.blur?.(); return true`)
+  await app.press('ArrowRight')
+  await app.waitFor(
+    `return document.querySelector('[data-tx-card-place]')?.textContent.trim() === '3 из 5'`,
+    '→ steps on',
+  )
+  await app.press('ArrowLeft')
+  await app.press('ArrowLeft')
+  await app.waitFor(`return ${CARD_ID} === ${JSON.stringify(first)}`, '← steps back to the first')
+  // A step takes the card's place: Back still closes the card at once.
+  expect(await app.page.eval<number>(`return history.length`)).toBe(depth)
+  expect(await app.page.eval<number>(`return document.querySelectorAll('[data-detail-panel]').length`)).toBe(1)
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/')
+})
+
+test('on a phone the sheet steps with buttons a finger can hit', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/', { width: 390 })
+  await app.waitFor(`return ${ROWS} > 1`, 'the rows')
+  await app.click(`${FEED} [data-tx-open]`)
+  await app.waitFor(`return document.querySelector('[role="dialog"] [data-tx-card-next]') !== null`, 'the step control')
+  const sizes = await app.page.eval<number[]>(`
+    return [...document.querySelectorAll('[role="dialog"] [data-tx-card-step] button')].flatMap((button) => {
+      const box = button.getBoundingClientRect()
+      return [box.width, box.height]
+    })`)
+  expect(sizes.length).toBe(4)
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(40)
+  const first = await app.page.eval<string>(`return ${CARD_ID}`)
+  await app.click('[role="dialog"] [data-tx-card-next]')
+  await app.waitFor(`return ${CARD_ID} !== ${JSON.stringify(first)}`, 'the next operation in the sheet')
+  expect(await app.text('[data-tx-card-place]')).toMatch(/^2 из /)
+})

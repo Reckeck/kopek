@@ -16,6 +16,8 @@ export interface OperationsFeedProps {
   storeId?: string | null
   /** `compact` (default): a card's short rows; `default`: the journal's row, its sum a hover target (Home). */
   density?: 'default' | 'compact'
+  /** Day headers with the day's total, a month's header where the rows span months; off for a feed that is one day. */
+  totals?: boolean
   /** Rows name their day (off when the feed is one day). */
   dated?: boolean
   /** The day ends the row's line («Яндекс Go · 17 ноября»). */
