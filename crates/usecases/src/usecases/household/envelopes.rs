@@ -135,7 +135,18 @@ pub fn fund_goal(
     store_id: &StoreId,
     amount: Amount,
 ) -> Result<Amount> {
-    let funding = plan_fund_goal(&vault.doc, goal_id, store_id, amount)?;
+    fund_goal_in(vault, goal_id, store_id, amount, None)
+}
+
+/// [`fund_goal`] in one of the goal's currencies (budget rework W5): `None` is the goal's own.
+pub fn fund_goal_in(
+    vault: &mut Session,
+    goal_id: &str,
+    store_id: &StoreId,
+    amount: Amount,
+    currency: Option<&str>,
+) -> Result<Amount> {
+    let funding = plan_fund_goal(&vault.doc, goal_id, store_id, amount, currency)?;
     if !funding.take.is_positive() {
         return Ok(Amount::ZERO);
     }
@@ -165,7 +176,18 @@ pub fn withdraw_from_goal(
     store_id: &StoreId,
     amount: Amount,
 ) -> Result<Amount> {
-    let withdrawal = plan_withdraw_goal(&vault.doc, goal_id, store_id, amount)?;
+    withdraw_from_goal_in(vault, goal_id, store_id, amount, None)
+}
+
+/// [`withdraw_from_goal`] of one currency the goal holds in the wallet: `None` takes the first envelope there.
+pub fn withdraw_from_goal_in(
+    vault: &mut Session,
+    goal_id: &str,
+    store_id: &StoreId,
+    amount: Amount,
+    currency: Option<&str>,
+) -> Result<Amount> {
+    let withdrawal = plan_withdraw_goal(&vault.doc, goal_id, store_id, amount, currency)?;
     fund_envelope(vault, &withdrawal.envelope_id, -withdrawal.take)?;
     Ok(withdrawal.take)
 }

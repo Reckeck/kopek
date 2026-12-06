@@ -67,11 +67,16 @@ export const walletsCommands: MockCommands = {
     const input = body as FundGoalInput
     const goal = goals.find((entry) => entry.id === input.goal_id)
     if (!goal) throw { code: 'MISSING', message: `goal ${input.goal_id}` }
-    const position = mockOwnPositions(input.store_id).find(
-      (entry) => entry.asset.symbol.toLowerCase() === goal.currency.toLowerCase(),
+    const currency = (input.currency || goal.currency).toLowerCase()
+    const savesIn = [goal.currency, ...(goal.parts ?? []).map((item) => item.currency)]
+    if (!savesIn.some((code) => code.toLowerCase() === currency))
+      throw { code: 'INVALID_INPUT', message: `the goal does not save in ${currency}` }
+    const position = mockOwnPositions(input.store_id).find((entry) => entry.asset.symbol.toLowerCase() === currency)
+    if (!position) throw { code: 'INVALID_INPUT', message: `the wallet holds no ${currency}` }
+    let envelope = mockEnvelopes.find(
+      (entry) =>
+        entry.store_id === input.store_id && entry.goal_id === goal.id && entry.asset.symbol.toLowerCase() === currency,
     )
-    if (!position) throw { code: 'INVALID_INPUT', message: `the wallet holds no ${goal.currency}` }
-    let envelope = mockEnvelopes.find((entry) => entry.store_id === input.store_id && entry.goal_id === goal.id)
     if (!envelope) {
       envelope = {
         id: crypto.randomUUID(),
@@ -96,7 +101,11 @@ export const walletsCommands: MockCommands = {
     if (!(Number(input.amount) > 0)) throw { code: 'INVALID_INPUT', message: 'the amount must be positive' }
     if (!goals.some((entry) => entry.id === input.goal_id)) throw { code: 'MISSING', message: `goal ${input.goal_id}` }
     const envelope = mockEnvelopes.find(
-      (entry) => entry.store_id === input.store_id && entry.goal_id === input.goal_id && Number(entry.allocated) > 0,
+      (entry) =>
+        entry.store_id === input.store_id &&
+        entry.goal_id === input.goal_id &&
+        Number(entry.allocated) > 0 &&
+        (!input.currency || entry.asset.symbol.toLowerCase() === input.currency.toLowerCase()),
     )
     if (!envelope) throw { code: 'INVALID_INPUT', message: 'the goal holds nothing in this wallet' }
     const take = Math.min(Number(input.amount), Number(envelope.allocated))

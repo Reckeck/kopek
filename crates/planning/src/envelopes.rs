@@ -206,13 +206,33 @@ pub fn plan_move_between_envelopes(
     Ok(())
 }
 
-/// Put aside up to `amount` of the goal's currency in `store_id` for the
-/// goal: only the free balance is taken (`take` is zero when nothing is free).
+/// The currency a goal is funded in: the asked one when the goal saves in it (its own currency or one of its
+/// parts), else the goal's own.
+fn goal_currency(goal: &kopek_model::Goal, currency: Option<&str>) -> Result<String> {
+    let Some(asked) = currency.map(str::trim).filter(|code| !code.is_empty()) else {
+        return Ok(goal.currency.clone());
+    };
+    let saves_in = goal.currency.eq_ignore_ascii_case(asked)
+        || goal
+            .parts
+            .iter()
+            .any(|item| item.currency.eq_ignore_ascii_case(asked));
+    if !saves_in {
+        return Err(Error::InvalidInput(format!(
+            "the goal does not save in {asked}"
+        )));
+    }
+    Ok(asked.to_lowercase())
+}
+
+/// Put aside up to `amount` of `currency` (`None` = the goal's own) in `store_id` for the goal: only the free
+/// balance is taken (`take` is zero when nothing is free).
 pub fn plan_fund_goal(
     doc: &VaultDoc,
     goal_id: &str,
     store_id: &StoreId,
     amount: Amount,
+    currency: Option<&str>,
 ) -> Result<GoalFunding> {
     if !amount.is_positive() {
         return Err(Error::InvalidInput("the amount must be positive".into()));
@@ -222,15 +242,16 @@ pub fn plan_fund_goal(
         .iter()
         .find(|goal| goal.id == goal_id)
         .ok_or_else(|| Error::Missing(format!("goal {goal_id}")))?;
+    let currency = goal_currency(goal, currency)?;
     let asset = doc
         .holdings
         .iter()
         .find(|holding| {
             holding.store_id == store_id.as_str()
-                && holding.asset.symbol.eq_ignore_ascii_case(&goal.currency)
+                && holding.asset.symbol.eq_ignore_ascii_case(&currency)
         })
         .map(|holding| holding.asset.clone())
-        .ok_or_else(|| Error::InvalidInput(format!("the wallet holds no {}", goal.currency)))?;
+        .ok_or_else(|| Error::InvalidInput(format!("the wallet holds no {currency}")))?;
     let take = amount.min(free_balance(doc, store_id, &asset));
     let envelope_id = doc
         .envelopes
@@ -258,13 +279,14 @@ pub struct GoalWithdrawal {
 }
 
 /// Take up to `amount` back from what the goal holds in `store_id` («Вернуть
-/// из цели»): at most what its envelope there holds. A goal with nothing put
-/// aside in that wallet is refused.
+/// из цели»), in `currency` when one is named: at most what its envelope there
+/// holds. A goal with nothing put aside in that wallet is refused.
 pub fn plan_withdraw_goal(
     doc: &VaultDoc,
     goal_id: &str,
     store_id: &StoreId,
     amount: Amount,
+    currency: Option<&str>,
 ) -> Result<GoalWithdrawal> {
     if !amount.is_positive() {
         return Err(Error::InvalidInput("the amount must be positive".into()));
@@ -278,6 +300,7 @@ pub fn plan_withdraw_goal(
             envelope.store_id == store_id.as_str()
                 && envelope.goal_id.as_deref() == Some(goal_id)
                 && envelope.allocated.is_positive()
+                && currency.is_none_or(|code| envelope.asset.symbol.eq_ignore_ascii_case(code))
         })
         .map(|envelope| GoalWithdrawal {
             envelope_id: envelope.id.clone(),

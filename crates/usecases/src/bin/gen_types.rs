@@ -488,6 +488,7 @@ fn main() {
         kopek_planning::emergency::EmergencyStatus,
         kopek_planning::plan_preview::PlanDraft,
         kopek_planning::plan_preview::PlanPreview,
+        kopek_planning::savings::SavingsList,
         kopek_planning::plan_preview::PlanParts,
         kopek_planning::plan_preview::ProjectionDay,
         kopek_planning::plan_preview::ProjectionLow,

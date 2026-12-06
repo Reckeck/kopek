@@ -12,7 +12,7 @@ use kopek_base::time::secs_or_now;
 use kopek_model::LegRole;
 use kopek_model::StoreScope;
 use kopek_model::VaultDoc;
-use kopek_model::{Envelope, Goal};
+use kopek_model::{Envelope, Goal, GoalPart};
 use kopek_money::books::Books;
 
 use super::scenarios::{find_calc_scenario, planned_balance};
@@ -38,6 +38,8 @@ pub struct GoalDraft {
     pub scope: StoreScope,
     pub scenario_id: Option<String>,
     pub expected_return: Option<Amount>,
+    /// A target per currency; empty = one target in `currency`.
+    pub parts: Vec<GoalPart>,
 }
 
 /// Highest expected return a goal accepts, percent a year.
@@ -135,6 +137,10 @@ pub struct GoalProgress {
     /// Operations that put money into the goal's wallets since its start.
     #[serde(default)]
     pub deposits: u32,
+    /// The goal by currency: each target with what is saved in it (budget rework W5). One entry for a goal of
+    /// one target.
+    #[serde(default)]
+    pub parts: Vec<crate::savings::PartProgress>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -223,6 +229,19 @@ pub fn check_goal(doc: &VaultDoc, draft: &GoalDraft) -> Result<()> {
     if draft.currency.trim().is_empty() {
         return Err(Error::InvalidInput("choose a currency".into()));
     }
+    let mut seen = HashSet::new();
+    for item in &draft.parts {
+        if item.currency.trim().is_empty() || !item.target_amount.is_positive() {
+            return Err(Error::InvalidInput(
+                "every currency of the goal needs a positive target".into(),
+            ));
+        }
+        if !seen.insert(item.currency.trim().to_lowercase()) {
+            return Err(Error::InvalidInput(
+                "a currency is listed twice in the goal".into(),
+            ));
+        }
+    }
     if !(1..=5).contains(&draft.priority) {
         return Err(Error::InvalidInput("importance is 1–5".into()));
     }
@@ -270,6 +289,16 @@ pub fn check_goal(doc: &VaultDoc, draft: &GoalDraft) -> Result<()> {
     }
 }
 
+fn clean_parts(parts: Vec<GoalPart>) -> Vec<GoalPart> {
+    parts
+        .into_iter()
+        .map(|item| GoalPart {
+            currency: item.currency.trim().to_lowercase(),
+            target_amount: item.target_amount,
+        })
+        .collect()
+}
+
 /// The goal a draft makes, named `id` and stamped `now`. Nothing is written.
 pub fn plan_create_goal(doc: &VaultDoc, draft: GoalDraft, id: String, now: &str) -> Result<Goal> {
     check_goal(doc, &draft)?;
@@ -287,6 +316,7 @@ pub fn plan_create_goal(doc: &VaultDoc, draft: GoalDraft, id: String, now: &str)
         created_at: now.to_string(),
         scenario_id: draft.scenario_id,
         expected_return: draft.expected_return,
+        parts: clean_parts(draft.parts),
     })
 }
 
@@ -310,6 +340,7 @@ pub fn plan_update_goal(doc: &VaultDoc, id: &str, draft: GoalDraft) -> Result<Go
     goal.scope = draft.scope;
     goal.scenario_id = draft.scenario_id;
     goal.expected_return = draft.expected_return;
+    goal.parts = clean_parts(draft.parts);
     Ok(goal)
 }
 

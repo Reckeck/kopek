@@ -352,6 +352,51 @@ pub struct Goal {
     /// monthly: the monthly need and the forecast count on it (plan B).
     #[serde(default)]
     pub expected_return: Option<Amount>,
+    /// A target per currency («2 000 $ и 50 000 ฿», budget rework D3). Empty = one target, `target_amount` in
+    /// `currency`; with parts those two stay the valuation of the whole (the overall percent is read in `currency`).
+    #[serde(default)]
+    pub parts: Vec<GoalPart>,
+}
+
+/// One currency of a goal with its own target, which no exchange rate moves.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct GoalPart {
+    /// Lowercase code, as `Goal::currency`.
+    pub currency: String,
+    pub target_amount: Amount,
+}
+
+/// One line of the put-aside rule: what a pot gets of the month's put-aside.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PotShare {
+    /// `fund`, `goal:<id>` or `envelope:<id>` — the key `list_savings` gives a pot.
+    pub pot: String,
+    /// Percent of the month's put-aside, 0..100.
+    #[serde(default)]
+    pub share: Option<Amount>,
+    /// A fixed sum a month in the budget currency, taken before the shares.
+    #[serde(default)]
+    pub fixed: Option<Amount>,
+}
+
+/// How the month's put-aside (income × savings rate) is split between the pots (budget rework W5). Empty = no
+/// rule: the goals share it by what each asks a month.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct PutAsideRule {
+    pub pots: Vec<PotShare>,
+}
+
+impl PutAsideRule {
+    pub fn is_empty(&self) -> bool {
+        self.pots.is_empty()
+    }
 }
 
 /// Where a calculator scenario takes its numbers from (plan A, "From your data").

@@ -7,6 +7,7 @@ import { countedKeys } from '../category-count'
 import { monthShares } from '../period'
 import type { MockBasis } from '../period'
 import { plannedNow } from './calculator'
+import { goalParts } from './savings'
 import { mockEnvelopes } from '../catalog'
 import { goals, isRejected, iso, now, runs } from './state'
 import type { PlanningMockContext } from './state'
@@ -191,19 +192,29 @@ export function goalProgress(ctx: PlanningMockContext): GoalProgress[] {
       const ids = new Set(goal.scope.store_ids)
       // Like the core: envelopes linked to the goal are its savings, else its wallets.
       const linked = mockEnvelopes.filter((entry) => entry.goal_id === goal.id)
+      const unit = ctx.priceOf(goal.currency.toUpperCase()) || 1
+      const several = (goal.parts ?? []).length > 0
       const saved = linked.length
-        ? linked.reduce((sum, entry) => sum + Number(entry.allocated) * ctx.priceOf(entry.asset.symbol), 0)
-        : ctx.transactions
-            .flatMap((tx) => txLegs(tx))
-            .filter((leg) => leg.role === 'principal' && ids.has(leg.store_id))
-            .reduce((sum, leg) => sum + Number(leg.amount) * ctx.priceOf(leg.asset.symbol), 0)
+        ? linked.reduce((sum, entry) => sum + (Number(entry.allocated) * ctx.priceOf(entry.asset.symbol)) / unit, 0)
+        : several
+          ? 0
+          : ctx.transactions
+              .flatMap((tx) => txLegs(tx))
+              .filter((leg) => leg.role === 'principal' && ids.has(leg.store_id))
+              .reduce((sum, leg) => sum + Number(leg.amount) * ctx.priceOf(leg.asset.symbol), 0)
       const start = new Date(goal.starts_at).getTime()
       const deposits = ctx.transactions.filter(
         (tx) =>
           new Date(txMeta(tx).timestamp).getTime() >= start &&
           txLegs(tx).some((leg) => leg.role === 'principal' && ids.has(leg.store_id) && Number(leg.amount) > 0),
       ).length
-      const target = Number(goal.target_amount)
+      // The targets together at today's rates: one target is itself.
+      const target = several
+        ? goal.parts.reduce(
+            (sum, item) => sum + (Number(item.target_amount) * (ctx.priceOf(item.currency.toUpperCase()) || 1)) / unit,
+            0,
+          )
+        : Number(goal.target_amount)
       const deadline = goal.deadline ? new Date(goal.deadline) : null
       const monthsLeft = deadline
         ? Math.max(1, (deadline.getFullYear() - now().getFullYear()) * 12 + deadline.getMonth() - now().getMonth() + 1)
@@ -229,6 +240,7 @@ export function goalProgress(ctx: PlanningMockContext): GoalProgress[] {
         accumulating: deposits > 0,
         planned_now: plannedNow(goal),
         deposits,
+        parts: goalParts(goal, saved),
       }
     })
 }

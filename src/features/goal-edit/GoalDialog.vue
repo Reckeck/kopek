@@ -58,6 +58,8 @@ const expectedReturn = ref('')
 const storeIds = ref<string[]>([])
 const active = ref(true)
 const scenarioId = ref<string | null>(null)
+/** Not edited here: a goal that saves in several currencies keeps its targets through an edit. */
+const parts = ref<GoalPart[]>([])
 // Off until picked: moving the month's remainder is a choice, not a default.
 const fund = ref(false)
 const autosave = ref(false)
@@ -75,6 +77,7 @@ function load(fields: GoalFields) {
   storeIds.value = fields.storeIds
   active.value = fields.active
   scenarioId.value = fields.scenarioId
+  parts.value = fields.parts
 }
 const currentFields = (): GoalFields => ({
   name: name.value,
@@ -88,6 +91,7 @@ const currentFields = (): GoalFields => ({
   storeIds: [...storeIds.value],
   active: active.value,
   scenarioId: scenarioId.value,
+  parts: parts.value,
 })
 
 watch(open, (isOpen) => {
@@ -106,6 +110,7 @@ watch(open, (isOpen) => {
     storeIds: props.storeId ? [props.storeId] : [],
     active: true,
     scenarioId: null,
+    parts: [],
   }
   load({
     ...defaults,

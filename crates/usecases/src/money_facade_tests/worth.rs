@@ -210,6 +210,7 @@ fn flows_are_classified_for_the_budget() {
         created_at: "2026-01-01T00:00:00Z".into(),
         scenario_id: None,
         expected_return: None,
+        parts: Vec::new(),
     });
     let store_ref = |id: &str| AccountRef::Store(id.to_string());
     let with_category = |mut tx: Transaction, key: &str| {

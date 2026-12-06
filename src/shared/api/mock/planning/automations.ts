@@ -3,7 +3,8 @@
 import { txMeta } from '@/shared/lib/transactions'
 import type { MockBasis } from '../period'
 import { categorySpent, currentMonth, dailyBudget, goalProgress, money, monthSummary, monthTotals } from './budget-calc'
-import { mockApplyPlan, mockPlanPreview } from './plan-preview'
+import { mockApplyPlan, mockPlanPreview, mockPutAside } from './plan-preview'
+import { mockSavings } from './savings'
 import { dropWorkflow, listed, mainOf, syncWorkflow } from './automation-workflow'
 import { deleteGoal, restoreGoal } from './goal-delete'
 import { forMonthKey } from './salary-seed'
@@ -202,6 +203,8 @@ export function planAutomations(
         rate,
         (args?.basis as MockBasis | null) ?? 'period',
       )
+    case 'list_savings':
+      return mockSavings(ctx, settings, mockPutAside(ctx, settings))
     case 'list_goals':
       return [...goals].sort((left, right) => right.priority - left.priority)
     case 'create_goal': {

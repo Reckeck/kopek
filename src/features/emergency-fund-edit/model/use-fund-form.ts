@@ -69,6 +69,7 @@ export function useFundForm(
       scope: { store_ids: storeIds.value, include_children: false },
       scenario_id: null,
       expected_return: null,
+      parts: [],
     })
   }
 

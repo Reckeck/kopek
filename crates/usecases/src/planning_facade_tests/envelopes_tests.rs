@@ -111,6 +111,7 @@ fn funding_a_goal_takes_only_what_is_free() {
             },
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap();
@@ -183,6 +184,7 @@ fn withdrawing_from_a_goal_frees_at_most_what_it_holds() {
             },
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap();
@@ -287,6 +289,7 @@ fn allocated_is_the_sum_of_moves() {
             },
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap();
@@ -421,24 +424,25 @@ fn a_goal_funding_is_decided_before_anything_is_made() {
             },
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap();
     let id = StoreId::from(&cash);
-    let funding = plan_fund_goal(&vault.doc, &goal.id, &id, amount("60")).unwrap();
+    let funding = plan_fund_goal(&vault.doc, &goal.id, &id, amount("60"), None).unwrap();
     assert_eq!(funding.take, amount("60"));
     assert_eq!(funding.envelope_id, None);
     assert_eq!(
-        plan_fund_goal(&vault.doc, &goal.id, &id, amount("500"))
+        plan_fund_goal(&vault.doc, &goal.id, &id, amount("500"), None)
             .unwrap()
             .take,
         amount("100")
     );
-    assert!(plan_fund_goal(&vault.doc, &goal.id, &id, amount("0")).is_err());
-    assert!(plan_fund_goal(&vault.doc, "nope", &id, amount("1")).is_err());
+    assert!(plan_fund_goal(&vault.doc, &goal.id, &id, amount("0"), None).is_err());
+    assert!(plan_fund_goal(&vault.doc, "nope", &id, amount("1"), None).is_err());
     assert!(vault.doc.envelopes.is_empty());
     scenarios::fund_goal(&mut vault, &goal.id, &id, amount("60")).unwrap();
-    let again = plan_fund_goal(&vault.doc, &goal.id, &id, amount("10")).unwrap();
+    let again = plan_fund_goal(&vault.doc, &goal.id, &id, amount("10"), None).unwrap();
     assert_eq!(again.envelope_id, Some(vault.doc.envelopes[0].id.clone()));
 }
 

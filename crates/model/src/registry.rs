@@ -303,6 +303,8 @@ pub const SETTINGS_SCOPE: &[(&str, Scope)] = &[
     ("categories_rev", Scope::Group),
     ("freedom_rate", Scope::Group),
     ("carry_since", Scope::Group),
+    // The split of the month's put-aside between the pots: one plan for the household.
+    ("put_aside", Scope::Group),
     ("onboarding_checklist_hidden", Scope::Group),
     // The crypto module switched off: the household's choice, every device hides it.
     ("crypto_module_off", Scope::Group),

@@ -6,8 +6,11 @@
  */
 
 import { txLegs, txMeta } from '@/shared/lib/transactions'
-import { currentMonth, goalProgress, money, monthTotals } from './budget-calc'
+import { currentMonth, money, monthTotals } from './budget-calc'
+import { emergencyStatus } from './emergency'
 import { myAutomations } from './mine'
+import { potEffects } from './plan-pots'
+import { checkRule, liveRule } from './savings'
 import { fail, iso, now } from './state'
 import type { PlanningMockContext } from './state'
 
@@ -96,41 +99,6 @@ function lowestOf(today: string, start: number, dates: string[], ahead: number[]
   return { date, balance: money(balance), next_income: income?.date ?? null, next_income_name: income?.name ?? null }
 }
 
-function reachMonth(left: number, adds: number): string | null {
-  if (adds <= 0) return null
-  const months = Math.min(1200, Math.max(1, Math.ceil(left / adds)))
-  const at = new Date(now().getFullYear(), now().getMonth() + months - 1, 1)
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}`
-}
-
-function goalEffects(
-  ctx: PlanningMockContext,
-  before: number,
-  after: number,
-  rateOf: (symbol: string) => number,
-): GoalEffect[] {
-  const open = goalProgress(ctx)
-    .map((item) => {
-      const left = Number(item.goal.target_amount) - Number(item.saved)
-      const asks = Number(item.goal.monthly_commitment ?? item.need_per_month ?? 0) || left / 12
-      return { item, left, weight: asks * rateOf(item.goal.currency) }
-    })
-    .filter((entry) => entry.left > 0 && entry.weight > 0)
-  const total = open.reduce((sum, entry) => sum + entry.weight, 0)
-  return open.map(({ item, left, weight }) => {
-    const adds = (pool: number) => Math.min(left, (Math.max(0, pool) * weight) / total / rateOf(item.goal.currency))
-    return {
-      goal_id: item.goal.id,
-      name: item.goal.name,
-      currency: item.goal.currency,
-      adds_before: money(adds(before)),
-      adds_after: money(adds(after)),
-      reach_before: reachMonth(left, adds(before)),
-      reach_after: reachMonth(left, adds(after)),
-    }
-  })
-}
-
 function checked(draft: PlanDraft): number {
   const rate = Number(draft.savings_rate)
   if (!Number.isFinite(rate) || rate < 0 || rate > 1) fail('the savings rate must be between 0 and 100%')
@@ -138,6 +106,8 @@ function checked(draft: PlanDraft): number {
     fail('the monthly income and spending cannot be negative')
   if (draft.carry_since && !/^\d{4}-\d{2}$/.test(draft.carry_since))
     fail(`month ${draft.carry_since}: expected YYYY-MM`)
+  const refused = draft.put_aside ? checkRule(draft.put_aside) : null
+  if (refused) fail(refused)
   return rate
 }
 
@@ -146,7 +116,8 @@ const sameDraft = (draft: PlanDraft, settings: Settings) =>
   draft.daily_budget_mode === settings.daily_budget_mode &&
   Number(draft.manual_income ?? 0) === Number(settings.manual_income ?? 0) &&
   Number(draft.manual_expenses ?? 0) === Number(settings.manual_expenses ?? 0) &&
-  (draft.carry_since ?? null) === (settings.carry_since ?? null)
+  (draft.carry_since ?? null) === (settings.carry_since ?? null) &&
+  (!draft.put_aside || JSON.stringify(draft.put_aside) === JSON.stringify(settings.put_aside ?? { pots: [] }))
 
 export function mockPlanPreview(
   ctx: PlanningMockContext,
@@ -203,6 +174,7 @@ export function mockPlanPreview(
   dates.forEach((date, index) => {
     projection.push({ date, before: money(aheadBefore[index]), after: money(aheadAfter[index]), projected: true })
   })
+  const hasFund = emergencyStatus(ctx).fund.scope.store_ids.length > 0
   const strip = ({ perDay: _perDay, ...parts }: PlanParts & { perDay: number }): PlanParts => parts
   return {
     currency: ctx.budgetCurrency,
@@ -215,9 +187,19 @@ export function mockPlanPreview(
     lowest_before: lowestOf(today, balance, dates, aheadBefore, steps),
     lowest_after: lowestOf(today, balance, dates, aheadAfter, steps),
     markers: steps.map((step) => ({ date: step.date, name: step.name, amount: money(step.amount), kind: step.kind })),
-    goals: goalEffects(ctx, Number(before.put_aside), Number(after.put_aside), rateOf),
+    goals: potEffects(
+      ctx,
+      { pool: Number(before.put_aside), rule: liveRule(settings.put_aside, hasFund) },
+      { pool: Number(after.put_aside), rule: liveRule(draft.put_aside ?? settings.put_aside, hasFund) },
+      rateOf,
+    ),
     skipped_no_rate: 0,
   }
+}
+
+/** This month's put-aside under the stored plan, as `stored_parts`. */
+export function mockPutAside(ctx: PlanningMockContext, settings: Settings): number {
+  return Number(mockPlanPreview(ctx, settings, { ...settings, put_aside: null } as PlanDraft, []).before.put_aside)
 }
 
 /** Like the core: the whole draft in one write; zero clears a hand-entered month. */
@@ -235,5 +217,6 @@ export function mockApplyPlan(settings: Settings, draft: PlanDraft): Settings {
   settings.manual_income = positive(draft.manual_income)
   settings.manual_expenses = positive(draft.manual_expenses)
   settings.carry_since = draft.carry_since ?? null
+  if (draft.put_aside) settings.put_aside = draft.put_aside
   return settings
 }

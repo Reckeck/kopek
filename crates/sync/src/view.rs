@@ -1002,6 +1002,45 @@ mod tests {
         }
     }
 
+    /// Budget rework W5 (the spike before `Goal.parts`): a goal's field this build does not know — the
+    /// per-currency targets written by a newer device — is carried by the merge from either side, and an
+    /// edit of a known field on the older device does not drop it.
+    #[test]
+    fn w5_merge_keeps_a_goals_unknown_parts() {
+        let coll = find("goals").expect("rule");
+        let stamps = |fields: &[(&str, u64, &str)]| crate::state::RecordStamps {
+            created: crate::stamp::Stamp::new(1, 0, "a"),
+            fields: fields
+                .iter()
+                .map(|(name, wall, device)| {
+                    (
+                        (*name).to_string(),
+                        crate::stamp::Stamp::new(*wall, 0, device),
+                    )
+                })
+                .collect(),
+        };
+        let parts = json!([{"currency": "usd", "target_amount": "2000"}, {"currency": "thb", "target_amount": "50000"}]);
+        let newer = crate::state::RecordState {
+            value: Some(json!({"id": "g1", "name": "Trip", "parts": parts})),
+            stamps: Some(stamps(&[("parts", 20, "a")])),
+            tombstone: None,
+        };
+        let older = crate::state::RecordState {
+            value: Some(json!({"id": "g1", "name": "Trip to Asia"})),
+            stamps: Some(stamps(&[("name", 30, "b")])),
+            tombstone: None,
+        };
+        for (left, right) in [(&newer, &older), (&older, &newer)] {
+            let merged = crate::merge::merge(coll, left, right)
+                .state
+                .value
+                .expect("alive");
+            assert_eq!(merged["parts"], parts);
+            assert_eq!(merged["name"], json!("Trip to Asia"));
+        }
+    }
+
     /// T1: an operation template is a record of its own, keyed by its id.
     #[test]
     fn t1_operation_templates_are_records_keyed_by_id() {

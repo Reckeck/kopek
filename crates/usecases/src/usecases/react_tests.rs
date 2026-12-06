@@ -30,6 +30,7 @@ fn goal_on(store_id: &str) -> GoalDraft {
         },
         scenario_id: None,
         expected_return: None,
+        parts: Vec::new(),
     }
 }
 

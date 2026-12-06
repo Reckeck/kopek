@@ -97,6 +97,7 @@ fn saving_goal(vault: &mut Session, savings: &str, commitment: &str) -> String {
             },
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap()

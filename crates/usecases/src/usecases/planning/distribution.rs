@@ -375,7 +375,7 @@ fn goal_envelope(
             "{BAD_TARGET}: a goal row can only be funded on the card the income arrived on"
         )));
     }
-    let funding = plan_fund_goal(&vault.doc, goal_id, &StoreId::from(store_id), amount)?;
+    let funding = plan_fund_goal(&vault.doc, goal_id, &StoreId::from(store_id), amount, None)?;
     if funding.take < amount {
         return Err(not_enough_free(funding.take, &funding.asset.symbol));
     }

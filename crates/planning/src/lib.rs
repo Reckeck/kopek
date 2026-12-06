@@ -43,6 +43,7 @@ pub mod recurring_detect;
 #[cfg(test)]
 mod recurring_detect_tests;
 pub mod run_problem;
+pub mod savings;
 pub mod scenarios;
 pub mod schedule;
 pub mod templates;

@@ -167,6 +167,9 @@ pub struct Settings {
     /// next; `None` = every month stands alone (redesign «month's balance»).
     #[serde(default)]
     pub carry_since: Option<String>,
+    /// How the month's put-aside is split between the pots (budget rework W5); empty = no rule.
+    #[serde(default)]
+    pub put_aside: crate::planning::PutAsideRule,
     /// The sidebar's «Pinned» block, in its order (plan J2).
     #[serde(default)]
     pub pinned: Vec<crate::entity_ref::Pinned>,
@@ -316,6 +319,7 @@ impl Default for Settings {
             categories_rev: crate::category::CATEGORIES_REV,
             freedom_rate: None,
             carry_since: None,
+            put_aside: crate::planning::PutAsideRule::default(),
             pinned: Vec::new(),
             dashboard_period: DashPeriod::Month,
             onboarding_checklist_hidden: false,

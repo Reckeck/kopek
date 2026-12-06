@@ -31,6 +31,7 @@ use crate::planning::goals::{
     plan_create_goal, plan_delete_goal, plan_restore_goal, plan_update_goal, planned_now,
     resolve_scope, slope,
 };
+use crate::planning::savings::{goal_parts, goal_target_total};
 use crate::service::Session;
 use crate::time::secs_or_now;
 use crate::usecases::react::react;
@@ -244,12 +245,19 @@ pub fn goal_progress(books: &Books<'_>, now: i64, zone: &str) -> Vec<GoalProgres
             } else {
                 alloc_usd / scope_usd
             };
-            // A goal backed by envelopes is exactly what they earmark.
+            // A goal backed by envelopes is exactly what they earmark; so is a goal of several
+            // currencies, which holds nothing until something is put into one of them.
             let saved = envelope_saved_for_goal(books, &goal.id, &goal.currency, now)
                 .unwrap_or_else(|| {
+                    if !goal.parts.is_empty() {
+                        return Amount::ZERO;
+                    }
                     book.convert(alloc_usd, "usd", &goal.currency, now)
                         .unwrap_or(Amount::ZERO)
                 });
+            // The targets together at today's rates: one target is itself.
+            let target = goal_target_total(books, &goal, now);
+            let parts = goal_parts(books.doc(), &goal, saved);
             let contributed =
                 contributions(books, &scope, &goal.currency, i64::MIN, i64::MAX) * share;
             let start = cal.date_of_iso(&goal.starts_at).unwrap_or(today);
@@ -259,17 +267,21 @@ pub fn goal_progress(books: &Books<'_>, now: i64, zone: &str) -> Vec<GoalProgres
                 .and_then(|iso| cal.date_of_iso(iso));
             let months_total = deadline.map(|end| months_between(start, end).max(1));
             let months_left = deadline.map(|end| months_between(today.max(start), end).max(1));
-            let left_to_save = (goal.target_amount - saved).max(Amount::ZERO);
+            let left_to_save = (target - saved).max(Amount::ZERO);
             // Percent a year compounded monthly, as the calculator's Monthly.
             let monthly = goal
                 .expected_return
                 .map(|rate| rate / Amount::from(1200))
                 .filter(|rate| rate.is_positive());
             let need_per_month = months_left.map(|months| match monthly {
-                Some(rate) => need_with_return(saved, goal.target_amount, rate, months),
+                Some(rate) => need_with_return(saved, target, rate, months),
                 None => left_to_save / amount_of(months),
             });
-            let pct = (saved / goal.target_amount * hundred()).round(1);
+            let pct = if target.is_positive() {
+                (saved / target * hundred()).round(1)
+            } else {
+                Amount::ZERO
+            };
 
             let points = daily_values(books, &scope, &cal, now);
             let per_day_usd = slope(&points) * share.to_f64();
@@ -283,7 +295,7 @@ pub fn goal_progress(books: &Books<'_>, now: i64, zone: &str) -> Vec<GoalProgres
                     book.convert(usd, "usd", &goal.currency, now)
                         .unwrap_or(Amount::ZERO)
                 });
-                months_to_target(saved, goal.target_amount, rate, per_month)
+                months_to_target(saved, target, rate, per_month)
                     .and_then(|months| today.checked_add_months(chrono::Months::new(months)))
             } else if accumulating {
                 let left_usd = book
@@ -318,6 +330,7 @@ pub fn goal_progress(books: &Books<'_>, now: i64, zone: &str) -> Vec<GoalProgres
                 accumulating,
                 planned_now,
                 deposits,
+                parts,
             }
         })
         .collect();

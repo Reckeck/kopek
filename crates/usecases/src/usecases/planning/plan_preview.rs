@@ -3,9 +3,11 @@
 
 use crate::error::{Error, Result};
 use crate::money::month_balance::parse_carry_since;
+use crate::planning::emergency::emergency_fund_status;
 use crate::planning::plan_preview::{
-    PlanDraft, PlanPreview, check_draft, goal_effects, plan_preview,
+    PlanDraft, PlanPreview, PutAside, check_draft, plan_preview, pot_effects, rule_of,
 };
+use crate::planning::savings::live_rule;
 use crate::service::Session;
 use crate::usecases::planning::goals::goal_progress;
 use kopek_base::calendar::Calendar;
@@ -34,10 +36,26 @@ pub fn preview_month_plan(
     checked(vault, draft, store_ids)?;
     let books = vault.books();
     let mut preview = plan_preview(&books, now, zone, draft, store_ids);
-    preview.goals = goal_effects(
+    let settings = &vault.doc.settings;
+    let (stored, drafted) = (
+        live_rule(&vault.doc, &settings.put_aside),
+        live_rule(&vault.doc, rule_of(draft, settings)),
+    );
+    let fund = emergency_fund_status(&books, now, zone);
+    preview.goals = pot_effects(
         &books,
         &goal_progress(&books, now, zone),
-        (preview.before.put_aside, preview.after.put_aside),
+        Some(&fund),
+        (
+            PutAside {
+                pool: preview.before.put_aside,
+                rule: &stored,
+            },
+            PutAside {
+                pool: preview.after.put_aside,
+                rule: &drafted,
+            },
+        ),
         &preview.currency,
         now,
         Calendar::new(zone).date_of(now),
@@ -59,6 +77,9 @@ pub fn apply_month_plan(vault: &mut Session, draft: &PlanDraft) -> Result<Settin
     next.manual_income = draft.manual_income.filter(|value| value.is_positive());
     next.manual_expenses = draft.manual_expenses.filter(|value| value.is_positive());
     next.carry_since = carry_since;
+    if let Some(rule) = &draft.put_aside {
+        next.put_aside = rule.clone();
+    }
     // As in `update_settings`: the usual month is typed in the budget currency, so it is fixed with it.
     let typed = next.manual_income != vault.doc.settings.manual_income
         || next.manual_expenses != vault.doc.settings.manual_expenses;

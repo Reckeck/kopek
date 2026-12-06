@@ -101,5 +101,6 @@ pub fn goal_from_scenario(doc: &VaultDoc, id: &str, now: i64, zone: &str) -> Res
             .map_or_else(StoreScope::default, |source| source.scope.clone()),
         scenario_id: Some(scenario.id.clone()),
         expected_return: Some(scenario.input.rate_pct).filter(|rate| rate.is_positive()),
+        parts: Vec::new(),
     })
 }
