@@ -29,8 +29,8 @@ describe('breadcrumbs', () => {
     ])
   })
 
-  it('leads «Куда ушли» to Budget alone (the page is titled by its own name)', () => {
-    expect(breadcrumbs(at('money-where'))).toEqual([{ key: 'nav.section.budget', to: { name: 'money', query: {} } }])
+  it("leads a category's month to Budget alone (the page is titled by its own name)", () => {
+    expect(breadcrumbs(at('money-category'))).toEqual([{ key: 'nav.section.budget', to: { name: 'money', query: {} } }])
   })
 
   it('goes through the page a nested page sits under', () => {

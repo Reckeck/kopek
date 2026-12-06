@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { regularFieldsOf, regularInputOf, reminderInputOf, scheduleOfWhen, whenOf } from './regular-payment'
+import {
+  mandatoryApplies,
+  regularFieldsOf,
+  regularInputOf,
+  reminderInputOf,
+  scheduleOfWhen,
+  whenOf,
+} from './regular-payment'
 
 const template = { type: 'payment' } as unknown as TransactionInput
 const kept = { name: ' Интернет ', active: true, preset: null, time: null }
@@ -52,6 +59,29 @@ describe('regular payment fields', () => {
       kept,
     )
     expect([income.for_month_offset, income.asks]).toEqual([-1, false])
+  })
+
+  it('sends «Обязательный платёж» for an expense and a transfer to a person, never for an income or an own move', () => {
+    const fields = regularFieldsOf(null, 's1', '2026-11-22')
+    expect(fields.mandatory).toBe(true)
+    expect(regularInputOf(fields, { monthly: { day: 22 } }, template, kept).mandatory).toBe(true)
+    expect(regularInputOf({ ...fields, mandatory: false }, { monthly: { day: 22 } }, template, kept).mandatory).toBe(
+      false,
+    )
+    const income = { ...fields, draft: { ...fields.draft, kind: 'topup' as const } }
+    expect('mandatory' in regularInputOf(income, { monthly: { day: 5 } }, template, kept)).toBe(false)
+    expect(mandatoryApplies({ kind: 'transfer', to: 's2', toContactId: '' })).toBe(false)
+    expect(mandatoryApplies({ kind: 'transfer', to: '', toContactId: 'c1' })).toBe(true)
+    const stored = {
+      schedule: { monthly: { day: 1 } },
+      template: { type: 'payment' },
+      workday_shift: 'none',
+      asks: true,
+      amount_mode: 'fixed',
+      starts_at: '2026-11-01T00:00:00Z',
+      mandatory: false,
+    } as unknown as Automation
+    expect(regularFieldsOf(stored, 's1', '2026-11-22').mandatory).toBe(false)
   })
 
   it('turns «Только напомнить» into a repeating reminder that fills the payment', () => {

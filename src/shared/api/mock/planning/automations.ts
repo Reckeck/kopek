@@ -62,6 +62,7 @@ export function planAutomations(
         time: input.time ?? null,
         asks: input.asks ?? false,
         ...(input.for_month_offset == null ? {} : { for_month_offset: input.for_month_offset }),
+        ...(input.mandatory == null ? {} : { mandatory: input.mandatory }),
         ...templateLink(input.operation_template_id),
       }
       automations.push(automation)
@@ -88,6 +89,7 @@ export function planAutomations(
           time: input.automation.time ?? null,
           asks: input.automation.asks ?? false,
           for_month_offset: input.automation.for_month_offset,
+          mandatory: input.automation.mandatory,
           ...templateLink(input.automation.operation_template_id),
         }),
       )

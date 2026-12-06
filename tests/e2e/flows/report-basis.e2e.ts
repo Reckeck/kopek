@@ -2,7 +2,7 @@ import { expect, test, type App } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 const USD = `{ symbol: 'USD', name: 'USD', coingecko_id: null, chain: 'fiat', contract: null, quote: 'USD' }`
-/** Far above any month of the demo, so «Куда делись …» shows whether the income counts in a month. */
+/** Far above any month of the demo, so «Куда идёт доход» shows whether the income counts in a month. */
 const INCOME = 9_000_000
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -16,21 +16,20 @@ const lastDay = (month: string) => {
   return `${month}-${pad(new Date(year, number, 0).getDate())}`
 }
 
-const TITLE = `document.querySelector('[data-budget-where] h2')`
+const TITLE = `document.querySelector('[data-split-income]')`
 const SETTLED = `const { queryClient } = await import('/src/app/providers/query/index.ts')
-  return queryClient.isFetching() === 0 && /\\d/.test(${TITLE}?.textContent ?? '')`
+  return queryClient.isFetching() === 0 && /\\d/.test(${TITLE}?.dataset.splitIncome ?? '')`
 
-/** The income of «Куда делись {amount}» of the Budget's month, in whole units, once every query has landed. */
+/** The income of the flow («Куда идёт доход») of the Budget's month, in whole units, once every query has landed. */
 async function whereIncome(app: App, month: string): Promise<number> {
   await app.page.eval(
     `await document.querySelector('#app').__vue_app__.config.globalProperties.$router.replace('/money?month=${month}'); return true`,
   )
   await app.waitFor(
     `if (document.querySelector('[data-budget-past]') === null) return false; ${SETTLED}`,
-    `«Куда делись» of ${month}`,
+    `the flow of ${month}`,
   )
-  const text = await app.page.eval<string>(`return ${TITLE}?.textContent ?? ''`)
-  return Number(text.replace(/[^\d]/g, ''))
+  return Math.round(Number(await app.page.eval<string>(`return ${TITLE}?.dataset.splitIncome ?? ''`)))
 }
 
 const TAB = (basis: string) => `[data-basis-switch] [role="tab"][id$="-trigger-${basis}"]`

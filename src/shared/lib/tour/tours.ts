@@ -14,18 +14,20 @@ export type { TourStep } from './tours.types.ts'
  * tour back; the rest are in `PLACEHOLDER_ROUTES` until their W4 task brings the screen and its tour back
  * (the `check-onboarding` gate reads both, see the `onboarding` skill).
  */
-/** The Budget page's steps, top to bottom: the section's tabs, the month, the reading, the three buttons, then the blocks. */
+/** «Месяц», top to bottom: the section's pages, the month, the reading, the headline, the plan, the to-do, the flow. */
 const MONTH_STEPS: TourStep[] = [
   { target: 'budget-tabs', key: 'budgetTabs.tabs', side: 'bottom' },
   { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
   { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
-  { target: 'budget-bar', key: 'budgetPage.bar', side: 'bottom' },
-  { target: 'budget-figures', key: 'money.monthLeft', side: 'bottom' },
+  { target: 'budget-figures', key: 'monthFlow.free', side: 'bottom' },
+  { target: 'flow-plan', key: 'monthFlow.plan', side: 'bottom' },
   { target: 'budget-todo', key: 'budgetPage.todo', side: 'top' },
-  { target: 'budget-categories', key: 'budgetPage.cat', side: 'top' },
-  { target: 'budget-structure', key: 'budgetPage.structure', side: 'top' },
-  { target: 'budget-days', key: 'budgetPage.days', side: 'top' },
-  { target: 'budget-where', key: 'budgetPage.where', side: 'top' },
+  { target: 'flow-split', key: 'monthFlow.split', side: 'top' },
+  { target: 'flow-groups', key: 'monthFlow.groups', side: 'top' },
+  { target: 'flow-limits', key: 'monthFlow.limits', side: 'left' },
+  // Shown only while a row's panel is open.
+  { target: 'flow-chart', key: 'monthFlow.chart', side: 'left' },
+  { target: 'flow-feed', key: 'monthFlow.feed', side: 'left' },
 ]
 
 export const TOURS: Record<string, TourStep[]> = {
@@ -148,12 +150,6 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'position-hero', key: 'positionScreen.hero', side: 'bottom' },
     { target: 'position-breakdown', key: 'positionScreen.breakdown', side: 'top' },
   ],
-  // «Темп месяца»: the pool burning down, other ways to spend the rest, the days as a heat map.
-  'money-pace': [
-    { target: 'pace-chart', key: 'budgetPace.chart', side: 'bottom' },
-    { target: 'pace-scenarios', key: 'budgetPace.scenarios', side: 'top' },
-    { target: 'pace-days', key: 'budgetPace.days', side: 'top' },
-  ],
   // A category's month: the burn-up, the limit's actions, six months, its operations.
   'money-category': [
     { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
@@ -168,13 +164,6 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'goal-actions', key: 'goalScreen.actions', side: 'bottom' },
     { target: 'goal-forecast', key: 'goalScreen.forecast', side: 'top' },
     { target: 'goal-history', key: 'goalScreen.history', side: 'top' },
-  ],
-  // «Куда делись»: the month's split, the directions, the moves to own wallets.
-  'money-where': [
-    { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
-    { target: 'where-summary', key: 'budgetWhere.summary', side: 'bottom' },
-    { target: 'where-lines', key: 'budgetWhere.lines', side: 'top' },
-    { target: 'where-moved', key: 'budgetWhere.moved', side: 'top' },
   ],
   // «Отчёты»: the five tabs, then the chosen report.
   'money-reports': [

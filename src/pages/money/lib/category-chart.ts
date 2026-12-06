@@ -1,5 +1,3 @@
-import { paceDateTicks } from './pace-chart'
-
 /**
  * Chart/Category burn-up (boards 475463, 476072), in px: a 56 px label column, 62 px over the plot for the readout,
  * the zero line 22 px over the bottom, the day ticks under it. The width and the height follow the card.
@@ -40,6 +38,19 @@ export function burnStep(top: number): number {
   return nice * power
 }
 
+/** The least gap, in days, a weekly tick keeps from the month's last day. */
+const MIN_GAP = 4
+
+/** Board: «1 · 8 · 15 · 22 · 30 ноя»: the 1st, a tick each week, the last day; a week too close to the end is dropped. */
+export function dateTicks(count: number): { index: number; last: boolean }[] {
+  const last = count - 1
+  if (last < 0) return []
+  const ticks: { index: number; last: boolean }[] = []
+  for (let index = 0; last - index >= MIN_GAP; index += 7) ticks.push({ index, last: false })
+  ticks.push({ index: last, last: true })
+  return ticks
+}
+
 const path = (points: CategoryPoint[]) =>
   points.map((point, index) => `${index ? 'L' : 'M'}${point.x},${point.y}`).join('')
 
@@ -77,7 +88,7 @@ export function categoryGeometry(
     even: limit === null ? '' : `M${xAt(0)},${zero}L${xAt(last)},${yAt(limit)}`,
     limit: limit === null ? null : yAt(limit),
     points,
-    dates: paceDateTicks(days).map((tick) => ({ ...tick, x: xAt(tick.index) })),
+    dates: dateTicks(days).map((tick) => ({ ...tick, x: xAt(tick.index) })),
     zero,
   }
 }

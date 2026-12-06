@@ -146,7 +146,7 @@ export const WHATS_NEW_OCTOBER: WhatsNewEntry[] = [
     id: 'newMoney',
     date: '2026-10-23',
     points: [
-      { key: 'where', route: 'money-where' },
+      { key: 'where', route: 'money' },
       { key: 'plan', route: 'money' },
       { key: 'wealth', route: 'money-wealth' },
       { key: 'calculator' },

@@ -4,64 +4,61 @@ import { useI18n } from 'vue-i18n'
 import { ChartPie } from 'lucide-vue-next'
 
 import { GoalsSheet, LimitsSheet, PlanSheet } from '@/widgets/budget-sheets'
+import { TxCardHost } from '@/widgets/tx-card'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { PageColumn } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
 
+import { flowEmpty } from './lib/flow-view'
 import { useBudgetPage } from './model/use-budget-page'
 import BudgetHeader from './ui/BudgetHeader.vue'
 import TaxesEntry from './ui/TaxesEntry.vue'
-import BudgetHeadActions from './ui/budget/BudgetHeadActions.vue'
-import BudgetCategories from './ui/budget/BudgetCategories.vue'
-import BudgetCategoryPanel from './ui/budget/BudgetCategoryPanel.vue'
-import BudgetDays from './ui/budget/BudgetDays.vue'
-import BudgetHero from './ui/budget/BudgetHero.vue'
-import BudgetStructure from './ui/budget/BudgetStructure.vue'
 import BudgetTodo from './ui/budget/BudgetTodo.vue'
-import BudgetWhere from './ui/budget/BudgetWhere.vue'
+import FlowBlock from './ui/flow/FlowBlock.vue'
+import FlowFree from './ui/flow/FlowFree.vue'
+import FlowPanel from './ui/flow/FlowPanel.vue'
 
 /**
- * Budget (`/money`): the chosen month as a story — the figures and the pace, what to do, the categories that drive it,
- * what the spending is made of and where the income went (`get_budget_overview`, `get_budget_actions`, all in the base
- * currency). The three buttons under the head open the plan, the limits and the goals as sheets (budget rework W2: an
- * interim place until W3 / W5; the payments and the reports are tabs of the section now); a category row opens its
- * panel (a sheet on a phone). A closed month reads the same,
- * without the day-to-day pace.
+ * «Месяц» (`/money`, budget rework W3): the chosen month as one flow of money, in reading order — what is free for
+ * flexible spending and at which pace · what to do · the income cut into its uses · the groups (income, mandatory,
+ * put aside, flexible, other), each "actual of planned" (`get_month_flow`, `get_budget_actions`, the budget
+ * currency). A group opens in place; a row opens its detail in the page's panel (a sheet on a phone) with the
+ * running total against the usual month and the operations behind the figure. A closed month reads the same without
+ * what is still expected and without the per-day line.
  */
 const { t } = useI18n()
 const page = useBudgetPage()
 const phone = useIsPhone()
 const data = page.data
-const empty = computed(
-  () => data.value !== null && !data.value.categories.length && Number(data.value.hero.income) === 0 && Number(data.value.hero.spent) === 0,
-)
+const empty = computed(() => data.value !== null && flowEmpty(data.value))
 const sheets = page.sheets
 </script>
 
 <template>
   <PageColumn>
     <BudgetHeader :shown="page.shown" />
-    <BudgetHeadActions :page="page" />
     <Skeleton v-if="!data" class="h-72 w-full rounded-lg" />
-    <EmptyState v-else-if="empty" class="mt-8 border-transparent bg-transparent" :icon="ChartPie" :title="t('budgetScreen.noLimits')" data-month-empty>
-      <Button variant="outline" data-month-set-limits @click="sheets.show('limits')">{{ t('budgetScreen.setLimits') }}</Button>
+    <EmptyState
+      v-else-if="empty"
+      class="mt-8 border-transparent bg-transparent"
+      :icon="ChartPie"
+      :title="t('monthFlow.empty.title')"
+      :description="t('monthFlow.empty.hint')"
+      data-month-empty
+    >
+      <Button variant="outline" data-bar="plan" @click="sheets.show('plan')">{{ t('budgetTabs.action.plan') }}</Button>
     </EmptyState>
     <template v-else>
-      <BudgetHero :overview="data" :planned-income="page.plannedIncome.value" />
+      <FlowFree :flow="data" @plan="sheets.show('plan')" />
       <BudgetTodo :page="page" />
-      <BudgetCategories :page="page" :overview="data" />
-      <div class="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-6">
-        <BudgetStructure :overview="data" />
-        <BudgetDays :overview="data" />
-      </div>
-      <BudgetWhere :page="page" :overview="data" />
+      <FlowBlock :page="page" :flow="data" />
       <TaxesEntry />
     </template>
-    <BudgetCategoryPanel v-if="phone && data" phone :page="page" :overview="data" />
+    <FlowPanel v-if="phone && data" phone :page="page" :flow="data" />
     <template v-if="!phone" #panel>
-      <BudgetCategoryPanel v-if="data && page.picked.value" :phone="false" :page="page" :overview="data" />
+      <TxCardHost><FlowPanel v-if="data && page.picked.value" :phone="false" :page="page" :flow="data" /></TxCardHost>
     </template>
   </PageColumn>
   <LimitsSheet :open="sheets.isOpen('limits')" :month="page.shown.month.value" :focus-category-id="sheets.focus.value" @update:open="sheets.setOpen('limits', $event)" />

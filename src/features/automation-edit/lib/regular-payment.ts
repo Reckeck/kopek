@@ -19,6 +19,8 @@ export interface RegularFields {
   workdayShift: WorkdayShift
   mode: RegularMode
   varies: boolean
+  /** «Обязательный платёж» (budget rework D4): counts as mandatory in the month's flow; read only where it applies. */
+  mandatory: boolean
   /** `YYYY-MM-DD` of the first planned date. */
   startsAt: string
 }
@@ -69,6 +71,7 @@ export function regularFieldsOf(
       workdayShift: 'none',
       mode: 'asks',
       varies: false,
+      mandatory: true,
       startsAt: today,
     }
   }
@@ -82,8 +85,17 @@ export function regularFieldsOf(
     workdayShift: automation.workday_shift,
     mode: automation.asks ? 'asks' : 'self',
     varies: automation.amount_mode === 'varies',
+    mandatory: automation.mandatory ?? true,
     startsAt: isoToDateInput(automation.starts_at) || today,
   }
+}
+
+/**
+ * Whether «Обязательный платёж» means anything for the draft: an expense, or a transfer to a person. An income and
+ * a move between own accounts are never mandatory spending, whatever the switch says (core `scheduled_class`).
+ */
+export function mandatoryApplies(draft: Pick<TemplateDraft, 'kind' | 'to' | 'toContactId'>): boolean {
+  return draft.kind === 'payment' || (draft.kind === 'transfer' && !draft.to && Boolean(draft.toContactId))
 }
 
 /** What the save sends for a repeat; `template` is the operation the draft makes. */
@@ -112,6 +124,8 @@ export function regularInputOf(
     asks: fields.mode === 'asks',
   }
   if (fields.draft.kind === 'topup' && fields.period !== '') input.for_month_offset = Number(fields.period)
+  // Always sent where it applies: an edit without it would reset the switch to the default (W3a).
+  if (mandatoryApplies(fields.draft)) input.mandatory = fields.mandatory
   if (kept.operationTemplateId) input.operation_template_id = kept.operationTemplateId
   return input
 }

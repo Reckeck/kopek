@@ -8,6 +8,5 @@
   "tx.menu.amountCopied": "Amount copied",
   "cryptoTrack.operations.copyHash": "Copy hash",
   "cryptoTrack.operations.copyFill": "Copy fill id",
-  "budgetCategory.allOperations": "All operations of the category",
-  "budgetWhere.allMoves": "All transfers of the month"
+  "budgetCategory.allOperations": "All operations of the category"
 }

@@ -47,7 +47,7 @@ const nextTo = computed(() => {
   return named && !areas.shown(named.name, named.query as LocationQuery | undefined) ? null : location
 })
 /** The forecast's low point and the month's pace are the advanced level's: three figures remain, no hole in the row. */
-const paceTo = computed(() => ({ name: advanced.value ? 'money-pace' : 'money' }))
+const paceTo = { name: 'money' }
 const low = computed(() => props.home.forecast.value?.min ?? null)
 const lowBelowZero = computed(() => (low.value?.balance ?? 0) < 0)
 const floor = computed(() => props.home.floor.value)
@@ -101,7 +101,7 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
         </p>
       </div>
     </HomeTile>
-    <HomeTile v-if="advanced" :to="{ name: 'money-pace' }" class="p-5" data-home-tile="low">
+    <HomeTile v-if="advanced" :to="paceTo" class="p-5" data-home-tile="low">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.low') }}</p>
         <p class="figure">

@@ -28,7 +28,6 @@ const ROUTES = [
   '/money/operations?view=bonuses',
   '/money/operations?view=crypto',
   '/money',
-  '/money/where',
   '/money/categories',
   '/automations',
   '/money/regular?view=reminders',

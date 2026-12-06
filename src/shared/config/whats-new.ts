@@ -53,6 +53,7 @@ import { WHATS_NEW_GROUP_ONLY } from './whats-new.group-only.ts'
 import { WHATS_NEW_LEVELS } from './whats-new.levels.ts'
 import { WHATS_NEW_ACCOUNT_OPERATION } from './whats-new.account-operation.ts'
 import { WHATS_NEW_BUDGET_TABS } from './whats-new.budget-tabs.ts'
+import { WHATS_NEW_MONTH_FLOW } from './whats-new.month-flow.ts'
 import { WHATS_NEW_OPERATIONS_FEED } from './whats-new.operations-feed.ts'
 import { WHATS_NEW_ACCOUNT_INLINE } from './whats-new.account-inline.ts'
 import { WHATS_NEW_SALARY_BONUS } from './whats-new.salary-bonus.ts'
@@ -111,6 +112,7 @@ import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_MONTH_FLOW,
   ...WHATS_NEW_BUDGET_TABS,
   ...WHATS_NEW_OPERATIONS_FEED,
   ...WHATS_NEW_UTILITY_STATUS,

@@ -8,14 +8,14 @@ export const WHATS_NEW_BUDGET_LIMITS: WhatsNewEntry[] = [
     points: [
       { key: 'category', route: 'money' },
       { key: 'overspend', route: 'money' },
-      { key: 'where', route: 'money-where' },
+      { key: 'where', route: 'money' },
     ],
   },
   {
     id: 'budgetPace',
     date: '2026-11-27',
     points: [
-      { key: 'pace', route: 'money-pace' },
+      { key: 'pace', route: 'money' },
       { key: 'limit', route: 'money' },
       { key: 'limits', route: 'money' },
     ],
