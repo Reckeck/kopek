@@ -7,6 +7,7 @@ import { mockCheckTransaction } from './core-rules'
 import { priceOf } from './prices'
 import { demoChains } from './demo-chains'
 import { demoContactDebts } from './demo-contacts'
+import { demoPeriodOps } from './demo-periods'
 
 /** Demo history: a salary, a payment, a trade, a debt and a conversion via an exchanger. */
 export function demoTransactions(): Transaction[] {
@@ -138,6 +139,7 @@ export function demoTransactions(): Transaction[] {
       fee: null,
       rate_override: '93.75',
     },
+    ...demoPeriodOps(common, bank.id, rub, details),
     ...demoContactDebts(common, bank.id, rub, usd),
     ...demoChains(common, { cash: cash.id, bank: bank.id, exchange: binance.id }, rub, usdt),
   ]

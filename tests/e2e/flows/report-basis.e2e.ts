@@ -32,20 +32,22 @@ async function whereIncome(app: App, month: string): Promise<number> {
   return Math.round(Number(await app.page.eval<string>(`return ${TITLE}?.dataset.splitIncome ?? ''`)))
 }
 
-const TAB = (basis: string) => `[data-basis-switch] [role="tab"][id$="-trigger-${basis}"]`
+const BASIS = `document.querySelector('[data-basis-switch]')?.dataset.basis`
 
+/** The reading is a chip that opens the two choices (budget rework W3c): pick one and wait for the page to follow. */
 async function flip(app: App, basis: 'period' | 'money_date') {
-  // A Reka tab turns on `mousedown` of the main button, as a pointer press does.
-  await app.page.eval(
-    `document.querySelector('${TAB(basis)}').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); return true`,
-  )
+  await app.click('[data-basis-chip]')
   await app.waitFor(
-    `return document.querySelector('${TAB(basis)}')?.getAttribute('data-state') === 'active'`,
-    `the switch on ${basis}`,
+    `return document.querySelectorAll('[data-overlay="option-picker"] section button').length === 2`,
+    'the two readings',
   )
+  await app.page.eval(
+    `document.querySelectorAll('[data-overlay="option-picker"] section button')[${basis === 'period' ? 0 : 1}].click(); return true`,
+  )
+  await app.waitFor(`return ${BASIS} === '${basis}'`, `the reading on ${basis}`)
 }
 
-const HINT = `document.querySelector('[data-basis-same]')`
+const HINT = `document.querySelector('[data-basis-note]:not([data-basis-differs])')`
 
 /** The month's page once every query has landed, then whether the «both readings match» hint shows. */
 async function sameHint(app: App, month: string): Promise<boolean> {
@@ -78,9 +80,7 @@ test('an income paid in one month for the month before moves between months when
 
   await app.at(`/money?month=${forMonth}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-basis-switch]') !== null`, 'the reading switch')
-  expect(
-    await app.page.eval<string>(`return document.querySelector('${TAB('period')}')?.getAttribute('data-state') ?? ''`),
-  ).toBe('active')
+  expect(await app.page.eval<string>(`return ${BASIS} ?? ''`)).toBe('period')
 
   expect(await whereIncome(app, forMonth)).toBeGreaterThanOrEqual(INCOME)
   expect(await whereIncome(app, paid)).toBeLessThan(INCOME)
@@ -115,10 +115,7 @@ test('«По дате денег» is kept in the vault across a lock and an unl
   await app.page.eval(`${PINIA} const vault = pinia._s.get('vault'); await vault.lock()
     pinia._s.get('report-basis').set('period'); await vault.unlock('/tmp/mock.wallet', 'secret'); return true`)
   await app.at('/money', { width: 1280 })
-  await app.waitFor(
-    `return document.querySelector('${TAB('money_date')}')?.getAttribute('data-state') === 'active'`,
-    'the switch on «По дате денег» after the unlock',
-  )
+  await app.waitFor(`return ${BASIS} === 'money_date'`, 'the switch on «По дате денег» after the unlock')
 
   // The mock lives on for the next tests: back to the default reading.
   await flip(app, 'period')
@@ -127,3 +124,25 @@ test('«По дате денег» is kept in the vault across a lock and an unl
     'the default back in the vault',
   )
 })
+
+// Budget rework W3c: the demo month has operations paid for other months, so the page says what the reading changes,
+// and the same line under the other reading says the opposite.
+for (const width of [1280, 390] as const) {
+  test(`the note under the reading bar tells what the switch changes at ${width}`, async ({ app }) => {
+    await app.unlock()
+    await app.at('/money', { width })
+    const note = `document.querySelector('[data-basis-note][data-basis-differs]')`
+    const text = `return ${note}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`
+    await app.waitFor(`return ${note} !== null`, 'the difference between the readings')
+    const byPeriod = await app.page.eval<string>(text)
+    expect(await app.page.eval<string>(`return ${note}.dataset.basis`)).toBe('period')
+    expect(await app.exists('[data-basis-moved]')).toBe(true)
+    expect(await app.exists('[data-basis-switch] [role="tab"]'), 'a setting is not a row of tabs').toBe(false)
+
+    await flip(app, 'money_date')
+    await app.waitFor(`return ${note}?.dataset.basis === 'money_date'`, 'the note of the other reading')
+    expect(await app.page.eval<string>(text)).not.toBe(byPeriod)
+
+    await flip(app, 'period')
+  })
+}

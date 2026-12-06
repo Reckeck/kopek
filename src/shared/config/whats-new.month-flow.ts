@@ -3,6 +3,14 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_MONTH_FLOW: WhatsNewEntry[] = [
   {
+    id: 'basisNote',
+    date: '2026-12-07',
+    points: [
+      { key: 'bar', route: 'money' },
+      { key: 'note', route: 'money' },
+    ],
+  },
+  {
     id: 'monthFlow',
     date: '2026-12-07',
     points: [

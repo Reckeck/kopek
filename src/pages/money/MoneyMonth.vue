@@ -12,7 +12,9 @@ import { PageColumn } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { flowEmpty } from './lib/flow-view'
+import { provideBasisDiff } from './model/use-basis-diff'
 import { useBudgetPage } from './model/use-budget-page'
+import BasisNote from './ui/BasisNote.vue'
 import BudgetHeader from './ui/BudgetHeader.vue'
 import TaxesEntry from './ui/TaxesEntry.vue'
 import BudgetTodo from './ui/budget/BudgetTodo.vue'
@@ -34,11 +36,13 @@ const phone = useIsPhone()
 const data = page.data
 const empty = computed(() => data.value !== null && flowEmpty(data.value))
 const sheets = page.sheets
+const basis = provideBasisDiff(page.shown.month)
 </script>
 
 <template>
   <PageColumn>
     <BudgetHeader :shown="page.shown" />
+    <BasisNote v-if="data && basis.diff.value" class="-mt-2" :diff="basis.diff.value" :other="basis.otherBasis.value" :currency="data.currency" />
     <Skeleton v-if="!data" class="h-72 w-full rounded-lg" />
     <EmptyState
       v-else-if="empty"

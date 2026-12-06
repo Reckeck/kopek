@@ -6,7 +6,10 @@ import { Money } from '@/entities/currency'
 import { formatDayMonthShort } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 
+import { useReportBasisStore } from '@/shared/store'
+
 import { deviation, rowAmount, rowPending } from '../../lib/flow-view'
+import { useBasisDiff } from '../../model/use-basis-diff'
 import FlowDeviation from './FlowDeviation.vue'
 
 /**
@@ -28,6 +31,11 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [] }>()
 const { t } = useI18n()
 
+const reading = useReportBasisStore()
+const basisDiff = useBasisDiff()
+/** The other reading's sum of this row when it differs: what the switch would change here. */
+const otherSum = computed(() => basisDiff.value?.rows[props.row.key] ?? null)
+const otherBasis = computed(() => (reading.basis === 'period' ? 'money_date' : 'period'))
 const pending = computed(() => rowPending(props.row))
 const amount = computed(() => rowAmount(props.row))
 const dayText = computed(() => {
@@ -102,6 +110,9 @@ const foreign = computed(
       >
         <template #amount><Money :amount="props.row.forecast" :currency="props.currency" :decimals="0" /></template>
       </i18n-t>
+      <span v-if="otherSum !== null" class="text-xs text-muted-foreground" data-flow-other>
+        {{ t(`reportBasis.short.${otherBasis}`) }}: <Money :amount="otherSum" :currency="props.currency" :decimals="0" />
+      </span>
     </div>
   </li>
 </template>
