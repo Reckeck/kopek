@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { goalAfter } from './goal-money-way'
+import { goalAfter, topUpCurrencies } from './goal-money-way'
 
 describe('goalAfter', () => {
   it('adds what is put aside and takes off what is given back', () => {
@@ -15,5 +15,24 @@ describe('goalAfter', () => {
   it('says nothing without a typed sum or a known saved amount', () => {
     expect(goalAfter('put', '12000', 0)).toBeNull()
     expect(goalAfter('take', null, 5000)).toBeNull()
+  })
+})
+
+describe('topUpCurrencies', () => {
+  it("offers the goal's own currency when it has one target", () => {
+    expect(topUpCurrencies({ currency: 'USD', parts: [] })).toEqual(['usd'])
+  })
+
+  it('offers every currency a goal of several targets saves in, once', () => {
+    const parts = [
+      { currency: 'usd', target_amount: '2000' },
+      { currency: 'THB', target_amount: '50000' },
+    ]
+    expect(
+      topUpCurrencies({ currency: 'usd', parts }, [
+        { currency: 'thb', target: '50000' },
+        { currency: 'eur', target: null },
+      ]),
+    ).toEqual(['usd', 'thb'])
   })
 })

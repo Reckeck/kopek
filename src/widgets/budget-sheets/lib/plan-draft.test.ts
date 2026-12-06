@@ -28,7 +28,25 @@ describe('plan draft', () => {
       manualExpenses: '900',
       carry: false,
       timezone: '',
+      rule: [],
     })
+  })
+
+  it('carries the put-aside rule: the stored one as lines, an edited one into the draft, a wrong one refused', () => {
+    const fields = planFields({ ...stored, put_aside: { pots: [{ pot: 'fund', share: '40', fixed: null }] } }, '')
+    expect(fields.rule).toEqual([{ pot: 'fund', mode: 'share', value: '40' }])
+    const edited = { ...fields, rule: [...fields.rule, { pot: 'goal:trip', mode: 'fixed' as const, value: '3000' }] }
+    expect(toPlanDraft(edited, null, '2026-01')?.put_aside).toEqual({
+      pots: [
+        { pot: 'fund', share: '40', fixed: null },
+        { pot: 'goal:trip', share: null, fixed: '3000' },
+      ],
+    })
+    expect(sameFields(fields, edited)).toBe(false)
+    expect(
+      sameFields(fields, { ...fields, rule: [...fields.rule, { pot: 'goal:trip', mode: 'share', value: '' }] }),
+    ).toBe(true)
+    expect(fieldsValid({ ...fields, rule: [{ pot: 'fund', mode: 'share', value: '140' }] })).toBe(false)
   })
 
   it('turns valid fields into the draft the core takes', () => {
@@ -39,7 +57,7 @@ describe('plan draft', () => {
       manual_income: null,
       manual_expenses: '900',
       carry_since: '2026-01',
-      put_aside: null,
+      put_aside: { pots: [] },
     })
     expect(toPlanDraft(fields, '2025-07', '2026-01')?.carry_since).toBe('2025-07')
   })

@@ -1,3 +1,5 @@
+import { type RuleLine, ruleError, ruleLines, sameRule, toRule } from './pot-rule'
+
 /** The plan dialog's fields as the user types them, and the draft the core previews and stores (budget rework W4, D5). */
 export interface PlanFields {
   /** The share of income put aside, as a percent. */
@@ -8,6 +10,8 @@ export interface PlanFields {
   carry: boolean
   /** Device setting; empty = the system's zone. */
   timezone: string
+  /** How the month's put-aside is split between the pots (budget rework W5). */
+  rule: RuleLine[]
 }
 
 export type PlanFieldError = 'percent' | 'amount' | null
@@ -16,10 +20,10 @@ const parsed = (raw: string) => Number(raw.trim().replace(',', '.'))
 
 /** The stored plan as fields; the dialog starts from it and «Отмена» returns to it. */
 export function planFields(
-  settings: Pick<
-    Settings,
-    'savings_rate' | 'daily_budget_mode' | 'manual_income' | 'manual_expenses' | 'carry_since'
-  > | null,
+  settings:
+    | (Pick<Settings, 'savings_rate' | 'daily_budget_mode' | 'manual_income' | 'manual_expenses' | 'carry_since'> &
+        Partial<Pick<Settings, 'put_aside'>>)
+    | null,
   timezone: string,
 ): PlanFields {
   return {
@@ -29,6 +33,7 @@ export function planFields(
     manualExpenses: settings?.manual_expenses ?? '',
     carry: (settings?.carry_since ?? null) !== null,
     timezone,
+    rule: ruleLines(settings?.put_aside),
   }
 }
 
@@ -48,7 +53,8 @@ export function manualError(raw: string): PlanFieldError {
 export const fieldsValid = (fields: PlanFields): boolean =>
   percentError(fields.percent) === null &&
   manualError(fields.manualIncome) === null &&
-  manualError(fields.manualExpenses) === null
+  manualError(fields.manualExpenses) === null &&
+  ruleError(fields.rule) === null
 
 /**
  * The draft of valid fields. The carry keeps the month it already starts from; switched on here it starts from
@@ -63,13 +69,15 @@ export function toPlanDraft(fields: PlanFields, stored: string | null, carryFrom
     manual_income: manual(fields.manualIncome),
     manual_expenses: manual(fields.manualExpenses),
     carry_since: fields.carry ? (stored ?? carryFrom) : null,
-    // The dialog does not edit the split between the pots yet: `null` keeps the stored rule.
-    put_aside: null,
+    put_aside: toRule(fields.rule),
   }
 }
 
 export const sameFields = (left: PlanFields, right: PlanFields): boolean =>
-  (Object.keys(left) as (keyof PlanFields)[]).every((key) => String(left[key]).trim() === String(right[key]).trim())
+  sameRule(left.rule, right.rule) &&
+  (Object.keys(left) as (keyof PlanFields)[])
+    .filter((key) => key !== 'rule')
+    .every((key) => String(left[key]).trim() === String(right[key]).trim())
 
 export type AfterKey = 'fixed' | 'put_aside' | 'flexible' | 'per_day'
 

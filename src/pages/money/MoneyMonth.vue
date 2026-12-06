@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChartPie } from 'lucide-vue-next'
 
-import { GoalsSheet, LimitsSheet, PlanSheet } from '@/widgets/budget-sheets'
+import { LimitsSheet, PlanSheet, SavingsSheet } from '@/widgets/budget-sheets'
 import { TxCardHost } from '@/widgets/tx-card'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
@@ -78,5 +78,5 @@ const movedOpen = computed(() => page.selected.value === MOVED_KEY)
   </PageColumn>
   <LimitsSheet :open="sheets.isOpen('limits')" :month="page.shown.month.value" :focus-category-id="sheets.focus.value" @update:open="sheets.setOpen('limits', $event)" />
   <PlanSheet :open="sheets.isOpen('plan')" :month="page.shown.month.value" @update:open="sheets.setOpen('plan', $event)" />
-  <GoalsSheet :open="sheets.isOpen('goals')" :month="page.shown.month.value" @update:open="sheets.setOpen('goals', $event)" />
+  <SavingsSheet :open="sheets.isOpen('goals')" @update:open="sheets.setOpen('goals', $event)" />
 </template>

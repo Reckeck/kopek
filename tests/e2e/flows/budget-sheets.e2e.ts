@@ -39,26 +39,33 @@ for (const width of WIDTHS) {
     expect(await app.exists('[data-savings-share]')).toBe(true)
   })
 
-  test(`the goals sheet shows a status chip per goal at ${width}`, async ({ app }) => {
+  test(`«Копилки» lists the pots with their currencies and actions at ${width}`, async ({ app }) => {
     await app.unlock({ locale: 'en' })
     await app.at('/money', { width })
     await app.page.eval(openSheet('goals'))
-    await app.waitFor(`return document.querySelectorAll('[data-goal-sheet-row]').length >= 1`, 'the goals')
-    const statuses = await app.page.eval<string[]>(
-      `return [...document.querySelectorAll('[data-goal-sheet-row]')].map((row) => row.dataset.goalStatus)`,
+    await app.waitFor(`return document.querySelectorAll('[data-pot]').length >= 1`, 'the pots')
+    const kinds = await app.page.eval<string[]>(
+      `return [...document.querySelectorAll('[data-pot]')].map((row) => row.dataset.potKind)`,
     )
-    expect(statuses.every((status) => ['ok', 'behind', 'paused'].includes(status))).toBe(true)
-    expect(statuses).toContain('behind')
-    const chips = await app.page.eval<string[]>(
-      `return [...document.querySelectorAll('[data-goal-chip]')].map((chip) => chip.textContent.trim())`,
-    )
-    expect(chips.some((chip) => /behind by/i.test(chip))).toBe(true)
+    expect(kinds.every((kind) => ['fund', 'goal', 'envelope'].includes(kind))).toBe(true)
+    expect(kinds).toContain('goal')
+    expect(await app.exists('[data-pot-kind="goal"] [data-pot-line]')).toBe(true)
+    expect(await app.exists('[data-pot-kind="goal"] [data-pot-top-up]')).toBe(true)
+    expect(await app.exists('[data-pots-total]')).toBe(true)
+    expect(await app.exists('[data-pot-new]')).toBe(true)
+  })
+
+  test(`the plan dialog splits the put-aside between the pots at ${width}`, async ({ app }) => {
+    await app.unlock({ locale: 'en' })
+    await app.at('/money', { width })
+    await app.page.eval(openSheet('plan'))
+    await app.waitFor(`return document.querySelector('[data-plan-pots] [data-plan-pot]') !== null`, 'the rule lines')
+    expect(await app.exists('[data-plan-pots-open]')).toBe(true)
+    await app.click('[data-plan-pots-open]')
     await app.waitFor(
-      `return document.querySelector('[data-goal-sheet-chart][data-goal-chart]') !== null`,
-      'the projection',
+      `return document.querySelector('[data-overlay="budget-goals"] [data-pot]') !== null`,
+      '«Копилки» over the plan',
     )
-    expect(await app.exists('[data-goal-sheet-topup]')).toBe(true)
-    expect(await app.exists('[data-goal-sheet-autopay]')).toBe(true)
   })
 }
 

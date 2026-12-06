@@ -24,8 +24,11 @@ const MONTH_STEPS: TourStep[] = [
   { target: 'flow-plan', key: 'monthFlow.plan', side: 'bottom' },
   // Shown only while the plan dialog is open (budget rework W4).
   { target: 'plan-share', key: 'monthPlan.share', side: 'right' },
+  { target: 'plan-pots', key: 'pots.rule', side: 'right' },
   { target: 'plan-chart', key: 'monthPlan.chart', side: 'left' },
   { target: 'plan-after', key: 'monthPlan.after', side: 'left' },
+  // Shown only while «Копилки» is open (budget rework W5b).
+  { target: 'pots-list', key: 'pots.list', side: 'left' },
   { target: 'budget-todo', key: 'budgetPage.todo', side: 'top' },
   { target: 'flow-split', key: 'monthFlow.split', side: 'top' },
   { target: 'flow-groups', key: 'monthFlow.groups', side: 'top' },

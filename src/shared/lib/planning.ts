@@ -17,6 +17,8 @@ export const PLANNING_KEYS = [
   ['goals'],
   ['goal-progress'],
   ['goal-calendar'],
+  // «Копилки»: goals, envelopes and the fund read as one list.
+  ['savings'],
   ['reminders'],
   ['price-alerts'],
   ['upcoming'],

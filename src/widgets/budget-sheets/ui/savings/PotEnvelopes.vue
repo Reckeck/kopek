@@ -13,15 +13,19 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { FormField } from '@/shared/ui/form-field'
 import { SectionState } from '@/shared/ui/section-state'
 
-import { envelopeAssets, hasEnvelopes } from '../lib/envelope-assets'
+import { envelopeAssets, hasEnvelopes } from '../../lib/envelope-assets'
 
-/** Envelopes, opened from the plan's «⋯», put money aside inside one wallet, so the section first asks which wallet. */
+/**
+ * A pot without a target is an envelope: money set aside inside one account. Opened from «Копилки» («Без цели», or
+ * «Управлять» on such a pot, which starts on its account), the section first asks which account.
+ */
+const props = withDefaults(defineProps<{ storeId?: string }>(), { storeId: '' })
 const { t } = useI18n()
 const settings = useSettingsStore()
 const tree = useStoreTree()
 
 const wallets = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => hasEnvelopes(node.store)))
-const storeId = ref('')
+const storeId = ref(props.storeId)
 watch(
   wallets,
   (nodes) => {

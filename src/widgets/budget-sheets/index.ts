@@ -1,6 +1,6 @@
 export { default as LimitsSheet } from './ui/LimitsSheet.vue'
 export { default as PlanSheet } from './ui/PlanSheet.vue'
-export { default as GoalsSheet } from './ui/GoalsSheet.vue'
+export { default as SavingsSheet } from './ui/savings/SavingsSheet.vue'
 export { default as PaceBar } from './ui/PaceBar.vue'
 export { default as GoalChart } from './ui/GoalChart.vue'
 export { useGoalView, type GoalView } from './model/use-goal-view'

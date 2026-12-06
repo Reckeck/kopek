@@ -4,14 +4,14 @@ import { useI18n } from 'vue-i18n'
 import { ArrowRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
-import { formatMonthKey } from '@/shared/lib/format'
+import { formatMonthKey, formatQuantity } from '@/shared/lib/format'
 
 import { afterRows } from '../../lib/plan-draft'
 
 /**
  * «После применения» (budget rework 5.3): how the income is split — mandatory, put aside, flexible — and what a day
  * may spend, was → will be while the draft differs from the stored plan; then what the month's put-aside gives every
- * goal and the month it is reached.
+ * pot by the rule (budget rework W5b) — a goal with the month it is reached, the fund with the months it will cover.
  */
 const props = defineProps<{ preview: PlanPreview }>()
 const { t } = useI18n()
@@ -39,12 +39,15 @@ const month = (key: string | null) => (key ? formatMonthKey(key) : null)
       </li>
     </ul>
     <ul v-if="props.preview.goals.length" class="grid gap-1.5 border-t border-border pt-2 text-sm" data-plan-goals>
-      <li v-for="goal in props.preview.goals" :key="goal.goal_id" class="grid gap-0.5" data-plan-goal>
+      <li v-for="goal in props.preview.goals" :key="goal.pot" class="grid gap-0.5" data-plan-goal :data-plan-goal-pot="goal.pot">
         <span class="flex items-baseline justify-between gap-3">
-          <span class="min-w-0 truncate">{{ goal.name }}</span>
+          <span class="min-w-0 truncate">{{ goal.pot === 'fund' ? t('pots.fund') : goal.name }}</span>
           <Money class="shrink-0 font-medium tabular-nums" :amount="goal.adds_after" :currency="goal.currency" :decimals="0" flow="income" />
         </span>
-        <span v-if="month(goal.reach_after)" class="text-xs text-muted-foreground">
+        <span v-if="goal.months_covered !== null" class="text-xs text-muted-foreground" data-plan-goal-months>
+          {{ t('pots.rule.fundAfter', { months: formatQuantity(Number(goal.months_covered), 1) }) }}
+        </span>
+        <span v-else-if="month(goal.reach_after)" class="text-xs text-muted-foreground">
           {{ t('budgetSheets.plan.after.reach', { month: month(goal.reach_after) }) }}
           <template v-if="changed && goal.reach_before !== goal.reach_after && month(goal.reach_before)">
             · {{ t('budgetSheets.plan.after.reachWas', { month: month(goal.reach_before) }) }}
