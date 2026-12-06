@@ -54,7 +54,7 @@ const movedOpen = computed(() => page.selected.value === MOVED_KEY)
       :open="movedOpen"
       @moved="page.pick(MOVED_KEY)"
     />
-    <Skeleton v-if="!data || page.actions.isPending.value" class="h-72 w-full rounded-lg" />
+    <Skeleton v-if="!data || page.actions.isPending.value || !basis.loaded.value" class="h-72 w-full rounded-lg" />
     <EmptyState
       v-else-if="empty"
       class="mt-8 border-transparent bg-transparent"

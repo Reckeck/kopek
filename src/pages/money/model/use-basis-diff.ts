@@ -1,4 +1,4 @@
-import { type InjectionKey, type Ref, computed, inject, provide } from 'vue'
+import { type InjectionKey, type Ref, computed, inject, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 
@@ -28,6 +28,15 @@ export function provideBasisDiff(month: Ref<string>) {
     queryKey: computed(() => [...MONTH_FLOW_KEY, month.value, otherBasis.value]),
     queryFn: () => call<MonthFlow>('get_month_flow', { month: month.value, basis: otherBasis.value }),
   })
+  /** The other reading has landed once: the page waits for it so the note under the month bar does not push it down. */
+  const loaded = ref(false)
+  watch(
+    () => other.data.value,
+    (data) => {
+      if (data) loaded.value = true
+    },
+    { immediate: true },
+  )
   const diff = computed(() => {
     const mine = shown.data.value
     const theirs = other.data.value
@@ -50,7 +59,7 @@ export function provideBasisDiff(month: Ref<string>) {
   })
   provide(BASIS_DIFF, diff)
   provide(BASIS_MARKS, marks)
-  return { diff, otherBasis, marks }
+  return { diff, otherBasis, marks, loaded }
 }
 
 /** The marks of the operations the reading counts apart from their own month; empty outside «Месяц». */
