@@ -27,6 +27,7 @@ fn every_three_days(vault: &mut Session) -> String {
             asks: false,
             for_month_offset: None,
             operation_template_id: None,
+            mandatory: None,
             name: "Every three days".into(),
             active: true,
             preset: None,

@@ -41,6 +41,7 @@ fn rent(vault: &mut Session, mode: AmountMode) -> String {
             asks: true,
             for_month_offset: None,
             operation_template_id: None,
+            mandatory: None,
             name: "Аренда".into(),
             active: true,
             preset: None,

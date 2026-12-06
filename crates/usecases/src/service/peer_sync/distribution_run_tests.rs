@@ -89,6 +89,7 @@ fn advance_with_rows() -> (tempfile::TempDir, Session, Session, String) {
             asks: false,
             for_month_offset: None,
             operation_template_id: None,
+            mandatory: None,
         },
     )
     .unwrap();

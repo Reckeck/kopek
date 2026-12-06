@@ -226,13 +226,13 @@ fn fold_flows(flows: &[Flow], keys: &[String], tree: &CategoryTree<'_>) -> Folde
 }
 
 /// Where the shown month stands in time: lived days and days in all.
-struct Timeline {
-    elapsed: u32,
-    total: u32,
+pub(crate) struct Timeline {
+    pub(crate) elapsed: u32,
+    pub(crate) total: u32,
 }
 
 impl Timeline {
-    fn of(first: NaiveDate, today: NaiveDate) -> Self {
+    pub(crate) fn of(first: NaiveDate, today: NaiveDate) -> Self {
         let total = calendar::days_in_month(first);
         let elapsed = if today < first {
             0
@@ -244,12 +244,12 @@ impl Timeline {
         Self { elapsed, total }
     }
 
-    fn ahead(&self) -> u32 {
+    pub(crate) fn ahead(&self) -> u32 {
         self.total - self.elapsed
     }
 
     /// `spent` carried to the month's end at the pace so far; what is spent when the month is not running.
-    fn linear(&self, spent: Amount) -> Amount {
+    pub(crate) fn linear(&self, spent: Amount) -> Amount {
         if self.elapsed == 0 || self.ahead() == 0 {
             return spent;
         }
@@ -277,13 +277,18 @@ fn subcategories(
     rows
 }
 
-fn category_name(tree: &CategoryTree<'_>, key: &str) -> String {
+pub(crate) fn category_name(tree: &CategoryTree<'_>, key: &str) -> String {
     tree.find(key)
         .and_then(|category| category.name.clone())
         .unwrap_or_else(|| key.to_owned())
 }
 
-fn month_limit(books: &Books<'_>, key: &str, currency: &str, now: i64) -> Option<Amount> {
+pub(crate) fn month_limit(
+    books: &Books<'_>,
+    key: &str,
+    currency: &str,
+    now: i64,
+) -> Option<Amount> {
     let book = books.rate_book();
     books
         .doc()

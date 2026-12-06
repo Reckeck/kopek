@@ -313,6 +313,7 @@ pub fn full_doc() -> VaultDoc {
                 asks: false,
                 for_month_offset: None,
                 operation_template_id: None,
+                mandatory: None,
                 preset: (index == 0).then_some(AutomationPreset::Salary),
                 schedule: *schedule,
                 starts_at: "2026-01-01T09:00:00Z".into(),

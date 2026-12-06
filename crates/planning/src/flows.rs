@@ -115,6 +115,20 @@ pub(crate) fn flow_value(
     (total, missing)
 }
 
+/// What a flow moved in its own currency (upper case): the principal side that came in for income and money
+/// entering the budget, the one that went out for everything else.
+pub fn native_amount(tx: &Transaction, class: FlowClass) -> Option<(Amount, String)> {
+    let incoming = matches!(class, FlowClass::Income | FlowClass::BudgetIn);
+    tx.legs()
+        .into_iter()
+        .find(|leg| {
+            leg.role == LegRole::Principal
+                && !leg.amount.is_zero()
+                && leg.amount.is_positive() == incoming
+        })
+        .map(|leg| (leg.amount.abs(), leg.asset.symbol.to_uppercase()))
+}
+
 /// What the income `tx` is worth in `currency` at its own moment; `None` when a side has no rate.
 pub fn flow_value_in(book: &RateBook, tx: &Transaction, currency: &str) -> Option<Amount> {
     let (value, missing) = flow_value(book, tx, FlowClass::Income, currency);
@@ -129,7 +143,7 @@ fn payment_flow(
     currency: &str,
     tx: &Transaction,
 ) -> Option<Flow> {
-    let class = classify(books, tx);
+    let class = crate::plan_items::booked_class(books, tx);
     if class == FlowClass::Ignored {
         return None;
     }

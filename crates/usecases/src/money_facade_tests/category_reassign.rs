@@ -141,6 +141,7 @@ fn a_category_an_automation_books_cannot_go() {
             asks: false,
             for_month_offset: None,
             operation_template_id: None,
+            mandatory: None,
             name: "Pay".into(),
             active: true,
             preset: None,

@@ -262,6 +262,7 @@ mod tests {
             asks: false,
             for_month_offset: None,
             operation_template_id: None,
+            mandatory: None,
         };
         let made = create_automation(&mut world.vault, automation.to_draft().unwrap()).unwrap();
         let workflow = world

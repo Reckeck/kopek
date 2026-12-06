@@ -13,8 +13,9 @@ use crate::budget::{
 };
 use crate::flows::{Flow, classify, flow_value, flows_between};
 use crate::period_rule::period_of_rule;
+use crate::plan_items::{month_plan_items, planned_class};
 use kopek_base::Amount;
-use kopek_base::calendar::{self, AUTOMATION_HOUR, Calendar, first_of_month};
+use kopek_base::calendar::{self, Calendar, first_of_month};
 use kopek_model::DailyBudgetMode;
 use kopek_model::StoreKind;
 use kopek_model::Transaction;
@@ -68,7 +69,7 @@ pub fn month_plan(
 }
 
 /// [`month_plan`] for a caller that already holds the automations; the third
-/// number is how many amounts had no rate and were left out.
+/// number is how many amounts had no rate and were left out. The sum of [`month_plan_items`].
 fn month_plan_with(
     books: &Books<'_>,
     automations: &[Automation],
@@ -76,75 +77,16 @@ fn month_plan_with(
     date: NaiveDate,
     currency: &str,
 ) -> (Amount, Amount, u32) {
-    let book = books.rate_book();
-    let first = first_of_month(date);
-    let last = calendar::next_month(first) - Duration::days(1);
     let mut income = Amount::ZERO;
     let mut fixed = Amount::ZERO;
     let mut skipped = 0;
-    let mut paid_loans: HashSet<String> = HashSet::new();
-    for automation in automations.iter().filter(|item| item.active) {
-        // Moved off days off: a payday on the 1st may land in the month before.
-        let dates = automation_occurrences(
-            automation,
-            cal,
-            cal.start_of(first) - 1,
-            cal.start_of(last + Duration::days(1)) - 1,
-        )
-        .len();
-        let probe = probe_of(
-            automation,
-            &automation.id,
-            &calendar::iso(cal.at_local(first, AUTOMATION_HOUR)),
-        );
-        paid_loans.extend(paid_loan(&probe));
-        if dates == 0 {
-            continue;
+    for item in month_plan_items(books, automations, cal, date, currency) {
+        match item.class {
+            FlowClass::Income => income += item.value,
+            FlowClass::Fixed => fixed += item.value,
+            _ => continue,
         }
-        let class = classify(books, &probe);
-        let (value, _) = flow_value(book, &probe, class, currency);
-        let total = value * amount_of_days(dates as u32);
-        match class {
-            FlowClass::Income => income += total,
-            FlowClass::Fixed => fixed += total,
-            _ => {}
-        }
-    }
-    for item in books.doc().utility_items.iter().filter(|item| item.active) {
-        if let UtilityKind::Housing {
-            amount,
-            automation_id: None,
-            ..
-        } = &item.kind
-        {
-            fixed += converted_or_skipped(
-                book,
-                *amount,
-                (&item.currency, currency),
-                cal.start_of(first),
-                &mut skipped,
-            );
-        }
-    }
-    for store in &books.doc().stores {
-        if store.kind != StoreKind::Liability || store.archived || paid_loans.contains(&store.id) {
-            continue;
-        }
-        let Some(payment) = store
-            .liability
-            .as_ref()
-            .and_then(|terms| terms.monthly_payment)
-        else {
-            continue;
-        };
-        let code = store_currency(books, &store.id);
-        fixed += converted_or_skipped(
-            book,
-            payment,
-            (&code, currency),
-            cal.start_of(first),
-            &mut skipped,
-        );
+        skipped += u32::from(item.no_rate);
     }
     (income, fixed, skipped)
 }
@@ -264,7 +206,12 @@ fn waiting_bills(
         if holds(&period.start).is_some_and(|start| start <= today)
             && holds(&period.end).is_some_and(|end| today <= end)
         {
-            let (value, _) = flow_value(book, &probe, classify(books, &probe), currency);
+            let (value, _) = flow_value(
+                book,
+                &probe,
+                planned_class(books, automation, &probe),
+                currency,
+            );
             total += value.abs();
         }
     }
@@ -290,7 +237,7 @@ fn fixed_due_between(
     for automation in automations.iter().filter(|item| item.active) {
         let probe = probe_of(automation, "", "");
         paid_loans.extend(paid_loan(&probe));
-        if classify(books, &probe) != FlowClass::Fixed {
+        if planned_class(books, automation, &probe) != FlowClass::Fixed {
             continue;
         }
         let count = automation_occurrences(
@@ -468,7 +415,7 @@ pub fn scheduled_daily_by_category(
     let mut out: BTreeMap<String, Amount> = BTreeMap::new();
     for automation in automations(books).iter().filter(|item| item.active) {
         let probe = probe_of(automation, "", "");
-        if classify(books, &probe) != FlowClass::Daily {
+        if planned_class(books, automation, &probe) != FlowClass::Daily {
             continue;
         }
         let count = automation_occurrences(automation, &cal, now, cal.start_of(end) - 1).len();

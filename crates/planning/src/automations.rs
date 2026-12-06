@@ -42,6 +42,8 @@ pub struct AutomationDraft {
     pub for_month_offset: Option<i8>,
     /// The operation template whose rules a run uses; `None` keeps the stored link.
     pub operation_template_id: Option<String>,
+    /// The «mandatory payment» switch (budget rework D4); `None` — by what the automation books.
+    pub mandatory: Option<bool>,
 }
 
 impl AutomationDraft {
@@ -58,6 +60,7 @@ impl AutomationDraft {
             asks: self.asks,
             for_month_offset: self.for_month_offset,
             operation_template_id: self.operation_template_id.clone(),
+            mandatory: self.mandatory,
         }
     }
 }
@@ -75,6 +78,7 @@ pub fn spec_of(automation: &Automation) -> AutomationSpec {
         asks: automation.asks,
         for_month_offset: automation.for_month_offset,
         operation_template_id: automation.operation_template_id.clone(),
+        mandatory: automation.mandatory,
     }
 }
 

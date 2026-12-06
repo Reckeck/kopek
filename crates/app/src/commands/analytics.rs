@@ -19,6 +19,7 @@ use kopek_reports::dashboard_tiles::{MonthPace, NetWorthTrend};
 use kopek_reports::dashboard_today::{DashboardToday, ScenarioStatus};
 use kopek_reports::health::HealthReport;
 use kopek_reports::insights::ReportOverview;
+use kopek_reports::month_flow::{self, CumDay, MonthFlow};
 use kopek_reports::overview::{CalendarMonth, Report, ReportFilter, ReportKind, report_csv};
 use kopek_usecases::usecases::reports::budget_actions::{self, BudgetAction, BudgetActionCode};
 
@@ -215,6 +216,50 @@ pub async fn get_budget_overview(
     })
 }
 
+/// A `YYYY-MM` month as one flow (budget rework W3a): income → mandatory → put aside → flexible → other, each
+/// "actual of planned" with its rows, the usual pace and the running month's forecast, in the budget currency.
+#[tauri::command]
+pub async fn get_month_flow(
+    month: String,
+    basis: Option<Basis>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<MonthFlow, IpcError> {
+    let zone = current_zone(&app);
+    with_vault(&state, |vault| {
+        month_flow::month_flow(
+            &vault.books(),
+            &month,
+            basis.unwrap_or(Basis::Period),
+            now_secs(),
+            &zone,
+        )
+    })
+}
+
+/// One row of the month flow day by day next to its usual month: `key` is a row's `category:<key>`, or the group
+/// `flexible` / `fixed`.
+#[tauri::command]
+pub async fn get_flow_row_days(
+    month: String,
+    key: String,
+    basis: Option<Basis>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<CumDay>, IpcError> {
+    let zone = current_zone(&app);
+    with_vault(&state, |vault| {
+        month_flow::flow_row_days(
+            &vault.books(),
+            &month,
+            basis.unwrap_or(Basis::Period),
+            &key,
+            now_secs(),
+            &zone,
+        )
+    })
+}
+
 /// The Budget page's «what to do» list for a `YYYY-MM` month, most important first, without the items dismissed
 /// for that month (budget rework B2).
 #[tauri::command]
@@ -363,4 +408,4 @@ pub async fn set_pinned(
     })
 }
 
-ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_budget_actions, dismiss_budget_action, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);
+ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_month_flow, get_flow_row_days, get_budget_actions, dismiss_budget_action, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);

@@ -11,6 +11,7 @@ pub mod dashboard_tiles;
 pub mod dashboard_today;
 pub mod health;
 pub mod insights;
+pub mod month_flow;
 pub mod net_worth_now;
 pub mod notify_snapshot;
 pub mod overview;
@@ -19,5 +20,7 @@ pub mod where_went;
 
 #[cfg(test)]
 mod budget_overview_tests;
+#[cfg(test)]
+mod month_flow_tests;
 #[cfg(test)]
 mod where_went_tests;

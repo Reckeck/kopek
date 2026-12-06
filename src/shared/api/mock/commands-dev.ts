@@ -4,7 +4,9 @@ import { txId, txMeta } from '@/shared/lib/transactions'
 import {
   mockBudgetOverview,
   mockCalendar,
+  mockFlowRowDays,
   mockMonthBalance,
+  mockMonthFlow,
   mockMonthPace,
   mockNetWorthTrend,
   mockOverview,
@@ -90,6 +92,14 @@ export const devReportCommands: MockCommands = {
   get_budget_overview: ({ args }) => {
     const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
     return resolve(mockBudgetOverview(String(args?.month), basis, analyticsContext(), categoryLimits()))
+  },
+  get_month_flow: ({ args }) => {
+    const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
+    return resolve(mockMonthFlow(String(args?.month), basis, analyticsContext(), categoryLimits()))
+  },
+  get_flow_row_days: ({ args }) => {
+    const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
+    return resolve(mockFlowRowDays(String(args?.month), String(args?.key), basis, analyticsContext()))
   },
   get_net_worth_trend: ({ args }) => {
     const period = (args?.period as DashPeriod | undefined) ?? mockSettings.dashboard_period
