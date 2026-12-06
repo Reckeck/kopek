@@ -118,7 +118,10 @@ mod tests {
         assert_eq!(current_link("/automations/reminders"), REGULAR_REMINDERS);
         assert_eq!(current_link("transactions"), "money-operations");
         assert_eq!(current_link("/transactions"), TRANSACTIONS);
-        assert_eq!(current_link("transactions?view=calendar"), TRANSACTIONS_CALENDAR);
+        assert_eq!(
+            current_link("transactions?view=calendar"),
+            TRANSACTIONS_CALENDAR
+        );
         assert_eq!(current_link("wallet:abc"), "wallet:abc");
         assert_eq!(current_link(AUTOMATIONS), AUTOMATIONS);
         for (_, new) in RENAMED {
