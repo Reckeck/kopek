@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { DetailPanel } from '@/shared/ui/detail-panel'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
+import { Scroller } from '@/shared/ui/scroller'
 
 import type { GoalKit } from '../../model/goal-kit'
 import { useAutomationEditor } from '../../model/use-automation-editor'
@@ -28,12 +29,14 @@ const open = computed({
 
 <template>
   <Sheet v-if="props.phone" v-model:open="open">
-    <SheetContent overlay="automation-editor" side="bottom" hide-close class="max-h-[90dvh] w-full overflow-y-auto" data-automation-editor-sheet>
+    <SheetContent overlay="automation-editor" side="bottom" hide-close class="max-h-[90dvh] w-full" data-automation-editor-sheet>
+      <Scroller class="flex min-h-0 flex-1 flex-col gap-4">
       <SheetHeader class="sr-only">
         <SheetTitle>{{ t('automationsManager.newTitle') }}</SheetTitle>
         <SheetDescription>{{ t('automationsManager.newHint') }}</SheetDescription>
       </SheetHeader>
       <AutomationEditorBody :editor="editor" :kit="props.kit" own-close />
+      </Scroller>
     </SheetContent>
   </Sheet>
   <DetailPanel

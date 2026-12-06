@@ -35,6 +35,7 @@ const portalled = useLatePortal(injectPopoverRootContext().open)
 
 <template>
   <PopoverPortal v-if="portalled">
+    <!-- Kept raw: the Reka content node is the scroller, capped by --reka-popover-content-available-height; a nested Scroller would split its box. -->
     <PopoverContent
       data-slot="popover-content"
       :data-overlay="props.overlay"

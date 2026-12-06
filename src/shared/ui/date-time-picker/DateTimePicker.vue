@@ -8,6 +8,7 @@ import { useIsPhone } from '@/shared/lib/phone'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
+import { Scroller } from '@/shared/ui/scroller'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 
 import type { DateTimePickerProps } from './date-time-picker.types'
@@ -101,9 +102,9 @@ const triggerClass = computed(() =>
           {{ preset.label }}
         </Button>
       </div>
+      <Scroller class="min-h-0 flex-1">
       <DateTimePanel
         v-model="model"
-        class="min-h-0 flex-1 overflow-y-auto"
         :mode="props.mode"
         :required="props.required"
         :min="props.min"
@@ -113,6 +114,7 @@ const triggerClass = computed(() =>
         :time-id="String(attrs.id ?? 'dt')"
         @close="open = false"
       />
+      </Scroller>
       <slot name="extra" :close="() => (open = false)" />
     </SheetContent>
   </Sheet>
