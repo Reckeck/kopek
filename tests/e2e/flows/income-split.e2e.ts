@@ -37,7 +37,7 @@ const badgeSays = (app: App, text: string) =>
 
 /** Open the sheet from the card, 60 000 to «<tag> Card», the rest to «<tag> Savings», and save. */
 async function splitSixtyForty(app: App, id: string, tag: string) {
-  await app.at(`/transactions?open=tx:${id}`, { width: 1280 })
+  await app.at(`/money/operations?open=tx:${id}`, { width: 1280 })
   await app.click('[data-tx-card-split]')
   await app.waitFor(`return document.querySelector('${SHEET} [data-income-split-row]') !== null`, 'the split sheet')
   await pickStore(app, 0, `${tag} Card`)
@@ -100,10 +100,10 @@ test('«Изменить раскладку» 60 000 → 50 000 sends the rest t
   const transfer = await app.page.eval<string>(
     `${CALL} return (await call('list_transactions')).find((tx) => tx.transfer?.meta.income_ref === '${id}').transfer.meta.id`,
   )
-  await app.at(`/transactions?open=tx:${transfer}`, { width: 1280 })
+  await app.at(`/money/operations?open=tx:${transfer}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tx-card-linked]') !== null`, 'the reason under the buttons')
   expect(await app.exists('[data-tx-card-delete][disabled]')).toBe(true)
-  await app.at(`/transactions?open=tx:${id}`, { width: 1280 })
+  await app.at(`/money/operations?open=tx:${id}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tx-card-parts-undo]') !== null`, 'the income card')
 
   await app.click('[data-tx-card-parts-undo]')
@@ -121,7 +121,7 @@ test('a 50 % row resolves to 50 000 and the rest stays; rows over the income are
   await app.unlock({ locale: 'ru' })
   const tag = 'T86c'
   const id = await salary(app, tag)
-  await app.at(`/transactions?open=tx:${id}`, { width: 1280 })
+  await app.at(`/money/operations?open=tx:${id}`, { width: 1280 })
   await app.click('[data-tx-card-split]')
   await app.waitFor(`return document.querySelector('${SHEET} [data-income-split-row]') !== null`, 'the split sheet')
   await pickStore(app, 0, `${tag} Card`)

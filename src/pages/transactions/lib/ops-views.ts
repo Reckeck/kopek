@@ -1,7 +1,7 @@
 /**
  * The views of «Операции» (owner, 27.11, Q33/Q49: fewer nested pages): the list, the spending calendar, the bonuses,
- * the taxes paid and the crypto module's operations — once pages of their own (`/transactions/calendar`, `/transactions/bonuses`,
- * `/transactions/crypto`), now `?view=` of the one page. A view of a hidden area (the advanced level, the crypto module) is not offered.
+ * the taxes paid and the crypto module's operations — once pages of their own (`/money/operations/calendar`, `/money/operations/bonuses`,
+ * `/money/operations/crypto`), now `?view=` of the one page. A view of a hidden area (the advanced level, the crypto module) is not offered.
  */
 export const OPS_VIEWS = ['list', 'calendar', 'bonuses', 'taxes', 'crypto'] as const
 

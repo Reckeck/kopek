@@ -5,6 +5,6 @@ export const WHATS_NEW_EXCHANGE_SPLIT: WhatsNewEntry[] = [
   {
     id: 'exchangeSplit',
     date: '2026-11-30',
-    points: [{ key: 'parts', route: 'transactions' }],
+    points: [{ key: 'parts', route: 'money-operations' }],
   },
 ]

@@ -78,7 +78,7 @@ test('an operation row names its account with the colour dot; Home «Счета�
     return true`)
 
   for (const theme of ['light', 'dark'] as const) {
-    await app.at('/transactions', { width: 1280, theme })
+    await app.at('/money/operations', { width: 1280, theme })
     const dot = look('[data-tx-line]', '[data-store-dot]', 'Q96 dot card')
     await app.waitFor(`return (() => { ${dot} })() !== null`, `the coloured dot in the operations list (${theme})`)
     const row = await app.page.eval<{ color: string; wash: string }>(dot)

@@ -8,7 +8,7 @@ export const WHATS_NEW_Q58: WhatsNewEntry[] = [
     points: [
       { key: 'autolock', route: 'settings' },
       { key: 'goalBack', route: 'money' },
-      { key: 'accounts', route: 'transactions' },
+      { key: 'accounts', route: 'money-operations' },
       { key: 'remindMe', route: 'contacts' },
       { key: 'stopAsking', route: 'automations-journal' },
       { key: 'vaultDelete' },

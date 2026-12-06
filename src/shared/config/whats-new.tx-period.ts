@@ -5,6 +5,6 @@ export const WHATS_NEW_TX_PERIOD: WhatsNewEntry[] = [
   {
     id: 'txPeriod',
     date: '2026-12-01',
-    points: [{ key: 'card', route: 'transactions' }],
+    points: [{ key: 'card', route: 'money-operations' }],
   },
 ]

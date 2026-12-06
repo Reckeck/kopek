@@ -10,7 +10,11 @@ export const OPERATIONS_VIEW_TOURS: Record<string, string> = {
 
 /** Every «Operations» view starts with the strip over its four routes, then its own content. */
 function operations(own: TourStep[]): TourStep[] {
-  return [{ target: 'section-tabs', key: 'transactions.tabs', side: 'bottom' }, ...own]
+  return [
+    { target: 'budget-tabs', key: 'budgetTabs.tabs', side: 'bottom' },
+    { target: 'section-tabs', key: 'transactions.tabs', side: 'bottom' },
+    ...own,
+  ]
 }
 
 /** Every automations tab starts with the tabs, then its own content. */
@@ -51,7 +55,8 @@ const WORKFLOW_EDITOR: TourStep[] = [
 
 /** Tours of the «Operations» section and of automations; steps whose element is not on the screen are skipped. */
 export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
-  transactions: operations([
+  // The journal (budget rework W2: a tab of «Бюджет»; the tour took the route's new name).
+  'money-operations': operations([
     { target: 'tx-filter', key: 'transactions.filter', side: 'bottom' },
     { target: 'section-content', key: 'transactions.list', side: 'top' },
     // Shown only when the list has them: a result by month, a distributed income, a chain.

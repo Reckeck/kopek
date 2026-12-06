@@ -7,9 +7,9 @@ import { onScopeDispose } from 'vue'
  */
 export type HotkeyId = 'palette' | 'quickAdd' | 'sidebar' | 'saveAndNext' | 'saveAndLink' | SectionHotkey
 
-/** Alt 1…5: a main section without the search (Paths 1 · 7). */
-export type SectionHotkey = 'section1' | 'section2' | 'section3' | 'section4' | 'section5'
-export const SECTION_HOTKEYS: SectionHotkey[] = ['section1', 'section2', 'section3', 'section4', 'section5']
+/** Alt 1…4: a main section without the search (Paths 1 · 7). */
+export type SectionHotkey = 'section1' | 'section2' | 'section3' | 'section4'
+export const SECTION_HOTKEYS: SectionHotkey[] = ['section1', 'section2', 'section3', 'section4']
 
 export interface Hotkey {
   id: HotkeyId
@@ -34,7 +34,6 @@ export const HOTKEYS: Record<HotkeyId, Hotkey> = {
   section2: { id: 'section2', combo: 'alt+2', key: 'hotkey.section2' },
   section3: { id: 'section3', combo: 'alt+3', key: 'hotkey.section3' },
   section4: { id: 'section4', combo: 'alt+4', key: 'hotkey.section4' },
-  section5: { id: 'section5', combo: 'alt+5', key: 'hotkey.section5' },
 }
 
 /** The keys Settings › Keys lists, in the registry's order. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { regularRows, regularTotal } from './regular-menu'
+import { regularRows, regularTotal } from './payments-month'
 
 const item = (id: string, nextAt: string | null, amount: string | null, symbol?: string, kind: MineKind = 'repeat') =>
   ({ id, kind, name: id, next_at: nextAt, amount, asset: symbol ? { symbol } : null }) as unknown as MineItem

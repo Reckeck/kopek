@@ -7,7 +7,7 @@ export const WHATS_NEW_RECEIPT_AMOUNT: WhatsNewEntry[] = [
     date: '2026-12-02',
     points: [
       { key: 'field', route: 'dashboard' },
-      { key: 'card', route: 'transactions' },
+      { key: 'card', route: 'money-operations' },
     ],
   },
 ]

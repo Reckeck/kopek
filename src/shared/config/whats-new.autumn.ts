@@ -41,7 +41,7 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     date: '2026-10-22',
     points: [
       { key: 'palette', route: 'dashboard' },
-      { key: 'pinned', route: 'transactions' },
+      { key: 'pinned', route: 'money-operations' },
       { key: 'wallet', route: 'money-wealth' },
       { key: 'drill', route: 'money' },
     ],
@@ -69,7 +69,7 @@ export const WHATS_NEW_AUTUMN: WhatsNewEntry[] = [
     id: 'propertyLinks',
     date: '2026-10-22',
     points: [
-      { key: 'field', route: 'transactions' },
+      { key: 'field', route: 'money-operations' },
       { key: 'rent', route: 'automations' },
       { key: 'summary', route: 'money-wealth' },
     ],

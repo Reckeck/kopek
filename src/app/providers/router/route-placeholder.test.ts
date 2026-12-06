@@ -38,7 +38,7 @@ const REBUILT = new Set([
   'money-regular',
   'money-together',
   'money-together-event',
-  'transactions',
+  'money-operations',
   'automations',
   'automations-journal',
   'automations-alerts',

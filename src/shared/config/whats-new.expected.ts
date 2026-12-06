@@ -18,8 +18,8 @@ export const WHATS_NEW_EXPECTED: WhatsNewEntry[] = [
     id: 'bulkDateExport',
     date: '2026-12-01',
     points: [
-      { key: 'date', route: 'transactions' },
-      { key: 'zip', route: 'transactions' },
+      { key: 'date', route: 'money-operations' },
+      { key: 'zip', route: 'money-operations' },
     ],
   },
   {

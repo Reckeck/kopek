@@ -14,8 +14,9 @@ export type { TourStep } from './tours.types.ts'
  * tour back; the rest are in `PLACEHOLDER_ROUTES` until their W4 task brings the screen and its tour back
  * (the `check-onboarding` gate reads both, see the `onboarding` skill).
  */
-/** The Budget page's steps, top to bottom: the month, the reading, the five buttons, then the blocks. */
+/** The Budget page's steps, top to bottom: the section's tabs, the month, the reading, the three buttons, then the blocks. */
 const MONTH_STEPS: TourStep[] = [
+  { target: 'budget-tabs', key: 'budgetTabs.tabs', side: 'bottom' },
   { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
   { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
   { target: 'budget-bar', key: 'budgetPage.bar', side: 'bottom' },
@@ -258,7 +259,7 @@ export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, str
     key: 'view',
     tours: { history: 'wallet-history', statement: 'wallet-statement' },
   },
-  transactions: {
+  'money-operations': {
     key: 'view',
     tours: OPERATIONS_VIEW_TOURS,
   },

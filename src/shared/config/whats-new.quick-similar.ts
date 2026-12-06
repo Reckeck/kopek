@@ -5,6 +5,6 @@ export const WHATS_NEW_QUICK_SIMILAR: WhatsNewEntry[] = [
   {
     id: 'quickSimilar',
     date: '2026-11-30',
-    points: [{ key: 'hint', route: 'transactions' }],
+    points: [{ key: 'hint', route: 'money-operations' }],
   },
 ]

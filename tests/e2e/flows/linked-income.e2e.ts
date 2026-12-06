@@ -36,7 +36,7 @@ test('the savings account shows «из дохода «Зарплата» за о
     'the label on the savings account',
   )
 
-  await app.at('/transactions?q=T90', { width: 1280 })
+  await app.at('/money/operations?q=T90', { width: 1280 })
   await app.waitFor(
     `return document.querySelector('[data-tx-row="${income}"] [data-tx-parts-toggle]') !== null`,
     'the marker',

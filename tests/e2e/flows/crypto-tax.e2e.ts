@@ -36,7 +36,7 @@ for (const width of [1280, 390] as const) {
 
 test('the «Налоги» report shows the crypto tax estimate apart from the sum paid', async ({ app }) => {
   await enableCrypto(app)
-  await app.at('/transactions?view=taxes', { width: 1280 })
+  await app.at('/money/operations?view=taxes', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-taxes-crypto-estimate]') !== null`, 'the estimate line')
   const line = await app.text('[data-taxes-crypto-estimate]')
   expect(line).toContain('оценка')

@@ -1,5 +1,5 @@
 {
-  "regularScreen.title": "Regular",
+  "regularScreen.title": "Payments",
   "utilitiesScreen.title": "Utilities",
   "paymentsCalendar.title": "Payments calendar",
   "tour.regularScreen.tour.summary.title": "Until the month ends",
@@ -75,7 +75,7 @@
   "regularScreen.mode.self": "books itself",
   "regularScreen.mode.asks": "asks",
   "regularScreen.mode.varies": "the amount differs each time",
-  "tourName.money-regular": "Regular",
+  "tourName.money-regular": "Payments",
   "tourName.money-utilities": "Utilities",
   "tourName.money-payments-calendar": "Payments calendar",
   "simulation.checkTitle": "Check over {days} days",

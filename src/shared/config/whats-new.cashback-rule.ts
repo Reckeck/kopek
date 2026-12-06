@@ -7,7 +7,7 @@ export const WHATS_NEW_CASHBACK_RULE: WhatsNewEntry[] = [
     date: '2026-12-02',
     points: [
       { key: 'rule', route: 'dashboard' },
-      { key: 'card', route: 'transactions' },
+      { key: 'card', route: 'money-operations' },
     ],
   },
 ]

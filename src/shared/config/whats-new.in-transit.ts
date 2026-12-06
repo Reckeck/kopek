@@ -10,7 +10,7 @@ export const WHATS_NEW_IN_TRANSIT: WhatsNewEntry[] = [
       { key: 'account', route: 'wallet' },
       { key: 'home', route: 'dashboard' },
       { key: 'deposit', route: 'wallet' },
-      { key: 'parts', route: 'transactions' },
+      { key: 'parts', route: 'money-operations' },
       { key: 'bills', route: 'dashboard' },
       { key: 'depositPartial', route: 'wallet' },
       { key: 'depositReturn', route: 'wallet' },

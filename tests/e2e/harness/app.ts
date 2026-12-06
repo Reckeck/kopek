@@ -186,7 +186,7 @@ function describeApp(page: Page, env: { url: string }): App & Between {
     leaveScreen: async () => {
       if (!(await isUnlocked())) return
       await page.eval(`${APP}
-        if (gp.$route.path === '/') await gp.$router.push('/transactions')
+        if (gp.$route.path === '/') await gp.$router.push('/money/operations')
         await gp.$router.push('/')
         return true`)
       await waitFor(`${APP} return gp.$route.fullPath === '/'`, 'Home between tests')

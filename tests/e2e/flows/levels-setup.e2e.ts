@@ -6,7 +6,7 @@ import { URL_OF } from '../harness/in-page'
  * level and the modules to the new vault, and Settings › «Уровень и модули» changes them with one tap (D3).
  */
 const VAULT = `const vault = document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('vault');`
-const AUTOMATIONS_ROW = '[data-bar="automations"]'
+const AUTOMATIONS_ROW = '[data-regular-link="automations"]'
 
 async function lock(app: App) {
   await app.page.eval(`${VAULT} await vault.lock(); return true`)
@@ -108,8 +108,8 @@ for (const width of [1280, 390] as const) {
           `return document.querySelector('[data-sidebar="sidebar"] a[href="/"]') !== null`,
           'the sidebar',
         )
-      await app.at('/money', { width })
-      await app.waitFor(`return document.querySelector('[data-budget-hero]') !== null`, 'Budget')
+      await app.at('/money/regular', { width })
+      await app.waitFor(`return document.querySelector('[data-regular-views]') !== null`, 'Payments')
       expect(await app.exists(AUTOMATIONS_ROW)).toBe(false)
       expect(await paletteHas(app, 'Taxes', /^taxes$/i)).toBe(true)
       expect(await paletteHas(app, 'Automations', /^automations$/i)).toBe(false)
@@ -133,10 +133,10 @@ for (const width of [1280, 390] as const) {
       )
       expect((await vaultSettings(app)).ui_level).toBe('advanced')
       await app.screenshot(`levels-setup-${width}-4-settings-advanced`)
-      await app.at('/money', { width })
+      await app.at('/money/regular', { width })
       await app.waitFor(
         `return document.querySelector('${AUTOMATIONS_ROW}') !== null`,
-        'Automations appear in the Budget bar',
+        'Automations appear on the Payments tab',
       )
       expect(await paletteHas(app, 'Automations', /^automations$/i)).toBe(true)
     } finally {

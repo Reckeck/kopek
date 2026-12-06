@@ -10,9 +10,9 @@ describe('goBackOrToRoot', () => {
   afterEach(() => window.history.replaceState(null, ''))
 
   it('goes back when there is a previous in-app entry', () => {
-    window.history.replaceState({ back: '/transactions' }, '')
+    window.history.replaceState({ back: '/money/operations' }, '')
     const router = setup()
-    goBackOrToRoot(router, { name: 'transactions', query: { view: 'calendar' } })
+    goBackOrToRoot(router, { name: 'money-operations', query: { view: 'calendar' } })
     expect(router.back).toHaveBeenCalled()
     expect(router.push).not.toHaveBeenCalled()
   })

@@ -10,7 +10,7 @@ export const WHATS_NEW_TRANSFER_CONTACT: WhatsNewEntry[] = [
     date: '2026-11-29',
     points: [
       { key: 'keys', route: 'dashboard' },
-      { key: 'chain', route: 'transactions' },
+      { key: 'chain', route: 'money-operations' },
       { key: 'touch', route: 'dashboard' },
     ],
   },

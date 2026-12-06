@@ -8,10 +8,10 @@ describe('bottom FAB', () => {
   })
 
   it('shows on a section root and on an account page, not on other detail pages', () => {
-    expect(showsBottomFab('transactions', ['transactions'])).toBe(true)
-    expect(showsBottomFab('wallet', ['transactions'])).toBe(true)
-    expect(showsBottomFab('capital-asset', ['transactions'])).toBe(false)
-    expect(showsBottomFab(undefined, ['transactions'])).toBe(false)
+    expect(showsBottomFab('money-operations', ['money-operations'])).toBe(true)
+    expect(showsBottomFab('wallet', ['money-operations'])).toBe(true)
+    expect(showsBottomFab('capital-asset', ['money-operations'])).toBe(false)
+    expect(showsBottomFab(undefined, ['money-operations'])).toBe(false)
   })
 
   it('hides while scrolling down, returns on scroll up and near the top', () => {

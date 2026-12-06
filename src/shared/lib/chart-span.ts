@@ -130,7 +130,7 @@ export function spanEdgeLabel(key: string, locale: string): string {
 export function spanOperations(span: ChartSpan, subject: Partial<TxFilter> = {}): RouteLocationRaw {
   const query = txFilterToQuery(emptyTxFilter({ ...subject, from: span.from, to: span.to }))
   const set = Object.fromEntries(Object.entries(query).filter(([, value]) => value !== undefined))
-  return { name: 'transactions', query: { ...set, ...hereBackQuery() } }
+  return { name: 'money-operations', query: { ...set, ...hereBackQuery() } }
 }
 
 /** A chart's range: one of its presets (1М · 3М · 1Г · Всё) or a period of its own. */

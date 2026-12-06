@@ -29,10 +29,10 @@ const quick = process.env.E2E_QUICK === '1'
 // pages come back with its W4 task.
 const PAGES = [
   '/',
-  '/transactions',
-  '/transactions?view=calendar',
-  '/transactions?view=bonuses',
-  '/transactions?view=crypto',
+  '/money/operations',
+  '/money/operations?view=calendar',
+  '/money/operations?view=bonuses',
+  '/money/operations?view=crypto',
   '/automations',
   '/money/regular?view=reminders',
   '/automations/alerts',

@@ -6,8 +6,8 @@ export const WHATS_NEW_OPERATIONS_PERIOD: WhatsNewEntry[] = [
     id: 'operationsPeriod',
     date: '2026-12-01',
     points: [
-      { key: 'row', route: 'transactions' },
-      { key: 'filter', route: 'transactions' },
+      { key: 'row', route: 'money-operations' },
+      { key: 'filter', route: 'money-operations' },
     ],
   },
 ]

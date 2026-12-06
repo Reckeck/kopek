@@ -21,7 +21,7 @@ const loose = (app: App) =>
 
 test('Q79: an operation joins an existing chain from its card, and the chain card shows it', async ({ app }) => {
   await app.unlock()
-  await app.at('/transactions', { width: 1280 })
+  await app.at('/money/operations', { width: 1280 })
   const [id] = await loose(app)
   await app.page.eval(`${IPC}
     const { openTxDetails } = await import('/src/shared/lib/tx-details.ts')
@@ -45,7 +45,7 @@ test('Q79: an operation joins an existing chain from its card, and the chain car
 
 test('Q79: «Add an operation» of a chain card asks for a pick, then adds the ticked one', async ({ app }) => {
   await app.unlock()
-  await app.at('/transactions', { width: 1280 })
+  await app.at('/money/operations', { width: 1280 })
   await app.page.eval(`${IPC}
     const { openTxChain } = await import('/src/shared/lib/tx-details.ts')
     const flow = (await call('list_flows', {})).find((entry) => entry.flow_id === '${CASH_OUT}')
@@ -75,7 +75,7 @@ test('Q79: picked rows go into an existing chain from the selection bar', async 
     const day = (stamp) => { const at = new Date(stamp); return at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0') }
     const stamps = (await call('list_transactions', {})).filter((entry) => ${JSON.stringify(ids.slice(0, 2))}.includes(entry.payment?.meta.id)).map((entry) => day(entry.payment.meta.timestamp)).sort()
     return [stamps[0], stamps.at(-1)]`)
-  await app.at(`/transactions?from=${from}&to=${to}`, { width: 1280 })
+  await app.at(`/money/operations?from=${from}&to=${to}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tx-row]') !== null`, 'the rows')
   const shown = await app.page.eval<string[]>(
     `return [...document.querySelectorAll('[data-tx-row]')].map((row) => row.dataset.txRow).filter((id) => ${JSON.stringify(ids)}.includes(id)).slice(0, 2)`,

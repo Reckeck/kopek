@@ -205,7 +205,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         <!-- A day's total opens that day in the calendar's panel (LINKS-AUDIT, Operations). -->
         <template #day-total="{ amount, date }">
           <RouterLink
-            :to="{ name: 'transactions', query: { view: 'calendar', day: date, month: date.slice(0, 7) } }"
+            :to="{ name: 'money-operations', query: { view: 'calendar', day: date, month: date.slice(0, 7) } }"
             :class="TEXT_LINK_UNDERLINE"
             data-tx-day-total
           >

@@ -19,7 +19,7 @@ async function pickTwo(app: App): Promise<string[]> {
     const day = (at) => at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0')
     const now = new Date()
     return [day(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 45)), day(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))]`)
-  await app.at(`/transactions?from=${from}&to=${to}`, { width: 1280 })
+  await app.at(`/money/operations?from=${from}&to=${to}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tx-row]') !== null`, 'the rows')
   const shown = await app.page.eval<string[]>(
     `return [...document.querySelectorAll('[data-tx-row]')].filter((row) => row.querySelector('[data-tx-select]')).map((row) => row.dataset.txRow).filter((id) => ${JSON.stringify(ids)}.includes(id)).slice(0, 2)`,
@@ -59,7 +59,7 @@ test('picked operations export as CSV', async ({ app }) => {
 
 test('the export sheet offers the operations’ files as a zip, only for the list', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/transactions', { width: 1280 })
+  await app.at('/money/operations', { width: 1280 })
   await app.click('[data-tx-export]')
   await app.waitFor(`return Boolean(document.querySelector('[data-export-files] [role=switch]'))`, 'the zip switch')
   expect(await app.text('[data-export-files]')).toContain('архив zip')

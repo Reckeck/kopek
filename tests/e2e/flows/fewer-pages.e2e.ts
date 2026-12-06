@@ -18,15 +18,15 @@ const GONE = [
   '/settings/sync/history',
   '/settings/notifications',
   '/settings/sources',
-  '/transactions/day/2026-06-10',
+  '/money/operations/day/2026-06-10',
   // Q49: the last pages the backend linked by name, the Operations sub-pages and the wallet's sub-pages.
   '/money/health',
   '/automations/reminders',
   '/automations/sources',
   '/stores',
-  '/transactions/calendar',
-  '/transactions/bonuses',
-  '/transactions/crypto',
+  '/money/operations/calendar',
+  '/money/operations/bonuses',
+  '/money/operations/crypto',
   '/stores/s1/history',
   '/stores/s1/statement',
   '/stores/s1/settings',
@@ -46,16 +46,16 @@ test('the removed pages have no address', async ({ app }) => {
 test('«Операции» switches between its views in the address (Q49)', async ({ app }) => {
   await app.unlock()
   for (const width of [1280, 390] as const) {
-    await app.at('/transactions?view=calendar', { width })
+    await app.at('/money/operations?view=calendar', { width })
     await app.waitFor(`return document.querySelector('[data-tour="calendar-grid"]') !== null`, 'the calendar')
-    await app.at('/transactions?view=bonuses', { width })
+    await app.at('/money/operations?view=bonuses', { width })
     await app.waitFor(`return document.querySelector('[data-tour="bonuses-cashback"]') !== null`, 'the bonuses')
   }
-  await app.at('/transactions?view=calendar', { width: 1280 })
+  await app.at('/money/operations?view=calendar', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-ops-views]') !== null`, 'the views switch')
   // The crypto view is the module's: with it hidden the address leads to the module's explain screen (owner, Q17).
-  const crypto = await app.page.eval(landOn('/transactions?view=crypto'))
-  if (crypto.name === 'transactions') {
+  const crypto = await app.page.eval(landOn('/money/operations?view=crypto'))
+  if (crypto.name === 'money-operations') {
     await app.waitFor(`return document.querySelector('[data-ops-view="crypto"]') !== null`, 'the crypto operations')
   } else {
     expect(crypto.name).toBe('crypto-module')
@@ -81,19 +81,40 @@ test('the data sources of rules live in Settings › «Источники дан
   expect(await app.exists('[data-settings-sources]')).toBe(true)
 })
 
-test('«Регулярные» switches between its views in the address', async ({ app }) => {
+test('«Платежи» switches between its views in the address', async ({ app }) => {
   await app.unlock()
   for (const width of [1280, 390] as const) {
-    // Q116: the payments list moved to «Автоматизации»; the calendar is the first view.
+    // Budget rework W2: «Платежи» opens on the month's list; the calendar is its second view.
     await app.at('/money/regular', { width })
-    await app.waitFor(`return document.querySelector('[data-tour="payments-month"]') !== null`, 'the calendar first')
-    expect(await app.exists('[data-regular-page]')).toBe(false)
+    await app.waitFor(`return document.querySelector('[data-regular-menu]') !== null`, 'the list first')
+    expect(await app.exists('[data-tour="payments-month"]')).toBe(false)
     await app.at('/money/regular?view=calendar', { width })
     await app.waitFor(`return document.querySelector('[data-tour="payments-month"]') !== null`, 'the calendar')
     await app.at('/money/regular?view=utilities', { width })
     await app.waitFor(`return document.querySelector('[data-utilities-page]') !== null`, 'the utilities')
     await app.at('/money/regular?view=reminders', { width })
     await app.waitFor(`return document.querySelector('[data-reminders-soon]') !== null`, 'the reminders')
+    // Budget rework W2, revised: no row of tabs for the views. The list and the calendar are an icon toggle; the
+    // utilities open from a row of «Ещё» and a chip leads back.
+    await app.at('/money/regular', { width })
+    await app.waitFor(`return document.querySelector('[data-regular-toggle]') !== null`, 'the toggle')
+    expect(await app.exists('[data-regular-views] [role="tablist"]')).toBe(false)
+    await app.click('[data-regular-show="calendar"]')
+    await app.waitFor(`return location.search === '?view=calendar'`, 'the calendar by the toggle')
+    await app.waitFor(`return document.querySelector('[data-tour="payments-month"]') !== null`, 'the calendar')
+    await app.click('[data-regular-show="list"]')
+    await app.waitFor(`return location.search === ''`, 'the list by the toggle')
+    await app.click('[data-regular-link="utilities"]')
+    await app.waitFor(`return document.querySelector('[data-utilities-page]') !== null`, 'the utilities by the row')
+    expect(await app.exists('[data-regular-toggle]')).toBe(false)
+    expect(await app.exists('[data-regular-links]')).toBe(false)
+    await app.click('[data-regular-views] [data-back-chip]')
+    await app.waitFor(`return document.querySelector('[data-regular-menu]') !== null`, 'back on the list')
+    // A phone's «Операции» has no views switch either: a chip leads from a view back to the list.
+    await app.at('/money/operations?view=calendar', { width })
+    await app.waitFor(`return document.querySelector('[data-tour="calendar-grid"]') !== null`, 'the spending calendar')
+    expect(await app.exists('[data-ops-views]')).toBe(width === 1280)
+    expect(await app.exists('[data-ops-back] [data-back-chip]')).toBe(width === 390)
   }
 })
 

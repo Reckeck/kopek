@@ -113,22 +113,18 @@ test('on a phone «+ Автоматизация» opens the picker in a sheet (Q
   )
 })
 
-test('«Регулярные» has no «Платежи» view; the budget menu has no «Все автоматизации» and the new payment leads to «Автоматизации» (Q116, D1)', async ({
+test('«Платежи» lists the month first; the advanced level makes a new payment on «Автоматизации» (budget rework W2)', async ({
   app,
 }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/money/regular', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-regular-views]') !== null`, 'the page')
-  expect(await app.exists('[data-regular-page]')).toBe(false)
-  const tabs = await app.page.eval<string[]>(
-    `return [...document.querySelectorAll('[data-tour="regular-views"] [role="tab"], [data-tour="regular-views"] button')].map((tab) => tab.textContent.trim())`,
-  )
-  expect(tabs).not.toContain('Платежи')
-  await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-bar="regular"]') !== null`, 'the budget button')
-  await app.click('[data-bar="regular"]')
-  await app.waitFor(`return document.querySelector('[data-regular-new]') !== null`, 'the regular menu')
-  expect(await app.exists('[data-regular-all]')).toBe(false)
+  await app.waitFor(`return document.querySelector('[data-regular-menu]') !== null`, 'the list')
+  // The list or the calendar is an icon toggle, not a row of tabs (budget rework W2, revised).
+  expect(await app.exists('[data-regular-toggle] [data-regular-show="list"][data-state="on"]')).toBe(true)
+  expect(await app.exists('[data-regular-views] [role="tablist"]')).toBe(false)
+  expect(await app.exists('[data-regular-new]')).toBe(true)
+  expect(await app.exists('[data-regular-link="automations"]')).toBe(true)
   await app.click('[data-regular-new]')
   await app.waitFor(
     `return location.pathname === '/automations' && location.search.includes('new=regular')`,

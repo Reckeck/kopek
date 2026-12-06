@@ -24,8 +24,8 @@ export const ADVANCED_ROUTES: readonly string[] = [
 
 /** Views of pages that stay at the simple level: «Операции» › «Налоги» and › «Бонусы» (owner answer 1; loyalty). */
 export const ADVANCED_VIEWS: readonly GatedView[] = [
-  { route: 'transactions', key: 'view', value: 'taxes', tour: 'transactions-taxes' },
-  { route: 'transactions', key: 'view', value: 'bonuses', tour: 'transactions-bonuses' },
+  { route: 'money-operations', key: 'view', value: 'taxes', tour: 'transactions-taxes' },
+  { route: 'money-operations', key: 'view', value: 'bonuses', tour: 'transactions-bonuses' },
 ]
 
 export const ADVANCED_AREA: GatedArea = { routes: ADVANCED_ROUTES, views: ADVANCED_VIEWS }

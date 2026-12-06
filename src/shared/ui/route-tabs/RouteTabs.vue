@@ -18,9 +18,9 @@ import type { RouteTabsProps } from './route-tabs.types'
  * previous tab. On a narrow screen the strip scrolls sideways and keeps the
  * active tab in view. Rare tabs wait behind «More ▾».
  */
-const props = withDefaults(defineProps<RouteTabsProps>(), { keepQuery: false, more: () => [], moreLabel: '', look: 'pill' })
-const TAB = computed(() => (props.look === 'segmented' ? SEGMENT_CLASS : TAB_CLASS))
-const LIST = computed(() => (props.look === 'segmented' ? SEGMENT_LIST_CLASS : TAB_LIST_CLASS))
+const props = withDefaults(defineProps<RouteTabsProps>(), { keepQuery: false, more: () => [], moreLabel: '', look: 'pill', fill: false })
+const TAB = computed(() => cn(props.look === 'segmented' ? SEGMENT_CLASS : TAB_CLASS, props.fill && 'flex-1 justify-center px-2 pointer-coarse:h-10'))
+const LIST = computed(() => cn(props.look === 'segmented' ? SEGMENT_LIST_CLASS : TAB_LIST_CLASS, props.fill && 'flex w-full'))
 
 const route = useRoute()
 const router = useRouter()

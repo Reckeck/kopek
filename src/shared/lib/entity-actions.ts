@@ -51,7 +51,7 @@ export interface EntityAction {
 
 /** The list of operations; it offers «← <this screen>» back to where the card was opened. */
 const transactions = (filter: TxFilter): RouteLocationRaw => ({
-  name: 'transactions',
+  name: 'money-operations',
   query: { ...txFilterToQuery(filter), ...hereBackQuery() },
 })
 
@@ -114,7 +114,7 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
       id: 'similar',
       icon: Search,
       labelKey: 'tx.menu.similar',
-      to: (target) => similarLocation(cachedTx(target) as Transaction) ?? { name: 'transactions' },
+      to: (target) => similarLocation(cachedTx(target) as Transaction) ?? { name: 'money-operations' },
       hidden: (target) => {
         const tx = cachedTx(target)
         return !tx || !similarLocation(tx)

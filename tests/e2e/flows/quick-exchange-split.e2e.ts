@@ -96,7 +96,7 @@ test('Q125: 480 USDT received as 400 + 80 on two wallets → one row → the car
   expect((await usdtOf(app, secondId)) - (before[secondId] ?? 0)).toBeCloseTo(80)
 
   // One row in Operations: «… → A + B», one line for the two wallets.
-  await app.at('/transactions')
+  await app.at('/money/operations')
   await app.waitFor(
     `return [...document.querySelectorAll('[data-tx-line]')].some((line) => line.textContent.includes(' + '))`,
     'the row naming both wallets',

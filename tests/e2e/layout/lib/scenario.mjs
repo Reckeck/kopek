@@ -23,10 +23,10 @@ export const PHONE = [
  */
 const ROUTES = [
   '/',
-  '/transactions',
-  '/transactions?view=calendar',
-  '/transactions?view=bonuses',
-  '/transactions?view=crypto',
+  '/money/operations',
+  '/money/operations?view=calendar',
+  '/money/operations?view=bonuses',
+  '/money/operations?view=crypto',
   '/money',
   '/money/where',
   '/money/categories',
@@ -219,13 +219,13 @@ export async function dialogJump(page) {
 /** Visiting a screen again must not add backend event listeners. */
 export async function listenerLeak(page) {
   const count = `const { mockListenerCount } = await import('/src/shared/api/mock-bus.ts'); return mockListenerCount('prices-updated')`
-  await page.eval(`${APP} await gp.$router.push('/transactions'); return true`)
+  await page.eval(`${APP} await gp.$router.push('/money/operations'); return true`)
   await page.sleep(500)
   const first = await page.eval(count)
   for (let round = 0; round < 3; round++) {
     await page.eval(`${APP} await gp.$router.push('/'); return true`)
     await page.sleep(300)
-    await page.eval(`${APP} await gp.$router.push('/transactions'); return true`)
+    await page.eval(`${APP} await gp.$router.push('/money/operations'); return true`)
     await page.sleep(300)
   }
   const last = await page.eval(count)

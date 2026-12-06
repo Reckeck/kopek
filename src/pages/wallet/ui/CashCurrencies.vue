@@ -37,7 +37,7 @@ function title(code: string): string {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}`
 }
 const history = (code: string) => ({
-  name: 'transactions',
+  name: 'money-operations',
   query: txFilterToQuery({ ...storeTxFilter(props.overview.store.id), asset: code }),
 })
 function confirmMerge() {

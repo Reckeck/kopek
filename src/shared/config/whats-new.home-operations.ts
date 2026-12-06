@@ -7,7 +7,7 @@ export const WHATS_NEW_HOME_OPERATIONS: WhatsNewEntry[] = [
     date: '2026-12-04',
     points: [
       { key: 'list', route: 'money-wealth' },
-      { key: 'journal', route: 'transactions' },
+      { key: 'journal', route: 'money-operations' },
     ],
   },
 ]

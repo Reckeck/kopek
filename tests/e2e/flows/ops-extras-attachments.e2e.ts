@@ -8,7 +8,7 @@ const ROW_MENU = (index: number) => `[data-attachments] [data-attachment-row]:nt
 for (const [index, width] of ([1280, 390] as const).entries()) {
   test(`the operation card lists its files: open, save a copy, rename, delete at ${width}`, async ({ app }) => {
     await app.unlock({ locale: 'ru' })
-    await app.at('/transactions', { width })
+    await app.at('/money/operations', { width })
     const id = await paymentId(app, index)
     await app.page.eval(`${CALL}
       const owner = { kind: 'tx', id: '${id}' }

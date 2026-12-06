@@ -76,7 +76,7 @@ export const OVERLAYS = [
   { id: 'goal-edit', route: '/money/goal/{goal}', phone: true, open: [{ click: '[data-goal-edit]' }], layer: overlay('goal') },
   { id: 'entity-card', route: '/', phone: true, open: [{ query: { open: 'category:taxi' } }], layer: overlay('entity-card'), keys: ['open'] },
   // The operation card: a sheet on a phone; on a wide window the Operations list draws it inline (board 438825).
-  { id: 'tx-card', route: '/transactions', phone: 'only', open: [{ click: '[data-tx-open]' }], layer: overlay('tx-card'), keys: ['open'] },
+  { id: 'tx-card', route: '/money/operations', phone: 'only', open: [{ click: '[data-tx-open]' }], layer: overlay('tx-card'), keys: ['open'] },
   {
     id: 'sandbox-reset', route: '/', phone: true,
     open: [{ eval: PINIA('vault', 'status = { ...store.status, sandbox: true }') }, { click: '[data-sandbox-reset]' }],

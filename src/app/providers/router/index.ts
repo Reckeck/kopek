@@ -47,14 +47,6 @@ export const router = createRouter({
           meta: { i18n: 'nav.wallets' },
         },
         {
-          // «Операции» (boards 438602, 375046): the list, the calendar, the bonuses and the crypto module's operations are
-          // its `?view=` (Q33/Q49: no `/transactions/calendar|bonuses|crypto`).
-          path: 'transactions',
-          name: 'transactions',
-          component: () => import('@/pages/transactions').then((page) => page.TransactionsSection),
-          meta: { i18n: 'nav.transactions' },
-        },
-        {
           // «Люди» (board 847604): debts both ways, the people, the open events and the debts; the whole contact list is its
           // `?view=contacts` (Q33: no `/contacts/list`, `/contacts/debts`).
           path: 'contacts',

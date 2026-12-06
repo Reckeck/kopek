@@ -9,7 +9,7 @@ test('the feed on Home grows in place and opens the card in the page panel', asy
   await app.unlock({ locale: 'ru' })
   await app.at('/', { width: 1280 })
   await app.waitFor(`return ${ROWS} === 5`, 'five rows')
-  expect(await app.exists(`${FEED} a[href*="transactions"]`)).toBe(false)
+  expect(await app.exists(`${FEED} a[href*="money/operations"]`)).toBe(false)
 
   await app.click(`${FEED} [data-feed-more]`)
   await app.waitFor(`return ${ROWS} > 5`, 'more rows in place')

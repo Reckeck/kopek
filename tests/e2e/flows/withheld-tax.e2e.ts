@@ -56,7 +56,7 @@ async function saveAndOpenCard(app: App, width: 1280 | 390) {
   await app.press('Escape')
   await app.click('[data-quick-add-submit]')
   await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
-  await app.at('/transactions', { width })
+  await app.at('/money/operations', { width })
   await app.waitFor(`return document.querySelector('[data-tx-open]') !== null`, 'the rows')
   await app.page.eval(
     `const row = [...document.querySelectorAll('[data-tx-open]')].find((item) => /Зарплата/.test(item.parentElement.textContent)); row.click(); return true`,
@@ -67,7 +67,7 @@ async function saveAndOpenCard(app: App, width: 1280 | 390) {
 }
 
 async function checkReport(app: App, width: 1280 | 390) {
-  await app.at('/transactions?view=taxes', { width })
+  await app.at('/money/operations?view=taxes', { width })
   await app.waitFor(`return document.querySelector('[data-taxes-row]') !== null`, 'a line of the report')
   expect(await app.text('[data-taxes-rows]')).toContain('Налог на доход')
   expect(

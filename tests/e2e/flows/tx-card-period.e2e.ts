@@ -26,7 +26,7 @@ test('a year spread shows 12 months; «Изменить период» to one mo
 }) => {
   await app.unlock()
   const id = await insurance(app)
-  await app.at(`/transactions?open=tx:${id}`, { width: 1280 })
+  await app.at(`/money/operations?open=tx:${id}`, { width: 1280 })
   await app.waitFor(
     `return document.querySelectorAll('${CARD} [data-tx-card-spread-month]').length === 12`,
     '12 months',

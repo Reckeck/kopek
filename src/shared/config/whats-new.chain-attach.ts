@@ -6,9 +6,9 @@ export const WHATS_NEW_CHAIN_ATTACH: WhatsNewEntry[] = [
     id: 'chainAttach',
     date: '2026-11-29',
     points: [
-      { key: 'card', route: 'transactions' },
-      { key: 'chain', route: 'transactions' },
-      { key: 'bulk', route: 'transactions' },
+      { key: 'card', route: 'money-operations' },
+      { key: 'chain', route: 'money-operations' },
+      { key: 'bulk', route: 'money-operations' },
     ],
   },
 ]

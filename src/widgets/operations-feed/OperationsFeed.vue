@@ -59,7 +59,7 @@ const pad = computed(() => FEED_PAD[props.pad])
 const rows = feed.shown
 
 function toJournal() {
-  void router.push({ name: 'transactions', query: txFilterToQuery(feed.filter.value) })
+  void router.push({ name: 'money-operations', query: txFilterToQuery(feed.filter.value) })
 }
 </script>
 

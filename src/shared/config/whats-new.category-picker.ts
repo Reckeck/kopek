@@ -6,7 +6,7 @@ export const WHATS_NEW_CATEGORY_PICKER: WhatsNewEntry[] = [
     id: 'categoryPicker',
     date: '2026-11-28',
     points: [
-      { key: 'chips', route: 'transactions' },
+      { key: 'chips', route: 'money-operations' },
       { key: 'overLimit', route: 'money' },
     ],
   },

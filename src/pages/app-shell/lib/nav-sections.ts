@@ -1,8 +1,8 @@
 import type { Component } from 'vue'
-import { ChartPie, House, List, TrendingUp, Users } from 'lucide-vue-next'
+import { ChartPie, House, TrendingUp, Users } from 'lucide-vue-next'
 
 export interface NavSection {
-  id: 'home' | 'operations' | 'budget' | 'people' | 'capital'
+  id: 'home' | 'budget' | 'people' | 'capital'
   icon: Component
   /** i18n key of the label. */
   key: string
@@ -10,28 +10,41 @@ export interface NavSection {
   root: string
   /** Every route name that belongs to the section (the active state matches these). */
   routes: readonly string[]
-  /** Routes drawn at the root's level, one switch away from it (the operations calendar): no Back, the «+» stays. */
+  /** Routes drawn at the root's level, one switch away from it (the pages of «Бюджет»): no Back, the «+» stays. */
   tops?: readonly string[]
+  /** The pages of the section, the root first: sub-items of its sidebar row, the one tab row on a phone. */
+  pages?: readonly NavPage[]
 }
 
-/** The five sections (spec D4) and the route names under each; names and paths are unchanged. */
+/** A page of a section: its route and the i18n key of its name. */
+export interface NavPage {
+  name: string
+  key: string
+}
+
+/** The pages of «Бюджет», in order (budget rework W2; «Накопления» joins in W5). */
+export const BUDGET_PAGES: readonly NavPage[] = [
+  { name: 'money', key: 'budgetTabs.month' },
+  { name: 'money-operations', key: 'budgetTabs.operations' },
+  { name: 'money-regular', key: 'budgetTabs.payments' },
+  { name: 'money-reports', key: 'budgetTabs.reports' },
+]
+
+/** The four sections (spec D4; budget rework D1: «Операции» is a tab of «Бюджет») and the route names under each. */
 export const NAV_SECTIONS: readonly NavSection[] = [
   { id: 'home', icon: House, key: 'nav.section.home', root: 'dashboard', routes: ['dashboard'] },
-  {
-    id: 'operations',
-    icon: List,
-    key: 'nav.section.operations',
-    root: 'transactions',
-    // The calendar, the bonuses and the crypto operations are its `?view=` (Q49): the phone's bar has no Back there.
-    routes: ['transactions'],
-  },
   {
     id: 'budget',
     icon: ChartPie,
     key: 'nav.section.budget',
     root: 'money',
+    // The pages of the section (budget rework W2): one switch away from the month, so no Back and the «+» stays. The
+    // calendar, the bonuses and the crypto operations are `?view=` of «Операции» (Q49).
+    pages: BUDGET_PAGES,
+    tops: BUDGET_PAGES.map((page) => page.name).filter((name) => name !== 'money'),
     routes: [
       'money',
+      'money-operations',
       'money-pace',
       'money-category',
       'money-goal',
@@ -103,4 +116,9 @@ export const PROFILE_MENU_ROUTES: readonly string[] = ['planned', 'settings', 'u
 /** The section a route name belongs to; `undefined` for the profile menu and unknown names. */
 export function sectionOfRoute(name: string): NavSection | undefined {
   return NAV_SECTIONS.find((section) => section.routes.includes(name))
+}
+
+/** The section a route is a page of (its root included); `undefined` for a nested screen and for a section without pages. */
+export function sectionOfPage(name: unknown): NavSection | undefined {
+  return NAV_SECTIONS.find((section) => section.pages?.some((page) => page.name === name))
 }

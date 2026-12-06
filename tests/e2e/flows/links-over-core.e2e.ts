@@ -5,12 +5,12 @@ import { test } from '../harness/app'
 for (const width of [390, 1280] as const) {
   test(`cashback opens its operations at ${width}`, async ({ app }) => {
     await app.unlock({ locale: 'ru' })
-    await app.at('/transactions?view=bonuses', { width })
+    await app.at('/money/operations?view=bonuses', { width })
     await app.waitFor(`return document.querySelector('[data-cashback-link]') !== null`, 'the cashback figure is a link')
     await app.screenshot(`links-cashback-${width}`)
     await app.click('[data-cashback-link]')
     await app.waitFor(
-      `const query = new URLSearchParams(location.search); return location.pathname === '/transactions' && query.get('cat') === 'cashback' && query.get('kind') === 'topup'`,
+      `const query = new URLSearchParams(location.search); return location.pathname === '/money/operations' && query.get('cat') === 'cashback' && query.get('kind') === 'topup'`,
       'the list narrowed to cashback',
     )
   })

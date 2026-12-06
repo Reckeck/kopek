@@ -29,9 +29,9 @@ describe('app level', () => {
     for (const name of ['dashboard', 'money', 'money-regular', 'contacts', 'wallet', 'money-where']) {
       expect(isAdvancedLocation(name)).toBe(false)
     }
-    expect(isAdvancedLocation('transactions')).toBe(false)
-    expect(isAdvancedLocation('transactions', { view: 'calendar' })).toBe(false)
-    expect(isAdvancedLocation('transactions', { view: 'taxes' })).toBe(true)
+    expect(isAdvancedLocation('money-operations')).toBe(false)
+    expect(isAdvancedLocation('money-operations', { view: 'calendar' })).toBe(false)
+    expect(isAdvancedLocation('money-operations', { view: 'taxes' })).toBe(true)
     expect(isAdvancedLocation(undefined)).toBe(false)
   })
 

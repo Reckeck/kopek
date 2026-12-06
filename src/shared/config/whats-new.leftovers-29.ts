@@ -7,7 +7,7 @@ export const WHATS_NEW_LEFTOVERS_29: WhatsNewEntry[] = [
     date: '2026-11-29',
     points: [
       { key: 'shares', route: 'transactions-calendar' },
-      { key: 'editUndo', route: 'transactions' },
+      { key: 'editUndo', route: 'money-operations' },
       { key: 'accountAutomations', route: 'wallet' },
     ],
   },

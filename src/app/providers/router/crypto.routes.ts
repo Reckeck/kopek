@@ -51,7 +51,7 @@ export const cryptoRoutes: RouteRecordRaw = {
 }
 
 /**
- * A crypto screen (or the module's view of another page, `/transactions?view=crypto`) opens only while the module is
+ * A crypto screen (or the module's view of another page, `/money/operations?view=crypto`) opens only while the module is
  * on (level 3 and not switched off); otherwise its explain screen, with
  * where the user was going in `?from=`. A locked vault answers nothing here: the unlock guard decides.
  */

@@ -19,7 +19,7 @@ test('«Операции за период» opens Operations over the span with
   await app.at('/capital?from=2026-03-12&to=2026-06-04')
   await app.waitFor(`return document.querySelector('[data-chart-span-link]') !== null`, 'the link')
   await app.click('[data-chart-span-link]')
-  await app.waitFor(`${ROUTE}.name === 'transactions'`, 'Operations')
+  await app.waitFor(`${ROUTE}.name === 'money-operations'`, 'Operations')
   expect(await app.page.eval(`${ROUTE}.query.from`)).toBe('2026-03-12')
   expect(await app.page.eval(`${ROUTE}.query.to`)).toBe('2026-06-04')
 })

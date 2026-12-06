@@ -52,7 +52,7 @@
   "budgetReports.inflation.noRate": "No inflation is set for the currency: amounts are not restated",
   "budgetReports.inflation.summary": "Nominal {nominal}, adjusted for inflation {real}",
   "tour.budgetReports.tabs.title": "Five reports",
-  "tour.budgetReports.tabs.body": "Flow, year, categories, month against month and inflation: the tabs switch the report and keep the month. Back returns to the Budget on the same month.",
+  "tour.budgetReports.tabs.body": "Flow, year, categories, month against month and inflation: the “Report” list switches the report and keeps the month.",
   "tour.budgetReports.body.title": "The report",
   "tour.budgetReports.body.body": "The figures and the chart of the chosen report for the month in the address. Run a finger or the pointer along a chart to see any day or month.",
   "tourName.money-reports": "Reports"

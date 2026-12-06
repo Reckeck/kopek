@@ -86,7 +86,7 @@ async function proposeAndSave(app: App, width: Width) {
 }
 
 async function openFirstCard(app: App, width: Width, waiting = '[data-tx-card-cashback-awaited]') {
-  await app.at('/transactions', { width })
+  await app.at('/money/operations', { width })
   await app.waitFor(`return document.querySelector('[data-tx-open]') !== null`, 'the rows')
   await app.page.eval(
     `const open = [...document.querySelectorAll('[data-tx-open]')].find((el) => /36/.test(el.parentElement?.parentElement?.textContent ?? el.textContent))

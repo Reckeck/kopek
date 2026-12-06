@@ -8,6 +8,7 @@ import { TxCardHost } from '@/widgets/tx-card'
 import { useEntityNav } from '@/shared/lib/entity-link'
 
 import { useIsPhone } from '@/shared/lib/phone'
+import { BackChip } from '@/shared/ui/back-chip'
 import { PageColumn } from '@/shared/ui/page-container'
 import { Tabs } from '@/shared/ui/tabs'
 
@@ -22,8 +23,9 @@ import { OPS_DAY_ASIDE_ID, OPS_TOOLBAR, OPS_TOOLBAR_ID, opsSwitchHidden } from '
 
 /**
  * «Operations» as one page (Q33/Q49): the list, the spending calendar (boards 438602, 375046), the bonuses, the taxes paid and, with
- * the crypto module on, its operations as a segmented switch over `?view=`; the phone's list has none (board 437738):
- * its search row leads to the calendar and its filter dialog to the bonuses and crypto views.
+ * the crypto module on, its operations as a segmented switch over `?view=`. A phone has no switch (board 437738; budget
+ * rework W2: the section's tab row is the only row there): the list's search row leads to the calendar and its filter
+ * dialog to the bonuses and crypto views, and each of them has a chip back to the list with the view's name.
  * The view under it puts its own filter and export into the row beside the switch.
  * One reading column (owner, 27.11); on a wide window the list's operation card opens beside it as the sticky detail
  * panel (board 438825, Q32), and the calendar's chosen day likewise.
@@ -50,7 +52,9 @@ const hostsCard = computed(() => view.value === 'list' || view.value === 'calend
 const dayAside = computed(() => wide.value && view.value === 'calendar')
 const cardOpen = computed(() => wide.value && hostsCard.value && nav.top.value?.kind === 'tx')
 
-const switchShown = computed(() => !(phone.value && view.value === 'list') && !opsSwitchHidden.value)
+const switchShown = computed(() => !phone.value && !opsSwitchHidden.value)
+/** A phone's view other than the list: the way back to it. */
+const backShown = computed(() => phone.value && view.value !== 'list')
 
 const LABELS: Record<OpsView, string> = {
   list: 'transactions.tab.list',
@@ -66,9 +70,12 @@ const tabs = computed(() => opsViews(viewShown).map((value) => ({ value, label: 
   <!-- One reading column (owner, 27.11); the right side is only the open card or the calendar's chosen day (Q26). -->
   <PageColumn column-class="gap-4 lg:gap-4 @container">
     <div class="flex flex-wrap items-center gap-3">
-      <!-- On a phone the switch fills the row; the calendar's month joins it when both fit, else wraps under it. -->
       <div v-if="switchShown" class="min-w-0 flex-1 basis-56 md:w-fit md:max-w-full md:flex-none md:basis-auto" data-tour="section-tabs">
         <Tabs v-model="view" :tabs="tabs" look="segmented" data-ops-views />
+      </div>
+      <div v-if="backShown" class="flex min-w-0 flex-1 items-center gap-3" data-ops-back>
+        <BackChip :to="route.path" :label="t('opsViews.backToList')" />
+        <h2 class="min-w-0 truncate text-lg font-semibold">{{ t(LABELS[view]) }}</h2>
       </div>
       <!-- The controls take a row of their own under the switch, whether or not the operation card is open, so
            opening the panel moves nothing (rule 17, Q57); only a very wide window puts both on one line. -->

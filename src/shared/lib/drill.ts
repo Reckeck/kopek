@@ -51,7 +51,7 @@ export function drillTo(context: DrillContext): RouteLocationRaw {
   if (context.unpriced) query.norate = '1'
   const back = context.back === undefined ? currentBack() : context.back
   if (back) Object.assign(query, backQuery(back))
-  return { name: 'transactions', query }
+  return { name: 'money-operations', query }
 }
 
 let backSource: (() => DrillBack | null) | null = null

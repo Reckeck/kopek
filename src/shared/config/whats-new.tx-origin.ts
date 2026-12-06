@@ -7,8 +7,8 @@ export const WHATS_NEW_TX_ORIGIN: WhatsNewEntry[] = [
     date: '2026-11-29',
     points: [
       { key: 'rows', route: 'dashboard' },
-      { key: 'card', route: 'transactions' },
-      { key: 'filter', route: 'transactions' },
+      { key: 'card', route: 'money-operations' },
+      { key: 'filter', route: 'money-operations' },
     ],
   },
 ]

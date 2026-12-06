@@ -6,8 +6,8 @@ export const WHATS_NEW_LINKED_INCOME: WhatsNewEntry[] = [
     id: 'linkedIncome',
     date: '2026-12-01',
     points: [
-      { key: 'row', route: 'transactions' },
-      { key: 'group', route: 'transactions' },
+      { key: 'row', route: 'money-operations' },
+      { key: 'group', route: 'money-operations' },
     ],
   },
 ]

@@ -70,7 +70,7 @@ describe('chart span', () => {
 
   it('links the Operations list over the span and the chart subject', () => {
     expect(spanOperations({ from: '2026-03-12', to: '2026-06-04' }, { category: 'food' })).toEqual({
-      name: 'transactions',
+      name: 'money-operations',
       query: { from: '2026-03-12', to: '2026-06-04', cat: 'food' },
     })
   })

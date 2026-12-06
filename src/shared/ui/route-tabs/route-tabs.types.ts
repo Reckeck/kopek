@@ -26,4 +26,6 @@ export interface RouteTabsProps {
   keepQuery?: boolean | ((query: LocationQuery) => LocationQuery)
   /** `pill` (default) or `segmented`: a muted track with equal bordered segments (Operations boards). */
   look?: 'pill' | 'segmented'
+  /** The strip spans the whole width and the tabs share it equally (a section's one tab row on a phone). */
+  fill?: boolean
 }

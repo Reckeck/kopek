@@ -8,13 +8,22 @@ const BODY: Record<(typeof TABS)[number], string> = {
   compare: '[data-report-compare] [data-lines-chart]',
   inflation: '[data-report-inflation] [data-lines-chart]',
 }
-// A tab opens on pointer-down, which a DOM `click()` is not.
-const TAB = (kind: string) => `[data-reports-tabs] [role="tab"][id$="-trigger-${kind}"]`
-async function openTab(app: App, kind: string) {
-  await app.waitFor(`return document.querySelector(${JSON.stringify(TAB(kind))}) !== null`, `the ${kind} tab`)
-  await app.page.eval(
-    `document.querySelector(${JSON.stringify(TAB(kind))}).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); return true`,
-  )
+// The kinds are the picker «Отчёт» (budget rework W2, revised: no second row of tabs): a popover on a desktop, a sheet
+// on a phone.
+const KIND = '[data-reports-kind]'
+const LABEL: Record<(typeof TABS)[number], string> = {
+  flow: '^(Поток|Flow)$',
+  year: '^(Год|Year)$',
+  categories: '^(Категории|Categories)$',
+  compare: '^(Сравнить|Compare)$',
+  inflation: '^(Инфляция|Inflation)$',
+}
+async function openTab(app: App, kind: (typeof TABS)[number]) {
+  await app.waitFor(`return document.querySelector('${KIND}') !== null`, 'the report picker')
+  await app.click(KIND)
+  await app.waitFor(`return document.querySelector('[data-overlay="option-picker"]') !== null`, 'the list of reports')
+  await app.clickText('[data-overlay="option-picker"] button', LABEL[kind])
+  await app.waitFor(`return document.querySelector('[data-overlay="option-picker"]') === null`, 'the list closed')
 }
 
 // «Отчёты» (budget sub-screen): five tabs, each an address of its own, and «‹ Бюджет» goes back to the same month.
@@ -53,7 +62,9 @@ test('an unknown kind reads as the flow', async ({ app }) => {
   await app.waitFor(`return document.querySelector('[data-report-flow]') !== null`, 'the flow')
 })
 
-test('the breadcrumb (1280) and the header back (390) return to the same month', async ({ app }) => {
+test('the «Month» page returns to the same month from a report (budget rework W2: the reports are a page of the section)', async ({
+  app,
+}) => {
   await app.unlock()
   for (const width of [1280, 390] as const) {
     await app.at('/money?month=2026-09', { width })
@@ -65,7 +76,14 @@ test('the breadcrumb (1280) and the header back (390) return to the same month',
     await openTab(app, 'categories')
     await app.waitFor(`return location.pathname === '/money/reports/categories'`, 'the categories address')
     expect(await app.page.eval<string>('return location.search')).toBe('?month=2026-09')
-    await app.click(width === 1280 ? '[data-header-crumb]' : '[data-header-back]')
+    expect(await app.exists('[data-header-crumb]')).toBe(false)
+    if (width === 390) {
+      await app.page.eval(
+        `document.querySelector('[data-budget-tabs] [role="tab"][id$="-trigger-money"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); return true`,
+      )
+    } else {
+      await app.click('[data-section-page="money"]')
+    }
     await app.waitFor(
       `return location.pathname === '/money' && location.search === '?month=2026-09'`,
       `the Budget on the same month at ${width}`,

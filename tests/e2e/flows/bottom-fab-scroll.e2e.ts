@@ -5,7 +5,7 @@ const FAB_OPACITY = `getComputedStyle(document.querySelector('[data-bottom-fab]'
 
 test('the phone «+» fades out while the page scrolls down and returns on a scroll up', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/transactions', { width: 390 })
+  await app.at('/money/operations', { width: 390 })
   await app.waitFor(`return document.querySelector('[data-bottom-fab]') !== null`, 'the «+»')
   await app.waitFor(`return ${SCROLLER}.scrollHeight > ${SCROLLER}.clientHeight + 300`, 'a page long enough to scroll')
   await app.waitFor(`${SCROLLER}.scrollTop = 300; return ${FAB_OPACITY} === '0'`, 'the «+» hidden after scrolling down')

@@ -28,7 +28,7 @@ const WEEKDAYS = computed(() => Array.from({ length: 7 }, (_unused, index) => fo
 const LEVEL = ['bg-muted', 'bg-warning/20', 'bg-warning/40', 'bg-warning/60', 'bg-warning/90'] as const
 const dateOf = (day: number) => `${props.overview.month}-${String(day).padStart(2, '0')}`
 const open = (day: number) =>
-  void router.push({ name: 'transactions', query: { view: 'calendar', day: dateOf(day), month: props.overview.month } })
+  void router.push({ name: 'money-operations', query: { view: 'calendar', day: dateOf(day), month: props.overview.month } })
 </script>
 
 <template>

@@ -6,8 +6,8 @@ export const WHATS_NEW_ENTITY_LINKS: WhatsNewEntry[] = [
     id: 'entityLinks',
     date: '2026-11-28',
     points: [
-      { key: 'card', route: 'transactions' },
-      { key: 'rows', route: 'transactions' },
+      { key: 'card', route: 'money-operations' },
+      { key: 'rows', route: 'money-operations' },
       { key: 'figures', route: 'dashboard' },
       { key: 'regular', route: 'money-regular' },
     ],

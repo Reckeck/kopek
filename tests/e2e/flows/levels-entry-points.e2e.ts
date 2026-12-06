@@ -141,7 +141,7 @@ test('Budget and calculator: no envelopes, scenarios or sub-accounts at the simp
 test('Operations: a picked row cannot start a chain at the simple level', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await setLevel(app, 'simple')
-  await app.at('/transactions', { width: 1280 })
+  await app.at('/money/operations', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-tx-select]') !== null`, 'a row to pick')
   await app.click('[data-tx-select]')
   await app.waitFor(`return document.querySelector('[data-tx-bulk]') !== null`, 'the bulk bar')

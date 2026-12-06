@@ -8,7 +8,7 @@ export const WHATS_NEW_EXCHANGE_VIA: WhatsNewEntry[] = [
     points: [
       { key: 'via', route: 'dashboard' },
       { key: 'rate', route: 'dashboard' },
-      { key: 'card', route: 'transactions' },
+      { key: 'card', route: 'money-operations' },
     ],
   },
 ]

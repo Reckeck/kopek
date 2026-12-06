@@ -6,8 +6,8 @@ export const WHATS_NEW_RECONCILE_EDIT: WhatsNewEntry[] = [
     id: 'reconcileEdit',
     date: '2026-11-29',
     points: [
-      { key: 'edit', route: 'transactions' },
-      { key: 'reasons', route: 'transactions' },
+      { key: 'edit', route: 'money-operations' },
+      { key: 'reasons', route: 'money-operations' },
     ],
   },
 ]
