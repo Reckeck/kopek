@@ -53,7 +53,7 @@ const sheets = page.sheets
       <Button variant="outline" data-month-set-limits @click="sheets.show('limits')">{{ t('budgetScreen.setLimits') }}</Button>
     </EmptyState>
     <template v-else>
-      <BudgetHero :overview="data" />
+      <BudgetHero :overview="data" :planned-income="page.plannedIncome.value" />
       <BudgetTodo :page="page" />
       <BudgetCategories :page="page" :overview="data" />
       <div class="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-6">
