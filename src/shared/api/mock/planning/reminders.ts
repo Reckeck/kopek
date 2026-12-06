@@ -4,6 +4,15 @@ import { alerts, fail, reminders, remove, replace, uuid } from './state'
 import type { PlanningMockContext } from './state'
 import { autoUtilityReminders } from './auto-reminders'
 
+/** Automatic reminders the user deleted: like a muted one in the core, it stays hidden while its source lives. */
+const mutedAuto = new Set<string>()
+
+/** The stored reminders and the automatic ones the mock derives from properties, the deleted ones left out. */
+function allReminders(ctx: PlanningMockContext): Reminder[] {
+  const derived = autoUtilityReminders(ctx).filter((reminder) => !mutedAuto.has(reminder.id))
+  return [...reminders, ...derived].sort((left, right) => left.due_at.localeCompare(right.due_at))
+}
+
 /** Planning commands: Reminders and price alerts. `undefined` when `cmd` is not one. */
 export function planReminders(
   cmd: string,
@@ -14,7 +23,7 @@ export function planReminders(
   const body = args?.input as Record<string, unknown> | undefined
   switch (cmd) {
     case 'list_reminders':
-      return [...reminders, ...autoUtilityReminders(ctx)].sort((left, right) => left.due_at.localeCompare(right.due_at))
+      return allReminders(ctx)
     case 'create_reminder': {
       const input = body as ReminderInput
       const reminder: Reminder = {
@@ -46,6 +55,11 @@ export function planReminders(
     }
     case 'delete_reminder': {
       // An automatic one is muted, not removed: its source would make it again.
+      const derived = autoUtilityReminders(ctx).find((entry) => entry.id === args?.id)
+      if (derived) {
+        mutedAuto.add(derived.id)
+        return {}
+      }
       const reminder = reminders.find((entry) => entry.id === args?.id) ?? fail('not found', 'MISSING')
       if (reminder.source) Object.assign(reminder, { repeat: null, done: true, snoozed_until: null, muted: true })
       else remove(reminders, reminder.id)
