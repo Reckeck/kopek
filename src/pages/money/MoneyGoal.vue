@@ -12,6 +12,7 @@ import { SectionState } from '@/shared/ui/section-state'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { useGoalView } from '@/widgets/budget-sheets'
+import { TxCardHost } from '@/widgets/tx-card'
 import GoalActions from './ui/goal/GoalActions.vue'
 import GoalEditFiller from './ui/goal/GoalEditFiller.vue'
 import GoalExpected from './ui/goal/GoalExpected.vue'
@@ -68,6 +69,7 @@ const deleted = () => void router.replace({ name: 'money' })
       <template #extras><GoalEditFiller :filler="view.filler.value" /></template>
     </GoalDialog>
     <GoalTopUpDialog v-if="view.store.value" v-model:open="topUpOpen" :goal="entry.goal" :store-id="view.store.value" :saved="entry.saved" />
+    <template #panel><TxCardHost /></template>
   </PageColumn>
   <PageColumn v-else-if="view.progress.isPending.value" data-money-goal-loading>
     <Skeleton class="h-120 rounded-xl" />

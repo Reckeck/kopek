@@ -21,6 +21,7 @@ import PeopleBalances from './ui/PeopleBalances.vue'
 import PeopleEmpty from './ui/PeopleEmpty.vue'
 import PeopleEvents from './ui/PeopleEvents.vue'
 import PeoplePanel from './ui/PeoplePanel.vue'
+import { TxCardHost } from '@/widgets/tx-card'
 import PeopleSummary from './ui/PeopleSummary.vue'
 
 /**
@@ -82,7 +83,7 @@ function created(contact: Contact) {
       <DebtsLongest :debts="debts" :picked="panel.picked.value" @select="panel.select" />
     </template>
     <template #panel>
-      <PeoplePanel v-if="panel.picked.value" :contact-id="panel.picked.value" @close="panel.clear" />
+      <TxCardHost><PeoplePanel v-if="panel.picked.value" :contact-id="panel.picked.value" @close="panel.clear" /></TxCardHost>
     </template>
   </PageColumn>
   <NewEventDialog v-model:open="creatingEvent" />

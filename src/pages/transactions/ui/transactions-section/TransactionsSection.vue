@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, provide, watchEffect } from 'vue'
+import { computed, provide } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 
-import { TxCardPanel } from '@/widgets/tx-card'
+import { TxCardHost } from '@/widgets/tx-card'
 import { useEntityNav } from '@/shared/lib/entity-link'
-import { txCardInline } from '@/shared/lib/tx-details'
 
 import { useIsPhone } from '@/shared/lib/phone'
 import { PageColumn } from '@/shared/ui/page-container'
@@ -45,16 +44,11 @@ const VIEWS = { list: Transactions, calendar: TransactionsCalendar, bonuses: Tra
 
 const nav = useEntityNav()
 const wide = useMediaQuery('(min-width: 1024px)')
-const inline = computed(() => wide.value && view.value === 'list')
-watchEffect(() => {
-  txCardInline.value = inline.value
-})
-onScopeDispose(() => {
-  txCardInline.value = false
-})
+/** The list and the calendar (its day's feed) draw the operation card in the panel; the other views leave it to the sheet. */
+const hostsCard = computed(() => view.value === 'list' || view.value === 'calendar')
 /** A wide window's calendar: the chosen day's panel is a column from the switch's row down, only while a day is open. */
 const dayAside = computed(() => wide.value && view.value === 'calendar')
-const cardId = computed(() => (inline.value && nav.top.value?.kind === 'tx' ? nav.top.value.id : null))
+const cardOpen = computed(() => wide.value && hostsCard.value && nav.top.value?.kind === 'tx')
 
 const switchShown = computed(() => !(phone.value && view.value === 'list') && !opsSwitchHidden.value)
 
@@ -86,9 +80,9 @@ const tabs = computed(() => opsViews(viewShown).map((value) => ({ value, label: 
     <div class="min-w-0" data-tour="section-content"><component :is="VIEWS[view]" :key="view" /></div>
     <template #panel>
       <!-- The calendar's chosen day (a DetailPanel teleported in): stretched to the row, so the panel sticks. -->
-      <div v-if="dayAside" :id="OPS_DAY_ASIDE_ID" class="shrink-0 self-stretch empty:hidden" />
+      <div v-if="dayAside" v-show="!cardOpen" :id="OPS_DAY_ASIDE_ID" class="shrink-0 self-stretch empty:hidden" />
       <!-- The operation card sticks under the top bar at the window's height, whatever the list's length (Q32). -->
-      <TxCardPanel v-if="cardId" :tx-id="cardId" @close="nav.back()" />
+      <TxCardHost :enabled="hostsCard" />
     </template>
   </PageColumn>
 </template>

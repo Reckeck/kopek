@@ -1,0 +1,8 @@
+{
+  "operationsFeed.more": "Show {count} more · {shown} of {total} shown",
+  "operationsFeed.journal": "Open in the journal",
+  "operationsFeed.menu": "Actions: {title}",
+  "operationsFeed.locked": "Set by the page",
+  "whatsNew.operationsFeed.title": "Operations right on the page",
+  "whatsNew.operationsFeed.chip": "The lists of operations on an account, a category, a person, a goal, Home and the calendar are now one block: “Show more” grows the list in place, the filter icon narrows it by period, category or search, and an operation opens on the right of the same page (as a sheet on a phone). “Open in the journal” under “⋯” leads to the journal."
+}

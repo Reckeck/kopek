@@ -7,6 +7,7 @@ import { OverspendDialog } from '@/features/budget-edit'
 import { useIsPhone } from '@/shared/lib/phone'
 import { currentMonth } from '@/shared/lib/period'
 import { PageColumn } from '@/shared/ui/page-container'
+import { TxCardHost } from '@/widgets/tx-card'
 
 import { monthFromQuery } from './lib/budget-month'
 import { useCategoryView } from './model/use-category-view'
@@ -58,6 +59,7 @@ const moved = () => void router.push({ name: 'money' })
     <CategorySubcategories v-if="hasChildren" :view="view" />
     <CategoryMonths :view="view" />
     <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />
+    <template #panel><TxCardHost /></template>
   </PageColumn>
   <LimitsSheet v-model:open="editOpen" :month="currentMonth()" :focus-category-id="view.category.value" />
   <OverspendDialog

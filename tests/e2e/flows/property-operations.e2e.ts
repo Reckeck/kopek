@@ -26,12 +26,22 @@ test('a utility bill paid from a wallet shows in the property operations and in 
 
   await app.at(`/stores/${propertyId}`, { width: 1280 })
   await app.waitFor(
-    `return document.querySelector('[data-account-operations-rows]')?.textContent.includes('−42')`,
+    `return document.querySelector('[data-account-card="operations"] [data-feed-rows]')?.textContent.includes('−42')`,
     'the property operations',
   )
-  expect(await app.text('[data-account-operations-rows]')).toContain('ЖКХ')
+  expect(await app.text('[data-account-card="operations"] [data-feed-rows]')).toContain('ЖКХ')
 
-  await app.click('[data-account-card="operations"] a')
+  // The feed leaves the page only through «⋯ → Открыть в журнале» (budget rework, W1).
+  const menu = '[data-account-card="operations"] [data-feed-head] button[aria-haspopup="menu"]'
+  await app.waitFor(`return document.querySelector(${JSON.stringify(menu)}) !== null`, 'the feed menu')
+  const [left, top] = await app.page.eval<[number, number]>(
+    `const el = document.querySelector(${JSON.stringify(menu)}); el.scrollIntoView({ block: 'center' });
+     const rect = el.getBoundingClientRect(); return [Math.round(rect.left + rect.width / 2), Math.round(rect.top + rect.height / 2)]`,
+  )
+  await app.page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: left, y: top })
+  for (const type of ['mousePressed', 'mouseReleased'])
+    await app.page.send('Input.dispatchMouseEvent', { type, x: left, y: top, button: 'left', clickCount: 1 })
+  await app.clickText('[role="menuitem"]', '(Открыть в журнале|Open in the journal)')
   await app.waitFor(`return location.pathname === '/transactions'`, 'the journal')
   expect(await app.page.eval<string>(`return location.search`)).toContain(`property=${propertyId}`)
   expect(await app.page.eval<string>(`return location.search`)).not.toContain(`store=${walletId}`)

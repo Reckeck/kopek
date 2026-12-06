@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { regularRows, regularTotal } from './regular-menu'
 
-const item = (id: string, nextAt: string | null, amount: string, symbol?: string) =>
-  ({ id, name: id, next_at: nextAt, amount, asset: symbol ? { symbol } : null }) as unknown as MineItem
+const item = (id: string, nextAt: string | null, amount: string | null, symbol?: string, kind: MineKind = 'repeat') =>
+  ({ id, kind, name: id, next_at: nextAt, amount, asset: symbol ? { symbol } : null }) as unknown as MineItem
 
 describe('regularRows', () => {
   it('sorts by day and marks what already ran this month', () => {
@@ -21,8 +21,20 @@ describe('regularRows', () => {
     ])
   })
 
-  it('tells an income from a payment', () => {
-    expect(regularRows([item('pay', '2026-12-25T09:00:00', '150000')], '2026-12')[0].income).toBe(true)
+  it('keeps only the repeats that pay money out, so the list is what the caption counts', () => {
+    const rows = regularRows(
+      [
+        item('deposit ends', '2026-12-24T09:00:00', null, undefined, 'reminder'),
+        item('price', '2026-12-10T09:00:00', null, undefined, 'alert'),
+        item('scheme', '2026-12-11T09:00:00', '-100', undefined, 'scheme'),
+        item('salary', '2026-12-31T09:00:00', '71182'),
+        item('unset', '2026-12-12T09:00:00', null),
+        item('mum', '2026-12-26T09:00:00', '-30000'),
+      ],
+      '2026-12',
+    )
+    expect(rows.map((row) => row.item.id)).toEqual(['mum'])
+    expect(regularTotal(rows, 'rub').count).toBe(rows.length)
   })
 })
 

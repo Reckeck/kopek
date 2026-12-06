@@ -481,3 +481,7 @@ pub fn scheduled_daily_by_category(
     }
     out
 }
+
+#[cfg(test)]
+#[path = "daily_budget_tests.rs"]
+mod tests;

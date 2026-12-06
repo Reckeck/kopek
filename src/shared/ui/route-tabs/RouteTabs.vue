@@ -60,7 +60,7 @@ watch(
 
 <template>
   <TabsRoot :model-value="current" activation-mode="manual" @update:model-value="(value) => open(String(value))">
-    <TabsList ref="list" :class="LIST">
+    <TabsList ref="list" :class="LIST" data-route-tabs>
       <TabsTrigger v-for="tab in props.tabs" :key="tab.name" :value="tab.name" :class="TAB" :aria-current="tab.name === current ? 'page' : undefined">
         {{ tab.label }}
       </TabsTrigger>

@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
-import { TransactionRow } from '@/entities/transaction'
 import { formatDayMonth, formatWeekday, numberFormat } from '@/shared/lib/format'
-import { txId } from '@/shared/lib/transactions'
-import { openTxDetails } from '@/shared/lib/tx-details'
-import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
-import { Button } from '@/shared/ui/button'
-import { SectionState } from '@/shared/ui/section-state'
 
 import { weekdayIndex, weekdayRatio } from '../lib/day-heat'
 import CalendarAhead from './CalendarAhead.vue'
@@ -22,21 +16,17 @@ import { CARD_HEAD_LINK } from '@/shared/ui/card'
  * The chosen day in the calendar's panel (boards 375046 and 409200 in one, owner 27.11: no separate day page):
  * «Суббота, 14 ноября», what it spent, how that compares with the usual day of its weekday and the day's limit, what
  * each day may still spend («можно 802 ›», the month's rest); a day ahead lists what is planned on it; then
- * «Операции дня 3 ›» (the list cut to the day) and every operation of the day, like the cell counts them (`tx_count`,
- * Q101: no list filter), then my shares of shared events the day spent with no operation of mine.
+ * the day's operations — the page's operations feed in the `operations` slot, cut to the day and nothing else, like
+ * the cell counts them (`tx_count`, Q101: no list filter) — then my shares of shared events the day spent with no operation of mine.
  */
 const props = defineProps<{
   date: string
   today: string
   month: CalendarMonth | undefined
   day: CalendarDay | null
-  transactions: Transaction[] | undefined
-  loading: boolean
-  error: unknown
 }>()
-const emit = defineEmits<{ retry: [] }>()
+defineSlots<{ operations?(scope: { date: string }): unknown }>()
 const { t } = useI18n()
-const router = useRouter()
 
 const currency = computed(() => props.month?.currency ?? '')
 const ahead = computed(() => props.date > props.today)
@@ -60,13 +50,7 @@ const compare = computed(() => {
   if (ratio <= 0.67) return t('dayScreen.timesLess', { times: times(1 / ratio), weekday })
   return t('dayScreen.usual', { weekday })
 })
-const rows = computed(() => props.transactions ?? [])
 const shares = computed(() => props.day?.shared ?? [])
-
-function openList() {
-  const filter = emptyTxFilter({ from: props.date, to: props.date })
-  void router.push({ name: 'transactions', query: txFilterToQuery(filter) })
-}
 </script>
 
 <template>
@@ -91,24 +75,8 @@ function openList() {
     </div>
     <CalendarAhead v-if="planned.length" :items="planned" :title="t('monthCalendar.plannedOnDay')" bare />
     <template v-if="!ahead">
-      <Button variant="ghost" size="block" class="h-auto w-full justify-between gap-3 rounded-none border-t border-border px-4 pt-3 pb-2" data-day-ops-open @click="openList">
-        <span class="text-base font-medium">{{ t('dayScreen.ops') }}</span>
-        <span class="flex items-center gap-1 text-sm text-muted-foreground tabular-nums">{{ rows.length }}<ChevronRight class="size-4" /></span>
-      </Button>
-      <SectionState
-        :loading="props.loading"
-        :error="props.error"
-        :empty="!rows.length && !shares.length"
-        :empty-title="t('calendar.dayEmpty')"
-        compact
-        :rows="3"
-        @retry="emit('retry')"
-      >
-        <div class="divide-y divide-border">
-          <TransactionRow v-for="tx in rows" :key="txId(tx)" class="px-4" :tx="tx" :dated="false" openable @open="openTxDetails(tx, rows)" />
-        </div>
-      </SectionState>
-      <DayShares v-if="shares.length && !props.loading" :shares="shares" :currency="currency" />
+      <div class="border-t border-border" data-day-ops><slot name="operations" :date="props.date" /></div>
+      <DayShares v-if="shares.length" :shares="shares" :currency="currency" />
     </template>
   </div>
 </template>

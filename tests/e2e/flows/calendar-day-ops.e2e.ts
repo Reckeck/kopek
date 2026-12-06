@@ -44,6 +44,21 @@ test('Q101: a past day with spending lists its operations in the day panel', asy
     `return document.querySelectorAll('[data-calendar-day-panel] [data-tx-open]').length`,
   )
   expect(count).toBeGreaterThan(0)
-  expect(await app.text('[data-day-ops-open]')).toContain(String(count))
+  // The feed shows ten rows before «Показать ещё»; its count is the whole day.
+  const total = Number(await app.text('[data-calendar-day-panel] [data-feed-count]'))
+  expect(Math.min(total, 10)).toBe(count)
+
+  // A row's card takes the day panel's place; closing it brings the day back (budget rework, W1).
+  await app.click('[data-calendar-day-panel] [data-tx-open]')
+  await app.waitFor(
+    `return document.querySelector('[data-detail-panel][data-overlay="tx-card"]') !== null`,
+    'the card in the panel',
+  )
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/transactions')
+  await app.click('[data-tx-card-close]')
+  await app.waitFor(
+    `return document.querySelector('[data-overlay="tx-card"]') === null && document.querySelector('[data-calendar-day-panel] [data-tx-open]') !== null`,
+    'the day panel again',
+  )
   await app.screenshot('q101-calendar-day-ops')
 })

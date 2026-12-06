@@ -133,6 +133,16 @@
   --container-page: 96rem;
 }
 
+/* Motion (budget-rework 5.8): three durations, nothing longer; `--ease-out` for what enters or changes, `--ease-in`
+   for what leaves. `static`: a token is there even when only a script or an inline style reads it. */
+@theme static {
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
 /* Theme token (TK4): a theme overrides it inline; this is the Default value. */
 :where(:root) {
   --radius: 0.75rem;
@@ -670,6 +680,22 @@ body:has([data-slot='sheet-content'][data-state='open']) [data-sonner-toaster][d
   transition: none !important;
 }
 
+/* View transitions and the WM transitions of plain elements stay off there too until they are checked in the real
+   window on Wayland and X11 (the script gate is `viewTransitionsAllowed`); `data-motion='off'` is the browser
+   checks' switch for the same set. */
+:root[data-engine='webkitgtk']::view-transition-group(*),
+:root[data-engine='webkitgtk']::view-transition-old(*),
+:root[data-engine='webkitgtk']::view-transition-new(*),
+:root[data-motion='off']::view-transition-group(*),
+:root[data-motion='off']::view-transition-old(*),
+:root[data-motion='off']::view-transition-new(*) {
+  animation: none !important;
+}
+:root[data-engine='webkitgtk'] :is([data-detail-panel], [data-detail-panel-content] > *, [data-feed-row]),
+:root[data-motion='off'] :is([data-detail-panel], [data-detail-panel-content] > *, [data-slot='collapsible-content'], [data-feed-row]) {
+  animation: none !important;
+}
+
 /* Toasts by kind (owner, 29.11): a stripe on the left and the icon in the kind's colour; the time left runs out as a
    strip along the bottom (`--toast-duration`), paused while the pointer is over the toasts, as their timer is.
    An error and a spinner have no strip: an error stays until closed. Both strips are background layers, so nothing
@@ -721,6 +747,11 @@ body:has([data-slot='sheet-content'][data-state='open']) [data-sonner-toaster][d
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
@@ -835,16 +866,114 @@ body {
 }
 
 @utility animate-overlay-in {
-  animation: overlay-in 140ms ease-out;
+  animation: overlay-in var(--motion-fast) var(--ease-out);
 }
 @utility animate-overlay-out {
-  animation: overlay-out 100ms ease-in;
+  animation: overlay-out var(--motion-fast) var(--ease-in);
 }
 @utility animate-panel-in {
-  animation: panel-in 140ms ease-out;
+  animation: panel-in var(--motion-fast) var(--ease-out);
 }
 @utility animate-panel-out {
-  animation: panel-out 100ms ease-in;
+  animation: panel-out var(--motion-fast) var(--ease-in);
+}
+
+/* --- view transitions (shared/lib/motion `withViewTransition`) ---
+   The helper puts `data-vt` on the root for the length of one transition, and only then an area has a name: a
+   named element is a stacking context, which an idle page must not get. The root itself is never pictured, so the
+   sidebar and the header stay live; clicks pass through the pictures. Two areas of one name make the browser skip
+   the transition, which is the plain behaviour. */
+:root {
+  view-transition-name: none;
+}
+:root[data-vt='page'] [data-page-scroller] {
+  view-transition-name: page;
+}
+:root[data-vt='page'] [data-route-tabs] [data-state='active'] {
+  view-transition-name: tab-active;
+}
+:root[data-vt='panel'] [data-detail-panel] {
+  view-transition-name: panel;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--motion-fast);
+  animation-timing-function: var(--ease-out);
+}
+/* The marker of the open tab slides to its new place a touch longer than the page fades. */
+::view-transition-group(tab-active) {
+  animation-duration: var(--motion-base);
+}
+/* A panel that opens or closes (no counterpart on the other side) also grows from / shrinks to 98 %. */
+::view-transition-new(panel):only-child {
+  animation: detail-in var(--motion-fast) var(--ease-out);
+}
+::view-transition-old(panel):only-child {
+  animation: detail-in var(--motion-fast) var(--ease-in) reverse;
+}
+
+/* --- the detail panel and folds without a view transition ---
+   The panel fades in at 98 % when it mounts; its content fades in when another item replaces it (`contentKey`
+   remounts the wrapper). A fold opens and closes by its measured height (reka's variable) with `overflow` clipped
+   only while it moves, so a focus ring inside an open fold is whole. Opacity, `scale` and the fold's own height
+   only: nothing beside them moves on its own. */
+@keyframes detail-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes fold-open {
+  from {
+    height: 0;
+    opacity: 0;
+    overflow: hidden;
+  }
+  to {
+    height: var(--reka-collapsible-content-height);
+    opacity: 1;
+    overflow: hidden;
+  }
+}
+@keyframes fold-close {
+  from {
+    height: var(--reka-collapsible-content-height);
+    opacity: 1;
+    overflow: hidden;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+    overflow: hidden;
+  }
+}
+[data-detail-panel] {
+  animation: detail-in var(--motion-fast) var(--ease-out);
+}
+[data-detail-panel-content] > * {
+  animation: overlay-in var(--motion-fast) var(--ease-out);
+}
+/* Inside a panel transition the pictures already fade: the element's own entrance would fade it twice. */
+:root[data-vt='panel'] :is([data-detail-panel], [data-detail-panel-content] > *) {
+  animation: none;
+}
+/* A row the operations feed adds («Показать ещё») fades in; nothing moves. */
+[data-feed-row] {
+  animation: overlay-in var(--motion-fast) var(--ease-out);
+}
+[data-slot='collapsible-content'][data-state='open'] {
+  animation: fold-open var(--motion-base) var(--ease-out);
+}
+[data-slot='collapsible-content'][data-state='closed'] {
+  animation: fold-close var(--motion-base) var(--ease-in);
 }
 
 /* Guided tours (driver.js) in the app's colours, light and dark alike. `body` outranks

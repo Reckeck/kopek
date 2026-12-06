@@ -28,7 +28,7 @@ const { t } = useI18n()
 const route = useRoute()
 const isPhone = useIsPhone()
 const id = computed(() => String(route.params.id ?? ''))
-const { overview, recent, months, reading, isProperty } = useAccount(id)
+const { overview, months, reading, isProperty } = useAccount(id)
 const data = computed(() => overview.data.value)
 /** Q72: an account in one currency of its own reads in it; the core values its series in it too. */
 const currency = computed(() => reading.value?.currency ?? data.value?.base_currency ?? '')
@@ -80,7 +80,7 @@ const loading = computed(
         :group-only="isGroupOnly(store)"
       />
       <MonthCard v-if="summary" :summary="summary" :currency="currency" />
-      <AccountOperations :store-id="store.id" :query="recent" :property="isProperty" :all-to="statement" />
+      <AccountOperations :store-id="store.id" :property="isProperty" />
     </div>
   </SectionState>
 </template>

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 
 import { ContactEditor } from '@/features/contact-edit'
 import { PageColumn } from '@/shared/ui/page-container'
+import { TxCardHost } from '@/widgets/tx-card'
 
 import { useContactDebt } from './model/use-contact-debt'
 import CompanyCards from './ui/CompanyCards.vue'
@@ -50,5 +51,6 @@ const editing = ref(false)
     <SettleDebtDialog v-model:open="settle" :debt="debt" />
     <DebtDialog v-model:open="lend" :person="id" />
     <ContactEditor v-model:open="editing" :contact="debt.contact.value" />
+    <template #panel><TxCardHost /></template>
   </PageColumn>
 </template>

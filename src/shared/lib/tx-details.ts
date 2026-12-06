@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { type MaybeRefOrGetter, computed, onScopeDispose, ref, toValue, watch } from 'vue'
 
 import { type OpenMode, openEntity } from './entity-link'
 import { txId } from './transactions'
@@ -11,11 +11,42 @@ import { txId } from './transactions'
  */
 export const txDetailsTx = ref<Transaction | null>(null)
 
+const cardHosts = ref(0)
+
 /**
- * True while the Operations list draws the card itself, in a column beside the rows (board 438825):
- * the shell then draws no sheet for it.
+ * True while a page draws the card itself, in its detail panel beside the reading column (board 438825): the shell
+ * then draws no sheet for it. Pages claim it with `useTxCardHost`; nobody sets it directly.
  */
-export const txCardInline = ref(false)
+export const txCardInline = computed(() => cardHosts.value > 0)
+
+/** Claim the card for a page's panel; the returned function gives it back (once). */
+export function claimTxCard(): () => void {
+  cardHosts.value += 1
+  let held = true
+  return () => {
+    if (!held) return
+    held = false
+    cardHosts.value -= 1
+  }
+}
+
+/** The card belongs to the calling page's panel while `active` holds and the page lives; the sheet takes it otherwise. */
+export function useTxCardHost(active: MaybeRefOrGetter<boolean> = true) {
+  let release: (() => void) | null = null
+  const drop = () => {
+    release?.()
+    release = null
+  }
+  watch(
+    () => toValue(active),
+    (on) => {
+      if (on && !release) release = claimTxCard()
+      else if (!on) drop()
+    },
+    { immediate: true, flush: 'sync' },
+  )
+  onScopeDispose(drop)
+}
 
 /** The rows the card was opened from: its ‹ › step through them. */
 export const txDetailsList = ref<Transaction[]>([])

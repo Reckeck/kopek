@@ -72,7 +72,7 @@ function errorDetail(err: unknown): string {
     v-if="props.loading"
     :aria-busy="true"
     :aria-label="t('ui.loading')"
-    class="transition-opacity duration-200"
+    class="transition-opacity duration-(--motion-base) ease-out"
     :class="showSkeleton ? 'opacity-100' : 'opacity-0'"
   >
     <!-- `#loading`: a placeholder as tall as the content that will replace it, where the stock shapes are not. -->

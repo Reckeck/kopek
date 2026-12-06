@@ -2,12 +2,9 @@ import { computed, type Ref } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
-import { accountTxFilter } from '@/shared/lib/tx-filter'
 
 import { accountReading, propertyReading } from '../lib/account-reading'
 
-/** How many operations the account page lists before «Все» (board 386151). */
-export const ACCOUNT_RECENT_COUNT = 6
 /** Months the statement's chart draws (board 442759: June to November). */
 export const ACCOUNT_MONTHS = 6
 
@@ -24,18 +21,6 @@ export function useAccount(id: Ref<string>) {
   const isProperty = computed(() => {
     const store = overview.data.value?.store
     return store?.kind === 'property' && !store.parent_id
-  })
-  // A property lists its bills and linked rent too, so the list waits to know the kind.
-  const recent = useQuery({
-    queryKey: computed(() => ['transactions', 'account-recent', id.value, isProperty.value]),
-    queryFn: () =>
-      call<TxPage>('list_transactions_page', {
-        filter: accountTxFilter(id.value, isProperty.value),
-        offset: 0,
-        limit: ACCOUNT_RECENT_COUNT,
-      }),
-    enabled: computed(() => overview.data.value !== undefined),
-    placeholderData: keepPreviousData,
   })
   const values = useQuery({
     queryKey: computed(() => ['store', id.value, 'property-values']),
@@ -61,5 +46,5 @@ export function useAccount(id: Ref<string>) {
     enabled: computed(() => reading.value !== null),
     placeholderData: keepPreviousData,
   })
-  return { overview, recent, months, reading, isProperty }
+  return { overview, months, reading, isProperty }
 }
