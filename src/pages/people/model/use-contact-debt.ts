@@ -12,10 +12,7 @@ import { debtMarkers, debtMonth } from '../lib/debt-chart'
 import { debtMoves, debtStats } from '../lib/debt-moves'
 import { debtParts } from '../lib/people-balances'
 
-/** Debt operations read for the chart and «За всё время»: a person's whole history fits. */
 const DEBT_LIMIT = 500
-/** «История с Олегом»: the last few operations. */
-const HISTORY_LIMIT = 3
 
 /**
  * One person's debt (boards 858478, 1013767, and the panel of 848546): what is owed now and of what it is made, the
@@ -37,17 +34,6 @@ export function useContactDebt(contactId: MaybeRefOrGetter<string>) {
         filter: emptyTxFilter({ contact_id: id.value, debt_only: true }),
         offset: 0,
         limit: DEBT_LIMIT,
-      }),
-    placeholderData: keepPreviousData,
-    enabled,
-  })
-  const history = useQuery({
-    queryKey: computed(() => ['transactions', 'contact-history', id.value]),
-    queryFn: () =>
-      call<TxPage>('list_transactions_page', {
-        filter: emptyTxFilter({ contact_id: id.value }),
-        offset: 0,
-        limit: HISTORY_LIMIT,
       }),
     placeholderData: keepPreviousData,
     enabled,
@@ -94,7 +80,6 @@ export function useContactDebt(contactId: MaybeRefOrGetter<string>) {
     stats,
     moves,
     debts,
-    history,
     events,
     pending,
     single,

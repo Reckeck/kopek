@@ -26,10 +26,12 @@ import MetricSwitch from './ui/MetricSwitch.vue'
  * the calendar in the one reading column.
  */
 const props = defineProps<{ filter?: TxFilter; aside?: string }>()
+/** The chosen day's operations: the page puts its operations feed here (a widget imports no other widget). */
+defineSlots<{ 'day-operations'?(scope: { date: string }): unknown }>()
 const { t } = useI18n()
 const phone = useIsPhone()
 const view = useSpendingCalendar()
-const { day, month, metric, span, calendar, dayQuery } = view
+const { day, month, metric, span, calendar } = view
 
 const spanSum = computed(() => {
   if (!span.value) return 0
@@ -86,11 +88,9 @@ function pick(date: string) {
           :today="view.today"
           :month="calendar.data.value"
           :day="view.shownDay.value"
-          :transactions="dayQuery.data.value"
-          :loading="dayQuery.isPending.value"
-          :error="dayQuery.error.value"
-          @retry="dayQuery.refetch()"
-        />
+        >
+          <template #operations="{ date }"><slot name="day-operations" :date="date" /></template>
+        </DayPanel>
       </DetailPanel>
     </Teleport>
     <CalendarAhead v-if="view.ahead.value.length" :items="view.ahead.value" />

@@ -1,19 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
-import { TransactionRow } from '@/entities/transaction'
-import { txId } from '@/shared/lib/transactions'
-import { provideTxContext } from '@/shared/lib/tx-context'
-import { openTxDetails } from '@/shared/lib/tx-details'
-import { emptyTxFilter, txFilterToQuery } from '@/shared/lib/tx-filter'
+import { OperationsFeed } from '@/widgets/operations-feed'
 import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
 import { DetailPanel } from '@/shared/ui/detail-panel'
-import { SectionState } from '@/shared/ui/section-state'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { debtSide } from '../lib/people-balances'
@@ -21,24 +15,20 @@ import { useContactDebt } from '../model/use-contact-debt'
 import DebtDialog from './DebtDialog.vue'
 import RemindDialog from './RemindDialog.vue'
 import SettleDebtDialog from './SettleDebtDialog.vue'
-import { CARD_HEAD_LINK } from '@/shared/ui/card'
 import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 /**
  * The person picked on «Люди» or «Долги» (owner 27.11, Q34: only on a click, never auto-picked), as the sticky panel
  * beside the reading column: the name (it opens the person's page), the debt with what it is made of, «Записать
- * возврат» (or «Записать долг» when settled) and «Напомнить», then the last operations with them («Все ›» — the journal
- * filtered to the person). Neutral: the sum is coloured, not the box.
+ * возврат» (or «Записать долг» when settled) and «Напомнить», then the operations feed locked to them (a row opens its
+ * card in this panel's place; closing the card brings the person back). Neutral: the sum is coloured, not the box.
  */
 const props = defineProps<{ contactId: string }>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
-provideTxContext()
 const debt = useContactDebt(() => props.contactId)
 const side = computed(() => debtSide(debt.net.value))
 const TONE = { owesMe: 'text-money-income', iOwe: 'text-money-expense', settled: 'text-foreground' } as const
-const history = computed(() => debt.history.data.value?.items ?? [])
-const all = computed(() => ({ name: 'transactions', query: txFilterToQuery(emptyTxFilter({ contact_id: props.contactId })) }))
 const remind = ref(false)
 const settle = ref(false)
 const lend = ref(false)
@@ -84,31 +74,16 @@ watch(
           {{ t('peopleScreen.remind') }}
         </Button>
       </ButtonRow>
-      <section class="grid min-w-0 gap-1" data-people-panel-history>
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="text-base font-medium">{{ t('peopleScreen.history', { name: debt.contact.value?.name ?? '' }) }}</h3>
-          <RouterLink
-            :to="all"
-            :class="[CARD_HEAD_LINK, '-my-2.5 py-2.5']"
-          >
-            {{ t('peopleScreen.all') }}<ChevronRight class="size-4" />
-          </RouterLink>
-        </div>
-        <SectionState
-          compact
-          :loading="debt.history.isPending.value"
-          :error="debt.history.error.value"
-          :empty="!history.length"
-          :empty-title="t('peopleScreen.noHistory')"
-          skeleton="operations"
-          :rows="3"
-          @retry="debt.history.refetch()"
-        >
-          <div class="-mx-6 divide-y divide-border">
-            <TransactionRow v-for="tx in history" :key="txId(tx)" class="min-w-0 px-6" :tx="tx" density="compact" day-last openable @open="openTxDetails" />
-          </div>
-        </SectionState>
-      </section>
+      <OperationsFeed
+        bare
+        pad="panel"
+        class="-mx-6"
+        :title="t('peopleScreen.history', { name: debt.contact.value?.name ?? '' })"
+        :locked="{ contact_id: props.contactId }"
+        day-last
+        :empty-title="t('peopleScreen.noHistory')"
+        data-people-panel-history
+      />
       <RemindDialog v-model:open="remind" :debt="debt" />
       <SettleDebtDialog v-model:open="settle" :debt="debt" />
       <DebtDialog v-model:open="lend" :person="props.contactId" />

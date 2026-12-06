@@ -4,3 +4,4 @@
  */
 export { default as TxCardPanel } from './TxCardPanel.vue'
 export { default as TxCardSheet } from './TxCardSheet.vue'
+export { default as TxCardHost } from './TxCardHost.vue'

@@ -1,0 +1,35 @@
+import type { Router } from 'vue-router'
+
+import { withViewTransition } from '@/shared/lib/motion'
+import { openTxDetails, txCardInline } from '@/shared/lib/tx-details'
+
+/** The card's address lands a moment after the click: the panel's new picture is taken once the route has changed. */
+const ROUTE_WAIT_MS = 300
+
+function routeChanged(router: Router): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      stop()
+      resolve()
+    }
+    const stop = router.afterEach(done)
+    const timer = setTimeout(done, ROUTE_WAIT_MS)
+  })
+}
+
+/**
+ * Open a row's card: in the host page's panel, as a panel transition (the page's own selection cross-fades into the
+ * card), or in the shell's sheet when no page claimed the card. ‹ › in the card step through `rows`.
+ */
+export function openFeedCard(router: Router, tx: Transaction, rows: Transaction[]) {
+  if (!txCardInline.value) {
+    openTxDetails(tx, rows)
+    return
+  }
+  void withViewTransition(() => {
+    const changed = routeChanged(router)
+    openTxDetails(tx, rows)
+    return changed
+  }, 'panel')
+}

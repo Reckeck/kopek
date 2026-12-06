@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import { AutomationEditorHost } from '@/widgets/automation-list'
+import { TxCardHost } from '@/widgets/tx-card'
 import { useIsPhone } from '@/shared/lib/phone'
 import { PageColumn } from '@/shared/ui/page-container'
 import { Tabs } from '@/shared/ui/tabs'
@@ -44,8 +45,9 @@ const VIEWS = { account: AccountOverview, history: AccountHistory, statement: Ac
     <Tabs v-model="view" :tabs="tabs" data-tour="wallet-views" />
     <component :is="VIEWS[view]" :key="view" />
     <AutomationEditorHost v-if="phone && view === 'account'" :kit="GOAL_KIT" :account="accountId" phone />
-    <template v-if="!phone && view === 'account'" #panel>
-      <AutomationEditorHost :kit="GOAL_KIT" :account="accountId" :phone="false" />
+    <!-- The operation card of a feed row takes the panel; under it, the account's automation editor. -->
+    <template v-if="!phone" #panel>
+      <TxCardHost><AutomationEditorHost v-if="view === 'account'" :kit="GOAL_KIT" :account="accountId" :phone="false" /></TxCardHost>
     </template>
   </PageColumn>
 </template>

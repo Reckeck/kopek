@@ -691,8 +691,8 @@ body:has([data-slot='sheet-content'][data-state='open']) [data-sonner-toaster][d
 :root[data-motion='off']::view-transition-new(*) {
   animation: none !important;
 }
-:root[data-engine='webkitgtk'] :is([data-detail-panel], [data-detail-panel-content] > *),
-:root[data-motion='off'] :is([data-detail-panel], [data-detail-panel-content] > *, [data-slot='collapsible-content']) {
+:root[data-engine='webkitgtk'] :is([data-detail-panel], [data-detail-panel-content] > *, [data-feed-row]),
+:root[data-motion='off'] :is([data-detail-panel], [data-detail-panel-content] > *, [data-slot='collapsible-content'], [data-feed-row]) {
   animation: none !important;
 }
 
@@ -964,6 +964,10 @@ body {
 /* Inside a panel transition the pictures already fade: the element's own entrance would fade it twice. */
 :root[data-vt='panel'] :is([data-detail-panel], [data-detail-panel-content] > *) {
   animation: none;
+}
+/* A row the operations feed adds («Показать ещё») fades in; nothing moves. */
+[data-feed-row] {
+  animation: overlay-in var(--motion-fast) var(--ease-out);
 }
 [data-slot='collapsible-content'][data-state='open'] {
   animation: fold-open var(--motion-base) var(--ease-out);

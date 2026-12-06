@@ -6,7 +6,6 @@ import { call } from '@/shared/api/ipc'
 import { spanOf } from '@/shared/lib/chart-span'
 import { currentMonth, dayKey } from '@/shared/lib/period'
 import { useQueryPatch } from '@/shared/lib/query-patch'
-import { emptyTxFilter } from '@/shared/lib/tx-filter'
 import type { CalendarSpan } from '@/shared/ui/month-calendar'
 
 import { type CalendarMetric, metricOf, spendingCells } from '../spending-calendar.lib'
@@ -59,20 +58,11 @@ export function useSpendingCalendar() {
     placeholderData: keepPreviousData,
     queryFn: () => call<CalendarMonth>('get_calendar', { month: month.value }),
   })
-  const dayQuery = useQuery({
-    // no placeholder: another day's operations under this day's title
-    queryKey: computed(() => ['transactions', 'day', day.value]),
-    enabled: computed(() => day.value !== null),
-    queryFn: () =>
-      call<Transaction[]>('list_transactions', {
-        filter: emptyTxFilter({ from: day.value, to: day.value }),
-      }),
-  })
   const cells = computed(() => (calendar.data.value ? spendingCells(calendar.data.value, metric.value, today) : {}))
   /** The chosen day of the shown month's data; a day of another month waits for that month. */
   const shownDay = computed(() => calendar.data.value?.days.find((entry) => entry.date === day.value) ?? null)
   /** «Впереди»: what the running month still has planned. */
   const ahead = computed(() => (calendar.data.value?.upcoming ?? []).filter((item) => item.date > today).slice(0, 5))
 
-  return { today, day, month, metric, span, calendar, dayQuery, cells, shownDay, ahead }
+  return { today, day, month, metric, span, calendar, cells, shownDay, ahead }
 }

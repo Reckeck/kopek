@@ -1,0 +1,32 @@
+import type { FeedFilterKind, FeedScope } from './lib/feed-filter'
+
+export interface OperationsFeedProps {
+  title: string
+  /** The part of the journal the host page shows; the user cannot widen it. */
+  locked?: FeedScope
+  /** What the user may narrow the feed by; a field the scope fixes is never offered. */
+  filters?: FeedFilterKind[]
+  /** Rows before «Показать ещё». */
+  rows?: number
+  /** The host's own rows instead of a query (a statement's day, a goal's deposits); `locked` then only leads to the journal. */
+  items?: Transaction[]
+  /** The host's own rows are still loading. */
+  pending?: boolean
+  /** The wallet whose side of the amounts the rows show. */
+  storeId?: string | null
+  /** `compact` (default): a card's short rows; `default`: the journal's row, its sum a hover target (Home). */
+  density?: 'default' | 'compact'
+  /** Rows name their day (off when the feed is one day). */
+  dated?: boolean
+  /** The day ends the row's line («Яндекс Go · 17 ноября»). */
+  dayLast?: boolean
+  /** The total count beside the title. */
+  counted?: boolean
+  emptyTitle?: string
+  /** No card around it: the feed sits inside a detail panel. */
+  bare?: boolean
+  /** Side padding of the head and the rows: a card's or a panel's. */
+  pad?: 'card' | 'panel'
+  /** «Открыть в журнале» under «⋯». */
+  journal?: boolean
+}
