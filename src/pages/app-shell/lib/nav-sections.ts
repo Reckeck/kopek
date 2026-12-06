@@ -45,10 +45,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     routes: [
       'money',
       'money-operations',
-      'money-pace',
       'money-category',
       'money-goal',
-      'money-where',
       'money-reports',
       'money-regular',
       'money-categories',

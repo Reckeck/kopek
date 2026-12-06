@@ -40,7 +40,7 @@ const overText = computed(() => {
 
 <template>
   <Card flush class="overflow-hidden" data-home-card="where">
-    <HomeCardHeader :title="t('homeScreen.where.title')" :link="t('homeScreen.links.report')" :to="{ name: 'money-where' }" linked-subtitle>
+    <HomeCardHeader :title="t('homeScreen.where.title')" :link="t('homeScreen.links.report')" :to="{ name: 'money', query: { group: 'flexible' } }" linked-subtitle>
       <template v-if="where.total" #subtitle>
         <Money :amount="where.total.spent" :currency="where.total.currency" :decimals="0" />
         {{ t('homeScreen.where.of') }}

@@ -162,6 +162,30 @@ function plannedRows(month: string, ctx: AnalyticsMockContext, incoming: boolean
     }))
 }
 
+/** The operations the two readings count differently in the month, like `moved_operations` of `month_flow.rs`. */
+function movedOperations(scope: Scope, basis: MockBasis, ctx: AnalyticsMockContext): MovedOperation[] {
+  const byPeriod = basis === 'period' ? scope.all : flows(ctx, 'period')
+  const theirs = flows(ctx, basis === 'period' ? 'money_date' : 'period')
+  const sums = new Map<string, { date: string; here: number; other: number }>()
+  const entry = (flow: MockFlow) => {
+    const known = sums.get(flow.txId) ?? { date: flow.date, here: 0, other: 0 }
+    sums.set(flow.txId, known)
+    return known
+  }
+  for (const flow of scope.shown) entry(flow).here += flow.value
+  for (const flow of theirs) if (flow.month === scope.month) entry(flow).other += flow.value
+  return [...sums]
+    .filter(([, sum]) => Math.abs(sum.here - sum.other) >= 0.005)
+    .sort(([leftId, left], [rightId, right]) => left.date.localeCompare(right.date) || leftId.localeCompare(rightId))
+    .map(([id, sum]) => ({
+      tx_id: id,
+      money_month: sum.date.slice(0, 7),
+      months: [...new Set(byPeriod.filter((flow) => flow.txId === id).map((flow) => flow.month))].sort(),
+      here: money(sum.here),
+      other: money(sum.other),
+    }))
+}
+
 const sumOf = (rows: FlowRow[], field: 'planned' | 'actual') =>
   rows.reduce((sum, row) => sum + Number(row[field] ?? 0), 0)
 
@@ -230,6 +254,7 @@ export function mockMonthFlow(
     cumulative: cumulative(scope, (flow) => kindOf(flow) === 'flexible'),
     spent_native: [{ currency: ctx.currency.toUpperCase(), amount: money(spent + actual('fixed')) }],
     skipped_no_rate: scope.shown.filter((flow) => flow.unpriced !== null).length,
+    moved: movedOperations(scope, basis, ctx),
   }
 }
 

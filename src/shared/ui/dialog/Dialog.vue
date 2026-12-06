@@ -38,6 +38,9 @@ const { t } = useI18n()
 const phone = useIsPhone()
 const coarse = useCoarsePointer()
 
+/** A `wide` dialog keeps one height while its content loads and changes: full height on a phone, most of the window on a desktop. */
+const tall = computed(() => props.size === 'wide')
+
 const FIELD = '[autofocus], input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), [role="combobox"]'
 
 /**
@@ -77,6 +80,7 @@ function focusFirstField(event: Event) {
       v-bind="props.description ? {} : { 'aria-describedby': undefined }"
       tabindex="-1"
       :layer="props.overlay"
+      :class="tall && 'h-[calc(100dvh-var(--safe-top)-1.5rem)]'"
       @open-auto-focus="focusFirstField"
     >
       <!-- The mockup's `Sheet` (board 32774): no rules, a 20 px title, a 44 px round «×». -->
@@ -113,7 +117,7 @@ function focusFirstField(event: Event) {
       <DialogOverlay class="fixed inset-0 z-50 bg-scrim data-[state=open]:animate-overlay-in data-[state=closed]:animate-overlay-out" />
       <DialogContent
         class="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(90dvh-var(--safe-top)-var(--safe-bottom))] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-clip rounded-xl border border-border bg-card text-card-foreground focus:outline-none data-[state=open]:animate-panel-in data-[state=closed]:animate-panel-out"
-        :class="widths[props.size]"
+        :class="[widths[props.size], tall && 'h-[min(46rem,calc(90dvh-var(--safe-top)-var(--safe-bottom)))]']"
         :data-overlay="props.overlay"
         tabindex="-1"
         v-bind="props.description ? {} : { 'aria-describedby': undefined }"

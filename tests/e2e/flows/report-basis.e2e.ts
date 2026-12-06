@@ -2,7 +2,7 @@ import { expect, test, type App } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 const USD = `{ symbol: 'USD', name: 'USD', coingecko_id: null, chain: 'fiat', contract: null, quote: 'USD' }`
-/** Far above any month of the demo, so «Куда делись …» shows whether the income counts in a month. */
+/** Far above any month of the demo, so «Куда идёт доход» shows whether the income counts in a month. */
 const INCOME = 9_000_000
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -16,37 +16,38 @@ const lastDay = (month: string) => {
   return `${month}-${pad(new Date(year, number, 0).getDate())}`
 }
 
-const TITLE = `document.querySelector('[data-budget-where] h2')`
+const TITLE = `document.querySelector('[data-split-income]')`
 const SETTLED = `const { queryClient } = await import('/src/app/providers/query/index.ts')
-  return queryClient.isFetching() === 0 && /\\d/.test(${TITLE}?.textContent ?? '')`
+  return queryClient.isFetching() === 0 && /\\d/.test(${TITLE}?.dataset.splitIncome ?? '')`
 
-/** The income of «Куда делись {amount}» of the Budget's month, in whole units, once every query has landed. */
+/** The income of the flow («Куда идёт доход») of the Budget's month, in whole units, once every query has landed. */
 async function whereIncome(app: App, month: string): Promise<number> {
   await app.page.eval(
     `await document.querySelector('#app').__vue_app__.config.globalProperties.$router.replace('/money?month=${month}'); return true`,
   )
   await app.waitFor(
     `if (document.querySelector('[data-budget-past]') === null) return false; ${SETTLED}`,
-    `«Куда делись» of ${month}`,
+    `the flow of ${month}`,
   )
-  const text = await app.page.eval<string>(`return ${TITLE}?.textContent ?? ''`)
-  return Number(text.replace(/[^\d]/g, ''))
+  return Math.round(Number(await app.page.eval<string>(`return ${TITLE}?.dataset.splitIncome ?? ''`)))
 }
 
-const TAB = (basis: string) => `[data-basis-switch] [role="tab"][id$="-trigger-${basis}"]`
+const BASIS = `document.querySelector('[data-basis-switch]')?.dataset.basis`
 
+/** The reading is a chip that opens the two choices (budget rework W3c): pick one and wait for the page to follow. */
 async function flip(app: App, basis: 'period' | 'money_date') {
-  // A Reka tab turns on `mousedown` of the main button, as a pointer press does.
-  await app.page.eval(
-    `document.querySelector('${TAB(basis)}').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); return true`,
-  )
+  await app.click('[data-basis-chip]')
   await app.waitFor(
-    `return document.querySelector('${TAB(basis)}')?.getAttribute('data-state') === 'active'`,
-    `the switch on ${basis}`,
+    `return document.querySelectorAll('[data-overlay="option-picker"] section button').length === 2`,
+    'the two readings',
   )
+  await app.page.eval(
+    `document.querySelectorAll('[data-overlay="option-picker"] section button')[${basis === 'period' ? 0 : 1}].click(); return true`,
+  )
+  await app.waitFor(`return ${BASIS} === '${basis}'`, `the reading on ${basis}`)
 }
 
-const HINT = `document.querySelector('[data-basis-same]')`
+const HINT = `document.querySelector('[data-basis-note]:not([data-basis-differs])')`
 
 /** The month's page once every query has landed, then whether the «both readings match» hint shows. */
 async function sameHint(app: App, month: string): Promise<boolean> {
@@ -79,9 +80,7 @@ test('an income paid in one month for the month before moves between months when
 
   await app.at(`/money?month=${forMonth}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-basis-switch]') !== null`, 'the reading switch')
-  expect(
-    await app.page.eval<string>(`return document.querySelector('${TAB('period')}')?.getAttribute('data-state') ?? ''`),
-  ).toBe('active')
+  expect(await app.page.eval<string>(`return ${BASIS} ?? ''`)).toBe('period')
 
   expect(await whereIncome(app, forMonth)).toBeGreaterThanOrEqual(INCOME)
   expect(await whereIncome(app, paid)).toBeLessThan(INCOME)
@@ -116,10 +115,7 @@ test('«По дате денег» is kept in the vault across a lock and an unl
   await app.page.eval(`${PINIA} const vault = pinia._s.get('vault'); await vault.lock()
     pinia._s.get('report-basis').set('period'); await vault.unlock('/tmp/mock.wallet', 'secret'); return true`)
   await app.at('/money', { width: 1280 })
-  await app.waitFor(
-    `return document.querySelector('${TAB('money_date')}')?.getAttribute('data-state') === 'active'`,
-    'the switch on «По дате денег» after the unlock',
-  )
+  await app.waitFor(`return ${BASIS} === 'money_date'`, 'the switch on «По дате денег» after the unlock')
 
   // The mock lives on for the next tests: back to the default reading.
   await flip(app, 'period')
@@ -128,3 +124,68 @@ test('«По дате денег» is kept in the vault across a lock and an unl
     'the default back in the vault',
   )
 })
+
+// Budget rework W3c: the demo month has operations paid for other months, so the page says what the reading changes,
+// and the same line under the other reading says the opposite.
+for (const width of [1280, 390] as const) {
+  test(`the note under the reading bar tells what the switch changes at ${width}`, async ({ app }) => {
+    await app.unlock()
+    await app.at('/money', { width })
+    const note = `document.querySelector('[data-basis-note][data-basis-differs]')`
+    const text = `return ${note}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`
+    await app.waitFor(`return ${note} !== null`, 'the difference between the readings')
+    const byPeriod = await app.page.eval<string>(text)
+    expect(await app.page.eval<string>(`return ${note}.dataset.basis`)).toBe('period')
+    expect(await app.exists('[data-basis-moved]')).toBe(true)
+    expect(await app.exists('[data-basis-switch] [role="tab"]'), 'a setting is not a row of tabs').toBe(false)
+
+    await flip(app, 'money_date')
+    await app.waitFor(`return ${note}?.dataset.basis === 'money_date'`, 'the note of the other reading')
+    expect(await app.page.eval<string>(text)).not.toBe(byPeriod)
+
+    await flip(app, 'period')
+  })
+}
+
+// Budget rework W3d: a flip of the reading shows what it changed («old → new» over the figures), and the count of
+// operations under the reading bar opens exactly the operations the reading moves, each with its mark.
+for (const width of [1280, 390] as const) {
+  test(`a flip shows the changed figures and the link opens the moved operations at ${width}`, async ({ app }) => {
+    await app.unlock()
+    await app.at('/money', { width })
+    const note = `document.querySelector('[data-basis-note][data-basis-differs]')`
+    await app.waitFor(`return ${note} !== null`, 'the difference between the readings')
+    const income = `document.querySelector('[data-flow-group="income"] [data-flow-caption]')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`
+    const byPeriod = await app.page.eval<string>(`return ${income}`)
+
+    await flip(app, 'money_date')
+    await app.waitFor(`return document.querySelector('[data-basis-was]') !== null`, '«old → new» over a changed figure')
+    const was = await app.page.eval<string>(`return document.querySelector('[data-basis-was]').textContent`)
+    expect(was).toContain('→')
+    await app.waitFor(`return ${income} !== ${JSON.stringify(byPeriod)}`, 'the income of the other reading')
+    await app.waitFor(`return document.querySelector('[data-basis-was]') === null`, 'the old figures gone again')
+
+    const count = Number(
+      await app.page.eval<string>(`return document.querySelector('[data-basis-moved]').dataset.basisMoved`),
+    )
+    expect(count).toBeGreaterThanOrEqual(3)
+    await app.click('[data-basis-moved]')
+    const rows = `[...document.querySelectorAll('[data-moved-detail] [data-feed-row]')]`
+    await app.waitFor(`return ${rows}.length === ${count}`, 'exactly the moved operations in the panel')
+    expect(
+      await app.page.eval<number>(`return ${rows}.filter((row) => row.querySelector('[data-tx-mark]')).length`),
+    ).toBe(count)
+    const titles = await app.page.eval<string>(`return document.querySelector('[data-moved-detail]').textContent`)
+    // The demo's own three: a bonus for the month before, the internet for the next, an insurance spread over three.
+    for (const name of ['Salary', 'Insurance']) expect(titles).toContain(name)
+    expect(
+      await app.exists(
+        width === 390 ? '[data-flow-sheet] [data-moved-detail]' : '[data-flow-panel] [data-moved-detail]',
+      ),
+    ).toBe(true)
+
+    await app.click('[data-basis-moved]')
+    await app.waitFor(`return document.querySelector('[data-moved-detail]') === null`, 'the panel closed')
+    await flip(app, 'period')
+  })
+}

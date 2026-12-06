@@ -8,8 +8,9 @@ use pretty_assertions::assert_eq;
 use kopek_base::Amount;
 use kopek_base::calendar::workdays::WorkdayShift;
 use kopek_model::{
-    AccountRef, AssetRef, Automation, Category, CategoryGroup, PriceStamp, Schedule, StoreKind,
-    Transaction, TransactionDraft, TransferTx, TxMeta, TxOrigin, VaultDoc, Workflow,
+    AccountRef, AssetRef, Automation, Category, CategoryGroup, MonthShare, OpPeriod, PeriodKind,
+    PriceStamp, Schedule, Spread, SpreadMode, StoreKind, Transaction, TransactionDraft, TransferTx,
+    TxMeta, TxOrigin, VaultDoc, Workflow,
 };
 use kopek_money::books::Books;
 use kopek_planning::automations::spec_of;
@@ -18,8 +19,8 @@ use kopek_testkit::builders::{store, topup};
 
 use crate::budget_overview_tests::{Source, income, money, payment};
 use crate::month_flow::{
-    FlowGroup, FlowGroupKind, FlowRow, FlowSource, FlowStatus, MonthFlow, NativeAmount,
-    flow_row_days, month_flow,
+    FlowGroup, FlowGroupKind, FlowRow, FlowSource, FlowStatus, MonthFlow, MovedOperation,
+    NativeAmount, flow_row_days, month_flow,
 };
 
 const ZONE: &str = "Asia/Bangkok";
@@ -436,6 +437,101 @@ fn a_category_has_its_own_days() {
         Some(money("2275"))
     );
     assert!(days("nonsense").is_err());
+}
+
+fn for_period(mut tx: Transaction, id: &str, start: &str, end: &str) -> Transaction {
+    let meta = tx.meta_mut();
+    meta.id = id.into();
+    meta.period = Some(OpPeriod {
+        kind: PeriodKind::Range,
+        start: start.into(),
+        end: end.into(),
+    });
+    tx
+}
+
+/// December with a bill paid in it for January, a bill for December paid in November and an insurance of 900
+/// paid in December for December–February, 300 a month.
+fn moved_doc() -> VaultDoc {
+    let mut doc = doc();
+    let mut insurance = for_period(
+        payment(BANK, "900", &["groceries"], "2026-12-03T05:00:00Z"),
+        "insurance",
+        "2026-12-01",
+        "2027-02-28",
+    );
+    insurance.meta_mut().spread = Some(Spread {
+        mode: SpreadMode::Even,
+        shares: ["2026-12", "2027-01", "2027-02"]
+            .iter()
+            .map(|month| MonthShare {
+                month: (*month).into(),
+                amount: money("300"),
+            })
+            .collect(),
+    });
+    doc.transactions.extend([
+        for_period(
+            payment(BANK, "50", &["groceries"], "2026-12-02T05:00:00Z"),
+            "for-january",
+            "2027-01-01",
+            "2027-01-31",
+        ),
+        for_period(
+            payment(BANK, "70", &["groceries"], "2026-11-20T05:00:00Z"),
+            "from-november",
+            "2026-12-01",
+            "2026-12-31",
+        ),
+        insurance,
+    ]);
+    doc
+}
+
+fn moved_of(basis: Basis) -> Vec<MovedOperation> {
+    let source = Source(moved_doc());
+    month_flow(&Books::new(&source), "2026-12", basis, NOW, ZONE)
+        .expect("a month")
+        .moved
+}
+
+fn moved(id: &str, money_month: &str, months: &[&str], here: &str, other: &str) -> MovedOperation {
+    MovedOperation {
+        tx_id: id.into(),
+        money_month: money_month.into(),
+        months: months.iter().map(|month| (*month).into()).collect(),
+        here: money(here),
+        other: money(other),
+    }
+}
+
+/// The operations the reading moves between months are named, with what each adds to the shown month under either
+/// reading — an operation spread over several months included (it is in the month under both, with another sum).
+#[test]
+fn the_reading_names_the_operations_it_moves() {
+    let spread = ["2026-12", "2027-01", "2027-02"];
+    assert_eq!(
+        moved_of(Basis::Period),
+        vec![
+            moved("from-november", "2026-11", &["2026-12"], "70", "0"),
+            moved("for-january", "2026-12", &["2027-01"], "0", "50"),
+            moved("insurance", "2026-12", &spread, "300", "900"),
+        ]
+    );
+    assert_eq!(
+        moved_of(Basis::MoneyDate),
+        vec![
+            moved("from-november", "2026-11", &["2026-12"], "0", "70"),
+            moved("for-january", "2026-12", &["2027-01"], "50", "0"),
+            moved("insurance", "2026-12", &spread, "900", "300"),
+        ]
+    );
+}
+
+/// A month whose operations have no period reads the same either way: nothing moves.
+#[test]
+fn without_periods_nothing_moves() {
+    assert_eq!(flow_of(doc(), "2026-12").moved, Vec::new());
 }
 
 /// The whole December, pinned.

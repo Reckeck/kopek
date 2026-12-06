@@ -16,18 +16,6 @@ for (const width of [390, 1280] as const) {
   })
 }
 
-test('a move names its wallet, which opens it', async ({ app }) => {
-  await app.unlock({ locale: 'ru' })
-  await app.at('/money/where', { width: 1280 })
-  const link = '[data-where-moved] a[data-entity^="store:"]'
-  await app.waitFor(`return document.querySelector('${link}') !== null`, 'the wallet of a move is a link')
-  await app.page.eval(`document.querySelector('[data-where-moved]').scrollIntoView(); return true`)
-  await app.screenshot('links-where-moved')
-  const id = String(await app.page.eval(`return document.querySelector('${link}').getAttribute('data-entity')`))
-  await app.click(link)
-  await app.waitFor(`return location.pathname === '/stores/${id.replace('store:', '')}'`, 'the wallet page')
-})
-
 test('a coin of a position opens its asset screen', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.cryptoModule(true)

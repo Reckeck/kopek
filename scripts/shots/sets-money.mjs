@@ -34,7 +34,7 @@ const TOAST = `
 export const moneyScreens = [
   { name: 'mv-home', route: '/', steps: [{ wait: 800 }] },
   { name: 'mv-spending', route: '/money', steps: [{ wait: 800 }] },
-  { name: 'mv-where', route: '/money/where', steps: [{ wait: 800 }] },
+  { name: 'mv-where', route: '/money', steps: [{ wait: 800 }] },
   { name: 'mv-plan', route: '/money', steps: [{ wait: 800 }] },
   { name: 'mv-wallets', route: '/capital', steps: [{ wait: 800 }] },
   { name: 'mv-wallet', route: '/capital', steps: [{ eval: toWallet('Bybit') }] },

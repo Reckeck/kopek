@@ -8,6 +8,5 @@
   "tx.menu.amountCopied": "Сумма скопирована",
   "cryptoTrack.operations.copyHash": "Копировать хеш",
   "cryptoTrack.operations.copyFill": "Копировать номер сделки",
-  "budgetCategory.allOperations": "Все операции категории",
-  "budgetWhere.allMoves": "Все переводы месяца"
+  "budgetCategory.allOperations": "Все операции категории"
 }

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { TEMPLATE_KINDS } from '@/features/automation-edit'
+import { mandatoryApplies, TEMPLATE_KINDS } from '@/features/automation-edit'
 import { CategorySelect } from '@/entities/category'
 import { MoneyInput } from '@/entities/currency'
 import { StoreNodeSelect } from '@/entities/store'
@@ -154,6 +154,18 @@ defineExpose({ remove: removeIt })
         :label="t('regularPayment.varies')"
         :info="t('regularPayment.variesHint')"
         :disabled="fields.mode === 'remind'"
+      />
+      <SwitchRow
+        v-if="mandatoryApplies(fields.draft)"
+        id="goal-regular-mandatory"
+        v-model="fields.mandatory"
+        plain
+        class="h-11"
+        label-class="text-body font-normal text-muted-foreground"
+        :label="t('regularPayment.mandatory')"
+        :info="t('regularPayment.mandatoryHint')"
+        data-goal-mandatory
+        data-tour="goal-regular-mandatory"
       />
     </div>
     <RegularDistribution

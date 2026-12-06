@@ -10,7 +10,6 @@ import { useSettingsStore } from '@/shared/store/settings'
  * command palette, the navigation and «Что нового» read this one list.
  */
 export const ADVANCED_ROUTES: readonly string[] = [
-  'money-pace',
   'planned',
   'automations',
   'automations-journal',

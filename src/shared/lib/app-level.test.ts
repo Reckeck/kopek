@@ -26,7 +26,7 @@ describe('app level', () => {
   it('knows the advanced routes and views, and no simple one', () => {
     for (const name of ADVANCED_ROUTES) expect(isAdvancedLocation(name)).toBe(true)
     for (const view of ADVANCED_VIEWS) expect(isAdvancedLocation(view.route, { [view.key]: view.value })).toBe(true)
-    for (const name of ['dashboard', 'money', 'money-regular', 'contacts', 'wallet', 'money-where']) {
+    for (const name of ['dashboard', 'money', 'money-regular', 'contacts', 'wallet', 'money-reports']) {
       expect(isAdvancedLocation(name)).toBe(false)
     }
     expect(isAdvancedLocation('money-operations')).toBe(false)

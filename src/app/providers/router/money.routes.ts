@@ -27,13 +27,6 @@ export const moneyRoutes: RouteRecordRaw = {
           meta: { i18n: 'nav.transactions', group: 'operations' },
         },
         {
-          // «Темп месяца» (boards 475205, 996696): the month's summary leads here.
-          path: 'pace',
-          name: 'money-pace',
-          component: () => import('@/pages/money').then((page) => page.MoneyPace),
-          meta: { i18n: 'budgetPace.title', group: 'month' },
-        },
-        {
           // A category's month (boards 475463, 476072): a category row of the month leads here; titled by the category.
           path: 'category/:key',
           name: 'money-category',
@@ -46,13 +39,6 @@ export const moneyRoutes: RouteRecordRaw = {
           name: 'money-goal',
           component: () => import('@/pages/money').then((page) => page.MoneyGoal),
           meta: { i18n: 'nav.section.budget', group: 'plan' },
-        },
-        {
-          // «Куда делись» (board 450765): the month's income and where it went, own transfers apart.
-          path: 'where',
-          name: 'money-where',
-          component: () => import('@/pages/money').then((page) => page.MoneyWhere),
-          meta: { i18n: 'money.tab.where', group: 'where' },
         },
         {
           // «Отчёты» (mockup budget sub-menus): flow, year, categories, compare and inflation, the tab in `:kind`; the month stays in `?month=`.

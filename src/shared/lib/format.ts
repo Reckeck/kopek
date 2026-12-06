@@ -243,6 +243,14 @@ export function formatMonthKey(
   return dateFormat(options, locale).format(date)
 }
 
+/** A month's name as it stands after a day or a preposition (`2026-11` → `ноября` / `November`). */
+export function formatMonthOf(key: string, locale: string = activeLocale.value): string {
+  const date = new Date(`${key.slice(0, 7)}-01T12:00`)
+  if (Number.isNaN(date.getTime())) return key
+  const parts = dateFormat({ day: 'numeric', month: 'long' }, locale).formatToParts(date)
+  return parts.find((part) => part.type === 'month')?.value ?? key
+}
+
 /** A weekday's name; `date` is a `YYYY-MM-DD` key or a Date. */
 export function formatWeekday(date: string | Date, style: 'narrow' | 'short' | 'long' = 'short'): string {
   const value = typeof date === 'string' ? new Date(`${date.slice(0, 10)}T12:00`) : date

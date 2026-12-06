@@ -25,8 +25,8 @@ const props = defineProps<{ home: HomeData }>()
 const { t } = useI18n()
 
 const areas = useHomeAreas()
-/** The month's pace is the advanced level's: at the simple level the figure leads to the budget. */
-const figureTo = computed(() => ({ name: areas.value.advanced ? 'money-pace' : 'money' }))
+/** The figure leads to the month: its headline is the same pool. */
+const figureTo = { name: 'money' }
 const daily = computed(() => props.home.daily.data.value)
 const carry = computed(() => Number(daily.value?.carry ?? 0))
 const month = computed(() => props.home.calendar.data.value)

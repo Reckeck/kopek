@@ -144,10 +144,10 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
   expect(await present(app, '[data-home-tile="low"]')).toBe(false)
 
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
+  await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head')
   expect(await present(app, '[data-taxes-entry]')).toBe(false)
   await openPlan(app)
-  expect(await present(app, '[data-plan-formula]')).toBe(true)
+  expect(await present(app, '[data-savings-share]')).toBe(true)
   expect(await present(app, '[data-plan-envelopes]')).toBe(false)
   expect(await present(app, '[data-plan-carry]')).toBe(false)
   await app.press('Escape')
@@ -252,7 +252,7 @@ test('3: the existing vault (advanced, modules on) keeps every entry point', asy
   expect(tabs.some((tab) => /bonuses/.test(tab))).toBe(true)
 
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
+  await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head')
   await openPlan(app)
   expect(await present(app, '[data-plan-carry]')).toBe(true)
   await app.press('Escape')
@@ -294,7 +294,7 @@ test('4: an envelope, a cashback rule and a utility made at advanced stay visibl
   await pickLevel(app, 'simple')
 
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-budget-bar]') !== null`, 'the budget head')
+  await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head')
   await openPlan(app)
   await app.waitFor(`return document.querySelector('[data-plan-envelopes]') !== null`, 'the envelopes row of the plan')
   await app.press('Escape')

@@ -1,25 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import { CarryOverSwitch } from '@/features/month-carry-over'
-import { useMonthBalance } from '@/entities/report'
-import { currentMonth } from '@/shared/lib/period'
-import { SectionState } from '@/shared/ui/section-state'
+import { SwitchRow } from '@/shared/ui/switch-row'
 
-import { monthBalanceFilter } from '../lib/month-filter'
-
-/** The carry-over prompt, opened from the plan's «⋯»: what a month leaves can join the next one, from the first month shown. */
+/** «Остаток месяца»: what a month leaves joins the next one; a field of the plan's draft (stored on «Применить»). */
+const carry = defineModel<boolean>({ required: true })
 const { t } = useI18n()
-const balance = useMonthBalance(() => monthBalanceFilter(currentMonth()))
 </script>
 
 <template>
-  <div class="grid content-start gap-3">
-    <SectionState :loading="balance.isPending.value" :error="balance.error.value" skeleton="figure" compact @retry="balance.refetch()">
-      <div v-if="balance.data.value" class="grid gap-2">
-        <p class="text-sm text-muted-foreground">{{ t('money.plan.carryPrompt') }}</p>
-        <CarryOverSwitch :carry-since="balance.data.value.carry_since" :from="balance.data.value.rows[0]?.month ?? currentMonth()" />
-      </div>
-    </SectionState>
-  </div>
+  <SwitchRow id="carry-over" v-model="carry" plain :label="t('carry.label')" :hint="t('money.plan.carryPrompt')" data-tour="carry-over" />
 </template>

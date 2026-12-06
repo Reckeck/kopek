@@ -19,6 +19,8 @@ import PlanEnvelopes from './PlanEnvelopes.vue'
  * «Отложить» of the plan (mockup): the share of the income put aside, the emergency fund with its coverage and change,
  * and the envelopes row that opens the envelope management. The fund and the envelopes follow the level (D2).
  */
+const props = defineProps<{ error?: string }>()
+const percent = defineModel<string>('percent', { required: true })
 const { t } = useI18n()
 const areas = useAreas()
 const emergency = useEmergencyStatus()
@@ -37,7 +39,7 @@ const envelopesOpen = ref(false)
 
 <template>
   <div class="grid gap-3" data-plan-set-aside>
-    <SavingsShareField />
+    <SavingsShareField v-model="percent" :error="props.error" />
     <div v-if="showFund" class="grid gap-1" data-plan-fund>
       <h4 class="text-base font-medium">{{ t('budgetSheets.plan.fund') }}</h4>
       <PlanEmergencyFund />

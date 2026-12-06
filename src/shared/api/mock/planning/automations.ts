@@ -3,6 +3,7 @@
 import { txMeta } from '@/shared/lib/transactions'
 import type { MockBasis } from '../period'
 import { categorySpent, currentMonth, dailyBudget, goalProgress, money, monthSummary, monthTotals } from './budget-calc'
+import { mockApplyPlan, mockPlanPreview } from './plan-preview'
 import { dropWorkflow, listed, mainOf, syncWorkflow } from './automation-workflow'
 import { deleteGoal, restoreGoal } from './goal-delete'
 import { forMonthKey } from './salary-seed'
@@ -62,6 +63,7 @@ export function planAutomations(
         time: input.time ?? null,
         asks: input.asks ?? false,
         ...(input.for_month_offset == null ? {} : { for_month_offset: input.for_month_offset }),
+        ...(input.mandatory == null ? {} : { mandatory: input.mandatory }),
         ...templateLink(input.operation_template_id),
       }
       automations.push(automation)
@@ -88,6 +90,7 @@ export function planAutomations(
           time: input.automation.time ?? null,
           asks: input.automation.asks ?? false,
           for_month_offset: input.automation.for_month_offset,
+          mandatory: input.automation.mandatory,
           ...templateLink(input.automation.operation_template_id),
         }),
       )
@@ -183,6 +186,15 @@ export function planAutomations(
     }
     case 'get_daily_budget':
       return dailyBudget(ctx, settings.daily_budget_mode, rate)
+    case 'preview_month_plan':
+      return mockPlanPreview(
+        ctx,
+        settings,
+        args?.draft as PlanDraft,
+        (args?.storeIds as string[] | null | undefined) ?? [],
+      )
+    case 'apply_month_plan':
+      return mockApplyPlan(settings, args?.draft as PlanDraft)
     case 'get_month_summary':
       return monthSummary(
         ctx,

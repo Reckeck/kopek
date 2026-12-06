@@ -916,6 +916,23 @@ body {
   animation: detail-in var(--motion-fast) var(--ease-in) reverse;
 }
 
+/* The figure a flip of the month's reading replaced (budget rework W3d): «old → new» over the figure, held, then
+   faded away. Opacity only, over the content: nothing moves. Without motion it is shown and removed as it is. */
+.basis-was {
+  animation:
+    overlay-in var(--motion-fast) var(--ease-out),
+    basis-was-out var(--motion-slow) var(--ease-in) 1.6s forwards;
+}
+@keyframes basis-was-out {
+  to {
+    opacity: 0;
+  }
+}
+:root[data-engine='webkitgtk'] .basis-was,
+:root[data-motion='off'] .basis-was {
+  animation: none;
+}
+
 /* --- the detail panel and folds without a view transition ---
    The panel fades in at 98 % when it mounts; its content fades in when another item replaces it (`contentKey`
    remounts the wrapper). A fold opens and closes by its measured height (reka's variable) with `overflow` clipped

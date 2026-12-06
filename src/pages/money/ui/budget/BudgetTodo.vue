@@ -56,7 +56,7 @@ const presetOf = (action: BudgetAction): RegularPreset => ({
 function press(action: BudgetAction, which: Pressed) {
   const subject = action.subject_id ?? ''
   if (action.code === 'overspent' && which === 'secondary') props.page.operationsOf(subject)
-  else if (action.code === 'forecast_over' && which === 'secondary') props.page.selected.value = subject
+  else if (action.code === 'forecast_over' && which === 'secondary') props.page.showCategory(subject)
   else if (action.code === 'goal_behind' && action.extra?.kind === 'goal' && action.extra.automated) sheets.show('goals')
   else if (action.code === 'goal_behind') {
     transferGoal.value = subject

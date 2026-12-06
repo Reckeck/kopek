@@ -21,4 +21,6 @@ export interface TransactionRowProps {
    * `today · Pyaterochka` under the title, no route, no time, no menu column. `default` — the journal's row.
    */
   density?: 'default' | 'compact'
+  /** A host's own tag beside the title of a compact row («из ноября»: the month's reading counts it apart). */
+  mark?: string
 }

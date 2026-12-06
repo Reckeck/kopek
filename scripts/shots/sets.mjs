@@ -94,7 +94,7 @@ const before = [
   { name: 'stores', route: '/capital', scenarios: ['year', 'empty', 'stress'] },
   { name: 'transactions', route: '/transactions', scenarios: ['year', 'empty'], canvas: { board: 'Ops-1', frame: '1.' } },
   { name: 'calendar', route: '/transactions?view=calendar', canvas: { board: 'Ops-1', frame: '5.' } },
-  { name: 'flow', route: '/money/where', scenarios: ['year', 'stress'], canvas: { board: 'Money-1', frame: '1.' } },
+  { name: 'flow', route: '/money', scenarios: ['year', 'stress'], canvas: { board: 'Money-1', frame: '1.' } },
   { name: 'saldo', route: '/money', canvas: { board: 'Money-3', frame: '15.' } },
   { name: 'wealth', route: '/capital' },
   { name: 'budgets', route: '/money' },
@@ -150,10 +150,10 @@ const stage2b = [
   { name: 'limit-1', route: '/money', steps: LIMIT, canvas: { board: 'Money-1', frame: '3.' } },
   { name: 'limit-2', route: '/money', steps: LIMIT_NEXT, canvas: { board: 'Money-1', frame: '4.' } },
   { name: 'limit-saved', route: '/money', steps: [...LIMIT_NEXT, { click: '[data-wizard-save]' }], canvas: { board: 'Money-1', frame: '5.' } },
-  { name: 'where', route: '/money/where', scenarios: ['year', 'empty', 'stress'], canvas: { board: 'Money-1', frame: '6.' } },
-  { name: 'goal-1', route: '/money/where', steps: GOAL, canvas: { board: 'Money-1', frame: '7.' } },
-  { name: 'goal-1-errors', route: '/money/where', steps: [...GOAL, { click: '[data-wizard-save]' }], canvas: { board: 'Money-1', frame: '7.' } },
-  { name: 'goal-2', route: '/money/where', steps: GOAL_NEXT, canvas: { board: 'Money-2', frame: '8.' } },
+  { name: 'where', route: '/money', scenarios: ['year', 'empty', 'stress'], canvas: { board: 'Money-1', frame: '6.' } },
+  { name: 'goal-1', route: '/money', steps: GOAL, canvas: { board: 'Money-1', frame: '7.' } },
+  { name: 'goal-1-errors', route: '/money', steps: [...GOAL, { click: '[data-wizard-save]' }], canvas: { board: 'Money-1', frame: '7.' } },
+  { name: 'goal-2', route: '/money', steps: GOAL_NEXT, canvas: { board: 'Money-2', frame: '8.' } },
   { name: 'plan', route: '/money', scenarios: ['year', 'empty', 'stress'], canvas: { board: 'Money-2', frame: '10.' } },
   {
     name: 'plan-full',
@@ -260,7 +260,7 @@ const stage2b = [
     canvas: { board: 'Money-4', frame: '23.' },
   },
   { name: 'trade-calc-empty', route: '/capital?open=invest', steps: [{ click: '[data-invest-calc]' }, { wait: 400 }], phone: false },
-  { name: 'goal-2-errors', route: '/money/where', steps: [...GOAL_NEXT, { click: '[data-wizard-save]' }], canvas: { board: 'Money-2', frame: '8.' } },
+  { name: 'goal-2-errors', route: '/money', steps: [...GOAL_NEXT, { click: '[data-wizard-save]' }], canvas: { board: 'Money-2', frame: '8.' } },
 ]
 
 /** Paths 1–2: glances, the way back, the action menu. */
@@ -296,7 +296,7 @@ const paths = [
   },
   {
     name: 'where-open',
-    route: '/money/where',
+    route: '/money',
     steps: [{ wait: 900 }, { eval: `document.querySelector('[data-where-row="moved"] button').click(); return true` }, { wait: 600 }],
     canvas: { board: 'Paths-2', frame: '9.' },
   },

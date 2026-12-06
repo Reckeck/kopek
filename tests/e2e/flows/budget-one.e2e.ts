@@ -18,15 +18,12 @@ test('the limit button of a category panel opens the limits sheet on that catego
   await app.unlock()
   await app.at('/money')
   await app.waitFor(
-    `return document.querySelector('[data-category-row] [data-category-pick]') !== null`,
+    `return document.querySelector('[data-flow-row^="category:"] [data-flow-pick]') !== null`,
     'a category row',
   )
-  await app.click('[data-category-row] [data-category-pick]')
-  await app.waitFor(
-    `return document.querySelector('[data-category-detail] [data-category-limit]') !== null`,
-    'the panel',
-  )
-  await app.click('[data-category-detail] [data-category-limit]')
+  await app.click('[data-flow-group="flexible"] [data-flow-row^="category:"] [data-flow-pick]')
+  await app.waitFor(`return document.querySelector('[data-flow-detail] [data-flow-limit]') !== null`, 'the panel')
+  await app.click('[data-flow-detail] [data-flow-limit]')
   await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') !== null`, 'the limits sheet')
 })
 
@@ -55,13 +52,18 @@ test('the Limits button opens the limits sheet; the plan and the goals open by ?
   )
 })
 
-test('a past month reads the same page: the note, the categories and the figures of that month', async ({ app }) => {
+test('a past month reads the same page: the note and the flow of that month, nothing expected, no per-day line', async ({
+  app,
+}) => {
   await app.unlock()
   await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-category-row]') !== null`, 'the running month')
+  await app.waitFor(`return document.querySelector('[data-flow-free]') !== null`, 'the running month')
+  expect(await app.exists('[data-free-today]')).toBe(true)
   await app.click('[data-month-step="prev"]')
   await app.waitFor(`return document.querySelector('[data-budget-past]') !== null`, 'the read-only note')
   await app.waitFor(`return location.search.includes('month=')`, 'the month in the address')
-  await app.waitFor(`return document.querySelector('[data-category-row]') !== null`, 'the categories')
-  expect(await app.exists('[data-budget-hero]')).toBe(true)
+  await app.waitFor(`return document.querySelector('[data-free-today]') === null`, 'a closed month has no today')
+  expect(await app.exists('[data-month-flow] [data-flow-group="flexible"]')).toBe(true)
+  expect(await app.exists('[data-free-per-day]')).toBe(false)
+  expect(await app.exists('[data-flow-status="ahead"]')).toBe(false)
 })

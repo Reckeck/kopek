@@ -28,7 +28,7 @@ describe('goBackOrToRoot', () => {
   it('keeps the money filter and drops the view', () => {
     window.history.replaceState(null, '')
     const router = setup()
-    goBackOrToRoot(router, { name: 'money-where', query: { from: '2026-01-01', view: 'flow' } })
+    goBackOrToRoot(router, { name: 'money-reports', query: { from: '2026-01-01', view: 'flow' } })
     expect(router.push).toHaveBeenCalledWith({ name: 'money', query: { from: '2026-01-01' } })
   })
 

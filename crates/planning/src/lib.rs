@@ -37,6 +37,7 @@ pub mod period;
 mod period_props;
 pub mod period_rule;
 pub mod plan_items;
+pub mod plan_preview;
 pub mod recurring;
 pub mod recurring_detect;
 #[cfg(test)]

@@ -53,6 +53,11 @@ const RENAMED: &[(&str, &str)] = &[
     ("/transactions", TRANSACTIONS),
     ("transactions?view=calendar", TRANSACTIONS_CALENDAR),
     ("/transactions?view=calendar", TRANSACTIONS_CALENDAR),
+    // «Темп месяца» and «Куда делись» are gone (budget rework W3): the month's flow answers both.
+    ("money-pace", MONEY),
+    ("/money/pace", MONEY),
+    ("money-where", MONEY),
+    ("/money/where", MONEY),
 ];
 
 /// The route name of a link, without its `:id` or `?query`.
@@ -122,6 +127,8 @@ mod tests {
             current_link("transactions?view=calendar"),
             TRANSACTIONS_CALENDAR
         );
+        assert_eq!(current_link("money-pace"), MONEY);
+        assert_eq!(current_link("/money/where"), MONEY);
         assert_eq!(current_link("wallet:abc"), "wallet:abc");
         assert_eq!(current_link(AUTOMATIONS), AUTOMATIONS);
         for (_, new) in RENAMED {

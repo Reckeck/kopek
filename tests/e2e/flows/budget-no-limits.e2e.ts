@@ -8,26 +8,30 @@ const dropLimits = `const { call } = await import('/src/shared/api/ipc.ts')
   await queryClient.invalidateQueries()
   return true`
 
+const ROWS = '[data-flow-group="flexible"] [data-flow-row^="category:"]'
+
 // Owner Q117 («Бюджет это мем»): without limits the page still shows the month, the categories with «без лимита» and the
 // figures — not an empty screen; every row leads to setting its limit.
 test('a vault without limits shows the figures, the categories and the actions', async ({ app }) => {
   await app.unlock()
   await app.page.eval(dropLimits)
   await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-category-row]') !== null`, 'the category rows')
-  expect(await app.exists('[data-budget-hero]')).toBe(true)
+  await app.waitFor(`return document.querySelector('${ROWS}') !== null`, 'the category rows')
+  expect(await app.exists('[data-flow-free]')).toBe(true)
   expect(await app.exists('[data-month-empty]')).toBe(false)
-  const noLimit = await app.page.eval<number>(`return document.querySelectorAll('[data-category-no-limit]').length`)
-  const rows = await app.page.eval<number>(`return document.querySelectorAll('[data-category-row]').length`)
+  const noLimit = await app.page.eval<number>(`return document.querySelectorAll('${ROWS} [data-flow-no-limit]').length`)
+  const rows = await app.page.eval<number>(`return document.querySelectorAll('${ROWS}').length`)
   expect(noLimit).toBe(rows)
 })
 
-test("a row's «no limit» opens the limits sheet on its category", async ({ app }) => {
+test('the panel of a row without a limit opens the limits sheet on its category', async ({ app }) => {
   await app.unlock()
   await app.page.eval(dropLimits)
   await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-category-no-limit]') !== null`, 'a row without a limit')
-  await app.click('[data-category-no-limit]')
+  await app.waitFor(`return document.querySelector('${ROWS} [data-flow-no-limit]') !== null`, 'a row without a limit')
+  await app.click(`${ROWS} [data-flow-pick]`)
+  await app.waitFor(`return document.querySelector('[data-flow-detail] [data-flow-limit]') !== null`, 'its panel')
+  await app.click('[data-flow-detail] [data-flow-limit]')
   await app.waitFor(`return document.querySelector('[data-overlay="budget-limits"]') !== null`, 'the limits sheet')
   await app.press('Escape')
 })

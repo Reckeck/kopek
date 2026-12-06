@@ -124,6 +124,8 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'goal-regular-to', key: 'automationGoals.tour.to', side: 'left' },
     { target: 'goal-regular-when', key: 'automationGoals.tour.when', side: 'left' },
     { target: 'goal-regular-mode', key: 'automationGoals.tour.mode', side: 'left' },
+    // Budget rework D4: whether the payment is mandatory in the month's flow.
+    { target: 'goal-regular-mandatory', key: 'automationGoals.tour.mandatory', side: 'left' },
     // T89: «Куда раскладывать» of a regular income (B10, B11).
     { target: 'goal-regular-distribution', key: 'goals.regularDistribution', side: 'left' },
     { target: 'goal-set-aside-share', key: 'automationGoals.tour.share', side: 'left' },

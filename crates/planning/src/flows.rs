@@ -309,6 +309,23 @@ fn whole_month(tx: &Transaction, money_month: &str) -> String {
     }
 }
 
+/// The months `YYYY-MM` an operation counts in under the period reading, oldest first: the months of its spread,
+/// otherwise its one month.
+pub fn period_months(tx: &Transaction, money_month: &str) -> Vec<String> {
+    let mut months: Vec<String> = tx
+        .meta()
+        .spread
+        .iter()
+        .flat_map(|spread| spread.shares.iter().map(|share| share.month.clone()))
+        .collect();
+    if months.is_empty() {
+        months.push(whole_month(tx, money_month));
+    }
+    months.sort();
+    months.dedup();
+    months
+}
+
 /// The flows of one operation under the period reading: one flow per month of
 /// its spread, otherwise the one flow counted whole in its month.
 fn period_flows_of(

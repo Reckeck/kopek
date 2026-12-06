@@ -4,10 +4,15 @@ import { URL_OF } from '../harness/in-page'
 
 const ROUTER = `document.querySelector('#app').__vue_app__.config.globalProperties.$router`
 const WIDTHS = [1280, 390] as const
-const ready = `return document.querySelector('[data-budget-hero]') !== null && document.querySelector('[data-category-row]') !== null`
+const ready = `return document.querySelector('[data-flow-free]') !== null && document.querySelector('[data-flow-group="flexible"]') !== null`
+const CATEGORY = '[data-flow-group="flexible"] [data-flow-row^="category:"]'
+/** Open the flexible group unless it already is (a desktop starts with it open, a phone with every group closed). */
+const openFlexible = `const group = document.querySelector('[data-flow-group="flexible"]')
+  if (!group.hasAttribute('data-open')) group.querySelector('[data-flow-toggle]').click()
+  return true`
 
 for (const width of WIDTHS) {
-  test(`the header buttons open the three sheets at ${width}`, async ({ app }) => {
+  test(`the plan, the limits and the goals open from the flow at ${width}`, async ({ app }) => {
     await app.unlock({ locale: 'en' })
     await app.at('/money', { width })
     await app.waitFor(ready, 'the page')
@@ -64,13 +69,15 @@ for (const width of WIDTHS) {
     await app.unlock({ locale: 'ru' })
     await app.at('/money', { width })
     await app.waitFor(ready, 'the page')
+    await app.page.eval(openFlexible)
+    await app.waitFor(`return document.querySelector('${CATEGORY}') !== null`, 'the category rows')
     expect(
       await app.page.eval<boolean>(
         `return document.documentElement.scrollWidth <= document.documentElement.clientWidth`,
       ),
     ).toBe(true)
     const cut = await app.page.eval<string[]>(
-      `return [...document.querySelectorAll('[data-category-name]')].filter((name) => name.scrollWidth > name.clientWidth + 1).map((name) => name.textContent)`,
+      `return [...document.querySelectorAll('[data-flow-name]')].filter((name) => name.scrollWidth > name.clientWidth + 1).map((name) => name.textContent)`,
     )
     expect(cut).toEqual([])
   })
@@ -96,38 +103,44 @@ test('an action button opens the limits sheet on its category and a dismissal hi
   await app.waitFor(`return document.querySelectorAll('[data-todo]').length < ${before}`, 'the action gone')
 })
 
-test('a category row opens the panel and Escape closes it at 1280', async ({ app }) => {
+test('a category row opens the panel with the chart and the feed, Escape closes it at 1280', async ({ app }) => {
   await app.unlock({ locale: 'en' })
   await app.at('/money', { width: 1280 })
   await app.waitFor(ready, 'the page')
-  await app.page.eval(`document.querySelector('[data-category-row] [data-category-pick]').click(); return true`)
-  await app.waitFor(
-    `return document.querySelector('[data-category-panel] [data-category-detail]') !== null`,
-    'the panel',
-  )
-  expect(await app.exists('[data-category-sheet]')).toBe(false)
-  expect(await app.exists('[data-category-panel] [data-month-bars]')).toBe(true)
+  await app.page.eval(openFlexible)
+  await app.click(`${CATEGORY} [data-flow-pick]`)
+  await app.waitFor(`return document.querySelector('[data-flow-panel] [data-flow-detail]') !== null`, 'the panel')
+  expect(await app.exists('[data-flow-sheet]')).toBe(false)
+  await app.waitFor(`return document.querySelector('[data-flow-panel] [data-flow-chart-caption]') !== null`, 'chart')
+  expect(await app.exists('[data-flow-panel] [data-flow-feed]')).toBe(true)
   await app.press('Escape')
-  await app.waitFor(`return document.querySelector('[data-category-panel]') === null`, 'the panel closed')
+  await app.waitFor(`return document.querySelector('[data-flow-panel]') === null`, 'the panel closed')
 })
 
 test('a category row opens a bottom sheet at 390', async ({ app }) => {
   await app.unlock({ locale: 'en' })
   await app.at('/money', { width: 390 })
   await app.waitFor(ready, 'the page')
-  await app.page.eval(`document.querySelector('[data-category-row] [data-category-pick]').click(); return true`)
-  await app.waitFor(
-    `return document.querySelector('[data-category-sheet] [data-category-detail]') !== null`,
-    'the sheet',
-  )
-  expect(await app.exists('[data-category-panel]')).toBe(false)
+  await app.page.eval(openFlexible)
+  await app.click(`${CATEGORY} [data-flow-pick]`)
+  await app.waitFor(`return document.querySelector('[data-flow-sheet] [data-flow-detail]') !== null`, 'the sheet')
+  expect(await app.exists('[data-flow-panel]')).toBe(false)
 })
 
-test('the where block adds up to the income and the old sheet links still open', async ({ app }) => {
+test('the split of the income adds up, a part opens its group and the old sheet links still open', async ({ app }) => {
   await app.unlock({ locale: 'en' })
-  await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-where-row]') !== null`, 'the where rows')
-  expect(await app.exists('[data-where-report]')).toBe(true)
+  await app.at('/money', { width: 390 })
+  await app.waitFor(`return document.querySelector('[data-split-part]') !== null`, 'the split')
+  const flow = await app.page.eval<{ income: number; parts: number }>(
+    `const { call } = await import('/src/shared/api/ipc.ts')
+     const flow = await call('get_month_flow', { month: new Date().toISOString().slice(0, 7), basis: 'period' })
+     const planned = (kind) => Number(flow.groups.find((group) => group.kind === kind).planned)
+     return { income: planned('income'), parts: planned('fixed') + planned('put_aside') + planned('flexible') }`,
+  )
+  expect(Math.abs(flow.income - flow.parts)).toBeLessThan(1)
+  expect(await app.exists('[data-flow-group="put_aside"][data-open]')).toBe(false)
+  await app.click('[data-split-part="put_aside"]')
+  await app.waitFor(`return document.querySelector('[data-flow-group="put_aside"][data-open]') !== null`, 'the group')
   await app.page.eval(`await ${ROUTER}.push('/money?sheet=goals'); return true`)
   await app.waitFor(`return document.querySelector('[data-overlay="budget-goals"]') !== null`, 'the goals sheet')
 })
@@ -171,36 +184,32 @@ for (const simple of [false, true]) {
   })
 }
 
-test('rows with no spending and no limit fold into one expandable line', async ({ app }) => {
+test('a phone keeps one group open at a time, a desktop as many as asked', async ({ app }) => {
+  const opened = `return [...document.querySelectorAll('[data-flow-group][data-open]')].map((group) => group.dataset.flowGroup)`
   await app.unlock({ locale: 'en' })
-  await app.at('/money')
+  await app.at('/money', { width: 390 })
   await app.waitFor(ready, 'the page')
-  await app.waitFor(`return document.querySelector('[data-categories-idle]') !== null`, 'the folded line')
-  const before = await app.page.eval<number>(`return document.querySelectorAll('[data-category-row]').length`)
-  await app.click('[data-categories-idle]')
-  await app.waitFor(`return document.querySelectorAll('[data-category-row]').length > ${before}`, 'the rows unfolded')
+  expect(await app.page.eval<string[]>(opened)).toEqual([])
+  await app.click('[data-flow-group="income"] [data-flow-toggle]')
+  await app.click('[data-flow-group="flexible"] [data-flow-toggle]')
+  await app.waitFor(`return document.querySelector('[data-flow-group="flexible"][data-open]') !== null`, 'flexible')
+  expect(await app.page.eval<string[]>(opened)).toEqual(['flexible'])
+  await app.at('/money', { width: 1280 })
+  await app.waitFor(ready, 'the page')
+  expect(await app.page.eval<string[]>(opened)).toEqual(['flexible'])
+  await app.click('[data-flow-group="income"] [data-flow-toggle]')
+  await app.waitFor(`return document.querySelector('[data-flow-group="income"][data-open]') !== null`, 'income')
+  expect(await app.page.eval<string[]>(opened)).toEqual(['income', 'flexible'])
 })
 
-test('with the category panel open no button of the head overlaps and the page does not overflow', async ({ app }) => {
+test('with the row panel open no button of the flow overlaps and the page does not overflow', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/money', { width: 1280 })
   await app.waitFor(ready, 'the page')
-  await app.page.eval(`document.querySelector('[data-category-row] [data-category-pick]').click(); return true`)
-  await app.waitFor(
-    `return document.querySelector('[data-category-panel] [data-category-detail]') !== null`,
-    'the panel',
-  )
-  const overlaps = await app.page.eval<string[]>(
-    `const boxes = [...document.querySelectorAll('[data-bar]')].map((el) => [el.dataset.bar, el.getBoundingClientRect()])
-     const out = []
-     for (let first = 0; first < boxes.length; first++)
-       for (let second = first + 1; second < boxes.length; second++) {
-         const [nameA, a] = boxes[first]; const [nameB, b] = boxes[second]
-         if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom && b.top < a.bottom) out.push(nameA + '/' + nameB)
-       }
-     return out`,
-  )
-  expect(overlaps).toEqual([])
+  await app.page.eval(openFlexible)
+  await app.click(`${CATEGORY} [data-flow-pick]`)
+  await app.waitFor(`return document.querySelector('[data-flow-panel] [data-flow-detail]') !== null`, 'the panel')
+  expect(await app.page.eval<string[]>(OVERLAPS)).toEqual([])
   expect(
     await app.page.eval<boolean>(`return document.documentElement.scrollWidth <= document.documentElement.clientWidth`),
   ).toBe(true)
@@ -232,17 +241,21 @@ test('«Автоматизации» open from «Платежи» at the advance
 })
 
 for (const width of [1280, 390] as const) {
-  test(`the three buttons under the head sit in one row of one height at ${width}`, async ({ app }) => {
+  test(`the plan, limits and goals buttons keep a finger-size target and overlap nothing at ${width}`, async ({
+    app,
+  }) => {
     await app.unlock({ locale: 'ru' })
     await app.at('/money', { width })
     await app.waitFor(ready, 'the page')
-    expect(await app.page.eval<number>(`return document.querySelectorAll('[data-bar]').length`)).toBe(3)
-    for (const side of ['top', 'height'] as const)
+    expect(
+      await app.page.eval<string[]>(`return [...document.querySelectorAll('[data-bar]')].map((el) => el.dataset.bar)`),
+    ).toEqual(['plan', 'goals', 'limits'])
+    if (width === 390)
       expect(
         await app.page.eval<number>(
-          `return new Set([...document.querySelectorAll('[data-bar]')].map((el) => Math.round(el.getBoundingClientRect().${side}))).size`,
+          `return Math.min(...[...document.querySelectorAll('[data-bar], [data-flow-toggle], [data-split-part]')].map((el) => Math.round(el.getBoundingClientRect().height)))`,
         ),
-      ).toBe(1)
+      ).toBeGreaterThanOrEqual(40)
     expect(await app.page.eval<string[]>(OVERLAPS)).toEqual([])
     expect(
       await app.page.eval<boolean>(
