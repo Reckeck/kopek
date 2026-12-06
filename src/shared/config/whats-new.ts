@@ -56,6 +56,7 @@ import { WHATS_NEW_BUDGET_TABS } from './whats-new.budget-tabs.ts'
 import { WHATS_NEW_MONTH_FLOW } from './whats-new.month-flow.ts'
 import { WHATS_NEW_MONTH_PLAN } from './whats-new.month-plan.ts'
 import { WHATS_NEW_POTS } from './whats-new.pots.ts'
+import { WHATS_NEW_REPORTS3 } from './whats-new.reports3.ts'
 import { WHATS_NEW_OPERATIONS_FEED } from './whats-new.operations-feed.ts'
 import { WHATS_NEW_ACCOUNT_INLINE } from './whats-new.account-inline.ts'
 import { WHATS_NEW_SALARY_BONUS } from './whats-new.salary-bonus.ts'
@@ -114,6 +115,7 @@ import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_REPORTS3,
   ...WHATS_NEW_POTS,
   ...WHATS_NEW_MONTH_PLAN,
   ...WHATS_NEW_MONTH_FLOW,

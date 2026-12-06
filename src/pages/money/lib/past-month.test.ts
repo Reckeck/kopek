@@ -58,6 +58,15 @@ const cashflow = (income: string, fixed: string, daily: string): CashflowReport 
   meta: META,
   rows: [cashRow(income, fixed, daily)],
   total: cashRow(income, fixed, daily),
+  shape: {
+    first_data_month: null,
+    usual_months: 0,
+    usual_spent: null,
+    usual_net: null,
+    best_month: null,
+    worst_month: null,
+    running: null,
+  },
 })
 
 const STORE: StoreScope = { store_ids: ['card'], include_children: true }

@@ -1,86 +1,78 @@
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { useReport } from '@/entities/report'
-import { call } from '@/shared/api/ipc'
-import { dayKey, shiftMonth } from '@/shared/lib/period'
+import { useAreas } from '@/shared/lib/areas'
+import { shiftMonth } from '@/shared/lib/period'
 import { useReportBasisStore } from '@/shared/store'
 
-import { compareView, flowView, inflationView, reportTab, spendingShares, yearView } from '../lib/reports-view'
+import { categoryTrends } from '../lib/category-trend'
+import { flowReport, pickedMonth } from '../lib/report-flow'
+import { inflationView, reportKinds, reportTab } from '../lib/reports-view'
 import { useBudgetMonth } from './use-budget-month'
 
 const MONTHS_SHOWN = 12
 
 /**
- * «Отчёты» of a Budget month (`/money/reports/:kind?`, the month in `?month=`): the tab's report only — every other tab
- * waits until it is opened. Flow and inflation read the 12 months ending in the month, the year tab the month's year,
- * the categories the month itself; «Сравнить» has no report of its own: it lays the month's days over the month
- * before's, which the calendar already counts.
+ * «Отчёты» of a Budget month (`/money/reports/:kind?`, the month in `?month=`; budget rework W6): the open report
+ * only — the others wait until they are opened. Every report reads the 12 months ending in the shown one, by the
+ * reading of the bar («По периоду ▾»): «Поток» answers whether a month makes ends meet, «Категории» what grows,
+ * «Инфляция» (advanced level) what the capital is worth in today's money.
  */
 export function useReports() {
   const route = useRoute()
   const budget = useBudgetMonth()
   const reading = useReportBasisStore()
-  const tab = computed(() => reportTab(route.params.kind))
+  const areas = useAreas()
+  const kinds = computed(() => reportKinds(areas.on.value.advanced))
+  const tab = computed(() => reportTab(route.params.kind, areas.on.value.advanced))
   const month = budget.month
-  const previous = computed(() => shiftMonth(month.value, -1))
-  const filterOf = (from: string, year: number | null = null): ReportFilter => ({
+  const first = computed(() => shiftMonth(month.value, 1 - MONTHS_SHOWN))
+  const filter = (): ReportFilter => ({
     scope: { store_ids: [], include_children: true },
-    from,
+    from: first.value,
     to: month.value,
-    year,
+    year: null,
     currency: null,
     real_terms: false,
     basis: reading.basis,
   })
   const on = (wanted: ReturnType<typeof reportTab>) => computed(() => tab.value === wanted)
-  const first = computed(() => shiftMonth(month.value, 1 - MONTHS_SHOWN))
 
-  const flow = useReport('cashflow', () => filterOf(first.value), { enabled: on('flow') })
-  const year = useReport('year', () => filterOf(`${month.value.slice(0, 4)}-01`, Number(month.value.slice(0, 4))), {
-    enabled: on('year'),
-  })
-  const categories = useReport('categories', () => filterOf(month.value), { enabled: on('categories') })
-  const inflation = useReport('inflation', () => filterOf(first.value), { enabled: on('inflation') })
-  const calendarOf = (key: () => string) =>
-    useQuery({
-      queryKey: computed(() => ['calendar', key()]),
-      placeholderData: keepPreviousData,
-      enabled: on('compare'),
-      queryFn: () => call<CalendarMonth>('get_calendar', { month: key() }),
-    })
-  const current = calendarOf(() => month.value)
-  const before = calendarOf(() => previous.value)
+  const flow = useReport('cashflow', filter, { enabled: on('flow') })
+  const categories = useReport('categories', filter, { enabled: on('categories') })
+  const inflation = useReport('inflation', filter, { enabled: on('inflation') })
 
   const flowData = computed(() => (flow.data.value && 'cashflow' in flow.data.value ? flow.data.value.cashflow : null))
-  const yearData = computed(() => (year.data.value && 'year' in year.data.value ? year.data.value.year : null))
   const categoriesData = computed(() =>
     categories.data.value && 'categories' in categories.data.value ? categories.data.value.categories : null,
   )
   const inflationData = computed(() =>
     inflation.data.value && 'inflation' in inflation.data.value ? inflation.data.value.inflation : null,
   )
+  const flowView = computed(() => flowReport(flowData.value))
+  /** The month picked on the «Поток» chart or in its table; the shown month until one is. */
+  const picked = ref<string | null>(null)
 
   return {
     budget,
+    kinds,
     tab,
     month,
-    previous,
-    queries: { flow, year, categories, inflation, compare: current, before },
-    flow: computed(() => flowView(flowData.value)),
-    flowInsights: computed(() => flowData.value?.meta.insights),
-    year: computed(() => yearView(yearData.value)),
-    categories: computed(() => spendingShares(categoriesData.value)),
+    first,
+    basis: computed(() => reading.basis),
+    queries: { flow, categories, inflation },
+    flow: flowView,
+    picked: computed(() => pickedMonth(flowView.value, picked.value)),
+    pick: (key: string) => (picked.value = key),
+    categories: computed(() => categoryTrends(categoriesData.value)),
+    categoryMonths: computed(() => categoriesData.value?.meta.months ?? []),
     inflation: computed(() => inflationView(inflationData.value)),
-    compare: computed(() => compareView(current.data.value, before.data.value, dayKey())),
     currency: computed(
       () =>
         (tab.value === 'flow' && flowData.value?.meta.currency) ||
-        (tab.value === 'year' && yearData.value?.meta.currency) ||
         (tab.value === 'categories' && categoriesData.value?.meta.currency) ||
         (tab.value === 'inflation' && inflationData.value?.meta.currency) ||
-        current.data.value?.currency ||
         '',
     ),
   }
