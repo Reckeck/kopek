@@ -10,6 +10,7 @@ import { PLANNING_KEYS } from '@/shared/lib/planning'
 import { useSettingsStore } from '@/shared/store/settings'
 
 import { monthBalanceFilter } from '../lib/month-filter'
+import { ruleError } from '../lib/pot-rule'
 import { type PlanFields, manualError, percentError, planFields, sameFields, toPlanDraft } from '../lib/plan-draft'
 
 /** How long the fields rest before the preview is asked again. */
@@ -30,11 +31,12 @@ export function usePlanDraft(open: Ref<boolean>) {
   /** The accounts the projection shows; empty = all everyday accounts summed (D6). */
   const storeId = ref('')
 
-  const form = useFormValidation<'percent' | 'manualIncome' | 'manualExpenses'>(
+  const form = useFormValidation<'percent' | 'manualIncome' | 'manualExpenses' | 'rule'>(
     () => ({
       percent: percentError(fields.percent) ? t('settings.savingsRateInvalid') : null,
       manualIncome: manualError(fields.manualIncome) ? t('settings.manualInvalid') : null,
       manualExpenses: manualError(fields.manualExpenses) ? t('settings.manualInvalid') : null,
+      rule: ((error) => (error ? t(`pots.rule.error.${error}`) : null))(ruleError(fields.rule)),
     }),
     { resetOn: open },
   )
@@ -84,6 +86,7 @@ export function usePlanDraft(open: Ref<boolean>) {
         [...MONTH_FLOW_KEY],
         ['calendar'],
         ['plan-preview'],
+        ['savings'],
       ])
         void queryClient.invalidateQueries({ queryKey })
       open.value = false

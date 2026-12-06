@@ -17,7 +17,7 @@ import { useSettingsStore } from '@/shared/store/settings'
 
 import { GOAL_INCOME_CATEGORY, GOAL_RETURN_MAX, GOAL_SAVE_PCT } from './goal-edit.constants'
 import type { GoalDialogProps, GoalField } from './goal-edit.types'
-import { fieldsOfGoal, goalInputOf, goalInputOfFields, type GoalFields } from './lib/goal-fields'
+import { allParts, extraParts, fieldsOfGoal, goalInputOf, goalInputOfFields, partsError, type GoalFields, type GoalPartField } from './lib/goal-fields'
 import GoalWhatStep from './ui/GoalWhatStep.vue'
 import GoalWhereStep from './ui/GoalWhereStep.vue'
 
@@ -58,8 +58,8 @@ const expectedReturn = ref('')
 const storeIds = ref<string[]>([])
 const active = ref(true)
 const scenarioId = ref<string | null>(null)
-/** Not edited here: a goal that saves in several currencies keeps its targets through an edit. */
-const parts = ref<GoalPart[]>([])
+/** «+ валюта»: the currencies after the first, each with a target of its own (budget rework W5). */
+const extras = ref<GoalPartField[]>([])
 // Off until picked: moving the month's remainder is a choice, not a default.
 const fund = ref(false)
 const autosave = ref(false)
@@ -77,7 +77,7 @@ function load(fields: GoalFields) {
   storeIds.value = fields.storeIds
   active.value = fields.active
   scenarioId.value = fields.scenarioId
-  parts.value = fields.parts
+  extras.value = extraParts(fields.parts)
 }
 const currentFields = (): GoalFields => ({
   name: name.value,
@@ -91,7 +91,7 @@ const currentFields = (): GoalFields => ({
   storeIds: [...storeIds.value],
   active: active.value,
   scenarioId: scenarioId.value,
-  parts: parts.value,
+  parts: allParts(target.value, currency.value, extras.value),
 })
 
 watch(open, (isOpen) => {
@@ -140,6 +140,7 @@ const whatRules = () => ({
   name: name.value.trim() ? null : t('goal.nameRequired'),
   target: positiveAmount(target.value) ? t('goal.targetPositive') : null,
   currency: required(currency.value, 'pick'),
+  parts: ((error) => (error ? t(`pots.parts.error.${error}`) : null))(partsError(currency.value, extras.value)),
   deadline: deadline.value && startsAt.value && deadline.value < startsAt.value ? t('validation.dateOrder') : null,
 })
 const whereRules = () => ({
@@ -210,7 +211,7 @@ function submit(event: Event) {
     <form id="goal-form" class="grid gap-4" @submit.prevent="submit">
       <SyncChangedBanner v-if="edit.changedElsewhere.value" @refresh="refreshFromOtherDevice" />
       <p v-if="creating && props.fromCalc" class="text-sm text-muted-foreground">{{ t('goal.fromCalcNote', { name: props.fromCalc.scenario }) }}</p>
-      <GoalWhatStep v-model:name="name" v-model:target="target" v-model:currency="currency" :form="form" />
+      <GoalWhatStep v-model:name="name" v-model:target="target" v-model:currency="currency" v-model:extras="extras" :form="form" />
       <GoalWhereStep
         v-model:store-ids="storeIds"
         v-model:deadline="deadline"

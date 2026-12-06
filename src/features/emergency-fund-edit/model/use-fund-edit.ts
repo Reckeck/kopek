@@ -16,6 +16,7 @@ function useRefresh() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: EMERGENCY_FUND_KEY })
     void queryClient.invalidateQueries({ queryKey: CAPITAL_HEALTH_KEY })
+    void queryClient.invalidateQueries({ queryKey: ['savings'] })
   }
 }
 

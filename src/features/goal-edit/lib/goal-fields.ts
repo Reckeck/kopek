@@ -70,3 +70,39 @@ export function goalInputOfFields(fields: GoalFields): GoalInput {
     parts: fields.parts,
   }
 }
+
+/** One more currency of the goal as the form types it («+ валюта», budget rework W5). */
+export interface GoalPartField {
+  currency: string
+  target: string
+}
+
+/** The currencies after the first: the first one is the form's own «Сколько». */
+export const extraParts = (parts: readonly GoalPart[]): GoalPartField[] =>
+  parts.slice(1).map((part) => ({ currency: part.currency, target: part.target_amount }))
+
+/**
+ * The goal's targets by currency: none while it saves in one (the goal's own target says it all); with more, the
+ * first is the goal's own target and currency again, which is what a reader that ignores parts shows.
+ */
+export function allParts(target: string, currency: string, extras: readonly GoalPartField[]): GoalPart[] {
+  if (!extras.length) return []
+  return [{ currency, target }, ...extras].map((part) => ({
+    currency: part.currency.toLowerCase(),
+    target_amount: part.target.trim(),
+  }))
+}
+
+export type GoalPartsError = 'amount' | 'currency' | 'twice' | null
+
+/** Every added currency needs a sum above zero and a currency the goal does not save in already. */
+export function partsError(currency: string, extras: readonly GoalPartField[]): GoalPartsError {
+  const seen = new Set([currency.toLowerCase()])
+  for (const part of extras) {
+    if (!part.currency) return 'currency'
+    if (!(Number(part.target.trim().replace(',', '.')) > 0)) return 'amount'
+    if (seen.has(part.currency.toLowerCase())) return 'twice'
+    seen.add(part.currency.toLowerCase())
+  }
+  return null
+}

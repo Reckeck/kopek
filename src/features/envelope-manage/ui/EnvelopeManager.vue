@@ -31,6 +31,7 @@ const envelopes = useQuery({
 const refresh = () => {
   void queryClient.invalidateQueries({ queryKey: ['envelopes'] })
   void queryClient.invalidateQueries({ queryKey: ['goals'] })
+  void queryClient.invalidateQueries({ queryKey: ['savings'] })
 }
 
 /* --- new envelope --- */

@@ -77,7 +77,12 @@ const SECTION = 'pb-1 text-xs font-medium tracking-wide text-muted-foreground up
         </section>
         <section>
           <h3 :class="SECTION">{{ t('budgetSheets.plan.setAside') }}</h3>
-          <PlanSetAside v-model:percent="plan.fields.percent" :error="plan.form.error('percent')" />
+          <PlanSetAside
+            v-model:percent="plan.fields.percent"
+            v-model:rule="plan.fields.rule"
+            :error="plan.form.error('percent')"
+            :rule-error="plan.form.error('rule')"
+          />
         </section>
         <section v-if="showCarry" data-plan-carry>
           <h3 :class="SECTION">{{ t('budgetSheets.plan.leftover') }}</h3>

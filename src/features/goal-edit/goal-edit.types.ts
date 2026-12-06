@@ -31,6 +31,7 @@ export type GoalField =
   | 'name'
   | 'target'
   | 'currency'
+  | 'parts'
   | 'startsAt'
   | 'deadline'
   | 'commitment'

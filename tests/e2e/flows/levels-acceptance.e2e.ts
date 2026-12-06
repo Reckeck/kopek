@@ -59,6 +59,19 @@ async function openPlan(app: App) {
   )
 }
 
+/** «Копилки» opened from the plan: the «Без цели» button (envelopes) follows the level. */
+async function openPots(app: App) {
+  await app.click('[data-plan-pots-open]')
+  await app.waitFor(
+    `return document.querySelector('[data-overlay="budget-goals"] [data-pot-new]') !== null`,
+    '«Копилки»',
+  )
+}
+async function closePots(app: App) {
+  await app.press('Escape')
+  await app.waitFor(`return document.querySelector('[data-overlay="budget-goals"]') === null`, '«Копилки» closed')
+}
+
 async function paletteTitles(app: App, query: string): Promise<string[]> {
   await app.click('[data-command-palette-trigger]')
   await app.waitFor(`return document.querySelector('[data-command-palette]') !== null`, 'the palette')
@@ -148,8 +161,10 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
   expect(await present(app, '[data-taxes-entry]')).toBe(false)
   await openPlan(app)
   expect(await present(app, '[data-savings-share]')).toBe(true)
-  expect(await present(app, '[data-plan-envelopes]')).toBe(false)
   expect(await present(app, '[data-plan-carry]')).toBe(false)
+  await openPots(app)
+  expect(await present(app, '[data-pot-plain]')).toBe(false)
+  await closePots(app)
   await app.press('Escape')
 
   await app.at('/money/operations', { width: 1280 })
@@ -296,7 +311,12 @@ test('4: an envelope, a cashback rule and a utility made at advanced stay visibl
   await app.at('/money', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head')
   await openPlan(app)
-  await app.waitFor(`return document.querySelector('[data-plan-envelopes]') !== null`, 'the envelopes row of the plan')
+  await openPots(app)
+  await app.waitFor(
+    `return document.querySelector('[data-pot-plain]') !== null`,
+    'the envelopes pot button of the plan',
+  )
+  await closePots(app)
   await app.press('Escape')
 
   await app.at(`/stores/${made.bankId}`, { width: 1280 })

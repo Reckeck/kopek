@@ -28,7 +28,7 @@
   "tour.monthPlan.chart.title": "Will it last until payday",
   "tour.monthPlan.chart.body": "The balance of the everyday accounts by day to the month's end: the solid line is what happened, the dashed one is the projection with scheduled incomes, payments and the daily allowance. The dot is the lowest balance. The chip on the right narrows the chart to one account.",
   "tour.monthPlan.after.title": "What the plan gives",
-  "tour.monthPlan.after.body": "How the income is split into fixed, put aside and flexible spending and how much a day gets — “was → will be”. Below: what the month adds to every goal and when it is reached.",
+  "tour.monthPlan.after.body": "How the income is split into fixed, put aside and flexible spending and how much a day gets — “was → will be”. Below: what the month adds to every pot by the rule on the left — when a goal is reached and how many months the emergency fund will cover.",
   "whatsNew.monthPlan.title": "The month plan is a draft with a projection",
   "whatsNew.monthPlan.dialog": "The month plan opens as a wide window: settings on the left, on the right the balance of the everyday accounts to the month's end with its lowest point. On a phone it is a full-height sheet with a summary on top.",
   "whatsNew.monthPlan.draft": "The plan's settings are now a draft: the right side shows “was → will be” at once — fixed, put aside and flexible spending, the daily allowance and what every goal gets. The Apply button saves."

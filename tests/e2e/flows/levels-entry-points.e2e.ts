@@ -49,6 +49,19 @@ async function setUpTaxes(app: App) {
     return true`)
 }
 
+/** «Копилки» opened from the plan: the «Без цели» button (envelopes) follows the level. */
+async function openPots(app: App) {
+  await app.click('[data-plan-pots-open]')
+  await app.waitFor(
+    `return document.querySelector('[data-overlay="budget-goals"] [data-pot-new]') !== null`,
+    '«Копилки»',
+  )
+}
+async function closePots(app: App) {
+  await app.press('Escape')
+  await app.waitFor(`return document.querySelector('[data-overlay="budget-goals"]') === null`, '«Копилки» closed')
+}
+
 async function openPlan(app: App) {
   await app.page.eval(
     `await document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/money?sheet=plan'); return true`,
@@ -98,8 +111,10 @@ test('Budget and calculator: no envelopes, scenarios or sub-accounts at the simp
   expect(await present(app, '[data-taxes-entry]')).toBe(false)
   await openPlan(app)
   expect(await present(app, '[data-savings-share]')).toBe(true)
-  expect(await present(app, '[data-plan-envelopes]')).toBe(false)
   expect(await present(app, '[data-plan-carry]')).toBe(false)
+  await openPots(app)
+  expect(await present(app, '[data-pot-plain]')).toBe(false)
+  await closePots(app)
   await app.press('Escape')
 
   await app.page.eval(`${URL_OF}
@@ -125,10 +140,12 @@ test('Budget and calculator: no envelopes, scenarios or sub-accounts at the simp
   await app.at('/money', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head')
   await openPlan(app)
+  await openPots(app)
   await app.waitFor(
-    `return document.querySelector('[data-plan-envelopes]') !== null`,
-    'the row of an existing envelope',
+    `return document.querySelector('[data-pot-plain]') !== null`,
+    'the pot button of an existing envelope',
   )
+  await closePots(app)
   await app.press('Escape')
 
   await setLevel(app, 'advanced')
