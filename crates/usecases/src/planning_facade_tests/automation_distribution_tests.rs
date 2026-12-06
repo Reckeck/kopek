@@ -1112,6 +1112,7 @@ fn one_planned_moment_booked_again_by_run_now_still_distributes_each_time() {
             },
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap();

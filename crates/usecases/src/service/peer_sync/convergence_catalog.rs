@@ -342,6 +342,7 @@ pub(super) fn apply_catalog_edit(
                     },
                     scenario_id: None,
                     expected_return: None,
+                    parts: Vec::new(),
                 },
             );
         }

@@ -13,6 +13,8 @@ export interface GoalFields {
   storeIds: string[]
   active: boolean
   scenarioId: string | null
+  /** The targets by currency of a goal that saves in several (budget rework W5); the form carries them through. */
+  parts: GoalPart[]
 }
 
 /** The fields a goal (or a draft) fills; what a goal does not say is left for the caller's default. */
@@ -30,6 +32,7 @@ export function fieldsOfGoal(goal: GoalInput | null | undefined): Partial<GoalFi
     storeIds: [...goal.scope.store_ids],
     active: goal.active,
     scenarioId: goal.scenario_id ?? null,
+    parts: [...(goal.parts ?? [])],
   }
 }
 
@@ -47,6 +50,7 @@ export function goalInputOf(goal: Goal): GoalInput {
     scope: goal.scope,
     scenario_id: goal.scenario_id,
     expected_return: goal.expected_return,
+    parts: goal.parts ?? [],
   }
 }
 
@@ -63,5 +67,6 @@ export function goalInputOfFields(fields: GoalFields): GoalInput {
     scope: { store_ids: fields.storeIds, include_children: true },
     scenario_id: fields.scenarioId,
     expected_return: fields.expectedReturn.trim() || null,
+    parts: fields.parts,
   }
 }

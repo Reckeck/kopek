@@ -60,7 +60,7 @@ function moved() {
   for (const queryKey of [...PLANNING_KEYS, ['envelopes']]) void queryClient.invalidateQueries({ queryKey })
   open.value = false
 }
-const input = () => ({ input: { goal_id: props.goal.id, store_id: props.storeId, amount: amount.value.trim() } })
+const input = () => ({ input: { goal_id: props.goal.id, store_id: props.storeId, amount: amount.value.trim(), currency: null } })
 const put = useMutation({
   mutationFn: () => call<string>('fund_goal', input()),
   onSuccess: moved,

@@ -10,13 +10,17 @@ use crate::automation_plan::automations;
 use crate::automations::automation_draft;
 use crate::budget::{amount_of_days, budget_currency};
 use crate::daily_budget::{daily_budget_with, month_allowance_with};
+use crate::emergency::EmergencyStatus;
 use crate::flows::flows_between;
 use crate::goals::GoalProgress;
 use crate::plan_items::{PlannedItem, PlannedSource, month_plan_items};
+use crate::savings::{FUND_KEY, check_rule, goal_key, goal_target_total, split_put_aside};
 use kopek_base::calendar::{self, Calendar, first_of_month};
 use kopek_base::time::secs_or_now;
 use kopek_base::{Amount, Error, Result};
-use kopek_model::{AssetRef, Automation, DailyBudgetMode, Settings, draft_to_transaction};
+use kopek_model::{
+    AssetRef, Automation, DailyBudgetMode, PutAsideRule, Settings, draft_to_transaction,
+};
 use kopek_money::books::Books;
 use kopek_money::worth::FlowClass;
 
@@ -35,6 +39,9 @@ pub struct PlanDraft {
     /// The month (`YYYY-MM`) the unspent is carried over from; `None` = not carried.
     #[serde(default)]
     pub carry_since: Option<String>,
+    /// How the put-aside is split between the pots; `None` keeps the stored rule.
+    #[serde(default)]
+    pub put_aside: Option<PutAsideRule>,
 }
 
 /// The income of the month split three ways, and what one day may spend.
@@ -100,15 +107,23 @@ pub struct ProjectionMarker {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GoalEffect {
+    /// The pot's key: `fund`, `goal:<id>` or `envelope:<id>`.
+    #[serde(default)]
+    pub pot: String,
+    /// The goal's or the envelope's id; `fund` for the emergency fund.
     pub goal_id: String,
+    /// Empty for the fund: the interface words it.
     pub name: String,
-    /// The goal's currency; `adds_*` are in it.
+    /// The pot's currency; `adds_*` are in it.
     pub currency: String,
     pub adds_before: Amount,
     pub adds_after: Amount,
     /// The month (`YYYY-MM`) the target is reached when every month adds as much; `None` when nothing is added.
     pub reach_before: Option<String>,
     pub reach_after: Option<String>,
+    /// The fund: months of mandatory spending covered once the draft's month is added.
+    #[serde(default)]
+    pub months_covered: Option<Amount>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -129,7 +144,7 @@ pub struct PlanPreview {
     pub lowest_before: ProjectionLow,
     pub lowest_after: ProjectionLow,
     pub markers: Vec<ProjectionMarker>,
-    /// Filled by the caller that has the goals' progress ([`goal_effects`]).
+    /// Filled by the caller that has the goals' progress ([`pot_effects`]).
     pub goals: Vec<GoalEffect>,
     /// Planned amounts and balances left out for want of a rate.
     pub skipped_no_rate: u32,
@@ -143,11 +158,20 @@ pub fn draft_of(settings: &Settings) -> PlanDraft {
         manual_income: settings.manual_income,
         manual_expenses: settings.manual_expenses,
         carry_since: settings.carry_since.clone(),
+        put_aside: Some(settings.put_aside.clone()),
     }
+}
+
+/// The rule a draft means: its own, else the stored one.
+pub fn rule_of<'rule>(draft: &'rule PlanDraft, settings: &'rule Settings) -> &'rule PutAsideRule {
+    draft.put_aside.as_ref().unwrap_or(&settings.put_aside)
 }
 
 /// The rules the settings' own setters hold a value to.
 pub fn check_draft(draft: &PlanDraft) -> Result<()> {
+    if let Some(rule) = &draft.put_aside {
+        check_rule(rule)?;
+    }
     if draft.savings_rate.is_negative() || draft.savings_rate > Amount::from(1u32) {
         return Err(Error::InvalidInput(
             "the savings rate must be between 0 and 100%".into(),
@@ -393,6 +417,13 @@ fn parts_of(
     (parts, allowance.skipped_no_rate)
 }
 
+/// The running month's split under the stored plan: what «Копилки» reads its put-aside from.
+pub fn stored_parts(books: &Books<'_>, now: i64, zone: &str) -> PlanParts {
+    let automations = automations(books);
+    let stored = draft_of(&books.doc().settings);
+    parts_of(books, (now, zone), &automations, &stored).0
+}
+
 /// What the stored plan gives and what `draft` would, for the running month. `store_ids` narrows the projection to
 /// picked accounts; empty = all everyday accounts summed, where a move between own accounts is no dip (D6).
 pub fn plan_preview(
@@ -491,7 +522,10 @@ pub fn plan_preview(
         currency,
         month: calendar::month_key(first),
         today: day_key(today),
-        changed: *draft != stored,
+        changed: PlanDraft {
+            put_aside: Some(rule_of(draft, &books.doc().settings).clone()),
+            ..draft.clone()
+        } != stored,
         before,
         after,
         projection,
@@ -522,22 +556,25 @@ fn reach_month(left: Amount, adds: Amount, today: NaiveDate) -> Option<String> {
         .map(calendar::month_key)
 }
 
-/// What the month's put-aside (in `currency`, under the stored plan and under the draft) gives every goal that is
-/// not reached yet. No stored rule splits it, so it goes in proportion to what each goal asks a month: its
-/// commitment, else what its deadline needs, else a twelfth of what is left.
-pub fn goal_effects(
+/// How a month's put-aside of `pool` goes to the pots, in the budget currency. With a rule it is the rule's
+/// split; without one the goals not reached yet share it in proportion to what each asks a month (its
+/// commitment, else what its deadline needs, else a twelfth of what is left).
+fn allocation(
     books: &Books<'_>,
     progress: &[GoalProgress],
-    (before, after): (Amount, Amount),
+    rule: &PutAsideRule,
+    pool: Amount,
     currency: &str,
     now: i64,
-    today: NaiveDate,
-) -> Vec<GoalEffect> {
+) -> Vec<(String, Amount)> {
+    if !rule.is_empty() {
+        return split_put_aside(rule, pool);
+    }
     let book = books.rate_book();
-    let open: Vec<(&GoalProgress, Amount, Amount)> = progress
+    let open: Vec<(String, Amount)> = progress
         .iter()
         .filter_map(|item| {
-            let left = item.goal.target_amount - item.saved;
+            let left = goal_target_total(books, &item.goal, now) - item.saved;
             let asks = item
                 .goal
                 .monthly_commitment
@@ -546,29 +583,124 @@ pub fn goal_effects(
                 .unwrap_or(left / amount_of_days(12));
             // Weighed in one currency, or a goal in baht would outweigh one in dollars.
             let weight = book.convert(asks, &item.goal.currency, currency, now)?;
-            (left.is_positive() && weight.is_positive()).then_some((item, left, weight))
+            (left.is_positive() && weight.is_positive()).then(|| (goal_key(&item.goal.id), weight))
         })
         .collect();
     let total = open
         .iter()
-        .fold(Amount::ZERO, |sum, (_, _, weight)| sum + *weight);
-    open.iter()
-        .filter_map(|(item, left, weight)| {
-            let adds = |pool: Amount| {
-                let part = pool.max(Amount::ZERO) * *weight / total;
-                book.convert(part, currency, &item.goal.currency, now)
-                    .map(|value| value.min(*left))
+        .fold(Amount::ZERO, |sum, (_, weight)| sum + *weight);
+    open.into_iter()
+        .map(|(key, weight)| (key, pool.max(Amount::ZERO) * weight / total))
+        .collect()
+}
+
+/// What a pot is to the preview: its name, the currency it saves in and what it still lacks (`None` = no cap).
+struct PotTarget {
+    id: String,
+    name: String,
+    currency: String,
+    left: Option<Amount>,
+}
+
+fn pot_target(
+    books: &Books<'_>,
+    progress: &[GoalProgress],
+    key: &str,
+    budget: &str,
+    now: i64,
+) -> Option<PotTarget> {
+    if key == FUND_KEY {
+        return Some(PotTarget {
+            id: FUND_KEY.into(),
+            name: String::new(),
+            currency: budget.to_string(),
+            left: None,
+        });
+    }
+    if let Some(id) = key.strip_prefix("goal:") {
+        let item = progress.iter().find(|item| item.goal.id == id)?;
+        let left = goal_target_total(books, &item.goal, now) - item.saved;
+        return Some(PotTarget {
+            id: id.to_string(),
+            name: item.goal.name.clone(),
+            currency: item.goal.currency.clone(),
+            left: Some(left.max(Amount::ZERO)),
+        });
+    }
+    let id = key.strip_prefix("envelope:")?;
+    let envelope = books
+        .doc()
+        .envelopes
+        .iter()
+        .find(|envelope| envelope.id == id)?;
+    Some(PotTarget {
+        id: id.to_string(),
+        name: envelope.name.clone(),
+        currency: envelope.asset.symbol.to_lowercase(),
+        left: envelope
+            .target
+            .map(|target| (target - envelope.allocated).max(Amount::ZERO)),
+    })
+}
+
+/// The stored plan's and the draft's put-aside: the sum in the budget currency and the rule that splits it.
+pub struct PutAside<'rule> {
+    pub pool: Amount,
+    pub rule: &'rule PutAsideRule,
+}
+
+/// What the month's put-aside gives every pot, under the stored plan and under the draft: the pots of the rule
+/// (the emergency fund among them), or — while no rule is stored — the goals not reached yet.
+pub fn pot_effects(
+    books: &Books<'_>,
+    progress: &[GoalProgress],
+    fund: Option<&EmergencyStatus>,
+    (before, after): (PutAside<'_>, PutAside<'_>),
+    currency: &str,
+    now: i64,
+    today: NaiveDate,
+) -> Vec<GoalEffect> {
+    let book = books.rate_book();
+    let was = allocation(books, progress, before.rule, before.pool, currency, now);
+    let will = allocation(books, progress, after.rule, after.pool, currency, now);
+    let mut keys: Vec<&String> = will.iter().map(|(key, _)| key).collect();
+    for (key, _) in &was {
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    let of = |side: &[(String, Amount)], key: &str| {
+        side.iter()
+            .find(|(pot, _)| pot == key)
+            .map_or(Amount::ZERO, |(_, amount)| *amount)
+    };
+    keys.into_iter()
+        .filter_map(|key| {
+            let pot = pot_target(books, progress, key, currency, now)?;
+            if pot.left.is_some_and(|left| !left.is_positive()) {
+                return None;
+            }
+            let adds = |amount: Amount| {
+                book.convert(amount, currency, &pot.currency, now)
+                    .map(|value| pot.left.map_or(value, |left| value.min(left)))
             };
-            let adds_before = adds(before)?;
-            let adds_after = adds(after)?;
+            let adds_before = adds(of(&was, key))?;
+            let adds_after = adds(of(&will, key))?;
+            let reach = |adds: Amount| pot.left.and_then(|left| reach_month(left, adds, today));
+            let months_covered = fund.filter(|_| key == FUND_KEY).and_then(|status| {
+                let month = status.e_mand.filter(|value| value.is_positive())?;
+                Some(((status.total + adds_after) / month).round(1))
+            });
             Some(GoalEffect {
-                goal_id: item.goal.id.clone(),
-                name: item.goal.name.clone(),
-                currency: item.goal.currency.clone(),
+                pot: key.clone(),
+                goal_id: pot.id,
+                name: pot.name,
+                currency: pot.currency,
                 adds_before,
                 adds_after,
-                reach_before: reach_month(*left, adds_before, today),
-                reach_after: reach_month(*left, adds_after, today),
+                reach_before: reach(adds_before),
+                reach_after: reach(adds_after),
+                months_covered,
             })
         })
         .collect()

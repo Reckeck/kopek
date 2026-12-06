@@ -3672,6 +3672,8 @@ type CurrencyCatalogOutput = { catalog: SupportedCurrencies,
  */
 notice: string | null, };
 
+type CurrencySum = { currency: string, amount: Amount, };
+
 type Custody = "hot" | "cold";
 
 /**
@@ -5118,7 +5120,11 @@ type FundEnvelopeInput = { id: string, amount: Amount, };
 /**
  * Put aside `amount` (goal currency) for a goal in one of its wallets.
  */
-type FundGoalInput = { goal_id: string, store_id: string, amount: Amount, };
+type FundGoalInput = { goal_id: string, store_id: string, amount: Amount, 
+/**
+ * One of the goal's currencies; `None` = the goal's own (a withdrawal: whatever it holds in the wallet).
+ */
+currency: string | null, };
 
 type FuturesAction = "open" | "close";
 
@@ -5187,7 +5193,12 @@ scenario_id: string | null,
  * What the savings are expected to earn, percent a year, compounded
  * monthly: the monthly need and the forecast count on it (plan B).
  */
-expected_return: Amount | null, };
+expected_return: Amount | null, 
+/**
+ * A target per currency («2 000 $ и 50 000 ฿», budget rework D3). Empty = one target, `target_amount` in
+ * `currency`; with parts those two stay the valuation of the whole (the overall percent is read in `currency`).
+ */
+parts: Array<GoalPart>, };
 
 type GoalCalendar = { year: number, currency: string, months: Array<GoalCalendarMonth>, };
 
@@ -5217,15 +5228,31 @@ workflow_ids: Array<string>, };
 /**
  * What the month's put-aside gives one goal.
  */
-type GoalEffect = { goal_id: string, name: string, 
+type GoalEffect = { 
 /**
- * The goal's currency; `adds_*` are in it.
+ * The pot's key: `fund`, `goal:<id>` or `envelope:<id>`.
+ */
+pot: string, 
+/**
+ * The goal's or the envelope's id; `fund` for the emergency fund.
+ */
+goal_id: string, 
+/**
+ * Empty for the fund: the interface words it.
+ */
+name: string, 
+/**
+ * The pot's currency; `adds_*` are in it.
  */
 currency: string, adds_before: Amount, adds_after: Amount, 
 /**
  * The month (`YYYY-MM`) the target is reached when every month adds as much; `None` when nothing is added.
  */
-reach_before: string | null, reach_after: string | null, };
+reach_before: string | null, reach_after: string | null, 
+/**
+ * The fund: months of mandatory spending covered once the draft's month is added.
+ */
+months_covered: Amount | null, };
 
 type GoalInput = { name: string, active: boolean, target_amount: Amount, currency: string, starts_at: string, deadline: string | null, 
 /**
@@ -5239,7 +5266,20 @@ scenario_id: string | null,
 /**
  * Expected return, percent a year.
  */
-expected_return: Amount | null, };
+expected_return: Amount | null, 
+/**
+ * A target per currency; empty = one target in `currency`.
+ */
+parts: Array<GoalPart>, };
+
+/**
+ * One currency of a goal with its own target, which no exchange rate moves.
+ */
+type GoalPart = { 
+/**
+ * Lowercase code, as `Goal::currency`.
+ */
+currency: string, target_amount: Amount, };
 
 type GoalProgress = { goal: Goal, 
 /**
@@ -5286,7 +5326,12 @@ planned_now: Amount | null,
 /**
  * Operations that put money into the goal's wallets since its start.
  */
-deposits: number, };
+deposits: number, 
+/**
+ * The goal by currency: each target with what is saved in it (budget rework W5). One entry for a goal of
+ * one target.
+ */
+parts: Array<PartProgress>, };
 
 type GraphEdge = { 
 /**
@@ -7304,6 +7349,19 @@ required: boolean, };
 type ParamKind = { "kind": "number" } | { "kind": "text" } | { "kind": "long_text" } | { "kind": "bool" } | { "kind": "store" } | { "kind": "account" } | { "kind": "asset" } | { "kind": "currency" } | { "kind": "category" } | { "kind": "day" } | { "kind": "weekday" } | { "kind": "time" } | { "kind": "date" } | { "kind": "budget" } | { "kind": "goal" } | { "kind": "workflow" } | { "kind": "source" } | { "kind": "select", options: Array<[string, LocalizedText]>, } | { "kind": "targets" };
 
 /**
+ * One currency of a pot: what is saved in it, against its own target when there is one.
+ */
+type PartProgress = { 
+/**
+ * Lowercase code.
+ */
+currency: string, saved: Amount, target: Amount | null, 
+/**
+ * `saved / target × 100`; no exchange rate is in it.
+ */
+pct: Amount | null, places: Array<PotPlace>, };
+
+/**
  * State of a distribution part; `planned` is an additive variant of v3.4 (spec S15).
  */
 type PartStatus = "done" | "planned";
@@ -7717,7 +7775,11 @@ manual_income: Amount | null, manual_expenses: Amount | null,
 /**
  * The month (`YYYY-MM`) the unspent is carried over from; `None` = not carried.
  */
-carry_since: string | null, };
+carry_since: string | null, 
+/**
+ * How the put-aside is split between the pots; `None` keeps the stored rule.
+ */
+put_aside: PutAsideRule | null, };
 
 /**
  * The income of the month split three ways, and what one day may spend.
@@ -7750,7 +7812,7 @@ changed: boolean, before: PlanParts, after: PlanParts,
  */
 projection: Array<ProjectionDay>, lowest_before: ProjectionLow, lowest_after: ProjectionLow, markers: Array<ProjectionMarker>, 
 /**
- * Filled by the caller that has the goals' progress ([`goal_effects`]).
+ * Filled by the caller that has the goals' progress ([`pot_effects`]).
  */
 goals: Array<GoalEffect>, 
 /**
@@ -7853,6 +7915,34 @@ type PositionChange = { store_id: string, store_name: string, asset: AssetRef, b
  * `after − before`, in base currency at the current price.
  */
 delta_base: Amount, };
+
+type PotKind = "fund" | "goal" | "envelope";
+
+/**
+ * Where a part of a pot is kept.
+ */
+type PotPlace = { store_id: string, 
+/**
+ * The envelope that earmarks it; `None` for the fund (the whole account) and a goal without envelopes.
+ */
+envelope_id: string | null, amount: Amount, };
+
+/**
+ * One line of the put-aside rule: what a pot gets of the month's put-aside.
+ */
+type PotShare = { 
+/**
+ * `fund`, `goal:<id>` or `envelope:<id>` — the key `list_savings` gives a pot.
+ */
+pot: string, 
+/**
+ * Percent of the month's put-aside, 0..100.
+ */
+share: Amount | null, 
+/**
+ * A fixed sum a month in the budget currency, taken before the shares.
+ */
+fixed: Amount | null, };
 
 type PresetInfo = { preset: AutomationPreset, tx_kind: TxKind, category: string | null, };
 
@@ -8247,6 +8337,12 @@ type PurchaseWithCashback = { purchase: Transaction, booked?: CashbackBooked, };
  * switch: only everyday money is in the daily budget.
  */
 type Purpose = "everyday" | "savings" | "investment" | "transit";
+
+/**
+ * How the month's put-aside (income × savings rate) is split between the pots (budget rework W5). Empty = no
+ * rule: the goals share it by what each asks a month.
+ */
+type PutAsideRule = { pots: Array<PotShare>, };
 
 /**
  * A token of the account that waits for the user's decision, with how much
@@ -8878,6 +8974,28 @@ type SaveWorkflowTestInput = { workflow_id: string, test: WorkflowTest, };
  */
 type SavedWorkflow = { workflow: Workflow, issues: Array<GraphIssue>, };
 
+type SavingsList = { 
+/**
+ * The budget currency of every valued sum here.
+ */
+currency: string, 
+/**
+ * All pots together; money counted by two pots (a goal's envelope on a fund account) is counted once.
+ */
+total: Amount, 
+/**
+ * The same money by the currency it is held in.
+ */
+by_currency: Array<CurrencySum>, 
+/**
+ * This month's put-aside (income × share) the rule splits.
+ */
+put_aside: Amount, 
+/**
+ * The part of it no line of the rule takes.
+ */
+unassigned: Amount, rule: PutAsideRule, pots: Array<SavingsPot>, };
+
 /**
  * The savings rate of one finished month.
  */
@@ -8894,6 +9012,40 @@ saved: Amount,
  * `saved / income`, percent; `None` without income.
  */
 saved_pct: Amount | null, };
+
+type SavingsPot = { 
+/**
+ * `fund`, `goal:<id>` or `envelope:<id>`: what the put-aside rule names.
+ */
+key: string, kind: PotKind, 
+/**
+ * The goal's or the envelope's id; `None` for the fund.
+ */
+id: string | null, 
+/**
+ * Empty for the fund: the interface words it.
+ */
+name: string, deadline: string | null, 
+/**
+ * Everything in the pot, in the budget currency at today's rates.
+ */
+total: Amount, 
+/**
+ * The targets together, in the budget currency; `None` for a pot without a target.
+ */
+target_total: Amount | null, 
+/**
+ * `total / target_total × 100`: the parts' percents weighted by their targets' value.
+ */
+pct: Amount | null, balances: Array<PartProgress>, 
+/**
+ * The fund: months of mandatory spending covered, and how many it aims at.
+ */
+months_covered: Amount | null, target_months: number | null, 
+/**
+ * What the rule gives the pot of this month's put-aside, in the budget currency.
+ */
+month_planned: Amount, };
 
 /**
  * One base taxed by the scale: the parts at 13 % and at 15 % and the exact tax of each; only the total is rounded
@@ -9226,6 +9378,10 @@ freedom_rate: Amount | null,
  * next; `None` = every month stands alone (redesign «month's balance»).
  */
 carry_since: string | null, 
+/**
+ * How the month's put-aside is split between the pots (budget rework W5); empty = no rule.
+ */
+put_aside: PutAsideRule, 
 /**
  * The sidebar's «Pinned» block, in its order (plan J2).
  */

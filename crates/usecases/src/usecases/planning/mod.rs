@@ -24,5 +24,6 @@ pub mod passive;
 pub mod period_preview;
 pub mod plan_preview;
 pub mod recurring;
+pub mod savings;
 pub mod scenarios;
 pub mod templates;

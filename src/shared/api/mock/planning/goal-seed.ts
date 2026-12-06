@@ -77,6 +77,7 @@ export function seedGoal() {
     created_at: created,
     scenario_id: null,
     expected_return: null,
+    parts: [],
   }
   goals.push(goal)
   const envelopeId = uuid()

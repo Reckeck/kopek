@@ -3256,6 +3256,7 @@ mod persist_tests {
             categories_rev: 7,
             freedom_rate: Some(Amount::parse("12").unwrap()),
             carry_since: None,
+            put_aside: crate::model::planning::PutAsideRule::default(),
             pinned: vec![crate::model::entity_ref::Pinned::Entity {
                 target: crate::household::relations::EntityRef::new(
                     crate::household::relations::EntityKind::Goal,

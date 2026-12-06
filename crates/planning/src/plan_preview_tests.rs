@@ -8,13 +8,13 @@ use kopek_base::Amount;
 use kopek_base::calendar::Calendar;
 use kopek_base::calendar::workdays::WorkdayShift;
 use kopek_model::{
-    AccountRef, AssetRef, Automation, DailyBudgetMode, Holding, PriceStamp, Schedule, Store,
-    StoreKind, Transaction, TransactionDraft, TransferTx, TxMeta, VaultDoc, Workflow,
+    AccountRef, AssetRef, Automation, DailyBudgetMode, Holding, PriceStamp, PutAsideRule, Schedule,
+    Store, StoreKind, Transaction, TransactionDraft, TransferTx, TxMeta, VaultDoc, Workflow,
 };
 use kopek_money::books::Books;
 use kopek_testkit::builders::{goal, store, topup};
 
-use super::{MarkerKind, PlanDraft, PlanPreview, draft_of, goal_effects, plan_preview};
+use super::{MarkerKind, PlanDraft, PlanPreview, PutAside, draft_of, plan_preview, pot_effects};
 use crate::automations::spec_of;
 use crate::flows_basis_tests::Source;
 use crate::goals::GoalProgress;
@@ -297,6 +297,7 @@ fn progress(name: &str, target: &str, saved: &str, commitment: &str) -> GoalProg
         accumulating: false,
         planned_now: None,
         deposits: 0,
+        parts: Vec::new(),
     }
 }
 
@@ -311,10 +312,24 @@ fn goals_share_the_put_aside_and_get_a_month() {
         progress("car", "10000", "1000", "300"),
         progress("done", "500", "500", "100"),
     ];
-    let effects = goal_effects(
+    let none = PutAsideRule::default();
+    let pools = |before: &str, after: &str| {
+        (
+            PutAside {
+                pool: money(before),
+                rule: &none,
+            },
+            PutAside {
+                pool: money(after),
+                rule: &none,
+            },
+        )
+    };
+    let effects = pot_effects(
         &books,
         &goals,
-        (money("400"), money("800")),
+        None,
+        pools("400", "800"),
         "usd",
         now(),
         today(),
@@ -332,13 +347,6 @@ fn goals_share_the_put_aside_and_get_a_month() {
     // 3 000 by 100 a month is 30 months, December 2026 the first: May 2029; by 200 it is 15: February 2028.
     assert_eq!(effects[0].reach_before.as_deref(), Some("2029-05"));
     assert_eq!(effects[0].reach_after.as_deref(), Some("2028-02"));
-    let nothing = goal_effects(
-        &books,
-        &goals,
-        (Amount::ZERO, Amount::ZERO),
-        "usd",
-        now(),
-        today(),
-    );
+    let nothing = pot_effects(&books, &goals, None, pools("0", "0"), "usd", now(), today());
     assert_eq!(nothing[0].reach_after, None);
 }

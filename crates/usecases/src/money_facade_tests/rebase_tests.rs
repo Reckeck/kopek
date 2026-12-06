@@ -110,6 +110,7 @@ fn goal_input(wallet: &str, name: &str, priority: u8) -> GoalInput {
         },
         scenario_id: None,
         expected_return: None,
+        parts: Vec::new(),
     }
 }
 

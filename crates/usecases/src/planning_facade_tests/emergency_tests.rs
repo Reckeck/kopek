@@ -300,6 +300,7 @@ fn coverage_surplus_interest_and_goal_overlap() {
             scope: StoreScope::store(&reserve, false),
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap();

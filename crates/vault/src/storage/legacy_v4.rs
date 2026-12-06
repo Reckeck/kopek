@@ -670,6 +670,7 @@ impl From<SettingsV4> for Settings {
             categories_rev,
             freedom_rate,
             carry_since,
+            put_aside: Default::default(),
             pinned,
             dashboard_period,
             onboarding_checklist_hidden,

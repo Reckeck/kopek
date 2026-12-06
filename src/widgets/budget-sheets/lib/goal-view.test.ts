@@ -45,6 +45,7 @@ function goalProgress(overrides: Partial<GoalProgress> = {}, goal: Partial<Goal>
       created_at: '2026-05-01T00:00:00Z',
       scenario_id: null,
       expected_return: null,
+      parts: [],
       ...goal,
     },
     saved: '48000',
@@ -60,6 +61,7 @@ function goalProgress(overrides: Partial<GoalProgress> = {}, goal: Partial<Goal>
     accumulating: true,
     planned_now: null,
     deposits: 2,
+    parts: [],
     ...overrides,
   }
 }

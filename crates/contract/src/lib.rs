@@ -17,6 +17,7 @@ use kopek_model::CategoryGroup;
 use kopek_model::Chain;
 use kopek_model::DailyBudgetMode;
 use kopek_model::EntityRef;
+use kopek_model::GoalPart;
 use kopek_model::StoreScope;
 use kopek_model::{
     AccountRef, AdjustmentLine, AdjustmentTx, AssetSellTx, ConvertSide, ConvertTx, DebtEffect,
@@ -302,6 +303,9 @@ pub struct FundGoalInput {
     pub goal_id: String,
     pub store_id: String,
     pub amount: Amount,
+    /// One of the goal's currencies; `None` = the goal's own (a withdrawal: whatever it holds in the wallet).
+    #[serde(default)]
+    pub currency: Option<String>,
 }
 
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]
@@ -2103,6 +2107,9 @@ pub struct GoalInput {
     /// Expected return, percent a year.
     #[serde(default)]
     pub expected_return: Option<Amount>,
+    /// A target per currency; empty = one target in `currency`.
+    #[serde(default)]
+    pub parts: Vec<GoalPart>,
 }
 
 impl From<GoalInput> for GoalDraft {
@@ -2119,6 +2126,7 @@ impl From<GoalInput> for GoalDraft {
             scope: input.scope,
             scenario_id: input.scenario_id.filter(|value| !value.is_empty()),
             expected_return: input.expected_return.filter(|value| !value.is_zero()),
+            parts: input.parts,
         }
     }
 }

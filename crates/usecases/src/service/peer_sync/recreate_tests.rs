@@ -237,6 +237,7 @@ fn goal_setup() -> (tempfile::TempDir, Session, Session, String, String) {
             },
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap()

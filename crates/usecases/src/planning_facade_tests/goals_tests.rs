@@ -42,6 +42,7 @@ fn goal(name: &str, target: &str, stores: &[&str], priority: u8) -> GoalDraft {
         },
         scenario_id: None,
         expected_return: None,
+        parts: Vec::new(),
     }
 }
 
@@ -440,6 +441,7 @@ fn bare_draft(name: &str) -> GoalDraft {
         },
         scenario_id: None,
         expected_return: None,
+        parts: Vec::new(),
     }
 }
 

@@ -252,11 +252,12 @@ pub async fn fund_goal(
     state: State<'_, AppState>,
 ) -> Result<Amount, IpcError> {
     with_vault_mut(&state, |vault| {
-        envelopes::fund_goal(
+        envelopes::fund_goal_in(
             vault,
             &input.goal_id,
             &StoreId::from(input.store_id),
             input.amount,
+            input.currency.as_deref(),
         )
     })
 }
@@ -269,11 +270,12 @@ pub async fn withdraw_goal(
     state: State<'_, AppState>,
 ) -> Result<Amount, IpcError> {
     with_vault_mut(&state, |vault| {
-        envelopes::withdraw_from_goal(
+        envelopes::withdraw_from_goal_in(
             vault,
             &input.goal_id,
             &StoreId::from(input.store_id),
             input.amount,
+            input.currency.as_deref(),
         )
     })
 }

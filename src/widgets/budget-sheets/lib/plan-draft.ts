@@ -63,6 +63,8 @@ export function toPlanDraft(fields: PlanFields, stored: string | null, carryFrom
     manual_income: manual(fields.manualIncome),
     manual_expenses: manual(fields.manualExpenses),
     carry_since: fields.carry ? (stored ?? carryFrom) : null,
+    // The dialog does not edit the split between the pots yet: `null` keeps the stored rule.
+    put_aside: null,
   }
 }
 

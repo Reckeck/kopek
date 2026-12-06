@@ -67,6 +67,7 @@ mod tests {
                 },
                 scenario_id: None,
                 expected_return: None,
+                parts: Vec::new(),
             },
         )
         .unwrap()

@@ -255,6 +255,7 @@ fn s8_a_goal_row_funds_the_goal_envelope() {
             },
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap();
@@ -311,6 +312,7 @@ fn s8_distributing_to_a_funded_goal_reuses_its_envelope() {
             },
             scenario_id: None,
             expected_return: None,
+            parts: Vec::new(),
         },
     )
     .unwrap();

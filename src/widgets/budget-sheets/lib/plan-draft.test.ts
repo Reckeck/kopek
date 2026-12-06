@@ -39,6 +39,7 @@ describe('plan draft', () => {
       manual_income: null,
       manual_expenses: '900',
       carry_since: '2026-01',
+      put_aside: null,
     })
     expect(toPlanDraft(fields, '2025-07', '2026-01')?.carry_since).toBe('2025-07')
   })

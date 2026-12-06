@@ -64,6 +64,7 @@ export const mockSettings: Settings = {
   forecast_floor: null,
   freedom_rate: null,
   carry_since: null,
+  put_aside: { pots: [] },
   pinned: [],
   categories_rev: 1,
   schedule_timezone: null,
