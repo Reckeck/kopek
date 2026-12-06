@@ -195,7 +195,8 @@ export function mockMonthFlow(
   basis: MockBasis,
   ctx: AnalyticsMockContext,
   limits: ReadonlyMap<string, number> = new Map(),
-  potPlan: (pool: number) => { key: string; name: string; amount: number }[] = () => [],
+  /** The running month's put-aside under the stored plan (the number `list_savings` and the plan dialog show) and its split by the rule. */
+  plan: { putAside: number; pots: (pool: number) => { key: string; name: string; amount: number }[] } | null = null,
 ): MonthFlow {
   const scope = scopeOf(month, basis, ctx)
   const of = (kind: FlowGroupKind) => scope.shown.filter((flow) => kindOf(flow) === kind)
@@ -218,7 +219,7 @@ export function mockMonthFlow(
   const actual = (kind: FlowGroupKind) => total(of(kind))
   const income = actual('income') + sumOf(incomeRows, 'planned')
   const fixed = actual('fixed') + sumOf(fixedRows, 'planned')
-  const aside = income * SAVINGS_RATE
+  const aside = scope.running && plan ? plan.putAside : income * SAVINGS_RATE
   const pool = income > 0 ? income - fixed - aside : null
   const spent = actual('flexible')
   const ahead = scope.days - scope.elapsed
@@ -250,7 +251,7 @@ export function mockMonthFlow(
       group('fixed', fixed, fixedRows),
       group('put_aside', aside, [
         // The stored rule's part per pot (W5c); a finished month keeps its rows.
-        ...(scope.running ? potPlan(aside) : []).map(
+        ...(scope.running && plan ? plan.pots(aside) : []).map(
           (pot): FlowRow => ({
             ...blank(`pot:${pot.key}`, pot.name, 'pot'),
             planned: money(pot.amount),

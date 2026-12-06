@@ -95,6 +95,8 @@ pub struct PlannedItem {
     /// The amount in its own currency (upper case).
     pub native: Option<(Amount, String)>,
     pub categories: Vec<String>,
+    /// The account an automation's transfer pays into (a pot's account, a loan).
+    pub into: Option<String>,
 }
 
 /// The store a transfer probe pays into: a loan an automation already pays.
@@ -167,6 +169,7 @@ fn automation_items(
             planned_date: unshifted_date(automation, cal, date),
             native: native_amount(&probe, class),
             categories: probe.meta().categories.clone(),
+            into: loan.clone(),
         });
     }
     loan
@@ -211,6 +214,7 @@ pub fn month_plan_items(
                 planned_date: None,
                 native: Some((amount, code.to_uppercase())),
                 categories: category,
+                into: None,
             });
         };
     for item in books.doc().utility_items.iter().filter(|item| item.active) {

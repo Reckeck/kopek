@@ -1,26 +1,27 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
 import { formatPct } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
-import { Interactive } from '@/shared/ui/interactive'
+import { Button } from '@/shared/ui/button'
 import { SectionState } from '@/shared/ui/section-state'
 import { Sparkline } from '@/shared/ui/sparkline'
 import { Tabs } from '@/shared/ui/tabs'
 
 import type { CategoryTrend } from '../../lib/category-trend'
 import type { ReportsScreen } from '../../model/use-reports'
+import ReportSkipped from './ReportSkipped.vue'
 
 /**
  * «Категории» (budget rework W6, chart Q6) — what grows over time. A row per spending category, the growing ones
  * first: its months as a small line, how it moves (percent a month over the last six finished months, «разово» when
  * one month holds over half) and the shown month against the usual one — or against the month before («Сравнить»,
- * what the «Сравнить» report was for). A row opens the category's own page with its months and operations.
+ * what the «Сравнить» report was for). A row selects its category: the page's panel lists its operations over the
+ * report's months and leads to the category's own page.
  */
 const props = defineProps<{ screen: ReportsScreen }>()
 const { t } = useI18n()
@@ -37,6 +38,10 @@ const ways = computed(() => [
   { value: 'previous', label: t('budgetReports.categories.previous') },
 ])
 const name = (key: string) => categoryKeyLabel(key, categories.data.value, t)
+const pickedKey = computed(() => {
+  const pick = props.screen.selection.value
+  return pick?.kind === 'category' ? pick.key : null
+})
 const baseOf = (row: CategoryTrend) => (against.value === 'usual' ? row.usual : row.previous)
 const trendText = (row: CategoryTrend) =>
   row.trend.pct === null
@@ -71,8 +76,13 @@ const GRID = 'grid grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 ga
       </div>
       <ul class="grid divide-y divide-border" data-report-trends>
         <li v-for="row in rows" :key="row.key" :data-trend-row="row.key" :data-trend="row.trend.kind">
-          <Interactive as-child kind="row" :class="[GRID, 'min-h-12 rounded-md py-2 text-sm']">
-            <RouterLink :to="{ name: 'money-category', params: { key: row.key }, query: { month: props.screen.month.value } }">
+          <Button
+            variant="row"
+            :class="[GRID, 'h-auto min-h-12 w-full rounded-md px-0 py-2 text-left text-sm font-normal whitespace-normal', row.key === pickedKey && 'bg-accent']"
+            :aria-pressed="row.key === pickedKey"
+            data-trend-pick
+            @click="props.screen.pickCategory(row.key)"
+          >
             <span class="grid min-w-0">
               <span class="truncate font-medium">{{ name(row.key) }}</span>
               <span class="truncate text-xs text-muted-foreground">{{ t(`budgetReports.categories.group.${row.group}`) }}</span>
@@ -87,11 +97,11 @@ const GRID = 'grid grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 ga
                 <template v-else>—</template>
               </span>
             </span>
-            </RouterLink>
-          </Interactive>
+          </Button>
         </li>
       </ul>
       <p class="text-xs text-muted-foreground" data-trend-hint>{{ t('budgetReports.categories.hint') }}</p>
+      <ReportSkipped :count="props.screen.skipped.value" :from="props.screen.first.value" :to="props.screen.month.value" />
     </Card>
   </SectionState>
 </template>

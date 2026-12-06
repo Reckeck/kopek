@@ -593,6 +593,37 @@ fn put_aside_rows_follow_the_stored_rule() {
         (Amount::ZERO, FlowStatus::Ahead)
     );
 
-    let november = flow_of(doc, "2026-11");
+    let november = flow_of(doc.clone(), "2026-11");
     assert!(group(&november, FlowGroupKind::PutAside).rows.is_empty());
+
+    // An auto-transfer to the pot's account that has not run yet is already a row of the month: the pot's own
+    // row asks only for what the schedule does not bring.
+    let mut pot = store("Trip pot", StoreKind::Bank);
+    pot.id = "pot-trip".into();
+    pot.purpose = kopek_model::Purpose::Savings;
+    doc.stores.push(pot);
+    let mut transfer = to_mother("5000");
+    transfer.to = AccountRef::Store("pot-trip".into());
+    doc.workflows.push(automation(
+        "trip",
+        TransactionDraft::Transfer(transfer),
+        20,
+        WorkdayShift::None,
+    ));
+    let flow = flow_of(doc, "2026-12");
+    let aside = group(&flow, FlowGroupKind::PutAside);
+    let scheduled = row(
+        &flow,
+        FlowGroupKind::PutAside,
+        "automation:wf-trip:2026-12-20",
+    );
+    assert_eq!(
+        (scheduled.planned, scheduled.status),
+        (Some(money("5000")), FlowStatus::Ahead)
+    );
+    let trip = row(&flow, FlowGroupKind::PutAside, "pot:goal:trip");
+    assert_eq!(
+        trip.planned,
+        Some(aside.planned / money("2") - money("5000"))
+    );
 }

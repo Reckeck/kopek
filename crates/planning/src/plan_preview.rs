@@ -110,7 +110,8 @@ pub struct GoalEffect {
     /// The pot's key: `fund`, `goal:<id>` or `envelope:<id>`.
     #[serde(default)]
     pub pot: String,
-    /// The goal's or the envelope's id; `fund` for the emergency fund.
+    /// The goal's or the envelope's id; `fund` for the emergency fund — or the id of the goal that is the fund,
+    /// whose line of the rule and target this row then carries.
     pub goal_id: String,
     /// Empty for the fund: the interface words it.
     pub name: String,
@@ -661,8 +662,23 @@ pub fn pot_effects(
     today: NaiveDate,
 ) -> Vec<GoalEffect> {
     let book = books.rate_book();
-    let was = allocation(books, progress, before.rule, before.pool, currency, now);
-    let will = allocation(books, progress, after.rule, after.pool, currency, now);
+    // The goal that is the fund (W5c) is the fund's row: its line of the rule joins the fund's.
+    let fund_goal = fund
+        .and_then(|status| status.fund.goal_id.as_deref())
+        .map(goal_key)
+        .filter(|key| pot_target(books, progress, key, currency, now).is_some());
+    let folded = |side: Vec<(String, Amount)>| fold_fund_line(side, fund_goal.as_deref());
+    let was = folded(allocation(
+        books,
+        progress,
+        before.rule,
+        before.pool,
+        currency,
+        now,
+    ));
+    let will = folded(allocation(
+        books, progress, after.rule, after.pool, currency, now,
+    ));
     let mut keys: Vec<&String> = will.iter().map(|(key, _)| key).collect();
     for (key, _) in &was {
         if !keys.contains(&key) {
@@ -676,7 +692,20 @@ pub fn pot_effects(
     };
     keys.into_iter()
         .filter_map(|key| {
-            let pot = pot_target(books, progress, key, currency, now)?;
+            let is_fund = key == FUND_KEY;
+            // The fund saves towards its goal's target while that is not reached; then it is a pot without one.
+            let linked = fund_goal
+                .as_deref()
+                .filter(|_| is_fund)
+                .and_then(|goal| pot_target(books, progress, goal, currency, now))
+                .filter(|goal| goal.left.is_some_and(|left| left.is_positive()));
+            let pot = match linked {
+                Some(goal) => PotTarget {
+                    name: String::new(),
+                    ..goal
+                },
+                None => pot_target(books, progress, key, currency, now)?,
+            };
             if pot.left.is_some_and(|left| !left.is_positive()) {
                 return None;
             }
@@ -687,9 +716,10 @@ pub fn pot_effects(
             let adds_before = adds(of(&was, key))?;
             let adds_after = adds(of(&will, key))?;
             let reach = |adds: Amount| pot.left.and_then(|left| reach_month(left, adds, today));
-            let months_covered = fund.filter(|_| key == FUND_KEY).and_then(|status| {
+            let months_covered = fund.filter(|_| is_fund).and_then(|status| {
                 let month = status.e_mand.filter(|value| value.is_positive())?;
-                Some(((status.total + adds_after) / month).round(1))
+                let added = book.convert(adds_after, &pot.currency, currency, now)?;
+                Some(((status.total + added) / month).round(1))
             });
             Some(GoalEffect {
                 pot: key.clone(),
@@ -704,6 +734,25 @@ pub fn pot_effects(
             })
         })
         .collect()
+}
+
+/// One side's split with the line of the goal that is the fund added to the fund's line, in the place of
+/// whichever of the two comes first.
+fn fold_fund_line(side: Vec<(String, Amount)>, fund_goal: Option<&str>) -> Vec<(String, Amount)> {
+    let Some(goal) = fund_goal else { return side };
+    let mut out: Vec<(String, Amount)> = Vec::with_capacity(side.len());
+    for (key, amount) in side {
+        let key = if key == goal {
+            FUND_KEY.to_string()
+        } else {
+            key
+        };
+        match out.iter_mut().find(|(pot, _)| *pot == key) {
+            Some(line) => line.1 += amount,
+            None => out.push((key, amount)),
+        }
+    }
+    out
 }
 
 #[cfg(test)]

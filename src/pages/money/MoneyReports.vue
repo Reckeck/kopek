@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { TxCardHost } from '@/widgets/tx-card'
+import { useIsPhone } from '@/shared/lib/phone'
 import { PageColumn } from '@/shared/ui/page-container'
 
 import { useReports } from './model/use-reports'
@@ -6,15 +8,19 @@ import BudgetHeader from './ui/BudgetHeader.vue'
 import ReportCategories from './ui/reports/ReportCategories.vue'
 import ReportFlow from './ui/reports/ReportFlow.vue'
 import ReportInflation from './ui/reports/ReportInflation.vue'
+import ReportPanel from './ui/reports/ReportPanel.vue'
 import ReportsHead from './ui/reports/ReportsHead.vue'
 
 /**
  * «Отчёты» (`/money/reports/:kind?`, the month in `?month=`; budget rework W6, decision D7): three reports, each
  * answering one question over the 12 months ending in the shown one — «Поток» (does a month make ends meet),
  * «Категории» (what grows), «Инфляция» (advanced level: the capital in today's money). One reading column; the report
- * is the address. The month and the reading («По периоду ▾») are chosen in the same quiet bar as on «Месяц».
+ * is the address. The month and the reading («По периоду ▾») are chosen in the same quiet bar as on «Месяц». A month
+ * selected in «Поток» or a category selected in «Категории» opens in the page's panel (a sheet on a phone) with the
+ * operations it is made of (W7); an operation's card takes the panel's place.
  */
 const screen = useReports()
+const phone = useIsPhone()
 </script>
 
 <template>
@@ -26,5 +32,9 @@ const screen = useReports()
       <ReportCategories v-else-if="screen.tab.value === 'categories'" :screen="screen" />
       <ReportInflation v-else :screen="screen" />
     </div>
+    <ReportPanel v-if="phone" phone :screen="screen" />
+    <template v-if="!phone" #panel>
+      <TxCardHost><ReportPanel v-if="screen.selection.value" :phone="false" :screen="screen" /></TxCardHost>
+    </template>
   </PageColumn>
 </template>

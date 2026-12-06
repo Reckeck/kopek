@@ -66,6 +66,7 @@ const cashflow = (income: string, fixed: string, daily: string): CashflowReport 
     best_month: null,
     worst_month: null,
     running: null,
+    skipped_no_rate: 0,
   },
 })
 

@@ -19,6 +19,7 @@ const shape = (over: Partial<CashflowShape> = {}): CashflowShape => ({
   best_month: '2026-10',
   worst_month: '2026-11',
   running: { month: '2026-12', days_elapsed: 7, days_total: 31, forecast_spent: '70000' },
+  skipped_no_rate: 0,
   ...over,
 })
 const report = (over: Partial<CashflowShape> = {}) =>

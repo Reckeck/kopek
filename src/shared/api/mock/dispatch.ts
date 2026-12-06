@@ -1,6 +1,6 @@
 /** The entry point: finds the command, or hands it to planning and workflows. */
 
-import { mockCategories, mockTransactionFrom } from './ledger'
+import { planningContext } from './planning-context'
 import { mockPlanning } from './planning'
 import { cashbackCommands } from './planning/cashback'
 import { mockWorkflows } from './workflows'
@@ -47,7 +47,6 @@ import { moduleDataCommands } from './commands-module-data'
 import { overviewCommands, walletsCommands } from './commands-wallets'
 import { resolve } from './core'
 import type { MockCommands } from './core'
-import { mockStores, mockTransactions, priceOf } from './demo'
 import { sandboxCommands } from './commands-sandbox'
 import { securityAutolockCommands } from './commands-security-autolock'
 import { securityBiometricCommands } from './commands-security-biometric'
@@ -56,7 +55,7 @@ import { securityRaiseCommands } from './commands-security-raise'
 import { securityStateCommands } from './commands-security-state'
 import { keepPristine, refusedInSandbox } from './sandbox-state'
 import { seedMock } from './scenario-seed'
-import { mockAppSettings, mockSettings } from './vault-data'
+import { mockSettings } from './vault-data'
 import { mockScenario } from './scenario'
 
 /** Every command the browser mock answers, by name. */
@@ -150,19 +149,6 @@ export function mock(cmd: string, rawArgs?: Record<string, unknown>): Promise<un
   } catch (err) {
     return Promise.reject(err)
   }
-  const planned = mockPlanning(
-    cmd,
-    args,
-    {
-      transactions: mockTransactions,
-      categories: mockCategories,
-      stores: mockStores,
-      priceOf,
-      transactionFrom: (input, ts) =>
-        mockTransactionFrom({ ...input, common: { ...input.common, timestamp: ts } } as TransactionInput, priceOf),
-      budgetCurrency: mockSettings.budget_currency || mockAppSettings.base_currency,
-    },
-    mockSettings,
-  )
+  const planned = mockPlanning(cmd, args, planningContext(), mockSettings)
   return resolve(planned ?? {})
 }

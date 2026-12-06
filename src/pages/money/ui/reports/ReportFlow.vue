@@ -14,6 +14,7 @@ import type { ReportsScreen } from '../../model/use-reports'
 import ReportFlowChart from './ReportFlowChart.vue'
 import ReportFlowMonth from './ReportFlowMonth.vue'
 import ReportFlowTable from './ReportFlowTable.vue'
+import ReportSkipped from './ReportSkipped.vue'
 
 /**
  * «Поток» (budget rework W6, chart Q5) — does a month make ends meet, and how does it compare with the others. Read
@@ -98,6 +99,7 @@ const runningMonth = computed(() => view.value?.months.find((row) => row.partial
       </Card>
       <ReportFlowMonth v-if="picked" :month="picked" :currency="currency" :running="view.running" />
       <ReportFlowTable :months="view.months" :currency="currency" :picked="picked?.month ?? null" @pick="props.screen.pick" />
+      <ReportSkipped :count="props.screen.skipped.value" :from="props.screen.first.value" :to="props.screen.month.value" />
     </div>
   </SectionState>
 </template>

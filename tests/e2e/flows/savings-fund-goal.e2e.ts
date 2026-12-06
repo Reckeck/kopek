@@ -70,5 +70,35 @@ test('«Отложить» of the month shows what the rule gives each pot', asy
   )
   expect(row.name).toBe('Подушка безопасности')
   expect(row.planned).toBeGreaterThan(0)
+  // One number: the month flow's row plans what «Копилки» says the pot gets this month.
+  const flow = await app.page.eval<number>(
+    `${CALL} const now = new Date(); const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')
+     const flow = await call('get_month_flow', { month, basis: 'period' })
+     return Number(flow.groups.find((group) => group.kind === 'put_aside').rows.find((entry) => entry.key === 'pot:fund').planned)`,
+  )
+  expect(flow).toBeCloseTo(row.planned, 2)
+  await reset(app, made)
+})
+
+// W7: «Что даст план» lists the fund and the goal that is the fund as one row, like «Копилки».
+test('the plan’s preview has one row for the fund and its goal', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money', { width: 1280 })
+  const made = await fund(app, 'W7-a', true)
+  await app.click('[data-bar="plan"]')
+  await app.waitFor(
+    `return document.querySelector('[data-plan-goals] [data-plan-goal-pot="fund"]') !== null`,
+    "the fund's row",
+  )
+  expect(await app.exists(`[data-plan-goal-pot="goal:${made.goal}"]`)).toBe(false)
+  const names = await app.page.eval<string[]>(
+    `return [...document.querySelectorAll('[data-plan-goal] .truncate')].map((el) => el.textContent.trim())`,
+  )
+  expect(names.filter((name) => name === 'Подушка безопасности')).toHaveLength(1)
+  // The row says both what the fund will cover and when its goal is reached.
+  expect(await app.exists('[data-plan-goal-pot="fund"] [data-plan-goal-months]')).toBe(true)
+  expect(await app.exists('[data-plan-goal-pot="fund"] [data-plan-goal-reach]')).toBe(true)
+  await app.press('Escape')
+  await app.waitFor(`return document.querySelector('[data-overlay="budget-plan"]') === null`, 'the plan closed')
   await reset(app, made)
 })
