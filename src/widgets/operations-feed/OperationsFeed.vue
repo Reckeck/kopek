@@ -43,6 +43,7 @@ const props = withDefaults(defineProps<OperationsFeedProps>(), {
   emptyTitle: undefined,
   bare: false,
   pad: 'card',
+  marks: undefined,
   journal: true,
 })
 defineSlots<{ aside?(): unknown }>()
@@ -107,6 +108,7 @@ function toJournal() {
           :density="props.density"
           :dated="props.dated"
           :day-last="props.dayLast"
+          :mark="props.marks?.[txId(tx)]"
           openable
           data-feed-row
           @open="openFeedCard(router, $event, rows)"

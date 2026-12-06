@@ -55,6 +55,7 @@ const props = withDefaults(defineProps<TransactionRowProps>(), {
   pickable: false,
   dayLast: false,
   density: 'default',
+  mark: undefined,
 })
 /** `pick`: the box was pressed; `range` with Shift (a computer picks a run of rows). */
 const emit = defineEmits<{ open: [tx: Transaction]; pick: [range: boolean] }>()
@@ -138,7 +139,7 @@ const line = computed(() => lineParts.value.map((part) => part.map((piece) => pi
 <template>
   <RowMenu :actions="menu.actions" :disabled="menu.off.value" :sheet="menu.sheet(title.text, line)">
   <TransactionRowCompact v-if="props.density === 'compact'" v-bind="$attrs" :tx="props.tx" :store-id="props.storeId" :openable="props.openable"
-    :day-last="props.dayLast" :dated="props.dated" @open="emit('open', $event)" />
+    :day-last="props.dayLast" :dated="props.dated" :mark="props.mark" @open="emit('open', $event)" />
   <!-- 64 px on the phone, 52 px on desktop: two lines, an icon circle, the signed amount (board 438602). -->
   <div v-else v-bind="$attrs" class="group/row flex items-center gap-x-3 gap-y-1 py-2" :class="phone ? 'min-h-16 text-base' : 'min-h-13 text-sm'">
     <!-- Picking on a phone: a box before the icon (board 372546). A computer keeps the row as it was: the box takes the

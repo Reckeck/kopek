@@ -6652,7 +6652,12 @@ spent_native: Array<NativeAmount>,
 /**
  * Amounts left out for want of a rate: planned payments and booked operations.
  */
-skipped_no_rate: number, };
+skipped_no_rate: number, 
+/**
+ * The operations the two readings count differently in this month, by money date then id: counted in it by
+ * one reading only, or spread over several months (in it by both, with another sum).
+ */
+moved: Array<MovedOperation>, };
 
 /**
  * The month so far against the previous month to the same date.
@@ -6801,6 +6806,27 @@ type MoveSplitInput = { day: number, out_reading: Amount, in_reading: Amount, };
  * Re-hang a sub-account; `parent_id: None` makes it a top-level wallet.
  */
 type MoveStoreInput = { id: string, parent_id: string | null, };
+
+/**
+ * An operation «По периоду» and «По дате денег» count differently in the shown month.
+ */
+type MovedOperation = { tx_id: string, 
+/**
+ * `YYYY-MM` the money moved in.
+ */
+money_month: string, 
+/**
+ * The months (`YYYY-MM`, oldest first) the operation counts in by its period: one, or the months of a spread.
+ */
+months: Array<string>, 
+/**
+ * What it adds to the shown month under the reading the flow was read by; zero when it counts elsewhere.
+ */
+here: Amount, 
+/**
+ * The same under the other reading.
+ */
+other: Amount, };
 
 /**
  * "My position".

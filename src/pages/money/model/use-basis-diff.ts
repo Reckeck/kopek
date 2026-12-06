@@ -1,13 +1,17 @@
 import { type InjectionKey, type Ref, computed, inject, provide } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 
 import { MONTH_FLOW_KEY, useMonthFlow } from '@/entities/report'
 import { call } from '@/shared/api/ipc'
+import { formatMonthKey, formatMonthOf } from '@/shared/lib/format'
 import { type ReportBasis, useReportBasisStore } from '@/shared/store'
 
 import { type BasisDiff, basisDiff } from '../lib/basis-diff'
+import { type BasisMark, basisMarks } from '../lib/basis-marks'
 
 const BASIS_DIFF: InjectionKey<Ref<BasisDiff | null>> = Symbol('basis-diff')
+const BASIS_MARKS: InjectionKey<Ref<Record<string, string>>> = Symbol('basis-marks')
 
 /**
  * The shown month under the other reading, to say what the switch changes (budget rework W3c). The second read has
@@ -15,6 +19,7 @@ const BASIS_DIFF: InjectionKey<Ref<BasisDiff | null>> = Symbol('basis-diff')
  * shown month.
  */
 export function provideBasisDiff(month: Ref<string>) {
+  const { t } = useI18n()
   const reading = useReportBasisStore()
   const otherBasis = computed<ReportBasis>(() => (reading.basis === 'period' ? 'money_date' : 'period'))
   const shown = useMonthFlow(month)
@@ -30,8 +35,30 @@ export function provideBasisDiff(month: Ref<string>) {
       return null
     return basisDiff(mine, theirs)
   })
+  const markText = (mark: BasisMark) => {
+    if (mark.until) {
+      const short = (key: string) => formatMonthKey(key, { month: 'short' })
+      return t('reportBasis.mark.forRange', { from: short(mark.month), to: short(mark.until) })
+    }
+    const month = mark.kind === 'from' ? formatMonthOf(mark.month) : formatMonthKey(mark.month, { month: 'long' })
+    return t(`reportBasis.mark.${mark.kind}`, { month })
+  }
+  /** Operation id → «из ноября» / «за январь» / «часть за декабрь», for the operations the shown reading moves. */
+  const marks = computed(() => {
+    const found = basisMarks(diff.value?.moved ?? [], month.value, reading.basis)
+    return Object.fromEntries(Object.entries(found).map(([id, mark]) => [id, markText(mark)]))
+  })
   provide(BASIS_DIFF, diff)
-  return { diff, otherBasis }
+  provide(BASIS_MARKS, marks)
+  return { diff, otherBasis, marks }
+}
+
+/** The marks of the operations the reading counts apart from their own month; empty outside «Месяц». */
+export function useBasisMarks(): Ref<Record<string, string>> {
+  return inject(
+    BASIS_MARKS,
+    computed(() => ({})),
+  )
 }
 
 /** The difference the page provided; null outside «Месяц» or while it loads. */

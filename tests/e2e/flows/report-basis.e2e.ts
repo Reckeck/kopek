@@ -146,3 +146,46 @@ for (const width of [1280, 390] as const) {
     await flip(app, 'period')
   })
 }
+
+// Budget rework W3d: a flip of the reading shows what it changed («old → new» over the figures), and the count of
+// operations under the reading bar opens exactly the operations the reading moves, each with its mark.
+for (const width of [1280, 390] as const) {
+  test(`a flip shows the changed figures and the link opens the moved operations at ${width}`, async ({ app }) => {
+    await app.unlock()
+    await app.at('/money', { width })
+    const note = `document.querySelector('[data-basis-note][data-basis-differs]')`
+    await app.waitFor(`return ${note} !== null`, 'the difference between the readings')
+    const income = `document.querySelector('[data-flow-group="income"] [data-flow-caption]')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`
+    const byPeriod = await app.page.eval<string>(`return ${income}`)
+
+    await flip(app, 'money_date')
+    await app.waitFor(`return document.querySelector('[data-basis-was]') !== null`, '«old → new» over a changed figure')
+    const was = await app.page.eval<string>(`return document.querySelector('[data-basis-was]').textContent`)
+    expect(was).toContain('→')
+    await app.waitFor(`return ${income} !== ${JSON.stringify(byPeriod)}`, 'the income of the other reading')
+    await app.waitFor(`return document.querySelector('[data-basis-was]') === null`, 'the old figures gone again')
+
+    const count = Number(
+      await app.page.eval<string>(`return document.querySelector('[data-basis-moved]').dataset.basisMoved`),
+    )
+    expect(count).toBeGreaterThanOrEqual(3)
+    await app.click('[data-basis-moved]')
+    const rows = `[...document.querySelectorAll('[data-moved-detail] [data-feed-row]')]`
+    await app.waitFor(`return ${rows}.length === ${count}`, 'exactly the moved operations in the panel')
+    expect(
+      await app.page.eval<number>(`return ${rows}.filter((row) => row.querySelector('[data-tx-mark]')).length`),
+    ).toBe(count)
+    const titles = await app.page.eval<string>(`return document.querySelector('[data-moved-detail]').textContent`)
+    // The demo's own three: a bonus for the month before, the internet for the next, an insurance spread over three.
+    for (const name of ['Salary', 'Insurance']) expect(titles).toContain(name)
+    expect(
+      await app.exists(
+        width === 390 ? '[data-flow-sheet] [data-moved-detail]' : '[data-flow-panel] [data-moved-detail]',
+      ),
+    ).toBe(true)
+
+    await app.click('[data-basis-moved]')
+    await app.waitFor(`return document.querySelector('[data-moved-detail]') === null`, 'the panel closed')
+    await flip(app, 'period')
+  })
+}

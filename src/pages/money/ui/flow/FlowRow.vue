@@ -10,6 +10,7 @@ import { useReportBasisStore } from '@/shared/store'
 
 import { deviation, rowAmount, rowPending } from '../../lib/flow-view'
 import { useBasisDiff } from '../../model/use-basis-diff'
+import BasisWas from '../BasisWas.vue'
 import FlowDeviation from './FlowDeviation.vue'
 
 /**
@@ -93,7 +94,8 @@ const foreign = computed(
     <div v-if="category" class="pointer-events-none hidden min-w-0 md:grid">
       <FlowDeviation v-if="away !== null" :value="away" :scale="props.scale" :currency="props.currency" />
     </div>
-    <div class="pointer-events-none grid justify-items-end gap-0.5 text-right">
+    <div class="pointer-events-none relative grid justify-items-end gap-0.5 text-right">
+      <BasisWas class="top-0 right-0" :amount="props.row.actual" :currency="props.currency" />
       <span class="text-sm tabular-nums" :class="pending ? 'text-muted-foreground' : 'font-medium'" data-flow-amount>
         <Money :amount="amount" :currency="props.currency" :decimals="0" />
       </span>

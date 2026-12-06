@@ -10,6 +10,7 @@ import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
 
 import { automationOf, categoryOf, daysKeyOf, rowPending, type FlowPick } from '../../lib/flow-view'
+import { useBasisMarks } from '../../model/use-basis-diff'
 import type { BudgetPage } from '../../model/use-budget-page'
 import { useFlowOperations } from '../../model/use-flow-operations'
 import FlowCumulativeChart from './FlowCumulativeChart.vue'
@@ -33,6 +34,7 @@ const category = computed(() => categoryOf(props.picked.key))
 const automation = computed(() => automationOf(props.picked.key))
 const daysKey = computed(() => daysKeyOf(props.picked.key))
 const days = useFlowRowDays(() => props.flow.month, daysKey)
+const marks = useBasisMarks()
 const operations = useFlowOperations(() => props.flow.month, () => props.picked.txIds)
 const iso = (date: string) => formatDayMonth(`${date.slice(0, 10)}T12:00:00`)
 const foreign = computed(() => row.value?.native && row.value.native.currency.toLowerCase() !== currency.value.toLowerCase())
@@ -95,6 +97,7 @@ const foreign = computed(() => row.value?.native && row.value.native.currency.to
       :items="operations.items.value"
       :pending="operations.pending.value"
       :rows="5"
+      :marks="marks"
       bare
       pad="panel"
       day-last

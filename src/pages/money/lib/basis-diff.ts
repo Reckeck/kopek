@@ -6,8 +6,8 @@ export interface BasisDiff {
   income: number
   /** Shown spending (mandatory, flexible, other) − the other reading's. */
   spent: number
-  /** Operations counted in this month by one reading and not by the other. */
-  moved: string[]
+  /** Operations the readings count differently in this month: in it by one only, or spread over several months. */
+  moved: MovedOperation[]
   /** Row key → the other reading's sum, for the shown rows whose sum differs. */
   rows: Record<string, number>
 }
@@ -23,10 +23,6 @@ function rowsOf(flow: MonthFlow): Map<string, FlowRow> {
   return new Map(flow.groups.flatMap((group) => group.rows.map((row) => [row.key, row] as const)))
 }
 
-function idsOf(flow: MonthFlow): Set<string> {
-  return new Set(flow.groups.flatMap((group) => group.rows.flatMap((row) => row.tx_ids)))
-}
-
 /** The shown month under the chosen reading against the same month under the other one. */
 export function basisDiff(shown: MonthFlow, other: MonthFlow): BasisDiff {
   const theirs = rowsOf(other)
@@ -35,9 +31,7 @@ export function basisDiff(shown: MonthFlow, other: MonthFlow): BasisDiff {
     const was = Number(theirs.get(key)?.actual ?? 0)
     if (Math.abs(Number(row.actual) - was) >= 0.005) rows[key] = was
   }
-  const here = idsOf(shown)
-  const there = idsOf(other)
-  const moved = [...[...here].filter((id) => !there.has(id)), ...[...there].filter((id) => !here.has(id))]
+  const moved = shown.moved
   const income = cents(actualOf(shown, ['income']) - actualOf(other, ['income']))
   const spent = cents(actualOf(shown, SPENDING) - actualOf(other, SPENDING))
   return {

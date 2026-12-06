@@ -18,7 +18,7 @@ use kopek_money::worth::{FlowClass, goal_store_ids};
 use kopek_planning::automation_plan::automations;
 use kopek_planning::budget::budget_currency;
 use kopek_planning::daily_budget::{month_allowance, scheduled_daily_by_category};
-use kopek_planning::flows::{Basis, Flow, flows_for_basis, native_amount};
+use kopek_planning::flows::{Basis, Flow, flows_for_basis, native_amount, period_months};
 use kopek_planning::period::months_back;
 use kopek_planning::plan_items::{PlannedItem, PlannedSource, automation_id_of, month_plan_items};
 
@@ -55,6 +55,24 @@ pub struct MonthFlow {
     pub spent_native: Vec<NativeAmount>,
     /// Amounts left out for want of a rate: planned payments and booked operations.
     pub skipped_no_rate: u32,
+    /// The operations the two readings count differently in this month, by money date then id: counted in it by
+    /// one reading only, or spread over several months (in it by both, with another sum).
+    pub moved: Vec<MovedOperation>,
+}
+
+/// An operation «По периоду» and «По дате денег» count differently in the shown month.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct MovedOperation {
+    pub tx_id: String,
+    /// `YYYY-MM` the money moved in.
+    pub money_month: String,
+    /// The months (`YYYY-MM`, oldest first) the operation counts in by its period: one, or the months of a spread.
+    pub months: Vec<String>,
+    /// What it adds to the shown month under the reading the flow was read by; zero when it counts elsewhere.
+    pub here: Amount,
+    /// The same under the other reading.
+    pub other: Amount,
 }
 
 /// The headline: what is free for flexible spending.
@@ -686,6 +704,51 @@ fn other_rows(scope: &Scope<'_, '_>, basis: Basis) -> Result<Vec<FlowRow>> {
         .collect())
 }
 
+/// The operations whose sum in the shown month depends on the reading.
+fn moved_operations(
+    scope: &Scope<'_, '_>,
+    basis: Basis,
+    txs: &Transactions<'_>,
+) -> Vec<MovedOperation> {
+    let other_basis = match basis {
+        Basis::Period => Basis::MoneyDate,
+        Basis::MoneyDate => Basis::Period,
+    };
+    let (from, to) = scope.cal.month_bounds(scope.first);
+    let theirs = flows_for_basis(
+        scope.books,
+        &scope.cal,
+        &scope.currency,
+        from,
+        to,
+        other_basis,
+    );
+    let mut sums: BTreeMap<(NaiveDate, &str), (Amount, Amount)> = BTreeMap::new();
+    for flow in scope.shown() {
+        sums.entry((flow.date, flow.tx_id.as_str())).or_default().0 += flow.value;
+    }
+    for flow in theirs.iter().filter(|flow| flow.month == scope.month) {
+        sums.entry((flow.date, flow.tx_id.as_str())).or_default().1 += flow.value;
+    }
+    sums.into_iter()
+        .filter(|(_, (here, other))| here != other)
+        .map(|((date, tx_id), (here, other))| {
+            let money_month = calendar::month_key(date);
+            let months = txs
+                .get(tx_id)
+                .map(|tx| period_months(tx, &money_month))
+                .unwrap_or_else(|| vec![money_month.clone()]);
+            MovedOperation {
+                tx_id: tx_id.to_owned(),
+                money_month,
+                months,
+                here,
+                other,
+            }
+        })
+        .collect()
+}
+
 fn spent_native(scope: &Scope<'_, '_>, txs: &Transactions<'_>) -> Vec<NativeAmount> {
     let mut by_code: BTreeMap<String, Amount> = BTreeMap::new();
     for flow in scope
@@ -826,6 +889,7 @@ pub fn month_flow(
         cumulative: scope.cumulative(&|flow: &Flow| flow.class == FlowClass::Daily),
         spent_native: spent_native(&scope, &txs),
         skipped_no_rate: allowance.skipped_no_rate + unpriced,
+        moved: moved_operations(&scope, basis, &txs),
         running: scope.running,
         days_elapsed: timeline.elapsed,
         days_total: timeline.total,

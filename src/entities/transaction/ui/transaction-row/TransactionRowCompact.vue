@@ -23,7 +23,7 @@ import type { TransactionRowProps } from './transaction-row.types'
  * The short operation row of a card (Home «Recent» 459404, a wallet's «Operations» 386151): the category
  * circle, the title with its period chip, one short line under it and the signed sum. No time, no menu column.
  */
-const props = withDefaults(defineProps<Pick<TransactionRowProps, 'tx' | 'storeId' | 'openable' | 'dayLast' | 'dated'>>(), { dated: true })
+const props = withDefaults(defineProps<Pick<TransactionRowProps, 'tx' | 'storeId' | 'openable' | 'dayLast' | 'dated' | 'mark'>>(), { dated: true, mark: undefined })
 const emit = defineEmits<{ open: [tx: Transaction] }>()
 
 const { t } = useI18n()
@@ -82,6 +82,7 @@ const line = computed((): RowLinePart[] => {
     <div class="pointer-events-none relative min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-2">
         <span class="min-w-0 truncate font-medium" :title="title.text" data-tx-title>{{ title.text }}</span>
+        <Badge v-if="props.mark" variant="outline" :class="TX_TAG_CLASS" data-tx-mark>{{ props.mark }}</Badge>
         <Badge v-if="forMonth" variant="secondary" :class="TX_TAG_CLASS" data-tx-for-month>
           {{ t('tx.forMonth', { month: forMonth }) }}
         </Badge>

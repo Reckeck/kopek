@@ -27,6 +27,8 @@ export interface OperationsFeedProps {
   bare?: boolean
   /** Side padding of the head and the rows: a card's or a panel's. */
   pad?: 'card' | 'panel'
+  /** A tag beside a row's title, by operation id (the month's reading: «из ноября», «за январь»). */
+  marks?: Record<string, string>
   /** «Открыть в журнале» under «⋯». */
   journal?: boolean
 }

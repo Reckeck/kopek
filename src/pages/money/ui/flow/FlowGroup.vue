@@ -10,6 +10,7 @@ import { ProgressBar } from '@/shared/ui/progress-bar'
 
 import { GROUP_KEYS, deviationScale, fillPct, groupAhead, sortedRows, todayPct, wholeRow } from '../../lib/flow-view'
 import type { BudgetPage } from '../../model/use-budget-page'
+import BasisWas from '../BasisWas.vue'
 import FlowRow from './FlowRow.vue'
 
 /**
@@ -36,7 +37,7 @@ const whole = computed(() => {
 const ACTION: Partial<Record<FlowGroupKind, 'limits' | 'goals'>> = { flexible: 'limits', put_aside: 'goals' }
 const action = computed(() => ACTION[kind.value])
 const TRIGGER = [
-  'grid h-auto min-h-12 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center justify-stretch',
+  'relative grid h-auto min-h-12 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center justify-stretch',
   'gap-x-2 gap-y-0.5 rounded-md px-1 py-2 text-left md:grid-cols-[auto_minmax(0,1fr)_auto]',
 ]
 const plain = computed(() => kind.value === 'other')
@@ -62,6 +63,7 @@ const plain = computed(() => kind.value === 'other')
               <span v-else-if="ahead.ahead"> · {{ t('monthFlow.caption.ahead', { count: ahead.ahead }) }}</span>
             </template>
           </span>
+          <BasisWas class="right-1 bottom-1 md:bottom-auto" :amount="props.group.actual" :currency="props.flow.currency" />
         </Button>
       </CollapsibleTrigger>
       <Button v-if="action === 'limits'" variant="outline" size="sm" class="shrink-0" data-bar="limits" data-tour="flow-limits" @click="props.page.sheets.show('limits')">

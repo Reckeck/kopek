@@ -57,6 +57,7 @@ const flow = (groups: FlowGroup[], patch: Partial<MonthFlow> = {}): MonthFlow =>
   cumulative: [],
   spent_native: [],
   skipped_no_rate: 0,
+  moved: [],
   ...patch,
 })
 

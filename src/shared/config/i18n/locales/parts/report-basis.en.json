@@ -19,5 +19,18 @@
   "reportBasis.note.moved": "{n} operation belongs to another month | {n} operations belong to other months",
   "whatsNew.basisNote.title": "See what “by period / by money date” changes",
   "whatsNew.basisNote.bar": "The way a month is counted is now a quiet chip next to the month instead of a second row of tabs: only sections look like tabs.",
-  "whatsNew.basisNote.note": "Under it: what the chosen reading changes — how much more or less income and spending and how many operations belong to other months. A row whose sum differs shows the sum under the other reading."
+  "whatsNew.basisNote.note": "Under it: what the chosen reading changes — how much more or less income and spending and how many operations belong to other months. A row whose sum differs shows the sum under the other reading.",
+  "reportBasis.mark.from": "from {month}",
+  "reportBasis.mark.for": "for {month}",
+  "reportBasis.mark.forRange": "for {from} – {to}",
+  "reportBasis.mark.part": "part for {month}",
+  "reportBasis.moved.title": "Operations of other months",
+  "reportBasis.moved.hint.period": "“By period” counts them in the month they are for: “from November” — the money moved in November, “for January” — paid now but not part of this month, “part for December” — the sum is spread over several months.",
+  "reportBasis.moved.hint.money_date": "“By money date” counts them when the money moved: “for January” — paid this month for another one, “from November” — belongs to this month, but the money moved earlier and is not counted here.",
+  "tour.reportBasis.moved.title": "Which operations change the month",
+  "tour.reportBasis.moved.body": "The line under the month says what the reading changes. Press the number of operations to open exactly those, marked “from November” or “for January”.",
+  "whatsNew.basisMoved.title": "Which operations “by period / by money date” moves",
+  "whatsNew.basisMoved.link": "“N operations belong to other months” under the month is now a link: it opens exactly those operations, the ones spread over several months included.",
+  "whatsNew.basisMoved.flash": "On a switch of the reading the changed sums briefly show “was → now”, and the operations in a row's panel are marked “from November” / “for January”.",
+  "whatsNew.basisMoved.reports": "In Reports the month and the reading are chosen in the same bar as on Month."
 }

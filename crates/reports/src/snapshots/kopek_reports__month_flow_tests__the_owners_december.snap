@@ -441,5 +441,6 @@ expression: "flow_of(doc(), \"2026-12\")"
       "amount": "2245"
     }
   ],
-  "skipped_no_rate": 0
+  "skipped_no_rate": 0,
+  "moved": []
 }

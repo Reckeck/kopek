@@ -1,6 +1,7 @@
 /**
- * Demo operations paid this month «for» other months — a bonus for the month before, the internet for the next one —
- * so «По периоду» and «По дате денег» show different figures (budget rework W3c).
+ * Demo operations paid this month «for» other months — a bonus for the month before, the internet for the next one,
+ * an insurance for three months spread evenly — so «По периоду» and «По дате денег» show different figures (budget
+ * rework W3c, W3d).
  */
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -11,6 +12,11 @@ export function monthFor(offset: number, today = new Date()): OpPeriod {
   const key = `${first.getFullYear()}-${pad(first.getMonth() + 1)}`
   const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
   return { kind: 'month', start: `${key}-01`, end: `${key}-${pad(last)}` }
+}
+
+/** This month and the two after it, as an operation's period. */
+export function quarterFrom(today = new Date()): OpPeriod {
+  return { kind: 'range', start: monthFor(0, today).start, end: monthFor(2, today).end }
 }
 
 export function demoPeriodOps(
@@ -38,6 +44,21 @@ export function demoPeriodOps(
       amount: '900',
       fee: null,
       to: { raw: 'Провайдер' },
+      details,
+    },
+    {
+      type: 'payment',
+      common: {
+        ...common(90, 'Страховка на три месяца', ['insurance']),
+        period: quarterFrom(),
+        // `even` is derived afresh by the mock, as the core does.
+        spread: { mode: 'even', shares: [] },
+      },
+      store_id: bankId,
+      asset: rub,
+      amount: '6000',
+      fee: null,
+      to: { raw: 'Страховая' },
       details,
     },
   ]

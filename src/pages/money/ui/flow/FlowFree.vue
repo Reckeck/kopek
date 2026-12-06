@@ -12,6 +12,7 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 
 import { fillPct, todayPct } from '../../lib/flow-view'
+import BasisWas from '../BasisWas.vue'
 
 /**
  * The month's one headline (budget rework W3, Q1 / Q3): what is free for flexible spending until the month's end and
@@ -44,7 +45,8 @@ const endRest = computed(() =>
 <template>
   <Card class="min-w-0" data-flow-free data-tour="budget-figures">
     <div class="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
-      <div class="grid min-w-0 gap-1">
+      <div class="relative grid min-w-0 gap-1">
+        <BasisWas class="top-0 left-0" :amount="free.left ?? free.spent" :currency="money" />
         <p class="text-sm text-muted-foreground">{{ title }}</p>
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <p class="figure" :class="over && 'text-destructive'" data-free-left>

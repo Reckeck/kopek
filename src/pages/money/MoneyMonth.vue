@@ -11,8 +11,9 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { PageColumn } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
 
-import { flowEmpty } from './lib/flow-view'
+import { MOVED_KEY, flowEmpty } from './lib/flow-view'
 import { provideBasisDiff } from './model/use-basis-diff'
+import { provideBasisFlip } from './model/use-basis-was'
 import { useBudgetPage } from './model/use-budget-page'
 import BasisNote from './ui/BasisNote.vue'
 import BudgetHeader from './ui/BudgetHeader.vue'
@@ -37,12 +38,22 @@ const data = page.data
 const empty = computed(() => data.value !== null && flowEmpty(data.value))
 const sheets = page.sheets
 const basis = provideBasisDiff(page.shown.month)
+provideBasisFlip(page.shown.month)
+const movedOpen = computed(() => page.selected.value === MOVED_KEY)
 </script>
 
 <template>
   <PageColumn>
     <BudgetHeader :shown="page.shown" />
-    <BasisNote v-if="data && basis.diff.value" class="-mt-2" :diff="basis.diff.value" :other="basis.otherBasis.value" :currency="data.currency" />
+    <BasisNote
+      v-if="data && basis.diff.value"
+      class="-mt-2"
+      :diff="basis.diff.value"
+      :other="basis.otherBasis.value"
+      :currency="data.currency"
+      :open="movedOpen"
+      @moved="page.pick(MOVED_KEY)"
+    />
     <Skeleton v-if="!data || page.actions.isPending.value" class="h-72 w-full rounded-lg" />
     <EmptyState
       v-else-if="empty"
@@ -62,7 +73,7 @@ const basis = provideBasisDiff(page.shown.month)
     </template>
     <FlowPanel v-if="phone && data" phone :page="page" :flow="data" />
     <template v-if="!phone" #panel>
-      <TxCardHost><FlowPanel v-if="data && page.picked.value" :phone="false" :page="page" :flow="data" /></TxCardHost>
+      <TxCardHost><FlowPanel v-if="data && (page.picked.value || movedOpen)" :phone="false" :page="page" :flow="data" /></TxCardHost>
     </template>
   </PageColumn>
   <LimitsSheet :open="sheets.isOpen('limits')" :month="page.shown.month.value" :focus-category-id="sheets.focus.value" @update:open="sheets.setOpen('limits', $event)" />

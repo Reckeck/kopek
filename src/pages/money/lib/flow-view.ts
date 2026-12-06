@@ -117,6 +117,9 @@ export interface FlowPick {
   txIds: string[]
 }
 
+/** The panel's key of the operations the reading moves (not a row). */
+export const MOVED_KEY = 'moved'
+
 /** What a key points at: a row, or a whole group (`flexible`, `fixed`); `null` once the month no longer has it. */
 export function pickOf(flow: MonthFlow, key: string | null): FlowPick | null {
   if (key === null) return null
