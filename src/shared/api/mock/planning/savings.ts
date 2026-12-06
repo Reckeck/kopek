@@ -5,7 +5,7 @@
 
 import { mockEnvelopes } from '../catalog'
 import { goalProgress, money } from './budget-calc'
-import { emergencyStatus } from './emergency'
+import { emergencyStatus, fund } from './emergency'
 import { goals } from './state'
 import type { PlanningMockContext } from './state'
 
@@ -91,33 +91,59 @@ export function checkRule(rule: PutAsideRule): string | null {
   return shares > 100 ? 'put-aside rule: the shares are above 100%' : null
 }
 
+/** The goal that is the fund gives its row to the fund, as `fold_fund_goal`. */
+function foldFundGoal(pots: SavingsPot[], goalId: string | null) {
+  const fundPot = pots.find((pot) => pot.kind === 'fund')
+  const at = pots.findIndex((pot) => pot.kind === 'goal' && pot.id === goalId)
+  if (!fundPot || at < 0) return
+  const [goal] = pots.splice(at, 1)
+  Object.assign(fundPot, {
+    id: goal.id,
+    deadline: goal.deadline,
+    balances: goal.balances,
+    month_planned: money(Number(fundPot.month_planned) + Number(goal.month_planned)),
+  })
+}
+
+/** What the stored rule gives each pot of `pool`, with the pot's name: the month flow's «Отложить» rows. */
+export function mockPotPlan(settings: Settings, pool: number): { key: string; name: string; amount: number }[] {
+  const rule = liveRule(settings.put_aside, fund.scope.store_ids.length > 0)
+  const nameOf = (key: string) =>
+    goals.find((goal) => `goal:${goal.id}` === key)?.name ??
+    mockEnvelopes.find((entry) => `envelope:${entry.id}` === key)?.name ??
+    ''
+  return [...splitPutAside(rule, pool)]
+    .filter(([, amount]) => amount > 0)
+    .map(([key, amount]) => ({ key, name: nameOf(key), amount }))
+}
+
 export function mockSavings(ctx: PlanningMockContext, settings: Settings, putAside: number): SavingsList {
   const unit = ctx.priceOf(ctx.budgetCurrency.toUpperCase()) || 1
   const rateOf = (symbol: string) => (ctx.priceOf(symbol.toUpperCase()) || 1) / unit
-  const fund = emergencyStatus(ctx)
-  const hasFund = fund.fund.scope.store_ids.length > 0
+  const status = emergencyStatus(ctx)
+  const hasFund = status.fund.scope.store_ids.length > 0
   const blank = { deadline: null, months_covered: null, target_months: null, month_planned: '0' }
   const pots: SavingsPot[] = []
   if (hasFund) {
-    const target = fund.e_mand ? Number(fund.e_mand) * fund.fund.target_months : null
+    const target = status.e_mand ? Number(status.e_mand) * status.fund.target_months : null
     pots.push({
       ...blank,
       key: 'fund',
       kind: 'fund',
       id: null,
       name: '',
-      total: fund.total,
+      total: status.total,
       target_total: target === null ? null : money(target),
-      pct: pct(Number(fund.total), target),
+      pct: pct(Number(status.total), target),
       balances: [
         part(
           ctx.budgetCurrency,
           null,
-          fund.stores.map((store) => ({ store_id: store.store_id, envelope_id: null, amount: store.value })),
+          status.stores.map((store) => ({ store_id: store.store_id, envelope_id: null, amount: store.value })),
         ),
       ],
-      months_covered: fund.months_covered,
-      target_months: fund.fund.target_months,
+      months_covered: status.months_covered,
+      target_months: status.fund.target_months,
     })
   }
   for (const item of goalProgress(ctx)) {
@@ -162,13 +188,15 @@ export function mockSavings(ctx: PlanningMockContext, settings: Settings, putAsi
     assigned += amount
   }
   const byCurrency = new Map<string, number>()
+  const total = pots.reduce((sum, pot) => sum + Number(pot.total), 0)
   for (const pot of pots)
     for (const balance of pot.balances)
       if (Number(balance.saved))
         byCurrency.set(balance.currency, (byCurrency.get(balance.currency) ?? 0) + Number(balance.saved))
+  foldFundGoal(pots, status.fund.goal_id)
   return {
     currency: ctx.budgetCurrency,
-    total: money(pots.reduce((sum, pot) => sum + Number(pot.total), 0)),
+    total: money(total),
     by_currency: [...byCurrency].map(([currency, amount]) => ({ currency, amount: money(amount) })),
     put_aside: money(putAside),
     unassigned: money(Math.max(0, putAside - assigned)),

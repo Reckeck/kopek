@@ -21,6 +21,7 @@ use kopek_planning::daily_budget::{month_allowance, scheduled_daily_by_category}
 use kopek_planning::flows::{Basis, Flow, flows_for_basis, native_amount, period_months};
 use kopek_planning::period::months_back;
 use kopek_planning::plan_items::{PlannedItem, PlannedSource, automation_id_of, month_plan_items};
+use kopek_planning::savings::{FUND_KEY, live_rule, split_put_aside};
 
 use crate::budget_overview::{Timeline, category_name, month_limit};
 use crate::overview::{ReportFilter, report_ctx};
@@ -131,6 +132,8 @@ pub enum FlowSource {
     Category,
     /// A savings store of a goal.
     Goal,
+    /// A pot of «Копилки» the put-aside rule gives a part of this month's put-aside.
+    Pot,
     /// One income operation nobody planned.
     Operation,
     /// Own transfers out of the budget.
@@ -174,7 +177,7 @@ pub struct NativeAmount {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct FlowRow {
-    /// `automation:<id>:<date>`, `utility:<id>`, `loan:<store>`, `category:<key>`, `goal:<store>`,
+    /// `automation:<id>:<date>`, `utility:<id>`, `loan:<store>`, `category:<key>`, `goal:<store>`, `pot:<pot key>`,
     /// `operation:<tx>`, `transfer`, `lent`, `exchange_loss`.
     pub key: String,
     /// The record's own name; a built-in category gives its key.
@@ -655,6 +658,78 @@ fn put_aside_rows(scope: &Scope<'_, '_>, flows: &[&Flow], txs: &Transactions<'_>
     rows
 }
 
+/// The accounts a pot of the rule keeps its money on.
+fn pot_stores(doc: &kopek_model::VaultDoc, key: &str) -> (String, Vec<String>) {
+    if key == FUND_KEY {
+        return (String::new(), doc.emergency_fund.scope.store_ids.clone());
+    }
+    if let Some(id) = key.strip_prefix("goal:") {
+        let Some(goal) = doc.goals.iter().find(|goal| goal.id == id) else {
+            return (String::new(), Vec::new());
+        };
+        let mut stores = goal.scope.store_ids.clone();
+        stores.extend(
+            doc.envelopes
+                .iter()
+                .filter(|envelope| envelope.goal_id.as_deref() == Some(id))
+                .map(|envelope| envelope.store_id.clone()),
+        );
+        return (goal.name.clone(), stores);
+    }
+    doc.envelopes
+        .iter()
+        .find(|envelope| key.strip_prefix("envelope:") == Some(envelope.id.as_str()))
+        .map(|envelope| (envelope.name.clone(), vec![envelope.store_id.clone()]))
+        .unwrap_or_default()
+}
+
+/// The put-aside by the stored rule (budget rework W5c): a row per pot the rule gives a part of `pool`, with what
+/// went to the pot's accounts outside a schedule. What a scheduled transfer (`planned`, its booked rows) already
+/// brought to those accounts is taken off the pot's plan, so a pot filled by its auto-transfer adds no second
+/// row. The rule is today's: a finished month keeps its rows as they were. Takes its flows out of `left`.
+fn pot_rows<'flow>(
+    scope: &Scope<'_, '_>,
+    pool: Amount,
+    planned: &[FlowRow],
+    left: &mut Vec<&'flow Flow>,
+    flows: &[&'flow Flow],
+    txs: &Transactions<'_>,
+) -> Vec<FlowRow> {
+    if scope.first < calendar::first_of_month(scope.today) {
+        return Vec::new();
+    }
+    let doc = scope.books.doc();
+    let rule = live_rule(doc, &doc.settings.put_aside);
+    let mut rows = Vec::new();
+    for (key, share) in split_put_aside(&rule, pool) {
+        let (name, stores) = pot_stores(doc, &key);
+        let into = |flow: &&Flow| flow.stores.iter().any(|id| stores.contains(id));
+        let scheduled = sum(flows.iter().copied().filter(|flow| {
+            into(flow) && planned.iter().any(|row| row.tx_ids.contains(&flow.tx_id))
+        }));
+        let own: Vec<&Flow> = left.iter().copied().filter(|flow| into(flow)).collect();
+        left.retain(|flow| !into(flow));
+        let plan = (share - scheduled).max(Amount::ZERO);
+        let actual = sum(own.iter().copied());
+        if !plan.is_positive() && !actual.is_positive() {
+            continue;
+        }
+        rows.push(FlowRow {
+            planned: Some(plan),
+            actual,
+            native: shared_native(scope, &own, FlowClass::Savings, txs),
+            status: if actual.is_positive() && actual >= plan {
+                FlowStatus::Done
+            } else {
+                FlowStatus::Ahead
+            },
+            tx_ids: own.iter().map(|flow| flow.tx_id.clone()).collect(),
+            ..blank_row(format!("pot:{key}"), name, FlowSource::Pot)
+        });
+    }
+    rows
+}
+
 /// Money that left without being spent: own transfers out of the budget, lent, exchange losses.
 fn other_rows(scope: &Scope<'_, '_>, basis: Basis) -> Result<Vec<FlowRow>> {
     let moved: Vec<&Flow> = scope
@@ -818,8 +893,18 @@ pub fn month_flow(
     let mut fixed_rows = planned_rows(&scope, &items, FlowClass::Fixed, &mut left, &txs);
     fixed_rows.extend(category_rows(&scope, &left, FlowClass::Fixed, &txs));
 
-    let mut left = of_class(FlowClass::Savings);
+    let savings = of_class(FlowClass::Savings);
+    let mut left = savings.clone();
     let mut aside_rows = planned_rows(&scope, &items, FlowClass::Savings, &mut left, &txs);
+    let pots = pot_rows(
+        &scope,
+        allowance.savings_plan,
+        &aside_rows,
+        &mut left,
+        &savings,
+        &txs,
+    );
+    aside_rows.extend(pots);
     aside_rows.extend(put_aside_rows(&scope, &left, &txs));
 
     let flexible_rows = category_rows(&scope, &of_class(FlowClass::Daily), FlowClass::Daily, &txs);

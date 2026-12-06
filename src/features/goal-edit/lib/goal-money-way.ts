@@ -24,3 +24,15 @@ export function topUpCurrencies(
   const extra = held.filter((part) => part.target !== null).map((part) => part.currency.toLowerCase())
   return [...new Set([...own, ...extra])]
 }
+
+/**
+ * The accounts a sum in `currency` can be put aside on: the core takes it from the account's own balance of that
+ * currency, so only accounts that hold it are offered.
+ */
+export function accountsHolding<Node extends Pick<StoreTreeNode, 'store' | 'balances'>>(
+  nodes: readonly Node[],
+  currency: string,
+): Node[] {
+  const code = currency.toLowerCase()
+  return nodes.filter((node) => node.balances.some((balance) => balance.asset.symbol.toLowerCase() === code))
+}

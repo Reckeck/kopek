@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { SectionState } from '@/shared/ui/section-state'
 
+import { potGoalId } from '../../lib/savings-view'
 import { settingsPartShown } from '../../lib/settings-parts'
 import PotEnvelopes from './PotEnvelopes.vue'
 import PotRow from './PotRow.vue'
@@ -48,8 +49,13 @@ const showFundSetup = computed(() => Boolean(list.value) && !hasFund.value && se
 
 /** The pot an action dialog is about; kept after closing so the dialog does not lose its goal mid-animation. */
 const picked = ref<SavingsPot | null>(null)
-const goalOf = (pot: SavingsPot | null) => (pot?.kind === 'goal' ? (goals.data.value?.find((goal) => goal.id === pot.id) ?? null) : null)
+const goalOf = (pot: SavingsPot | null) => {
+  const id = pot ? potGoalId(pot) : null
+  return id ? (goals.data.value?.find((goal) => goal.id === id) ?? null) : null
+}
 const pickedGoal = computed(() => goalOf(picked.value))
+/** The currencies the top-up offers: the fund's own holdings are not a goal's part. */
+const pickedParts = computed(() => (picked.value?.balances ?? []).filter((part) => picked.value?.kind !== 'fund' || part.target !== null))
 const topUpOpen = ref(false)
 const goalOpen = ref(false)
 const fundOpen = ref(false)
@@ -125,7 +131,7 @@ function openPlain(storeId: string) {
       v-model:open="topUpOpen"
       :goal="pickedGoal"
       :store-id="pickedGoal.scope.store_ids[0] ?? ''"
-      :parts="picked.balances"
+      :parts="pickedParts"
     />
     <EmergencyFundDialog v-if="emergency.data.value" v-model:open="fundOpen" :fund="emergency.data.value.fund" :status="emergency.data.value" />
     <Dialog v-model:open="plainOpen" plain size="sheet" overlay="plan-envelopes" :title="t('pots.plainTitle')" :description="t('pots.plainLead')">

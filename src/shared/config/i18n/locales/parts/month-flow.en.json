@@ -112,5 +112,6 @@
   "whatsNew.monthFlow.flow": "“Month” is rebuilt: on top — what is free for flexible spending and per day, below — the income on one bar and the groups “Income → Mandatory → Put aside → Flexible → Other”. Every figure reads “done of planned”, groups open in place.",
   "whatsNew.monthFlow.panel": "A row opens a panel (a sheet on a phone): the running total against the usual month and exactly the operations behind the sum.",
   "whatsNew.monthFlow.removed": "The charts “Left for flexible spending”, “What spending is made of”, “Spending by day”, the block “Where it went” and the pages “Month pace” and “Where it went” are gone — the flow answers their questions. Spending by day lives in “Operations → Calendar”.",
-  "whatsNew.monthFlow.mandatory": "A scheduled payment has a switch “Mandatory payment”: it decides which group of the month counts it."
+  "whatsNew.monthFlow.mandatory": "A scheduled payment has a switch “Mandatory payment”: it decides which group of the month counts it.",
+  "monthFlow.source.pot": "Emergency fund"
 }

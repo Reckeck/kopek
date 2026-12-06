@@ -20,7 +20,7 @@ import { FormField } from '@/shared/ui/form-field'
 import { KeypadAmount } from '@/shared/ui/keypad-amount'
 import { Tabs } from '@/shared/ui/tabs'
 
-import { goalAfter, topUpCurrencies, type GoalMoneyWay } from './lib/goal-money-way'
+import { accountsHolding, goalAfter, topUpCurrencies, type GoalMoneyWay } from './lib/goal-money-way'
 
 /**
  * `Put aside` (boards 994333 desktop, 528269 phone): «Отложить / Вернуть» on top, the bold amount (the hero and the
@@ -47,16 +47,27 @@ const ways = computed(() => [
 ])
 const field = ref<InstanceType<typeof KeypadAmount>>()
 const tree = useStoreTree(open)
-const accounts = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
 const currencies = computed(() => topUpCurrencies(props.goal, props.parts))
 const currency = ref('')
 const account = ref('')
+/** Only the accounts that hold the chosen currency: the sum is taken from the account's own balance of it. */
+const accounts = computed(() =>
+  accountsHolding(
+    flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived),
+    currency.value,
+  ),
+)
 const part = computed(() => props.parts.find((entry) => entry.currency === currency.value) ?? null)
 const form = useFormValidation<'amount' | 'account'>(
   () => ({ amount: positiveAmount(amount.value), account: required(account.value, 'pick') }),
   { resetOn: [open] },
 )
-const kept = () => part.value?.places[0]?.store_id ?? props.storeId
+/** The account the currency is already kept on, else the goal's own — when it holds the currency. */
+const kept = () => {
+  const wanted = part.value?.places[0]?.store_id ?? props.storeId
+  if (!tree.data.value) return wanted
+  return accounts.value.some((node) => node.store.id === wanted) ? wanted : (accounts.value[0]?.store.id ?? '')
+}
 // Immediate: the pots list mounts the dialog already open.
 watch(
   open,
@@ -69,8 +80,8 @@ watch(
   },
   { immediate: true },
 )
-watch(currency, () => {
-  if (open.value) account.value = kept()
+watch([currency, () => Boolean(tree.data.value)], () => {
+  if (open.value && !accounts.value.some((node) => node.store.id === account.value)) account.value = kept()
 })
 
 // The hero and keypad sizes lose to the input's and button's own `text-sm` in `cn`, so they go on the inner element.

@@ -11,7 +11,7 @@ interface FundChange {
   previous: EmergencyFund
 }
 
-function useRefresh() {
+export function useFundRefresh() {
   const queryClient = useQueryClient()
   return () => {
     void queryClient.invalidateQueries({ queryKey: EMERGENCY_FUND_KEY })
@@ -22,7 +22,7 @@ function useRefresh() {
 
 /** Saves the whole fund (accounts and months); an empty list switches the fund off. */
 export function useFundSet() {
-  const refresh = useRefresh()
+  const refresh = useFundRefresh()
   return useMutation({
     mutationFn: ({ fund }: FundChange) => call<EmergencyFund>('emergency_fund_set', { fund }),
     onSuccess: refresh,
@@ -36,7 +36,7 @@ export function useFundSet() {
 
 /** `Make it the fund` on a candidate account of the checkup. */
 export function useFundAdd() {
-  const refresh = useRefresh()
+  const refresh = useFundRefresh()
   return useMutation({
     mutationFn: (storeId: string) => call<EmergencyFund>('emergency_fund_toggle', { storeId, on: true }),
     onSuccess: refresh,

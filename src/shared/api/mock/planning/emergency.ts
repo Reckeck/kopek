@@ -2,7 +2,7 @@
 
 import { txLegs } from '@/shared/lib/transactions'
 import { currentMonth, money, monthTotals } from './budget-calc'
-import { fail, now } from './state'
+import { fail, goals, now } from './state'
 import type { PlanningMockContext } from './state'
 
 const MAX_FUND_MONTHS = 24
@@ -11,6 +11,7 @@ export const fund: EmergencyFund = {
   scope: { store_ids: [], include_children: false },
   target_months: 6,
   avg_months: 6,
+  goal_id: null,
 }
 
 const liveSavings = (ctx: PlanningMockContext) =>
@@ -24,6 +25,8 @@ function setFund(next: EmergencyFund, ctx: PlanningMockContext): EmergencyFund {
   Object.assign(fund, {
     ...next,
     scope: { store_ids: [...new Set(next.scope.store_ids)], include_children: false },
+    // A link to a goal that is gone is dropped, as the core does.
+    goal_id: goals.some((goal) => goal.id === next.goal_id) ? next.goal_id : null,
   })
   return fund
 }

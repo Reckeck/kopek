@@ -96,6 +96,10 @@ pub fn plan_set_emergency_fund(doc: &VaultDoc, fund: EmergencyFund) -> Result<Em
         }
     }
     let mut next = fund;
+    // A link to a goal that is gone is dropped, not refused: the form sends back what it read.
+    next.goal_id = next
+        .goal_id
+        .filter(|goal_id| doc.goals.iter().any(|goal| &goal.id == goal_id));
     next.scope.store_ids = ids;
     next.scope.include_children = false;
     Ok(next)

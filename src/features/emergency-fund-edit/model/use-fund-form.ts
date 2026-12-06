@@ -4,7 +4,9 @@ import { decimalCmp, decimalSub } from '@/shared/lib/decimal'
 import { dateInputToIso, localDate } from '@/shared/lib/planning'
 import { firstError, integerInRange, required, useFormValidation } from '@/shared/lib/form'
 
-import { useFundGoal, useFundSet } from './use-fund-edit'
+import { call } from '@/shared/api/ipc'
+
+import { useFundGoal, useFundRefresh, useFundSet } from './use-fund-edit'
 
 export const FUND_MONTHS_MAX = 24
 
@@ -21,12 +23,15 @@ export function useFundForm(
   const targetMonths = ref('6')
   const avgMonths = ref('6')
   const makeGoal = ref(false)
+  /** The goal that is the fund (`EmergencyFund.goal_id`); empty — none. */
+  const goalId = ref('')
   watch(open, (isOpen) => {
     if (!isOpen) return
     storeIds.value = [...fund().scope.store_ids]
     targetMonths.value = String(fund().target_months)
     avgMonths.value = String(fund().avg_months)
     makeGoal.value = false
+    goalId.value = fund().goal_id ?? ''
   })
 
   /** The sum the months stand for at today's spending, and what the accounts still lack. */
@@ -51,26 +56,33 @@ export function useFundForm(
     }),
     { resetOn: open },
   )
+  const refresh = useFundRefresh()
   const set = useFundSet()
   const goalCreate = useFundGoal()
 
-  function createGoal(name: string) {
+  function createGoal(name: string, saved: EmergencyFund) {
     const sized = goal.value
     if (!makeGoal.value || !sized) return
-    goalCreate.mutate({
-      name,
-      active: true,
-      target_amount: sized.amount,
-      currency: sized.currency,
-      starts_at: dateInputToIso(localDate(new Date())),
-      deadline: null,
-      priority: 3,
-      monthly_commitment: null,
-      scope: { store_ids: storeIds.value, include_children: false },
-      scenario_id: null,
-      expected_return: null,
-      parts: [],
-    })
+    // The new goal is the fund's own: linked, so «Копилки» keeps one pot.
+    const link = (created: Goal) =>
+      void call('emergency_fund_set', { fund: { ...saved, goal_id: created.id } }).then(refresh)
+    goalCreate.mutate(
+      {
+        name,
+        active: true,
+        target_amount: sized.amount,
+        currency: sized.currency,
+        starts_at: dateInputToIso(localDate(new Date())),
+        deadline: null,
+        priority: 3,
+        monthly_commitment: null,
+        scope: { store_ids: storeIds.value, include_children: false },
+        scenario_id: null,
+        expected_return: null,
+        parts: [],
+      },
+      { onSuccess: link },
+    )
   }
 
   function save(goalName: string) {
@@ -78,17 +90,18 @@ export function useFundForm(
       scope: { store_ids: storeIds.value, include_children: false },
       target_months: Number(targetMonths.value),
       avg_months: Number(avgMonths.value),
+      goal_id: goalId.value || null,
     }
     set.mutate(
       { fund: next, previous: fund() },
       {
         onSuccess: () => {
-          createGoal(goalName)
+          createGoal(goalName, next)
           open.value = false
         },
       },
     )
   }
 
-  return { storeIds, targetMonths, avgMonths, makeGoal, goal, form, set, save }
+  return { storeIds, targetMonths, avgMonths, makeGoal, goalId, goal, form, set, save }
 }
