@@ -5214,6 +5214,19 @@ type GoalDeleted = { goal: Goal, envelopes: Array<Envelope>,
  */
 workflow_ids: Array<string>, };
 
+/**
+ * What the month's put-aside gives one goal.
+ */
+type GoalEffect = { goal_id: string, name: string, 
+/**
+ * The goal's currency; `adds_*` are in it.
+ */
+currency: string, adds_before: Amount, adds_after: Amount, 
+/**
+ * The month (`YYYY-MM`) the target is reached when every month adds as much; `None` when nothing is added.
+ */
+reach_before: string | null, reach_after: string | null, };
+
 type GoalInput = { name: string, active: boolean, target_amount: Amount, currency: string, starts_at: string, deadline: string | null, 
 /**
  * Importance, 1–5.
@@ -6297,6 +6310,8 @@ asset_key: string, unit_price: Amount,
  * Lowercase currency code of `unit_price`.
  */
 currency: string, updated_at: string, };
+
+type MarkerKind = "income" | "fixed" | "put_aside" | "other";
 
 type MarketKind = "spot" | "futures" | "earn" | "funding" | "unified";
 
@@ -7662,6 +7677,62 @@ type PlanDistributionPartInput = { income_id: string, part: number,
 date: string, };
 
 /**
+ * What the plan dialog edits; nothing is stored until it is applied.
+ */
+type PlanDraft = { 
+/**
+ * Share of the income put aside, 0..1.
+ */
+savings_rate: Amount, daily_budget_mode: DailyBudgetMode, 
+/**
+ * A usual month's income while there is no history; `None` clears it.
+ */
+manual_income: Amount | null, manual_expenses: Amount | null, 
+/**
+ * The month (`YYYY-MM`) the unspent is carried over from; `None` = not carried.
+ */
+carry_since: string | null, };
+
+/**
+ * The income of the month split three ways, and what one day may spend.
+ */
+type PlanParts = { income: Amount, fixed: Amount, put_aside: Amount, 
+/**
+ * `income − fixed − put_aside`.
+ */
+flexible: Amount, per_day: Amount, };
+
+type PlanPreview = { 
+/**
+ * The budget currency of every sum here.
+ */
+currency: string, 
+/**
+ * `YYYY-MM`, the running month.
+ */
+month: string, 
+/**
+ * `YYYY-MM-DD`.
+ */
+today: string, 
+/**
+ * Whether the draft differs from the stored plan.
+ */
+changed: boolean, before: PlanParts, after: PlanParts, 
+/**
+ * One entry per day of the month.
+ */
+projection: Array<ProjectionDay>, lowest_before: ProjectionLow, lowest_after: ProjectionLow, markers: Array<ProjectionMarker>, 
+/**
+ * Filled by the caller that has the goals' progress ([`goal_effects`]).
+ */
+goals: Array<GoalEffect>, 
+/**
+ * Planned amounts and balances left out for want of a rate.
+ */
+skipped_no_rate: number, };
+
+/**
  * One payment of the plan «who pays whom».
  */
 type PlannedPayment = { from: string, to: string, amount: Amount, };
@@ -7878,6 +7949,45 @@ price_base_currency: string | null,
  * Manual USD→base rate the user entered at that moment.
  */
 fx_override: Amount | null, };
+
+/**
+ * The balance at the end of one day of the month.
+ */
+type ProjectionDay = { 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, 
+/**
+ * Under the stored plan.
+ */
+before: Amount, 
+/**
+ * Under the draft; equal to `before` up to today.
+ */
+after: Amount, 
+/**
+ * `false` for today and the days behind (what the accounts really held), `true` for the days ahead.
+ */
+projected: boolean, };
+
+/**
+ * The lowest balance from today to the month's end.
+ */
+type ProjectionLow = { date: string, balance: Amount, 
+/**
+ * The first scheduled income after that day.
+ */
+next_income: string | null, next_income_name: string | null, };
+
+/**
+ * A scheduled income or payment ahead that moves the shown balance.
+ */
+type ProjectionMarker = { date: string, name: string, 
+/**
+ * Signed: what it adds to the shown accounts.
+ */
+amount: Amount, kind: MarkerKind, };
 
 type PropertyCategory = "flat" | "house" | "car" | "land" | "other";
 

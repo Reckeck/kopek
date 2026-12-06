@@ -139,6 +139,7 @@ fn the_allowance_takes_the_plan_over_a_smaller_booked_income() {
         today,
         "USD",
         &flows,
+        books.doc().settings.savings_rate,
     );
     assert_eq!(allowance.income, money("197984"));
 }

@@ -21,6 +21,10 @@ const MONTH_STEPS: TourStep[] = [
   { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
   { target: 'budget-figures', key: 'monthFlow.free', side: 'bottom' },
   { target: 'flow-plan', key: 'monthFlow.plan', side: 'bottom' },
+  // Shown only while the plan dialog is open (budget rework W4).
+  { target: 'plan-share', key: 'monthPlan.share', side: 'right' },
+  { target: 'plan-chart', key: 'monthPlan.chart', side: 'left' },
+  { target: 'plan-after', key: 'monthPlan.after', side: 'left' },
   { target: 'budget-todo', key: 'budgetPage.todo', side: 'top' },
   { target: 'flow-split', key: 'monthFlow.split', side: 'top' },
   { target: 'flow-groups', key: 'monthFlow.groups', side: 'top' },

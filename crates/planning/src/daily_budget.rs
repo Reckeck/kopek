@@ -100,17 +100,27 @@ pub fn month_allowance(
     currency: &str,
     flows: &[Flow],
 ) -> MonthAllowance {
-    month_allowance_with(books, &automations(books), cal, date, currency, flows)
+    month_allowance_with(
+        books,
+        &automations(books),
+        cal,
+        date,
+        currency,
+        flows,
+        books.doc().settings.savings_rate,
+    )
 }
 
-/// [`month_allowance`] for a caller that already holds the automations.
-fn month_allowance_with(
+/// [`month_allowance`] for a caller that already holds the automations, at a given savings rate (the stored one or
+/// a plan draft's).
+pub(crate) fn month_allowance_with(
     books: &Books<'_>,
     automations: &[Automation],
     cal: &Calendar,
     date: NaiveDate,
     currency: &str,
     flows: &[Flow],
+    savings_rate: Amount,
 ) -> MonthAllowance {
     let fact = |class: FlowClass| {
         flows
@@ -124,7 +134,7 @@ fn month_allowance_with(
         ..allowance_of(
             (fact(FlowClass::Income), fact(FlowClass::Fixed)),
             (income, fixed),
-            books.doc().settings.savings_rate,
+            savings_rate,
             date,
         )
     }
@@ -304,6 +314,24 @@ fn fixed_due_between(
 
 /// How much can be spent today (plan §7.3), in the budget currency.
 pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
+    let settings = &books.doc().settings;
+    daily_budget_with(
+        books,
+        now,
+        zone,
+        settings.daily_budget_mode,
+        settings.savings_rate,
+    )
+}
+
+/// [`daily_budget`] under a given mode and savings rate: the stored ones, or a plan draft's (budget rework W4).
+pub fn daily_budget_with(
+    books: &Books<'_>,
+    now: i64,
+    zone: &str,
+    mode: DailyBudgetMode,
+    savings_rate: Amount,
+) -> DailyBudget {
     let automations = automations(books);
     let cal = Calendar::new(zone);
     let today = cal.date_of(now);
@@ -319,7 +347,6 @@ pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
     };
     let spent_today = spent_on(today);
     let manual_limit = manual_day_limit(books, &currency, now);
-    let mode = books.doc().settings.daily_budget_mode;
     let mut out = DailyBudget {
         mode,
         currency: currency.clone(),
@@ -342,8 +369,15 @@ pub fn daily_budget(books: &Books<'_>, now: i64, zone: &str) -> DailyBudget {
     };
     match mode {
         DailyBudgetMode::Month => {
-            let allowance =
-                month_allowance_with(books, &automations, &cal, today, &currency, &flows);
+            let allowance = month_allowance_with(
+                books,
+                &automations,
+                &cal,
+                today,
+                &currency,
+                &flows,
+                savings_rate,
+            );
             out.income = allowance.income;
             out.fixed = allowance.fixed;
             out.savings_plan = allowance.savings_plan;

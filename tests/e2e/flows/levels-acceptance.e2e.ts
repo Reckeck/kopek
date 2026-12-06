@@ -147,7 +147,7 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
   await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head')
   expect(await present(app, '[data-taxes-entry]')).toBe(false)
   await openPlan(app)
-  expect(await present(app, '[data-plan-formula]')).toBe(true)
+  expect(await present(app, '[data-savings-share]')).toBe(true)
   expect(await present(app, '[data-plan-envelopes]')).toBe(false)
   expect(await present(app, '[data-plan-carry]')).toBe(false)
   await app.press('Escape')

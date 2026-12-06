@@ -32,6 +32,7 @@ mod old_anchor_tests;
 mod passive_tests;
 mod period_basis_tests;
 mod period_rule_tests;
+mod plan_preview_tests;
 mod preview_settle_tests;
 mod recurring_tests;
 mod scenarios_tests;

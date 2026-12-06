@@ -14,6 +14,8 @@ export const dialogWidths = {
   md: 'max-w-2xl',
   lg: 'max-w-3xl',
   xl: 'max-w-4xl',
+  /** The plan of the month (budget rework W4): the whole window less 32 px margins, 1152 px at most; a full-height sheet on a phone. */
+  wide: 'max-w-[min(72rem,calc(100vw-4rem))]',
 } as const
 
 export type DialogSize = keyof typeof dialogWidths

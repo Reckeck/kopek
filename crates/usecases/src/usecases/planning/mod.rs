@@ -22,6 +22,7 @@ pub mod my_automations;
 pub mod notifications;
 pub mod passive;
 pub mod period_preview;
+pub mod plan_preview;
 pub mod recurring;
 pub mod scenarios;
 pub mod templates;

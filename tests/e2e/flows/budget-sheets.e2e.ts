@@ -27,7 +27,7 @@ for (const width of WIDTHS) {
     expect(await app.exists('[data-limits-fill="average"]')).toBe(true)
   })
 
-  test(`the plan sheet shows the formula and the sections at ${width}`, async ({ app }) => {
+  test(`the plan dialog shows the sections and what the plan gives at ${width}`, async ({ app }) => {
     await app.unlock({ locale: 'en' })
     await app.at('/money', { width })
     await app.page.eval(openSheet('plan'))
@@ -35,7 +35,7 @@ for (const width of WIDTHS) {
       `return document.querySelector('[data-overlay="budget-plan"] [data-plan-set-aside]') !== null`,
       'the plan',
     )
-    await app.waitFor(`return document.querySelector('[data-plan-formula]') !== null`, 'the formula strip')
+    await app.waitFor(`return document.querySelector('[data-plan-preview]') !== null`, 'what the plan gives')
     expect(await app.exists('[data-savings-share]')).toBe(true)
   })
 
