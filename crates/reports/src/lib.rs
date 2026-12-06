@@ -3,6 +3,7 @@
 #![warn(unreachable_pub)]
 
 pub mod budget_overview;
+pub mod cashflow_shape;
 mod categories;
 pub mod comparison;
 pub(crate) mod crypto_module;

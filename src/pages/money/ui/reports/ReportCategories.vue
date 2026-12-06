@@ -1,63 +1,97 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
-import { formatMoney, formatPct } from '@/shared/lib/format'
+import { formatPct } from '@/shared/lib/format'
 import { Card } from '@/shared/ui/card'
-import { DONUT_TONES, DonutChart } from '@/shared/ui/donut-chart'
+import { Interactive } from '@/shared/ui/interactive'
 import { SectionState } from '@/shared/ui/section-state'
+import { Sparkline } from '@/shared/ui/sparkline'
+import { Tabs } from '@/shared/ui/tabs'
 
-import { REST_KEY } from '../../lib/reports-view'
+import type { CategoryTrend } from '../../lib/category-trend'
 import type { ReportsScreen } from '../../model/use-reports'
 
-/** «Категории»: the month's spending as a ring with the total in it, and beside it every slice with its sum and share. */
+/**
+ * «Категории» (budget rework W6, chart Q6) — what grows over time. A row per spending category, the growing ones
+ * first: its months as a small line, how it moves (percent a month over the last six finished months, «разово» when
+ * one month holds over half) and the shown month against the usual one — or against the month before («Сравнить»,
+ * what the «Сравнить» report was for). A row opens the category's own page with its months and operations.
+ */
 const props = defineProps<{ screen: ReportsScreen }>()
 const { t } = useI18n()
 const categories = useCategories()
 const currency = computed(() => props.screen.currency.value)
-const shares = computed(() => props.screen.categories.value)
-const total = computed(() => shares.value.reduce((sum, share) => sum + share.value, 0))
-const slices = computed(() => shares.value.map((share) => ({ key: share.key, value: share.value })))
-const name = (key: string) =>
-  key === REST_KEY ? t('budgetReports.categories.rest') : categoryKeyLabel(key, categories.data.value, t)
-const summary = computed(() =>
-  t('budgetReports.categories.summary', {
-    total: formatMoney(total.value, { currency: currency.value, decimals: 0 }),
-    list: shares.value.map((share) => `${name(share.key)} ${formatPct(share.share, { decimals: 0 })}`).join(', '),
-  }),
-)
+const rows = computed(() => props.screen.categories.value)
+const against = ref<'usual' | 'previous'>('usual')
+/** The shown month still runs: its sum is partial, so the line stops before it and the column says so. */
+const running = computed(() => props.screen.budget.isCurrent.value)
+const lineOf = (row: CategoryTrend) => (running.value ? row.cells.slice(0, -1) : row.cells)
+const baseHead = computed(() => t(`budgetReports.categories.col.${against.value}${running.value ? 'Running' : ''}`))
+const ways = computed(() => [
+  { value: 'usual', label: t('budgetReports.categories.usual') },
+  { value: 'previous', label: t('budgetReports.categories.previous') },
+])
+const name = (key: string) => categoryKeyLabel(key, categories.data.value, t)
+const baseOf = (row: CategoryTrend) => (against.value === 'usual' ? row.usual : row.previous)
+const trendText = (row: CategoryTrend) =>
+  row.trend.pct === null
+    ? t(`budgetReports.categories.trend.${row.trend.kind}`)
+    : t(`budgetReports.categories.trend.${row.trend.kind}`, { pct: formatPct(Math.abs(row.trend.pct), { decimals: 0 }) })
+const TREND_TONE = { up: 'text-destructive', down: 'text-success', flat: 'text-muted-foreground', one_off: 'text-muted-foreground', none: 'text-muted-foreground' } as const
+const GRID = 'grid grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 gap-y-0.5 md:grid-cols-[minmax(0,1.2fr)_minmax(5rem,1fr)_9rem_minmax(11rem,auto)]'
 </script>
 
 <template>
   <SectionState
     :loading="props.screen.queries.categories.isPending.value"
     :error="props.screen.queries.categories.error.value"
-    :empty="!shares.length"
+    :empty="!rows.length"
     :empty-title="t('budgetReports.empty')"
     skeleton="report"
     @retry="props.screen.queries.categories.refetch()"
   >
-    <Card class="grid items-center gap-5 @xl:grid-cols-[11.25rem_minmax(0,1fr)]" data-report-categories>
-      <p class="text-sm font-medium @xl:col-span-2">{{ t('budgetReports.categories.title') }}</p>
-      <!-- money: plain — the chart's spoken summary for a screen reader, not a figure on the page -->
-      <DonutChart :slices="slices" :alt="summary" class="mx-auto @xl:mx-0">
-        <span class="text-xs text-muted-foreground">{{ t('budgetReports.categories.spent') }}</span>
-        <span class="text-base font-semibold tabular-nums"><Money :amount="total" :currency="currency" :decimals="0" /></span>
-      </DonutChart>
-      <ul class="grid min-w-0 gap-2" data-report-shares>
-        <li v-for="(share, index) in shares" :key="share.key" class="flex min-w-0 items-center justify-between gap-3 text-sm" :data-share="share.key">
-          <span class="flex min-w-0 items-center gap-2">
-            <span class="size-2.5 shrink-0 rounded-full" :class="DONUT_TONES[index % DONUT_TONES.length].swatch" aria-hidden="true" />
-            <span class="truncate">{{ name(share.key) }}</span>
-          </span>
-          <span class="shrink-0 font-medium tabular-nums">
-            <Money :amount="share.value" :currency="currency" :decimals="0" /> · {{ formatPct(share.share, { decimals: 0 }) }}
-          </span>
+    <Card class="grid gap-3" data-report-categories>
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p class="min-w-0 text-sm font-medium">
+          {{ t('budgetReports.categories.title') }}
+          <span class="font-normal text-muted-foreground">· {{ t(`reportBasis.${props.screen.basis.value}`).toLowerCase() }}</span>
+        </p>
+        <Tabs v-model="against" :tabs="ways" look="segmented" :aria-label="t('budgetReports.categories.compare')" data-categories-against />
+      </div>
+      <div :class="GRID" class="border-b border-border pb-2 text-xs text-muted-foreground max-md:hidden" aria-hidden="true">
+        <span>{{ t('budgetReports.categories.col.name') }}</span>
+        <span>{{ t('budgetReports.categories.col.months', { count: rows[0] ? lineOf(rows[0]).length : 0 }) }}</span>
+        <span>{{ t('budgetReports.categories.col.trend') }}</span>
+        <span class="text-right" data-trend-base>{{ baseHead }}</span>
+      </div>
+      <ul class="grid divide-y divide-border" data-report-trends>
+        <li v-for="row in rows" :key="row.key" :data-trend-row="row.key" :data-trend="row.trend.kind">
+          <Interactive as-child kind="row" :class="[GRID, 'min-h-12 rounded-md py-2 text-sm']">
+            <RouterLink :to="{ name: 'money-category', params: { key: row.key }, query: { month: props.screen.month.value } }">
+            <span class="grid min-w-0">
+              <span class="truncate font-medium">{{ name(row.key) }}</span>
+              <span class="truncate text-xs text-muted-foreground">{{ t(`budgetReports.categories.group.${row.group}`) }}</span>
+            </span>
+            <Sparkline :values="lineOf(row)" :tone="row.trend.kind === 'up' ? 'over' : 'actual'" class="h-7 max-md:row-span-2" />
+            <span class="text-xs tabular-nums max-md:col-start-3 max-md:text-right" :class="TREND_TONE[row.trend.kind]" data-trend-text>{{ trendText(row) }}</span>
+            <span class="text-right tabular-nums max-md:col-span-2 max-md:col-start-1 max-md:row-start-2 max-md:text-left max-md:text-xs" data-trend-now>
+              <Money class="font-medium" :amount="row.current" :currency="currency" :decimals="0" />
+              <span class="text-muted-foreground">
+                /
+                <Money v-if="baseOf(row) !== null" :amount="baseOf(row)" :currency="currency" :decimals="0" />
+                <template v-else>—</template>
+              </span>
+            </span>
+            </RouterLink>
+          </Interactive>
         </li>
       </ul>
+      <p class="text-xs text-muted-foreground" data-trend-hint>{{ t('budgetReports.categories.hint') }}</p>
     </Card>
   </SectionState>
 </template>

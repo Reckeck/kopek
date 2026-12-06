@@ -47,6 +47,48 @@ export function cashflow(ctx: AnalyticsMockContext, months: string[], filter: Re
       budget_out: '0',
       net: sum('net'),
     },
+    shape: shapeOf(ctx, rows),
+  }
+}
+
+const medianOf = (values: number[]): number | null => {
+  if (!values.length) return null
+  const sorted = [...values].sort((left, right) => left - right)
+  const middle = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
+/** The months as a whole, as `cashflow_shape`: first data month, the usual month, best and worst, the running month. */
+function shapeOf(ctx: AnalyticsMockContext, rows: CashflowRow[]): CashflowShape {
+  const today = new Date()
+  const current = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+  const firstData = flows(ctx, 'money_date').reduce<string | null>(
+    (first, flow) => (first === null || flow.month < first ? flow.month : first),
+    null,
+  )
+  const full = rows.filter((row) => firstData !== null && row.month >= firstData && row.month < current)
+  const usual = full.length < 2 ? [] : full.slice(-6)
+  const spent = (row: CashflowRow) => Number(row.fixed) + Number(row.daily)
+  const byNet = [...full].sort((left, right) => Number(right.net) - Number(left.net))
+  const running = rows.find((row) => row.month === current)
+  const days = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
+  const text = (value: number | null) => (value === null ? null : money(value))
+  return {
+    first_data_month: firstData,
+    usual_months: usual.length,
+    usual_spent: text(medianOf(usual.map(spent))),
+    usual_net: text(medianOf(usual.map((row) => Number(row.net)))),
+    best_month: full.length >= 2 ? (byNet[0]?.month ?? null) : null,
+    worst_month: full.length >= 2 ? (byNet.at(-1)?.month ?? null) : null,
+    running: running
+      ? {
+          month: running.month,
+          days_elapsed: today.getDate(),
+          days_total: days,
+          // The pace of the days lived, never under what is already spent.
+          forecast_spent: money(Math.max(spent(running), (spent(running) / today.getDate()) * days)),
+        }
+      : null,
   }
 }
 

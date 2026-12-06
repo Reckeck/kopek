@@ -1632,7 +1632,11 @@ store_id: string | null, name: string, cashback_base: Amount, points_base: Amoun
  */
 type CashbackWindow = { earliest: string, latest: string, };
 
-type CashflowReport = { meta: ReportMeta, rows: Array<CashflowRow>, total: CashflowRow, };
+type CashflowReport = { meta: ReportMeta, rows: Array<CashflowRow>, total: CashflowRow, 
+/**
+ * The months as a whole (budget rework W6): filled by `report`, the default from `cashflow_report` alone.
+ */
+shape: CashflowShape, };
 
 type CashflowRow = { month: string, 
 /**
@@ -1652,6 +1656,28 @@ net: Amount,
  * the report's basis); equal to it under the `money_date` basis.
  */
 income_by_money_date: Amount, };
+
+type CashflowShape = { 
+/**
+ * `YYYY-MM` of the first operation in the vault: the months before it are not drawn.
+ */
+first_data_month: string | null, 
+/**
+ * The finished months with data the usual month is the median of: six at most, none with fewer than two.
+ */
+usual_months: number, 
+/**
+ * The usual month's spending (`fixed + daily`).
+ */
+usual_spent: Amount | null, 
+/**
+ * What usually stays (`net`).
+ */
+usual_net: Amount | null, 
+/**
+ * The finished month with the biggest `net`, and with the smallest; `None` with fewer than two.
+ */
+best_month: string | null, worst_month: string | null, running: RunningMonth | null, };
 
 /**
  * «Догнать пропущенные»: a question for each chosen missed occurrence (RFC3339 moments).
@@ -8933,6 +8959,20 @@ edge_values: { [key in string]: string }, };
 type RunWorkflowAsOfInput = { id: string, at: string, };
 
 type RunWorkflowInput = { id: string, trigger_node: string | null, };
+
+/**
+ * The running month inside the report: its sums are partial.
+ */
+type RunningMonth = { 
+/**
+ * `YYYY-MM`.
+ */
+month: string, days_elapsed: number, days_total: number, 
+/**
+ * Spending at the month's end: the mandatory payments planned or already above the plan, and the flexible
+ * spending at its pace. `None` when the report is cut by wallets or restated in today's money.
+ */
+forecast_spent: Amount | null, };
 
 /**
  * A sale against the books, in the sale's currency.

@@ -1082,3 +1082,64 @@ fn the_calendar_pool_ignores_the_period_label_of_the_income() {
     assert_eq!(calendar.pool.map(|pool| pool.income), Some(amount("3100")));
     assert_eq!(calendar.allowance, Some(amount("90")));
 }
+
+/// W6 (chart Q5): the cash-flow report names where its data begins, the usual month, the best and the worst
+/// month, and marks the running month as partial with the spending it heads to.
+#[test]
+fn the_cashflow_report_knows_the_shape_of_its_months() {
+    let (_dir, mut vault, card) = vault_with_card();
+    let mut add = |tx: Transaction| {
+        crate::usecases::money::transactions::add_transaction(&mut vault, tx).unwrap();
+    };
+    // March +700, April +400, May −200; June runs (the 15th of 30): 300 spent so far.
+    for (month, earned, paid) in [
+        ("03", "1000", "300"),
+        ("04", "1000", "600"),
+        ("05", "1000", "1200"),
+    ] {
+        add(earn(&card, earned, &format!("2026-{month}-01T10:00:00Z")));
+        add(spend(
+            &card,
+            paid,
+            "groceries",
+            &format!("2026-{month}-10T10:00:00Z"),
+        ));
+    }
+    add(spend(&card, "300", "groceries", "2026-06-05T10:00:00Z"));
+    let Report::Cashflow(report) = run(&vault, ReportKind::Cashflow, &range("2025-07", "2026-06"))
+    else {
+        panic!()
+    };
+    let shape = &report.shape;
+    assert_eq!(shape.first_data_month.as_deref(), Some("2026-03"));
+    assert_eq!(shape.usual_months, 3);
+    assert_eq!(shape.usual_spent, Some(amount("600")));
+    assert_eq!(shape.usual_net, Some(amount("400")));
+    assert_eq!(shape.best_month.as_deref(), Some("2026-03"));
+    assert_eq!(shape.worst_month.as_deref(), Some("2026-05"));
+    let running = shape.running.as_ref().expect("June runs");
+    assert_eq!(
+        (
+            running.month.as_str(),
+            running.days_elapsed,
+            running.days_total
+        ),
+        ("2026-06", 15, 30)
+    );
+    assert!(
+        running
+            .forecast_spent
+            .is_some_and(|sum| sum >= amount("300"))
+    );
+
+    // A report that ends before the running month has no partial month; one month of data gives no usual.
+    let Report::Cashflow(past) = run(&vault, ReportKind::Cashflow, &range("2026-03", "2026-03"))
+    else {
+        panic!()
+    };
+    assert_eq!(past.shape.running, None);
+    assert_eq!(
+        (past.shape.usual_spent, past.shape.best_month.clone()),
+        (None, None)
+    );
+}

@@ -173,7 +173,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'goal-forecast', key: 'goalScreen.forecast', side: 'top' },
     { target: 'goal-history', key: 'goalScreen.history', side: 'top' },
   ],
-  // «Отчёты»: the five tabs, then the chosen report.
+  // «Отчёты»: which report (flow, categories, inflation at the advanced level), then the report itself.
   'money-reports': [
     { target: 'reports-tabs', key: 'budgetReports.tabs', side: 'bottom' },
     { target: 'reports-body', key: 'budgetReports.body', side: 'top' },

@@ -175,6 +175,9 @@ pub struct CashflowReport {
     pub meta: ReportMeta,
     pub rows: Vec<CashflowRow>,
     pub total: CashflowRow,
+    /// The months as a whole (budget rework W6): filled by `report`, the default from `cashflow_report` alone.
+    #[serde(default)]
+    pub shape: crate::cashflow_shape::CashflowShape,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -594,6 +597,11 @@ fn previous_period_start(first: NaiveDate, span: usize) -> NaiveDate {
 }
 
 impl Ctx {
+    /// The report is cut by wallets or restated in today's money: not the month the Budget shows.
+    pub(crate) fn is_cut(&self) -> bool {
+        self.scope.is_some() || self.real
+    }
+
     pub(crate) fn meta(&self) -> ReportMeta {
         ReportMeta {
             currency: self.currency.clone(),
@@ -797,7 +805,11 @@ pub fn report(
     }
     let ctx = report_ctx(books, &filter, now, zone)?;
     let mut report = match kind {
-        ReportKind::Cashflow => Report::Cashflow(cashflow_report(books, &ctx)),
+        ReportKind::Cashflow => {
+            let mut cash = cashflow_report(books, &ctx);
+            cash.shape = crate::cashflow_shape::cashflow_shape(books, &ctx, &cash);
+            Report::Cashflow(cash)
+        }
         ReportKind::Year => Report::Year(Box::new(year_report(books, &ctx))),
         ReportKind::Categories => Report::Categories(categories_report(books, &ctx)),
         ReportKind::Networth => Report::Networth(networth_report(books, &ctx)),
@@ -901,6 +913,7 @@ pub fn cashflow_report(books: &Books, ctx: &Ctx) -> CashflowReport {
         meta: ctx.meta(),
         rows,
         total,
+        shape: Default::default(),
     }
 }
 
