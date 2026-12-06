@@ -21,7 +21,7 @@ const ZONE: &str = "Europe/Moscow";
 /// 2026-11-20 12:00 UTC.
 const NOW: i64 = 1_795_262_400;
 
-struct Source(VaultDoc);
+pub(crate) struct Source(pub(crate) VaultDoc);
 
 impl BooksSource for Source {
     fn doc(&self) -> &VaultDoc {
@@ -56,11 +56,11 @@ impl BooksSource for Source {
     }
 }
 
-fn money(raw: &str) -> Amount {
+pub(crate) fn money(raw: &str) -> Amount {
     Amount::parse(raw).expect("amount")
 }
 
-fn payment(store_id: &str, raw: &str, categories: &[&str], at: &str) -> Transaction {
+pub(crate) fn payment(store_id: &str, raw: &str, categories: &[&str], at: &str) -> Transaction {
     let mut meta = TxMeta::new("payment");
     meta.categories = categories.iter().map(|key| (*key).to_owned()).collect();
     meta.timestamp = at.into();
@@ -79,7 +79,7 @@ fn payment(store_id: &str, raw: &str, categories: &[&str], at: &str) -> Transact
     })
 }
 
-fn income(store_id: &str, raw: &str, at: &str) -> Transaction {
+pub(crate) fn income(store_id: &str, raw: &str, at: &str) -> Transaction {
     let mut tx = topup(store_id, raw);
     tx.meta_mut().timestamp = at.into();
     tx

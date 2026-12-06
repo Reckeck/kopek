@@ -174,6 +174,12 @@ pub struct AutomationSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub operation_template_id: Option<String>,
+    /// Whether its payments count as mandatory in the month plan (budget rework D4). `None` — by what it books:
+    /// a scheduled expense or a transfer to a person is mandatory, an income, savings or a move between own
+    /// accounts is not; `Some` — the user's switch on the payment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mandatory: Option<bool>,
 }
 
 /// An automation as the app shows it: a workflow built from an
@@ -223,6 +229,12 @@ pub struct Automation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub operation_template_id: Option<String>,
+    /// Whether its payments count as mandatory in the month plan (budget rework D4). `None` — by what it books:
+    /// a scheduled expense or a transfer to a person is mandatory, an income, savings or a move between own
+    /// accounts is not; `Some` — the user's switch on the payment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mandatory: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

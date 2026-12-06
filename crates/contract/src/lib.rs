@@ -1953,6 +1953,10 @@ pub struct AutomationInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub operation_template_id: Option<String>,
+    /// The «mandatory payment» switch (budget rework D4); absent — by what the automation books.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mandatory: Option<bool>,
 }
 
 impl AutomationInput {
@@ -1982,6 +1986,7 @@ impl AutomationInput {
             asks: self.asks,
             for_month_offset: self.for_month_offset,
             operation_template_id: self.operation_template_id.clone(),
+            mandatory: self.mandatory,
         })
     }
 }

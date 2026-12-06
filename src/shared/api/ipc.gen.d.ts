@@ -569,7 +569,13 @@ for_month_offset?: number,
  * The operation template whose period and distribution rules a run
  * uses; `None` — the old behaviour (spec T5).
  */
-operation_template_id?: string, };
+operation_template_id?: string, 
+/**
+ * Whether its payments count as mandatory in the month plan (budget rework D4). `None` — by what it books:
+ * a scheduled expense or a transfer to a person is mandatory, an income, savings or a move between own
+ * accounts is not; `Some` — the user's switch on the payment.
+ */
+mandatory?: boolean, };
 
 /**
  * The card of a scheme or a repeat.
@@ -640,7 +646,11 @@ for_month_offset?: number,
 /**
  * The operation template whose period and distribution rules a run uses.
  */
-operation_template_id?: string, };
+operation_template_id?: string, 
+/**
+ * The «mandatory payment» switch (budget rework D4); absent — by what the automation books.
+ */
+mandatory?: boolean, };
 
 type AutomationOutcome = { "created": { tx_id: string, } } | { "rejected": { reason: RejectReason, } } | "skipped";
 
@@ -722,7 +732,13 @@ for_month_offset?: number,
  * The operation template whose period and distribution rules a run
  * uses; `None` — the old behaviour (spec T5).
  */
-operation_template_id?: string, };
+operation_template_id?: string, 
+/**
+ * Whether its payments count as mandatory in the month plan (budget rework D4). `None` — by what it books:
+ * a scheduled expense or a transfer to a person is mandatory, an income, savings or a move between own
+ * accounts is not; `Some` — the user's switch on the payment.
+ */
+mandatory?: boolean, };
 
 type BackdateUtilityInput = { item_id: string, rows: Array<BackdateUtilityRow>, 
 /**
@@ -3630,6 +3646,20 @@ can_lower_level: boolean, };
  */
 type CryptoWipedWallet = { store_id: string, name: string, };
 
+type CumDay = { 
+/**
+ * Day of the month, from 1.
+ */
+day: number, 
+/**
+ * Spent from the 1st through this day; `None` for the days ahead.
+ */
+spent: Amount | null, 
+/**
+ * The usual month through this day; `None` without a baseline.
+ */
+usual: Amount | null, };
+
 /**
  * Catalog of currencies the base/favourite pickers may offer.
  */
@@ -4897,7 +4927,111 @@ type FlowAmount = { asset: AssetRef | null, amount: Amount, value: Amount, };
  */
 type FlowClass = "income" | "fixed" | "daily" | "savings" | "budget_in" | "budget_out" | "ignored";
 
+/**
+ * The headline: what is free for flexible spending.
+ */
+type FlowFree = { 
+/**
+ * Income − mandatory − put aside, planned; `None` without income to plan from.
+ */
+pool: Amount | null, spent: Amount, left: Amount | null, 
+/**
+ * `left` over the days after today; the running month only.
+ */
+per_day: Amount | null, 
+/**
+ * What an even pace would have spent by today less what is spent: positive — under the pace.
+ */
+pace_delta: Amount | null, 
+/**
+ * Flexible spending at the month's end (the sum of the rows' forecasts); the running month only.
+ */
+forecast: Amount | null, };
+
+type FlowGroup = { kind: FlowGroupKind, 
+/**
+ * Income and mandatory: the larger of plan and fact; put aside: the savings plan; flexible: what is left of
+ * the income, so `income = fixed + put_aside + flexible`; other: its actual (it is outside the split).
+ */
+planned: Amount, 
+/**
+ * The sum of the group's booked operations.
+ */
+actual: Amount, 
+/**
+ * The usual whole month; `None` without a baseline.
+ */
+usual: Amount | null, 
+/**
+ * The usual month by this day of it.
+ */
+usual_to_date: Amount | null, rows: Array<FlowRow>, };
+
+type FlowGroupKind = "income" | "fixed" | "put_aside" | "flexible" | "other";
+
 type FlowLink = { tx: Transaction, loss: TxLoss, };
+
+type FlowOccurrence = { 
+/**
+ * The day the money moves, `YYYY-MM-DD`.
+ */
+date: string, 
+/**
+ * The schedule's own date when a day off moved it: a payday of 5 January paid on 31 December counts in
+ * December (decision D9) and says so here.
+ */
+planned_date: string | null, };
+
+type FlowRow = { 
+/**
+ * `automation:<id>:<date>`, `utility:<id>`, `loan:<store>`, `category:<key>`, `goal:<store>`,
+ * `operation:<tx>`, `transfer`, `lent`, `exchange_loss`.
+ */
+key: string, 
+/**
+ * The record's own name; a built-in category gives its key.
+ */
+name: string, source: FlowSource, planned: Amount | null, actual: Amount, 
+/**
+ * The amount in its own currency when that is not the budget currency (and one for the whole row).
+ */
+native: NativeAmount | null, 
+/**
+ * Day of the month the money moved or is planned to.
+ */
+day: number | null, status: FlowStatus, 
+/**
+ * An automation row: which run of the schedule it is.
+ */
+occurrence: FlowOccurrence | null, 
+/**
+ * A flexible category's month limit.
+ */
+limit: Amount | null, 
+/**
+ * A category row: the full months before this one that have data, oldest first, six at most.
+ */
+months: Array<Amount>, 
+/**
+ * A category row: the median of `months`; `None` with fewer than two.
+ */
+usual: Amount | null, 
+/**
+ * A category row: the median of what those months had spent by this day of the month.
+ */
+usual_to_date: Amount | null, 
+/**
+ * A flexible category in the running month: its spending at the month's end.
+ */
+forecast: Amount | null, 
+/**
+ * The operations `actual` is the sum of.
+ */
+tx_ids: Array<string>, };
+
+type FlowSource = "automation" | "utility" | "loan" | "category" | "goal" | "operation" | "transfer" | "lent" | "exchange_loss";
+
+type FlowStatus = "done" | "ahead" | "overdue" | "unplanned";
 
 type FlowSummary = { flow_id: string, currency: string, 
 /**
@@ -6467,6 +6601,44 @@ type MonthEffect = {
  */
 month: string, before: Amount, after: Amount, };
 
+type MonthFlow = { currency: string, 
+/**
+ * `YYYY-MM`.
+ */
+month: string, 
+/**
+ * The month is the running one: its figures are partial, `days_elapsed` of `days_total`.
+ */
+running: boolean, 
+/**
+ * Days lived, today included; 0 for a month ahead, `days_total` for a closed one.
+ */
+days_elapsed: number, days_total: number, 
+/**
+ * `YYYY-MM` of the first operation in the vault; months before it have no data and are not drawn.
+ */
+first_data_month: string | null, 
+/**
+ * How many months the "usual" figures are the median of; 0 — too little history, no baseline.
+ */
+usual_months: number, free: FlowFree, 
+/**
+ * Always five, in the order income, fixed, put aside, flexible, other.
+ */
+groups: Array<FlowGroup>, 
+/**
+ * Flexible spending day by day, growing, next to the usual month's.
+ */
+cumulative: Array<CumDay>, 
+/**
+ * Mandatory and flexible spending per currency it was paid in, as booked (not converted), by code.
+ */
+spent_native: Array<NativeAmount>, 
+/**
+ * Amounts left out for want of a rate: planned payments and booked operations.
+ */
+skipped_no_rate: number, };
+
 /**
  * The month so far against the previous month to the same date.
  */
@@ -6641,6 +6813,12 @@ over_share: Amount,
 pay_to: string | null, };
 
 type NamedValue = { label: string, value_usd: Amount, value_base: Amount, pct: number, };
+
+type NativeAmount = { 
+/**
+ * Upper case.
+ */
+currency: string, amount: Amount, };
 
 /**
  * Everything the user owns and owes, in the base currency. All parts are

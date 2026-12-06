@@ -294,6 +294,7 @@ fn the_automation_follows_the_new_room_without_a_copy() {
             asks: false,
             for_month_offset: None,
             operation_template_id: None,
+            mandatory: None,
             name: "Rent".into(),
             active: true,
             preset: None,

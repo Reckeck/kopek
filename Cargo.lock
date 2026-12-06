@@ -3101,12 +3101,14 @@ name = "kopek-reports"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "insta",
  "kopek-base",
  "kopek-household",
  "kopek-model",
  "kopek-money",
  "kopek-planning",
  "kopek-testkit",
+ "pretty_assertions",
  "rust_decimal",
  "serde",
  "serde_json",

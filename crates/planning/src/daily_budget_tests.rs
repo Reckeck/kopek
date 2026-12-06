@@ -41,6 +41,7 @@ fn income(name: &str, store_id: &str, raw: &str, day: u8, shift: WorkdayShift) -
         asks: false,
         for_month_offset: None,
         operation_template_id: None,
+        mandatory: None,
     }
 }
 
