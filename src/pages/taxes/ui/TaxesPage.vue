@@ -90,10 +90,10 @@ const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
       <Button size="lg" class="w-full gap-2" data-tax-export-open @click="router.push({ name: 'money-tax-export' })">
         <Download class="size-5" />{{ t('taxBoard.export') }}
       </Button>
-      <Button variant="outline" size="lg" class="w-full gap-2" data-tax-documents @click="router.push({ name: 'documents' })">
+      <Button variant="outline" class="w-full gap-2" data-tax-documents @click="router.push({ name: 'documents' })">
         <FileText class="size-5" />{{ t('taxBoard.documents') }}
       </Button>
-      <Button variant="outline" size="lg" class="w-full gap-2" data-tax-paid-open @click="router.push({ name: 'money-operations', query: { view: 'taxes' } })">
+      <Button variant="outline" class="w-full gap-2" data-tax-paid-open @click="router.push({ name: 'money-operations', query: { view: 'taxes' } })">
         <Receipt class="size-5" />{{ t('taxesPaid.fromTaxes') }}
       </Button>
       <p v-if="data && !data.rates_confirmed" class="rounded-md bg-muted px-4 py-3 text-sm" data-tax-rates-check>

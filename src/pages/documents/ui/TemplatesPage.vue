@@ -54,7 +54,7 @@ const newOpen = ref(false)
         </ul>
       </Card>
     </SectionState>
-    <Button class="h-11" data-templates-new data-tour="templates-new" @click="newOpen = true"><Plus class="size-4" />{{ t('docTemplates.new') }}</Button>
+    <Button data-templates-new data-tour="templates-new" @click="newOpen = true"><Plus class="size-4" />{{ t('docTemplates.new') }}</Button>
     <NewTemplateDialog v-model:open="newOpen" />
   </PageColumn>
 </template>

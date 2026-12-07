@@ -48,10 +48,10 @@ function reason(row: QuarantineRow): string {
           </span>
         </div>
         <div class="flex shrink-0 gap-2 max-md:w-full">
-          <Button variant="outline" class="max-md:h-11 max-md:flex-1" :disabled="props.busy" data-quarantine-hide @click="emit('hide', row)">
+          <Button variant="outline" class="max-md:flex-1" :disabled="props.busy" data-quarantine-hide @click="emit('hide', row)">
             {{ t('cryptoTrack.quarantine.hide') }}
           </Button>
-          <Button class="max-md:h-11 max-md:flex-1" :disabled="props.busy" data-quarantine-recognize @click="emit('recognize', row)">
+          <Button class="max-md:flex-1" :disabled="props.busy" data-quarantine-recognize @click="emit('recognize', row)">
             {{ t('cryptoTrack.quarantine.recognize') }}
           </Button>
         </div>

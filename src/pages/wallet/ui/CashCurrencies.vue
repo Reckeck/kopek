@@ -80,7 +80,7 @@ const BADGE = 'grid size-10 shrink-0 place-items-center rounded-full bg-muted te
       </ArchiveFold>
       <div v-if="pockets.length" class="grid gap-2 px-4 py-3" data-cash-pockets>
         <p class="text-sm text-muted-foreground">{{ t('cashWallet.split', { count: pockets.length }) }}</p>
-        <Button type="button" variant="outline" class="h-10 w-full" @click="mergeOpen = true">{{ t('cashWallet.merge') }}</Button>
+        <Button type="button" variant="outline" class="w-full" @click="mergeOpen = true">{{ t('cashWallet.merge') }}</Button>
       </div>
     </div>
     <ConfirmDialog

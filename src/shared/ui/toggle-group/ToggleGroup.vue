@@ -7,6 +7,7 @@ import { reactiveOmit } from "@vueuse/core"
 import { ToggleGroupRoot, useForwardPropsEmits } from "reka-ui"
 import { provide } from "vue"
 import { cn } from '@/shared/lib/utils'
+import { CONTROL_HEIGHT } from '@/shared/ui/control-size'
 
 /** `range` is the range switch (1M/3M/1Y/All): `segmented` in a pill track. */
 type ToggleGroupVariants = Omit<VariantProps<typeof toggleVariants>, 'variant'> & {
@@ -49,6 +50,8 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       cn(
         'group/toggle-group flex w-fit items-center gap-[--spacing(var(--gap))] rounded-md',
         'data-[variant=segmented]:rounded-lg data-[variant=segmented]:bg-muted data-[variant=segmented]:p-1',
+        // The track is the control: it has the scale's height, its items fill it (a segmented row beside an input lines up).
+        props.variant === 'segmented' && CONTROL_HEIGHT[props.size ?? 'default'],
         'data-[variant=range]:rounded-full data-[variant=range]:bg-muted data-[variant=range]:p-[3px]',
         props.class,
       )

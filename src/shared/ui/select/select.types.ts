@@ -1,4 +1,8 @@
+import type { FieldSize } from '@/shared/ui/control-size'
+
 export interface SelectProps {
+  /** The shared control scale: `default` 40 px in a form, `sm` 32 px in a toolbar or a table row. */
+  size?: FieldSize
   /** Shown while nothing is picked (and no `SelectItem value=""` stands for «nothing»). */
   placeholder?: string
   disabled?: boolean

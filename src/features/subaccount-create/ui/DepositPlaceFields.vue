@@ -34,10 +34,10 @@ function pick(value: unknown) {
           v-for="kind in DEPOSIT_KINDS"
           :key="kind"
           :value="kind"
-          class="h-auto min-h-11 min-w-0 px-2 py-1.5 text-sm leading-tight whitespace-normal"
+          class="min-w-0 px-1"
           :data-deposit-kind="kind"
         >
-          <span class="text-center">{{ t(`depositPlace.kinds.${kind}`) }}</span>
+          <span class="truncate">{{ t(`depositPlace.kinds.${kind}`) }}</span>
         </ToggleGroupItem>
       </ToggleGroup>
     </FormField>
@@ -49,7 +49,7 @@ function pick(value: unknown) {
       </AmountInput>
     </FormField>
     <div v-if="place.subType === 'deposit'" class="grid" data-deposit-term>
-      <DateTimePicker v-model="place.terms.openedAt" :row-label="t('deposit.openedAt')" class="min-h-13 border-b border-border text-body" required />
+      <DateTimePicker v-model="place.terms.openedAt" :row-label="t('deposit.openedAt')" class="border-b border-border text-body" required />
       <DepositCloseRow :id="`${props.id}-closes`" v-model="place.terms.months" :opened-at="place.terms.openedAt" :invalid="Boolean(props.errors.months)" />
       <p v-if="props.errors.months" class="pt-1 text-xs text-destructive" role="alert">{{ props.errors.months }}</p>
     </div>

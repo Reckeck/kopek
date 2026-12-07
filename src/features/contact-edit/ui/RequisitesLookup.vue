@@ -31,7 +31,7 @@ function run() {
   <div v-if="source" class="col-span-2 grid gap-1" data-requisites-lookup>
     <Button
       variant="outline"
-      class="h-10 w-fit"
+      class="w-fit"
       :loading="lookup.isPending.value"
       :data-requisites-lookup-run="source"
       @click="run"

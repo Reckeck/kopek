@@ -35,7 +35,7 @@ const change = (index: number, patch: Partial<GoalPartField>) =>
     </FormField>
     <FormField for="goal-target" :label="t('goal.howMuch')" required :error="props.form.error('target') ?? props.form.error('currency')">
       <!-- Board 529064: the target in a bold box, its currency's mark on the right opens the currency list. -->
-      <MoneyInput id="goal-target" v-model:amount="target" v-model:currency="currency" size="box" placeholder="0" :kinds="['fiat', 'crypto']" data-goal-currency />
+      <MoneyInput id="goal-target" v-model:amount="target" v-model:currency="currency" placeholder="0" :kinds="['fiat', 'crypto']" data-goal-currency />
     </FormField>
     <div class="grid gap-2" data-goal-parts>
       <FormField v-if="extras.length" for="goal-part-0" :label="t('pots.parts.more')" required :error="props.form.error('parts')">

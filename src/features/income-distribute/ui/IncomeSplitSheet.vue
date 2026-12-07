@@ -73,10 +73,10 @@ function submit() {
       />
     </form>
     <template #footer>
-      <Button type="submit" form="income-split" class="h-11 flex-1" :disabled="save.isPending.value" :loading="save.isPending.value" data-income-split-save>
+      <Button size="lg" type="submit" form="income-split" class="flex-1" :disabled="save.isPending.value" :loading="save.isPending.value" data-income-split-save>
         {{ t(editing ? 'actions.save' : 'incomeSplit.save') }}
       </Button>
-      <Button type="button" variant="outline" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
+      <Button size="lg" type="button" variant="outline" class="px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
   </Dialog>
 </template>

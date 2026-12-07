@@ -108,7 +108,7 @@ const save = useMutation({
     />
     <template #footer>
       <div class="grid w-full gap-2">
-        <Button class="h-12 w-full gap-2 text-base" :disabled="desktopOnly" :loading="save.isPending.value" data-export-save @click="save.mutate(format)">
+        <Button size="lg" class="w-full gap-2" :disabled="desktopOnly" :loading="save.isPending.value" data-export-save @click="save.mutate(format)">
           <Download class="size-5" />{{ t('export.save') }}
         </Button>
         <!-- Outside the desktop app the reason is said in words, not only in a tooltip. -->

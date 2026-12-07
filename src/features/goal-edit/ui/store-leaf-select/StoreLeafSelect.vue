@@ -60,7 +60,7 @@ function pick(id: string) {
       <div class="grid gap-3">
         <div class="relative">
           <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input v-model="search" class="h-11 pl-9" :placeholder="t('store.findWallet')" :aria-label="t('store.findWallet')" />
+          <Input v-model="search" class="pl-9" :placeholder="t('store.findWallet')" :aria-label="t('store.findWallet')" />
         </div>
         <StoreLeafList :groups="groups" :picked="storeId" :currency="settings.baseCurrency" @pick="pick" />
       </div>
@@ -73,7 +73,7 @@ function pick(id: string) {
     <PopoverContent overlay="store-leaf" class="w-(--reka-popover-trigger-width) min-w-[min(16rem,calc(100vw-2rem))] p-0">
       <div class="relative border-b border-border">
         <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input v-model="search" class="h-10 border-0 pl-9 shadow-none focus-visible:ring-0" :placeholder="t('store.findWallet')" :aria-label="t('store.findWallet')" />
+        <Input v-model="search" class="border-0 pl-9 shadow-none focus-visible:ring-0" :placeholder="t('store.findWallet')" :aria-label="t('store.findWallet')" />
       </div>
       <Scroller class="max-h-72 p-1">
         <StoreLeafList :groups="groups" :picked="storeId" :currency="settings.baseCurrency" @pick="pick" />

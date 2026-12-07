@@ -70,7 +70,7 @@ function pickState(state: QuickExpectedState, close: () => void) {
 }
 
 /** A lit chip is ink; the others are the sheet's own colour with a rule (board 533529). */
-const chip = (lit: boolean) => `h-9 gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4 ${lit ? '' : 'bg-card text-foreground'}`
+const chip = (lit: boolean) => `gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4 ${lit ? '' : 'bg-card text-foreground'}`
 </script>
 
 <template>

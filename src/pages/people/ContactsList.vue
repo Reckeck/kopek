@@ -97,7 +97,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             @toggle="list.toggleGroup(section.group)"
           />
           <!-- «По группам» has no «Люди · Новый ›» head: the new contact is at the list's end. -->
-          <Button variant="outline" class="h-11 w-full bg-card text-base" data-contacts-new @click="creating = true">
+          <Button variant="outline" class="w-full bg-card" data-contacts-new @click="creating = true">
             <Plus class="size-4" />{{ t('contactsScreen.new') }}
           </Button>
         </template>
@@ -107,7 +107,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         </template>
       </div>
     </SectionState>
-    <Button variant="outline" class="h-11 w-full bg-card" data-contacts-import data-tour="contacts-import" @click="importing = true">
+    <Button variant="outline" class="w-full bg-card" data-contacts-import data-tour="contacts-import" @click="importing = true">
       <Upload class="size-4" />{{ t('contactImport.title') }}
     </Button>
     <ContactEditor v-model:open="creating" @saved="created" />
@@ -117,10 +117,10 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   <PageColumn v-else data-contacts-list>
     <div class="flex min-w-0 flex-wrap items-center gap-4">
       <ContactsFilter :list="list" />
-      <Button variant="outline" class="h-9 shrink-0 gap-2 px-3.5" data-contacts-import data-tour="contacts-import" @click="importing = true">
+      <Button variant="outline" class="shrink-0 gap-2 px-3.5" data-contacts-import data-tour="contacts-import" @click="importing = true">
         <Upload class="size-4" />{{ t('contactImport.title') }}
       </Button>
-      <Button class="h-9 shrink-0 gap-2 px-3.5" data-tour="contacts-new" data-contacts-new @click="creating = true">
+      <Button class="shrink-0 gap-2 px-3.5" data-tour="contacts-new" data-contacts-new @click="creating = true">
         <Plus class="size-5" />{{ t('contactsScreen.new') }}
       </Button>
     </div>

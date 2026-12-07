@@ -84,12 +84,12 @@ const foreign = computed(() => row.value?.native && row.value.native.currency.to
       </div>
     </dl>
     <ButtonRow v-if="category !== null || automation !== null || props.picked.kind === 'flexible'" class="gap-2 px-4" data-flow-actions>
-      <Button v-if="props.picked.kind === 'flexible'" class="h-11" data-flow-limit @click="props.page.sheets.show('limits', category ?? undefined)">
+      <Button v-if="props.picked.kind === 'flexible'" data-flow-limit @click="props.page.sheets.show('limits', category ?? undefined)">
         {{ t(row?.limit != null || category === null ? 'monthFlow.detail.limit' : 'monthFlow.detail.setLimit') }}
       </Button>
-      <Button v-if="category" variant="outline" class="h-11" data-flow-category @click="props.page.categoryOf(category)">{{ t('monthFlow.detail.category') }}</Button>
-      <Button v-if="category" variant="outline" class="h-11" data-flow-rule @click="props.page.ruleOf(category)">{{ t('monthFlow.detail.rule') }}</Button>
-      <Button v-if="automation" variant="outline" class="h-11" data-flow-payment @click="props.page.paymentOf(automation)">{{ t('monthFlow.detail.payment') }}</Button>
+      <Button v-if="category" variant="outline" data-flow-category @click="props.page.categoryOf(category)">{{ t('monthFlow.detail.category') }}</Button>
+      <Button v-if="category" variant="outline" data-flow-rule @click="props.page.ruleOf(category)">{{ t('monthFlow.detail.rule') }}</Button>
+      <Button v-if="automation" variant="outline" data-flow-payment @click="props.page.paymentOf(automation)">{{ t('monthFlow.detail.payment') }}</Button>
     </ButtonRow>
     <OperationsFeed
       v-if="props.picked.txIds.length || !pending"

@@ -40,7 +40,7 @@ function save() {
 </script>
 
 <template>
-  <Button type="button" variant="ghost" class="h-10 gap-2 font-medium" data-tour="tx-save-filter" @click="open = true">
+  <Button type="button" variant="ghost" class="gap-2 font-medium" data-tour="tx-save-filter" @click="open = true">
     <Star class="size-5" />
     {{ t('pins.saveFilter') }}
   </Button>

@@ -40,14 +40,14 @@ const busy = computed(() => confirm.isPending.value || decline.isPending.value)
       </div>
       <div class="flex gap-2 border-t border-border pt-3" data-button-row>
         <Button
-          class="h-10 min-w-0 flex-1"
+          class="min-w-0 flex-1"
           :disabled="busy"
           data-income-ask-yes
           @click="confirm.mutate({ ask, amount: ask.amount })"
         >
           {{ t('incomeConfirm.yes') }}
         </Button>
-        <Button variant="outline" class="h-10 px-4" :disabled="busy" data-income-ask-no @click="decline.mutate(ask)">
+        <Button variant="outline" class="px-4" :disabled="busy" data-income-ask-no @click="decline.mutate(ask)">
           {{ t('incomeConfirm.no') }}
         </Button>
       </div>

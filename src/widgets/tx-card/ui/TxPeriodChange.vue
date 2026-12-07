@@ -88,10 +88,10 @@ function submit() {
       </div>
     </div>
     <template #footer>
-      <Button class="h-11 flex-1" :disabled="save.isPending.value" :loading="save.isPending.value" data-tx-period-save @click="submit">
+      <Button size="lg" class="flex-1" :disabled="save.isPending.value" :loading="save.isPending.value" data-tx-period-save @click="submit">
         {{ t('actions.save') }}
       </Button>
-      <Button variant="outline" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
+      <Button size="lg" variant="outline" class="px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
     </template>
   </Dialog>
 </template>

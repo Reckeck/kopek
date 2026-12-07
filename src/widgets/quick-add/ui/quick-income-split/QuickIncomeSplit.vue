@@ -51,7 +51,7 @@ function remove() {
   <Button
     type="button"
     :variant="split.mode ? 'default' : 'outline'"
-    class="h-9 gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4"
+    class="gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4"
     :class="split.mode ? '' : 'border-dashed bg-card text-muted-foreground'"
     data-quick-split-chip
     data-tour="quick-split"
@@ -78,8 +78,8 @@ function remove() {
       />
     </div>
     <template #footer>
-      <Button type="button" class="h-11 flex-1" data-quick-split-done @click="sheet = false">{{ t('quickSplit.done') }}</Button>
-      <Button type="button" variant="outline" class="h-11 px-5" :disabled="!split.mode" data-quick-split-remove @click="remove">
+      <Button size="lg" type="button" class="flex-1" data-quick-split-done @click="sheet = false">{{ t('quickSplit.done') }}</Button>
+      <Button size="lg" type="button" variant="outline" class="px-5" :disabled="!split.mode" data-quick-split-remove @click="remove">
         {{ t('quickSplit.remove') }}
       </Button>
     </template>

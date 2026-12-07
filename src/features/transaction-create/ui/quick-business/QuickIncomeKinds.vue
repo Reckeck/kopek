@@ -15,7 +15,7 @@ import { useQuickBusiness } from '../../model/use-quick-business'
 const form = defineModel<QuickFormState>('form', { required: true })
 const { t } = useI18n()
 const business = useQuickBusiness(form)
-const chip = (lit: boolean) => `h-9 gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4 ${lit ? '' : 'bg-card text-foreground'}`
+const chip = (lit: boolean) => `gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4 ${lit ? '' : 'bg-card text-foreground'}`
 </script>
 
 <template>

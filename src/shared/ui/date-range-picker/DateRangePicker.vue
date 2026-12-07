@@ -31,7 +31,7 @@ const open = ref(false)
 
 const shown = computed(() => formatDateRange(model.value, activeLocale.value))
 const hint = computed(() => props.placeholder || t(props.range ? 'ui.pick.dateRange' : 'ui.pick.date'))
-const TRIGGER = 'w-full justify-start gap-2 px-3 font-normal'
+const TRIGGER = 'justify-start'
 /** `rowLabel`: a line of a form card — the name on the left, the dates and `›` on the right (board 850259 «Даты»). */
 const ROW = 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
 const triggerClass = computed(() =>
@@ -45,7 +45,7 @@ const triggerClass = computed(() =>
   <Popover v-if="!phone" v-model:open="open">
     <PopoverTrigger as-child>
       <Button
-        :variant="props.rowLabel ? 'ghost' : 'outline'"
+        :variant="props.rowLabel ? 'ghost' : 'field'"
         :disabled="props.disabled"
         :aria-invalid="props.invalid || undefined"
         v-bind="attrs"
@@ -68,7 +68,7 @@ const triggerClass = computed(() =>
   </Popover>
   <template v-else>
     <Button
-      :variant="props.rowLabel ? 'ghost' : 'outline'"
+      :variant="props.rowLabel ? 'ghost' : 'field'"
       :disabled="props.disabled"
       :aria-invalid="props.invalid || undefined"
       v-bind="attrs"

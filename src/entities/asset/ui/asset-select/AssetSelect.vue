@@ -43,8 +43,8 @@ function pick(entry: AssetRef) {
       <Button
         :id="props.id"
         type="button"
-        variant="outline"
-        :class="['w-full justify-between gap-2 px-3 font-normal', !asset && 'text-muted-foreground']"
+        variant="field"
+        :class="!asset && 'text-muted-foreground'"
       >
         <span class="min-w-0 flex-1 truncate text-left">{{ asset?.symbol ?? props.placeholder ?? t('validation.pickAsset') }}</span>
         <ChevronDown class="size-4 shrink-0 text-muted-foreground" />

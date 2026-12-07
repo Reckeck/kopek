@@ -48,7 +48,7 @@ const more = computed<UiAction[]>(() =>
 /** «Ещё» only for two actions or more; fewer are chips of their own. */
 const folded = computed(() => more.value.length > 1)
 
-const CHIP = 'h-9 gap-1.5 rounded-full px-3 [&_svg]:text-muted-foreground'
+const CHIP = 'gap-1.5 rounded-full px-3 [&_svg]:text-muted-foreground'
 </script>
 
 <template>

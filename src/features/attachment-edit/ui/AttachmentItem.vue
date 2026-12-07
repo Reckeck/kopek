@@ -51,7 +51,7 @@ const actions = computed<UiAction[]>(() => [
     <Input
       ref="field"
       v-model="draft"
-      class="h-9 flex-1"
+      class="flex-1"
       :aria-label="t('attachments.rename')"
       @keydown.enter.prevent="finishRename"
       @keydown.esc.stop.prevent="renaming = false"

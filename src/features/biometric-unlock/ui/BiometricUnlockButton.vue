@@ -53,7 +53,6 @@ const info = computed(() => (notice.value === 'reset' ? 'reset' : expired.value 
       v-if="shown"
       type="button"
       variant="outline"
-      size="lg"
       class="w-full gap-2"
       :disabled="props.disabled || expired || unlock.isPending.value"
       :loading="unlock.isPending.value"

@@ -41,7 +41,7 @@ const parts = computed(() =>
     <Button
       v-if="props.diff.moved.length"
       variant="link"
-      class="h-10 max-w-full gap-1 px-0 text-left whitespace-normal underline decoration-dotted"
+      class="max-w-full gap-1 px-0 text-left whitespace-normal underline decoration-dotted"
       :aria-pressed="props.open"
       :data-basis-moved="props.diff.moved.length"
       data-tour="basis-moved"

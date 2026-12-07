@@ -119,7 +119,7 @@ const categoryOptions = computed(() =>
         </div>
       </AdvancedFields>
       <div v-if="props.item" class="flex items-center justify-between gap-3 border-t border-border pt-2">
-        <Button type="button" variant="ghost" class="h-11 px-0 text-body" data-utility-backdate-open @click="backdate">
+        <Button type="button" variant="ghost" class="px-0 text-body" data-utility-backdate-open @click="backdate">
           <CalendarClock class="size-4" />{{ t('utilityBackdate.action') }}
         </Button>
         <ConfirmButton

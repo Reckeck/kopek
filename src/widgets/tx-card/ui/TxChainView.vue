@@ -98,7 +98,7 @@ const gaveCurrency = computed(() => props.view.gave?.symbol ?? props.flow.curren
     </dl>
     <Button
       variant="outline"
-      class="h-11 border-border-strong bg-card text-base"
+      class="border-border-strong bg-card"
       data-tx-chain-add
       data-tour="tx-chain-add"
       @click="openChainAdd(props.flow)"
@@ -107,7 +107,7 @@ const gaveCurrency = computed(() => props.view.gave?.symbol ?? props.flow.curren
     </Button>
     <Button
       variant="ghost"
-      class="-mt-2 h-11 text-base"
+      class="-mt-2"
       :loading="unlink.isPending.value"
       data-tx-chain-unlink
       @click="unlink.mutate({ flowId: props.flow.flow_id, ids: allIds })"

@@ -138,7 +138,6 @@ defineExpose({ remove: removeIt })
           v-if="mode === 'share'"
           id="goal-set-aside-share"
           v-model="share"
-          size="box"
           :decimals="2"
           :calculator="false"
           class="min-w-0 flex-1"
@@ -153,7 +152,6 @@ defineExpose({ remove: removeIt })
           v-model:amount="rule.amount"
           :currency="goal.currency.value"
           fixed
-          size="box"
           :calculator="false"
           class="min-w-0 flex-1"
           :aria-label="t('regularPayment.amount')"

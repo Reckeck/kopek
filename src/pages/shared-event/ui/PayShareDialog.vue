@@ -135,8 +135,7 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
       <div class="flex flex-wrap gap-2" data-event-pay-mode>
         <Button
           type="button"
-          size="sm"
-          class="h-10 rounded-full px-4 text-sm"
+          class="rounded-full px-4 text-sm"
           :variant="offset ? 'outline' : 'default'"
           :disabled="!canTransfer"
           :aria-pressed="!offset"
@@ -144,7 +143,7 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
         >
           {{ t(incoming ? 'eventScreen.pay.received' : 'eventScreen.pay.sent') }}
         </Button>
-        <Button type="button" size="sm" class="h-10 rounded-full px-4 text-sm" :variant="offset ? 'default' : 'outline'" :aria-pressed="offset" @click="offset = true">
+        <Button type="button" class="rounded-full px-4 text-sm" :variant="offset ? 'default' : 'outline'" :aria-pressed="offset" @click="offset = true">
           {{ t('eventScreen.pay.offset') }}
         </Button>
       </div>
@@ -157,7 +156,7 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
         @backspace="pad?.press({ kind: 'backspace' })"
         @operator="pad?.press({ kind: 'operator', value: $event })"
       />
-      <Button type="submit" class="h-11 w-full text-base" :loading="settle.isPending.value" data-event-pay-save>
+      <Button size="lg" type="submit" class="w-full" :loading="settle.isPending.value" data-event-pay-save>
         {{ t(offset ? 'eventScreen.pay.saveOffset' : incoming ? 'eventScreen.pay.saveReceived' : 'eventScreen.pay.saveSent') }}
         <Money :amount="amount || 0" :currency="props.data.currency.value" :decimals="0" />
       </Button>

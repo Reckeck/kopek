@@ -42,7 +42,7 @@ const zoned = computed(() => props.fields.some((field) => field.zone))
         :calculator="false"
         :aria-label="`${field.item.name}${field.zone ? `: ${zoneName(field.zone)}` : ''}, ${t('utilityMonth.now')}`"
         :aria-invalid="props.errors[field.key] ? true : undefined"
-        class="h-11 min-w-0 [&_input]:text-base"
+        class="min-w-0 [&_input]:text-base"
         v-bind="focusAttrs(index)"
         data-reading-input
         @update:model-value="emit('input', field.key, String($event))"

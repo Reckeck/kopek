@@ -57,8 +57,8 @@ function pick(value: unknown) {
         :model-value="choice.pay"
         @update:model-value="pick"
       >
-        <ToggleGroupItem v-for="pay in PAYS" :key="pay" :value="pay" class="h-auto min-h-11 min-w-0 px-2 py-1.5 text-sm leading-tight whitespace-normal" :data-purchase-pay="pay">
-          <span class="text-center">{{ t(`propertyPurchase.pay.${pay}`) }}</span>
+        <ToggleGroupItem v-for="pay in PAYS" :key="pay" :value="pay" class="min-w-0 px-2" :data-purchase-pay="pay">
+          <span class="truncate">{{ t(`propertyPurchase.pay.${pay}`) }}</span>
         </ToggleGroupItem>
       </ToggleGroup>
     </FormField>

@@ -78,7 +78,7 @@ watchDebounced(search, (value) => (user.value = { ...user.value, text: value.tri
         :id="`${props.idPrefix}-search`"
         v-model="search"
         type="search"
-        class="h-9 rounded-full pr-3 pl-9"
+        class="rounded-full pr-3 pl-9"
         :placeholder="t('filter.search')"
         :aria-label="t('filter.search')"
         data-feed-search

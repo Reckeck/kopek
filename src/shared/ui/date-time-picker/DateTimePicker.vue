@@ -27,6 +27,7 @@ const props = withDefaults(defineProps<DateTimePickerProps>(), {
   mode: 'date',
   placeholder: undefined,
   chip: false,
+  size: 'default',
   min: undefined,
   max: undefined,
   icon: undefined,
@@ -52,13 +53,15 @@ function pickPreset(value: string) {
   model.value = value
   open.value = false
 }
+/** A form's date field looks like an `Input`; a row and a chip keep their own look. */
+const triggerVariant = computed(() => (row.value ? 'ghost' : props.chip ? 'outline' : 'field'))
 const triggerClass = computed(() =>
   cn(
     row.value
       ? 'h-auto w-full justify-between gap-3 rounded-none px-0 py-3 font-normal hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent'
       : props.chip
-        ? 'h-9 w-auto max-w-full justify-start gap-2 rounded-full px-3 font-normal'
-        : 'w-full justify-start gap-2 px-3 font-normal',
+        ? 'w-auto max-w-full justify-start gap-2 rounded-full px-3 text-sm font-normal'
+        : 'justify-start',
     !shown.value && !row.value && 'text-muted-foreground',
     props.invalid && (row.value ? 'text-destructive' : 'border-destructive'),
     attrs.class as string,
@@ -69,7 +72,7 @@ const triggerClass = computed(() =>
 <template>
   <Sheet v-if="phone" v-model:open="open">
     <SheetTrigger as-child>
-      <Button :variant="row ? 'ghost' : 'outline'" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
+      <Button :variant="triggerVariant" :size="props.size" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
         <template v-if="row">
           <span v-if="props.rowLabel" class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel }}</span>
           <span v-if="props.rowHint" class="ml-auto grid min-w-0 text-right">
@@ -120,7 +123,7 @@ const triggerClass = computed(() =>
   </Sheet>
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child>
-      <Button :variant="row ? 'ghost' : 'outline'" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
+      <Button :variant="triggerVariant" :size="props.size" :disabled="props.disabled" :aria-invalid="props.invalid || undefined" v-bind="attrs" :class="triggerClass">
         <template v-if="row">
           <span v-if="props.rowLabel" class="shrink-0 text-body text-muted-foreground">{{ props.rowLabel }}</span>
           <span v-if="props.rowHint" class="ml-auto grid min-w-0 text-right">

@@ -56,6 +56,7 @@ const kindOptions = computed(() => [
     <OptionPicker
       v-model="chain"
       variant="chip"
+      size="sm"
       :icon="Network"
       :options="chainOptions"
       :title="t('cryptoTrack.operations.filter.network')"
@@ -66,6 +67,7 @@ const kindOptions = computed(() => [
     <OptionPicker
       v-model="kind"
       variant="chip"
+      size="sm"
       :icon="ListFilter"
       :options="kindOptions"
       :title="t('cryptoTrack.operations.filter.kind')"

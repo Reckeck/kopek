@@ -48,7 +48,7 @@ const subtitle = computed(() => [props.client, formatDayMonthShort(props.doc.dat
       </span>
     </div>
     <div v-if="props.offerAct" class="flex pl-13" data-button-row>
-      <Button size="sm" variant="outline" class="h-9" data-document-act data-tour="documents-act" @click="emit('act')">
+      <Button size="sm" variant="outline" data-document-act data-tour="documents-act" @click="emit('act')">
         <FileCheck class="size-4" />{{ t('documents.makeAct') }}
       </Button>
     </div>

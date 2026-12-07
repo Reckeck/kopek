@@ -29,8 +29,8 @@ const reply = (yes: boolean) => question.value && emit('answer', question.value.
     <h3 class="text-sm font-semibold">{{ t('workflow.runPanel.askShort') }}</h3>
     <p class="text-sm">«{{ question.question || t('workflow.defaultQuestion') }}»</p>
     <div class="grid grid-cols-2 gap-3">
-      <Button variant="outline" class="h-11" data-run-answer="no" @click="reply(false)">{{ t('workflow.runPanel.no') }}</Button>
-      <Button class="h-11" data-run-answer="yes" @click="reply(true)">{{ t('workflow.runPanel.yes') }}</Button>
+      <Button variant="outline" data-run-answer="no" @click="reply(false)">{{ t('workflow.runPanel.no') }}</Button>
+      <Button data-run-answer="yes" @click="reply(true)">{{ t('workflow.runPanel.yes') }}</Button>
     </div>
   </section>
   <section v-else class="grid gap-2 rounded-lg border border-border p-4" data-run-card>
@@ -44,6 +44,6 @@ const reply = (yes: boolean) => question.value && emit('answer', question.value.
       </template>
       <template v-else>{{ explainRun(props.report, t, locale) }}</template>
     </p>
-    <Button variant="outline" class="h-11" @click="emit('details')">{{ t('workflow.runPanel.details') }}</Button>
+    <Button variant="outline" @click="emit('details')">{{ t('workflow.runPanel.details') }}</Button>
   </section>
 </template>

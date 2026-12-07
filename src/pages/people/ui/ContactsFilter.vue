@@ -37,7 +37,7 @@ function label(value: ContactShow) {
       id="contacts-search"
       v-model="props.list.text.value"
       type="search"
-      class="h-11 rounded-xl border-0 bg-muted pr-3 pl-11 text-base"
+      class="rounded-xl border-0 bg-muted pr-3 pl-11 text-base"
       :placeholder="t('peopleScreen.list.search')"
       :aria-label="t('peopleScreen.list.search')"
     />
@@ -52,7 +52,7 @@ function label(value: ContactShow) {
     data-tour="contacts-filter"
     @update:model-value="(value) => value && (props.list.show.value = value as ContactShow)"
   >
-    <ToggleGroupItem v-for="value in shows" :key="value" :value="value" class="h-9 px-3 text-sm" :data-contacts-show="value">
+    <ToggleGroupItem v-for="value in shows" :key="value" :value="value" class="px-3 text-sm" :data-contacts-show="value">
       {{ label(value) }}
     </ToggleGroupItem>
   </ToggleGroup>

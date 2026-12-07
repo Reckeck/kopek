@@ -95,8 +95,8 @@ const remindMeOn = computed({
     </div>
     <template #footer>
       <div class="grid w-full grid-cols-2 gap-2">
-        <Button class="h-11 text-base" data-remind-share @click="share"><Share class="size-5" />{{ t('peopleScreen.remindDialog.share') }}</Button>
-        <Button variant="outline" class="h-11 text-base" data-remind-copy @click="copyText(text)">
+        <Button data-remind-share @click="share"><Share class="size-5" />{{ t('peopleScreen.remindDialog.share') }}</Button>
+        <Button variant="outline" data-remind-copy @click="copyText(text)">
           <Copy class="size-5" />{{ t('peopleScreen.remindDialog.copy') }}
         </Button>
       </div>

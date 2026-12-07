@@ -1,6 +1,7 @@
 import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
+import { CONTROL_HEIGHT } from '@/shared/ui/control-size'
 import { CHIP_CLASSES } from '@/shared/ui/button/chip-classes'
 
 export { default as Toggle } from './Toggle.vue'
@@ -19,9 +20,9 @@ export const toggleVariants = cva(
           'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground',
       },
       size: {
-        default: 'h-9 px-2 min-w-9',
-        sm: 'h-8 px-1.5 min-w-8',
-        lg: 'h-10 px-2.5 min-w-10',
+        default: `${CONTROL_HEIGHT.default} px-2 min-w-10`,
+        sm: `${CONTROL_HEIGHT.sm} px-1.5 min-w-8`,
+        lg: `${CONTROL_HEIGHT.lg} px-2.5 min-w-12`,
       },
     },
     defaultVariants: {

@@ -21,7 +21,7 @@ const conditions = computed(() => props.conditions ?? '')
 <template>
   <Button
     :variant="props.report ? 'outline' : 'ghost'"
-    :class="props.report ? 'h-11 gap-2 rounded-md border-border-strong bg-card px-4 text-base' : 'h-9 shrink-0 gap-2 px-3.5 font-medium'"
+    :class="props.report ? 'gap-2 rounded-md border-border-strong bg-card px-4' : 'shrink-0 gap-2 px-3.5 font-medium'"
     data-tx-export
     @click="open = true"
   >

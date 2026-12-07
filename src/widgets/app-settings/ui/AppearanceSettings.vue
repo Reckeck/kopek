@@ -101,7 +101,7 @@ function setMode(mode: Theme) {
         :aria-label="t('settings.theme.title')"
         @update:model-value="(value) => value && setMode(value as Theme)"
       >
-        <ToggleGroupItem v-for="option in modes" :key="option" :value="option" class="h-10 px-3 md:px-5">
+        <ToggleGroupItem v-for="option in modes" :key="option" :value="option" class="px-3 md:px-5">
           {{ t(`settings.theme.${option}`) }}
         </ToggleGroupItem>
       </ToggleGroup>

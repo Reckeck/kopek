@@ -131,10 +131,10 @@ const BADGE = 'grid size-9 shrink-0 place-items-center rounded-full bg-muted [&_
         </span>
       </p>
       <div class="flex gap-2 pt-1">
-        <Button class="h-11 flex-1" :loading="move.isPending.value" :disabled="move.isPending.value" data-category-move-confirm @click="confirm">
+        <Button size="lg" class="flex-1" :loading="move.isPending.value" :disabled="move.isPending.value" data-category-move-confirm @click="confirm">
           {{ t('subcatScreen.move.confirm') }}
         </Button>
-        <Button variant="outline" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
+        <Button size="lg" variant="outline" class="px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
       </div>
     </div>
   </Dialog>

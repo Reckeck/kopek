@@ -238,7 +238,7 @@ function submit(event: Event) {
 
     <!-- Board 529064: one full-width «Создать цель»; the cross and Esc close. -->
     <template #footer>
-      <Button form="goal-form" type="submit" class="h-11 w-full text-base" :disabled="save.isPending.value" data-wizard-save>
+      <Button size="lg" form="goal-form" type="submit" class="w-full" :disabled="save.isPending.value" data-wizard-save>
         {{ saveLabel }}
       </Button>
     </template>

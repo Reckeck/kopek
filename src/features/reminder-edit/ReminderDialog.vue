@@ -165,7 +165,7 @@ const save = useMutation({
     <form id="reminder-form" class="grid" data-reminder-form @submit.prevent="form.submit(save.mutate, $event)">
       <SyncChangedBanner v-if="edit.changedElsewhere.value" class="mb-3" @refresh="refreshFromOtherDevice" />
       <FormField for="reminder-text" :label="t('reminder.sheet.about')" required :error="form.error('text')" class="pb-1">
-        <Input id="reminder-text" v-model="text" class="h-12 text-base" />
+        <Input id="reminder-text" v-model="text" class="text-base" />
       </FormField>
       <FormField :error="form.error('date') ?? form.error('time')">
         <ReminderWhenRow v-model:date="date" v-model:time="time" :invalid="Boolean(form.error('date') ?? form.error('time'))" />
@@ -191,7 +191,7 @@ const save = useMutation({
         </Button>
       </div>
       <p v-if="props.reminder?.source" class="pt-2 text-xs text-muted-foreground">{{ t('reminder.autoEditHint') }}</p>
-      <Button type="submit" class="mt-3 h-11 w-full text-base" :loading="save.isPending.value" data-reminder-save>{{ t('actions.save') }}</Button>
+      <Button size="lg" type="submit" class="mt-3 w-full" :loading="save.isPending.value" data-reminder-save>{{ t('actions.save') }}</Button>
       <div v-if="props.reminder" class="flex flex-wrap items-center justify-center gap-2 pt-2">
         <Button type="button" variant="outline" :disabled="setDone.isPending.value" data-reminder-done @click="setDone.mutate(props.reminder)">
           {{ props.reminder.done ? t('reminder.reopen') : t('reminder.done') }}

@@ -103,7 +103,6 @@ const errors = computed(() => ({ bank: form.error('bank'), rate: form.error('rat
           id="new-deposit-amount"
           v-model:amount="draft.amount"
           v-model:currency="draft.currency"
-          size="box"
           placeholder="0"
           :calculator="false"
           :kinds="['fiat']"
@@ -111,6 +110,6 @@ const errors = computed(() => ({ bank: form.error('bank'), rate: form.error('rat
         />
       </FormField>
     </DepositPlaceFields>
-    <Button type="submit" class="h-11 w-full text-base" :loading="create.isPending.value" data-new-account-save>{{ t('newAccount.create') }}</Button>
+    <Button size="lg" type="submit" class="w-full" :loading="create.isPending.value" data-new-account-save>{{ t('newAccount.create') }}</Button>
   </form>
 </template>

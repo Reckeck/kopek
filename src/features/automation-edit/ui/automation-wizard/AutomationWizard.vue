@@ -49,7 +49,8 @@ const isLast = computed(() => step.value === 'when')
 
     <template #footer>
       <Button
-        class="max-md:h-12 max-md:flex-1"
+        size="lg"
+        class="max-md:flex-1"
         :loading="create.isPending.value"
         :data-wizard-next="!isLast || undefined"
         :data-wizard-save="isLast || undefined"
@@ -57,7 +58,7 @@ const isLast = computed(() => step.value === 'when')
       >
         {{ isLast ? t('automationWizard.create') : t('actions.next') }}
       </Button>
-      <Button v-if="step !== 'what'" variant="outline" class="max-md:h-12" @click="goBack()">{{ t('actions.back') }}</Button>
+      <Button v-if="step !== 'what'" variant="outline" size="lg" @click="goBack()">{{ t('actions.back') }}</Button>
     </template>
   </Dialog>
 </template>

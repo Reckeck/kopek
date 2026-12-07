@@ -67,7 +67,6 @@ const ROW = 'border-b border-border'
           v-model:amount="fields.draft.amount"
           :currency="currency"
           fixed
-          size="box"
           :calculator="false"
           :aria-label="t('regularPayment.amount')"
           :invalid="Boolean(view.form.error('amount'))"
@@ -147,7 +146,7 @@ const ROW = 'border-b border-border'
       <p class="min-h-5 pt-1.5 text-xs text-muted-foreground" data-regular-dates>
         <template v-if="nextDates">{{ t('regularPayment.next', { dates: nextDates }) }}</template>
       </p>
-      <Button type="submit" class="mt-1 h-11 w-full text-base" :loading="save.isPending.value" data-regular-save>{{ t('actions.save') }}</Button>
+      <Button size="lg" type="submit" class="mt-1 w-full" :loading="save.isPending.value" data-regular-save>{{ t('actions.save') }}</Button>
     </form>
   </Dialog>
 </template>

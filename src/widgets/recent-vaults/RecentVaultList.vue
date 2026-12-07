@@ -96,14 +96,14 @@ const clearable = computed(
     </div>
 
     <div class="mt-1 grid gap-0.5 border-t border-border pt-1">
-      <Button variant="ghost" class="min-h-10 justify-start gap-2" data-recents-other @click="emit('other')">
+      <Button variant="ghost" class="justify-start gap-2" data-recents-other @click="emit('other')">
         <FolderOpen class="size-4" />
         {{ t(vault.appStorage ? 'vaultForget.addFromFile' : 'vaultForget.otherFile') }}
       </Button>
       <Button
         v-if="clearable"
         variant="ghost"
-        class="min-h-10 justify-start gap-2 text-muted-foreground"
+        class="justify-start gap-2 text-muted-foreground"
         data-recents-clear
         @click="emit('clear')"
       >

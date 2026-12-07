@@ -45,8 +45,8 @@ function decline() {
         <Checkbox id="enrichment-remember" v-model="remember" />
       </Label>
       <div class="grid grid-cols-2 gap-2">
-        <Button size="lg" :loading="answer.isPending.value" @click="answer.mutate(true)">{{ t('enrichmentAsk.accept') }}</Button>
-        <Button variant="outline" size="lg" class="bg-card" @click="decline">{{ t('enrichmentAsk.decline') }}</Button>
+        <Button :loading="answer.isPending.value" @click="answer.mutate(true)">{{ t('enrichmentAsk.accept') }}</Button>
+        <Button variant="outline" class="bg-card" @click="decline">{{ t('enrichmentAsk.decline') }}</Button>
       </div>
     </div>
   </Dialog>

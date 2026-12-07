@@ -109,7 +109,7 @@ const DESK_BUTTON = `${DESK_SIZE} ${OUTLINE}`
       <p class="min-w-0 truncate text-base font-semibold" data-tx-bulk-count>
         {{ t('bulk.picked', { count }) }}<template v-if="props.net"> · <Money :amount="props.net.amount" :currency="props.baseCurrency" :decimals="0" signed /></template>
       </p>
-      <Button variant="link" class="h-10 shrink-0 px-0 text-sm text-muted-foreground" data-tx-bulk-clear @click="props.selection.clear()">
+      <Button variant="link" class="shrink-0 px-0 text-sm text-muted-foreground" data-tx-bulk-clear @click="props.selection.clear()">
         {{ t('bulk.clear') }}
       </Button>
     </div>

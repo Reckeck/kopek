@@ -98,7 +98,7 @@ const later = (index: number) => plan.mutate({ income_id: txId(props.tx), part: 
             v-if="row.place === 'store' && row.part.status === 'done'"
             variant="ghost"
             size="sm"
-            class="-me-2 h-8 text-xs text-muted-foreground"
+            class="-me-2 text-xs text-muted-foreground"
             :disabled="plan.isPending.value"
             data-tx-card-part-later
             @click="later(row.key)"

@@ -85,10 +85,10 @@ const name = computed(() => props.debt.contact.value?.name ?? '')
       <DebtMarkers :debt="props.debt" />
     </template>
     <ButtonRow>
-      <Button class="h-11 text-base" data-contact-return @click="side === 'settled' ? emit('lend') : emit('settle')">
+      <Button data-contact-return @click="side === 'settled' ? emit('lend') : emit('settle')">
         {{ t(side === 'settled' ? 'peopleScreen.recordDebt' : 'peopleScreen.recordReturn') }}
       </Button>
-      <Button variant="outline" class="h-11 bg-card text-base" data-contact-remind :disabled="side !== 'owesMe'" @click="emit('remind')">
+      <Button variant="outline" class="bg-card" data-contact-remind :disabled="side !== 'owesMe'" @click="emit('remind')">
         {{ t('peopleScreen.remind') }}
       </Button>
     </ButtonRow>

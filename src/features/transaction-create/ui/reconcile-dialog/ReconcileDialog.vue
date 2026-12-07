@@ -147,7 +147,7 @@ function submit(event: Event) {
         @backspace="amount?.press({ kind: 'backspace' })"
         @operator="amount?.press({ kind: 'operator', value: $event })"
       />
-      <Button type="submit" class="h-11 w-full" :loading="saving">
+      <Button size="lg" type="submit" class="w-full" :loading="saving">
         {{ t(editing ? 'reconcile.editSubmit' : 'reconcile.submit') }}
       </Button>
     </form>

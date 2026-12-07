@@ -30,13 +30,12 @@ function restore() {
       <div class="grid grid-cols-2 gap-2">
         <Button
           variant="destructive"
-          size="lg"
           :loading="backups.restore.isPending.value"
           @click="restore"
         >
           {{ t('settingsScreen.restore.submit') }}
         </Button>
-        <Button variant="outline" size="lg" @click="open = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
       </div>
     </div>
   </Dialog>

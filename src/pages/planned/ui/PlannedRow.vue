@@ -51,9 +51,9 @@ const sign = computed(() => (isOutgoing(props.item) ? -1 : 1))
       </span>
     </div>
     <div v-if="isOpen(props.item)" class="flex flex-wrap gap-2 pl-13" data-button-row>
-      <Button size="sm" class="h-9" data-planned-arrived @click="emit('arrived')"><Check class="size-4" />{{ t('planned.arrived') }}</Button>
-      <Button size="sm" variant="outline" class="h-9" data-planned-shift @click="emit('shift')">{{ t('planned.shift') }}</Button>
-      <Button size="sm" variant="ghost" class="h-9 text-muted-foreground" data-planned-cancel @click="emit('cancel')">
+      <Button size="sm" data-planned-arrived @click="emit('arrived')"><Check class="size-4" />{{ t('planned.arrived') }}</Button>
+      <Button size="sm" variant="outline" data-planned-shift @click="emit('shift')">{{ t('planned.shift') }}</Button>
+      <Button size="sm" variant="ghost" class="text-muted-foreground" data-planned-cancel @click="emit('cancel')">
         <X class="size-4" />{{ t('planned.cancel') }}
       </Button>
     </div>

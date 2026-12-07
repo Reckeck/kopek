@@ -58,16 +58,16 @@ const days = computed({
   <div class="grid gap-1" data-contact-docs>
     <p class="pt-3 text-xs text-muted-foreground">{{ t('companyFields.forDocs') }}</p>
     <FormField :for="id('signer')" :label="t('companyFields.signer')">
-      <Input :id="id('signer')" v-model="signer" class="h-12 text-base" autocomplete="off" />
+      <Input :id="id('signer')" v-model="signer" class="text-base" autocomplete="off" />
     </FormField>
     <FormField :for="id('basis')" :label="t('companyFields.basis')">
-      <Input :id="id('basis')" v-model="basis" class="h-12 text-base" autocomplete="off" />
+      <Input :id="id('basis')" v-model="basis" class="text-base" autocomplete="off" />
     </FormField>
     <FormField :for="id('person')" :label="t('companyFields.contactPerson')">
-      <Input :id="id('person')" v-model="company.contact_person" class="h-12 text-base" autocomplete="off" />
+      <Input :id="id('person')" v-model="company.contact_person" class="text-base" autocomplete="off" />
     </FormField>
     <FormField :for="id('email')" :label="t('companyFields.docsEmail')" :error="props.problems.docs_email">
-      <Input :id="id('email')" v-model="email" type="email" class="h-12 text-base" autocomplete="off" data-contact-field="docs_email" />
+      <Input :id="id('email')" v-model="email" type="email" class="text-base" autocomplete="off" data-contact-field="docs_email" />
     </FormField>
     <p class="pt-3 text-xs text-muted-foreground">{{ t('companyFields.defaults') }}</p>
     <div class="grid grid-cols-2 gap-2">
@@ -76,7 +76,7 @@ const days = computed({
       </FormField>
       <CurrencyPicker :id="id('currency')" v-model="currency" class="col-span-2 @sm:col-span-1" :label="t('companyFields.currency')" allow-empty :kinds="['fiat']" />
       <FormField :for="id('days')" class="col-span-2" :label="t('companyFields.paymentDays')">
-        <Input :id="id('days')" v-model="days" inputmode="numeric" class="h-12 text-base" />
+        <Input :id="id('days')" v-model="days" inputmode="numeric" class="text-base" />
       </FormField>
     </div>
   </div>

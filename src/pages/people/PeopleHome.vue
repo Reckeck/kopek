@@ -50,8 +50,8 @@ function created(contact: Contact) {
   <div v-if="isPhone" class="grid grid-cols-1 gap-4" data-people="phone">
     <ButtonRow data-people-actions>
       <!-- Two halves of 360 px hold the words, not a second icon. -->
-      <Button class="h-11 min-w-0" data-tour="people-split" data-people-split @click="split">{{ t('peopleScreen.split') }}</Button>
-      <Button variant="outline" class="h-11 min-w-0 bg-card" data-people-new-contact @click="creatingContact = true">
+      <Button class="min-w-0" data-tour="people-split" data-people-split @click="split">{{ t('peopleScreen.split') }}</Button>
+      <Button variant="outline" class="min-w-0 bg-card" data-people-new-contact @click="creatingContact = true">
         <Plus class="size-5" />{{ t('contactsScreen.new') }}
       </Button>
     </ButtonRow>
@@ -66,13 +66,13 @@ function created(contact: Contact) {
   </div>
   <PageColumn v-else data-people="desktop">
     <div class="flex min-w-0 items-center justify-end gap-2" data-people-actions>
-      <Button v-if="areas.on.value.advanced" variant="outline" class="h-9 bg-card px-3.5" data-people-new-event @click="creatingEvent = true">
+      <Button v-if="areas.on.value.advanced" variant="outline" class="bg-card px-3.5" data-people-new-event @click="creatingEvent = true">
         <Flag class="size-4" />{{ t('eventScreen.new.title') }}
       </Button>
-      <Button variant="outline" class="h-9 bg-card px-3.5" data-people-new-contact @click="creatingContact = true">
+      <Button variant="outline" class="bg-card px-3.5" data-people-new-contact @click="creatingContact = true">
         <Plus class="size-4" />{{ t('contactsScreen.new') }}
       </Button>
-      <Button class="h-9 px-3.5" data-tour="people-split" data-people-split @click="split"><Users class="size-4" />{{ t('peopleScreen.split') }}</Button>
+      <Button class="px-3.5" data-tour="people-split" data-people-split @click="split"><Users class="size-4" />{{ t('peopleScreen.split') }}</Button>
     </div>
     <PeopleEmpty v-if="people.empty.value" @event="creatingEvent = true" />
     <template v-else>

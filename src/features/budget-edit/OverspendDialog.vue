@@ -112,8 +112,8 @@ function apply() {
         <AlertDescription class="text-foreground">{{ t('budgetCategory.overspend.note', { amount: money(props.left, props.poolCurrency) }) }}</AlertDescription>
       </Alert>
       <div class="flex gap-2 pt-1">
-        <Button class="h-11 flex-1" :loading="pending" data-overspend-apply @click="apply">{{ t(`budgetCategory.overspend.apply.${way}`) }}</Button>
-        <Button variant="outline" class="h-11 px-5" data-overspend-later @click="open = false">{{ t('budgetCategory.overspend.later') }}</Button>
+        <Button size="lg" class="flex-1" :loading="pending" data-overspend-apply @click="apply">{{ t(`budgetCategory.overspend.apply.${way}`) }}</Button>
+        <Button size="lg" variant="outline" class="px-5" data-overspend-later @click="open = false">{{ t('budgetCategory.overspend.later') }}</Button>
       </div>
     </div>
   </Dialog>

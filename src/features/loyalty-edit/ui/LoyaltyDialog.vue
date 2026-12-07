@@ -49,7 +49,7 @@ const save = useMutation({
   <Dialog v-model:open="open" plain size="form" overlay="loyalty-edit" :title="t('loyaltyEdit.title')">
     <form class="grid gap-4" data-loyalty-form @submit.prevent="form.submit(save.mutate, $event)">
       <LoyaltyInfoFields :state="state" :error="form.error" />
-      <Button type="submit" class="h-11 w-full text-base" :loading="save.isPending.value" data-loyalty-save>{{ t('actions.save') }}</Button>
+      <Button size="lg" type="submit" class="w-full" :loading="save.isPending.value" data-loyalty-save>{{ t('actions.save') }}</Button>
     </form>
   </Dialog>
 </template>

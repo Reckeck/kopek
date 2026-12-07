@@ -218,7 +218,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
       <!-- Under a phone's result: save it as a report, pick every row (board 409005). -->
       <div v-if="phone && result && !selection.active.value" class="flex items-center justify-between gap-3 pt-4" data-filter-result-actions>
         <TransactionsExportButton :filter="filter" :count="total" :conditions="conditions" report />
-        <Button variant="ghost" class="h-11 px-3 text-base" data-filter-pick-all @click="selection.setMany(rows.map(txId), true)">
+        <Button variant="ghost" class="px-3" data-filter-pick-all @click="selection.setMany(rows.map(txId), true)">
           {{ t('filter.pickAll') }}
         </Button>
       </div>

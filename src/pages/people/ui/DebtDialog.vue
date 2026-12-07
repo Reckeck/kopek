@@ -145,7 +145,7 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
         @backspace="pad?.press({ kind: 'backspace' })"
         @operator="pad?.press({ kind: 'operator', value: $event })"
       />
-      <Button type="submit" class="h-11 w-full text-base" :loading="record.isPending.value" data-debt-save>{{ t('peopleScreen.debtSheet.save') }}</Button>
+      <Button size="lg" type="submit" class="w-full" :loading="record.isPending.value" data-debt-save>{{ t('peopleScreen.debtSheet.save') }}</Button>
     </form>
   </Dialog>
 </template>

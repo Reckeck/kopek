@@ -53,7 +53,7 @@ const actions = computed<UiAction[]>(() => {
     </p>
     <ActionMenu :actions="actions" :label="t('quickAdd.saveMenu')" :sheet="{ title: t('quickAdd.saveMenu') }">
       <template #trigger="{ open }">
-        <Button type="button" variant="outline" size="icon-action" class="shrink-0" :aria-label="t('quickAdd.saveMenu')" data-quick-save-menu @click="open">
+        <Button type="button" variant="outline" size="icon-tall" class="shrink-0" :aria-label="t('quickAdd.saveMenu')" data-quick-save-menu @click="open">
           <MoreHorizontal class="size-5" />
         </Button>
       </template>
@@ -61,7 +61,7 @@ const actions = computed<UiAction[]>(() => {
     <Button
       form="quick-add-form"
       type="submit"
-      size="action"
+      size="lg"
       data-quick-add-submit
       :class="phone && 'flex-1'"
       :loading="props.saving"

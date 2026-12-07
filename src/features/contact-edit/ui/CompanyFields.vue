@@ -75,13 +75,13 @@ function found(result: RequisitesFound) {
       type="multiple"
       variant="chip"
       :spacing="2"
-      class="justify-start py-2"
+      class="justify-start"
       :model-value="roles"
       :aria-label="t('companyFields.roles')"
       data-contact-roles
       @update:model-value="pickRoles"
     >
-      <ToggleGroupItem v-for="role in ['client', 'supplier']" :key="role" :value="role" class="h-9 px-3 text-sm" :data-contact-role="role">
+      <ToggleGroupItem v-for="role in ['client', 'supplier']" :key="role" :value="role" class="px-3 text-sm" :data-contact-role="role">
         {{ t(`companyFields.role.${role}`) }}
       </ToggleGroupItem>
     </ToggleGroup>
@@ -99,7 +99,7 @@ function found(result: RequisitesFound) {
         <Input
           :id="id(spec.field)"
           :model-value="fieldValue(company.requisites, spec.field)"
-          class="h-12 text-base"
+          class="text-base"
           autocomplete="off"
           :data-contact-field="spec.field"
           @update:model-value="setField(spec.field, $event)"
@@ -114,7 +114,7 @@ function found(result: RequisitesFound) {
       />
       </template>
       <FormField v-if="hasBank" :for="id('bank')" class="col-span-2" :label="t('companyFields.field.bank_name')">
-        <Input :id="id('bank')" v-model="bankName" class="h-12 text-base" autocomplete="off" data-contact-field="bank_name" />
+        <Input :id="id('bank')" v-model="bankName" class="text-base" autocomplete="off" data-contact-field="bank_name" />
       </FormField>
     </div>
     <template v-if="props.dated">

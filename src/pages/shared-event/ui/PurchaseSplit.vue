@@ -33,11 +33,11 @@ const setMode = (value: unknown) => {
       type="single"
       variant="segmented"
       :spacing="1"
-      class="grid h-11 w-full grid-cols-3 rounded-xl"
+      class="grid w-full grid-cols-3 rounded-xl"
       :model-value="props.form.mode.value"
       @update:model-value="setMode"
     >
-      <ToggleGroupItem v-for="mode in MODES" :key="mode" :value="mode" class="h-9 rounded-lg text-sm font-medium" :data-split-mode="mode">
+      <ToggleGroupItem v-for="mode in MODES" :key="mode" :value="mode" class="rounded-lg text-sm font-medium" :data-split-mode="mode">
         {{ t(`eventScreen.purchase.mode.${mode}`) }}
       </ToggleGroupItem>
     </ToggleGroup>

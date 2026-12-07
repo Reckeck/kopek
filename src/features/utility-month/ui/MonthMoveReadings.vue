@@ -78,7 +78,7 @@ const name = computed(() => props.field.item.name)
           :calculator="false"
           :aria-label="`${name}, ${cell.label}`"
           :aria-invalid="props.error ? true : undefined"
-          class="h-11 min-w-0 [&_input]:text-base"
+          class="min-w-0 [&_input]:text-base"
           :data-move-reading="cell.key"
           :data-reading-input="cell.key === 'now' ? '' : undefined"
           @update:model-value="cell.set?.(String($event))"

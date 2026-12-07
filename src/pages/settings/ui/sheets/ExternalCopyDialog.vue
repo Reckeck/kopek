@@ -55,19 +55,19 @@ function turnOff() {
       <p v-else class="text-sm font-medium text-muted-foreground">{{ t('vaultLink.statusOff') }}</p>
 
       <div v-if="props.status?.linked" class="grid grid-cols-2 gap-2">
-        <Button variant="outline" size="lg" :disabled="busy" :loading="link.isPending.value" data-vault-link-change @click="pick(false)">
+        <Button variant="outline" :disabled="busy" :loading="link.isPending.value" data-vault-link-change @click="pick(false)">
           {{ t('vaultLink.change') }}
         </Button>
-        <Button variant="outline" size="lg" :disabled="busy" :loading="unlink.isPending.value" data-vault-link-off @click="turnOff">
+        <Button variant="outline" :disabled="busy" :loading="unlink.isPending.value" data-vault-link-off @click="turnOff">
           {{ t('vaultLink.turnOff') }}
         </Button>
       </div>
       <div v-else class="grid gap-2">
-        <Button variant="outline" size="lg" class="gap-2" :disabled="busy" data-vault-link-create @click="pick(false)">
+        <Button variant="outline" class="gap-2" :disabled="busy" data-vault-link-create @click="pick(false)">
           <FilePlus2 class="size-4" />
           {{ t('vaultLink.createCopy') }}
         </Button>
-        <Button variant="outline" size="lg" class="gap-2" :disabled="busy" data-vault-link-existing @click="pick(true)">
+        <Button variant="outline" class="gap-2" :disabled="busy" data-vault-link-existing @click="pick(true)">
           <FolderOpen class="size-4" />
           {{ t('vaultLink.pickExisting') }}
         </Button>

@@ -42,6 +42,7 @@ const forwardedProps = useForwardProps(delegatedProps)
         size: context?.size || size,
       }),
       'data-[variant=range]:rounded-full data-[variant=range]:text-xs',
+      'data-[variant=segmented]:h-full data-[variant=segmented]:min-h-0',
       'w-auto min-w-0 shrink-0 px-3 focus:z-10 focus-visible:z-10',
       'data-[spacing=0]:rounded-none data-[spacing=0]:shadow-none data-[spacing=0]:first:rounded-l-md data-[spacing=0]:last:rounded-r-md data-[spacing=0]:data-[variant=outline]:border-l-0 data-[spacing=0]:data-[variant=outline]:first:border-l',
       props.class)"

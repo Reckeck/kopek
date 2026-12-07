@@ -43,7 +43,7 @@ const own = computed(() =>
       </p>
     </header>
     <div class="px-6">
-      <Button as-child variant="outline" class="h-11 w-full">
+      <Button as-child variant="outline" class="w-full">
         <RouterLink :to="own" data-report-detail-open>
           {{ t(props.pick.kind === 'month' ? 'budgetReports.flow.open' : 'budgetReports.panel.openCategory') }}
         </RouterLink>

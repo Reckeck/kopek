@@ -15,8 +15,8 @@ const { t } = useI18n()
 <template>
   <Button
     :id="props.id"
-    variant="outline"
-    :class="cn('h-9 w-full justify-between gap-2 px-3 font-normal max-md:h-11', !props.picked && 'text-muted-foreground', props.invalid && 'border-destructive')"
+    variant="field"
+    :class="cn(!props.picked && 'text-muted-foreground', props.invalid && 'border-destructive')"
     :aria-invalid="props.invalid || undefined"
     aria-haspopup="listbox"
     :aria-expanded="props.open"

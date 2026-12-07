@@ -26,7 +26,7 @@ const { t } = useI18n()
         variant="ghost"
         role="option"
         :aria-selected="leaf.store.id === props.picked"
-        :class="cn('h-10 justify-between gap-2 px-3 font-normal max-md:h-11', group.heading && 'pl-5')"
+        :class="cn('justify-between gap-2 px-3 font-normal', group.heading && 'pl-5')"
         @click="emit('pick', leaf.store.id)"
       >
         <span class="min-w-0 truncate">{{ leaf.store.name }}</span>

@@ -26,7 +26,7 @@ const icons = computed(() => matchingIcons(query.value, (name) => t(`categoryIco
         :key="entry.name"
         type="button"
         variant="bare"
-        class="h-12 rounded-xl bg-muted p-0 [&_svg]:size-5"
+        class="rounded-xl bg-muted p-0 [&_svg]:size-5"
         :class="[interactiveVariants({ kind: 'card' }), props.picked === entry.name && 'bg-foreground text-background']"
         :aria-label="t(`categoryIcon.name.${entry.name}`).split(',')[0]"
         :aria-pressed="props.picked === entry.name"

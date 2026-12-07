@@ -33,7 +33,7 @@ const costText = computed(() => {
   if (!value.per_km) return t('vehicleLog.costMonth', { month })
   return t('vehicleLog.costMonthKm', { month, km: formatMoney(value.per_km, { currency: value.currency, decimals: 1 }) })
 })
-const CHIP = 'h-9 gap-1.5 rounded-full bg-card px-3 [&_svg]:text-muted-foreground'
+const CHIP = 'gap-1.5 rounded-full bg-card px-3 [&_svg]:text-muted-foreground'
 </script>
 
 <template>

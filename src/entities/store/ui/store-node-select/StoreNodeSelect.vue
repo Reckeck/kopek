@@ -9,19 +9,19 @@ import { storeColorById, tintStyle } from '@/shared/lib/store-tint'
 import { useIsPhone } from '@/shared/lib/phone'
 import { useSettingsStore } from '@/shared/store/settings'
 import { cn } from '@/shared/lib/utils'
+import type { FieldSize } from '@/shared/ui/control-size'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
 import { SettingRow } from '@/shared/ui/setting-row'
 
-import { interactiveVariants } from '@/shared/ui/interactive'
 import { checkedStores, toggleStore } from '../../lib/multi-scope'
 import { walletRow } from '../../lib/wallet-option'
 import { walletTreeGroups } from '../../lib/wallet-tree'
+import { INVALID_CLASS, TRIGGER_CLASS, TRIGGER_VARIANT, type Variant } from './store-node-select.trigger'
 import StoreTreeList from './StoreTreeList.vue'
 
 /** The line under the name of an `inline` trigger; a function gets the picked wallet's balance (`отдал · на счёте 52 000 ₽`). */
 type StoreCaption = string | ((balance: string) => string)
-type Variant = 'field' | 'plate' | 'inline' | 'chip' | 'row'
 
 /**
  * A wallet picked from a bottom sheet on a phone (board 532847, the chosen one ticked), a popover under the trigger on a
@@ -51,6 +51,8 @@ const props = withDefaults(
     invalid?: boolean
     placeholder?: string
     variant?: Variant
+    /** The shared control scale for a `field` and a `chip`: `default` 40 px in a form, `sm` 32 px in a filter bar. */
+    size?: FieldSize
     caption?: StoreCaption
     emptyLabel?: string
     /** The name on the left of a `row`; the `placeholder` when not given. */
@@ -77,6 +79,7 @@ const props = withDefaults(
   }>(),
   {
     variant: 'field',
+    size: 'default',
     placeholder: undefined,
     caption: undefined,
     emptyLabel: undefined,
@@ -146,16 +149,6 @@ const label = computed(() => {
   if (many > 1) return t('filter.storesCount', { n: many })
   return name ?? props.emptyLabel ?? props.placeholder ?? t('quickAdd.pickStore')
 })
-/** One trigger for every look, so the field is never swapped for another control (rule 17). */
-const TRIGGER_VARIANT = { field: 'outline', plate: 'bare', inline: 'ghost', chip: 'bare', row: 'ghost' } as const
-const TRIGGER_CLASS: Record<Variant, string> = {
-  field: 'w-full justify-between gap-2 px-3 font-normal',
-  plate: cn(interactiveVariants({ kind: 'card' }), 'h-13 w-full justify-start gap-3 rounded-xl bg-muted px-3.5 text-left font-normal'),
-  inline: 'h-auto min-w-0 justify-start gap-3 px-1 py-1 text-left font-normal',
-  chip: cn(interactiveVariants({ kind: 'card' }), 'h-9 min-w-0 gap-1.5 rounded-full border border-border bg-card px-3 font-medium text-foreground'),
-  row: '',
-}
-const INVALID_CLASS = { field: 'border-destructive', plate: 'ring-1 ring-destructive', inline: 'text-destructive', chip: 'border-destructive', row: 'text-destructive' }
 const triggerClass = computed(() =>
   cn(
     TRIGGER_CLASS[props.variant],
@@ -202,6 +195,7 @@ function pick(id: string) {
           v-else
           type="button"
           :variant="TRIGGER_VARIANT[props.variant]"
+          :size="props.size"
           v-bind="attrs"
           :data-wallet-plate="props.variant === 'plate' || undefined"
           :data-wallet-inline="props.variant === 'inline' || undefined"

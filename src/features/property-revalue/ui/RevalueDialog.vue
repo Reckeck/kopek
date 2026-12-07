@@ -74,7 +74,7 @@ const title = computed(() =>
 )
 const HERO_DIGITS = '[&_input]:text-hero'
 const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
-const CHIP = 'h-9 w-auto gap-1.5 rounded-full bg-card px-3 text-sm [&_svg]:text-muted-foreground'
+const CHIP = 'w-auto gap-1.5 rounded-full bg-card px-3 text-sm [&_svg]:text-muted-foreground'
 
 function submit(event: Event) {
   form.submit(() => {
@@ -142,7 +142,7 @@ function submit(event: Event) {
         @backspace="box?.press({ kind: 'backspace' })"
         @operator="box?.press({ kind: 'operator', value: $event })"
       />
-      <Button type="submit" class="h-11 w-full" :loading="save.isPending.value" data-revalue-save>
+      <Button size="lg" type="submit" class="w-full" :loading="save.isPending.value" data-revalue-save>
         {{ t('revalue.save') }}
       </Button>
     </form>

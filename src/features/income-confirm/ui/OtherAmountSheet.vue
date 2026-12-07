@@ -83,7 +83,7 @@ function save() {
       </template>
     </form>
     <template #footer>
-      <Button class="h-11 flex-1" form="income-other-amount" type="submit" :disabled="confirm.isPending.value" data-income-other-save>
+      <Button size="lg" class="flex-1" form="income-other-amount" type="submit" :disabled="confirm.isPending.value" data-income-other-save>
         <i18n-t keypath="incomeConfirm.book">
           <template #amount><Money :amount="amount || '0'" :currency="props.ask.currency" :decimals="0" /></template>
         </i18n-t>

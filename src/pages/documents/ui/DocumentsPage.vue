@@ -63,7 +63,7 @@ function pickFilter(value: unknown) {
       data-tour="documents-filter"
       @update:model-value="pickFilter"
     >
-      <ToggleGroupItem v-for="value in DOCUMENT_FILTERS" :key="value" :value="value" class="h-10 px-4 text-sm" :data-documents-filter="value">
+      <ToggleGroupItem v-for="value in DOCUMENT_FILTERS" :key="value" :value="value" class="px-4 text-sm" :data-documents-filter="value">
         {{ t(`documents.filters.${value}`) }}
       </ToggleGroupItem>
     </ToggleGroup>
@@ -91,10 +91,10 @@ function pickFilter(value: unknown) {
       </Card>
     </SectionState>
     <div class="grid grid-cols-2 gap-2" data-button-row>
-      <Button as-child variant="outline" class="h-11">
+      <Button as-child variant="outline">
         <RouterLink :to="{ name: 'document-templates' }" data-documents-templates>{{ t('docTemplates.title') }}</RouterLink>
       </Button>
-      <Button class="h-11" data-documents-new data-tour="documents-new" @click="newOpen = true"><Plus class="size-4" />{{ t('documents.new') }}</Button>
+      <Button data-documents-new data-tour="documents-new" @click="newOpen = true"><Plus class="size-4" />{{ t('documents.new') }}</Button>
     </div>
     <NewDocumentDialog v-model:open="newOpen" :contact-id="contactId || undefined" />
   </PageColumn>

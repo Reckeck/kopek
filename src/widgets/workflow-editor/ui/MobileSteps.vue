@@ -65,7 +65,7 @@ const meta = computed(() => {
   <Scroller :fade="!canvas" :gutter="!canvas" :class="cn('flex flex-col gap-3', !canvas && 'min-h-0 flex-1 pb-4')" data-tour="workflow-steps">
     <div class="flex items-center gap-3">
       <p class="min-w-0 flex-1 truncate text-sm text-muted-foreground">{{ meta }}</p>
-      <Button variant="outline" class="h-10" data-steps-canvas @click="canvas = !canvas">
+      <Button variant="outline" data-steps-canvas @click="canvas = !canvas">
         {{ canvas ? t('workflow.steps.list') : t('workflow.steps.canvas') }}
       </Button>
     </div>
@@ -101,7 +101,7 @@ const meta = computed(() => {
           </Button>
         </li>
       </ol>
-      <Button variant="outline" class="h-11 w-full" data-steps-add @click="emit('add')">
+      <Button variant="outline" class="w-full" data-steps-add @click="emit('add')">
         <Plus class="size-4" />
         {{ t('workflow.steps.add') }}
       </Button>

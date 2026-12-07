@@ -126,8 +126,9 @@ function confirm() {
       </div>
       <div class="flex gap-2 pt-1">
         <Button
+          size="lg"
           variant="destructive"
-          class="h-11 flex-1"
+          class="flex-1"
           :loading="remove.isPending.value"
           :disabled="remove.isPending.value"
           data-category-delete-confirm
@@ -135,7 +136,7 @@ function confirm() {
         >
           <Trash2 />{{ t('actions.delete') }}
         </Button>
-        <Button variant="outline" class="h-11 px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
+        <Button size="lg" variant="outline" class="px-5" @click="open = false">{{ t('actions.cancel') }}</Button>
       </div>
     </div>
   </Dialog>

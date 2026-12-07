@@ -56,11 +56,11 @@ const cancellable = computed(() => doc.value?.state === 'issued' || doc.value?.s
         <DocumentDraftForm v-if="doc.state === 'draft'" v-model:series="series" :doc="doc" :packs="packs.data.value ?? []" :missing="missing" />
         <DocumentSheetView v-if="sheet.data.value" :doc="doc" :sheet="sheet.data.value" />
         <div v-if="doc.state !== 'draft'" class="grid grid-cols-2 gap-2" data-button-row>
-          <Button class="h-11" data-document-share-open data-tour="document-share" @click="shareOpen = true"><Send class="size-4" />{{ t('documents.share') }}</Button>
-          <Button v-if="offerAct" variant="outline" class="h-11" :loading="act.isPending.value" data-document-act @click="act.mutate(doc.id)">
+          <Button data-document-share-open data-tour="document-share" @click="shareOpen = true"><Send class="size-4" />{{ t('documents.share') }}</Button>
+          <Button v-if="offerAct" variant="outline" :loading="act.isPending.value" data-document-act @click="act.mutate(doc.id)">
             <FileCheck class="size-4" />{{ t('documents.makeAct') }}
           </Button>
-          <Button v-if="cancellable" variant="outline" class="h-11" :loading="cancel.isPending.value" data-document-cancel @click="cancel.mutate(doc.id)">
+          <Button v-if="cancellable" variant="outline" :loading="cancel.isPending.value" data-document-cancel @click="cancel.mutate(doc.id)">
             <Ban class="size-4" />{{ t('documents.cancel') }}
           </Button>
         </div>

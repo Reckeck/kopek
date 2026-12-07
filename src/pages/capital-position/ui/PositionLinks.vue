@@ -30,10 +30,10 @@ const wallet = computed(() => (store.value ? { name: 'wallet', params: { id: sto
 
 <template>
   <div class="flex flex-wrap gap-2" data-position-links>
-    <Button as-child variant="chip" class="h-9 px-3 text-sm">
+    <Button as-child variant="chip" size="sm" class="px-3 text-sm">
       <RouterLink :to="operations" data-position-operations><ListFilter />{{ t('positionScreen.operations') }}</RouterLink>
     </Button>
-    <Button v-if="store && wallet" as-child variant="chip" class="h-9 px-3 text-sm">
+    <Button v-if="store && wallet" as-child variant="chip" size="sm" class="px-3 text-sm">
       <RouterLink :to="wallet" :data-entity="pageEntityKey(wallet)" data-position-account>
         <Link2 />{{ t('positionScreen.address', { name: store.name }) }}
       </RouterLink>

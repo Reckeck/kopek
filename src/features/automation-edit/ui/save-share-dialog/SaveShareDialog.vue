@@ -101,7 +101,7 @@ const save = useMutation({
   <Dialog overlay="automation-save-share" v-model:open="open" size="form" :title="t('saveShare.title')" :description="t('saveShare.subtitle')">
     <form id="save-share-form" class="grid gap-4" data-tour="save-share-form" @submit.prevent="form.submit(save.mutate, $event)">
       <FormField for="save-share-pct" :label="t('saveShare.pct')" required :error="form.error('pct')">
-        <AmountInput id="save-share-pct" v-model="pct" size="lg">
+        <AmountInput id="save-share-pct" v-model="pct">
           <template #suffix><span class="px-2 text-sm text-muted-foreground">%</span></template>
         </AmountInput>
       </FormField>
@@ -129,7 +129,7 @@ const save = useMutation({
       </p>
     </form>
     <template #footer>
-      <Button class="max-md:h-11 max-md:flex-1" form="save-share-form" type="submit" :disabled="save.isPending.value">{{ t('actions.save') }}</Button>
+      <Button size="lg" class="max-md:flex-1" form="save-share-form" type="submit" :disabled="save.isPending.value">{{ t('actions.save') }}</Button>
     </template>
   </Dialog>
 </template>

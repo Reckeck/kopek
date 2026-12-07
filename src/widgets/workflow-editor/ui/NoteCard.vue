@@ -18,7 +18,7 @@ const { t } = useI18n()
     :class="props.selected ? 'border-primary' : 'border-border'"
   >
     <Textarea
-      class="nodrag nowheel block min-h-16 border-0 bg-transparent px-0 py-0 text-xs"
+      class="nodrag nowheel border-0 bg-transparent px-0 text-xs"
       :model-value="props.data.text"
       :placeholder="t('workflow.note.placeholder')"
       :aria-label="t('workflow.note.label')"
