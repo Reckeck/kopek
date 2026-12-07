@@ -20,6 +20,7 @@ mod interest_check;
 mod investments_tests;
 mod ledger;
 mod month_balance;
+mod opening_debt;
 mod portfolio_tests;
 mod preview;
 mod preview_tests;

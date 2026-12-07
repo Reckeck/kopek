@@ -7230,7 +7230,9 @@ type OpPeriod = { kind: PeriodKind, start: string, end: string, };
 
 /**
  * What a new wallet already holds. Booked as a top-up in the service
- * category `opening_balance`, so it is neither income nor spending.
+ * category `opening_balance`, so it is neither income nor spending. On a
+ * liability the amount is what is owed today, typed as a positive number and
+ * booked as a payment in the same category: the loan's balance is negative.
  */
 type OpeningBalance = { asset: AssetRef, amount: Amount, 
 /**

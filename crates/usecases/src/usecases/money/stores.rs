@@ -8,7 +8,7 @@
 use crate::error::{Error, Result};
 use crate::kernel::tx::Tx;
 use crate::model::store::{Binding, ExchangeProfile, PropertyInfo, Store, StoreKind, SubType};
-use crate::model::transaction::{KindDetails, PriceStamp, TopupTx, Transaction, TxMeta};
+use crate::model::transaction::{KindDetails, PaymentTx, PriceStamp, TopupTx, Transaction, TxMeta};
 use crate::model::vault::VaultDoc;
 use crate::money::portfolio::StoreTreeNode;
 use crate::money::stores::{
@@ -20,6 +20,7 @@ use crate::money::tree::find_store;
 use crate::money::valuation::initial_rule;
 use crate::planning::emergency::prune_emergency_fund;
 use crate::service::{CASH_WALLET_ID, Session, StoreExtras};
+use kopek_model::OPENING_BALANCE_CATEGORY;
 use kopek_money::stores::{FirstCard, OpeningBalance};
 
 /// Allowed destinations for moving a sub-account.
@@ -63,17 +64,23 @@ pub(crate) fn default_sub_extras(kind: StoreKind) -> StoreExtras {
     }
 }
 
-/// The top-up that records a new wallet's opening balance.
-pub(crate) fn opening_topup(store_id: &str, opening: OpeningBalance) -> Transaction {
-    let mut meta = TxMeta::new("Opening balance");
-    meta.categories = vec!["opening_balance".to_string()];
-    if let Some(at) = opening.at.filter(|at| !at.trim().is_empty()) {
+const OPENING_COMMENT: &str = "Opening balance";
+
+fn opening_meta(at: Option<String>) -> TxMeta {
+    let mut meta = TxMeta::new(OPENING_COMMENT);
+    meta.categories = vec![OPENING_BALANCE_CATEGORY.to_string()];
+    if let Some(at) = at.filter(|at| !at.trim().is_empty()) {
         meta.timestamp = at;
     }
+    meta
+}
+
+/// The top-up that records a new wallet's opening balance.
+pub(crate) fn opening_topup(store_id: &str, opening: OpeningBalance) -> Transaction {
     Transaction::Topup(TopupTx {
         parts: Vec::new(),
         distribution: None,
-        meta,
+        meta: opening_meta(opening.at),
         store_id: store_id.to_string(),
         asset: opening.asset,
         amount: opening.amount,
@@ -82,6 +89,30 @@ pub(crate) fn opening_topup(store_id: &str, opening: OpeningBalance) -> Transact
         details: KindDetails::default(),
         price: PriceStamp::default(),
     })
+}
+
+/// What is owed on a new loan today: the amount is typed as a positive debt
+/// and booked as money that left the loan, so the balance goes below zero the
+/// way a drawn loan's does. The service category keeps it out of spending.
+fn opening_debt(store_id: &str, opening: OpeningBalance) -> Transaction {
+    Transaction::Payment(PaymentTx {
+        meta: opening_meta(opening.at),
+        store_id: store_id.to_string(),
+        asset: opening.asset,
+        amount: opening.amount,
+        fee: None,
+        to: None,
+        details: KindDetails::default(),
+        price: PriceStamp::default(),
+    })
+}
+
+/// The one operation that books a new wallet's opening balance.
+fn opening_tx(store: &Store, opening: OpeningBalance) -> Transaction {
+    match store.kind {
+        StoreKind::Liability => opening_debt(&store.id, opening),
+        _ => opening_topup(&store.id, opening),
+    }
 }
 
 pub fn create_store(
@@ -219,7 +250,7 @@ fn plan_store(
         .opening
         .take()
         .filter(|opening| !opening.amount.is_zero());
-    if opening.is_some() && matches!(placed.kind, StoreKind::Property | StoreKind::Liability) {
+    if opening.is_some() && placed.kind == StoreKind::Property {
         return Err(Error::WalletRule(crate::error::WalletRule::NotApplicable));
     }
     Ok((build_store(placed, form, parent_id, extras), opening))
@@ -235,20 +266,21 @@ pub fn create_store_with(
     extras: StoreExtras,
 ) -> Result<Store> {
     let (store, opening) = plan_store(&vault.doc, (name, color, note), kind, parent_id, extras)?;
-    // The opening top-up is checked against the document that already has the
-    // wallet, so the wallet goes in first and comes out again if the top-up
-    // is refused: a bad opening balance leaves no half-created wallet behind.
+    // The opening operation is checked against the document that already has
+    // the wallet, so the wallet goes in first and comes out again if the
+    // operation is refused: a bad opening balance leaves no half-created
+    // wallet behind.
     vault.run(|tx| tx.collection::<Store>().insert(store.clone()))?;
     if let Some(opening) = opening {
-        let mut topup = opening_topup(&store.id, opening);
+        let mut booked = opening_tx(&store, opening);
         if let Err(err) =
-            crate::usecases::money::transactions::prepare_transaction(vault, &mut topup)
+            crate::usecases::money::transactions::prepare_transaction(vault, &mut booked)
         {
             vault.run(|tx| tx.collection::<Store>().remove(&store.id).map(drop))?;
             return Err(err);
         }
         vault.run(|tx| {
-            tx.doc_mut().transactions.push(topup);
+            tx.doc_mut().transactions.push(booked);
             Ok(())
         })?;
     }
