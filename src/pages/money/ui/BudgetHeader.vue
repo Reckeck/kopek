@@ -36,8 +36,8 @@ const picked = computed({ get: () => props.shown.month.value, set: (value: strin
 
 <template>
   <div class="grid gap-2" data-budget-head>
-    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1" data-reading-bar>
-      <div class="flex min-w-0 items-center gap-3">
+    <div class="flex items-center justify-between gap-2" data-reading-bar>
+      <div class="flex shrink-0 items-center gap-3">
         <div class="-ml-3 flex min-w-0 items-center" data-budget-month data-tour="budget-month">
           <Button
             variant="ghost"

@@ -32,11 +32,11 @@ const model = computed({
 </script>
 
 <template>
-  <div class="w-fit max-w-full" data-basis-switch :data-basis="store.basis" data-tour="basis-switch">
+  <div class="w-fit max-w-full min-w-0" data-basis-switch :data-basis="store.basis" data-tour="basis-switch">
     <OptionPicker
       v-model="model"
       variant="chip"
-      class="h-10 text-muted-foreground"
+      class="h-10 max-w-full text-muted-foreground"
       :icon="CalendarRange"
       :options="options"
       :title="t('reportBasis.label')"
