@@ -35,6 +35,8 @@ for channel in prod dev; do
   for size in 16 24 32; do render "$src/icon$suffix-small.svg" "$size" "$tmp/small-$size.png"; done
   for size in 48 64 256; do render "$src/icon$suffix.svg" "$size" "$tmp/big-$size.png"; done
   cp "$tmp/small-32.png" "$out/32x32.png"
+  # The tray (crates/app/src/tray.rs): the small mark, sharp on a HiDPI panel.
+  render "$src/icon$suffix-small.svg" 64 "$out/tray.png"
   magick "$tmp"/small-{16,24,32}.png "$tmp"/big-{48,64,256}.png "$out/icon.ico"
 
   # Android adaptive icon: `xtask bundle android` runs `tauri icon` on this manifest.
