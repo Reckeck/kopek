@@ -10,7 +10,7 @@
   "rentMove.dueDay": "Платить",
   "rentMove.deposit": "Депозит",
   "rentMove.depositHint": "Старый депозит переходит в новый номер: к первому платежу добавляется или зачитывается только разница.",
-  "rentMove.contractTo": "Договор до",
+  "rentMove.contractTo": "Договор заканчивается",
   "rentMove.credit": "Зачтено за старый номер",
   "rentMove.creditNote": "Неиспользованные дни оплаченного месяца: {left} из {total}",
   "rentMove.nothingPaid": "За месяц переезда вперёд ничего не оплачено — зачитывать нечего.",

@@ -10,7 +10,7 @@
   "rentMove.dueDay": "Pay on",
   "rentMove.deposit": "Deposit",
   "rentMove.depositHint": "The old deposit moves over: only the difference is added to the first payment or credited.",
-  "rentMove.contractTo": "Contract until",
+  "rentMove.contractTo": "Contract ends",
   "rentMove.credit": "Credited for the old room",
   "rentMove.creditNote": "Unused days of the paid month: {left} of {total}",
   "rentMove.nothingPaid": "Nothing is paid ahead for the move month, so there is nothing to credit.",
