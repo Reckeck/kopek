@@ -11,7 +11,6 @@
   "reportBasis.meaning.money_date": "in the month the money moved",
   "reportBasis.short.period": "by period",
   "reportBasis.short.money_date": "by money date",
-  "reportBasis.note.same": "This month “by period” and “by money date” give the same figures: no operation has another period.",
   "reportBasis.note.income": "income",
   "reportBasis.note.spent": "spending",
   "reportBasis.note.rows": "some rows differ",

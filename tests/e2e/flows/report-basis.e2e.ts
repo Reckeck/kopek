@@ -47,16 +47,17 @@ async function flip(app: App, basis: 'period' | 'money_date') {
   await app.waitFor(`return ${BASIS} === '${basis}'`, `the reading on ${basis}`)
 }
 
-const HINT = `document.querySelector('[data-basis-note]:not([data-basis-differs])')`
+/** Both readings agree: the page has neither the reading chip nor the note under the month. */
+const ONE_READING = `document.querySelector('[data-basis-switch]') === null && document.querySelector('[data-basis-note]') === null`
 
-/** The month's page once every query has landed, then whether the «both readings match» hint shows. */
-async function sameHint(app: App, month: string): Promise<boolean> {
+/** The month's page once every query has landed, then whether it shows only one reading (nothing to switch). */
+async function oneReading(app: App, month: string): Promise<boolean> {
   await whereIncome(app, month)
   await app.waitFor(
     `const { queryClient } = await import('/src/app/providers/query/index.ts'); return queryClient.isFetching() === 0`,
     `the readings of ${month}`,
   )
-  return app.page.eval<boolean>(`return ${HINT} !== null`)
+  return app.page.eval<boolean>(`return ${ONE_READING}`)
 }
 
 // B12: a salary for one month paid in the next counts in the month it is for «По периоду» and in the month it was paid
@@ -92,10 +93,10 @@ test('an income paid in one month for the month before moves between months when
   await flip(app, 'period')
   expect(await whereIncome(app, forMonth)).toBeGreaterThanOrEqual(INCOME)
 
-  // The hint says the readings agree only in a month the shifted income does not touch.
-  expect(await sameHint(app, forMonth)).toBe(false)
-  expect(await sameHint(app, paid)).toBe(false)
-  expect(await sameHint(app, monthBack(3))).toBe(true)
+  // The chip and the note go away only in a month the shifted income does not touch: there is nothing to switch.
+  expect(await oneReading(app, forMonth)).toBe(false)
+  expect(await oneReading(app, paid)).toBe(false)
+  expect(await oneReading(app, monthBack(3))).toBe(true)
 })
 
 // BQ4: the reading is kept in the vault (`Settings.report_basis`): a flip is written, and after a lock and an unlock in
@@ -131,7 +132,7 @@ for (const width of [1280, 390] as const) {
   test(`the note under the reading bar tells what the switch changes at ${width}`, async ({ app }) => {
     await app.unlock()
     await app.at('/money', { width })
-    const note = `document.querySelector('[data-basis-note][data-basis-differs]')`
+    const note = `document.querySelector('[data-basis-note]')`
     const text = `return ${note}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`
     await app.waitFor(`return ${note} !== null`, 'the difference between the readings')
     const byPeriod = await app.page.eval<string>(text)
@@ -153,7 +154,7 @@ for (const width of [1280, 390] as const) {
   test(`a flip shows the changed figures and the link opens the moved operations at ${width}`, async ({ app }) => {
     await app.unlock()
     await app.at('/money', { width })
-    const note = `document.querySelector('[data-basis-note][data-basis-differs]')`
+    const note = `document.querySelector('[data-basis-note]')`
     await app.waitFor(`return ${note} !== null`, 'the difference between the readings')
     const income = `document.querySelector('[data-flow-group="income"] [data-flow-caption]')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`
     const byPeriod = await app.page.eval<string>(`return ${income}`)

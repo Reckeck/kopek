@@ -11,7 +11,6 @@
   "reportBasis.meaning.money_date": "в месяце, когда прошли деньги",
   "reportBasis.short.period": "по периоду",
   "reportBasis.short.money_date": "по дате денег",
-  "reportBasis.note.same": "В этом месяце «по периоду» и «по дате денег» дают одни и те же цифры: у операций нет другого периода.",
   "reportBasis.note.income": "доход",
   "reportBasis.note.spent": "траты",
   "reportBasis.note.rows": "суммы в строках другие",
