@@ -134,6 +134,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'chart-span', key: 'chartSpan.drag', side: 'bottom' },
     { target: 'capital-classes', key: 'capital.classes', side: 'top' },
     { target: 'capital-transit', key: 'capital.transit', side: 'top' },
+    { target: 'capital-archive', key: 'capital.archive', side: 'top' },
     { target: 'capital-add', key: 'capital.add', side: 'bottom' },
   ],
   // «Крипто»: the coins of every account and «Ещё».

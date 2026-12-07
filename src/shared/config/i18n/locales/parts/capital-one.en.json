@@ -34,5 +34,22 @@
   "capitalScreen.attention.syncFailed": "Could not update ({error})",
   "capitalScreen.attention.syncFailedPlain": "The last read of the address or exchange failed",
   "capitalScreen.attention.unknownAssets": "No price for {assets} — left out of the capital",
-  "capitalScreen.attention.unknownUnread": "The address was never read — the sum is unknown"
+  "capitalScreen.attention.unknownUnread": "The address was never read — the sum is unknown",
+  "capitalScreen.class.debts": "Debts",
+  "capitalScreen.classes.addTo": "Add an account: {name}",
+  "capitalScreen.classes.renting": "Renting",
+  "capitalScreen.archive.title": "Archive · {count}",
+  "capitalScreen.archive.hint": "Not part of the capital",
+  "capitalScreen.archive.toggle": "Archived accounts and property",
+  "capitalScreen.archive.accounts": "Accounts",
+  "capitalScreen.archive.property": "Property",
+  "capitalScreen.archive.restore": "Restore",
+  "capitalScreen.archive.restoreNamed": "Restore from the archive: {name}",
+  "capitalScreen.empty.add": "Add the first account",
+  "tour.capital.archive.title": "Archive",
+  "tour.capital.archive.body": "Archived accounts and property are kept here, apart, and are not part of the capital. A row opens the account, “Restore” puts it back into its class.",
+  "whatsNew.capitalArchive.title": "Capital: archive, debts and “Renting”",
+  "whatsNew.capitalArchive.archive": "“Archive · N” at the bottom of “What it is made of”: archived accounts and archived property, apart; “Restore” puts an account back into its class.",
+  "whatsNew.capitalArchive.debts": "Loans are a class of their own, “Debts”, and no longer lower “Everyday”; a rented home sits under “Renting”, after the property you own.",
+  "whatsNew.capitalArchive.add": "“Add account” is in the head of the list now, and a class has its own “+” that opens the right kind at once. The line under a name says the address, the model or the sub-account kind, not the class."
 }

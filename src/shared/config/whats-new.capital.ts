@@ -3,6 +3,16 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_CAPITAL: WhatsNewEntry[] = [
   {
+    // «Капитал» (owner 07.12): the archive group, «Долги», «Снимаю», «Добавить счёт» in the list's head.
+    id: 'capitalArchive',
+    date: '2026-12-07',
+    points: [
+      { key: 'archive', route: 'money-wealth' },
+      { key: 'debts', route: 'money-wealth' },
+      { key: 'add', route: 'money-wealth' },
+    ],
+  },
+  {
     // «Капитал» on one page (owner, 27.11; Q37): classes instead of the accounts card and `/stores`, «Требует внимания».
     id: 'capitalOne',
     date: '2026-11-27',

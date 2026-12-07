@@ -1,4 +1,4 @@
-import { liveRoots } from '@/entities/store'
+import { isRentedProperty, liveRoots } from '@/entities/store'
 import { isCryptoKind } from '@/shared/lib/store-tree'
 
 /**
@@ -6,12 +6,26 @@ import { isCryptoKind } from '@/shared/lib/store-tree'
  * is put aside (savings and investments). Crypto wallets, exchanges and property go by kind; the rest by purpose. A
  * business account (ADR 07, board «Accounts — business») is «Деловые», first: its money is the user's, kept apart.
  */
-export type CapitalClassKey = 'business' | 'everyday' | 'crypto' | 'property' | 'invest'
+export type CapitalClassKey = 'business' | 'everyday' | 'crypto' | 'property' | 'invest' | 'debts'
 
-export const CAPITAL_CLASS_ORDER: readonly CapitalClassKey[] = ['business', 'everyday', 'crypto', 'property', 'invest']
+/** Loans come last: «Долги» is what is owed, after everything that is owned. */
+export const CAPITAL_CLASS_ORDER: readonly CapitalClassKey[] = [
+  'business',
+  'everyday',
+  'crypto',
+  'property',
+  'invest',
+  'debts',
+]
+
+/** What «Из чего состоит» can hold open: a class, or the archive under them (closed unless asked for). */
+export type CapitalOpenKey = CapitalClassKey | 'archive'
+export const CAPITAL_OPEN_KEYS: readonly CapitalOpenKey[] = [...CAPITAL_CLASS_ORDER, 'archive']
 
 export function capitalClassOf(store: Pick<Store, 'kind' | 'purpose' | 'business'>): CapitalClassKey {
   if (store.business) return 'business'
+  // A loan is a debt whatever group it was given: inside «Повседневные» it made that sum read wrong.
+  if (store.kind === 'liability') return 'debts'
   if (isCryptoKind(store.kind)) return 'crypto'
   if (store.kind === 'property') return 'property'
   return store.purpose === 'savings' || store.purpose === 'investment' ? 'invest' : 'everyday'
@@ -36,6 +50,31 @@ export function capitalClasses(roots: StoreTreeNode[]): CapitalClass[] {
   }).filter((entry) => entry.nodes.length > 0)
   const owned = classes.reduce((sum, entry) => sum + Math.max(0, entry.total), 0)
   return classes.map((entry) => ({ ...entry, pct: owned > 0 ? (Math.max(0, entry.total) / owned) * 100 : 0 }))
+}
+
+/** A rented home is not an asset (Q100): the property class lists what is owned first, the rented under «Снимаю». */
+export function splitRented(nodes: readonly StoreTreeNode[]): { owned: StoreTreeNode[]; rented: StoreTreeNode[] } {
+  return {
+    owned: nodes.filter((node) => !isRentedProperty(node.store.property)),
+    rented: nodes.filter((node) => isRentedProperty(node.store.property)),
+  }
+}
+
+/**
+ * «Архив» of «Капитал»: the archived top-level accounts, property apart from the rest, each by name. Archived
+ * sub-accounts of a live account stay on its page (Q132). Nothing here counts in a sum or a share.
+ */
+export function archivedRoots(roots: readonly StoreTreeNode[]): {
+  accounts: StoreTreeNode[]
+  property: StoreTreeNode[]
+} {
+  const archived = roots
+    .filter((node) => node.store.archived)
+    .sort((left, right) => left.store.name.localeCompare(right.store.name))
+  return {
+    accounts: archived.filter((node) => node.store.kind !== 'property'),
+    property: archived.filter((node) => node.store.kind === 'property'),
+  }
 }
 
 /** One line of an opened class: an account, its sub-accounts under it one step in. */

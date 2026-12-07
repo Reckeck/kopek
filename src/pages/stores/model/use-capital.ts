@@ -6,7 +6,7 @@ import type { ChartRange } from '@/shared/lib/chart-span'
 import { useNetWorth } from '@/widgets/net-worth'
 
 import { type CapitalRange, capitalMonths } from '../lib/capital-chart'
-import { capitalClasses, changeOver, withTransit } from '../lib/capital-classes'
+import { archivedRoots, capitalClasses, changeOver, withTransit } from '../lib/capital-classes'
 import { capitalMarks } from '../lib/capital-marks'
 import { cryptoAssets } from '../lib/capital-shares'
 import { useCapitalTransit } from './use-capital-transit'
@@ -26,6 +26,8 @@ export function useCapital(range: Ref<ChartRange<CapitalRange>>) {
   const transit = useCapitalTransit()
   const split = computed(() => withTransit(capitalClasses(roots.value), roots.value, transit.outgoing.value))
   const classes = computed(() => split.value.classes)
+  /** «Архив»: archived top-level accounts and property, outside every sum. */
+  const archive = computed(() => archivedRoots(roots.value))
   const months = computed(() => capitalMonths(worth.points.value, range.value))
   const marks = computed(() =>
     capitalMarks(
@@ -43,6 +45,7 @@ export function useCapital(range: Ref<ChartRange<CapitalRange>>) {
   return {
     roots,
     classes,
+    archive,
     transit,
     /** Own money on the way, in the base currency, and its share: the «В пути» line. */
     inTransit: computed(() => ({ total: split.value.transit, pct: split.value.transitPct })),
@@ -56,7 +59,9 @@ export function useCapital(range: Ref<ChartRange<CapitalRange>>) {
     currency: worth.currency,
     loading: computed(() => worth.loading.value || tree.isPending.value),
     error: computed(() => worth.error.value ?? tree.error.value),
-    empty: computed(() => classes.value.length === 0),
+    empty: computed(
+      () => classes.value.length === 0 && archive.value.accounts.length + archive.value.property.length === 0,
+    ),
     retry: () => {
       void worth.refetch()
       void tree.refetch()
