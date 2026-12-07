@@ -20,14 +20,17 @@ import { MoneyInput } from '@/entities/currency'
 
 import { reconcileCurrencies, reconcileCurrency, reconcileDiff, reconcileInput, reconcileLine, type ReconcileWay } from '../../lib/reconcile'
 import { adjustmentAfter, reconcileEditPlan } from '../../lib/reconcile-edit'
+import { emptySplitRow, type SplitRow, splitErrors, splitInputs, splitRules } from '../../lib/reconcile-split'
 import { useReconcileEdit } from '../../model/use-reconcile-edit'
-import { useReconcileDraft, useReconcileSave } from '../../model/use-reconcile'
+import { useReconcileDraft, useReconcileSave, useReconcileSplitSave } from '../../model/use-reconcile'
+import ReconcileSplit from './ReconcileSplit.vue'
 import ReconcileWays from './ReconcileWays.vue'
 
 /**
  * «Сверить баланс» (boards 1025156 desktop, 389343 phone): how much the ledger holds, the amount
  * that is really there (the bold box on a desktop, the hero with the keypad on a phone), the
- * difference, and how to write it — a spend or an income with no category, or a correction.
+ * difference, and how to write it — a spend or an income with no category, a correction, or a shortfall laid out
+ * as spends by category («Разложить по тратам»).
  * A reconcile with no difference writes nothing and closes. On an account with sub-accounts the books are its own
  * balance (a bank statement is per account), and the line says so: «без субсчетов».
  */
@@ -54,31 +57,47 @@ const chosen = computed({
 const line = computed(() => reconcileLine(draft.data.value?.lines ?? [], chosen.value))
 const actual = ref('')
 const way = ref<ReconcileWay>('record')
+const rows = ref<SplitRow[]>([emptySplitRow()])
 const amount = ref<InstanceType<typeof MoneyInput>>()
 watch(open, (now) => {
   if (!now) return
   picked.value = props.currency
   actual.value = editing.value ? adjustmentAfter(editing.value, props.currency) : ''
   way.value = editing.value ? 'adjust' : 'record'
+  rows.value = [emptySplitRow()]
 }, { immediate: true })
 
 const diff = computed(() => reconcileDiff(line.value.before, actual.value))
+/** What a split lays out: the shortfall, only when less money is there than the books say. */
+const shortfall = computed(() => (diff.value?.startsWith('-') ? diff.value.slice(1) : null))
+const splitting = computed(() => way.value === 'split' && shortfall.value !== null)
+watch(shortfall, (now) => {
+  if (now === null && way.value === 'split') way.value = 'record'
+})
 const code = computed(() => line.value.asset.symbol.toLowerCase())
 // money: plain — the ledger balance and the difference are parts of a sentence
 const money = (value: string) => formatMoney(value, { currency: code.value })
 const ledgerText = computed(() => t(hasSubAccounts.value ? 'reconcile.ledgerOwn' : 'reconcile.ledger', { amount: money(line.value.before) }))
-const form = useFormValidation(() => ({ actual: required(actual.value) }), { resetOn: open })
+const form = useFormValidation<string>(
+  () => ({
+    actual: required(actual.value),
+    ...(splitting.value && shortfall.value ? splitRules(splitErrors(shortfall.value, rows.value)) : {}),
+  }),
+  { resetOn: open },
+)
 // The hero and keypad sizes lose to the input's and button's own `text-sm` in `cn` (tailwind-merge
 // does not know `text-hero`/`text-keypad` are font sizes), so they are set on the inner element here.
 const HERO_DIGITS = '[&_input]:text-hero'
 const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
 const save = useReconcileSave(() => (open.value = false))
 const saveEdit = useReconcileEdit(() => (open.value = false))
-const saving = computed(() => save.isPending.value || saveEdit.isPending.value)
+const saveSplit = useReconcileSplitSave(() => (open.value = false))
+const saving = computed(() => save.isPending.value || saveEdit.isPending.value || saveSplit.isPending.value)
 
 function submit(event: Event) {
   form.submit(() => {
     if (editing.value) return saveEdit.mutate(reconcileEditPlan(editing.value, line.value, actual.value))
+    if (splitting.value) return saveSplit.mutate(splitInputs(props.storeId, line.value, rows.value))
     const input = reconcileInput(way.value, props.storeId, line.value, actual.value)
     if (input) save.mutate(input)
     else open.value = false
@@ -112,7 +131,13 @@ function submit(event: Event) {
         <Info />
         <AlertDescription class="text-foreground!">{{ t('reconcile.diff', { amount: money(diff) }) }}</AlertDescription>
       </Alert>
-      <ReconcileWays v-if="!editing" v-model="way" :income="Boolean(diff && !diff.startsWith('-') && diff !== '0')" />
+      <ReconcileWays
+        v-if="!editing"
+        v-model="way"
+        :income="Boolean(diff && !diff.startsWith('-') && diff !== '0')"
+        :splittable="shortfall !== null"
+      />
+      <ReconcileSplit v-if="splitting && shortfall" v-model="rows" :total="shortfall" :currency="chosen" :form="form" />
       <p v-if="!phone" class="text-xs text-muted-foreground">{{ t('reconcile.keys') }}</p>
       <AmountKeypad
         :decimal-mark="decimalMark()"

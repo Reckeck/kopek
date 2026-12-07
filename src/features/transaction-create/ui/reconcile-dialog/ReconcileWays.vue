@@ -9,16 +9,22 @@ import type { ReconcileWay } from '../../lib/reconcile'
 
 /**
  * The ways of board «Сверить баланс»: each a row with its title, what it means under it and the radio on the right.
- * «Разложить по тратам» has no flow behind it yet, so it is shown and cannot be picked.
+ * «Разложить по тратам» lays out a shortfall only: with more money than the books say it cannot be picked, and its
+ * hint says why.
  */
-const props = defineProps<{ income: boolean }>()
+const props = defineProps<{ income: boolean; splittable: boolean }>()
 const model = defineModel<ReconcileWay>({ required: true })
 const { t } = useI18n()
 
 const ways = computed(() => [
   { value: 'record' as const, title: t(props.income ? 'reconcile.recordIncome' : 'reconcile.recordSpend'), hint: '' },
   { value: 'adjust' as const, title: t('reconcile.adjust'), hint: t('reconcile.adjustHint') },
-  { value: 'split' as const, title: t('reconcile.split'), hint: t('reconcile.splitHint'), disabled: true },
+  {
+    value: 'split' as const,
+    title: t('reconcile.split'),
+    hint: t(props.splittable ? 'reconcile.splitHint' : 'reconcile.splitShortfallOnly'),
+    disabled: !props.splittable,
+  },
 ])
 </script>
 
