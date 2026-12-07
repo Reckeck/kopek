@@ -35,7 +35,7 @@ function pick(classId: string) {
 </script>
 
 <template>
-  <div data-asset-class-rows data-tour="account-settings-asset-class">
+  <div class="grid" data-asset-class-rows data-tour="account-settings-asset-class">
     <OptionPicker
       variant="row"
       :label="t('assetClass.store.label')"

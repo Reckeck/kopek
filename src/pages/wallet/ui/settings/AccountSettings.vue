@@ -36,7 +36,7 @@ const rented = computed(() => property.value && isRentedProperty(store.value.pro
     <PropertyCard v-if="property && !rented" :store="store" />
     <ValuationsCard v-if="property && !rented" :store="store" />
     <RentCard v-if="property" :store="store" />
-    <GeneralCard :overview="props.overview" @change="changeOpen = true" />
+    <GeneralCard :overview="props.overview" />
     <ExchangeCard v-if="store.kind === 'exchange' && !store.parent_id" :store-id="store.id" />
     <LoyaltyCard v-if="store.kind === 'loyalty'" :store="store" />
     <TermsCard v-if="takesDepositTerms(store)" :store="store" />

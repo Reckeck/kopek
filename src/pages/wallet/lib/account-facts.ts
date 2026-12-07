@@ -11,6 +11,20 @@ export function accountFacts(store: Pick<Store, 'kind' | 'purpose' | 'archived' 
   return { leftToday: countsInLeftToday(store), home: live && !store.parent_id, capital: live }
 }
 
+export const ACCOUNT_FACT_KEYS = ['leftToday', 'home', 'capital'] as const
+export type AccountFactKey = (typeof ACCOUNT_FACT_KEYS)[number]
+
+/** The facts split for the caption of «Учёт» (owner 07.12: a line, not switches that cannot be flipped). */
+export function accountFactsSplit(facts: Record<AccountFactKey, boolean>): {
+  counted: AccountFactKey[]
+  left: AccountFactKey[]
+} {
+  return {
+    counted: ACCOUNT_FACT_KEYS.filter((key) => facts[key]),
+    left: ACCOUNT_FACT_KEYS.filter((key) => !facts[key]),
+  }
+}
+
 /**
  * The account's one currency: the asset it is bound to, else a property's `PropertyInfo.currency`, else its largest
  * position that is money (what it holds now wins), else the currency it is kept in (`Store.currency`, Q72: an empty

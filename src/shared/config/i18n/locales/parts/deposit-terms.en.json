@@ -20,7 +20,7 @@
   "tour.wallet.deposit.title": "Interest",
   "tour.wallet.deposit.body": "What the account earned this month and year and what it brings in the next 12 months. The rate at the top opens its history.",
   "tour.wallet.inlineSettings.title": "Account settings",
-  "tour.wallet.inlineSettings.body": "Name, kind, group, colour and note change right here: a row opens its own window.",
+  "tour.wallet.inlineSettings.body": "The name, group, colour and note are changed right here: a row opens its own window. The account's kind is changed in the danger zone.",
   "tour.wallet.terms.title": "Terms",
   "tour.wallet.terms.body": "The rate with its history, capitalization, term and interest booked on the day the bank pays it.",
   "tour.wallet.danger.title": "Danger zone",

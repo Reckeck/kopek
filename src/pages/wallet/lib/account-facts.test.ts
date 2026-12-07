@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { accountCurrency, accountFacts } from './account-facts'
+import { accountCurrency, accountFacts, accountFactsSplit } from './account-facts'
 
 const store = { kind: 'bank', purpose: 'everyday', archived: false, parent_id: null } as unknown as Store
 
@@ -46,5 +46,18 @@ describe('accountCurrency', () => {
       ({ ...overview(positions), store: { binding: 'any', currency: 'thb' } }) as unknown as StoreOverview
     expect(accountCurrency(kept([]))).toBe('THB')
     expect(accountCurrency(kept([position('RUB', '90')]))).toBe('RUB')
+  })
+})
+
+describe('accountFactsSplit', () => {
+  it('splits the facts into counted and left out, in the card order', () => {
+    expect(accountFactsSplit({ leftToday: false, home: true, capital: true })).toEqual({
+      counted: ['home', 'capital'],
+      left: ['leftToday'],
+    })
+    expect(accountFactsSplit({ leftToday: false, home: false, capital: false })).toEqual({
+      counted: [],
+      left: ['leftToday', 'home', 'capital'],
+    })
   })
 })
