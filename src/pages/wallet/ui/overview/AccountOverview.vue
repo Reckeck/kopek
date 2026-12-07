@@ -120,6 +120,7 @@ const kind = computed(() => {
         :can-add-sub="canAddSub && (showCash || !data.children.length)"
         :group-only="isGroupOnly(store)"
         :business="business"
+        :property="isProperty"
         @add-sub="subOpen = true"
       />
       <BusinessHoldCard v-if="business" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />

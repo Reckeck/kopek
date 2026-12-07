@@ -51,7 +51,7 @@ const everyday = computed({
   set: (on) => (draft.value.purpose = on ? 'everyday' : 'savings'),
 })
 
-/** Property asks what it is and the facts of its kind (Q75); only the name is required. */
+/** Property asks what it is and the facts of its kind (Q75); only the name is required — asked after the kind. */
 const property = useNewProperty(() => props.info)
 const atError = computed(() => {
   const key = withSum.value ? openingDayError(draft.value.at, today) : null
@@ -68,11 +68,24 @@ const LINE = 'border-b border-border'
 
 <template>
   <form id="new-account-form" class="grid gap-3" data-new-account-form @submit.prevent="submit">
-    <FormField for="new-account-name" :label="t('newAccount.name')" required :error="form.error('name')">
+    <FormField v-if="!property.on.value" for="new-account-name" :label="t('newAccount.name')" required :error="form.error('name')">
       <Input id="new-account-name" v-model="draft.name" autocomplete="off" :aria-invalid="Boolean(form.error('name')) || undefined" />
     </FormField>
-    <NewPropertyFields v-if="property.on.value" v-model="property.draft.value" v-model:rent="property.rent.value" :error="form.error" />
-    <NewPropertyPurchase v-if="property.priced.value" v-model="property.purchase.value" v-model:currency="property.draft.value.currency" :error="form.error('purchaseFrom')" />
+    <NewPropertyFields
+      v-if="property.on.value"
+      v-model="property.draft.value"
+      v-model:rent="property.rent.value"
+      v-model:name="draft.name"
+      :error="form.error"
+    />
+    <!-- Always there under a purchase (rule 17: the form does not jump when a price is typed), idle until one is. -->
+    <NewPropertyPurchase
+      v-if="property.buys.value"
+      v-model="property.purchase.value"
+      v-model:currency="property.draft.value.currency"
+      :disabled="!property.priced.value"
+      :error="form.error('purchaseFrom')"
+    />
     <FormField v-if="props.info.opening" for="new-account-amount" :hint="t('newAccount.amountHint')">
       <!-- The opening sum and the account's currency are one field (Q105); the currency stays even with no sum. -->
       <MoneyInput

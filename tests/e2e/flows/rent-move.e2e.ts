@@ -20,6 +20,11 @@ const WITH_END = PREPARE.replace('contract_to: null', 'contract_to: day(200)')
 async function openDialog(app: App, propertyId: string, width: 1280 | 390) {
   await app.at(`/stores/${propertyId}`, { width, theme: 'dark' })
   await app.waitFor(`return document.querySelector('[data-rent-move]') !== null`, 'the move action')
+  // The setup changes the vault under the open page: open the dialog on the fresh rent item, not the cached one.
+  await app.waitFor(
+    `const { queryClient } = await import('/src/app/providers/query/index.ts'); return queryClient.isFetching() === 0`,
+    'the refreshed rent item',
+  )
   await app.page.eval(`document.querySelector('[data-rent-move]').scrollIntoView({ block: 'center' })`)
   await app.click('[data-rent-move]')
   await app.waitFor(`return document.querySelector('[data-rent-move-credit-value]') !== null`, 'the dialog')

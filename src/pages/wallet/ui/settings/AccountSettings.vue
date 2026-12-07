@@ -7,6 +7,7 @@ import { isRentedProperty, takesDepositTerms } from '@/entities/store'
 import TermsCard from '../deposit/TermsCard.vue'
 import PropertyCard from '../property/PropertyCard.vue'
 import RentCard from '../property/RentCard.vue'
+import ValuationsCard from '../property/ValuationsCard.vue'
 import AccountingCard from './AccountingCard.vue'
 import CashbackCard from './CashbackCard.vue'
 import ChangeDialog from './ChangeDialog.vue'
@@ -17,7 +18,7 @@ import LoyaltyCard from './LoyaltyCard.vue'
 
 /**
  * The account's settings on its own page (owner Q68, 29.11: «О счёте» and its «Изменить» led to one sheet, so the
- * settings themselves took its place) — a property's «Объект» (Q75), «Общее», «Биржа» of an exchange wallet
+ * settings themselves took its place) — a property's «Объект» (Q75) and «Оценка», «Общее», «Биржа» of an exchange wallet
  * (Bybit key and import), «Условия» of a savings account, deposit or ПДС (Q69), «Учёт»,
  * «Кэшбэк» of a bank account (receipt-tax-cashback M2), the account's «Автоматизации» (Q103),
  * «Опасная зона» (mockup «10 Accounts»: boards 1025421 desktop, 389596 phone), stacked in the one column.
@@ -33,6 +34,7 @@ const rented = computed(() => property.value && isRentedProperty(store.value.pro
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-account-settings>
     <PropertyCard v-if="property && !rented" :store="store" />
+    <ValuationsCard v-if="property && !rented" :store="store" />
     <RentCard v-if="property" :store="store" />
     <GeneralCard :overview="props.overview" @change="changeOpen = true" />
     <ExchangeCard v-if="store.kind === 'exchange' && !store.parent_id" :store-id="store.id" />

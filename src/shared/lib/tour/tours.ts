@@ -95,6 +95,8 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-vehicle', key: 'propertyPage.vehicle', side: 'top' },
     { target: 'account-utilities', key: 'propertyPage.utilities', side: 'top' },
     { target: 'account-property', key: 'propertyPage.property', side: 'top' },
+    // Owner 07.12: the valuations have their own card.
+    { target: 'account-valuations', key: 'propertyPage.valuations', side: 'top' },
     // Q94: the purchase row opens its operation.
     { target: 'account-property-purchase', key: 'propertyPage.purchase', side: 'top' },
     // Q100: a rented home has «Аренда» in place of the purchase.

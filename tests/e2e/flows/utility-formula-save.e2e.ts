@@ -14,7 +14,7 @@ test('a metered item with a formula saves on a property in THB and shows in ฿'
   await app.type('#new-account-name', 'Q89 flat')
   await app.type('#new-property-address', 'Rawai 502')
   await app.click('[data-new-account-save]')
-  await app.waitFor(`return document.querySelector('[data-new-property-next]') !== null`, 'the next step')
+  await app.waitFor(`return location.pathname.startsWith('/stores/')`, 'the home page')
   const id = await app.page.eval<string>(`${CALL}
     const store = (await call('list_stores')).find((entry) => entry.name === 'Q89 flat')
     const { mockStore } = await import('/src/shared/api/mock/tree.ts')

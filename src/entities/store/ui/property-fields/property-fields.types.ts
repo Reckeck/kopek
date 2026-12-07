@@ -13,4 +13,6 @@ export interface PropertyFieldsProps {
   rentLocked?: boolean
   /** The `rent` slot asks a rented home's address, area and currency itself (one field per fact): they are not drawn here. */
   rentOwnsFacts?: boolean
+  /** ОСАГО and КАСКО are edited elsewhere (the car's page): the papers block asks only the service. */
+  papersElsewhere?: boolean
 }

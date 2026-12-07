@@ -11,8 +11,9 @@ import type { PropertyDraft, PropertyField } from '../../lib/property-draft'
 /**
  * A car's fields (`CarInfo`): make and model, year, plate and mileage first; the papers (ОСАГО, КАСКО) and the
  * service — its next date and mileage, its intervals — folded under «Полисы и ТО» until one of them has a value.
+ * With `papersElsewhere` the fold is «ТО» alone: ОСАГО and КАСКО are edited on the car's page (owner 07.12, one place).
  */
-const props = defineProps<{ idPrefix: string; error: (field: PropertyField) => string | undefined }>()
+const props = defineProps<{ idPrefix: string; error: (field: PropertyField) => string | undefined; papersElsewhere?: boolean }>()
 const draft = defineModel<PropertyDraft>({ required: true })
 const { t } = useI18n()
 const id = (name: string) => `${props.idPrefix}-${name}`
@@ -38,9 +39,9 @@ const papersError = () => ['serviceDueKm', 'intervalMonths', 'intervalKm'].some(
   <FormField :for="id('mileage')" :label="t('car.mileage')" :error="props.error('mileage')">
     <Input :id="id('mileage')" v-model="draft.mileage" inputmode="numeric" autocomplete="off" data-property-car-mileage />
   </FormField>
-  <AdvancedFields :label="t('propertyForm.papers')" :default-open="papersSet() || papersError()">
+  <AdvancedFields :label="props.papersElsewhere ? t('propertyForm.service') : t('propertyForm.papers')" :default-open="papersSet() || papersError()">
     <div class="grid gap-3">
-      <div class="grid grid-cols-2 gap-3">
+      <div v-if="!props.papersElsewhere" class="grid grid-cols-2 gap-3">
         <FormField :for="id('osago')" :label="t('car.osagoUntil')">
           <DateTimePicker :id="id('osago')" v-model="draft.osagoUntil" />
         </FormField>

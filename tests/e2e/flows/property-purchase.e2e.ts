@@ -45,7 +45,7 @@ test('a flat bought from «Карта RUB» debits it, its card opens the purcha
   await app.waitFor(`return document.querySelector('${PICKER}') === null`, 'the wallet picked')
   await app.screenshot('q94-create-1280')
   await app.click('[data-new-account-save]')
-  await app.waitFor(`return document.querySelector('[data-new-property-next]') !== null`, 'the next step')
+  await app.waitFor(`return location.pathname.startsWith('/stores/')`, 'the property page')
 
   const id = await app.page.eval<string>(
     `${IPC} return (await call('list_stores')).find((store) => store.name === 'Q94 flat').id`,
@@ -57,8 +57,9 @@ test('a flat bought from «Карта RUB» debits it, its card opens the purcha
   expect(await app.text(ROW)).toMatch(/3[\s,.]?500[\s,.]?000/)
   await app.screenshot('q94-card-1280')
 
-  // «Изменить» of «Объект»: the purchase is the operation's, so its fields give way to a link.
-  await app.click('[data-property-row="kind"]')
+  // «Вид» of «Общее»: the purchase is the operation's, so its fields give way to a link.
+  expect(await app.exists('[data-property-row="kind"]')).toBe(false)
+  await app.click('[data-account-kind-row]')
   await app.waitFor(`return document.querySelector('[data-property-edit-purchase]') !== null`, 'the purchase link')
   expect(await app.exists('#property-edit-purchase-price')).toBe(false)
   await app.click('[data-property-edit-purchase]')
@@ -89,9 +90,10 @@ test('a flat bought from «Карта RUB» debits it, its card opens the purcha
 test('a flat with price 0 has no purchase operation and no purchase row', async ({ app }) => {
   await app.unlock()
   await startFlat(app, 'Q94 free flat', '0')
-  expect(await app.exists('[data-new-property-purchase]')).toBe(false)
+  // The choice keeps its place and waits for a price (rule 17).
+  expect(await app.exists('[data-new-property-purchase][data-disabled]')).toBe(true)
   await app.click('[data-new-account-save]')
-  await app.waitFor(`return document.querySelector('[data-new-property-next]') !== null`, 'the next step')
+  await app.waitFor(`return location.pathname.startsWith('/stores/')`, 'the property page')
   const id = await app.page.eval<string>(
     `${IPC} return (await call('list_stores')).find((store) => store.name === 'Q94 free flat').id`,
   )

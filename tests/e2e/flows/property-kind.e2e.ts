@@ -50,8 +50,10 @@ test('a new flat offers its utilities, and «Показания» opens over its
   await startProperty(app, 'flat', 'Q74 flat')
   await app.type('#new-property-address', 'Lenina 5')
   await app.click('[data-new-account-save]')
-  await app.waitFor(`return document.querySelector('[data-new-property-next]') !== null`, 'the next step')
-  await app.click('[data-new-property-utilities]')
+  // Owner 07.12: no «что дальше» step — the page opens with the utilities' empty state.
+  await app.waitFor(`return document.querySelector('[data-property-utilities-add]') !== null`, 'the empty utilities')
+  expect(await app.exists('[data-new-property-next]')).toBe(false)
+  await app.click('[data-property-utilities-add]')
   await app.waitFor(
     `return location.pathname.startsWith('/stores/') && location.search.includes('item=new')`,
     'the home page',

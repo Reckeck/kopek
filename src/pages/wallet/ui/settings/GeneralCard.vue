@@ -7,8 +7,10 @@ import { currencySymbol } from '@/shared/lib/format'
 
 import { normalizeColor } from '../../lib/account-colors'
 import { accountCurrency } from '../../lib/account-facts'
+import { usePropertyValues } from '../../model/use-property-values'
 import ColorNoteDialog from './ColorNoteDialog.vue'
 import CurrencyRow from './CurrencyRow.vue'
+import PropertyDialog from '../property/PropertyDialog.vue'
 import FieldDialog from './FieldDialog.vue'
 import GroupPicker from './GroupPicker.vue'
 import SettingsCard from './SettingsCard.vue'
@@ -25,6 +27,14 @@ const { t } = useI18n()
 const store = computed(() => props.overview.store)
 const nameOpen = ref(false)
 const colorNoteOpen = ref(false)
+/** A property's «Вид» is its kind and facts (Q75): its own dialog, not the change of the account's kind. */
+const isProperty = computed(() => store.value.kind === 'property' && !store.value.parent_id && Boolean(store.value.property))
+const propertyOpen = ref(false)
+const { bought } = usePropertyValues(() => store.value.id, isProperty)
+function openKind() {
+  if (isProperty.value) propertyOpen.value = true
+  else emit('change')
+}
 const color = computed(() => normalizeColor(store.value.color))
 /** «Цвет и заметка»: the note's first line, else «Цвет» when only a colour is set, else «Нет». */
 const colorNote = computed(() => {
@@ -58,7 +68,7 @@ const groupLabel = computed(() =>
 <template>
   <SettingsCard :title="t('accountSettings.general')" data-tour="account-settings-general">
     <SettingsRow :label="t('accountSettings.name')" :value="store.name" @click="nameOpen = true" />
-    <SettingsRow v-if="!rented" :label="t('accountSettings.kind')" :value="kind" @click="emit('change')" />
+    <SettingsRow v-if="!rented" :label="t('accountSettings.kind')" :value="kind" data-account-kind-row @click="openKind" />
     <CurrencyRow v-if="keepsCurrency" :overview="props.overview" />
     <GroupPicker v-if="!rented" :store="store" :value="groupLabel" :fixed="fixedGroup" />
     <SettingsRow
@@ -70,5 +80,6 @@ const groupLabel = computed(() =>
     />
     <FieldDialog v-model:open="nameOpen" :store="store" />
     <ColorNoteDialog v-model:open="colorNoteOpen" :store="store" />
+    <PropertyDialog v-if="isProperty" v-model:open="propertyOpen" :store="store" :purchase-tx="bought?.tx_id" />
   </SettingsCard>
 </template>
