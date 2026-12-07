@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import {
   attentionList,
+  looseDepositItems,
   needsRates,
   ratesOld,
   staleValuations,
   syncProblems,
   unpricedAccounts,
+  type AttentionItem,
 } from './capital-attention'
 
 const NOW = Date.parse('2026-11-27T12:00:00Z')
@@ -92,5 +94,22 @@ describe('attentionList', () => {
       { kind: 'syncFailed', storeId: 's1', name: 'Ledger', error: null },
     ])
     expect(list.map((item) => item.kind)).toEqual(['syncFailed', 'rates'])
+  })
+})
+
+describe('looseDepositItems', () => {
+  it('lists the top-level savings accounts kept outside a bank, each on its own row', () => {
+    const savings = (name: string, extra: Partial<StoreTreeNode> = {}) => {
+      const made = node(name, 'bank', extra)
+      return { ...made, store: { ...made.store, purpose: 'savings', currency: 'RUB' } } as StoreTreeNode
+    }
+    const items = looseDepositItems([
+      savings('Old deposit'),
+      node('Card', 'bank'),
+      savings('Bank', { children: [node('Sub', 'bank')] }),
+    ])
+    expect(items).toEqual([{ kind: 'looseDeposit', storeId: 'Old deposit', name: 'Old deposit', currency: 'RUB' }])
+    const stale: AttentionItem = { kind: 'stale', storeId: 'Old deposit', name: 'Old deposit', months: null }
+    expect(attentionList([...items, stale]).map((item) => item.kind)).toEqual(['stale', 'looseDeposit'])
   })
 })

@@ -12,7 +12,8 @@ use std::collections::HashMap;
 use crate::error::{Error, Result};
 use crate::model::vault::VaultDoc;
 use crate::money::store_change::{
-    ChangeOutcome, CreatedAt, StoreChangeInput, StoreChangePlan, refusal, work_out,
+    AttachToBankInput, ChangeOutcome, CreatedAt, StoreChangeInput, StoreChangePlan, refusal,
+    work_out,
 };
 use crate::money::store_undo::{data_print, restored};
 use crate::service::Session;
@@ -68,6 +69,38 @@ pub fn apply_store_change(
     });
     plan.undo_token = Some(token);
     Ok(plan)
+}
+
+/// What «Перенести в банк» made: the account in its new place and the token
+/// `undo_store_change` takes.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AttachedToBank {
+    pub store: crate::model::store::Store,
+    pub undo_token: String,
+}
+
+/// «Перенести в банк» (owner 07.12): a top-level bank account that is a
+/// deposit goes under a bank with a type and, optionally, its terms. Worked
+/// out on a copy, written as one commit after the `.bak`; undone like any
+/// store change.
+pub fn attach_to_bank(vault: &mut Session, input: &AttachToBankInput) -> Result<AttachedToBank> {
+    let mut after = vault.doc.clone();
+    crate::money::store_change::attach_to_bank(&mut after, input)?;
+    let before = replace_doc(vault, after)?;
+    let token = uuid::Uuid::new_v4().to_string();
+    vault.store_undo = Some(StoreUndo {
+        token: token.clone(),
+        before,
+        after: data_print(&vault.doc)?,
+    });
+    let store = crate::money::tree::find_store(&vault.doc, &input.store_id)
+        .cloned()
+        .ok_or_else(|| Error::Missing("store".into()))?;
+    Ok(AttachedToBank {
+        store,
+        undo_token: token,
+    })
 }
 
 /// Put the document back as it was before the change of `token`. Refused for

@@ -2,14 +2,13 @@
 
 import { resolve } from './core'
 import type { MockCommands } from './core'
+import { mockInterestBetween, mockIsoDay as isoDay } from './deposit-accrual'
 import { interestCheckCommands, mockLastInterest } from './deposit-interest'
-import { mockStores } from './demo'
+import { mockStores, mockTransactions } from './demo'
 import { mockOwnPositions } from './tree'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const invalid = (message: string) => Promise.reject({ code: 'INVALID_INPUT', message })
-const isoDay = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 /** `grow` of the core: the balance after `days` at `rate` % by the capitalization. */
 function grow(balance: number, rate: number, days: number, capitalization: Capitalization): number {
@@ -87,8 +86,8 @@ export const depositCommands: MockCommands = {
       .filter((position) => position.asset.symbol.toUpperCase() === asset.toUpperCase())
       .reduce((sum, position) => sum + Number(position.quantity), 0)
     const capitalization = terms?.capitalization ?? 'monthly'
-    const daily = rate ? (balance * rate) / 100 / 365 : 0
-    const dayOfYear = Math.floor((today.getTime() - new Date(today.getFullYear(), 0, 1).getTime()) / 86400000) + 1
+    const account = { storeId: id, symbol: asset, rates: terms?.rates ?? [] }
+    const accrued = (from: string) => mockInterestBetween(mockTransactions, account, from, todayRaw).toFixed(2)
     let matures: Date | null = null
     if (terms?.opened_at && terms.term_months) {
       matures = new Date(`${terms.opened_at}T00:00:00`)
@@ -101,8 +100,8 @@ export const depositCommands: MockCommands = {
       balance: String(balance),
       rate: current?.rate ?? null,
       rate_since: current?.from ?? null,
-      accrued_month: (daily * today.getDate()).toFixed(2),
-      accrued_year: (daily * dayOfYear).toFixed(2),
+      accrued_month: accrued(`${todayRaw.slice(0, 8)}01`),
+      accrued_year: accrued(`${todayRaw.slice(0, 5)}01-01`),
       posted_year: '0',
       projected_year: rate === null ? '0' : (grow(balance, rate, 365, capitalization) - balance).toFixed(2),
       matures_at: matures ? isoDay(matures) : null,

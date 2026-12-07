@@ -8,7 +8,7 @@ import { mockFilterTxs, mockPush, mockStores, priceOf } from './demo'
 import { utilities } from './planning/state'
 import { mockTemplates } from './planning/template-store'
 import { mockRecordPurchase } from './property-purchase'
-import { mockApplyStoreChange, mockPlanStoreChange, mockUndoStoreChange } from './store-change'
+import { mockApplyStoreChange, mockAttachToBank, mockPlanStoreChange, mockUndoStoreChange } from './store-change'
 import { mockDefaultPurpose, mockSubAccountBinding } from './store-defaults'
 import { mockAncestors, mockMoveTargets, mockPlacementError, mockStore, mockSubtreeIds, mockTree } from './tree'
 
@@ -136,6 +136,7 @@ export const storeTreeCommands: MockCommands = {
   },
   plan_store_change: ({ body }) => mockPlanStoreChange(body as StoreChangeInput),
   apply_store_change: ({ body }) => mockApplyStoreChange(body as StoreChangeInput),
+  attach_store_to_bank: ({ body }) => mockAttachToBank(body as AttachToBankInput),
   undo_store_change: ({ body }) => mockUndoStoreChange(body as UndoStoreChangeInput),
   update_store: ({ body }) => {
     const input = body as UpdateStoreInput

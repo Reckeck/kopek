@@ -1,4 +1,4 @@
-import { liveRoots } from '@/entities/store'
+import { liveRoots, looseDeposits } from '@/entities/store'
 
 /**
  * «Требует внимания» of «Капитал» (owner, 27.11; Q37): what makes the figures above less true, from data the app
@@ -13,6 +13,8 @@ export type AttentionItem =
   | { kind: 'syncFailed'; storeId: string; name: string; error: string | null }
   /** An account holds something without a price, or a followed address was never read. */
   | { kind: 'unknown'; storeId: string; name: string; assets: string[] }
+  /** A «вклад» kept as an account of its own: no interest until it is moved under a bank (owner 07.12). */
+  | { kind: 'looseDeposit'; storeId: string; name: string; currency: string | undefined }
 
 /** Property counts as not revalued after this many months. */
 export const STALE_VALUATION_MONTHS = 6
@@ -35,6 +37,16 @@ export function staleValuations(roots: StoreTreeNode[], now: number): AttentionI
       if (months !== null && months < STALE_VALUATION_MONTHS) return []
       return [{ kind: 'stale' as const, storeId: node.store.id, name: node.store.name, months }]
     })
+}
+
+/** Deposits kept as top-level accounts: «Перенести» puts each under a bank. */
+export function looseDepositItems(roots: StoreTreeNode[]): AttentionItem[] {
+  return looseDeposits(roots).map((node) => ({
+    kind: 'looseDeposit' as const,
+    storeId: node.store.id,
+    name: node.store.name,
+    currency: node.store.currency,
+  }))
 }
 
 /** Accounts holding a non-zero amount of something that is worth nothing in the base currency: no price for it. */
@@ -89,11 +101,14 @@ export function attentionList(items: AttentionItem[]): AttentionItem[] {
   const seen = new Set<string>()
   const ordered = [...items].sort((left, right) => RANK[left.kind] - RANK[right.kind])
   return ordered.filter((item) => {
-    const key = 'storeId' in item ? `${item.kind === 'stale' ? 'stale' : 'acc'}:${item.storeId}` : item.kind
+    const key =
+      'storeId' in item
+        ? `${item.kind === 'stale' || item.kind === 'looseDeposit' ? item.kind : 'acc'}:${item.storeId}`
+        : item.kind
     if (seen.has(key)) return false
     seen.add(key)
     return true
   })
 }
 
-const RANK: Record<AttentionItem['kind'], number> = { syncFailed: 0, unknown: 1, rates: 2, stale: 3 }
+const RANK: Record<AttentionItem['kind'], number> = { syncFailed: 0, unknown: 1, rates: 2, stale: 3, looseDeposit: 4 }

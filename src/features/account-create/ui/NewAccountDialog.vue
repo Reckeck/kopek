@@ -7,6 +7,8 @@ import { useStoreTree } from '@/shared/api/queries'
 import { Dialog } from '@/shared/ui/dialog'
 
 import { NEW_ACCOUNT_KINDS, type NewAccountKind, type NewAccountKindInfo } from '../lib/account-kinds'
+import { NewDepositForm } from '@/features/subaccount-create/@x/account-create'
+
 import { useAccountCreate } from '../model/use-account-create'
 import NewAccountForm from './NewAccountForm.vue'
 import NewAccountKinds from './NewAccountKinds.vue'
@@ -52,7 +54,9 @@ function pick(info: NewAccountKindInfo) {
 
 <template>
   <Dialog v-model:open="open" plain size="sheet" overlay="new-account" :title="title">
-    <NewAccountForm v-if="picked" :info="picked" :pending="create.isPending.value" @submit="create.mutate($event)" />
+    <!-- A deposit is a sub-account under a bank with its terms: a form of its own (owner 07.12). -->
+    <NewDepositForm v-if="picked?.id === 'deposit'" @created="openPage" />
+    <NewAccountForm v-else-if="picked" :info="picked" :pending="create.isPending.value" @submit="create.mutate($event)" />
     <NewAccountKinds v-else :cash-name="cash?.name ?? null" :kinds="props.kinds" @pick="pick" />
   </Dialog>
 </template>

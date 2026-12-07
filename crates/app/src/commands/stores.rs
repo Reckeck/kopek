@@ -7,7 +7,9 @@ use kopek_model::StoreId;
 use kopek_model::{Store, StoreKind};
 use kopek_money::portfolio;
 use kopek_money::portfolio::{StoreOverview, StoreTreeNode};
-use kopek_money::store_change::{StoreChangeInput, StoreChangePlan, UndoStoreChangeInput};
+use kopek_money::store_change::{
+    AttachToBankInput, StoreChangeInput, StoreChangePlan, UndoStoreChangeInput,
+};
 use kopek_planning::envelopes as envelope_reads;
 use kopek_planning::envelopes::{EnvelopeDraft, EnvelopeView};
 use kopek_usecases::ipc_contract::{
@@ -338,6 +340,15 @@ pub async fn plan_store_change(
 
 /// Make that change: refused while the plan has an error or a conflict. The
 /// vault file is copied to `.bak` first.
+/// «Перенести в банк» (owner 07.12): a top-level bank account that is a deposit goes under a bank.
+#[tauri::command]
+pub async fn attach_store_to_bank(
+    input: AttachToBankInput,
+    state: State<'_, AppState>,
+) -> Result<store_change::AttachedToBank, IpcError> {
+    with_vault_mut(&state, |vault| store_change::attach_to_bank(vault, &input))
+}
+
 #[tauri::command]
 pub async fn apply_store_change(
     input: StoreChangeInput,
@@ -466,4 +477,4 @@ pub async fn property_set_revalue(
     })
 }
 
-ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, create_rented_home, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, undo_store_change, vehicle_update_mileage, vehicle_service_done, vehicle_service_record, vehicle_set_osago, vehicle_restore_car, vehicle_costs, property_set_revalue]);
+ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, create_rented_home, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, attach_store_to_bank, undo_store_change, vehicle_update_mileage, vehicle_service_done, vehicle_service_record, vehicle_set_osago, vehicle_restore_car, vehicle_costs, property_set_revalue]);

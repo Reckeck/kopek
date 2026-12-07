@@ -6,6 +6,7 @@ import { call } from '@/shared/api/ipc'
 
 import {
   attentionList,
+  looseDepositItems,
   needsRates,
   ratesOld,
   staleValuations,
@@ -34,6 +35,7 @@ export function useCapitalAttention(roots: Ref<StoreTreeNode[]>, base: Ref<strin
       ...unpricedAccounts(roots.value),
       ...ratesOld(summary.data.value?.prices_as_of, needsRates(roots.value, base.value), now),
       ...staleValuations(roots.value, now),
+      ...looseDepositItems(roots.value),
     ])
   })
 }

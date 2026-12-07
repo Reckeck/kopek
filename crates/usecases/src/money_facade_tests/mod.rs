@@ -3,6 +3,7 @@
 
 mod adjustments;
 mod asset_holdings_tests;
+mod attach_to_bank_tests;
 mod bulk;
 mod bulk_tests;
 mod categories;

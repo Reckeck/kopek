@@ -13,7 +13,6 @@ import { FormField } from '@/shared/ui/form-field'
 import { InfoRow } from '@/shared/ui/info-row'
 import { Input } from '@/shared/ui/input'
 import { OptionPicker } from '@/shared/ui/option-picker'
-import { SwitchRow } from '@/shared/ui/switch-row'
 
 import type { NewAccountRequest } from '../model/use-account-create'
 import { createStoreInput, type NewAccountDraft, type NewAccountKindInfo, openingDayError } from '../lib/account-kinds'
@@ -23,8 +22,8 @@ import NewPropertyPurchase from './NewPropertyPurchase.vue'
 
 /**
  * «Новый счёт — details» (boards 388875, 1024607): the name, how much is there now (0 is fine — a reconcile fixes it
- * later), the currency, the group and whether it counts in «Можно потратить» — the same thing as the everyday group,
- * so the switch moves the account between «Повседневные» and «Накопления». Property and loans start without a sum.
+ * later), the currency and the group. Whether it counts in «Можно потратить» is the group itself, so the line under
+ * it says so in place of a second switch (owner 07.12). Property and loans start without a sum.
  * «На дату» (Q97) under a sum: the day it was there, so the history starts then; today by default, never ahead.
  */
 const props = defineProps<{ info: NewAccountKindInfo; pending: boolean }>()
@@ -45,10 +44,6 @@ const purposeOptions = computed(() => PURPOSES.map((value) => ({ value, label: t
 const purpose = computed({
   get: () => draft.value.purpose ?? '',
   set: (value: string) => (draft.value.purpose = value as Purpose),
-})
-const everyday = computed({
-  get: () => draft.value.purpose === 'everyday',
-  set: (on) => (draft.value.purpose = on ? 'everyday' : 'savings'),
 })
 
 /** Property asks what it is and the facts of its kind (Q75); only the name is required — asked after the kind. */
@@ -115,16 +110,9 @@ const LINE = 'border-b border-border'
         :title="t('newAccount.group')"
         :options="purposeOptions"
       />
-      <SwitchRow
-        v-if="props.info.purpose"
-        id="new-account-left-today"
-        v-model="everyday"
-        plain
-        :class="ROW"
-        label-class="text-body font-medium"
-        :label="t('newAccount.leftToday')"
-        data-new-account-left-today
-      />
+      <p v-if="props.info.purpose && draft.purpose" class="pt-1.5 text-xs text-muted-foreground" data-new-account-group-hint>
+        {{ t(`newAccount.groupHint.${draft.purpose}`) }}
+      </p>
     </div>
     <Button type="submit" class="h-11 w-full text-base" :loading="props.pending" data-new-account-save>{{ t('newAccount.create') }}</Button>
   </form>
