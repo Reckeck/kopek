@@ -17,24 +17,20 @@ import SettingsCard from './SettingsCard.vue'
 import SettingsRow from './SettingsRow.vue'
 
 /**
- * «Общее» of board 1025421: the name, the kind with its currency, the group, the colour and note; each row
- * opens its sheet. «Вид» opens the change of kind (`change`), which lives with the danger zone.
+ * «Общее» of board 1025421: the name, the group, the colour and note; each row opens its sheet. The change of the
+ * account's kind has one door, the danger zone (owner 07.12); a property's «Вид» is its own dialog of kind and facts.
+ * A group that the kind fixes (crypto, property) has no row.
  */
 const props = defineProps<{ overview: StoreOverview }>()
-const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 
 const store = computed(() => props.overview.store)
 const nameOpen = ref(false)
 const colorNoteOpen = ref(false)
-/** A property's «Вид» is its kind and facts (Q75): its own dialog, not the change of the account's kind. */
+/** A property's «Вид» is its kind and facts (Q75): its own dialog. */
 const isProperty = computed(() => store.value.kind === 'property' && !store.value.parent_id && Boolean(store.value.property))
 const propertyOpen = ref(false)
 const { bought } = usePropertyValues(() => store.value.id, isProperty)
-function openKind() {
-  if (isProperty.value) propertyOpen.value = true
-  else emit('change')
-}
 const color = computed(() => normalizeColor(store.value.color))
 /** «Цвет и заметка»: the note's first line, else «Цвет» when only a colour is set, else «Нет». */
 const colorNote = computed(() => {
@@ -68,9 +64,9 @@ const groupLabel = computed(() =>
 <template>
   <SettingsCard :title="t('accountSettings.general')" data-tour="account-settings-general">
     <SettingsRow :label="t('accountSettings.name')" :value="store.name" @click="nameOpen = true" />
-    <SettingsRow v-if="!rented" :label="t('accountSettings.kind')" :value="kind" data-account-kind-row @click="openKind" />
+    <SettingsRow v-if="isProperty && !rented" :label="t('accountSettings.kind')" :value="kind" data-account-kind-row @click="propertyOpen = true" />
     <CurrencyRow v-if="keepsCurrency" :overview="props.overview" />
-    <GroupPicker v-if="!rented" :store="store" :value="groupLabel" :fixed="fixedGroup" />
+    <GroupPicker v-if="!fixedGroup" :store="store" :value="groupLabel" />
     <SettingsRow
       :label="t('accountSettings.colorNote')"
       :value="colorNote"

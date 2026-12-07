@@ -10,9 +10,9 @@ import SettingsRow from './SettingsRow.vue'
 
 /**
  * «Группа» of board 1025421: the row opens the picker of what the money is for (the board Picker,
- * 1097003); a pick saves the account's `purpose` at once.
+ * 1097003); a pick saves the account's `purpose` at once. Not drawn for a group the kind fixes.
  */
-const props = defineProps<{ store: Store; value: string; fixed: boolean }>()
+const props = defineProps<{ store: Store; value: string }>()
 const { t } = useI18n()
 const update = useStoreUpdate()
 
@@ -33,9 +33,7 @@ function pick(purpose: Purpose) {
 </script>
 
 <template>
-  <SettingsRow v-if="props.fixed" :label="t('accountSettings.group')" :value="props.value" fixed :title="t('accountSettings.groupFixed')" />
   <PickerSheet
-    v-else
     v-model:open="open"
     v-model:search="search"
     overlay="account-group"
