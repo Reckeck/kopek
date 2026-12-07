@@ -80,7 +80,7 @@ function pick(value: string) {
         :class="cn('h-9 gap-1.5 bg-card px-3', attrs.class as string)"
       >
         <component :is="props.icon" v-if="props.icon" class="size-4.5 shrink-0" />
-        {{ current?.label ?? props.placeholder ?? '' }}
+        <span class="min-w-0 truncate">{{ current?.label ?? props.placeholder ?? '' }}</span>
       </Button>
       <Button
         v-else
