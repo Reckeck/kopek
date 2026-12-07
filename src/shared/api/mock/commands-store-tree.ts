@@ -7,6 +7,7 @@ import type { MockCommands } from './core'
 import { mockFilterTxs, mockPush, mockStores, priceOf } from './demo'
 import { utilities } from './planning/state'
 import { mockTemplates } from './planning/template-store'
+import { mockOpeningInput } from './opening-balance'
 import { mockRecordPurchase } from './property-purchase'
 import { mockApplyStoreChange, mockAttachToBank, mockPlanStoreChange, mockUndoStoreChange } from './store-change'
 import { mockDefaultPurpose, mockSubAccountBinding } from './store-defaults'
@@ -90,34 +91,9 @@ export const storeTreeCommands: MockCommands = {
       mockStores.push(card)
       openingStoreId = card.id
     }
-    // Like the backend: the opening balance is one top-up in a service category.
+    // Like the backend: the opening balance is one operation in a service category; on a loan it is the debt.
     if (input.opening && Number(input.opening.amount) > 0) {
-      const { quote: _quote, ...asset } = input.opening.asset
-      mockPush(
-        mockTransactionFrom(
-          {
-            type: 'topup',
-            common: {
-              timestamp: input.opening.at || new Date().toISOString(),
-              comment: 'Opening balance',
-              categories: ['opening_balance'],
-              flow_id: null,
-              contact_id: null,
-              price_usd: null,
-              fx_override: null,
-              price: null,
-              price_currency: null,
-            },
-            store_id: openingStoreId,
-            asset,
-            amount: input.opening.amount,
-            fee: null,
-            from: null,
-            details: { cash_breakdown: null, unit_price: null, network: null, tx_hash: null },
-          },
-          priceOf,
-        ),
-      )
+      mockPush(mockTransactionFrom(mockOpeningInput(store.kind, openingStoreId, input.opening), priceOf))
     }
     return resolve(store)
   },
