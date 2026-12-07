@@ -29,10 +29,16 @@ const { width } = useElementSize(box)
 const boxWidth = computed(() => Math.round(width.value) || 320)
 const geometry = computed(() => flowChartGeometry(shownMonths(props.months, boxWidth.value), boxWidth.value, props.usualSpent))
 const compact = numberFormat({ notation: 'compact', maximumFractionDigits: 1 })
-const signedCompact = numberFormat({ notation: 'compact', maximumFractionDigits: 1, signDisplay: 'exceptZero' })
+const signedTenth = numberFormat({ maximumFractionDigits: 1, signDisplay: 'exceptZero' })
 const signedWhole = numberFormat({ maximumFractionDigits: 0, signDisplay: 'exceptZero' })
-/** What stayed, short enough for a column: whole under a thousand, compact above. */
-const signed = (value: number) => (Math.abs(value) < 1000 ? signedWhole : signedCompact).format(value)
+/** One unit for the whole row: in thousands once any month passes a thousand, named once under the row's label. */
+const inThousands = computed(() => geometry.value.bands.some((band) => Math.abs(band.net) >= 1000))
+/** What stayed, short enough for a narrow column: «+78», «−21,8» in thousands, whole numbers below a thousand. */
+const signed = (value: number) => {
+  if (!inThousands.value) return signedWhole.format(value)
+  const thousands = value / 1000
+  return (Math.abs(thousands) < 10 ? signedTenth : signedWhole).format(thousands)
+}
 </script>
 
 <template>
@@ -61,6 +67,16 @@ const signed = (value: number) => (Math.abs(value) < 1000 ? signedWhole : signed
       </g>
       <text :x="FLOW_CHART.left - 6" :y="geometry.netY" text-anchor="end" class="fill-tertiary text-2xs font-medium">
         {{ t('budgetReports.flow.netRow') }}
+      </text>
+      <text
+        v-if="inThousands"
+        :x="FLOW_CHART.left - 6"
+        :y="geometry.netY + 12"
+        text-anchor="end"
+        class="fill-tertiary text-2xs font-medium"
+        data-flow-net-unit
+      >
+        {{ t('budgetReports.flow.netThousands') }}
       </text>
       <g v-for="band in geometry.bands" :key="band.month" :data-flow-month="band.month" :data-partial="band.partial || undefined">
         <rect v-if="band.month === props.picked" v-bind="band.hit" rx="4" class="fill-chart-wash" data-flow-month-picked />

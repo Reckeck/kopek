@@ -17,6 +17,7 @@
   "budgetReports.flow.legendFlexible": "Flexible",
   "budgetReports.flow.legendUsual": "Usual spending",
   "budgetReports.flow.netRow": "left",
+  "budgetReports.flow.netThousands": "k",
   "budgetReports.flow.running": "{month} is running: {elapsed} of {total} days, its bars are partial.",
   "budgetReports.flow.forecast": "The dashed outline is the spending by the month's end, ≈ {amount}.",
   "budgetReports.flow.partial": "running, {elapsed} of {total} days",

@@ -17,6 +17,7 @@
   "budgetReports.flow.legendFlexible": "Гибкие",
   "budgetReports.flow.legendUsual": "Обычные траты",
   "budgetReports.flow.netRow": "ост.",
+  "budgetReports.flow.netThousands": "тыс.",
   "budgetReports.flow.running": "{month} идёт: {elapsed} из {total} дн., столбцы неполные.",
   "budgetReports.flow.forecast": "Пунктир — траты к концу месяца ≈ {amount}.",
   "budgetReports.flow.partial": "идёт, {elapsed} из {total} дн.",
