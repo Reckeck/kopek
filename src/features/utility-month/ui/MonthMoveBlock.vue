@@ -23,7 +23,7 @@ const { t } = useI18n()
     <div v-if="on" class="grid gap-1" :data-invalid="props.error ? 'true' : undefined">
       <div class="flex items-center justify-between gap-3">
         <Label for="month-move-day" required>{{ t('utilityMonth.moveDay') }}</Label>
-        <DayOfMonthPicker id="month-move-day" v-model="day" :title="t('utilityMonth.moveDay')" :invalid="Boolean(props.error)" />
+        <DayOfMonthPicker field id="month-move-day" v-model="day" :title="t('utilityMonth.moveDay')" :invalid="Boolean(props.error)" />
       </div>
       <p v-if="props.error" class="text-xs text-destructive" role="alert">{{ props.error }}</p>
     </div>

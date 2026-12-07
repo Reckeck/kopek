@@ -49,7 +49,7 @@ const { terms, moveDate, newName, amount, dueDay, deposit, contractTo, manual, c
       </AmountInput>
     </FormField>
     <FormField for="rent-move-due" :label="t('rentMove.dueDay')" required>
-      <DayOfMonthPicker id="rent-move-due" v-model="dueDay" :title="t('rentMove.dueDay')" />
+      <DayOfMonthPicker field id="rent-move-due" v-model="dueDay" :title="t('rentMove.dueDay')" />
     </FormField>
     <FormField for="rent-move-deposit" :label="t('rentMove.deposit')" :error="form.error('deposit')" :hint="t('rentMove.depositHint')">
       <AmountInput id="rent-move-deposit" v-model="deposit" :calculator="false">

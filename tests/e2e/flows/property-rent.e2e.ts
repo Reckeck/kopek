@@ -30,11 +30,10 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   await app.waitFor(`return document.querySelector('#new-property-purchase-price') === null`, 'the price hidden')
   expect(await app.exists('#new-property-purchased-at')).toBe(false)
   expect(await app.exists('[data-new-property-purchase]')).toBe(false)
-  expect(await app.exists('#new-property-address')).toBe(true)
-  expect(await app.exists('#new-property-pay-day')).toBe(true)
-  await app.click('#new-property-pay-day')
-  await app.waitFor(`return document.querySelector('[data-day-grid] [data-day="5"]') !== null`, 'the day grid')
-  await app.click('[data-day-grid] [data-day="5"]')
+  // Owner 07.12: the rent block asks the home's facts too — no second «Валюта» row, no second pay day.
+  expect(await app.exists('[data-new-property-currency]')).toBe(false)
+  expect(await app.exists('#new-property-pay-day')).toBe(false)
+  expect(await app.exists('#new-property-contract-from')).toBe(true)
   // Rent entered once (owner 05.12): the amount and its day are required, saving without them stops under the field.
   await app.click('[data-new-account-save]')
   await app.waitFor(
@@ -46,23 +45,38 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   await app.click('[data-day-grid] [data-day="5"]')
   await app.screenshot('q100-create-rented-1280')
   await app.click('[data-new-account-save]')
-  await app.waitFor(`return document.querySelector('[data-new-property-next]') !== null`, 'the next step')
+  // No «что дальше» step for a rented home: its page opens at once.
+  await app.waitFor(
+    `return document.querySelector('[data-rent-card] [data-rent-row="amount"]') !== null`,
+    'the page with the rent card',
+  )
+  expect(await app.exists('[data-new-property-next]')).toBe(false)
 
   const store = await app.page.eval<Store>(
     `${IPC} return (await call('list_stores')).find((row) => row.name === 'Q100 rent')`,
   )
   expect(store.property?.rented).toBe(true)
   expect(store.property?.purchase_price ?? null).toBeNull()
+  expect(store.property?.utilities_pay_day).toBe(5)
   expect(await capital(app)).toBeCloseTo(before, 2)
+  const rent = await app.page.eval<UtilityItem>(
+    `${IPC} return (await call('list_utility_items')).find((row) => row.property_id === ${JSON.stringify(store.id)})`,
+  )
+  expect(rent.kind).toMatchObject({ housing: { amount: '45000', due_day: 5 } })
+  expect(rent.currency).toBe(store.property?.currency)
 
   await app.at(`/stores/${store.id}`, { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-property-row="rented"]') !== null`, 'the rent row')
+  await app.waitFor(`return document.querySelector('[data-rent-row="amount"]') !== null`, 'the rent row')
   expect(await app.exists('[data-property-row="purchase"]')).toBe(false)
-  await app.page.eval(`document.querySelector('[data-property-row="rented"]').scrollIntoView({ block: 'center' })`)
+  // One card: no «Объект», no company callout, no «Указать срок договора» link.
+  expect(await app.exists('[data-account-property]')).toBe(false)
+  expect(await app.exists('[data-rent-company-offer]')).toBe(false)
+  expect(await app.exists('[data-contract-set]')).toBe(false)
+  await app.page.eval(`document.querySelector('[data-rent-row="amount"]').scrollIntoView({ block: 'center' })`)
   await app.screenshot('q100-card-rented-1280')
   await app.at(`/stores/${store.id}`, { width: 390 })
-  await app.waitFor(`return document.querySelector('[data-property-row="rented"]') !== null`, 'the rent row (phone)')
-  await app.page.eval(`document.querySelector('[data-property-row="rented"]').scrollIntoView({ block: 'center' })`)
+  await app.waitFor(`return document.querySelector('[data-rent-row="amount"]') !== null`, 'the rent row (phone)')
+  await app.page.eval(`document.querySelector('[data-rent-row="amount"]').scrollIntoView({ block: 'center' })`)
   await app.screenshot('q100-card-rented-390')
   // Q100b «Пиши»: the header reads «Аренда», not «0 ₽».
   await app.at(`/stores/${store.id}`, { width: 1280 })
@@ -74,19 +88,18 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   const views = await app.page.eval<string>(`return document.querySelector('[data-tour="wallet-views"]').textContent`)
   expect(views).toContain('Выписка')
   expect(views).not.toContain('История остатка')
-  // The rent item was created with the home: its row shows the rent and the day, and opens the item.
-  await app.waitFor(
-    `return document.querySelector('[data-property-row="rented"][data-rent-item]') !== null`,
-    'the row shows the rent',
-  )
-  const row = await app.page.eval<string>(`return document.querySelector('[data-property-row="rented"]').textContent`)
+  // The rent item was created with the home: its row shows the rent and the day, and opens the one rent dialog, filled.
+  const row = await app.page.eval<string>(`return document.querySelector('[data-rent-row="amount"]').textContent`)
   expect(row.replace(/\s+/g, ' ')).toMatch(/45 000.*5-го/)
   await app.screenshot('q100b-card-rent-item-1280')
-  await app.click('[data-property-row="rented"]')
+  await app.click('[data-rent-row="amount"]')
   await app.waitFor(
-    `return document.querySelector('[data-overlay="utility"]') !== null && !location.search.includes('item=new')`,
-    'the rent item opened',
+    `return document.querySelector('[data-overlay="utility"] [data-rent-dialog]') !== null && !location.search.includes('item=new')`,
+    'the rent dialog opened',
   )
+  expect(Number((await app.value('#rent-rent')).replace(/\s/g, ''))).toBe(45000)
+  // The rent has one form: no kind tabs to turn it into a meter.
+  expect(await app.exists('[data-overlay="utility"] [data-utility-item]')).toBe(false)
 })
 
 test('«Другое» has no address field', async ({ app }) => {

@@ -6,19 +6,20 @@ import { useQuery } from '@tanstack/vue-query'
 import { RentMoveDialog } from '@/features/rent-move'
 import { FormulaAuditDialog } from '@/features/utility-formula-audit'
 import { UtilityMonthDialog } from '@/features/utility-month'
-import { BackdateUtilityDialog, UtilityDialog } from '@/features/utility-edit'
+import { BackdateUtilityDialog, RentDialog, UtilityDialog } from '@/features/utility-edit'
 import { call } from '@/shared/api/ipc'
+import { useStoreTree } from '@/shared/api/queries'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
 import { billPeriodOf } from '@/shared/lib/utility-period'
 
-import ContractFields from './ContractFields.vue'
 import UtilityHistoryDialog from './UtilityHistoryDialog.vue'
 
 /**
  * The sheets of «Коммунальные» and of a home's page (Q74), opened by the address so «Назад» closes them: `?bill=1` the
  * month sheet (`?bill=YYYY-MM`: on that month), `?meter=1` the same sheet with the first reading focused (`?meter=YYYY-MM`
  * likewise), `?history=1` the meters' history, `?item=<id>` an item and `?item=new` a new one (`&kind=housing`: a rent),
- * `?backdate=<id>` an item's past months (Q93b).
+ * `?backdate=<id>` an item's past months (Q93b). A rent — an item of kind housing, or a new one asked with
+ * `&kind=housing` — opens the rent dialog (owner 07.12: one form of the rent), any other the item sheet.
  */
 const props = defineProps<{ propertyId: string }>()
 const route = useRoute()
@@ -84,12 +85,21 @@ const item = computed(() => (shownItemId.value === 'new' ? null : (items.data.va
  * `?item=<id>` opens once the item is known (Q108): a sheet shown while the list loads was a blank new item, and
  * the item arriving then wrote over what had been typed. An id that is not in the fresh list opens as before.
  */
-const itemSheetOpen = computed({
-  get: () => itemOpen.value && (shownItemId.value === 'new' || item.value !== null || !items.isFetching.value),
-  set: (open: boolean) => {
-    itemOpen.value = open
-  },
+const itemReady = computed(() => itemOpen.value && (shownItemId.value === 'new' || item.value !== null || !items.isFetching.value))
+const tree = useStoreTree()
+const home = computed(() => tree.data.value?.find((node) => node.store.id === props.propertyId)?.store ?? null)
+/** A rent has its own dialog: a saved housing item, or a new item asked as one. */
+const isRent = computed(() => {
+  if (!home.value) return false
+  return item.value ? 'housing' in item.value.kind : shownItemId.value === 'new' && newKind.value === 'housing'
 })
+const close = (open: boolean) => {
+  itemOpen.value = open
+}
+const itemSheetOpen = computed({ get: () => itemReady.value && !isRent.value, set: close })
+const rentOpen = computed({ get: () => itemReady.value && isRent.value, set: close })
+/** «За прошлые месяцы…» of the rent dialog: it gives way to the item's past months. */
+const backdate = (rent: UtilityItem) => void router.replace({ query: { ...route.query, item: undefined, kind: undefined, backdate: rent.id } })
 </script>
 
 <template>
@@ -105,8 +115,7 @@ const itemSheetOpen = computed({
   <FormulaAuditDialog v-model:open="auditOpen" :item="auditItem" />
   <RentMoveDialog v-model:open="rentMoveOpen" :item="rentMoveItem" />
   <UtilityHistoryDialog v-model:open="historyOpen" :property-id="props.propertyId" />
-  <UtilityDialog v-model:open="itemSheetOpen" :item="item" :property-id="props.propertyId" :kind="newKind" @audit="(meter) => audit(meter, 'item')">
-    <template #rent-extra="{ form }"><ContractFields :state="form" /></template>
-  </UtilityDialog>
+  <UtilityDialog v-model:open="itemSheetOpen" :item="item" :property-id="props.propertyId" :kind="newKind" @audit="(meter) => audit(meter, 'item')" />
+  <RentDialog v-if="home" v-model:open="rentOpen" :home="home" :item="item" @backdate="backdate" />
   <BackdateUtilityDialog v-model:open="backdateOpen" :item="backdateItem" />
 </template>

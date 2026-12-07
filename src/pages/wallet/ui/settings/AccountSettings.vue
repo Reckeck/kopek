@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 
 import { AccountAutomations } from '@/widgets/automation-list'
-import { takesDepositTerms } from '@/entities/store'
+import { isRentedProperty, takesDepositTerms } from '@/entities/store'
 
 import TermsCard from '../deposit/TermsCard.vue'
 import PropertyCard from '../property/PropertyCard.vue'
@@ -25,17 +25,20 @@ import LoyaltyCard from './LoyaltyCard.vue'
 const props = defineProps<{ overview: StoreOverview }>()
 const store = computed(() => props.overview.store)
 const changeOpen = ref(false)
+const property = computed(() => store.value.kind === 'property' && !store.value.parent_id)
+/** A rented home (owner 07.12): its one «Аренда» card says what «Объект» said, and nothing of «Учёт» applies to it. */
+const rented = computed(() => property.value && isRentedProperty(store.value.property))
 </script>
 
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-account-settings>
-    <PropertyCard v-if="store.kind === 'property' && !store.parent_id" :store="store" />
-    <RentCard v-if="store.kind === 'property' && !store.parent_id" :store="store" />
+    <PropertyCard v-if="property && !rented" :store="store" />
+    <RentCard v-if="property" :store="store" />
     <GeneralCard :overview="props.overview" @change="changeOpen = true" />
     <ExchangeCard v-if="store.kind === 'exchange' && !store.parent_id" :store-id="store.id" />
     <LoyaltyCard v-if="store.kind === 'loyalty'" :store="store" />
     <TermsCard v-if="takesDepositTerms(store)" :store="store" />
-    <AccountingCard :store="store" :overview="props.overview" />
+    <AccountingCard v-if="!rented" :store="store" :overview="props.overview" />
     <CashbackCard v-if="store.kind === 'bank'" :store="store" />
     <AccountAutomations :account-id="store.id" />
     <DangerCard :overview="props.overview" @change="changeOpen = true" />

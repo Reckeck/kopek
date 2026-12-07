@@ -9,16 +9,16 @@ import { currencySymbol } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { PICKER_ROW } from '@/shared/ui/interactive'
 
-import type { PropertyRentDraft, RentField } from '../lib/property-rent'
-import NewPropertyRent from './NewPropertyRent.vue'
+import { type RentTermsDraft, type RentTermsField, RentTermsFields } from '@/features/utility-edit/@x/account-create'
 
 /**
  * «Имущество» of «Новый счёт» (owner Q75, 29.11): the kind and its fields, then the currency its purchase and value
- * are counted in — the same row as the money accounts' «Валюта». A rented home also asks for its company and rent.
+ * are counted in — the same row as the money accounts' «Валюта». A rented home asks its rent instead (owner 07.12, entered
+ * once): the shared rent block, which holds the home's currency, address and area too.
  */
-const props = defineProps<{ error: (field: PropertyField | RentField) => string | undefined }>()
+const props = defineProps<{ error: (field: PropertyField | RentTermsField) => string | undefined }>()
 const draft = defineModel<PropertyDraft>({ required: true })
-const rent = defineModel<PropertyRentDraft>('rent', { required: true })
+const rent = defineModel<RentTermsDraft>('rent', { required: true })
 const { t, locale } = useI18n()
 const label = computed(() => {
   const name = currencyName(draft.value.currency, locale.value)
@@ -27,9 +27,9 @@ const label = computed(() => {
 </script>
 
 <template>
-  <PropertyFields v-model="draft" id-prefix="new-property" :error="props.error">
+  <PropertyFields v-model="draft" id-prefix="new-property" :error="props.error" rent-owns-facts>
     <template #rent>
-      <NewPropertyRent v-model="rent" :currency="draft.currency" :error="props.error" />
+      <RentTermsFields v-model="rent" id-prefix="new-property" :error="props.error" data-new-property-rent />
     </template>
     <template #currency>
       <CurrencyPicker v-model="draft.currency" label="" :kinds="['fiat']">

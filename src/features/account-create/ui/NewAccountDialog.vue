@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
-import { isHomeProperty } from '@/entities/store'
+import { isHomeProperty, isRentedProperty } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
 import { Dialog } from '@/shared/ui/dialog'
 
@@ -51,8 +51,11 @@ function leaveHome(query: Record<string, string> = {}) {
   homeLeft = true
   openPage(home.value, query)
 }
-const create = useAccountCreate((store) => {
-  if (store.kind === 'property' && isHomeProperty(store.property)) home.value = store
+const create = useAccountCreate((store, rentMissing) => {
+  // A rented home was asked everything in its form (owner 07.12): its page opens at once — with the rent dialog if the
+  // rent could not be saved. An owned home is still offered its utilities first (Q74).
+  if (store.kind === 'property' && isRentedProperty(store.property)) openPage(store, rentMissing ? { item: 'new', kind: 'housing' } : {})
+  else if (store.kind === 'property' && isHomeProperty(store.property)) home.value = store
   else openPage(store)
 })
 function pick(info: NewAccountKindInfo) {

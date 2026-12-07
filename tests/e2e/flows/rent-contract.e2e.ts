@@ -39,7 +39,7 @@ test('a rent contract: the term and two pages on the card, the viewer pages thro
 
   await app.at(`/stores/${propertyId}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-contract-until]') !== null`, 'the contract term')
-  expect(await app.text('[data-contract-until]')).toContain('Договор до')
+  expect(await app.text('[data-rent-row="contract"]')).toContain('Договор')
   expect(
     await app.page.eval<string>(`return document.querySelector('[data-contract-until]').dataset.contractStatus`),
   ).toBe('soon')
@@ -72,8 +72,8 @@ test('a rent contract: the term and two pages on the card, the viewer pages thro
 
   await app.at(`/stores/${propertyId}?item=${itemId}`, { width: 1280 })
   await app.waitFor(
-    `return document.querySelector('[data-overlay="utility"] [data-contract-pages] img') !== null`,
-    'the sheet pages',
+    `return document.querySelector('[data-overlay="utility"] #rent-contract-to') !== null`,
+    'the sheet dialog',
   )
   await app.screenshot('u45-sheet-1280')
 
@@ -90,13 +90,15 @@ test('a rent contract: the term and two pages on the card, the viewer pages thro
   await app.press('Escape')
   await app.at(`/stores/${propertyId}?item=${itemId}`, { width: 390 })
   await app.waitFor(
-    `return document.querySelector('[data-overlay="utility"] [data-contract-pages] img') !== null`,
-    'the sheet (phone)',
+    `return document.querySelector('[data-overlay="utility"] #rent-contract-to') !== null`,
+    'the dialog (phone)',
   )
   await app.screenshot('u45-sheet-390')
 })
 
-test('the rent company: made in one tap, rent payments go through it, past ones are linked once', async ({ app }) => {
+test('the rent company: picked in the rent dialog, rent payments go through it, past ones are linked once', async ({
+  app,
+}) => {
   await app.unlock({ locale: 'ru' })
   const { propertyId, itemId, name } = await app.page.eval<{
     propertyId: string
@@ -114,15 +116,25 @@ test('the rent company: made in one tap, rent payments go through it, past ones 
     return { propertyId: property.id, itemId: item.id, name: property.name }`)
 
   await app.at(`/stores/${propertyId}`, { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-rent-company-offer]') !== null`, 'the company offer')
-  await app.page.eval(`document.querySelector('[data-rent-card]').scrollIntoView({ block: 'center' })`)
-  await app.screenshot('u45-company-offer-1280')
-  expect(await app.text('[data-rent-company-create]')).toContain(name)
-  await app.click('[data-rent-company-create]')
-  await app.waitFor(`return document.querySelector('[data-rent-company]') !== null`, 'the company linked')
-  const company = await app.page.eval<{ id: string; name: string; kind: string }>(`${CALL}
-    return (await call('list_contacts')).find((contact) => contact.name === ${JSON.stringify(name)})`)
-  expect(company.kind).toBe('company')
+  // Owner 07.12: the company is one field of the rent dialog, not a callout on the card.
+  await app.waitFor(`return document.querySelector('[data-rent-row="company"]') !== null`, 'the company row')
+  expect(await app.exists('[data-rent-company-offer]')).toBe(false)
+  expect(await app.text('[data-rent-row="company"]')).toContain('Не указано')
+  await app.click('[data-rent-row="company"]')
+  await app.waitFor(
+    `return document.querySelector('[data-overlay="utility"] #rent-company') !== null`,
+    'the rent dialog',
+  )
+  await app.click('#rent-company')
+  await app.click('[data-overlay="contact-select"] [data-contact-pick="mock-contact-oleg"]')
+  await app.screenshot('u45-company-pick-1280')
+  await app.click('[data-overlay="utility"] [data-form-dialog-submit]')
+  await app.waitFor(
+    `return !document.querySelector('[data-rent-row="company"]').textContent.includes('Не указано')`,
+    'the company linked',
+  )
+  const company = { id: 'mock-contact-oleg' }
+  expect(name).toBeTruthy()
 
   await app.waitFor(`return document.querySelector('[data-rent-relink]') !== null`, 'the relink offer')
   expect(await app.text('[data-rent-relink]')).toContain('(2)')
@@ -142,5 +154,11 @@ test('the rent company: made in one tap, rent payments go through it, past ones 
       lines: [{ item_id: water.id, amount: '300', reading: null, reading_day: null, zone_readings: [] }] } })
     const rows = await call('list_transactions', { filter: emptyTxFilter({ contact_id: ${JSON.stringify(company.id)} }) })
     return rows.map((row) => row.payment?.meta.comment ?? null)`)
-  expect(names.sort()).toEqual(['Аренда', 'Аренда', 'Вода', 'Вода'])
+  // The contact is an existing one: only the home's payments are counted.
+  expect(names.filter((entry) => entry === 'Аренда' || entry === 'Вода').sort()).toEqual([
+    'Аренда',
+    'Аренда',
+    'Вода',
+    'Вода',
+  ])
 })

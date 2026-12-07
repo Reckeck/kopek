@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue'
 
 import {
@@ -8,12 +9,19 @@ import {
   propertyInfoOf,
   propertyKindOf,
 } from '@/entities/store'
+import {
+  emptyRentTerms,
+  noRentErrors,
+  rentCurrencyDefault,
+  type RentTermsDraft,
+  rentTermsErrors,
+} from '@/features/utility-edit/@x/account-create'
+import { call } from '@/shared/api/ipc'
 import { parseDecimal } from '@/shared/lib/decimal'
-import { integerInRange, nonNegativeAmount, positiveAmount, required } from '@/shared/lib/form'
+import { integerInRange, nonNegativeAmount, required } from '@/shared/lib/form'
 import { useSettingsStore } from '@/shared/store/settings'
 
 import type { NewAccountKindInfo } from '../lib/account-kinds'
-import { emptyRentDraft, type PropertyRentDraft } from '../lib/property-rent'
 
 /** The form's checks of a property's optional fields: amounts not below zero, whole numbers in range. */
 export const PROPERTY_CHECKS = { amount: nonNegativeAmount, whole: integerInRange }
@@ -38,13 +46,28 @@ export function useNewProperty(info: MaybeRefOrGetter<NewAccountKindInfo>) {
   const on = computed(() => toValue(info).kind === 'property')
   const draft = ref<PropertyDraft>(emptyPropertyDraft(settings.baseCurrency))
   const purchase = ref<PurchaseChoice>({ pay: 'none', fromId: '' })
-  const rent = ref<PropertyRentDraft>(emptyRentDraft())
+  /** The rent starts in the money of the vault's latest rent, else the budget's (`rentCurrencyDefault`). */
+  const rents = useQuery({
+    queryKey: ['utilities'],
+    queryFn: () => call<UtilityItem[]>('list_utility_items'),
+    enabled: on,
+  })
+  const rentCurrency = () =>
+    rentCurrencyDefault(rents.data.value, settings.vault?.budget_currency, settings.baseCurrency)
+  const rent = ref<RentTermsDraft>(emptyRentTerms(rentCurrency()))
+  // The list may arrive after the form: an untouched rent takes its currency then.
+  watch(
+    () => rents.data.value,
+    () => {
+      if (!rent.value.amount.trim()) rent.value.currency = rentCurrency()
+    },
+  )
   watch(
     () => toValue(info),
     () => {
       draft.value = emptyPropertyDraft(settings.baseCurrency)
       purchase.value = { pay: 'none', fromId: '' }
-      rent.value = emptyRentDraft()
+      rent.value = emptyRentTerms(rentCurrency())
     },
   )
   /** A purchase price above zero: the account comes with its purchase operation; a rented home has none (Q100). */
@@ -52,25 +75,33 @@ export function useNewProperty(info: MaybeRefOrGetter<NewAccountKindInfo>) {
     () => on.value && !isRentedDraft(draft.value) && Number(parseDecimal(draft.value.purchasePrice.trim()) ?? 0) > 0,
   )
   const fromWallet = computed(() => priced.value && purchase.value.pay === 'wallet')
-  /** A rented home asks for its rent too: the amount and the day are required, the deposit is not. */
+  /** A rented home asks for its rent too (owner 07.12, once): the amount and the day are required, the rest is not. */
   const rented = computed(() => on.value && isRentedDraft(draft.value))
   /** Off for other kinds: every property field passes. */
   const errors = () => {
     const found = {
       ...propertyErrors(draft.value, PROPERTY_CHECKS),
       purchaseFrom: fromWallet.value ? required(purchase.value.fromId, 'pickStore') : null,
-      rentAmount: rented.value ? positiveAmount(rent.value.amount) : null,
-      rentDueDay: rented.value ? required(rent.value.dueDay === null ? '' : String(rent.value.dueDay)) : null,
-      rentDeposit: rented.value ? nonNegativeAmount(rent.value.deposit) : null,
+      ...(rented.value ? rentTermsErrors(rent.value) : noRentErrors()),
     }
     if (on.value) return found
     return Object.fromEntries(Object.keys(found).map((field) => [field, null])) as typeof found
   }
   const withProperty = (input: CreateStoreInput): CreateStoreInput => {
     if (!on.value) return input
+    // A rented home's address, area and currency are the rent block's; its utilities are paid on the rent's day.
+    const facts: PropertyDraft = rented.value
+      ? {
+          ...draft.value,
+          address: rent.value.address,
+          area: rent.value.area,
+          currency: rent.value.currency,
+          payDay: rent.value.dueDay === null ? '' : String(rent.value.dueDay),
+        }
+      : draft.value
     const withInfo = {
       ...input,
-      property: propertyInfoOf(draft.value),
+      property: propertyInfoOf(facts),
       contact_id: rented.value ? rent.value.contactId || null : input.contact_id,
     }
     return fromWallet.value ? { ...withInfo, purchase_from: purchase.value.fromId } : withInfo
