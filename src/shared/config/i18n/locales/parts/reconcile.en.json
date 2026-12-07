@@ -12,5 +12,14 @@
   "reconcile.saved": "Balance reconciled",
   "reconcile.failed": "Could not reconcile the balance",
   "reconcile.split": "Split across spends",
-  "reconcile.splitHint": "I know where, not how much"
+  "reconcile.splitHint": "I know where, not how much",
+  "reconcile.splitShortfallOnly": "only when there is less money than the books say",
+  "reconcile.splitCategory": "Spend",
+  "reconcile.splitAmount": "Spend amount",
+  "reconcile.splitRemove": "Remove category",
+  "reconcile.splitAdd": "Category",
+  "reconcile.splitRest": "Left to split:",
+  "validation.reconcileSplitRest": "The spends must add up to the difference",
+  "whatsNew.reconcileSplit.title": "A reconcile splits the difference across spends",
+  "whatsNew.reconcileSplit.split": "With less money than the books say, «Split across spends» records the difference as several spends: pick the categories and the amount is shared equally, any of them can be changed."
 }

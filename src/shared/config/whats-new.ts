@@ -38,6 +38,7 @@ import { WHATS_NEW_ENTITY_LINKS } from './whats-new.entity-links.ts'
 import { WHATS_NEW_DIALOGS } from './whats-new.dialogs.ts'
 import { WHATS_NEW_Q58 } from './whats-new.q58.ts'
 import { WHATS_NEW_RECONCILE_EDIT } from './whats-new.reconcile-edit.ts'
+import { WHATS_NEW_RECONCILE_SPLIT } from './whats-new.reconcile-split.ts'
 import { WHATS_NEW_BACKDATE } from './whats-new.backdate.ts'
 import { WHATS_NEW_ACCOUNT_AUTOMATIONS } from './whats-new.account-automations.ts'
 import { WHATS_NEW_EVENT_PEOPLE } from './whats-new.event-people.ts'
@@ -186,6 +187,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_MONEY_INPUT,
   ...WHATS_NEW_BACKDATE,
   ...WHATS_NEW_GROUP_ONLY,
+  ...WHATS_NEW_RECONCILE_SPLIT,
   ...WHATS_NEW_RECONCILE_EDIT,
   ...WHATS_NEW_SALARY_BONUS,
   ...WHATS_NEW_Q58,

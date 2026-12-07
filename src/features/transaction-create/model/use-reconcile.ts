@@ -36,3 +36,21 @@ export function useReconcileSave(onSaved: () => void) {
     },
   })
 }
+
+/** Writes the spends of «Разложить по тратам» in one change (`add_linked_transactions`); `Undo` deletes them all. */
+export function useReconcileSplitSave(onSaved: () => void) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (transactions: TransactionInput[]) =>
+      call<Transaction[]>('add_linked_transactions', { input: { transactions, flow_id: null } }),
+    onSuccess: () => {
+      void invalidateVaultData(queryClient)
+      onSaved()
+    },
+    meta: {
+      success: 'reconcile.saved',
+      error: 'reconcile.failed',
+      undo: (data) => call('delete_transactions', { ids: (data as Transaction[]).map(txId) }),
+    },
+  })
+}

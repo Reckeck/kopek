@@ -114,7 +114,7 @@ const chipClass = (picked: boolean) => `h-9 max-w-full shrink-0 gap-1.5 rounded-
 /** The dashed «Ещё» chip, or a line of a form (`rowLabel`) with the category on the right. */
 const triggerClass = computed(() =>
   props.rowLabel
-    ? cn(PICKER_ROW, props.invalid && 'text-destructive')
+    ? cn(PICKER_ROW, 'w-full', props.invalid && 'text-destructive')
     : cn(chipClass(false), 'border-dashed text-muted-foreground'),
 )
 

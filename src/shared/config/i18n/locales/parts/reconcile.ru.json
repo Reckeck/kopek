@@ -12,5 +12,14 @@
   "reconcile.saved": "Баланс сверен",
   "reconcile.failed": "Не удалось сверить баланс",
   "reconcile.split": "Разложить по тратам",
-  "reconcile.splitHint": "помню куда, не помню сколько"
+  "reconcile.splitHint": "помню куда, не помню сколько",
+  "reconcile.splitShortfallOnly": "только когда денег меньше, чем в учёте",
+  "reconcile.splitCategory": "Трата",
+  "reconcile.splitAmount": "Сумма траты",
+  "reconcile.splitRemove": "Убрать категорию",
+  "reconcile.splitAdd": "Категория",
+  "reconcile.splitRest": "Осталось разложить:",
+  "validation.reconcileSplitRest": "Суммы трат должны сложиться в разницу",
+  "whatsNew.reconcileSplit.title": "Сверка раскладывает разницу по тратам",
+  "whatsNew.reconcileSplit.split": "Если денег меньше, чем в учёте, «Разложить по тратам» запишет разницу несколькими тратами: выберите категории — сумма разделится поровну, любую можно поправить."
 }

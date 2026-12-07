@@ -5,9 +5,10 @@ import { isFiatCode } from '@/shared/lib/format'
 /**
  * How a reconcile writes the difference (board «Сверить баланс», 1025156 / 389343): as a spend or
  * an income with no category, which the budget sees (`record`), or as a correction that only puts
- * the balance right (`adjust`).
+ * the balance right (`adjust`), or a shortfall laid out as several spends by category (`split`,
+ * `reconcile-split.ts`).
  */
-export type ReconcileWay = 'record' | 'adjust'
+export type ReconcileWay = 'record' | 'adjust' | 'split'
 
 /** `actual − before`: negative when less money is there than the ledger says; `null` for a bad number. */
 export function reconcileDiff(before: string, actual: string): string | null {
