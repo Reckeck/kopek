@@ -57,9 +57,21 @@ export function provideBasisDiff(month: Ref<string>) {
     const found = basisMarks(diff.value?.moved ?? [], month.value, reading.basis)
     return Object.fromEntries(Object.entries(found).map(([id, mark]) => [id, markText(mark)]))
   })
+  /**
+   * Both readings give the shown month the same numbers, so the switch has nothing to change. Kept from the last month
+   * that landed while the next one loads, so the chip does not blink on every step; hidden until the first answer.
+   */
+  const oneReading = ref(true)
+  watch(
+    diff,
+    (found) => {
+      if (found) oneReading.value = found.same
+    },
+    { immediate: true },
+  )
   provide(BASIS_DIFF, diff)
   provide(BASIS_MARKS, marks)
-  return { diff, otherBasis, marks, loaded }
+  return { diff, otherBasis, marks, loaded, oneReading }
 }
 
 /** The marks of the operations the reading counts apart from their own month; empty outside «Месяц». */

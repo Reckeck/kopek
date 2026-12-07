@@ -25,21 +25,18 @@ const parts = computed(() =>
 </script>
 
 <template>
-  <div class="grid min-w-0 justify-items-start" data-basis-note :data-basis="reading.basis" :data-basis-differs="!props.diff.same || undefined">
+  <div class="grid min-w-0 justify-items-start" data-basis-note :data-basis="reading.basis">
     <p class="text-sm text-muted-foreground" data-basis-text>
-      <template v-if="props.diff.same">{{ t('reportBasis.note.same') }}</template>
-      <template v-else>
-        <span class="font-medium text-foreground">{{ t(`reportBasis.${reading.basis}`) }}:</span>
-        <template v-for="(part, index) in parts" :key="part.key">
-          <template v-if="index">, </template>
-          {{ t(`reportBasis.note.${part.key}`) }}
-          <span class="font-medium text-foreground tabular-nums" :data-basis-delta="part.key">
-            {{ part.value > 0 ? '+' : '−' }}<Money :amount="Math.abs(part.value)" :currency="props.currency" :decimals="0" />
-          </span>
-        </template>
-        <template v-if="!parts.length">{{ t('reportBasis.note.rows') }}</template>
-        {{ t('reportBasis.note.against', { basis: t(`reportBasis.${props.other}`) }) }}
+      <span class="font-medium text-foreground">{{ t(`reportBasis.${reading.basis}`) }}:</span>
+      <template v-for="(part, index) in parts" :key="part.key">
+        <template v-if="index">, </template>
+        {{ t(`reportBasis.note.${part.key}`) }}
+        <span class="font-medium text-foreground tabular-nums" :data-basis-delta="part.key">
+          {{ part.value > 0 ? '+' : '−' }}<Money :amount="Math.abs(part.value)" :currency="props.currency" :decimals="0" />
+        </span>
       </template>
+      <template v-if="!parts.length">{{ t('reportBasis.note.rows') }}</template>
+      {{ t('reportBasis.note.against', { basis: t(`reportBasis.${props.other}`) }) }}
     </p>
     <Button
       v-if="props.diff.moved.length"

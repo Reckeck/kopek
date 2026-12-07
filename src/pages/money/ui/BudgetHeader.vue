@@ -15,13 +15,16 @@ import type { BudgetMonth } from '../model/use-budget-month'
 /**
  * The head of the Budget page: the title, the month (‹ › step a month, the title opens the month grid; only the running
  * month and the ones before it exist) and, in the same bar, the reading as a quiet chip («По периоду ▾») whose menu
- * explains the two readings — a setting, so it does not look like the section's tabs. A closed month says it only reads.
+ * explains the two readings — a setting, so it does not look like the section's tabs. A month both readings count the
+ * same way has no chip. A closed month says it only reads.
  * «Отчёты» put the same bar above their report (`plain`, budget rework W3d): one way to choose the month and the reading.
  */
 const props = defineProps<{
   shown: BudgetMonth
   /** Only the reading bar: «Отчёты» say themselves what a past month is. */
   plain?: boolean
+  /** Both readings give the same month: there is nothing to switch, so the chip is not shown. */
+  oneReading?: boolean
 }>()
 const { t } = useI18n()
 const isPhone = useIsPhone()
@@ -64,7 +67,7 @@ const picked = computed({ get: () => props.shown.month.value, set: (value: strin
           </Button>
         </div>
       </div>
-      <BasisSwitch />
+      <BasisSwitch v-if="!props.oneReading" />
     </div>
     <p v-if="!props.plain && !props.shown.isCurrent.value" class="text-sm text-muted-foreground" data-budget-past>{{ t('budgetOne.pastNote') }}</p>
   </div>

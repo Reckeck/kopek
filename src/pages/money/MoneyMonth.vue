@@ -44,9 +44,9 @@ const movedOpen = computed(() => page.selected.value === MOVED_KEY)
 
 <template>
   <PageColumn>
-    <BudgetHeader :shown="page.shown" />
+    <BudgetHeader :shown="page.shown" :one-reading="basis.oneReading.value" />
     <BasisNote
-      v-if="data && basis.diff.value"
+      v-if="data && basis.diff.value && !basis.diff.value.same"
       class="-mt-2"
       :diff="basis.diff.value"
       :other="basis.otherBasis.value"
