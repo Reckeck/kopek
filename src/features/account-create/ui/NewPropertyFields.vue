@@ -1,54 +1,65 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight } from 'lucide-vue-next'
 
-import { CurrencyPicker, currencyName } from '@/entities/currency'
+import { MoneyInput } from '@/entities/currency'
 import { type PropertyDraft, type PropertyField, PropertyFields } from '@/entities/store'
-import { currencySymbol } from '@/shared/lib/format'
-import { Button } from '@/shared/ui/button'
-import { PICKER_ROW } from '@/shared/ui/interactive'
+import { FormField } from '@/shared/ui/form-field'
+import { Input } from '@/shared/ui/input'
 
 import { type RentTermsDraft, type RentTermsField, RentTermsFields } from '@/features/utility-edit/@x/account-create'
 
 /**
- * «Имущество» of «Новый счёт» (owner Q75, 29.11): the kind and its fields, then the currency its purchase and value
- * are counted in — the same row as the money accounts' «Валюта». A rented home asks its rent instead (owner 07.12, entered
- * once): the shared rent block, which holds the home's currency, address and area too.
+ * «Имущество» of «Новый счёт» (owner Q75, 29.11; 07.12): the kind first, then the name — with a hint by the kind, and
+ * for a car filled from «Марка и модель» until a name is typed — and the kind's fields. The purchase price carries the
+ * property's currency (one `MoneyInput`, as the money accounts' opening sum). A rented home asks its rent instead
+ * (entered once): the shared rent block, which holds the home's currency, address and area too.
  */
-const props = defineProps<{ error: (field: PropertyField | RentTermsField) => string | undefined }>()
+const props = defineProps<{ error: (field: PropertyField | RentTermsField | 'name') => string | undefined }>()
 const draft = defineModel<PropertyDraft>({ required: true })
 const rent = defineModel<RentTermsDraft>('rent', { required: true })
-const { t, locale } = useI18n()
-const label = computed(() => {
-  const name = currencyName(draft.value.currency, locale.value)
-  return name.charAt(0).toUpperCase() + name.slice(1)
-})
+const name = defineModel<string>('name', { required: true })
+const { t } = useI18n()
+/** The name the car's model last gave: a name the user typed differs from it and is left alone. */
+let fromModel = ''
+watch(
+  () => draft.value.model,
+  (model) => {
+    if (name.value.trim() !== fromModel) return
+    fromModel = model.trim()
+    name.value = fromModel
+  },
+)
+const nameError = computed(() => props.error('name'))
 </script>
 
 <template>
   <PropertyFields v-model="draft" id-prefix="new-property" :error="props.error" rent-owns-facts>
+    <template #name="{ kind }">
+      <FormField for="new-account-name" :label="t('newAccount.name')" required :error="nameError">
+        <Input
+          id="new-account-name"
+          v-model="name"
+          autocomplete="off"
+          :placeholder="t(`propertyForm.namePlaceholder.${kind}`)"
+          :aria-invalid="Boolean(nameError) || undefined"
+        />
+      </FormField>
+    </template>
     <template #rent>
       <RentTermsFields v-model="rent" id-prefix="new-property" :error="props.error" data-new-property-rent />
     </template>
-    <template #currency>
-      <CurrencyPicker v-model="draft.currency" label="" :kinds="['fiat']">
-        <template #trigger="{ open }">
-          <Button
-            type="button"
-            variant="row"
-            :class="[PICKER_ROW, 'min-h-13 rounded-none border-b border-border py-0 text-body']"
-            data-new-property-currency
-            @click="open"
-          >
-            <span class="text-muted-foreground">{{ t('newAccount.currency') }}</span>
-            <span class="ml-auto inline-flex min-w-0 items-center gap-1 font-medium">
-              <span class="truncate">{{ currencySymbol(draft.currency) }} {{ label }}</span>
-              <ChevronRight class="size-4 shrink-0 text-tertiary" />
-            </span>
-          </Button>
-        </template>
-      </CurrencyPicker>
+    <template #price="{ id, invalid }">
+      <MoneyInput
+        :id="id"
+        v-model:amount="draft.purchasePrice"
+        v-model:currency="draft.currency"
+        placeholder="0"
+        :calculator="false"
+        :kinds="['fiat']"
+        :invalid="invalid"
+        data-new-property-price
+      />
     </template>
   </PropertyFields>
 </template>

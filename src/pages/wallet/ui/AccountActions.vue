@@ -29,6 +29,8 @@ const props = defineProps<{
   canAddSub?: boolean
   /** Q61: only a group of its sub-accounts — nothing of its own to reconcile, so no «Сверить». */
   groupOnly?: boolean
+  /** A property (owner 07.12): its value is set by «Оценка», a reconcile says nothing — no «Сверить». */
+  property?: boolean
   /** A business account (ADR 07): «Выписка для 1С» of this year (T124). */
   business?: boolean
 }>()
@@ -56,7 +58,7 @@ const CHIP = 'h-9 gap-1.5 rounded-full px-3 [&_svg]:text-muted-foreground'
       <Plus class="size-5" />
       {{ t('accountScreen.actions.operation') }}
     </Button>
-    <Button v-if="!props.groupOnly" variant="outline" :class="[CHIP, 'bg-card']" data-account-reconcile @click="reconciling = true">
+    <Button v-if="!props.groupOnly && !props.property" variant="outline" :class="[CHIP, 'bg-card']" data-account-reconcile @click="reconciling = true">
       <Check class="size-5" />
       {{ t('accountScreen.actions.reconcile') }}
     </Button>
@@ -104,6 +106,6 @@ const CHIP = 'h-9 gap-1.5 rounded-full px-3 [&_svg]:text-muted-foreground'
         </Button>
       </template>
     </template>
-    <ReconcileDialog v-if="!props.groupOnly" v-model:open="reconciling" :store-id="props.storeId" :currency="props.currency" />
+    <ReconcileDialog v-if="!props.groupOnly && !props.property" v-model:open="reconciling" :store-id="props.storeId" :currency="props.currency" />
   </div>
 </template>

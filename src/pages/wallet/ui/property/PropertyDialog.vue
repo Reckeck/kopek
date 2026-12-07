@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { CurrencyPicker } from '@/entities/currency'
+import { MoneyInput } from '@/entities/currency'
 import { emptyPropertyDraft, type PropertyDraft, PropertyFields, propertyDraftOf, propertyErrors, propertyInfoOf } from '@/entities/store'
 import { openEntity } from '@/shared/lib/entity-link'
 import { integerInRange, nonNegativeAmount, useFormValidation } from '@/shared/lib/form'
@@ -13,8 +13,9 @@ import { propertyUpdateInput, usePropertyUpdate } from '../../model/use-property
 import SettingsRow from '../settings/SettingsRow.vue'
 
 /**
- * «Объект — Изменить» (owner Q75): the property's kind and every fact of it, the same fields as «Новый счёт ›
- * Имущество»; all optional. A purchase recorded as an operation (Q94, `purchaseTx`) is changed in its card: the
+ * «Вид» of a property (owner Q75; 07.12: opened from «Общее», the rows of «Объект» edit one fact each): the kind, the
+ * home's «Аренда» switch and the facts of the kind, the same fields as «Новый счёт › Имущество»; all optional. ОСАГО
+ * and КАСКО are not here: they are edited on the car's page. A purchase recorded as an operation (Q94, `purchaseTx`) is changed in its card: the
  * price and date give way to «Покупка записана операцией — изменить ›»; an older property without one keeps them.
  */
 const props = defineProps<{ store: Store; purchaseTx?: string | null }>()
@@ -45,7 +46,7 @@ function openPurchase() {
     v-model:open="open"
     overlay="property-edit"
     form-id="property-edit"
-    :title="t('propertyCard.title')"
+    :title="t('propertyCard.kind')"
     :pending="update.isPending.value"
     @submit="form.submit(save, $event)"
   >
@@ -55,6 +56,7 @@ function openPurchase() {
       :error="form.error"
       :purchase-recorded="Boolean(props.purchaseTx)"
       :rent-locked="Boolean(props.purchaseTx) && !draft.rented"
+      papers-elsewhere
     >
       <template #purchase>
         <SettingsRow
@@ -65,8 +67,8 @@ function openPurchase() {
           @click="openPurchase"
         />
       </template>
-      <template #currency>
-        <CurrencyPicker id="property-edit-currency" v-model="draft.currency" :label="t('newAccount.currency')" :kinds="['fiat']" />
+      <template #price="{ id, invalid }">
+        <MoneyInput :id="id" v-model:amount="draft.purchasePrice" v-model:currency="draft.currency" placeholder="0" :calculator="false" :kinds="['fiat']" :invalid="invalid" />
       </template>
     </PropertyFields>
   </FormDialog>

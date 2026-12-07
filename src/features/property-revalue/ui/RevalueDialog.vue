@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { NotebookPen, TrendingUp } from 'lucide-vue-next'
 
 import { MoneyInput } from '@/entities/currency'
+import { decimalMul } from '@/shared/lib/decimal'
 import { decimalMark } from '@/shared/lib/decimal-mark'
 import { required, useFormValidation } from '@/shared/lib/form'
-import { formatMoney } from '@/shared/lib/format'
+import { formatDate, formatMoney } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { localDate } from '@/shared/lib/planning'
 import { AmountKeypad } from '@/shared/ui/amount-keypad'
@@ -23,9 +24,10 @@ import { usePropertyValues, useRevalue } from '../model/use-revalue'
 /**
  * «Новая оценка» (boards «Revalue» 387557 phone, 1023104 desktop): the whole value (the hero with the keypad on a
  * phone, the bold box on a desktop), what it does to the capital («в бюджет это не попадёт»), the day, «Заметка» and «Расти с
- * инфляцией» (the revalue rule without a percent of its own). A valuation, not an operation.
+ * инфляцией» (the revalue rule without a percent of its own). A valuation, not an operation. With `valuation` the
+ * sheet opens that saved valuation — its value, day and note; saved on the same day it replaces it.
  */
-const props = defineProps<{ storeId: string }>()
+const props = defineProps<{ storeId: string; valuation?: Valuation | null }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const phone = useIsPhone()
@@ -43,12 +45,13 @@ watch(
   [open, valued],
   ([isOpen]) => {
     if (!isOpen) return
-    amount.value = ''
-    date.value = localDate(new Date())
+    const saved = props.valuation ?? null
+    amount.value = (saved && valued.value && decimalMul(saved.unit_price, valued.value.quantity)) || ''
+    date.value = saved?.date ?? localDate(new Date())
     currency.value = (valued.value?.currency ?? '').toUpperCase()
     grow.value = followsInflation(valued.value?.rule)
-    note.value = ''
-    noteOpen.value = false
+    note.value = saved?.note ?? ''
+    noteOpen.value = Boolean(note.value)
   },
   { immediate: true },
 )
@@ -66,6 +69,9 @@ const form = useFormValidation(
   { resetOn: open },
 )
 const save = useRevalue()
+const title = computed(() =>
+  props.valuation ? t('revalue.historyRow', { date: formatDate(`${props.valuation.date}T12:00`) }) : t('revalue.title'),
+)
 const HERO_DIGITS = '[&_input]:text-hero'
 const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
 const CHIP = 'h-9 w-auto gap-1.5 rounded-full bg-card px-3 text-sm [&_svg]:text-muted-foreground'
@@ -96,7 +102,7 @@ function submit(event: Event) {
 </script>
 
 <template>
-  <Dialog v-model:open="open" overlay="revalue" size="sheet" :title="t('revalue.title')">
+  <Dialog v-model:open="open" overlay="revalue" size="sheet" :title="title">
     <form id="revalue" class="flex flex-col gap-3" data-revalue @submit.prevent="submit">
       <p v-if="!valued && !values.isPending.value" class="text-sm text-muted-foreground" data-revalue-nothing>{{ t('revalue.nothing') }}</p>
       <FormField for="revalue-amount" :error="form.error('amount')">

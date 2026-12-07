@@ -14,8 +14,9 @@ import type { PurchaseChoice, PurchasePay } from '../model/use-new-property'
  * «Записать покупку» of a new property with a price (owner Q94): paid from a wallet — the purchase is an exchange of
  * that wallet's money for the thing — or not taken from any wallet (the default): the purchase was earlier, the money
  * is already gone, the value is counted without a debit. Either way the property gets its purchase operation.
+ * `disabled` while no price is typed: the choice keeps its place and waits.
  */
-const props = defineProps<{ error?: string }>()
+const props = defineProps<{ error?: string; disabled?: boolean }>()
 const choice = defineModel<PurchaseChoice>({ required: true })
 /** The property's currency: a wallet kept in one currency pays in it, so the purchase takes that currency. */
 const currency = defineModel<string>('currency', { required: true })
@@ -41,7 +42,7 @@ function pick(value: unknown) {
 </script>
 
 <template>
-  <div class="grid gap-3" data-new-property-purchase>
+  <div class="grid gap-3" :class="props.disabled && 'opacity-60'" data-new-property-purchase :data-disabled="props.disabled || undefined">
     <FormField
       for="new-property-purchase-pay"
       :label="t('propertyPurchase.record')"
@@ -52,6 +53,7 @@ function pick(value: unknown) {
         type="single"
         variant="outline"
         class="grid w-full grid-cols-2"
+        :disabled="props.disabled"
         :model-value="choice.pay"
         @update:model-value="pick"
       >
@@ -60,7 +62,7 @@ function pick(value: unknown) {
         </ToggleGroupItem>
       </ToggleGroup>
     </FormField>
-    <FormField v-if="choice.pay === 'wallet'" for="new-property-purchase-from" :label="t('propertyPurchase.from')" required :error="props.error">
+    <FormField v-if="choice.pay === 'wallet' && !props.disabled" for="new-property-purchase-from" :label="t('propertyPurchase.from')" required :error="props.error">
       <StoreNodeSelect
         id="new-property-purchase-from"
         v-model="choice.fromId"

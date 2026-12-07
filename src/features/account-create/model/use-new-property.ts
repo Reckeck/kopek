@@ -74,6 +74,8 @@ export function useNewProperty(info: MaybeRefOrGetter<NewAccountKindInfo>) {
   const priced = computed(
     () => on.value && !isRentedDraft(draft.value) && Number(parseDecimal(draft.value.purchasePrice.trim()) ?? 0) > 0,
   )
+  /** A property that has a purchase at all (not a rented home): «Записать покупку» is drawn, idle without a price. */
+  const buys = computed(() => on.value && !isRentedDraft(draft.value))
   const fromWallet = computed(() => priced.value && purchase.value.pay === 'wallet')
   /** A rented home asks for its rent too (owner 07.12, once): the amount and the day are required, the rest is not. */
   const rented = computed(() => on.value && isRentedDraft(draft.value))
@@ -108,5 +110,5 @@ export function useNewProperty(info: MaybeRefOrGetter<NewAccountKindInfo>) {
   }
   /** The rent to create with the home; `null` for any other kind. */
   const rentToCreate = () => (rented.value ? rent.value : null)
-  return { on, draft, purchase, rent, priced, errors, withProperty, rentToCreate }
+  return { on, draft, purchase, rent, priced, buys, errors, withProperty, rentToCreate }
 }
