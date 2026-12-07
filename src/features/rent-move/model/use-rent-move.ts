@@ -6,7 +6,7 @@ import { call } from '@/shared/api/ipc'
 import { nonNegativeAmount, positiveAmount, required, useFormValidation } from '@/shared/lib/form'
 import { invalidateVaultData } from '@/shared/lib/vault-data'
 
-import { rentTermsOf } from '../lib/rent-terms'
+import { carriedContractTo, rentTermsOf } from '../lib/rent-terms'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const trimmed = (value: string) => value.trim() || null
@@ -37,7 +37,7 @@ export function useRentMove(item: Ref<UtilityItem | null>, open: Ref<boolean>) {
     amount.value = terms.value.amount
     dueDay.value = terms.value.due_day
     deposit.value = terms.value.deposit ?? ''
-    contractTo.value = ''
+    contractTo.value = carriedContractTo(terms.value.contract_to, moveDate.value)
     manual.value = false
     credit.value = ''
     formula.value = item.value?.credit_formula ?? ''
