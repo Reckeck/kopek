@@ -70,6 +70,10 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   expect(
     await app.page.eval<string>(`return document.querySelector('[data-account-balance] .figure').textContent.trim()`),
   ).toBe('Аренда')
+  // Not an asset, only the deposit on its account: a balance history would be a flat line, so there is none.
+  const views = await app.page.eval<string>(`return document.querySelector('[data-tour="wallet-views"]').textContent`)
+  expect(views).toContain('Выписка')
+  expect(views).not.toContain('История остатка')
   // The rent item was created with the home: its row shows the rent and the day, and opens the item.
   await app.waitFor(
     `return document.querySelector('[data-property-row="rented"][data-rent-item]') !== null`,
