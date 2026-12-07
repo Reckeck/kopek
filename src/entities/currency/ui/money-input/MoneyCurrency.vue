@@ -45,17 +45,17 @@ const chip = computed(() =>
 </script>
 
 <template>
-  <!-- One currency: the same chip as the picker's, filled and without a chevron — owner, 29.11: the bare text looked
-       stray beside the amount. -->
+  <!-- One currency: the picker's own chip without the chevron — owner, 29.11: bare text looked stray beside the
+       amount; 07.12: a filled chip under a picker's one read as another control. -->
   <span
     v-if="locked"
-    :class="cn(chip, 'border border-transparent bg-muted font-medium text-muted-foreground')"
+    :class="cn(chip, 'touch-min border border-input bg-background font-medium text-foreground')"
     :aria-label="t('moneyInput.currencyFixed', { code })"
     :data-money-currency="code"
     data-money-currency-fixed
   >
-    <span v-if="symbol" class="text-foreground">{{ symbol }}</span>
-    <span>{{ code }}</span>
+    <span v-if="symbol">{{ symbol }}</span>
+    <span :class="symbol && 'text-muted-foreground'">{{ code }}</span>
   </span>
   <CurrencyPicker
     v-else
