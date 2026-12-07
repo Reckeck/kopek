@@ -6,7 +6,8 @@ use kopek_model::TxProperty;
 use kopek_usecases::ipc_contract::{
     AddLinkedTransactionsInput, AdjustmentDraftInput, DistributeIncomeInput, DistributedIncome,
     DistributionPreview, IncomeTree, PreviewDistributionInput, PreviewTransactionInput,
-    TransactionInput, TransactionKinds, UpdateDistributionInput, UpdateTransactionInput,
+    TransactionInput, TransactionKinds, TransactionsPdfInput, UpdateDistributionInput,
+    UpdateTransactionInput,
 };
 use kopek_usecases::usecases::planning::{distribution, income_distribution};
 
@@ -15,7 +16,7 @@ use kopek_money::adjustments::AdjustmentDraft;
 use kopek_money::ledger::{TxFilter, TxGraph, TxPage};
 use kopek_money::preview::TxPreview;
 use kopek_money::{preview, rebase};
-use kopek_usecases::usecases::household::ledger;
+use kopek_usecases::usecases::household::{ledger, operations_report};
 use kopek_usecases::usecases::money::adjustments::adjustment_draft;
 use kopek_usecases::usecases::money::transactions::CreationRules;
 use kopek_usecases::usecases::money::{rates, transactions};
@@ -82,6 +83,23 @@ pub async fn export_transactions_zip(
     let zip = crate::tax_files::zip_pack(&files)
         .map_err(|why| IpcError::from(kopek_base::Error::Io(why)))?;
     crate::platform_fs::save_bytes_dialog(&app, "transactions.zip", "ZIP", &["zip"], &zip)
+        .map_err(IpcError::from)
+}
+
+/// «Отчёт для печати» (board 374518): what the filter keeps as a PDF — totals in the base currency, spending by
+/// category and the operations table — through the save dialog as `operations-<from>-<to>.pdf`; `None` when it was
+/// closed. The bytes stay in memory until saved.
+#[tauri::command]
+pub async fn export_transactions_pdf(
+    input: TransactionsPdfInput,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, IpcError> {
+    let zone = current_zone(&app);
+    let (name, bytes) = with_vault::<_, IpcError>(&state, |vault| {
+        operations_report::transactions_pdf(vault, &input, &zone)
+    })?;
+    crate::platform_fs::save_bytes_dialog(&app, &name, "PDF", &["pdf"], &bytes)
         .map_err(IpcError::from)
 }
 
@@ -342,4 +360,4 @@ pub async fn undo_distribution(
     })
 }
 
-ipc_commands!(transactions_commands, TRANSACTIONS_NAMES, commands::transactions: [list_transactions, export_transactions_csv, export_selected_csv, export_transactions_zip, list_transactions_page, get_tx_graph, add_transaction, preview_transaction, update_transaction, add_linked_transactions, preview_distribution, distribute_income, get_income_distribution, update_distribution, undo_distribution, get_adjustment_draft, tx_property_links, delete_transaction, transaction_kinds_for_store_kind]);
+ipc_commands!(transactions_commands, TRANSACTIONS_NAMES, commands::transactions: [list_transactions, export_transactions_csv, export_selected_csv, export_transactions_zip, export_transactions_pdf, list_transactions_page, get_tx_graph, add_transaction, preview_transaction, update_transaction, add_linked_transactions, preview_distribution, distribute_income, get_income_distribution, update_distribution, undo_distribution, get_adjustment_draft, tx_property_links, delete_transaction, transaction_kinds_for_store_kind]);
