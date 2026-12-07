@@ -38,7 +38,8 @@ function pick(value: unknown) {
         :id="`${props.id}-kind`"
         type="single"
         variant="outline"
-        class="grid w-full grid-cols-2 @sm:grid-cols-4"
+        class="grid w-full"
+        :style="{ gridTemplateColumns: `repeat(${kinds.length}, minmax(0, 1fr))` }"
         :model-value="draft.kind"
         @update:model-value="pick"
       >
@@ -46,7 +47,8 @@ function pick(value: unknown) {
           v-for="kind in kinds"
           :key="kind"
           :value="kind"
-          class="h-auto min-h-11 min-w-0 px-2 py-1.5 text-sm leading-tight whitespace-normal"
+          class="h-auto min-h-11 min-w-0 px-1 py-1.5 leading-tight whitespace-normal"
+          :class="kinds.length > 4 ? 'text-xs' : 'text-sm'"
           :data-loan-kind="kind"
         >
           <span class="text-center">{{ t(`liabilityKind.${kind}`) }}</span>
