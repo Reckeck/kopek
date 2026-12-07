@@ -3,7 +3,7 @@ import { axisScale, axisShare } from '@/shared/lib/chart-scale'
 import type { FlowMonth } from './report-flow'
 
 /** Sizes of the «Поток» chart: the plot, the row of month names and the row of what stayed under it. */
-export const FLOW_CHART = { height: 252, left: 50, right: 6, top: 10, labels: 22, net: 22, maxBar: 20 } as const
+export const FLOW_CHART = { height: 252, left: 50, right: 6, top: 10, labels: 22, net: 34, maxBar: 20 } as const
 /** A narrow chart shows this many last months; the table under it has them all. */
 export const NARROW_MONTHS = 6
 export const NARROW_WIDTH = 480
