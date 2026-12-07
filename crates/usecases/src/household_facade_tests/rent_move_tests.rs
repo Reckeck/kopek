@@ -23,6 +23,7 @@ fn rent_kind(amount_text: &str, deposit: Option<&str>, automation: Option<String
         contract_to: None,
         remind_days: 30,
         contact_id: None,
+        deposit_settled: false,
     }
 }
 

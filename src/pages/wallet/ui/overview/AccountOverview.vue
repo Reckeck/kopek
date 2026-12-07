@@ -27,6 +27,7 @@ import BusinessHoldCard from '../BusinessHoldCard.vue'
 import CashCurrencies from '../CashCurrencies.vue'
 import DepositCard from '../deposit/DepositCard.vue'
 import PropertyUtilities from '../property/PropertyUtilities.vue'
+import RentFigure from '../property/RentFigure.vue'
 import VehicleCard from '../property/VehicleCard.vue'
 import AccountSettings from '../settings/AccountSettings.vue'
 import ArchivedNotice from '../ArchivedNotice.vue'
@@ -106,6 +107,7 @@ const kind = computed(() => {
         :figure-label="rentedFigureLabel(store, t)"
         :to="history"
       >
+        <template v-if="rentedFigureLabel(store, t)" #figure><RentFigure :store="store" /></template>
         <template v-if="business" #badge>
           <BusinessBand part="badge" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
         </template>

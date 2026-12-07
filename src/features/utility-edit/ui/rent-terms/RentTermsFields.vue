@@ -12,18 +12,25 @@ import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { DayOfMonthPicker } from '@/shared/ui/day-of-month-picker'
 import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
+import { localDay } from '@/shared/lib/datetime'
 import { OptionPicker } from '@/shared/ui/option-picker'
+import { SwitchRow } from '@/shared/ui/switch-row'
 
-import { contractEndDefault, type RentTermsDraft, type RentTermsField } from '../../lib/rent-terms'
+import { contractEndDefault, depositSettledDefault, hasDeposit, type RentTermsDraft, type RentTermsField } from '../../lib/rent-terms'
 import { REMIND_DAYS_CHOICES } from '../../utility-edit.constants'
 
 /**
  * The rent of a rented home, asked once (owner 07.12): the rent a month in its own currency — the chip in the sum is
  * the only place the currency is chosen — its day, the deposit (same currency, the fixed chip), the contract term and
  * its reminder (only once the term has an end), who is paid, the wallet it is paid from, and under «Адрес и площадь»
- * the two facts of the home. The create form and the edit dialog draw this same block, so no fact has a second field.
+ * the two facts of the home. Under a typed deposit, «Залог уже внесён»: the first payment then goes without it; with
+ * `autoSettle` (a new home) it follows «Договор с» — on for a contract that began before today — until switched by
+ * hand. The create form and the edit dialog draw this same block, so no fact has a second field.
  */
-const props = withDefaults(defineProps<{ idPrefix?: string; error: (field: RentTermsField) => string | undefined }>(), { idPrefix: 'rent' })
+const props = withDefaults(defineProps<{ idPrefix?: string; error: (field: RentTermsField) => string | undefined; autoSettle?: boolean }>(), {
+  idPrefix: 'rent',
+  autoSettle: false,
+})
 const draft = defineModel<RentTermsDraft>({ required: true })
 const { t } = useI18n()
 
@@ -34,11 +41,20 @@ const wallets = computed(() =>
   flattenStoreTree(withoutLoyalty(tree.data.value ?? [])).filter((node) => !node.store.archived && node.store.kind !== 'property'),
 )
 const remindOptions = computed(() => REMIND_DAYS_CHOICES.map((days) => ({ value: String(days), label: t('rentContract.daysBefore', { count: days }) })))
+let settledByHand = false
+const settled = computed({
+  get: () => draft.value.depositSettled,
+  set: (on: boolean) => {
+    settledByHand = true
+    draft.value.depositSettled = on
+  },
+})
 // The usual term is a year: picking the start offers the end while it is still empty.
 watch(
   () => draft.value.contractFrom,
   (from) => {
     if (from && !draft.value.contractTo) draft.value.contractTo = contractEndDefault(from)
+    if (props.autoSettle && !settledByHand) draft.value.depositSettled = depositSettledDefault(from, localDay())
   },
 )
 </script>
@@ -64,6 +80,14 @@ watch(
         <MoneyInput :id="id('deposit')" v-model:amount="draft.deposit" :currency="draft.currency" fixed placeholder="0" :invalid="Boolean(props.error('rentDeposit'))" />
       </FormField>
     </div>
+    <SwitchRow
+      v-if="hasDeposit(draft)"
+      :id="id('deposit-settled')"
+      v-model="settled"
+      :label="t('rentTerms.depositSettled')"
+      :hint="t('rentTerms.depositSettledHint')"
+      data-rent-deposit-settled
+    />
     <div class="grid grid-cols-2 gap-3">
       <FormField :for="id('contract-from')" :label="t('rentContract.from')">
         <DateTimePicker :id="id('contract-from')" v-model="draft.contractFrom" mode="date" :placeholder="t('rentContract.notSet')" />

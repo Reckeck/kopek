@@ -2279,6 +2279,23 @@ impl From<UtilityInput> for kopek_household::utilities::UtilityDraft {
     }
 }
 
+/// A rented home and its rent, created together (owner 07.12): `rent.property_id` is ignored — the rent belongs
+/// to the new home.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CreateRentedHomeInput {
+    pub store: CreateStoreInput,
+    pub rent: UtilityInput,
+}
+
+/// What `create_rented_home` made.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct RentedHome {
+    pub store: kopek_model::Store,
+    pub rent: kopek_model::UtilityItem,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UpdateUtilityInput {

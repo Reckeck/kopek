@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   contractEndDefault,
+  depositSettledDefault,
   emptyRentTerms,
+  hasDeposit,
   homeChanged,
   rentCurrencyDefault,
   rentItemInput,
@@ -89,6 +91,7 @@ describe('rentTermsOf / rentItemInput', () => {
       currency: 'thb',
       dueDay: 5,
       deposit: '36000',
+      depositSettled: false,
       contractFrom: '2026-09-01',
       contractTo: '2027-08-31',
       remindDays: '60',
@@ -148,5 +151,44 @@ describe('homeChanged', () => {
     const draft = rentTermsOf(owned, rent(), 'usd')
     expect(draft.currency).toBe('thb')
     expect(homeChanged(owned, draft)).toBe(false)
+  })
+})
+
+describe('the settled deposit', () => {
+  const home = { id: 'home', name: 'Кондо' }
+  const housing = (input: UtilityInput) => ('housing' in input.kind ? input.kind.housing : null)
+
+  it('is stored only for a typed deposit that is switched as paid', () => {
+    const draft = { ...emptyRentTerms('thb'), amount: '18000', dueDay: 5 }
+    expect(housing(rentItemInput(home, { ...draft, deposit: '36000', depositSettled: true }))?.deposit_settled).toBe(
+      true,
+    )
+    expect(housing(rentItemInput(home, { ...draft, deposit: '36000', depositSettled: false }))).not.toHaveProperty(
+      'deposit_settled',
+    )
+    expect(housing(rentItemInput(home, { ...draft, deposit: '', depositSettled: true }))).not.toHaveProperty(
+      'deposit_settled',
+    )
+  })
+
+  it('counts a deposit only above zero', () => {
+    expect(hasDeposit({ deposit: '36000' })).toBe(true)
+    expect(hasDeposit({ deposit: ' 0 ' })).toBe(false)
+    expect(hasDeposit({ deposit: '' })).toBe(false)
+  })
+
+  it('starts as paid for a contract that began before today', () => {
+    expect(depositSettledDefault('2025-12-01', '2026-12-07')).toBe(true)
+    expect(depositSettledDefault('2026-12-07', '2026-12-07')).toBe(false)
+    expect(depositSettledDefault('', '2026-12-07')).toBe(false)
+  })
+
+  it('reads back from a saved rent', () => {
+    const saved = rent({ deposit_settled: true })
+    const store = {
+      contact_id: null,
+      property: { category: 'flat', address: '', area: null, currency: 'thb', rented: true },
+    } as unknown as Store
+    expect(rentTermsOf(store, saved, 'usd').depositSettled).toBe(true)
   })
 })

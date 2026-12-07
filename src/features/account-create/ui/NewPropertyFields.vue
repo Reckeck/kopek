@@ -47,7 +47,7 @@ const nameError = computed(() => props.error('name'))
       </FormField>
     </template>
     <template #rent>
-      <RentTermsFields v-model="rent" id-prefix="new-property" :error="props.error" data-new-property-rent />
+      <RentTermsFields v-model="rent" id-prefix="new-property" :error="props.error" auto-settle data-new-property-rent />
     </template>
     <template #price="{ id, invalid }">
       <MoneyInput

@@ -60,5 +60,12 @@
   "whatsNew.rentOnce.form": "A new rented home asks everything about its rent at once: the rent in its own currency, the day, the deposit, the contract term, who is paid and from which account. The rent is created with the home.",
   "whatsNew.rentOnce.card": "The home's page has one “Rent” card in place of “Object”, the old rent card and the company block: every value is shown once.",
   "whatsNew.rentOnce.dialog": "Any row of the card opens the one “Rent” dialog — the same fields as at creation, already filled.",
-  "rentTerms.payTo": "Paid to"
+  "rentTerms.payTo": "Paid to",
+  "rentTerms.depositSettled": "Deposit already paid",
+  "rentTerms.depositSettledHint": "The first rent payment goes without the deposit.",
+  "rentTerms.depositPaid": "paid",
+  "whatsNew.rentDeposit.title": "Rent: a deposit that is already paid",
+  "whatsNew.rentDeposit.settled": "Under the deposit there is a switch “Deposit already paid”: when you add a home you have lived in for a while, the first rent payment goes without the deposit.",
+  "whatsNew.rentDeposit.header": "The header of a rented home now shows the rent a month, not the word “Rent”.",
+  "whatsNew.rentDeposit.atomic": "A home and its rent are created together: if the rent cannot be saved, no home is left without it."
 }

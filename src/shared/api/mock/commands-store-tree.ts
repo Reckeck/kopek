@@ -5,6 +5,7 @@ import { mockImportSettings, mockTerminal } from './catalog'
 import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockFilterTxs, mockPush, mockStores, priceOf } from './demo'
+import { utilities } from './planning/state'
 import { mockTemplates } from './planning/template-store'
 import { mockRecordPurchase } from './property-purchase'
 import { mockApplyStoreChange, mockPlanStoreChange, mockUndoStoreChange } from './store-change'
@@ -119,6 +120,19 @@ export const storeTreeCommands: MockCommands = {
       )
     }
     return resolve(store)
+  },
+  // Like `create_rented_home`: the home and its rent, both or neither — the rent is checked before anything is made.
+  create_rented_home: async ({ body }) => {
+    const input = body as CreateRentedHomeInput
+    const terms = 'housing' in input.rent.kind ? input.rent.kind.housing : null
+    if (!terms || !(Number(terms.amount) > 0) || Number(terms.deposit ?? 0) < 0)
+      return Promise.reject({ code: 'INVALID_INPUT', message: 'rent must be positive' })
+    if (!(terms.due_day >= 1 && terms.due_day <= 31))
+      return Promise.reject({ code: 'INVALID_INPUT', message: 'the due day is 1–31' })
+    const store = (await storeTreeCommands.create_store({ cmd: 'create_store', args: {}, body: input.store })) as Store
+    const rent: UtilityItem = { id: crypto.randomUUID(), ...input.rent, property_id: store.id }
+    utilities.push(rent)
+    return resolve({ store, rent } satisfies RentedHome)
   },
   plan_store_change: ({ body }) => mockPlanStoreChange(body as StoreChangeInput),
   apply_store_change: ({ body }) => mockApplyStoreChange(body as StoreChangeInput),

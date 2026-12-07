@@ -14,7 +14,6 @@
   "propertyRent.dueDay": "День оплаты",
   "propertyRent.deposit": "Залог",
   "propertyRent.created": "Аренда создана",
-  "propertyRent.createFailed": "Жильё создано, но аренду записать не удалось",
   "tour.propertyPage.rentPay.title": "Оплатить аренду",
   "tour.propertyPage.rentPay.body": "Аренда платится в свой день — автоплатежом или кнопкой «Оплатить аренду»: откроется операция с суммой, залогом и компанией, останется проверить и сохранить. В счёт за месяц аренда не входит.",
   "whatsNew.billMove.title": "Переезд в счёте за месяц, аренда один раз",

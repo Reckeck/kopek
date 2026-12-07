@@ -43,6 +43,12 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   await app.type('#new-property-rent', '45000')
   await app.click('#new-property-rent-day')
   await app.click('[data-day-grid] [data-day="5"]')
+  // W2: «Залог уже внесён» appears under a typed deposit; a contract that began before today switches it on.
+  expect(await app.exists('[data-rent-deposit-settled]')).toBe(false)
+  await app.type('#new-property-deposit', '90000')
+  await app.waitFor(`return document.querySelector('[data-rent-deposit-settled]') !== null`, 'the settled switch')
+  expect(await app.exists('[data-rent-deposit-settled] [role="switch"][data-state="unchecked"]')).toBe(true)
+  await app.click('[data-rent-deposit-settled] [role="switch"]')
   await app.screenshot('q100-create-rented-1280')
   await app.click('[data-new-account-save]')
   // No «что дальше» step for a rented home: its page opens at once.
@@ -62,7 +68,7 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   const rent = await app.page.eval<UtilityItem>(
     `${IPC} return (await call('list_utility_items')).find((row) => row.property_id === ${JSON.stringify(store.id)})`,
   )
-  expect(rent.kind).toMatchObject({ housing: { amount: '45000', due_day: 5 } })
+  expect(rent.kind).toMatchObject({ housing: { amount: '45000', due_day: 5, deposit: '90000', deposit_settled: true } })
   expect(rent.currency).toBe(store.property?.currency)
 
   await app.at(`/stores/${store.id}`, { width: 1280 })
@@ -78,12 +84,15 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   await app.waitFor(`return document.querySelector('[data-rent-row="amount"]') !== null`, 'the rent row (phone)')
   await app.page.eval(`document.querySelector('[data-rent-row="amount"]').scrollIntoView({ block: 'center' })`)
   await app.screenshot('q100-card-rented-390')
-  // Q100b «Пиши»: the header reads «Аренда», not «0 ₽».
+  // D4 (owner 07.12, supersedes Q100b here): the header reads the rent a month, not «Аренда» and not «0 ₽».
   await app.at(`/stores/${store.id}`, { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-account-figure-label]') !== null`, 'the «Аренда» figure')
-  expect(
-    await app.page.eval<string>(`return document.querySelector('[data-account-balance] .figure').textContent.trim()`),
-  ).toBe('Аренда')
+  await app.waitFor(`return document.querySelector('[data-account-rent-figure]') !== null`, 'the rent figure')
+  const figure = await app.page.eval<string>(
+    `return document.querySelector('[data-account-balance] .figure').textContent`,
+  )
+  expect(figure.replace(/\s+/g, ' ')).toMatch(/45 000.*мес/)
+  expect(await app.exists('[data-account-figure-label]')).toBe(false)
+  expect(await app.text('[data-rent-row="deposit"]')).toContain('внесён')
   // Not an asset, only the deposit on its account: a balance history would be a flat line, so there is none.
   const views = await app.page.eval<string>(`return document.querySelector('[data-tour="wallet-views"]').textContent`)
   expect(views).toContain('Выписка')
@@ -113,4 +122,43 @@ test('«Другое» has no address field', async ({ app }) => {
   await app.click('[data-property-kind="land"]')
   await app.waitFor(`return document.querySelector('#new-property-address') !== null`, 'land keeps the address')
   expect(await app.exists('[data-property-rented]')).toBe(false)
+})
+
+// Owner 07.12: «Пусть залог автоматически считается внесенным после первой оплаты».
+test('the first rent payment carries the deposit, then the deposit reads as paid', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await openPropertyForm(app, 1280)
+  await app.click('[data-property-kind="flat"]')
+  await app.type('#new-account-name', 'Deposit home')
+  await app.click('[data-property-rented] [role="switch"]')
+  await app.type('#new-property-rent', '30000')
+  await app.click('#new-property-rent-day')
+  await app.click('[data-day-grid] [data-day="5"]')
+  await app.type('#new-property-deposit', '30000')
+  await app.waitFor(`return document.querySelector('[data-rent-deposit-settled]') !== null`, 'the settled switch')
+  await app.click('[data-new-account-save]')
+  await app.waitFor(`return document.querySelector('[data-rent-card] [data-rent-pay]') !== null`, 'the rent card')
+  expect(await app.text('[data-rent-row="deposit"]')).not.toContain('внесён')
+  // Paid from a wallet: the home itself holds no money.
+  await app.page.eval(`${IPC}
+    const { queryClient } = await import('/src/app/providers/query/index.ts')
+    const wallet = (await call('list_stores')).find((row) => row.kind !== 'property' && !row.archived && !row.parent_id)
+    const home = (await call('list_stores')).find((row) => row.name === 'Deposit home')
+    const { id, ...item } = (await call('list_utility_items')).find((row) => row.property_id === home.id)
+    await call('update_utility_item', { input: { id, item: { ...item, store_id: wallet.id }, rates_from: null } })
+    await queryClient.invalidateQueries()
+    return true`)
+
+  await app.click('[data-rent-card] [data-rent-pay]')
+  await app.waitFor(
+    `return (document.querySelector('input[data-quick-amount]')?.value ?? '').trim() !== ''`,
+    'the drafted payment',
+  )
+  expect((await app.value('input[data-quick-amount]')).replace(/\s/g, '')).toBe('60000')
+  await app.click('[data-quick-add-submit]')
+  await app.waitFor(`return document.querySelector('[data-quick-add-submit]') === null`, 'the form closed')
+  await app.waitFor(
+    `return document.querySelector('[data-rent-row="deposit"] [data-rent-deposit-paid]') !== null`,
+    'the deposit read as paid',
+  )
 })

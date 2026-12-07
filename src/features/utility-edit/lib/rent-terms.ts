@@ -15,6 +15,8 @@ export interface RentTermsDraft {
   /** The day of the month the rent is paid; `null` until picked. A new home's utilities are paid the same day. */
   dueDay: number | null
   deposit: string
+  /** «Залог уже внесён»: the deposit was paid before the home was added, the first payment does not carry it. */
+  depositSettled: boolean
   /** The contract term, `YYYY-MM-DD`; `''` = not set. */
   contractFrom: string
   contractTo: string
@@ -34,6 +36,7 @@ export const emptyRentTerms = (currency: string): RentTermsDraft => ({
   currency,
   dueDay: null,
   deposit: '',
+  depositSettled: false,
   contractFrom: '',
   contractTo: '',
   remindDays: String(DEFAULT_REMIND_DAYS),
@@ -73,6 +76,7 @@ export function rentTermsOf(
     currency: (item?.currency || info?.currency || fallbackCurrency).toLowerCase(),
     dueDay: rent?.due_day ?? info?.utilities_pay_day ?? null,
     deposit: rent?.deposit ?? '',
+    depositSettled: Boolean(rent?.deposit_settled),
     contractFrom: rent?.contract_from ?? '',
     contractTo: rent?.contract_to ?? '',
     remindDays: String(rent?.remind_days ?? DEFAULT_REMIND_DAYS),
@@ -90,6 +94,14 @@ export function contractEndDefault(from: string): string {
   const end = new Date(Date.UTC(start.getUTCFullYear() + 1, start.getUTCMonth(), start.getUTCDate() - 1, 12))
   return end.toISOString().slice(0, 10)
 }
+
+/** Whether a typed deposit counts (above zero): only then «Залог уже внесён» means anything. */
+export const hasDeposit = (draft: Pick<RentTermsDraft, 'deposit'>): boolean =>
+  Number(draft.deposit.trim().replace(',', '.')) > 0
+
+/** A contract that began before today was paid for already: its deposit starts as settled. */
+export const depositSettledDefault = (contractFrom: string, today: string): boolean =>
+  Boolean(contractFrom) && contractFrom < today
 
 /** The form's checks: the rent and its day are required, the rest optional. */
 export function rentTermsErrors(draft: RentTermsDraft): Record<RentTermsField, string | null> {
@@ -135,6 +147,8 @@ export function rentItemInput(
         contract_to: draft.contractTo || null,
         remind_days: Number(draft.remindDays) || DEFAULT_REMIND_DAYS,
         contact_id: old?.contact_id ?? null,
+        // Stored only when set: an item without a settled deposit stays as older builds wrote it.
+        ...(hasDeposit(draft) && draft.depositSettled ? { deposit_settled: true } : {}),
       },
     },
     currency: draft.currency,

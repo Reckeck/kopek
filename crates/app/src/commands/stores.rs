@@ -11,12 +11,12 @@ use kopek_money::store_change::{StoreChangeInput, StoreChangePlan, UndoStoreChan
 use kopek_planning::envelopes as envelope_reads;
 use kopek_planning::envelopes::{EnvelopeDraft, EnvelopeView};
 use kopek_usecases::ipc_contract::{
-    CreateStoreInput, FundEnvelopeInput, FundGoalInput, MoveEnvelopeInput, MoveStoreInput,
-    UpdateEnvelopeInput, UpdateStoreInput, VehicleMileageInput, VehicleServiceDoneInput,
-    VehicleServiceRecordInput, WalletCatalog,
+    CreateRentedHomeInput, CreateStoreInput, FundEnvelopeInput, FundGoalInput, MoveEnvelopeInput,
+    MoveStoreInput, RentedHome, UpdateEnvelopeInput, UpdateStoreInput, VehicleMileageInput,
+    VehicleServiceDoneInput, VehicleServiceRecordInput, WalletCatalog,
 };
 use kopek_usecases::service::StoreExtras;
-use kopek_usecases::usecases::household::{envelopes, vehicle};
+use kopek_usecases::usecases::household::{envelopes, rented_home, vehicle};
 use kopek_usecases::usecases::money::rebase::{rebase_envelope_input, rebase_store_input};
 use kopek_usecases::usecases::money::stores::StoreMoveTargets;
 use kopek_usecases::usecases::money::{property_purchase, store_change, stores, valuation};
@@ -87,6 +87,34 @@ pub async fn create_store(
             input.parent_id,
             extras,
         ),
+    })
+}
+
+/// A rented home with its rent (owner 07.12): both are created or neither.
+#[tauri::command]
+pub async fn create_rented_home(
+    input: CreateRentedHomeInput,
+    state: State<'_, AppState>,
+) -> Result<RentedHome, IpcError> {
+    let CreateRentedHomeInput { store, rent } = input;
+    let extras = StoreExtras {
+        purpose: store.purpose,
+        contact_id: store.contact_id,
+        property: store.property,
+        currency: store.currency,
+        ..StoreExtras::default()
+    };
+    with_vault_mut(&state, |vault| {
+        let made = rented_home::create_rented_home(
+            vault,
+            (&store.name, &store.color, &store.note),
+            extras,
+            rent.into(),
+        )?;
+        Ok(RentedHome {
+            store: made.store,
+            rent: made.rent,
+        })
     })
 }
 
@@ -438,4 +466,4 @@ pub async fn property_set_revalue(
     })
 }
 
-ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, undo_store_change, vehicle_update_mileage, vehicle_service_done, vehicle_service_record, vehicle_set_osago, vehicle_restore_car, vehicle_costs, property_set_revalue]);
+ipc_commands!(stores_commands, STORES_NAMES, commands::stores: [get_wallet_catalog, list_stores, create_store, create_rented_home, update_store, get_store_tree, move_store, store_move_targets, archive_store, set_store_group_only, set_store_currency, delete_store, get_store_overview, list_envelopes, create_envelope, update_envelope, fund_envelope, fund_goal, withdraw_goal, move_between_envelopes, delete_envelope, plan_store_change, apply_store_change, undo_store_change, vehicle_update_mileage, vehicle_service_done, vehicle_service_record, vehicle_set_osago, vehicle_restore_car, vehicle_costs, property_set_revalue]);

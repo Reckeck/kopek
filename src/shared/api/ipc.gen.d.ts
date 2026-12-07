@@ -2400,6 +2400,12 @@ type CreateLoyaltyProgramInput = { name: string, color: string,
  */
 contact_id: string | null, info: LoyaltyInfo, };
 
+/**
+ * A rented home and its rent, created together (owner 07.12): `rent.property_id` is ignored — the rent belongs
+ * to the new home.
+ */
+type CreateRentedHomeInput = { store: CreateStoreInput, rent: UtilityInput, };
+
 type CreateRuleInput = { pattern: string, category: string, };
 
 type CreateStoreInput = { name: string, 
@@ -8697,6 +8703,11 @@ formula: string, issue: FormulaIssue | null, };
 type RentMoveResult = { old: UtilityItem, new: UtilityItem, previous: UtilityItem, };
 
 /**
+ * What `create_rented_home` made.
+ */
+type RentedHome = { store: Store, rent: UtilityItem, };
+
+/**
  * Unit of a reminder's repeat interval.
  */
 type RepeatUnit = "day" | "week" | "month" | "year";
@@ -12428,7 +12439,12 @@ remind_days: number,
 /**
  * The company (contact) the rent is paid to.
  */
-contact_id: string | null, } };
+contact_id: string | null, 
+/**
+ * The deposit was paid before the home was added (owner 07.12): the first
+ * payment does not carry it. Absent on older items = not settled.
+ */
+deposit_settled?: boolean, } };
 
 /**
  * One month of an item's bills.
