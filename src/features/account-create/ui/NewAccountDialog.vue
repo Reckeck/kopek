@@ -7,7 +7,7 @@ import { isHomeProperty, isRentedProperty } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
 import { Dialog } from '@/shared/ui/dialog'
 
-import type { NewAccountKindInfo } from '../lib/account-kinds'
+import { NEW_ACCOUNT_KINDS, type NewAccountKind, type NewAccountKindInfo } from '../lib/account-kinds'
 import { useAccountCreate } from '../model/use-account-create'
 import NewAccountForm from './NewAccountForm.vue'
 import NewAccountKinds from './NewAccountKinds.vue'
@@ -16,8 +16,10 @@ import NewPropertyNext from './NewPropertyNext.vue'
 /**
  * «Новый счёт» (boards 388581 → 388875 phone, 1024267 → 1024607 desktop): one question «Что это?» instead of a
  * wizard, then the short form of that kind; a created account opens its page. The vault's one cash account is
- * opened instead of making a second one (the core keeps exactly one).
+ * opened instead of making a second one (the core keeps exactly one). `kinds` narrows «Что это?» to the kinds of the
+ * place it was opened from (a class of «Капитал»); a single kind skips the question.
  */
+const props = defineProps<{ kinds?: readonly NewAccountKind[] }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const router = useRouter()
@@ -31,7 +33,8 @@ let homeLeft = false
 watch(open, (now) => {
   // Closing the next step still opens the new home's page.
   if (!now) return leaveHome()
-  picked.value = null
+  const only = props.kinds?.length === 1 ? NEW_ACCOUNT_KINDS.find((info) => info.id === props.kinds?.[0]) : undefined
+  picked.value = only?.kind ? only : null
   home.value = null
   homeLeft = false
 })
@@ -72,6 +75,6 @@ function pick(info: NewAccountKindInfo) {
   <Dialog v-model:open="open" plain size="sheet" overlay="new-account" :title="title">
     <NewPropertyNext v-if="home" :name="home.name" @utilities="leaveHome({ item: 'new' })" @later="leaveHome()" />
     <NewAccountForm v-else-if="picked" :info="picked" :pending="create.isPending.value" @submit="create.mutate($event)" />
-    <NewAccountKinds v-else :cash-name="cash?.name ?? null" @pick="pick" />
+    <NewAccountKinds v-else :cash-name="cash?.name ?? null" :kinds="props.kinds" @pick="pick" />
   </Dialog>
 </template>

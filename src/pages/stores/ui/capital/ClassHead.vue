@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Briefcase, Building2, ChevronDown, Coins, PiggyBank, Wallet } from 'lucide-vue-next'
+import { Briefcase, Building2, ChevronDown, Coins, Landmark, PiggyBank, Wallet } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { formatPct } from '@/shared/lib/format'
@@ -14,25 +14,29 @@ import type { CapitalChange, CapitalClass, CapitalClassKey } from '../../lib/cap
 /**
  * A class row of «Из чего состоит» (Q37): its icon, name and how many accounts; the sum and its change over the
  * chart's period; a share bar of the capital in the class's chart colour. The whole row opens the class in place.
+ * «Долги» has no share.
  */
 const props = defineProps<{ entry: CapitalClass; change?: CapitalChange; open: boolean; currency?: string }>()
 const { t } = useI18n()
 
-const ICON = { business: Briefcase, everyday: Wallet, crypto: Coins, property: Building2, invest: PiggyBank } as const
+const ICON = { business: Briefcase, everyday: Wallet, crypto: Coins, property: Building2, invest: PiggyBank, debts: Landmark } as const
 const FILL: Record<CapitalClassKey, string> = {
   business: 'bg-chart-income',
   everyday: 'bg-chart-bank',
   crypto: 'bg-chart-crypto',
   property: 'bg-chart-property',
   invest: 'bg-chart-accent',
+  debts: 'bg-destructive',
 }
+/** «Долги» is owed, not a part of what is owned: its bar and percent keep their place and stay empty. */
+const owed = computed(() => props.entry.key === 'debts')
 const name = computed(() => t(`capitalScreen.class.${props.entry.key}`))
 const accounts = computed(() => props.entry.nodes.length)
 </script>
 
 <template>
   <CollapsibleTrigger
-    class="flex w-full items-center gap-3 px-4 py-3 text-left"
+    class="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
     :class="interactiveVariants({ kind: 'row' })"
     :aria-label="t('capitalScreen.classes.toggle', { name })"
     data-capital-class-toggle
@@ -48,7 +52,7 @@ const accounts = computed(() => props.entry.nodes.length)
       <span class="flex items-center gap-3 text-sm text-muted-foreground">
         <span class="w-24 shrink-0 truncate max-sm:hidden">{{ t('capitalScreen.classes.accounts', accounts) }}</span>
         <!-- The share of the capital: a fill that slides by transform, never a width (rule 17). -->
-        <span class="relative h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+        <span class="relative h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-muted" :class="owed && 'invisible'" aria-hidden="true">
           <span
             class="absolute inset-0 rounded-full"
             :class="FILL[props.entry.key]"
@@ -56,7 +60,7 @@ const accounts = computed(() => props.entry.nodes.length)
             data-capital-class-share
           />
         </span>
-        <span class="w-10 shrink-0 text-right tabular-nums">{{ formatPct(props.entry.pct, { decimals: 0 }) }}</span>
+        <span class="w-10 shrink-0 text-right tabular-nums" :class="owed && 'invisible'">{{ formatPct(props.entry.pct, { decimals: 0 }) }}</span>
         <span
           class="shrink-0 truncate text-right tabular-nums sm:w-36"
           :class="props.change && (props.change.amount < 0 ? 'text-destructive' : props.change.amount > 0 ? 'text-success' : '')"

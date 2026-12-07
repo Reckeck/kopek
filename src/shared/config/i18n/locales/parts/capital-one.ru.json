@@ -34,5 +34,22 @@
   "capitalScreen.attention.syncFailed": "Не удалось обновить ({error})",
   "capitalScreen.attention.syncFailedPlain": "Последнее чтение адреса или биржи не удалось",
   "capitalScreen.attention.unknownAssets": "Нет цены для {assets} — не вошло в капитал",
-  "capitalScreen.attention.unknownUnread": "Адрес ещё ни разу не прочитан — сумма неизвестна"
+  "capitalScreen.attention.unknownUnread": "Адрес ещё ни разу не прочитан — сумма неизвестна",
+  "capitalScreen.class.debts": "Долги",
+  "capitalScreen.classes.addTo": "Добавить счёт: {name}",
+  "capitalScreen.classes.renting": "Снимаю",
+  "capitalScreen.archive.title": "Архив · {count}",
+  "capitalScreen.archive.hint": "Не входит в капитал",
+  "capitalScreen.archive.toggle": "Архив счетов и имущества",
+  "capitalScreen.archive.accounts": "Счета",
+  "capitalScreen.archive.property": "Имущество",
+  "capitalScreen.archive.restore": "Вернуть",
+  "capitalScreen.archive.restoreNamed": "Вернуть из архива: {name}",
+  "capitalScreen.empty.add": "Добавить первый счёт",
+  "tour.capital.archive.title": "Архив",
+  "tour.capital.archive.body": "Счета и имущество из архива лежат здесь отдельно и в капитал не входят. Строка открывает счёт, «Вернуть» возвращает его в свой класс.",
+  "whatsNew.capitalArchive.title": "Капитал: архив, долги и «Снимаю»",
+  "whatsNew.capitalArchive.archive": "«Архив · N» внизу «Из чего состоит»: счета и имущество из архива, отдельно друг от друга; «Вернуть» возвращает счёт в его класс.",
+  "whatsNew.capitalArchive.debts": "Кредиты собраны в класс «Долги» и больше не уменьшают «Повседневные»; съёмное жильё стоит под «Снимаю», после своего имущества.",
+  "whatsNew.capitalArchive.add": "«Добавить счёт» теперь в шапке списка, а у класса есть свой «+»: сразу нужный вид счёта. Под названием — адрес, модель или вид субсчёта, а не название класса."
 }

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { capitalClassOf, capitalClasses, changeOver, changeSince, classLines, withTransit } from './capital-classes'
+import {
+  archivedRoots,
+  capitalClassOf,
+  capitalClasses,
+  changeOver,
+  changeSince,
+  classLines,
+  splitRented,
+  withTransit,
+} from './capital-classes'
 
 const node = (
   name: string,
@@ -21,6 +30,11 @@ describe('capitalClassOf', () => {
     expect(capitalClassOf({ kind: 'cash', purpose: 'transit' })).toBe('everyday')
   })
 
+  it('puts a loan in «Долги» whatever its group', () => {
+    expect(capitalClassOf({ kind: 'liability', purpose: 'everyday' })).toBe('debts')
+    expect(capitalClassOf({ kind: 'liability', purpose: 'savings' })).toBe('debts')
+  })
+
   it('puts a business account in «Деловые» whatever its kind', () => {
     expect(capitalClassOf({ kind: 'bank', purpose: 'everyday', business: true })).toBe('business')
   })
@@ -37,8 +51,37 @@ describe('capitalClasses', () => {
     expect(classes.map((entry) => [entry.key, entry.total, entry.pct])).toEqual([
       ['everyday', 100, 25],
       ['property', 300, 75],
-      ['invest', -50, 0],
+      ['debts', -50, 0],
     ])
+  })
+})
+
+describe('splitRented', () => {
+  it('lists owned property apart from rented homes', () => {
+    const rented = { ...node('Condo', 'property', 'everyday', '0') }
+    rented.store = { ...rented.store, property: { category: 'flat', rented: true } } as Store
+    const owned = node('Flat', 'property', 'everyday', '300')
+    const split = splitRented([rented, owned])
+    expect(split.owned.map((entry) => entry.store.name)).toEqual(['Flat'])
+    expect(split.rented.map((entry) => entry.store.name)).toEqual(['Condo'])
+  })
+})
+
+describe('archivedRoots', () => {
+  it('keeps only archived top-level accounts, property apart, by name', () => {
+    const split = archivedRoots([
+      node('Card', 'bank', 'everyday', '100', [node('Old pocket', 'bank', 'everyday', '0', [], true)]),
+      node('Wise', 'bank', 'savings', '0', [], true),
+      node('Bike', 'property', 'everyday', '0', [], true),
+      node('Alfa', 'bank', 'everyday', '0', [], true),
+      node('Miles', 'loyalty', 'everyday', '0', [], true),
+    ])
+    expect(split.accounts.map((entry) => entry.store.name)).toEqual(['Alfa', 'Miles', 'Wise'])
+    expect(split.property.map((entry) => entry.store.name)).toEqual(['Bike'])
+  })
+
+  it('is empty without archived accounts', () => {
+    expect(archivedRoots([node('Card', 'bank', 'everyday', '100')])).toEqual({ accounts: [], property: [] })
   })
 })
 
