@@ -192,7 +192,24 @@ fn the_first_rent_payment_carries_the_deposit() {
         panic!()
     };
     assert_eq!(payment.amount, amount("80000"));
+    let settled = |vault: &Session| {
+        crate::household::utilities::utility_items(&vault.doc)
+            .into_iter()
+            .find(|row| row.id == item.id)
+            .is_some_and(|row| {
+                matches!(
+                    row.kind,
+                    UtilityKind::Housing {
+                        deposit_settled: true,
+                        ..
+                    }
+                )
+            })
+    };
+    assert!(!settled(&vault));
     crate::usecases::money::transactions::add_transaction(&mut vault, first.transaction).unwrap();
+    // The first payment carried the deposit: from now on it reads as paid (owner 07.12).
+    assert!(settled(&vault));
     let second = crate::usecases::household::utilities::utility_payment_draft(
         &vault, &item.id, "2026-03", "UTC",
     )

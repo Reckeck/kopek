@@ -130,15 +130,25 @@ export function firstPaymentOf(
   item: UtilityItem,
   period: string,
   amount: string,
-): { amount: string; credit: string | null } {
+): { amount: string; credit: string | null; includesDeposit: boolean } {
   const moved = item.move_credit
   const first = [...paymentsOf(item).values()].every((list) => list.length === 0)
-  if (!moved || !first || period < moved.month) return { amount, credit: null }
+  if (!moved || !first || period < moved.month) {
+    // As the core bills it: the first rent carries the deposit, unless it was paid before the home was added.
+    const rent = 'housing' in item.kind ? item.kind.housing : null
+    const deposit = first && rent && !rent.deposit_settled ? Math.max(Number(rent.deposit ?? 0), 0) : 0
+    return {
+      amount: deposit > 0 ? money(Number(amount) + deposit) : amount,
+      credit: null,
+      includesDeposit: deposit > 0,
+    }
+  }
   const delta = Number(moved.deposit_delta)
   const credit = Number(moved.amount) + Math.max(-delta, 0)
   return {
     amount: money(Math.max(Number(amount) + Math.max(delta, 0) - credit, 0)),
     credit: credit > 0 ? money(credit) : null,
+    includesDeposit: delta > 0,
   }
 }
 

@@ -237,11 +237,22 @@ export function payeeOf(item: UtilityItem): string | null {
   return null
 }
 
+/** As the core links them: by `utility_item_id`, else (a payment saved from the form) by its name, category and wallet. */
+function linkedTo(item: UtilityItem, payment: PaymentTx): boolean {
+  const id = payment.meta.utility_item_id
+  if (id) return id === item.id
+  return (
+    payment.meta.comment.trim() === item.name &&
+    payment.meta.categories.includes(item.category) &&
+    (!item.store_id || item.store_id === payment.store_id)
+  )
+}
+
 /** Payments linked to a bill, by `YYYY-MM` of the month they pay for. */
 export function paymentsOf(item: UtilityItem): Map<string, Transaction[]> {
   const out = new Map<string, Transaction[]>()
   for (const tx of mockContext.value?.transactions ?? []) {
-    if (!('payment' in tx) || tx.payment.meta.utility_item_id !== item.id) continue
+    if (!('payment' in tx) || !linkedTo(item, tx.payment)) continue
     const period = paymentMonth(tx.payment.meta)
     out.set(period, [...(out.get(period) ?? []), tx])
   }

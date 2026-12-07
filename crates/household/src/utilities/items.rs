@@ -9,11 +9,28 @@ use kopek_model::VaultDoc;
 use kopek_model::{UtilityItem, UtilityKind};
 use kopek_money::tree::find_store;
 
+use crate::property_links::item_payments;
+
 use super::rates::next_rates;
 use super::types::UtilityDraft;
 
+/// The items, sorted by name. A rent's deposit reads as paid once the rent has a payment:
+/// the first payment carries it (owner 07.12), so the flag need not be set by hand.
 pub fn utility_items(doc: &VaultDoc) -> Vec<UtilityItem> {
     let mut out = doc.utility_items.clone();
+    for item in &mut out {
+        let paid = item_payments(doc, item).next().is_some();
+        if let UtilityKind::Housing {
+            deposit,
+            deposit_settled,
+            ..
+        } = &mut item.kind
+            && paid
+            && deposit.is_some_and(|amount| amount.is_positive())
+        {
+            *deposit_settled = true;
+        }
+    }
     out.sort_by_key(|item| item.name.to_lowercase());
     out
 }

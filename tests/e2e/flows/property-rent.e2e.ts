@@ -123,3 +123,42 @@ test('«Другое» has no address field', async ({ app }) => {
   await app.waitFor(`return document.querySelector('#new-property-address') !== null`, 'land keeps the address')
   expect(await app.exists('[data-property-rented]')).toBe(false)
 })
+
+// Owner 07.12: «Пусть залог автоматически считается внесенным после первой оплаты».
+test('the first rent payment carries the deposit, then the deposit reads as paid', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await openPropertyForm(app, 1280)
+  await app.click('[data-property-kind="flat"]')
+  await app.type('#new-account-name', 'Deposit home')
+  await app.click('[data-property-rented] [role="switch"]')
+  await app.type('#new-property-rent', '30000')
+  await app.click('#new-property-rent-day')
+  await app.click('[data-day-grid] [data-day="5"]')
+  await app.type('#new-property-deposit', '30000')
+  await app.waitFor(`return document.querySelector('[data-rent-deposit-settled]') !== null`, 'the settled switch')
+  await app.click('[data-new-account-save]')
+  await app.waitFor(`return document.querySelector('[data-rent-card] [data-rent-pay]') !== null`, 'the rent card')
+  expect(await app.text('[data-rent-row="deposit"]')).not.toContain('внесён')
+  // Paid from a wallet: the home itself holds no money.
+  await app.page.eval(`${IPC}
+    const { queryClient } = await import('/src/app/providers/query/index.ts')
+    const wallet = (await call('list_stores')).find((row) => row.kind !== 'property' && !row.archived && !row.parent_id)
+    const home = (await call('list_stores')).find((row) => row.name === 'Deposit home')
+    const { id, ...item } = (await call('list_utility_items')).find((row) => row.property_id === home.id)
+    await call('update_utility_item', { input: { id, item: { ...item, store_id: wallet.id }, rates_from: null } })
+    await queryClient.invalidateQueries()
+    return true`)
+
+  await app.click('[data-rent-card] [data-rent-pay]')
+  await app.waitFor(
+    `return (document.querySelector('input[data-quick-amount]')?.value ?? '').trim() !== ''`,
+    'the drafted payment',
+  )
+  expect((await app.value('input[data-quick-amount]')).replace(/\s/g, '')).toBe('60000')
+  await app.click('[data-quick-add-submit]')
+  await app.waitFor(`return document.querySelector('[data-quick-add-submit]') === null`, 'the form closed')
+  await app.waitFor(
+    `return document.querySelector('[data-rent-row="deposit"] [data-rent-deposit-paid]') !== null`,
+    'the deposit read as paid',
+  )
+})

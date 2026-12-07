@@ -23,6 +23,13 @@ function unlinkedRentPayments(id: string): Transaction[] {
     .filter((tx) => 'payment' in tx && !tx.payment.meta.contact_id)
 }
 
+/** As the core reads it: a rent's deposit is paid once the rent has a payment — the first one carries it. */
+function withPaidDeposit(item: UtilityItem): UtilityItem {
+  if (!('housing' in item.kind) || !(Number(item.kind.housing.deposit ?? 0) > 0) || paymentsOf(item).size === 0)
+    return item
+  return { ...item, kind: { housing: { ...item.kind.housing, deposit_settled: true } } }
+}
+
 /** Planning commands: Utility bills: items, meter readings, bills and payments. `undefined` when `cmd` is not one. */
 export function planUtilities(
   cmd: string,
@@ -35,7 +42,7 @@ export function planUtilities(
   if (moved !== undefined) return moved
   switch (cmd) {
     case 'list_utility_items':
-      return utilities
+      return utilities.map(withPaidDeposit)
     case 'create_utility_item': {
       const item: UtilityItem = { id: uuid(), ...(body as UtilityInput) }
       utilities.push(item)
@@ -262,7 +269,7 @@ export function planUtilities(
         period,
         transaction: tx,
         consumption: null,
-        includes_deposit: false,
+        includes_deposit: first.includesDeposit,
         credit: first.credit,
       } satisfies UtilityPaymentDraft
     }
