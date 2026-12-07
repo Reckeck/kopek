@@ -479,6 +479,7 @@ pub fn full_doc() -> VaultDoc {
             contract_to: None,
             remind_days: 30,
             contact_id: None,
+            deposit_settled: false,
         },
     ];
     doc.utility_items = kinds

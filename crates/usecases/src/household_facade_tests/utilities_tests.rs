@@ -174,6 +174,7 @@ fn the_first_rent_payment_carries_the_deposit() {
                 contract_to: None,
                 remind_days: 30,
                 contact_id: None,
+                deposit_settled: false,
             },
             currency: "rub".into(),
             property_id: flat,
@@ -201,6 +202,91 @@ fn the_first_rent_payment_carries_the_deposit() {
         panic!()
     };
     assert_eq!(payment.amount, amount("40000"));
+}
+
+#[test]
+fn a_settled_deposit_is_not_billed_with_the_first_rent() {
+    let (_dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    let flat = store(&mut vault, "Flat", StoreKind::Property, None);
+    let mut draft = draft_for(&flat, "Rent");
+    draft.store_id = Some(card);
+    draft.kind = UtilityKind::Housing {
+        amount: amount("40000"),
+        deposit: Some(amount("40000")),
+        due_day: 5,
+        automation_id: None,
+        contract_from: Some("2025-02-01".into()),
+        contract_to: None,
+        remind_days: 30,
+        contact_id: None,
+        deposit_settled: true,
+    };
+    let item =
+        crate::usecases::household::utilities::create_utility_item(&mut vault, draft).unwrap();
+    let first = crate::usecases::household::utilities::utility_payment_draft(
+        &vault, &item.id, "2026-02", "UTC",
+    )
+    .unwrap();
+    assert!(!first.includes_deposit);
+    let Transaction::Payment(payment) = first.transaction else {
+        panic!()
+    };
+    assert_eq!(payment.amount, amount("40000"));
+}
+
+#[test]
+fn a_rented_home_is_created_with_its_rent_or_not_at_all() {
+    use crate::model::store::PropertyInfo;
+    use crate::service::StoreExtras;
+    use crate::usecases::household::rented_home::create_rented_home;
+    let (_dir, mut vault) = empty_vault();
+    let extras = || StoreExtras {
+        property: Some(PropertyInfo {
+            rented: true,
+            currency: "thb".into(),
+            ..PropertyInfo::default()
+        }),
+        ..StoreExtras::default()
+    };
+    let rent = |sum: &str| {
+        let mut draft = draft_for("", "Rent");
+        draft.kind = UtilityKind::Housing {
+            amount: amount(sum),
+            deposit: Some(amount("36000")),
+            due_day: 5,
+            automation_id: None,
+            contract_from: None,
+            contract_to: None,
+            remind_days: 30,
+            contact_id: None,
+            deposit_settled: true,
+        };
+        draft
+    };
+    let homes = |vault: &Session| {
+        vault
+            .doc
+            .stores
+            .iter()
+            .filter(|store| store.kind == StoreKind::Property)
+            .count()
+    };
+    // A rent the rules refuse (no amount) leaves no home behind.
+    assert!(create_rented_home(&mut vault, ("Condo", "", ""), extras(), rent("0")).is_err());
+    assert_eq!(homes(&vault), 0);
+    assert!(vault.doc.utility_items.is_empty());
+
+    let made = create_rented_home(&mut vault, ("Condo", "", ""), extras(), rent("18000")).unwrap();
+    assert_eq!(homes(&vault), 1);
+    assert_eq!(made.rent.property_id, made.store.id);
+    assert!(matches!(
+        made.rent.kind,
+        UtilityKind::Housing {
+            deposit_settled: true,
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -1201,6 +1287,7 @@ fn a_housing_item_needs_its_automation_to_exist() {
         contract_to: None,
         remind_days: 30,
         contact_id: None,
+        deposit_settled: false,
     };
     assert!(plan_create_utility(&vault.doc, draft.clone(), &|_| false).is_err());
     assert!(plan_create_utility(&vault.doc, draft, &|id| id == "auto-1").is_ok());

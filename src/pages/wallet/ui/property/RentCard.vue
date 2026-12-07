@@ -85,7 +85,10 @@ const place = computed(() => {
         </template>
       </SettingsRow>
       <SettingsRow v-if="terms.deposit" :label="t('propertyRent.deposit')" data-rent-row="deposit" @click="edit">
-        <template #value><Money :amount="terms.deposit" :currency="item.currency" :decimals="0" /></template>
+        <template #value>
+          <Money :amount="terms.deposit" :currency="item.currency" :decimals="0" />
+          <span v-if="terms.deposit_settled" class="font-normal text-muted-foreground" data-rent-deposit-paid> · {{ t('rentTerms.depositPaid') }}</span>
+        </template>
       </SettingsRow>
       <SettingsRow :label="t('rentTerms.contract')" data-rent-row="contract" @click="edit">
         <template #value>

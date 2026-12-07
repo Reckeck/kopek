@@ -172,6 +172,7 @@ fn a_second_sync_with_nothing_new_changes_nothing() {
                 contract_to: None,
                 remind_days: 30,
                 contact_id: None,
+                deposit_settled: false,
             },
         ),
         (

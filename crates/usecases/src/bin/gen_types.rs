@@ -560,6 +560,8 @@ fn main() {
         kopek_base::utilities_formula::FormulaIssue,
         kopek_contract::UtilityInput,
         kopek_contract::UpdateUtilityInput,
+        kopek_contract::CreateRentedHomeInput,
+        kopek_contract::RentedHome,
         kopek_contract::MeterReadingInput,
         kopek_contract::UpdateMeterReadingInput,
         kopek_money::ledger::TxFilter,

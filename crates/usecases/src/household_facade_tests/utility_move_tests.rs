@@ -27,6 +27,7 @@ fn rent_kind(contact_id: Option<String>) -> UtilityKind {
         contract_to: None,
         remind_days: 30,
         contact_id,
+        deposit_settled: false,
     }
 }
 

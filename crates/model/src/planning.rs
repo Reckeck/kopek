@@ -814,6 +814,11 @@ pub enum UtilityKind {
         /// The company (contact) the rent is paid to.
         #[serde(default)]
         contact_id: Option<String>,
+        /// The deposit was paid before the home was added (owner 07.12): the first
+        /// payment does not carry it. Absent on older items = not settled.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+        deposit_settled: bool,
     },
 }
 

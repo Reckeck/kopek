@@ -32,7 +32,8 @@ fn is_metered(item: &UtilityItem) -> bool {
 
 /// The "Pay" for one month of an item (plan §7.5): metered —
 /// consumption × tariff; fixed — what was paid last time, else the set
-/// amount; rent — the monthly amount plus the deposit with the first one.
+/// amount; rent — the monthly amount plus the deposit with the first one,
+/// unless the deposit is marked as already paid (`deposit_settled`).
 /// `now` (unix seconds) decides which day of the month the payment is dated.
 pub fn utility_payment_draft(
     books: &Books<'_>,
@@ -79,7 +80,10 @@ pub fn utility_payment_draft(
             .filter(|(month, _)| month.as_str() >= since.as_str())
             .map_or(*amount, |(_, last)| *last),
         UtilityKind::Housing {
-            amount, deposit, ..
+            amount,
+            deposit,
+            deposit_settled,
+            ..
         } => {
             let first = paid.is_empty();
             let moved = stored
@@ -88,7 +92,8 @@ pub fn utility_payment_draft(
                 .filter(|moved| first && period.as_str() >= moved.month.as_str());
             let extra = match moved {
                 Some(moved) => moved.deposit_delta,
-                None if first => deposit.unwrap_or_default(),
+                // A deposit paid before the home was added is not billed again.
+                None if first && !deposit_settled => deposit.unwrap_or_default(),
                 None => Amount::ZERO,
             };
             includes_deposit = extra.is_positive();

@@ -14,7 +14,6 @@
   "propertyRent.dueDay": "Due day",
   "propertyRent.deposit": "Deposit",
   "propertyRent.created": "Rent created",
-  "propertyRent.createFailed": "The home was created, but its rent could not be saved",
   "tour.propertyPage.rentPay.title": "Pay the rent",
   "tour.propertyPage.rentPay.body": "The rent is paid on its day, by an automation or with «Pay the rent»: an operation opens with the amount, deposit and company, check it and save. The month's bill leaves the rent out.",
   "whatsNew.billMove.title": "A move in the month's bill, rent entered once",

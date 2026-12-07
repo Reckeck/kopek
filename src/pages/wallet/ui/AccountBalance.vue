@@ -29,7 +29,10 @@ const props = defineProps<{
   color?: string
   /** Q72: the sum in the base currency under a figure in the account's own one. */
   equivalent?: { amount: string; currency: string } | null
-  /** Q100b: a word in place of the figure (a rented home reads «Аренда», not «0 ₽»), muted, in the figure's line. */
+  /**
+   * Q100b: a word in place of the figure (a rented home without a rent reads «Аренда», not «0 ₽»), muted, in the
+   * figure's line. The `figure` slot replaces both: a rented home's rent a month (owner 07.12, D4).
+   */
   figureLabel?: string | null
 }>()
 const boxClass = computed(() => cn('block rounded-xl', props.to && [interactiveVariants({ kind: 'card' }), 'bg-card']))
@@ -57,7 +60,8 @@ const figureDecimals = computed(() => (Number.isInteger(Number(props.amount)) ? 
         <span class="truncate">{{ props.label }}</span>
       </p>
       <p class="figure">
-        <span v-if="props.figureLabel" class="text-muted-foreground" data-account-figure-label>{{ props.figureLabel }}</span>
+        <slot v-if="$slots.figure" name="figure" />
+        <span v-else-if="props.figureLabel" class="text-muted-foreground" data-account-figure-label>{{ props.figureLabel }}</span>
         <Money v-else :amount="props.amount" :currency="props.currency" :decimals="figureDecimals" />
       </p>
       <p v-if="props.equivalent && !props.figureLabel" class="truncate text-sm text-muted-foreground tabular-nums" data-account-equivalent>

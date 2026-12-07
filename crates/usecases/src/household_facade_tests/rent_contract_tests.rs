@@ -22,6 +22,7 @@ fn rent_kind(contract_to: Option<&str>, contact_id: Option<String>) -> UtilityKi
         contract_to: contract_to.map(str::to_string),
         remind_days: 30,
         contact_id,
+        deposit_settled: false,
     }
 }
 
@@ -131,6 +132,39 @@ fn a_contract_that_ends_before_it_starts_is_refused() {
 }
 
 #[test]
+fn a_settled_deposit_is_stored_only_when_set_in_both_formats() {
+    let kind = |settled: bool| UtilityKind::Housing {
+        amount: amount("500"),
+        deposit: Some(amount("1000")),
+        due_day: 5,
+        automation_id: None,
+        contract_from: None,
+        contract_to: None,
+        remind_days: 30,
+        contact_id: None,
+        deposit_settled: settled,
+    };
+    // Not settled writes no key: an item saved by this build reads in an older one.
+    assert!(
+        !serde_json::to_string(&kind(false))
+            .unwrap()
+            .contains("deposit_settled")
+    );
+    for settled in [false, true] {
+        let json = serde_json::to_string(&kind(settled)).unwrap();
+        assert_eq!(
+            serde_json::from_str::<UtilityKind>(&json).unwrap(),
+            kind(settled)
+        );
+        let pack = rmp_serde::to_vec_named(&kind(settled)).unwrap();
+        assert_eq!(
+            rmp_serde::from_slice::<UtilityKind>(&pack).unwrap(),
+            kind(settled)
+        );
+    }
+}
+
+#[test]
 fn a_rent_item_stored_before_the_contract_still_reads() {
     let old = r#"{"housing":{"amount":"500","deposit":null,"due_day":5,"automation_id":null}}"#;
     let kind: UtilityKind = serde_json::from_str(old).unwrap();
@@ -140,8 +174,10 @@ fn a_rent_item_stored_before_the_contract_still_reads() {
             contract_to,
             remind_days,
             contact_id,
+            deposit_settled,
             ..
         } => {
+            assert!(!deposit_settled);
             assert_eq!(contract_from, None);
             assert_eq!(contract_to, None);
             assert_eq!(remind_days, 30);

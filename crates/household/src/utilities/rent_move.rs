@@ -262,6 +262,7 @@ pub fn plan_rent_move(
             .filter(|raw| !raw.trim().is_empty()),
         remind_days: old_housing.remind_days,
         contact_id: old_housing.contact_id.cloned(),
+        deposit_settled: false,
     };
     let new = UtilityItem {
         id: new_id,

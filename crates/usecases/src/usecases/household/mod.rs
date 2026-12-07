@@ -13,6 +13,7 @@ pub mod month_balance;
 pub mod property_links;
 pub mod relations;
 pub mod rent_move;
+pub mod rented_home;
 pub mod search;
 pub mod shared_events;
 pub mod store_months;
