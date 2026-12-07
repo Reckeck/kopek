@@ -703,6 +703,8 @@ fn main() {
         kopek_money::store_change::StoreChangeInput,
         kopek_money::store_change::StoreChangePlan,
         kopek_money::store_change::UndoStoreChangeInput,
+        kopek_money::store_change::AttachToBankInput,
+        kopek_usecases::usecases::money::store_change::AttachedToBank,
         kopek_money::preview::PositionChange,
         kopek_money::preview::PreviewWarning,
         kopek_household::contacts::ContactDraft,

@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Plus, TrendingUp } from 'lucide-vue-next'
 
 import { NewAccountDialog, type NewAccountKind } from '@/features/account-create'
+import { AttachToBankDialog } from '@/features/subaccount-create'
 import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { useChartRange, useChartSpan } from '@/shared/lib/use-chart-span'
 import { Button } from '@/shared/ui/button'
@@ -50,6 +51,13 @@ function add(key: CapitalClassKey | null) {
 /** The coins and DeFi link is the crypto module's: hidden with it; crypto wallets stay ordinary accounts (Q17). */
 const crypto = useCryptoModule()
 const attention = useCapitalAttention(capital.roots, capital.currency, crypto.on)
+/** «Перенести» of a deposit kept outside a bank (owner 07.12): the sheet opens over the page. */
+const attaching = ref<{ id: string; name: string; currency: string | undefined } | null>(null)
+const attachOpen = ref(false)
+function attach(store: { id: string; name: string; currency: string | undefined }) {
+  attaching.value = store
+  attachOpen.value = true
+}
 
 /**
  * The opened classes live in the URL (`?open=crypto,property`), so Back from an account finds them open. Without the
@@ -114,9 +122,10 @@ const cryptoLink = computed(() =>
           :total="capital.transit.outsideTotal.value"
           :currency="capital.transit.currency.value"
         />
-        <AttentionCard v-if="attention.length" :items="attention" />
+        <AttentionCard v-if="attention.length" :items="attention" @attach="attach" />
       </div>
     </SectionState>
     <NewAccountDialog v-model:open="creating" :kinds="kinds" />
+    <AttachToBankDialog v-if="attaching" v-model:open="attachOpen" :store="attaching" />
   </PageColumn>
 </template>

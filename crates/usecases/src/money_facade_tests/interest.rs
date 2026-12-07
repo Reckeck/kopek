@@ -372,3 +372,55 @@ fn interest_tax_of_a_sub_account_follows_the_foreign_country_of_its_bank() {
     assert_eq!(tax.foreign_income, amount_str("100000"));
     assert_eq!(tax.tax, amount_str("13000"));
 }
+
+/// Owner 07.12: an account opened in the middle of the year earns only from the day its money and its rate are there.
+#[test]
+fn an_account_opened_mid_year_accrues_only_from_its_opening() {
+    let (_dir, mut vault) = empty_vault();
+    let account = empty_savings(&mut vault, SubType::Savings);
+    crate::usecases::money::interest::set_deposit_terms(
+        &mut vault,
+        &StoreId::from(account.as_str()),
+        Some(terms(&[("2026-12-07", "18.25")])),
+    )
+    .unwrap();
+    let mut opening = income_of(
+        &account,
+        AssetRef::fiat("RUB", "RUB"),
+        "100000",
+        "0.01",
+        "salary",
+    );
+    opening.meta_mut().timestamp = "2026-12-07T09:00:00Z".into();
+    crate::usecases::money::transactions::add_transaction(&mut vault, opening).unwrap();
+    let report = crate::money::interest::deposit_report(
+        &vault.books(),
+        &StoreId::from(account.as_str()),
+        date("2026-12-09"),
+    )
+    .unwrap();
+    // 100 000 × 18.25 % / 365 = 50 ₽ a day for the 7th, 8th and 9th: not from the 1st of the month or of January.
+    assert_eq!(report.accrued_month, amount_str("150"));
+    assert_eq!(report.accrued_year, amount_str("150"));
+}
+
+/// The money was there before the rate: the days without a rate earn nothing.
+#[test]
+fn days_before_the_first_rate_earn_nothing() {
+    let (_dir, mut vault) = empty_vault();
+    let account = savings(&mut vault, SubType::Savings);
+    crate::usecases::money::interest::set_deposit_terms(
+        &mut vault,
+        &StoreId::from(account.as_str()),
+        Some(terms(&[("2026-12-07", "18.25")])),
+    )
+    .unwrap();
+    let report = crate::money::interest::deposit_report(
+        &vault.books(),
+        &StoreId::from(account.as_str()),
+        date("2026-12-09"),
+    )
+    .unwrap();
+    assert_eq!(report.accrued_month, amount_str("150"));
+    assert_eq!(report.accrued_year, amount_str("150"));
+}

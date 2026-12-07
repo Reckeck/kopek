@@ -17,7 +17,8 @@ import type { SubAccountTermsDraft } from '../lib/sub-account'
  * and the day it closes (Q95, a calendar; the core keeps whole months), a ПДС's first contribution and income, the
  * auto-accrual, a deposit's top-up window (Q99). All may wait: the account's page edits them too. The non-obvious rows carry an ⓘ (owner, 29.11).
  */
-const props = defineProps<{ subType: SubType; errors: { rate?: string; months?: string; topup?: string } }>()
+/** `rare`: only what a short form folds away — the rate, the opening and the closing day are asked above it (owner 07.12). */
+const props = defineProps<{ subType: SubType; errors: { rate?: string; months?: string; topup?: string }; rare?: boolean }>()
 const terms = defineModel<SubAccountTermsDraft>({ required: true })
 const { t } = useI18n()
 
@@ -37,8 +38,9 @@ const ROW = 'min-h-13 border-b border-border text-body'
 
 <template>
   <section class="grid gap-3" data-new-sub-account-terms>
-    <h3 class="pt-1 text-sm font-medium">{{ t('depositTerms.title') }}</h3>
+    <h3 v-if="!props.rare" class="pt-1 text-sm font-medium">{{ t('depositTerms.title') }}</h3>
     <FormField
+      v-if="!props.rare"
       for="new-sub-account-rate"
       :label="t('deposit.rates')"
       :info="t('depositInfo.rate')"
@@ -54,9 +56,11 @@ const ROW = 'min-h-13 border-b border-border text-body'
         <OptionPicker v-model="capitalization" variant="row" label="" :title="t('deposit.capitalization')" :options="capitalizations" />
       </InfoRow>
       <template v-if="props.subType === 'deposit'">
-        <DateTimePicker v-model="terms.openedAt" :row-label="t('deposit.openedAt')" :class="ROW" required />
-        <DepositCloseRow id="new-sub-account-closes" v-model="terms.months" :opened-at="terms.openedAt" :invalid="Boolean(props.errors.months)" />
-        <p v-if="props.errors.months" class="pt-1 text-xs text-destructive" role="alert">{{ props.errors.months }}</p>
+        <template v-if="!props.rare">
+          <DateTimePicker v-model="terms.openedAt" :row-label="t('deposit.openedAt')" :class="ROW" required />
+          <DepositCloseRow id="new-sub-account-closes" v-model="terms.months" :opened-at="terms.openedAt" :invalid="Boolean(props.errors.months)" />
+          <p v-if="props.errors.months" class="pt-1 text-xs text-destructive" role="alert">{{ props.errors.months }}</p>
+        </template>
         <DepositTopupRow
           id="new-sub-account-topup-until"
           v-model="terms.topupMonths"

@@ -105,6 +105,8 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'rent-contract', key: 'propertyPage.rentContract', side: 'top' },
     { target: 'rent-move', key: 'propertyPage.rentMove', side: 'top' },
     { target: 'rent-pay', key: 'propertyPage.rentPay', side: 'top' },
+    // Owner 07.12: a «вклад» kept as an account of its own moves under a bank.
+    { target: 'attach-to-bank', key: 'wallet.attachToBank', side: 'top' },
     // Q68: the settings sit on the page in place of «О счёте» and its sheet.
     { target: 'account-settings-general', key: 'wallet.inlineSettings', side: 'top' },
     // An exchange wallet: the Bybit key, the last import and «Импортировать сейчас».

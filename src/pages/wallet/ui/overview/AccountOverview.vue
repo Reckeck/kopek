@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router'
 
 import { BalanceStepsCard, ExpectedAroundCard } from '@/widgets/expected-around'
 import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccount-create'
-import { rentedFigureLabel, takesDepositTerms } from '@/entities/store'
+import { isLooseDeposit, rentedFigureLabel, takesDepositTerms } from '@/entities/store'
 import { useAreas } from '@/shared/lib/areas'
 import { formatDayMonth, formatQuantity } from '@/shared/lib/format'
 import { isGroupOnly } from '@/shared/lib/store-group'
@@ -31,6 +31,7 @@ import RentFigure from '../property/RentFigure.vue'
 import VehicleCard from '../property/VehicleCard.vue'
 import AccountSettings from '../settings/AccountSettings.vue'
 import ArchivedNotice from '../ArchivedNotice.vue'
+import AttachToBankNotice from '../deposit/AttachToBankNotice.vue'
 import SubAccounts from '../SubAccounts.vue'
 
 /**
@@ -128,6 +129,7 @@ const kind = computed(() => {
       <BusinessHoldCard v-if="business" :amount="reading?.amount ?? data.subtree_base" :currency="currency" />
       <ExpectedAroundCard :store-ids="[store.id]" />
       <BalanceStepsCard :store-id="store.id" :balance="Number(reading?.amount ?? data.subtree_base)" :currency="currency" />
+      <AttachToBankNotice v-if="isLooseDeposit(data)" :store="store" />
       <DepositCard v-if="takesDepositTerms(store)" :store="store" />
       <VehicleCard v-if="property.isCar.value" :store="store" />
       <PropertyUtilities v-if="property.isHome.value" :store-id="store.id" />

@@ -576,6 +576,118 @@ fn move_to(
     Ok(HashSet::from([id.to_string()]))
 }
 
+/// «Перенести в банк» (owner 07.12): a top-level bank account kept as a
+/// deposit of its own goes under a bank as a savings account, deposit or PDS.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AttachToBankInput {
+    pub store_id: String,
+    pub bank_id: String,
+    /// `savings`, `deposit` or `pds`.
+    pub sub_type: SubType,
+    /// The interest terms to set with the move; none leaves them empty.
+    #[serde(default)]
+    pub terms: Option<kopek_model::DepositTerms>,
+}
+
+/// Hang the childless top-level bank account `store_id` under the bank
+/// `bank_id` as a `sub_type` account of the one currency it holds (or is kept
+/// in). Operations and the balance are untouched: they name the account by
+/// its id. Every other top-level wallet still never moves (R6).
+pub fn attach_to_bank(doc: &mut VaultDoc, input: &AttachToBankInput) -> Result<()> {
+    let store = stored(doc, &input.store_id)?;
+    let bank = stored(doc, &input.bank_id)?;
+    if store.id == bank.id {
+        return Err(Error::StoreTree(
+            kopek_base::error::StoreTreeViolation::Cycle,
+        ));
+    }
+    if store.kind != StoreKind::Bank || store.parent_id.is_some() {
+        return Err(Error::WalletRule(
+            kopek_base::error::WalletRule::NotApplicable,
+        ));
+    }
+    if !children_of(doc, &store.id).is_empty() {
+        return Err(Error::InvalidInput(
+            "move or merge its sub-accounts first: an account holds no accounts".into(),
+        ));
+    }
+    let deposit_like = matches!(
+        input.sub_type,
+        SubType::Savings | SubType::Deposit | SubType::Pds
+    );
+    if bank.kind != StoreKind::Bank || bank.parent_id.is_some() || !deposit_like {
+        return Err(Error::WalletRule(
+            kopek_base::error::WalletRule::SubTypeNotAllowed,
+        ));
+    }
+    if bank.archived {
+        return Err(Error::Archived(bank.id));
+    }
+    let binding = deposit_binding(doc, &store)?;
+    let name = free_name(doc, &store.id, Some(&bank.id), &store.name);
+    {
+        let target = store_mut(doc, &store.id)?;
+        target.parent_id = Some(bank.id.clone());
+        target.sub_type = Some(input.sub_type);
+        target.binding = binding;
+        target.name = name;
+        target.contact_id = None;
+    }
+    if let Some(found) = conflicts_on(doc, &HashSet::from([store.id.clone()])).first() {
+        return Err(Error::InvalidInput(format!(
+            "an operation no longer fits the account: {}",
+            found.message
+        )));
+    }
+    if input.terms.is_some() {
+        let terms = crate::interest::plan_deposit_terms(
+            doc,
+            &kopek_model::StoreId::from(store.id.as_str()),
+            input.terms.clone(),
+        )?;
+        store_mut(doc, &store.id)?.deposit = terms;
+    }
+    Ok(())
+}
+
+/// The one currency a deposit is bound to: the one it holds, else the one
+/// the account is kept in.
+fn deposit_binding(doc: &VaultDoc, store: &Store) -> Result<Binding> {
+    let held: Vec<&AssetRef> = doc
+        .holdings
+        .iter()
+        .filter(|holding| holding.store_id == store.id && !holding.quantity.is_zero())
+        .map(|holding| &holding.asset)
+        .collect();
+    let asset = match held.as_slice() {
+        [asset] => (*asset).clone(),
+        [] => {
+            let code = store
+                .currency
+                .as_deref()
+                .map(str::trim)
+                .filter(|code| !code.is_empty())
+                .ok_or(Error::WalletRule(
+                    kopek_base::error::WalletRule::BindingRequired,
+                ))?
+                .to_uppercase();
+            AssetRef::fiat(&code, &code)
+        }
+        _ => {
+            return Err(Error::InvalidInput(
+                "a deposit holds one currency: this account holds several".into(),
+            ));
+        }
+    };
+    if !asset.is_fiat() {
+        return Err(Error::WalletRule(
+            kopek_base::error::WalletRule::BindingMismatch,
+        ));
+    }
+    Ok(Binding::Asset(asset))
+}
+
 /// The type and binding a wallet takes as an account of a `kind` wallet:
 /// the asset it holds, which has to be one.
 fn root_as_account(doc: &VaultDoc, store: &Store, kind: StoreKind) -> Result<(SubType, Binding)> {

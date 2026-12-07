@@ -453,6 +453,26 @@ type AttachPaymentInput = { event_id: string, tx_id: string, item_id: string | n
 qty: Amount | null, };
 
 /**
+ * «Перенести в банк» (owner 07.12): a top-level bank account kept as a
+ * deposit of its own goes under a bank as a savings account, deposit or PDS.
+ */
+type AttachToBankInput = { store_id: string, bank_id: string, 
+/**
+ * `savings`, `deposit` or `pds`.
+ */
+sub_type: SubType, 
+/**
+ * The interest terms to set with the move; none leaves them empty.
+ */
+terms: DepositTerms | null, };
+
+/**
+ * What «Перенести в банк» made: the account in its new place and the token
+ * `undo_store_change` takes.
+ */
+type AttachedToBank = { store: Store, undo_token: string, };
+
+/**
  * One file or link of an entity.
  */
 type Attachment = { id: string, 

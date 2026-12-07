@@ -89,6 +89,37 @@ export function mockApplyStoreChange(input: StoreChangeInput): Promise<StoreChan
   return resolve({ ...plan, undo_token: token })
 }
 
+/** Like `attach_store_to_bank`: a childless top-level bank account goes under a bank as a savings account, deposit or ПДС. */
+export function mockAttachToBank(input: AttachToBankInput): Promise<AttachedToBank> {
+  const refuse = (code: string, message: string) => Promise.reject({ code, message })
+  const store = mockStores.find((entry) => entry.id === input.store_id)
+  const bank = mockStores.find((entry) => entry.id === input.bank_id)
+  if (!store || !bank) return refuse('MISSING', 'store')
+  if (store.id === bank.id) return refuse('STORE_CYCLE', 'the same account')
+  if (store.kind !== 'bank' || store.parent_id) return refuse('WALLET_NOT_APPLICABLE', 'not a top-level bank account')
+  if (mockStores.some((entry) => entry.parent_id === store.id))
+    return refuse('INVALID_INPUT', 'move or merge its sub-accounts first')
+  const depositLike = ['savings', 'deposit', 'pds'].includes(input.sub_type)
+  if (bank.kind !== 'bank' || bank.parent_id || !depositLike)
+    return refuse('SUB_TYPE_NOT_ALLOWED', 'the target is not a bank')
+  const held = mockTransactions.flatMap((tx) => {
+    const leg = tx as { store_id?: string; asset?: AssetRef }
+    return leg.store_id === store.id && leg.asset ? [leg.asset.symbol] : []
+  })
+  const code = (held[0] ?? store.currency ?? '').toUpperCase()
+  if (!code) return refuse('BINDING_REQUIRED', 'no currency')
+  const token = `mock-undo-${Date.now()}`
+  undoSlot = { token, stores: copy(mockStores), transactions: copy(mockTransactions) }
+  store.parent_id = bank.id
+  store.sub_type = input.sub_type
+  store.binding = {
+    asset: { symbol: code, name: code, coingecko_id: null, chain: 'fiat', contract: null, quote: code },
+  }
+  store.contact_id = null
+  if (input.terms) store.deposit = input.terms
+  return resolve({ store, undo_token: token })
+}
+
 export function mockUndoStoreChange(input: UndoStoreChangeInput): Promise<null> {
   if (!undoSlot || undoSlot.token !== input.token) throw { code: 'MISSING', message: 'the change to undo' }
   mockStores.splice(0, mockStores.length, ...undoSlot.stores)
