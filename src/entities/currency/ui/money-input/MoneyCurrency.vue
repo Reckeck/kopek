@@ -5,6 +5,7 @@ import { ChevronDown } from 'lucide-vue-next'
 
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { interactiveVariants } from '@/shared/ui/interactive'
 
 import { CurrencyPicker } from '../currency-picker'
 import { currencyLabel } from './currency-label'
@@ -40,16 +41,20 @@ const picked = computed({
 const code = computed(() => model.value.toUpperCase())
 const symbol = computed(() => (label.value && label.value !== code.value ? label.value : ''))
 const chip = computed(() =>
-  cn('inline-flex shrink-0 items-center justify-center gap-1 rounded-full whitespace-nowrap', MONEY_CURRENCY_WIDTH[props.size], MONEY_CURRENCY_CHIP[props.size]),
+  cn(
+    'inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-none rounded-r-[inherit] border-0 border-l border-input whitespace-nowrap',
+    MONEY_CURRENCY_WIDTH[props.size],
+    MONEY_CURRENCY_CHIP[props.size],
+  ),
 )
 </script>
 
 <template>
-  <!-- One currency: the picker's own chip without the chevron — owner, 29.11: bare text looked stray beside the
-       amount; 07.12: a filled chip under a picker's one read as another control. -->
+  <!-- The currency is a segment of the field, behind a divider (owner 07.12: the pill inside the input looked bad);
+       one currency is the same segment, muted and without the chevron. -->
   <span
     v-if="locked"
-    :class="cn(chip, 'touch-min border border-input bg-background font-medium text-foreground')"
+    :class="cn(chip, 'font-medium text-muted-foreground')"
     :aria-label="t('moneyInput.currencyFixed', { code })"
     :data-money-currency="code"
     data-money-currency-fixed
@@ -75,9 +80,8 @@ const chip = computed(() =>
         :class="
           cn(
             chip,
-            'border-input bg-background font-medium text-foreground shadow-none',
-            'hover:border-foreground/40',
-            'data-[state=open]:border-foreground/60 data-[state=open]:bg-muted',
+            interactiveVariants({ kind: 'row' }),
+            'touch-min bg-transparent font-medium text-foreground shadow-none data-[state=open]:bg-muted',
           )
         "
         :aria-label="t('moneyInput.currencyChange', { code })"

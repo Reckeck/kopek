@@ -1,6 +1,6 @@
 import type { MoneyInputSize } from './money-input.types'
 
-/** The currency chip keeps one width per size, so another currency never moves the amount (rule 17). */
+/** The currency segment keeps one width per size, so another currency never moves the amount (rule 17). */
 export const MONEY_CURRENCY_WIDTH: Record<MoneyInputSize, string> = {
   default: 'min-w-20',
   lg: 'min-w-22',
@@ -9,11 +9,11 @@ export const MONEY_CURRENCY_WIDTH: Record<MoneyInputSize, string> = {
   inline: 'min-w-20',
 }
 
-/** The chip's height and text per size: it sits inside the field's border with a margin, in the field's rhythm. */
+/** The segment's padding and text per size: it fills the field's height at its right edge, behind a divider. */
 export const MONEY_CURRENCY_CHIP: Record<MoneyInputSize, string> = {
-  default: 'h-7 px-2 text-xs',
-  lg: 'h-9 px-2.5 text-sm',
-  hero: 'h-10 px-3 text-base',
-  box: 'h-10 px-3 text-base',
-  inline: 'h-8 px-2 text-sm',
+  default: 'px-3 text-sm',
+  lg: 'px-3 text-sm',
+  hero: 'px-4 text-base',
+  box: 'px-4 text-base',
+  inline: 'px-2.5 text-sm',
 }
