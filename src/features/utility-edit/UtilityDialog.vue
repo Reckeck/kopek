@@ -32,7 +32,7 @@ import type { UtilityDialogProps } from './utility-edit.types'
 
 /**
  * «Статья · Электричество» (boards 482971, 1029880): how the item is counted (by meter, fixed, rent), its rows, what
- * it cost on average and what next month will likely cost, «Сохранить» and «Сделать неактивной». A new item adds
+ * it cost on average and what next month will likely cost, «Сохранить» and «Отключить». A new item adds
  * its name on top; the wallet and the category sit under «Ещё».
  */
 const props = withDefaults(defineProps<UtilityDialogProps>(), { item: null, propertyId: '' })
@@ -71,7 +71,7 @@ function onKind(value: unknown) {
 function submit(event?: Event) {
   form.submit(() => save.mutate(), event)
 }
-/** «Сделать неактивной»: the item leaves the bill and the cards; saved at once. */
+/** «Отключить»: the item leaves the bill and the cards; saved at once. */
 function toggleActive() {
   active.value = !active.value
   form.submit(() => save.mutate())
@@ -83,8 +83,8 @@ function toggleActive() {
     <form id="utility-form" class="grid [&>:nth-last-child(2)]:border-b-0" data-utility-item @submit.prevent="submit($event)">
       <SyncChangedBanner v-if="changedElsewhere" class="mb-3" @refresh="refreshFromOtherDevice" />
       <p v-if="form.error('property')" class="mb-2 text-xs text-destructive" role="alert" data-invalid>{{ form.error('property') }}</p>
-      <ToggleGroup :model-value="kind" type="single" variant="segmented" :spacing="1" class="mb-1 grid w-full grid-cols-3" @update:model-value="onKind">
-        <ToggleGroupItem v-for="entry in UTILITY_KINDS" :key="entry" :value="entry">{{ t(`utilitiesScreen.item.kind.${entry}`) }}</ToggleGroupItem>
+      <ToggleGroup :model-value="kind" type="single" variant="segmented" :spacing="1" class="mb-1 flex w-full" @update:model-value="onKind">
+        <ToggleGroupItem v-for="entry in UTILITY_KINDS" :key="entry" :value="entry" class="flex-auto">{{ t(`utilitiesScreen.item.kind.${entry}`) }}</ToggleGroupItem>
       </ToggleGroup>
       <ItemRow v-if="!editing" for="utility-name" :label="t('utilities.name')" required :error="form.error('name')">
         <Input id="utility-name" v-model="name" class="h-9 w-48 text-right" :placeholder="t('utilities.namePlaceholder')" />

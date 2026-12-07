@@ -58,7 +58,7 @@ function setup(props: UtilityDialogProps, open: Ref<boolean>) {
   const storeId = ref('')
   const propertyId = ref('')
   const category = ref('utilities')
-  /** Whether the item is on; «Сделать неактивной» turns it off and saves. */
+  /** Whether the item is on; «Отключить» turns it off and saves. */
   const active = ref(true)
 
   const zoneCount = computed<ZoneCount | null>(() =>
