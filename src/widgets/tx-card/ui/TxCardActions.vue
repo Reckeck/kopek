@@ -37,7 +37,7 @@ function startRepeat() {
   openQuickAdd(repeat.value)
 }
 
-const BUTTON = 'h-11 rounded-xl px-3 text-base'
+const BUTTON = 'rounded-xl px-3 text-base'
 /** The board's outline button sits on the card: the card's fill, the strong rule. */
 const OUTLINE = 'border-border-strong bg-card'
 </script>

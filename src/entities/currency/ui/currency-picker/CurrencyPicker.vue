@@ -37,6 +37,7 @@ const props = withDefaults(defineProps<CurrencyPickerProps>(), {
   extra: () => [],
   exclude: () => [],
   compact: false,
+  size: 'default',
   chip: false,
   id: '',
   required: false,
@@ -155,6 +156,7 @@ function retryCatalog() {
             v-else
             :id="triggerId"
             :variant="props.chip ? 'outline' : 'field'"
+            :size="props.size"
             :aria-expanded="open"
             :aria-invalid="props.error ? true : undefined"
             class="w-full min-w-0 justify-between gap-2 font-normal"

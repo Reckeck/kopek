@@ -36,7 +36,7 @@ function pickGuest() {
   props.draft.addGuest(search.value)
   open.value = false
 }
-const CHIP = 'inline-flex h-9 items-center gap-1 rounded-full bg-primary pl-3 text-sm font-medium text-primary-foreground'
+const CHIP = 'touch-min inline-flex h-8 items-center gap-1 rounded-full bg-primary pl-3 text-sm font-medium text-primary-foreground'
 </script>
 
 <template>
@@ -57,7 +57,7 @@ const CHIP = 'inline-flex h-9 items-center gap-1 rounded-full bg-primary pl-3 te
     </span>
     <PickerSheet v-model:open="open" v-model:search="search" overlay="event-people" :title="t('eventScreen.new.addPerson')" :search-label="t('eventScreen.new.searchPerson')">
       <template #trigger>
-        <Button type="button" variant="outline" class="gap-1.5 rounded-full border-dashed bg-card px-3 text-sm font-normal" data-event-person-add>
+        <Button type="button" variant="outline" size="sm" class="gap-1.5 rounded-full border-dashed bg-card text-sm font-normal" data-event-person-add>
           <Plus class="size-4" />{{ t('eventScreen.new.add') }}
         </Button>
       </template>

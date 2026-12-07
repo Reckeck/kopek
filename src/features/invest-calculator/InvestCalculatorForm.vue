@@ -70,7 +70,8 @@ function pickMode(value: unknown) {
                 v-model="form.currency"
                 label=""
                 compact
-                class="w-20 [&_button]:h-7 [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-2 [&_button]:shadow-none"
+                size="sm"
+                class="w-20 [&_button]:min-h-0 [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-2 [&_button]:shadow-none"
                 :aria-label="t('invest.currency')"
                 :error="error('currency')"
               />

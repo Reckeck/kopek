@@ -7,7 +7,8 @@ import { Button } from '@/shared/ui/button'
 /**
  * The «all / any» row at the top of a picker sheet: the same indent and round icon as the item rows under it, so the
  * first row does not read as a stray line of text. `compact`: the 36 px row (44 px on touch) of a dense picker (the wallet tree)
- * with a 24 px circle. The default slot goes on the right (a tick box).
+ * with a 24 px circle. The default slot goes on the right (a tick box). A list row is content, not a control of the
+ * size scale (`control-size`): it keeps the height of the item rows under it.
  */
 const props = withDefaults(defineProps<{ label: string; active: boolean; icon?: Component; compact?: boolean }>(), {
   icon: () => Layers,

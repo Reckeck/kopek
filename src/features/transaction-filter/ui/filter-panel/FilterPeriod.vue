@@ -54,6 +54,7 @@ function choose(preset: PeriodPreset) {
         v-model="range"
         :default-range="thisMonth"
         look="chip"
+        size="sm"
         :label="onChip ? t('filter.dates') : days || undefined"
         :trigger-class="onChip ? 'border-dashed border-border-strong text-muted-foreground' : 'border-primary bg-primary text-primary-foreground'"
       />

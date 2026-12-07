@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// check-ui-ignore control-height: emoji buttons are cells of a pick grid (content), not form controls
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -33,6 +34,7 @@ function pick(emoji: string) {
   }
   emit('pick', emoji)
 }
+/** An emoji is a cell of the pick grid (44 px, the touch target of the board), content like a list row: not on the control scale. */
 const CELL = 'h-11 rounded-xl p-0 text-xl'
 </script>
 

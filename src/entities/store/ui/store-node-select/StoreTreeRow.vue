@@ -34,6 +34,7 @@ const { t } = useI18n()
 const STEP = 20
 const parts = computed(() => highlightParts(props.item.name, props.search))
 const levels = computed(() => Array.from({ length: props.item.depth }, (_, level) => level))
+/** A tree row is content, not a control of the size scale (`control-size`): 36 px in the dense desktop list, 44 px on a phone. */
 const ROW = 'min-w-0 flex-1 justify-start gap-2 rounded-sm px-1.5 text-left font-normal'
 </script>
 

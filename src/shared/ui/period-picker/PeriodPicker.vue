@@ -8,6 +8,7 @@ import { useIsPhone } from '@/shared/lib/phone'
 import { type MonthRange, PERIOD_PRESETS, type PeriodPreset, currentMonth, presetOf, presetRange, stepRange } from '@/shared/lib/period'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { CONTROL_HEIGHT } from '@/shared/ui/control-size'
 import { Drawer, DrawerContent, DrawerTitle } from '@/shared/ui/drawer'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
@@ -25,7 +26,7 @@ import type { PeriodPickerProps } from './period-picker.types'
  * `Done` applies it; a quick period applies at once. On a phone the chip
  * alone, 40px tall with a calendar mark (Money 1 · 1): the sheet picks the period.
  */
-const props = withDefaults(defineProps<PeriodPickerProps>(), { triggerClass: undefined, look: 'field', label: undefined })
+const props = withDefaults(defineProps<PeriodPickerProps>(), { triggerClass: undefined, look: 'field', size: 'default', label: undefined })
 const chip = computed(() => props.look === 'chip')
 const heading = computed(() => props.look === 'title')
 const range = defineModel<MonthRange>({ required: true })
@@ -69,20 +70,23 @@ function reset() {
 const CARD = interactiveVariants({ kind: 'card' })
 const TRIGGER = cn(
   CARD,
-  'flex h-9 min-w-0 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm data-[state=open]:ring-2 data-[state=open]:ring-ring/40',
+  'flex min-w-0 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm data-[state=open]:ring-2 data-[state=open]:ring-ring/40',
 )
-const TITLE_TRIGGER = cn(TEXT_LINK_UNDERLINE, 'flex h-9 min-w-0 items-center rounded-md text-base font-semibold')
+const TITLE_TRIGGER = cn(TEXT_LINK_UNDERLINE, 'flex min-w-0 items-center rounded-md text-base font-semibold')
 const CHIP_TRIGGER = cn(
   CARD,
-  'flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium data-[state=open]:ring-2 data-[state=open]:ring-ring/40',
+  'flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium data-[state=open]:ring-2 data-[state=open]:ring-ring/40',
 )
-/** The trigger of each look: an outline field, a round chip, a heading. */
-const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title: TITLE_TRIGGER })[props.look])
+/** The trigger of each look (an outline field, a round chip, a heading) at its height: the picked size, 40 px on a phone. */
+const lookTrigger = computed(() =>
+  cn({ field: TRIGGER, chip: CHIP_TRIGGER, title: TITLE_TRIGGER }[props.look], CONTROL_HEIGHT[phone.value ? 'default' : props.size]),
+)
+const arrowSize = computed(() => (props.size === 'sm' ? 'icon-sm' : 'icon'))
 </script>
 
 <template>
   <div class="flex min-w-0 items-center gap-2" data-period-picker>
-    <Button v-if="arrows" variant="outline" size="icon-sm" :aria-label="t('period.prev')" :disabled="atStart" @click="range = stepRange(range, -1)">‹</Button>
+    <Button v-if="arrows" variant="outline" :size="arrowSize" :aria-label="t('period.prev')" :disabled="atStart" @click="range = stepRange(range, -1)">‹</Button>
     <Popover v-if="!phone" v-model:open="open">
       <PopoverTrigger as-child>
         <button
@@ -119,7 +123,7 @@ const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title:
       </PopoverContent>
     </Popover>
     <template v-else>
-      <button type="button" :class="cn(lookTrigger, 'h-10', props.look !== 'field' && props.triggerClass)" data-period-trigger @click="open = true">
+      <button type="button" :class="cn(lookTrigger, props.look !== 'field' && props.triggerClass)" data-period-trigger @click="open = true">
         <Calendar v-if="!heading" :class="chip ? 'size-5' : 'size-4'" class="shrink-0 text-muted-foreground" />
         <span class="truncate">{{ props.label ?? label(range) }}</span>
       </button>
@@ -146,6 +150,6 @@ const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title:
         </DrawerContent>
       </Drawer>
     </template>
-    <Button v-if="arrows" variant="outline" size="icon-sm" :aria-label="t('period.next')" :disabled="atEnd" @click="range = stepRange(range, 1)">›</Button>
+    <Button v-if="arrows" variant="outline" :size="arrowSize" :aria-label="t('period.next')" :disabled="atEnd" @click="range = stepRange(range, 1)">›</Button>
   </div>
 </template>
