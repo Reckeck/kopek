@@ -6,6 +6,7 @@
 import type { WhatsNewEntry } from './whats-new.types'
 // The extension lets tests/checks/onboarding.check.ts load this file.
 import { WHATS_NEW_ACCOUNT_SETTINGS } from './whats-new.account-settings.ts'
+import { WHATS_NEW_REPORT_PDF } from './whats-new.report-pdf.ts'
 import { WHATS_NEW_ARCHIVE } from './whats-new.archive.ts'
 import { WHATS_NEW_AUTUMN } from './whats-new.autumn.ts'
 import { WHATS_NEW_CATEGORIES } from './whats-new.categories.ts'
@@ -115,6 +116,7 @@ import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_REPORT_PDF,
   ...WHATS_NEW_REPORTS3,
   ...WHATS_NEW_POTS,
   ...WHATS_NEW_MONTH_PLAN,

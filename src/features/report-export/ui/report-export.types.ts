@@ -5,5 +5,5 @@ export interface TransactionsExportButtonProps {
   count: number
 }
 
-/** The files the export sheet offers (board 374518); only the CSV ones have a writer yet. */
+/** The files the export sheet offers (board 374518); the Excel book has no writer yet. */
 export type ExportFormat = 'operations' | 'categories' | 'xlsx' | 'pdf'

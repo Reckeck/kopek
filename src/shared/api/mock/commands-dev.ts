@@ -18,6 +18,9 @@ import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockTransactions } from './demo'
 import type { MockBasis } from './period'
+
+/** What «Отчёт для печати» was asked with, oldest first: the browser has no file to look at, the e2e reads this. */
+export const pdfExports: TransactionsPdfInput[] = []
 import { mockScratchJson } from './exchange-data'
 import { analyticsContext, mockFlows, mockFxTable, mockLossOf } from './market'
 import { planningContext } from './planning-context'
@@ -167,10 +170,14 @@ export const devReportCommands: MockCommands = {
   reject_enrichment: (_call) => {
     return Promise.reject({ code: 'MISSING', message: 'mock: no findings in the browser' })
   },
-  export_report_csv: (_call) => {
-    // No save dialog in the browser.
-    return resolve(null)
+  // No save dialog in the browser: the exports answer with the path a desktop save would give.
+  export_report_csv: (_call) => resolve('~/Documents/categories.csv'),
+  export_transactions_csv: (_call) => resolve('~/Documents/transactions.csv'),
+  export_transactions_zip: (_call) => resolve('~/Documents/transactions.zip'),
+  export_transactions_pdf: ({ args }) => {
+    const input = args?.input as TransactionsPdfInput
+    pdfExports.push(input)
+    const span = [input.filter.from, input.filter.to].filter(Boolean).join('-')
+    return resolve(`~/Documents/operations${span ? `-${span}` : ''}.pdf`)
   },
-  export_transactions_csv: (_call) => resolve(null),
-  export_transactions_zip: (_call) => resolve(null),
 }

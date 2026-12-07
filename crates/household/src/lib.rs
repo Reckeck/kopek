@@ -15,6 +15,8 @@ pub mod document_pdf;
 pub mod document_sheet;
 pub mod losses;
 pub mod loyalty;
+pub mod operations_pdf;
+mod pdf_sheet;
 pub mod property_links;
 pub mod relations;
 pub mod requisites;

@@ -10,6 +10,7 @@ pub mod ledger;
 pub mod losses;
 pub mod loyalty;
 pub mod month_balance;
+pub mod operations_report;
 pub mod property_links;
 pub mod relations;
 pub mod rent_move;

@@ -235,6 +235,7 @@ fn main() {
         kopek_contract::InTransitSummary,
         kopek_contract::DocumentDraftInput,
         kopek_contract::LookupRequisitesInput,
+        kopek_contract::TransactionsPdfInput,
         kopek_contract::RequisitesFound,
         kopek_contract::RegistrySource,
         kopek_model::Document,

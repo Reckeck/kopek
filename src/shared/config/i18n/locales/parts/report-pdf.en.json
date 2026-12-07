@@ -1,0 +1,5 @@
+{
+  "export.pdfHint": "PDF: totals, categories and operations",
+  "whatsNew.reportPdf.title": "Operations report as a PDF",
+  "whatsNew.reportPdf.pdf": "«Printable report» in the operations list's «Export» now works: a PDF with the period and the filter's conditions, income, expense and net, spending by category and a table of the operations with page numbers."
+}

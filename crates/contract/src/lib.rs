@@ -4238,3 +4238,21 @@ pub struct RequisitesFound {
     /// EGRUL: the company is closed (`e` set); the form warns.
     pub closed: bool,
 }
+
+/// «Отчёт для печати» of the operations list (board 374518 «Экспорт»): what the filter keeps as a PDF. The labels
+/// come from the screen: the language, the conditions line the sheet shows and the names of the built-in categories
+/// (their translations live in the locales).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct TransactionsPdfInput {
+    #[serde(default)]
+    pub filter: kopek_money::ledger::TxFilter,
+    /// `ru` or `en`.
+    pub locale: String,
+    /// «2026 год, «такси»»; empty when nothing narrows the list.
+    #[serde(default)]
+    pub conditions: String,
+    /// Category key → the name the screen shows; a key without one takes the user's name, else the key.
+    #[serde(default)]
+    pub category_names: std::collections::BTreeMap<String, String>,
+}

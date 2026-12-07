@@ -11281,6 +11281,25 @@ verbs: Array<TxKind>,
 special: Array<TxKind>, default: TxKind, };
 
 /**
+ * «Отчёт для печати» of the operations list (board 374518 «Экспорт»): what the filter keeps as a PDF. The labels
+ * come from the screen: the language, the conditions line the sheet shows and the names of the built-in categories
+ * (their translations live in the locales).
+ */
+type TransactionsPdfInput = { filter: TxFilter, 
+/**
+ * `ru` or `en`.
+ */
+locale: string, 
+/**
+ * «2026 год, «такси»»; empty when nothing narrows the list.
+ */
+conditions: string, 
+/**
+ * Category key → the name the screen shows; a key without one takes the user's name, else the key.
+ */
+category_names: { [key in string]: string }, };
+
+/**
  * A device nearby waiting to receive a vault (`transfer-nearby` event).
  */
 type TransferNearby = { id: string, name: string, 
