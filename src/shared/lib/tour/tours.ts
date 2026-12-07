@@ -113,6 +113,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-exchange', key: 'wallet.exchange', side: 'top' },
     { target: 'account-settings-loyalty', key: 'loyaltyEdit.tour', side: 'top' },
     { target: 'account-settings-terms', key: 'wallet.terms', side: 'top' },
+    { target: 'account-settings-loan', key: 'wallet.loanTerms', side: 'top' },
     // Q110: the payout day, shown while «Начислять проценты сами» is on.
     { target: 'account-interest-day', key: 'wallet.interestDay', side: 'top' },
     { target: 'account-partial-withdrawal', key: 'wallet.partialWithdrawal', side: 'top' },

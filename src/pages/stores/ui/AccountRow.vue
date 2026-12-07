@@ -35,7 +35,7 @@ const subtitle = computed(() => {
   const kind =
     props.note ??
     accountKindLine(store, props.depth, {
-      kind: t(`stores.kind.${store.kind}`),
+      kind: store.liability ? t(`liabilityKind.${store.liability.kind}`) : t(`stores.kind.${store.kind}`),
       subType: store.sub_type ? t(`subType.${store.sub_type}`) : '',
       category: store.property ? t(`propertyCategory.${propertyKindOf(store.property.category)}`) : '',
     })

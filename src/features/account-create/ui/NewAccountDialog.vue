@@ -12,6 +12,8 @@ import { NewDepositForm } from '@/features/subaccount-create/@x/account-create'
 import { useAccountCreate } from '../model/use-account-create'
 import NewAccountForm from './NewAccountForm.vue'
 import NewAccountKinds from './NewAccountKinds.vue'
+import NewLoanForm from './NewLoanForm.vue'
+import NewLoyaltyForm from './NewLoyaltyForm.vue'
 
 /**
  * «Новый счёт» (boards 388581 → 388875 phone, 1024267 → 1024607 desktop): one question «Что это?» instead of a
@@ -56,6 +58,9 @@ function pick(info: NewAccountKindInfo) {
   <Dialog v-model:open="open" plain size="sheet" overlay="new-account" :title="title">
     <!-- A deposit is a sub-account under a bank with its terms: a form of its own (owner 07.12). -->
     <NewDepositForm v-if="picked?.id === 'deposit'" @created="openPage" />
+    <!-- A bonus programme is created as a programme, a loan with its debt and terms (accounts-rework W6). -->
+    <NewLoyaltyForm v-else-if="picked?.id === 'loyalty'" @created="openPage" />
+    <NewLoanForm v-else-if="picked?.id === 'loan'" :pending="create.isPending.value" @submit="create.mutate($event)" />
     <NewAccountForm v-else-if="picked" :info="picked" :pending="create.isPending.value" @submit="create.mutate($event)" />
     <NewAccountKinds v-else :cash-name="cash?.name ?? null" :kinds="props.kinds" @pick="pick" />
   </Dialog>

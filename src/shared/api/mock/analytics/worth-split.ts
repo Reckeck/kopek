@@ -30,3 +30,14 @@ export function ledgerWorth(ctx: AnalyticsMockContext, month: string | null, sco
   }
   return split
 }
+
+/** Like the core (`net_worth_now`): what is owed by kind of loan, the largest first; a loan without terms is «other». */
+export function owedByKind(ctx: AnalyticsMockContext): LiabilityShare[] {
+  const owed = new Map<LiabilityKind, number>()
+  for (const store of ctx.stores.filter((entry) => entry.kind === 'liability' && !entry.archived)) {
+    const debt = ledgerWorth(ctx, null, [store.id]).liabilities
+    const kind = store.liability?.kind ?? 'other'
+    if (debt > 0) owed.set(kind, (owed.get(kind) ?? 0) + debt)
+  }
+  return [...owed].sort((left, right) => right[1] - left[1]).map(([kind, amount]) => ({ kind, amount: String(amount) }))
+}

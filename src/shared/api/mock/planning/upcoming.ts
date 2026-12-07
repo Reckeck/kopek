@@ -1,6 +1,8 @@
 /** The agenda of the coming days: planned automation runs, runs booked approximately, reminders, refused runs. */
 
+import { fiatRef } from '@/shared/lib/asset-ref'
 import { txLegs } from '@/shared/lib/transactions'
+import { mockStores } from '../demo'
 import { estimateOf } from './automation-workflow'
 import { bookedLate } from './book-skipped'
 import { automations, isRejected, iso, now, plannedDates, reminders, runs } from './state'
@@ -29,6 +31,7 @@ export function upcoming(days: number): UpcomingItem[] {
       })
     }
   }
+  items.push(...loanPayments(until))
   // Booked approximately: waits for the real amount.
   for (const run of runs.filter(
     (entry) => entry.estimated && typeof entry.outcome === 'object' && 'created' in entry.outcome,
@@ -82,4 +85,37 @@ export function upcoming(days: number): UpcomingItem[] {
 function assetOf(automationId: string): AssetRef | null {
   const template = automations.find((entry) => entry.id === automationId)?.template
   return template ? (txLegs(template as Transaction)[0]?.asset ?? null) : null
+}
+
+/**
+ * Like the core's agenda: a loan with a monthly payment and its day is due on that day of every month ahead (the last
+ * day of a shorter month); the money goes out, so the amount is negative.
+ */
+function loanPayments(until: Date): UpcomingItem[] {
+  const items: UpcomingItem[] = []
+  const today = now()
+  for (const store of mockStores.filter((entry) => entry.kind === 'liability' && !entry.archived)) {
+    const terms = store.liability
+    if (!terms?.monthly_payment || !terms.due_day) continue
+    for (let ahead = 0; ; ahead += 1) {
+      const lastDay = new Date(today.getFullYear(), today.getMonth() + ahead + 1, 0).getDate()
+      const due = new Date(today.getFullYear(), today.getMonth() + ahead, Math.min(terms.due_day, lastDay), 12)
+      if (due > until) break
+      if (due <= today) continue
+      const day = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`
+      items.push({
+        kind: 'loan_payment',
+        source_id: store.id,
+        at: iso(due),
+        date: day,
+        title: store.name,
+        store_id: store.id,
+        amount: `-${terms.monthly_payment}`,
+        asset: store.currency ? fiatRef(store.currency) : null,
+        shortfall: null,
+        estimated: false,
+      })
+    }
+  }
+  return items
 }

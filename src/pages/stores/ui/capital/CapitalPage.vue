@@ -18,6 +18,7 @@ import { CAPITAL_CLASS_ORDER, CAPITAL_OPEN_KEYS, type CapitalClassKey, type Capi
 import { useCapital } from '../../model/use-capital'
 import { useCapitalAttention } from '../../model/use-capital-attention'
 import AttentionCard from './AttentionCard.vue'
+import BonusesLink from './BonusesLink.vue'
 import CapitalHero from './CapitalHero.vue'
 import ClassesCard from './ClassesCard.vue'
 import OutsideCard from './OutsideCard.vue'
@@ -116,6 +117,7 @@ const cryptoLink = computed(() =>
           :addable="addable"
           @add="add"
         />
+        <BonusesLink v-if="capital.programmes.value" :count="capital.programmes.value" />
         <OutsideCard
           v-if="capital.transit.outside.value.length"
           :lines="capital.transit.outside.value"

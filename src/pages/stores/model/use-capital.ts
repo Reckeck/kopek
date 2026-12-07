@@ -28,6 +28,9 @@ export function useCapital(range: Ref<ChartRange<CapitalRange>>) {
   const classes = computed(() => split.value.classes)
   /** «Архив»: archived top-level accounts and property, outside every sum. */
   const archive = computed(() => archivedRoots(roots.value))
+  const programmes = computed(
+    () => roots.value.filter((node) => node.store.kind === 'loyalty' && !node.store.archived).length,
+  )
   const months = computed(() => capitalMonths(worth.points.value, range.value))
   const marks = computed(() =>
     capitalMarks(
@@ -59,8 +62,13 @@ export function useCapital(range: Ref<ChartRange<CapitalRange>>) {
     currency: worth.currency,
     loading: computed(() => worth.loading.value || tree.isPending.value),
     error: computed(() => worth.error.value ?? tree.error.value),
+    /** Live bonus programmes: not capital, counted for the line that leads to them. */
+    programmes,
     empty: computed(
-      () => classes.value.length === 0 && archive.value.accounts.length + archive.value.property.length === 0,
+      () =>
+        classes.value.length === 0 &&
+        archive.value.accounts.length + archive.value.property.length === 0 &&
+        programmes.value === 0,
     ),
     retry: () => {
       void worth.refetch()

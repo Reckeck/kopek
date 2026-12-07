@@ -550,3 +550,36 @@ fn the_adjust_delegate_equals_the_scenario() {
         .is_err()
     );
 }
+
+/// Accounts rework W6: «Новый счёт» → «Бонусы и мили» creates the programme, then books the points it already holds
+/// as one top-up of its own points in the service category `opening_balance` (the form's `openingPointsInput`).
+#[test]
+fn a_new_programme_opens_with_its_points_outside_the_months_cashback() {
+    let (_dir, mut vault) = empty_vault();
+    let created = crate::usecases::household::loyalty::create_loyalty_program(
+        &mut vault,
+        "Аэрофлот",
+        "#db2777",
+        None,
+        info("миля"),
+    )
+    .unwrap();
+    let saved = created.loyalty.clone().unwrap();
+    let points = saved.asset(&created.name);
+    let mut opening = income_of(&created.id, points.clone(), "12000", "0", "Opening balance");
+    opening.meta_mut().categories = vec![kopek_model::OPENING_BALANCE_CATEGORY.into()];
+    opening.meta_mut().timestamp = "2026-03-05T10:00:00Z".into();
+    crate::usecases::money::transactions::add_transaction(&mut vault, opening).unwrap();
+
+    assert_eq!(holding_of(&vault, &created.id, &points), amount("12000"));
+    let report = crate::household::loyalty::cashback_report(
+        &vault.books(),
+        "2026-03-01T00:00:00Z",
+        "2026-03-31T23:59:59Z",
+    );
+    assert_eq!(
+        report.points_base,
+        amount("0"),
+        "points held before the programme was added are not earned this month"
+    );
+}

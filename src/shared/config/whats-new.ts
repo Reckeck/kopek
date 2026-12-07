@@ -70,6 +70,7 @@ import { WHATS_NEW_PROPERTY_RENT } from './whats-new.property-rent.ts'
 import { WHATS_NEW_DEPOSIT_CLOSE } from './whats-new.deposit-close.ts'
 import { WHATS_NEW_DEPOSIT_TOPUP } from './whats-new.deposit-topup.ts'
 import { WHATS_NEW_DEPOSIT_FORM } from './whats-new.deposit-form.ts'
+import { WHATS_NEW_LOAN_BONUS } from './whats-new.loan-bonus.ts'
 import { WHATS_NEW_INTEREST_CHECK } from './whats-new.interest-check.ts'
 import { WHATS_NEW_ACCOUNT_OPENING_DATE } from './whats-new.account-opening-date.ts'
 import { WHATS_NEW_TRANSFER_CONTACT } from './whats-new.transfer-contact.ts'
@@ -179,6 +180,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_CRYPTO_METHOD,
   ...WHATS_NEW_WITHHELD_TAX,
   ...WHATS_NEW_HOME_OPERATIONS,
+  ...WHATS_NEW_LOAN_BONUS,
   ...WHATS_NEW_DEPOSIT_FORM,
   ...WHATS_NEW_RENT_CONTRACT,
   ...WHATS_NEW_RENT_MOVE,

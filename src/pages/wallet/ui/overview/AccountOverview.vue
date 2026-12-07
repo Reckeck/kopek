@@ -80,7 +80,10 @@ const mileageLine = computed(() => {
 const kind = computed(() => {
   const value = store.value
   if (!value) return ''
-  return value.sub_type ? t(`subType.${value.sub_type}`) : t(`stores.kind.${value.kind}`)
+  if (value.sub_type) return t(`subType.${value.sub_type}`)
+  // A loan names its kind («Ипотека», «Рассрочка»), not the generic «Кредит».
+  if (value.liability) return t(`liabilityKind.${value.liability.kind}`)
+  return t(`stores.kind.${value.kind}`)
 })
 </script>
 

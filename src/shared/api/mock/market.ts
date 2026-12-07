@@ -5,7 +5,7 @@ import { mockCategories, mockContactBalances } from './ledger'
 import { mockStores, mockTransactions, priceOf } from './demo'
 import { MOCK_PER_USD } from './fx-rates'
 import { mockAppSettings, mockSettings } from './vault-data'
-import { ledgerWorth } from './analytics/worth-split'
+import { ledgerWorth, owedByKind } from './analytics/worth-split'
 import { mockScenario } from './scenario'
 
 /** When the FX rows were taken: `stress` has rates from two days ago, 18:05 (Currency-2 · 8); `null` is now. */
@@ -280,7 +280,7 @@ export function mockNetWorth(): NetWorth {
     non_financial: String(split.non_financial),
     receivables: String(receivables),
     liabilities: String(liabilities),
-    liabilities_by_kind: [],
+    liabilities_by_kind: owedByKind(analyticsContext()),
     payables: '0',
     net: String(split.financial + split.non_financial + receivables - liabilities),
     financial_by_class: [{ class_id: null, amount: String(split.financial) }],
