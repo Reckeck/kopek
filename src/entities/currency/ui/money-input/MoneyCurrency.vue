@@ -42,7 +42,7 @@ const code = computed(() => model.value.toUpperCase())
 const symbol = computed(() => (label.value && label.value !== code.value ? label.value : ''))
 const chip = computed(() =>
   cn(
-    'inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-none rounded-r-[inherit] border-0 border-l border-input whitespace-nowrap',
+    'inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-none rounded-r-[inherit] border-0 whitespace-nowrap',
     MONEY_CURRENCY_WIDTH[props.size],
     MONEY_CURRENCY_CHIP[props.size],
   ),
@@ -52,6 +52,8 @@ const chip = computed(() =>
 <template>
   <!-- The currency is a segment of the field, behind a divider (owner 07.12: the pill inside the input looked bad);
        one currency is the same segment, muted and without the chevron. -->
+  <!-- The divider stops short of the field's border (owner 07.12: a full-height line ran into the edges). -->
+  <span class="h-1/2 w-px shrink-0 bg-input" aria-hidden="true" data-money-currency-divider />
   <span
     v-if="locked"
     :class="cn(chip, 'font-medium text-muted-foreground')"
