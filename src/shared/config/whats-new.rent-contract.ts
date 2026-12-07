@@ -3,6 +3,16 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_RENT_CONTRACT: WhatsNewEntry[] = [
   {
+    // Owner 07.12: the rent is entered once — one form at creation, one card, one dialog.
+    id: 'rentOnce',
+    date: '2026-12-07',
+    points: [
+      { key: 'form', route: 'money-wealth' },
+      { key: 'card', route: 'wallet' },
+      { key: 'dialog', route: 'wallet' },
+    ],
+  },
+  {
     id: 'rentContract',
     date: '2026-12-05',
     points: [

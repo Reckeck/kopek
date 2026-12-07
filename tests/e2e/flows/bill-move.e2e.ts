@@ -29,7 +29,10 @@ test('a rented home takes its company and rent once; a move inside the month is 
   await app.click('#new-property-rent-day')
   await app.click('[data-day-grid] [data-day="5"]')
   await app.click('[data-new-account-save]')
-  await app.waitFor(`return document.querySelector('[data-new-property-next]') !== null`, 'the next step')
+  await app.waitFor(
+    `return document.querySelector('[data-rent-card] [data-rent-pay]') !== null`,
+    'the home page with its rent',
+  )
 
   const { storeId, contactId, rent } = await app.page.eval<{
     storeId: string

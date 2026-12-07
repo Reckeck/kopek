@@ -24,13 +24,15 @@ import PropertyCarFields from './PropertyCarFields.vue'
  * import another entity). A purchase recorded as an operation (Q94) is edited there: `purchaseRecorded` puts the
  * consumer's `purchase` slot (a link to the operation) in place of the price and date. A home may be «Аренда» (Q100):
  * then it has no purchase, and the consumer's `rent` slot asks for its company and rent; «Другое» has no address
- * (`propertyFieldsOf`).
+ * (`propertyFieldsOf`). With `rentOwnsFacts` that slot also asks the rented home's address, area and currency, so they
+ * are not drawn a second time here.
  */
 const props = withDefaults(defineProps<PropertyFieldsProps>(), {
   idPrefix: 'property',
   kindLocked: false,
   purchaseRecorded: false,
   rentLocked: false,
+  rentOwnsFacts: false,
 })
 const draft = defineModel<PropertyDraft>({ required: true })
 const { t } = useI18n()
@@ -49,6 +51,8 @@ const payDay = computed({
     draft.value.payDay = day === null ? '' : String(day)
   },
 })
+/** A rented home whose `rent` slot holds the address, area and currency (`rentOwnsFacts`). */
+const inRent = computed(() => props.rentOwnsFacts && fields.value.rentable && draft.value.rented)
 const id = (name: string) => `${props.idPrefix}-${name}`
 const areaLabel = computed(() => (kind.value === 'land' ? t('property.areaSotki') : t('property.area')))
 </script>
@@ -90,15 +94,15 @@ const areaLabel = computed(() => (kind.value === 'land' ? t('property.areaSotki'
     />
     <slot v-if="fields.rentable && draft.rented" name="rent" />
     <PropertyCarFields v-if="fields.car" v-model="draft" :id-prefix="props.idPrefix" :error="props.error" />
-    <FormField v-if="fields.address" :for="id('address')" :label="t('property.address')">
+    <FormField v-if="fields.address && !inRent" :for="id('address')" :label="t('property.address')">
       <Input :id="id('address')" v-model="draft.address" autocomplete="off" :placeholder="t('propertyForm.addressPlaceholder')" data-property-address />
     </FormField>
-    <div v-if="fields.area" class="grid grid-cols-2 gap-3">
+    <div v-if="fields.area && !inRent" class="grid grid-cols-2 gap-3">
       <FormField :for="id('area')" :label="areaLabel" :error="props.error('area')">
         <Input :id="id('area')" v-model="draft.area" inputmode="decimal" autocomplete="off" />
       </FormField>
       <FormField v-if="fields.payDay" :for="id('pay-day')" :label="t('utilities.payDay')" :error="props.error('payDay')">
-        <DayOfMonthPicker :id="id('pay-day')" v-model="payDay" :title="t('utilities.payDay')" :invalid="Boolean(props.error('payDay'))" />
+        <DayOfMonthPicker field :id="id('pay-day')" v-model="payDay" :title="t('utilities.payDay')" :invalid="Boolean(props.error('payDay'))" />
       </FormField>
     </div>
     <slot v-if="fields.purchase && props.purchaseRecorded" name="purchase" />
@@ -110,6 +114,6 @@ const areaLabel = computed(() => (kind.value === 'land' ? t('property.areaSotki'
         <AmountInput :id="id('purchase-price')" v-model="draft.purchasePrice" placeholder="0" :calculator="false" />
       </FormField>
     </div>
-    <slot name="currency" />
+    <slot v-if="!inRent" name="currency" />
   </div>
 </template>

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { accountGroupOf, propertyKindOf } from '@/entities/store'
+import { accountGroupOf, isRentedProperty, propertyKindOf } from '@/entities/store'
 import { currencySymbol } from '@/shared/lib/format'
 
 import { normalizeColor } from '../../lib/account-colors'
@@ -46,6 +46,8 @@ const keepsCurrency = computed(() => {
   const { kind, binding } = store.value
   return (kind === 'bank' || kind === 'cash') && !(typeof binding === 'object' && binding && 'asset' in binding)
 })
+/** A rented home's header and «Аренда» card already say what it is: no «Вид», no fixed «Группа» (owner 07.12). */
+const rented = computed(() => !store.value.parent_id && isRentedProperty(store.value.property))
 const group = computed(() => accountGroupOf(store.value))
 const fixedGroup = computed(() => group.value === 'crypto' || group.value === 'property')
 const groupLabel = computed(() =>
@@ -56,9 +58,9 @@ const groupLabel = computed(() =>
 <template>
   <SettingsCard :title="t('accountSettings.general')" data-tour="account-settings-general">
     <SettingsRow :label="t('accountSettings.name')" :value="store.name" @click="nameOpen = true" />
-    <SettingsRow :label="t('accountSettings.kind')" :value="kind" @click="emit('change')" />
+    <SettingsRow v-if="!rented" :label="t('accountSettings.kind')" :value="kind" @click="emit('change')" />
     <CurrencyRow v-if="keepsCurrency" :overview="props.overview" />
-    <GroupPicker :store="store" :value="groupLabel" :fixed="fixedGroup" />
+    <GroupPicker v-if="!rented" :store="store" :value="groupLabel" :fixed="fixedGroup" />
     <SettingsRow
       :label="t('accountSettings.colorNote')"
       :value="colorNote"

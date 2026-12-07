@@ -11,4 +11,6 @@ export interface PropertyFieldsProps {
   purchaseRecorded?: boolean
   /** The home has a purchase operation (Q100): it is owned, «Аренда» stays off until that operation is deleted. */
   rentLocked?: boolean
+  /** The `rent` slot asks a rented home's address, area and currency itself (one field per fact): they are not drawn here. */
+  rentOwnsFacts?: boolean
 }

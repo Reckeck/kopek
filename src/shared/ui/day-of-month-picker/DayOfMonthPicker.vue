@@ -15,7 +15,7 @@ import type { DayOfMonthPickerProps } from './day-of-month-picker.types'
  * shared calendar's look (a popover on a desktop, a bottom sheet on a phone; Esc and «Назад» close it). Arrows move
  * between days like a calendar (← → by one, ↑ ↓ by a week), Enter or a click picks.
  */
-const props = withDefaults(defineProps<DayOfMonthPickerProps>(), { id: undefined, title: '', invalid: false, text: undefined })
+const props = withDefaults(defineProps<DayOfMonthPickerProps>(), { id: undefined, title: '', invalid: false, text: undefined, field: false })
 /** `extra`: choices under the days (Q110 «в день открытия», «последний день»); `close` shuts the panel after a pick. */
 defineSlots<{ extra?(props: { close: () => void }): unknown }>()
 const model = defineModel<number | null>({ default: null })
@@ -45,6 +45,9 @@ function onKey(event: KeyboardEvent) {
   event.preventDefault()
   void focusDay(day)
 }
+const TRIGGER = computed(() =>
+  props.field ? 'w-full justify-between gap-2 px-3 font-normal' : 'h-9 justify-end gap-1 px-2 text-body font-medium',
+)
 const CELL =
   'h-10 min-w-0 rounded-md border border-transparent bg-muted/60 px-0 text-sm font-normal tabular-nums aria-selected:bg-primary aria-selected:text-primary-foreground'
 </script>
@@ -55,8 +58,8 @@ const CELL =
       <Button
         :id="props.id"
         type="button"
-        variant="ghost"
-        :class="cn('h-9 justify-end gap-1 px-2 text-body font-medium', !model && !props.text && 'text-muted-foreground', props.invalid && 'text-destructive')"
+        :variant="props.field ? 'outline' : 'ghost'"
+        :class="cn(TRIGGER, !model && !props.text && 'text-muted-foreground', props.invalid && 'text-destructive')"
         :aria-invalid="props.invalid || undefined"
         data-day-of-month
       >

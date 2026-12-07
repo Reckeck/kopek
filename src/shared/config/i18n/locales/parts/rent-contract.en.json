@@ -43,5 +43,22 @@
   "tour.propertyPage.rentContract.body": "The contract term, its pages (photos, screenshots, PDF — tap to open full screen and show) and the company you pay: one button makes a company named after the home, and rent payments go through it.",
   "whatsNew.rentContract.title": "Rent contract and company",
   "whatsNew.rentContract.contract": "Rent now has a contract term and pages: attach photos or a PDF and open them full screen. A reminder comes N days before the end.",
-  "whatsNew.rentContract.company": "Who you pay the rent to — create a company in one tap: rent payments go through it, and past ones can be linked afterwards."
+  "whatsNew.rentContract.company": "Who you pay the rent to — create a company in one tap: rent payments go through it, and past ones can be linked afterwards.",
+  "rentTerms.payFrom": "Paid from",
+  "rentTerms.homeFacts": "Address and area",
+  "rentTerms.dialogTitle": "Rent · {name}",
+  "rentTerms.delete": "Delete the rent",
+  "rentTerms.rent": "Rent",
+  "rentTerms.contract": "Contract",
+  "rentTerms.noTerm": "No term set",
+  "rentTerms.until": "until {date}",
+  "rentTerms.since": "from {date}",
+  "rentTerms.notSet": "Not set",
+  "rentTerms.none": "No rent set",
+  "rentTerms.set": "Set",
+  "whatsNew.rentOnce.title": "The rent is entered once",
+  "whatsNew.rentOnce.form": "A new rented home asks everything about its rent at once: the rent in its own currency, the day, the deposit, the contract term, who is paid and from which account. The rent is created with the home.",
+  "whatsNew.rentOnce.card": "The home's page has one “Rent” card in place of “Object”, the old rent card and the company block: every value is shown once.",
+  "whatsNew.rentOnce.dialog": "Any row of the card opens the one “Rent” dialog — the same fields as at creation, already filled.",
+  "rentTerms.payTo": "Paid to"
 }

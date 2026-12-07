@@ -10,11 +10,10 @@ export * from './utility-list.types'
 /**
  * A rent's contract and company (owner request 04.12):
  * - `ContractPages`: the strip of contract pages with «+»; a tap opens `ContractViewer` (fullscreen, swipe, share).
- * - `RentCompanyCallout`: the company of a rent on the home's page — create it in one tap, pick one, relink past payments.
- * - `ContractFields`: the contract rows of the item sheet (the `rent-extra` slot of `UtilityDialog`).
+ * - `RelinkPayments` + `useRentCompany` / `companyOf`: the home's company and its past payments still naming none.
  * - `contractStatus`: the tone of «договор до».
  */
-export { default as ContractFields } from './ui/ContractFields.vue'
 export { default as ContractPages } from './ui/ContractPages.vue'
-export { default as RentCompanyCallout } from './ui/RentCompanyCallout.vue'
+export { default as RelinkPayments } from './ui/RelinkPayments.vue'
+export { companyOf, useRentCompany } from './model/use-rent-company'
 export { contractStatus } from './lib/contract-status'
