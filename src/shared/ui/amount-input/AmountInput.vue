@@ -230,7 +230,7 @@ const hintText = computed(() => {
     </Button>
     <div
       v-if="$slots.suffix"
-      class="flex shrink-0 items-center pr-1"
+      class="flex shrink-0 items-center self-stretch pr-1 has-[[data-money-currency]]:pr-0"
       :class="AMOUNT_SUFFIX_SIZE[props.size ?? 'default']"
     >
       <slot name="suffix" />
