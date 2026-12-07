@@ -22,6 +22,7 @@ routes! {
     TRANSACTIONS = "money-operations",
     TRANSACTIONS_CALENDAR = "money-operations?view=calendar",
     MONEY = "money",
+    PEOPLE = "contacts",
     AUTOMATIONS = "automations",
     AUTOMATIONS_JOURNAL = "automations-journal",
     AUTOMATIONS_ALERTS = "automations-alerts",

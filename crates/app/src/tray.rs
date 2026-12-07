@@ -1,5 +1,5 @@
 //! The system tray: show or hide the window, open another one, jump to a
-//! screen, add an operation, refresh prices, lock, quit. Navigation goes through the
+//! section of the sidebar, add an operation, refresh prices, lock, quit. Navigation goes through the
 //! `tray-navigate` event so the UI changes route without reloading the page.
 
 use crate::ipc::events::{AppEvent, RefreshPrices, ToggleLock, TrayNavigate};
@@ -7,45 +7,35 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
-/// `(menu id, route name, Russian label, English label)` of the screens the tray opens.
-const SCREENS: [(&str, &str, &str, &str); 6] = [
+/// `(menu id, route name, Russian label, English label)` of the screens the tray opens: the four sections of the
+/// sidebar, plus «Операции», the page used most (a tab of «Бюджет»).
+const SCREENS: [(&str, &str, &str, &str); 5] = [
+    ("nav_home", kopek_base::routes::DASHBOARD, "Главная", "Home"),
+    ("nav_budget", kopek_base::routes::MONEY, "Бюджет", "Budget"),
     (
-        "nav_dashboard",
-        kopek_base::routes::DASHBOARD,
-        "Дашборд",
-        "Dashboard",
+        "nav_operations",
+        kopek_base::routes::TRANSACTIONS,
+        "Операции",
+        "Operations",
     ),
+    ("nav_people", kopek_base::routes::PEOPLE, "Люди", "People"),
     (
         "nav_capital",
         kopek_base::routes::CAPITAL,
         "Капитал",
         "Capital",
     ),
-    (
-        "nav_transactions",
-        kopek_base::routes::TRANSACTIONS,
-        "Операции",
-        "Transactions",
-    ),
-    (
-        "nav_calendar",
-        kopek_base::routes::TRANSACTIONS_CALENDAR,
-        "Календарь",
-        "Calendar",
-    ),
-    (
-        "nav_analytics",
-        kopek_base::routes::MONEY,
-        "Аналитика",
-        "Analytics",
-    ),
-    (
-        "nav_planning",
-        kopek_base::routes::AUTOMATIONS,
-        "Планирование",
-        "Planning",
-    ),
 ];
+
+/// The tray draws its icon at 16–24 px (32–48 on a HiDPI panel): the full mark of the window icon turns to mush
+/// there, so the tray gets the small-size mark of its channel (`scripts/icons.sh`).
+fn tray_icon() -> tauri::image::Image<'static> {
+    if crate::app_id::get().starts_with(crate::app_id::DEV_PREFIX) {
+        tauri::include_image!("icons/dev/tray.png")
+    } else {
+        tauri::include_image!("icons/prod/tray.png")
+    }
+}
 
 fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -126,12 +116,8 @@ pub fn create(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .item(&quit)
         .build()?;
 
-    let icon = app
-        .default_window_icon()
-        .cloned()
-        .ok_or("the app has no window icon for the tray")?;
     TrayIconBuilder::with_id("main")
-        .icon(icon)
+        .icon(tray_icon())
         .tooltip("Kopek")
         .menu(&menu)
         .show_menu_on_left_click(false)
