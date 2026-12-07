@@ -31,6 +31,11 @@ const actionsOf = useEntityActions()
 const card = useHeldWhileClosed(open, () => props.card)
 const title = computed(() => (card.value ? nameOf(card.value.target, card.value.title) : ''))
 const actions = computed(() => (card.value && !card.value.missing ? actionsOf(card.value.target, title.value).filter((action) => !action.hidden) : []))
+/** One row fits three short labels on a phone; a longer one («Все напоминания») gets the first row to itself. */
+const LABEL_FITS = { 2: 18, 3: 11 } as Record<number, number>
+const stacked = computed(
+  () => actions.value.length > 3 || actions.value.some((action) => action.label.length > (LABEL_FITS[actions.value.length] ?? 40)),
+)
 </script>
 
 <template>
@@ -43,7 +48,7 @@ const actions = computed(() => (card.value && !card.value.missing ? actionsOf(ca
       :data-entity-card="card ? `${card.target.kind}:${card.target.id}` : undefined"
     >
       <Scroller class="flex min-h-0 flex-1 flex-col gap-4">
-      <SheetHeader>
+      <SheetHeader class="pr-12">
         <SheetTitle class="flex min-w-0 items-center gap-2">
           <component :is="ENTITY_ICONS[card.target.kind]" v-if="card" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span class="truncate">{{ title || t('entity.loading') }}</span>
@@ -70,7 +75,7 @@ const actions = computed(() => (card.value && !card.value.missing ? actionsOf(ca
               <Money :amount="card.value" :currency="card.currency" />
             </p>
 
-            <ButtonRow v-if="actions.length" :stack="actions.length > 3" data-tour="entity-actions">
+            <ButtonRow v-if="actions.length" :stack="stacked" data-tour="entity-actions">
               <Button
                 v-for="action in actions"
                 :key="action.id"
