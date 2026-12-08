@@ -48,7 +48,7 @@ function done() {
         :model-value="String(days)"
         @update:model-value="pick"
       >
-        <ToggleGroupItem v-for="value in EXPECTED_WINDOWS" :key="value" :value="String(value)" class="h-10 px-4 text-sm" :data-quick-expected-days="value">
+        <ToggleGroupItem v-for="value in EXPECTED_WINDOWS" :key="value" :value="String(value)" class="px-4 text-sm" :data-quick-expected-days="value">
           {{ t('quickExpected.within', { days: value }) }}
         </ToggleGroupItem>
       </ToggleGroup>
@@ -56,7 +56,7 @@ function done() {
       <p v-if="props.state !== 'planned'" class="text-xs text-muted-foreground">{{ t(`quickExpected.sheetHint.${props.state}`) }}</p>
     </div>
     <template #footer>
-      <Button class="h-11 flex-1" data-quick-expected-done @click="done">{{ t('quickExpected.done') }}</Button>
+      <Button size="lg" class="flex-1" data-quick-expected-done @click="done">{{ t('quickExpected.done') }}</Button>
     </template>
   </Dialog>
 </template>

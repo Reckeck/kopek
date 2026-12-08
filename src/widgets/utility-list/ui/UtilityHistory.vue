@@ -97,10 +97,10 @@ const removeReading = useMutation({
         >
           <template v-if="editing === reading.id">
             <span class="contents" :data-invalid="draftCheck.invalidAttr('date')">
-              <DateTimePicker v-model="draftDate" class="h-7 w-36 px-2" :aria-label="t('utilities.day')" />
+              <DateTimePicker v-model="draftDate" size="sm" class="w-36" :aria-label="t('utilities.day')" />
             </span>
             <span class="contents" :data-invalid="draftCheck.invalidAttr('value')">
-              <AmountInput v-model="draft" class="h-7 w-32" :aria-label="t('utilities.reading')" />
+              <AmountInput size="sm" v-model="draft" class="w-32" :aria-label="t('utilities.reading')" />
             </span>
             <Button
               variant="ghost"

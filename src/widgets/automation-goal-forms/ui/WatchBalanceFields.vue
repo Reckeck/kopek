@@ -50,7 +50,6 @@ const condition = computed({
       v-model:amount="rule.threshold"
       :currency="props.goal.currency.value"
       fixed
-      size="box"
       :calculator="false"
       :aria-label="t('automationGoals.watch.line')"
       :invalid="Boolean(props.errors.threshold)"

@@ -102,8 +102,8 @@ const reset = () => {
       </div>
     </div>
     <template #footer>
-      <Button type="button" class="h-11 flex-1" data-category-icon-done @click="done">{{ t('categoryIcon.done') }}</Button>
-      <Button type="button" variant="outline" class="h-11 px-5" data-category-icon-reset @click="reset">{{ t('categoryIcon.reset') }}</Button>
+      <Button size="lg" type="button" class="flex-1" data-category-icon-done @click="done">{{ t('categoryIcon.done') }}</Button>
+      <Button size="lg" type="button" variant="outline" class="px-5" data-category-icon-reset @click="reset">{{ t('categoryIcon.reset') }}</Button>
     </template>
   </Dialog>
 </template>

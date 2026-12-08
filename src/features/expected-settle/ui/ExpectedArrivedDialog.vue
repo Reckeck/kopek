@@ -66,7 +66,7 @@ function settle(id?: string) {
       <p v-else class="text-sm text-muted-foreground">{{ t('expectedActions.bookHint') }}</p>
     </div>
     <template #footer>
-      <Button class="h-11 flex-1" :disabled="actions.settle.isPending.value" data-expected-book @click="settle()">
+      <Button size="lg" class="flex-1" :disabled="actions.settle.isPending.value" data-expected-book @click="settle()">
         {{ t('expectedActions.book') }}
       </Button>
     </template>

@@ -100,10 +100,10 @@ function raise() {
           </AlertDescription>
         </Alert>
         <div v-if="short > 0" class="grid grid-cols-2 gap-2">
-          <Button size="lg" :disabled="update.isPending.value" data-tax-reserve-top-up @click="topUp">
+          <Button :disabled="update.isPending.value" data-tax-reserve-top-up @click="topUp">
             {{ t('taxReserve.topUp') }} <Money :amount="short" currency="rub" :decimals="0" />
           </Button>
-          <Button v-if="suggest" size="lg" variant="outline" :disabled="update.isPending.value" data-tax-reserve-raise @click="raise">
+          <Button v-if="suggest" variant="outline" :disabled="update.isPending.value" data-tax-reserve-raise @click="raise">
             {{ t('taxReserve.raise', { percent: suggest }) }}
           </Button>
         </div>

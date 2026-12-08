@@ -68,7 +68,7 @@ const goalButton = computed(() => Boolean(outcome.value && !outcome.value.solved
       </SectionState>
     </Card>
     <template v-if="phone && outcome">
-      <Button v-if="goalButton" class="h-12 w-full" data-calc-goal @click="emit('goal')">
+      <Button v-if="goalButton" size="lg" class="w-full" data-calc-goal @click="emit('goal')">
         <Target class="size-4" />{{ t('invest.scenario.makeGoal') }}
       </Button>
       <!-- A card of its own: the figures' top rule, which parts them from the answer, is not needed. -->

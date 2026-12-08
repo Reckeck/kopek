@@ -59,7 +59,7 @@ defineExpose({ press: (key: PadKey) => pad.value?.press(key) })
 
 <template>
   <KeypadAmount
-    v-if="props.keypad && props.size !== 'default' && props.size !== 'lg'"
+    v-if="props.keypad && props.size !== 'default' && props.size !== 'sm'"
     :id="props.id"
     ref="pad"
     v-model="amount"

@@ -79,8 +79,8 @@ async function issueNow() {
     <p v-if="error" class="text-sm text-destructive" role="alert" data-document-error>{{ t(error) }}</p>
     <p v-if="props.missing" class="text-sm text-warning" data-document-missing>{{ t('documents.missingFields', { count: props.missing }) }}</p>
     <div class="grid grid-cols-2 gap-2" data-button-row>
-      <Button variant="outline" class="h-11" :loading="update.isPending.value" data-document-save @click="save">{{ t('documents.save') }}</Button>
-      <Button class="h-11" :loading="issue.isPending.value" data-document-issue data-tour="document-issue" @click="issueNow">{{ t('documents.issue') }}</Button>
+      <Button variant="outline" :loading="update.isPending.value" data-document-save @click="save">{{ t('documents.save') }}</Button>
+      <Button :loading="issue.isPending.value" data-document-issue data-tour="document-issue" @click="issueNow">{{ t('documents.issue') }}</Button>
     </div>
   </Card>
 </template>

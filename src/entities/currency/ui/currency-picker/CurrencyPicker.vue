@@ -154,10 +154,10 @@ function retryCatalog() {
           <Button
             v-else
             :id="triggerId"
-            variant="outline"
+            :variant="props.chip ? 'outline' : 'field'"
             :aria-expanded="open"
             :aria-invalid="props.error ? true : undefined"
-            class="w-full min-w-0 justify-between gap-2 px-3 font-normal data-[state=open]:border-primary"
+            class="w-full min-w-0 justify-between gap-2 font-normal"
             :class="[
               props.error && 'border-destructive',
               props.chip && 'h-7 gap-1 rounded-none border-0 border-l bg-transparent pl-2 pr-1 text-foreground shadow-none dark:bg-transparent',

@@ -1,3 +1,4 @@
+import type { FieldSize } from '@/shared/ui/control-size'
 import type { Component } from 'vue'
 
 /**
@@ -20,6 +21,8 @@ export interface DateTimePickerProps {
   max?: string
   /** A pill that is as wide as its text (a chip in a row of chips) instead of a full-width field. */
   chip?: boolean
+  /** The shared control scale for the field and the chip: `default` 40 px in a form, `sm` 32 px in a filter bar or a table row. */
+  size?: FieldSize
   /** A line of a form card: this name on the left, the value and `›` on the right (board 851634 «Срок возврата»). */
   rowLabel?: string
   /** A line under the value of a row («через 12 мес.» under the day a deposit closes, Q95). */

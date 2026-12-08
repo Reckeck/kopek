@@ -18,14 +18,14 @@ function pick(value: unknown) {
     type="single"
     variant="segmented"
     :spacing="1"
-    class="w-full shrink-0 md:h-9 md:w-auto md:p-0.5"
+    class="w-full shrink-0 md:w-auto md:p-0.5"
     :aria-label="t('contactsGroups.layout')"
     :model-value="layout"
     data-tour="contacts-layout"
     data-contacts-layout
     @update:model-value="pick"
   >
-    <ToggleGroupItem v-for="value in CONTACT_LAYOUTS" :key="value" :value="value" class="flex-1 px-3 md:h-8 md:flex-none md:text-sm" :data-contacts-layout-item="value">
+    <ToggleGroupItem v-for="value in CONTACT_LAYOUTS" :key="value" :value="value" class="flex-1 px-3 md:flex-none md:text-sm" :data-contacts-layout-item="value">
       {{ t(`contactsGroups.layouts.${value}`) }}
     </ToggleGroupItem>
   </ToggleGroup>

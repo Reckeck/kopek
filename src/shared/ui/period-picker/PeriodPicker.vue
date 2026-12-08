@@ -142,7 +142,7 @@ const lookTrigger = computed(() => ({ field: TRIGGER, chip: CHIP_TRIGGER, title:
             </button>
           </div>
           <MonthPanel v-model="draft" touch />
-          <Button class="h-11" @click="apply">{{ t('period.show', { period: label(draft) }) }}</Button>
+          <Button size="lg" @click="apply">{{ t('period.show', { period: label(draft) }) }}</Button>
         </DrawerContent>
       </Drawer>
     </template>

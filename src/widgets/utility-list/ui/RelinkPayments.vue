@@ -11,7 +11,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Button v-if="props.count > 0" type="button" variant="outline" class="h-11 justify-start gap-2" :loading="props.pending" data-rent-relink @click="emit('relink')">
+  <Button v-if="props.count > 0" type="button" variant="outline" class="justify-start gap-2" :loading="props.pending" data-rent-relink @click="emit('relink')">
     <Link2 class="size-4" />{{ t('rentContract.relink', { count: props.count }) }}
   </Button>
 </template>

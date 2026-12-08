@@ -82,10 +82,10 @@ function save(event: Event) {
         <div class="grid gap-3 p-4 pt-3" data-tour="source-url">
           <h2 class="pt-1 text-base font-medium">{{ t('sources.editor.source') }}</h2>
           <FormField for="source-name" :label="t('sources.name')" :error="form.error('name')">
-            <Input id="source-name" v-model="state.name.value" maxlength="64" class="h-12" :placeholder="t('sources.namePlaceholder')" />
+            <Input id="source-name" v-model="state.name.value" maxlength="64" :placeholder="t('sources.namePlaceholder')" />
           </FormField>
           <FormField for="source-url" :label="t('sources.url')" :error="form.error('url')">
-            <Input id="source-url" v-model="state.url.value" type="url" inputmode="url" class="h-12" :placeholder="URL_PLACEHOLDER" />
+            <Input id="source-url" v-model="state.url.value" type="url" inputmode="url" :placeholder="URL_PLACEHOLDER" />
           </FormField>
           <div class="grid [&>*:not(:last-child)]:border-b [&>*]:border-border" data-tour="source-method">
             <Button
@@ -143,7 +143,7 @@ function save(event: Event) {
         </template>
       </div>
       <div v-if="id && phone" class="grid gap-2" data-source-phone-actions>
-        <Button variant="outline" class="h-11" :disabled="busy" data-source-refresh @click="refresh">
+        <Button variant="outline" :disabled="busy" data-source-refresh @click="refresh">
           <CloudDownload class="size-4" />
           {{ t('sources.refresh') }}
         </Button>

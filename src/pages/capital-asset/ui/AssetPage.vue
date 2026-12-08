@@ -44,7 +44,7 @@ const operations = computed(() => ({
       <AssetPlaces :view="view" />
       <AssetPrice :view="view" />
       <AssetAlerts :view="view" />
-      <Button as-child variant="chip" class="h-9 justify-self-start px-3 text-sm">
+      <Button as-child variant="chip" size="sm" class="justify-self-start px-3 text-sm">
         <RouterLink :to="operations" data-asset-operations>
           <ListFilter />{{ t('assetScreen.operations', { symbol: view.asset.value.symbol }) }}
         </RouterLink>

@@ -99,7 +99,7 @@ useEventListener(zone, 'drop', (event: DragEvent) => {
       </FormField>
     </form>
     <template #footer>
-      <Button class="max-md:h-11 max-md:flex-1" form="workflow-import" type="submit" :disabled="pending">{{ t('workflow.import.submit') }}</Button>
+      <Button size="lg" class="max-md:flex-1" form="workflow-import" type="submit" :disabled="pending">{{ t('workflow.import.submit') }}</Button>
     </template>
   </Dialog>
 </template>

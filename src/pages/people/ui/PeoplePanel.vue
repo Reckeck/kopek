@@ -67,10 +67,10 @@ watch(
         </p>
       </div>
       <ButtonRow>
-        <Button class="h-11 text-base" data-people-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
+        <Button data-people-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
           {{ t(side === 'settled' ? 'peopleScreen.recordDebt' : 'peopleScreen.recordReturn') }}
         </Button>
-        <Button variant="outline" class="h-11 bg-card text-base" :disabled="side !== 'owesMe'" data-people-panel-remind @click="remind = true">
+        <Button variant="outline" class="bg-card" :disabled="side !== 'owesMe'" data-people-panel-remind @click="remind = true">
           {{ t('peopleScreen.remind') }}
         </Button>
       </ButtonRow>

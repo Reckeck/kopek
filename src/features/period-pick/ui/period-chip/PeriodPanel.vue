@@ -48,7 +48,7 @@ defineExpose({ done })
 <template>
   <div class="grid gap-3" data-period-panel>
     <ToggleGroup type="single" variant="segmented" :spacing="1" class="w-full" :model-value="draft.kind" @update:model-value="pickKind">
-      <ToggleGroupItem v-for="kind in PERIOD_KINDS" :key="kind" :value="kind" class="h-auto min-h-9 flex-1 px-1 text-xs leading-tight whitespace-normal" :data-period-kind="kind">
+      <ToggleGroupItem v-for="kind in PERIOD_KINDS" :key="kind" :value="kind" class="flex-1 px-1 text-xs" :data-period-kind="kind">
         {{ t(`period.kind.${kind}`) }}
       </ToggleGroupItem>
     </ToggleGroup>

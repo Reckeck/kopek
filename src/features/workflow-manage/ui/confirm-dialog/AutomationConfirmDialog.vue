@@ -119,17 +119,17 @@ function answer(yes: boolean, stopAsking = false) {
         </span>
       </Button>
       <div class="grid grid-cols-2 gap-2 pt-1">
-        <Button class="h-11 text-base" :loading="book.isPending.value" :disabled="busy" data-automation-yes @click="form.submit(() => answer(true), $event)">
+        <Button :loading="book.isPending.value" :disabled="busy" data-automation-yes @click="form.submit(() => answer(true), $event)">
           {{ t('automations.confirm.bookYes') }}
         </Button>
-        <Button variant="outline" class="h-11 text-base" :disabled="busy" data-automation-skip @click="answer(false)">
+        <Button variant="outline" :disabled="busy" data-automation-skip @click="answer(false)">
           {{ t('automations.confirm.skipOnce') }}
         </Button>
       </div>
       <Button
         v-if="canStopAsking"
         variant="ghost"
-        class="h-11 w-full text-base font-medium"
+        class="w-full font-medium"
         :disabled="busy || changed"
         data-automation-stop-asking
         @click="answer(true, true)"

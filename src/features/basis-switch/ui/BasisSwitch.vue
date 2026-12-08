@@ -36,7 +36,8 @@ const model = computed({
     <OptionPicker
       v-model="model"
       variant="chip"
-      class="h-10 max-w-full text-muted-foreground"
+      size="sm"
+      class="max-w-full text-muted-foreground"
       :icon="CalendarRange"
       :options="options"
       :title="t('reportBasis.label')"

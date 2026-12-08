@@ -93,7 +93,7 @@ function submit(event: Event) {
         </AmountInput>
       </FormField>
       <FormField for="event-purchase-title" :label="t('eventScreen.purchase.what')" required :error="form.form.error('title')">
-        <Input id="event-purchase-title" v-model="form.title.value" class="h-12 text-base" autocomplete="off" />
+        <Input id="event-purchase-title" v-model="form.title.value" class="text-base" autocomplete="off" />
       </FormField>
       <OptionPicker
         v-model="form.buyer.value"
@@ -116,7 +116,7 @@ function submit(event: Event) {
         />
       </FormField>
       <PurchaseSplit :form="form" :data="props.data" :error="form.form.error('split')" />
-      <Button type="submit" class="mt-1 h-11 w-full text-base" :loading="save.isPending.value" data-event-purchase-save>
+      <Button size="lg" type="submit" class="mt-1 w-full" :loading="save.isPending.value" data-event-purchase-save>
         {{ t(form.purchase.value ? 'actions.save' : 'eventScreen.purchase.add') }}
       </Button>
     </form>

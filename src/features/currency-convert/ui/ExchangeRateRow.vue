@@ -99,7 +99,7 @@ const caption = computed(() => {
     </div>
     <div class="flex min-h-8 items-center justify-between gap-2 text-xs text-muted-foreground">
       <span class="min-w-0 truncate" data-rate-source :data-source="line.source">{{ caption }}</span>
-      <Button v-if="line.source === 'own' && market" type="button" variant="link" size="sm" class="h-8 shrink-0 px-0" data-rate-reset @click="reset">
+      <Button v-if="line.source === 'own' && market" type="button" variant="link" size="sm" class="shrink-0 px-0" data-rate-reset @click="reset">
         {{ t('exchangeRate.reset') }}
       </Button>
     </div>

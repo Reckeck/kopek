@@ -47,7 +47,6 @@ const repeats = computed<PickerOption[]>(() => [
       id="goal-watch-price"
       v-model:amount="fields.price"
       v-model:currency="fields.currency"
-      size="box"
       :kinds="['fiat', 'crypto']"
       :invalid="Boolean(props.errors.price)"
       :aria-label="t('alert.level')"

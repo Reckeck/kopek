@@ -46,7 +46,7 @@ function onKey(event: KeyboardEvent) {
   void focusDay(day)
 }
 const TRIGGER = computed(() =>
-  props.field ? 'w-full justify-between gap-2 px-3 font-normal' : 'h-9 justify-end gap-1 px-2 text-body font-medium',
+  props.field ? '' : 'justify-end gap-1 px-2 text-body font-medium',
 )
 const CELL =
   'h-10 min-w-0 rounded-md border border-transparent bg-muted/60 px-0 text-sm font-normal tabular-nums aria-selected:bg-primary aria-selected:text-primary-foreground'
@@ -58,7 +58,7 @@ const CELL =
       <Button
         :id="props.id"
         type="button"
-        :variant="props.field ? 'outline' : 'ghost'"
+        :variant="props.field ? 'field' : 'ghost'"
         :class="cn(TRIGGER, !model && !props.text && 'text-muted-foreground', props.invalid && 'text-destructive')"
         :aria-invalid="props.invalid || undefined"
         data-day-of-month

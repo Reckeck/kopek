@@ -2,8 +2,11 @@
 import { computed, useAttrs } from 'vue'
 
 import { cn } from '@/shared/lib/utils'
+import { FIELD_SIZE, FIELD_SURFACE, type FieldSize } from '@/shared/ui/control-size'
 
 defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(defineProps<{ size?: FieldSize }>(), { size: 'default' })
 
 const model = defineModel<string | number>({ default: '' })
 
@@ -23,7 +26,9 @@ function onInput(event: Event) {
   <input
     :value="model"
     :class="cn(
-      'flex h-10 w-full rounded-md border border-strong bg-card px-3 py-1 text-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-foreground/55 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
+      FIELD_SURFACE,
+      FIELD_SIZE[props.size],
+      'flex w-full placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-foreground/55 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
       cls,
     )"
     v-bind="rest"

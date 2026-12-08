@@ -24,7 +24,7 @@ function pick(value: string) {
   month.value = value
   open.value = false
 }
-const TRIGGER = 'h-9 min-w-0 px-1 text-base font-medium'
+const TRIGGER = 'min-w-0 px-1 text-base font-medium'
 </script>
 
 <template>

@@ -7,7 +7,8 @@
 // entity-text, viewport-height, fixed-edge, fixed-width, mutation-meta, file-size, and the stability
 // rules of rule 17 (tests/checks/rules/ui: listeners and timers without cleanup, hover-mounted
 // content, swapped controls, queries that blank on a key change, keyed RouterView, blur, hover-only
-// actions, fixed grid tracks, the z/size scales, raw fields, focus rings, the stylesheet).
+// actions, fixed grid tracks, the z/size scales, raw fields, focus rings, the stylesheet), and
+// control-height (a height class on a control instead of a `size` of the shared scale).
 // `dup-classes` only warns: a long class string copied into 4+ files.
 //
 // Debts that predate a rule live in `scripts/check-ui.baseline.json` as `{ "<rule> <file>": count }`.

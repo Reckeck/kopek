@@ -115,7 +115,7 @@ function show() {
           :id="`${props.idPrefix}-text`"
           v-model="search"
           type="search"
-          class="h-11 rounded-xl border-0 bg-muted pr-3 pl-11 text-base"
+          class="rounded-xl border-0 bg-muted pr-3 pl-11 text-base"
           :placeholder="t('filter.searchPhone')"
           :aria-label="t('filter.search')"
         />
@@ -128,10 +128,11 @@ function show() {
     </div>
     <div v-else class="flex min-w-0 flex-wrap items-center gap-2">
       <PeriodPicker v-model="period" :default-range="thisMonth" look="chip" :label="days" />
-      <StoreNodeSelect v-model:scope="scope" multiple :nodes="nodes" variant="chip" :empty-label="t('filter.allStores')" :placeholder="t('filter.stores')" />
+      <StoreNodeSelect v-model:scope="scope" multiple :nodes="nodes" variant="chip" size="sm" :empty-label="t('filter.allStores')" :placeholder="t('filter.stores')" />
       <Button
         variant="bare"
-        :class="[interactiveVariants({ kind: 'card' }), 'relative h-9 gap-1.5 rounded-full border border-border bg-card px-3 font-medium']"
+        size="sm"
+        :class="[interactiveVariants({ kind: 'card' }), 'relative gap-1.5 text-sm rounded-full border border-border bg-card px-3 font-medium']"
         :aria-expanded="open"
         data-filter-more
         @click="open = true"
@@ -152,8 +153,8 @@ function show() {
         <!-- Board 1060266: «Показать N» wide with «Сбросить» on one line, «Сохранить фильтр» centred under them. -->
         <div class="grid w-full gap-2">
           <div class="flex gap-2">
-            <Button class="h-11 min-w-0 flex-1 text-base" data-filter-apply @click="show">{{ applyLabel }}</Button>
-            <Button variant="outline" class="h-11 shrink-0 px-5 text-base" data-filter-reset @click="clear">{{ t('period.reset') }}</Button>
+            <Button size="lg" class="min-w-0 flex-1" data-filter-apply @click="show">{{ applyLabel }}</Button>
+            <Button size="lg" variant="outline" class="shrink-0 px-5" data-filter-reset @click="clear">{{ t('period.reset') }}</Button>
           </div>
           <div class="flex justify-center"><SaveFilterButton :filter="draft" /></div>
         </div>

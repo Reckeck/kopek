@@ -23,7 +23,7 @@ const { t } = useI18n()
         {{ t('formulaAudit.maxMiss') }} <Money :amount="props.fit.max_miss" :currency="props.currency" /> ·
         {{ formatPct(props.fit.max_miss_pct, { decimals: 1 }) }}
       </p>
-      <Button type="button" variant="outline" class="h-10 shrink-0" :loading="props.pending" data-audit-apply @click="emit('apply')">
+      <Button type="button" variant="outline" class="shrink-0" :loading="props.pending" data-audit-apply @click="emit('apply')">
         {{ t('formulaAudit.apply') }}
       </Button>
     </div>

@@ -89,10 +89,10 @@ function focusConfirm(event: Event) {
         </DrawerClose>
       </DrawerHeader>
       <DrawerFooter class="flex-row gap-2" data-button-row>
-        <Button variant="destructive" class="h-11 min-w-0 flex-1" data-confirm-action @click="confirm">
+        <Button variant="destructive" size="lg" class="min-w-0 flex-1" data-confirm-action @click="confirm">
           <Trash2 v-if="!props.actionLabel" />{{ props.actionLabel ?? t('actions.delete') }}
         </Button>
-        <Button variant="outline" class="h-11 min-w-0 flex-1" @click="open = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="outline" size="lg" class="min-w-0 flex-1" @click="open = false">{{ t('actions.cancel') }}</Button>
       </DrawerFooter>
     </DrawerContent>
   </Drawer>

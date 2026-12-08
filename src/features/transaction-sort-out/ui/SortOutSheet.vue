@@ -70,8 +70,8 @@ function save() {
       />
     </div>
     <template #footer>
-      <Button class="h-12 flex-1 text-base" :loading="sort.isPending.value" data-sort-out-next @click="save">{{ t('sortOut.next') }}</Button>
-      <Button variant="outline" class="h-12 px-4 text-base" data-sort-out-skip @click="next">{{ t('sortOut.skip') }}</Button>
+      <Button size="lg" class="flex-1" :loading="sort.isPending.value" data-sort-out-next @click="save">{{ t('sortOut.next') }}</Button>
+      <Button size="lg" variant="outline" class="px-4" data-sort-out-skip @click="next">{{ t('sortOut.skip') }}</Button>
     </template>
   </Dialog>
 </template>

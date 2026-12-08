@@ -175,7 +175,7 @@ const hintText = computed(() => {
   <div
     :class="
       cn(
-        '@container/amount flex h-9 w-full min-w-0 items-center rounded-md border border-input bg-transparent transition-colors focus-within:ring-1 focus-within:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
+        '@container/amount flex w-full min-w-0 items-center has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
         AMOUNT_BOX_SIZE[props.size ?? 'default'],
         cls,
       )
@@ -193,7 +193,7 @@ const hintText = computed(() => {
       :disabled="props.disabled"
       :class="
         cn(
-          'h-full w-0 min-w-0 flex-1 bg-transparent px-3 py-1 text-sm tabular-nums outline-none placeholder:text-muted-foreground',
+          'h-full w-0 min-w-0 flex-1 bg-transparent px-3 text-sm tabular-nums outline-none placeholder:text-muted-foreground',
           $slots.prefix && 'pl-1.5',
           AMOUNT_TEXT_SIZE[props.size ?? 'default'],
         )

@@ -40,7 +40,7 @@ function pick(pair: { from: string; to: string }) {
         :key="`${pair.from}>${pair.to}`"
         type="button"
         :variant="pair.from === from && pair.to === to ? 'default' : 'outline'"
-        :class="['h-9 rounded-full px-3 text-sm font-medium', !(pair.from === from && pair.to === to) && 'bg-card text-foreground']"
+        :class="['rounded-full px-3 text-sm font-medium', !(pair.from === from && pair.to === to) && 'bg-card text-foreground']"
         :aria-pressed="pair.from === from && pair.to === to"
         @click="pick(pair)"
       >

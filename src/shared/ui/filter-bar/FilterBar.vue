@@ -116,7 +116,7 @@ function apply() {
           <div class="grid gap-3"><slot name="switches" /></div>
         </Scroller>
         <div class="shrink-0 px-4 pt-2 pb-4">
-          <Button class="h-12 w-full text-base" data-filter-apply @click="apply">{{ props.applyLabelFull || props.applyLabel }}</Button>
+          <Button size="lg" class="w-full" data-filter-apply @click="apply">{{ props.applyLabelFull || props.applyLabel }}</Button>
         </div>
       </SheetContent>
     </Sheet>

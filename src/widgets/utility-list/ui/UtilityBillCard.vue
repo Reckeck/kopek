@@ -61,10 +61,10 @@ const total = computed(() => view.bill.data.value?.total ?? null)
       <p class="truncate text-sm text-muted-foreground">{{ note }}</p>
     </div>
     <ButtonRow>
-      <Button as-child :variant="view.paid.value ? 'default' : 'outline'" class="h-11 text-base">
+      <Button as-child :variant="view.paid.value ? 'default' : 'outline'">
         <RouterLink :to="link({ meter: '1' })" data-utility-readings>{{ t('utilitiesScreen.bill.readings') }}</RouterLink>
       </Button>
-      <Button as-child :variant="view.paid.value ? 'outline' : 'default'" class="h-11 text-base">
+      <Button as-child :variant="view.paid.value ? 'outline' : 'default'">
         <RouterLink :to="link({ bill: '1' })" data-utility-pay>{{ t('utilitiesScreen.bill.pay') }}</RouterLink>
       </Button>
     </ButtonRow>

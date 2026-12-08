@@ -75,7 +75,7 @@ const when = computed(() => {
           <Money :amount="row.amount" :currency="props.currency" :convert="false" />
         </div>
       </div>
-      <Button type="button" variant="outline" class="h-11 justify-self-start" :loading="save.isPending.value" data-regular-distribution-save @click="rule.submit">
+      <Button type="button" variant="outline" class="justify-self-start" :loading="save.isPending.value" data-regular-distribution-save @click="rule.submit">
         {{ t('regularDistribution.save') }}
       </Button>
     </template>

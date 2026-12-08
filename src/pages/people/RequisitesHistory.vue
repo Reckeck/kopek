@@ -74,7 +74,7 @@ function show(entry: RequisitesEntry) {
       <AlertDescription>{{ t('requisitesHistory.note') }}</AlertDescription>
     </Alert>
     <template v-if="contact?.kind === 'company'">
-      <Button variant="outline" class="h-11 w-full bg-card text-base" data-requisites-edit @click="editing = true">{{ t('requisitesHistory.edit') }}</Button>
+      <Button variant="outline" class="w-full bg-card" data-requisites-edit @click="editing = true">{{ t('requisitesHistory.edit') }}</Button>
       <p class="text-xs text-muted-foreground">{{ t('requisitesHistory.footnote') }}</p>
     </template>
     <RequisitesSnapshotDialog

@@ -61,8 +61,8 @@ const open = ref(false)
       </li>
     </ul>
     <template #footer>
-      <Button class="h-11 flex-1" data-home-layout-done @click="open = false">{{ t('homeLayout.done') }}</Button>
-      <Button variant="outline" class="h-11 px-5" :disabled="!layout.changed.value" data-home-layout-reset @click="layout.reset()">
+      <Button size="lg" class="flex-1" data-home-layout-done @click="open = false">{{ t('homeLayout.done') }}</Button>
+      <Button size="lg" variant="outline" class="px-5" :disabled="!layout.changed.value" data-home-layout-reset @click="layout.reset()">
         {{ t('homeLayout.reset') }}
       </Button>
     </template>

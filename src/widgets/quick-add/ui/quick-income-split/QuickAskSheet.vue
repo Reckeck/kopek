@@ -54,10 +54,10 @@ function submit() {
       />
     </form>
     <template #footer>
-      <Button type="submit" form="quick-split-ask" class="h-11 flex-1" :loading="save.isPending.value" data-quick-split-ask-save>
+      <Button size="lg" type="submit" form="quick-split-ask" class="flex-1" :loading="save.isPending.value" data-quick-split-ask-save>
         {{ t('incomeSplit.save') }}
       </Button>
-      <Button type="button" variant="outline" class="h-11 px-5" @click="open = false">{{ t('quickSplit.askLeave') }}</Button>
+      <Button size="lg" type="button" variant="outline" class="px-5" @click="open = false">{{ t('quickSplit.askLeave') }}</Button>
     </template>
   </Dialog>
 </template>

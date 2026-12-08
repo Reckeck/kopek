@@ -62,7 +62,7 @@ const onZones = (value: unknown) => value && setZoneCount(value as ZoneCount)
 function onMode(value: unknown) {
   if (value) meterMode.value = value as MeterMode
 }
-const INLINE = 'h-9 w-32 border-transparent bg-transparent text-right shadow-none hover:border-input focus-visible:border-input'
+const INLINE = 'w-32 border-transparent bg-transparent text-right shadow-none hover:border-input focus-visible:border-input'
 </script>
 
 <template>
@@ -77,7 +77,7 @@ const INLINE = 'h-9 w-32 border-transparent bg-transparent text-right shadow-non
       type="button"
       variant="outline"
       size="sm"
-      class="h-7 px-2 text-xs font-normal touch-hit"
+      class="px-2 text-xs font-normal touch-hit"
       :aria-pressed="unit.trim() === choice"
       @click="unit = choice"
     >
@@ -90,7 +90,7 @@ const INLINE = 'h-9 w-32 border-transparent bg-transparent text-right shadow-non
       :model-value="zoneCount ?? ''"
       :title="t('utilitiesScreen.item.zones')"
       :options="zoneOptions"
-      class="h-9 w-40"
+      class="w-40"
       @update:model-value="onZones"
     />
   </ItemRow>
@@ -105,11 +105,11 @@ const INLINE = 'h-9 w-32 border-transparent bg-transparent text-right shadow-non
     <MoneyInput id="utility-tariff" v-model:amount="tariff" v-model:currency="currency" placeholder="0" :kinds="['fiat', 'crypto']" :class="MONEY_ROW" />
   </ItemRow>
   <ItemRow for="utility-mode" :label="t('utilitiesScreen.item.sum')" :info="t('utilityEdit.info.sum')" data-utility-mode>
-    <OptionPicker id="utility-mode" :model-value="meterMode" :title="t('utilitiesScreen.item.sum')" :options="modeOptions" class="h-9 w-40" @update:model-value="onMode" />
+    <OptionPicker id="utility-mode" :model-value="meterMode" :title="t('utilitiesScreen.item.sum')" :options="modeOptions" class="w-40" @update:model-value="onMode" />
   </ItemRow>
   <template v-if="meterMode === 'formula'">
     <ItemRow for="utility-formula" :label="t('utilities.formula')" required :error="form.error('formula')" :info="t('utilityEdit.info.formula')">
-      <Input id="utility-formula" v-model="formula" class="h-9 w-48 text-right" :placeholder="t('utilities.formulaPlaceholder')" autocomplete="off" spellcheck="false" />
+      <Input id="utility-formula" v-model="formula" class="w-48 text-right" :placeholder="t('utilities.formulaPlaceholder')" autocomplete="off" spellcheck="false" />
     </ItemRow>
     <div class="flex flex-wrap items-center gap-1.5 py-2" data-formula-names>
       <span class="text-xs text-muted-foreground">{{ t('utilityEdit.insert') }}</span>
@@ -119,7 +119,7 @@ const INLINE = 'h-9 w-32 border-transparent bg-transparent text-right shadow-non
         type="button"
         variant="outline"
         size="sm"
-        class="h-7 px-2 text-xs font-normal text-muted-foreground touch-hit"
+        class="px-2 text-xs font-normal text-muted-foreground touch-hit"
         @click="insert(ru ? word : latin)"
       >
         {{ ru ? word : latin }}

@@ -72,7 +72,7 @@ const note = computed(() =>
         :model-value="props.row.amount"
         :calculator="false"
         :aria-label="t('utilityBill.amountOf', { name: item.name })"
-        class="h-11 w-28 shrink-0 [&_input]:text-right [&_input]:font-semibold"
+        class="w-28 shrink-0 [&_input]:text-right [&_input]:font-semibold"
         data-month-amount
         @update:model-value="emit('amount', String($event))"
       />

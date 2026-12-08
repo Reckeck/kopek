@@ -102,7 +102,7 @@ function finish() {
         </p>
       </template>
       <Alert variant="success" class="text-foreground"><Info />{{ t('simulation.nothingWritten') }}</Alert>
-      <Button :variant="props.inactive ? 'default' : 'outline'" class="h-11 w-full text-base" data-simulation-close @click="finish">
+      <Button size="lg" :variant="props.inactive ? 'default' : 'outline'" class="w-full" data-simulation-close @click="finish">
         {{ props.inactive ? t('simulation.enable') : t('actions.close') }}
       </Button>
     </div>

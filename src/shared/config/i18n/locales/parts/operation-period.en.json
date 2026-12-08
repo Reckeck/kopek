@@ -21,7 +21,7 @@
   "period.kind.half": "Half",
   "period.kind.quarter": "Quarter",
   "period.kind.year": "Year",
-  "period.kind.range": "Custom range",
+  "period.kind.range": "Range",
   "period.rule.prev_month": "for last month",
   "period.rule.prev_half_second": "for 2nd half of last month",
   "period.rule.this_half_first": "for 1st half of this month",

@@ -74,7 +74,7 @@ const summary = computed(() =>
 )
 /** The dashed chip of the form's row, or the last line of the edit form (`row`). */
 const triggerClass = computed(() =>
-  props.row ? EDIT_ROW : 'h-9 gap-1.5 rounded-full border-dashed bg-card px-3 text-sm font-normal text-muted-foreground',
+  props.row ? EDIT_ROW : 'gap-1.5 rounded-full border-dashed bg-card px-3 text-sm font-normal text-muted-foreground',
 )
 const filled = computed(() => filledMoreCount(more.value, props.kind, props.contactSide, props.context) + (props.noteFilled ? 1 : 0))
 const properties = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => node.store.kind === 'property' && !node.store.archived))

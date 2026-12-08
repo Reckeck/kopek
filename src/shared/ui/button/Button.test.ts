@@ -15,7 +15,9 @@ describe('Button', () => {
   it('shows a focus ring and a 40 px touch target on text sizes', () => {
     const cls = buttonVariants({ variant: 'default', size: 'default' })
     expect(cls).toContain('focus-visible:ring-2')
-    expect(cls).toContain('touch-min')
+    // The default is 40 px by the shared scale; the 32 px `sm` grows to 40 on a touch screen.
+    expect(cls).toContain('h-10')
+    expect(buttonVariants({ variant: 'default', size: 'sm' })).toContain('touch-min')
     expect(buttonVariants({ variant: 'chip', size: 'chip' })).toContain('touch-min')
   })
 

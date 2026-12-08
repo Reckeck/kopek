@@ -34,7 +34,6 @@ async function enter() {
       </Button>
       <Button
         variant="outline"
-        size="lg"
         class="w-full"
         :disabled="!vault.sandbox"
         :loading="sandbox.reset.isPending.value"
@@ -44,7 +43,6 @@ async function enter() {
       </Button>
       <Button
         variant="ghost"
-        size="lg"
         class="w-full"
         :disabled="!vault.sandbox"
         :loading="sandbox.exit.isPending.value"

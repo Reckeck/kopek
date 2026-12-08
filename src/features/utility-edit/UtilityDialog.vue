@@ -87,20 +87,20 @@ function toggleActive() {
         <ToggleGroupItem v-for="entry in UTILITY_KINDS" :key="entry" :value="entry" class="flex-auto">{{ t(`utilitiesScreen.item.kind.${entry}`) }}</ToggleGroupItem>
       </ToggleGroup>
       <ItemRow v-if="!editing" for="utility-name" :label="t('utilities.name')" required :error="form.error('name')">
-        <Input id="utility-name" v-model="name" class="h-9 w-48 text-right" :placeholder="t('utilities.namePlaceholder')" />
+        <Input id="utility-name" v-model="name" class="w-48 text-right" :placeholder="t('utilities.namePlaceholder')" />
       </ItemRow>
       <MeterFields v-if="kind === 'metered'" />
       <RentFields v-else><template #extra><slot name="rent-extra" :form="state" /></template></RentFields>
       <RatesHistory v-if="editing && props.item" :item="props.item" />
       <RatesFromField v-if="editing && ratesFrom.changed.value" :state="ratesFrom" />
-      <Button v-if="editing" type="button" variant="ghost" class="h-11 justify-self-start px-0 text-body" data-utility-backdate-open @click="openBackdate">
+      <Button v-if="editing" type="button" variant="ghost" class="justify-self-start px-0 text-body" data-utility-backdate-open @click="openBackdate">
         <CalendarClock class="size-4" />{{ t('utilityBackdate.action') }}
       </Button>
       <Button
         v-if="editing && props.item && kind === 'metered'"
         type="button"
         variant="ghost"
-        class="h-11 justify-self-start px-0 text-body"
+        class="justify-self-start px-0 text-body"
         data-utility-audit-open
         data-tour="utility-formula-audit"
         @click="props.item && emit('audit', props.item)"
@@ -141,8 +141,8 @@ function toggleActive() {
     </form>
     <template #footer>
       <div class="grid w-full gap-2" :class="editing && 'grid-cols-2'">
-        <Button type="submit" form="utility-form" class="h-11 text-base" :loading="save.isPending.value" data-wizard-save>{{ t('actions.save') }}</Button>
-        <Button v-if="editing" type="button" variant="outline" class="h-11 text-base" :disabled="save.isPending.value" @click="toggleActive">
+        <Button size="lg" type="submit" form="utility-form" :loading="save.isPending.value" data-wizard-save>{{ t('actions.save') }}</Button>
+        <Button v-if="editing" size="lg" type="button" variant="outline" :disabled="save.isPending.value" @click="toggleActive">
           {{ active ? t('utilitiesScreen.item.deactivate') : t('utilitiesScreen.item.activate') }}
         </Button>
       </div>

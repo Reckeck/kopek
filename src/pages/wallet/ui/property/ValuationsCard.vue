@@ -52,7 +52,7 @@ function show(row: Valuation | null) {
       </template>
     </SettingsRow>
     <div class="py-3">
-      <Button type="button" variant="outline" class="h-11 w-full" data-valuation-new @click="show(null)">
+      <Button type="button" variant="outline" class="w-full" data-valuation-new @click="show(null)">
         <TrendingUp class="size-4" />{{ t('revalue.title') }}
       </Button>
     </div>

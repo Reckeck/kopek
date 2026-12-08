@@ -84,7 +84,6 @@ defineExpose({ remove: removeIt })
         v-model:amount="fields.draft.amount"
         :currency="goal.currency.value"
         fixed
-        size="box"
         :calculator="false"
         :aria-label="t('regularPayment.amount')"
         :invalid="Boolean(view.form.error('amount'))"

@@ -48,7 +48,8 @@ function pick(key: string | null) {
       <Button
         v-if="props.chip"
         variant="bare"
-        :class="[interactiveVariants({ kind: 'card' }), 'h-9 min-w-0 gap-1.5 rounded-full border border-border bg-card px-3 font-medium']"
+        size="sm"
+        :class="[interactiveVariants({ kind: 'card' }), 'min-w-0 text-sm gap-1.5 rounded-full border border-border bg-card px-3 font-medium']"
         data-filter-category
       >
         <LayoutGrid class="size-5 shrink-0 text-muted-foreground" />

@@ -47,9 +47,9 @@ function create(name: string) {
         <Button
           :id="props.id"
           type="button"
-          variant="outline"
+          variant="field"
           :aria-invalid="props.invalid || undefined"
-          :class="cn('w-full justify-between gap-2 px-3 font-normal', !current && 'text-muted-foreground', props.invalid && 'border-destructive')"
+          :class="cn(!current && 'text-muted-foreground', props.invalid && 'border-destructive')"
         >
           <span class="truncate">{{ current?.name ?? t('quickAdd.pickContact') }}</span>
           <ChevronDown class="size-4 shrink-0 text-muted-foreground" />

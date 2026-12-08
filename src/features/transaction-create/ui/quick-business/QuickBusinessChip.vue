@@ -45,7 +45,7 @@ const set = (on: boolean) => (form.value = withBusiness(form.value, on, business
       v-else
       type="button"
       variant="outline"
-      class="h-9 gap-1.5 rounded-full bg-card px-3 text-sm font-normal text-foreground [&_svg]:size-4"
+      class="gap-1.5 rounded-full bg-card px-3 text-sm font-normal text-foreground [&_svg]:size-4"
       data-quick-business-chip="off"
       @click="set(true)"
     >

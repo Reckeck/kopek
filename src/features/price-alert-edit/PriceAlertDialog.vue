@@ -201,7 +201,7 @@ const save = useMutation({
         data-alert-repeat
         @update:model-value="pickRepeat"
       >
-        <ToggleGroupItem v-for="choice in REPEATS" :key="choice.value" :value="choice.value" class="h-10 px-4 text-sm">
+        <ToggleGroupItem v-for="choice in REPEATS" :key="choice.value" :value="choice.value" class="px-4 text-sm">
           {{ t(choice.label) }}
         </ToggleGroupItem>
       </ToggleGroup>
@@ -217,7 +217,7 @@ const save = useMutation({
       <p v-else class="text-xs text-muted-foreground" data-alert-keys>{{ t('alert.keys') }}</p>
     </form>
     <template #footer>
-      <Button class="max-md:h-11 flex-1" form="price-alert-form" type="submit" :disabled="save.isPending.value" data-alert-save>
+      <Button size="lg" class="flex-1" form="price-alert-form" type="submit" :disabled="save.isPending.value" data-alert-save>
         {{ t(props.alert ? 'actions.save' : 'actions.create') }}
       </Button>
     </template>

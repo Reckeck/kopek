@@ -70,13 +70,12 @@ const doneCount = computed(() => steps.value.filter((step) => step.done).length)
           </li>
         </ul>
       </Card>
-      <Button v-if="!steps[1]?.done" size="lg" class="h-11 w-full" @click="router.push({ name: 'money-wealth' })">
+      <Button v-if="!steps[1]?.done" size="lg" class="w-full" @click="router.push({ name: 'money-wealth' })">
         <Plus class="size-5" aria-hidden="true" />{{ t('homeScreen.firstRun.addAccount') }}
       </Button>
       <Button
         variant="outline"
-        size="lg"
-        class="h-11 w-full"
+        class="w-full"
         :loading="sandbox.isPending.value"
         data-home-sandbox
         data-tour="home-sandbox"

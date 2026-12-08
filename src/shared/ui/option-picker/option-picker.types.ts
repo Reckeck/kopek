@@ -1,3 +1,4 @@
+import type { FieldSize } from '@/shared/ui/control-size'
 import type { Component } from 'vue'
 
 /** One item of an `OptionPicker`: what is stored, what is shown, an optional line under it. */
@@ -22,6 +23,8 @@ export interface OptionPickerProps {
   searchable?: boolean
   /** `field`: an outline field; `row`: a list row — `label` on the left, the value and `›` on the right; `chip`: a pill. */
   variant?: 'field' | 'row' | 'chip'
+  /** The shared control scale for a `field` and a `chip`: `default` 40 px in a form, `sm` 32 px in a filter bar or a table row. */
+  size?: FieldSize
   /** The icon before the label of a `chip`. */
   icon?: Component
   /** The row's name (`row` only). */

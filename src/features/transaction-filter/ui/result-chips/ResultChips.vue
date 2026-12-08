@@ -50,7 +50,8 @@ const CHIP = 'h-9 gap-1.5 rounded-full ps-3 pe-1 text-sm font-medium [&_svg]:siz
     <li v-if="props.counted">
       <Button
         variant="bare"
-        :class="[interactiveVariants({ kind: 'card' }), 'h-9 gap-1.5 rounded-full border border-border bg-card px-3 font-medium']"
+        size="sm"
+        :class="[interactiveVariants({ kind: 'card' }), 'gap-1.5 text-sm rounded-full border border-border bg-card px-3 font-medium']"
         data-filter-more
         @click="emit('more')"
       >
@@ -60,7 +61,8 @@ const CHIP = 'h-9 gap-1.5 rounded-full ps-3 pe-1 text-sm font-medium [&_svg]:siz
     <li v-else>
       <Button
         variant="outline"
-        class="h-9 gap-1.5 rounded-full border-dashed border-border-strong bg-transparent px-3 font-medium text-muted-foreground [&_svg]:size-4.5"
+        size="sm"
+        class="gap-1.5 rounded-full border-dashed text-sm border-border-strong bg-transparent px-3 font-medium text-muted-foreground [&_svg]:size-4.5"
         data-filter-more
         @click="emit('more')"
       >

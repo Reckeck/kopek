@@ -24,7 +24,7 @@ const open = useSandboxOpen()
     <Button
       v-if="isPhone"
       variant="outline"
-      class="h-12 w-full gap-2"
+      class="w-full gap-2"
       :loading="open.isPending.value"
       data-sandbox-open
       @click="open.mutate()"

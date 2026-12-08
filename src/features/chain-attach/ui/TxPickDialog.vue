@@ -61,7 +61,7 @@ const title = computed(() => t(props.flow ? 'chainAttach.opsTitle' : 'chainAttac
     <div class="grid gap-3" data-chain-ops>
       <PickerSearch v-model="search" :label="t('chainAttach.opsSearch')" />
       <div class="flex flex-wrap items-center gap-2">
-        <StoreNodeSelect v-model="storeId" variant="chip" :nodes="nodes" :empty-label="t('chainAttach.allAccounts')" />
+        <StoreNodeSelect v-model="storeId" variant="chip" size="sm" :nodes="nodes" :empty-label="t('chainAttach.allAccounts')" />
       </div>
       <SwitchRow v-if="props.flow" id="chain-ops-near" v-model="near" :label="t('chainAttach.near')" :hint="t('chainAttach.nearHint')" />
       <FormField :label="t('chainAttach.opsLabel')" required :error="form.error('ops')">

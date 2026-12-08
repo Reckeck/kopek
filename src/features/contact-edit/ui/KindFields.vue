@@ -43,7 +43,7 @@ const p2p = computed({
   />
   <div v-else-if="props.kind === 'exchanger'" class="grid gap-1" data-contact-exchanger>
     <FormField for="contact-platform" :label="t('contactKinds.platform')" :hint="t('contactKinds.platformHint')">
-      <Input id="contact-platform" v-model="platform" class="h-12 text-base" autocomplete="off" data-contact-platform />
+      <Input id="contact-platform" v-model="platform" class="text-base" autocomplete="off" data-contact-platform />
     </FormField>
     <SwitchRow id="contact-p2p" v-model="p2p" plain :label="t('contactKinds.p2p')" :hint="t('contactKinds.p2pHint')" />
   </div>

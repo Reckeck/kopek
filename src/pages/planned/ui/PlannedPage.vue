@@ -62,7 +62,7 @@ const SECTIONS = ['transit', 'planned', 'done'] as const
       data-tour="planned-filter"
       @update:model-value="pickFilter"
     >
-      <ToggleGroupItem v-for="value in PLANNED_FILTERS" :key="value" :value="value" class="h-10 px-4 text-sm" :data-planned-filter="value">
+      <ToggleGroupItem v-for="value in PLANNED_FILTERS" :key="value" :value="value" class="px-4 text-sm" :data-planned-filter="value">
         {{ value === 'all' ? t('planned.filters.all', { count: openCount }) : t(`planned.filters.${value}`) }}
       </ToggleGroupItem>
     </ToggleGroup>
@@ -113,8 +113,8 @@ const SECTIONS = ['transit', 'planned', 'done'] as const
       </template>
     </SectionState>
     <div class="grid grid-cols-2 gap-2" data-button-row>
-      <Button class="h-11" data-planned-new="transfer" @click="openQuickAdd({ kind: 'transfer' })"><CalendarDays class="size-4" />{{ t('planned.plan') }}</Button>
-      <Button variant="outline" class="h-11" data-planned-new="topup" @click="openQuickAdd({ kind: 'topup' })"><Clock class="size-4" />{{ t('planned.expect') }}</Button>
+      <Button data-planned-new="transfer" @click="openQuickAdd({ kind: 'transfer' })"><CalendarDays class="size-4" />{{ t('planned.plan') }}</Button>
+      <Button variant="outline" data-planned-new="topup" @click="openQuickAdd({ kind: 'topup' })"><Clock class="size-4" />{{ t('planned.expect') }}</Button>
     </div>
     <ExpectedArrivedDialog v-if="arriving" v-model:open="arrivedOpen" :item="arriving" />
   </PageColumn>

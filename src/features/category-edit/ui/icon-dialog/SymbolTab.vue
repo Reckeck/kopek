@@ -19,7 +19,7 @@ const set = (typed: string | number) => (symbol.value = cleanSymbol(String(typed
         <Input
           id="category-icon-symbol"
           :model-value="symbol"
-          class="h-14 pr-16 text-2xl font-medium"
+          class="pr-16 text-lg font-medium"
           autocomplete="off"
           @update:model-value="set"
         />

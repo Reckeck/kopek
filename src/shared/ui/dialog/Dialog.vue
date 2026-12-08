@@ -105,7 +105,7 @@ function focusFirstField(event: Event) {
       <!-- Phone: the footer's buttons share one line (Q23), the primary action first (Q56). -->
       <footer
         v-if="$slots.footer"
-        class="flex items-center justify-end gap-2 px-4 pt-0 pb-2 [&>button]:h-11 [&>button]:min-w-0 [&>button]:flex-1"
+        class="flex items-center justify-end gap-2 px-4 pt-0 pb-2 [&>button]:h-12 [&>button]:min-w-0 [&>button]:flex-1"
         data-button-row
       >
         <slot name="footer" />
@@ -151,7 +151,7 @@ function focusFirstField(event: Event) {
         <!-- Boards 971380, 1000421: the footer's buttons are 44 px tall and share the width (Q23, as on a phone). -->
         <footer
           v-if="$slots.footer"
-          class="flex items-center justify-end gap-2 px-6 pt-0 pb-6 [&>button]:h-11 [&>button]:min-w-0 [&>button]:flex-1"
+          class="flex items-center justify-end gap-2 px-6 pt-0 pb-6 [&>button]:h-12 [&>button]:min-w-0 [&>button]:flex-1"
           data-button-row
         >
           <slot name="footer" />

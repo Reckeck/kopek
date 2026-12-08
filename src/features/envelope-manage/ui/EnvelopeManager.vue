@@ -134,8 +134,9 @@ const qty = (value: string, symbol: string) => `${formatQuantity(value)} ${symbo
         </p>
         <div class="flex flex-wrap items-center gap-2">
           <AmountInput
+            size="sm"
             v-model="amounts[view.envelope.id]"
-            class="h-8 w-32"
+            class="w-32"
             :placeholder="t('envelope.amount')"
             :aria-label="t('envelope.amount')"
           />

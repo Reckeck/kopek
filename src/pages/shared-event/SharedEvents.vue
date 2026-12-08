@@ -50,7 +50,7 @@ const menuOf = (id: string) => [openAction(() => void router.push(eventTo(id)))]
 
 <template>
   <PageColumn data-events-page>
-    <Button class="h-11 text-base md:h-9 md:w-fit md:justify-self-end md:text-sm" data-tour="events-new" data-events-new @click="creating = true">
+    <Button class="md:w-fit md:justify-self-end" data-tour="events-new" data-events-new @click="creating = true">
       <Plus class="size-5" />{{ t('eventScreen.new.title') }}
     </Button>
     <SectionState

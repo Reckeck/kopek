@@ -32,6 +32,7 @@ const versionOptions = computed(() =>
     <OptionPicker
       model-value=""
       variant="chip"
+      size="sm"
       :title="t('docTemplates.versions')"
       :placeholder="t('docTemplates.versions')"
       :options="versionOptions"
@@ -40,8 +41,8 @@ const versionOptions = computed(() =>
     />
     </div>
     <div class="grid grid-cols-2 gap-2 md:ml-auto md:flex" data-button-row>
-    <Button variant="outline" class="h-10" data-template-check @click="props.draft.check()">{{ t('docTemplates.check') }}</Button>
-    <Button class="h-10" :loading="props.draft.saving.value" data-template-save data-tour="template-save" @click="props.draft.saveVersion()">
+    <Button variant="outline" data-template-check @click="props.draft.check()">{{ t('docTemplates.check') }}</Button>
+    <Button :loading="props.draft.saving.value" data-template-save data-tour="template-save" @click="props.draft.saveVersion()">
       {{ t('docTemplates.saveVersion') }}
     </Button>
     </div>

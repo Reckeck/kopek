@@ -1,9 +1,10 @@
 import type { CurrencyKind } from '../currency-picker/currency-picker.types'
 
-export type MoneyInputSize = 'default' | 'lg' | 'hero' | 'box' | 'inline'
+export type MoneyInputSize = 'default' | 'sm' | 'hero' | 'box' | 'inline'
 
 export interface MoneyInputProps {
-  /** `default` / `lg` — a form row; `hero` / `box` — the screen's one amount (quick add, reconcile);
+  /** `default` (40 px) / `sm` (32 px) — a form field of the shared control scale; `hero` / `box` — the one amount a
+   * dialog is about (quick add, the operation editor), never a form's field;
    * `inline` — one side of an exchange box. */
   size?: MoneyInputSize
   /** Codes the amount may be in (what the account holds or takes); one code makes the currency static. */

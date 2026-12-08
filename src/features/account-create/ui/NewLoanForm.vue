@@ -85,6 +85,6 @@ function save() {
         <p v-if="form.error('at')" class="pt-1 text-xs text-destructive" role="alert">{{ form.error('at') }}</p>
       </div>
     </LoanTermsFields>
-    <Button type="submit" class="h-11 w-full text-base" :loading="props.pending" data-new-account-save>{{ t('newAccount.create') }}</Button>
+    <Button type="submit" size="lg" class="w-full" :loading="props.pending" data-new-account-save>{{ t('newAccount.create') }}</Button>
   </form>
 </template>

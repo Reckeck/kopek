@@ -1,8 +1,9 @@
 {
-  "long-line src/entities/asset/ui/asset-input/AssetInput.vue": 1,
+  "control-height src/widgets/utility-list/ui/ContractPageThumb.vue": 1,
+  "control-height src/widgets/utility-list/ui/ContractPages.vue": 1,
+  "control-height src/widgets/workflow-editor/ui/EditorCanvas.vue": 1,
   "long-line src/shared/ui/action-menu/ActionMenu.vue": 1,
   "long-line src/shared/ui/alert/index.ts": 1,
-  "long-line src/shared/ui/amount-input/AmountInput.vue": 1,
   "long-line src/shared/ui/button/button.variants.ts": 1,
   "long-line src/shared/ui/calendar/Calendar.vue": 1,
   "long-line src/shared/ui/calendar/CalendarCell.vue": 1,

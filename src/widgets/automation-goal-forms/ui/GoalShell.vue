@@ -34,12 +34,12 @@ const { t } = useI18n()
     </FormField>
     <p class="min-h-5 text-sm text-muted-foreground" data-goal-summary>{{ props.summary }}</p>
     <div class="flex items-center gap-2" data-tour="goal-actions">
-      <Button type="submit" class="h-10 flex-1" :loading="props.saving" data-goal-save>{{ t('actions.save') }}</Button>
+      <Button type="submit" class="flex-1" :loading="props.saving" data-goal-save>{{ t('actions.save') }}</Button>
       <Button
         v-if="props.checkable"
         type="button"
         variant="outline"
-        class="h-10 flex-1"
+        class="flex-1"
         :loading="props.checking"
         data-goal-check
         @click="emit('check')"

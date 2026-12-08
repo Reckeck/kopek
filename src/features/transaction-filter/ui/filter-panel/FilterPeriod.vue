@@ -44,7 +44,7 @@ function choose(preset: PeriodPreset) {
         size="chip"
         :variant="active === item.preset ? 'default' : 'outline'"
         :class="active !== item.preset && 'border-border-strong bg-card'"
-        class="h-9 rounded-full text-sm font-medium"
+        class="rounded-full text-sm font-medium"
         :aria-pressed="active === item.preset"
         @click="choose(item.preset)"
       >

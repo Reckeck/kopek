@@ -35,7 +35,7 @@ const chipLabel = (template: OperationTemplate) => {
   const period = periods.value.get(template.id)
   return period ? `${template.name} · ${periodLabel(period, t, moneyDate.value)}` : template.name
 }
-const CHIP = 'h-9 gap-1.5 rounded-full px-3 text-sm font-normal'
+const CHIP = 'gap-1.5 rounded-full px-3 text-sm font-normal'
 
 function pick(template: OperationTemplate) {
   const period = periods.value.get(template.id) ?? null

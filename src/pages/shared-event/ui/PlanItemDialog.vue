@@ -76,7 +76,7 @@ function submit(event: Event) {
     @submit="submit"
   >
     <FormField for="event-plan-title" :label="t('eventScreen.purchase.what')" required :error="form.error('title')">
-      <Input id="event-plan-title" v-model="title" class="h-12 text-base" autocomplete="off" />
+      <Input id="event-plan-title" v-model="title" class="text-base" autocomplete="off" />
     </FormField>
     <FormField for="event-plan-sum" :label="t('eventScreen.planned')" required :error="form.error('planned')">
       <AmountInput id="event-plan-sum" v-model="planned" :calculator="false" placeholder="0" :aria-invalid="Boolean(form.error('planned')) || undefined">

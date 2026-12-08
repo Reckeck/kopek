@@ -42,6 +42,6 @@ const dates = computed(() => formatDateRange({ start: event.value?.starts_on ?? 
     </section>
     <PaidBars :data="props.data" />
     <TransferFlow :data="props.data" />
-    <Button class="h-11 text-base" data-event-summary-settle @click="emit('settle')"><Check class="size-5" />{{ t('eventScreen.settleAction') }}</Button>
+    <Button data-event-summary-settle @click="emit('settle')"><Check class="size-5" />{{ t('eventScreen.settleAction') }}</Button>
   </PageColumn>
 </template>

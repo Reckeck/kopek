@@ -57,7 +57,7 @@ function submit(shortcut: string | null) {
       <div v-else-if="support.data.value && !support.data.value.global_keys" class="grid gap-2">
         <p class="text-sm">{{ t('quickAdd.waylandHint') }}</p>
         <Scroller as="code" orientation="horizontal" :fade="false" class="block rounded-md bg-muted px-3 py-2 font-mono text-xs">{{ binding }}</Scroller>
-        <Button variant="outline" size="lg" class="gap-2" @click="copyText(binding, 'quickAdd.copied')">
+        <Button variant="outline" class="gap-2" @click="copyText(binding, 'quickAdd.copied')">
           <Copy class="size-4" />{{ t('quickAdd.copy') }}
         </Button>
         <p class="text-xs text-muted-foreground">{{ t('quickAdd.waylandWhere') }}</p>
@@ -67,10 +67,10 @@ function submit(shortcut: string | null) {
           <Input id="quick-add-shortcut" v-model="draft" class="font-mono" :placeholder="t('quickAdd.shortcutPlaceholder')" @keydown="record" />
         </FormField>
         <div class="grid grid-cols-2 gap-2">
-          <Button size="lg" :loading="save.isPending.value" data-quick-add-save @click="check.submit(() => submit(draft), $event)">
+          <Button :loading="save.isPending.value" data-quick-add-save @click="check.submit(() => submit(draft), $event)">
             {{ t('actions.save') }}
           </Button>
-          <Button variant="outline" size="lg" :disabled="!settings.app?.quick_add_shortcut" data-quick-add-off @click="submit(null)">
+          <Button variant="outline" :disabled="!settings.app?.quick_add_shortcut" data-quick-add-off @click="submit(null)">
             {{ t('quickAdd.turnOff') }}
           </Button>
         </div>

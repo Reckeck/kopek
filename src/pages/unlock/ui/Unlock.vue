@@ -62,13 +62,13 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
       </div>
       <div class="mt-auto grid gap-3 pt-8 md:mt-4 md:pt-0">
         <Button size="lg" class="w-full" data-unlock-create @click="createOpen = true">{{ t('unlockScreen.welcomeCreate') }}</Button>
-        <Button variant="outline" size="lg" class="w-full bg-card" data-recents-other @click="fileOpen = true">
+        <Button variant="outline" class="w-full bg-card" data-recents-other @click="fileOpen = true">
           {{ t('unlockScreen.welcomeHave') }}
         </Button>
-        <Button variant="outline" size="lg" class="w-full" data-tour="unlock-receive" data-unlock-receive @click="receiveOpen = true">
+        <Button variant="outline" class="w-full" data-tour="unlock-receive" data-unlock-receive @click="receiveOpen = true">
           {{ t('transfer.receive.cardButton') }}
         </Button>
-        <Button variant="outline" size="lg" class="w-full" data-tour="unlock-sandbox" data-sandbox-open :loading="sandbox.isPending.value" @click="sandbox.mutate()">
+        <Button variant="outline" class="w-full" data-tour="unlock-sandbox" data-sandbox-open :loading="sandbox.isPending.value" @click="sandbox.mutate()">
           {{ t('unlockScreen.welcomeExample') }}
         </Button>
       </div>
@@ -84,11 +84,11 @@ const ready = computed(() => vault.recentsLoaded || Boolean(vault.recentsError))
         <RecentVaults v-model:list-open="listOpen">
           <template #sheet>
             <div class="grid gap-1 border-t border-border pt-2">
-              <Button variant="ghost" class="min-h-10 justify-start" data-unlock-sheet-create @click="listOpen = false; createOpen = true">{{ t('unlockScreen.create') }}</Button>
-              <Button variant="ghost" class="min-h-10 justify-start" data-unlock-sheet-receive @click="listOpen = false; receiveOpen = true">
+              <Button variant="ghost" class="justify-start" data-unlock-sheet-create @click="listOpen = false; createOpen = true">{{ t('unlockScreen.create') }}</Button>
+              <Button variant="ghost" class="justify-start" data-unlock-sheet-receive @click="listOpen = false; receiveOpen = true">
                 {{ t('transfer.receive.cardButton') }}
               </Button>
-              <Button variant="ghost" class="min-h-10 justify-start" :loading="sandbox.isPending.value" @click="sandbox.mutate()">
+              <Button variant="ghost" class="justify-start" :loading="sandbox.isPending.value" @click="sandbox.mutate()">
                 {{ t('unlockScreen.sandbox') }}
               </Button>
             </div>

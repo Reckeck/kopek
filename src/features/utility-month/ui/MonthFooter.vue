@@ -62,9 +62,9 @@ const today = localDate(new Date())
     </p>
     <div class="grid grid-cols-[1fr_1.5fr] gap-2 pt-1">
       <Button
+        size="lg"
         type="button"
         variant="outline"
-        class="h-11 text-base"
         :loading="props.saving"
         :disabled="props.readingsDisabled"
         data-month-readings
@@ -72,7 +72,7 @@ const today = localDate(new Date())
       >
         {{ t('utilityMonth.readingsOnly') }}
       </Button>
-      <Button type="submit" class="h-11 text-base" :loading="props.paying" data-month-pay>
+      <Button size="lg" type="submit" :loading="props.paying" data-month-pay>
         <span>{{ t('utilitiesScreen.bill.pay') }} <Money :amount="props.total" :currency="props.currency" :decimals="0" /></span>
       </Button>
     </div>

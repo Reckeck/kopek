@@ -59,7 +59,7 @@ function facts(contact: Contact) {
       <p class="flex gap-2 text-xs text-muted-foreground"><Info class="mt-0.5 size-3.5 shrink-0" />{{ t('contactDuplicates.mergeLater') }}</p>
     </div>
     <template #footer>
-      <Button variant="outline" class="h-11 w-full text-base" :loading="dismiss.isPending.value" data-contact-duplicate-apart @click="dismiss.mutate()">
+      <Button variant="outline" class="w-full" :loading="dismiss.isPending.value" data-contact-duplicate-apart @click="dismiss.mutate()">
         {{ t('contactDuplicates.apart') }}
       </Button>
     </template>

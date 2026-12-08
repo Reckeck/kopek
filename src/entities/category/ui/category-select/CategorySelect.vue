@@ -109,7 +109,7 @@ function navigate(event: KeyboardEvent) {
 }
 
 /** A picked chip is ink; the others are the sheet's own colour with a rule (board 533529). */
-const chipClass = (picked: boolean) => `h-9 max-w-full shrink-0 gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4 ${picked ? '' : 'bg-card text-foreground'}`
+const chipClass = (picked: boolean) => `max-w-full shrink-0 gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4 ${picked ? '' : 'bg-card text-foreground'}`
 
 /** The dashed «Ещё» chip, or a line of a form (`rowLabel`) with the category on the right. */
 const triggerClass = computed(() =>

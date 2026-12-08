@@ -106,7 +106,7 @@ const relay = {
     <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-3 pb-4" data-goal-scheme-only>
       <SchemeSteps v-if="props.automationId && loaded" :automation-id="props.automationId" :graph="loaded.graph" />
       <p class="text-sm text-muted-foreground">{{ t('automationGoals.schemeOnly') }}</p>
-      <Button v-if="props.automationId" as-child variant="outline" class="h-10">
+      <Button v-if="props.automationId" as-child variant="outline" >
         <RouterLink :to="{ name: 'workflow-edit', params: { id: props.automationId } }" data-goal-open-scheme>
           {{ t('automationGoals.openScheme') }}<ChevronRight class="size-4" />
         </RouterLink>

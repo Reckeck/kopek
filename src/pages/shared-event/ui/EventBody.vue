@@ -40,8 +40,8 @@ const COLUMN = 'grid min-w-0 content-start gap-4 md:gap-6'
     <template v-if="tab === 'purchases'">
       <EventPurchases :data="props.data" @open="emit('open', $event)" @add="emit('add')" />
       <div class="grid grid-cols-2 gap-2" data-event-actions>
-        <Button class="h-11 text-base" data-event-add @click="emit('add')"><Plus class="size-5" />{{ t('eventScreen.purchaseShort') }}</Button>
-        <Button variant="outline" class="h-11 bg-card text-base" data-event-settle @click="emit('settle')">{{ t('eventScreen.settleAction') }}</Button>
+        <Button data-event-add @click="emit('add')"><Plus class="size-5" />{{ t('eventScreen.purchaseShort') }}</Button>
+        <Button variant="outline" class="bg-card" data-event-settle @click="emit('settle')">{{ t('eventScreen.settleAction') }}</Button>
       </div>
     </template>
     <template v-else-if="tab === 'balances'">
@@ -60,13 +60,13 @@ const COLUMN = 'grid min-w-0 content-start gap-4 md:gap-6'
     <template v-if="tab !== 'plan'">
       <EventOwed :data="props.data" :short="tab === 'purchases'" />
       <div class="flex gap-2" data-event-actions>
-        <Button class="h-11 flex-1 text-base" data-event-settle @click="emit('settle')">{{ t('eventScreen.settleAction') }}</Button>
-        <Button variant="outline" class="h-11 bg-card px-5 text-base" data-event-share @click="emit('share')"><Upload class="size-5" />{{ t('eventScreen.share') }}</Button>
+        <Button size="lg" class="flex-1" data-event-settle @click="emit('settle')">{{ t('eventScreen.settleAction') }}</Button>
+        <Button size="lg" variant="outline" class="bg-card px-5" data-event-share @click="emit('share')"><Upload class="size-5" />{{ t('eventScreen.share') }}</Button>
       </div>
     </template>
     <div class="flex items-center gap-3">
       <div class="min-w-0 flex-1"><EventTabs v-model="tab" /></div>
-      <Button v-if="tab === 'purchases'" class="h-9 shrink-0" data-event-add @click="emit('add')"><Plus class="size-5" />{{ t('eventScreen.addPurchase') }}</Button>
+      <Button v-if="tab === 'purchases'" class="shrink-0" data-event-add @click="emit('add')"><Plus class="size-5" />{{ t('eventScreen.addPurchase') }}</Button>
     </div>
     <template v-if="tab === 'purchases'">
       <EventPurchases :data="props.data" @open="emit('open', $event)" @add="emit('add')" />

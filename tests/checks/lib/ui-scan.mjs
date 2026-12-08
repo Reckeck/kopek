@@ -6,6 +6,7 @@ import { join, relative } from 'node:path'
 
 import { blankComments, callBody } from '../rules/ui/lib.mjs'
 import { BEHAVIOUR_RULES } from '../rules/ui/rules-behaviour.mjs'
+import { CONTROL_SIZE_RULES } from '../rules/ui/rules-control-size.mjs'
 import { CSS_RULES } from '../rules/ui/rules-css.mjs'
 import { MARKUP_RULES } from '../rules/ui/rules-markup.mjs'
 import { MONEY_RULES } from '../rules/ui/rules-money.mjs'
@@ -138,6 +139,7 @@ const RULES = [
   ...BEHAVIOUR_RULES,
   ...MARKUP_RULES,
   ...MONEY_RULES,
+  ...CONTROL_SIZE_RULES,
 ]
 
 export const SAY = Object.fromEntries([...RULES, ...CSS_RULES].map((rule) => [rule.id, rule.say]))

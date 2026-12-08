@@ -27,7 +27,7 @@ const { t } = useI18n()
       </div>
       <p v-if="props.error" class="text-xs text-destructive" role="alert">{{ props.error }}</p>
     </div>
-    <Button v-if="props.offerRentMove" type="button" variant="outline" class="h-11 w-full" data-month-rent-move @click="emit('rentMove')">
+    <Button v-if="props.offerRentMove" type="button" variant="outline" class="w-full" data-month-rent-move @click="emit('rentMove')">
       {{ t('utilityMonth.rentMove') }}
     </Button>
   </div>

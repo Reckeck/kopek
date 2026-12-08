@@ -32,11 +32,11 @@ function name(): string {
       </div>
       <p class="text-sm text-muted-foreground">{{ t('vaultForget.missingWhere', { dir: shortDir(recent.path, true) }) }}</p>
       <div class="flex gap-2">
-        <Button variant="outline" class="min-h-11 flex-1 gap-2" :loading="finding" data-recents-find @click="emit('find')">
+        <Button variant="outline" class="flex-1 gap-2" :loading="finding" data-recents-find @click="emit('find')">
           <FolderSearch class="size-4" />
           {{ t('vaultForget.find') }}
         </Button>
-        <Button variant="outline" class="min-h-11 flex-1 gap-2" data-recents-drop @click="emit('forget')">
+        <Button variant="outline" class="flex-1 gap-2" data-recents-drop @click="emit('forget')">
           <X class="size-4" />
           {{ t('vaultForget.removeShort') }}
         </Button>

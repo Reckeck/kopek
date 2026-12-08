@@ -59,7 +59,7 @@ const value = computed(() =>
 )
 const trigger = computed(() => {
   if (props.row) return [props.rowClass, 'flex-1']
-  return ['h-9 gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4', spread.value ? '' : 'border-dashed bg-card text-muted-foreground']
+  return ['gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4', spread.value ? '' : 'border-dashed bg-card text-muted-foreground']
 })
 
 function done() {

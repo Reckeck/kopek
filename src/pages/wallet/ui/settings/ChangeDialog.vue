@@ -157,9 +157,9 @@ function applyChange(picked: StoreChange) {
             {{ t('accountSettings.change.confirm', { name: props.store.name }) }}
           </Label>
         </template>
-        <Input id="account-change-confirm" v-model="typed" autocomplete="off" class="h-12 text-base" />
+        <Input id="account-change-confirm" v-model="typed" autocomplete="off" class="text-base" />
       </FormField>
-      <Button type="submit" class="h-11 w-full" :loading="apply.isPending.value">
+      <Button size="lg" type="submit" class="w-full" :loading="apply.isPending.value">
         {{ t('accountSettings.change.continue') }}
       </Button>
     </form>

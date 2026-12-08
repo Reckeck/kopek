@@ -88,7 +88,7 @@ function save() {
         :model-value="state.unit.value"
         @update:model-value="pickUnit"
       >
-        <ToggleGroupItem v-for="unit in LOYALTY_UNITS" :key="unit" :value="unit" class="min-h-11 min-w-0 px-2 text-sm" :data-loyalty-unit="unit">
+        <ToggleGroupItem v-for="unit in LOYALTY_UNITS" :key="unit" :value="unit" class="min-w-0 px-1" :data-loyalty-unit="unit">
           {{ t(`loyaltyUnit.${unit}`) }}
         </ToggleGroupItem>
       </ToggleGroup>
@@ -118,6 +118,6 @@ function save() {
         </FormField>
       </div>
     </AdvancedFields>
-    <Button type="submit" class="h-11 w-full text-base" :loading="create.isPending.value" data-new-account-save>{{ t('newAccount.create') }}</Button>
+    <Button type="submit" size="lg" class="w-full" :loading="create.isPending.value" data-new-account-save>{{ t('newAccount.create') }}</Button>
   </form>
 </template>

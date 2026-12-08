@@ -56,7 +56,7 @@ const submit = (event: Event) => draft.form.submit(() => create.mutate(draft.toD
   <Dialog v-model:open="open" plain size="sheet" overlay="event-new" :title="t('eventScreen.new.title')">
     <form id="event-new-form" class="grid gap-1" data-event-new @submit.prevent="submit">
       <FormField for="event-new-title" :label="t('eventScreen.new.name')" required :error="draft.form.error('title')">
-        <Input id="event-new-title" v-model="draft.title.value" class="h-12 text-base" autocomplete="off" :placeholder="t('eventScreen.new.namePlaceholder')" />
+        <Input id="event-new-title" v-model="draft.title.value" class="text-base" autocomplete="off" :placeholder="t('eventScreen.new.namePlaceholder')" />
       </FormField>
       <DateRangePicker v-model="draft.dates.value" range :row-label="t('eventScreen.new.dates')" :placeholder="t('eventScreen.new.noDates')" class="border-b border-border" />
       <div class="grid gap-2 py-3">
@@ -96,7 +96,7 @@ const submit = (event: Event) => draft.form.submit(() => create.mutate(draft.toD
         :placeholder="t('eventScreen.new.noCategory')"
         :options="categoryChoices"
       />
-      <Button type="submit" class="mt-2 h-11 w-full text-base" :loading="create.isPending.value" data-event-create>{{ t('eventScreen.new.create') }}</Button>
+      <Button size="lg" type="submit" class="mt-2 w-full" :loading="create.isPending.value" data-event-create>{{ t('eventScreen.new.create') }}</Button>
     </form>
   </Dialog>
 </template>

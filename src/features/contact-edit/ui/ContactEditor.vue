@@ -107,7 +107,7 @@ function submit(event: Event) {
   <Dialog v-model:open="open" plain size="sheet" overlay="contact-editor" :title="t('contactEditor.title')">
     <form id="contact-editor-form" ref="formEl" class="@container grid gap-1" data-contact-editor @submit.prevent="submit">
       <FormField for="contact-editor-name" :label="t('contactEditor.name')" required :error="form.error('name')">
-        <Input id="contact-editor-name" v-model="draft.name" class="h-12 text-base" autocomplete="off" data-contact-name />
+        <Input id="contact-editor-name" v-model="draft.name" class="text-base" autocomplete="off" data-contact-name />
       </FormField>
       <ToggleGroup type="single" variant="segmented" :spacing="1" class="w-full" data-contact-kind :model-value="draft.kind" @update:model-value="pickKind">
         <ToggleGroupItem v-for="kind in KINDS" :key="kind" :value="kind" class="flex-1">{{ t(`contactEditor.kind.${kind}`) }}</ToggleGroupItem>
@@ -140,7 +140,7 @@ function submit(event: Event) {
         <Button
           type="button"
           variant="outline"
-          class="h-9 gap-1.5 rounded-full border-dashed bg-transparent px-3 text-sm font-normal"
+          class="gap-1.5 rounded-full border-dashed bg-transparent px-3 text-sm font-normal"
           data-contact-add-requisite
           @click="openRequisite(null)"
         >
@@ -149,12 +149,12 @@ function submit(event: Event) {
       </div>
       <CompanyDocFields v-if="draft.kind === 'company'" v-model="sections.company" :problems="check.problems.value" @edited="check.edited" />
       <p class="pt-1 text-xs text-muted-foreground">{{ t('contactEditor.hint') }}</p>
-      <Button type="submit" class="mt-1 h-11 w-full text-base" :loading="save.isPending.value" data-contact-save>{{ t('actions.save') }}</Button>
+      <Button size="lg" type="submit" class="mt-1 w-full" :loading="save.isPending.value" data-contact-save>{{ t('actions.save') }}</Button>
       <Button
         v-if="props.contact"
         type="button"
         variant="outline"
-        class="h-11 w-full text-base"
+        class="w-full"
         :loading="archive.isPending.value"
         data-contact-archive
         data-tour="contact-archive"

@@ -11,6 +11,7 @@ import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { cn } from '@/shared/lib/utils'
 import { useSettingsStore } from '@/shared/store/settings'
 import { ComboboxAnchor, ComboboxGroup, ComboboxItem, ComboboxList, ComboboxRoot, ComboboxViewport } from '@/shared/ui/combobox'
+import { FIELD_SIZE, FIELD_SURFACE } from '@/shared/ui/control-size'
 import { Label } from '@/shared/ui/label'
 
 import { hitToRef, resolveTicker } from '../../lib/resolve-ticker'
@@ -180,13 +181,12 @@ const subtitle = useAssetSubtitle(filterFiat)
           :id="inputId"
           :model-value="query"
           :display-value="() => query"
-          autocomplete="off"
-          spellcheck="false"
+          autocomplete="off" spellcheck="false"
           :aria-invalid="props.invalid || props.error ? true : undefined"
           :placeholder="props.placeholder || t('asset.searchPlaceholder')"
           :class="
             cn(
-              'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              [FIELD_SURFACE, FIELD_SIZE.default, 'w-full placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-foreground/55'],
               (props.invalid || props.error) && 'border-destructive',
             )
           "

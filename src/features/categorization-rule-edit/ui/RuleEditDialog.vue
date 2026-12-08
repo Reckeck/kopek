@@ -92,7 +92,7 @@ function drop() {
       </Button>
     </form>
     <template #footer>
-      <Button type="submit" form="rule-edit" class="h-11 flex-1" :disabled="pending" :loading="pending">{{ t('actions.save') }}</Button>
+      <Button size="lg" type="submit" form="rule-edit" class="flex-1" :disabled="pending" :loading="pending">{{ t('actions.save') }}</Button>
     </template>
   </Dialog>
 </template>

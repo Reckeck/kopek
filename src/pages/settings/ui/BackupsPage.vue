@@ -34,7 +34,7 @@ function pick(backup: VaultBackup) {
         <p class="text-sm text-muted-foreground">{{ t('settingsScreen.backups.lastCopy') }}</p>
         <p class="text-3xl font-medium">{{ backups.last.value ? backups.when(backups.last.value.modified_at) : t('settingsScreen.backupsNone') }}</p>
         <p class="text-sm text-muted-foreground">{{ backups.summary.value }}</p>
-        <Button variant="outline" size="lg" class="mt-3 w-full bg-card" :loading="backups.create.isPending.value" @click="backups.create.mutate()">
+        <Button variant="outline" class="mt-3 w-full bg-card" :loading="backups.create.isPending.value" @click="backups.create.mutate()">
           {{ t('settingsScreen.backups.now') }}
         </Button>
       </Card>

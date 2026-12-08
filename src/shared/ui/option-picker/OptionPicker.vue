@@ -22,7 +22,7 @@ import type { OptionPickerProps, PickerOption } from './option-picker.types'
  * label and the picker's own `icon` (the limit editor's «Каждый месяц», board 527781).
  */
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<OptionPickerProps>(), { placeholder: undefined, searchable: undefined, variant: 'field', label: '' })
+const props = withDefaults(defineProps<OptionPickerProps>(), { placeholder: undefined, searchable: undefined, variant: 'field', label: '', size: 'default' })
 const model = defineModel<string>({ default: '' })
 const attrs = useAttrs()
 const { t } = useI18n()
@@ -77,7 +77,8 @@ function pick(value: string) {
         v-bind="attrs"
         data-slot="option-picker"
         :disabled="props.disabled"
-        :class="cn('h-9 gap-1.5 bg-card px-3', attrs.class as string)"
+        :size="props.size"
+        :class="cn('gap-1.5 bg-card px-3 text-sm', attrs.class as string)"
       >
         <component :is="props.icon" v-if="props.icon" class="size-4.5 shrink-0" />
         <span class="min-w-0 truncate">{{ current?.label ?? props.placeholder ?? '' }}</span>
@@ -85,12 +86,13 @@ function pick(value: string) {
       <Button
         v-else
         type="button"
-        variant="outline"
+        variant="field"
+        :size="props.size"
         v-bind="attrs"
         data-slot="option-picker"
         :disabled="props.disabled"
         :aria-invalid="props.invalid || undefined"
-        :class="cn('w-full justify-between gap-2 px-3 font-normal', !current && 'text-muted-foreground', props.invalid && 'border-destructive', attrs.class as string)"
+        :class="cn(!current && 'text-muted-foreground', props.invalid && 'border-destructive', attrs.class as string)"
       >
         <span class="min-w-0 flex-1 truncate text-left">{{ current?.label ?? props.placeholder ?? '' }}</span>
         <ChevronDown class="size-4 shrink-0 text-muted-foreground" />

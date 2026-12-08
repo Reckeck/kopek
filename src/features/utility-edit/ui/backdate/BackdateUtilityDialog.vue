@@ -77,7 +77,7 @@ function submit(event?: Event) {
       </FormField>
     </form>
     <template #footer>
-      <Button type="submit" form="utility-backdate-form" class="h-11 w-full text-base" :loading="run.isPending.value" data-backdate-save>
+      <Button size="lg" type="submit" form="utility-backdate-form" class="w-full" :loading="run.isPending.value" data-backdate-save>
         {{ t('utilityBackdate.save') }}
       </Button>
     </template>

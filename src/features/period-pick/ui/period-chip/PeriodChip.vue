@@ -31,7 +31,7 @@ watch(open, (isOpen) => {
 /** The chip of the quick form (lit while set, like a picked day) or the line of the edit form. */
 const trigger = computed(() => {
   if (props.row) return [props.rowClass, 'flex-1']
-  return ['h-9 gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4', period.value ? '' : 'bg-card text-foreground', props.invalid ? 'border-destructive' : '']
+  return ['gap-1.5 rounded-full px-3 text-sm font-normal [&_svg]:size-4', period.value ? '' : 'bg-card text-foreground', props.invalid ? 'border-destructive' : '']
 })
 const label = computed(() => (period.value ? periodLabel(period.value, t, props.moneyDate) : t('period.chip.empty')))
 

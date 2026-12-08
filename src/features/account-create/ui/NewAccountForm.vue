@@ -87,7 +87,6 @@ const LINE = 'border-b border-border'
         id="new-account-amount"
         v-model:amount="draft.amount"
         v-model:currency="draft.currency"
-        size="box"
         placeholder="0"
         :calculator="false"
         :kinds="['fiat']"
@@ -114,6 +113,6 @@ const LINE = 'border-b border-border'
         {{ t(`newAccount.groupHint.${draft.purpose}`) }}
       </p>
     </div>
-    <Button type="submit" class="h-11 w-full text-base" :loading="props.pending" data-new-account-save>{{ t('newAccount.create') }}</Button>
+    <Button size="lg" type="submit" class="w-full" :loading="props.pending" data-new-account-save>{{ t('newAccount.create') }}</Button>
   </form>
 </template>

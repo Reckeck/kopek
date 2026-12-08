@@ -35,7 +35,7 @@ function pick(kind: EditKind) {
       :key="kind"
       type="button"
       variant="ghost"
-      class="h-12 w-full justify-between rounded-sm px-2 text-sm font-medium"
+      class="w-full justify-between rounded-sm px-2 text-sm font-medium"
       :class="kind === model && 'bg-foreground/4'"
       :aria-pressed="kind === model"
       @click="pick(kind)"

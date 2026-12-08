@@ -4,6 +4,7 @@ import { SelectContent, SelectIcon, SelectPortal, SelectRoot, SelectTrigger, Sel
 import { ChevronDown } from 'lucide-vue-next'
 
 import { cn } from '@/shared/lib/utils'
+import { FIELD_SIZE, FIELD_SURFACE } from '@/shared/ui/control-size'
 
 import { EMPTY_VALUE, SELECT_EMPTY_ITEMS } from './select.constants'
 import type { SelectProps } from './select.types'
@@ -16,7 +17,7 @@ import type { SelectProps } from './select.types'
  * native select.
  */
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<SelectProps>(), { placeholder: undefined, contentWidth: 'trigger' })
+const props = withDefaults(defineProps<SelectProps>(), { placeholder: undefined, contentWidth: 'trigger', size: 'default' })
 const model = defineModel<string>({ default: '' })
 
 const attrs = useAttrs()
@@ -43,7 +44,9 @@ function pick(next: unknown) {
       :aria-invalid="props.invalid || (attrs['aria-invalid'] as boolean | undefined) || undefined"
       :class="
         cn(
-          'touch-hit flex h-10 w-full items-center justify-between gap-2 rounded-md border border-strong bg-card px-3 py-1 text-left text-sm whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50 data-[placeholder]:text-muted-foreground aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive [&>span]:truncate',
+          FIELD_SURFACE,
+          FIELD_SIZE[props.size],
+          'touch-hit flex w-full items-center justify-between gap-2 text-left whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50 data-[placeholder]:text-muted-foreground aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive [&>span]:truncate',
           props.invalid && 'border-destructive',
           attrs.class as string,
         )

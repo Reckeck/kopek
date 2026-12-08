@@ -74,7 +74,7 @@ function decide(accept: boolean) {
       <p class="min-w-0 flex-1">{{ t('sync.pairing.found', { name: shown?.name ?? '' }) }}</p>
     </div>
     <template #footer>
-      <Button :class="isPhone ? 'h-12 flex-1' : ''" :disabled="confirmPairing.isPending.value || waitingShown" :loading="confirmPairing.isPending.value" @click="decide(true)">
+      <Button size="lg" :class="isPhone ? 'flex-1' : ''" :disabled="confirmPairing.isPending.value || waitingShown" :loading="confirmPairing.isPending.value" @click="decide(true)">
         {{ t('ui.done') }}
       </Button>
       <Button v-if="!isPhone" variant="outline" @click="decide(false)">{{ t('actions.cancel') }}</Button>

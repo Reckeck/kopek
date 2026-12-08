@@ -12,7 +12,7 @@ import { Button } from '@/shared/ui/button'
 const props = defineProps<{ active: boolean; canTopUp: boolean; pausing: boolean }>()
 const emit = defineEmits<{ topUp: []; pause: []; edit: [] }>()
 const { t } = useI18n()
-const PILL = 'h-9 bg-card px-3 text-sm'
+const PILL = 'bg-card px-3 text-sm'
 </script>
 
 <template>

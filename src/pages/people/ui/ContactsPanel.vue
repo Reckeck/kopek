@@ -86,10 +86,10 @@ function pickTab(value: unknown) {
       </ToggleGroup>
       <ContactAbout v-if="debt.contact.value" :contact="debt.contact.value" :tab="tab" />
       <ButtonRow>
-        <Button class="h-11 text-base" data-contacts-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
+        <Button data-contacts-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
           {{ t(side === 'settled' ? 'peopleScreen.recordDebt' : 'peopleScreen.recordReturn') }}
         </Button>
-        <Button variant="outline" class="h-11 bg-card text-base" data-contacts-panel-edit @click="editing = true">{{ t('contactEditor.edit') }}</Button>
+        <Button variant="outline" class="bg-card" data-contacts-panel-edit @click="editing = true">{{ t('contactEditor.edit') }}</Button>
       </ButtonRow>
       <SettleDebtDialog v-model:open="settle" :debt="debt" />
       <DebtDialog v-model:open="lend" :person="props.contactId" />

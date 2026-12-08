@@ -65,6 +65,7 @@ const more = computed<UiAction[]>(() => [
       <StoreNodeSelect
         v-model="account"
         variant="chip"
+        size="sm"
         :nodes="nodes"
         :prefix="t('accountAutomations.chipPrefix')"
         :empty-label="t('accountAutomations.anyAccount')"

@@ -83,7 +83,7 @@ function pickBasis(basis: unknown) {
       :aria-label="t('purchaseTax.basisLabel')"
       @update:model-value="pickBasis"
     >
-      <ToggleGroupItem v-for="basis in BASES" :key="basis" :value="basis" class="min-h-10 min-w-0 px-2 text-sm">
+      <ToggleGroupItem v-for="basis in BASES" :key="basis" :value="basis" class="min-w-0 px-2 text-sm">
         {{ t(`purchaseTax.basis.${basis}`) }}
       </ToggleGroupItem>
     </ToggleGroup>

@@ -35,7 +35,7 @@ const messages = computed(() => fields.value.map((field) => props.error(field.ke
             :placeholder="field.label"
             :disabled="props.row.paid"
             inputmode="decimal"
-            class="h-9 w-24 text-right md:w-28"
+            class="w-24 text-right md:w-28"
             :data-backdate-field="field.key"
           />
           <Input
@@ -45,7 +45,7 @@ const messages = computed(() => fields.value.map((field) => props.error(field.ke
             :placeholder="field.label"
             :disabled="props.row.paid"
             inputmode="decimal"
-            class="h-9 w-24 text-right md:w-28"
+            class="w-24 text-right md:w-28"
             :data-backdate-field="field.key"
           />
         </template>

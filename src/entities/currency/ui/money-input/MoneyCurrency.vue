@@ -83,7 +83,7 @@ const chip = computed(() =>
           cn(
             chip,
             interactiveVariants({ kind: 'row' }),
-            'touch-min bg-transparent font-medium text-foreground shadow-none data-[state=open]:bg-muted',
+            'bg-transparent font-medium text-foreground shadow-none data-[state=open]:bg-muted',
           )
         "
         :aria-label="t('moneyInput.currencyChange', { code })"
