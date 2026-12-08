@@ -47,7 +47,7 @@ function pick(value: unknown) {
           v-for="kind in kinds"
           :key="kind"
           :value="kind"
-          class="h-auto min-h-11 min-w-0 px-1 py-1.5 leading-tight whitespace-normal"
+          class="min-w-0 px-1"
           :class="kinds.length > 4 ? 'text-xs' : 'text-sm'"
           :data-loan-kind="kind"
         >
