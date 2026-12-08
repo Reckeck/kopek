@@ -56,6 +56,8 @@ const keepsCurrency = computed(() => {
 const rented = computed(() => !store.value.parent_id && isRentedProperty(store.value.property))
 const group = computed(() => accountGroupOf(store.value))
 const fixedGroup = computed(() => group.value === 'crypto' || group.value === 'property')
+// A debt and a bonus programme are not money of any group («Повседневные», «Вложения»): no group row.
+const groupless = computed(() => store.value.kind === 'liability' || store.value.kind === 'loyalty')
 const groupLabel = computed(() =>
   fixedGroup.value ? t(`accountsScreen.group.${group.value}`) : t(`purpose.${store.value.purpose}`),
 )
@@ -66,7 +68,7 @@ const groupLabel = computed(() =>
     <SettingsRow :label="t('accountSettings.name')" :value="store.name" @click="nameOpen = true" />
     <SettingsRow v-if="isProperty && !rented" :label="t('accountSettings.kind')" :value="kind" data-account-kind-row @click="propertyOpen = true" />
     <CurrencyRow v-if="keepsCurrency" :overview="props.overview" />
-    <GroupPicker v-if="!fixedGroup" :store="store" :value="groupLabel" />
+    <GroupPicker v-if="!fixedGroup && !groupless" :store="store" :value="groupLabel" />
     <SettingsRow
       :label="t('accountSettings.colorNote')"
       :value="colorNote"

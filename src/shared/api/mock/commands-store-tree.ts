@@ -34,6 +34,9 @@ export const storeTreeCommands: MockCommands = {
     const input = body as CreateStoreInput
     const failure = mockPlacementError(null, input.parent_id ?? null, input.name)
     if (failure) throw failure
+    // Like the core (`plan_store`): a property holds things, its value is set by a purchase or a valuation.
+    if (input.kind === 'property' && input.opening && Number(input.opening.amount) !== 0)
+      throw { code: 'WALLET_NOT_APPLICABLE', message: 'this setting does not apply to this wallet' }
     const store = {
       id: crypto.randomUUID(),
       name: input.name,
