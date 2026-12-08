@@ -9,6 +9,7 @@ import { interactiveVariants } from '@/shared/ui/interactive'
  * One line of a settings-like list (the rule editor's «Событие ›», the filter's «Счёт ›»): the name on the left, the
  * value and `›` on the right, the trigger of a picker. It is always one line of one height (owner, Q87): a long value
  * ends in «…» with the whole of it (or the longer `full`, a wallet with its parent) in `title`, so picking another value never moves the rows below or the `›`.
+ * A list row is content, not a control of the size scale (`control-size`): its 44 px line is the list's rhythm.
  * `muted`: the value is a placeholder («Выбрать»). `invalid` paints it red. Attributes go to the button.
  */
 const props = defineProps<{ label: string; value: string; full?: string; muted?: boolean; invalid?: boolean; disabled?: boolean }>()

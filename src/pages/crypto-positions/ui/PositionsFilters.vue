@@ -18,7 +18,7 @@ const { t } = useI18n()
 
 const choices = computed(() => filterChoices(props.positions))
 const kinds = computed<KindFilter[]>(() => (choices.value.kinds.length ? ['all', ...choices.value.kinds] : []))
-const CHIP = 'h-9 px-3 text-sm'
+const CHIP = 'text-sm'
 </script>
 
 <template>
@@ -27,6 +27,7 @@ const CHIP = 'h-9 px-3 text-sm'
       v-for="kind in kinds"
       :key="kind"
       variant="chip"
+      size="sm"
       :class="CHIP"
       :aria-pressed="filter.kind === kind"
       :data-positions-kind="kind"
@@ -38,6 +39,7 @@ const CHIP = 'h-9 px-3 text-sm'
       v-for="chain in choices.chains"
       :key="chain"
       variant="chip"
+      size="sm"
       :class="CHIP"
       :aria-pressed="filter.chain === chain"
       :data-positions-chain="chain"
@@ -48,6 +50,7 @@ const CHIP = 'h-9 px-3 text-sm'
     <Button
       v-if="props.hasClosed"
       variant="chip"
+      size="sm"
       :class="CHIP"
       :aria-pressed="filter.closed"
       data-show-closed

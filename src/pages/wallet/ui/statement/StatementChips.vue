@@ -39,14 +39,14 @@ const kindActions = computed<UiAction[]>(() =>
     run: () => (kind.value = value),
   })),
 )
-const CHIP = 'h-9 gap-1.5 rounded-full px-3'
+const CHIP = 'gap-1.5 rounded-full text-sm'
 </script>
 
 <template>
   <div class="flex flex-wrap gap-2" data-statement-chips>
     <ActionMenu :actions="monthActions" :label="t('accountScreen.statement.month')" :sheet="{ title: t('accountScreen.statement.month') }">
       <template #trigger="{ open }">
-        <Button :class="CHIP" data-statement-month @click="open">
+        <Button size="sm" :class="CHIP" data-statement-month @click="open">
           <CalendarDays class="size-5" />
           {{ monthName(month) }}
         </Button>
@@ -54,7 +54,7 @@ const CHIP = 'h-9 gap-1.5 rounded-full px-3'
     </ActionMenu>
     <ActionMenu :actions="kindActions" :label="t('accountScreen.statement.kind')" :sheet="{ title: t('accountScreen.statement.kind') }">
       <template #trigger="{ open }">
-        <Button variant="outline" :class="[CHIP, 'bg-card [&_svg]:text-muted-foreground']" data-statement-kind @click="open">
+        <Button variant="outline" size="sm" :class="[CHIP, 'bg-card [&_svg]:text-muted-foreground']" data-statement-kind @click="open">
           <SlidersHorizontal class="size-5" />
           {{ t(`accountScreen.statement.kinds.${kind}`) }}
         </Button>

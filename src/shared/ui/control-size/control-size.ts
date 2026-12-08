@@ -5,6 +5,13 @@
  * - `sm` 32 px — compact toolbars, filters, table rows, chips.
  * - `default` 40 px — every form field and form button.
  * - `lg` 48 px — a big primary action only, never a field.
+ *
+ * Not on the scale, on purpose:
+ * - a list row (`SettingRow`, `PickerAllRow`, the wallet tree's `StoreTreeRow`, a `variant="row"` / `size="block"`
+ *   button) is content: its height is the list's rhythm, not a control's size;
+ * - a cell of a pick grid (the emoji grid) is content too;
+ * - `Button size="icon-lg"` (44 px, round) is the top bar's search / profile / close button: chrome of the shell, never
+ *   beside a field or a form button, so it has no row to line up with and keeps the mockup's 44 px.
  */
 export type ControlSize = 'sm' | 'default' | 'lg'
 

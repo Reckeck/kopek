@@ -47,7 +47,7 @@ const addTaxes = () => openQuickAdd({ kind: 'payment' })
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p data-widget-title class="text-sm text-muted-foreground">{{ t('taxesPaid.title') }}</p>
-        <PeriodPicker v-model="range" :default-range="THIS_YEAR" look="chip" data-tour="taxes-paid-period" />
+        <PeriodPicker v-model="range" :default-range="THIS_YEAR" look="chip" size="sm" data-tour="taxes-paid-period" />
       </div>
     </template>
     <Skeleton v-if="report.isPending.value || personal.isPending.value" class="h-24 w-full" />

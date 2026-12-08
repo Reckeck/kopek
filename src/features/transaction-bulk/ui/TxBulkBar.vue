@@ -95,12 +95,13 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
   props.selection.clear()
 })
 
-const PHONE_SIZE = 'h-11 flex-1 rounded-md px-3 text-base'
-const DESK_SIZE = 'h-9 gap-2 rounded-sm px-3.5 font-medium [&_svg]:size-4.5'
+/** The phone's three actions share the row: form buttons, 40 px. The desktop bar is a toolbar: `sm`, 32 px. */
+const PHONE_SHAPE = 'flex-1 px-3 text-base'
+const DESK_SHAPE = 'gap-2 rounded-sm px-3.5 text-sm font-medium [&_svg]:size-4.5'
 /** The outline buttons sit on the bar: the card's fill, the strong rule; «Удалить» keeps its soft red fill (Q56). */
 const OUTLINE = 'border-border-strong bg-card'
-const PHONE_BUTTON = `${PHONE_SIZE} ${OUTLINE}`
-const DESK_BUTTON = `${DESK_SIZE} ${OUTLINE}`
+const PHONE_BUTTON = `${PHONE_SHAPE} ${OUTLINE}`
+const DESK_BUTTON = `${DESK_SHAPE} ${OUTLINE}`
 </script>
 
 <template>
@@ -116,7 +117,7 @@ const DESK_BUTTON = `${DESK_SIZE} ${OUTLINE}`
     <div class="flex gap-2">
       <Button variant="outline" :class="PHONE_BUTTON" @click="pick('category')">{{ t('bulk.category') }}</Button>
       <Button variant="outline" :class="PHONE_BUTTON" data-tx-bulk-more @click="menuOpen = true">{{ t('actions.more') }}</Button>
-      <Button variant="destructive" :class="PHONE_SIZE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
+      <Button variant="destructive" :class="PHONE_SHAPE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
         <Trash2 />{{ t('bulk.delete') }}
       </Button>
     </div>
@@ -135,19 +136,19 @@ const DESK_BUTTON = `${DESK_SIZE} ${OUTLINE}`
     <p class="me-auto font-medium" data-tx-bulk-count>
       {{ t('bulk.picked', { count }) }}<template v-if="props.net"> · <Money :amount="props.net.amount" :currency="props.baseCurrency" :decimals="0" signed /></template>
     </p>
-    <Button variant="outline" :class="DESK_BUTTON" @click="pick('category')"><Tag />{{ t('bulk.category') }}</Button>
-    <Button variant="outline" :class="DESK_BUTTON" :disabled="Boolean(cantMove)" :title="cantMove || undefined" @click="pick('store')">
+    <Button variant="outline" size="sm" :class="DESK_BUTTON" @click="pick('category')"><Tag />{{ t('bulk.category') }}</Button>
+    <Button variant="outline" size="sm" :class="DESK_BUTTON" :disabled="Boolean(cantMove)" :title="cantMove || undefined" @click="pick('store')">
       <CreditCard />{{ t('bulk.store') }}
     </Button>
-    <Button variant="outline" :class="DESK_BUTTON" data-tx-bulk-date @click="dateOpen = true"><Calendar />{{ t('bulk.date') }}</Button>
-    <Button variant="outline" :class="DESK_BUTTON" :disabled="count < 2" :loading="link.isPending.value" @click="link.mutate(ids())">
+    <Button variant="outline" size="sm" :class="DESK_BUTTON" data-tx-bulk-date @click="dateOpen = true"><Calendar />{{ t('bulk.date') }}</Button>
+    <Button variant="outline" size="sm" :class="DESK_BUTTON" :disabled="count < 2" :loading="link.isPending.value" @click="link.mutate(ids())">
       <Link />{{ t('bulk.link') }}
     </Button>
-    <Button v-if="chains" variant="outline" :class="DESK_BUTTON" data-tx-bulk-chain @click="toChain"><Link2 />{{ t('chainAttach.bulk') }}</Button>
-    <Button variant="outline" :class="DESK_BUTTON" :loading="exportCsv.isPending.value" data-tx-bulk-export @click="exportCsv.mutate(ids())">
+    <Button v-if="chains" variant="outline" size="sm" :class="DESK_BUTTON" data-tx-bulk-chain @click="toChain"><Link2 />{{ t('chainAttach.bulk') }}</Button>
+    <Button variant="outline" size="sm" :class="DESK_BUTTON" :loading="exportCsv.isPending.value" data-tx-bulk-export @click="exportCsv.mutate(ids())">
       <Download />{{ t('bulk.export') }}
     </Button>
-    <Button variant="destructive" :class="DESK_SIZE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
+    <Button variant="destructive" size="sm" :class="DESK_SHAPE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
       <Trash2 />{{ t('bulk.delete') }}
     </Button>
     <Kbd>Esc</Kbd>

@@ -27,7 +27,7 @@ const chips = computed(() => {
   const search = text && !phone.value ? [{ key: 'text', label: `«${text}»`, icon: Search, clear: { text: '' } }] : []
   return [...search, ...chipsOf(filter.value)]
 })
-const CHIP = 'h-9 gap-1.5 rounded-full ps-3 pe-1 text-sm font-medium [&_svg]:size-4'
+const CHIP = 'touch-min h-8 gap-1.5 rounded-full ps-3 pe-1 text-sm font-medium [&_svg]:size-4'
 </script>
 
 <template>

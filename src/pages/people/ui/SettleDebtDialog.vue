@@ -77,7 +77,7 @@ function submit(event: Event) {
     })
   }, event)
 }
-const PILL = 'h-10 rounded-full px-4 text-sm'
+const PILL = 'rounded-full'
 const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
 </script>
 
@@ -100,11 +100,11 @@ const KEYPAD_DIGITS = '[&_button]:h-12 [&_button]:text-keypad'
         />
       </FormField>
       <div class="flex flex-wrap gap-2" data-settle-mode>
-        <Button type="button" size="sm" :class="PILL" :variant="whole ? 'default' : 'outline'" :aria-pressed="whole" data-settle-whole @click="amount = full">
+        <Button type="button" :class="PILL" :variant="whole ? 'default' : 'outline'" :aria-pressed="whole" data-settle-whole @click="amount = full">
           {{ t('peopleScreen.settleSheet.whole') }}
           <Money :amount="full" :currency="asset.symbol" :decimals="0" />
         </Button>
-        <Button type="button" size="sm" :class="[PILL, whole && 'bg-card']" :variant="whole ? 'outline' : 'default'" :aria-pressed="!whole" data-settle-part @click="amount = ''">
+        <Button type="button" :class="[PILL, whole && 'bg-card']" :variant="whole ? 'outline' : 'default'" :aria-pressed="!whole" data-settle-part @click="amount = ''">
           {{ t('peopleScreen.settleSheet.part') }}
         </Button>
       </div>

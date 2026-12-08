@@ -127,7 +127,7 @@ function show() {
       <div v-if="$slots.trail" class="ms-auto flex items-center gap-2"><slot name="trail" /></div>
     </div>
     <div v-else class="flex min-w-0 flex-wrap items-center gap-2">
-      <PeriodPicker v-model="period" :default-range="thisMonth" look="chip" :label="days" />
+      <PeriodPicker v-model="period" :default-range="thisMonth" look="chip" size="sm" :label="days" />
       <StoreNodeSelect v-model:scope="scope" multiple :nodes="nodes" variant="chip" size="sm" :empty-label="t('filter.allStores')" :placeholder="t('filter.stores')" />
       <Button
         variant="bare"

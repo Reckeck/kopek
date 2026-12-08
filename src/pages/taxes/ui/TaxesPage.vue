@@ -40,7 +40,7 @@ const data = computed(() => board.data.value)
 const usn = computed(() => data.value?.usn_income)
 const regime = computed(() => settings.data.value?.settings.regime ?? 'none')
 const toSettings = () => router.push({ name: 'settings', query: { section: 'taxes' } })
-const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
+const CHIP = 'rounded-full px-4 text-sm font-normal'
 </script>
 
 <template>
@@ -60,6 +60,7 @@ const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
           v-for="option in [thisYear, thisYear - 1]"
           :key="option"
           :variant="year === option ? 'default' : 'outline'"
+          size="sm"
           :class="[CHIP, year !== option && 'bg-card']"
           :aria-pressed="year === option"
           :data-tax-year="option"
@@ -67,7 +68,7 @@ const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
         >
           {{ option }}
         </Button>
-        <Button variant="outline" :class="[CHIP, 'gap-1.5 bg-card']" data-tax-regime-chip @click="toSettings">
+        <Button variant="outline" size="sm" :class="[CHIP, 'gap-1.5 bg-card']" data-tax-regime-chip @click="toSettings">
           <Percent class="size-4" />{{ t(`taxSettings.regime.${regime}`) }}
         </Button>
       </div>

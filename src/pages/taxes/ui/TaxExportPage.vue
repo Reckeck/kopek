@@ -56,7 +56,7 @@ watch([kind, year], () => {
 function make() {
   save.mutate({ kind: kind.value, year: year.value, format: format.value }, { onSuccess: (path) => (saved.value = path) })
 }
-const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
+const CHIP = 'rounded-full px-4 text-sm font-normal'
 </script>
 
 <template>
@@ -68,6 +68,7 @@ const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
           v-for="option in [thisYear, thisYear - 1]"
           :key="option"
           :variant="year === option ? 'default' : 'outline'"
+          size="sm"
           :class="[CHIP, year !== option && 'bg-card']"
           :aria-pressed="year === option"
           :data-tax-export-year="option"
@@ -112,6 +113,7 @@ const CHIP = 'h-9 rounded-full px-4 text-sm font-normal'
         v-for="option in FORMATS"
         :key="option"
         :variant="format === option ? 'default' : 'outline'"
+        size="sm"
         :class="[CHIP, format !== option && 'bg-card']"
         :aria-pressed="format === option"
         :data-tax-export-format="option"

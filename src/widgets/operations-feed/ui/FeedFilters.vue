@@ -60,7 +60,7 @@ watchDebounced(search, (value) => (user.value = { ...user.value, text: value.tri
         <span class="min-w-0 truncate">{{ chip.label }}</span>
         <span class="sr-only">{{ t('operationsFeed.locked') }}</span>
       </span>
-      <PeriodPicker v-if="has('period')" v-model="period" :default-range="allTime" look="chip" />
+      <PeriodPicker v-if="has('period')" v-model="period" :default-range="allTime" look="chip" size="sm" />
       <FilterCategory v-if="has('category')" v-model="category" chip />
       <StoreNodeSelect
         v-if="has('account')"

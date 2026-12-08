@@ -19,8 +19,10 @@ import type { RouteTabsProps } from './route-tabs.types'
  * active tab in view. Rare tabs wait behind «More ▾».
  */
 const props = withDefaults(defineProps<RouteTabsProps>(), { keepQuery: false, more: () => [], moreLabel: '', look: 'pill', fill: false })
-const TAB = computed(() => cn(props.look === 'segmented' ? SEGMENT_CLASS : TAB_CLASS, props.fill && 'flex-1 justify-center px-2 pointer-coarse:h-10'))
-const LIST = computed(() => cn(props.look === 'segmented' ? SEGMENT_LIST_CLASS : TAB_LIST_CLASS, props.fill && 'flex w-full'))
+const segmented = computed(() => props.look === 'segmented')
+/** A filling pill grows to the touch height by itself; a segment already fills its 40 px track. */
+const TAB = computed(() => cn(segmented.value ? SEGMENT_CLASS : TAB_CLASS, props.fill && 'flex-1 justify-center px-2', props.fill && !segmented.value && 'pointer-coarse:h-10'))
+const LIST = computed(() => cn(segmented.value ? SEGMENT_LIST_CLASS : TAB_LIST_CLASS, props.fill && 'flex w-full'))
 
 const route = useRoute()
 const router = useRouter()

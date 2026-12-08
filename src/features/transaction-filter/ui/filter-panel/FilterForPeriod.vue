@@ -39,6 +39,7 @@ const label = computed(() => {
       v-model="range"
       :default-range="thisMonth"
       look="chip"
+      size="sm"
       :label="label"
       :trigger-class="months ? 'border-primary bg-primary text-primary-foreground' : 'border-dashed border-border-strong text-muted-foreground'"
     />

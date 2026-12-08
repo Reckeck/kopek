@@ -1,3 +1,5 @@
+import type { FieldSize } from '@/shared/ui/control-size'
+
 export type CurrencyKind = 'fiat' | 'crypto'
 
 export interface CurrencyPickerProps {
@@ -15,6 +17,8 @@ export interface CurrencyPickerProps {
   exclude?: string[]
   /** Trigger shows the code only, for a suffix inside another field. */
   compact?: boolean
+  /** The trigger's height on the control scale; `sm` inside another field's border (an amount's currency). */
+  size?: FieldSize
   /** A grey chip inside an amount field's border (`1 point = 1 RUB`); implies `compact`. */
   chip?: boolean
   /** `id` for the trigger, so an outer `<Label for>` can point at it. */
