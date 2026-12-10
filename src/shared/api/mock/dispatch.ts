@@ -2,6 +2,7 @@
 
 import { planningContext } from './planning-context'
 import { mockPlanning } from './planning'
+import { conversionCommands } from './conversion'
 import { cashbackCommands } from './planning/cashback'
 import { mockWorkflows } from './workflows'
 import { appSettingsOutsideCommands, notificationsCommands, vaultCommands } from './commands-app'
@@ -75,6 +76,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...contactsCompanyCommands,
   ...transactionsCommands,
   ...cashbackCommands,
+  ...conversionCommands,
   ...bulkCommands,
   ...attachmentCommands,
   ...exchangeReadOnlyCommands,

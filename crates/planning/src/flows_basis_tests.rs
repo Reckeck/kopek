@@ -441,6 +441,7 @@ fn with_receipt(mut tx: Transaction) -> Transaction {
     tx.meta_mut().receipt = Some(kopek_model::ReceiptAmount {
         amount: money("1200"),
         currency: "thb".into(),
+        estimated: false,
     });
     tx
 }

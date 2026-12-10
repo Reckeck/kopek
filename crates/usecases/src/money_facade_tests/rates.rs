@@ -615,3 +615,53 @@ fn per_usd_is_the_latest_rate_and_usd_is_one() {
         Some("2026-02-01T00:00:00Z")
     );
 }
+
+fn with_receipt(mut tx: Transaction, currency: &str) -> Transaction {
+    tx.meta_mut().receipt = Some(kopek_model::ReceiptAmount {
+        amount: amount("1200"),
+        currency: currency.into(),
+        estimated: false,
+    });
+    tx
+}
+
+#[test]
+fn a_receipt_currency_nobody_holds_keeps_the_rate_history_of_its_days() {
+    let (_dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    let mut lunch = with_receipt(payment(&card, "36", "lunch"), "thb");
+    at(&mut lunch, "2026-11-10T12:00:00Z");
+    vault.doc.transactions.push(lunch);
+    assert!(fx_currencies_in_use(&vault.books()).contains("thb"));
+    crate::usecases::money::rates::apply_fx(&mut vault, &[fx("thb", "35", "2026-11-10T00:00:00Z")]);
+    crate::usecases::money::rates::apply_fx(&mut vault, &[fx("thb", "33", "2026-12-10T00:00:00Z")]);
+    let days: Vec<&str> = vault
+        .doc
+        .fx_cache
+        .iter()
+        .filter(|point| point.currency == "thb")
+        .map(|point| point.ts.as_str())
+        .collect();
+    assert_eq!(days.len(), 2, "the day of the payment survives: {days:?}");
+    assert_eq!(
+        fx_at(&vault.books(), "thb", "2026-11-10T12:00:00Z"),
+        Some(amount("35"))
+    );
+}
+
+#[test]
+fn a_foreign_spend_currency_keeps_its_history_too() {
+    let (_dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    vault
+        .doc
+        .stores
+        .iter_mut()
+        .find(|entry| entry.id == card)
+        .unwrap()
+        .foreign_spend = Some(kopek_model::ForeignSpend {
+        currency: Some("THB".into()),
+        fee_percent: None,
+    });
+    assert!(fx_currencies_in_use(&vault.books()).contains("thb"));
+}

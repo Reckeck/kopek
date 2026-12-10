@@ -376,8 +376,9 @@ pub fn convert_at(books: &Books, amount: Amount, from: &str, to: &str, ts: &str)
 }
 
 /// Currencies whose rate history matters: the base and budget
-/// currencies, every fiat the vault holds or moved, and the currencies of
-/// hand-set prices. The rest of the table keeps only its latest rate.
+/// currencies, every fiat the vault holds or moved, the currencies of
+/// hand-set prices, of receipts and of accounts paid in another currency
+/// (card-fx D10). The rest of the table keeps only its latest rate.
 pub fn fx_currencies_in_use(books: &Books) -> HashSet<String> {
     let doc = books.doc();
     let mut out: HashSet<String> = HashSet::from(["usd".to_string()]);
@@ -397,6 +398,18 @@ pub fn fx_currencies_in_use(books: &Books) -> HashSet<String> {
                 out.insert(leg.asset.symbol.to_lowercase());
             }
         }
+        if let Some(receipt) = &tx.meta().receipt {
+            insert_code(&mut out, &receipt.currency);
+        }
+    }
+    for store in &doc.stores {
+        if let Some(currency) = store
+            .foreign_spend
+            .as_ref()
+            .and_then(|setting| setting.currency.as_deref())
+        {
+            insert_code(&mut out, currency);
+        }
     }
     for price in &doc.manual_prices {
         out.insert(price.currency.to_lowercase());
@@ -405,6 +418,13 @@ pub fn fx_currencies_in_use(books: &Books) -> HashSet<String> {
         out.insert(dated.currency.to_lowercase());
     }
     out
+}
+
+fn insert_code(out: &mut HashSet<String>, code: &str) {
+    let code = code.trim().to_lowercase();
+    if !code.is_empty() {
+        out.insert(code);
+    }
 }
 
 /// Which currencies keep their rate history: the ones in use. Owns its

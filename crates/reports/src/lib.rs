@@ -6,6 +6,7 @@ pub mod budget_overview;
 pub mod cashflow_shape;
 mod categories;
 pub mod comparison;
+pub mod conversion;
 pub(crate) mod crypto_module;
 pub mod dashboard;
 pub mod dashboard_tiles;

@@ -194,6 +194,7 @@ fn cashback_with_a_receipt_amount_nets_in_the_receipt_currency() {
     tx.meta_mut().receipt = Some(kopek_model::ReceiptAmount {
         amount: money("1200"),
         currency: "thb".into(),
+        estimated: false,
     });
     let flows = read(
         vec![tx, cashback("c1", "p1", "1", usd(), "2026-12-20T10:00:00Z")],

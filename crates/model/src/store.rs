@@ -845,6 +845,11 @@ pub struct Store {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cashback: Option<crate::cashback::CashbackRule>,
+    /// Paying in another currency (card-fx D4): the currency Quick add opens in and the card's conversion fee;
+    /// `None` = nothing set. Inherited from the parent account like the cashback rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub foreign_spend: Option<crate::foreign_spend::ForeignSpend>,
 }
 
 impl Store {

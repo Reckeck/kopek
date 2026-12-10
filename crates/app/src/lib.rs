@@ -83,6 +83,7 @@ pub fn run() {
                 commands::cashback::cashback_commands,
                 commands::categories::categories_commands,
                 commands::contacts::contacts_commands,
+                commands::conversion::conversion_commands,
                 commands::cryptotrack::accounts::cryptotrack_accounts_commands,
                 commands::cryptotrack::links::cryptotrack_links_commands,
                 commands::cryptotrack::network::cryptotrack_network_commands,

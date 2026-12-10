@@ -50,6 +50,7 @@ fn purchase_tax_measures_against_the_receipt_amount_when_there_is_one() {
     tx.meta_mut().receipt = Some(ReceiptAmount {
         amount: amount("1200"),
         currency: "thb".into(),
+        estimated: false,
     });
     assert!(add_transaction(&mut vault, tx).is_ok());
 }
