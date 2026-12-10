@@ -10,6 +10,7 @@ export const WHATS_NEW_FOREIGN_PAYMENT: WhatsNewEntry[] = [
       { key: 'charged', route: 'dashboard' },
       { key: 'settings', route: 'dashboard' },
       { key: 'card', route: 'money-operations' },
+      { key: 'report', route: 'transactions-conversion' },
     ],
   },
 ]

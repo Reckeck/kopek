@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { ForeignSpendDialog } from '@/features/foreign-spend-edit'
 import { foreignSpendOf } from '@/features/transaction-create'
+import { useHasConversions } from '@/shared/api/conversion-queries'
 import { useStoreTree } from '@/shared/api/queries'
+import { conversionLocation } from '@/shared/lib/conversion-link'
 import { formatQuantity } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 
@@ -14,10 +17,12 @@ import SettingsRow from './SettingsRow.vue'
 /**
  * «Оплата в другой валюте» of a bank account, exchange or wallet (card-fx D4): the currency Quick add opens in and the
  * card's conversion fee. A sub-account shows what it inherits from its parent until it has a setting of its own.
+ * With a payment in another currency in the vault, a link leads to the report of this account.
  */
 const props = defineProps<{ store: Store }>()
 const { t } = useI18n()
 const tree = useStoreTree()
+const conversions = useHasConversions()
 const open = ref(false)
 
 const own = computed(() => props.store.foreign_spend ?? null)
@@ -38,6 +43,9 @@ const fee = computed(() => (setting.value?.fee_percent ? `${formatQuantity(setti
       <SettingsRow :label="t('foreignSpend.currency')" :value="currency" data-foreign-spend-currency @click="open = true" />
       <SettingsRow :label="t('foreignSpend.fee')" :value="fee" data-foreign-spend-fee @click="open = true" />
     </template>
+    <Button v-if="conversions.data.value" as-child variant="outline" class="my-3 justify-self-start" data-foreign-spend-report>
+      <RouterLink :to="conversionLocation({ account: props.store.id })">{{ t('conversion.accountLink') }}</RouterLink>
+    </Button>
     <ForeignSpendDialog v-model:open="open" :store-id="props.store.id" :setting="setting" :own="own" />
   </SettingsCard>
 </template>

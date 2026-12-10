@@ -16,6 +16,7 @@ import { type OpsView, opsViewOf, opsViewQuery, opsViews } from '../../lib/ops-v
 import { useOpsViewShown } from '../../model/use-ops-views'
 import TransactionsBonuses from '../../TransactionsBonuses.vue'
 import TransactionsCalendar from '../../TransactionsCalendar.vue'
+import TransactionsConversion from '../../TransactionsConversion.vue'
 import TransactionsTaxes from '../../TransactionsTaxes.vue'
 import Transactions from '../../Transactions.vue'
 import CryptoView from '../crypto-view/CryptoView.vue'
@@ -42,7 +43,7 @@ const view = computed<OpsView>({
   // A view starts clean, as the separate pages did: the list's filter or the calendar's `?day=` belong to their view.
   set: (next) => void router.push({ query: opsViewQuery(next) }),
 })
-const VIEWS = { list: Transactions, calendar: TransactionsCalendar, bonuses: TransactionsBonuses, taxes: TransactionsTaxes, crypto: CryptoView }
+const VIEWS = { list: Transactions, calendar: TransactionsCalendar, bonuses: TransactionsBonuses, taxes: TransactionsTaxes, conversion: TransactionsConversion, crypto: CryptoView }
 
 const nav = useEntityNav()
 const wide = useMediaQuery('(min-width: 1024px)')
@@ -61,6 +62,7 @@ const LABELS: Record<OpsView, string> = {
   calendar: 'transactions.tab.calendar',
   bonuses: 'opsViews.bonuses',
   taxes: 'opsViews.taxes',
+  conversion: 'opsViews.conversion',
   crypto: 'opsViews.crypto',
 }
 const tabs = computed(() => opsViews(viewShown).map((value) => ({ value, label: t(LABELS[value]) })))

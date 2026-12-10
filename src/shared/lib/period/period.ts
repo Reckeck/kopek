@@ -102,3 +102,10 @@ export function rangeDays(range: MonthRange): { first: string; last: string } {
   const end = new Date(year, month, 0, 12).getDate()
   return { first: `${range.from}-01`, last: `${range.to}-${String(end).padStart(2, '0')}` }
 }
+
+/** The day `delta` days from `day` (`YYYY-MM-DD`), calendar days, no zone involved. */
+export function shiftDay(day: string, delta: number): string {
+  const [year, month, date] = day.split('-').map(Number)
+  const moved = new Date(Date.UTC(year, month - 1, date + delta))
+  return moved.toISOString().slice(0, 10)
+}
