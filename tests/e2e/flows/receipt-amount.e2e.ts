@@ -34,7 +34,9 @@ async function cardOfReceiptPayment(app: App, width: 1280 | 390) {
   await app.at('/money/operations', { width })
   await app.waitFor(`return document.querySelector('[data-tx-open]') !== null`, 'the rows')
   await app.page.eval(
-    `const row = [...document.querySelectorAll('[data-tx-open]')].find((el) => /receipt card/.test(el.closest('[data-tx-row], [data-tx-compact]')?.textContent ?? '')) ?? document.querySelector('[data-tx-open]')
+    // By its price: a demo operation planned for later today stands above it until that hour.
+    `const row = [...document.querySelectorAll('[data-tx-open]')].find((el) => /1\\s?200\\s*฿/.test(el.closest('[data-tx-row], [data-tx-compact]')?.textContent ?? ''))
+     if (!row) throw new Error('no row with the price 1 200 ฿')
      row.click(); return true`,
   )
   await app.waitFor(`return document.querySelector('[data-tx-card-receipt]') !== null`, 'the receipt in the card')
