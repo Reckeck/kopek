@@ -211,6 +211,7 @@ mod tests {
         tx.meta_mut().receipt = Some(kopek_model::ReceiptAmount {
             amount: amount("1200"),
             currency: "thb".into(),
+            estimated: false,
         });
         tx.meta_mut().tax = Some(TxTax {
             purchase: vec![line(PurchaseTaxKind::Vat, "84")],

@@ -8,6 +8,9 @@ pub mod cashback_booking;
 pub mod cashback_rule;
 #[cfg(test)]
 mod cashback_tests;
+pub mod conversion;
+#[cfg(test)]
+mod conversion_tests;
 pub mod enrichment;
 pub mod inflation;
 pub mod interest;

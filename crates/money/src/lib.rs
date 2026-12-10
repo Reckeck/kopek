@@ -19,6 +19,7 @@ pub mod enrichment;
 pub mod fifo;
 #[cfg(test)]
 mod fifo_props;
+pub mod foreign_spend;
 pub mod inflation;
 #[cfg(test)]
 mod inflation_props;
@@ -34,6 +35,9 @@ pub mod ledger;
 pub mod month_balance;
 #[cfg(test)]
 mod month_balance_tests;
+pub mod payment_cost;
+#[cfg(test)]
+mod payment_cost_tests;
 pub mod portfolio;
 pub mod preview;
 pub mod price_info;

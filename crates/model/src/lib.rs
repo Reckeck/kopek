@@ -27,6 +27,7 @@ mod document_template;
 mod enrichment;
 mod entity_ref;
 mod expected;
+mod foreign_spend;
 mod ids;
 mod inflation;
 mod iso_date;
@@ -100,6 +101,7 @@ pub use document_template::{
 pub use enrichment::{EnrichmentData, EnrichmentRecord, EnrichmentSource, EnrichmentStatus};
 pub use entity_ref::{EntityKind, EntityRef, Pinned};
 pub use expected::{ExpectedItem, ExpectedKind, ExpectedSource, ExpectedState};
+pub use foreign_spend::ForeignSpend;
 pub use ids::StoreId;
 pub use inflation::{InflationMode, InflationReading, InflationSource};
 pub use json_value::{json_field, json_number, json_text};

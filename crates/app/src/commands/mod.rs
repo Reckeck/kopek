@@ -9,6 +9,7 @@ pub mod calc;
 pub mod cashback;
 pub mod categories;
 pub mod contacts;
+pub mod conversion;
 pub mod cryptotrack;
 pub mod documents;
 pub mod enrichment;

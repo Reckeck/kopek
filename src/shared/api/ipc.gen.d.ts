@@ -2299,6 +2299,112 @@ type ContributionStage = {
 from_month: number, amount: Amount, freq: Freq, timing: Timing, };
 
 /**
+ * What one account lost, in the base currency.
+ */
+type ConversionAccount = { store_id: string, measured: number, estimated: number, no_rate: number, loss: Amount, cashback: Amount, net_loss: Amount, 
+/**
+ * The arrived cashback of the estimated operations, in the base currency, apart from `cashback`.
+ */
+cashback_apart: Amount, cashback_unrated: number, };
+
+/**
+ * The sums of one price currency.
+ */
+type ConversionCurrency = { currency: string, operations: number, 
+/**
+ * The prices of every operation: how much was spent in this currency.
+ */
+spent: Amount, 
+/**
+ * The part of `spent` that was measured.
+ */
+measured_spent: Amount, 
+/**
+ * `measured_spent + loss`: what the measured operations cost at the card's rate.
+ */
+charged: Amount, loss: Amount, 
+/**
+ * `loss / measured_spent * 100`; `None` when nothing was measured.
+ */
+loss_percent?: Amount, cashback: Amount, net_loss: Amount, 
+/**
+ * The arrived cashback of the estimated operations, apart from `cashback`.
+ */
+cashback_apart: Amount, cashback_unrated: number, estimated: number, no_rate: number, };
+
+/**
+ * The loss on the conversion; negative = better than the market (a gain, never clamped).
+ */
+type ConversionLoss = { total: Dual, 
+/**
+ * The recorded commission of the payment.
+ */
+fee: Dual, 
+/**
+ * The rest of the gap: the card's rate against the market.
+ */
+rate: Dual, 
+/**
+ * `total / fair * 100`.
+ */
+percent: Amount, };
+
+/**
+ * One payment. The figures are in the price currency and only on a measured operation.
+ */
+type ConversionOperation = { tx_id: string, store_id: string, timestamp: string, price: Amount, price_currency: string, paid_asset: string, 
+/**
+ * What left the account, in the paid asset.
+ */
+charged: Amount, status: ConversionStatus, 
+/**
+ * Negative = better than the market.
+ */
+loss?: Amount, loss_percent?: Amount, 
+/**
+ * The cashback that arrived.
+ */
+cashback?: Amount, net_loss?: Amount, 
+/**
+ * The cashback that arrived on an estimated operation, in the price currency: shown apart, never in `cashback`.
+ */
+cashback_apart?: Amount, 
+/**
+ * Linked accruals that could not be valued (no rate to the paid asset, or to the price currency on an
+ * operation counted apart).
+ */
+cashback_unrated: number, 
+/**
+ * The loss in the base currency; `None` when the base has no rate for that moment.
+ */
+loss_base?: Amount, };
+
+type ConversionReport = { total: ConversionTotal, currencies: Array<ConversionCurrency>, by_account: Array<ConversionAccount>, 
+/**
+ * Dearest first (by the loss in the base currency), then the ones counted apart, newest first.
+ */
+operations: Array<ConversionOperation>, };
+
+/**
+ * The period of the report, both days inclusive (`YYYY-MM-DD`), and an optional account (with its sub-accounts).
+ */
+type ConversionReportInput = { from: string, to: string, store_id?: string, };
+
+/**
+ * Whether an operation's loss is known.
+ */
+type ConversionStatus = "measured" | "estimated" | "no_rate";
+
+/**
+ * The whole period in the base currency.
+ */
+type ConversionTotal = { currency: string, measured: number, estimated: number, no_rate: number, 
+/**
+ * Measured operations the base currency has no rate for: left out of the sums below.
+ */
+unconverted: number, loss: Amount, cashback: Amount, net_loss: Amount, cashback_apart: Amount, cashback_unrated: number, };
+
+/**
  * Convert an amount between two currency codes at a moment (plan D20).
  */
 type ConvertAmountInput = { from: string, to: string, amount: Amount, 
@@ -4402,6 +4508,11 @@ trigger_node: string | null,
  */
 answers?: { [key in string]: boolean }, };
 
+/**
+ * One figure in the paid asset and, with a market rate, in the price currency.
+ */
+type Dual = { paid: Amount, price?: Amount, };
+
 type DuplicateReason = "same_tax_id" | "similar_name";
 
 /**
@@ -5125,6 +5236,17 @@ type ForeignAccountYear = { store_id: string, name: string, country: string, ass
  * ≤ 0.
  */
 outgoing: Amount, end: Amount, };
+
+type ForeignSpend = { 
+/**
+ * The currency the account is paid in while travelling (a lower-case code); `None` = Quick add opens in the
+ * account's own currency.
+ */
+currency?: string, 
+/**
+ * The card's conversion fee in percent, 0..=100; feeds only the proposal of what is charged.
+ */
+fee_percent?: Amount, };
 
 type FormulaAudit = { months: Array<AuditMonth>, 
 /**
@@ -7545,6 +7667,68 @@ zone_readings: Array<ZoneReadingInput>,
  */
 move_split?: MoveSplitInput, };
 
+type PaymentCost = { 
+/**
+ * The price on the receipt and its currency.
+ */
+price: Amount, price_currency: string, 
+/**
+ * The symbol of the paid asset.
+ */
+paid_asset: string, 
+/**
+ * What left the account for the goods: the payment's amount.
+ */
+amount: Amount, 
+/**
+ * The payment's fee in the paid asset (zero when it has none or cannot be converted).
+ */
+fee: Amount, 
+/**
+ * `amount + fee`.
+ */
+charged: Amount, 
+/**
+ * Price currency per one paid unit actually charged: `price / charged`.
+ */
+effective?: Amount, 
+/**
+ * Price currency per one paid unit on the market of the moment; `None` without a rate.
+ */
+market?: Amount, 
+/**
+ * The charge was a proposal the user did not correct, not a statement figure.
+ */
+estimated: boolean, 
+/**
+ * What the price is worth in the paid asset at the market: `price / market`.
+ */
+fair?: Amount, 
+/**
+ * `None` without a market rate or when the fee cannot be valued in the paid asset.
+ */
+loss?: ConversionLoss, 
+/**
+ * Linked cashback that arrived, each accrual at its own moment.
+ */
+back: Dual, 
+/**
+ * Linked cashback still expected, at the first day of its window.
+ */
+awaited: Dual, 
+/**
+ * `charged - back`.
+ */
+net: Dual, 
+/**
+ * `loss - back`; `None` when there is no loss figure.
+ */
+net_loss?: Dual, 
+/**
+ * Linked accruals (arrived or awaited) whose asset has no rate to the paid asset: left out of the sums above.
+ */
+cashback_unrated: number, };
+
 /**
  * "Pay": money leaves a store for good (a purchase, a bill, interest).
  */
@@ -8480,7 +8664,12 @@ no_rate: Array<string>, };
  * The amount on the receipt and its currency (a lower-case fiat code or crypto symbol, as
  * `Leg::price_base_currency` writes it).
  */
-type ReceiptAmount = { amount: Amount, currency: string, };
+type ReceiptAmount = { amount: Amount, currency: string, 
+/**
+ * The paid amount is a proposal the user did not correct (price ÷ market rate × (1 + fee %)), not a charge read
+ * off a statement: the conversion report counts such a payment apart (card-fx D3).
+ */
+estimated?: boolean, };
 
 /**
  * One receiving part of an income that arrived in parts (spec S1).
@@ -9305,6 +9494,11 @@ type SetExchangeKeyInput = { store_id: string, api_key: string, api_secret: stri
  */
 type SetExchangeTargetsInput = { store_id: string, spot_store_id: string | null, futures_store_id: string | null, };
 
+/**
+ * Set (`Some`) or remove (`None`) the «payment in another currency» setting of an account.
+ */
+type SetForeignSpendInput = { store_id: string, setting?: ForeignSpend, };
+
 type SetImportIntervalInput = { store_id: string, 
 /**
  * Seconds; `0` turns the background import off.
@@ -10085,7 +10279,12 @@ country?: string,
 /**
  * The cashback rule of a card or account (receipt-tax-cashback D6); `None` = the card earns nothing proposed.
  */
-cashback?: CashbackRule, };
+cashback?: CashbackRule, 
+/**
+ * Paying in another currency (card-fx D4): the currency Quick add opens in and the card's conversion fee;
+ * `None` = nothing set. Inherited from the parent account like the cashback rule.
+ */
+foreign_spend?: ForeignSpend, };
 
 type StoreBalanceChange = { id: string, name: string, before: Amount, after: Amount, currency: string, };
 

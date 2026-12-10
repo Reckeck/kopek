@@ -45,6 +45,7 @@ pub use kopek_household::shared_events::inputs::{
 };
 
 pub mod cashback;
+pub mod conversion;
 pub mod cryptotrack;
 pub mod events;
 pub mod pair_qr;
@@ -55,6 +56,7 @@ pub use cashback::{
     CashbackIncome, ProposeCashbackInput, PurchaseCashbackView, PurchaseWithCashback,
     SetCashbackRuleInput,
 };
+pub use conversion::{ConversionReportInput, SetForeignSpendInput};
 pub use pair_qr::{
     PairQrConnectInput, PairQrPurpose, PairQrState, PairQrStateEvent, PairQrView, PairTarget,
 };

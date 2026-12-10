@@ -180,6 +180,7 @@ mod tests {
         meta.receipt = receipt.map(|raw| ReceiptAmount {
             amount: amount(raw),
             currency: "thb".into(),
+            estimated: false,
         });
         meta.tax = Some(TxTax {
             purchase: lines,

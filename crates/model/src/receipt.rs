@@ -14,6 +14,11 @@ use kopek_base::Amount;
 pub struct ReceiptAmount {
     pub amount: Amount,
     pub currency: String,
+    /// The paid amount is a proposal the user did not correct (price ÷ market rate × (1 + fee %)), not a charge read
+    /// off a statement: the conversion report counts such a payment apart (card-fx D3).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub estimated: bool,
 }
 
 #[cfg(test)]
@@ -25,6 +30,7 @@ mod tests {
         ReceiptAmount {
             amount: Amount::parse("1200").unwrap(),
             currency: "thb".into(),
+            estimated: false,
         }
     }
 
@@ -40,6 +46,26 @@ mod tests {
         json.as_object_mut().unwrap().remove("receipt");
         let meta: TxMeta = serde_json::from_value(json).unwrap();
         assert_eq!(meta.receipt, None);
+    }
+
+    #[test]
+    fn receipt_estimated_is_written_only_when_set_and_old_records_read_it_false() {
+        let plain = serde_json::to_value(receipt()).unwrap();
+        assert!(plain.get("estimated").is_none());
+        let old: ReceiptAmount = serde_json::from_value(plain).unwrap();
+        assert!(!old.estimated);
+        let guess = ReceiptAmount {
+            estimated: true,
+            ..receipt()
+        };
+        let json = serde_json::to_value(&guess).unwrap();
+        assert_eq!(json["estimated"], true);
+        let packed = rmp_serde::to_vec_named(&json).unwrap();
+        let unpacked: serde_json::Value = rmp_serde::from_slice(&packed).unwrap();
+        assert_eq!(
+            serde_json::from_value::<ReceiptAmount>(unpacked).unwrap(),
+            guess
+        );
     }
 
     #[test]

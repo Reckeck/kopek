@@ -123,6 +123,7 @@ mod tests {
         meta.receipt = receipt.map(|(raw, currency)| ReceiptAmount {
             amount: amount(raw),
             currency: currency.into(),
+            estimated: false,
         });
         Transaction::Payment(PaymentTx {
             meta,
@@ -210,6 +211,7 @@ mod tests {
         income.meta_mut().receipt = Some(ReceiptAmount {
             amount: amount("5"),
             currency: "thb".into(),
+            estimated: false,
         });
         assert!(check_receipt(&income).is_err());
     }

@@ -9,6 +9,7 @@ fn thb(raw: &str) -> Option<ReceiptAmount> {
     Some(ReceiptAmount {
         amount: amount(raw),
         currency: "thb".into(),
+        estimated: false,
     })
 }
 
@@ -58,6 +59,7 @@ fn receipt_is_refused_off_a_payment_in_the_paid_currency_and_when_not_positive()
     let same = ReceiptAmount {
         amount: amount("30"),
         currency: "USD".into(),
+        estimated: false,
     };
     let in_paid = with_receipt(payment(&card, "36", "lunch"), Some(same));
     assert!(add_transaction(&mut vault, in_paid).is_err());
