@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
@@ -8,12 +9,13 @@ import { notify } from '@/shared/lib/notify'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 
 import { useStoreArchive, useStoreDelete } from '../../model/use-store-edit'
+import DeleteAccountDialog from './DeleteAccountDialog.vue'
 import SettingsCard from './SettingsCard.vue'
 import SettingsRow from './SettingsRow.vue'
 
 /**
- * «Опасная зона» of board 1025421: change the kind or merge (`change`), archive, and delete — the
- * last only for an account with no operations and no sub-accounts («только пустой»).
+ * «Опасная зона» of board 1025421: change the kind or merge (`change`), archive, and delete — never disabled: the
+ * dialog of the delete lists what still holds the account (`DeleteAccountDialog`).
  */
 const props = defineProps<{ overview: StoreOverview }>()
 const emit = defineEmits<{ change: [] }>()
@@ -21,23 +23,24 @@ const { t } = useI18n()
 const router = useRouter()
 
 const store = computed(() => props.overview.store)
-const empty = computed(() => props.overview.tx_count === 0 && props.overview.children.length === 0)
 const archiveOpen = ref(false)
 const deleteOpen = ref(false)
-const inUse = ref(false)
 const archive = useStoreArchive()
 const remove = useStoreDelete()
 
 const leave = () => void router.push({ name: 'money-wealth' })
 const confirmArchive = () => archive.mutate(store.value.id, { onSuccess: leave })
+const queryClient = useQueryClient()
+/** A link appeared meanwhile: the dialog reads the list again and shows it instead of a toast. */
 const refuseDelete = (err: unknown) => {
-  if (parseError(err).code === 'STORE_IN_USE') inUse.value = true
+  if (parseError(err).code === 'STORE_IN_USE') void queryClient.invalidateQueries({ queryKey: ['store-links', store.value.id] })
   else notify.error(err, 'accountSettings.deleteFailed')
 }
 const confirmDelete = () => remove.mutate(store.value.id, { onSuccess: leave, onError: refuseDelete })
-const openDelete = () => {
-  inUse.value = false
-  deleteOpen.value = true
+const cash = computed(() => store.value.kind === 'cash' && !store.value.parent_id)
+const archiveFromDelete = () => {
+  deleteOpen.value = false
+  confirmArchive()
 }
 </script>
 
@@ -47,10 +50,11 @@ const openDelete = () => {
     <SettingsRow v-if="!store.archived" :label="t('accountSettings.archive.row')" @click="archiveOpen = true" />
     <SettingsRow
       :label="t('accountSettings.delete.row')"
-      :value="empty ? undefined : t('accountSettings.delete.onlyEmpty')"
+      :value="cash ? t('accountSettings.delete.cash') : undefined"
       tone="destructive"
-      :disabled="!empty"
-      @click="openDelete"
+      :disabled="cash"
+      data-account-delete
+      @click="deleteOpen = true"
     />
     <ConfirmDialog
       v-model:open="archiveOpen"
@@ -61,14 +65,13 @@ const openDelete = () => {
       :pending="archive.isPending.value"
       @confirm="confirmArchive"
     />
-    <ConfirmDialog
+    <DeleteAccountDialog
       v-model:open="deleteOpen"
-      overlay="account-delete"
-      :title="inUse ? t('accountSettings.inUse.title', { name: store.name }) : t('accountSettings.delete.title', { name: store.name })"
-      :description="inUse ? t('accountSettings.inUse.body') : t('accountSettings.delete.body')"
-      :confirm-label="inUse ? t('accountSettings.archive.row') : t('accountSettings.delete.row')"
-      :pending="inUse ? archive.isPending.value : remove.isPending.value"
-      @confirm="inUse ? confirmArchive() : confirmDelete()"
+      :store="store"
+      :deleting="remove.isPending.value"
+      :archiving="archive.isPending.value"
+      @confirm="confirmDelete"
+      @archive="archiveFromDelete"
     />
   </SettingsCard>
 </template>

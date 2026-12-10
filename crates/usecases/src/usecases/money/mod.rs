@@ -27,6 +27,8 @@ pub mod rebase;
 mod receipt_tests;
 pub mod store_change;
 pub mod stores;
+#[cfg(test)]
+mod stores_delete_tests;
 pub mod transactions;
 pub mod valuation;
 #[cfg(test)]

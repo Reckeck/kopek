@@ -53,8 +53,8 @@ export function useStoreArchive() {
 }
 
 /**
- * «Удалить»: only an account with no operations and no sub-accounts; the backend refuses the rest. A
- * `STORE_IN_USE` refusal is answered by the delete dialog itself, which offers «В архив» (`DangerCard`).
+ * «Удалить»: only an account nothing names (`get_store_links` is empty); the dialog lists what still does
+ * (`DeleteAccountDialog`), so a refusal here is a race and becomes a toast.
  */
 export function useStoreDelete() {
   const refresh = useRefresh()
@@ -63,7 +63,7 @@ export function useStoreDelete() {
     onSuccess: refresh,
     meta: {
       success: 'accountSettings.deleted',
-      silent: 'the delete dialog shows the refusal: the in-use one offers «В архив», any other becomes a toast',
+      silent: 'the delete dialog lists what holds the account; a refusal after that is shown as a toast by DangerCard',
     },
   })
 }

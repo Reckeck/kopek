@@ -49,6 +49,9 @@ pub mod search;
 pub mod shared_ratios;
 pub mod shared_split;
 pub mod store_change;
+pub mod store_links;
+#[cfg(test)]
+mod store_links_tests;
 pub mod store_months;
 pub mod store_undo;
 pub mod stores;

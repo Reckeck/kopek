@@ -4,11 +4,11 @@ import { mockTransactionFrom } from './ledger'
 import { mockImportSettings, mockTerminal } from './catalog'
 import { resolve } from './core'
 import type { MockCommands } from './core'
-import { mockFilterTxs, mockPush, mockStores, priceOf } from './demo'
+import { mockPush, mockStores, priceOf } from './demo'
 import { utilities } from './planning/state'
-import { mockTemplates } from './planning/template-store'
 import { mockOpeningInput } from './opening-balance'
 import { mockRecordPurchase } from './property-purchase'
+import { mockStoreLinks } from './store-links'
 import { mockApplyStoreChange, mockAttachToBank, mockPlanStoreChange, mockUndoStoreChange } from './store-change'
 import { mockDefaultPurpose, mockSubAccountBinding } from './store-defaults'
 import { mockAncestors, mockMoveTargets, mockPlacementError, mockStore, mockSubtreeIds, mockTree } from './tree'
@@ -162,10 +162,18 @@ export const storeTreeCommands: MockCommands = {
     }
     return resolve({})
   },
-  delete_store: ({ args }) => {
-    // Like the core: an account that an operation or a template still names is archived, not deleted.
+  get_store_links: ({ args }) => {
+    // e2e: `__mockStoreLinksFail` makes the list fail, to see the dialog's error state.
+    if ((globalThis as { __mockStoreLinksFail?: boolean }).__mockStoreLinksFail)
+      throw { code: 'INTERNAL', message: 'the list could not be read' }
     const id = String(args?.id)
-    if (mockFilterTxs([id]).length > 0 || mockTemplates.some((template) => template.store_id === id))
+    if (!mockStore(id)) throw { code: 'MISSING', message: 'store' }
+    return resolve(mockStoreLinks(id))
+  },
+  delete_store: ({ args }) => {
+    // Like the core: an account that anything still names is archived, not deleted.
+    const id = String(args?.id)
+    if (mockStoreLinks(id).length > 0)
       throw { code: 'STORE_IN_USE', message: 'store is still used by other records; archive it instead' }
     const idx = mockStores.findIndex((candidate) => candidate.id === id)
     if (idx >= 0) mockStores.splice(idx, 1)

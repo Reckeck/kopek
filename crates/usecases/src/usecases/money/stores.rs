@@ -572,6 +572,14 @@ pub fn set_store_currency(vault: &mut Session, id: &str, currency: Option<&str>)
     })
 }
 
+/// What still holds the wallet, for the delete dialog; empty exactly when `delete_store` passes.
+pub fn store_links(vault: &Session, id: &str) -> Result<Vec<kopek_money::store_links::StoreLink>> {
+    if find_store(&vault.doc, id).is_none() {
+        return Err(Error::Missing("store".into()));
+    }
+    kopek_money::store_links::store_links(&vault.doc, id)
+}
+
 pub fn delete_store(vault: &mut Session, id: &str) -> Result<()> {
     check_deletable(&vault.doc, id)?;
     vault.run(|tx: &mut Tx<'_>| {

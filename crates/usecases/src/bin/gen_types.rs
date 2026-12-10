@@ -328,6 +328,8 @@ fn main() {
         kopek_contract::SaveTerminalDrawingsInput,
         kopek_cryptotrack::exchange_sync::TerminalPatch,
         kopek_money::stores::OpeningBalance,
+        kopek_money::store_links::StoreLink,
+        kopek_money::store_links::LinkKind,
         kopek_household::contacts::DebtTermsDraft,
         kopek_model::DebtTerms,
         kopek_household::utilities::PropertySummary,
