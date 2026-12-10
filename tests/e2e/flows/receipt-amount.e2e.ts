@@ -2,9 +2,8 @@ import { afterEach } from 'vitest'
 
 import { connect, expect, test, type App } from '../harness/app'
 
-// receipt-tax-cashback M1: «По чеку» under «Ещё» of an expense, the rate line, and the operation card.
+// card-fx D2: the receipt is entered as the price of a payment (see foreign-payment); here the operation card shows it.
 const DIALOG = '[data-overlay="quick-add"]'
-const AMOUNT = '#quick-amount'
 
 afterEach(async () => {
   const app = await connect()
@@ -17,88 +16,55 @@ afterEach(async () => {
   }
 })
 
-async function openQuickAdd(app: App) {
-  await app.click('[data-tour="quick-add"]')
-  await app.waitFor(`return document.querySelector('${DIALOG} #quick-store')?.textContent.trim() !== ''`, 'a wallet')
-}
-
-async function pickFirstCategory(app: App) {
-  await app.waitFor(
-    `return document.querySelector('${DIALOG} #quick-category')?.parentElement?.querySelector('button[aria-pressed]') !== null`,
-    'a category chip',
-  )
+async function cardOfReceiptPayment(app: App, width: 1280 | 390) {
+  await app.at('/', { width })
   await app.page.eval(
-    `document.querySelector('${DIALOG} #quick-category').parentElement.querySelector('button[aria-pressed]').click(); return true`,
+    `const { mockStores } = await import('/src/shared/api/mock/demo.ts')
+     const { call } = await import('/src/shared/api/ipc.ts')
+     const { quickAddOpen } = await import('/src/shared/lib/quick-add.ts')
+     const bank = mockStores.find((store) => store.kind === 'bank' && !store.parent_id)
+     const rub = { symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }
+     await call('add_transaction', { input: { type: 'payment', store_id: bank.id, asset: rub, amount: '36', fee: null, to: null,
+       details: { cash_breakdown: null, unit_price: null, network: null, tx_hash: null },
+       common: { timestamp: new Date().toISOString(), comment: 'receipt card', categories: ['groceries'], flow_id: null, contact_id: null,
+         price_usd: null, fx_override: null, price: null, price_currency: null, receipt: { amount: '1200', currency: 'thb' } } } })
+     quickAddOpen.value = false
+     return true`,
   )
-}
-
-async function pickCurrency(app: App, code: string) {
-  await app.click('#quick-receipt-currency')
-  await app.waitFor(`return document.querySelector('[role="option"]') !== null`, 'the currency picker')
-  await app.page.eval(
-    `document.querySelector('[role="listbox"]').closest('[data-reka-popper-content-wrapper]').querySelector('input').id = 'receipt-search'; return true`,
-  )
-  await app.type('#receipt-search', code)
-  await app.clickText('[role="option"]', code)
-}
-
-async function fillReceipt(app: App) {
-  await app.type(AMOUNT, '36')
-  await pickFirstCategory(app)
-  await app.click('[data-quick-more]')
-  await app.waitFor(`return document.querySelector('#quick-receipt') !== null`, 'the receipt field')
-  await app.type('#quick-receipt', '1200')
-  await pickCurrency(app, 'thb')
-  await app.waitFor(
-    `return /THB/.test(document.querySelector('[data-receipt-rate]')?.textContent ?? '')`,
-    'the effective rate line',
-  )
-}
-
-test('desktop: «По чеку» in «Ещё» shows the rate line, saves, and the card shows it', async ({ app }) => {
-  await app.unlock({ locale: 'ru' })
-  await app.at('/', { width: 1280 })
-  await openQuickAdd(app)
-  await fillReceipt(app)
-  await app.screenshot('receipt-quick-add-1280')
-  expect(await app.text('[data-receipt-rate]')).toContain('= 33,33')
-  await app.press('Escape')
-  await app.click('[data-quick-add-submit]')
-  await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
-
-  await app.at('/money/operations', { width: 1280 })
+  await app.at('/money/operations', { width })
   await app.waitFor(`return document.querySelector('[data-tx-open]') !== null`, 'the rows')
   await app.page.eval(
-    `const rows = [...document.querySelectorAll('[data-tx-open]')]
-     const row = rows.find((el) => /(^|\\D)36(\\D|$)/.test(el.closest('[data-tx-row], [data-tx-compact]')?.textContent ?? '') )
-     if (!row) throw new Error('no row: ' + rows.slice(0, 4).map((el) => el.closest('[data-tx-row], [data-tx-compact]')?.textContent).join(' / '))
+    `const row = [...document.querySelectorAll('[data-tx-open]')].find((el) => /receipt card/.test(el.closest('[data-tx-row], [data-tx-compact]')?.textContent ?? '')) ?? document.querySelector('[data-tx-open]')
      row.click(); return true`,
   )
   await app.waitFor(`return document.querySelector('[data-tx-card-receipt]') !== null`, 'the receipt in the card')
+}
+
+test('desktop: a payment with a receipt shows its rate in the card; «Изменить» opens price + charge', async ({
+  app,
+}) => {
+  await app.unlock({ locale: 'ru' })
+  await cardOfReceiptPayment(app, 1280)
   await app.screenshot('receipt-card-1280')
-  expect(await app.text('[data-tx-card-receipt]')).toContain('По чеку')
+  expect(await app.text('[data-tx-card-receipt]')).toContain('Во сколько обошлось')
+  await app.page.eval(
+    `const { txEditRequest } = await import('/src/features/transaction-create/index.ts')
+     const { openQuickAdd } = await import('/src/shared/lib/quick-add.ts')
+     const { mockTransactions } = await import('/src/shared/api/mock/demo.ts')
+     openQuickAdd(txEditRequest(mockTransactions.find((tx) => tx.payment?.meta.comment === 'receipt card'))); return true`,
+  )
+  await app.waitFor(
+    `return document.querySelector('${DIALOG} #quick-charged')?.value !== undefined`,
+    'the charge field',
+  )
+  expect(await app.value('#quick-charged')).toMatch(/36/)
 })
 
-test('phone: the receipt field and the card fit 390 px', async ({ app }) => {
+test('phone: the card with a receipt fits 390 px', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/', { width: 390 })
-  await openQuickAdd(app)
-  await fillReceipt(app)
-  await app.screenshot('receipt-quick-add-390')
+  await cardOfReceiptPayment(app, 390)
+  await app.screenshot('receipt-card-390')
   expect(
     await app.page.eval<boolean>(`return document.documentElement.scrollWidth <= document.documentElement.clientWidth`),
   ).toBe(true)
-  await app.press('Escape')
-  await app.click('[data-quick-add-submit]')
-  await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
-  await app.at('/money/operations', { width: 390 })
-  await app.waitFor(`return document.querySelector('[data-tx-open]') !== null`, 'the rows')
-  await app.page.eval(
-    `const rows = [...document.querySelectorAll('[data-tx-open]')]
-     const row = rows.find((el) => /(^|\\D)36(\\D|$)/.test(el.closest('[data-tx-row], [data-tx-compact]')?.textContent ?? '') )
-     if (!row) throw new Error('no row: ' + rows.slice(0, 4).map((el) => el.closest('[data-tx-row], [data-tx-compact]')?.textContent).join(' / '))
-     row.click(); return true`,
-  )
-  await app.waitFor(`return document.querySelector('[data-tx-card-receipt]') !== null`, 'the receipt in the card')
-  await app.screenshot('receipt-card-390')
 })

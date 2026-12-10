@@ -19,10 +19,8 @@ import { FormField } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 
 import { type MoreContext, type QuickMore, type QuickMoreField, filledMoreCount, moreFieldsOf } from '../../lib/quick-more'
-import type { ReceiptFieldContext } from '../../lib/quick-receipt'
 import { useOpenEvents } from '../../model/use-open-events'
 import MoreOptionRow from './MoreOptionRow.vue'
-import QuickReceiptField from './QuickReceiptField.vue'
 import QuickTaxesField from './QuickTaxesField.vue'
 import QuickWithheldField from './QuickWithheldField.vue'
 
@@ -36,7 +34,7 @@ defineSlots<{ contact?(): unknown; note?(): unknown }>()
 /** `row`: the last line of the edit form (board 466664), whose «Кому» is a line of its own. */
 /** `noteFilled`: the note (in the `note` slot, owner 27.11: it lives under «Ещё») counts as a filled field. */
 /** `context`: what the operation's wallets allow (no fee for cash alone, no property when there is none). */
-/** `receipt`: the paid amount, asset, moment and the message of «По чеку» (payments only). */
+/** `money`: the typed amount and the currency it is in (the base of the receipt's taxes and of the withheld tax). */
 const props = defineProps<{
   kind: QuickKind
   feeError?: string
@@ -44,7 +42,7 @@ const props = defineProps<{
   row?: boolean
   noteFilled?: boolean
   context?: MoreContext
-  receipt?: ReceiptFieldContext
+  money?: { paid: string; symbol: string }
   taxesError?: string
   withheldError?: string
   /** The fields the interface level leaves out (spec app-levels). */
@@ -65,7 +63,7 @@ const fields = computed(() =>
 )
 /** «Ещё» goes when nothing is left in it: no empty sheet behind a button (D7). */
 const hasContent = computed(() => fields.value.length > 0 || Boolean(slots.note) || Boolean(slots.contact))
-const ORDER: Array<QuickMoreField | 'contact' | 'note'> = ['note', 'fee', 'receipt', 'taxes', 'withheld', 'files', 'contact', 'payee', 'event', 'property', 'network', 'debt']
+const ORDER: Array<QuickMoreField | 'contact' | 'note'> = ['note', 'fee', 'taxes', 'withheld', 'files', 'contact', 'payee', 'event', 'property', 'network', 'debt']
 const summary = computed(() =>
   ORDER.filter((field) => (field === 'contact' || field === 'note' ? Boolean(slots[field]) : fields.value.includes(field)))
     .slice(0, 3)
@@ -107,13 +105,12 @@ const pickRows = computed(
         <FormField v-if="fields.includes('fee')" for="quick-fee" :label="t('tx.fee')" :error="props.feeError">
           <AmountInput id="quick-fee" v-model="more.fee" :aria-invalid="Boolean(props.feeError) || undefined" :calculator="false" />
         </FormField>
-        <QuickReceiptField v-if="fields.includes('receipt') && props.receipt" v-model="more" v-bind="props.receipt" />
-        <QuickTaxesField v-if="fields.includes('taxes') && props.receipt" v-model="more" :paid="props.receipt.paid" :symbol="props.receipt.symbol" :error="props.taxesError" />
+        <QuickTaxesField v-if="fields.includes('taxes') && props.money" v-model="more" :paid="props.money.paid" :symbol="props.money.symbol" :error="props.taxesError" />
         <QuickWithheldField
-          v-if="fields.includes('withheld') && props.receipt"
+          v-if="fields.includes('withheld') && props.money"
           v-model="more"
-          :net="props.receipt.paid"
-          :symbol="props.receipt.symbol"
+          :net="props.money.paid"
+          :symbol="props.money.symbol"
           :error="props.withheldError"
         />
         <FormField v-if="fields.includes('payee')" for="quick-payee" :label="props.kind === 'topup' ? t('tx.more.fromWhom') : t('tx.more.toWhom')">

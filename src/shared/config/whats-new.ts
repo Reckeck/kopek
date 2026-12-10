@@ -76,6 +76,7 @@ import { WHATS_NEW_ACCOUNT_OPENING_DATE } from './whats-new.account-opening-date
 import { WHATS_NEW_TRANSFER_CONTACT } from './whats-new.transfer-contact.ts'
 import { WHATS_NEW_CHAIN_ATTACH } from './whats-new.chain-attach.ts'
 import { WHATS_NEW_EXCHANGE_VIA } from './whats-new.exchange-via.ts'
+import { WHATS_NEW_FOREIGN_PAYMENT } from './whats-new.foreign-payment.ts'
 import { WHATS_NEW_RECEIPT_AMOUNT } from './whats-new.receipt-amount.ts'
 import { WHATS_NEW_CASHBACK_RULE } from './whats-new.cashback-rule.ts'
 import { WHATS_NEW_CRYPTO_METHOD } from './whats-new.crypto-method.ts'
@@ -119,6 +120,7 @@ import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_FOREIGN_PAYMENT,
   ...WHATS_NEW_REPORT_PDF,
   ...WHATS_NEW_REPORTS3,
   ...WHATS_NEW_POTS,

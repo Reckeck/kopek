@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Money } from '@/entities/currency'
@@ -20,10 +21,14 @@ const props = defineProps<{
   fee?: { amount: string; asset: string } | null
   loss?: TxLoss | null
   given?: boolean
+  /** A payment entered by its price (card-fx D7): the price is the sum, the charge stands smaller under it. */
+  receipt?: ReceiptAmount | null
 }>()
 
 const { t } = useI18n()
 /** A whole sum reads without kopecks (`−3 420 ₽`); a sum with them keeps them. */
+const priced = computed(() => (props.receipt && props.legs.length === 1 ? props.receipt : null))
+const priceSigned = (leg: TxLegView) => (leg.amount.startsWith('-') ? `-${priced.value?.amount}` : priced.value?.amount)
 const decimalsOf = (amount: string) => (Number.isInteger(Number(amount)) ? 0 : undefined)
 </script>
 
@@ -35,7 +40,21 @@ const decimalsOf = (amount: string) => (Number.isInteger(Number(amount)) ? 0 : u
   </span>
   <!-- The amounts keep their width and sit at the right edge; the text column is the one that shrinks. -->
   <div v-else class="ml-auto shrink-0 text-right">
-    <p v-for="leg in props.legs" :key="leg.store_id + leg.asset.symbol" class="whitespace-nowrap font-medium tabular-nums">
+    <template v-if="priced">
+      <p class="whitespace-nowrap font-medium tabular-nums" data-tx-price>
+        <Money
+          :amount="priceSigned(props.legs[0])"
+          :currency="priced.currency"
+          :decimals="decimalsOf(priced.amount)"
+          :at="props.at"
+          :flow="txLegFlow(props.kind, props.ownMove, props.legs[0].amount, props.inWallet)"
+        />
+      </p>
+      <p class="whitespace-nowrap text-xs text-muted-foreground tabular-nums" data-tx-charged>
+        <template v-if="priced.estimated">≈ </template><Money :amount="props.legs[0].amount.replace(/^-/, '')" :currency="props.legs[0].asset.symbol" />
+      </p>
+    </template>
+    <p v-for="leg in priced ? [] : props.legs" :key="leg.store_id + leg.asset.symbol" class="whitespace-nowrap font-medium tabular-nums">
       <Money
         :amount="leg.amount"
         :currency="leg.asset.symbol"

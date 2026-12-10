@@ -176,7 +176,6 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
   await app.waitFor(`return document.querySelector('${QUICK} #quick-store')?.textContent.trim() !== ''`, 'a wallet')
   await app.type('#quick-amount', '36')
   await app.waitFor(`return document.querySelector('${QUICK} [data-quick-more]') !== null`, 'the «Ещё» chip')
-  expect(await moreHas(app, '#quick-receipt')).toBe(false)
   expect(await moreHas(app, '#quick-fee')).toBe(false)
   expect(await moreHas(app, '#quick-note')).toBe(true)
   expect(await present(app, `${QUICK} [data-tour="quick-period"]`)).toBe(false)

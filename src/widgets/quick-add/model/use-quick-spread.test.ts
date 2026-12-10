@@ -55,4 +55,15 @@ describe('useQuickSpread (B6, P8)', () => {
     expect(asked).toHaveBeenCalledWith('preview_spread', expect.objectContaining({ amount: '12000', mode: 'even' }))
     expect(form.value.spread).toEqual({ mode: 'even', shares: shares('4000') })
   })
+
+  it('a foreign payment spreads its charge, the amount stored in the operation, not the price', async () => {
+    const { form, asked } = setUp({ mode: 'even', shares: shares('3000') })
+    form.value.amount = '1200'
+    form.value.priceCode = 'thb'
+    form.value.charged = '36'
+    await flushPromises()
+    await flushPromises()
+    expect(asked).toHaveBeenCalledWith('preview_spread', expect.objectContaining({ amount: '36', mode: 'even' }))
+    expect(form.value.spread).toEqual({ mode: 'even', shares: shares('12') })
+  })
 })

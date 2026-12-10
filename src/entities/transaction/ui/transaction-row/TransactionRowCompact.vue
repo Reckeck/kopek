@@ -98,6 +98,7 @@ const line = computed((): RowLinePart[] => {
       :own-move="ownMove"
       :in-wallet="Boolean(props.storeId)"
       :at="meta.timestamp"
+      :receipt="'payment' in props.tx ? props.tx.payment.meta.receipt : null"
     />
   </div>
 </template>

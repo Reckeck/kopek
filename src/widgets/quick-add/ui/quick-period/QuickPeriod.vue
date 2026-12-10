@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import { spansMonths } from '@/entities/operation-period'
-import { EDIT_ROW, type QuickFormState } from '@/features/transaction-create'
+import { EDIT_ROW, type QuickFormState, paidAmount } from '@/features/transaction-create'
 import { PeriodChip } from '@/features/period-pick'
 import { SpreadField } from '@/features/period-spread'
 
@@ -32,7 +32,7 @@ const period = computed(() => (spansMonths(form.value.period) ? form.value.perio
   <SpreadField
     v-if="period"
     v-model:spread="form.spread"
-    :amount="form.amount"
+    :amount="paidAmount(form)"
     :currency="props.asset?.symbol ?? ''"
     :asset="ident"
     :period="period"

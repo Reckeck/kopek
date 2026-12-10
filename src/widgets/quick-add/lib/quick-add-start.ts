@@ -55,13 +55,18 @@ export function startForm(request: QuickAddRequest | null, walletIds: string[], 
   const fromContact = request?.fromContactId ?? ''
   const storeId =
     pick(request?.storeId) || (editing && fromContact ? '' : pick(rememberedStore()) || walletIds[0] || '')
+  // A payment with a receipt opens as price + charge (card-fx D2); the receipt says whether the charge is an estimate.
+  const priced = kind === 'payment' ? (request?.receipt ?? null) : null
   return {
     ...emptyQuickForm(kind, storeId),
     toStoreId: pick(request?.toStoreId),
     fromContactId: fromContact,
     toContactId: request?.toContactId ?? '',
     categories: request?.categories ?? (request?.category ? [request.category] : []),
-    amount: request?.amount ?? '',
+    amount: priced?.amount ?? request?.amount ?? '',
+    priceCode: priced?.currency.toLowerCase() ?? '',
+    charged: priced ? (request?.amount ?? '') : '',
+    chargedOwn: Boolean(priced) && !priced?.estimated,
     toAmount: request?.toAmount ?? '',
     contactId: request?.contactId ?? '',
     note: request?.note ?? '',
@@ -87,8 +92,6 @@ export function startMore(request: QuickAddRequest | null): QuickMore {
     network: request?.network ?? '',
     txHash: request?.txHash ?? '',
     asDebt: request?.asDebt ?? false,
-    receiptAmount: request?.receipt?.amount ?? '',
-    receiptCurrency: request?.receipt?.currency ?? '',
     taxes: request?.tax?.purchase?.map(draftFromTax) ?? [],
     withheld: draftFromWithheld(request?.tax?.withheld),
   }

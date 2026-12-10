@@ -129,4 +129,20 @@ describe('revertInput', () => {
     } as unknown as Transaction
     expect(revertInput(tx, null)?.common.receipt).toEqual({ amount: '1200', currency: 'thb' })
   })
+
+  it('carries an estimated receipt as it was, flag included', () => {
+    const tx = {
+      payment: {
+        meta: { ...meta, receipt: { amount: '1200', currency: 'thb', estimated: true } },
+        store_id: 'card',
+        asset: RUB,
+        amount: '900',
+        fee: null,
+        to: null,
+        details,
+        price,
+      },
+    } as unknown as Transaction
+    expect(revertInput(tx, null)?.common.receipt).toEqual({ amount: '1200', currency: 'thb', estimated: true })
+  })
 })

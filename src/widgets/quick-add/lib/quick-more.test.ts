@@ -10,11 +10,9 @@ import {
   moreError,
   moreErrors,
   moreFieldsOf,
-  receiptOf,
   taxBaseOf,
   taxesFieldError,
 } from './quick-more'
-import { receiptError } from './quick-receipt'
 import { emptyTaxDraft } from './quick-taxes'
 import { emptyWithheld } from './quick-withheld'
 
@@ -114,38 +112,6 @@ describe('filledMoreCount and moreError', () => {
   })
 })
 
-describe('«По чеку» (receipt-tax-cashback M1)', () => {
-  const payment = { ...emptyQuickMore(), receiptAmount: '1200', receiptCurrency: 'THB' }
-
-  it('is a field of a payment only', () => {
-    expect(moreFieldsOf('payment')).toContain('receipt')
-    expect(moreFieldsOf('topup')).not.toContain('receipt')
-    expect(moreFieldsOf('transfer')).not.toContain('receipt')
-  })
-
-  it('counts as a filled field and goes into the request with a lower-case currency', () => {
-    expect(filledMoreCount(payment, 'payment')).toBe(1)
-    expect(receiptOf(payment)).toEqual({ amount: '1200', currency: 'thb' })
-    expect(receiptOf(emptyQuickMore())).toBeNull()
-  })
-
-  it('is written into a payment request and left out of any other kind', () => {
-    const sent = applyMore(base('payment'), payment, rub, formOf('payment'))
-    expect(sent.common.receipt).toEqual({ amount: '1200', currency: 'thb' })
-    expect(applyMore(base('transfer'), payment, rub, formOf('transfer')).common.receipt).toBeUndefined()
-    expect(applyMore(base('payment'), emptyQuickMore(), rub, formOf('payment')).common.receipt).toBeUndefined()
-  })
-
-  it('is checked before the save: a currency is needed and it is not the paid one', () => {
-    expect(receiptError('payment', emptyQuickMore(), 'USDT')).toBeNull()
-    expect(receiptError('payment', { ...payment, receiptCurrency: '' }, 'USDT')).not.toBeNull()
-    expect(receiptError('payment', { ...payment, receiptCurrency: 'usdt' }, 'USDT')).not.toBeNull()
-    expect(receiptError('payment', { ...payment, receiptAmount: '0' }, 'USDT')).not.toBeNull()
-    expect(receiptError('payment', payment, 'USDT')).toBeNull()
-    expect(receiptError('topup', { ...payment, receiptCurrency: '' }, 'USDT')).toBeNull()
-  })
-})
-
 describe('«Налоги по чеку» (receipt-tax-cashback M3)', () => {
   const vat = { ...emptyTaxDraft(), percent: '25' }
   const withVat = { ...emptyQuickMore(), taxes: [vat] }
@@ -164,11 +130,12 @@ describe('«Налоги по чеку» (receipt-tax-cashback M3)', () => {
     expect(applyMore(base('transfer'), withVat, rub, formOf('transfer')).common.tax).toBeUndefined()
   })
 
-  it('measures the lines against the receipt amount when there is one', () => {
-    const more = { ...withVat, receiptAmount: '1250', receiptCurrency: 'thb' }
-    expect(taxBaseOf(more, '10', 'RUB')).toEqual({ total: '1250', places: 2 })
-    const sent = applyMore(base('payment'), more, rub, formOf('payment'))
+  it('measures the lines against the price when the payment is entered in another currency', () => {
+    const form = { ...formOf('payment'), amount: '1250', priceCode: 'thb', charged: '36.8' }
+    expect(taxBaseOf(form, 'USDT')).toEqual({ total: '1250', places: 2 })
+    const sent = applyMore(quickFormToInput(form, rub), withVat, rub, form)
     expect(sent.common.tax?.purchase?.[0].amount).toBe('250')
+    expect(sent.common.receipt).toEqual({ amount: '1250', currency: 'thb', estimated: true })
   })
 
   it('an emptied list still sends an empty purchase so an edit clears the stored lines', () => {

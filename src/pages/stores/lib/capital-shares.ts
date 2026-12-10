@@ -1,4 +1,5 @@
 import { assetKey } from '@/shared/lib/asset-ref'
+import { isStablecoin } from '@/shared/lib/stablecoin'
 
 /** One coin of «Крипто › Активы» (board 441535): all of it across the crypto accounts, and where most of it sits. */
 export interface CryptoAsset {
@@ -42,6 +43,4 @@ export function cryptoAssets(roots: readonly StoreTreeNode[]): CryptoAsset[] {
 }
 
 /** Coins pegged to a currency: the row says «стейблкоин» instead of a price move. */
-const STABLECOINS = new Set(['USDT', 'USDC', 'DAI', 'FDUSD', 'TUSD', 'USDE', 'PYUSD', 'BUSD', 'USDP', 'GUSD', 'EURC'])
-
-export const isStablecoin = (asset: Pick<AssetRef, 'symbol'>): boolean => STABLECOINS.has(asset.symbol.toUpperCase())
+export { isStablecoin }

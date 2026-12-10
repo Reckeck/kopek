@@ -9,7 +9,9 @@ import PropertyCard from '../property/PropertyCard.vue'
 import RentCard from '../property/RentCard.vue'
 import ValuationsCard from '../property/ValuationsCard.vue'
 import AccountingCard from './AccountingCard.vue'
+import { canPay } from '@/shared/lib/paying-kinds'
 import CashbackCard from './CashbackCard.vue'
+import ForeignSpendCard from './ForeignSpendCard.vue'
 import ChangeDialog from './ChangeDialog.vue'
 import DangerCard from './DangerCard.vue'
 import ExchangeCard from './ExchangeCard.vue'
@@ -43,7 +45,8 @@ const rented = computed(() => property.value && isRentedProperty(store.value.pro
     <LoanTermsCard v-if="store.kind === 'liability'" :store="store" />
     <TermsCard v-if="takesDepositTerms(store)" :store="store" />
     <AccountingCard v-if="!rented" :store="store" :overview="props.overview" />
-    <CashbackCard v-if="store.kind === 'bank'" :store="store" />
+    <CashbackCard v-if="canPay(store.kind)" :store="store" />
+    <ForeignSpendCard v-if="canPay(store.kind)" :store="store" />
     <AccountAutomations :account-id="store.id" />
     <DangerCard :overview="props.overview" @change="changeOpen = true" />
     <ChangeDialog v-model:open="changeOpen" :store="store" :tx-count="props.overview.tx_count" />

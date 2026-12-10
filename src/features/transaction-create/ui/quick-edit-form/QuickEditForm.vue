@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { byUsage, useFrequentCategory } from '@/entities/category'
@@ -14,7 +14,9 @@ import { FormField } from '@/shared/ui/form-field'
 import { hasPeriod, quickAssetStoreId, type QuickField, type QuickFormState } from '../../lib/quick-form'
 import { useQuickAsset } from '../../model/use-quick-asset'
 import { useAmountCurrency } from '../../model/use-amount-currency'
+import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
 import { AccountRefPicker } from '../account-ref-picker'
+import { ForeignCharge } from '../foreign-charge'
 import { TransferSideField } from '../transfer-side'
 import KindRow from './KindRow.vue'
 import TextRow from './TextRow.vue'
@@ -72,12 +74,19 @@ const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value))
 const amountAsset = computed(() => props.asset ?? walletAsset.value)
 const assetCode = computed({ get: () => form.value.assetCode, set: (code: string) => (form.value.assetCode = code) })
 const chips = useAmountCurrency(() => quickAssetStoreId(form.value), assetCode, () => amountAsset.value?.symbol)
-// The amount's currency button (Q98): cash or an unbound bank account change it; otherwise it only shows it.
-const picksCurrency = computed(() => !transfer.value && chips.shown.value)
+const foreign = inject(QUICK_FOREIGN, undefined)
+const abroad = computed(() => !transfer.value && Boolean(foreign?.offered.value))
+// The amount's currency button (Q98): cash or an unbound bank account change it, a payment elsewhere may go foreign
+// (card-fx D2); otherwise it only shows it.
+const picksCurrency = computed(() => !transfer.value && (abroad.value || chips.shown.value))
 const amountCode = computed({
-  get: () => (picksCurrency.value ? chips.picked.value : (amountAsset.value?.symbol ?? '')),
+  get: () => {
+    if (abroad.value && foreign) return foreign.amountCode.value
+    return picksCurrency.value ? chips.picked.value : (amountAsset.value?.symbol ?? '')
+  },
   set: (code: string) => {
-    if (picksCurrency.value) chips.picked.value = code
+    if (abroad.value && foreign) foreign.amountCode.value = code
+    else if (picksCurrency.value) chips.picked.value = code
   },
 })
 const moment = computed({
@@ -100,7 +109,8 @@ const moment = computed({
         :size="phone ? 'hero' : 'box'"
         :calculator="false"
         :fixed="!picksCurrency"
-        :preferred="chips.codes.value"
+        :preferred="abroad && foreign ? foreign.amountPreferred.value : chips.codes.value"
+        :kinds="abroad ? ['fiat', 'crypto'] : undefined"
         :invalid="Boolean(props.errors.amount)"
         :aria-label="t('form.sum')"
         data-quick-amount
@@ -130,6 +140,9 @@ const moment = computed({
           :topup-on="kind === 'topup' ? form.timestamp : undefined"
         />
       </FormField>
+      <div v-if="foreign?.foreign.value && !transfer" class="py-3">
+        <ForeignCharge v-model:form="form" :keypad="false" :error="props.errors.charged ?? undefined" />
+      </div>
       <FormField v-if="!transfer" :error="props.errors.category ?? undefined" class="gap-0">
         <slot name="category" :options="options" :invalid="Boolean(props.errors.category)" />
       </FormField>

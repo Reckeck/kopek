@@ -32,14 +32,13 @@ describe('quickFieldsShown', () => {
   it('keeps a field an edited operation holds, and only that one', () => {
     const shown = quickFieldsShown(SIMPLE, heldFieldsOf(form, { ...more, fee: '1.5' }), form, bare)
     expect(shown.fee).toBe(true)
-    expect(shown.receipt).toBe(false)
-    expect(hiddenMoreFields(shown)).toEqual(['receipt', 'taxes', 'withheld', 'event', 'property'])
+    expect(hiddenMoreFields(shown)).toEqual(['taxes', 'withheld', 'event', 'property'])
   })
 
-  it('keeps a held period and a held receipt of an edit', () => {
+  it('keeps a held period of an edit', () => {
     const period = { ...form, period: { kind: 'range', start: '2026-12-01', end: '2026-12-31' } as const }
-    const held = heldFieldsOf(period, { ...more, receiptAmount: '9' })
-    expect(quickFieldsShown(SIMPLE, held, period, bare)).toMatchObject({ period: true, receipt: true })
+    const held = heldFieldsOf(period, more)
+    expect(quickFieldsShown(SIMPLE, held, period, bare)).toMatchObject({ period: true })
   })
 
   it('holds nothing for an empty edit, and a held field shows at the advanced level too', () => {

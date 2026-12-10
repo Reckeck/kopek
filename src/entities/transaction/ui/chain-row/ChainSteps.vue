@@ -50,6 +50,7 @@ const steps = computed(() =>
         :own-move="step.ownMove"
         :in-wallet="false"
         :at="txMeta(step.tx).timestamp"
+        :receipt="'payment' in step.tx ? step.tx.payment.meta.receipt : null"
       />
     </li>
   </ol>

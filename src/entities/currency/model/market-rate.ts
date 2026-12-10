@@ -7,8 +7,14 @@ import { readRate } from '@/shared/lib/exchange-rate'
 /**
  * The market rate of an exchange (Q81) from the app's price source: how much of `from` one `to` costs at the moment
  * `at` (RFC 3339 or a local `YYYY-MM-DDTHH:mm`; blank — now). `null` while unknown: offline, or a pair without prices.
+ * Between pairs the previous rate stays for display; `strict` gives `null` until the rate of this pair has arrived.
  */
-export function useMarketRate(from: () => string, to: () => string, at: () => string) {
+export function useMarketRate(
+  from: () => string,
+  to: () => string,
+  at: () => string,
+  options: { strict?: boolean } = {},
+) {
   const moment = computed(() => {
     const raw = at()
     if (!raw) return null
@@ -24,5 +30,8 @@ export function useMarketRate(from: () => string, to: () => string, at: () => st
     staleTime: 60_000,
     enabled,
   })
-  return computed(() => (enabled.value ? readRate(query.data.value?.amount) : null))
+  // `strict`: the previous pair's rate kept while a new one loads (rule 17) is no rate of this pair — money is computed from it.
+  return computed(() =>
+    enabled.value && !(options.strict && query.isPlaceholderData.value) ? readRate(query.data.value?.amount) : null,
+  )
 }

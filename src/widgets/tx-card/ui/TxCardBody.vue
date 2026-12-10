@@ -23,7 +23,7 @@ import TxCardParts from './TxCardParts.vue'
 import TxCardPeriod from './TxCardPeriod.vue'
 import TxCardSplit from './TxCardSplit.vue'
 import TxCardRate from './TxCardRate.vue'
-import TxCardReceipt from './TxCardReceipt.vue'
+import TxCardCost from './TxCardCost.vue'
 import TxCardTaxes from './TxCardTaxes.vue'
 import TxCardWithheld from './TxCardWithheld.vue'
 
@@ -38,6 +38,9 @@ const { t } = useI18n()
 const router = useRouter()
 const context = useTxContext()
 const titleOf = useTxTitle()
+/** A payment entered by its price: its cost block says the receipt and the cashback (card-fx D6). */
+const receipt = computed(() => ('payment' in props.tx ? (props.tx.payment.meta.receipt ?? null) : null))
+const priced = computed(() => receipt.value !== null)
 
 const ownMove = computed(() => txIsMove(props.tx))
 const kind = computed(() => (ownMove.value ? 'transfer' : txKind(props.tx)))
@@ -65,13 +68,24 @@ function openSimilar() {
     <div class="grid gap-0.5">
       <p class="text-hero min-w-0 truncate" data-tx-card-amount>
         <Money
-          v-if="leg"
+          v-if="leg && receipt"
+          :amount="leg.amount.startsWith('-') ? `-${receipt.amount}` : receipt.amount"
+          :currency="receipt.currency"
+          :at="txMeta(props.tx).timestamp"
+          :flow="txLegFlow(kind, ownMove, leg.amount)"
+          data-tx-card-price
+        />
+        <Money
+          v-else-if="leg"
           :amount="leg.amount"
           :currency="leg.asset.symbol"
           :decimals="decimals"
           :at="txMeta(props.tx).timestamp"
           :flow="txLegFlow(kind, ownMove, leg.amount)"
         />
+      </p>
+      <p v-if="leg && receipt" class="truncate text-sm text-muted-foreground tabular-nums" data-tx-card-charged>
+        {{ t(receipt.estimated ? 'cost.chargedApprox' : 'cost.chargedLower') }} <Money :amount="leg.amount.replace(/^-/, '')" :currency="leg.asset.symbol" />
       </p>
       <p class="truncate text-sm text-muted-foreground" data-tx-card-line>{{ line }}</p>
     </div>
@@ -94,10 +108,10 @@ function openSimilar() {
       </div>
     </dl>
 
-    <TxCardReceipt :tx="props.tx" />
+    <TxCardCost v-if="priced" :tx="props.tx" @close="emit('close')" />
     <TxCardTaxes :tx="props.tx" />
     <TxCardWithheld :tx="props.tx" />
-    <TxCardCashback :tx="props.tx" />
+    <TxCardCashback v-if="!priced" :tx="props.tx" />
     <TxCardPeriod :tx="props.tx" />
     <TxCardOrigin :tx="props.tx" />
     <TxCardRate :tx="props.tx" />

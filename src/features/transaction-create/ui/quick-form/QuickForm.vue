@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useCategories } from '@/shared/api/queries'
@@ -16,9 +16,11 @@ import type { PadKey } from '@/shared/lib/keypad-text'
 import { hasPeriod, isTwoWalletKind, type QuickField, type QuickFormState } from '../../lib/quick-form'
 import { byUsage, useFrequentCategory } from '@/entities/category'
 import { useQuickCurrency } from '../../model/use-quick-currency'
+import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ExchangeParts } from '../exchange-parts'
 import { ExchangeSide } from '../exchange-side'
+import { ForeignCharge } from '../foreign-charge'
 import { FrequentTransfers } from '../frequent-transfers'
 import { MoneyInput } from '@/entities/currency'
 import { QuickBusinessChip, QuickBusinessNote, QuickIncomeKinds } from '../quick-business'
@@ -26,7 +28,7 @@ import { QuickDateChips, QuickExpectedNote } from '../quick-date'
 import { TransferSideField } from '../transfer-side'
 
 /**
- * The body of the quick add (boards 533527, 533927, 531451): three tabs, the amount (a box on a
+ * The body of the quick add (boards 533527, 533927, 531451; a phone drops the templates row in a foreign payment, for the keypad): three tabs, the amount (a box on a
  * desktop, the hero on a phone), the wallet plate, the category chips, a row of chips for the day,
  * the note and «Ещё», and on a phone the keypad at the bottom. No field labels but the two sides of a
  * transfer. A transfer between wallets of two different assets is an exchange (boards 462813,
@@ -74,21 +76,24 @@ const options = computed(() => {
   return kind === 'payment' || kind === 'topup' ? byUsage(categoryOptions(categories.data.value, t, GROUPS[kind]), usage.value) : []
 })
 const exchange = computed(() => form.value.kind === 'convert')
-const { gaveAsset, gotAsset, gaveCurrency, gotCurrencyChips, amountCurrency, transferCurrency, transfer, picksAmountCurrency, amountCode } =
-  useQuickCurrency(form)
+const foreign = inject(QUICK_FOREIGN, undefined)
+const { gaveAsset, gotAsset, gaveCurrency, gotCurrencyChips, transferCurrency, transfer, picksAmountCurrency, amountCode, amountPreferred, abroad } =
+  useQuickCurrency(form, foreign)
 const gaveCaption = (balance: string) => t('quickAdd.side.gave', { balance })
 const gotCaption = computed(() => t(form.value.amount && form.value.toAmount ? 'quickAdd.side.gotRated' : 'quickAdd.side.got'))
 
-/** The amount the keypad types: the one amount, or the exchange box last touched. */
 type PadTarget = { press: (key: PadKey) => void } | null
 const amountField = ref<PadTarget>(null)
 const gotField = ref<PadTarget>(null)
-const typing = ref<'amount' | 'got'>('amount')
-watch(exchange, (isExchange) => {
-  if (!isExchange) typing.value = 'amount'
+const chargedField = ref<PadTarget>(null)
+const typing = ref<'amount' | 'got' | 'charged'>('amount')
+const charged = computed(() => !exchange.value && Boolean(foreign?.foreign.value))
+watch([exchange, charged], ([isExchange, isCharged]) => {
+  if (!isExchange && (typing.value === 'got' || (typing.value === 'charged' && !isCharged))) typing.value = 'amount'
 })
 function press(key: PadKey) {
-  ;(typing.value === 'got' ? gotField.value : amountField.value)?.press(key)
+  const target = { amount: amountField, got: gotField, charged: chargedField }[typing.value]
+  target.value?.press(key)
 }
 // A category of the other kind does not carry over.
 watch(options, (list) => {
@@ -179,7 +184,10 @@ function pickTab(value: unknown) {
           :size="phone ? 'hero' : 'box'"
           :fixed="!picksAmountCurrency"
           :currencies="transfer ? transferCurrency.only.value : undefined"
-          :preferred="transfer ? transferCurrency.preferred.value : amountCurrency.codes.value"
+          :preferred="amountPreferred"
+          :kinds="abroad ? ['fiat', 'crypto'] : undefined"
+          @focusin="typing = 'amount'"
+          @pointerdown="typing = 'amount'"
           :unavailable="transfer ? transferCurrency.reasons.value : undefined"
           :invalid="Boolean(props.errors.amount)"
           :aria-label="t('form.sum')"
@@ -206,8 +214,9 @@ function pickTab(value: unknown) {
         </TransferSideField>
         <FrequentTransfers v-model:from="form.storeId" v-model:to="form.toStoreId" />
       </template>
+      <ForeignCharge v-if="charged" ref="chargedField" v-model:form="form" :error="props.errors.charged ?? undefined" @activate="typing = 'charged'" />
       <QuickIncomeKinds v-model:form="form" />
-      <slot v-if="hasPeriod(form.kind)" name="templates" />
+      <slot v-if="hasPeriod(form.kind) && !(phone && charged)" name="templates" />
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.category ?? undefined">
         <slot name="category" :options="options" :invalid="Boolean(props.errors.category)" />
       </FormField>

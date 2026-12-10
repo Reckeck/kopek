@@ -18,10 +18,12 @@ export function receiptEffectiveRate(paid: string, receiptAmount: string): strin
   return dealRate(receiptAmount, paid)
 }
 
-/** How much dearer the card is than the market, in percent of the market (`1.2`: 1.2 % worse); `null` without a market. */
+/**
+ * How much dearer the card was than the market, in percent of what the price is worth there (`1.2`: 1.2 % worse): the
+ * same percent as the loss of `get_payment_cost`, so the form and the operation card agree. `null` without a market.
+ */
 export function receiptSpread(effective: string, market: string | null): string | null {
-  const deviation = rateDeviation(effective, market)
-  return deviation === null ? null : decimalSub('0', deviation)
+  return market === null ? null : rateDeviation(market, effective)
 }
 
 /** The gap in the paid asset: `paid - receipt / market`; `null` without a market. */

@@ -6,6 +6,7 @@ import { dateBoundsError, keepOriginalMoment } from '@/shared/lib/datetime'
 import { positiveAmount, required, type FieldError } from '@/shared/lib/form'
 
 import { type QuickPart, partErrors, partsInput, partsValid } from './exchange-parts'
+import { foreignReceipt, isForeignPayment, paidAmount } from './foreign-charge'
 import type { QuickExpected } from './quick-expected'
 import type { QuickTemplatePick } from './quick-template'
 
@@ -44,6 +45,17 @@ export interface QuickFormState {
   assetCode: string
   /** A transfer's or an exchange's currency received on `toStoreId` when it takes any fiat; blank = its own asset. */
   toAssetCode: string
+  /**
+   * Paying in another currency (card-fx D2): the price's currency, lower case; blank = the amount is in the account's
+   * own asset. While it is set, `amount` is the price and `charged` what left the account.
+   */
+  priceCode: string
+  /** What left the account in a foreign payment («Списано»), in the account's asset (`chargedCode`). */
+  charged: string
+  /** The user typed `charged` himself: it is a statement's figure, not the proposal (card-fx D3). */
+  chargedOwn: boolean
+  /** The asset the charge is in when the account holds several; blank = its main one. */
+  chargedCode: string
   /** An exchange's own rate, given for one got (Q81); blank = the market's, which is not stored. */
   rate: string
   /** Q125: an exchange's other receiving wallets; `toStoreId` gets what they leave of `toAmount`. Empty: one wallet. */
@@ -67,6 +79,7 @@ export interface QuickFormState {
 
 export type QuickField =
   | 'amount'
+  | 'charged'
   | 'storeId'
   | 'toStoreId'
   | 'toAmount'
@@ -94,6 +107,10 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     note: '',
     assetCode: '',
     toAssetCode: '',
+    priceCode: '',
+    charged: '',
+    chargedOwn: false,
+    chargedCode: '',
     rate: '',
     toParts: [],
     period: null,
@@ -140,6 +157,7 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
   return {
     // The board's own words under the hero (531451): «Введите сумму», then the number's rules.
     amount: required(form.amount, 'enterAmount') ?? positiveAmount(form.amount),
+    charged: isForeignPayment(form) ? (required(form.charged, 'enterCharged') ?? positiveAmount(form.charged)) : null,
     storeId: transfer && form.fromContactId ? null : required(form.storeId, 'pickStore'),
     toStoreId,
     toAmount: form.kind === 'convert' ? positiveAmount(form.toAmount) : null,
@@ -161,8 +179,8 @@ function periodError(form: QuickFormState): FieldError {
 
 /** A spread the core would refuse (P5, P6): manual shares that do not add up to the amount, or shares of other months. */
 function spreadError(form: QuickFormState, currency: string): FieldError {
-  const problem = hasPeriod(form.kind) ? spreadProblem(form.amount, form.period, form.spread) : null
-  return problem ? spreadMessage(problem, form.amount, form.spread?.shares ?? [], currency, i18n.global.t) : null
+  const problem = hasPeriod(form.kind) ? spreadProblem(paidAmount(form), form.period, form.spread) : null
+  return problem ? spreadMessage(problem, paidAmount(form), form.spread?.shares ?? [], currency, i18n.global.t) : null
 }
 
 /** The period fields of the input: the chosen period, or «really none» for a new one whose period was removed (D3). */
@@ -177,7 +195,14 @@ function periodInput(form: QuickFormState): Pick<TxCommonInput, 'period' | 'spre
 
 /** A series keeps the kind, the wallets, the category, the counterparty and the date; the amount starts blank. */
 export function nextInSeries(form: QuickFormState): QuickFormState {
-  return { ...form, amount: '', toAmount: '', toParts: form.toParts.map((part) => ({ ...part, amount: '' })) }
+  return {
+    ...form,
+    amount: '',
+    charged: '',
+    chargedOwn: false,
+    toAmount: '',
+    toParts: form.toParts.map((part) => ({ ...part, amount: '' })),
+  }
 }
 
 /** A transfer's side: a contact when one is picked, else the wallet. */
@@ -196,6 +221,7 @@ export function quickFormToInput(
   asset: AssetRef,
   toAsset: AssetRef | null = null,
 ): TransactionInput {
+  const receipt = foreignReceipt(form)
   const common: TxCommonInput = {
     // The field shows minutes; left on the current minute, the exact moment is saved, so an operation added now
     // stands above one added earlier within the same minute (owner, 29.11).
@@ -210,6 +236,7 @@ export function quickFormToInput(
     price_currency: null,
     ...periodInput(form),
     ...(form.tax && hasPeriod(form.kind) ? { tax: form.tax } : {}),
+    ...(receipt ? { receipt } : {}),
   }
   const ident: AssetIdent = {
     symbol: asset.symbol,
@@ -218,7 +245,7 @@ export function quickFormToInput(
     chain: asset.chain,
     contract: asset.contract,
   }
-  const amount = form.amount.trim()
+  const amount = paidAmount(form).trim()
   const details: KindDetails = { cash_breakdown: null, unit_price: null, network: null, tx_hash: null }
   if (form.kind === 'convert') {
     const received = toAsset ?? asset
