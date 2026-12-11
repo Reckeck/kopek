@@ -14,10 +14,15 @@ import { useSettingsStore } from '@/shared/store/settings'
  */
 export const activeLocale = ref<ResolvedLocale>(resolveLocale(detectLocalePreference()))
 
-/** Push a preference into vue-i18n and the shared `activeLocale` ref, once its messages are loaded. */
+/** Counts the calls of `applyLocale`: a language whose messages arrive after a newer choice must not replace it. */
+let latestApply = 0
+
+/** Push a preference into vue-i18n and the shared `activeLocale` ref, once its messages are loaded. The last call wins. */
 export async function applyLocale(pref: LocalePreference): Promise<ResolvedLocale> {
   const resolved = resolveLocale(pref)
+  const turn = ++latestApply
   await loadLocale(resolved)
+  if (turn !== latestApply) return activeLocale.value
   activeLocale.value = resolved
   i18n.global.locale.value = resolved
   // Hyphenation and the screen reader's voice follow the page language.
