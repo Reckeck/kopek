@@ -1,11 +1,14 @@
 //! Read-only Bybit V5 integration used to prefill the trade form.
 //!
-//! Scope is deliberately narrow: **only** `GET` endpoints are ever called, so
-//! the integration cannot place, amend or cancel an order. A read-only API key
-//! is assumed, and the module has no code path that could change that.
+//! Scope is deliberately narrow: every call reads, so the integration cannot
+//! place, amend or cancel an order. Everything is `GET`, with one exception:
+//! the card reads in [`card`] are `POST`, and the only paths they can reach
+//! are the two members of [`CardReadPath`]. A read-only API key is assumed,
+//! and the module has no code path that could change that.
 //!
 //! Auth follows the V5 spec: sign
-//! `timestamp + api_key + recv_window + queryString` with HMAC-SHA256 and send
+//! `timestamp + api_key + recv_window + queryString` (for a `POST`, the JSON
+//! body in place of the query string) with HMAC-SHA256 and send
 //! it lowercase-hex in `X-BAPI-SIGN`, alongside `X-BAPI-API-KEY`,
 //! `X-BAPI-TIMESTAMP` and `X-BAPI-RECV-WINDOW`.
 //!
@@ -23,6 +26,12 @@ use sha2::Sha256;
 use kopek_base::error::{Error, Result};
 pub use kopek_model::BybitCategory as Category;
 use kopek_model::{EarnYield, Execution, InterTransfer};
+
+mod card;
+pub use card::{
+    CardPage, CardPoint, CardReadError, CardReadPath, CardRecord, CardRecordKind, CardSide,
+    CardTradeStatus,
+};
 
 const MAINNET: &str = "https://api.bybit.com";
 const TESTNET: &str = "https://api-testnet.bybit.com";
@@ -149,8 +158,8 @@ impl BybitClient {
         Self::new(TESTNET)
     }
 
-    /// The exact string that gets signed, per the V5 spec for GET requests:
-    /// `timestamp + api_key + recv_window + queryString`.
+    /// The exact string that gets signed, per the V5 spec:
+    /// `timestamp + api_key + recv_window + queryString` (a `POST`: the JSON body).
     pub fn signing_payload(
         api_key: &str,
         recv_window: u64,
@@ -160,7 +169,8 @@ impl BybitClient {
         format!("{timestamp_ms}{api_key}{recv_window}{query}")
     }
 
-    /// Build the signed headers for a GET request.
+    /// Build the signed headers for a GET (`query` is the query string) or a
+    /// POST (`query` is the JSON body, the very bytes that are sent).
     ///
     /// Kept separate and pure so the signing scheme is unit-testable without
     /// any network access.
