@@ -2,9 +2,10 @@
 //! and by what is left of the month's cap, nothing under the minimum or in an excluded category, converted into the
 //! rule's pay asset at the rate of the day. Pure; the user edits the result per operation.
 
-use chrono::{DateTime, Duration, Utc};
+use chrono::{Datelike, Duration, NaiveDate};
 
 use kopek_base::Amount;
+use kopek_base::calendar::{Calendar, month_key};
 use kopek_base::time::secs_or_now;
 use kopek_model::{
     AssetRef, CashbackCap, CashbackProposal, CashbackRule, CashbackWindow, CategoryTree, Store,
@@ -12,6 +13,7 @@ use kopek_model::{
 };
 
 use super::link::CashbackIndex;
+use crate::interest::{calendar_of, tx_day};
 use crate::rates::RateBook;
 
 const PERCENT: u32 = 100;
@@ -48,27 +50,37 @@ pub fn rule_owner<'doc>(
     None
 }
 
-fn month_of(timestamp: &str) -> Option<String> {
-    DateTime::<Utc>::from_timestamp(secs_or_now(timestamp), 0)
-        .map(|moment| moment.format("%Y-%m").to_string())
+/// The user's day of a moment; a moment nobody can read counts as now.
+fn local_day(calendar: &Calendar, timestamp: &str) -> NaiveDate {
+    tx_day(calendar, timestamp).unwrap_or_else(|| calendar.date_of(secs_or_now(timestamp)))
 }
 
-/// The window an accrual `delay_days` after the purchase is expected in: that day give or take five.
-pub fn expected_window(timestamp: &str, delay_days: u32) -> Option<CashbackWindow> {
+fn month_of(calendar: &Calendar, timestamp: &str) -> String {
+    month_key(local_day(calendar, timestamp))
+}
+
+/// The window an accrual `delay_days` after the purchase is expected in: that day give or take five, in the
+/// user's days (`calendar`).
+pub fn expected_window(
+    calendar: &Calendar,
+    timestamp: &str,
+    delay_days: u32,
+) -> Option<CashbackWindow> {
     let center = i64::from(delay_days);
     Some(CashbackWindow {
-        earliest: day_after(timestamp, center - WINDOW_SLACK_DAYS)?,
-        latest: day_after(timestamp, center + WINDOW_SLACK_DAYS)?,
+        earliest: day_after(calendar, timestamp, center - WINDOW_SLACK_DAYS)?,
+        latest: day_after(calendar, timestamp, center + WINDOW_SLACK_DAYS)?,
     })
 }
 
-fn day_after(timestamp: &str, days: i64) -> Option<String> {
-    let moment = DateTime::<Utc>::from_timestamp(secs_or_now(timestamp), 0)?;
-    Some(
-        (moment + Duration::days(days))
-            .format("%Y-%m-%d")
-            .to_string(),
-    )
+fn day_after(calendar: &Calendar, timestamp: &str, days: i64) -> Option<String> {
+    let day = local_day(calendar, timestamp).checked_add_signed(Duration::days(days))?;
+    Some(format!(
+        "{:04}-{:02}-{:02}",
+        day.year(),
+        day.month(),
+        day.day()
+    ))
 }
 
 fn excluded(doc: &VaultDoc, rule: &CashbackRule, categories: &[String]) -> bool {
@@ -96,9 +108,8 @@ fn earned_in_month(
     owner: &Store,
     query: &PurchaseQuery<'_>,
 ) -> Amount {
-    let Some(month) = month_of(query.timestamp) else {
-        return Amount::ZERO;
-    };
+    let calendar = calendar_of(doc);
+    let month = month_of(&calendar, query.timestamp);
     let index = CashbackIndex::build(doc);
     let mut earned = Amount::ZERO;
     for purchase in &doc.transactions {
@@ -107,7 +118,7 @@ fn earned_in_month(
         };
         let meta = &payment.meta;
         if Some(meta.id.as_str()) == query.editing_tx
-            || month_of(&meta.timestamp).as_deref() != Some(month.as_str())
+            || month_of(&calendar, &meta.timestamp) != month
             || rule_owner(doc, &payment.store_id).is_none_or(|(store, _)| store.id != owner.id)
         {
             continue;
@@ -179,7 +190,7 @@ pub fn propose_cashback(
         None => (amount, query.asset.clone()),
     };
     let expected_window = (rule.delay_days > 0)
-        .then(|| expected_window(query.timestamp, rule.delay_days))
+        .then(|| expected_window(&calendar_of(doc), query.timestamp, rule.delay_days))
         .flatten();
     Some(CashbackProposal {
         amount_in_paid_asset: amount,
@@ -306,6 +317,83 @@ mod tests {
             amount("10"),
             "the edited purchase's own cashback is free"
         );
+    }
+
+    fn capped_doc_with_a_purchase(zone: &str, purchased_at: &str) -> VaultDoc {
+        let mut capped = rule("10");
+        capped.per_month_cap = Some(amount("12"));
+        let mut doc = doc_with(capped);
+        doc.settings.schedule_timezone = Some(zone.into());
+        let mut first = purchase("p1");
+        first.meta_mut().timestamp = purchased_at.into();
+        let mut earned = cashback_income("c1", "p1");
+        if let Transaction::Topup(topup) = &mut earned {
+            topup.amount = amount("9");
+        }
+        doc.transactions = vec![first, earned];
+        doc
+    }
+
+    fn proposal_at(doc: &VaultDoc, timestamp: &str) -> CashbackProposal {
+        let asset = usd();
+        let mut ask = query(&asset, "100", &[]);
+        ask.timestamp = timestamp;
+        propose_cashback(doc, &empty_book(), "card", &ask).unwrap()
+    }
+
+    #[test]
+    fn the_month_cap_is_cut_at_the_local_midnight_east_of_utc() {
+        let doc = capped_doc_with_a_purchase("Asia/Bangkok", "2026-11-30T17:30:00Z");
+        assert_eq!(
+            proposal_at(&doc, "2026-12-15T10:00:00Z").amount,
+            amount("3"),
+            "the purchase of 00:30 on Dec 1 local is December's and uses the cap"
+        );
+        assert_eq!(
+            proposal_at(&doc, "2026-11-30T16:30:00Z").amount,
+            amount("10"),
+            "23:30 on Nov 30 local is November: the December purchase does not count"
+        );
+    }
+
+    #[test]
+    fn the_month_cap_is_cut_at_the_local_midnight_west_of_utc() {
+        let doc = capped_doc_with_a_purchase("America/New_York", "2026-12-01T03:30:00Z");
+        assert_eq!(
+            proposal_at(&doc, "2026-11-20T10:00:00Z").amount,
+            amount("3"),
+            "22:30 on Nov 30 local is November's"
+        );
+        assert_eq!(
+            proposal_at(&doc, "2026-12-20T10:00:00Z").amount,
+            amount("10")
+        );
+    }
+
+    #[test]
+    fn a_utc_vault_cuts_the_month_cap_at_the_utc_day() {
+        let doc = capped_doc_with_a_purchase("", "2026-11-30T17:30:00Z");
+        assert_eq!(
+            proposal_at(&doc, "2026-12-15T10:00:00Z").amount,
+            amount("10")
+        );
+        assert_eq!(
+            proposal_at(&doc, "2026-11-30T18:30:00Z").amount,
+            amount("3")
+        );
+    }
+
+    #[test]
+    fn the_expected_window_counts_from_the_local_day() {
+        let bangkok = Calendar::new("Asia/Bangkok");
+        let window = expected_window(&bangkok, "2026-12-31T20:00:00Z", 10).unwrap();
+        assert_eq!(
+            (window.earliest.as_str(), window.latest.as_str()),
+            ("2027-01-06", "2027-01-16"),
+            "03:00 on Jan 1 local + 10 days ± 5"
+        );
+        let utc = expected_window(&Calendar::default(), "2026-12-31T20:00:00Z", 10).unwrap();
+        assert_eq!(utc.earliest, "2027-01-05");
     }
 
     #[test]

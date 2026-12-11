@@ -270,3 +270,52 @@ fn get_payment_cost_costs_one_payment_and_distinguishes_none_from_missing() {
     assert!(get_payment_cost(&vault, &plain_id).unwrap().is_none());
     assert!(get_payment_cost(&vault, "nobody").is_err());
 }
+
+fn measured_in_december(vault: &Session) -> usize {
+    get_conversion_report(vault, &input(None))
+        .unwrap()
+        .operations
+        .len()
+}
+
+fn buy_at(vault: &mut Session, card: &str, timestamp: &str) {
+    buy(vault, card, "36.80", "1200", "thb", false);
+    if let Some(tx) = vault.doc.transactions.last_mut() {
+        tx.meta_mut().timestamp = timestamp.into();
+    }
+}
+
+#[test]
+fn the_period_is_cut_at_the_vault_zones_midnight_east_of_utc() {
+    let (_dir, mut vault, card) = card_vault();
+    vault.doc.settings.schedule_timezone = Some("Asia/Bangkok".into());
+    buy_at(&mut vault, &card, "2026-11-30T17:30:00Z");
+    buy_at(&mut vault, &card, "2026-11-30T16:30:00Z");
+    buy_at(&mut vault, &card, "2026-12-31T16:30:00Z");
+    assert_eq!(
+        measured_in_december(&vault),
+        2,
+        "00:30 on Dec 1 and 23:30 on Dec 31 local count, 23:30 on Nov 30 local does not"
+    );
+}
+
+#[test]
+fn a_utc_vault_cuts_the_period_at_the_utc_day() {
+    let (_dir, mut vault, card) = card_vault();
+    buy_at(&mut vault, &card, "2026-11-30T17:30:00Z");
+    buy_at(&mut vault, &card, "2026-12-31T17:30:00Z");
+    assert_eq!(measured_in_december(&vault), 1);
+}
+
+#[test]
+fn the_period_is_cut_at_the_local_midnight_west_of_utc() {
+    let (_dir, mut vault, card) = card_vault();
+    vault.doc.settings.schedule_timezone = Some("America/New_York".into());
+    buy_at(&mut vault, &card, "2026-12-01T03:30:00Z");
+    buy_at(&mut vault, &card, "2026-12-15T03:30:00Z");
+    assert_eq!(
+        measured_in_december(&vault),
+        1,
+        "22:30 on Nov 30 local is November, Dec 14 local is December"
+    );
+}

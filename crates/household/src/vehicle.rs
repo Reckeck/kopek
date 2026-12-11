@@ -7,10 +7,12 @@
 use chrono::{Months, NaiveDate};
 
 use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
 use kopek_base::error::{Error, Result};
 use kopek_model::StoreId;
 use kopek_model::VaultDoc;
 use kopek_model::{CarInfo, Osago, PropertyCategory, ServiceEntry, StoreKind, Transaction};
+use kopek_money::interest::{calendar_of, tx_day};
 use kopek_money::tree::find_store;
 
 fn date_key(date: NaiveDate) -> String {
@@ -148,7 +150,11 @@ pub struct CarCosts {
     pub fuel_count: u32,
 }
 
-fn payment_in(tx: &Transaction, currency: &str) -> Option<(String, Amount, bool)> {
+fn payment_in(
+    tx: &Transaction,
+    currency: &str,
+    calendar: &Calendar,
+) -> Option<(String, Amount, bool)> {
     let Transaction::Payment(payment) = tx else {
         return None;
     };
@@ -161,7 +167,9 @@ fn payment_in(tx: &Transaction, currency: &str) -> Option<(String, Amount, bool)
         .iter()
         .any(|key| key == "fuel" || key.starts_with("fuel."));
     Some((
-        payment.meta.timestamp.chars().take(10).collect(),
+        tx_day(calendar, &payment.meta.timestamp)
+            .map(date_key)
+            .unwrap_or_default(),
         payment.amount,
         fuel,
     ))
@@ -175,6 +183,7 @@ pub fn car_costs(doc: &VaultDoc, store_id: &StoreId, today: NaiveDate) -> Result
         .unwrap_or_default();
     let since = date_key(today.checked_sub_months(Months::new(12)).unwrap_or(today));
     let month = date_key(today).chars().take(7).collect::<String>();
+    let calendar = calendar_of(doc);
     let mut total = Amount::ZERO;
     let mut fuel_month = Amount::ZERO;
     let mut fuel_count = 0;
@@ -190,7 +199,7 @@ pub fn car_costs(doc: &VaultDoc, store_id: &StoreId, today: NaiveDate) -> Result
         else {
             continue;
         };
-        let Some((day, amount, fuel)) = payment_in(tx, &currency) else {
+        let Some((day, amount, fuel)) = payment_in(tx, &currency, &calendar) else {
             continue;
         };
         if day >= since {

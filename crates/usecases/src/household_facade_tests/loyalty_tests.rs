@@ -583,3 +583,67 @@ fn a_new_programme_opens_with_its_points_outside_the_months_cashback() {
         "points held before the programme was added are not earned this month"
     );
 }
+
+fn month_report_vault() -> (tempfile::TempDir, Session) {
+    let (dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    for (id, stamp) in [
+        ("old", "2026-11-30T16:30:00Z"),
+        ("new", "2026-11-30T17:30:00Z"),
+    ] {
+        let mut cashback = income_of(&card, AssetRef::fiat("USD", "USD"), "10", "1", id);
+        cashback.meta_mut().categories = vec![CASHBACK_CATEGORY.into()];
+        cashback.meta_mut().timestamp = stamp.into();
+        vault.doc.transactions.push(cashback);
+    }
+    (dir, vault)
+}
+
+fn december_cashback(vault: &Session, zone: &str, whole_year: bool) -> Amount {
+    let now = kopek_base::time::unix_secs("2026-12-10T12:00:00Z").unwrap();
+    cashback_since_period_start(
+        &vault.books(),
+        &kopek_base::calendar::Calendar::new(zone),
+        now,
+        whole_year,
+    )
+    .cashback_base
+}
+
+#[test]
+fn the_month_report_starts_at_the_local_midnight_east_of_utc() {
+    let (_dir, vault) = month_report_vault();
+    assert_eq!(
+        december_cashback(&vault, "Asia/Bangkok", false),
+        amount("10"),
+        "00:30 on Dec 1 local counts, 23:30 on Nov 30 local does not"
+    );
+    assert_eq!(
+        december_cashback(&vault, "", false),
+        Amount::ZERO,
+        "a UTC vault: both stamps are November"
+    );
+}
+
+#[test]
+fn the_month_report_starts_at_the_local_midnight_west_of_utc() {
+    let (_dir, mut vault) = month_report_vault();
+    vault.doc.transactions[1].meta_mut().timestamp = "2026-12-01T03:30:00Z".into();
+    assert_eq!(
+        december_cashback(&vault, "America/New_York", false),
+        Amount::ZERO,
+        "22:30 on Nov 30 in New York is still November"
+    );
+    assert_eq!(december_cashback(&vault, "", false), amount("10"));
+}
+
+#[test]
+fn the_year_report_starts_at_the_local_new_year() {
+    let (_dir, mut vault) = month_report_vault();
+    vault.doc.transactions[0].meta_mut().timestamp = "2025-12-31T16:30:00Z".into();
+    vault.doc.transactions[1].meta_mut().timestamp = "2025-12-31T17:30:00Z".into();
+    assert_eq!(
+        december_cashback(&vault, "Asia/Bangkok", true),
+        amount("10")
+    );
+}

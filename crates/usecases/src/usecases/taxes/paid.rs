@@ -7,6 +7,7 @@ use chrono::NaiveDate;
 
 use kopek_base::error::{Error, Result};
 use kopek_model::{PaymentTx, TopupTx, Transaction};
+use kopek_money::interest::calendar_of;
 use kopek_reports::taxes::paid::{PaidTaxKind, PaidTaxLine, TaxesPaidReport, taxes_paid};
 
 use crate::service::Session;
@@ -106,6 +107,7 @@ pub fn get_taxes_paid(
     Ok(taxes_paid(
         &paid_lines(vault),
         books.rate_book(),
+        &calendar_of(&vault.doc),
         from,
         to,
         &target,

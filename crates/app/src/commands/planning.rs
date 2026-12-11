@@ -6,7 +6,7 @@ use tauri::{AppHandle, State};
 
 use kopek_base::Amount;
 use kopek_base::calendar::now_secs;
-use kopek_household::loyalty::{CashbackReport, cashback_report};
+use kopek_household::loyalty::{CashbackReport, cashback_since_period_start};
 use kopek_household::utilities as utility_reads;
 use kopek_household::utilities::{
     BackdateUtilityInput, BackdateUtilityResult, FormulaAudit, PayUtilityBillInput,
@@ -878,17 +878,12 @@ pub fn get_cashback_report(
     app: &AppHandle,
     period: Option<String>,
 ) -> kopek_base::Result<CashbackReport> {
-    use chrono::Datelike;
-    let today = kopek_base::calendar::Calendar::new(&current_zone(app)).date_of(now_secs());
-    let from = if period.as_deref() == Some("year") {
-        format!("{}-01-01T00:00:00Z", today.year())
-    } else {
-        format!("{}-01T00:00:00Z", today.format("%Y-%m"))
-    };
-    Ok(cashback_report(
+    let calendar = kopek_base::calendar::Calendar::new(&current_zone(app));
+    Ok(cashback_since_period_start(
         &vault.books(),
-        &from,
-        "9999-12-31T23:59:59Z",
+        &calendar,
+        now_secs(),
+        period.as_deref() == Some("year"),
     ))
 }
 
