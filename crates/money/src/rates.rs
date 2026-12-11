@@ -402,6 +402,18 @@ pub fn fx_currencies_in_use(books: &Books) -> HashSet<String> {
             insert_code(&mut out, &receipt.currency);
         }
     }
+    for purchase in doc
+        .crypto_events
+        .iter()
+        .filter_map(|event| event.purchase.as_ref())
+    {
+        for code in [&purchase.price_currency, &purchase.charged_currency]
+            .into_iter()
+            .flatten()
+        {
+            insert_code(&mut out, code);
+        }
+    }
     for store in &doc.stores {
         if let Some(currency) = store
             .foreign_spend
@@ -499,6 +511,34 @@ pub fn fx_missing_on(
     out.sort();
     out.dedup();
     out
+}
+
+/// The days a card purchase of the crypto module has no rate for: for each day with a purchase, the currencies of
+/// its price (not USD, not a coin) that the cache lacks on that UTC day, oldest first. What the caller fetches the
+/// way the days of receipts are (`fx_missing_on`, then `ensure_fx`).
+pub fn purchase_fx_gaps(doc: &VaultDoc) -> Vec<(chrono::NaiveDate, Vec<String>)> {
+    let mut wanted: std::collections::BTreeMap<chrono::NaiveDate, Vec<String>> = Default::default();
+    for event in &doc.crypto_events {
+        let Some(code) = event
+            .purchase
+            .as_ref()
+            .and_then(|purchase| purchase.price_currency.as_deref())
+        else {
+            continue;
+        };
+        let Some(day) = chrono::DateTime::parse_from_rfc3339(event.time.trim())
+            .ok()
+            .map(|moment| moment.naive_utc().date())
+        else {
+            continue;
+        };
+        wanted.entry(day).or_default().push(code.to_string());
+    }
+    wanted
+        .into_iter()
+        .map(|(day, codes)| (day, fx_missing_on(doc, &codes, day)))
+        .filter(|(_, missing)| !missing.is_empty())
+        .collect()
 }
 
 /// Give every unpriced side the USD price of its moment (plan §6.2).

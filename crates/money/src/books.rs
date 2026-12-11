@@ -15,6 +15,7 @@ use kopek_model::Transaction;
 use kopek_model::VaultDoc;
 
 use super::cashback::CashbackIndex;
+use super::crypto_purchases::{PurchaseSpending, project};
 use super::rates::RateBook;
 use super::shared_ratios::{SharedExtra, shared_extra_flows, shared_payment_ratios};
 use super::valuation::ValuationCurve;
@@ -58,6 +59,7 @@ pub struct Books<'vault> {
     shared_ratios: OnceCell<HashMap<String, Amount>>,
     shared_extras: OnceCell<Vec<SharedExtra>>,
     cashback_links: OnceCell<CashbackIndex<'vault>>,
+    crypto_purchases: OnceCell<PurchaseSpending>,
     base_and_fx: OnceCell<(String, Amount)>,
 }
 
@@ -69,6 +71,7 @@ impl<'vault> Books<'vault> {
             shared_ratios: OnceCell::new(),
             shared_extras: OnceCell::new(),
             cashback_links: OnceCell::new(),
+            crypto_purchases: OnceCell::new(),
             base_and_fx: OnceCell::new(),
         }
     }
@@ -127,6 +130,23 @@ impl<'vault> Books<'vault> {
     pub fn shared_extras(&self) -> &[SharedExtra] {
         self.shared_extras
             .get_or_init(|| shared_extra_flows(self.doc()))
+    }
+
+    /// The card purchases of the crypto module as spending (card-fx D13): derived payments, never stored, built on
+    /// first use. Spending flows and reports read them next to `doc.transactions`; holdings, the ledger and taxes
+    /// on coins never do.
+    pub fn crypto_purchases(&self) -> &PurchaseSpending {
+        self.crypto_purchases
+            .get_or_init(|| project(self.doc(), self.rate_book()))
+    }
+
+    /// What spending reads: the vault's own operations and then the derived payments of the card purchases. Only
+    /// readers of spending use it; balances, holdings and the ledger read `doc.transactions` alone.
+    pub fn spending_transactions(&self) -> impl Iterator<Item = &Transaction> {
+        self.doc()
+            .transactions
+            .iter()
+            .chain(&self.crypto_purchases().payments)
     }
 
     /// Which incomes and expected items are the cashback of which purchase (receipt-tax-cashback D8), found in one

@@ -12,6 +12,9 @@ mod categories_tests;
 pub mod category_removal;
 pub mod category_tree;
 pub mod cost_basis;
+pub mod crypto_purchases;
+#[cfg(test)]
+mod crypto_purchases_tests;
 pub mod distribution;
 #[cfg(test)]
 mod distribution_tests;
@@ -32,6 +35,7 @@ mod interest_tests;
 pub mod investments;
 pub mod investor_scale;
 pub mod ledger;
+pub mod mcc;
 pub mod month_balance;
 #[cfg(test)]
 mod month_balance_tests;

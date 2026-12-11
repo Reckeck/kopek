@@ -124,7 +124,7 @@ pub fn month_pace_by(books: &Books, basis: Basis, now: i64, zone: &str) -> Month
     let prev_today = months_back(today, 1);
     let current = pace_totals(books, &cal, &currency, first, today, basis);
     let previous = pace_totals(books, &cal, &currency, prev_first, prev_today, basis);
-    let has_history = books.doc().transactions.iter().any(|tx| {
+    let has_history = books.spending_transactions().any(|tx| {
         kopek_base::time::unix_secs(&tx.meta().timestamp)
             .is_some_and(|secs| cal.date_of(secs) <= prev_today)
     });

@@ -650,7 +650,10 @@ async fn poll_bybit_once(
     )
     .await
     {
-        Ok(run) => Ok(run.confirmed),
+        Ok(run) => {
+            crate::commands::bybit_pass::fetch_purchase_rates(&state, app).await;
+            Ok(run.confirmed)
+        }
         Err(err) if key_refused(&err) => Ok(0),
         Err(err) => Err(err),
     }

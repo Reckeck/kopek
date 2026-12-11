@@ -21,10 +21,14 @@ use kopek_usecases::usecases::cryptotrack::exchange_history::{
 };
 use kopek_usecases::usecases::cryptotrack::exchange_sync;
 use kopek_usecases::vault_io::device_secrets::DeviceKey;
+use tauri::AppHandle;
 
 use crate::commands::exchange::{ensure_read_only, fetch_bybit, import_notice};
 use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::ipc::IpcError;
+use crate::ipc::events::{AppEvent, PricesUpdated};
+use kopek_usecases::ipc_contract::RefreshResult;
+use kopek_usecases::usecases::money::rates;
 
 /// The wallets whose sync is running. One pass per wallet at a time: a second reader would ask
 /// Bybit twice and race the first to the vault.
@@ -102,6 +106,68 @@ pub(crate) async fn sync_bybit(
     let (end, ledger_correction) = compare_balances(&vault, &mut reader, root_id, outcome).await?;
     run.reconcile_tx_id = ledger_correction;
     vault.run(|session| history::finish_import_run(session, run, end))
+}
+
+/// Days of rates one pass asks for; the rest wait for the next passes.
+const FX_DAYS_PER_PASS: usize = 10;
+
+/// `(vault id, day, currency)` already asked of the providers in this run of the app: a day no provider has is not
+/// asked again on every pass.
+static FX_ASKED: Mutex<BTreeSet<(String, String, String)>> = Mutex::new(BTreeSet::new());
+
+/// After a pass that stored card purchases: fetch the rates of the days their prices were paid on, the way a
+/// receipt's day is fetched (`ensure_fx`), and tell the screens. Best effort: a failure never fails the sync.
+pub(crate) async fn fetch_purchase_rates(state: &AppState, app: &AppHandle) {
+    let _ = fetch_missing_days(state, app).await;
+}
+
+async fn fetch_missing_days(state: &AppState, app: &AppHandle) -> Result<(), IpcError> {
+    let vault = OpenVault::of(state)?;
+    let gaps = vault.run(|session| Ok(kopek_money::rates::purchase_fx_gaps(&session.doc)))?;
+    let wanted: Vec<(chrono::NaiveDate, Vec<String>)> = {
+        let mut asked = FX_ASKED.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut days = Vec::new();
+        for (day, codes) in gaps {
+            let fresh: Vec<String> = codes
+                .into_iter()
+                .filter(|code| asked.insert((vault.id.clone(), day.to_string(), code.clone())))
+                .collect();
+            if !fresh.is_empty() {
+                days.push((day, fresh));
+            }
+            if days.len() >= FX_DAYS_PER_PASS {
+                break;
+            }
+        }
+        days
+    };
+    if wanted.is_empty() {
+        return Ok(());
+    }
+    let today = chrono::Utc::now().date_naive();
+    let mut points = Vec::new();
+    for (day, codes) in &wanted {
+        points.extend(state.pricing.fetch_fx_on(codes, *day, today).await);
+    }
+    if points.is_empty() {
+        return Ok(());
+    }
+    let restamped = vault.run(|session| {
+        rates::apply_fx(session, &points);
+        let restamped = rates::restamp_missing(session);
+        let _ = session.persist();
+        Ok(restamped)
+    })?;
+    let _ = PricesUpdated::emit(
+        app,
+        &Some(RefreshResult {
+            prices: 0,
+            fx: points.len(),
+            restamped,
+            updated_at: kopek_model::now_iso(),
+        }),
+    );
+    Ok(())
 }
 
 /// What the history read of a pass came to.

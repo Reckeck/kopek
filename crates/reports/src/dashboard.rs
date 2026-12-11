@@ -120,7 +120,7 @@ pub fn spending_overview_by(
     } = period_window(period, today);
     let (current, days) = spending_totals(books, &cal, &currency, start, end, basis);
     let (previous, _) = spending_totals(books, &cal, &currency, prev_start, prev_end, basis);
-    let has_history = books.doc().transactions.iter().any(|tx| {
+    let has_history = books.spending_transactions().any(|tx| {
         kopek_base::time::unix_secs(&tx.meta().timestamp)
             .is_some_and(|secs| cal.date_of(secs) <= prev_end)
     });

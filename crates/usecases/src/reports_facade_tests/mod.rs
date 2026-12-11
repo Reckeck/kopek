@@ -3,6 +3,7 @@
 //! (crate-split T17). The files are named `<stem>_tests.rs`.
 
 mod budget_actions_tests;
+mod crypto_purchase_spending_tests;
 mod dashboard_tests;
 mod dashboard_tiles_tests;
 mod dashboard_today_tests;

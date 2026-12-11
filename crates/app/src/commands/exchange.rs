@@ -492,6 +492,7 @@ pub async fn preview_bybit_import(
 #[tauri::command]
 pub async fn import_bybit_history(
     input: ImportBybitHistoryInput,
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<ImportBybitHistoryOutput, IpcError> {
     let Some(key) = request_key(&state, Some(&input.store_id))? else {
@@ -513,6 +514,7 @@ pub async fn import_bybit_history(
         });
     };
     let run = sync_bybit(&state, key, limit, ImportSource::Manual, &guard).await?;
+    crate::commands::bybit_pass::fetch_purchase_rates(&state, &app).await;
     Ok(ImportBybitHistoryOutput {
         staged: run.staged,
         notice: run.error.clone(),

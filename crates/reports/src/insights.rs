@@ -230,7 +230,7 @@ pub(crate) fn categories_insights(report: &CategoriesReport) -> Vec<Insight> {
         let mut fact = Insight::new(InsightCode::TopCategory)
             .subject(top.key.clone())
             .amount(top.total);
-        if let Some(pct) = share(top.total, spending) {
+        if let Some(pct) = share(top.total, spending).filter(|_| spending.is_positive()) {
             fact = fact.pct(pct);
         }
         out.push(fact);
