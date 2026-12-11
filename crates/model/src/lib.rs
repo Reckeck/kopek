@@ -8,6 +8,7 @@ mod app_level;
 mod attachment;
 mod automation_facts;
 mod bybit;
+mod bybit_card;
 mod bybit_staging;
 mod cashback;
 mod category;
@@ -18,6 +19,7 @@ mod contact;
 mod contact_company;
 mod contact_kinds;
 mod crypto_history;
+mod crypto_purchase;
 mod cryptotrack;
 mod datasource;
 mod deposit;
@@ -59,6 +61,9 @@ pub use automation_facts::{
     recent_average, schedule_key, schedule_params, start_mark, when_params, workflow_mark,
 };
 pub use bybit::{BybitCategory, EarnYield, Execution, InterTransfer, TradePrefill};
+pub use bybit_card::{
+    CardPoint, CardRecord, CardSide, CardTradeStatus, FundingDirection, FundingRow,
+};
 pub use bybit_staging::PendingImportExt;
 pub use cashback::{CashbackCap, CashbackProposal, CashbackRule, CashbackWindow};
 pub use category::{
@@ -75,6 +80,7 @@ pub use contact_company::{
 };
 pub use contact_kinds::{ExchangerProfile, PersonProfile};
 pub use crypto_history::CryptoHistory;
+pub use crypto_purchase::{CryptoPurchase, PurchaseState};
 pub use cryptotrack::{
     CryptoAccount, CryptoAsset, CryptoCursor, CryptoDirection, CryptoFee, CryptoLeg,
     CryptoOverride, CryptoPosition, CryptoPricePoint, CryptoSnapshot, CryptoToken, CryptoTx,

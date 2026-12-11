@@ -29,6 +29,7 @@
 //!     method: None,
 //!     kind: CryptoTxKind::Transfer,
 //!     raw: None,
+//!     purchase: None,
 //!     tracking: TrackingRef::ChainTx { chain: Chain::Ethereum, hash: "0xdead".into() },
 //! };
 //! assert_eq!(event.id, "ev-1");
@@ -63,6 +64,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::chain::Chain;
+use crate::crypto_purchase::CryptoPurchase;
 use kopek_base::Amount;
 
 /// Networks whose addresses are hex and case-insensitive, so the same address
@@ -395,6 +397,10 @@ pub struct CryptoTx {
     /// text, not a parsed value: every format stores it the same way.
     #[serde(default)]
     pub raw: Option<String>,
+    /// The facts of a card purchase, when the operation is one; the legs are what left the account.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub purchase: Option<CryptoPurchase>,
     pub tracking: TrackingRef,
 }
 

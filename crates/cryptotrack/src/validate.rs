@@ -12,8 +12,8 @@
 use kopek_base::error::{Error, Result};
 use kopek_model::VaultDoc;
 use kopek_model::{
-    CryptoAccount, CryptoCursor, CryptoLeg, CryptoOverride, CryptoPosition, CryptoSnapshot,
-    CryptoToken, CryptoTx, CryptoWipe, TrackingRef,
+    CryptoAccount, CryptoCursor, CryptoLeg, CryptoOverride, CryptoPosition, CryptoPurchase,
+    CryptoSnapshot, CryptoToken, CryptoTx, CryptoWipe, TrackingRef,
 };
 
 /// What a stored crypto record refuses: an empty key or blank identifying field.
@@ -70,6 +70,50 @@ impl Validate for CryptoTx {
         self.tracking.validate()?;
         for leg in &self.legs {
             leg.validate()?;
+        }
+        if let Some(purchase) = &self.purchase {
+            purchase.validate()?;
+        }
+        Ok(())
+    }
+}
+
+/// Longest currency code or ticker a purchase may carry.
+const MAX_CURRENCY_LEN: usize = 16;
+/// Longest shop name, country or category code a purchase may carry.
+const MAX_PURCHASE_TEXT_LEN: usize = 200;
+
+impl Validate for CryptoPurchase {
+    /// Refuse a purchase that states a negative or unbounded amount, or a text too long to be one.
+    fn validate(&self) -> Result<()> {
+        for amount in self.amounts().into_iter().flatten() {
+            if amount.is_negative() || !amount.within_input_bound() {
+                return Err(invalid("crypto: a purchase amount is out of range"));
+            }
+        }
+        let currencies = [
+            ("a price currency", &self.price_currency),
+            ("a charged currency", &self.charged_currency),
+        ];
+        for (what, currency) in currencies {
+            if currency
+                .as_deref()
+                .is_some_and(|text| text.chars().count() > MAX_CURRENCY_LEN)
+            {
+                return Err(invalid(format!("crypto: {what} is too long")));
+            }
+        }
+        for (what, text) in [
+            ("a shop", &self.shop),
+            ("a country", &self.country),
+            ("a merchant category", &self.mcc),
+        ] {
+            if text
+                .as_deref()
+                .is_some_and(|text| text.chars().count() > MAX_PURCHASE_TEXT_LEN)
+            {
+                return Err(invalid(format!("crypto: {what} is too long")));
+            }
         }
         Ok(())
     }
@@ -166,6 +210,7 @@ pub fn validate_section(doc: &VaultDoc) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kopek_base::Amount;
     use kopek_model::Chain;
     use kopek_model::{CryptoAsset, CryptoDirection, CryptoTxKind, TokenId};
 
@@ -184,6 +229,7 @@ mod tests {
             method: None,
             kind: CryptoTxKind::Transfer,
             raw: None,
+            purchase: None,
             tracking,
         }
     }
@@ -192,6 +238,40 @@ mod tests {
         TrackingRef::ChainTx {
             chain: Chain::Ethereum,
             hash: hash.into(),
+        }
+    }
+
+    fn purchase() -> kopek_model::CryptoPurchase {
+        kopek_model::CryptoPurchase {
+            price: Some(Amount::parse("56").unwrap()),
+            price_currency: Some("THB".into()),
+            network_amount: Some(Amount::parse("1.57").unwrap()),
+            fee: Some(Amount::parse("0.03").unwrap()),
+            charged: Some(Amount::parse("1.60").unwrap()),
+            charged_currency: Some("USD".into()),
+            shop: Some("Invented Cafe".into()),
+            country: Some("THA".into()),
+            mcc: Some("5814".into()),
+            points: None,
+            state: kopek_model::PurchaseState::Cleared,
+        }
+    }
+
+    #[test]
+    fn a_purchase_with_a_negative_or_oversized_field_is_refused() {
+        let mut with_purchase = event(chain_tx("0xdead"));
+        with_purchase.purchase = Some(purchase());
+        assert!(with_purchase.validate().is_ok());
+        let mut negative = purchase();
+        negative.fee = Some(Amount::parse("-0.01").unwrap());
+        let mut long_currency = purchase();
+        long_currency.charged_currency = Some("X".repeat(17));
+        let mut long_shop = purchase();
+        long_shop.shop = Some("S".repeat(201));
+        for bad in [negative, long_currency, long_shop] {
+            let mut tx = event(chain_tx("0xdead"));
+            tx.purchase = Some(bad);
+            assert!(tx.validate().is_err());
         }
     }
 

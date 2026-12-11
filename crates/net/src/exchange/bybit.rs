@@ -28,10 +28,12 @@ pub use kopek_model::BybitCategory as Category;
 use kopek_model::{EarnYield, Execution, InterTransfer};
 
 mod card;
+mod funding;
 pub use card::{
     CardPage, CardPoint, CardReadError, CardReadPath, CardRecord, CardRecordKind, CardSide,
     CardTradeStatus,
 };
+pub use funding::FundingPage;
 
 const MAINNET: &str = "https://api.bybit.com";
 const TESTNET: &str = "https://api-testnet.bybit.com";

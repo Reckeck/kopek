@@ -64,6 +64,7 @@ fn event(id: &str) -> CryptoTx {
         method: None,
         kind: CryptoTxKind::Transfer,
         raw: None,
+        purchase: None,
         tracking: TrackingRef::ChainTx {
             chain: Chain::Ethereum,
             hash: format!("0x{}", "a".repeat(64)),

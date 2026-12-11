@@ -229,6 +229,7 @@ mod tests {
             method: None,
             kind: CryptoTxKind::Transfer,
             raw: None,
+            purchase: None,
             tracking: TrackingRef::ChainTx {
                 chain: Chain::Ethereum,
                 hash: "0xfeed".into(),
@@ -511,6 +512,7 @@ mod counts_in_totals_pins {
             method: None,
             kind: CryptoTxKind::Transfer,
             raw: None,
+            purchase: None,
             tracking: TrackingRef::ChainTx {
                 chain: Chain::Ethereum,
                 hash: "0xfeed".into(),

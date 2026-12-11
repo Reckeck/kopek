@@ -14,6 +14,7 @@ use serde_json::{Map, Value, json};
 
 use kopek_base::amount::Amount;
 use kopek_base::error::Error;
+pub use kopek_model::{CardPoint, CardRecord, CardSide, CardTradeStatus};
 
 use super::{ApiEnvelope, BybitClient, RECV_WINDOW_MS};
 
@@ -98,126 +99,6 @@ impl CardReadError {
             CardReadError::KeyRejected(message) => Error::ExchangeKeyRejected(message),
             CardReadError::Failed(err) => err,
         }
-    }
-}
-
-/// How a card purchase moved: Bybit's `side`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CardSide {
-    Authorisation,
-    AuthorisationReversal,
-    Cleared,
-    Refund,
-    /// A side Kopek has not seen in a real answer (chargebacks, cash
-    /// withdrawals, requests): the caller shows it, it does not guess.
-    Other(i64),
-}
-
-impl CardSide {
-    fn from_code(code: i64) -> Self {
-        match code {
-            1 => CardSide::Authorisation,
-            2 => CardSide::AuthorisationReversal,
-            3 => CardSide::Cleared,
-            5 => CardSide::Refund,
-            other => CardSide::Other(other),
-        }
-    }
-}
-
-/// Bybit's `tradeStatus`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CardTradeStatus {
-    Pending,
-    Completed,
-    /// Moves no money.
-    Declined,
-    Reversed,
-    Other(i64),
-}
-
-impl CardTradeStatus {
-    fn from_code(code: i64) -> Self {
-        match code {
-            0 => CardTradeStatus::Pending,
-            1 => CardTradeStatus::Completed,
-            2 => CardTradeStatus::Declined,
-            3 => CardTradeStatus::Reversed,
-            other => CardTradeStatus::Other(other),
-        }
-    }
-}
-
-/// One card record, as Bybit states it. Amounts are positive for every side.
-#[derive(Clone, PartialEq)]
-pub struct CardRecord {
-    pub txn_id: String,
-    pub order_no: String,
-    pub side: CardSide,
-    pub trade_status: CardTradeStatus,
-    /// `status`: -1 init, 0 pending, 1 success, 2 fail.
-    pub status: Option<i64>,
-    /// `txnCreate`, milliseconds.
-    pub time_ms: i64,
-    /// `paidAmount`: the shop's price, in `price_currency`.
-    pub price: Option<Amount>,
-    pub price_currency: Option<String>,
-    /// `billAmount`: the price at the card network's rate.
-    pub network_amount: Option<Amount>,
-    /// `foreignTransactionFee`.
-    pub fee: Option<Amount>,
-    /// `basicAmount`: the total charged, in `charged_currency`.
-    pub charged: Option<Amount>,
-    pub charged_currency: Option<String>,
-    pub shop: Option<String>,
-    pub country: Option<String>,
-    pub mcc: Option<String>,
-    /// `consumeIdLifecycle`: the same on a purchase's authorisation and its
-    /// cleared record, whose `txn_id`s differ. Not in Bybit's docs.
-    pub lifecycle_id: Option<String>,
-    /// `cryptoSold`: coins were sold to pay. Which ones is not said. Not in Bybit's docs.
-    pub crypto_sold: Option<bool>,
-    /// `cryptoBuyAmount` and `cryptoBuyCurrency`: the coins a refund gave back. Not in Bybit's docs.
-    pub coins_back: Option<Amount>,
-    pub coins_back_currency: Option<String>,
-}
-
-impl std::fmt::Debug for CardRecord {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter
-            .debug_struct("CardRecord")
-            .field("side", &self.side)
-            .field("trade_status", &self.trade_status)
-            .finish_non_exhaustive()
-    }
-}
-
-/// One reward-points record, as a real answer shows it.
-#[derive(Clone, PartialEq)]
-pub struct CardPoint {
-    /// `bizTxnId`: the record's own transaction.
-    pub id: String,
-    /// `transactionId`, the cleared record's `txn_id`; `None` when the points
-    /// do not come from a purchase (spent points).
-    pub purchase_txn_id: Option<String>,
-    /// `createTime`, milliseconds.
-    pub time_ms: i64,
-    /// `type`; 5 is points spent.
-    pub kind: Option<i64>,
-    /// `subType`; with `side` 2 and 2 it takes points back for a refund.
-    pub sub_type: Option<i64>,
-    /// `side`: 1 gives points, 2 takes them. `points` is positive for both.
-    pub side: Option<i64>,
-    /// `point`.
-    pub points: Amount,
-}
-
-impl std::fmt::Debug for CardPoint {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter
-            .debug_struct("CardPoint")
-            .field("kind", &self.kind)
-            .finish_non_exhaustive()
     }
 }
 
@@ -315,7 +196,7 @@ fn records_body(kind: CardRecordKind, page: u32) -> Value {
 }
 
 /// `result` of a card envelope, with the codes the source acts on told apart.
-fn card_result(envelope: ApiEnvelope<Value>) -> Result<Value, CardReadError> {
+pub(super) fn card_result(envelope: ApiEnvelope<Value>) -> Result<Value, CardReadError> {
     match envelope.retcode {
         0 => envelope
             .result
@@ -370,12 +251,34 @@ fn read_page<T>(
     })
 }
 
+/// Bybit's `side` code.
+fn side_of(code: i64) -> CardSide {
+    match code {
+        1 => CardSide::Authorisation,
+        2 => CardSide::AuthorisationReversal,
+        3 => CardSide::Cleared,
+        5 => CardSide::Refund,
+        other => CardSide::Other(other),
+    }
+}
+
+/// Bybit's `tradeStatus` code.
+fn status_of(code: i64) -> CardTradeStatus {
+    match code {
+        0 => CardTradeStatus::Pending,
+        1 => CardTradeStatus::Completed,
+        2 => CardTradeStatus::Declined,
+        3 => CardTradeStatus::Reversed,
+        other => CardTradeStatus::Other(other),
+    }
+}
+
 fn parse_record(row: &Map<String, Value>) -> Option<CardRecord> {
     Some(CardRecord {
         txn_id: text(row, "txnId")?,
         order_no: text(row, "orderNo").unwrap_or_default(),
-        side: CardSide::from_code(row.get("side").and_then(integer)?),
-        trade_status: CardTradeStatus::from_code(row.get("tradeStatus").and_then(integer)?),
+        side: side_of(row.get("side").and_then(integer)?),
+        trade_status: status_of(row.get("tradeStatus").and_then(integer)?),
         status: row.get("status").and_then(integer),
         time_ms: row.get("txnCreate").and_then(integer)?,
         price: amount(row, "paidAmount")?,
@@ -407,7 +310,7 @@ fn parse_point(row: &Map<String, Value>) -> Option<CardPoint> {
 }
 
 /// A string or a number as text; empty and absent are `None`.
-fn text(row: &Map<String, Value>, key: &str) -> Option<String> {
+pub(super) fn text(row: &Map<String, Value>, key: &str) -> Option<String> {
     let value = match row.get(key)? {
         Value::String(text) => text.trim().to_owned(),
         Value::Number(number) => number.to_string(),
@@ -417,7 +320,7 @@ fn text(row: &Map<String, Value>, key: &str) -> Option<String> {
 }
 
 /// A whole number written as a number or as a string.
-fn integer(value: &Value) -> Option<i64> {
+pub(super) fn integer(value: &Value) -> Option<i64> {
     match value {
         Value::Number(number) => number.as_i64(),
         Value::String(text) => text.trim().parse().ok(),
@@ -427,16 +330,16 @@ fn integer(value: &Value) -> Option<i64> {
 
 /// `Some(None)`: absent or empty. `Some(Some(_))`: a number. `None`: written,
 /// but not a number (the record is malformed). Understands `0E-18`.
-fn amount(row: &Map<String, Value>, key: &str) -> Option<Option<Amount>> {
+pub(super) fn amount(row: &Map<String, Value>, key: &str) -> Option<Option<Amount>> {
     let Some(raw) = text(row, key) else {
         return Some(None);
     };
     let decimal = Decimal::from_str_exact(&raw)
         .or_else(|_| Decimal::from_scientific(&raw))
         .ok()?;
-    Amount::new(decimal)
-        .within_input_bound()
-        .then_some(Some(Amount::new(decimal)))
+    // Bybit pads with zeros (`56.000000000000000000`); the vault keeps the number, not the padding.
+    let value = Amount::new(decimal.normalize());
+    value.within_input_bound().then_some(Some(value))
 }
 
 #[cfg(test)]

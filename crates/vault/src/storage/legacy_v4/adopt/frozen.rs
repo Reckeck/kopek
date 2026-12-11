@@ -228,6 +228,7 @@ pub(super) mod bybit {
             method: None,
             kind,
             raw: None,
+            purchase: None,
             tracking,
         };
         validate_event(&event).ok()?;

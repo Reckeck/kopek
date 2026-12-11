@@ -689,6 +689,7 @@ pub fn full_doc() -> VaultDoc {
         method: Some("exactInputSingle".into()),
         kind: CryptoTxKind::Swap,
         raw: Some("{\"hash\":\"0xdead\"}".into()),
+        purchase: None,
         tracking: TrackingRef::ChainTx {
             chain: Chain::Ethereum,
             hash: "0xdead".into(),

@@ -169,6 +169,7 @@ fn a_cleared_record_keeps_every_figure_as_an_exact_amount() {
     assert_eq!(record.trade_status, CardTradeStatus::Completed);
     assert_eq!(record.time_ms, 1_765_000_000_000);
     assert_eq!(record.price, Some(Amount::parse("56").unwrap()));
+    assert_eq!(record.price.unwrap().to_string(), "56");
     assert_eq!(record.price_currency.as_deref(), Some("THB"));
     assert_eq!(record.network_amount, Some(Amount::parse("1.57").unwrap()));
     assert_eq!(record.fee, Some(Amount::parse("0.0314").unwrap()));

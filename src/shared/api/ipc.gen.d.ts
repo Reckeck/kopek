@@ -3365,6 +3365,39 @@ ts: string,
 source: string, };
 
 /**
+ * What a card purchase cost, in the currencies it went through.
+ */
+type CryptoPurchase = { 
+/**
+ * The shop's price, in `price_currency`.
+ */
+price?: Amount, price_currency?: string, 
+/**
+ * The price at the card network's rate, in `charged_currency`.
+ */
+network_amount?: Amount, 
+/**
+ * The card's own fee, in `charged_currency`.
+ */
+fee?: Amount, 
+/**
+ * The total taken from the account's balance, in `charged_currency`.
+ */
+charged?: Amount, charged_currency?: string, shop?: string, 
+/**
+ * ISO country of the shop.
+ */
+country?: string, 
+/**
+ * Merchant category code.
+ */
+mcc?: string, 
+/**
+ * Reward points the purchase earned.
+ */
+points?: Amount, state: PurchaseState, };
+
+/**
  * One group of the tab, shaped like the app's other relation groups
  * (`service::relations::RelationGroup`): the answer for an account with years
  * of history has to stay bounded, so the items are capped and `total` is how
@@ -3647,7 +3680,11 @@ method: string | null, kind: CryptoTxKind,
  * The source's own answer for this event, kept for a later re-read. A
  * text, not a parsed value: every format stores it the same way.
  */
-raw: string | null, tracking: TrackingRef, };
+raw: string | null, 
+/**
+ * The facts of a card purchase, when the operation is one; the legs are what left the account.
+ */
+purchase?: CryptoPurchase, tracking: TrackingRef, };
 
 /**
  * What an operation did, as far as the module could tell.
@@ -8543,6 +8580,11 @@ back: Amount,
  * `spent − back`, never below zero: what budgets count.
  */
 net: Amount, confirmed: Array<CashbackIncome>, expected: Array<ExpectedView>, };
+
+/**
+ * Where a purchase stands.
+ */
+type PurchaseState = "pending" | "cleared" | "refund";
 
 /**
  * One tax line of a purchase. `amount` is always stored (editable); `percent` is kept only to show and recompute.

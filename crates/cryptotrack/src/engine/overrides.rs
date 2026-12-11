@@ -154,6 +154,7 @@ mod tests {
             method: None,
             kind: CryptoTxKind::Transfer,
             raw: None,
+            purchase: None,
             tracking: TrackingRef::ChainTx {
                 chain: Chain::Ethereum,
                 hash: format!("0x{id}"),
@@ -286,6 +287,7 @@ mod rule_tests {
             method: None,
             kind: CryptoTxKind::Transfer,
             raw: None,
+            purchase: None,
             tracking: TrackingRef::ChainTx {
                 chain: Chain::Ethereum,
                 hash: format!("0x{id}"),

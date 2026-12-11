@@ -26,8 +26,8 @@ pub use datasource::{
 pub use exchange::bybit::{KeyCheck, accounts_in_use};
 pub use exchange::{
     BybitClient, CardPage, CardPoint, CardReadError, CardReadPath, CardRecord, CardRecordKind,
-    CardSide, CardTradeStatus, Category, CoinBalance, EarnYield, Execution, InterTransfer,
-    TradePrefill,
+    CardSide, CardTradeStatus, Category, CoinBalance, EarnYield, Execution, FundingPage,
+    InterTransfer, TradePrefill,
 };
 pub use external_url::{check_attachment_url, check_external_url};
 pub use kopek_model::PendingImportExt;

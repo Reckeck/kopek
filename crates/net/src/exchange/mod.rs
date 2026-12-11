@@ -8,6 +8,6 @@ pub(crate) mod bybit;
 
 pub use bybit::{
     BybitClient, CardPage, CardPoint, CardReadError, CardReadPath, CardRecord, CardRecordKind,
-    CardSide, CardTradeStatus, Category, CoinBalance,
+    CardSide, CardTradeStatus, Category, CoinBalance, FundingPage,
 };
 pub use kopek_model::{EarnYield, Execution, InterTransfer, TradePrefill};
