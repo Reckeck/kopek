@@ -59,7 +59,7 @@ defineExpose({ press: (key: PadKey) => pad.value?.press(key) })
 
 <template>
   <KeypadAmount
-    v-if="props.keypad && props.size !== 'default' && props.size !== 'sm'"
+    v-if="props.keypad && props.size !== 'sm'"
     :id="props.id"
     ref="pad"
     v-model="amount"
@@ -70,6 +70,7 @@ defineExpose({ press: (key: PadKey) => pad.value?.press(key) })
     v-bind="{ ...$attrs, ...described }"
     data-money-input
   >
+    <template v-if="$slots.prefix" #prefix><slot name="prefix" /></template>
     <template #suffix>
       <MoneyCurrency v-model="currency" v-bind="choice" />
     </template>
@@ -88,6 +89,7 @@ defineExpose({ press: (key: PadKey) => pad.value?.press(key) })
     :class="red && 'border-destructive'"
     data-money-input
   >
+    <template v-if="$slots.prefix" #prefix><slot name="prefix" /></template>
     <template #suffix>
       <MoneyCurrency v-model="currency" v-bind="choice" />
     </template>

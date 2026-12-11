@@ -16,7 +16,7 @@ import { applyPadKey, padAmount, spacedExpression, type PadKey } from '@/shared/
  * `readonly`): a hardware keyboard — a tablet's, a desktop window in phone width — still types into it.
  */
 const props = withDefaults(
-  defineProps<{ id?: string; invalid?: boolean; ariaLabel?: string; placeholder?: string; size?: 'hero' | 'box' | 'inline' }>(),
+  defineProps<{ id?: string; invalid?: boolean; ariaLabel?: string; placeholder?: string; size?: 'default' | 'hero' | 'box' | 'inline' }>(),
   { id: undefined, ariaLabel: undefined, placeholder: '0', size: 'hero' },
 )
 const model = defineModel<string>({ required: true })
@@ -56,7 +56,8 @@ const expression = computed(() => (hasOperator(typed.value) ? spacedExpression(t
       :inputmode="phone ? 'none' : 'decimal'"
       data-quick-amount
     >
-      <template v-if="$slots.suffix" #suffix><slot name="suffix" /></template>
+      <template v-if="$slots.prefix" #prefix><slot name="prefix" /></template>
+    <template v-if="$slots.suffix" #suffix><slot name="suffix" /></template>
     </AmountInput>
   </div>
 </template>

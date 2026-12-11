@@ -19,6 +19,8 @@ describe('receipt amount math', () => {
     expect(receiptSpread('33.33333333', '34')).toBe('2')
     expect(receiptSpread('35', '34')).toBe('-2.9')
     expect(receiptSpread('33.33', null)).toBeNull()
+    // 1 200 THB for 35.20 USDT at 35.7143: worth 33.6, so 1.6 over it is 4.8 %, as the operation card says.
+    expect(receiptSpread('34.09090909', '35.71428571')).toBe('4.8')
   })
 
   it('the cost of the gap in the paid asset', () => {

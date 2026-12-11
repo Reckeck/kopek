@@ -6,19 +6,19 @@ import { Plus } from 'lucide-vue-next'
 import { Button } from '@/shared/ui/button'
 import { FormField } from '@/shared/ui/form-field'
 
-import { type QuickMore, taxBaseOf } from '../../lib/quick-more'
+import { type QuickMore, taxBaseIn } from '../../lib/quick-more'
 import { type PurchaseTaxDraft, emptyTaxDraft, settleDrafts } from '../../lib/quick-taxes'
 import QuickTaxLine from './QuickTaxLine.vue'
 
 /**
  * «Налоги по чеку» of a payment (receipt-tax-cashback M3): VAT, sales tax or a service charge of the receipt, a line
- * each, as a percent or an amount, inside the price or on top. The lines are measured against the receipt amount when
- * there is one, else the paid amount; the message of a wrong line stands under the field (rule 13).
+ * each, as a percent or an amount, inside the price or on top. The lines are measured against the typed amount (the price
+ * of a foreign payment); the message of a wrong line stands under the field (rule 13).
  */
 const props = defineProps<{ paid: string; symbol: string; error?: string }>()
 const more = defineModel<QuickMore>({ required: true })
 const { t } = useI18n()
-const base = computed(() => taxBaseOf(more.value, props.paid, props.symbol))
+const base = computed(() => taxBaseIn(props.paid, props.symbol))
 const shown = computed(() => settleDrafts(base.value.total, more.value.taxes, base.value.places))
 
 function change(index: number, draft: PurchaseTaxDraft) {

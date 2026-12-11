@@ -40,3 +40,12 @@ export {
   windowOf,
 } from './lib/quick-expected'
 export { useSortIncome } from './model/use-sort-income'
+export {
+  foreignReceipt,
+  foreignSpendOf,
+  isForeignPayment,
+  paidAmount,
+  proposeCharge,
+} from './lib/foreign-charge'
+export { QUICK_FOREIGN, type QuickForeign, useQuickForeign } from './model/use-quick-foreign'
+export { ForeignCharge } from './ui/foreign-charge'

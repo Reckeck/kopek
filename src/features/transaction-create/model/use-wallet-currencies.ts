@@ -19,5 +19,10 @@ export function useWalletCurrencies(storeId: MaybeRefOrGetter<string>) {
   })
   const picks = computed(() => picksCurrency(overview.data.value?.store))
   const held = computed(() => heldCurrencies(overview.data.value?.subtree_positions ?? []))
-  return { picks, held }
+  /** The wallet's kind once loaded (`undefined` before), and the assets of what it holds now, the biggest first. */
+  const kind = computed(() => overview.data.value?.store.kind)
+  const assets = computed(() =>
+    (overview.data.value?.subtree_positions ?? []).filter((row) => Number(row.quantity) !== 0).map((row) => row.asset),
+  )
+  return { picks, held, kind, assets }
 }

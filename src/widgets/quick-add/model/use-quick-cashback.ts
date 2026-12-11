@@ -7,7 +7,7 @@ import {
   lineFromProposal,
   useCashbackProposal,
 } from '@/features/cashback-booking'
-import type { QuickFormState } from '@/features/transaction-create'
+import { type QuickFormState, paidAmount } from '@/features/transaction-create'
 import { useStoreTree } from '@/shared/api/queries'
 
 /**
@@ -21,11 +21,11 @@ export function useQuickCashback(form: Ref<QuickFormState>, asset: Ref<AssetRef 
     form.value.kind === 'payment' ? cashbackRuleOf(tree.data.value, form.value.storeId) : null,
   )
   const ask = computed(() =>
-    rule.value && asset.value && Number(form.value.amount) > 0
+    rule.value && asset.value && Number(paidAmount(form.value)) > 0
       ? {
           storeId: form.value.storeId,
           asset: asset.value,
-          amount: form.value.amount,
+          amount: paidAmount(form.value),
           categories: form.value.categories,
           timestamp: form.value.timestamp,
         }

@@ -30,6 +30,23 @@ describe('startForm', () => {
     expect(startForm(null, ['a'], NOW).assetCode).toBe('')
   })
 
+  it('opens a payment with a receipt as price + charge, the estimate flag deciding who typed the charge', () => {
+    const request = { storeId: 'a', amount: '36.8', receipt: { amount: '1200', currency: 'THB' } }
+    expect(startForm(request, ['a'], NOW)).toMatchObject({
+      amount: '1200',
+      priceCode: 'thb',
+      charged: '36.8',
+      chargedOwn: true,
+    })
+    const estimated = { ...request, receipt: { ...request.receipt, estimated: true } }
+    expect(startForm(estimated, ['a'], NOW)).toMatchObject({ amount: '1200', charged: '36.8', chargedOwn: false })
+    expect(startForm({ storeId: 'a', amount: '36.8' }, ['a'], NOW)).toMatchObject({
+      amount: '36.8',
+      priceCode: '',
+      charged: '',
+    })
+  })
+
   it('drops a wallet that is gone and a kind the form does not have', () => {
     rememberStore('gone')
     expect(startForm({ kind: 'trade_spot', amount: '100' }, ['a'], NOW)).toMatchObject({

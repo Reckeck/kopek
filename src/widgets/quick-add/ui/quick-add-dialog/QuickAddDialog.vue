@@ -12,6 +12,7 @@ import {
   nextInSeries,
   quickAssetCode,
   quickAssetStoreId,
+  QUICK_FOREIGN, paidAmount, isForeignPayment, useQuickForeign,
   quickErrors,
   quickFormToInput,
   isTwoWalletKind,
@@ -60,24 +61,26 @@ import { QuickAskSheet, QuickIncomeSplit } from '../quick-income-split'
 import { QuickTemplates } from '../quick-templates'
 import { QuickSideContactEditor, QuickSideContacts } from '../quick-side-contacts'
 /**
- * `+ Transaction` from anywhere: a bottom sheet on a phone, a dialog on a desktop. A missing field is said under it on
- * save (rule 13). Enter saves and closes, Ctrl Enter starts the next one; opened with an operation to edit, it changes it.
- * A purchase on a card with a cashback rule saves with its cashback line as one action (receipt-tax-cashback M2).
+ * `+ Transaction` from anywhere: a sheet on a phone, a dialog on a desktop. A missing field is said under it on save
+ * (rule 13). Enter saves, Ctrl Enter starts the next; opened with an operation, it edits it. A purchase on a card with a
+ * cashback rule saves with its cashback line as one action (receipt-tax-cashback M2).
  */
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const phone = useIsPhone()
 const { tree, walletIds, requestHere } = useQuickWallets()
-
 const form = ref<QuickFormState>(emptyQuickForm())
 const more = ref(emptyQuickMore())
 const edit = useQuickEdit(form, more, () => (open.value = false))
 provide(QUICK_KEPT_WALLETS, edit.keptWallets)
 const walletAsset = useQuickAsset(() => quickAssetStoreId(form.value), () => quickAssetCode(form.value))
 const walletToAsset = useQuickAsset(() => form.value.toStoreId, () => (isTwoWalletKind(form.value.kind) ? form.value.toAssetCode : ''))
-const asset = computed(() => (quickAssetCode(form.value) ? walletAsset.value : edit.asset(walletAsset.value)))
+const baseAsset = computed(() => (quickAssetCode(form.value) ? walletAsset.value : edit.asset(walletAsset.value)))
+const foreign = useQuickForeign(form, () => baseAsset.value)
+provide(QUICK_FOREIGN, foreign) // a payment by its price (card-fx D2) is written in the charge's asset
+const asset = computed(() => foreign.chargeAsset.value ?? baseAsset.value)
 const toAsset = computed(() => (form.value.toAssetCode ? walletToAsset.value : edit.toAsset(walletToAsset.value)))
-const check = useFormValidation<QuickField | 'fee' | 'receipt' | 'taxes' | 'withheld'>(
+const check = useFormValidation<QuickField | 'fee' | 'taxes' | 'withheld'>(
   () => ({ ...quickErrors(form.value, { asset: asset.value, toAsset: toAsset.value }), ...moreErrors(form.value, more.value, asset.value?.symbol ?? '') }),
   { resetOn: () => form.value.kind },
 )
@@ -88,7 +91,7 @@ const { level, hiddenMore, hold } = useQuickLevel(form, more, () => Boolean(cash
 const linkToEvent = useLinkToEvent()
 const moreProps = useMoreProps(form, asset, (field) => check.error(field))
 const overruns = useQuickOverrun(() => ({ kind: form.value.kind, categories: form.value.categories, storeId: form.value.storeId,
-  amount: form.value.amount, currency: asset.value?.symbol ?? '' }))
+  amount: form.value.amount, currency: isForeignPayment(form.value) ? form.value.priceCode.toUpperCase() : (asset.value?.symbol ?? '') }))
 const similar = useSimilarExchange(() => ({ ...form.value, exchange: form.value.kind === 'convert', toSymbol: toAsset.value?.symbol ?? '',
   exceptId: edit.base.value ? txId(edit.base.value) : null }))
 const shown = computed(() => ({
@@ -100,7 +103,7 @@ const overrun = computed(() => overruns.value.find((item) => item.category) ?? o
 /** What stays on the wallet after the expense, for the limit line (board 466320). */
 const left = computed(() => {
   const node = quickWalletNodes(tree.data.value).find((item) => item.store.id === form.value.storeId)
-  return node && asset.value ? walletLeft(node.balances, asset.value.symbol, form.value.amount) : null
+  return node && asset.value ? walletLeft(node.balances, asset.value.symbol, paidAmount(form.value)) : null
 })
 /** «Изменить операцию» as lines (board 466664), a contact side too (Q77); an exchange keeps the quick form. */
 const rows = computed(() => Boolean(edit.base.value) && form.value.kind !== 'convert')
@@ -159,9 +162,7 @@ function start() {
   cashback.reset()
   void edit.start(quickAddRequest.value)
 }
-
 const assetsReady = computed(() => Boolean(asset.value) && (form.value.kind !== 'convert' || Boolean(toAsset.value)))
-
 function write() {
   waitingForAsset.value = false
   const input = applyMore(quickFormToInput(form.value, asset.value as AssetRef, toAsset.value), more.value, asset.value as AssetRef, form.value, moreProps.value.context)
@@ -169,7 +170,6 @@ function write() {
   else save.mutate(withCashback(quickSaveOf(form.value, input, split.payload(input)), level.value.cashback ? cashback.booking.value : null))
 }
 watch(assetsReady, (ready) => ready && waitingForAsset.value && write())
-
 function submit(how: QuickSaveMode, event?: Event) {
   if (how === 'link' && !level.value.chain) return
   // An edit is one operation: Ctrl Enter saves it like Enter.

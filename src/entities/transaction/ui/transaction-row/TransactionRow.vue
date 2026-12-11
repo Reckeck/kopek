@@ -216,6 +216,7 @@ const line = computed(() => lineParts.value.map((part) => part.map((piece) => pi
       :at="meta.timestamp"
       :fee="fee"
       :loss="props.loss"
+      :receipt="'payment' in props.tx ? props.tx.payment.meta.receipt : null"
     />
 
     <!-- One column of fixed width in every row: nothing moves on hover, amounts line up. -->

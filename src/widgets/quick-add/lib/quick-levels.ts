@@ -8,7 +8,6 @@ import type { QuickMore, QuickMoreField } from './quick-more'
  */
 export type LevelField =
   | 'fee'
-  | 'receipt'
   | 'taxes'
   | 'withheld'
   | 'event'
@@ -22,7 +21,7 @@ export type LevelField =
   | 'property'
 
 /** The fields of «Ещё» a level or a module gates; the others stay at every level. */
-export const GATED_MORE_FIELDS: readonly QuickMoreField[] = ['fee', 'receipt', 'taxes', 'withheld', 'event', 'property']
+export const GATED_MORE_FIELDS: readonly QuickMoreField[] = ['fee', 'taxes', 'withheld', 'event', 'property']
 
 /** What the settings say; `known` is false until the vault settings have arrived (rule 17). */
 export interface QuickLevel {
@@ -52,7 +51,6 @@ export type HeldFields = Partial<Record<LevelField, boolean>>
 export function heldFieldsOf(form: QuickFormState, more: QuickMore): HeldFields {
   return {
     fee: more.fee.trim() !== '',
-    receipt: more.receiptAmount.trim() !== '',
     taxes: more.taxes.length > 0,
     withheld: more.withheld.amount.trim() !== '' || more.withheld.gross.trim() !== '',
     event: more.eventId !== '',
@@ -77,7 +75,6 @@ export function quickFieldsShown(
   const shown = (field: LevelField) => open || Boolean(held[field])
   return {
     fee: shown('fee'),
-    receipt: shown('receipt'),
     taxes: shown('taxes'),
     withheld: shown('withheld'),
     event: shown('event'),

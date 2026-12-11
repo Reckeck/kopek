@@ -10,7 +10,7 @@ import SettingsCard from './SettingsCard.vue'
 import SettingsRow from './SettingsRow.vue'
 
 /**
- * «Кэшбэк» of a bank account or card (receipt-tax-cashback D6, D12): the rule that proposes the cashback in Quick add and
+ * «Кэшбэк» of a bank account, exchange or wallet (card-fx D9) (receipt-tax-cashback D6, D12): the rule that proposes the cashback in Quick add and
  * in the operation card. Without a rule the card says what to do first («Добавьте правило»); with one, the rule in a
  * line and its limits, and the row opens the same dialog.
  */

@@ -1,11 +1,15 @@
 import type { PendingAttachment } from '@/features/attachment-edit'
 import { hasContactSide, quickDebtEffect } from '@/features/debt-manage'
-import { type QuickFormState, type QuickKind, quickTransferSides } from '@/features/transaction-create'
+import {
+  type QuickFormState,
+  type QuickKind,
+  isForeignPayment,
+  quickTransferSides,
+} from '@/features/transaction-create'
 import { positiveAmount } from '@/shared/lib/form'
 import { isFiatCode } from '@/shared/lib/format'
 import { taxPlaces } from '@/shared/lib/purchase-tax'
 
-import { receiptError } from './quick-receipt'
 import { type PurchaseTaxDraft, taxesError, taxesOf } from './quick-taxes'
 import { type WithheldDraft, emptyWithheld, withheldError, withheldOf } from './quick-withheld'
 
@@ -31,10 +35,6 @@ export interface QuickMore {
   asDebt: boolean
   /** A shared event the expense is linked to as a purchase, or blank for none. */
   eventId: string
-  /** «По чеку» (a payment): what the receipt says, when it is in another currency than the paid asset. */
-  receiptAmount: string
-  /** The receipt's currency code (lower case), blank until chosen. */
-  receiptCurrency: string
   /** «Налоги по чеку» (a payment): the tax lines of the receipt, typed as a percent or an amount. */
   taxes: PurchaseTaxDraft[]
   /** «Налог удержан» (an income): the tax the payer withheld; the form's amount is what arrived. */
@@ -49,7 +49,6 @@ export type QuickMoreField =
   | 'network'
   | 'debt'
   | 'event'
-  | 'receipt'
   | 'taxes'
   | 'withheld'
   | 'files'
@@ -63,8 +62,6 @@ export function emptyQuickMore(): QuickMore {
     txHash: '',
     asDebt: false,
     eventId: '',
-    receiptAmount: '',
-    receiptCurrency: '',
     taxes: [],
     withheld: emptyWithheld(),
     files: [],
@@ -110,7 +107,7 @@ export function moreFieldsOf(
 function kindFields(kind: QuickKind, contactSide: boolean): QuickMoreField[] {
   if (kind === 'convert') return ['fee', 'property', 'files']
   if (kind === 'transfer') return contactSide ? ['fee', 'debt', 'property', 'files'] : ['fee', 'property', 'files']
-  if (kind === 'payment') return ['fee', 'receipt', 'taxes', 'payee', 'property', 'event', 'files']
+  if (kind === 'payment') return ['fee', 'taxes', 'payee', 'property', 'event', 'files']
   if (kind === 'topup') return ['fee', 'withheld', 'payee', 'property', 'files']
   return ['fee', 'payee', 'property', 'files']
 }
@@ -129,7 +126,6 @@ export function filledMoreCount(
     network: more.network !== '' || more.txHash.trim() !== '',
     debt: more.asDebt,
     event: more.eventId !== '',
-    receipt: more.receiptAmount.trim() !== '',
     taxes: more.taxes.length > 0,
     withheld: more.withheld.amount.trim() !== '' || more.withheld.gross.trim() !== '',
     files: more.files.length > 0,
@@ -137,23 +133,23 @@ export function filledMoreCount(
   return moreFieldsOf(kind, contactSide, context).filter((field) => filled[field]).length
 }
 
-/** The receipt amount of the rare fields as the backend takes it; `null` while the amount is blank. */
-export function receiptOf(more: QuickMore): ReceiptAmount | null {
-  const amount = more.receiptAmount.trim()
-  return amount ? { amount, currency: more.receiptCurrency.trim().toLowerCase() } : null
+/**
+ * What the receipt totals and the places its currency rounds to: the typed amount is the price of a foreign payment
+ * (taxes stay in the receipt's currency), else what was paid.
+ */
+export function taxBaseOf(form: QuickFormState, paidSymbol: string): { total: string; places: number } {
+  return taxBaseIn(form.amount, isForeignPayment(form) ? form.priceCode : paidSymbol)
 }
 
-/** What the receipt totals (its amount when typed, else the paid one) and the places its currency rounds to. */
-export function taxBaseOf(more: QuickMore, paid: string, paidSymbol: string): { total: string; places: number } {
-  const receipt = more.receiptAmount.trim()
-  const currency = receipt ? more.receiptCurrency : paidSymbol
-  return { total: receipt || paid.trim(), places: taxPlaces(isFiatCode(currency)) }
+/** The typed amount of a receipt and the places of the currency it is in. */
+export function taxBaseIn(amount: string, currency: string): { total: string; places: number } {
+  return { total: amount.trim(), places: taxPlaces(isFiatCode(currency)) }
 }
 
 /** What is wrong in «Налоги по чеку» (said on save under the field); `null` for a kind without it or when all is well. */
 export function taxesFieldError(form: QuickFormState, more: QuickMore, paidSymbol: string): string | null {
   if (!moreFieldsOf(form.kind).includes('taxes')) return null
-  const { total, places } = taxBaseOf(more, form.amount, paidSymbol)
+  const { total, places } = taxBaseOf(form, paidSymbol)
   return taxesError(total, more.taxes, places)
 }
 
@@ -166,7 +162,6 @@ export function moreError(more: QuickMore): string | null {
 export function moreErrors(form: QuickFormState, more: QuickMore, paidSymbol: string) {
   return {
     fee: moreError(more),
-    receipt: receiptError(form.kind, more, paidSymbol),
     taxes: taxesFieldError(form, more, paidSymbol),
     withheld: moreFieldsOf(form.kind).includes('withheld') ? withheldError(form.amount, more.withheld) : null,
   }
@@ -195,10 +190,8 @@ export function applyMore(
   const payee: AccountRef | null = has('payee') && more.payee.trim() ? { raw: more.payee.trim() } : null
   const common: TxCommonInput = { ...input.common }
   if (has('property') && more.propertyId) common.property_id = more.propertyId
-  const receipt = has('receipt') ? receiptOf(more) : null
-  if (receipt) common.receipt = receipt
   if (has('taxes')) {
-    const { total, places } = taxBaseOf(more, form.amount, asset.symbol)
+    const { total, places } = taxBaseOf(form, asset.symbol)
     common.tax = { ...(common.tax ?? {}), purchase: taxesOf(total, more.taxes, places) }
   }
   const withheld = has('withheld') ? withheldOf(form.amount, more.withheld) : null

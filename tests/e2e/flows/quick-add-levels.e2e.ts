@@ -86,7 +86,6 @@ test('simple: Quick add has no advanced field; an edited receipt stays; advanced
     return true`)
 
   await openNew(app)
-  expect(await moreHas(app, '#quick-receipt')).toBe(true)
   expect(await moreHas(app, '#quick-fee')).toBe(true)
   expect(
     await app.page.eval<boolean>(`return document.querySelector('${DIALOG} [data-tour="quick-period"]') !== null`),
@@ -97,7 +96,6 @@ test('simple: Quick add has no advanced field; an edited receipt stays; advanced
   await openNew(app)
   await app.type('#quick-amount', '36')
   await app.waitFor(`return document.querySelector('${DIALOG} [data-quick-more]') !== null`, 'the «Ещё» chip')
-  expect(await moreHas(app, '#quick-receipt')).toBe(false)
   expect(await moreHas(app, '#quick-fee')).toBe(false)
   expect(await moreHas(app, '#quick-note')).toBe(true)
   expect(
@@ -134,13 +132,15 @@ test('simple: Quick add has no advanced field; an edited receipt stays; advanced
   await closeDialog(app)
 
   await editWithReceipt(app)
-  expect(await moreHas(app, '#quick-receipt')).toBe(true)
+  await app.waitFor(
+    `return document.querySelector('${DIALOG} #quick-charged') !== null`,
+    'the price + charge of the receipt',
+  )
   expect(await moreHas(app, '#quick-fee')).toBe(false)
   await closeDialog(app)
 
   await setLevel(app, 'advanced')
   await openNew(app)
-  expect(await moreHas(app, '#quick-receipt')).toBe(true)
   expect(
     await app.page.eval<boolean>(`return document.querySelector('${DIALOG} [data-tour="quick-period"]') !== null`),
   ).toBe(true)

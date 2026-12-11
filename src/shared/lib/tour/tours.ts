@@ -73,7 +73,6 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'quick-split', key: 'quickAdd.split', side: 'top' },
     // v3.4: the date's «Деньги в пути» and the other states of money not here yet.
     { target: 'quick-in-transit', key: 'quickAdd.inTransit', side: 'top' },
-    // An expense: «По чеку» under «Ещё» (receipt-tax-cashback M1).
     { target: 'receipt-amount', key: 'quickAdd.receipt', side: 'top' },
     { target: 'cashback-chip', key: 'quickAdd.cashbackChip', side: 'top' },
     { target: 'command-palette', key: 'dashboard.palette', side: 'bottom' },
@@ -119,6 +118,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'account-partial-withdrawal', key: 'wallet.partialWithdrawal', side: 'top' },
     { target: 'account-settings-accounting', key: 'walletSettings.accounting', side: 'top' },
     { target: 'cashback-rule', key: 'walletSettings.cashbackRule', side: 'top' },
+    { target: 'foreign-spend', key: 'walletSettings.foreignSpend', side: 'top' },
     { target: 'account-settings-asset-class', key: 'assetClassEdit.tour', side: 'top' },
     // Q103, Q128: the account's own automations, the automations manager's list by group; a row opens its editor.
     { target: 'account-automations', key: 'automationsManager.account', side: 'top' },

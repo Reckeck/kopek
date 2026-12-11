@@ -88,7 +88,7 @@ test('Q71: an empty bank account takes the amount in baht, and stays in baht', a
   await app.screenshot('q71-bank-thb')
 })
 
-test('Q71: a card bound to one currency shows it without chips', async ({ app }) => {
+test('Q71: a card bound to one currency opens in it; only an expense offers others', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   // A bank made with its first card (`create_bank_with_card`): the card is bound to baht.
   const card = await app.page.eval<string>(
@@ -117,8 +117,16 @@ test('Q71: a card bound to one currency shows it without chips', async ({ app })
     `return document.querySelector('${DIALOG} #quick-amount')?.parentElement?.textContent.includes('฿')`,
     'baht',
   )
+  // An expense may name its price in another currency (card-fx D2), so the currency can be picked; the card's own stays.
+  expect(await app.exists(`${DIALOG} [data-money-currency="THB"]`)).toBe(true)
+  expect(await app.exists(`${DIALOG} #quick-charged`)).toBe(false)
+  // An income has no such price: the card shows its one currency and offers nothing.
+  await app.click(`${DIALOG} [data-kind="topup"]`)
+  await app.waitFor(
+    `return document.querySelector('${DIALOG} [data-money-currency-fixed][data-money-currency="THB"]') !== null`,
+    'the one currency of the card',
+  )
   expect(await app.exists(CURRENCY)).toBe(false)
-  expect(await app.exists(`${DIALOG} [data-money-currency-fixed][data-money-currency="THB"]`)).toBe(true)
 })
 
 test('Q105: a transfer picks its currency in the amount field; the destination card refuses the others', async ({

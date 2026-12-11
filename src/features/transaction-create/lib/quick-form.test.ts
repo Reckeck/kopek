@@ -218,3 +218,45 @@ describe('the moment saved', () => {
     expect(quickFormToInput(form(picked), rub).common.timestamp).toBe('2026-11-20T08:00:00.000Z')
   })
 })
+
+describe('a payment entered by its price in another currency (card-fx D2, D3)', () => {
+  const foreign = {
+    ...emptyQuickForm('payment', 'card'),
+    amount: '1200',
+    priceCode: 'thb',
+    charged: '36.8',
+    categories: ['food'],
+  }
+  const usdt: AssetRef = { ...rub, symbol: 'USDT', name: 'USDT', quote: 'USD' }
+
+  it('writes the charge as the amount and the price as the receipt', () => {
+    const input = quickFormToInput({ ...foreign, chargedOwn: true }, usdt)
+    expect(input).toMatchObject({ type: 'payment', amount: '36.8' })
+    expect(input.common.receipt).toEqual({ amount: '1200', currency: 'thb' })
+  })
+
+  it('flags the receipt an estimate while the charge is the untouched proposal', () => {
+    expect(quickFormToInput(foreign, usdt).common.receipt).toEqual({ amount: '1200', currency: 'thb', estimated: true })
+  })
+
+  it('writes no receipt for a payment in the account asset, nor for another kind', () => {
+    expect(quickFormToInput({ ...foreign, priceCode: '', amount: '36.8' }, usdt).common.receipt).toBeUndefined()
+    expect(quickFormToInput({ ...foreign, kind: 'topup' }, usdt).common.receipt).toBeUndefined()
+  })
+
+  it('wants the charge: required, positive, and only while the amount is a price', () => {
+    expect(quickErrors({ ...foreign, charged: '' }).charged).toBeTruthy()
+    expect(quickErrors({ ...foreign, charged: '0' }).charged).toBeTruthy()
+    expect(quickErrors(foreign).charged).toBeNull()
+    expect(quickErrors({ ...foreign, priceCode: '', charged: '' }).charged).toBeNull()
+  })
+
+  it('starts the next of a series blank, the price currency kept and the charge back on the proposal', () => {
+    expect(nextInSeries({ ...foreign, chargedOwn: true })).toMatchObject({
+      amount: '',
+      charged: '',
+      chargedOwn: false,
+      priceCode: 'thb',
+    })
+  })
+})
