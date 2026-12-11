@@ -288,6 +288,7 @@ fn from_record(
             charged_currency: clean(record.charged_currency.as_deref()),
             shop: short(record.shop.as_deref()),
             country: short(record.country.as_deref()),
+            city: short(record.city.as_deref()),
             mcc: short(record.mcc.as_deref()),
             points,
             state,
@@ -305,6 +306,7 @@ fn fill_gaps(purchase: &mut CryptoPurchase, auth: &CardRecord) {
         .country
         .take()
         .or_else(|| short(auth.country.as_deref()));
+    purchase.city = purchase.city.take().or_else(|| short(auth.city.as_deref()));
     purchase.mcc = purchase.mcc.take().or_else(|| short(auth.mcc.as_deref()));
     if purchase.price_currency.is_none() {
         purchase.price_currency = clean(auth.price_currency.as_deref());

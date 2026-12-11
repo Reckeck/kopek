@@ -29,11 +29,15 @@ use kopek_model::{EarnYield, Execution, InterTransfer};
 
 mod card;
 mod funding;
+mod history;
+mod reads;
 pub use card::{
     CardPage, CardPoint, CardReadError, CardReadPath, CardRecord, CardRecordKind, CardSide,
     CardTradeStatus,
 };
 pub use funding::FundingPage;
+pub use history::{HistoryPass, HistoryPlan, HistoryReader, Pacing, moved_after};
+pub use reads::{BalancesRead, TransferPage};
 
 const MAINNET: &str = "https://api.bybit.com";
 const TESTNET: &str = "https://api-testnet.bybit.com";
@@ -602,48 +606,14 @@ impl BybitClient {
         Ok(out)
     }
 
-    /// What each account holds right now: `(FUND, UNIFIED, EARN)`.
+    /// What each account holds right now: `(FUND, UNIFIED, EARN)`. An account that cannot be read
+    /// shows empty; [`BybitClient::balances_read`] says whether that happened.
     pub async fn balances(
         &self,
         api_key: &str,
         api_secret: &str,
     ) -> Result<Vec<(String, Vec<CoinBalance>)>> {
-        let unified: serde_json::Value = self
-            .signed_get(
-                api_key,
-                api_secret,
-                "/v5/account/wallet-balance",
-                "accountType=UNIFIED",
-            )
-            .await?;
-        let funding: serde_json::Value = self
-            .signed_get(
-                api_key,
-                api_secret,
-                "/v5/asset/transfer/query-account-coins-balance",
-                "accountType=FUND",
-            )
-            .await
-            .unwrap_or_default();
-        let mut earn = Vec::new();
-        for category in ["FlexibleSaving", "OnChain"] {
-            if let Ok(body) = self
-                .signed_get::<serde_json::Value>(
-                    api_key,
-                    api_secret,
-                    "/v5/earn/position",
-                    &format!("category={category}"),
-                )
-                .await
-            {
-                earn.extend(parse_earn_positions(&body));
-            }
-        }
-        Ok(vec![
-            (ACCOUNT_FUND.into(), parse_funding_balances(&funding)),
-            (ACCOUNT_UNIFIED.into(), parse_unified_balances(&unified)),
-            (ACCOUNT_EARN.into(), earn),
-        ])
+        Ok(self.balances_read(api_key, api_secret).await?.accounts)
     }
 }
 

@@ -53,6 +53,8 @@ pub struct CardRecord {
     pub charged_currency: Option<String>,
     pub shop: Option<String>,
     pub country: Option<String>,
+    /// `merchCity`. Kept out of `Debug` like the shop.
+    pub city: Option<String>,
     pub mcc: Option<String>,
     /// `consumeIdLifecycle`: the same on a purchase's authorisation and its
     /// cleared record, whose `txn_id`s differ. Not in Bybit's docs.

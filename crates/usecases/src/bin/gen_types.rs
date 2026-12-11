@@ -820,6 +820,8 @@ fn main() {
         kopek_contract::SetImportSettingsInput,
         kopek_contract::ListImportedTransactionsInput,
         kopek_model::ImportRun,
+        kopek_model::ImportHistory,
+        kopek_model::ImportNotRead,
         kopek_model::ImportSettings,
         kopek_cryptotrack::exchange_sync::ImportedTransactions,
         kopek_cryptotrack::exchange_sync::ImportPreview,

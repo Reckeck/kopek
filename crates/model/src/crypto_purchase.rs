@@ -22,8 +22,9 @@ pub enum PurchaseState {
     Refund,
 }
 
-/// What a card purchase cost, in the currencies it went through.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// What a card purchase cost, in the currencies it went through. Its `Debug` shows the state only:
+/// the shop, the city and the amounts are the owner's own business.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct CryptoPurchase {
@@ -56,6 +57,10 @@ pub struct CryptoPurchase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub country: Option<String>,
+    /// City of the shop, as the card network states it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub city: Option<String>,
     /// Merchant category code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -65,6 +70,15 @@ pub struct CryptoPurchase {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub points: Option<Amount>,
     pub state: PurchaseState,
+}
+
+impl std::fmt::Debug for CryptoPurchase {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("CryptoPurchase")
+            .field("state", &self.state)
+            .finish_non_exhaustive()
+    }
 }
 
 impl CryptoPurchase {
@@ -118,6 +132,7 @@ mod tests {
             charged_currency: Some("USD".into()),
             shop: Some("Invented Cafe".into()),
             country: None,
+            city: None,
             mcc: None,
             points: None,
             state: PurchaseState::Cleared,

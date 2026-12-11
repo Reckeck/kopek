@@ -3371,7 +3371,8 @@ ts: string,
 source: string, };
 
 /**
- * What a card purchase cost, in the currencies it went through.
+ * What a card purchase cost, in the currencies it went through. Its `Debug` shows the state only:
+ * the shop, the city and the amounts are the owner's own business.
  */
 type CryptoPurchase = { 
 /**
@@ -3394,6 +3395,10 @@ charged?: Amount, charged_currency?: string, shop?: string,
  * ISO country of the shop.
  */
 country?: string, 
+/**
+ * City of the shop, as the card network states it.
+ */
+city?: string, 
 /**
  * Merchant category code.
  */
@@ -5732,7 +5737,7 @@ limit: number | null, };
 type ImportBybitHistoryOutput = { staged: number, 
 /**
  * Machine code: `no_key` | `unreachable` | `rate_limited` |
- * `forbidden_region`.
+ * `forbidden_region` | `sync_running` (a sync of this wallet is still running).
  */
 notice: string | null, 
 /**
@@ -5743,9 +5748,39 @@ run: ImportRun | null, };
 type ImportCategories = { trades: string | null, transfers: string | null, earn: string | null, };
 
 /**
+ * What one pass of the card and Funding history did to the module, in numbers.
+ */
+type ImportHistory = { purchases: number, refunds: number, conversions: number, airdrops: number, moves: number, 
+/**
+ * Stored operations replaced by a different answer.
+ */
+updated: number, removed: number, 
+/**
+ * Purchases and refunds whose Funding rows were not found and that are not stored.
+ */
+not_matched: number, 
+/**
+ * Operations the import settings or a refused id left out.
+ */
+left_out: number, 
+/**
+ * Openings written to bring the module to the live balance.
+ */
+openings: number, 
+/**
+ * Differences of the day written for the same.
+ */
+differences: number, };
+
+/**
  * What an import stages.
  */
 type ImportKind = "fill" | "transfer" | "earn_income";
+
+/**
+ * A part of the exchange a pass could not read (or could not trust), in this order of meaning.
+ */
+type ImportNotRead = "card_access" | "history_incomplete" | "rows_skipped" | "balances_partial" | "balances_settling";
 
 /**
  * What a sync would bring, by the import settings: nothing is kept.
@@ -5825,7 +5860,19 @@ reconcile_tx_id: string | null,
 /**
  * Why the sync failed; `None` when it went through.
  */
-error: string | null, };
+error: string | null, 
+/**
+ * What storing the card and Funding history did, when the pass read it.
+ */
+history?: ImportHistory, 
+/**
+ * What this pass could not read, so the owner knows what the numbers leave out.
+ */
+not_read?: Array<ImportNotRead>, 
+/**
+ * Coins the balance comparison left out (a negative sum, an amount that cannot be read).
+ */
+reconcile_left_out?: Array<string>, };
 
 /**
  * What an exchange import brings in and where it books it: set up after the

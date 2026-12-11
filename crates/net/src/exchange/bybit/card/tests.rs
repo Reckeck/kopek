@@ -15,7 +15,8 @@ fn cleared() -> Value {
         "paidAmount": "56.000000000000000000", "paidCurrency": "THB",
         "billAmount": "1.570000000000000000", "foreignTransactionFee": "0.031400000000000000",
         "basicAmount": "1.601400000000000000", "basicCurrency": "USD",
-        "merchName": "Invented Cafe", "merchCountry": "THA", "mccCode": "5814",
+        "merchName": "Invented Cafe", "merchCountry": "THA", "merchCity": "  Invented City ",
+        "mccCode": "5814",
         "consumeIdLifecycle": "L-1", "cryptoSold": false, "cryptoBuy": false,
         "cryptoBuyAmount": "0", "cryptoBuyCurrency": "",
         "pan4": "1234", "pan6": "123456", "uid": 4242
@@ -365,4 +366,14 @@ fn a_missing_permission_a_rate_limit_and_a_key_refusal_are_apart() {
         json!({"retCode": 0, "retMsg": "OK", "result": {"data": []}}),
     ));
     assert!(ok.is_ok());
+}
+
+#[test]
+fn the_shop_city_is_read_trimmed_and_kept_out_of_debug() {
+    let page = records(&page_of(vec![cleared()], 1, 1));
+    assert_eq!(page.items[0].city.as_deref(), Some("Invented City"));
+    assert!(!format!("{:?}", page.items[0]).contains("Invented"));
+    let mut without = cleared();
+    without.as_object_mut().unwrap().remove("merchCity");
+    assert_eq!(records(&page_of(vec![without], 1, 1)).items[0].city, None);
 }

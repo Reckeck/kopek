@@ -106,6 +106,7 @@ impl Validate for CryptoPurchase {
         for (what, text) in [
             ("a shop", &self.shop),
             ("a country", &self.country),
+            ("a city", &self.city),
             ("a merchant category", &self.mcc),
         ] {
             if text
@@ -251,6 +252,7 @@ mod tests {
             charged_currency: Some("USD".into()),
             shop: Some("Invented Cafe".into()),
             country: Some("THA".into()),
+            city: Some("Invented City".into()),
             mcc: Some("5814".into()),
             points: None,
             state: kopek_model::PurchaseState::Cleared,
@@ -268,7 +270,9 @@ mod tests {
         long_currency.charged_currency = Some("X".repeat(17));
         let mut long_shop = purchase();
         long_shop.shop = Some("S".repeat(201));
-        for bad in [negative, long_currency, long_shop] {
+        let mut long_city = purchase();
+        long_city.city = Some("C".repeat(201));
+        for bad in [negative, long_currency, long_shop, long_city] {
             let mut tx = event(chain_tx("0xdead"));
             tx.purchase = Some(bad);
             assert!(tx.validate().is_err());

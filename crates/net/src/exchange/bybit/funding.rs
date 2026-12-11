@@ -74,7 +74,7 @@ fn funding_query(from_secs: i64, to_secs: i64, cursor: Option<&str>) -> Result<S
 }
 
 /// RFC 3986 unreserved characters stay, every other byte becomes `%XX`.
-fn percent_encode(raw: &str) -> String {
+pub(super) fn percent_encode(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     for byte in raw.bytes() {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {

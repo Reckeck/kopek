@@ -30,6 +30,7 @@ use kopek_usecases::txinfo::{TxInfo, TxInfoService};
 use kopek_usecases::usecases::cryptotrack::{exchange_import, exchange_sync};
 use kopek_usecases::vault_io::device_secrets::DeviceKey;
 
+pub(crate) use crate::commands::bybit_pass::{PassGuard, sync_bybit};
 use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
@@ -121,7 +122,7 @@ fn request_key(state: &AppState, store_id: Option<&str>) -> Result<Option<Device
 /// A key saved while Bybit could not be asked is checked before its first
 /// use: one that can trade or withdraw is refused, a failed check leaves it
 /// unverified for the next time (the request then fails on its own).
-async fn ensure_read_only(state: &AppState, key: &mut DeviceKey) -> Result<(), Error> {
+pub(super) async fn ensure_read_only(state: &AppState, key: &mut DeviceKey) -> Result<(), Error> {
     if key.verified {
         return Ok(());
     }
@@ -343,7 +344,7 @@ pub async fn clear_exchange_key(
 // tested; these handlers only move data across the IPC boundary.
 
 /// Machine-readable reason for a soft failure (never surfaces as an error).
-fn import_notice(message: &str) -> &'static str {
+pub(super) fn import_notice(message: &str) -> &'static str {
     if message.contains("403") {
         "forbidden_region"
     } else if message.contains("429") {
@@ -386,9 +387,13 @@ pub async fn create_bybit_accounts(
 }
 
 /// What each Bybit account holds per the API, next to the ledger's figures.
-/// When everything is booked and they still disagree, the live balance is
-/// set by a correction first (unless the import settings turn that off).
-/// An empty list when the wallet has no key; a network failure is an error.
+/// For an old booked wallet, when everything is booked and they still
+/// disagree, the live balance is set by a correction first (unless the import
+/// settings turn that off) — only when every account was read: a Funding or
+/// Earn read that failed is not an empty account. A wallet the crypto module
+/// drives is never corrected here (its balance is compared by the sync, which
+/// has the history). An empty list when the wallet has no key; a network
+/// failure is an error.
 #[tauri::command]
 pub async fn bybit_balances(
     store_id: String,
@@ -398,74 +403,25 @@ pub async fn bybit_balances(
         return Ok(Vec::new());
     };
     let root_id = key.keys.store_id.clone();
-    let balances = BybitClient::default()
-        .balances(&key.keys.api_key, &key.keys.api_secret)
+    let read = BybitClient::default()
+        .balances_read(&key.keys.api_key, &key.keys.api_secret)
         .await?;
     let mut guard = require_vault(&state)?;
     let vault = guard.vault_mut()?;
-    exchange_sync::reconcile_exchange(vault, &root_id, &balances, now_secs())?;
+    if read.complete {
+        exchange_sync::reconcile_exchange(vault, &root_id, &read.accounts, now_secs())?;
+    }
     Ok(exchange_import::bybit_reconcile(
         &vault.books(),
         &root_id,
-        &balances,
+        &read.accounts,
     ))
-}
-
-/// One sync of a Bybit wallet: fetch fills, moves between accounts and Earn
-/// payouts, let the import settings and the history of ids sort them, stage
-/// (or book) the new ones, then set the live balance where the ledger still
-/// disagrees. A failed fetch is kept in the history with its reason. Shared
-/// by the background poll and "Sync now".
-pub(crate) async fn sync_bybit(
-    state: &AppState,
-    mut key: DeviceKey,
-    limit: u32,
-    source: ImportSource,
-) -> Result<ImportRun, IpcError> {
-    ensure_read_only(state, &mut key).await?;
-    let root_id = key.keys.store_id.as_str();
-    let (api_key, api_secret) = (key.keys.api_key.as_str(), key.keys.api_secret.as_str());
-    let client = BybitClient::default();
-    let imports = match fetch_bybit(&client, root_id, api_key, api_secret, limit).await {
-        Ok(imports) => imports,
-        Err(message) => {
-            let mut guard = state.vault.lock().map_err(|err| err.to_string())?;
-            let vault = guard
-                .as_mut()
-                .ok_or("REQUIRES_UNLOCK: vault was locked mid-sync")?;
-            return exchange_sync::record_import_error(
-                vault,
-                root_id,
-                source,
-                import_notice(&message),
-                now_secs(),
-            )
-            .map_err(IpcError::from);
-        }
-    };
-    let mut run = {
-        let mut guard = state.vault.lock().map_err(|err| err.to_string())?;
-        let vault = guard
-            .as_mut()
-            .ok_or("REQUIRES_UNLOCK: vault was locked mid-sync")?;
-        exchange_sync::sync_exchange(vault, root_id, imports, source, now_secs())?
-    };
-    // The live balance is optional: a key without wallet rights still syncs.
-    if let Ok(balances) = client.balances(api_key, api_secret).await {
-        let mut guard = state.vault.lock().map_err(|err| err.to_string())?;
-        let vault = guard
-            .as_mut()
-            .ok_or("REQUIRES_UNLOCK: vault was locked mid-sync")?;
-        let made = exchange_sync::reconcile_exchange(vault, root_id, &balances, now_secs())?;
-        run.reconcile_tx_id = made.into_iter().next();
-    }
-    Ok(run)
 }
 
 /// Fills, moves between accounts and Earn payouts of a Bybit key, shaped for
 /// staging. Only the fills are required: a key without the rights for the
 /// other two still imports its trades. The error is Bybit's message.
-async fn fetch_bybit(
+pub(super) async fn fetch_bybit(
     client: &BybitClient,
     root_id: &str,
     api_key: &str,
@@ -546,7 +502,17 @@ pub async fn import_bybit_history(
         });
     };
     let limit = input.limit.unwrap_or(1000).clamp(1, 10_000);
-    let run = sync_bybit(&state, key, limit, ImportSource::Manual).await?;
+    // A pass of this wallet may run for minutes (the first read of the history). A second one is
+    // refused, not waited for: waiting would hold the screen for that long, and the running pass
+    // has no run to hand over until it ends.
+    let Some(guard) = PassGuard::begin(&key.keys.store_id) else {
+        return Ok(ImportBybitHistoryOutput {
+            staged: 0,
+            notice: Some("sync_running".into()),
+            run: None,
+        });
+    };
+    let run = sync_bybit(&state, key, limit, ImportSource::Manual, &guard).await?;
     Ok(ImportBybitHistoryOutput {
         staged: run.staged,
         notice: run.error.clone(),

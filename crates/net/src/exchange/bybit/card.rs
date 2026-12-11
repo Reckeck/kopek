@@ -289,6 +289,7 @@ fn parse_record(row: &Map<String, Value>) -> Option<CardRecord> {
         charged_currency: text(row, "basicCurrency"),
         shop: text(row, "merchName"),
         country: text(row, "merchCountry"),
+        city: text(row, "merchCity"),
         mcc: text(row, "mccCode"),
         lifecycle_id: text(row, "consumeIdLifecycle"),
         crypto_sold: row.get("cryptoSold").and_then(Value::as_bool),

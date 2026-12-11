@@ -17,11 +17,11 @@ use kopek_model::{
 const T0: i64 = 1_767_225_600;
 const DAY: i64 = 86_400;
 
-fn amount(text: &str) -> Amount {
+pub(super) fn amount(text: &str) -> Amount {
     Amount::parse(text).unwrap()
 }
 
-fn bybit() -> (tempfile::TempDir, Session, String) {
+pub(super) fn bybit() -> (tempfile::TempDir, Session, String) {
     let dir = tempfile::tempdir().unwrap();
     let mut vault = Session::create(dir.path().join("test.wallet"), "pw").unwrap();
     let wallet = crate::usecases::money::stores::create_store_with(
@@ -41,11 +41,17 @@ fn bybit() -> (tempfile::TempDir, Session, String) {
     (dir, vault, wallet)
 }
 
-fn file_bytes(dir: &tempfile::TempDir) -> Vec<u8> {
+pub(super) fn file_bytes(dir: &tempfile::TempDir) -> Vec<u8> {
     std::fs::read(dir.path().join("test.wallet")).unwrap()
 }
 
-fn row(cursor: &str, direction: FundingDirection, coin: &str, value: &str, at: i64) -> FundingRow {
+pub(super) fn row(
+    cursor: &str,
+    direction: FundingDirection,
+    coin: &str,
+    value: &str,
+    at: i64,
+) -> FundingRow {
     FundingRow {
         currency: coin.into(),
         direction,
@@ -57,7 +63,7 @@ fn row(cursor: &str, direction: FundingDirection, coin: &str, value: &str, at: i
     }
 }
 
-fn plain(
+pub(super) fn plain(
     cursor: &str,
     direction: FundingDirection,
     coin: &str,
@@ -72,11 +78,11 @@ fn plain(
     }
 }
 
-fn deposit(cursor: &str, coin: &str, value: &str, at: i64) -> FundingRow {
+pub(super) fn deposit(cursor: &str, coin: &str, value: &str, at: i64) -> FundingRow {
     plain(cursor, FundingDirection::In, coin, value, at, "Deposit")
 }
 
-fn record(txn: &str, side: CardSide, at: i64, charged: &str) -> CardRecord {
+pub(super) fn record(txn: &str, side: CardSide, at: i64, charged: &str) -> CardRecord {
     CardRecord {
         txn_id: txn.into(),
         order_no: format!("order-{txn}"),
@@ -92,6 +98,7 @@ fn record(txn: &str, side: CardSide, at: i64, charged: &str) -> CardRecord {
         charged_currency: Some("USD".into()),
         shop: Some("Invented Cafe".into()),
         country: Some("THA".into()),
+        city: Some("Invented City".into()),
         mcc: Some("5814".into()),
         lifecycle_id: Some("L-1".into()),
         crypto_sold: Some(true),
@@ -101,7 +108,7 @@ fn record(txn: &str, side: CardSide, at: i64, charged: &str) -> CardRecord {
 }
 
 /// The rows of a purchase of `charged` dollars paid in one coin at `at`.
-fn paid_rows(prefix: &str, coin: &str, charged: &str, at: i64) -> Vec<FundingRow> {
+pub(super) fn paid_rows(prefix: &str, coin: &str, charged: &str, at: i64) -> Vec<FundingRow> {
     vec![
         row(
             &format!("{prefix}-a"),
@@ -127,7 +134,7 @@ fn paid_rows(prefix: &str, coin: &str, charged: &str, at: i64) -> Vec<FundingRow
     ]
 }
 
-fn read(funding: Vec<FundingRow>, from: i64, to: i64) -> ExchangeHistoryRead {
+pub(super) fn read(funding: Vec<FundingRow>, from: i64, to: i64) -> ExchangeHistoryRead {
     ExchangeHistoryRead {
         funding,
         from_secs: from,
@@ -136,7 +143,7 @@ fn read(funding: Vec<FundingRow>, from: i64, to: i64) -> ExchangeHistoryRead {
     }
 }
 
-fn card_read(
+pub(super) fn card_read(
     authorised: Vec<CardRecord>,
     cleared: Vec<CardRecord>,
     funding: Vec<FundingRow>,
@@ -151,11 +158,11 @@ fn card_read(
     }
 }
 
-fn store(vault: &mut Session, wallet: &str, read: ExchangeHistoryRead) -> HistoryStored {
+pub(super) fn store(vault: &mut Session, wallet: &str, read: ExchangeHistoryRead) -> HistoryStored {
     store_exchange_history(vault, wallet, read, T0 + 60 * DAY).unwrap()
 }
 
-fn events_of(vault: &Session, prefix: &str) -> Vec<CryptoTx> {
+pub(super) fn events_of(vault: &Session, prefix: &str) -> Vec<CryptoTx> {
     vault
         .doc
         .crypto_events
@@ -165,7 +172,7 @@ fn events_of(vault: &Session, prefix: &str) -> Vec<CryptoTx> {
         .collect()
 }
 
-fn held(vault: &Session, store_id: &str, coin: &str) -> Option<Amount> {
+pub(super) fn held(vault: &Session, store_id: &str, coin: &str) -> Option<Amount> {
     vault
         .doc
         .holdings
@@ -174,7 +181,7 @@ fn held(vault: &Session, store_id: &str, coin: &str) -> Option<Amount> {
         .map(|holding| holding.quantity)
 }
 
-fn live(accounts: &[(&str, &[(&str, &str)])]) -> Vec<(String, Vec<CoinBalance>)> {
+pub(super) fn live(accounts: &[(&str, &[(&str, &str)])]) -> Vec<(String, Vec<CoinBalance>)> {
     accounts
         .iter()
         .map(|(account, coins)| {
@@ -192,7 +199,7 @@ fn live(accounts: &[(&str, &[(&str, &str)])]) -> Vec<(String, Vec<CoinBalance>)>
         .collect()
 }
 
-fn reconcile(
+pub(super) fn reconcile(
     vault: &mut Session,
     wallet: &str,
     balances: &[(String, Vec<CoinBalance>)],
@@ -201,7 +208,11 @@ fn reconcile(
     reconcile_exchange_module(vault, wallet, balances, true, true, T0 + day * DAY).unwrap()
 }
 
-fn set_settings(vault: &mut Session, wallet: &str, change: impl FnOnce(&mut ImportSettings)) {
+pub(super) fn set_settings(
+    vault: &mut Session,
+    wallet: &str,
+    change: impl FnOnce(&mut ImportSettings),
+) {
     let mut settings = ImportSettings::default();
     change(&mut settings);
     crate::usecases::cryptotrack::exchange_sync::set_import_settings(vault, wallet, settings)

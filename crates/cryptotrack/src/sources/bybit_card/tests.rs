@@ -42,6 +42,7 @@ fn record(
         charged_currency: Some("USD".into()),
         shop: Some("Invented Cafe".into()),
         country: Some("THA".into()),
+        city: Some("Invented City".into()),
         mcc: Some("5814".into()),
         lifecycle_id: lifecycle.map(str::to_owned),
         crypto_sold: Some(true),
@@ -673,6 +674,24 @@ fn an_overlong_shop_name_is_cut_and_the_purchase_stays() {
         .unwrap();
     assert_eq!(purchase.shop.unwrap().chars().count(), 200);
     assert_eq!(purchase.price_currency, None);
+}
+
+#[test]
+fn the_city_is_cut_like_the_shop_taken_from_the_authorisation_and_kept_out_of_debug() {
+    let mut first = auth("t-1", "L-1", T0, "1.62");
+    first.city = Some(format!("  {}  ", "Я".repeat(500)));
+    let mut later = cleared("t-2", "L-1", T0 + 90_000, "1.62");
+    later.city = None;
+    let assembly = run(&[first], &[later], &rows_of_1_62("r", T0));
+    let purchase = by_id(&assembly, "cev:acc-card:bybit:card:L-1")
+        .purchase
+        .clone()
+        .unwrap();
+    assert_eq!(
+        purchase.city.as_deref().map(|text| text.chars().count()),
+        Some(200)
+    );
+    assert!(!format!("{purchase:?}").contains('Я'));
 }
 
 #[test]

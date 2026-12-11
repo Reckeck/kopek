@@ -33,6 +33,8 @@ pub struct ModuleReconciled {
     pub differences: u32,
     /// Coins left out of the comparison (negative sum, unreadable amount).
     pub left_out: Vec<String>,
+    /// The document changed (an opening or a difference was written or replaced).
+    pub changed: bool,
 }
 
 /// Store one read of the card and Funding history of the exchange wallet `store_id` belongs to,
@@ -133,6 +135,7 @@ pub fn reconcile_exchange_module(
         openings,
         differences,
         left_out: live.left_out.into_iter().collect(),
+        changed,
     })
 }
 
@@ -165,6 +168,13 @@ fn commit(vault: &mut Session, changed: bool) -> Result<()> {
     })
 }
 
+#[path = "exchange_pass.rs"]
+mod pass;
+pub use pass::{HistoryOutcome, PassEnd, finish_import_run, history_plan, store_history_pass};
+
+#[cfg(test)]
+#[path = "exchange_pass_tests.rs"]
+mod pass_tests;
 #[cfg(test)]
 #[path = "exchange_history_tests.rs"]
 mod tests;

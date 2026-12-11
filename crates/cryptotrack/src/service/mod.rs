@@ -7,6 +7,7 @@ pub mod accounts;
 pub mod apply;
 pub mod exchange_balance;
 pub mod exchange_history;
+pub mod exchange_window;
 pub mod legacy_bybit;
 pub mod links;
 pub mod network;

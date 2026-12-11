@@ -418,6 +418,32 @@ pub fn note_empty_run(doc: &mut VaultDoc, run: ImportRun) {
     }
 }
 
+/// Give a new run what the last known pass learned about the history: its numbers and what it could
+/// not read. A poll that does not read the history (one within the hour of the last) would
+/// otherwise wipe them from what the screen can show; a pass that does read it overwrites them.
+pub fn carry_history_state(doc: &VaultDoc, run: &mut ImportRun) {
+    let known = doc.import_runs.iter().rev().find(|kept| {
+        kept.store_id == run.store_id && (kept.history.is_some() || !kept.not_read.is_empty())
+    });
+    if let Some(kept) = known {
+        run.history = kept.history;
+        run.not_read = kept
+            .not_read
+            .iter()
+            .copied()
+            .filter(|item| item.about_history())
+            .collect();
+    }
+}
+
+/// Put a run that was kept back where it was, with what was learned since (the history of a pass is
+/// stored after the fills of the same pass). Not saved by itself.
+pub fn update_run(doc: &mut VaultDoc, run: ImportRun) {
+    if let Some(kept) = doc.import_runs.iter_mut().find(|kept| kept.id == run.id) {
+        *kept = run;
+    }
+}
+
 /// Add a run to the history, which keeps the newest [`MAX_IMPORT_RUNS`].
 pub fn keep_import_run(doc: &mut VaultDoc, run: ImportRun) {
     doc.import_runs.push(run);
