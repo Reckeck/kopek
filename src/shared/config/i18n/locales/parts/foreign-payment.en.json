@@ -35,12 +35,13 @@
   "cost.fix": "Correct",
   "cost.noRate": "No rate for this day — the loss cannot be worked out",
   "cost.unrated": "Part of the cashback has no rate — it is left out of the total",
-  "whatsNew.foreignPayment.settings": "Bank, exchange and wallet settings have «Paying in another currency»: the currency the amount opens in and the card's fee. Exchanges and wallets can also have a cashback rule now.",
+  "whatsNew.foreignPayment.settings": "The settings of a bank and of an exchange you keep by hand have «Paying in another currency»: the currency the amount opens in and the card's fee. Such an exchange can have a cashback rule now. Accounts the crypto module reads take no hand-made operations: theirs arrive by themselves.",
   "whatsNew.foreignPayment.card": "The card of such an expense shows «What it cost»: price, charged, loss on conversion, cashback and total. The operations list shows the price with the charge under it.",
   "cost.dearer": "{amount} more than the price",
   "cost.cheaper": "{amount} less than the price",
   "cost.chargedLower": "charged",
   "cost.chargedApprox": "charged about",
   "foreign.estimateRateShort": "≈ day's rate {rate} + fee {fee} %",
-  "foreign.estimateNoFeeShort": "≈ day's rate {rate}"
+  "foreign.estimateNoFeeShort": "≈ day's rate {rate}",
+  "errors.STORE_READ_BY_CRYPTO": "This account’s operations arrive by themselves: none can be added by hand"
 }

@@ -13,6 +13,7 @@ import { positiveAmount, required, useFormValidation } from '@/shared/lib/form'
 import { currencySymbol, formatMoney } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { PLANNING_KEYS } from '@/shared/lib/planning'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { AmountKeypad } from '@/shared/ui/amount-keypad'
 import { FormDialog } from '@/shared/ui/form-dialog'
@@ -53,7 +54,7 @@ const account = ref('')
 /** Only the accounts that hold the chosen currency: the sum is taken from the account's own balance of it. */
 const accounts = computed(() =>
   accountsHolding(
-    flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived),
+    flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)),
     currency.value,
   ),
 )

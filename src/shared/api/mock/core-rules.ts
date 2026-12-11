@@ -49,7 +49,10 @@ function liveStore(id: string): Store {
 function checkSide(id: string) {
   const store = liveStore(id)
   if (store.crypto_account_id)
-    throw invalid('this wallet is read by the crypto module and takes no hand-made operations')
+    throw {
+      code: 'STORE_READ_BY_CRYPTO',
+      message: 'this wallet is read by the crypto module and takes no hand-made operations',
+    }
   if (store.group_only)
     throw {
       code: 'STORE_GROUP_ONLY',

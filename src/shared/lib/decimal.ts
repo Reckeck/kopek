@@ -89,3 +89,6 @@ export function decimalShare(given: string, part: string, total: string, digits:
   const rounded = (2n * magnitude + denominator) / (2n * denominator)
   return unscaled(numerator < 0n ? -rounded : rounded, digits)
 }
+
+/** The amount without its minus, as written (a gain is read as a positive sum under its own word). */
+export const decimalAbs = (value: string): string => value.replace(/^-/, '')

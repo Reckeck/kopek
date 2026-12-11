@@ -9,6 +9,7 @@ import { useStoreTree } from '@/shared/api/queries'
 import { formatDayMonthRange } from '@/shared/lib/date-range'
 import { nonNegativeAmount, required, useFormValidation } from '@/shared/lib/form'
 import { localDate } from '@/shared/lib/planning'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Alert } from '@/shared/ui/alert'
 import { AmountInput } from '@/shared/ui/amount-input'
@@ -30,7 +31,7 @@ const { t, locale } = useI18n()
 const preview = useDepositClosePreview(() => props.storeId, open)
 const tree = useStoreTree()
 const nodes = computed(() =>
-  flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && node.store.id !== props.storeId),
+  flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store) && node.store.id !== props.storeId),
 )
 const data = computed(() => preview.data.value)
 

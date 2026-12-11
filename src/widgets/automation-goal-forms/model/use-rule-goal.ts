@@ -6,6 +6,7 @@ import { type RuleDraft, blankRule, graphOfRule, ruleOfGraph } from '@/shared/li
 import { useWorkflowActions } from '@/features/workflow-manage'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 import { useSettingsStore } from '@/shared/store/settings'
@@ -25,7 +26,9 @@ export function useRuleGoal(
   const actions = useWorkflowActions()
   const settings = useSettingsStore()
   const tree = useStoreTree()
-  const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
+  const nodes = computed(() =>
+    flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)),
+  )
   const rule = ref<RuleDraft>(start(props.account() ?? ''))
   const workflow = useQuery({
     // no placeholder: another scheme's rule must not fill this form

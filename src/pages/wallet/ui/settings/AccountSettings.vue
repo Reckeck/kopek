@@ -45,8 +45,8 @@ const rented = computed(() => property.value && isRentedProperty(store.value.pro
     <LoanTermsCard v-if="store.kind === 'liability'" :store="store" />
     <TermsCard v-if="takesDepositTerms(store)" :store="store" />
     <AccountingCard v-if="!rented" :store="store" :overview="props.overview" />
-    <CashbackCard v-if="canPay(store.kind)" :store="store" />
-    <ForeignSpendCard v-if="canPay(store.kind)" :store="store" />
+    <CashbackCard v-if="canPay(store)" :store="store" />
+    <ForeignSpendCard v-if="canPay(store)" :store="store" />
     <AccountAutomations :account-id="store.id" />
     <DangerCard :overview="props.overview" @change="changeOpen = true" />
     <ChangeDialog v-model:open="changeOpen" :store="store" :tx-count="props.overview.tx_count" />

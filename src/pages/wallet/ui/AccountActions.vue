@@ -31,6 +31,8 @@ const props = defineProps<{
   groupOnly?: boolean
   /** A property (owner 07.12): its value is set by «Оценка», a reconcile says nothing — no «Сверить». */
   property?: boolean
+  /** The crypto module reads this account (D12, V16): the core takes no hand-made entry, so no «Операция», no «Сверить». */
+  engine?: boolean
   /** A business account (ADR 07): «Выписка для 1С» of this year (T124). */
   business?: boolean
 }>()
@@ -52,13 +54,13 @@ const CHIP = 'gap-1.5 rounded-full px-3 [&_svg]:text-muted-foreground'
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-2" data-account-actions data-tour="account-actions">
+  <div class="flex flex-wrap gap-2 empty:hidden" data-account-actions data-tour="account-actions">
     <!-- A group-only parent holds no money of its own: no operation on it (owner, 29.11). -->
-    <Button v-if="!props.groupOnly" variant="outline" :class="[CHIP, 'bg-card']" data-account-operation @click="openAccountOperation()">
+    <Button v-if="!props.groupOnly && !props.engine" variant="outline" :class="[CHIP, 'bg-card']" data-account-operation @click="openAccountOperation()">
       <Plus class="size-5" />
       {{ t('accountScreen.actions.operation') }}
     </Button>
-    <Button v-if="!props.groupOnly && !props.property" variant="outline" :class="[CHIP, 'bg-card']" data-account-reconcile @click="reconciling = true">
+    <Button v-if="!props.groupOnly && !props.property && !props.engine" variant="outline" :class="[CHIP, 'bg-card']" data-account-reconcile @click="reconciling = true">
       <Check class="size-5" />
       {{ t('accountScreen.actions.reconcile') }}
     </Button>
@@ -106,6 +108,6 @@ const CHIP = 'gap-1.5 rounded-full px-3 [&_svg]:text-muted-foreground'
         </Button>
       </template>
     </template>
-    <ReconcileDialog v-if="!props.groupOnly && !props.property" v-model:open="reconciling" :store-id="props.storeId" :currency="props.currency" />
+    <ReconcileDialog v-if="!props.groupOnly && !props.property && !props.engine" v-model:open="reconciling" :store-id="props.storeId" :currency="props.currency" />
   </div>
 </template>

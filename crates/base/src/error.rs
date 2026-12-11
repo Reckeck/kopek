@@ -240,6 +240,9 @@ pub enum WalletRule {
     /// V17: the wallet is only a group of its sub-accounts (`Store::group_only`).
     #[error("this account is only a group of its sub-accounts and holds no money itself")]
     GroupOnly,
+    /// V16: the crypto module reads this wallet and writes its operations.
+    #[error("this wallet is read by the crypto module and takes no hand-made operations")]
+    EngineWallet,
     /// Switching a wallet's own balance off while money still lies on it.
     #[error("move the money on the account itself to a sub-account first")]
     OwnBalanceNotEmpty,
@@ -257,6 +260,7 @@ impl WalletRule {
             WalletRule::ProviderRequired => "PROVIDER_REQUIRED",
             WalletRule::NotApplicable => "WALLET_NOT_APPLICABLE",
             WalletRule::GroupOnly => "STORE_GROUP_ONLY",
+            WalletRule::EngineWallet => "STORE_READ_BY_CRYPTO",
             WalletRule::OwnBalanceNotEmpty => "OWN_BALANCE_NOT_EMPTY",
         }
     }

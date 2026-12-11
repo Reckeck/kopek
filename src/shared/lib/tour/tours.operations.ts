@@ -5,6 +5,7 @@ export const OPERATIONS_VIEW_TOURS: Record<string, string> = {
   calendar: 'transactions-calendar',
   bonuses: 'transactions-bonuses',
   taxes: 'transactions-taxes',
+  conversion: 'transactions-conversion',
   crypto: 'crypto-operations',
 }
 
@@ -104,6 +105,12 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
   'transactions-taxes': operations([
     { target: 'taxes-paid-period', key: 'taxesPaid.period', side: 'bottom' },
     { target: 'taxes-paid-total', key: 'taxesPaid.total', side: 'top' },
+  ]),
+  // «Конвертация»: the period and the account, the answer, the payments (card-fx D8).
+  'transactions-conversion': operations([
+    { target: 'conversion-period', key: 'transactionsConversion.period', side: 'bottom' },
+    { target: 'conversion-total', key: 'transactionsConversion.total', side: 'top' },
+    { target: 'conversion-operations', key: 'transactionsConversion.operations', side: 'top' },
   ]),
   'crypto-operations': operations([{ target: 'crypto-operations', key: 'cryptoOperations.list', side: 'top' }]),
   // Q116: «+ Автоматизация» (the goal picker), «⋯», the «Счёт» chip, the groups, the app's own lines.

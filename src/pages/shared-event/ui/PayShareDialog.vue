@@ -11,6 +11,7 @@ import { decimalMark } from '@/shared/lib/decimal-mark'
 import { positiveAmount, required, useFormValidation } from '@/shared/lib/form'
 import { currencySymbol } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { AmountKeypad } from '@/shared/ui/amount-keypad'
 import { Button } from '@/shared/ui/button'
@@ -38,7 +39,7 @@ const amount = ref('')
 const storeId = ref('')
 const offset = ref(false)
 const tree = useStoreTree(open)
-const wallets = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
+const wallets = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)))
 const contacts = useContacts(open)
 
 const other = computed(() => (props.row ? (props.row.from === ME ? props.row.to : props.row.from) : ''))

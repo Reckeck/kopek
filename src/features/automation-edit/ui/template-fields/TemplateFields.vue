@@ -7,6 +7,7 @@ import { StoreNodeSelect } from '@/entities/store'
 import { call } from '@/shared/api/ipc'
 import { useCategories, useStoreTree } from '@/shared/api/queries'
 import { categoryOptions } from '@/shared/lib/categories'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { useSettingsStore } from '@/shared/store/settings'
 import { AmountInput } from '@/shared/ui/amount-input'
@@ -49,7 +50,7 @@ const draft = reactive<TemplateDraft>(
 const shown = ref(false)
 
 const tree = useStoreTree()
-const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
+const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)))
 const categories = useCategories()
 const choices = computed(() =>
   categoryOptions(categories.data.value, t, draft.kind === 'topup' ? ['income'] : ['fixed', 'daily', 'savings']),

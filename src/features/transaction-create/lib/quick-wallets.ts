@@ -1,18 +1,23 @@
 import type { InjectionKey, Ref } from 'vue'
 
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { isGroupOnly } from '@/shared/lib/store-group'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 
 /**
  * An operation is written on a sub-account, never on a group that has live ones (`Main bank` holds `Card`) nor on a parent
  * whose own balance is off (Q61, `isGroupOnly`).
+ * Nor on a wallet the crypto module reads (D12, V16): its operations are attached, not entered.
  * `keep`: wallets an edited operation already stands on, offered even when they are such a group.
  */
 export function quickWalletNodes(tree: StoreTreeNode[] | undefined, keep: readonly string[] = []): StoreTreeNode[] {
   return flattenStoreTree(tree ?? []).filter(
     (node) =>
       keep.includes(node.store.id) ||
-      (!node.store.archived && !isGroupOnly(node.store) && node.children.every((child) => child.store.archived)),
+      (!node.store.archived &&
+        !isEngineWallet(node.store) &&
+        !isGroupOnly(node.store) &&
+        node.children.every((child) => child.store.archived)),
   )
 }
 

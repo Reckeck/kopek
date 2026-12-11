@@ -7,6 +7,7 @@ import { Money, MoneyInput } from '@/entities/currency'
 import { StoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
 import { decimalCmp } from '@/shared/lib/decimal'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -22,7 +23,7 @@ const props = defineProps<{ total: string; currency: string; tried: boolean }>()
 const rows = defineModel<IncomePartRow[]>({ required: true })
 const { t } = useI18n()
 const tree = useStoreTree()
-const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
+const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)))
 const rest = computed(() => partsRest(props.total, rows.value))
 const full = computed(() => rest.value !== null && decimalCmp(rest.value, '0') === 0)
 const problem = computed(() => partsProblem(props.total, rows.value))

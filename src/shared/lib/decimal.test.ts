@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { decimalAdd, decimalCmp, decimalInput, decimalMul, decimalShare, decimalSub, parseDecimal } from './decimal'
+import {
+  decimalAbs,
+  decimalAdd,
+  decimalCmp,
+  decimalInput,
+  decimalMul,
+  decimalShare,
+  decimalSub,
+  parseDecimal,
+} from './decimal'
 
 describe('parseDecimal', () => {
   it('accepts a comma as the decimal mark and trims', () => {
@@ -78,5 +87,13 @@ describe('decimalShare', () => {
     expect(decimalShare('100', '1', '0', 2)).toBeNull()
     expect(decimalShare('100', '1', '-3', 2)).toBeNull()
     expect(decimalShare('x', '1', '3', 2)).toBeNull()
+  })
+})
+
+describe('decimalAbs', () => {
+  it('drops the minus and leaves the rest as written', () => {
+    expect(decimalAbs('-12.50')).toBe('12.50')
+    expect(decimalAbs('12.50')).toBe('12.50')
+    expect(decimalAbs('0')).toBe('0')
   })
 })

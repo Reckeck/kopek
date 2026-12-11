@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { StoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
 import { currencySymbol } from '@/shared/lib/format'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { Button } from '@/shared/ui/button'
@@ -29,7 +30,7 @@ const { t } = useI18n()
 
 const form = usePurchaseForm(open, props.data, toRef(props, 'itemId'))
 const tree = useStoreTree(open)
-const wallets = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
+const wallets = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)))
 const buyers = computed(() => form.people.value.map((person) => ({ value: person, label: props.data.nameOf(person) })))
 const save = usePurchaseSave(() => props.data.view.value, () => (open.value = false), open)
 

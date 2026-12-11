@@ -13,6 +13,7 @@ import { OptionPicker } from '@/shared/ui/option-picker'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { firstError, integerInRange, required, useFormValidation } from '@/shared/lib/form'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree, withoutLoyalty } from '@/shared/lib/store-tree'
 
 import { SALARY_SHARE_PCT } from '../../lib/salary-plan'
@@ -38,7 +39,7 @@ const goalId = ref('')
 const nodes = computed(() => withoutLoyalty(tree.data.value ?? []))
 const flat = computed(() => flattenStoreTree(nodes.value))
 /** Every live wallet, sub-accounts too. */
-const pickable = computed(() => flat.value.filter((node) => !node.store.archived))
+const pickable = computed(() => flat.value.filter((node) => !node.store.archived && !isEngineWallet(node.store)))
 /** Goals that have a wallet to put the share in. */
 const targets = computed(() => (goals.data.value ?? []).filter((goal) => goal.active && goal.scope.store_ids.length > 0))
 /** The usual salary, for `From salary 1,575 $ → 157.50 $ a month`. */

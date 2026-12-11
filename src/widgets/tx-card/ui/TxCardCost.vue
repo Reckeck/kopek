@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { runTxEdit, txEditPlan } from '@/features/transaction-create'
+import { conversionLocation, monthOf } from '@/shared/lib/conversion-link'
 import { decimalCmp } from '@/shared/lib/decimal'
 import { formatPct, formatQuantity } from '@/shared/lib/format'
+import { txMeta } from '@/shared/lib/transactions'
 import { Button } from '@/shared/ui/button'
+import { TEXT_LINK_UNDERLINE } from '@/shared/ui/interactive'
 
 import { costState, splitsLoss, unsigned } from '../lib/payment-cost'
 import { usePaymentCost } from '../model/use-payment-cost'
@@ -39,6 +43,9 @@ const over = computed(() => {
   const amount = net.price ?? net.paid
   return { amount: unsigned(amount), currency: net.price ? cost.value.price_currency : cost.value.paid_asset, dearer: decimalCmp(amount, '0') !== -1 }
 })
+
+/** «Все потери за месяц»: the report of the payment's month, every account. */
+const monthReport = computed(() => conversionLocation({ months: monthOf(txMeta(props.tx).timestamp) }))
 
 function fix() {
   emit('close')
@@ -109,5 +116,6 @@ const ROW = 'flex min-h-10.25 items-center justify-between gap-4 border-b border
         </i18n-t>
       </p>
     </dl>
+    <RouterLink :to="monthReport" :class="[TEXT_LINK_UNDERLINE, 'justify-self-start pb-3 text-xs']" data-cost-report-link>{{ t('conversion.allLosses') }}</RouterLink>
   </section>
 </template>

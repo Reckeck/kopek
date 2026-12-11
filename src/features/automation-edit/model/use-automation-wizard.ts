@@ -5,6 +5,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useStoreTree } from '@/shared/api/queries'
 import { call } from '@/shared/api/ipc'
 import { PLANNING_KEYS, dateInputToIso, localDate } from '@/shared/lib/planning'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 
@@ -42,7 +43,9 @@ function createWizard(
   const { t } = useI18n()
   const queryClient = useQueryClient()
   const tree = useStoreTree()
-  const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
+  const nodes = computed(() =>
+    flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)),
+  )
   const storeName = (id: string) => nodes.value.find((node) => node.store.id === id)?.store.name ?? ''
 
   const everyday = () =>

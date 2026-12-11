@@ -9,6 +9,7 @@ import { categoryOptions } from '@/shared/lib/categories'
 import { useFillOnOpen } from '@/shared/lib/close-reset'
 import { useFormValidation } from '@/shared/lib/form'
 import { dateInputToIso, localDate, scheduleText } from '@/shared/lib/planning'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { txLegs } from '@/shared/lib/transactions'
 import type { PickerOption } from '@/shared/ui/option-picker'
@@ -31,7 +32,9 @@ export function useRegularPayment(
   const { t } = useI18n()
   const tree = useStoreTree()
   const categories = useCategories()
-  const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
+  const nodes = computed(() =>
+    flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)),
+  )
   const today = localDate(new Date())
   const fields = ref<RegularFields>(regularFieldsOf(null, '', today))
 
