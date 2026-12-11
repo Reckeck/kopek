@@ -38,6 +38,10 @@ export const cardStoreId = () => mockStores[1].id
 overrides.hidden = (id) => fixes.get(id)?.hidden ?? false
 overrides.categories = (id) => fixes.get(id)?.categories ?? []
 
+/** A card purchase is paid with dollar stablecoins: its value is what its legs add up to. */
+const cardValue = (event: MockEvent) =>
+  String((event.legs ?? []).reduce((sum, leg) => sum + Number(leg.amount) * (leg.direction === 'in' ? 1 : -1), 0))
+
 function row(event: MockEvent): CryptoOpRow {
   const fix = fixes.get(event.id)
   const rule = rules.get(contractOf(event))
@@ -70,7 +74,11 @@ function row(event: MockEvent): CryptoOpRow {
     from: event.from,
     to: event.to,
     reference: event.exchange ? event.hash : `${event.hash.slice(0, 6)}…${event.hash.slice(-4)}`,
-    value_usd: event.symbol === 'USDT' ? `${event.direction === 'in' ? '' : '-'}${event.amount}` : undefined,
+    value_usd: event.card
+      ? cardValue(event)
+      : event.symbol === 'USDT'
+        ? `${event.direction === 'in' ? '' : '-'}${event.amount}`
+        : undefined,
     flow_id: fix?.flowId,
     contact_id: contactId,
     contact_name: contact ? CONTACTS[contact] : undefined,

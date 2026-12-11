@@ -9,13 +9,15 @@ import {
   Layers,
   Lock,
   LockOpen,
+  ShoppingBag,
   Split,
 } from 'lucide-vue-next'
 
 import { CHAIN_LABELS } from '@/shared/lib/chains'
 
-/** The square mark of an operation's kind; the direction decides it for a plain transfer. */
-export function cryptoOpIcon(row: Pick<CryptoOpRow, 'kind' | 'legs'>): Component {
+/** The mark of an operation's kind; a card purchase has its own, the direction decides it for a plain transfer. */
+export function cryptoOpIcon(row: Pick<CryptoOpRow, 'kind' | 'legs' | 'purchase'>): Component {
+  if (row.purchase) return ShoppingBag
   switch (row.kind) {
     case 'swap':
       return ArrowLeftRight
@@ -52,11 +54,13 @@ export function opPlace(row: Pick<CryptoOpRow, 'network' | 'exchange'>): string 
   return row.network ? CHAIN_LABELS[row.network] : ''
 }
 
-/** The title of a row: «Received USDT», «Sent ETH», «Swap ETH → USDT», «Contract approval». */
+/** The title of a row: the shop of a purchase, else «Received USDT», «Sent ETH», «Swap ETH → USDT», «Contract approval». */
 export function opTitle(
-  row: Pick<CryptoOpRow, 'kind' | 'legs'>,
+  row: Pick<CryptoOpRow, 'kind' | 'legs' | 'purchase'>,
   t: (key: string, params?: Record<string, unknown>) => string,
 ): string {
+  const shop = row.purchase?.shop?.trim()
+  if (shop) return shop
   const moved = row.legs.find((leg) => leg.direction === 'in') ?? row.legs[0]
   const out = row.legs.find((leg) => leg.direction === 'out')
   const inn = row.legs.find((leg) => leg.direction === 'in')

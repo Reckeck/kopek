@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 
+import { CryptoOpCardHost } from '@/widgets/crypto-operations'
 import { TxCardHost } from '@/widgets/tx-card'
 import { useEntityNav } from '@/shared/lib/entity-link'
 
@@ -92,6 +93,8 @@ const tabs = computed(() => opsViews(viewShown).map((value) => ({ value, label: 
       <div v-if="dayAside" v-show="!cardOpen" :id="OPS_DAY_ASIDE_ID" class="shrink-0 self-stretch empty:hidden" />
       <!-- The operation card sticks under the top bar at the window's height, whatever the list's length (Q32). -->
       <TxCardHost :enabled="hostsCard" />
+      <!-- The crypto view's own card (`?op=`): the same panel on a wide window, a sheet over the list on a narrower one. -->
+      <CryptoOpCardHost v-if="view === 'crypto'" />
     </template>
   </PageColumn>
 </template>

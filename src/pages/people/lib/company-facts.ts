@@ -1,4 +1,5 @@
-import { countryName, requisiteLabelKey, requisiteSetOf as setOf } from '@/features/contact-edit'
+import { requisiteLabelKey, requisiteSetOf as setOf } from '@/features/contact-edit'
+import { countryName } from '@/shared/lib/country-name'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
 

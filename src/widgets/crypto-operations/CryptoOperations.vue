@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { CryptoPurchaseHost } from '@/features/crypto-purchase-edit'
 import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 
@@ -14,7 +15,8 @@ import CryptoOpList from './ui/CryptoOpList.vue'
 
 /**
  * The operations the module read from its sources. There is nothing here that adds or deletes an
- * operation: they come from the network and are rewritten by every refresh. The filter is in the address.
+ * operation: they come from the network and are rewritten by every refresh. The filter is in the address, and so is the
+ * open operation, which `CryptoOpCardHost` draws beside the list.
  */
 const props = withDefaults(defineProps<CryptoOperationsProps>(), { accountIds: () => [] })
 const { t } = useI18n()
@@ -42,5 +44,6 @@ const narrowed = computed(() => cryptoOpFilterCount(route.filter.value) > 0)
         <CryptoOpList :rows="rows" :total="total" :loading-more="query.isFetchingNextPage.value" @more="query.fetchNextPage()" />
       </SectionState>
     </Card>
+    <CryptoPurchaseHost />
   </div>
 </template>
