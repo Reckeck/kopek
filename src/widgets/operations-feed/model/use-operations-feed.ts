@@ -1,10 +1,8 @@
 import { type MaybeRefOrGetter, computed, ref, toValue, watch } from 'vue'
 
-import { useCardPurchases } from '@/entities/crypto-tx'
-import { useTxPages } from '@/entities/transaction'
+import { mergeEntries, useTxPages } from '@/entities/transaction'
 
 import { type FeedScope, type FeedUserFilter, emptyFeedUser, mergeFeedFilter } from '../lib/feed-filter'
-import { mergeEntries, purchaseMatches, purchaseScopes } from '../lib/feed-entries'
 
 /** Rows one «Показать ещё» adds. */
 export const FEED_STEP = 20
@@ -20,8 +18,9 @@ export function feedWindow(loaded: number, total: number, limit: number): { show
  * the list in place by `FEED_STEP`, loading the next page when the loaded ones run out. A new scope or filter starts
  * again from `rows`. With `items` the host gives the rows itself (a statement's day, a goal's deposits): no query,
  * the same growth.
- * A feed under a figure that counts card purchases (`purchases`, or the host's own `purchaseItems`) lists them among the
- * operations, by time.
+ * A feed under a figure that counts card purchases (`purchases`) asks the core for them with the page: it places them
+ * among the operations under the same filter and counts them in the total. A host that gives its own rows gives its own
+ * purchases too (`purchaseItems`), merged by time.
  */
 export function useOperationsFeed(options: {
   scope: MaybeRefOrGetter<FeedScope>
@@ -29,33 +28,22 @@ export function useOperationsFeed(options: {
   items?: MaybeRefOrGetter<Transaction[] | undefined>
   purchases?: MaybeRefOrGetter<boolean>
   purchaseItems?: MaybeRefOrGetter<readonly CardPurchaseRow[]>
-  categoryName: (keys: readonly string[]) => string
 }) {
   const user = ref<FeedUserFilter>(emptyFeedUser())
   const filter = computed(() => mergeFeedFilter(toValue(options.scope), user.value))
   const given = computed(() => toValue(options.items))
-  const pages = useTxPages(filter, () => given.value === undefined)
-
-  const spent = useCardPurchases(() =>
-    toValue(options.purchases) && given.value === undefined ? purchaseScopes(filter.value) : null,
+  const pages = useTxPages(
+    filter,
+    () => given.value === undefined,
+    () => Boolean(toValue(options.purchases)),
   )
-  const purchases = computed(() =>
-    given.value
-      ? (toValue(options.purchaseItems) ?? [])
-      : spent.rows.value.filter((row) => purchaseMatches(row, filter.value.text, options.categoryName)),
-  )
+  const own = computed(() => toValue(options.purchaseItems) ?? [])
 
   const limit = ref(toValue(options.rows))
   watch([filter, () => toValue(options.rows)], () => (limit.value = toValue(options.rows)), { deep: true })
 
-  const loaded = computed(() =>
-    mergeEntries(
-      given.value ?? pages.rows.value,
-      purchases.value,
-      given.value !== undefined || !pages.query.hasNextPage.value,
-    ),
-  )
-  const total = computed(() => (given.value ? given.value.length : pages.total.value) + purchases.value.length)
+  const loaded = computed(() => (given.value ? mergeEntries(given.value, own.value) : pages.entries.value))
+  const total = computed(() => (given.value ? given.value.length + own.value.length : pages.total.value))
   const frame = computed(() => feedWindow(loaded.value.length, total.value, limit.value))
   const shown = computed(() => loaded.value.slice(0, frame.value.shown))
 
@@ -73,12 +61,9 @@ export function useOperationsFeed(options: {
     total,
     next: computed(() => frame.value.next),
     more,
-    pending: computed(() => given.value === undefined && (pages.query.isPending.value || spent.pending.value)),
-    error: computed(() => (given.value === undefined ? (pages.query.error.value ?? spent.error.value) : null)),
+    pending: computed(() => given.value === undefined && pages.query.isPending.value),
+    error: computed(() => (given.value === undefined ? pages.query.error.value : null)),
     loadingMore: computed(() => pages.query.isFetchingNextPage.value),
-    retry: () => {
-      void pages.query.refetch()
-      spent.refetch()
-    },
+    retry: () => void pages.query.refetch(),
   }
 }

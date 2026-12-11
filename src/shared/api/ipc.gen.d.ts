@@ -1555,7 +1555,11 @@ value?: Amount,
 /**
  * The budget currency `value` is in.
  */
-currency: string, refund: boolean, state: PurchaseState, };
+currency: string, 
+/**
+ * The same value in the base currency, by the same rates: what a list's day sums and result head add up.
+ */
+value_base?: Amount, refund: boolean, state: PurchaseState, };
 
 /**
  * "If": what starts it.
@@ -7665,6 +7669,12 @@ type OwnEntry = "opening" | "reconciliation";
 type PackRequirement = { kinds: Array<DocumentKind>, party: Party, field: RequisiteField, why: string, condition?: BlockCondition, };
 
 /**
+ * A card purchase among the rows of a page of the journal (purchases-journal J1): `at` is its place among the page's
+ * rows, the vault's operations (`TxPage::items`) and the purchases together, newest first.
+ */
+type PagePurchase = { at: number, row: CardPurchaseRow, };
+
+/**
  * What a line of the report is. The tax payments the user tagged (`TxTax.payment`) are one kind: the board
  * already splits them by year and part. `IncomeTax` and `DividendTax` are the tax an income had withheld
  * (receipt-tax-cashback M4): paid by the payer on the user's behalf, so it counts as paid.
@@ -12046,7 +12056,11 @@ unpriced: boolean,
  * Only operations whose period (or, with none, the month of their date)
  * intersects this span; it combines with `from`/`to` by AND (Q17).
  */
-period?: PeriodFilter | null, };
+period?: PeriodFilter | null, 
+/**
+ * Only the card purchases of the crypto module (purchases-journal J3): the vault's own operations are left out.
+ */
+card_purchases?: boolean, };
 
 type TxGraph = { currency: string, lanes: Array<GraphLane>, nodes: Array<GraphNode>, edges: Array<GraphEdge>, 
 /**
@@ -12190,9 +12204,11 @@ estimated: boolean,
 run_key: string | null, } };
 
 /**
- * One page of the operations list, newest first, and how many match in all.
+ * One page of the operations list, newest first, and how many match in all. `items` are the vault's own operations
+ * only; a reader that asks for the card purchases of the crypto module (`purchases`) gets them apart, each with its
+ * place among the page's rows, and `total` counts them too (purchases-journal J1, J2).
  */
-type TxPage = { items: Array<Transaction>, total: number, };
+type TxPage = { items: Array<Transaction>, total: number, purchases?: Array<PagePurchase>, };
 
 type TxPreview = { changes: Array<PositionChange>, base_currency: string, 
 /**

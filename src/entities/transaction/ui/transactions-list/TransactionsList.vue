@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useEventListener } from '@vueuse/core'
 import { ChevronRight } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
@@ -11,7 +10,6 @@ import { formatMonthKey } from '@/shared/lib/format'
 import { useCoarsePointer, useIsPhone } from '@/shared/lib/phone'
 import { txId } from '@/shared/lib/transactions'
 import { provideTxContext } from '@/shared/lib/tx-context'
-import { provideTxMenuOwner, useTxMenu } from '@/shared/lib/tx-menu'
 import { cn } from '@/shared/lib/utils'
 
 import { dayHeading } from '../../lib/day-heading'
@@ -19,10 +17,12 @@ import TransactionRow from '../transaction-row/TransactionRow.vue'
 import { ChainRow } from '../chain-row'
 import { DistributionParts } from '../distribution-parts'
 
-import { groupByDay, groupByMonth } from './group-by-day'
+import { txEntry } from '../../lib/list-entry'
 import type { TransactionsListProps } from './transactions-list.types'
 import { useAutoMore } from './use-auto-more'
 import { useLinkedRows } from './use-linked-rows'
+import { useListDays } from './use-list-days'
+import { useListMenu } from './use-list-menu'
 import { useRowHold } from './use-row-hold'
 import { TX_TAG_CLASS } from '../transaction-row/transaction-row.constants'
 import { TX_PAGE } from './use-tx-pages'
@@ -37,6 +37,8 @@ const props = withDefaults(defineProps<TransactionsListProps>(), {
   flat: false,
   months: false,
   flows: null,
+  entries: null,
+  purchaseMenu: null,
 })
 const emit = defineEmits<{ open: [tx: Transaction, list: Transaction[]]; more: []; month: [key: string]; chain: [tx: Transaction, flowId: string] }>()
 /** The day's net total in the base currency: the host renders it (an entity does not import `currency`). */
@@ -46,6 +48,8 @@ defineSlots<{
   /** An amount with its currency in a chain or a distributed income's parts. */
   money?(props: { amount: number; currency: string; decimals?: number }): unknown
   head?(): unknown
+  /** A card purchase's row (`entries`): `picked` — a tap picks it (a phone's pick), `dayLast` — the row names its day. */
+  purchase?(props: { purchase: CardPurchaseRow; picked: boolean; dayLast: boolean }): unknown
 }>()
 
 const { t } = useI18n()
@@ -56,25 +60,8 @@ const coarse = useCoarsePointer()
 /** The day totals are in the base currency: they wait for its code and its rate. */
 const ratesReady = computed(() => Boolean(props.baseCurrency) && props.fxPerUsd !== null && props.fxPerUsd !== undefined)
 const linked = useLinkedRows(toRef(props, 'transactions'), toRef(props, 'flows'))
-/** Each row carries its id and loss once, so the template does not recompute them per binding. */
-const days = computed(() => {
-  const byDay = () => groupByDay(props.transactions, Number(props.fxPerUsd ?? 1), context.rootOf)
-  const groups = props.months
-    ? groupByMonth(byDay())
-    : props.flat
-      ? [{ date: '', txs: props.transactions, totalBase: 0, partial: false }]
-      : byDay()
-  // A transfer of a listed distributed income stands under the income, not on its own (board 454015).
-  return groups
-    .map((day) => ({
-      ...day,
-      rows: day.txs.flatMap((tx) => {
-        const id = txId(tx)
-        return linked.nested(id) ? [] : [{ tx, id, loss: props.losses?.[id] ?? null, chain: linked.chainOf(id) }]
-      }),
-    }))
-    .filter((day) => day.rows.length)
-})
+const entries = computed(() => props.entries ?? props.transactions.map(txEntry))
+const days = useListDays(props, entries, linked, context.rootOf)
 /** Days share one card; a month is a card of its own. */
 const cards = computed(() => (props.months ? days.value.map((day) => [day]) : [days.value]))
 const dated = computed(() => props.flat || props.months)
@@ -83,7 +70,7 @@ const monthName = (key: string) => {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 const words = computed(() => ({ today: t('ui.today'), yesterday: t('ui.yesterday') }))
-const rest = computed(() => props.total - props.transactions.length)
+const rest = computed(() => props.total - entries.value.length)
 useAutoMore(useTemplateRef<HTMLElement>('moreAnchor'), () => rest.value > 0 && !props.loadingMore, () => emit('more'))
 
 /** Something is picked: every row shows its box, a tap on a phone picks instead of opening. */
@@ -92,6 +79,7 @@ function onOpen(tx: Transaction) {
   if (picking.value && phone.value) props.selection?.toggle(txId(tx))
   else emit('open', tx, props.transactions)
 }
+const inPick = (id: string) => picking.value && Boolean(props.selection?.has(id))
 /** «выбрать весь день»: the day's rows join the pick; when they all are in, they leave it. */
 function pickDay(ids: string[]) {
   const all = ids.every((id) => props.selection?.has(id))
@@ -105,29 +93,7 @@ useRowHold(
   (id) => props.selection?.toggle(id),
 )
 
-/** One right-click menu over the whole list: the row under the pointer says which operation. */
-// Without a menu of its own the list takes the shell's operation menu; `null` turns it off.
-const shellMenu = useTxMenu()
-const rowMenu = computed(() => (props.rowMenu === undefined ? shellMenu : props.rowMenu))
-provideTxMenuOwner()
-const menuTx = ref<Transaction | null>(null)
-const menuActions = computed(() => (menuTx.value && rowMenu.value ? rowMenu.value(menuTx.value) : []))
-useEventListener(
-  root,
-  'contextmenu',
-  (event: MouseEvent) => {
-    const id = (event.target as Element | null)?.closest<HTMLElement>('[data-tx-row]')?.dataset.txRow
-    const tx = id ? props.transactions.find((entry) => txId(entry) === id) : undefined
-    if (!tx || coarse.value) {
-      // Outside a row (a day header) nothing to act on; a finger holds for the pick instead.
-      if (rowMenu.value) event.preventDefault()
-      event.stopPropagation()
-      return
-    }
-    menuTx.value = tx
-  },
-  { capture: true },
-)
+const { rowMenu, menuActions } = useListMenu(props, root, entries, coarse)
 </script>
 
 <template>
@@ -181,6 +147,16 @@ useEventListener(
           </h3>
           <div class="divide-y divide-border">
             <template v-for="row in day.rows" :key="row.id">
+            <!-- A card purchase (purchases-journal J2): the host draws it; it joins a pick only to be skipped by the actions. -->
+            <div
+              v-if="row.kind === 'purchase'"
+              :data-tx-row="row.id"
+              data-tx-purchase
+              :class="cn('min-w-0 px-4', inPick(row.id) && 'bg-muted/60')"
+            >
+              <slot name="purchase" :purchase="row.purchase" :picked="picking && phone" :day-last="dated" />
+            </div>
+            <template v-else>
             <ChainRow
               v-if="row.chain"
               class="px-4"
@@ -231,6 +207,7 @@ useEventListener(
             >
               <template #money="scope"><slot name="money" v-bind="scope" /></template>
             </DistributionParts>
+            </template>
             </template>
           </div>
         </section>

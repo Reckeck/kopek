@@ -163,6 +163,19 @@ pub struct CardPurchaseRow {
     pub value: Option<Amount>,
     /// The budget currency `value` is in.
     pub currency: String,
+    /// The same value in the base currency, by the same rates: what a list's day sums and result head add up.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub value_base: Option<Amount>,
     pub refund: bool,
     pub state: PurchaseState,
+}
+
+/// A card purchase among the rows of a page of the journal (purchases-journal J1): `at` is its place among the page's
+/// rows, the vault's operations (`TxPage::items`) and the purchases together, newest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PagePurchase {
+    pub at: u32,
+    pub row: CardPurchaseRow,
 }

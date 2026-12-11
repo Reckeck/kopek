@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { StoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 
 import { switchOn, withSwitch } from '../../lib/filter-switches'
@@ -22,6 +23,12 @@ const props = defineProps<{ idPrefix: string }>()
 defineSlots<{ links?(): unknown }>()
 const draft = defineModel<TxFilter>({ required: true })
 const { t } = useI18n()
+
+/** «Покупки по карте» only where card purchases can be: with the crypto module, or when the filter already holds it. */
+const crypto = useCryptoModule()
+const switches = computed(() =>
+  FILTER_SWITCHES.filter((item) => item.field !== 'card_purchases' || crypto.on.value || draft.value.card_purchases),
+)
 
 const tree = useStoreTree()
 const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
@@ -62,7 +69,7 @@ const amountMax = field('amount_max')
       <FilterContact v-model="contact" />
       <FilterAmount v-model:min="amountMin" v-model:max="amountMax" :id-prefix="props.idPrefix" />
       <FilterSwitch
-        v-for="item in FILTER_SWITCHES"
+        v-for="item in switches"
         :id="`${props.idPrefix}-${item.field}`"
         :key="item.field"
         :label="t(item.label)"

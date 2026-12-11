@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { groupByDay, groupByMonth } from './group-by-day'
+import { txEntry } from '../../lib/list-entry'
+import { groupByDay, groupByMonth, groupEntriesByDay } from './group-by-day'
 
 const asset = { symbol: 'USD', kind: 'fiat' }
 const meta = (id: string, timestamp: string) => ({
@@ -100,5 +101,28 @@ describe('groupByMonth', () => {
       ['2026-11', 2, -10, true],
       ['2026-10', 1, -7, false],
     ])
+  })
+})
+
+describe('groupEntriesByDay', () => {
+  it('counts a card purchase in its day by the core’s base value, a refund back, one without a value apart', () => {
+    const purchase = (id: string, time: string, value_base?: string) => ({
+      kind: 'purchase' as const,
+      id,
+      time: Date.parse(time),
+      purchase: { event_id: id, time, value_base } as unknown as CardPurchaseRow,
+    })
+    const [day, before] = groupEntriesByDay(
+      [
+        purchase('p', noon('2026-11-26'), '30'),
+        txEntry(payment('a', noon('2026-11-26'), '10', '2')),
+        purchase('r', noon('2026-11-25'), '-5'),
+        purchase('u', noon('2026-11-25')),
+      ],
+      1,
+      rootOf,
+    )
+    expect([day.entries.length, day.txs.length, day.totalBase, day.partial]).toEqual([2, 1, -50, false])
+    expect([before.entries.length, before.txs.length, before.totalBase, before.partial]).toEqual([2, 0, 5, true])
   })
 })

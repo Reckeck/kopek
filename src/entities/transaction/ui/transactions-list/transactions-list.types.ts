@@ -1,8 +1,17 @@
 import type { Selection } from '@/shared/lib/selection'
 import type { UiAction } from '@/shared/ui/context-menu'
 
+import type { ListEntry } from '../../lib/list-entry'
+
 export interface TransactionsListProps {
   transactions: Transaction[]
+  /**
+   * The rows with the card purchases the core placed among them (purchases-journal J1); left out, the operations.
+   * A purchase is drawn by the host (`purchase` slot): this slice does not know its row.
+   */
+  entries?: ListEntry[] | null
+  /** The right-click menu of a purchase's row on a computer. */
+  purchaseMenu?: ((purchase: CardPurchaseRow) => UiAction[]) | null
   /** Losses by transaction id, for the loss line of a row. */
   losses?: Record<string, TxLoss> | null
   /** Base units per USD and the base code, for the day totals. */

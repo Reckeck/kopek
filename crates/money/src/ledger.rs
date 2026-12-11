@@ -52,14 +52,6 @@ pub struct WalletRow {
     pub has_children: bool,
 }
 
-/// One page of the operations list, newest first, and how many match in all.
-#[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct TxPage {
-    pub items: Vec<Transaction>,
-    pub total: u32,
-}
-
 /// A span of days the list is for, both ends `YYYY-MM-DD`, inclusive: the
 /// period an operation is «for», not the day the money moved (spec I3).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -149,6 +141,10 @@ pub struct TxFilter {
     /// intersects this span; it combines with `from`/`to` by AND (Q17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub period: Option<PeriodFilter>,
+    /// Only the card purchases of the crypto module (purchases-journal J3): the vault's own operations are left out.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub card_purchases: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -250,8 +246,19 @@ pub fn transaction_lines(
     zone: &str,
 ) -> Result<Vec<Vec<String>>> {
     let doc = books.doc();
-    let mut txs = filtered(books, sources, filter, zone)?;
-    txs.sort_by(|left, right| left.meta().timestamp.cmp(&right.meta().timestamp));
+    let mut txs: Vec<(&str, &Transaction)> = filtered(books, sources, filter, zone)?
+        .into_iter()
+        .map(|tx| ("", tx))
+        .collect();
+    // The card purchases the screen lists with the same filter (purchases-journal J2): their own kind, the shop as the
+    // comment, a refund with its sign turned, so the file adds up to what the list sums.
+    txs.extend(
+        filtered_purchases(books, sources, filter, zone)?
+            .into_iter()
+            .map(|tx| ("card_purchase", tx)),
+    );
+    txs.sort_by(|left, right| left.1.meta().timestamp.cmp(&right.1.meta().timestamp));
+    let spending = (txs.iter().any(|(kind, _)| !kind.is_empty())).then(|| books.crypto_purchases());
     let word = |value: serde_json::Value| value.as_str().unwrap_or_default().to_string();
     let mut lines = vec![
         [
@@ -268,10 +275,24 @@ pub fn transaction_lines(
         .map(String::from)
         .to_vec(),
     ];
-    for tx in txs {
+    for (derived, tx) in txs {
         let meta = tx.meta();
-        let kind = word(serde_json::to_value(tx.kind()).unwrap_or_default());
+        let kind = if derived.is_empty() {
+            word(serde_json::to_value(tx.kind()).unwrap_or_default())
+        } else {
+            derived.to_string()
+        };
+        let fact = spending
+            .and_then(|spending| spending.facts.get(&meta.id).filter(|_| !derived.is_empty()));
+        let refund =
+            fact.is_some() && spending.is_some_and(|spending| spending.refunds.contains(&meta.id));
+        let comment = match fact.and_then(|fact| fact.purchase.shop.as_deref()) {
+            Some(shop) if meta.comment.is_empty() => shop.to_string(),
+            Some(shop) => format!("{shop} · {}", meta.comment),
+            None => meta.comment.clone(),
+        };
         for leg in tx.legs() {
+            let amount = if refund { -leg.amount } else { leg.amount };
             lines.push(vec![
                 meta.timestamp.clone(),
                 meta.id.clone(),
@@ -280,36 +301,111 @@ pub fn transaction_lines(
                     .map(|store| store.name.clone())
                     .unwrap_or_else(|| leg.store_id.clone()),
                 leg.asset.symbol.clone(),
-                leg.amount.to_string(),
+                amount.to_string(),
                 word(serde_json::to_value(leg.role).unwrap_or_default()),
                 meta.categories.first().cloned().unwrap_or_default(),
-                meta.comment.clone(),
+                comment.clone(),
             ]);
         }
     }
     Ok(lines)
 }
 
-/// `limit` operations from `offset`, newest first: a long journal goes to
-/// the screen a page at a time instead of whole on every refresh.
-pub fn list_transactions_page(
-    books: &Books,
+/// The vault's own operations the filter keeps, newest first: what a page of the journal is cut from.
+pub fn filtered_operations<'doc>(
+    books: &Books<'doc>,
     sources: &dyn FilterSources,
     filter: &TxFilter,
-    offset: u32,
-    limit: u32,
     zone: &str,
-) -> Result<TxPage> {
+) -> Result<Vec<&'doc Transaction>> {
     let mut out = filtered(books, sources, filter, zone)?;
     sort_newest_first(&mut out);
-    let total = u32::try_from(out.len()).unwrap_or(u32::MAX);
-    let items = out
-        .into_iter()
-        .skip(offset as usize)
-        .take(limit as usize)
-        .cloned()
+    Ok(out)
+}
+
+/// Whether a filter leaves room for a card purchase at all (purchases-journal J5): a field no purchase answers to
+/// (a chain, a realized result, a property, a debt, a fee, how it was made) leaves them all out, and then nothing is
+/// projected.
+pub fn admits_purchases(filter: &TxFilter) -> bool {
+    let kinds = filter.kinds.is_empty() || filter.kinds.contains(&TxKind::Payment);
+    let property = filter
+        .property_id
+        .as_deref()
+        .is_some_and(|id| !id.is_empty());
+    let flow = filter.flow_id.as_deref().is_some_and(|id| !id.is_empty());
+    kinds
+        && !property
+        && !flow
+        && !filter.realized
+        && !filter.debt_only
+        && !filter.with_fee
+        && !filter.auto_only
+        && !filter.manual_only
+}
+
+/// The card purchases of the crypto module the filter keeps, as the derived payments `Books` builds (card-fx D13),
+/// newest first; the same moment in the order of their ids, the newest id first. A vault that holds no purchase and a
+/// filter no purchase can answer to project nothing.
+pub fn filtered_purchases<'books>(
+    books: &'books Books<'_>,
+    sources: &dyn FilterSources,
+    filter: &TxFilter,
+    zone: &str,
+) -> Result<Vec<&'books Transaction>> {
+    if !admits_purchases(filter) || !crate::crypto_purchases::holds_purchases(books.doc()) {
+        return Ok(Vec::new());
+    }
+    let matcher = Matcher::new(books, sources, filter, zone)?;
+    let spending = books.crypto_purchases();
+    let doc = books.doc();
+    let mut out: Vec<&Transaction> = spending
+        .payments
+        .iter()
+        .filter(|tx| {
+            let fact = spending.facts.get(&tx.meta().id);
+            let asset_ok = matcher.asset.is_none_or(|symbol| {
+                let in_scope = matcher
+                    .ids
+                    .as_ref()
+                    .is_none_or(|ids| tx.store_ids().iter().any(|id| ids.contains(id)));
+                in_scope
+                    && fact.is_some_and(|fact| {
+                        [
+                            &fact.purchase.price_currency,
+                            &fact.purchase.charged_currency,
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .any(|code| code.trim().eq_ignore_ascii_case(symbol))
+                    })
+            });
+            asset_ok
+                && matcher.keeps(books, tx, false)
+                && matcher.needle.as_deref().is_none_or(|needle| {
+                    let mut text = search_text(doc, tx);
+                    if let Some(fact) = fact {
+                        for part in [&fact.purchase.shop, &fact.purchase.city]
+                            .into_iter()
+                            .flatten()
+                        {
+                            text.push(' ');
+                            text.push_str(&part.to_lowercase());
+                        }
+                    }
+                    text.contains(needle)
+                })
+        })
         .collect();
-    Ok(TxPage { items, total })
+    out.sort_by(|left, right| {
+        let key = |tx: &Transaction| {
+            (
+                kopek_model::iso_to_millis(&tx.meta().timestamp),
+                tx.meta().id.clone(),
+            )
+        };
+        key(right).cmp(&key(left))
+    });
+    Ok(out)
 }
 
 /// The filtered transactions as lanes and edges. `collapsed` lists stores
@@ -451,112 +547,158 @@ fn filtered<'doc>(
     filter: &TxFilter,
     zone: &str,
 ) -> Result<Vec<&'doc Transaction>> {
+    if filter.card_purchases {
+        return Ok(Vec::new());
+    }
+    let matcher = Matcher::new(books, sources, filter, zone)?;
     let doc = books.doc();
-    let cal = Calendar::new(zone);
-    let from = parse_day(filter.from.as_deref())?;
-    let to = parse_day(filter.to.as_deref())?;
-    let period = match &filter.period {
-        None => None,
-        Some(span) => Some((
-            parse_day(Some(&span.from))?.ok_or_else(empty_period_end)?,
-            parse_day(Some(&span.to))?.ok_or_else(empty_period_end)?,
-        )),
-    };
-    let ids = (!filter.scope.store_ids.is_empty()).then(|| resolve_scope(doc, &filter.scope));
-    let needle = filter
-        .text
-        .as_deref()
-        .map(|text| text.trim().to_lowercase())
-        .filter(|text| !text.is_empty());
-    let contact = filter.contact_id.as_deref().filter(|id| !id.is_empty());
-    let flow = filter.flow_id.as_deref().filter(|id| !id.is_empty());
-    let asset = filter.asset.as_deref().filter(|symbol| !symbol.is_empty());
-    let tree = kopek_model::CategoryTree::new(&doc.categories);
-    // The P&L replay of the same wallets says which transactions realized something.
-    let realized = filter
-        .realized
-        .then(|| sources.realized_tx_ids(ids.as_ref()));
-
-    let attached: HashSet<String> = if filter.with_attachments {
-        sources.tx_ids_with_attachments().into_iter().collect()
-    } else {
-        HashSet::new()
-    };
-
-    let property = filter
-        .property_id
-        .as_deref()
-        .filter(|id| !id.is_empty())
-        .map(|id| sources.property_tx_ids(id));
-
-    let unpriced: HashSet<String> = if filter.unpriced {
-        sources.unpriced_tx_ids()
-    } else {
-        HashSet::new()
-    };
-
-    // Converting every operation only when the filter asks for a value.
-    let priced = (filter.amount_min.is_some() || filter.amount_max.is_some()).then(|| books.base());
-
     Ok(doc
         .transactions
         .iter()
         .filter(|tx| {
-            ids.as_ref()
-                .is_none_or(|ids| ids.iter().any(|id| tx.touches(id)))
-        })
-        .filter(|tx| {
-            property
-                .as_ref()
-                .is_none_or(|set| set.contains(&tx.meta().id))
-        })
-        .filter(|tx| filter.kinds.is_empty() || filter.kinds.contains(&tx.kind()))
-        .filter(|tx| {
-            asset.is_none_or(|symbol| {
+            matcher.asset.is_none_or(|symbol| {
                 tx.legs().iter().any(|leg| {
                     leg.asset.symbol.eq_ignore_ascii_case(symbol)
-                        && ids.as_ref().is_none_or(|ids| ids.contains(&leg.store_id))
+                        && matcher
+                            .ids
+                            .as_ref()
+                            .is_none_or(|ids| ids.contains(&leg.store_id))
                 })
             })
         })
-        .filter(|tx| contact.is_none_or(|id| tx.contact_ids().contains(&id)))
-        .filter(|tx| flow.is_none_or(|id| tx.meta().flow_id.as_deref() == Some(id)))
+        .filter(|tx| matcher.keeps(books, tx, true))
         .filter(|tx| {
-            if from.is_none() && to.is_none() {
-                return true;
-            }
-            let day = cal.date_of(secs_or_now(&tx.meta().timestamp));
-            from.is_none_or(|first| day >= first) && to.is_none_or(|last| day <= last)
+            matcher
+                .needle
+                .as_deref()
+                .is_none_or(|needle| search_text(doc, tx).contains(needle))
         })
-        .filter(|tx| period.is_none_or(|span| intersects_period(tx, span, &cal)))
-        .filter(|tx| !filter.hide_internal || !tx.is_internal(|id| root_of(doc, id)))
-        .filter(|tx| !filter.with_fee || tx.legs().iter().any(|leg| leg.role == LegRole::Fee))
-        .filter(|tx| !filter.with_attachments || attached.contains(&tx.meta().id))
-        .filter(|tx| !filter.unpriced || unpriced.contains(&tx.meta().id))
-        .filter(|tx| {
-            realized
+        .collect())
+}
+
+/// One filter read once for a request: the terms every row is held against, the vault's operations and the derived
+/// card purchases alike. The asset and the text are the caller's: a purchase answers them by its own fields.
+struct Matcher<'req> {
+    filter: &'req TxFilter,
+    cal: Calendar,
+    from: Option<NaiveDate>,
+    to: Option<NaiveDate>,
+    period: Option<(NaiveDate, NaiveDate)>,
+    ids: Option<HashSet<String>>,
+    needle: Option<String>,
+    contact: Option<&'req str>,
+    flow: Option<&'req str>,
+    asset: Option<&'req str>,
+    realized: Option<HashSet<String>>,
+    attached: HashSet<String>,
+    property: Option<HashSet<String>>,
+    unpriced: HashSet<String>,
+    priced: bool,
+}
+
+impl<'req> Matcher<'req> {
+    fn new(
+        books: &Books<'_>,
+        sources: &dyn FilterSources,
+        filter: &'req TxFilter,
+        zone: &str,
+    ) -> Result<Self> {
+        let doc = books.doc();
+        let period = match &filter.period {
+            None => None,
+            Some(span) => Some((
+                parse_day(Some(&span.from))?.ok_or_else(empty_period_end)?,
+                parse_day(Some(&span.to))?.ok_or_else(empty_period_end)?,
+            )),
+        };
+        let ids = (!filter.scope.store_ids.is_empty()).then(|| resolve_scope(doc, &filter.scope));
+        // The P&L replay of the same wallets says which transactions realized something.
+        let realized = filter
+            .realized
+            .then(|| sources.realized_tx_ids(ids.as_ref()));
+        Ok(Self {
+            filter,
+            cal: Calendar::new(zone),
+            from: parse_day(filter.from.as_deref())?,
+            to: parse_day(filter.to.as_deref())?,
+            period,
+            ids,
+            needle: filter
+                .text
+                .as_deref()
+                .map(|text| text.trim().to_lowercase())
+                .filter(|text| !text.is_empty()),
+            contact: filter.contact_id.as_deref().filter(|id| !id.is_empty()),
+            flow: filter.flow_id.as_deref().filter(|id| !id.is_empty()),
+            asset: filter.asset.as_deref().filter(|symbol| !symbol.is_empty()),
+            realized,
+            attached: if filter.with_attachments {
+                sources.tx_ids_with_attachments().into_iter().collect()
+            } else {
+                HashSet::new()
+            },
+            property: filter
+                .property_id
+                .as_deref()
+                .filter(|id| !id.is_empty())
+                .map(|id| sources.property_tx_ids(id)),
+            unpriced: if filter.unpriced {
+                sources.unpriced_tx_ids()
+            } else {
+                HashSet::new()
+            },
+            // Converting every operation only when the filter asks for a value.
+            priced: filter.amount_min.is_some() || filter.amount_max.is_some(),
+        })
+    }
+
+    /// Every term but the asset and the text. `own`: an operation of the vault, not a derived card purchase (a
+    /// purchase was made by no one in the app: it is neither «by hand» nor «automatic», D13).
+    fn keeps(&self, books: &Books<'_>, tx: &Transaction, own: bool) -> bool {
+        let doc = books.doc();
+        let filter = self.filter;
+        let meta = tx.meta();
+        let day = || self.cal.date_of(secs_or_now(&meta.timestamp));
+        self.ids
+            .as_ref()
+            .is_none_or(|ids| ids.iter().any(|id| tx.touches(id)))
+            && self
+                .property
                 .as_ref()
-                .is_none_or(|set| set.contains(&tx.meta().id))
-        })
-        .filter(|tx| {
-            !filter.auto_only
-                || !matches!(tx.meta().origin, TxOrigin::Manual | TxOrigin::Import { .. })
-        })
-        .filter(|tx| !filter.manual_only || matches!(tx.meta().origin, TxOrigin::Manual))
-        .filter(|tx| {
-            !filter.debt_only
-                || matches!(tx, Transaction::Transfer(transfer) if transfer.debt.is_some())
-        })
-        .filter(|tx| {
-            priced.is_none_or(|base| {
-                let value = value_in_base(books, tx, base);
+                .is_none_or(|set| set.contains(&meta.id))
+            && (filter.kinds.is_empty() || filter.kinds.contains(&tx.kind()))
+            && self.contact.is_none_or(|id| tx.contact_ids().contains(&id))
+            && self
+                .flow
+                .is_none_or(|id| meta.flow_id.as_deref() == Some(id))
+            && ((self.from.is_none() && self.to.is_none()) || {
+                let day = day();
+                self.from.is_none_or(|first| day >= first) && self.to.is_none_or(|last| day <= last)
+            })
+            && self
+                .period
+                .is_none_or(|span| intersects_period(tx, span, &self.cal))
+            && (!filter.hide_internal || !tx.is_internal(|id| root_of(doc, id)))
+            && (!filter.with_fee || (own && tx.legs().iter().any(|leg| leg.role == LegRole::Fee)))
+            && (!filter.with_attachments || self.attached.contains(&meta.id))
+            && (!filter.unpriced || self.unpriced.contains(&meta.id))
+            && self
+                .realized
+                .as_ref()
+                .is_none_or(|set| set.contains(&meta.id))
+            && (!filter.auto_only
+                || (own && !matches!(meta.origin, TxOrigin::Manual | TxOrigin::Import { .. })))
+            && (!filter.manual_only || (own && matches!(meta.origin, TxOrigin::Manual)))
+            && (!filter.debt_only
+                || matches!(tx, Transaction::Transfer(transfer) if transfer.debt.is_some()))
+            && (!self.priced || {
+                let value = value_in_base(books, tx, books.base());
                 filter.amount_min.is_none_or(|min| value >= min)
                     && filter.amount_max.is_none_or(|max| value <= max)
             })
-        })
-        .filter(|tx| {
-            filter.category.as_deref().is_none_or(|key| {
-                let carried = &tx.meta().categories;
+            && filter.category.as_deref().is_none_or(|key| {
+                let carried = &meta.categories;
+                let tree = kopek_model::CategoryTree::new(&doc.categories);
                 match key {
                     // Only a spending or an income needs a category (V5); a transfer, an exchange or a
                     // correction is not «without» one (owner, 29.11: «Почему переводу нужна категория?»).
@@ -567,13 +709,7 @@ fn filtered<'doc>(
                     _ => tree.covers(key, carried),
                 }
             })
-        })
-        .filter(|tx| {
-            needle
-                .as_deref()
-                .is_none_or(|needle| search_text(doc, tx).contains(needle))
-        })
-        .collect())
+    }
 }
 
 /// Everything a search can match, lowercased.

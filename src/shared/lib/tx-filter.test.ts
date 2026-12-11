@@ -57,3 +57,13 @@ describe('tx filter «За период»', () => {
     expect(activeFilterCount(filter)).toBe(2)
   })
 })
+
+describe('tx filter «Покупки по карте»', () => {
+  it('round-trips in the address and counts as a condition', () => {
+    const filter = emptyTxFilter({ from: '2026-11-01', to: '2026-11-30', card_purchases: true })
+    expect(txFilterToQuery(filter)).toMatchObject({ card: '1' })
+    expect(txFilterFromQuery(txFilterToQuery(filter))).toEqual(filter)
+    expect(activeFilterCount(filter)).toBe(2)
+    expect(txFilterToQuery(emptyTxFilter()).card).toBeUndefined()
+  })
+})

@@ -13,10 +13,12 @@ use kopek_model::{LegRole, Transaction, VaultDoc};
 
 use crate::Amount;
 use crate::error::{Error, Result};
+use crate::ipc_contract::cryptotrack::purchases::CardPurchaseRow;
 use crate::money::books::Books;
 use crate::money::ledger;
 use crate::money::tree::{find_store, root_of};
 use crate::service::Session;
+use crate::usecases::cryptotrack::purchases::purchase_rows;
 use crate::usecases::household::ledger::VaultSources;
 
 fn category_name(doc: &VaultDoc, names: &BTreeMap<String, String>, key: &str) -> String {
@@ -167,6 +169,70 @@ pub fn operations_report(
     report
 }
 
+/// The card purchases the list shows with the same filter (purchases-journal J2), so the report sums what the screen
+/// sums: the shop as the description, the price as the amount, what the budget counts for it (in the base currency)
+/// in the spending and its category; a refund lowers them. A purchase without a value is counted apart, as unpriced.
+pub fn add_purchases(
+    report: &mut OperationsReport,
+    rows: &[CardPurchaseRow],
+    names: &BTreeMap<String, String>,
+    doc: &VaultDoc,
+) {
+    if rows.is_empty() {
+        return;
+    }
+    let no_category = if report.language == "ru" {
+        "Без категории"
+    } else {
+        "No category"
+    };
+    let mut spent: BTreeMap<String, Amount> = report.categories.drain(..).collect();
+    for row in rows {
+        let category = row
+            .categories
+            .first()
+            .map(|key| category_name(doc, names, key))
+            .unwrap_or_default();
+        match row.value_base {
+            Some(value) => {
+                report.expense += value;
+                let key = if category.is_empty() {
+                    no_category.to_owned()
+                } else {
+                    category.clone()
+                };
+                *spent.entry(key).or_insert(Amount::ZERO) += value;
+            }
+            None => report.unpriced += 1,
+        }
+        let (amount, currency) = match (row.price, &row.price_currency) {
+            (Some(price), Some(code)) => (price, code.clone()),
+            _ => (
+                row.value.unwrap_or(Amount::ZERO).abs(),
+                row.currency.clone(),
+            ),
+        };
+        report.rows.push(OperationRow {
+            date: row.day.parse().unwrap_or_default(),
+            description: row.shop.clone().unwrap_or_default(),
+            category,
+            account: row.store_name.clone(),
+            amount: if row.refund { amount } else { -amount },
+            currency,
+            moved: false,
+        });
+    }
+    report.rows.sort_by_key(|row| row.date);
+    report.expense = report.expense.round(2);
+    let mut categories: Vec<(String, Amount)> = spent
+        .into_iter()
+        .filter(|(_, sum)| !sum.is_zero())
+        .map(|(name, sum)| (name, sum.round(2)))
+        .collect();
+    categories.sort_by(|left, right| right.1.cmp(&left.1).then(left.0.cmp(&right.0)));
+    report.categories = categories;
+}
+
 /// The PDF bytes and a file name: `operations-<from>-<to>.pdf`, `operations.pdf` for all time.
 pub fn transactions_pdf(
     vault: &Session,
@@ -175,7 +241,14 @@ pub fn transactions_pdf(
 ) -> Result<(String, Vec<u8>)> {
     let books = vault.books();
     let txs = ledger::list_transactions(&books, &VaultSources(vault), &input.filter, zone)?;
-    let report = operations_report(&books, &txs, input, zone);
+    let mut report = operations_report(&books, &txs, input, zone);
+    let bought = ledger::filtered_purchases(&books, &VaultSources(vault), &input.filter, zone)?;
+    add_purchases(
+        &mut report,
+        &purchase_rows(&books, &bought, zone),
+        &input.category_names,
+        books.doc(),
+    );
     let bytes = render_operations_pdf(&report).map_err(Error::InvalidInput)?;
     let span: Vec<&str> = [input.filter.from.as_deref(), input.filter.to.as_deref()]
         .into_iter()

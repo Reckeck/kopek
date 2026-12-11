@@ -1,9 +1,14 @@
 import { txIsInternal, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 
+import { type ListEntry, purchaseNetBase, txEntry } from '../../lib/list-entry'
+
 export interface TxDay {
   /** Local `YYYY-MM-DD`. */
   date: string
+  /** The day's operations of the vault. */
   txs: Transaction[]
+  /** The day's rows: the operations and the card purchases among them, in the list's order. */
+  entries: ListEntry[]
   /** Net money of the day in the base currency: what came in minus what went out. */
   totalBase: number
   /** Some leg had no price: the total leaves it out. */
@@ -31,16 +36,27 @@ export function groupByDay(
   rootOf: (storeId: string) => string,
   storeId: string | null = null,
 ): TxDay[] {
+  return groupEntriesByDay(txs.map(txEntry), fxPerUsd, rootOf, storeId)
+}
+
+/** The same over rows that hold card purchases too: a purchase counts what the core values it at in the base currency. */
+export function groupEntriesByDay(
+  entries: readonly ListEntry[],
+  fxPerUsd: number,
+  rootOf: (storeId: string) => string,
+  storeId: string | null = null,
+): TxDay[] {
   const days: TxDay[] = []
-  for (const tx of txs) {
-    const date = localDay(txMeta(tx).timestamp)
+  for (const entry of entries) {
+    const date = localDay(entry.kind === 'tx' ? txMeta(entry.tx).timestamp : entry.purchase.time)
     let day = days.at(-1)
     if (!day || day.date !== date) {
-      day = { date, txs: [], totalBase: 0, partial: false }
+      day = { date, txs: [], entries: [], totalBase: 0, partial: false }
       days.push(day)
     }
-    day.txs.push(tx)
-    const net = txNetBase(tx, fxPerUsd, rootOf, storeId)
+    day.entries.push(entry)
+    if (entry.kind === 'tx') day.txs.push(entry.tx)
+    const net = entry.kind === 'tx' ? txNetBase(entry.tx, fxPerUsd, rootOf, storeId) : purchaseNetBase(entry.purchase)
     if (net === null) day.partial = true
     else day.totalBase += net
   }
@@ -72,9 +88,10 @@ export function groupByMonth(days: TxDay[]): TxDay[] {
     const month = months.at(-1)
     if (month && month.date === key) {
       month.txs.push(...day.txs)
+      month.entries.push(...day.entries)
       month.totalBase += day.totalBase
       month.partial ||= day.partial
-    } else months.push({ ...day, date: key, txs: [...day.txs] })
+    } else months.push({ ...day, date: key, txs: [...day.txs], entries: [...day.entries] })
   }
   return months
 }

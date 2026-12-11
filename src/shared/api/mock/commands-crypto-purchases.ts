@@ -23,6 +23,47 @@ const covers = (categories: string[], key: string) =>
   categories.some((own) => own === key || mockCategoryParent(own) === key)
 const mockCategoryParent = (key: string) => mockCategories.find((entry) => entry.key === key)?.parent
 
+/** Every purchase the mock's spending counts, newest first, valued in the budget currency and the base one. */
+export function mockPurchaseRows(): CardPurchaseRow[] {
+  const currency = (mockSettings.budget_currency || mockAppSettings.base_currency).toLowerCase()
+  const base = mockAppSettings.base_currency.toLowerCase()
+  const toBudget = rateOf('USD', currency)
+  const toBase = rateOf('USD', base)
+  const store = mockStores.find((entry) => entry.id === cardStoreId())
+  const rows: CardPurchaseRow[] = []
+  for (const event of allEvents()) {
+    const effective = effectiveOf(event)
+    const payment = derivedPayment(event, cardStoreId())
+    if (!effective || !payment || !('payment' in payment)) continue
+    const { categories, guessed } = categoriesOf(event)
+    const refund = effective.purchase.state === 'refund'
+    const spent = (refund ? -1 : 1) * (Number(payment.payment.amount) + Number(payment.payment.fee?.amount ?? 0))
+    const valued = (rate: number | null) => (rate === null ? undefined : String(Math.round(spent * rate * 100) / 100))
+    rows.push({
+      event_id: event.id,
+      time: event.time,
+      day: localDay(event.time),
+      store_id: payment.payment.store_id,
+      store_name: store?.name ?? '',
+      shop: effective.purchase.shop,
+      city: effective.purchase.city,
+      categories,
+      categories_guessed: guessed,
+      price: effective.purchase.price,
+      price_currency: effective.purchase.price_currency,
+      value: valued(toBudget),
+      currency,
+      value_base: valued(toBase),
+      refund,
+      state: effective.purchase.state,
+    })
+  }
+  return rows.sort((left, right) => right.time.localeCompare(left.time) || right.event_id.localeCompare(left.event_id))
+}
+
+/** Whether a row of the mock is a category's or one of its subcategories'. */
+export const mockCovers = (categories: string[], key: string) => covers(categories, key)
+
 export const cryptoPurchasesCommands: MockCommands = {
   set_crypto_purchase: ({ body }) => {
     const input = body as unknown as CryptoSetPurchaseInput
@@ -48,41 +89,14 @@ export const cryptoPurchasesCommands: MockCommands = {
     if (input.from > input.to) return reject('INVALID_INPUT', 'the period ends before it starts')
     const store = mockStores.find((entry) => entry.id === (input.store_id ?? cardStoreId()))
     if (input.store_id && !store) return reject('MISSING', `store ${input.store_id}`)
-    const currency = (mockSettings.budget_currency || mockAppSettings.base_currency).toLowerCase()
-    const toBase = rateOf('USD', currency)
-    const rows: CardPurchaseRow[] = []
-    for (const event of allEvents()) {
-      const effective = effectiveOf(event)
-      const payment = derivedPayment(event, cardStoreId())
-      if (!effective || !payment || !('payment' in payment)) continue
-      const day = localDay(event.time)
-      if (day < input.from || day > input.to) continue
-      if (input.store_id && input.store_id !== payment.payment.store_id) continue
-      if (input.ids && !input.ids.includes(event.id)) continue
-      const { categories, guessed } = categoriesOf(event)
+    const rows = mockPurchaseRows().filter((row) => {
+      if (row.day < input.from || row.day > input.to) return false
+      if (input.store_id && input.store_id !== row.store_id) return false
+      if (input.ids && !input.ids.includes(row.event_id)) return false
       if (input.category !== undefined && input.category !== null)
-        if (input.category === '' ? categories.length : !covers(categories, input.category)) continue
-      const refund = effective.purchase.state === 'refund'
-      const spent = Number(payment.payment.amount) + Number(payment.payment.fee?.amount ?? 0)
-      rows.push({
-        event_id: event.id,
-        time: event.time,
-        day,
-        store_id: payment.payment.store_id,
-        store_name: store?.name ?? '',
-        shop: effective.purchase.shop,
-        city: effective.purchase.city,
-        categories,
-        categories_guessed: guessed,
-        price: effective.purchase.price,
-        price_currency: effective.purchase.price_currency,
-        value: toBase === null ? undefined : String(Math.round((refund ? -spent : spent) * toBase * 100) / 100),
-        currency,
-        refund,
-        state: effective.purchase.state,
-      })
-    }
-    rows.sort((left, right) => right.time.localeCompare(left.time) || right.event_id.localeCompare(left.event_id))
+        return input.category === '' ? !row.categories.length : covers(row.categories, input.category)
+      return true
+    })
     return resolve(rows)
   },
 }

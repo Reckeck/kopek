@@ -9,7 +9,6 @@ use kopek_base::calendar::{Calendar, month_key, now_secs};
 use kopek_household::relations::{EntityCard, EntityRef};
 use kopek_model::DashPeriod;
 use kopek_model::Pinned;
-use kopek_model::Transaction;
 use kopek_money::month_balance::MonthBalance;
 use kopek_money::search::{PinnedView, SearchEntry};
 use kopek_planning::flows::Basis;
@@ -363,22 +362,27 @@ pub async fn get_search_index(state: State<'_, AppState>) -> Result<Vec<SearchEn
     with_vault(&state, |vault| Ok(search::search_index(&vault.doc)))
 }
 
-/// Operations matching a text or an amount, newest first. `categories` are
+/// Operations and card purchases matching a text or an amount, newest first. `categories` are
 /// the built-in category keys whose translated names matched on the frontend.
 #[tauri::command]
 pub async fn search_transactions(
     query: String,
     categories: Vec<String>,
     limit: usize,
+    app: AppHandle,
     state: State<'_, AppState>,
-) -> Result<Vec<Transaction>, IpcError> {
+) -> Result<kopek_usecases::ipc_contract::TxPage, IpcError> {
+    let zone = current_zone(&app);
     with_vault(&state, |vault| {
-        Ok(search::search_transactions(
-            &vault.doc,
-            &query,
-            &categories,
-            limit,
-        ))
+        Ok(
+            kopek_usecases::usecases::household::ledger::search_operations(
+                vault,
+                &query,
+                &categories,
+                limit,
+                &zone,
+            ),
+        )
     })
 }
 

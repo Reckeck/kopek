@@ -38,7 +38,9 @@ const areas = useAreas()
 const chains = computed(() => areas.on.value.advanced)
 
 const picked = computed(() => props.transactions.filter((tx) => props.selection.has(txId(tx))))
-const ids = () => [...props.selection.ids.value]
+/** A card purchase in the pick is not a vault record: every action skips it (purchases-journal J2). */
+const ids = () => picked.value.map(txId)
+const skipped = computed(() => props.selection.count.value - picked.value.length)
 /**
  * A transfer or an exchange has two wallets, a reconcile belongs to its own: they stay where they are. The
  * rest of the pick moves (owner, 29.11: «Нельзя сменить счёт» with one exchange among 17 operations);
@@ -47,6 +49,13 @@ const ids = () => [...props.selection.ids.value]
 const movableIds = computed(() => picked.value.filter(movable).map(txId))
 const cantMove = computed(() => (movableIds.value.length ? false : t('bulk.cantMove')))
 const count = computed(() => props.selection.count.value)
+/** The operations the actions change. */
+const own = computed(() => picked.value.length)
+/** Only card purchases are picked: the bar says why nothing can be done instead of its actions. */
+const purchasesOnly = computed(() => own.value === 0 && skipped.value > 0)
+const skippedNote = computed(() =>
+  purchasesOnly.value ? t('bulk.purchasesOnly') : skipped.value ? t('bulk.purchasesSkipped', { count: skipped.value }) : '',
+)
 
 const { remove, categorize, move, link, redate, exportCsv } = useTransactionBulk(() => props.selection.clear())
 const dateOpen = ref(false)
@@ -74,7 +83,7 @@ const toChain = () => openChainPick(picked.value, { done: () => props.selection.
 function apply(value: string, name: string) {
   const done = { onSuccess: () => (pickOpen.value = false) }
   if (pickKind.value === 'category') categorize.mutate({ ids: ids(), category: value, name }, done)
-  else move.mutate({ ids: movableIds.value, storeId: value, name, skipped: count.value - movableIds.value.length }, done)
+  else move.mutate({ ids: movableIds.value, storeId: value, name, skipped: own.value - movableIds.value.length }, done)
 }
 
 /** The phone sheet's rows; the computer's bar shows the same actions as buttons. */
@@ -82,7 +91,7 @@ const actions = computed<UiAction[]>(() => [
   { id: 'category', label: t('bulk.menu.category'), icon: Tag, opens: true, run: () => pick('category') },
   { id: 'store', label: t('bulk.menu.store'), icon: CreditCard, opens: true, disabled: cantMove.value, run: () => pick('store') },
   { id: 'date', label: t('bulk.menu.date'), icon: Calendar, opens: true, run: () => (dateOpen.value = true) },
-  { id: 'link', label: t('bulk.menu.link'), icon: Link, disabled: count.value < 2, run: () => link.mutate(ids()) },
+  { id: 'link', label: t('bulk.menu.link'), icon: Link, disabled: own.value < 2, run: () => link.mutate(ids()) },
   { id: 'chain', label: t('chainAttach.bulk'), icon: Link2, opens: true, hidden: !chains.value, run: toChain },
   { id: 'export', label: t('bulk.menu.export'), icon: Download, run: () => exportCsv.mutate(ids()) },
   { id: 'delete', label: t('bulk.delete'), hint: t('bulk.undoable'), icon: Trash2, run: () => remove.mutate(ids()) },
@@ -114,7 +123,8 @@ const DESK_BUTTON = `${DESK_SHAPE} ${OUTLINE}`
         {{ t('bulk.clear') }}
       </Button>
     </div>
-    <div class="flex gap-2">
+    <p v-if="skippedNote" class="text-sm text-muted-foreground" :class="purchasesOnly && 'flex min-h-10 items-center'" data-tx-bulk-skipped>{{ skippedNote }}</p>
+    <div v-if="!purchasesOnly" class="flex gap-2">
       <Button variant="outline" :class="PHONE_BUTTON" @click="pick('category')">{{ t('bulk.category') }}</Button>
       <Button variant="outline" :class="PHONE_BUTTON" data-tx-bulk-more @click="menuOpen = true">{{ t('actions.more') }}</Button>
       <Button variant="destructive" :class="PHONE_SHAPE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
@@ -135,13 +145,15 @@ const DESK_BUTTON = `${DESK_SHAPE} ${OUTLINE}`
   >
     <p class="me-auto font-medium" data-tx-bulk-count>
       {{ t('bulk.picked', { count }) }}<template v-if="props.net"> · <Money :amount="props.net.amount" :currency="props.baseCurrency" :decimals="0" signed /></template>
+      <span v-if="skippedNote" class="font-normal text-muted-foreground" data-tx-bulk-skipped> · {{ skippedNote }}</span>
     </p>
+    <template v-if="!purchasesOnly">
     <Button variant="outline" size="sm" :class="DESK_BUTTON" @click="pick('category')"><Tag />{{ t('bulk.category') }}</Button>
     <Button variant="outline" size="sm" :class="DESK_BUTTON" :disabled="Boolean(cantMove)" :title="cantMove || undefined" @click="pick('store')">
       <CreditCard />{{ t('bulk.store') }}
     </Button>
     <Button variant="outline" size="sm" :class="DESK_BUTTON" data-tx-bulk-date @click="dateOpen = true"><Calendar />{{ t('bulk.date') }}</Button>
-    <Button variant="outline" size="sm" :class="DESK_BUTTON" :disabled="count < 2" :loading="link.isPending.value" @click="link.mutate(ids())">
+    <Button variant="outline" size="sm" :class="DESK_BUTTON" :disabled="own < 2" :loading="link.isPending.value" @click="link.mutate(ids())">
       <Link />{{ t('bulk.link') }}
     </Button>
     <Button v-if="chains" variant="outline" size="sm" :class="DESK_BUTTON" data-tx-bulk-chain @click="toChain"><Link2 />{{ t('chainAttach.bulk') }}</Button>
@@ -151,8 +163,9 @@ const DESK_BUTTON = `${DESK_SHAPE} ${OUTLINE}`
     <Button variant="destructive" size="sm" :class="DESK_SHAPE" :loading="remove.isPending.value" @click="remove.mutate(ids())">
       <Trash2 />{{ t('bulk.delete') }}
     </Button>
+    </template>
     <Kbd>Esc</Kbd>
   </div>
-  <BulkDateDialog v-model:open="dateOpen" :count="count" :pending="redate.isPending.value" @pick="applyDate" />
-  <BulkPickDialog v-model:open="pickOpen" :kind="pickKind" :count="count" :pending="categorize.isPending.value || move.isPending.value" @pick="apply" />
+  <BulkDateDialog v-model:open="dateOpen" :count="own" :pending="redate.isPending.value" @pick="applyDate" />
+  <BulkPickDialog v-model:open="pickOpen" :kind="pickKind" :count="own" :pending="categorize.isPending.value || move.isPending.value" @pick="apply" />
 </template>

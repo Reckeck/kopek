@@ -68,7 +68,6 @@ const feed = useOperationsFeed({
   items: () => props.items,
   purchases: () => props.purchases,
   purchaseItems: () => props.purchaseItems,
-  categoryName: context.categoriesName,
 })
 const offered = computed(() => (props.items ? [] : offeredFilters(props.locked, props.filters)))
 const filtersOpen = ref(false)

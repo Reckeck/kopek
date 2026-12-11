@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { entryNet, feedDays } from './feed-days'
-import { mergeEntries } from './feed-entries'
+import { mergeEntries } from '@/entities/transaction'
 
 const spend = (id: string, stamp: string, amount: number, priced = true) =>
   ({
@@ -16,10 +16,10 @@ const spend = (id: string, stamp: string, amount: number, priced = true) =>
     },
   }) as unknown as Transaction
 
-const net = (fxPerUsd: number) => entryNet({ fxPerUsd, rootOf: (id) => id, toBase: (amount) => amount * fxPerUsd })
-const entries = (rows: Transaction[], purchases: CardPurchaseRow[] = []) => mergeEntries(rows, purchases, true)
+const net = (fxPerUsd: number) => entryNet({ fxPerUsd, rootOf: (id) => id })
+const entries = (rows: Transaction[], purchases: CardPurchaseRow[] = []) => mergeEntries(rows, purchases)
 const purchase = (id: string, stamp: string, value: string | undefined) =>
-  ({ event_id: id, time: stamp, value, currency: 'usd' }) as unknown as CardPurchaseRow
+  ({ event_id: id, time: stamp, value, value_base: value, currency: 'usd' }) as unknown as CardPurchaseRow
 const ROWS = [
   spend('a', '2026-12-05T10:00:00', 10),
   spend('b', '2026-12-05T09:00:00', 5),

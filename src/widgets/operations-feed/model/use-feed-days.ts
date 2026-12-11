@@ -1,7 +1,6 @@
 import { type MaybeRefOrGetter, computed, toValue } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 
-import { useConversions } from '@/entities/currency'
 import { call } from '@/shared/api/ipc'
 
 import { type FeedDay, entryNet, feedDays } from '../lib/feed-days'
@@ -29,14 +28,6 @@ export function useFeedDays(options: {
     enabled: computed(() => toValue(options.on)),
   })
   const rate = computed(() => Number(summary.data.value?.fx_per_usd) || 0)
-  /** The rates are asked for only by a feed with a purchase the budget values in another currency. */
-  const base = computed(() => summary.data.value?.base_currency.toLowerCase() ?? '')
-  const foreign = computed(() =>
-    toValue(options.loaded).some(
-      (row) => row.kind === 'purchase' && row.purchase.currency.toLowerCase() !== base.value,
-    ),
-  )
-  const fx = useConversions(computed(() => toValue(options.on) && Boolean(base.value) && foreign.value))
   const list = computed((): FeedDay[] | null =>
     toValue(options.on)
       ? feedDays(
@@ -47,7 +38,6 @@ export function useFeedDays(options: {
             fxPerUsd: rate.value,
             rootOf: options.rootOf,
             storeId: toValue(options.storeId),
-            toBase: (amount, currency) => fx.convertTo(amount, currency, base.value),
           }),
         )
       : null,

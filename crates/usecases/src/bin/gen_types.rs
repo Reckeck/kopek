@@ -580,7 +580,7 @@ fn main() {
         kopek_contract::MeterReadingInput,
         kopek_contract::UpdateMeterReadingInput,
         kopek_money::ledger::TxFilter,
-        kopek_money::ledger::TxPage,
+        kopek_contract::TxPage,
         kopek_money::bulk::DeletedTransaction,
         kopek_money::category_removal::CategoryRemoval,
         kopek_money::bulk::TxCategories,
@@ -924,6 +924,7 @@ fn main() {
         kopek_contract::cryptotrack::purchases::CryptoSetPurchaseInput,
         kopek_contract::cryptotrack::purchases::ListCardPurchasesInput,
         kopek_contract::cryptotrack::purchases::CardPurchaseRow,
+        kopek_contract::cryptotrack::purchases::PagePurchase,
     );
     // links — spec E13
     export!(
