@@ -6384,6 +6384,11 @@ limit: Amount | null,
 due_day: number | null, monthly_payment: Amount | null, };
 
 /**
+ * What kind of record holds the wallet.
+ */
+type LinkKind = "sub_account" | "account" | "operation" | "utility" | "workflow" | "template" | "reminder" | "goal" | "budget" | "document" | "expected" | "alert" | "envelope" | "contact" | "shared_event" | "rule" | "scenario" | "pending_import" | "other";
+
+/**
  * Put transactions into one chain: `flow_id`, else the chain one of them is
  * already in, else a new one.
  */
@@ -10383,6 +10388,27 @@ outgoing_base: Amount, };
  * it, and it decides which sub-accounts, settings and automations apply.
  */
 type StoreKind = "cash" | "bank" | "crypto" | "exchange" | "property" | "loyalty" | "liability";
+
+/**
+ * One record that holds the wallet, or one collection for `Other`.
+ */
+type StoreLink = { kind: LinkKind, 
+/**
+ * The record's id; the collection name for `Other`.
+ */
+id: string, 
+/**
+ * The record's name; empty when it has none (the UI titles an operation by its own row helper).
+ */
+title: string, 
+/**
+ * How many stored records stand behind this one link.
+ */
+count: number, 
+/**
+ * Where it opens: a card (`open:<kind>:<id>`) or a route of `kopek_base::routes`; `None` where it has none.
+ */
+link?: string, };
 
 /**
  * One local calendar month of a wallet, in the base currency.

@@ -2,7 +2,7 @@ import { expect, test, type App } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 
-/** An empty account that a template names: the page still shows «Удалить» (its counts are those of the screen), the core refuses. */
+/** An empty account that a template names: «Удалить» opens the dialog with the template, the core refuses. */
 async function accountWithTemplate(app: App, name: string): Promise<string> {
   return app.page.eval<string>(`${CALL}
     const store = await call('create_store', { input: { kind: 'bank', color: '', note: '', name: '${name}' } })
@@ -29,20 +29,21 @@ for (const width of [1280, 390] as const) {
     await app.page.eval(
       `const row = [...document.querySelectorAll('[data-tour="account-settings-danger"] button')].find((el) => el.textContent.trim().startsWith('Delete')); row.click(); return true`,
     )
-    await app.waitFor(`return document.querySelector('${DIALOG} [data-confirm-action]') !== null`, 'the delete dialog')
-    await app.click(`${DIALOG} [data-confirm-action]`)
-
-    // The refusal turns the dialog into the archive offer; the account is still there.
+    // The dialog names what refers to the account at once: no delete button, the archive is offered instead.
     await app.waitFor(
-      `return document.querySelector('${DIALOG}')?.textContent.includes('used by other records')`,
-      'the archive offer',
+      `return document.querySelector('${DIALOG} [data-links-kind="template"]')?.textContent.includes('In use ${width} template')`,
+      'the template that names the account',
     )
-    expect(await app.text(`${DIALOG} [data-confirm-action]`)).toContain('Archive')
+    expect(await app.exists(`${DIALOG} [data-confirm-action]`)).toBe(false)
+    expect(await app.text(`${DIALOG} [data-links-archive]`)).toContain('Archive')
+    // The core refuses too, whatever the screen offers.
     expect(
-      await app.page.eval<boolean>(`${CALL} return (await call('list_stores')).some((store) => store.id === '${id}')`),
-    ).toBe(true)
+      await app.page.eval<string>(
+        `${CALL} try { await call('delete_store', { id: '${id}' }); return 'deleted' } catch (err) { return String(err.code ?? err) }`,
+      ),
+    ).toContain('STORE_IN_USE')
 
-    await app.click(`${DIALOG} [data-confirm-action]`)
+    await app.click(`${DIALOG} [data-links-archive]`)
     await app.waitFor(
       `${CALL} return (await call('list_stores')).find((store) => store.id === '${id}')?.archived === true`,
       'the account archived',

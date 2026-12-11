@@ -5,6 +5,7 @@
  */
 import type { WhatsNewEntry } from './whats-new.types'
 // The extension lets tests/checks/onboarding.check.ts load this file.
+import { WHATS_NEW_DELETE_LINKS } from './whats-new.delete-links.ts'
 import { WHATS_NEW_ACCOUNT_SETTINGS } from './whats-new.account-settings.ts'
 import { WHATS_NEW_REPORT_PDF } from './whats-new.report-pdf.ts'
 import { WHATS_NEW_ARCHIVE } from './whats-new.archive.ts'
@@ -214,6 +215,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_CONTEXT_MENU,
   ...WHATS_NEW_CHART_SPAN,
   ...WHATS_NEW_CATEGORIES,
+  ...WHATS_NEW_DELETE_LINKS,
   ...WHATS_NEW_ACCOUNT_SETTINGS,
   ...WHATS_NEW_CONTACTS,
   ...WHATS_NEW_QUICK_ADD,

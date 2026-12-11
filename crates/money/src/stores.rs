@@ -301,50 +301,61 @@ pub fn plan_archive(doc: &VaultDoc, id: &str, archived: bool) -> Result<Vec<Stri
 
 /// What a delete drops with the wallet: its holdings, its exchange keys (the
 /// device file follows the index on the next save), the import targets that
-/// pointed at it and its place in the emergency fund.
+/// pointed at it and its place in the emergency fund. Its own records go too:
+/// valuations, attachments (with their keys; the files follow on the next open)
+/// and the data-source rate follow. A dashboard widget about it stays but about
+/// no wallet. The sync tombstones follow at the next save.
 pub fn forget_deleted_store(doc: &mut VaultDoc, id: &str) {
     doc.holdings.retain(|holding| holding.store_id != id);
+    doc.valuations.retain(|valuation| valuation.store_id != id);
+    doc.deposit_rate_sources
+        .retain(|source| source.store_id != id);
+    let owned = |owner: &kopek_model::EntityRef| {
+        owner.kind == kopek_model::EntityKind::Store && owner.id == id
+    };
+    let gone: Vec<String> = doc
+        .attachments
+        .iter()
+        .filter(|item| owned(&item.owner))
+        .map(|item| item.id.clone())
+        .collect();
+    doc.attachments.retain(|item| !gone.contains(&item.id));
+    doc.attachment_keys.retain(|key| !gone.contains(&key.id));
+    for widget in &mut doc.settings.dashboard_widgets {
+        if widget.store_id.as_deref() == Some(id) {
+            widget.store_id = None;
+        }
+    }
     doc.exchanges.bybit.retain(|keys| keys.store_id != id);
     crate::store_change::forget_import_target(doc, id);
     doc.emergency_fund.scope.store_ids.retain(|kept| kept != id);
 }
 
-/// Is `id` still named somewhere once the delete's own cleaning is done? The
-/// reach is the one merging accounts re-points (`store_change::replace_id`).
-fn still_referenced(doc: &VaultDoc, id: &str) -> Result<bool> {
-    let mut rest = doc.clone();
-    forget_deleted_store(&mut rest, id);
-    rest.stores.retain(|store| store.id != id);
-    let mut value = serde_json::to_value(&rest).map_err(|err| Error::Serialize(err.to_string()))?;
-    if let Some(map) = value.as_object_mut() {
-        map.remove("sync");
-    }
-    Ok(crate::store_change::mentions_id(&value, id))
-}
-
-/// A wallet can go only when nothing refers to it: not the cash wallet, no
-/// operation, no sub-account, no template, expected income, utility, import
-/// route and so on (whatever merging would re-point).
+/// A wallet can go only when nothing refers to it: not the cash wallet, and no
+/// link left in [`store_links`](crate::store_links::store_links) (an operation, a
+/// sub-account, a template, an expected income, a utility, an import route and
+/// so on: whatever merging would re-point).
 pub fn check_deletable(doc: &VaultDoc, id: &str) -> Result<()> {
     let store = find_store(doc, id);
     if store.is_some_and(|store| store.kind == StoreKind::Cash && store.parent_id.is_none()) {
         return Err(Error::WalletRule(WalletRule::CashLocked));
     }
-    if doc.transactions.iter().any(|tx| tx.touches(id)) {
-        return Err(Error::StoreInUse);
+    if store.is_none() {
+        return Err(Error::Missing("store".into()));
     }
-    if !children_of(doc, id).is_empty() {
+    let links = crate::store_links::store_links(doc, id)?;
+    if links.is_empty() {
+        return Ok(());
+    }
+    let has = |kind| links.iter().any(|link| link.kind == kind);
+    if !has(crate::store_links::LinkKind::Operation)
+        && has(crate::store_links::LinkKind::SubAccount)
+    {
         return Err(Error::InvalidInput(
             "store has sub-accounts; move or delete them first".into(),
         ));
     }
-    if store.is_none() {
-        return Err(Error::Missing("store".into()));
-    }
-    if still_referenced(doc, id)? {
-        return Err(Error::StoreInUse);
-    }
-    Ok(())
+    Err(Error::StoreInUse)
 }
 
 /// The binding an edit sets, if any: only a sub-account has one, and

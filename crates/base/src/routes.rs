@@ -27,9 +27,12 @@ routes! {
     AUTOMATIONS_JOURNAL = "automations-journal",
     AUTOMATIONS_ALERTS = "automations-alerts",
     REGULAR_REMINDERS = "money-regular?view=reminders",
+    REGULAR_UTILITIES = "money-regular?view=utilities",
     SETTINGS = "settings",
     SETTINGS_SOURCES = "settings?section=sources",
     WALLET = "wallet",
+    SHARED_EVENT = "money-together-event",
+    CATEGORIES = "money-categories",
     WORKFLOW_EDIT = "workflow-edit",
 }
 
