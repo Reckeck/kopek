@@ -5,6 +5,7 @@ import { decimalAdd, decimalCmp } from '@/shared/lib/decimal'
 import { txMeta } from '@/shared/lib/transactions'
 
 import { resolve } from '../core'
+import { localDay } from '../analytics/flows'
 import type { MockCommands } from '../core'
 import { mockTransactions, priceOf } from '../demo'
 import { mockAppSettings } from '../vault-data'
@@ -58,7 +59,7 @@ function lines(): Line[] {
   for (const tx of mockTransactions) {
     if (!('payment' in tx) || !tx.payment.meta.tax) continue
     const { meta, asset, amount } = tx.payment
-    const base = { operation: meta.id, day: txMeta(tx).timestamp.slice(0, 10) }
+    const base = { operation: meta.id, day: localDay(txMeta(tx).timestamp) }
     const currency = meta.receipt?.currency.trim().toLowerCase() ?? asset.symbol.toLowerCase()
     for (const tax of meta.tax?.purchase ?? [])
       out.push({ ...base, kind: tax.kind, label: tax.label, amount: Number(tax.amount), currency })

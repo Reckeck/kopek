@@ -321,3 +321,51 @@ fn costs_count_the_log_the_osago_and_the_linked_payments() {
     assert_eq!(costs.per_km, Some(amount("0.7")), "1400 over 2000 km");
     assert_eq!((costs.fuel_month, costs.fuel_count), (amount("50"), 1));
 }
+
+fn fuel_count_in(zone: &str, stamps: &[&str], today: &str) -> u32 {
+    let (_dir, mut vault) = empty_vault();
+    vault.doc.settings.schedule_timezone = Some(zone.into());
+    let id = car(&mut vault, PropertyCategory::Car);
+    vault
+        .doc
+        .stores
+        .iter_mut()
+        .filter(|store| store.id == id)
+        .for_each(|store| store.property.as_mut().unwrap().currency = "USD".into());
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    for stamp in stamps {
+        let mut fuel = payment(&card, "50", "fuel");
+        fuel.meta_mut().categories = vec!["fuel".into()];
+        fuel.meta_mut().timestamp = (*stamp).into();
+        crate::usecases::money::transactions::add_transaction_for(&mut vault, fuel, Some(&id))
+            .unwrap();
+    }
+    scenarios::vehicle_costs(&vault, &StoreId::from(&id), day(today))
+        .unwrap()
+        .fuel_count
+}
+
+#[test]
+fn the_fuel_month_is_cut_at_the_local_midnight_east_of_utc() {
+    let stamps = ["2026-11-30T17:30:00Z", "2026-11-30T16:30:00Z"];
+    assert_eq!(
+        fuel_count_in("Asia/Bangkok", &stamps, "2026-12-10"),
+        1,
+        "00:30 on Dec 1 local is December, 23:30 on Nov 30 local is not"
+    );
+    assert_eq!(
+        fuel_count_in("", &stamps, "2026-12-10"),
+        0,
+        "a UTC vault: both are November"
+    );
+}
+
+#[test]
+fn the_fuel_month_is_cut_at_the_local_midnight_west_of_utc() {
+    let stamps = ["2026-12-01T03:30:00Z", "2026-12-01T05:30:00Z"];
+    assert_eq!(
+        fuel_count_in("America/New_York", &stamps, "2026-12-10"),
+        1,
+        "22:30 on Nov 30 local is November, 00:30 on Dec 1 local is December"
+    );
+}

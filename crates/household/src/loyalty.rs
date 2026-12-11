@@ -7,7 +7,10 @@
 
 use std::collections::BTreeMap;
 
+use chrono::{Datelike, NaiveDate};
+
 use kopek_base::Amount;
+use kopek_base::calendar::{Calendar, first_of_month, iso};
 use kopek_base::error::{Error, Result};
 use kopek_base::time::secs_or_now;
 use kopek_model::StoreId;
@@ -256,6 +259,31 @@ pub fn cashback_report(books: &Books<'_>, from: &str, to: &str) -> CashbackRepor
         price_usd: &|key| books.price_usd(key),
     };
     cashback_over(books.doc(), &rates, from, to)
+}
+
+/// The cashback report from the start of the user's current month (or year) up to now. The period starts at the
+/// local midnight of its first day (`calendar`), so an accrual at 00:30 on the 1st local belongs to the new month
+/// whatever the UTC day is.
+pub fn cashback_since_period_start(
+    books: &Books<'_>,
+    calendar: &Calendar,
+    now: i64,
+    whole_year: bool,
+) -> CashbackReport {
+    let first = period_start(calendar.date_of(now), whole_year);
+    cashback_report(
+        books,
+        &iso(calendar.start_of(first)),
+        "9999-12-31T23:59:59Z",
+    )
+}
+
+fn period_start(today: NaiveDate, whole_year: bool) -> NaiveDate {
+    if whole_year {
+        NaiveDate::from_ymd_opt(today.year(), 1, 1).unwrap_or(today)
+    } else {
+        first_of_month(today)
+    }
 }
 
 /// What the cashback report reads besides the document: the rates of one moment.

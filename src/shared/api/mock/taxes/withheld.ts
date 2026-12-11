@@ -5,6 +5,7 @@ import { decimalCmp } from '@/shared/lib/decimal'
 import { txMeta } from '@/shared/lib/transactions'
 
 import { mockCategories } from '../ledger/seed'
+import { localDay } from '../analytics/flows'
 
 const refuse = (message: string): never => {
   throw { code: 'INVALID_INPUT', message }
@@ -47,7 +48,7 @@ export function withheldLines(transactions: Transaction[]): WithheldLine[] {
     return [
       {
         operation: tx.topup.meta.id,
-        day: txMeta(tx).timestamp.slice(0, 10),
+        day: localDay(txMeta(tx).timestamp),
         kind: PAID_KIND[withheld.kind],
         label: '',
         amount: Number(withheld.amount),

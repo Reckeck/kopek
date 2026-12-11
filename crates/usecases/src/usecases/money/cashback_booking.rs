@@ -14,6 +14,7 @@ use kopek_model::{
     ExpectedItem, ExpectedKind, KindDetails, PriceStamp, TopupTx, Transaction, TxMeta,
 };
 use kopek_money::cashback::{expected_window, rule_owner};
+use kopek_money::interest::calendar_of;
 
 /// The category every accrual is booked in.
 pub(crate) const CASHBACK_CATEGORY: &str = "cashback";
@@ -98,7 +99,7 @@ fn awaited_input(
         .primary_store_id()
         .and_then(|store| rule_owner(&vault.doc, store))
         .map_or(DEFAULT_DELAY_DAYS, |(_, rule)| rule.delay_days.max(1));
-    let window = expected_window(&purchase.meta().timestamp, delay)
+    let window = expected_window(&calendar_of(&vault.doc), &purchase.meta().timestamp, delay)
         .ok_or_else(|| invalid("the purchase has no date"))?;
     Ok(ExpectedInput {
         kind: ExpectedKind::Income,

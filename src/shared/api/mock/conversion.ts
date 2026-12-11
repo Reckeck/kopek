@@ -6,6 +6,7 @@
 import { txId, txMeta } from '@/shared/lib/transactions'
 
 import { resolve } from './core'
+import { localDay } from './analytics/flows'
 import type { MockCommands } from './core'
 import { mockStores, mockTransactions } from './demo'
 import { costOf, costView, measuredOf, rateOf, text } from './conversion-cost'
@@ -68,7 +69,7 @@ export function takeConversionReport(input: ConversionReportInput): ConversionRe
   const accounts = new Map<string, BaseSum>()
   const total = emptySum()
   for (const tx of mockTransactions) {
-    const day = txMeta(tx).timestamp.slice(0, 10)
+    const day = localDay(txMeta(tx).timestamp)
     if (!('payment' in tx) || day < input.from || day > input.to) continue
     if (scope && !scope.has(tx.payment.store_id)) continue
     const cost = costOf(tx)

@@ -14,6 +14,7 @@ use kopek_base::Amount;
 use kopek_base::time::secs_or_now;
 use kopek_model::Transaction;
 use kopek_money::books::Books;
+use kopek_money::interest::{calendar_of, tx_day};
 use kopek_money::payment_cost::{PaymentCost, payment_cost};
 
 const PERCENT: u32 = 100;
@@ -143,10 +144,6 @@ fn status_of(cost: &PaymentCost) -> ConversionStatus {
     }
 }
 
-fn day_of(stamp: &str) -> Option<NaiveDate> {
-    NaiveDate::parse_from_str(stamp.get(..10)?, "%Y-%m-%d").ok()
-}
-
 fn operation(tx: &Transaction, cost: &PaymentCost, base: &Rated) -> ConversionOperation {
     let meta = tx.meta();
     let status = status_of(cost);
@@ -268,7 +265,7 @@ impl BaseSum {
     }
 }
 
-/// The report of the payments dated in `from..=to`; `stores` limits it to those accounts (`None` = all).
+/// The report of the payments dated in `from..=to` (days of the vault's zone); `stores` limits it to those accounts (`None` = all).
 pub fn conversion_report(
     books: &Books<'_>,
     from: NaiveDate,
@@ -283,11 +280,12 @@ pub fn conversion_report(
     let mut currencies: BTreeMap<String, CurrencySum> = BTreeMap::new();
     let mut accounts: BTreeMap<String, BaseSum> = BTreeMap::new();
     let mut total = BaseSum::default();
+    let calendar = calendar_of(books.doc());
     for tx in &books.doc().transactions {
         let Transaction::Payment(payment) = tx else {
             continue;
         };
-        if !day_of(&payment.meta.timestamp).is_some_and(|day| (from..=to).contains(&day))
+        if !tx_day(&calendar, &payment.meta.timestamp).is_some_and(|day| (from..=to).contains(&day))
             || stores.is_some_and(|ids| !ids.contains(&payment.store_id))
         {
             continue;

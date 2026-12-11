@@ -10,8 +10,10 @@ use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
 use kopek_base::Amount;
+use kopek_base::calendar::Calendar;
 use kopek_base::time::{secs_or_now, unix_secs};
 use kopek_model::{PurchaseTaxKind, WithheldKind};
+use kopek_money::interest::tx_day;
 use kopek_money::rates::RateBook;
 
 /// What a line of the report is. The tax payments the user tagged (`TxTax.payment`) are one kind: the board
@@ -121,10 +123,12 @@ struct RowSum<'line> {
     operations: BTreeSet<&'line str>,
 }
 
-/// The report of the lines dated in `from..=to`, valued in `currency` at each operation's day.
+/// The report of the lines dated in `from..=to` (days of the user's `calendar`), valued in `currency` at each
+/// operation's day.
 pub fn taxes_paid(
     lines: &[PaidTaxLine],
     book: &RateBook,
+    calendar: &Calendar,
     from: NaiveDate,
     to: NaiveDate,
     currency: &str,
@@ -134,7 +138,8 @@ pub fn taxes_paid(
     let mut missing: BTreeSet<String> = BTreeSet::new();
     let mut total = Amount::ZERO;
     for line in lines {
-        let Some(day) = day_of(&line.timestamp).filter(|day| (from..=to).contains(day)) else {
+        let Some(day) = tx_day(calendar, &line.timestamp).filter(|day| (from..=to).contains(day))
+        else {
             continue;
         };
         let secs = unix_secs(&line.timestamp).unwrap_or_else(|| secs_or_now(&line.timestamp));
@@ -187,10 +192,6 @@ pub fn taxes_paid(
     }
 }
 
-fn day_of(stamp: &str) -> Option<NaiveDate> {
-    NaiveDate::parse_from_str(stamp.get(..10)?, "%Y-%m-%d").ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -236,7 +237,14 @@ mod tests {
     }
 
     fn report(lines: &[PaidTaxLine], code: &str) -> TaxesPaidReport {
-        taxes_paid(lines, &book(), date("2026-11-01"), date("2026-12-31"), code)
+        taxes_paid(
+            lines,
+            &book(),
+            &Calendar::default(),
+            date("2026-11-01"),
+            date("2026-12-31"),
+            code,
+        )
     }
 
     #[test]
@@ -358,5 +366,56 @@ mod tests {
         let result = report(&[], "usd");
         assert!(result.rows.is_empty() && result.by_month.is_empty());
         assert_eq!(result.total, Amount::ZERO);
+    }
+
+    fn stamped(id: &str, timestamp: &str) -> PaidTaxLine {
+        PaidTaxLine {
+            timestamp: timestamp.into(),
+            ..line(id, "2026-11-05", PaidTaxKind::Vat, "VAT", "2", "usd")
+        }
+    }
+
+    fn months_in(zone: &str, lines: &[PaidTaxLine], from: &str, to: &str) -> Vec<String> {
+        taxes_paid(
+            lines,
+            &book(),
+            &Calendar::new(zone),
+            date(from),
+            date(to),
+            "usd",
+        )
+        .by_month
+        .into_iter()
+        .map(|month| format!("{} {}", month.month, month.amount))
+        .collect()
+    }
+
+    #[test]
+    fn taxes_paid_cuts_the_month_at_the_users_midnight_east_of_utc() {
+        let lines = [
+            stamped("first", "2026-11-30T17:30:00Z"),
+            stamped("last", "2026-11-30T16:30:00Z"),
+        ];
+        assert_eq!(
+            months_in("Asia/Bangkok", &lines, "2026-11-01", "2026-12-31"),
+            vec!["2026-11 2", "2026-12 2"],
+            "00:30 on the 1st local is December, 23:30 on the 30th local is November"
+        );
+        assert_eq!(
+            months_in("", &lines, "2026-11-01", "2026-12-31"),
+            vec!["2026-11 4"],
+            "a UTC vault keeps the UTC day"
+        );
+    }
+
+    #[test]
+    fn taxes_paid_period_uses_the_local_day_west_of_utc() {
+        let lines = [stamped("late", "2026-12-01T03:30:00Z")];
+        assert_eq!(
+            months_in("America/New_York", &lines, "2026-11-01", "2026-11-30"),
+            vec!["2026-11 2"],
+            "22:30 on Nov 30 in New York"
+        );
+        assert!(months_in("America/New_York", &lines, "2026-12-01", "2026-12-31").is_empty());
     }
 }
