@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useCategories } from '@/shared/api/queries'
@@ -12,11 +12,13 @@ import { AmountKeypad } from '@/shared/ui/amount-keypad'
 import { FormField } from '@/shared/ui/form-field'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
-import type { PadKey } from '@/shared/lib/keypad-text'
 import { hasPeriod, isTwoWalletKind, type QuickField, type QuickFormState } from '../../lib/quick-form'
 import { byUsage, useFrequentCategory } from '@/entities/category'
 import { useQuickCurrency } from '../../model/use-quick-currency'
 import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
+import { useQuickHero } from '../../model/use-quick-hero'
+import { useQuickPad } from '../../model/use-quick-pad'
+import { QuickItems, QuickItemsChip } from '../quick-items'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ExchangeParts } from '../exchange-parts'
 import { ExchangeSide } from '../exchange-side'
@@ -82,19 +84,10 @@ const { gaveAsset, gotAsset, gaveCurrency, gotCurrencyChips, transferCurrency, t
 const gaveCaption = (balance: string) => t('quickAdd.side.gave', { balance })
 const gotCaption = computed(() => t(form.value.amount && form.value.toAmount ? 'quickAdd.side.gotRated' : 'quickAdd.side.got'))
 
-type PadTarget = { press: (key: PadKey) => void } | null
-const amountField = ref<PadTarget>(null)
-const gotField = ref<PadTarget>(null)
-const chargedField = ref<PadTarget>(null)
-const typing = ref<'amount' | 'got' | 'charged'>('amount')
-const charged = computed(() => !exchange.value && Boolean(foreign?.foreign.value))
-watch([exchange, charged], ([isExchange, isCharged]) => {
-  if (!isExchange && (typing.value === 'got' || (typing.value === 'charged' && !isCharged))) typing.value = 'amount'
-})
-function press(key: PadKey) {
-  const target = { amount: amountField, got: gotField, charged: chargedField }[typing.value]
-  target.value?.press(key)
-}
+const hero = useQuickHero(form, foreign, amountCode)
+const charged = computed(() => !exchange.value && Boolean(foreign?.foreign.value) && !hero.paidFirst.value)
+const itemsShown = computed(() => !exchange.value && Boolean(foreign?.items.shown.value))
+const { typing, press, bind, openItems } = useQuickPad({ exchange, charged, items: itemsShown })
 // A category of the other kind does not carry over.
 watch(options, (list) => {
   const kept = form.value.categories.filter((key) => list.some((option) => option.value === key))
@@ -128,7 +121,7 @@ function pickTab(value: unknown) {
     <template v-if="exchange">
       <FormField :error="props.errors.amount ?? props.errors.storeId ?? undefined">
         <ExchangeSide
-          ref="amountField"
+          :ref="bind('amount')"
           v-model:wallet="form.storeId"
           v-model:amount="form.amount"
           store-id="quick-store"
@@ -146,7 +139,7 @@ function pickTab(value: unknown) {
       </FormField>
       <FormField :error="props.errors.toAmount ?? props.errors.toStoreId ?? undefined">
         <ExchangeSide
-          ref="gotField"
+          :ref="bind('got')"
           v-model:wallet="form.toStoreId"
           v-model:amount="form.toAmount"
           store-id="quick-to-store"
@@ -174,22 +167,23 @@ function pickTab(value: unknown) {
       />
     </template>
     <template v-else>
-      <FormField :error="props.errors.amount ?? undefined">
+      <FormField :error="(hero.paidFirst.value ? props.errors.charged : props.errors.amount) ?? undefined">
         <MoneyInput
           id="quick-amount"
-          ref="amountField"
-          v-model:amount="form.amount"
-          v-model:currency="amountCode"
+          :ref="bind('amount')"
+          v-model:amount="hero.amount.value"
+          v-model:currency="hero.code.value"
           keypad
           :size="phone ? 'hero' : 'box'"
           :fixed="!picksAmountCurrency"
-          :currencies="transfer ? transferCurrency.only.value : undefined"
+          :currencies="transfer ? transferCurrency.only.value : hero.currencies.value"
+          :placeholder="hero.placeholder.value"
           :preferred="amountPreferred"
-          :kinds="abroad ? ['fiat', 'crypto'] : undefined"
+          :kinds="abroad && !hero.paidFirst.value ? ['fiat', 'crypto'] : undefined"
           @focusin="typing = 'amount'"
           @pointerdown="typing = 'amount'"
           :unavailable="transfer ? transferCurrency.reasons.value : undefined"
-          :invalid="Boolean(props.errors.amount)"
+          :invalid="Boolean(hero.paidFirst.value ? props.errors.charged : props.errors.amount)"
           :aria-label="t('form.sum')"
         />
       </FormField>
@@ -214,9 +208,10 @@ function pickTab(value: unknown) {
         </TransferSideField>
         <FrequentTransfers v-model:from="form.storeId" v-model:to="form.toStoreId" />
       </template>
-      <ForeignCharge v-if="charged" ref="chargedField" v-model:form="form" :error="props.errors.charged ?? undefined" @activate="typing = 'charged'" />
+      <ForeignCharge v-if="charged" :ref="bind('charged')" v-model:form="form" :error="props.errors.charged ?? undefined" @activate="typing = 'charged'" />
+      <QuickItems v-if="itemsShown" :ref="bind('item')" v-model:form="form" :error="props.errors.items ?? undefined" @activate="typing = 'item'" />
       <QuickIncomeKinds v-model:form="form" />
-      <slot v-if="hasPeriod(form.kind) && !(phone && charged)" name="templates" />
+      <slot v-if="hasPeriod(form.kind) && !(phone && (charged || itemsShown))" name="templates" />
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.category ?? undefined">
         <slot name="category" :options="options" :invalid="Boolean(props.errors.category)" />
       </FormField>
@@ -234,6 +229,8 @@ function pickTab(value: unknown) {
         />
         <slot v-if="hasPeriod(form.kind)" name="period" :invalid="Boolean(props.errors.period)" />
         <slot v-if="form.kind === 'topup'" name="split" />
+        <!-- A phone with «Списано» open keeps the keypad in view: the tags of a priced payment are added in its edit. -->
+        <QuickItemsChip v-if="!(phone && charged)" v-model:form="form" @opened="openItems" />
         <QuickBusinessChip v-model:form="form" />
         <slot name="more" />
       </div>

@@ -4,6 +4,7 @@ import { isFiatCode } from '@/shared/lib/format'
 import { txMeta } from '@/shared/lib/transactions'
 import { checkTaxSide, storedTax } from '../taxes/paid'
 import { checkPeriodMeta, periodForNew, settleParts, settleSpread } from '../period'
+import { checkItems, checkReceipt } from './check-items'
 import { mockCategories, mockRules } from './seed'
 
 export function asset(ident: AssetIdent): AssetRef {
@@ -45,6 +46,8 @@ export function meta(common: TxCommonInput, id?: string, origin?: TxOrigin): TxM
     ...(common.receipt ? { receipt: { ...common.receipt } } : {}),
     // The purchase this income is the cashback of (receipt-tax-cashback D8).
     ...(common.cashback_for ? { cashback_for: common.cashback_for } : {}),
+    // What was bought (purchase-items W1.1): names trimmed, `check` refuses what the core refuses.
+    ...(common.items?.length ? { items: common.items.map((item) => ({ ...item, title: item.title.trim() })) } : {}),
   }
 }
 
@@ -56,25 +59,10 @@ function check(tx: Transaction) {
     throw { code: 'INVALID_INPUT', message: 'choose a category' }
   }
   checkReceipt(kind, record)
+  checkItems(kind, record as unknown as { meta: TxMeta; amount: string })
   checkTaxSide(kind, record)
   if (record.meta.cashback_for && kind !== 'topup') {
     throw { code: 'INVALID_INPUT', message: 'only an income can be the cashback of a purchase' }
-  }
-}
-
-/** V16: a receipt amount is for a payment, positive, in another currency than the paid asset. */
-function checkReceipt(kind: TxKind, record: { meta: TxMeta }) {
-  const receipt = record.meta.receipt
-  if (!receipt) return
-  const refuse = (message: string) => {
-    throw { code: 'INVALID_INPUT', message }
-  }
-  if (kind !== 'payment') refuse('the receipt amount is for a payment only')
-  if (!(Number(receipt.amount) > 0)) refuse('the receipt amount must be positive')
-  if (!receipt.currency.trim()) refuse('choose the currency of the receipt')
-  const paid = (record as unknown as { asset: AssetRef }).asset
-  if (receipt.currency.trim().toLowerCase() === paid.symbol.toLowerCase()) {
-    refuse('the receipt is in the paid currency: leave the receipt amount empty')
   }
 }
 

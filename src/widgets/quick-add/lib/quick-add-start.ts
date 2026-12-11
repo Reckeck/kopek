@@ -1,4 +1,11 @@
-import { type QuickFormState, QUICK_KINDS, type QuickKind, emptyQuickForm } from '@/features/transaction-create'
+import {
+  type QuickFormState,
+  QUICK_KINDS,
+  type QuickKind,
+  emptyQuickForm,
+  itemsOfStored,
+  itemsSum,
+} from '@/features/transaction-create'
 import { toLocalInput } from '@/shared/lib/datetime'
 import type { QuickAddRequest } from '@/shared/lib/quick-add'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
@@ -57,6 +64,9 @@ export function startForm(request: QuickAddRequest | null, walletIds: string[], 
     pick(request?.storeId) || (editing && fromContact ? '' : pick(rememberedStore()) || walletIds[0] || '')
   // A payment with a receipt opens as price + charge (card-fx D2); the receipt says whether the charge is an estimate.
   const priced = kind === 'payment' ? (request?.receipt ?? null) : null
+  const items = kind === 'payment' ? itemsOfStored(request?.items) : []
+  // Tags that name the whole price open as they were entered: what was paid on top, the tags make the price (W1.6).
+  const paidFirst = Boolean(priced && items.length && Number(itemsSum(items)) === Number(priced.amount))
   return {
     ...emptyQuickForm(kind, storeId),
     toStoreId: pick(request?.toStoreId),
@@ -67,6 +77,8 @@ export function startForm(request: QuickAddRequest | null, walletIds: string[], 
     priceCode: priced?.currency.toLowerCase() ?? '',
     charged: priced ? (request?.amount ?? '') : '',
     chargedOwn: Boolean(priced) && !priced?.estimated,
+    items,
+    paidFirst,
     toAmount: request?.toAmount ?? '',
     contactId: request?.contactId ?? '',
     note: request?.note ?? '',

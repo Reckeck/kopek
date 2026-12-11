@@ -124,3 +124,28 @@ describe('a repeat', () => {
     expect(startForm({ storeId: 'parent' }, ['a', 'b'], NOW).storeId).toBe('a')
   })
 })
+
+describe('an edit with price tags (purchase-items W1.6)', () => {
+  const receipt = { amount: '1200', currency: 'THB' }
+  it('tags that name the whole price open with the charge on top', () => {
+    const items = [
+      { title: '', price: '800' },
+      { title: 'Rice', price: '400' },
+    ]
+    const form = startForm({ storeId: 'a', amount: '36.8', receipt, items }, ['a'], NOW)
+    expect(form).toMatchObject({ paidFirst: true, priceCode: 'thb', amount: '1200', charged: '36.8', items })
+  })
+
+  it('tags below the price open price first; a receipt without tags opens as before', () => {
+    const below = startForm({ storeId: 'a', amount: '36.8', receipt, items: [{ title: '', price: '800' }] }, ['a'], NOW)
+    expect(below).toMatchObject({ paidFirst: false, amount: '1200', items: [{ title: '', price: '800' }] })
+    expect(startForm({ storeId: 'a', amount: '36.8', receipt }, ['a'], NOW)).toMatchObject({
+      paidFirst: false,
+      items: [],
+    })
+  })
+
+  it('an income takes no tags', () => {
+    expect(startForm({ kind: 'topup', items: [{ title: '', price: '1' }] }, ['a'], NOW).items).toEqual([])
+  })
+})

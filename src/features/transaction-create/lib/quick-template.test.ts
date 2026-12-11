@@ -34,6 +34,11 @@ describe('a quick operation made from a template (B14)', () => {
     expect(saveOf(advance({ assetCode: 'USD' }))).toBeNull()
     expect(saveOf(advance({ template: null }))).toBeNull()
   })
+
+  it('a template stores no price tags: an expense with them is written plainly (purchase-items)', () => {
+    const expense = advance({ kind: 'payment', categories: ['salary'], items: [{ title: '', price: '100' }] })
+    expect(saveOf(expense)).toBeNull()
+  })
 })
 
 describe('the money date moves under a picked template', () => {

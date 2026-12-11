@@ -609,6 +609,7 @@ fn check_meta(doc: &VaultDoc, tx: &Transaction, now_ms: i64) -> Result<()> {
     }
     crate::receipt::check_receipt(tx)?;
     crate::purchase_tax::check_purchase_tax(tx)?;
+    crate::purchase_items::check_items(tx)?;
     crate::withheld::check_withheld(doc, tx)?;
     crate::cashback::check_cashback_link(tx)?;
     check_period(tx)

@@ -227,6 +227,14 @@ pub struct TxMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cashback_for: Option<String>,
+    /// What was bought (purchase-items W1.1): the price tags of a payment in the price currency (the receipt's, else
+    /// the paid asset). An annotation: never money; their sum is at most the price (`kopek-money::purchase_items`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(
+        feature = "ts",
+        ts(as = "Option<Vec<crate::purchase_item::PurchaseItem>>", optional)
+    )]
+    pub items: Vec<crate::purchase_item::PurchaseItem>,
 }
 
 impl TxMeta {
@@ -247,6 +255,7 @@ impl TxMeta {
             tax: None,
             receipt: None,
             cashback_for: None,
+            items: Vec::new(),
         }
     }
 }

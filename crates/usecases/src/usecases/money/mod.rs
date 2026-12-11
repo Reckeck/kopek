@@ -15,6 +15,8 @@ pub mod enrichment;
 pub mod inflation;
 pub mod interest;
 pub mod investments;
+#[cfg(test)]
+mod items_tests;
 pub mod portfolio;
 pub mod preview;
 pub mod price_info;
