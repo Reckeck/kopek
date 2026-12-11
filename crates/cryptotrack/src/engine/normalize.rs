@@ -201,6 +201,7 @@ fn operation(
         method: anchor.method.clone(),
         kind,
         raw: Some(anchor.payload.clone()),
+        purchase: None,
         tracking,
     }
 }

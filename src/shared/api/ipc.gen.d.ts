@@ -467,6 +467,16 @@ sub_type: SubType,
 terms: DepositTerms | null, };
 
 /**
+ * What the user says about an outgoing move of the module that paid a shop (card-fx D18): the price, its currency and
+ * the shop. Kept on [`crate::CryptoOverride`], so a refetch of the event keeps it.
+ */
+type AttachedPurchase = { 
+/**
+ * The shop's price, positive, in `price_currency`.
+ */
+price: Amount, price_currency: string, shop?: string, };
+
+/**
  * What «Перенести в банк» made: the account in its new place and the token
  * `undo_store_change` takes.
  */
@@ -1522,6 +1532,32 @@ from_contact: string | null,
 category: string | null, };
 
 /**
+ * One purchase of a drill-down.
+ */
+type CardPurchaseRow = { 
+/**
+ * The id of the operation of the module: a tap opens it.
+ */
+event_id: string, 
+/**
+ * RFC3339 UTC.
+ */
+time: string, 
+/**
+ * The day in the vault's zone, `YYYY-MM-DD`.
+ */
+day: string, store_id: string, store_name: string, shop?: string, city?: string, categories: Array<string>, categories_guessed: boolean, price?: Amount, price_currency?: string, 
+/**
+ * What the budget counts for it, in `currency`: negative for a refund, net of cashback, by the same valuation as
+ * the budget's flows. `None` when a coin or a currency has no rate.
+ */
+value?: Amount, 
+/**
+ * The budget currency `value` is in.
+ */
+currency: string, refund: boolean, state: PurchaseState, };
+
+/**
  * "If": what starts it.
  */
 type CardTrigger = { "kind": "schedule" } | { "kind": "transaction", tx_kind: string, category: string | null, store: string | null, } | { "kind": "manual" } | { "kind": "other", node_kind: string, };
@@ -2477,6 +2513,11 @@ from_store_name: string, asset: AssetRef, after_old: Amount, after_new: Amount,
 other_balance: Amount, };
 
 /**
+ * Whether a purchase of the module is counted as spending, and why not when it is not.
+ */
+type Counted = "yes" | "hidden" | "linked_to_payment" | "no_wallet" | "no_value" | "business_wallet";
+
+/**
  * Create the missing Funding / Unified / Earn sub-accounts of a Bybit wallet.
  */
 type CreateBybitAccountsInput = { store_id: string, 
@@ -2619,7 +2660,13 @@ source: string | null,
 /**
  * Watched but not counted in the module's value.
  */
-archived: boolean, note: string, created_at: string, };
+archived: boolean, note: string, created_at: string, 
+/**
+ * An exchange account only: the coins its last complete reconcile compared with the live
+ * balance. The module's row on the wallet is then the whole exchange for them, so hand-made
+ * or old imported holdings of the same coins in the wallet's tree no longer count.
+ */
+speaks_for?: SpeaksFor, };
 
 /**
  * Which account a command is about.
@@ -2927,6 +2974,19 @@ symbol: string,
 amount: Amount, };
 
 /**
+ * What a row of the operations list says about a purchase.
+ */
+type CryptoOpPurchase = { shop?: string, price?: Amount, price_currency?: string, state: PurchaseState, city?: string, 
+/**
+ * The row's categories were guessed (the shop's last one, the MCC), not given by the user.
+ */
+categories_guessed: boolean, 
+/**
+ * The user attached the purchase, or corrected the one the source described: it can be taken off.
+ */
+attached: boolean, };
+
+/**
  * One operation as the list shows it: the event with the user's correction
  * already laid over it.
  */
@@ -2981,6 +3041,15 @@ contact_guessed: boolean, comment?: string, categories: Array<string>, hidden: b
  * A correction stands over this operation.
  */
 corrected: boolean, 
+/**
+ * The operation is a card purchase (the source's, or one the user attached); `categories` are then the ones
+ * the budget uses.
+ */
+purchase?: CryptoOpPurchase, 
+/**
+ * A purchase can be attached to it, or the one it has changed: the same answer as on its card.
+ */
+can_attach: boolean, 
 /**
  * Set when this is not an operation of the chain but an entry the module
  * wrote itself to explain a balance: no hash, no explorer page, and its
@@ -3039,7 +3108,19 @@ contract?: string,
  * The best guesses of what paid for this operation; asked for with
  * `with_candidates`.
  */
-candidates: Array<CryptoLinkCandidate>, };
+candidates: Array<CryptoLinkCandidate>, 
+/**
+ * The whole purchase, when the operation is one.
+ */
+purchase?: CryptoPurchaseDetail, 
+/**
+ * A purchase can be attached to this operation, or the one the source described corrected.
+ */
+can_attach: boolean, 
+/**
+ * The user's own attached purchase, for the form.
+ */
+attached?: AttachedPurchase, };
 
 /**
  * Which operation to open, and whether to look for what it could be paid by.
@@ -3116,7 +3197,13 @@ hidden: boolean,
  * device below level 3 (spec E13). The record may be gone later; readers
  * treat that as «not found», not as an error.
  */
-fiat_tx_id?: string, updated_at: string, };
+fiat_tx_id?: string, 
+/**
+ * The user's own price, currency and shop for an outgoing move: it makes the operation a card purchase
+ * (card-fx D18), or, on one the source described, wins over the source's price and shop. Gated and wiped with
+ * the crypto collections like the rest of the record.
+ */
+attached?: AttachedPurchase, updated_at: string, };
 
 /**
  * One pointer with both ends resolved. An end that no longer exists is
@@ -3365,6 +3452,73 @@ ts: string,
 source: string, };
 
 /**
+ * What a card purchase cost, in the currencies it went through. Its `Debug` shows the state only:
+ * the shop, the city and the amounts are the owner's own business.
+ */
+type CryptoPurchase = { 
+/**
+ * The shop's price, in `price_currency`.
+ */
+price?: Amount, price_currency?: string, 
+/**
+ * The price at the card network's rate, in `charged_currency`.
+ */
+network_amount?: Amount, 
+/**
+ * The card's own fee, in `charged_currency`.
+ */
+fee?: Amount, 
+/**
+ * The total taken from the account's balance, in `charged_currency`.
+ */
+charged?: Amount, charged_currency?: string, shop?: string, 
+/**
+ * ISO country of the shop.
+ */
+country?: string, 
+/**
+ * City of the shop, as the card network states it.
+ */
+city?: string, 
+/**
+ * Merchant category code.
+ */
+mcc?: string, 
+/**
+ * Reward points the purchase earned.
+ */
+points?: Amount, state: PurchaseState, };
+
+/**
+ * The whole purchase an operation is, on its card.
+ */
+type CryptoPurchaseDetail = { price?: Amount, price_currency?: string, 
+/**
+ * The price and its currency come from the source or from the user.
+ */
+price_source: PurchaseSource, 
+/**
+ * The price at the card network's rate, in `charged_currency`.
+ */
+network_amount?: Amount, fee?: Amount, charged?: Amount, charged_currency?: string, shop?: string, shop_source: PurchaseSource, country?: string, city?: string, mcc?: string, 
+/**
+ * Reward points: a number, outside every sum.
+ */
+points?: Amount, state: PurchaseState, 
+/**
+ * What it cost in the end; `None` when the purchase is not counted or has no price in another currency.
+ */
+cost?: PaymentCost, 
+/**
+ * The categories the budget uses for it.
+ */
+categories: Array<string>, categories_guessed: boolean, 
+/**
+ * Whether the budget counts it, or why not.
+ */
+counted: Counted, };
+
+/**
  * One group of the tab, shaped like the app's other relation groups
  * (`service::relations::RelationGroup`): the answer for an account with years
  * of history has to stay bounded, so the items are capped and `total` is how
@@ -3478,6 +3632,11 @@ flow_id?: string,
  * How many operations the correction reached.
  */
 applied: number, };
+
+/**
+ * Attach a purchase to an outgoing move of the module, or take it off (`null`). The event is never edited.
+ */
+type CryptoSetPurchaseInput = { event_id: string, purchase: AttachedPurchase | null, };
 
 /**
  * The module's value at a moment, kept so its history survives a refetch
@@ -3647,7 +3806,11 @@ method: string | null, kind: CryptoTxKind,
  * The source's own answer for this event, kept for a later re-read. A
  * text, not a parsed value: every format stores it the same way.
  */
-raw: string | null, tracking: TrackingRef, };
+raw: string | null, 
+/**
+ * The facts of a card purchase, when the operation is one; the legs are what left the account.
+ */
+purchase?: CryptoPurchase, tracking: TrackingRef, };
 
 /**
  * What an operation did, as far as the module could tell.
@@ -5689,7 +5852,7 @@ limit: number | null, };
 type ImportBybitHistoryOutput = { staged: number, 
 /**
  * Machine code: `no_key` | `unreachable` | `rate_limited` |
- * `forbidden_region`.
+ * `forbidden_region` | `sync_running` (a sync of this wallet is still running).
  */
 notice: string | null, 
 /**
@@ -5700,9 +5863,39 @@ run: ImportRun | null, };
 type ImportCategories = { trades: string | null, transfers: string | null, earn: string | null, };
 
 /**
+ * What one pass of the card and Funding history did to the module, in numbers.
+ */
+type ImportHistory = { purchases: number, refunds: number, conversions: number, airdrops: number, moves: number, 
+/**
+ * Stored operations replaced by a different answer.
+ */
+updated: number, removed: number, 
+/**
+ * Purchases and refunds whose Funding rows were not found and that are not stored.
+ */
+not_matched: number, 
+/**
+ * Operations the import settings or a refused id left out.
+ */
+left_out: number, 
+/**
+ * Openings written to bring the module to the live balance.
+ */
+openings: number, 
+/**
+ * Differences of the day written for the same.
+ */
+differences: number, };
+
+/**
  * What an import stages.
  */
 type ImportKind = "fill" | "transfer" | "earn_income";
+
+/**
+ * A part of the exchange a pass could not read (or could not trust), in this order of meaning.
+ */
+type ImportNotRead = "card_access" | "history_incomplete" | "rows_skipped" | "balances_partial" | "balances_settling";
 
 /**
  * What a sync would bring, by the import settings: nothing is kept.
@@ -5782,7 +5975,19 @@ reconcile_tx_id: string | null,
 /**
  * Why the sync failed; `None` when it went through.
  */
-error: string | null, };
+error: string | null, 
+/**
+ * What storing the card and Funding history did, when the pass read it.
+ */
+history?: ImportHistory, 
+/**
+ * What this pass could not read, so the owner knows what the numbers leave out.
+ */
+not_read?: Array<ImportNotRead>, 
+/**
+ * Coins the balance comparison left out (a negative sum, an amount that cannot be read).
+ */
+reconcile_left_out?: Array<string>, };
 
 /**
  * What an exchange import brings in and where it books it: set up after the
@@ -6411,6 +6616,24 @@ type ListAttachmentsInput = {
  * One operation or goal; `None` lists every attachment.
  */
 owner: EntityRef | null, };
+
+/**
+ * The card purchases a budget category or a report row counts, for a drill-down. Days are `YYYY-MM-DD` of the
+ * vault's zone, both inclusive.
+ */
+type ListCardPurchasesInput = { from: string, to: string, 
+/**
+ * A category key; its subcategories count with it, as in the budget. Empty string: purchases without one.
+ */
+category?: string, 
+/**
+ * A wallet, with its sub-accounts.
+ */
+store_id?: string, 
+/**
+ * Only these events (the ids a budget row lists).
+ */
+ids?: Array<string>, };
 
 type ListImportedTransactionsInput = { store_id: string, 
 /**
@@ -8545,6 +8768,16 @@ back: Amount,
 net: Amount, confirmed: Array<CashbackIncome>, expected: Array<ExpectedView>, };
 
 /**
+ * Where a fact of the purchase comes from.
+ */
+type PurchaseSource = "source" | "user";
+
+/**
+ * Where a purchase stands.
+ */
+type PurchaseState = "pending" | "cleared" | "refund";
+
+/**
  * One tax line of a purchase. `amount` is always stored (editable); `percent` is kept only to show and recompute.
  * The currency is the receipt's when `TxMeta.receipt` is set, else the paid asset.
  */
@@ -10120,6 +10353,19 @@ type SourceValue = {
  * RFC3339: when it was fetched.
  */
 at: string, number: Amount | null, text: string | null, series: Array<SeriesPoint>, };
+
+/**
+ * The coins an exchange account's module balance stands for, and since when.
+ */
+type SpeaksFor = { 
+/**
+ * The moment of the first such reconcile (RFC3339); kept on later ones.
+ */
+since: string, 
+/**
+ * Upper case, sorted, unique.
+ */
+coins: Array<string>, };
 
 /**
  * One day of the "Spending" week strip.

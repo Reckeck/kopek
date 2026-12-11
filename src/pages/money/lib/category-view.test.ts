@@ -10,6 +10,7 @@ import {
   limitCrossed,
   monthChange,
   monthsSummary,
+  purchaseSpends,
 } from './category-view'
 
 const spend = (date: string, place: string | null, weight: number): CategorySpend => ({ date, place, weight })
@@ -79,16 +80,66 @@ describe('categoryPlaces', () => {
       800,
     )
     expect(places).toEqual([
-      { label: 'A', count: 2, amount: 200 },
-      { label: 'B', count: 1, amount: 200 },
+      { label: 'A', count: 2, amount: 200, purchaseId: null },
+      { label: 'B', count: 1, amount: 200, purchaseId: null },
     ])
+  })
+})
+
+describe('card purchases of a category', () => {
+  const bought = (id: string, shop: string | undefined, value: string | undefined) =>
+    ({ event_id: id, day: '2026-11-12', shop, value, currency: 'rub' }) as unknown as CardPurchaseRow
+
+  it('weigh by what the budget counts in USD; a refund is negative, one without a price is left out', () => {
+    const rows = [
+      bought('p', ' Invented Cafe ', '900'),
+      bought('r', 'Invented Shop', '-450'),
+      bought('u', 'X', undefined),
+    ]
+    expect(purchaseSpends(rows, (amount) => amount / 90)).toEqual([
+      { date: '2026-11-12', place: 'Invented Cafe', weight: 10, purchaseId: 'p' },
+      { date: '2026-11-12', place: 'Invented Shop', weight: -5, purchaseId: 'r' },
+    ])
+  })
+
+  it('a place of purchases alone opens the last one, a place the journal has too stays a journal search', () => {
+    const places = categoryPlaces(
+      [
+        { ...spend('d', 'A', 3), purchaseId: 'p2' },
+        { ...spend('d', 'A', -1), purchaseId: 'p1' },
+        { ...spend('d', 'B', 1), purchaseId: 'p3' },
+        spend('d', 'B', 1),
+        { ...spend('d', 'C', -1), purchaseId: 'p4' },
+      ],
+      30,
+    )
+    expect(places).toEqual([
+      { label: 'A', count: 1, amount: 20, purchaseId: 'p2' },
+      { label: 'B', count: 2, amount: 20, purchaseId: null },
+    ])
+  })
+
+  it('a month a refund took under zero stays negative in figures and rests on zero in the chart', () => {
+    const days = burnUp([spend('2026-11-02', 'A', -2)], '2026-11', 30, '2026-11-03', -160)
+    expect(days.map((day) => day.spent)).toEqual([0, -160, -160])
+    const chart = categoryGeometry([0, -160, -160], 30, 800, 318, 222)
+    expect(chart.points.every((point) => point.y === chart.zero)).toBe(true)
+    expect(
+      categoryMonths(
+        {
+          meta: { months: ['2026-11'] },
+          groups: [{ rows: [{ key: 'cafe', cells: ['-160'] }] }],
+        } as unknown as CategoriesReport,
+        'cafe',
+      ),
+    ).toEqual([{ key: '2026-11', spent: -160 }])
   })
 })
 
 describe('months', () => {
   const report = {
     meta: { months: ['2026-10', '2026-11'] },
-    groups: [{ group: 'daily', rows: [{ key: 'cafe', cells: ['-8000', '-9800'] }] }],
+    groups: [{ group: 'daily', rows: [{ key: 'cafe', cells: ['8000', '9800'] }] }],
   } as unknown as CategoriesReport
 
   it('reads the category row month by month, nothing for a missing one', () => {

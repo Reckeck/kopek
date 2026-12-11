@@ -74,6 +74,7 @@ pub fn sync_exchange(
         (root, run, taken.fresh, (taken.known, taken.filtered))
     };
     (run.known, run.filtered) = counts;
+    rules::carry_history_state(&vault.doc, &mut run);
     rules::count_kinds(&mut run, &fresh);
     let stored = super::legacy_bybit::bybit_store(vault, &root, &fresh)?;
     run.known += stored.known;

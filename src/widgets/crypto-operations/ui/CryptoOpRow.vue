@@ -1,36 +1,50 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, Hash } from 'lucide-vue-next'
+import { Hash } from 'lucide-vue-next'
 
+import { useCryptoPurchaseActions } from '@/features/crypto-purchase-edit'
 import { Money } from '@/entities/currency'
 import { Badge } from '@/shared/ui/badge'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
+import { Interactive } from '@/shared/ui/interactive'
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
 import { copyText } from '@/shared/lib/clipboard'
-import { formatDateTime } from '@/shared/lib/format'
-import { type MoneyFlow, flowOfAmount } from '@/shared/lib/money-flow'
+import { useCryptoOpOpen } from '@/shared/lib/crypto-op-card'
+import { useIsPhone } from '@/shared/lib/phone'
+import { useTxContext } from '@/shared/lib/tx-context'
 
+import { legFlowOf } from '../lib/leg-flow'
 import { cryptoOpIcon, legAmount, opPlace, opTitle, shortAddress } from '../lib/op-view'
+import { purchasePrice } from '../lib/purchase-view'
 
 /**
- * One operation of the module as a row of the shared list. A tap opens the chain under it: every leg
- * of the exchange or swap, the two sides, the reference and the fee. Nothing here edits an amount:
- * they come from the network and are shown as they are.
+ * One operation of the module as a row of the shared list; a tap opens its card (`?op=`). A card purchase reads as one:
+ * the shop, its category, city and wallet, the coins that left and the shop's price under them. Nothing here edits an
+ * amount: they come from the network and are shown as they are.
  */
 const props = defineProps<{ row: CryptoOpRow }>()
 const { t } = useI18n()
+const context = useTxContext()
+const { openId, open } = useCryptoOpOpen()
+const phone = useIsPhone()
 
 const title = computed(() => opTitle(props.row, t))
-const expanded = ref(false)
+const purchase = computed(() => props.row.purchase ?? null)
+const price = computed(() => (purchase.value ? purchasePrice(purchase.value) : null))
+/** A settled purchase says nothing; a held payment and a refund carry a word: beside the shop, on a phone first in the line. */
+const state = computed(() =>
+  purchase.value && purchase.value.state !== 'cleared' ? t(`cryptoPurchase.badge.${purchase.value.state}`) : '',
+)
+const lead = computed(() => (phone.value && state.value ? state.value.charAt(0).toUpperCase() + state.value.slice(1) : ''))
 const openAction = useOpenAction()
 const copyAmount = useCopyAmountAction()
-/** A right click (a long press on touch): open the chain under the row, copy its sum, copy its hash or fill id. */
+const purchaseActions = useCryptoPurchaseActions()
+/** A right click (a long press on touch): open the card, copy the sum, copy the hash or fill id, and the purchase as on the card. */
 const actions = () => {
   const leg = props.row.legs[0]
   return [
-    { ...openAction(() => (expanded.value = !expanded.value)), label: t(expanded.value ? 'actions.close' : 'actions.open') },
+    openAction(() => open(props.row.id)),
     { ...copyAmount(leg ? legAmount(leg) : 0, { currency: leg?.symbol }), hidden: !leg },
     {
       id: 'copy-reference',
@@ -39,6 +53,7 @@ const actions = () => {
       hidden: !props.row.reference,
       run: () => void copyText(props.row.reference ?? ''),
     },
+    ...purchaseActions(props.row),
   ]
 }
 const incoming = computed(() => props.row.legs[0]?.direction === 'in')
@@ -48,51 +63,51 @@ const other = computed(() => {
   if (props.row.contact_name) return props.row.contact_name
   return address ? t(incoming.value ? 'cryptoTrack.operations.from' : 'cryptoTrack.operations.to', { address: shortAddress(address) }) : ''
 })
-/** D7: ink out, green in; the legs of an exchange or a swap are muted without a sign (as `txLegFlow`). */
-const exchange = computed(() => Boolean(props.row.flow_id) || props.row.kind === 'swap')
-const legFlow = (leg: CryptoOpLeg): MoneyFlow => (exchange.value ? 'move' : flowOfAmount(legAmount(leg)))
-const subtitle = computed(() => [other.value, opPlace(props.row)].filter(Boolean).join(' · '))
-const reference = computed(() =>
-  props.row.reference ? t(props.row.exchange ? 'cryptoTrack.operations.fill' : 'cryptoTrack.operations.hash', { id: props.row.reference }) : '',
-)
+const legFlow = computed(() => legFlowOf(props.row))
+const category = computed(() => (purchase.value && props.row.categories.length ? context.categoriesName(props.row.categories) : ''))
+const where = computed(() => (purchase.value ? [phone.value ? '' : purchase.value.city, opPlace(props.row)] : [other.value, opPlace(props.row)]).filter(Boolean).join(' · '))
+const subtitle = computed(() => [lead.value, category.value, where.value].filter(Boolean).join(' · '))
 </script>
 
 <template>
   <RowMenu :actions="actions" :sheet="{ title, description: subtitle }">
-  <Collapsible v-slot="{ open }" v-model:open="expanded" :data-crypto-op="props.row.id">
-    <CollapsibleTrigger class="flex w-full items-center gap-2 px-1 text-left" data-crypto-op-open>
-      <ListRow class="min-w-0 flex-1" :title="title" :subtitle="subtitle" :icon="cryptoOpIcon(props.row)">
+    <Interactive
+      as="button"
+      type="button"
+      kind="row"
+      class="block w-full px-1 text-left"
+      :class="openId === props.row.id && 'bg-hover'"
+      :aria-current="openId === props.row.id || undefined"
+      :data-crypto-op="props.row.id"
+      :data-crypto-op-purchase-row="purchase ? purchase.state : undefined"
+      data-crypto-op-open
+      @click="open(props.row.id)"
+    >
+      <ListRow :title="title" :subtitle="subtitle" :icon="cryptoOpIcon(props.row)">
+        <template v-if="state && !phone" #title>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate">{{ title }}</span>
+            <Badge variant="neutral" class="shrink-0 font-medium" data-crypto-op-badge>{{ state }}</Badge>
+          </span>
+        </template>
+        <template v-if="category" #subtitle>
+          <!-- A category the user gave is in ink; one the app guessed stays as quiet as the rest of the line. -->
+          <template v-if="lead">{{ lead }} · </template>
+          <span :class="!purchase?.categories_guessed && 'text-foreground'" :data-crypto-op-guess="purchase?.categories_guessed || undefined">{{ category }}</span>
+          <template v-if="where"> · {{ where }}</template>
+        </template>
         <template #value>
           <span v-for="leg in props.row.legs" :key="leg.asset_key + leg.direction" class="block">
             <Money :amount="legAmount(leg)" :currency="leg.symbol" :at="props.row.time" :flow="legFlow(leg)" :convert="false" />
           </span>
-          <span v-if="props.row.value_usd" class="block text-xs font-normal text-muted-foreground">
+          <span v-if="price" class="block text-xs font-normal text-muted-foreground" data-crypto-op-price>
+            <Money :amount="price.replace(/^-/, '')" :currency="purchase?.price_currency" :at="props.row.time" />
+          </span>
+          <span v-else-if="props.row.value_usd" class="block text-xs font-normal text-muted-foreground">
             <Money :amount="props.row.value_usd" currency="usd" signed />
           </span>
         </template>
       </ListRow>
-      <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="open && 'rotate-180'" aria-hidden="true" />
-      <span class="sr-only">{{ t('cryptoTrack.operations.open') }}</span>
-    </CollapsibleTrigger>
-    <CollapsibleContent>
-      <div class="grid gap-1 px-3 pb-3 text-xs text-muted-foreground" data-crypto-op-chain>
-        <div class="flex flex-wrap items-center gap-2">
-          <Badge variant="outline">{{ t(`cryptoTrack.operations.kind.${props.row.kind}`) }}</Badge>
-          <Badge v-if="props.row.flow_id" variant="outline" data-crypto-op-exchange>{{ t('cryptoTrack.operations.exchange') }}</Badge>
-          <Badge v-if="props.row.hidden" variant="secondary">{{ t('cryptoTrack.operations.hiddenBadge') }}</Badge>
-          <span>{{ formatDateTime(props.row.time) }}</span>
-        </div>
-        <p v-for="leg in props.row.legs" :key="`${leg.asset_key}-${leg.direction}`" class="tabular-nums">
-          <Money :amount="legAmount(leg)" :currency="leg.symbol" :at="props.row.time" signed :convert="false" />
-        </p>
-        <p v-if="props.row.from || props.row.to" class="break-all">{{ shortAddress(props.row.from) }} → {{ shortAddress(props.row.to) }}</p>
-        <p v-if="reference" class="break-all">{{ reference }}</p>
-        <p v-if="props.row.protocol || props.row.comment">{{ [props.row.protocol, props.row.comment].filter(Boolean).join(' · ') }}</p>
-        <p v-if="props.row.gas && props.row.gas_symbol" class="tabular-nums">
-          {{ t('cryptoTrack.operations.gas') }} <Money :amount="props.row.gas.amount" :currency="props.row.gas_symbol" :convert="false" />
-        </p>
-      </div>
-    </CollapsibleContent>
-  </Collapsible>
+    </Interactive>
   </RowMenu>
 </template>

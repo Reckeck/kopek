@@ -5,6 +5,7 @@ pub mod analytics;
 pub mod app_settings;
 pub mod attachments;
 pub mod auth;
+pub mod bybit_pass;
 pub mod calc;
 pub mod cashback;
 pub mod categories;

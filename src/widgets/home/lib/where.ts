@@ -52,7 +52,7 @@ export function buildWhere(statuses: BudgetStatus[]): WhereSummary {
     pct: Number(status.used) * 100,
     over,
     marker: (limit / scale) * 100,
-    fill: (Math.min(spent, limit) / scale) * 100,
+    fill: (Math.max(0, Math.min(spent, limit)) / scale) * 100,
     overrun: over ? ((spent - limit) / scale) * 100 : 0,
   }))
   return {

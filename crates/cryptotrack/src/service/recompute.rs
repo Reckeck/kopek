@@ -357,13 +357,29 @@ pub fn reconcile(
     target: &BatchTarget,
     batch: &SourceBatch,
 ) -> (Vec<CryptoTx>, BTreeSet<String>) {
+    reconcile_balances(
+        books,
+        request,
+        target,
+        network_balances(target.chain, batch),
+    )
+}
+
+/// [`reconcile`] for balances already read as assets and quantities, whatever
+/// source they came from (a node, an exchange).
+pub fn reconcile_balances(
+    books: &Books<'_>,
+    request: &CryptoBatch<'_>,
+    target: &BatchTarget,
+    balances: Vec<(CryptoAsset, Amount)>,
+) -> (Vec<CryptoTx>, BTreeSet<String>) {
     let doc = books.doc();
     let ledger = fold(books);
     let reading = Reading {
         account_id: request.account_id,
         chain: target.chain,
         address: &target.address,
-        balances: network_balances(target.chain, batch),
+        balances,
         complete: request.balances_complete,
     };
     // What the node answers for: what it listed, plus — when the
@@ -371,6 +387,11 @@ pub fn reconcile(
     // holds and the node did not mention.
     let mut network: BTreeMap<String, (CryptoAsset, Amount)> = BTreeMap::new();
     for (asset, quantity) in &reading.balances {
+        // The fold gives a token outside the totals no balance, so its whole
+        // quantity would look missing and be added on every reading.
+        if !counts_asset(doc, asset) {
+            continue;
+        }
         let slot = network
             .entry(asset.key())
             .or_insert_with(|| (asset.clone(), Amount::ZERO));

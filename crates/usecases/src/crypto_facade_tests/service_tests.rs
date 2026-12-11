@@ -64,6 +64,7 @@ fn event(id: &str) -> CryptoTx {
         method: None,
         kind: CryptoTxKind::Transfer,
         raw: None,
+        purchase: None,
         tracking: TrackingRef::ChainTx {
             chain: Chain::Ethereum,
             hash: format!("0x{}", "a".repeat(64)),
@@ -214,7 +215,7 @@ fn holdings_are_superseded_by_row_and_by_retired_wallet() {
         ..Default::default()
     };
     let retired = ["retired".to_string()].into_iter().collect();
-    supersede_holdings(&mut doc, vec![holding("a", "2")], &retired);
+    supersede_holdings(&mut doc, vec![holding("a", "2")], &retired, &[]);
     assert_eq!(doc.holdings.len(), 1);
     assert_eq!(doc.holdings[0].quantity, amount("2"));
     assert!(!holdings_differ(&doc.holdings, &[holding("a", "2")]));

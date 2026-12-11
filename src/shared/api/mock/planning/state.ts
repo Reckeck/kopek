@@ -1,8 +1,12 @@
 /** Planning mock state: the lists, the last context, small helpers. */
 
 /** What the planning mock needs from the ledger mock. */
+import type { CardSpending } from '../card-spending'
+
 export interface PlanningMockContext {
   transactions: Transaction[]
+  /** The card purchases of the crypto module: only what sums spending reads them. */
+  purchases?: readonly CardSpending[]
   categories: Category[]
   stores: Store[]
   priceOf: (symbol: string) => number

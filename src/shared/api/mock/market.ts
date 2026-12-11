@@ -1,5 +1,6 @@
 /** Prices, FX, losses, flows and net worth; asset search and candles are in `market-assets`. */
 
+import { cardSpending } from './card-spending'
 import { txId, txLegs, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 import { mockCategories, mockContactBalances } from './ledger'
 import { mockStores, mockTransactions, priceOf } from './demo'
@@ -124,6 +125,7 @@ export function mockFxTable(): FxTable {
 export function analyticsContext() {
   return {
     transactions: mockTransactions,
+    purchases: cardSpending.read(),
     categories: mockCategories,
     stores: mockStores,
     priceOf,

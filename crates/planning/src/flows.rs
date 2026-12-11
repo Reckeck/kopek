@@ -13,12 +13,12 @@ use kopek_base::calendar::{Calendar, first_of_month, month_key, parse_month};
 use kopek_base::time::secs_or_now;
 use kopek_household::shared_events::analytics::{category_group, extras_between, value_in};
 use kopek_model::VaultDoc;
-use kopek_model::{Leg, LegRole, MonthShare, Transaction};
+use kopek_model::{CategoryGroup, Leg, LegRole, MonthShare, Transaction};
 use kopek_money::books::Books;
 use kopek_money::rates::RateBook;
 use kopek_money::receipt::receipt_override;
 use kopek_money::shared_ratios::SharedExtra;
-use kopek_money::worth::{FlowClass, classify_flow, spending};
+use kopek_money::worth::{FlowClass, category_group as tx_group, classify_flow, spending};
 
 /// Which date a flow counts by: the month its operation is «for» (`Period`)
 /// or the month of the money date (`MoneyDate`, the reading before periods).
@@ -55,7 +55,19 @@ impl Flow {
 
 /// Where a transaction lands in the budget: the one classification.
 pub(crate) fn classify(books: &Books<'_>, tx: &Transaction) -> FlowClass {
-    classify_flow(books.doc(), tx)
+    let class = classify_flow(books.doc(), tx);
+    if class == FlowClass::Ignored
+        && books
+            .crypto_purchases()
+            .outside_budget
+            .contains(&tx.meta().id)
+    {
+        return match tx_group(books.doc(), tx) {
+            Some(CategoryGroup::Service) => FlowClass::Ignored,
+            group => spending(group),
+        };
+    }
+    class
 }
 
 /// Value of one leg in `currency` at `secs`; `None` without a rate.
@@ -135,6 +147,34 @@ pub fn flow_value_in(book: &RateBook, tx: &Transaction, currency: &str) -> Optio
     missing.is_empty().then_some(value)
 }
 
+/// The flows of one operation: its own, and for a card purchase of a wallet outside the budget the same value
+/// coming back into the budget (D19), so what the wallet's top-up took out is not charged twice. A refund gives both
+/// negative.
+fn flows_of_operation(
+    books: &Books<'_>,
+    cal: &Calendar,
+    currency: &str,
+    tx: &Transaction,
+) -> Vec<Flow> {
+    let Some(flow) = payment_flow(books, cal, currency, tx) else {
+        return Vec::new();
+    };
+    if !books
+        .crypto_purchases()
+        .outside_budget
+        .contains(&flow.tx_id)
+    {
+        return vec![flow];
+    }
+    let back = Flow {
+        class: FlowClass::BudgetIn,
+        categories: Vec::new(),
+        withheld: Amount::ZERO,
+        ..flow.clone()
+    };
+    vec![flow, back]
+}
+
 /// The flow of one operation of mine, counted in the month of its money date;
 /// a payment made for a shared event counts for my part of it only.
 fn payment_flow(
@@ -154,6 +194,9 @@ fn payment_flow(
         value = value * *ratio;
     }
     let date = cal.date_of(secs);
+    if books.crypto_purchases().refunds.contains(&tx.meta().id) {
+        value = -value;
+    }
     let withheld = crate::flows_withheld::withheld_in(tx, class, value);
     Some(Flow {
         date,
@@ -168,7 +211,8 @@ fn payment_flow(
     })
 }
 
-/// The flows of my own operations paid in `[from, to)`.
+/// The flows of my own operations paid in `[from, to)`, the card purchases of the crypto module among them (a
+/// refund counts negative, in the month it came back, D17).
 fn payment_flows(
     books: &Books<'_>,
     cal: &Calendar,
@@ -177,8 +221,28 @@ fn payment_flows(
     to: i64,
 ) -> Vec<Flow> {
     books
-        .doc()
-        .transactions
+        .spending_transactions()
+        .filter(|tx| {
+            let secs = secs_or_now(&tx.meta().timestamp);
+            secs >= from && secs < to
+        })
+        .flat_map(|tx| flows_of_operation(books, cal, currency, tx))
+        .collect()
+}
+
+/// The spending flow of each card purchase of the crypto module paid in `[from, to)`, valued exactly as the budget's
+/// flows are (`payment_flow`: the same rates, net of cashback, a refund negative); a purchase the budget does not count
+/// has none. For the drill-down behind a budget figure (D20): the D19 flow that comes back into the budget is not here.
+pub fn card_purchase_flows(
+    books: &Books<'_>,
+    cal: &Calendar,
+    currency: &str,
+    from: i64,
+    to: i64,
+) -> Vec<Flow> {
+    books
+        .crypto_purchases()
+        .payments
         .iter()
         .filter(|tx| {
             let secs = secs_or_now(&tx.meta().timestamp);
@@ -334,9 +398,13 @@ fn period_flows_of(
     currency: &str,
     tx: &Transaction,
 ) -> Vec<Flow> {
-    let Some(flow) = payment_flow(books, cal, currency, tx) else {
-        return Vec::new();
-    };
+    flows_of_operation(books, cal, currency, tx)
+        .into_iter()
+        .flat_map(|flow| spread_flow(tx, flow))
+        .collect()
+}
+
+fn spread_flow(tx: &Transaction, flow: Flow) -> Vec<Flow> {
     let shares = tx.meta().spread.as_ref().map(|spread| &spread.shares);
     let parts = shares.and_then(|shares| split_by_shares(flow.value, shares));
     match parts {
@@ -432,9 +500,7 @@ pub fn flows_for_basis(
         return flows_between(books, cal, currency, from, to);
     }
     let mut flows: Vec<Flow> = books
-        .doc()
-        .transactions
-        .iter()
+        .spending_transactions()
         .filter(|tx| may_reach_window(cal, tx, from, to))
         .flat_map(|tx| {
             period_flows_of(books, cal, currency, tx)

@@ -7,7 +7,7 @@ import { call } from '@/shared/api/ipc'
 
 /** Why a lookup produced nothing. Drives a quiet inline hint, never a toast. */
 export type LookupNotice = 'empty' | 'unavailable' | 'choose_network' | 'no_fields'
-export type KeyNotice = 'no_key' | 'unreachable' | 'rate_limited' | 'forbidden_region' | null
+export type KeyNotice = 'no_key' | 'unreachable' | 'rate_limited' | 'forbidden_region' | 'sync_running' | null
 
 /**
  * Best-effort trade enrichment. Nothing here ever blocks saving a

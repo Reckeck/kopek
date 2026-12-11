@@ -12,7 +12,9 @@ use serde::{Deserialize, Serialize};
 
 use kopek_base::Amount;
 use kopek_model::Chain;
-use kopek_model::{CryptoDirection, CryptoFee, CryptoTxKind, TrackingRef};
+use kopek_model::{AttachedPurchase, CryptoDirection, CryptoFee, CryptoTxKind, TrackingRef};
+
+use super::purchases::{CryptoOpPurchase, CryptoPurchaseDetail};
 
 /// Rows of one page of the list: what one `Show more` adds.
 pub const OPERATIONS_PAGE: usize = 100;
@@ -138,6 +140,14 @@ pub struct CryptoOpRow {
     pub hidden: bool,
     /// A correction stands over this operation.
     pub corrected: bool,
+    /// The operation is a card purchase (the source's, or one the user attached); `categories` are then the ones
+    /// the budget uses.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub purchase: Option<CryptoOpPurchase>,
+    /// A purchase can be attached to it, or the one it has changed: the same answer as on its card.
+    #[serde(default)]
+    pub can_attach: bool,
     /// Set when this is not an operation of the chain but an entry the module
     /// wrote itself to explain a balance: no hash, no explorer page, and its
     /// kind cannot be corrected.
@@ -322,6 +332,16 @@ pub struct CryptoOperationDetail {
     /// The best guesses of what paid for this operation; asked for with
     /// `with_candidates`.
     pub candidates: Vec<CryptoLinkCandidate>,
+    /// The whole purchase, when the operation is one.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub purchase: Option<CryptoPurchaseDetail>,
+    /// A purchase can be attached to this operation, or the one the source described corrected.
+    pub can_attach: bool,
+    /// The user's own attached purchase, for the form.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attached: Option<AttachedPurchase>,
 }
 
 /// A field of a correction.

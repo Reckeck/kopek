@@ -25,6 +25,8 @@ export const ENTITY_KINDS: readonly EntityKind[] = [
 
 /** The query key of the card stack. */
 export const OPEN_QUERY_KEY = 'open'
+/** The query key of an open operation of the crypto module (`crypto-op-card`): one card, not part of the stack. */
+export const OP_QUERY_KEY = 'op'
 const STACK_SEPARATOR = '~'
 /** Deeper than this, the oldest card drops off: the address stays short. */
 const STACK_LIMIT = 8
@@ -145,6 +147,12 @@ export function useEntityNav() {
 
   function open(target: EntityRef, mode?: OpenMode) {
     const swap = mode === 'swap' && top.value?.kind === target.kind
+    // A list that mixes both kinds of operations: the row's card takes the place of an open one of the crypto module.
+    if (mode === 'swap' && !stack.value.length && route.query[OP_QUERY_KEY]) {
+      const { [OP_QUERY_KEY]: _op, ...rest } = route.query
+      void router.replace({ query: withOpenStack(rest, [target]) })
+      return
+    }
     if ((mode === 'replace' || swap) && stack.value.length) {
       void router.replace({ query: withOpenStack(route.query, [...stack.value.slice(0, -1), target]) })
       return

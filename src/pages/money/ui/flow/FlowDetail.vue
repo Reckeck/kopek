@@ -41,7 +41,7 @@ const foreign = computed(() => row.value?.native && row.value.native.currency.to
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-4 py-4" data-flow-detail :data-flow-key="props.picked.key">
+  <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 py-4" data-flow-detail :data-flow-key="props.picked.key">
     <header class="grid min-w-0 gap-1 px-4 pr-14">
       <p class="text-xs text-muted-foreground">{{ t(`monthFlow.group.${props.picked.kind}`) }}</p>
       <h2 class="text-lg font-medium" data-flow-detail-name>{{ name }}</h2>
@@ -95,6 +95,7 @@ const foreign = computed(() => row.value?.native && row.value.native.currency.to
       v-if="props.picked.txIds.length || !pending"
       :title="t('monthFlow.detail.operations')"
       :items="operations.items.value"
+      :purchase-items="operations.purchases.value"
       :pending="operations.pending.value"
       :rows="5"
       :marks="marks"

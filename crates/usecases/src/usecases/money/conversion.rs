@@ -47,13 +47,12 @@ pub fn get_conversion_report(
 
 /// The cost of one payment for its card (card-fx D6); `None` for an operation without a receipt.
 pub fn get_payment_cost(vault: &Session, tx_id: &str) -> Result<Option<PaymentCost>> {
-    let tx = vault
-        .doc
-        .transactions
-        .iter()
+    let books = vault.books();
+    let tx = books
+        .spending_transactions()
         .find(|tx| tx.meta().id == tx_id)
         .ok_or_else(|| Error::Missing(format!("transaction {tx_id}")))?;
-    Ok(payment_cost(&vault.books(), tx))
+    Ok(payment_cost(&books, tx))
 }
 
 /// Set or remove the «payment in another currency» setting of an account. It is validated before anything is written.

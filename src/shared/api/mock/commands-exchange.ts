@@ -111,10 +111,17 @@ export const exchangeAccountsCommands: MockCommands = {
 }
 
 /** Commands: the exchange sync (spec E7: recorded at once, never staged). */
+/** The syncs that have not finished yet: a second one for the same wallet answers `sync_running`, as the core does. */
+const SYNC_MS = 300
+const syncing = new Set<string>()
+
 export const bybitImportStagingCommands: MockCommands = {
   import_bybit_history: ({ body }) => {
     if (!mockKeyStatus.value.configured) return resolve({ staged: 0, notice: 'no_key', run: null })
     const storeId = String(body?.store_id ?? '')
+    if (syncing.has(storeId)) return resolve({ staged: 0, notice: 'sync_running', run: null })
+    syncing.add(storeId)
+    setTimeout(() => syncing.delete(storeId), SYNC_MS)
     const records = mockExchangeRecords(storeId)
     // A record the sync saw before is known, never recorded a second time:
     // the same `exec_id` always gives the same operation.

@@ -12,3 +12,7 @@ export const cryptoOperationsListKey = (filter: CryptoOpFilter) => [...CRYPTO_OP
 
 export const cryptoOperationDetailKey = (id: string, withCandidates: boolean) =>
   [...CRYPTO_OPERATIONS_KEY, 'detail', id, withCandidates] as const
+
+/** The card purchases of some scopes: derived from the vault, so any change of it reads them again. */
+export const cardPurchasesKey = (scopes: readonly ListCardPurchasesInput[]) =>
+  ['crypto', 'card-purchases', scopes] as const

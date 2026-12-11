@@ -147,7 +147,7 @@ export function mockCalendar(month: string, ctx: AnalyticsMockContext): Calendar
       perDay = daysAfter > 0 ? Math.max(0, left / daysAfter) : null
       if (date === today && perDay !== null) anchor = { index, rest: left, share: perDay }
     }
-    const ofDayTxs = ctx.transactions
+    const ofDayTxs = [...ctx.transactions, ...(ctx.purchases ?? []).map((bought) => bought.tx)]
       // Like the backend: the day of the local calendar, the one `list_transactions` cuts by.
       .filter((tx) => localDate(txMeta(tx).timestamp) === date)
       .sort((left, right) => txMeta(left).timestamp.localeCompare(txMeta(right).timestamp))

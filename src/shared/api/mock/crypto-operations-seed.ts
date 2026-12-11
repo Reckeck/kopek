@@ -3,9 +3,19 @@
  * no hash and no page in an explorer) and a deterministic bulk, ten thousand in all (spec E10).
  */
 
+import { cardEvents } from './card-purchases-seed'
+
 export const USDT = '0xdac17f958d2ee523a2206206994597c13d831ec7'
 export const ACCOUNT = 'mock-crypto-main'
 const HASH = (seed: number) => `0x${seed.toString(16).padStart(8, '0').repeat(8)}`
+
+/** One leg of an event that moves several coins (a card purchase paid with two stablecoins). */
+export interface MockLeg {
+  direction: 'in' | 'out'
+  symbol: string
+  assetKey: string
+  amount: string
+}
 
 export interface MockEvent {
   id: string
@@ -23,6 +33,12 @@ export interface MockEvent {
   hash: string
   /** The module's own entry: it has no hash and no page in an explorer. */
   own?: 'opening' | 'reconciliation'
+  /** Every leg, when the event has more than the one above. */
+  legs?: MockLeg[]
+  /** What the source says about a card purchase. */
+  card?: CryptoPurchase
+  /** The categories the user gave the purchase. */
+  givenCategories?: string[]
 }
 export interface MockFix {
   kind?: CryptoTxKind
@@ -178,7 +194,8 @@ export function seed(): MockEvent[] {
     },
   ]
   // The size the spec asks for: ten thousand operations, deterministic.
-  const bulk: MockEvent[] = Array.from({ length: 9992 }, (_, index) => {
+  const cards = cardEvents()
+  const bulk: MockEvent[] = Array.from({ length: 9992 - cards.length }, (_, index) => {
     const when = new Date(Date.UTC(2026, 10, 5) - index * 3_600_000 * 2)
     return {
       id: `cev:g${index}`,
@@ -194,5 +211,5 @@ export function seed(): MockEvent[] {
       hash: HASH(100 + index),
     }
   })
-  return [...head, ...bulk]
+  return [...head, ...cards, ...bulk]
 }

@@ -569,22 +569,31 @@ fn bybit_tick(app: &AppHandle, memory: &mut Memory) {
         |key| key.keys.store_id.as_str(),
         &memory.last_bybit,
     );
-    if due.is_empty() {
-        return;
-    }
-    for key in &due {
+    // A pass may take minutes (the first read of a wallet's history): it runs on the async
+    // runtime, one task per wallet, and the scheduler goes on with its other jobs. A wallet whose
+    // pass is still running is skipped.
+    for key in due {
         memory
             .last_bybit
             .insert(key.keys.store_id.clone(), Instant::now());
+        let Some(guard) = crate::commands::exchange::PassGuard::begin(&key.keys.store_id) else {
+            continue;
+        };
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let _guard = guard;
+            if let Ok(recorded) = poll_bybit_once(&app, key, &_guard).await
+                && recorded > 0
+            {
+                announce_bybit(&app, recorded);
+            }
+        });
     }
-    let Ok(recorded) = tauri::async_runtime::block_on(poll_bybit_once(app, due)) else {
-        return;
-    };
-    if recorded == 0 {
-        return;
-    }
-    // The screens re-read on this event, as they did when records were staged:
-    // the event keeps its name so an older window still listens.
+}
+
+/// The screens re-read on this event, as they did when records were staged: the event keeps its
+/// name so an older window still listens. The notice says what was recorded.
+fn announce_bybit(app: &AppHandle, recorded: u32) {
     let _ = AutomationCreated::emit(app, &AutomationCreatedPayload { tx_ids: vec![] });
     let _ = BybitImportPending::emit(
         app,
@@ -622,34 +631,32 @@ fn key_refused(err: &IpcError) -> bool {
     )
 }
 
-/// One polling pass over the given keys (decrypted for this pass only).
-/// Returns how many operations the pass recorded, the queue of an older build
-/// included. Each sync, failed ones included, lands in the wallet's history.
+/// One polling pass over a key (decrypted for this pass only). Returns how many operations the
+/// pass recorded, the queue of an older build included. Each sync, failed ones included, lands in
+/// the wallet's history. A key refused by its read-only check skips the pass and stays not
+/// verified; a manual import shows the refusal.
 async fn poll_bybit_once(
     app: &AppHandle,
-    keys: Vec<kopek_usecases::vault_io::device_secrets::DeviceKey>,
+    key: kopek_usecases::vault_io::device_secrets::DeviceKey,
+    only_pass: &crate::commands::exchange::PassGuard,
 ) -> Result<u32, IpcError> {
     let state = app.state::<AppState>();
-    let mut recorded_total = 0u32;
-    for key in keys {
-        // Network calls happen with no guard held. A key refused by its
-        // read-only check skips this pass and stays not verified; a manual
-        // import shows the refusal.
-        let run = match crate::commands::exchange::sync_bybit(
-            &state,
-            key,
-            500,
-            kopek_model::ImportSource::Auto,
-        )
-        .await
-        {
-            Ok(run) => run,
-            Err(err) if key_refused(&err) => continue,
-            Err(err) => return Err(err),
-        };
-        recorded_total += run.confirmed;
+    match crate::commands::exchange::sync_bybit(
+        &state,
+        key,
+        500,
+        kopek_model::ImportSource::Auto,
+        only_pass,
+    )
+    .await
+    {
+        Ok(run) => {
+            crate::commands::bybit_pass::fetch_purchase_rates(&state, app).await;
+            Ok(run.confirmed)
+        }
+        Err(err) if key_refused(&err) => Ok(0),
+        Err(err) => Err(err),
     }
-    Ok(recorded_total)
 }
 
 // -- 2. Workflows and automations ---------------------------------------------------

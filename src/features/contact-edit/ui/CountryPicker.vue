@@ -3,11 +3,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, ChevronRight } from 'lucide-vue-next'
 
+import { countryName } from '@/shared/lib/country-name'
 import { Button } from '@/shared/ui/button'
 import { PickerSheet } from '@/shared/ui/picker-sheet'
 
 import { PICKER_ROW } from '@/shared/ui/interactive'
-import { PICKER_COUNTRIES, countryName, setOf } from '../lib/company-fields'
+import { PICKER_COUNTRIES, setOf } from '../lib/company-fields'
 
 /**
  * «Страна · Россия ›» of a company (board 859633 / 1014630): the countries by name, each with the requisites its set

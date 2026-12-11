@@ -232,9 +232,7 @@ pub fn median(values: &[Amount]) -> Option<Amount> {
 /// `YYYY-MM` of the first operation in the vault.
 pub fn first_data_month(books: &Books<'_>, cal: &Calendar) -> Option<String> {
     books
-        .doc()
-        .transactions
-        .iter()
+        .spending_transactions()
         .map(|tx| secs_or_now(&tx.meta().timestamp))
         .min()
         .map(|secs| calendar::month_key(cal.date_of(secs)))
@@ -498,6 +496,18 @@ fn planned_rows(
         .collect()
 }
 
+/// What a flow moved in its own currency; a refunded card purchase moved it back, so it is negative (D17).
+fn native_of_flow(
+    scope: &Scope<'_, '_>,
+    flow: &Flow,
+    class: FlowClass,
+    txs: &Transactions<'_>,
+) -> Option<(Amount, String)> {
+    let (amount, code) = native_amount(txs.get(flow.tx_id.as_str())?, class)?;
+    let refund = scope.books.crypto_purchases().refunds.contains(&flow.tx_id);
+    Some((if refund { -amount } else { amount }, code))
+}
+
 /// The row's one foreign currency, when every operation behind it was paid in the same one.
 fn shared_native(
     scope: &Scope<'_, '_>,
@@ -507,7 +517,7 @@ fn shared_native(
 ) -> Option<NativeAmount> {
     let mut total: Option<(Amount, String)> = None;
     for flow in flows {
-        let (amount, code) = native_amount(txs.get(flow.tx_id.as_str())?, class)?;
+        let (amount, code) = native_of_flow(scope, flow, class, txs)?;
         total = match total {
             None => Some((amount, code)),
             Some((sum, held)) if held == code => Some((sum + amount, held)),
@@ -763,10 +773,26 @@ fn pot_rows<'flow>(
 
 /// Money that left without being spent: own transfers out of the budget, lent, exchange losses.
 fn other_rows(scope: &Scope<'_, '_>, basis: Basis) -> Result<Vec<FlowRow>> {
+    let purchases = &scope.books.crypto_purchases().outside_budget;
     let moved: Vec<&Flow> = scope
         .shown()
-        .filter(|flow| flow.class == FlowClass::BudgetOut)
+        .filter(|flow| match flow.class {
+            FlowClass::BudgetOut => true,
+            // Only a card purchase takes back what the top-up of its wallet set aside (D19); a move
+            // from savings made by hand stays out of this row.
+            FlowClass::BudgetIn => purchases.contains(&flow.tx_id),
+            _ => false,
+        })
         .collect();
+    let net_moved = moved.iter().fold(Amount::ZERO, |total, flow| {
+        if flow.class == FlowClass::BudgetIn {
+            total - flow.value
+        } else {
+            total + flow.value
+        }
+    });
+    let mut moved_ids: Vec<String> = moved.iter().map(|flow| flow.tx_id.clone()).collect();
+    moved_ids.dedup();
     let filter = ReportFilter {
         from: Some(scope.month.clone()),
         to: Some(scope.month.clone()),
@@ -787,8 +813,8 @@ fn other_rows(scope: &Scope<'_, '_>, basis: Basis) -> Result<Vec<FlowRow>> {
     };
     let rows = [
         FlowRow {
-            actual: sum(moved.iter().copied()),
-            tx_ids: moved.iter().map(|flow| flow.tx_id.clone()).collect(),
+            actual: net_moved,
+            tx_ids: moved_ids,
             ..blank_row("transfer".into(), String::new(), FlowSource::Transfer)
         },
         FlowRow {
@@ -861,10 +887,7 @@ fn spent_native(scope: &Scope<'_, '_>, txs: &Transactions<'_>) -> Vec<NativeAmou
         .shown()
         .filter(|flow| matches!(flow.class, FlowClass::Fixed | FlowClass::Daily))
     {
-        let own = txs
-            .get(flow.tx_id.as_str())
-            .and_then(|tx| native_amount(tx, flow.class));
-        if let Some((amount, code)) = own {
+        if let Some((amount, code)) = native_of_flow(scope, flow, flow.class, txs) {
             *by_code.entry(code).or_default() += amount;
         }
     }
@@ -884,9 +907,7 @@ pub fn month_flow(
 ) -> Result<MonthFlow> {
     let scope = Scope::new(books, month, basis, now, zone)?;
     let txs: Transactions<'_> = books
-        .doc()
-        .transactions
-        .iter()
+        .spending_transactions()
         .map(|tx| (tx.meta().id.as_str(), tx))
         .collect();
     let shown: Vec<Flow> = scope.shown().cloned().collect();

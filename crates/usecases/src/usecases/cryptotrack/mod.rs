@@ -2,6 +2,7 @@
 
 pub mod accounts;
 pub mod apply;
+pub mod exchange_history;
 pub mod exchange_import;
 pub mod exchange_sync;
 pub mod legacy_bybit;
@@ -10,6 +11,7 @@ pub mod network;
 pub mod operations;
 pub mod position_history;
 pub mod positions;
+pub mod purchases;
 pub mod recompute;
 pub mod relations;
 pub mod tokens;

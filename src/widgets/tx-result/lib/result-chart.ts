@@ -58,7 +58,8 @@ export function resultChartGeometry(
   const barWidth = Math.min(slot * BAR_SHARE, BAR_MAX)
   const bars = values.map((value, index) => {
     const center = plotLeft + slot * (index + 0.5)
-    const peak = toY(value)
+    // A month a refund took under zero has no bar; its figure is in the readout.
+    const peak = toY(Math.max(0, value))
     return { x: center - barWidth / 2, y: peak, width: barWidth, height: zero - peak, center }
   })
   return { ticks, bars, average: average > 0 ? toY(average) : null, plotLeft, plotRight }

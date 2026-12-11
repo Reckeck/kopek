@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Money } from '@/entities/currency'
-import { countryName } from '@/features/contact-edit'
+import { countryName } from '@/shared/lib/country-name'
 import { useTableView } from '@/shared/lib/use-table-view'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'

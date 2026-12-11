@@ -1,4 +1,3 @@
-// check-ui-ignore intl-cache: region DisplayNames are cached per locale right here (`namers`)
 /**
  * The company part of the contact editor (boards 859394…860282): the countries of the picker, the label of a requisite
  * field in its country set, reading and writing a field of the requisites, and the form of a profile.
@@ -24,26 +23,6 @@ export function setOf(country: string): RequisiteSet {
   const code = country.trim().toUpperCase()
   if (['RU', 'KZ', 'BY', 'GE', 'RS'].includes(code)) return code.toLowerCase() as RequisiteSet
   return EU.has(code) ? 'eu' : 'other'
-}
-
-/** `Intl.DisplayNames` is costly to build; one per locale is enough. */
-const namers = new Map<string, Intl.DisplayNames | null>()
-
-/** A country's name in the UI language («Германия»); the code itself when the browser does not know it. */
-export function countryName(code: string, locale: string): string {
-  if (!code) return ''
-  if (!namers.has(locale)) {
-    try {
-      namers.set(locale, new Intl.DisplayNames([locale], { type: 'region' }))
-    } catch {
-      namers.set(locale, null)
-    }
-  }
-  try {
-    return namers.get(locale)?.of(code.toUpperCase()) ?? code
-  } catch {
-    return code
-  }
 }
 
 /** Fields whose name depends on the set («ИНН», «VAT ID», «БИН / ИИН»): the key gets the set after an underscore. */

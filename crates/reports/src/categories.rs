@@ -172,7 +172,7 @@ pub fn categories_report(books: &Books, ctx: &Ctx) -> CategoriesReport {
                 total,
                 share: Amount::ZERO,
                 delta_pct: (!previous.is_zero())
-                    .then(|| ((total - previous) / previous * hundred()).round(1)),
+                    .then(|| ((total - previous) / previous.abs() * hundred()).round(1)),
                 direct: if tree.has_children(&key) {
                     sum(&cells.direct)
                 } else {
@@ -230,7 +230,12 @@ fn block(
     total: Amount,
 ) -> CategoryGroupBlock {
     for row in &mut rows {
-        row.share = pct(row.total, total);
+        // A refund can leave a row or the whole below zero: a share is a part of the spending, within 0..=100.
+        row.share = if total.is_positive() {
+            pct(row.total, total).max(Amount::ZERO).min(hundred())
+        } else {
+            Amount::ZERO
+        };
     }
     let biggest_first = |left: &CategoryRow, right: &CategoryRow| {
         right.total.cmp(&left.total).then(left.key.cmp(&right.key))

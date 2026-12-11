@@ -1,6 +1,7 @@
 import { type MaybeRefOrGetter, computed, toValue } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 
+import { useCardPurchases } from '@/entities/crypto-tx'
 import { useMonthBalance, useReport } from '@/entities/report'
 import { call } from '@/shared/api/ipc'
 import { lastDay } from '@/shared/lib/drill'
@@ -10,7 +11,7 @@ import { emptyTxFilter } from '@/shared/lib/tx-filter'
 /** Spending groups, as the `Spending` tab counts them. */
 export const SPENT_GROUPS: CategoryGroup[] = ['fixed', 'daily']
 /** `Latest payments`: three, newest first. */
-const LAST = 3
+export const LAST = 3
 
 export const monthFilter = (month: string): ReportFilter => ({
   scope: { store_ids: [], include_children: true },
@@ -56,6 +57,9 @@ export function useSpentGlance(month: MaybeRefOrGetter<string>, enabled: MaybeRe
         limit: LAST,
       }),
   })
+  const purchases = useCardPurchases(() =>
+    toValue(enabled) ? [{ from: `${toValue(month)}-01`, to: lastDay(toValue(month)) }] : null,
+  )
 
   const shares = computed<SpentShare[]>(() => {
     const data = report.data.value
@@ -86,6 +90,7 @@ export function useSpentGlance(month: MaybeRefOrGetter<string>, enabled: MaybeRe
     shares,
     limit,
     payments: computed(() => payments.data.value?.items ?? []),
+    purchases: purchases.rows,
     loading: computed(() => balance.isPending.value || report.isPending.value),
   }
 }

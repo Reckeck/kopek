@@ -2,6 +2,8 @@ import { expect, test, type App, type Width } from '../harness/app'
 import { seedConversion } from '../harness/conversion-data'
 
 // card-fx W3: the report «Конвертация», a view of «Операции».
+/** The purchases by the exchange's card in the mock's year (a refund is not one): all in baht, all measured. */
+const CARD_PURCHASES = 4
 const READY = `return document.querySelector('[data-conversion-operations]') !== null`
 
 async function open(app: App, width: Width, query = '') {
@@ -45,7 +47,9 @@ for (const width of [1280, 390] as const) {
     expect(await app.text('[data-conversion-headline]')).toContain('после кэшбэка')
     expect(await app.text('[data-conversion-base]')).toContain('USD')
     expect(await app.page.eval<number>(`return document.querySelectorAll('[data-conversion-currency]').length`)).toBe(3)
-    expect(await app.page.eval<number>(`return document.querySelectorAll('[data-conversion-row]').length`)).toBe(5)
+    expect(await app.page.eval<number>(`return document.querySelectorAll('[data-conversion-row]').length`)).toBe(
+      5 + CARD_PURCHASES,
+    )
     const notes = await app.page.eval<string[]>(
       `return [...document.querySelectorAll('[data-conversion-note]')].map((item) => item.dataset.conversionNote)`,
     )
@@ -63,7 +67,8 @@ for (const width of [1280, 390] as const) {
       .filter((row) => row.status === 'measured')
       .reduce((sum, row) => sum + (row.text.startsWith('Выгода') ? -1 : 1) * numberIn(row.text), 0)
     const shown = numberIn(figures.loss) * (figures.word.startsWith('Выгода') ? -1 : 1)
-    expect(figures.rows.map((row) => row.status).sort()).toEqual(['estimated', 'measured', 'measured'])
+    const purchases = Array.from({ length: CARD_PURCHASES }, () => 'measured')
+    expect(figures.rows.map((row) => row.status).sort()).toEqual(['estimated', 'measured', 'measured', ...purchases])
     // The rows show rounded sums; the block rounds the sum of the exact ones.
     expect(Math.abs(shown - signed)).toBeLessThan(0.02)
     expect(figures.rows.some((row) => row.text.startsWith('Выгода'))).toBe(true)
@@ -77,6 +82,23 @@ for (const width of [1280, 390] as const) {
     await app.waitFor(`return document.querySelector('[data-tx-card-cost]') !== null`, 'the card')
     expect(await app.exists('[data-cost-report-link]')).toBe(true)
     await app.screenshot(`cfr-card-${width}`)
+  })
+
+  test(`${width}: a card purchase has its row among the payments and opens the card of its operation`, async ({
+    app,
+  }) => {
+    await open(app, width)
+    const row = '[data-conversion-row][data-tx-id="card:mock-1"]'
+    expect(await app.text(`${row} [data-purchase-title]`)).toBe('Invented Cafe')
+    expect(await app.text(`${row} [data-purchase-price]`)).toMatch(/1\s?200/)
+    expect(await app.text(`${row} [data-conversion-row-note]`)).toMatch(/%/)
+    await app.click(`${row} [data-purchase-open]`)
+    await app.waitFor(`return document.querySelector('[data-crypto-op-card="card:mock-1"]') !== null`, 'the card')
+    await app.screenshot(`cfr-purchase-card-${width}`)
+    await app.page.eval(`history.back(); return true`)
+    await app.waitFor(`return document.querySelector('[data-crypto-op-card]') === null`, 'the card to close')
+    expect(await app.page.eval<string>(`return location.search`)).toContain('view=conversion')
+    expect(await app.exists(row)).toBe(true)
   })
 
   test(`${width}: the empty period and a link with a period`, async ({ app }) => {
@@ -128,7 +150,7 @@ for (const width of [1280, 390] as const) {
   test(`${width}: a tap on an account narrows the report to it`, async ({ app }) => {
     const { travel } = await open(app, width)
     await app.waitFor(`return document.querySelector('[data-conversion-account]') !== null`, 'the accounts')
-    expect(await app.page.eval<number>(`return document.querySelectorAll('[data-conversion-account]').length`)).toBe(2)
+    expect(await app.page.eval<number>(`return document.querySelectorAll('[data-conversion-account]').length`)).toBe(3)
     await shotAt(app, '[data-conversion-accounts]', `cfr-accounts-${width}`)
     await app.page.eval(
       `document.querySelector('[data-conversion-account][data-store-id="${travel}"] button').click(); return true`,

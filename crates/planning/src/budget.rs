@@ -316,7 +316,8 @@ pub fn used_of(spent: Amount, limit: Amount) -> Amount {
     if limit.is_zero() {
         Amount::ZERO
     } else {
-        spent / limit
+        // A refund can leave a category below zero: the sum stays true, the bar starts at empty.
+        (spent / limit).max(Amount::ZERO)
     }
 }
 

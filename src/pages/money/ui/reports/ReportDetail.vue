@@ -35,7 +35,7 @@ const own = computed(() =>
 </script>
 
 <template>
-  <div class="grid gap-4 py-4" data-report-detail :data-report-pick="props.pick.kind">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 py-4" data-report-detail :data-report-pick="props.pick.kind">
     <header class="grid gap-1 px-6 pe-14">
       <h2 class="heading-section min-w-0 truncate" data-report-detail-title>{{ title }}</h2>
       <p class="text-sm text-muted-foreground">
@@ -54,6 +54,7 @@ const own = computed(() =>
       :locked="scope"
       :filters="props.pick.kind === 'month' ? ['category', 'account', 'search'] : ['account', 'search']"
       :rows="10"
+      purchases
       bare
       pad="panel"
       counted

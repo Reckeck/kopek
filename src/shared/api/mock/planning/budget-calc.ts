@@ -63,13 +63,20 @@ function withheldValue(tx: Transaction, net: number): number {
   return arrived > 0 ? (net * Number(tx.topup.meta.tax?.withheld?.amount ?? 0)) / arrived : 0
 }
 
+/** The operations spending reads: the journal's, then the card purchases, a refund taken back off. */
+const spendingOf = (ctx: PlanningMockContext) => [
+  ...ctx.transactions.map((tx) => ({ tx, refund: false })),
+  ...(ctx.purchases ?? []),
+]
+
 /**
  * Totals of a month. The daily budget and the per-day spending read the money date; a summary
  * may read `period` (R2): each operation counts in the months it is for, by its spread.
  */
 export function monthTotals(ctx: PlanningMockContext, month: string, basis: MockBasis = 'money_date') {
   const totals = { income: 0, withheld: 0, fixed: 0, daily: 0, essentialDaily: 0, perDay: new Map<string, number>() }
-  for (const tx of ctx.transactions) {
+  for (const { tx, refund } of spendingOf(ctx)) {
+    const sign = refund ? -1 : 1
     const meta = txMeta(tx)
     const stamp = meta.timestamp
     const group = groupOf(tx, ctx)
@@ -82,9 +89,9 @@ export function monthTotals(ctx: PlanningMockContext, month: string, basis: Mock
       totals.income += counted(net)
       totals.withheld += counted(withheldValue(tx, net))
     }
-    if ('payment' in tx && group === 'fixed') totals.fixed += counted(flowValue(tx, ctx, false))
+    if ('payment' in tx && group === 'fixed') totals.fixed += counted(sign * flowValue(tx, ctx, false))
     if ('payment' in tx && group !== 'fixed' && group !== 'service' && group !== 'income') {
-      const spent = counted(flowValue(tx, ctx, false))
+      const spent = counted(sign * flowValue(tx, ctx, false))
       totals.daily += spent
       if (essentialSpending(tx, ctx)) totals.essentialDaily += spent
       if (stamp.startsWith(month)) {
@@ -99,11 +106,12 @@ export function monthTotals(ctx: PlanningMockContext, month: string, basis: Mock
 /** What a category limit counts: the month's payments that carry `key` or one of its subcategories. */
 export function categorySpent(ctx: PlanningMockContext, month: string, key: string, basis: MockBasis = 'money_date') {
   let spent = 0
-  for (const tx of ctx.transactions) {
+  for (const { tx, refund } of spendingOf(ctx)) {
+    const sign = refund ? -1 : 1
     if (!('payment' in tx)) continue
     const meta = txMeta(tx)
     if (!countedKeys(meta.categories, ctx.categories).includes(key)) continue
-    spent += monthShares(meta.period, meta.spread, meta.timestamp.slice(0, 7), flowValue(tx, ctx, false), basis)
+    spent += monthShares(meta.period, meta.spread, meta.timestamp.slice(0, 7), sign * flowValue(tx, ctx, false), basis)
       .filter((share) => share.month === month)
       .reduce((sum, share) => sum + share.value, 0)
   }

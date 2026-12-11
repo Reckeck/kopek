@@ -555,6 +555,71 @@ pub struct ImportRun {
     /// Why the sync failed; `None` when it went through.
     #[serde(default)]
     pub error: Option<String>,
+    /// What storing the card and Funding history did, when the pass read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub history: Option<ImportHistory>,
+    /// What this pass could not read, so the owner knows what the numbers leave out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<ImportNotRead>>", optional))]
+    pub not_read: Vec<ImportNotRead>,
+    /// Coins the balance comparison left out (a negative sum, an amount that cannot be read).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub reconcile_left_out: Vec<String>,
+}
+
+/// What one pass of the card and Funding history did to the module, in numbers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ImportHistory {
+    pub purchases: u32,
+    pub refunds: u32,
+    pub conversions: u32,
+    pub airdrops: u32,
+    pub moves: u32,
+    /// Stored operations replaced by a different answer.
+    pub updated: u32,
+    pub removed: u32,
+    /// Purchases and refunds whose Funding rows were not found and that are not stored.
+    pub not_matched: u32,
+    /// Operations the import settings or a refused id left out.
+    pub left_out: u32,
+    /// Openings written to bring the module to the live balance.
+    pub openings: u32,
+    /// Differences of the day written for the same.
+    pub differences: u32,
+}
+
+/// A part of the exchange a pass could not read (or could not trust), in this order of meaning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum ImportNotRead {
+    /// The key has no card permission: purchases, refunds and points were not read; the card's
+    /// Funding rows are stored as plain moves until it has.
+    CardAccess,
+    /// A page of the history could not be read, so nothing of it was stored.
+    HistoryIncomplete,
+    /// Some rows of the history could not be understood and were left out.
+    RowsSkipped,
+    /// A balance of Funding or Earn could not be read, so the live balance was not compared.
+    BalancesPartial,
+    /// A movement happened while the pass ran, so the live balance was not compared this time.
+    BalancesSettling,
+}
+
+impl ImportNotRead {
+    /// Whether this is about the card and Funding history (what a poll that did not read it carries
+    /// over from the last one that did) and not about the balance read of that very pass.
+    pub fn about_history(self) -> bool {
+        matches!(
+            self,
+            Self::CardAccess | Self::HistoryIncomplete | Self::RowsSkipped
+        )
+    }
 }
 
 /// Most syncs kept in the history, over all exchanges.

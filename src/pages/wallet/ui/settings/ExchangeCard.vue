@@ -11,6 +11,7 @@ import { Badge } from '@/shared/ui/badge'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import { Skeleton } from '@/shared/ui/skeleton'
 
+import ExchangeImportNotes from './ExchangeImportNotes.vue'
 import SettingsCard from './SettingsCard.vue'
 import SettingsRow from './SettingsRow.vue'
 
@@ -65,6 +66,7 @@ const lastImport = computed(() => {
         </template>
       </SettingsRow>
       <SettingsRow :label="t('exchangeKey.lastRow')" :value="lastImport" fixed data-exchange-last />
+      <ExchangeImportNotes :run="connection.lastRun.value" />
       <SettingsRow
         :label="t('import.syncNow')"
         :disabled="syncNow.isPending.value"

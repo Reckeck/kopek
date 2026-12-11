@@ -14,7 +14,8 @@ import CryptoOpList from './ui/CryptoOpList.vue'
 
 /**
  * The operations the module read from its sources. There is nothing here that adds or deletes an
- * operation: they come from the network and are rewritten by every refresh. The filter is in the address.
+ * operation: they come from the network and are rewritten by every refresh. The filter is in the address, and so is the
+ * open operation, which the page's panel (`CryptoOpPanelHost`) or the shell's sheet draws.
  */
 const props = withDefaults(defineProps<CryptoOperationsProps>(), { accountIds: () => [] })
 const { t } = useI18n()

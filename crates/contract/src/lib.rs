@@ -2706,7 +2706,7 @@ pub struct ImportBybitHistoryInput {
 pub struct ImportBybitHistoryOutput {
     pub staged: u32,
     /// Machine code: `no_key` | `unreachable` | `rate_limited` |
-    /// `forbidden_region`.
+    /// `forbidden_region` | `sync_running` (a sync of this wallet is still running).
     pub notice: Option<String>,
     /// The sync as kept in the history; `None` without a key.
     #[serde(default)]

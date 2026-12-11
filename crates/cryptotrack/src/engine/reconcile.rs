@@ -146,6 +146,7 @@ pub fn adjust(
             method: None,
             kind: CryptoTxKind::Transfer,
             raw: None,
+            purchase: None,
             tracking: TrackingRef::Address {
                 chain: reading.chain,
                 address: reading.address.to_owned(),
@@ -235,6 +236,7 @@ mod tests {
             method: None,
             kind: CryptoTxKind::Transfer,
             raw: None,
+            purchase: None,
             tracking: TrackingRef::ChainTx {
                 chain: Chain::Ethereum,
                 hash: format!("0x{id}"),

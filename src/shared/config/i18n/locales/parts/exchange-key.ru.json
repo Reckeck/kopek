@@ -20,5 +20,21 @@
   "tour.wallet.exchange.body": "Подключите API-ключ только для чтения, чтобы загружать сделки Bybit. «Импортировать сейчас» грузит новые, «Отключить» удаляет ключ.",
   "whatsNew.bybitConnect.title": "Bybit снова подключается из кошелька биржи",
   "whatsNew.bybitConnect.key": "Откройте кошелёк Bybit: «Подключение Bybit» принимает API-ключ только для чтения, проверяет его в Bybit и показывает последний импорт.",
-  "whatsNew.bybitConnect.import": "«Импортировать сейчас» загружает новые сделки сразу в раздел крипты; «Отключить» удаляет ключ с этого устройства."
+  "whatsNew.bybitConnect.import": "«Импортировать сейчас» загружает новые сделки сразу в раздел крипты; «Отключить» удаляет ключ с этого устройства.",
+  "exchangeKey.firstRead": "Первое чтение занимает несколько минут и продолжается в фоне: приложением можно пользоваться.",
+  "exchangeKey.read.line": "Прочитано по карте: {parts}.",
+  "exchangeKey.read.purchases": "покупки — {count}",
+  "exchangeKey.read.refunds": "возвраты — {count}",
+  "exchangeKey.notRead.card_access": "Покупки по карте не прочитаны: ключу не хватает доступа к карте.",
+  "exchangeKey.notReadWhat.card_access": "В настройках этого ключа на Bybit включите чтение карты (Bybit Card) и нажмите «Импортировать сейчас».",
+  "exchangeKey.notRead.history_incomplete": "История прочитана не до конца.",
+  "exchangeKey.notReadWhat.history_incomplete": "Следующее чтение попробует снова, делать ничего не нужно.",
+  "exchangeKey.notRead.rows_skipped": "Несколько записей биржи не удалось разобрать, они пропущены.",
+  "exchangeKey.notReadWhat.rows_skipped": "Остальное прочитано; при следующем чтении приложение попробует ещё раз.",
+  "exchangeKey.notRead.balances_partial": "Остатки прочитаны не по всем счетам биржи, поэтому с биржей они не сверены.",
+  "exchangeKey.notReadWhat.balances_partial": "Сверка пройдёт при следующем чтении.",
+  "exchangeKey.notRead.balances_settling": "Пока шло чтение, на бирже прошла операция, поэтому остатки не сверены.",
+  "exchangeKey.notReadWhat.balances_settling": "Сверка пройдёт при следующем чтении.",
+  "exchangeKey.leftOut": "Остаток не сверен: {coins}.",
+  "exchangeKey.leftOutWhy": "По прочитанным операциям этих монет ушло больше, чем пришло, или биржа прислала непонятную сумму."
 }

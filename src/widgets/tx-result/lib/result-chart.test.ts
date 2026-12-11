@@ -28,4 +28,10 @@ describe('resultChartGeometry', () => {
     expect(chart.bars[1].center).toBe(RESULT_CHART.left + 148.5)
     expect(chart.average).toBeNull()
   })
+
+  it('draws no bar for a month under zero', () => {
+    const chart = resultChartGeometry([-50, 100], 318, 190, 0)
+    expect(chart.bars[0].height).toBe(0)
+    expect(chart.bars[1].height).toBeGreaterThan(0)
+  })
 })

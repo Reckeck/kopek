@@ -72,7 +72,8 @@ export function categoryGeometry(
   const plotHeight = height - CATEGORY_CHART.top - CATEGORY_CHART.bottom
   const last = Math.max(days - 1, 1)
   const xAt = (index: number) => CATEGORY_CHART.left + (index / last) * plotWidth
-  const yAt = (value: number) => CATEGORY_CHART.top + ((top - value) / top) * plotHeight
+  // A refund larger than the purchases: the total is negative, the line rests on zero.
+  const yAt = (value: number) => CATEGORY_CHART.top + ((top - Math.max(0, value)) / top) * plotHeight
   const zero = yAt(0)
   // The line starts from nothing at the month's start, then each lived day's total.
   const points = spent.map((value, index) => ({ x: xAt(index), y: yAt(value) }))

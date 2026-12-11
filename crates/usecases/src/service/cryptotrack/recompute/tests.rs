@@ -251,6 +251,7 @@ fn a_correction_survives_a_resync_and_the_balance_still_matches() {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: None,
+        attached: None,
         updated_at: "2026-03-10T00:00:00Z".into(),
     });
     let before = crate::cryptotrack::service::recompute::crypto_totals(&vault.books(), READ_AT);
@@ -282,6 +283,41 @@ fn a_correction_survives_a_resync_and_the_balance_still_matches() {
             .count(),
         1
     );
+}
+
+#[test]
+fn a_token_in_quarantine_gets_no_adjustment_until_it_is_confirmed() {
+    let (_dir, mut vault) = followed();
+    let contract = "0x00000000000000000000000000000000deadbeef";
+    let junk = RawAsset::Token {
+        contract: contract.into(),
+        symbol: "JUNK".into(),
+        name: "Junk".into(),
+        decimals: 6,
+        suspect: false,
+    };
+    let seen = batch(Vec::new(), vec![balance(junk, units("7000000"))]);
+    let read = |vault: &mut Session| {
+        crate::usecases::cryptotrack::recompute::crypto_apply_batch(vault, &request(), &seen)
+            .expect("applied");
+    };
+    for _ in 0..3 {
+        read(&mut vault);
+    }
+    assert!(
+        vault.doc.crypto_events.is_empty(),
+        "the fold counts it as zero, so a difference would grow with every reading"
+    );
+
+    crate::usecases::cryptotrack::tokens::crypto_confirm_token(
+        &mut vault,
+        &TokenId::new(Chain::Ethereum, contract),
+    )
+    .expect("confirmed");
+    read(&mut vault);
+    read(&mut vault);
+    assert_eq!(vault.doc.crypto_events.len(), 1);
+    assert_eq!(vault.doc.crypto_events[0].legs[0].amount, amount("7"));
 }
 
 #[test]
@@ -589,6 +625,7 @@ fn a_linked_fiat_operation_sets_the_cost_basis_above_the_market() {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: None,
+        attached: None,
         updated_at: "2026-03-10T00:00:00Z".into(),
     });
     let coin = eth_total(&crate::cryptotrack::service::recompute::crypto_totals(
@@ -654,6 +691,7 @@ fn a_chain_paid_in_another_currency_is_converted_at_the_rate_of_the_day() {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: None,
+        attached: None,
         updated_at: "2026-03-10T00:00:00Z".into(),
     });
     let coin = eth_total(&crate::cryptotrack::service::recompute::crypto_totals(

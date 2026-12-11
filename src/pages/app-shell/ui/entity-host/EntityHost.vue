@@ -3,6 +3,7 @@ import { ChainAttachHost } from '@/features/chain-attach'
 import { GoalDialog } from '@/features/goal-edit'
 import { PriceAlertDialog } from '@/features/price-alert-edit'
 import { LimitsSheet } from '@/widgets/budget-sheets'
+import { CryptoOpSheet } from '@/widgets/crypto-operations'
 import { EntitySheet } from '@/widgets/entity-sheet'
 import { TxCardSheet } from '@/widgets/tx-card'
 
@@ -21,6 +22,7 @@ const { txCardOpen, cardOpen, goalOpen, budgetOpen, alertOpen } = host
 
 <template>
   <TxCardSheet v-model:open="txCardOpen" :tx-id="host.top.value?.kind === 'tx' ? host.top.value.id : null" />
+  <CryptoOpSheet />
   <EntitySheet
     v-model:open="cardOpen"
     :card="host.current.value"

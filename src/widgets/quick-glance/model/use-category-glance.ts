@@ -1,15 +1,14 @@
 import { type MaybeRefOrGetter, computed, toValue } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 
+import { useCardPurchases } from '@/entities/crypto-tx'
 import { useReport } from '@/entities/report'
 import { call } from '@/shared/api/ipc'
+import { lastDay } from '@/shared/lib/drill'
 import { shiftMonth } from '@/shared/lib/period'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
 
-import { SPENT_GROUPS, monthFilter } from './use-spent-glance'
-
-/** `Latest payments`: three, newest first. */
-const LAST = 3
+import { LAST, SPENT_GROUPS, monthFilter } from './use-spent-glance'
 
 /** The category's row of a categories report, and the month's whole spending. */
 function pick(
@@ -53,6 +52,18 @@ export function useCategoryGlance(
         limit: LAST,
       }),
   })
+  /** The year up to the shown month: the last three are in it, and the module's whole history is not read for them. */
+  const purchases = useCardPurchases(() =>
+    toValue(enabled) && toValue(category)
+      ? [
+          {
+            from: `${shiftMonth(toValue(month), -11)}-01`,
+            to: lastDay(toValue(month)),
+            category: toValue(category),
+          },
+        ]
+      : null,
+  )
 
   const current = computed(() => pick(now.data.value, toValue(category)))
   const limit = computed(
@@ -74,7 +85,7 @@ export function useCategoryGlance(
     average: computed(() => current.value.average),
     /** Of the month's spending, 0–100. */
     pct: computed(() =>
-      current.value.spent ? Math.round((Number(current.value.total) / current.value.spent) * 100) : 0,
+      current.value.spent ? Math.round((Math.max(0, Number(current.value.total)) / current.value.spent) * 100) : 0,
     ),
     currency: computed(() => {
       const data = now.data.value
@@ -82,5 +93,6 @@ export function useCategoryGlance(
     }),
     limit,
     payments: computed(() => payments.data.value?.items ?? []),
+    purchases: purchases.rows,
   }
 }

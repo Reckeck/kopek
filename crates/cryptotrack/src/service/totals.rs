@@ -53,7 +53,17 @@
 //! capital has to drop then — that is what the wizard warns about, and what
 //! `crypto_transition_plan` counted for it.
 //!
-//! The past half of the rule ([`CryptoHistory::supersedes`]) was deliberately
+//! **An exchange that speaks for its coins.** After a complete reconcile
+//! (`CryptoAccount::speaks_for`, set by `reconcile_exchange_module`) the module's row on an exchange
+//! wallet is the live balance of the whole exchange for the coins it compared. Hand-made or old
+//! imported holdings of those coins in the wallet's tree (any depth, spot only) would count them
+//! twice, so they yield to the module, also when the module holds none of the coin; only a
+//! sub-account bound to an account the import settings skip keeps its holdings, because the live
+//! sum leaves that account out ([`super::speaks_for`]). Without the field nothing yields. A past
+//! point yields the same way, but only from `since`, the first such reconcile: earlier months
+//! are what they were ([`CryptoHistory::supersedes`]).
+//!
+//! The past half of the retired-wallet rule ([`CryptoHistory::supersedes`]) was deliberately
 //! left narrow. A past point is replayed from the transactions, and the
 //! module's record of that month speaks only for what it accounted for then;
 //! dropping an asset it never knew would understate a month the user really
@@ -144,9 +154,9 @@ use kopek_base::Amount;
 use kopek_base::time::unix_secs;
 use kopek_model::Chain;
 use kopek_model::CryptoAsset;
-use kopek_model::CryptoHistory;
 use kopek_model::VaultDoc;
 use kopek_model::{AssetRef, Holding, StoreKind};
+use kopek_model::{CoveredWallet, CryptoHistory};
 use kopek_money::books::Books;
 use kopek_money::price_info::price_quote_for;
 
@@ -201,12 +211,26 @@ pub fn crypto_outside_totals(books: &Books<'_>) -> Vec<CryptoOutsideTotals> {
 /// whole, and a coin no followed address holds is a number the user has
 /// stopped maintaining. This is the drop the wizard warns about, counted
 /// beforehand by `crypto_transition_plan`.
-pub fn supersede_holdings(doc: &mut VaultDoc, made: Vec<Holding>, retired: &HashSet<String>) {
+///
+/// A `covered` exchange wallet (see [`super::speaks_for`]) also yields every spot holding of the
+/// coins its module balance stands for, in the wallet and in its sub-accounts of any depth, even
+/// when the module holds none of the coin and makes no row: the module's row on the wallet is the
+/// live balance of the whole exchange, so those holdings would count the coins twice.
+pub fn supersede_holdings(
+    doc: &mut VaultDoc,
+    made: Vec<Holding>,
+    retired: &HashSet<String>,
+    covered: &[CoveredWallet],
+) {
     doc.holdings.retain(|have| {
         let engine_row = made
             .iter()
             .any(|row| row.store_id == have.store_id && row.asset.same_as(&have.asset));
-        !engine_row && !retired.contains(&have.store_id)
+        !engine_row
+            && !retired.contains(&have.store_id)
+            && !covered
+                .iter()
+                .any(|wallet| wallet.yields(&have.store_id, &have.asset, None))
     });
     doc.holdings.extend(made);
 }
@@ -268,6 +292,7 @@ pub fn crypto_history(
         }
     }
     if out.values_usd.iter().any(Option::is_some) {
+        out.covered = super::speaks_for::covered_wallets(doc);
         out.retired = crypto_retired_wallets(doc);
         // Only a retired wallet can be the module's coins twice, so the
         // fold is paid for only when there is one.

@@ -1,5 +1,6 @@
 import type { Router } from 'vue-router'
 
+import { cryptoOpInline } from '@/shared/lib/crypto-op-card'
 import { withViewTransition } from '@/shared/lib/motion'
 import { openTxDetails, txCardInline } from '@/shared/lib/tx-details'
 
@@ -16,6 +17,12 @@ function routeChanged(router: Router): Promise<void> {
     const stop = router.afterEach(done)
     const timer = setTimeout(done, ROUTE_WAIT_MS)
   })
+}
+
+/** Open the card of a card purchase where the host shows its operations: its panel, as a panel transition, or the sheet. */
+export function openFeedPurchase(open: (id: string) => Promise<void>, id: string) {
+  if (!cryptoOpInline.value) void open(id)
+  else void withViewTransition(() => open(id), 'panel')
 }
 
 /**

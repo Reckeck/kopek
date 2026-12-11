@@ -10,6 +10,10 @@ export interface OperationsFeedProps {
   rows?: number
   /** The host's own rows instead of a query (a statement's day, a goal's deposits); `locked` then only leads to the journal. */
   items?: Transaction[]
+  /** The figure over the feed counts card purchases of the crypto module: the feed lists them too (a scope with a period). */
+  purchases?: boolean
+  /** With `items`: the host's own card purchases, in their places by time. */
+  purchaseItems?: readonly CardPurchaseRow[]
   /** The host's own rows are still loading. */
   pending?: boolean
   /** The wallet whose side of the amounts the rows show. */

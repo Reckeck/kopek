@@ -138,6 +138,7 @@ fn operation(
         method: None,
         kind,
         raw: None,
+        purchase: None,
         tracking: key.tracking(),
     }
 }
@@ -164,6 +165,7 @@ fn arrival(event_id: &str, day: u32, asset: CryptoAsset, quantity: &str) -> Cryp
         method: None,
         kind: CryptoTxKind::Transfer,
         raw: None,
+        purchase: None,
         tracking: TrackingRef::ChainTx {
             chain: Chain::Ethereum,
             hash: format!("0x{event_id}"),

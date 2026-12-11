@@ -97,6 +97,7 @@ mod tests {
             method: None,
             kind,
             raw: None,
+            purchase: None,
             tracking: TrackingRef::ChainTx {
                 chain: Chain::Ethereum,
                 hash: format!("0x{id}"),

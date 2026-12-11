@@ -247,6 +247,7 @@ pub fn event_from_pending(account_id: &str, imp: &PendingImport) -> Option<Crypt
         method: None,
         kind,
         raw: None,
+        purchase: None,
         tracking,
     };
     event.validate().ok()?;

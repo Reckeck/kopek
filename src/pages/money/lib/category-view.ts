@@ -12,8 +12,10 @@ export const CATEGORY_PLACES = 3
 export interface CategorySpend {
   date: string
   place: string | null
-  /** The payment in one currency (USD by its price stamp), only to share the month's total out. */
+  /** The payment in one currency (USD by its price stamp), only to share the month's total out; a refund is negative. */
   weight: number
+  /** The card purchase behind it: it is not in the journal, its place opens its card. */
+  purchaseId?: string
 }
 
 /** A day of the month on the burn-up: the running total spent up to and including it. */
@@ -27,6 +29,8 @@ export interface CategoryPlace {
   label: string
   count: number
   amount: number
+  /** The latest card purchase of a place the journal has nothing of; `null` — the place opens in the journal. */
+  purchaseId: string | null
 }
 
 /** A month of «Полгода»: its key and what the category spent in it. */
@@ -61,6 +65,25 @@ export function categorySpends(
   })
 }
 
+/** The card purchases of the category, weighed by `toUsd` of what the budget counts for each; one without a price is left out. */
+export function purchaseSpends(
+  purchases: readonly CardPurchaseRow[],
+  toUsd: (amount: number, currency: string) => number | null,
+): CategorySpend[] {
+  return purchases.flatMap((purchase) => {
+    const weight = purchase.value === undefined ? null : toUsd(Number(purchase.value), purchase.currency)
+    if (weight === null) return []
+    const place = purchase.shop?.trim() || null
+    return [{ date: purchase.day, place, weight, purchaseId: purchase.event_id }]
+  })
+}
+
+/** How much of `total` one unit of weight is; 0 when the two do not go the same way. */
+function scaleOf(spends: readonly CategorySpend[], total: number): number {
+  const weight = spends.reduce((sum, spend) => sum + spend.weight, 0)
+  return weight * total > 0 ? total / weight : 0
+}
+
 /** The local day `YYYY-MM-DD` of an RFC3339 moment. */
 function localDate(iso: string): string {
   const moment = new Date(iso)
@@ -79,8 +102,7 @@ export function burnUp(
   today: string,
   total: number,
 ): CategoryDay[] {
-  const weight = spends.reduce((sum, spend) => sum + spend.weight, 0)
-  const scale = weight > 0 ? total / weight : 0
+  const scale = scaleOf(spends, total)
   const out: CategoryDay[] = []
   let running = 0
   for (let day = 1; day <= days; day++) {
@@ -98,26 +120,36 @@ export function limitCrossed(days: readonly CategoryDay[], limit: number | null)
   return days.find((day) => day.spent > limit) ?? null
 }
 
-/** «Где»: the payments grouped by the side they paid, the month's `total` shared by weight, biggest first. */
+/**
+ * «Где»: the payments grouped by the side they paid, the month's `total` shared by weight, biggest first. A place that
+ * gave back as much as it took is left out; a refund lowers its place and is not one more visit.
+ */
 export function categoryPlaces(spends: readonly CategorySpend[], total: number): CategoryPlace[] {
-  const weight = spends.reduce((sum, spend) => sum + spend.weight, 0)
-  const scale = weight > 0 ? total / weight : 0
+  const scale = scaleOf(spends, total)
   const byPlace = new Map<string, CategoryPlace>()
   for (const spend of spends) {
     if (!spend.place) continue
-    const place = byPlace.get(spend.place) ?? { label: spend.place, count: 0, amount: 0 }
-    place.count += 1
+    const place = byPlace.get(spend.place) ?? {
+      label: spend.place,
+      count: 0,
+      amount: 0,
+      purchaseId: spend.purchaseId ?? null,
+    }
+    if (spend.weight > 0) place.count += 1
+    if (!spend.purchaseId) place.purchaseId = null
     place.amount += spend.weight * scale
     byPlace.set(spend.place, place)
   }
-  return [...byPlace.values()].sort((left, right) => right.amount - left.amount)
+  return [...byPlace.values()]
+    .filter((place) => place.amount > 0 || (place.amount === 0 && scale === 0 && place.count > 0))
+    .sort((left, right) => right.amount - left.amount)
 }
 
 /** The category's row of a categories report: what it spent in each of the report's months, oldest first. */
 export function categoryMonths(report: CategoriesReport | null | undefined, category: string): CategoryMonth[] {
   if (!report) return []
   const row = report.groups.flatMap((group) => group.rows).find((candidate) => candidate.key === category)
-  return report.meta.months.map((key, index) => ({ key, spent: Math.abs(Number(row?.cells[index] ?? 0)) }))
+  return report.meta.months.map((key, index) => ({ key, spent: Number(row?.cells[index] ?? 0) }))
 }
 
 /** «в среднем 8 900 ₽ · лимит превышен 3 раза из 6»: the mean of the months and how many went over `limit`. */

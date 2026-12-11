@@ -13,6 +13,7 @@ import { costOf, costView, measuredOf, rateOf, text } from './conversion-cost'
 import type { Cost } from './conversion-cost'
 import { fail } from './planning/state'
 import { mockAppSettings } from './vault-data'
+import { cardPaymentsOf } from './card-payments'
 
 const PAYING_KINDS: readonly StoreKind[] = ['bank', 'exchange', 'crypto']
 
@@ -68,7 +69,7 @@ export function takeConversionReport(input: ConversionReportInput): ConversionRe
   const currencies = new Map<string, ConversionCurrency>()
   const accounts = new Map<string, BaseSum>()
   const total = emptySum()
-  for (const tx of mockTransactions) {
+  for (const tx of [...mockTransactions, ...cardPaymentsOf()]) {
     const day = localDay(txMeta(tx).timestamp)
     if (!('payment' in tx) || day < input.from || day > input.to) continue
     if (scope && !scope.has(tx.payment.store_id)) continue
@@ -198,7 +199,9 @@ export const conversionCommands: MockCommands = {
   get_conversion_report: ({ body }) => resolve(takeConversionReport(body as ConversionReportInput)),
   get_payment_cost: ({ args }) => {
     const id = String(args?.txId ?? '')
-    const tx = mockTransactions.find((entry) => txId(entry) === id) ?? fail(`transaction ${id}`, 'MISSING')
+    const tx =
+      [...mockTransactions, ...cardPaymentsOf()].find((entry) => txId(entry) === id) ??
+      fail(`transaction ${id}`, 'MISSING')
     const cost = costOf(tx)
     return resolve(cost ? costView(cost) : null)
   },

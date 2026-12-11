@@ -108,7 +108,7 @@ pub fn bybit_event_ids(doc: &VaultDoc) -> BTreeSet<String> {
 /// follows the exchange from. It only ever moves earlier, so a later
 /// batch of older fills widens the followed period and never narrows it —
 /// and no clock takes part, so both devices write the same account.
-fn bybit_account(doc: &mut VaultDoc, root: &str, earliest: &str) -> Result<String> {
+pub fn bybit_account(doc: &mut VaultDoc, root: &str, earliest: &str) -> Result<String> {
     let store = doc
         .stores
         .iter()
@@ -242,7 +242,7 @@ pub fn store_records(
 /// confirmed: it was already in the user's ledger, and silently dropping
 /// it would lose money the user can see. A verdict the user has given
 /// already is never overwritten — rejecting a coin must stick.
-fn register_coin(doc: &mut VaultDoc, symbol: &str) {
+pub fn register_coin(doc: &mut VaultDoc, symbol: &str) {
     let symbol = symbol.trim().to_ascii_uppercase();
     if symbol.is_empty() {
         return;

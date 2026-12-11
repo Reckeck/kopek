@@ -1107,7 +1107,7 @@ pub fn networth_points(books: &Books, ctx: &Ctx) -> Vec<NetworthPoint> {
                 }
                 // The hand-kept wallet the module took over: the same coins
                 // counted once, as in the present.
-                if module_value.is_some() && module_supersedes(store_id, asset) {
+                if module_value.is_some() && module_supersedes(store_id, asset, *cutoff) {
                     continue;
                 }
                 let value = value_at(book, asset, *qty, &ctx.currency, *cutoff);
@@ -1527,7 +1527,8 @@ pub fn calendar_month(books: &Books, month: &str, now: i64, zone: &str) -> Resul
     };
     let mut tx_counts: HashMap<NaiveDate, u32> = HashMap::new();
     let mut first_kinds: HashMap<NaiveDate, (i64, kopek_model::TxKind)> = HashMap::new();
-    for tx in &books.doc().transactions {
+    // The card purchases too: a day's count says what its list holds, and its sum counts them.
+    for tx in books.spending_transactions() {
         let secs = secs_or_now(&tx.meta().timestamp);
         if secs >= from && secs < to {
             let date = cal.date_of(secs);

@@ -689,6 +689,7 @@ pub fn full_doc() -> VaultDoc {
         method: Some("exactInputSingle".into()),
         kind: CryptoTxKind::Swap,
         raw: Some("{\"hash\":\"0xdead\"}".into()),
+        purchase: None,
         tracking: TrackingRef::ChainTx {
             chain: Chain::Ethereum,
             hash: "0xdead".into(),
@@ -705,6 +706,7 @@ pub fn full_doc() -> VaultDoc {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: Some("tx-1".into()),
+        attached: None,
         updated_at: "2026-11-03T00:00:00Z".into(),
     }];
     doc.crypto_tokens = vec![CryptoToken {

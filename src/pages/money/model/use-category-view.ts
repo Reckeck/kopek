@@ -3,6 +3,8 @@ import { useI18n } from 'vue-i18n'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { useBudgetRows } from '@/widgets/budget-sheets'
+import { useCardPurchases } from '@/entities/crypto-tx'
+import { useConversions } from '@/entities/currency'
 import { useMonthBalance, useReport } from '@/entities/report'
 import { call } from '@/shared/api/ipc'
 import { useCategories } from '@/shared/api/queries'
@@ -23,6 +25,7 @@ import {
   categorySpends,
   limitCrossed,
   monthsSummary,
+  purchaseSpends,
 } from '../lib/category-view'
 import { monthBalanceFilter } from '@/widgets/budget-sheets'
 import { ownLimitOf, subcategoryTree } from '../lib/subcategory-view'
@@ -72,6 +75,10 @@ export function useCategoryView(key: MaybeRefOrGetter<string>, shownMonth?: stri
     placeholderData: keepPreviousData,
   })
 
+  /** The card purchases the category's figure counts beside the journal's payments (card-fx D20). */
+  const purchases = useCardPurchases(() => [{ from: `${month}-01`, to: lastDay(month), category: category.value }])
+  const fx = useConversions(computed(() => purchases.rows.value.length > 0))
+
   const currency = computed(() => budget.value?.currency ?? null)
   const reading = useReportBasisStore()
   const report = useReport('categories', () => ({
@@ -114,9 +121,10 @@ export function useCategoryView(key: MaybeRefOrGetter<string>, shownMonth?: stri
       ? subcategoryTree(subcategories.data.value, category.value, (key) => ownLimitOf(budgets.rows.value, key))
       : null,
   )
-  const spends = computed(() =>
-    categorySpends(operations.data.value?.items ?? [], category.value, placeOf, children.value),
-  )
+  const spends = computed(() => [
+    ...categorySpends(operations.data.value?.items ?? [], category.value, placeOf, children.value),
+    ...purchaseSpends(purchases.rows.value, (amount, from) => fx.convertTo(amount, from, 'usd')),
+  ])
   const burn = computed(() => burnUp(spends.value, month, days, today, spent.value))
   const crossed = computed(() => limitCrossed(burn.value, limit.value))
   const places = computed(() => categoryPlaces(spends.value, spent.value))

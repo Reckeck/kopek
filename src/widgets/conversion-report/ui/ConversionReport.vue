@@ -34,7 +34,7 @@ const report = useConversionReport(
   () => days.value.last,
   account,
 )
-const { query: rowsQuery, byId } = useConversionRows(
+const { pending: rowsPending, byId } = useConversionRows(
   () => days.value.first,
   () => days.value.last,
   account,
@@ -86,7 +86,7 @@ async function showEstimated() {
         <ConversionCurrencies :currencies="orderedCurrencies(data.currencies)" />
         <ConversionNotes :notes="notes" @show-estimated="showEstimated" />
         <ConversionAccounts v-if="lines.length > 1" :lines="lines" :name-of="nameOf" @pick="account = $event" />
-        <ConversionOperations :operations="data.operations" :rows="byId" :loading="rowsQuery.isPending.value" />
+        <ConversionOperations :operations="data.operations" :rows="byId" :loading="rowsPending" />
       </div>
     </SectionState>
   </div>

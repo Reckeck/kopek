@@ -29,6 +29,7 @@
 //!     method: None,
 //!     kind: CryptoTxKind::Transfer,
 //!     raw: None,
+//!     purchase: None,
 //!     tracking: TrackingRef::ChainTx { chain: Chain::Ethereum, hash: "0xdead".into() },
 //! };
 //! assert_eq!(event.id, "ev-1");
@@ -63,6 +64,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::chain::Chain;
+use crate::crypto_purchase::CryptoPurchase;
 use kopek_base::Amount;
 
 /// Networks whose addresses are hex and case-insensitive, so the same address
@@ -190,6 +192,23 @@ pub struct CryptoAccount {
     #[serde(default)]
     pub note: String,
     pub created_at: String,
+    /// An exchange account only: the coins its last complete reconcile compared with the live
+    /// balance. The module's row on the wallet is then the whole exchange for them, so hand-made
+    /// or old imported holdings of the same coins in the wallet's tree no longer count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub speaks_for: Option<SpeaksFor>,
+}
+
+/// The coins an exchange account's module balance stands for, and since when.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SpeaksFor {
+    /// The moment of the first such reconcile (RFC3339); kept on later ones.
+    pub since: String,
+    /// Upper case, sorted, unique.
+    pub coins: Vec<String>,
 }
 
 impl CryptoAccount {
@@ -204,6 +223,7 @@ impl CryptoAccount {
             archived: false,
             note: String::new(),
             created_at: created_at.to_string(),
+            speaks_for: None,
         }
     }
 }
@@ -395,7 +415,27 @@ pub struct CryptoTx {
     /// text, not a parsed value: every format stores it the same way.
     #[serde(default)]
     pub raw: Option<String>,
+    /// The facts of a card purchase, when the operation is one; the legs are what left the account.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub purchase: Option<CryptoPurchase>,
     pub tracking: TrackingRef,
+}
+
+/// The id prefix of the opening adjustment the engine writes for an account's start date.
+pub const OPENING_ID_PREFIX: &str = "copen";
+/// The id prefix of a difference against the network's own balance.
+pub const RECONCILED_ID_PREFIX: &str = "crec";
+
+/// Whether an event id is an entry the engine wrote itself (an opening or a difference), not an operation of a source.
+pub fn is_adjustment_id(event_id: &str) -> bool {
+    [OPENING_ID_PREFIX, RECONCILED_ID_PREFIX]
+        .iter()
+        .any(|prefix| {
+            event_id
+                .strip_prefix(prefix)
+                .is_some_and(|rest| rest.starts_with(':'))
+        })
 }
 
 /// The user's correction over what a source reported. The event itself is
@@ -450,6 +490,12 @@ pub struct CryptoOverride {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fiat_tx_id: Option<String>,
+    /// The user's own price, currency and shop for an outgoing move: it makes the operation a card purchase
+    /// (card-fx D18), or, on one the source described, wins over the source's price and shop. Gated and wiped with
+    /// the crypto collections like the rest of the record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attached: Option<crate::AttachedPurchase>,
     pub updated_at: String,
 }
 
@@ -468,6 +514,7 @@ impl CryptoOverride {
             || self.contact_id.is_some()
             || self.not_exchange
             || self.hidden
+            || self.attached.is_some()
     }
 }
 

@@ -21,6 +21,7 @@ const isPhone = useIsPhone()
     :locked="props.view.filter.value"
     :filters="['account', 'search']"
     :rows="isPhone ? 2 : 3"
+    purchases
     day-last
     counted
     :empty-title="t('budgetCategory.noOperations')"

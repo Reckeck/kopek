@@ -281,12 +281,13 @@ pub fn conversion_report(
     let mut accounts: BTreeMap<String, BaseSum> = BTreeMap::new();
     let mut total = BaseSum::default();
     let calendar = calendar_of(books.doc());
-    for tx in &books.doc().transactions {
+    for tx in books.spending_transactions() {
         let Transaction::Payment(payment) = tx else {
             continue;
         };
         if !tx_day(&calendar, &payment.meta.timestamp).is_some_and(|day| (from..=to).contains(&day))
             || stores.is_some_and(|ids| !ids.contains(&payment.store_id))
+            || books.crypto_purchases().refunds.contains(&payment.meta.id)
         {
             continue;
         }

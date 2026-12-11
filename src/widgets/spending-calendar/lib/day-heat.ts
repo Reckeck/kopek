@@ -13,7 +13,7 @@ export function weekdayRatio(days: { date: string; spent: number }[], date: stri
   const others = days.filter(
     (day) => day.date !== date && day.date <= today && weekdayIndex(day.date) === weekdayIndex(date),
   )
-  if (!own || !others.length) return null
+  if (!own || own.spent < 0 || !others.length) return null
   const mean = others.reduce((sum, day) => sum + day.spent, 0) / others.length
   return mean > 0 ? own.spent / mean : null
 }

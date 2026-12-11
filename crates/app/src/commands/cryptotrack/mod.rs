@@ -13,6 +13,7 @@ pub mod links;
 pub mod network;
 pub mod operations;
 pub mod positions;
+pub mod purchases;
 pub mod relations;
 pub mod sync;
 pub mod tokens;

@@ -82,7 +82,9 @@ pub fn crypto_link_fiat(vault: &mut Session, input: &CryptoLinkInput) -> Result<
     let now = now_iso();
     match rules::plan_link(&vault.doc, &input.event_id, &input.fiat_tx_id, &now)? {
         LinkPlan::Unchanged => Ok(()),
-        LinkPlan::Insert(fix) => vault.transact(|tx| tx.collection::<CryptoOverride>().insert(fix)),
+        LinkPlan::Insert(fix) => {
+            vault.transact(|tx| tx.collection::<CryptoOverride>().insert(*fix))
+        }
         LinkPlan::Repoint(id) => vault.transact(|tx| {
             tx.collection::<CryptoOverride>().update(&id, |fix| {
                 fix.fiat_tx_id = Some(input.fiat_tx_id.clone());
@@ -187,6 +189,7 @@ mod tests {
             method: None,
             kind: CryptoTxKind::Transfer,
             raw: None,
+            purchase: None,
             tracking: TrackingRef::ChainTx {
                 chain: Chain::Ethereum,
                 hash: format!("0x{}", "a".repeat(64)),

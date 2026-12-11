@@ -66,6 +66,7 @@ fn event(index: usize) -> CryptoTx {
         method: Some("exactInputSingle".into()),
         kind: CryptoTxKind::Swap,
         raw: Some(format!("{{\"hash\":\"{hash}\",\"status\":\"1\"}}")),
+        purchase: None,
         tracking: TrackingRef::ChainTx {
             chain: Chain::Ethereum,
             hash,

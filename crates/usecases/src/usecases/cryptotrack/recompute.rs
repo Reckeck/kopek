@@ -123,10 +123,11 @@ pub(crate) fn apply_crypto_holdings(vault: &mut Session) {
     }
     let made = totals::capital(&vault.books()).holdings;
     let retired = totals::crypto_retired_wallets(&vault.doc);
-    if made.is_empty() && retired.is_empty() {
+    let covered = crate::cryptotrack::service::speaks_for::covered_wallets(&vault.doc);
+    if made.is_empty() && retired.is_empty() && covered.is_empty() {
         return;
     }
-    totals::supersede_holdings(&mut vault.doc, made, &retired);
+    totals::supersede_holdings(&mut vault.doc, made, &retired, &covered);
 }
 
 /// Fold the engine again into `doc.holdings` and save: what the module's

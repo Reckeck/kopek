@@ -148,6 +148,7 @@ mod tests {
             method: None,
             kind: CryptoTxKind::Transfer,
             raw: None,
+            purchase: None,
             tracking: TrackingRef::ChainTx {
                 chain: Chain::Ethereum,
                 hash: format!("0x{}", id.len()),
@@ -284,6 +285,7 @@ mod tests {
             not_exchange: false,
             hidden: true,
             fiat_tx_id: None,
+            attached: None,
             updated_at: "2026-11-12T00:00:00Z".into(),
         });
         let found = relations(&vault);
