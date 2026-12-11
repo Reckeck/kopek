@@ -46,7 +46,9 @@ for (const width of [1280, 390] as const) {
     await app.waitFor(`return document.querySelector('[data-utility-delete]') !== null`, 'the delete button')
     await app.screenshot(`ops-extras-utility-delete-${width}`)
     await press(app, '[data-utility-delete]')
-    await app.clickText('button', '^Удалить$')
+    // The page under the sheet has its own «Удалить» (the account's), so the answer is the confirm's button.
+    await app.waitFor(`return document.querySelector('[data-confirm-action]') !== null`, 'the question')
+    await app.click('[data-confirm-action]')
     await app.waitFor(
       `${CALL} return !(await call('list_utility_items')).some((entry) => entry.id === '${itemId}')`,
       'the item is gone',
