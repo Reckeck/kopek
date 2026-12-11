@@ -86,6 +86,17 @@ describe('Q63: the mock refuses what the core refuses', () => {
     }
   })
 
+  it('a wallet the crypto module reads takes no hand-made operation (V16)', async () => {
+    await mock('list_stores')
+    const followed = bank()
+    followed.crypto_account_id = 'cacc-1'
+    try {
+      expect(refusal(spend(followed.id, RUB))?.code).toBe('STORE_READ_BY_CRYPTO')
+    } finally {
+      followed.crypto_account_id = undefined
+    }
+  })
+
   it('binding: a market account takes coins, not contracts, unless it is futures', () => {
     const perp = { symbol: 'BTCUSDT', name: 'BTC', coingecko_id: null, chain: null, contract: 'perp:bybit', quote: 'X' }
     expect(mockBindingAdmits({ market: 'spot' }, perp)).toBe(false)

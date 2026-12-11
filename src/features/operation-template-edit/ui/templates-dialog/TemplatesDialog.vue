@@ -6,6 +6,7 @@ import { templateRefusal, useOperationTemplates, useTemplateMutations } from '@/
 import { StoreNodeSelect, useWalletAsset } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
 import { useFormValidation } from '@/shared/lib/form'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { Dialog } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
@@ -32,7 +33,7 @@ const { save } = useTemplateMutations()
 const list = useOperationTemplates()
 const templates = computed(() => list.data.value ?? [])
 const tree = useStoreTree()
-const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
+const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)))
 const editing = ref<OperationTemplate | null | undefined>(undefined)
 const draft = ref(draftOf(null, props.kind))
 const asset = useWalletAsset(() => draft.value.storeId)

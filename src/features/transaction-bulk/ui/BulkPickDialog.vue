@@ -8,6 +8,7 @@ import { useCategories, useStoreTree } from '@/shared/api/queries'
 import { categoryOptions } from '@/shared/lib/categories'
 import { pluralForm } from '@/shared/lib/format'
 import { required, useFormValidation } from '@/shared/lib/form'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { FormDialog } from '@/shared/ui/form-dialog'
 import { FormField } from '@/shared/ui/form-field'
@@ -33,7 +34,7 @@ watch(open, (isOpen) => {
 
 const options = computed(() => categoryOptions(categories.data.value, t, ['daily', 'fixed', 'income', 'savings']))
 /** A property holds no money, so nothing moves onto it. */
-const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && node.store.kind !== 'property'))
+const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store) && node.store.kind !== 'property'))
 const title = computed(() => t(`bulk.${props.kind}Title.${pluralForm(props.count, locale.value)}`, { count: props.count }))
 const form = useFormValidation(() => ({ value: required(value.value, 'pick') }), { resetOn: open })
 

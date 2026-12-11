@@ -8,6 +8,7 @@ import { NewSubAccountDialog, useSubAccountTemplates } from '@/features/subaccou
 import { isLooseDeposit, rentedFigureLabel, takesDepositTerms } from '@/entities/store'
 import { useAreas } from '@/shared/lib/areas'
 import { formatDayMonth, formatQuantity } from '@/shared/lib/format'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { isGroupOnly } from '@/shared/lib/store-group'
 import { storeIcon } from '@/shared/lib/store-icons'
 import { storeColor } from '@/shared/lib/store-tint'
@@ -125,6 +126,7 @@ const kind = computed(() => {
         :currency="currency"
         :can-add-sub="canAddSub && (showCash || !data.children.length)"
         :group-only="isGroupOnly(store)"
+        :engine="isEngineWallet(store)"
         :business="business"
         :property="isProperty"
         @add-sub="subOpen = true"

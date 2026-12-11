@@ -9,6 +9,7 @@ import { ComboStoreNodeSelect } from '@/entities/store'
 import { useCategories } from '@/shared/api/queries'
 import { categoryLabel } from '@/shared/lib/categories'
 import { formatMonthKey } from '@/shared/lib/format'
+import { withoutEngineWallets } from '@/shared/lib/store-engine'
 import { AdvancedFields } from '@/shared/ui/advanced-fields'
 import { Button } from '@/shared/ui/button'
 import { Combobox } from '@/shared/ui/combobox'
@@ -43,6 +44,7 @@ const { t } = useI18n()
 
 const state = provideUtilityForm(props, open)
 const { editing, name, kind, storeId, category, active, nodes, form, trend, currency, changedElsewhere, refreshFromOtherDevice } = state
+const payNodes = computed(() => withoutEngineWallets(nodes.value))
 const ratesFrom = useRatesFrom(() => props.item, () => state.utilityKind.value, () => trend.data.value?.months, open)
 const remove = useDeleteUtility(() => (open.value = false))
 const save = useSaveUtility(props, state, ratesFrom.ratesFrom, () => (open.value = false))
@@ -131,7 +133,7 @@ function toggleActive() {
       <AdvancedFields class="pt-2">
         <div class="grid gap-3">
           <FormField for="utility-store" :label="t('utilityEdit.store')">
-            <ComboStoreNodeSelect id="utility-store" v-model="storeId" :nodes="nodes" :empty-label="t('utilities.anyStore')" :placeholder="t('utilities.anyStore')" />
+            <ComboStoreNodeSelect id="utility-store" v-model="storeId" :nodes="payNodes" :empty-label="t('utilities.anyStore')" :placeholder="t('utilities.anyStore')" />
           </FormField>
           <FormField for="utility-category" :label="t('utilities.category')">
             <Combobox id="utility-category" v-model="category" :options="categoryOptions" :placeholder="t('utilities.category')" />

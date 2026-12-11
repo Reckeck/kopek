@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { ComboStoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { formatMonthKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
@@ -29,7 +30,7 @@ const item = toRef(props, 'item')
 const state = useBackdateUtility(item, open)
 const { current, from, readingsOnly, storeId, rows, metered, zones, needsStore, form, run } = state
 const tree = useStoreTree()
-const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && node.store.kind !== 'property'))
+const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store) && node.store.kind !== 'property'))
 const unit = computed(() => (props.item && 'metered' in props.item.kind ? props.item.kind.metered.unit : ''))
 /** The columns' heads: the unit or each zone of a meter, the currency of a fixed bill. */
 const heads = computed(() =>

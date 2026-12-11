@@ -6,6 +6,7 @@ import { AssetInput } from '@/entities/asset'
 import { StoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
 import { formatDate } from '@/shared/lib/format'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { useFormValidation } from '@/shared/lib/form'
 import { AmountInput } from '@/shared/ui/amount-input'
@@ -27,7 +28,7 @@ const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
 
 const tree = useStoreTree()
-const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived))
+const nodes = computed(() => flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store)))
 const checks = useFormValidation<LineField>(() => lineErrors(line.value), { resetOn: open })
 const window = computed(() =>
   line.value.earliest && line.value.latest

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import { useIsPhone } from '@/shared/lib/phone'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { isGroupOnly } from '@/shared/lib/store-group'
 import { useChartSpan } from '@/shared/lib/use-chart-span'
 import { SectionState } from '@/shared/ui/section-state'
@@ -78,6 +79,7 @@ const loading = computed(
         :currency="currency"
         :statement="statement"
         :group-only="isGroupOnly(store)"
+        :engine="isEngineWallet(store)"
       />
       <MonthCard v-if="summary" :summary="summary" :currency="currency" />
       <AccountOperations :store-id="store.id" :property="isProperty" />

@@ -20,4 +20,10 @@ describe('quick wallets', () => {
     const tree = [node('bank', { group_only: true }, [node('card')])]
     expect(quickWalletNodes(tree, ['bank']).map((item) => item.store.id)).toEqual(['bank', 'card'])
   })
+
+  it('never offers a wallet the crypto module reads, a kept one stays', () => {
+    const tree = [node('bank'), node('wallet', { crypto_account_id: 'acc' }), node('exchange', { kind: 'exchange' })]
+    expect(quickWalletNodes(tree).map((item) => item.store.id)).toEqual(['bank', 'exchange'])
+    expect(quickWalletNodes(tree, ['wallet']).map((item) => item.store.id)).toEqual(['bank', 'wallet', 'exchange'])
+  })
 })

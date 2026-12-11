@@ -7,6 +7,7 @@ import { StoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
 import { required, useFormValidation } from '@/shared/lib/form'
 import { localDate } from '@/shared/lib/planning'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { FormDialog } from '@/shared/ui/form-dialog'
@@ -26,7 +27,7 @@ const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const tree = useStoreTree()
 const nodes = computed(() =>
-  flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && node.store.kind !== 'property'),
+  flattenStoreTree(tree.data.value ?? []).filter((node) => !node.store.archived && !isEngineWallet(node.store) && node.store.kind !== 'property'),
 )
 const amount = ref('')
 const currency = ref('RUB')

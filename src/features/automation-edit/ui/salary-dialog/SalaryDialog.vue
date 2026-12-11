@@ -15,6 +15,7 @@ import { useCategories, useStoreTree } from '@/shared/api/queries'
 import { categoryLabel } from '@/shared/lib/categories'
 import { positiveAmount, required, useFormValidation } from '@/shared/lib/form'
 import { PLANNING_KEYS } from '@/shared/lib/planning'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree, withoutLoyalty } from '@/shared/lib/store-tree'
 import { useSettingsStore } from '@/shared/store/settings'
 
@@ -54,7 +55,7 @@ const BONUS = 2
 const nodes = computed(() => withoutLoyalty(tree.data.value ?? []))
 const flat = computed(() => flattenStoreTree(nodes.value))
 /** Every live wallet, sub-accounts too. */
-const pickable = computed(() => flat.value.filter((node) => !node.store.archived))
+const pickable = computed(() => flat.value.filter((node) => !node.store.archived && !isEngineWallet(node.store)))
 /** Q106: the salary comes in from today on; a deposit closed for top-ups is disabled. */
 const topupMarks = useTopupMarks(pickable, '')
 /** Where «10 %» goes: the first cash wallet; without one there is no switch. */

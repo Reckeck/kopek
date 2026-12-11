@@ -106,9 +106,7 @@ pub fn live_store<'doc>(doc: &'doc VaultDoc, id: &str) -> Result<&'doc Store> {
 /// edit, a balance adjustment.
 pub fn refuse_engine_wallet(store: &Store) -> Result<()> {
     if store.crypto_account_id.is_some() {
-        return Err(invalid(
-            "this wallet is read by the crypto module and takes no hand-made operations",
-        ));
+        return Err(Error::WalletRule(WalletRule::EngineWallet));
     }
     Ok(())
 }

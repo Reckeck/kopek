@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { StoreNodeSelect } from '@/entities/store'
 import { useStoreTree } from '@/shared/api/queries'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree, withoutLoyalty } from '@/shared/lib/store-tree'
 import { FormField } from '@/shared/ui/form-field'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
@@ -24,7 +25,7 @@ const { t } = useI18n()
 const tree = useStoreTree()
 /** Live money wallets, sub-accounts too; property holds things, not money. */
 const wallets = computed(() =>
-  flattenStoreTree(withoutLoyalty(tree.data.value ?? [])).filter((node) => !node.store.archived && node.store.kind !== 'property'),
+  flattenStoreTree(withoutLoyalty(tree.data.value ?? [])).filter((node) => !node.store.archived && !isEngineWallet(node.store) && node.store.kind !== 'property'),
 )
 const PAYS: PurchasePay[] = ['wallet', 'none']
 watch(

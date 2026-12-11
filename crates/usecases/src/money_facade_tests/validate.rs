@@ -411,6 +411,13 @@ fn a_wallet_the_crypto_module_reads_takes_no_hand_made_entry() {
         ))
         .contains("crypto module")
     );
+    // Its own code, so the interface says why instead of "invalid input".
+    let refused = crate::usecases::money::transactions::add_transaction(
+        &mut vault,
+        payment(&followed, "1", "x"),
+    )
+    .unwrap_err();
+    assert_eq!(refused.code(), "STORE_READ_BY_CRYPTO");
     // Reached as the other side of a transfer from an ordinary wallet.
     let into = transfer_between(
         AccountRef::Store(cash.clone()),

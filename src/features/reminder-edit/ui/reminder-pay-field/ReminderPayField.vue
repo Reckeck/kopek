@@ -7,6 +7,7 @@ import { OptionPicker, type PickerOption } from '@/shared/ui/option-picker'
 import { StoreNodeSelect } from '@/entities/store'
 import { useCategories, useStoreTree } from '@/shared/api/queries'
 import { categoryLabel } from '@/shared/lib/categories'
+import { isEngineWallet } from '@/shared/lib/store-engine'
 import { flattenStoreTree, withoutLoyalty } from '@/shared/lib/store-tree'
 
 /** Categories a reminder pays: what is spent, not income or service. */
@@ -26,7 +27,7 @@ const tree = useStoreTree()
 
 const nodes = computed(() => withoutLoyalty(tree.data.value ?? []))
 /** Every live wallet, sub-accounts too. */
-const pickable = computed(() => flattenStoreTree(nodes.value).filter((node) => !node.store.archived))
+const pickable = computed(() => flattenStoreTree(nodes.value).filter((node) => !node.store.archived && !isEngineWallet(node.store)))
 const storeName = computed(() => {
   const id = pay.value?.store_id
   return id ? flattenStoreTree(nodes.value).find((node) => node.store.id === id)?.store.name : undefined
