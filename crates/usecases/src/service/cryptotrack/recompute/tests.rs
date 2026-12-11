@@ -285,6 +285,41 @@ fn a_correction_survives_a_resync_and_the_balance_still_matches() {
 }
 
 #[test]
+fn a_token_in_quarantine_gets_no_adjustment_until_it_is_confirmed() {
+    let (_dir, mut vault) = followed();
+    let contract = "0x00000000000000000000000000000000deadbeef";
+    let junk = RawAsset::Token {
+        contract: contract.into(),
+        symbol: "JUNK".into(),
+        name: "Junk".into(),
+        decimals: 6,
+        suspect: false,
+    };
+    let seen = batch(Vec::new(), vec![balance(junk, units("7000000"))]);
+    let read = |vault: &mut Session| {
+        crate::usecases::cryptotrack::recompute::crypto_apply_batch(vault, &request(), &seen)
+            .expect("applied");
+    };
+    for _ in 0..3 {
+        read(&mut vault);
+    }
+    assert!(
+        vault.doc.crypto_events.is_empty(),
+        "the fold counts it as zero, so a difference would grow with every reading"
+    );
+
+    crate::usecases::cryptotrack::tokens::crypto_confirm_token(
+        &mut vault,
+        &TokenId::new(Chain::Ethereum, contract),
+    )
+    .expect("confirmed");
+    read(&mut vault);
+    read(&mut vault);
+    assert_eq!(vault.doc.crypto_events.len(), 1);
+    assert_eq!(vault.doc.crypto_events[0].legs[0].amount, amount("7"));
+}
+
+#[test]
 fn a_second_run_changes_no_total_whatever_order_the_batches_came_in() {
     // A small history: arrivals, a departure, a token, in several pages.
     let facts = vec![

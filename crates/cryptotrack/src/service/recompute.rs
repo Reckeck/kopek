@@ -387,6 +387,11 @@ pub fn reconcile_balances(
     // holds and the node did not mention.
     let mut network: BTreeMap<String, (CryptoAsset, Amount)> = BTreeMap::new();
     for (asset, quantity) in &reading.balances {
+        // The fold gives a token outside the totals no balance, so its whole
+        // quantity would look missing and be added on every reading.
+        if !counts_asset(doc, asset) {
+            continue;
+        }
         let slot = network
             .entry(asset.key())
             .or_insert_with(|| (asset.clone(), Amount::ZERO));
