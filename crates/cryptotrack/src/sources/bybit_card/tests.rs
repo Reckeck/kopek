@@ -10,6 +10,7 @@ use kopek_model::{
 
 use super::*;
 use crate::engine::{Inputs, Prices, Quote, fold, overrides};
+use crate::sources::bybit::exchange_asset;
 
 const ACCOUNT: &str = "acc-card";
 /// 2026-01-01T00:00:00Z.
@@ -76,6 +77,7 @@ fn row(
         amount: amount(value),
         time_secs,
         kind: FUNDING_CARD_KIND.into(),
+        kind_name: None,
         cursor_id: cursor.into(),
     }
 }

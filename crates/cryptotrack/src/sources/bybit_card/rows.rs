@@ -4,12 +4,11 @@
 //! count only when the charged currency leaves the account in exactly the amount the card
 //! charged. A row is used once.
 
-use std::collections::BTreeMap;
-
 use kopek_base::Amount;
 use kopek_model::{CryptoDirection, CryptoLeg, FundingDirection, FundingRow};
 
 use super::super::bybit::exchange_asset;
+use super::super::bybit_common::{net_legs, same_coin};
 use crate::engine::math;
 
 /// How far before an authorisation its rows may be, in seconds.
@@ -116,39 +115,4 @@ impl Rows {
             })
             .collect()
     }
-}
-
-fn same_coin(left: &str, right: &str) -> bool {
-    left.trim().eq_ignore_ascii_case(right.trim())
-}
-
-/// The net of `rows` per currency as legs: a positive net comes in, a negative net goes out, a
-/// zero net makes no leg. In a fixed order.
-fn net_legs<'a>(rows: impl Iterator<Item = &'a FundingRow>) -> Option<Vec<CryptoLeg>> {
-    let mut net: BTreeMap<String, Amount> = BTreeMap::new();
-    for row in rows {
-        let signed = match row.direction {
-            FundingDirection::In => row.amount,
-            FundingDirection::Out => -row.amount,
-        };
-        let slot = net
-            .entry(row.currency.trim().to_ascii_uppercase())
-            .or_insert(Amount::ZERO);
-        *slot = math::add(*slot, signed)?;
-    }
-    Some(
-        net.into_iter()
-            .filter(|(_, amount)| !amount.is_zero())
-            .map(|(currency, amount)| CryptoLeg {
-                direction: if amount.is_negative() {
-                    CryptoDirection::Out
-                } else {
-                    CryptoDirection::In
-                },
-                asset: exchange_asset(&currency),
-                amount: amount.abs(),
-                counterparty: None,
-            })
-            .collect(),
-    )
 }

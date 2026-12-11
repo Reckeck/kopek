@@ -125,6 +125,9 @@ pub struct FundingRow {
     pub time_secs: i64,
     /// `showBusiType`: the type key (`fundingAccountRecordBybitCard` for a card row).
     pub kind: String,
+    /// `showBusiTypeEn`: the type's name (`Earn`, `Convert`, `Airdrop`, `Withdraw`, `Bybit Card`),
+    /// trimmed and cut to 64 characters. The only name known for types whose key has not been seen.
+    pub kind_name: Option<String>,
     /// `currcCursor`: unique per row.
     pub cursor_id: String,
 }

@@ -20,6 +20,8 @@ const PAGE_SIZE: u32 = 100;
 const MAX_WINDOW_SECS: i64 = 7 * 24 * 60 * 60;
 /// A cursor longer than this is not one Bybit gave.
 const MAX_CURSOR_LEN: usize = 512;
+/// A type name longer than this is cut.
+const MAX_KIND_NAME_CHARS: usize = 64;
 
 /// One page of Funding rows.
 #[derive(Debug, Clone, PartialEq)]
@@ -124,6 +126,8 @@ fn parse_row(row: &Map<String, Value>) -> Option<FundingRow> {
         amount: amount(row, "txnAmt")??.abs(),
         time_secs: row.get("createTime").and_then(integer)?,
         kind: text(row, "showBusiType")?,
+        kind_name: text(row, "showBusiTypeEn")
+            .map(|name| name.chars().take(MAX_KIND_NAME_CHARS).collect()),
         cursor_id: text(row, "currcCursor")?,
     })
 }

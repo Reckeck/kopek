@@ -27,16 +27,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use chrono::DateTime;
 use kopek_base::Amount;
 use kopek_model::{
     CardPoint, CardRecord, CardSide, CardTradeStatus, CryptoPurchase, CryptoTx, CryptoTxKind,
-    FundingDirection, FundingRow, PurchaseState, TrackingRef,
+    FundingDirection, FundingRow, PurchaseState,
 };
 
-use super::bybit::{EXCHANGE, EXCHANGE_CHAIN, exchange_asset};
-use crate::engine::{ids, math};
-use crate::validate::Validate;
+use super::bybit_common::{self as common, Shape, operation_id, rfc3339, row_leg};
+use crate::engine::math;
 use rows::Rows;
 
 mod rows;
@@ -392,10 +390,6 @@ fn move_rows(rows: Vec<&FundingRow>) -> (Vec<&FundingRow>, usize) {
     (kept, cancelled)
 }
 
-fn rfc3339(secs: i64) -> Option<String> {
-    DateTime::from_timestamp(secs, 0).map(|moment| moment.format("%Y-%m-%dT%H:%M:%SZ").to_string())
-}
-
 /// A purchase or a refund as an operation; `None` when its time cannot be written or it is refused.
 fn operation(
     account_id: &str,
@@ -413,34 +407,13 @@ fn operation(
 
 /// A card row that belongs to no purchase, as an operation of its own.
 fn move_operation(account_id: &str, row: &FundingRow) -> Option<CryptoTx> {
-    let direction = match row.direction {
-        FundingDirection::In => kopek_model::CryptoDirection::In,
-        FundingDirection::Out => kopek_model::CryptoDirection::Out,
-    };
-    let leg = kopek_model::CryptoLeg {
-        direction,
-        asset: exchange_asset(&row.currency),
-        amount: row.amount,
-        counterparty: None,
-    };
     build(
         account_id,
         &format!("card-move:{}", row.cursor_id),
         rfc3339(row.time_secs)?,
-        vec![leg],
+        vec![row_leg(row)],
         None,
     )
-}
-
-fn tracking_of(exec_id: &str) -> TrackingRef {
-    TrackingRef::ExchangeHistory {
-        exchange: EXCHANGE.to_owned(),
-        exec_id: exec_id.to_owned(),
-    }
-}
-
-fn operation_id(account_id: &str, exec_id: &str) -> String {
-    ids::event(account_id, &tracking_of(exec_id))
 }
 
 fn build(
@@ -450,23 +423,15 @@ fn build(
     legs: Vec<kopek_model::CryptoLeg>,
     purchase: Option<CryptoPurchase>,
 ) -> Option<CryptoTx> {
-    let event = CryptoTx {
-        id: operation_id(account_id, exec_id),
-        chain: EXCHANGE_CHAIN,
-        account_id: account_id.to_owned(),
+    common::build(
+        account_id,
+        exec_id,
         time,
-        block: None,
-        from: String::new(),
-        to: String::new(),
-        legs,
-        gas: None,
-        protocol: Some(EXCHANGE.to_owned()),
-        method: None,
-        kind: CryptoTxKind::Transfer,
-        raw: None,
-        purchase,
-        tracking: tracking_of(exec_id),
-    };
-    event.validate().ok()?;
-    Some(event)
+        Shape {
+            kind: CryptoTxKind::Transfer,
+            method: None,
+            legs,
+            purchase,
+        },
+    )
 }

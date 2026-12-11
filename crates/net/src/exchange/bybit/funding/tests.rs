@@ -70,3 +70,16 @@ fn the_rate_limit_stays_apart() {
         Err(CardReadError::RateLimited)
     ));
 }
+
+#[test]
+fn the_type_name_is_kept_trimmed_and_cut_and_may_be_missing() {
+    let mut named = row("I", "USDT", "1", "c-1");
+    named["showBusiTypeEn"] = json!("  Airdrop ");
+    let mut long = row("I", "USDT", "1", "c-2");
+    long["showBusiTypeEn"] = json!("Ж".repeat(100));
+    let unnamed = row("I", "USDT", "1", "c-3");
+    let page = read_funding_page(&json!({"list": [named, long, unnamed]})).unwrap();
+    assert_eq!(page.rows[0].kind_name.as_deref(), Some("Airdrop"));
+    assert_eq!(page.rows[1].kind_name.as_ref().unwrap().chars().count(), 64);
+    assert_eq!(page.rows[2].kind_name, None);
+}
