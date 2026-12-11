@@ -38,5 +38,13 @@
   "cryptoPurchase.toast.removed": "Покупка убрана",
   "cryptoPurchase.toast.reset": "Правки отменены",
   "cryptoPurchase.toast.failed": "Не удалось сохранить покупку",
-  "validation.pickCurrency": "Выберите валюту"
+  "validation.pickCurrency": "Выберите валюту",
+  "tour.cryptoOperations.card.title": "Карточка операции",
+  "tour.cryptoOperations.card.body": "Покупка по карте показывает магазин, цену в его валюте и сколько потеряно на конвертации. Такая покупка считается в бюджете.",
+  "tour.cryptoOperations.attach.title": "Что куплено на эти монеты",
+  "tour.cryptoOperations.attach.body": "К отправке монет можно прикрепить покупку: цену, магазин и категорию. Она войдёт в траты, а сама операция не изменится.",
+  "whatsNew.cardPurchases.title": "Покупки по карте биржи — в бюджете",
+  "whatsNew.cardPurchases.budget": "Покупки по карте подключённой биржи считаются в тратах своей категории и видны в списках операций под цифрами бюджета, отчётов и календаря. Возврат уменьшает траты.",
+  "whatsNew.cardPurchases.loss": "Сколько потеряно на конвертации, видно на карточке покупки и в «Операции → Конвертация».",
+  "whatsNew.cardPurchases.attach": "Заплатили монетами напрямую? В «Операции → Крипта» откройте отправку и нажмите «Прикрепить покупку»."
 }

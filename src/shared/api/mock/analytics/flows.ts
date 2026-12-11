@@ -3,10 +3,13 @@
 import { txLegs, txMeta } from '@/shared/lib/transactions'
 import { countedKeys, rootKeys } from '../category-count'
 import { monthShares } from '../period'
+import type { CardSpending } from '../card-spending'
 import type { MockBasis } from '../period'
 
 export interface AnalyticsMockContext {
   transactions: Transaction[]
+  /** The card purchases of the crypto module: spending counts them, nothing else does (card-fx D13). */
+  purchases?: readonly CardSpending[]
   categories: Category[]
   stores: Store[]
   priceOf: (symbol: string) => number
@@ -75,7 +78,8 @@ export function flowInWindow(flow: MockFlow, from: string, to: string): boolean 
 
 /** The flows read by `basis`: by the period an operation is for (default), or by the day the money moved. */
 export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): MockFlow[] {
-  return ctx.transactions.flatMap((tx) => {
+  const bought = (ctx.purchases ?? []).map(({ tx, refund }) => ({ tx, sign: refund ? -1 : 1 }))
+  return [...ctx.transactions.map((tx) => ({ tx, sign: 1 })), ...bought].flatMap(({ tx, sign }, at) => {
     const meta = txMeta(tx)
     const key = meta.categories[0] ?? ''
     const carried = [...meta.categories]
@@ -87,7 +91,9 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
     if (!leg) return []
     const price = Number(leg.price_usd) || ctx.priceOf(leg.asset.symbol)
     if (ctx.scope && !ctx.scope.has(leg.store_id)) return []
-    const value = Math.abs(Number(leg.amount)) * price * (ctx.scale ?? 1)
+    // A purchase counts with its fee: the whole of what the card took.
+    const fee = at >= ctx.transactions.length && 'payment' in tx ? Number(tx.payment.fee?.amount ?? 0) : 0
+    const value = sign * (Math.abs(Number(leg.amount)) + fee) * price * (ctx.scale ?? 1)
     const withheldShare =
       'topup' in tx && Number(leg.amount) ? Number(meta.tax?.withheld?.amount ?? 0) / Number(leg.amount) : 0
     // The money month is the local one, like the days and `monthsOf` (the core reads the vault's calendar zone).

@@ -10,12 +10,13 @@ import { Interactive } from '@/shared/ui/interactive'
 import { ListRow } from '@/shared/ui/list-row'
 import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
 import { copyText } from '@/shared/lib/clipboard'
+import { useCryptoOpOpen } from '@/shared/lib/crypto-op-card'
+import { useIsPhone } from '@/shared/lib/phone'
 import { useTxContext } from '@/shared/lib/tx-context'
 
 import { legFlowOf } from '../lib/leg-flow'
 import { cryptoOpIcon, legAmount, opPlace, opTitle, shortAddress } from '../lib/op-view'
 import { purchasePrice } from '../lib/purchase-view'
-import { useCryptoOpOpen } from '../model/use-crypto-op-open'
 
 /**
  * One operation of the module as a row of the shared list; a tap opens its card (`?op=`). A card purchase reads as one:
@@ -26,12 +27,16 @@ const props = defineProps<{ row: CryptoOpRow }>()
 const { t } = useI18n()
 const context = useTxContext()
 const { openId, open } = useCryptoOpOpen()
+const phone = useIsPhone()
 
 const title = computed(() => opTitle(props.row, t))
 const purchase = computed(() => props.row.purchase ?? null)
 const price = computed(() => (purchase.value ? purchasePrice(purchase.value) : null))
-/** A settled purchase says nothing; a held payment and a refund carry a word beside the shop. */
-const state = computed(() => (purchase.value && purchase.value.state !== 'cleared' ? purchase.value.state : null))
+/** A settled purchase says nothing; a held payment and a refund carry a word: beside the shop, on a phone first in the line. */
+const state = computed(() =>
+  purchase.value && purchase.value.state !== 'cleared' ? t(`cryptoPurchase.badge.${purchase.value.state}`) : '',
+)
+const lead = computed(() => (phone.value && state.value ? state.value.charAt(0).toUpperCase() + state.value.slice(1) : ''))
 const openAction = useOpenAction()
 const copyAmount = useCopyAmountAction()
 const purchaseActions = useCryptoPurchaseActions()
@@ -60,8 +65,8 @@ const other = computed(() => {
 })
 const legFlow = computed(() => legFlowOf(props.row))
 const category = computed(() => (purchase.value && props.row.categories.length ? context.categoriesName(props.row.categories) : ''))
-const where = computed(() => (purchase.value ? [purchase.value.city, opPlace(props.row)] : [other.value, opPlace(props.row)]).filter(Boolean).join(' · '))
-const subtitle = computed(() => [category.value, where.value].filter(Boolean).join(' · '))
+const where = computed(() => (purchase.value ? [phone.value ? '' : purchase.value.city, opPlace(props.row)] : [other.value, opPlace(props.row)]).filter(Boolean).join(' · '))
+const subtitle = computed(() => [lead.value, category.value, where.value].filter(Boolean).join(' · '))
 </script>
 
 <template>
@@ -79,15 +84,15 @@ const subtitle = computed(() => [category.value, where.value].filter(Boolean).jo
       @click="open(props.row.id)"
     >
       <ListRow :title="title" :subtitle="subtitle" :icon="cryptoOpIcon(props.row)">
-        <template v-if="state" #title>
-          <!-- A phone keeps the shop's name whole and puts the word under it when both do not fit. -->
-          <span class="flex min-w-0 items-center gap-x-2 gap-y-0.5 max-md:flex-wrap">
-            <span class="max-w-full truncate max-md:shrink-0">{{ title }}</span>
-            <Badge variant="neutral" class="shrink-0 font-medium" data-crypto-op-badge>{{ t(`cryptoPurchase.badge.${state}`) }}</Badge>
+        <template v-if="state && !phone" #title>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate">{{ title }}</span>
+            <Badge variant="neutral" class="shrink-0 font-medium" data-crypto-op-badge>{{ state }}</Badge>
           </span>
         </template>
         <template v-if="category" #subtitle>
           <!-- A category the user gave is in ink; one the app guessed stays as quiet as the rest of the line. -->
+          <template v-if="lead">{{ lead }} · </template>
           <span :class="!purchase?.categories_guessed && 'text-foreground'" :data-crypto-op-guess="purchase?.categories_guessed || undefined">{{ category }}</span>
           <template v-if="where"> · {{ where }}</template>
         </template>

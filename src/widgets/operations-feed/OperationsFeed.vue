@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Search } from 'lucide-vue-next'
 
+import { PurchaseRow } from '@/entities/crypto-tx'
 import { TransactionRow } from '@/entities/transaction'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { txId } from '@/shared/lib/transactions'
+import { useCryptoOpOpen } from '@/shared/lib/crypto-op-card'
 import { provideTxContext } from '@/shared/lib/tx-context'
 import { txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Button } from '@/shared/ui/button'
@@ -15,7 +16,7 @@ import { Scroller } from '@/shared/ui/scroller'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { emptyFeedUser, feedUserCount, offeredFilters } from './lib/feed-filter'
-import { openFeedCard } from './model/open-card'
+import { openFeedCard, openFeedPurchase } from './model/open-card'
 import { useFeedDays } from './model/use-feed-days'
 import { useOperationsFeed } from './model/use-operations-feed'
 import { FEED_PAD, FEED_SCROLL_FROM } from './operations-feed.constants'
@@ -30,7 +31,8 @@ import FeedMore from './ui/FeedMore.vue'
  * category and its month, a person, a day), the user may narrow it further with the chips the host offers. The list
  * grows in place («Показать ещё»), past a screenful it scrolls inside the card; a row opens the operation card in
  * the host page's detail panel (a sheet on a phone) and ‹ › step through the feed's rows. The rows stand under their
- * days, each with the day's total (W1b); a feed that spans months names each month and its total. Nothing here
+ * days, each with the day's total (W1b); a feed that spans months names each month and its total. Under a figure that counts
+ * card purchases (`purchases`) they stand among the rows and open the card of their operation in the same place. Nothing here
  * leaves the page: the journal is one quiet item under «⋯».
  */
 const props = withDefaults(defineProps<OperationsFeedProps>(), {
@@ -38,6 +40,8 @@ const props = withDefaults(defineProps<OperationsFeedProps>(), {
   filters: () => [],
   rows: 5,
   items: undefined,
+  purchases: false,
+  purchaseItems: () => [],
   pending: false,
   storeId: undefined,
   density: 'compact',
@@ -57,7 +61,15 @@ const router = useRouter()
 const idPrefix = useId()
 const context = provideTxContext()
 
-const feed = useOperationsFeed({ scope: () => props.locked, rows: () => props.rows, items: () => props.items })
+const purchaseCard = useCryptoOpOpen()
+const feed = useOperationsFeed({
+  scope: () => props.locked,
+  rows: () => props.rows,
+  items: () => props.items,
+  purchases: () => props.purchases,
+  purchaseItems: () => props.purchaseItems,
+  categoryName: context.categoriesName,
+})
 const offered = computed(() => (props.items ? [] : offeredFilters(props.locked, props.filters)))
 const filtersOpen = ref(false)
 const narrowed = computed(() => feedUserCount(feed.user.value))
@@ -77,9 +89,11 @@ const grouped = computed(() => days.list.value !== null)
 const groups = computed(() =>
   (days.list.value ?? [{ date: '', rows: rows.value, total: null, month: null }]).map((day) => ({
     ...day,
-    rows: day.rows.map((tx) => ({ tx, id: txId(tx), mark: props.marks?.[txId(tx)] })),
+    rows: day.rows.map((entry) => ({ entry, id: entry.id, mark: props.marks?.[entry.id] })),
   })),
 )
+/** ‹ › of a journal operation's card step through the journal's rows. */
+const journalRows = computed(() => rows.value.flatMap((entry) => (entry.kind === 'tx' ? [entry.tx] : [])))
 
 function toJournal() {
   void router.push({ name: 'money-operations', query: txFilterToQuery(feed.filter.value) })
@@ -131,20 +145,32 @@ function toJournal() {
         <template v-for="day in groups" :key="day.date">
           <FeedDayHead v-if="day.month" :class="pad" month :date="day.month.key" :total="day.month.total" :currency="days.currency.value" />
           <FeedDayHead v-if="grouped" :class="pad" :date="day.date" :total="day.total" :currency="days.currency.value" />
-          <TransactionRow
-            v-for="row in day.rows"
-            :key="row.id"
-            :class="['min-w-0', pad]"
-            :tx="row.tx"
-            :store-id="props.storeId"
-            :density="props.density"
-            :dated="!grouped && props.dated"
-            :day-last="!grouped && props.dayLast"
-            :mark="row.mark"
-            openable
-            data-feed-row
-            @open="openFeedCard(router, $event, rows)"
-          />
+          <template v-for="row in day.rows" :key="row.id">
+            <TransactionRow
+              v-if="row.entry.kind === 'tx'"
+              :class="['min-w-0', pad]"
+              :tx="row.entry.tx"
+              :store-id="props.storeId"
+              :density="props.density"
+              :dated="!grouped && props.dated"
+              :day-last="!grouped && props.dayLast"
+              :mark="row.mark"
+              openable
+              data-feed-row
+              @open="openFeedCard(router, $event, journalRows)"
+            />
+            <PurchaseRow
+              v-else
+              :class="['min-w-0', pad]"
+              :purchase="row.entry.purchase"
+              :density="props.density"
+              :dated="!grouped && props.dated"
+              :day-last="!grouped && props.dayLast"
+              :current="purchaseCard.openId.value === row.id"
+              data-feed-row
+              @open="openFeedPurchase(purchaseCard.open, $event)"
+            />
+          </template>
         </template>
       </Scroller>
       <FeedMore v-if="feed.next.value > 0" :next="feed.next.value" :shown="rows.length" :total="feed.total.value" :loading="feed.loadingMore.value" @more="feed.more" />

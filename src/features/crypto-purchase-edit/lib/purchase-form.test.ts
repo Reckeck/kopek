@@ -72,22 +72,16 @@ describe('purchaseChange', () => {
 })
 
 describe('purchaseOffer', () => {
-  it('a row offers to attach only to a plain outgoing move', () => {
-    expect(purchaseOffer(row())).toEqual({ edit: 'attach', drop: null })
-    expect(purchaseOffer(row({ kind: 'swap' })).edit).toBeNull()
-    expect(purchaseOffer(row({ own_entry: 'reconciliation' })).edit).toBeNull()
-    expect(
-      purchaseOffer(row({ legs: [{ direction: 'in', symbol: 'ETH', asset_key: 'eth', amount: '1' }] })).edit,
-    ).toBeNull()
+  it('offers to attach where the core says a purchase can be attached', () => {
+    expect(purchaseOffer(row({ can_attach: true }))).toEqual({ edit: 'attach', drop: null })
+    expect(purchaseOffer(row({ can_attach: false }))).toEqual({ edit: null, drop: null })
   })
 
   it('takes off only what the user attached', () => {
-    const purchase: CryptoOpPurchase = { state: 'cleared', categories_guessed: false }
+    const purchase: CryptoOpPurchase = { state: 'cleared', categories_guessed: false, attached: true }
+    const own = { ...purchase, attached: false }
     expect(purchaseOffer(row({ purchase }))).toEqual({ edit: 'change', drop: 'remove' })
-    expect(purchaseOffer(row({ id: 'card:1', purchase }))).toEqual({ edit: 'change', drop: null })
-    const attached = { price: '1', price_currency: 'THB' }
-    expect(purchaseOffer(row(), { purchase: card, attached, can_attach: true }).drop).toBe('remove')
-    expect(purchaseOffer(row({ id: 'card:1' }), { purchase: card, attached, can_attach: true }).drop).toBe('reset')
-    expect(purchaseOffer(row(), { can_attach: false })).toEqual({ edit: null, drop: null })
+    expect(purchaseOffer(row({ id: 'card:1', purchase: own }))).toEqual({ edit: 'change', drop: null })
+    expect(purchaseOffer(row({ id: 'card:1', purchase }))).toEqual({ edit: 'change', drop: 'reset' })
   })
 })

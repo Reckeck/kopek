@@ -30,7 +30,12 @@ describe('a purchase in words and figures', () => {
   it('titles the row with the shop and falls back to the move', () => {
     const t = (key: string) => key
     const row = { kind: 'transfer' as const, legs: [leg('out', 'USDT')] }
-    const purchase: CryptoOpPurchase = { shop: ' Invented Cafe ', state: 'cleared', categories_guessed: false }
+    const purchase: CryptoOpPurchase = {
+      shop: ' Invented Cafe ',
+      state: 'cleared',
+      categories_guessed: false,
+      attached: false,
+    }
     expect(opTitle({ ...row, purchase }, t)).toBe('Invented Cafe')
     expect(opTitle({ ...row, purchase: { ...purchase, shop: undefined } }, t)).toBe(
       'cryptoTrack.operations.rowTitle.sent',

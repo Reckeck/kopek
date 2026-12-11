@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ChartPie } from 'lucide-vue-next'
 
 import { LimitsSheet, PlanSheet, SavingsSheet } from '@/widgets/budget-sheets'
+import { CryptoOpPanelHost } from '@/widgets/crypto-operations'
 import { TxCardHost } from '@/widgets/tx-card'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
@@ -73,7 +74,9 @@ const movedOpen = computed(() => page.selected.value === MOVED_KEY)
     </template>
     <FlowPanel v-if="phone && data" phone :page="page" :flow="data" />
     <template v-if="!phone" #panel>
-      <TxCardHost><FlowPanel v-if="data && (page.picked.value || movedOpen)" :phone="false" :page="page" :flow="data" /></TxCardHost>
+      <TxCardHost>
+        <CryptoOpPanelHost><FlowPanel v-if="data && (page.picked.value || movedOpen)" :phone="false" :page="page" :flow="data" /></CryptoOpPanelHost>
+      </TxCardHost>
     </template>
   </PageColumn>
   <LimitsSheet :open="sheets.isOpen('limits')" :month="page.shown.month.value" :focus-category-id="sheets.focus.value" @update:open="sheets.setOpen('limits', $event)" />

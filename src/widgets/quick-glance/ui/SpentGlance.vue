@@ -13,8 +13,8 @@ import { GLANCE_TRIGGER_CLASS, Glance } from '@/shared/ui/glance'
 import { ProgressBar } from '@/shared/ui/progress-bar'
 import { Separator } from '@/shared/ui/separator'
 
-import { glancePayments } from '../lib/payments'
-import { useSpentGlance } from '../model/use-spent-glance'
+import { glancePayments, withPurchases } from '../lib/payments'
+import { LAST, useSpentGlance } from '../model/use-spent-glance'
 import type { SpentGlanceProps } from '../quick-glance.types'
 
 /**
@@ -42,7 +42,14 @@ const back = computed(() => ({ to: route.fullPath, label: props.backLabel }))
 const label = (key: string) => (key ? categoryKeyLabel(key, categories.data.value, t) : t('money.categories.none'))
 const categoryTo = (key: string) => drillTo({ from: props.month, category: key, kinds: ['payment'], back: back.value })
 
-const payments = computed(() => glancePayments(glance.payments.value, { side: context.sideLabel, category: label }))
+const payments = computed(() =>
+  withPurchases(
+    glancePayments(glance.payments.value, { side: context.sideLabel, category: label }),
+    glance.purchases.value,
+    t('cryptoPurchase.kind.purchase'),
+    LAST,
+  ),
+)
 
 function setLimit() {
   open.value = false

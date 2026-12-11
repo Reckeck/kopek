@@ -1,9 +1,9 @@
 {
   "cryptoTrack.operations.title": "Crypto operations",
   "cryptoTrack.operations.pageHint": "The operations of every connected address. They come from the network and are never typed in.",
-  "cryptoTrack.operations.readonlyNote": "Operations come from the network. They cannot be added or deleted: the list is read again on every refresh. Only their meaning can change: the category, the description, the counterparty and the exchange.",
+  "cryptoTrack.operations.readonlyNote": "Operations come from the network and the exchange. They cannot be added or deleted: the list is read again on every refresh. Only their meaning can change: the category, the description, the counterparty, the exchange and the purchase.",
   "cryptoTrack.operations.empty": "No operations yet",
-  "cryptoTrack.operations.emptyHint": "Nothing is typed in by hand here. Once an address is connected in a wallet of the Crypto kind, the engine fills this list after its first read of the network and keeps it up to date while the vault is open.",
+  "cryptoTrack.operations.emptyHint": "Nothing is typed in by hand here. Connect an address or an exchange, and after the first read the list fills itself: transfers, swaps and purchases by the exchange's card.",
   "cryptoTrack.operations.emptyFiltered": "Nothing found",
   "cryptoTrack.operations.emptyFilteredHint": "Reset the filter or change the address in the search.",
   "cryptoTrack.operations.exchange": "Exchange",

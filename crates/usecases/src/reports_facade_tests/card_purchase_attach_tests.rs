@@ -166,6 +166,52 @@ fn a_row_carries_the_categories_the_budget_uses_and_says_when_they_were_guessed(
 }
 
 #[test]
+fn a_row_says_what_its_menu_can_offer_exactly_as_the_card_does() {
+    let (_dir, mut vault) = vault_with_purchase(true);
+    let mut incoming = move_out("in:1", "2026-11-09T10:00:00Z");
+    incoming.legs[0].direction = CryptoDirection::In;
+    let mut to_own = move_out("own:1", "2026-11-08T10:00:00Z");
+    to_own.to = "0xbbbb000000000000000000000000000000000002".into();
+    let mut own_account = vault.doc.crypto_accounts[0].clone();
+    own_account.id = "own-account".into();
+    own_account.chain = kopek_model::Chain::Ethereum;
+    own_account.address.clone_from(&to_own.to);
+    vault.doc.crypto_accounts.push(own_account);
+    vault
+        .doc
+        .crypto_events
+        .extend([move_out("move:1", "2026-11-10T10:00:00Z"), incoming, to_own]);
+    let offers = |vault: &crate::service::Session| {
+        crypto_list_operations(&vault.books(), &CryptoListOperationsInput::default())
+            .items
+            .into_iter()
+            .map(|row| {
+                let card = detail(vault, &row.id);
+                assert_eq!(row.can_attach, card.can_attach, "{}", row.id);
+                let attached = row.purchase.is_some_and(|purchase| purchase.attached);
+                assert_eq!(attached, card.attached.is_some(), "{}", row.id);
+                (row.id, (row.can_attach, attached))
+            })
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let before = offers(&vault);
+    assert_eq!(before["card:A"], (true, false));
+    assert_eq!(before["move:1"], (true, false));
+    assert_eq!(before["in:1"], (false, false));
+    assert_eq!(
+        before["own:1"],
+        (false, false),
+        "a move to the user's own account is not a purchase"
+    );
+    for id in ["card:A", "move:1"] {
+        crypto_set_purchase(&mut vault, &set(id, attach("1050", "THB", None))).unwrap();
+    }
+    let after = offers(&vault);
+    assert_eq!(after["card:A"], (true, true));
+    assert_eq!(after["move:1"], (true, true));
+}
+
+#[test]
 fn why_a_purchase_is_not_counted_is_on_its_card() {
     let (_dir, mut vault) = vault_with_purchase(true);
     vault
@@ -340,4 +386,33 @@ fn the_rows_cut_the_month_where_the_budget_cuts_it() {
     };
     assert!(!listed("UTC"), "still October in UTC");
     assert!(listed("Asia/Bangkok"), "already November in Bangkok");
+}
+
+#[test]
+fn a_day_of_the_calendar_counts_the_purchases_its_sum_counts() {
+    let (_dir, vault) = vault_with_purchase(true);
+    let books = vault.books();
+    let now = unix_secs(NOW).unwrap();
+    let month = crate::reports::overview::calendar_month(&books, "2026-11", now, "UTC").unwrap();
+    for day in &month.days {
+        let of_day = ListCardPurchasesInput {
+            from: day.date.clone(),
+            to: day.date.clone(),
+            ..ListCardPurchasesInput::default()
+        };
+        let purchases = list_card_purchases(&books, &of_day, "UTC").unwrap().len();
+        let own = vault
+            .doc
+            .transactions
+            .iter()
+            .filter(|tx| tx.meta().timestamp.starts_with(&day.date))
+            .count();
+        assert_eq!(day.tx_count as usize, own + purchases, "{}", day.date);
+    }
+    assert!(
+        list_card_purchases(&books, &november_input(None), "UTC")
+            .unwrap()
+            .len()
+            == 1
+    );
 }

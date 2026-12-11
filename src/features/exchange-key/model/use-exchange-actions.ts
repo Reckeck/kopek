@@ -22,7 +22,9 @@ export function useExchangeActions(storeId: Ref<string>) {
     mutationFn: () => call<ImportBybitHistoryOutput>('import_bybit_history', { input: { store_id: storeId.value } }),
     onSuccess: async (result) => {
       await invalidateVaultData(queryClient)
-      if (result.notice) notify.warning(`import.notice.${result.notice}`)
+      // A reading that already runs (the first one takes minutes) is news, not a failure.
+      if (result.notice === 'sync_running') notify.info('import.notice.sync_running')
+      else if (result.notice) notify.warning(`import.notice.${result.notice}`)
     },
     meta: {
       error: 'import.notice.unreachable',

@@ -20,5 +20,21 @@
   "tour.wallet.exchange.body": "Connect a read-only API key to bring your Bybit trades in. «Import now» loads the new ones; «Disconnect» removes the key.",
   "whatsNew.bybitConnect.title": "Bybit is connected from the exchange wallet again",
   "whatsNew.bybitConnect.key": "Open a Bybit wallet: «Bybit connection» takes a read-only API key, checks it with Bybit and shows the last import.",
-  "whatsNew.bybitConnect.import": "«Import now» loads new trades straight into the crypto section; «Disconnect» removes the key from this device."
+  "whatsNew.bybitConnect.import": "«Import now» loads new trades straight into the crypto section; «Disconnect» removes the key from this device.",
+  "exchangeKey.firstRead": "The first reading takes a few minutes and continues in the background: you can keep using the app.",
+  "exchangeKey.read.line": "Read from the card: {parts}.",
+  "exchangeKey.read.purchases": "purchases — {count}",
+  "exchangeKey.read.refunds": "refunds — {count}",
+  "exchangeKey.notRead.card_access": "Card purchases were not read: the key has no access to the card.",
+  "exchangeKey.notReadWhat.card_access": "In this key's settings on Bybit allow reading the card (Bybit Card), then press “Import now”.",
+  "exchangeKey.notRead.history_incomplete": "The history was not read to the end.",
+  "exchangeKey.notReadWhat.history_incomplete": "The next reading tries again; there is nothing to do.",
+  "exchangeKey.notRead.rows_skipped": "A few records of the exchange could not be understood and were skipped.",
+  "exchangeKey.notReadWhat.rows_skipped": "The rest was read; the next reading tries them again.",
+  "exchangeKey.notRead.balances_partial": "Not every account of the exchange gave its balance, so the balances were not checked against it.",
+  "exchangeKey.notReadWhat.balances_partial": "The next reading checks them.",
+  "exchangeKey.notRead.balances_settling": "An operation went through on the exchange during the reading, so the balances were not checked.",
+  "exchangeKey.notReadWhat.balances_settling": "The next reading checks them.",
+  "exchangeKey.leftOut": "Balance not checked: {coins}.",
+  "exchangeKey.leftOutWhy": "By the operations read, more of these coins left than came in, or the exchange sent an amount that makes no sense."
 }

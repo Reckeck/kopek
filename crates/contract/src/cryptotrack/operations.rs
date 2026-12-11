@@ -145,6 +145,9 @@ pub struct CryptoOpRow {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub purchase: Option<CryptoOpPurchase>,
+    /// A purchase can be attached to it, or the one it has changed: the same answer as on its card.
+    #[serde(default)]
+    pub can_attach: bool,
     /// Set when this is not an operation of the chain but an entry the module
     /// wrote itself to explain a balance: no hash, no explorer page, and its
     /// kind cannot be corrected.

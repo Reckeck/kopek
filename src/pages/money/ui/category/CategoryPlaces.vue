@@ -2,10 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, ListFilter } from 'lucide-vue-next'
-import { RouterLink, useRouter } from 'vue-router'
+import { type RouteLocationRaw, RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { categoryIcon } from '@/shared/lib/category-icons'
+import { OP_QUERY_KEY } from '@/shared/lib/entity-link'
 import { pluralForm } from '@/shared/lib/format'
 import { txFilterToQuery } from '@/shared/lib/tx-filter'
 import { Card } from '@/shared/ui/card'
@@ -14,7 +15,7 @@ import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-men
 import { SectionState } from '@/shared/ui/section-state'
 import { interactiveVariants } from '@/shared/ui/interactive'
 
-import { CATEGORY_PLACES } from '../../lib/category-view'
+import { CATEGORY_PLACES, type CategoryPlace } from '../../lib/category-view'
 import type { CategoryView } from '../../model/use-category-view'
 import BudgetCardHeader from '../BudgetCardHeader.vue'
 
@@ -28,13 +29,18 @@ const { t, locale } = useI18n()
 const places = computed(() => props.view.places.value)
 const icon = computed(() => categoryIcon(props.view.category.value))
 const all = computed(() => ({ name: 'money-operations', query: txFilterToQuery(props.view.filter.value) }))
-const placeLink = (label: string) => ({ name: 'money-operations', query: txFilterToQuery({ ...props.view.filter.value, text: label }) })
+const route = useRoute()
 const router = useRouter()
+/** A place known only by card purchases is not in the journal: it opens the card of its last one over this page. */
+const placeLink = (place: CategoryPlace): RouteLocationRaw =>
+  place.purchaseId
+    ? { query: { ...route.query, [OP_QUERY_KEY]: place.purchaseId } }
+    : { name: 'money-operations', query: txFilterToQuery({ ...props.view.filter.value, text: place.label }) }
 const openAction = useOpenAction()
 const copyAmount = useCopyAmountAction()
 /** A right click (a long press on touch) on a place: its operations, all the category's, the sum. */
-const actionsOf = (place: { label: string; amount: string | number }) => () => [
-  openAction(() => void router.push(placeLink(place.label))),
+const actionsOf = (place: CategoryPlace) => () => [
+  openAction(() => void router.push(placeLink(place))),
   { id: 'all', label: t('budgetCategory.allOperations'), icon: ListFilter, run: () => void router.push(all.value) },
   copyAmount(place.amount, { currency: props.view.spentCurrency.value, decimals: 0 }),
 ]
@@ -64,7 +70,7 @@ const actionsOf = (place: { label: string; amount: string | number }) => () => [
           :sheet="{ title: place.label }"
         >
         <RouterLink
-          :to="placeLink(place.label)"
+          :to="placeLink(place)"
           class="flex items-center gap-2 px-4" :class="interactiveVariants({ kind: 'row' })"
           data-category-place
         >

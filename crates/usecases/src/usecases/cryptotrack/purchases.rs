@@ -49,6 +49,7 @@ pub fn row_purchase(fact: &PurchaseFact) -> CryptoOpPurchase {
         state: purchase.state,
         city: purchase.city.clone(),
         categories_guessed: fact.categories_guessed,
+        attached: fact.price_from_user,
     }
 }
 

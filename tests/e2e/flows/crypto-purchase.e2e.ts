@@ -32,12 +32,21 @@ for (const width of [1280, 390] as const) {
     const row = '[data-crypto-op="card:mock-1"]'
     expect(await app.text(row)).toContain('Invented Cafe')
     expect(await app.text(row)).not.toContain('Отправлено')
-    expect(await app.text(`${row} [data-list-row-subtitle]`)).toBe('Доставка еды · Invented City · Bybit')
+    expect(await app.text(`${row} [data-list-row-subtitle]`)).toBe(
+      width === 390 ? 'Доставка еды · Bybit' : 'Доставка еды · Invented City · Bybit',
+    )
     expect(await app.exists(`${row} [data-crypto-op-guess]`)).toBe(true)
     expect(await app.text(`${row} [data-crypto-op-price]`)).toMatch(/1\s?200/)
-    expect(await app.text('[data-crypto-op="card:mock-3"] [data-crypto-op-badge]')).toBe('в обработке')
+    // A computer says the state beside the shop; a phone opens the line with it, and the row keeps its height.
+    const stateOf = (id: string) =>
+      app.text(`[data-crypto-op="${id}"] ${width === 390 ? '[data-list-row-subtitle]' : '[data-crypto-op-badge]'}`)
+    expect(await stateOf('card:mock-3')).toMatch(width === 390 ? /^В обработке · / : /^в обработке$/)
+    expect(await stateOf('card-refund:mock-2')).toMatch(width === 390 ? /^Возврат · / : /^возврат$/)
+    const heights = await app.page.eval<number[]>(
+      `return ['card:mock-2', 'card:mock-3', 'card:mock-4', 'card-refund:mock-2'].map((id) => document.querySelector('[data-crypto-op="' + id + '"]')).map((item) => item.getBoundingClientRect().height)`,
+    )
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1)
     expect(await app.exists('[data-crypto-op="card:mock-3"] [data-crypto-op-guess]')).toBe(false)
-    expect(await app.text('[data-crypto-op="card-refund:mock-2"] [data-crypto-op-badge]')).toBe('возврат')
 
     await app.click(row)
     await cardOf(app, 'card:mock-1')

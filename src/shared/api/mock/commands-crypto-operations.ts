@@ -4,8 +4,7 @@
  * The mock keeps the same rules as the Rust service: events are read-only (the list is built
  * from a fixed seed, nothing here adds or removes one), a correction changes classification and
  * attributes only, a page is 100 rows, and the detail names the explorer page (`https` only) while
- * the list does not. The seed holds 10 000 operations, so a screen built against it is tried on the
- * size the spec asks for.
+ * the list does not. The seed holds the 10 000 operations the spec asks for.
  */
 
 import { canAttach, attachments, categoriesOf, detailPurchase, overrides, rowPurchase } from './card-purchases'
@@ -98,6 +97,7 @@ function row(event: MockEvent): CryptoOpRow {
     own_entry: event.own,
     by_rule: byRule,
     purchase: rowPurchase(event),
+    can_attach: canAttach(event),
   }
 }
 

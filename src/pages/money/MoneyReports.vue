@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CryptoOpPanelHost } from '@/widgets/crypto-operations'
 import { TxCardHost } from '@/widgets/tx-card'
 import { useIsPhone } from '@/shared/lib/phone'
 import { PageColumn } from '@/shared/ui/page-container'
@@ -34,7 +35,9 @@ const phone = useIsPhone()
     </div>
     <ReportPanel v-if="phone" phone :screen="screen" />
     <template v-if="!phone" #panel>
-      <TxCardHost><ReportPanel v-if="screen.selection.value" :phone="false" :screen="screen" /></TxCardHost>
+      <TxCardHost>
+        <CryptoOpPanelHost><ReportPanel v-if="screen.selection.value" :phone="false" :screen="screen" /></CryptoOpPanelHost>
+      </TxCardHost>
     </template>
   </PageColumn>
 </template>

@@ -8,24 +8,10 @@ export interface PurchaseOffer {
   drop: 'remove' | 'reset' | null
 }
 
-/**
- * The actions of an operation, the same for its card and its row's menu. The card knows everything (`detail`); a row
- * judges by itself: a plain transfer that only sends coins out and is not the module's own entry can take a purchase
- * (a move to the user's own account is told apart only when the form opens).
- */
-export function purchaseOffer(
-  row: CryptoOpRow,
-  detail?: Pick<CryptoOperationDetail, 'purchase' | 'attached' | 'can_attach'>,
-): PurchaseOffer {
-  const described = isCardOperation(row.id)
-  if (detail) {
-    return {
-      edit: detail.purchase ? 'change' : detail.can_attach ? 'attach' : null,
-      drop: detail.attached ? (described ? 'reset' : 'remove') : null,
-    }
+/** The actions of an operation, the same for its card and its row's menu: the core says both what it can take and what is attached. */
+export function purchaseOffer(row: Pick<CryptoOpRow, 'id' | 'purchase' | 'can_attach'>): PurchaseOffer {
+  return {
+    edit: row.purchase ? 'change' : row.can_attach ? 'attach' : null,
+    drop: row.purchase?.attached ? (isCardOperation(row.id) ? 'reset' : 'remove') : null,
   }
-  if (row.purchase) return { edit: 'change', drop: described ? null : 'remove' }
-  const outgoing =
-    row.kind === 'transfer' && !row.own_entry && row.legs.length > 0 && row.legs.every((leg) => leg.direction === 'out')
-  return { edit: outgoing ? 'attach' : null, drop: null }
 }

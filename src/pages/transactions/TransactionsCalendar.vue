@@ -27,6 +27,7 @@ const wide = useMediaQuery('(min-width: 1024px)')
         :title="t('dayScreen.ops')"
         :locked="{ from: date, to: date }"
         :rows="10"
+        purchases
         :dated="false"
         :totals="false"
         counted

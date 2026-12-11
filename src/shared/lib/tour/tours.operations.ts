@@ -112,7 +112,12 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'conversion-total', key: 'transactionsConversion.total', side: 'top' },
     { target: 'conversion-operations', key: 'transactionsConversion.operations', side: 'top' },
   ]),
-  'crypto-operations': operations([{ target: 'crypto-operations', key: 'cryptoOperations.list', side: 'top' }]),
+  'crypto-operations': operations([
+    { target: 'crypto-operations', key: 'cryptoOperations.list', side: 'top' },
+    // With an operation's card open beside the list.
+    { target: 'crypto-op-card', key: 'cryptoOperations.card', side: 'left' },
+    { target: 'crypto-op-attach', key: 'cryptoOperations.attach', side: 'left' },
+  ]),
   // Q116: «+ Автоматизация» (the goal picker), «⋯», the «Счёт» chip, the groups, the app's own lines.
   automations: workflows([
     { target: 'automations-create', key: 'automationsManager.create', side: 'bottom' },

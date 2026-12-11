@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 
-import { CryptoOpCardHost } from '@/widgets/crypto-operations'
+import { CryptoOpPanelHost } from '@/widgets/crypto-operations'
 import { TxCardHost } from '@/widgets/tx-card'
+import { useCryptoOpOpen } from '@/shared/lib/crypto-op-card'
 import { useEntityNav } from '@/shared/lib/entity-link'
 
 import { useIsPhone } from '@/shared/lib/phone'
@@ -47,12 +48,13 @@ const view = computed<OpsView>({
 const VIEWS = { list: Transactions, calendar: TransactionsCalendar, bonuses: TransactionsBonuses, taxes: TransactionsTaxes, conversion: TransactionsConversion, crypto: CryptoView }
 
 const nav = useEntityNav()
+const cryptoOp = useCryptoOpOpen()
 const wide = useMediaQuery('(min-width: 1024px)')
 /** The list and the calendar (its day's feed) draw the operation card in the panel; the other views leave it to the sheet. */
 const hostsCard = computed(() => view.value === 'list' || view.value === 'calendar')
 /** A wide window's calendar: the chosen day's panel is a column from the switch's row down, only while a day is open. */
 const dayAside = computed(() => wide.value && view.value === 'calendar')
-const cardOpen = computed(() => wide.value && hostsCard.value && nav.top.value?.kind === 'tx')
+const cardOpen = computed(() => wide.value && hostsCard.value && (nav.top.value?.kind === 'tx' || Boolean(cryptoOp.openId.value)))
 
 const switchShown = computed(() => !phone.value && !opsSwitchHidden.value)
 /** A phone's view other than the list: the way back to it. */
@@ -92,9 +94,10 @@ const tabs = computed(() => opsViews(viewShown).map((value) => ({ value, label: 
       <!-- The calendar's chosen day (a DetailPanel teleported in): stretched to the row, so the panel sticks. -->
       <div v-if="dayAside" v-show="!cardOpen" :id="OPS_DAY_ASIDE_ID" class="shrink-0 self-stretch empty:hidden" />
       <!-- The operation card sticks under the top bar at the window's height, whatever the list's length (Q32). -->
-      <TxCardHost :enabled="hostsCard" />
-      <!-- The crypto view's own card (`?op=`): the same panel on a wide window, a sheet over the list on a narrower one. -->
-      <CryptoOpCardHost v-if="view === 'crypto'" />
+      <TxCardHost :enabled="hostsCard">
+        <!-- A row of the crypto view, or a card purchase of the calendar's day (`?op=`): the same panel. -->
+        <CryptoOpPanelHost :enabled="hostsCard || view === 'crypto'" />
+      </TxCardHost>
     </template>
   </PageColumn>
 </template>

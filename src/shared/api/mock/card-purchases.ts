@@ -81,6 +81,7 @@ export function rowPurchase(event: MockEvent): CryptoOpPurchase | undefined {
     state: purchase.state,
     city: purchase.city,
     categories_guessed: categoriesOf(event).guessed,
+    attached: effective.priceFromUser,
   }
 }
 

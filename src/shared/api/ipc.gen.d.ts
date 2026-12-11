@@ -2980,7 +2980,11 @@ type CryptoOpPurchase = { shop?: string, price?: Amount, price_currency?: string
 /**
  * The row's categories were guessed (the shop's last one, the MCC), not given by the user.
  */
-categories_guessed: boolean, };
+categories_guessed: boolean, 
+/**
+ * The user attached the purchase, or corrected the one the source described: it can be taken off.
+ */
+attached: boolean, };
 
 /**
  * One operation as the list shows it: the event with the user's correction
@@ -3042,6 +3046,10 @@ corrected: boolean,
  * the budget uses.
  */
 purchase?: CryptoOpPurchase, 
+/**
+ * A purchase can be attached to it, or the one it has changed: the same answer as on its card.
+ */
+can_attach: boolean, 
 /**
  * Set when this is not an operation of the chain but an entry the module
  * wrote itself to explain a balance: no hash, no explorer page, and its

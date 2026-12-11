@@ -13,7 +13,7 @@ import { usePurchaseSave } from './use-purchase-save'
 /**
  * The purchase actions of an operation, one list for its card and its row's menu: «Прикрепить покупку…» or «Изменить
  * покупку…», and «Убрать покупку» (or «Отменить правки» over a purchase the card described) with «Отменить» in the toast.
- * Each reads the operation afresh first: a row does not know what is attached, and the form must open on what is there now.
+ * Each reads the operation afresh first: a row does not hold the attached words, and the form must open on what is there now.
  */
 export function useCryptoPurchaseActions() {
   const { t } = useI18n()
@@ -45,8 +45,8 @@ export function useCryptoPurchaseActions() {
     }
   }
 
-  return (row: CryptoOpRow, detail?: CryptoOperationDetail): UiAction[] => {
-    const offer = purchaseOffer(row, detail)
+  return (row: CryptoOpRow): UiAction[] => {
+    const offer = purchaseOffer(row)
     const list: UiAction[] = []
     if (offer.edit) {
       list.push({

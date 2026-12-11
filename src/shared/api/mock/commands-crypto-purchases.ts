@@ -9,7 +9,8 @@ import { resolve } from './core'
 import type { MockCommands } from './core'
 import { allEvents, cardStoreId } from './commands-crypto-operations'
 import { localDay } from './analytics/flows'
-import { mockAppSettings } from './vault-data'
+import { mockCategories } from './ledger'
+import { mockAppSettings, mockSettings } from './vault-data'
 import { mockStores } from './demo'
 
 const MAX_TEXT = 200
@@ -20,7 +21,7 @@ const isDay = (raw: string) => /^\d{4}-\d{2}-\d{2}$/.test(raw)
 
 const covers = (categories: string[], key: string) =>
   categories.some((own) => own === key || mockCategoryParent(own) === key)
-const mockCategoryParent = (_key: string): string | undefined => undefined
+const mockCategoryParent = (key: string) => mockCategories.find((entry) => entry.key === key)?.parent
 
 export const cryptoPurchasesCommands: MockCommands = {
   set_crypto_purchase: ({ body }) => {
@@ -47,7 +48,7 @@ export const cryptoPurchasesCommands: MockCommands = {
     if (input.from > input.to) return reject('INVALID_INPUT', 'the period ends before it starts')
     const store = mockStores.find((entry) => entry.id === (input.store_id ?? cardStoreId()))
     if (input.store_id && !store) return reject('MISSING', `store ${input.store_id}`)
-    const currency = mockAppSettings.base_currency.toLowerCase()
+    const currency = (mockSettings.budget_currency || mockAppSettings.base_currency).toLowerCase()
     const toBase = rateOf('USD', currency)
     const rows: CardPurchaseRow[] = []
     for (const event of allEvents()) {

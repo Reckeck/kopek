@@ -36,3 +36,25 @@ export function glancePayments(
     ]
   })
 }
+
+/** The last `count` of a glance's payments with the card purchases its figure counts among them, newest first. */
+export function withPurchases(
+  payments: readonly GlancePayment[],
+  purchases: readonly CardPurchaseRow[],
+  nameless: string,
+  count: number,
+): GlancePayment[] {
+  const bought = purchases.map((purchase): GlancePayment => {
+    const price = purchase.price && purchase.price_currency
+    const amount = (price ? purchase.price : purchase.value) ?? '0'
+    return {
+      id: purchase.event_id,
+      name: purchase.shop?.trim() || nameless,
+      day: formatDayMonthShort(purchase.time),
+      amount: purchase.refund ? `-${amount.replace(/^-/, '')}` : amount,
+      currency: (price ? purchase.price_currency : purchase.currency) ?? purchase.currency,
+      at: purchase.time,
+    }
+  })
+  return [...payments, ...bought].sort((left, right) => Date.parse(right.at) - Date.parse(left.at)).slice(0, count)
+}

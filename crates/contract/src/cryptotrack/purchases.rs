@@ -30,6 +30,9 @@ pub struct CryptoOpPurchase {
     pub city: Option<String>,
     /// The row's categories were guessed (the shop's last one, the MCC), not given by the user.
     pub categories_guessed: bool,
+    /// The user attached the purchase, or corrected the one the source described: it can be taken off.
+    #[serde(default)]
+    pub attached: bool,
 }
 
 /// Where a fact of the purchase comes from.

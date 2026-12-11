@@ -62,16 +62,16 @@ export function subcategoryTree(
   const single = report.meta.months.length === 1
   const cell = (row: CategoryRow) => Number(row.cells[index] ?? 0)
   const total = cell(head)
-  const share = (amount: number) => (total > 0 ? Math.round((amount / total) * 100) : 0)
+  const share = (amount: number) => (total > 0 && amount > 0 ? Math.round((amount / total) * 100) : 0)
   const lines: SubcategoryLine[] = children
     .map((row) => ({ key: row.key, amount: cell(row), share: share(cell(row)), own: own(row.key) }))
-    .filter((line) => line.amount > 0 || line.own)
+    .filter((line) => line.amount !== 0 || line.own)
     .sort((left, right) => right.amount - left.amount)
   // `direct` covers the report's period: exact only for a one-month report.
   const direct = single
     ? Number(head.direct ?? 0)
     : Math.max(0, total - lines.reduce((sum, line) => sum + line.amount, 0))
-  if (direct > 0) lines.push({ key: '', amount: direct, share: share(direct), own: null })
+  if (direct !== 0) lines.push({ key: '', amount: direct, share: share(direct), own: null })
   return { parent, total, lines, overlap: Boolean(head.children_overlap) }
 }
 

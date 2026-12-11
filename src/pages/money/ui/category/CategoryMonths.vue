@@ -74,7 +74,7 @@ const summary = computed(() => props.view.summary.value)
 </script>
 
 <template>
-  <Card class="grid min-w-0 gap-3" data-tour="category-months" data-category-months>
+  <Card class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3" data-tour="category-months" data-category-months>
     <div class="grid gap-1">
       <h3 class="text-base font-medium">{{ t('budgetCategory.halfYear') }}</h3>
       <p class="min-h-4 text-xs text-muted-foreground">

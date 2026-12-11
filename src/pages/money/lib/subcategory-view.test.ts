@@ -45,6 +45,19 @@ describe('subcategory tree', () => {
     expect(tree?.overlap).toBe(true)
   })
 
+  it('keeps a subcategory a refund took under zero, without a share', () => {
+    const rows = [
+      row('groceries', 5000, { direct: '0' }),
+      row('meat', 7900, { parent: 'groceries' }),
+      row('water', -2900, { parent: 'groceries' }),
+    ]
+    const tree = subcategoryTree({ ...report, groups: [{ ...report.groups[0], rows }] }, 'groceries')
+    expect(tree?.lines.map((line) => [line.key, line.amount, line.share])).toEqual([
+      ['meat', 7900, 158],
+      ['water', -2900, 0],
+    ])
+  })
+
   it('is null for a category without subcategories', () => {
     expect(subcategoryTree(report, 'taxi')).toBeNull()
   })

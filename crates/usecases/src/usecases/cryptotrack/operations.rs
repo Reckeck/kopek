@@ -65,6 +65,7 @@ fn crypto_row(
     rule: Option<&CryptoOverride>,
     links: &ExplorerSettings,
     fact: Option<&PurchaseFact>,
+    lens: &PurchaseLens<'_>,
 ) -> CryptoOpRow {
     let own_entry = ids::adjustment(&event.id).map(|kind| match kind {
         ids::Adjustment::Opening => OwnEntry::Opening,
@@ -145,6 +146,7 @@ fn crypto_row(
         hidden: fix.is_some_and(|fix| fix.hidden),
         corrected: fix.is_some_and(CryptoOverride::corrects_the_operation),
         purchase: fact.map(row_purchase),
+        can_attach: lens.can_attach(event),
         linkable: own_entry.is_none() && event.tracking.url(links).is_some(),
         own_entry,
         by_rule,
@@ -220,13 +222,23 @@ pub fn crypto_list_operations(
     let links = crypto_explorer_settings(books);
     // The purchases are projected once for the whole page, and not at all in a vault that has none.
     let spending = holds_purchases(doc).then(|| books.crypto_purchases());
+    // The corrections and the own addresses, read once for the whole page.
+    let lens = PurchaseLens::new(doc);
     let items = matched
         .iter()
         .skip(input.offset as usize)
         .take(limit)
         .map(|(event, fix)| {
             let fact = spending.and_then(|spending| spending.facts.get(&event.id));
-            crypto_row(doc, event, *fix, rule_for(&rules, event), &links, fact)
+            crypto_row(
+                doc,
+                event,
+                *fix,
+                rule_for(&rules, event),
+                &links,
+                fact,
+                &lens,
+            )
         })
         .collect();
     let suggestion = (input.offset == 0)
@@ -445,7 +457,7 @@ pub fn crypto_operation_detail(
     let links = crypto_explorer_settings(books);
     let spending = holds_purchases(doc).then(|| books.crypto_purchases());
     let fact = spending.and_then(|spending| spending.facts.get(&event.id));
-    let row = crypto_row(doc, event, fix, rule, &links, fact);
+    let row = crypto_row(doc, event, fix, rule, &links, fact, &PurchaseLens::new(doc));
     let purchase = fact.map(|fact| purchase_detail(books, event, fact));
     // The module's own entries have no page anywhere: no explorer link.
     let link = row
@@ -500,7 +512,7 @@ pub fn crypto_operation_detail(
         },
         chain,
         purchase,
-        can_attach: PurchaseLens::new(doc).can_attach(event),
+        can_attach: row.can_attach,
         attached: fix.and_then(|fix| fix.attached.clone()),
         row,
     })

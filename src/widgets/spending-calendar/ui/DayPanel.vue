@@ -54,10 +54,13 @@ const shares = computed(() => props.day?.shared ?? [])
 </script>
 
 <template>
-  <div class="grid min-w-0" data-calendar-day-panel data-tour="calendar-day">
+  <div class="grid min-w-0 grid-cols-[minmax(0,1fr)]" data-calendar-day-panel data-tour="calendar-day">
     <div class="grid gap-0.5 px-4 pt-4 pr-14 pb-3">
       <p class="text-sm text-muted-foreground" data-calendar-day-title>{{ heading }}</p>
-      <p v-if="!ahead" class="figure truncate"><Money :amount="spent" :currency="currency" :decimals="0" :at="`${props.date}T12:00:00Z`" /></p>
+      <!-- A day whose refunds outweigh its spending got money back: a plus, as in its cell. -->
+      <p v-if="!ahead" class="figure truncate">
+        <Money :amount="Math.abs(spent)" :flow="spent < 0 ? 'income' : undefined" :currency="currency" :decimals="0" :at="`${props.date}T12:00:00Z`" />
+      </p>
       <p v-if="compare || (limit !== null && !ahead)" class="text-sm" :class="over ? 'text-destructive' : 'text-muted-foreground'" data-day-compare>
         <template v-if="compare">{{ compare }}</template>
         <template v-if="compare && limit !== null"> · </template>

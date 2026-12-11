@@ -28,6 +28,11 @@ describe('buildWhere', () => {
     expect(where.overNames).toEqual(['cafe'])
   })
 
+  it('draws no bar for a category a refund took under zero, its figure stays', () => {
+    const [row] = buildWhere([status('a', { category: 'cafe' }, '8000', '-500', '-0.06')]).rows
+    expect(row).toMatchObject({ spent: -500, fill: 0, overrun: 0, over: false })
+  })
+
   it('has no total without a total limit', () => {
     expect(buildWhere([]).total).toBeNull()
   })

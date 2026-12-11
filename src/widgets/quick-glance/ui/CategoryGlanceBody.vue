@@ -11,8 +11,9 @@ import { GLANCE_TRIGGER_CLASS } from '@/shared/ui/glance'
 import { ProgressBar } from '@/shared/ui/progress-bar'
 import { Separator } from '@/shared/ui/separator'
 
-import { glancePayments } from '../lib/payments'
+import { glancePayments, withPurchases } from '../lib/payments'
 import { useCategoryGlance } from '../model/use-category-glance'
+import { LAST } from '../model/use-spent-glance'
 import type { CategoryGlanceProps } from '../quick-glance.types'
 
 /**
@@ -34,7 +35,14 @@ const before = computed(() => {
   const number = Number(props.month.slice(5, 7))
   return t(`period.in.${String(number === 1 ? 12 : number - 1).padStart(2, '0')}`)
 })
-const payments = computed(() => glancePayments(glance.payments.value, { side: context.sideLabel, category: label }))
+const payments = computed(() =>
+  withPurchases(
+    glancePayments(glance.payments.value, { side: context.sideLabel, category: label }),
+    glance.purchases.value,
+    t('cryptoPurchase.kind.purchase'),
+    LAST,
+  ),
+)
 </script>
 
 <template>

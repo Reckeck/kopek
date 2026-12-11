@@ -5,7 +5,7 @@ import { CRYPTO_OP_QUERY_KEYS, cryptoOpFilterFromQuery, cryptoOpFilterToQuery } 
 
 /**
  * The filter lives in the address (`?chain=&token=&…`), so a link from another screen lands on a narrowed list and
- * «Back» returns to it; the open card (`?op=`) is `useCryptoOpOpen`. `accountIds` are the accounts the screen fixes.
+ * «Back» returns to it; the open card (`?op=`) is `useCryptoOpOpen` (`shared/lib/crypto-op-card`). `accountIds` are the accounts the screen fixes.
  */
 export function useCryptoOpRoute(accountIds: () => string[]) {
   const route = useRoute()

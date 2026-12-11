@@ -38,5 +38,13 @@
   "cryptoPurchase.toast.removed": "Purchase removed",
   "cryptoPurchase.toast.reset": "Edits undone",
   "cryptoPurchase.toast.failed": "Could not save the purchase",
-  "validation.pickCurrency": "Choose a currency"
+  "validation.pickCurrency": "Choose a currency",
+  "tour.cryptoOperations.card.title": "The operation's card",
+  "tour.cryptoOperations.card.body": "A card purchase shows the shop, the price in its currency and what the conversion cost. Such a purchase counts in the budget.",
+  "tour.cryptoOperations.attach.title": "What these coins bought",
+  "tour.cryptoOperations.attach.body": "Attach a purchase to coins you sent: the price, the shop and the category. It joins your spending; the operation itself stays as it is.",
+  "whatsNew.cardPurchases.title": "Exchange card purchases are in the budget",
+  "whatsNew.cardPurchases.budget": "Purchases by the card of a connected exchange count in the spending of their category and stand in the lists behind the figures of the budget, the reports and the calendar. A refund lowers the spending.",
+  "whatsNew.cardPurchases.loss": "What the conversion cost is on the purchase's card and in Operations → Conversion.",
+  "whatsNew.cardPurchases.attach": "Paid in coins directly? In Operations → Crypto open the outgoing transfer and press “Attach a purchase”."
 }

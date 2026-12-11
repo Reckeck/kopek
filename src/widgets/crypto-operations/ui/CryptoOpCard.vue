@@ -29,7 +29,7 @@ const refund = computed(() => purchase.value?.state === 'refund')
 <template>
   <EmptyState v-if="missing" :title="t('entity.missing.title')" compact data-crypto-op-missing />
   <SectionState v-else :loading="query.isPending.value" :error="detail ? null : query.error.value" skeleton="list" :rows="5" compact @retry="query.refetch()">
-    <div v-if="detail" class="grid grid-cols-[minmax(0,1fr)] content-start gap-4" :data-crypto-op-card="detail.row.id">
+    <div v-if="detail" class="grid grid-cols-[minmax(0,1fr)] content-start gap-4" data-tour="crypto-op-card" :data-crypto-op-card="detail.row.id">
       <CryptoOpCardHead :row="detail.row" />
       <div v-if="purchase">
         <CryptoOpCardPurchase :row="detail.row" :purchase="purchase" />
@@ -39,7 +39,7 @@ const refund = computed(() => purchase.value?.state === 'refund')
           {{ t(`cryptoPurchase.notCounted.${purchase.counted}`) }}
         </p>
       </div>
-      <CryptoOpCardActions :detail="detail" />
+      <CryptoOpCardActions :row="detail.row" />
       <CryptoOpCardDetails :row="detail.row" :titled="Boolean(purchase)" />
     </div>
   </SectionState>
