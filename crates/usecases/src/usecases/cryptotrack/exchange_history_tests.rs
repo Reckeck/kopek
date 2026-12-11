@@ -474,6 +474,7 @@ fn an_override_survives_an_update_and_a_removal() {
             not_exchange: false,
             hidden: false,
             fiat_tx_id: None,
+            attached: None,
             updated_at: "2026-01-02T00:00:00Z".into(),
         });
     }

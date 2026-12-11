@@ -112,6 +112,21 @@ function seedExchangeImport() {
     transfers: 2,
     reconcile_tx_id: null,
     error: null,
+    // The card history was read; the key cannot read the card itself (card-fx).
+    history: {
+      purchases: 5,
+      refunds: 1,
+      conversions: 1,
+      airdrops: 0,
+      moves: 2,
+      updated: 0,
+      removed: 0,
+      not_matched: 0,
+      left_out: 0,
+      openings: 1,
+      differences: 0,
+    },
+    not_read: ['card_access'],
   })
 }
 

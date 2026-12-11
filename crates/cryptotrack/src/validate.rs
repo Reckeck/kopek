@@ -12,8 +12,8 @@
 use kopek_base::error::{Error, Result};
 use kopek_model::VaultDoc;
 use kopek_model::{
-    CryptoAccount, CryptoCursor, CryptoLeg, CryptoOverride, CryptoPosition, CryptoPurchase,
-    CryptoSnapshot, CryptoToken, CryptoTx, CryptoWipe, TrackingRef,
+    AttachedPurchase, CryptoAccount, CryptoCursor, CryptoLeg, CryptoOverride, CryptoPosition,
+    CryptoPurchase, CryptoSnapshot, CryptoToken, CryptoTx, CryptoWipe, TrackingRef,
 };
 
 /// What a stored crypto record refuses: an empty key or blank identifying field.
@@ -138,7 +138,31 @@ impl Validate for CryptoToken {
 impl Validate for CryptoOverride {
     fn validate(&self) -> Result<()> {
         present(&self.id, "a correction id")?;
-        present(&self.event_id, "the operation a correction belongs to")
+        present(&self.event_id, "the operation a correction belongs to")?;
+        if let Some(attached) = &self.attached {
+            attached.validate()?;
+        }
+        Ok(())
+    }
+}
+
+impl Validate for AttachedPurchase {
+    /// The price is positive and bounded, the currency is named (as a receipt's is) and as short as a source's, the
+    /// shop is not blank and as short as a source's.
+    fn validate(&self) -> Result<()> {
+        if !self.price.is_positive() || !self.price.within_input_bound() {
+            return Err(invalid("crypto: the price of a purchase must be positive"));
+        }
+        let currency = self.price_currency.trim();
+        if currency.is_empty() || currency.chars().count() > MAX_CURRENCY_LEN {
+            return Err(invalid("crypto: choose the currency of the price"));
+        }
+        if let Some(shop) = &self.shop
+            && (shop.trim().is_empty() || shop.chars().count() > MAX_PURCHASE_TEXT_LEN)
+        {
+            return Err(invalid("crypto: the shop is empty or too long"));
+        }
+        Ok(())
     }
 }
 
@@ -276,6 +300,45 @@ mod tests {
             let mut tx = event(chain_tx("0xdead"));
             tx.purchase = Some(bad);
             assert!(tx.validate().is_err());
+        }
+    }
+
+    #[test]
+    fn an_attached_purchase_needs_a_positive_price_a_currency_and_a_sane_shop() {
+        let good = AttachedPurchase {
+            price: Amount::parse("1050").unwrap(),
+            price_currency: "THB".into(),
+            shop: Some("Invented Shop".into()),
+        };
+        assert!(good.validate().is_ok());
+        let cases = [
+            AttachedPurchase {
+                price: Amount::ZERO,
+                ..good.clone()
+            },
+            AttachedPurchase {
+                price: Amount::parse("-1").unwrap(),
+                ..good.clone()
+            },
+            AttachedPurchase {
+                price_currency: "  ".into(),
+                ..good.clone()
+            },
+            AttachedPurchase {
+                price_currency: "X".repeat(17),
+                ..good.clone()
+            },
+            AttachedPurchase {
+                shop: Some("  ".into()),
+                ..good.clone()
+            },
+            AttachedPurchase {
+                shop: Some("S".repeat(201)),
+                ..good.clone()
+            },
+        ];
+        for bad in cases {
+            assert!(bad.validate().is_err(), "{bad:?}");
         }
     }
 

@@ -18,11 +18,45 @@ use kopek_model::{
     CryptoTx, Fee, KindDetails, PaymentTx, PriceStamp, PurchaseState, ReceiptAmount, Store,
     StoreKind, Transaction, TxMeta, VaultDoc,
 };
+use serde::{Deserialize, Serialize};
 
+use crate::crypto_attach::{EffectivePurchase, PurchaseLens};
 use crate::mcc::category_of_mcc;
 use crate::rates::RateBook;
 
 const USD: &str = "USD";
+
+/// Whether a purchase of the module is counted as spending, and why not when it is not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub enum Counted {
+    Yes,
+    /// The user hid the operation.
+    Hidden,
+    /// The user pointed it at a hand-made payment: that payment is the one counted (D16).
+    LinkedToPayment,
+    /// No wallet shows the account.
+    NoWallet,
+    /// Neither the coins nor the card's charge have a value.
+    NoValue,
+    /// A business wallet: its purchases follow what its hand-made payments do, outside the household budget.
+    BusinessWallet,
+}
+
+/// What is known about the purchase of one event, counted or not.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PurchaseFact {
+    /// The purchase as it stands: the source's with the user's price and shop laid over it.
+    pub purchase: CryptoPurchase,
+    pub price_from_user: bool,
+    pub shop_from_user: bool,
+    pub counted: Counted,
+    /// The categories the budget uses for it (D15), none when none could be named.
+    pub categories: Vec<String>,
+    /// They were guessed (the shop's last one, the MCC), not given by the user.
+    pub categories_guessed: bool,
+}
 
 /// The purchases of the module as spending, with what the reader needs to tell about them.
 #[derive(Debug, Default, Clone)]
@@ -41,6 +75,8 @@ pub struct PurchaseSpending {
     pub unplaced: usize,
     /// Purchases left out because neither the coins nor the card's charge have a value.
     pub unvalued: usize,
+    /// Every event that is a purchase, by event id, counted or not: what a row or a card of the operation reads.
+    pub facts: HashMap<String, PurchaseFact>,
 }
 
 impl PurchaseSpending {
@@ -53,33 +89,48 @@ impl PurchaseSpending {
 /// Builds the purchases of `doc`, valued with `book`.
 pub fn project(doc: &VaultDoc, book: &RateBook) -> PurchaseSpending {
     let mut out = PurchaseSpending::default();
-    let overrides: HashMap<&str, &CryptoOverride> = doc
-        .crypto_overrides
+    let lens = PurchaseLens::new(doc);
+    let mut events: Vec<(&CryptoTx, EffectivePurchase)> = doc
+        .crypto_events
         .iter()
-        .map(|record| (record.event_id.as_str(), record))
+        .filter_map(|event| Some((event, lens.purchase_of(event)?)))
         .collect();
-    let shop_categories = last_category_by_shop(doc, &overrides);
-    let mut events: Vec<&CryptoTx> = doc.crypto_events.iter().collect();
-    events.sort_by_key(|event| (secs_or_now(&event.time), event.id.clone()));
-    for event in events {
-        let Some(purchase) = event.purchase.as_ref() else {
-            continue;
+    events.sort_by_key(|(event, _)| (secs_or_now(&event.time), event.id.clone()));
+    let shop_categories = last_category_by_shop(&events, &lens);
+    for (event, effective) in events {
+        let purchase = &effective.purchase;
+        let record = lens.correction(&event.id);
+        let (categories, guessed) = categories_of(doc, purchase, record, &shop_categories);
+        let mut fact = PurchaseFact {
+            purchase: purchase.clone(),
+            price_from_user: effective.price_from_user,
+            shop_from_user: effective.shop_from_user,
+            counted: Counted::Yes,
+            categories: categories.clone(),
+            categories_guessed: guessed,
         };
-        let record = overrides.get(event.id.as_str()).copied();
-        if counted_elsewhere(doc, record) {
+        if let Some(reason) = counted_elsewhere(doc, record) {
+            fact.counted = reason;
+            out.facts.insert(event.id.clone(), fact);
             continue;
         }
         let Some(store) = wallet_of(doc, &event.account_id) else {
             out.unplaced += 1;
+            fact.counted = Counted::NoWallet;
+            out.facts.insert(event.id.clone(), fact);
             continue;
         };
         let store_id = store.id.as_str();
         let refund = purchase.state == PurchaseState::Refund;
         let Some(value) = value_of(book, event, purchase, refund) else {
             out.unvalued += 1;
+            fact.counted = Counted::NoValue;
+            out.facts.insert(event.id.clone(), fact);
             continue;
         };
-        let (categories, guessed) = categories_of(doc, purchase, record, &shop_categories);
+        if store.business {
+            fact.counted = Counted::BusinessWallet;
+        }
         if guessed {
             out.guessed.insert(event.id.clone());
         }
@@ -89,6 +140,7 @@ pub fn project(doc: &VaultDoc, book: &RateBook) -> PurchaseSpending {
         if !store.in_budget() && !store.business && store.kind != StoreKind::Liability {
             out.outside_budget.insert(event.id.clone());
         }
+        out.facts.insert(event.id.clone(), fact);
         out.payments.push(Transaction::Payment(payment_of(
             event, purchase, record, store_id, value, categories,
         )));
@@ -96,17 +148,22 @@ pub fn project(doc: &VaultDoc, book: &RateBook) -> PurchaseSpending {
     out
 }
 
-/// A hidden purchase, or one the user pointed at a payment that exists (that payment is the one counted, D16).
-fn counted_elsewhere(doc: &VaultDoc, record: Option<&CryptoOverride>) -> bool {
-    let Some(record) = record else {
-        return false;
-    };
-    record.hidden
-        || record.fiat_tx_id.as_deref().is_some_and(|id| {
+/// Why a purchase is left to something else: hidden, or pointed at a payment that exists (that payment is the one
+/// counted, D16).
+fn counted_elsewhere(doc: &VaultDoc, record: Option<&CryptoOverride>) -> Option<Counted> {
+    let record = record?;
+    if record.hidden {
+        return Some(Counted::Hidden);
+    }
+    record
+        .fiat_tx_id
+        .as_deref()
+        .is_some_and(|id| {
             doc.transactions
                 .iter()
                 .any(|tx| matches!(tx, Transaction::Payment(_)) && tx.meta().id == id)
         })
+        .then_some(Counted::LinkedToPayment)
 }
 
 fn wallet_of<'doc>(doc: &'doc VaultDoc, account_id: &str) -> Option<&'doc Store> {
@@ -203,19 +260,19 @@ fn normal_shop(shop: &str) -> String {
 
 /// The categories the user gave the latest purchase of each shop.
 fn last_category_by_shop(
-    doc: &VaultDoc,
-    overrides: &HashMap<&str, &CryptoOverride>,
+    events: &[(&CryptoTx, EffectivePurchase)],
+    lens: &PurchaseLens<'_>,
 ) -> HashMap<String, Vec<String>> {
     let mut latest: HashMap<String, (i64, Vec<String>)> = HashMap::new();
-    for event in &doc.crypto_events {
-        let shop = event
+    for (event, effective) in events {
+        let shop = effective
             .purchase
-            .as_ref()
-            .and_then(|purchase| purchase.shop.as_deref())
+            .shop
+            .as_deref()
             .map(normal_shop)
             .filter(|shop| !shop.is_empty());
-        let given = overrides
-            .get(event.id.as_str())
+        let given = lens
+            .correction(&event.id)
             .map(|record| &record.categories)
             .filter(|categories| !categories.is_empty());
         let (Some(shop), Some(given)) = (shop, given) else {

@@ -81,6 +81,28 @@ impl std::fmt::Debug for CryptoPurchase {
     }
 }
 
+/// What the user says about an outgoing move of the module that paid a shop (card-fx D18): the price, its currency and
+/// the shop. Kept on [`crate::CryptoOverride`], so a refetch of the event keeps it.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct AttachedPurchase {
+    /// The shop's price, positive, in `price_currency`.
+    pub price: Amount,
+    pub price_currency: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub shop: Option<String>,
+}
+
+impl std::fmt::Debug for AttachedPurchase {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("AttachedPurchase")
+            .finish_non_exhaustive()
+    }
+}
+
 impl CryptoPurchase {
     /// Every amount the purchase states.
     pub fn amounts(&self) -> [Option<Amount>; 5] {

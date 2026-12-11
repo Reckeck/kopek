@@ -80,12 +80,12 @@ pub use contact_company::{
 };
 pub use contact_kinds::{ExchangerProfile, PersonProfile};
 pub use crypto_history::{CoveredWallet, CryptoHistory};
-pub use crypto_purchase::{CryptoPurchase, PurchaseState};
+pub use crypto_purchase::{AttachedPurchase, CryptoPurchase, PurchaseState};
 pub use cryptotrack::{
     CryptoAccount, CryptoAsset, CryptoCursor, CryptoDirection, CryptoFee, CryptoLeg,
     CryptoOverride, CryptoPosition, CryptoPricePoint, CryptoSnapshot, CryptoToken, CryptoTx,
-    CryptoTxKind, CryptoWipe, SpeaksFor, TokenId, TokenVerdict, TrackingRef, chain_slug, is_evm,
-    normalize_address,
+    CryptoTxKind, CryptoWipe, OPENING_ID_PREFIX, RECONCILED_ID_PREFIX, SpeaksFor, TokenId,
+    TokenVerdict, TrackingRef, chain_slug, is_adjustment_id, is_evm, normalize_address,
 };
 pub use datasource::{
     AssetPriceSource, BROKEN_AFTER, DataSource, DepositRateSource, Extracted, FileFormat,

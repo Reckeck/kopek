@@ -128,6 +128,7 @@ pub(crate) mod tests {
             crate::commands::cryptotrack::network::CRYPTOTRACK_NETWORK_NAMES,
             crate::commands::cryptotrack::operations::CRYPTOTRACK_OPERATIONS_NAMES,
             crate::commands::cryptotrack::positions::CRYPTOTRACK_POSITIONS_NAMES,
+            crate::commands::cryptotrack::purchases::CRYPTOTRACK_PURCHASES_NAMES,
             crate::commands::cryptotrack::relations::CRYPTOTRACK_RELATIONS_NAMES,
             crate::commands::cryptotrack::sync::CRYPTOTRACK_SYNC_NAMES,
             crate::commands::cryptotrack::tokens::CRYPTOTRACK_TOKENS_NAMES,
@@ -282,7 +283,7 @@ pub(crate) mod tests {
     /// The spec's 402 counted `#[tauri::command]` attributes: `get_autostart` and
     /// `set_autostart` each carry one per platform (desktop and mobile twins), so two names
     /// are counted twice.
-    const COMMAND_COUNT: usize = 542;
+    const COMMAND_COUNT: usize = 544;
 
     #[test]
     fn the_command_count_is_unchanged() {

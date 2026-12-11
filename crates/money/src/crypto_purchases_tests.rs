@@ -17,7 +17,7 @@ use crate::payment_cost::payment_cost;
 use crate::valuation::ValuationCurve;
 use crate::worth::{FlowClass, classify_flow};
 
-struct Source(VaultDoc);
+pub(crate) struct Source(pub(crate) VaultDoc);
 
 impl BooksSource for Source {
     fn doc(&self) -> &VaultDoc {
@@ -52,11 +52,11 @@ impl BooksSource for Source {
     }
 }
 
-fn amount(raw: &str) -> Amount {
+pub(crate) fn amount(raw: &str) -> Amount {
     Amount::parse(raw).unwrap()
 }
 
-fn leg(ticker: &str, quantity: &str, direction: CryptoDirection) -> CryptoLeg {
+pub(crate) fn leg(ticker: &str, quantity: &str, direction: CryptoDirection) -> CryptoLeg {
     CryptoLeg {
         direction,
         asset: CryptoAsset::Token(TokenId::new(Chain::Fiat, ticker)),
@@ -65,7 +65,7 @@ fn leg(ticker: &str, quantity: &str, direction: CryptoDirection) -> CryptoLeg {
     }
 }
 
-fn purchase(shop: &str, mcc: Option<&str>) -> CryptoPurchase {
+pub(crate) fn purchase(shop: &str, mcc: Option<&str>) -> CryptoPurchase {
     CryptoPurchase {
         price: Some(amount("3465")),
         price_currency: Some("THB".into()),
@@ -82,7 +82,12 @@ fn purchase(shop: &str, mcc: Option<&str>) -> CryptoPurchase {
     }
 }
 
-fn event(id: &str, time: &str, purchase: CryptoPurchase, legs: Vec<CryptoLeg>) -> CryptoTx {
+pub(crate) fn event(
+    id: &str,
+    time: &str,
+    purchase: CryptoPurchase,
+    legs: Vec<CryptoLeg>,
+) -> CryptoTx {
     CryptoTx {
         id: id.into(),
         chain: Chain::Fiat,
@@ -105,14 +110,14 @@ fn event(id: &str, time: &str, purchase: CryptoPurchase, legs: Vec<CryptoLeg>) -
     }
 }
 
-fn legs_of_102() -> Vec<CryptoLeg> {
+pub(crate) fn legs_of_102() -> Vec<CryptoLeg> {
     vec![
         leg("USDT", "60", CryptoDirection::Out),
         leg("USDC", "42", CryptoDirection::Out),
     ]
 }
 
-fn record(event_id: &str, categories: &[&str]) -> CryptoOverride {
+pub(crate) fn record(event_id: &str, categories: &[&str]) -> CryptoOverride {
     CryptoOverride {
         id: format!("ov-{event_id}"),
         event_id: event_id.into(),
@@ -124,12 +129,13 @@ fn record(event_id: &str, categories: &[&str]) -> CryptoOverride {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: None,
+        attached: None,
         updated_at: "2026-11-10T10:00:00Z".into(),
     }
 }
 
 /// A vault with the card's wallet (counted in the budget), the module's account and the default categories.
-fn vault() -> VaultDoc {
+pub(crate) fn vault() -> VaultDoc {
     let mut doc = VaultDoc::default();
     let mut wallet = Store::new("Card", StoreKind::Exchange, "blue");
     wallet.id = "wallet".into();
@@ -153,7 +159,7 @@ fn vault() -> VaultDoc {
     doc
 }
 
-fn spending(doc: VaultDoc) -> (PurchaseSpending, Source) {
+pub(crate) fn spending(doc: VaultDoc) -> (PurchaseSpending, Source) {
     let source = Source(doc);
     let spending = Books::new(&source).crypto_purchases().clone();
     (spending, source)

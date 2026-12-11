@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::books::Books;
+use crate::crypto_attach::PurchaseLens;
 use kopek_base::Amount;
 use kopek_base::time::secs_or_now;
 use kopek_model::{AssetRef, RateIndex};
@@ -402,14 +403,18 @@ pub fn fx_currencies_in_use(books: &Books) -> HashSet<String> {
             insert_code(&mut out, &receipt.currency);
         }
     }
+    let lens = PurchaseLens::new(doc);
     for purchase in doc
         .crypto_events
         .iter()
-        .filter_map(|event| event.purchase.as_ref())
+        .filter_map(|event| lens.purchase_of(event))
     {
-        for code in [&purchase.price_currency, &purchase.charged_currency]
-            .into_iter()
-            .flatten()
+        for code in [
+            &purchase.purchase.price_currency,
+            &purchase.purchase.charged_currency,
+        ]
+        .into_iter()
+        .flatten()
         {
             insert_code(&mut out, code);
         }
@@ -518,11 +523,11 @@ pub fn fx_missing_on(
 /// way the days of receipts are (`fx_missing_on`, then `ensure_fx`).
 pub fn purchase_fx_gaps(doc: &VaultDoc) -> Vec<(chrono::NaiveDate, Vec<String>)> {
     let mut wanted: std::collections::BTreeMap<chrono::NaiveDate, Vec<String>> = Default::default();
+    let lens = PurchaseLens::new(doc);
     for event in &doc.crypto_events {
-        let Some(code) = event
-            .purchase
-            .as_ref()
-            .and_then(|purchase| purchase.price_currency.as_deref())
+        let Some(code) = lens
+            .purchase_of(event)
+            .and_then(|effective| effective.purchase.price_currency)
         else {
             continue;
         };
@@ -532,7 +537,7 @@ pub fn purchase_fx_gaps(doc: &VaultDoc) -> Vec<(chrono::NaiveDate, Vec<String>)>
         else {
             continue;
         };
-        wanted.entry(day).or_default().push(code.to_string());
+        wanted.entry(day).or_default().push(code);
     }
     wanted
         .into_iter()

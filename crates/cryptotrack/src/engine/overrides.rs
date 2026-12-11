@@ -174,6 +174,7 @@ mod tests {
             not_exchange: false,
             hidden: false,
             fiat_tx_id: None,
+            attached: None,
             updated_at: updated_at.into(),
         }
     }
@@ -307,6 +308,7 @@ mod rule_tests {
             not_exchange: false,
             hidden: false,
             fiat_tx_id: None,
+            attached: None,
             updated_at: "2026-03-01T00:00:00Z".into(),
         }
     }

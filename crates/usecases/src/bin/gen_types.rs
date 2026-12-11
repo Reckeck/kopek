@@ -914,6 +914,17 @@ fn main() {
         kopek_contract::cryptotrack::operations::CryptoSetOverrideResult,
         kopek_contract::cryptotrack::operations::CryptoExchangeSuggestion,
     );
+    // card purchases — card-fx D12, D18, D20
+    export!(
+        kopek_model::AttachedPurchase,
+        kopek_money::crypto_purchases::Counted,
+        kopek_contract::cryptotrack::purchases::CryptoOpPurchase,
+        kopek_contract::cryptotrack::purchases::PurchaseSource,
+        kopek_contract::cryptotrack::purchases::CryptoPurchaseDetail,
+        kopek_contract::cryptotrack::purchases::CryptoSetPurchaseInput,
+        kopek_contract::cryptotrack::purchases::ListCardPurchasesInput,
+        kopek_contract::cryptotrack::purchases::CardPurchaseRow,
+    );
     // links — spec E13
     export!(
         kopek_contract::cryptotrack::links::CryptoLinkCandidatesInput,

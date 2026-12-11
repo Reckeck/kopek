@@ -8,7 +8,9 @@
  * size the spec asks for.
  */
 
+import { canAttach, attachments, categoriesOf, detailPurchase, overrides, rowPurchase } from './card-purchases'
 import { resolve } from './core'
+import { mockStores } from './demo'
 import {
   ACCOUNT,
   CONTACTS,
@@ -30,6 +32,11 @@ const fixes = new Map<string, MockFix>()
 const rules = new Map<string, MockRule>()
 const fiatFlows = new Map<string, string>()
 const all = () => (events ??= seed())
+export const allEvents = all
+/** The wallet that follows the exchange account the card purchases belong to. */
+export const cardStoreId = () => mockStores[1].id
+overrides.hidden = (id) => fixes.get(id)?.hidden ?? false
+overrides.categories = (id) => fixes.get(id)?.categories ?? []
 
 function row(event: MockEvent): CryptoOpRow {
   const fix = fixes.get(event.id)
@@ -51,7 +58,12 @@ function row(event: MockEvent): CryptoOpRow {
     time: event.time,
     kind: fix?.kind ?? (event.own ? event.kind : (rule?.kind ?? event.kind)),
     source_kind: event.kind,
-    legs: [{ direction: event.direction, asset_key: event.assetKey, symbol: event.symbol, amount: event.amount }],
+    legs: (event.legs ?? [event]).map((leg) => ({
+      direction: leg.direction,
+      asset_key: leg.assetKey,
+      symbol: leg.symbol,
+      amount: leg.amount,
+    })),
     gas: event.gas ? { asset: { native: { chain: 'ethereum' } }, amount: event.gas } : undefined,
     gas_symbol: event.gas ? 'ETH' : undefined,
     protocol: event.protocol,
@@ -64,13 +76,20 @@ function row(event: MockEvent): CryptoOpRow {
     contact_name: contact ? CONTACTS[contact] : undefined,
     contact_guessed: guessed,
     comment: fix?.comment,
-    categories: fix?.categories?.length ? fix.categories : event.own ? [] : (rule?.categories ?? []),
+    categories: event.card
+      ? categoriesOf(event).categories
+      : fix?.categories?.length
+        ? fix.categories
+        : event.own
+          ? []
+          : (rule?.categories ?? []),
     hidden: fix?.hidden ?? false,
-    corrected: Boolean(fix),
+    corrected: Boolean(fix) || attachments.has(event.id),
     // An own entry has no hash, so there is no page to open for it.
     linkable: !event.own,
     own_entry: event.own,
     by_rule: byRule,
+    purchase: rowPurchase(event),
   }
 }
 
@@ -206,6 +225,9 @@ export const cryptoOperationsCommands: MockCommands = {
       contract_rule: rules.get(contractOf(event)),
       contract: contractOf(event) || undefined,
       candidates: input.with_candidates ? candidates(event) : [],
+      purchase: detailPurchase(event, cardStoreId()),
+      can_attach: canAttach(event),
+      attached: attachments.get(event.id),
     })
   },
 

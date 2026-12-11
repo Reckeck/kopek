@@ -706,6 +706,7 @@ pub fn full_doc() -> VaultDoc {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: Some("tx-1".into()),
+        attached: None,
         updated_at: "2026-11-03T00:00:00Z".into(),
     }];
     doc.crypto_tokens = vec![CryptoToken {

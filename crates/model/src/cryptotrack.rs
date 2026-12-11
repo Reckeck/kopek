@@ -422,6 +422,22 @@ pub struct CryptoTx {
     pub tracking: TrackingRef,
 }
 
+/// The id prefix of the opening adjustment the engine writes for an account's start date.
+pub const OPENING_ID_PREFIX: &str = "copen";
+/// The id prefix of a difference against the network's own balance.
+pub const RECONCILED_ID_PREFIX: &str = "crec";
+
+/// Whether an event id is an entry the engine wrote itself (an opening or a difference), not an operation of a source.
+pub fn is_adjustment_id(event_id: &str) -> bool {
+    [OPENING_ID_PREFIX, RECONCILED_ID_PREFIX]
+        .iter()
+        .any(|prefix| {
+            event_id
+                .strip_prefix(prefix)
+                .is_some_and(|rest| rest.starts_with(':'))
+        })
+}
+
 /// The user's correction over what a source reported. The event itself is
 /// left as it came, so a refetch does not lose the correction.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -474,6 +490,12 @@ pub struct CryptoOverride {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fiat_tx_id: Option<String>,
+    /// The user's own price, currency and shop for an outgoing move: it makes the operation a card purchase
+    /// (card-fx D18), or, on one the source described, wins over the source's price and shop. Gated and wiped with
+    /// the crypto collections like the rest of the record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attached: Option<crate::AttachedPurchase>,
     pub updated_at: String,
 }
 
@@ -492,6 +514,7 @@ impl CryptoOverride {
             || self.contact_id.is_some()
             || self.not_exchange
             || self.hidden
+            || self.attached.is_some()
     }
 }
 

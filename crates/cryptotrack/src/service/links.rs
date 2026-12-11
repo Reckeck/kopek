@@ -30,7 +30,7 @@ pub enum LinkPlan {
     /// The same pointer stands already: nothing to write.
     Unchanged,
     /// The operation has no correction yet: this one is added.
-    Insert(CryptoOverride),
+    Insert(Box<CryptoOverride>),
     /// The correction with this id points elsewhere now.
     Repoint(String),
 }
@@ -85,7 +85,7 @@ pub fn plan_link(doc: &VaultDoc, event_id: &str, fiat_tx_id: &str, now: &str) ->
         match overrides::index(&doc.crypto_overrides).get(event_id) {
             Some(fix) if fix.fiat_tx_id.as_deref() == Some(fiat_tx_id) => LinkPlan::Unchanged,
             Some(fix) => LinkPlan::Repoint(fix.id.clone()),
-            None => LinkPlan::Insert(CryptoOverride {
+            None => LinkPlan::Insert(Box::new(CryptoOverride {
                 id: format!("cov:{event_id}"),
                 event_id: event_id.to_string(),
                 kind: None,
@@ -96,8 +96,9 @@ pub fn plan_link(doc: &VaultDoc, event_id: &str, fiat_tx_id: &str, now: &str) ->
                 not_exchange: false,
                 hidden: false,
                 fiat_tx_id: Some(fiat_tx_id.to_string()),
+                attached: None,
                 updated_at: now.to_string(),
-            }),
+            })),
         },
     )
 }

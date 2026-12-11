@@ -24,9 +24,9 @@ use kopek_model::{TrackingRef, chain_slug};
 /// An operation of a source.
 pub const EVENT: &str = "cev";
 /// The one adjustment that stands for everything before the start date.
-pub const OPENING: &str = "copen";
+pub const OPENING: &str = kopek_model::OPENING_ID_PREFIX;
 /// A difference against the network's own balance.
-pub const RECONCILED: &str = "crec";
+pub const RECONCILED: &str = kopek_model::RECONCILED_ID_PREFIX;
 /// A snapshot of the module's value.
 pub const SNAPSHOT: &str = "csnap";
 

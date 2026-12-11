@@ -230,6 +230,28 @@ fn payment_flows(
         .collect()
 }
 
+/// The spending flow of each card purchase of the crypto module paid in `[from, to)`, valued exactly as the budget's
+/// flows are (`payment_flow`: the same rates, net of cashback, a refund negative); a purchase the budget does not count
+/// has none. For the drill-down behind a budget figure (D20): the D19 flow that comes back into the budget is not here.
+pub fn card_purchase_flows(
+    books: &Books<'_>,
+    cal: &Calendar,
+    currency: &str,
+    from: i64,
+    to: i64,
+) -> Vec<Flow> {
+    books
+        .crypto_purchases()
+        .payments
+        .iter()
+        .filter(|tx| {
+            let secs = secs_or_now(&tx.meta().timestamp);
+            secs >= from && secs < to
+        })
+        .filter_map(|tx| payment_flow(books, cal, currency, tx))
+        .collect()
+}
+
 /// One spending flow of mine in the event currency, valued in `currency`.
 fn event_flow(
     doc: &VaultDoc,

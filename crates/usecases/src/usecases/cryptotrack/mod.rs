@@ -11,6 +11,7 @@ pub mod network;
 pub mod operations;
 pub mod position_history;
 pub mod positions;
+pub mod purchases;
 pub mod recompute;
 pub mod relations;
 pub mod tokens;

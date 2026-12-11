@@ -40,8 +40,11 @@ use crate::model::cryptotrack::{CryptoDirection, CryptoOverride, CryptoTx, Track
 use crate::model::transaction::LegRole;
 use crate::model::vault::{VaultDoc, now_iso};
 use crate::money::books::Books;
+use crate::money::crypto_attach::PurchaseLens;
+use crate::money::crypto_purchases::PurchaseFact;
 use crate::money::rates::convert_at;
 use crate::service::Session;
+use crate::usecases::cryptotrack::purchases::{holds_purchases, purchase_detail, row_purchase};
 use crate::usecases::cryptotrack::recompute::refold_holdings;
 
 /// How far apart the two sides of an exchange may be dated, in days.
@@ -61,6 +64,7 @@ fn crypto_row(
     fix: Option<&CryptoOverride>,
     rule: Option<&CryptoOverride>,
     links: &ExplorerSettings,
+    fact: Option<&PurchaseFact>,
 ) -> CryptoOpRow {
     let own_entry = ids::adjustment(&event.id).map(|kind| match kind {
         ids::Adjustment::Opening => OwnEntry::Opening,
@@ -130,13 +134,17 @@ fn crypto_row(
         contact_name,
         contact_guessed,
         comment: fix.and_then(|fix| fix.comment.clone()),
-        categories: fix
-            .map(|fix| fix.categories.clone())
-            .filter(|list| !list.is_empty())
-            .or_else(|| rule.map(|rule| rule.categories.clone()))
-            .unwrap_or_default(),
+        categories: match fact {
+            Some(fact) => fact.categories.clone(),
+            None => fix
+                .map(|fix| fix.categories.clone())
+                .filter(|list| !list.is_empty())
+                .or_else(|| rule.map(|rule| rule.categories.clone()))
+                .unwrap_or_default(),
+        },
         hidden: fix.is_some_and(|fix| fix.hidden),
         corrected: fix.is_some_and(CryptoOverride::corrects_the_operation),
+        purchase: fact.map(row_purchase),
         linkable: own_entry.is_none() && event.tracking.url(links).is_some(),
         own_entry,
         by_rule,
@@ -210,11 +218,16 @@ pub fn crypto_list_operations(
     });
     // The user's own explorers, read once for the whole page.
     let links = crypto_explorer_settings(books);
+    // The purchases are projected once for the whole page, and not at all in a vault that has none.
+    let spending = holds_purchases(doc).then(|| books.crypto_purchases());
     let items = matched
         .iter()
         .skip(input.offset as usize)
         .take(limit)
-        .map(|(event, fix)| crypto_row(doc, event, *fix, rule_for(&rules, event), &links))
+        .map(|(event, fix)| {
+            let fact = spending.and_then(|spending| spending.facts.get(&event.id));
+            crypto_row(doc, event, *fix, rule_for(&rules, event), &links, fact)
+        })
         .collect();
     let suggestion = (input.offset == 0)
         .then(|| crypto_exchange_suggestion(books, &matched))
@@ -430,7 +443,10 @@ pub fn crypto_operation_detail(
     let fix = fixes.get(event.id.as_str()).copied();
     let rule = rule_for(&rules, event);
     let links = crypto_explorer_settings(books);
-    let row = crypto_row(doc, event, fix, rule, &links);
+    let spending = holds_purchases(doc).then(|| books.crypto_purchases());
+    let fact = spending.and_then(|spending| spending.facts.get(&event.id));
+    let row = crypto_row(doc, event, fix, rule, &links, fact);
+    let purchase = fact.map(|fact| purchase_detail(books, event, fact));
     // The module's own entries have no page anywhere: no explorer link.
     let link = row
         .own_entry
@@ -483,6 +499,9 @@ pub fn crypto_operation_detail(
             Vec::new()
         },
         chain,
+        purchase,
+        can_attach: PurchaseLens::new(doc).can_attach(event),
+        attached: fix.and_then(|fix| fix.attached.clone()),
         row,
     })
 }
@@ -604,28 +623,7 @@ fn lay_override(
     }
 
     // 1. The operation's own correction.
-    let latest = overrides::index(&doc.crypto_overrides)
-        .get(event.id.as_str())
-        .map(|fix| fix.id.clone());
-    let mut fix = match latest
-        .as_ref()
-        .and_then(|id| doc.crypto_overrides.iter().find(|fix| &fix.id == id))
-    {
-        Some(found) => found.clone(),
-        None => CryptoOverride {
-            id: format!("cov:{}", event.id),
-            event_id: event.id.clone(),
-            kind: None,
-            comment: None,
-            categories: Vec::new(),
-            flow_id: None,
-            contact_id: None,
-            not_exchange: false,
-            hidden: false,
-            fiat_tx_id: None,
-            updated_at: now.to_string(),
-        },
-    };
+    let mut fix = own_correction(doc, &event.id, now);
     for field in &input.clear {
         match field {
             OverrideField::Kind => fix.kind = None,
@@ -686,8 +684,35 @@ fn lay_override(
     })
 }
 
+/// The correction that stands for an event, or a blank one to lay over it.
+pub(super) fn own_correction(doc: &VaultDoc, event_id: &str, now: &str) -> CryptoOverride {
+    let latest = overrides::index(&doc.crypto_overrides)
+        .get(event_id)
+        .map(|fix| fix.id.clone());
+    match latest
+        .as_ref()
+        .and_then(|id| doc.crypto_overrides.iter().find(|fix| &fix.id == id))
+    {
+        Some(found) => found.clone(),
+        None => CryptoOverride {
+            id: format!("cov:{event_id}"),
+            event_id: event_id.to_string(),
+            kind: None,
+            comment: None,
+            categories: Vec::new(),
+            flow_id: None,
+            contact_id: None,
+            not_exchange: false,
+            hidden: false,
+            fiat_tx_id: None,
+            attached: None,
+            updated_at: now.to_string(),
+        },
+    }
+}
+
 /// Store `fix` under its id: a new record is inserted, a known one rewritten.
-fn upsert_override(tx: &mut Tx<'_>, fix: CryptoOverride) -> Result<()> {
+pub(super) fn upsert_override(tx: &mut Tx<'_>, fix: CryptoOverride) -> Result<()> {
     let mut stored = tx.collection::<CryptoOverride>();
     if stored.get(&fix.id).is_some() {
         let id = fix.id.clone();
@@ -722,6 +747,7 @@ fn crypto_write_rule(
             not_exchange: false,
             hidden: false,
             fiat_tx_id: None,
+            attached: None,
             updated_at: now.to_string(),
         });
     if !input.remove_contract_rule {

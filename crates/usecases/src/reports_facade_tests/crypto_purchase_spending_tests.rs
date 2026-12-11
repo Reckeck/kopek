@@ -18,9 +18,14 @@ use kopek_model::{
 };
 use pretty_assertions::assert_eq;
 
-const NOW: &str = "2026-11-20T12:00:00Z";
+pub(super) const NOW: &str = "2026-11-20T12:00:00Z";
 
-fn card_event(id: &str, time: &str, state: PurchaseState, direction: CryptoDirection) -> CryptoTx {
+pub(super) fn card_event(
+    id: &str,
+    time: &str,
+    state: PurchaseState,
+    direction: CryptoDirection,
+) -> CryptoTx {
     CryptoTx {
         id: id.into(),
         chain: Chain::Fiat,
@@ -61,7 +66,7 @@ fn card_event(id: &str, time: &str, state: PurchaseState, direction: CryptoDirec
     }
 }
 
-fn vault_with_purchase(with_purchase: bool) -> (tempfile::TempDir, Session) {
+pub(super) fn vault_with_purchase(with_purchase: bool) -> (tempfile::TempDir, Session) {
     let (dir, mut vault) = empty_vault();
     vault.set_base_currency("usd");
     quote_usd(&mut vault);

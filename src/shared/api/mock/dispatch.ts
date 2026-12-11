@@ -16,6 +16,7 @@ import { cryptoAccountsCommands } from './commands-crypto-accounts'
 import { cryptoLinksCommands } from './commands-crypto-links'
 import { cryptoNetworkCommands } from './commands-crypto-network'
 import { cryptoOperationsCommands } from './commands-crypto-operations'
+import { cryptoPurchasesCommands } from './commands-crypto-purchases'
 import { cryptoPositionsCommands } from './commands-crypto-positions'
 import { cryptoRelationsCommands } from './commands-crypto-relations'
 import { cryptoSyncCommands } from './commands-crypto-sync'
@@ -110,6 +111,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...cryptoAccountsCommands,
   ...cryptoTokensCommands,
   ...cryptoOperationsCommands,
+  ...cryptoPurchasesCommands,
   ...cryptoSyncCommands,
   ...cryptoNetworkCommands,
   ...cryptoWipeCommands,

@@ -476,6 +476,7 @@ fn a_pointer_at_a_fiat_record_is_not_a_correction() {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: Some("tx-1".into()),
+        attached: None,
         updated_at: "2026-03-02T00:00:00Z".into(),
     };
     vault.doc.crypto_overrides.push(pointer.clone());

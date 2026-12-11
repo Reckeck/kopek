@@ -12,6 +12,9 @@ mod categories_tests;
 pub mod category_removal;
 pub mod category_tree;
 pub mod cost_basis;
+pub mod crypto_attach;
+#[cfg(test)]
+mod crypto_attach_tests;
 pub mod crypto_purchases;
 #[cfg(test)]
 mod crypto_purchases_tests;

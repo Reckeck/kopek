@@ -251,6 +251,7 @@ fn a_correction_survives_a_resync_and_the_balance_still_matches() {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: None,
+        attached: None,
         updated_at: "2026-03-10T00:00:00Z".into(),
     });
     let before = crate::cryptotrack::service::recompute::crypto_totals(&vault.books(), READ_AT);
@@ -624,6 +625,7 @@ fn a_linked_fiat_operation_sets_the_cost_basis_above_the_market() {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: None,
+        attached: None,
         updated_at: "2026-03-10T00:00:00Z".into(),
     });
     let coin = eth_total(&crate::cryptotrack::service::recompute::crypto_totals(
@@ -689,6 +691,7 @@ fn a_chain_paid_in_another_currency_is_converted_at_the_rate_of_the_day() {
         not_exchange: false,
         hidden: false,
         fiat_tx_id: None,
+        attached: None,
         updated_at: "2026-03-10T00:00:00Z".into(),
     });
     let coin = eth_total(&crate::cryptotrack::service::recompute::crypto_totals(
