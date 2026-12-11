@@ -73,6 +73,8 @@ const DEFAULT_LOCALE = 'en'
 
 /** What the `app` fixture does between tests, beyond the `App` a test drives. */
 interface Between {
+  /** Load the app afresh for a new flow file; the `unlock` that follows goes on with this document. */
+  open(): Promise<void>
   resetLocale(): Promise<void>
   leaveScreen(): Promise<void>
 }
@@ -136,12 +138,21 @@ function describeApp(page: Page, env: { url: string }): App & Between {
       `const { setLocalePreference } = await import('/src/shared/lib/locale.ts'); await setLocalePreference('${locale}'); return true`,
     )
 
+  // A second navigation while the first document still loads aborts its imports: on a slow runner that was an uncaught
+  // «Failed to fetch dynamically imported module» of the abandoned page, charged to the test.
+  let opened = false
+  const open = async () => {
+    await page.goto(env.url)
+    opened = true
+  }
+
   const unlock: App['unlock'] = async ({ locale = DEFAULT_LOCALE } = {}) => {
     if (await isUnlocked()) {
       await setLocale(locale)
       return
     }
-    await page.goto(env.url)
+    if (!opened) await page.goto(env.url)
+    opened = false
     for (let attempt = 1; ; attempt++) {
       try {
         await unlockOnce(locale)
@@ -174,6 +185,7 @@ function describeApp(page: Page, env: { url: string }): App & Between {
 
   return {
     page,
+    open,
     unlock,
     resetLocale: async () => {
       if (await isUnlocked()) await setLocale(DEFAULT_LOCALE)
@@ -321,7 +333,7 @@ export const test = base.extend<{ app: App }>({
     const file = task.file?.filepath ?? task.file?.name ?? null
     if (file !== lastFile) {
       lastFile = file
-      await app.page.goto(inject('e2e').url)
+      await app.open()
     }
     // Order independence: a language an earlier test switched to does not leak into this one.
     await app.resetLocale()
@@ -345,7 +357,7 @@ export const test = base.extend<{ app: App }>({
       const diagnostics = app.page.takeDiagnostics()
       if (diagnostics.length) {
         throw new Error(
-          `the page reported ${diagnostics.length} Vue warning(s) / uncaught error(s):\n${diagnostics.join('\n')}`,
+          `the page reported ${diagnostics.length} Vue warning(s) / uncaught error(s):\n${diagnostics.join('\n')}\nnavigations and failed requests:\n${app.page.networkTrail().join('\n')}`,
         )
       }
     } finally {

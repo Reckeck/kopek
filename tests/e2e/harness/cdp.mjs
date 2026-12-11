@@ -32,6 +32,28 @@ function pageDiagnostic(msg) {
   return text.startsWith('[Vue warn]') ? text : null
 }
 
+/** Remembers the last navigations and requests that got no answer: the reason behind a «Failed to fetch … module». */
+function networkTrail() {
+  const KEPT = 20
+  const urls = new Map()
+  const lines = []
+  const keep = (line) => {
+    lines.push(`${new Date().toISOString().slice(11, 23)} ${line}`)
+    if (lines.length > KEPT) lines.shift()
+  }
+  return {
+    read: ({ method, params }) => {
+      if (method === 'Network.requestWillBeSent') urls.set(params.requestId, params.request.url)
+      if (method === 'Network.loadingFinished') urls.delete(params.requestId)
+      if (method === 'Page.frameNavigated') keep(`navigated ${params.frame.url}`)
+      if (method !== 'Network.loadingFailed') return
+      keep(`${params.errorText}${params.canceled ? ' (canceled)' : ''} ${urls.get(params.requestId) ?? ''}`)
+      urls.delete(params.requestId)
+    },
+    lines: () => [...lines],
+  }
+}
+
 export function findChromium() {
   const wanted = process.env.CHROMIUM
   if (wanted) return wanted
@@ -103,8 +125,10 @@ export async function attach(port) {
   let seq = 0
   const pending = new Map()
   let diagnostics = []
+  const trail = networkTrail()
   ws.addEventListener('message', (event) => {
     const msg = JSON.parse(event.data)
+    trail.read(msg)
     const diagnostic = pageDiagnostic(msg)
     if (diagnostic) diagnostics.push(diagnostic)
     if (msg.id && pending.has(msg.id)) {
@@ -124,6 +148,7 @@ export async function attach(port) {
     })
   await send('Page.enable')
   await send('Runtime.enable')
+  await send('Network.enable')
 
   return {
     send,
@@ -134,6 +159,8 @@ export async function attach(port) {
       diagnostics = []
       return taken
     },
+    /** The last navigations and failed requests, oldest first. */
+    networkTrail: trail.lines,
     /** Run `code` (an async function body) in the page and return its JSON value; throws on a page error. */
     async eval(code) {
       let timer
