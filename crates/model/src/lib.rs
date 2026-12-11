@@ -79,12 +79,12 @@ pub use contact_company::{
     BankRequisites, CompanyProfile, CompanyRequisites, DocumentDefaults, RequisitesVersion,
 };
 pub use contact_kinds::{ExchangerProfile, PersonProfile};
-pub use crypto_history::CryptoHistory;
+pub use crypto_history::{CoveredWallet, CryptoHistory};
 pub use crypto_purchase::{CryptoPurchase, PurchaseState};
 pub use cryptotrack::{
     CryptoAccount, CryptoAsset, CryptoCursor, CryptoDirection, CryptoFee, CryptoLeg,
     CryptoOverride, CryptoPosition, CryptoPricePoint, CryptoSnapshot, CryptoToken, CryptoTx,
-    CryptoTxKind, CryptoWipe, TokenId, TokenVerdict, TrackingRef, chain_slug, is_evm,
+    CryptoTxKind, CryptoWipe, SpeaksFor, TokenId, TokenVerdict, TrackingRef, chain_slug, is_evm,
     normalize_address,
 };
 pub use datasource::{

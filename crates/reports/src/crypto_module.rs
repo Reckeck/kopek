@@ -12,13 +12,13 @@ pub(crate) fn crypto_module<InScope: Fn(&str) -> bool>(
     in_scope: InScope,
 ) -> (
     Vec<Option<Amount>>,
-    impl Fn(&str, &AssetRef) -> bool + use<InScope>,
+    impl Fn(&str, &AssetRef, i64) -> bool + use<InScope>,
 ) {
     let history = books.crypto_history(cutoffs, &in_scope);
     let values = (0..cutoffs.len())
         .map(|index| history.value_usd(index))
         .collect();
-    (values, move |store_id, asset| {
-        history.supersedes(store_id, asset)
+    (values, move |store_id, asset, cutoff| {
+        history.supersedes(store_id, asset, cutoff)
     })
 }

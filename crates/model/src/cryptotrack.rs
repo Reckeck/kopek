@@ -192,6 +192,23 @@ pub struct CryptoAccount {
     #[serde(default)]
     pub note: String,
     pub created_at: String,
+    /// An exchange account only: the coins its last complete reconcile compared with the live
+    /// balance. The module's row on the wallet is then the whole exchange for them, so hand-made
+    /// or old imported holdings of the same coins in the wallet's tree no longer count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub speaks_for: Option<SpeaksFor>,
+}
+
+/// The coins an exchange account's module balance stands for, and since when.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SpeaksFor {
+    /// The moment of the first such reconcile (RFC3339); kept on later ones.
+    pub since: String,
+    /// Upper case, sorted, unique.
+    pub coins: Vec<String>,
 }
 
 impl CryptoAccount {
@@ -206,6 +223,7 @@ impl CryptoAccount {
             archived: false,
             note: String::new(),
             created_at: created_at.to_string(),
+            speaks_for: None,
         }
     }
 }

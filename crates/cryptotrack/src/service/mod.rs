@@ -5,6 +5,8 @@
 
 pub mod accounts;
 pub mod apply;
+pub mod exchange_balance;
+pub mod exchange_history;
 pub mod legacy_bybit;
 pub mod links;
 pub mod network;
@@ -13,6 +15,7 @@ pub mod position_series;
 pub mod positions;
 pub mod recompute;
 pub mod relations;
+pub mod speaks_for;
 pub mod tokens;
 pub mod totals;
 pub mod transition;

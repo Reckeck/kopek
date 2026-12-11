@@ -1107,7 +1107,7 @@ pub fn networth_points(books: &Books, ctx: &Ctx) -> Vec<NetworthPoint> {
                 }
                 // The hand-kept wallet the module took over: the same coins
                 // counted once, as in the present.
-                if module_value.is_some() && module_supersedes(store_id, asset) {
+                if module_value.is_some() && module_supersedes(store_id, asset, *cutoff) {
                     continue;
                 }
                 let value = value_at(book, asset, *qty, &ctx.currency, *cutoff);

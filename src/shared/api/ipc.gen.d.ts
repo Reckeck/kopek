@@ -2619,7 +2619,13 @@ source: string | null,
 /**
  * Watched but not counted in the module's value.
  */
-archived: boolean, note: string, created_at: string, };
+archived: boolean, note: string, created_at: string, 
+/**
+ * An exchange account only: the coins its last complete reconcile compared with the live
+ * balance. The module's row on the wallet is then the whole exchange for them, so hand-made
+ * or old imported holdings of the same coins in the wallet's tree no longer count.
+ */
+speaks_for?: SpeaksFor, };
 
 /**
  * Which account a command is about.
@@ -10162,6 +10168,19 @@ type SourceValue = {
  * RFC3339: when it was fetched.
  */
 at: string, number: Amount | null, text: string | null, series: Array<SeriesPoint>, };
+
+/**
+ * The coins an exchange account's module balance stands for, and since when.
+ */
+type SpeaksFor = { 
+/**
+ * The moment of the first such reconcile (RFC3339); kept on later ones.
+ */
+since: string, 
+/**
+ * Upper case, sorted, unique.
+ */
+coins: Array<string>, };
 
 /**
  * One day of the "Spending" week strip.

@@ -357,13 +357,29 @@ pub fn reconcile(
     target: &BatchTarget,
     batch: &SourceBatch,
 ) -> (Vec<CryptoTx>, BTreeSet<String>) {
+    reconcile_balances(
+        books,
+        request,
+        target,
+        network_balances(target.chain, batch),
+    )
+}
+
+/// [`reconcile`] for balances already read as assets and quantities, whatever
+/// source they came from (a node, an exchange).
+pub fn reconcile_balances(
+    books: &Books<'_>,
+    request: &CryptoBatch<'_>,
+    target: &BatchTarget,
+    balances: Vec<(CryptoAsset, Amount)>,
+) -> (Vec<CryptoTx>, BTreeSet<String>) {
     let doc = books.doc();
     let ledger = fold(books);
     let reading = Reading {
         account_id: request.account_id,
         chain: target.chain,
         address: &target.address,
-        balances: network_balances(target.chain, batch),
+        balances,
         complete: request.balances_complete,
     };
     // What the node answers for: what it listed, plus — when the

@@ -2,6 +2,7 @@
 
 pub mod accounts;
 pub mod apply;
+pub mod exchange_history;
 pub mod exchange_import;
 pub mod exchange_sync;
 pub mod legacy_bybit;
