@@ -11,5 +11,6 @@ mod dashboard_today_tests;
 mod insights_tests;
 mod notify_snapshot_tests;
 mod overview_tests;
+mod purchases_journal_tests;
 mod subcategories_tests;
 mod withheld_tests;

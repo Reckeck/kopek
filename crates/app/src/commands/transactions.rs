@@ -13,9 +13,10 @@ use kopek_usecases::usecases::planning::{distribution, income_distribution};
 
 use kopek_household::property_links::tx_property_links as property_link_reads;
 use kopek_money::adjustments::AdjustmentDraft;
-use kopek_money::ledger::{TxFilter, TxGraph, TxPage};
+use kopek_money::ledger::{TxFilter, TxGraph};
 use kopek_money::preview::TxPreview;
 use kopek_money::{preview, rebase};
+use kopek_usecases::ipc_contract::TxPage;
 use kopek_usecases::usecases::household::{ledger, operations_report};
 use kopek_usecases::usecases::money::adjustments::adjustment_draft;
 use kopek_usecases::usecases::money::transactions::CreationRules;
@@ -118,18 +119,27 @@ pub async fn export_selected_csv(
         .map_err(IpcError::from)
 }
 
-/// One page of the operations list (newest first) and the total that match.
+/// One page of the operations list (newest first) and the total that match; `limit` left out: to the end.
+/// `purchases`: the card purchases of the crypto module under the same filter join the page in their places.
 #[tauri::command]
 pub async fn list_transactions_page(
     filter: Option<TxFilter>,
     offset: u32,
-    limit: u32,
+    limit: Option<u32>,
+    purchases: Option<bool>,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<TxPage, IpcError> {
     let zone = current_zone(&app);
     with_vault(&state, |vault| {
-        ledger::list_transactions_page(vault, &filter.unwrap_or_default(), offset, limit, &zone)
+        ledger::journal_page(
+            vault,
+            &filter.unwrap_or_default(),
+            offset,
+            limit,
+            purchases.unwrap_or(false),
+            &zone,
+        )
     })
 }
 

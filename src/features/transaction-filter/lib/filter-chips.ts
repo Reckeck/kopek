@@ -92,6 +92,7 @@ export function useFilterChips(): (filter: TxFilter, fixedScope?: boolean) => Fi
     add('files', filter.with_attachments, () => t('filter.chipShort.files'), { with_attachments: false })
     add('internal', filter.hide_internal, () => t('filter.chipShort.internal'), { hide_internal: false })
     add('unpriced', filter.unpriced, () => t('filter.unpriced'), { unpriced: false })
+    add('card', filter.card_purchases, () => t('filter.cardPurchases'), { card_purchases: false })
     return chips
   }
 

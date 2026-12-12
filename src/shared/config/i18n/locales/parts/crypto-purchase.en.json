@@ -46,5 +46,11 @@
   "whatsNew.cardPurchases.title": "Exchange card purchases are in the budget",
   "whatsNew.cardPurchases.budget": "Purchases by the card of a connected exchange count in the spending of their category and stand in the lists behind the figures of the budget, the reports and the calendar. A refund lowers the spending.",
   "whatsNew.cardPurchases.loss": "What the conversion cost is on the purchase's card and in Operations → Conversion.",
-  "whatsNew.cardPurchases.attach": "Paid in coins directly? In Operations → Crypto open the outgoing transfer and press “Attach a purchase”."
+  "whatsNew.cardPurchases.attach": "Paid in coins directly? In Operations → Crypto open the outgoing transfer and press “Attach a purchase”.",
+  "cryptoPurchase.mark": "Card",
+  "cryptoPurchase.markHint": "A purchase by the exchange card. It is changed on its own card, not in the list",
+  "filter.cardPurchases": "Card purchases",
+  "bulk.purchasesOnly": "Card purchases are not changed here. Open a purchase to correct it",
+  "bulk.purchasesSkipped": "Card purchases are not changed: {count}",
+  "whatsNew.cardPurchases.journal": "Card purchases are now in Operations → List too, marked “Card”, and in the search — by shop, city or amount. The filter “Card purchases” keeps only them."
 }

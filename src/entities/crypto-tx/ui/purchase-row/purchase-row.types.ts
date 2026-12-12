@@ -8,4 +8,6 @@ export interface PurchaseRowProps {
   dayLast?: boolean
   /** Its card is open beside the list. */
   current?: boolean
+  /** Its own right-click menu and hold sheet; off where the list has one menu for all its rows (the journal). */
+  menu?: boolean
 }

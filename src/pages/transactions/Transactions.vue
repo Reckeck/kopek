@@ -11,13 +11,14 @@ import { useTxRowMenu } from '@/widgets/tx-row-menu'
 import { TxResultChart, TxResultStats } from '@/widgets/tx-result'
 import { TransactionFilter, useFilterChips } from '@/features/transaction-filter'
 import { Money } from '@/entities/currency'
+import { PurchaseRow, usePurchaseActions } from '@/entities/crypto-tx'
 import { TransactionsList, useTxPages } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
 import { BOTTOM_SLOT_ID } from '@/shared/lib/bottom-slot'
 import { backFromQuery } from '@/shared/lib/drill'
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
-import { txId } from '@/shared/lib/transactions'
+import { useCryptoOpOpen } from '@/shared/lib/crypto-op-card'
 import { useIsPhone } from '@/shared/lib/phone'
 import { openTxChain, openTxDetails, txCardInline } from '@/shared/lib/tx-details'
 import { BackChip } from '@/shared/ui/back-chip'
@@ -47,7 +48,11 @@ const phone = useIsPhone()
 /** Came from a figure elsewhere (`Spending · October`): the chip leads back there. */
 const back = computed(() => backFromQuery(route.query))
 
-const { query: txs, rows, total } = useTxPages(filter)
+/** The operations and the card purchases of the crypto module, merged and paged by the core (purchases-journal J1). */
+const { query: txs, rows, entries, total } = useTxPages(filter, true, true)
+const purchaseCard = useCryptoOpOpen()
+const purchaseActions = usePurchaseActions()
+const openPurchase = (id: string) => void purchaseCard.open(id)
 
 /** Bonuses, the taxes paid, the conversion report and the crypto module's operations have no board: the filter dialog's last rows lead to the views that show. */
 const viewShown = useOpsViewShown()
@@ -83,7 +88,7 @@ const { result, chart } = ops
 const { flows, pending: flowsPending } = useOpsFlows(filter)
 
 /** Picking rows (boards 372546, 373452) and the right-click menu of one (board 373653). */
-const { selection, net, pick } = useOpsPick(rows, () => summary.data.value?.fx_per_usd, () => result.value)
+const { selection, net, pick } = useOpsPick(entries, () => summary.data.value?.fx_per_usd, () => result.value)
 const rowMenu = useTxRowMenu({ pick })
 
 /** Nothing kept: what narrowed it (the search, the filters by name) and one button that takes both off. */
@@ -158,7 +163,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
       skeleton="operations"
       :loading="txs.isPending.value || flowsPending"
       :error="txs.error.value"
-      :empty="!rows.length"
+      :empty="!entries.length"
       :empty-title="narrowed ? t('filter.empty') : t('tx.empty')"
       :empty-description="narrowed?.hint"
       :empty-icon="narrowed ? Search : undefined"
@@ -183,6 +188,8 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
       </TxResultStats>
       <TransactionsList
         :transactions="rows"
+        :entries="entries"
+        :purchase-menu="(purchase) => purchaseActions(purchase, openPurchase)"
         :total="total"
         :loading-more="txs.isFetchingNextPage.value"
         :losses="losses.data.value ?? null"
@@ -200,6 +207,16 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
       >
         <template #head>
           <ResultHead :filter="filter" :count="total" :sum="ops.sum.value" :currency="summary.data.value?.base_currency" />
+        </template>
+        <template #purchase="{ purchase, picked, dayLast }">
+          <PurchaseRow
+            :purchase="purchase"
+            :dated="false"
+            :day-last="dayLast"
+            :current="purchaseCard.openId.value === purchase.event_id"
+            :menu="false"
+            @open="picked ? selection.toggle(purchase.event_id) : openPurchase(purchase.event_id)"
+          />
         </template>
         <template #money="{ amount, currency, decimals }"><Money :amount="amount" :currency="currency" :decimals="decimals" /></template>
         <template #month-total="{ amount }"><Money :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" /></template>
@@ -219,7 +236,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
       <!-- Under a phone's result: save it as a report, pick every row (board 409005). -->
       <div v-if="phone && result && !selection.active.value" class="flex items-center justify-between gap-3 pt-4" data-filter-result-actions>
         <TransactionsExportButton :filter="filter" :count="total" :conditions="conditions" report />
-        <Button variant="ghost" class="px-3" data-filter-pick-all @click="selection.setMany(rows.map(txId), true)">
+        <Button variant="ghost" class="px-3" data-filter-pick-all @click="selection.setMany(entries.map((entry) => entry.id), true)">
           {{ t('filter.pickAll') }}
         </Button>
       </div>

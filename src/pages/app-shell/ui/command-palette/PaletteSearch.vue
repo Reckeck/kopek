@@ -3,16 +3,18 @@ import { computed, toRef, watch } from 'vue'
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useEventListener } from '@vueuse/core'
-import { ArrowLeft, ArrowRightLeft, ExternalLink, Plus, ShoppingCart, Target } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRightLeft, CreditCard, ExternalLink, Plus, ShoppingCart, Target } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
-import { TxOriginBadge } from '@/entities/transaction'
+import { purchaseFigure } from '@/entities/crypto-tx'
+import { type ListEntry, TxOriginBadge } from '@/entities/transaction'
 import { CommandEmpty, CommandGroup, CommandItem, useCommand } from '@/shared/ui/command'
 import { ENTITY_ICONS, useEntityActions } from '@/shared/ui/entity-link'
 import { spendingOfCategory } from '@/shared/lib/entity-actions'
 import { entityKey, entityLocation, parseEntityKey } from '@/shared/lib/entity-link'
 import { formatDayMonthShort, formatMoney, formatMonthKey } from '@/shared/lib/format'
 import { hotkeyLabel } from '@/shared/lib/hotkeys'
+import { useCryptoOpOpen } from '@/shared/lib/crypto-op-card'
 import { useCoarsePointer } from '@/shared/lib/phone'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { txId, txKind, txMeta, txPrincipalLegs, txStoreId } from '@/shared/lib/transactions'
@@ -76,6 +78,7 @@ function txRow(tx: Transaction) {
   const category = meta.categories[0]
   return {
     tx,
+    purchase: null,
     id: txId(tx),
     payment: txKind(tx) === 'payment',
     label: meta.comment || (category ? context.categoryName(category) : t('entity.kind.tx')),
@@ -85,8 +88,28 @@ function txRow(tx: Transaction) {
     currency: leg?.asset.symbol.toLowerCase(),
   }
 }
+/** A card purchase (purchases-journal J4): the shop, «17 ноября · Карта · Bybit», the shop's price; it opens its card. */
+function purchaseRow(purchase: CardPurchaseRow) {
+  const figure = purchaseFigure(purchase).main
+  return {
+    tx: null,
+    purchase,
+    id: purchase.event_id,
+    payment: true,
+    label: purchase.shop?.trim() || t('cryptoPurchase.kind.purchase'),
+    line: [formatDayMonthShort(purchase.time), t('cryptoPurchase.mark'), purchase.store_name].filter(Boolean).join(' · '),
+    amount: figure?.amount ?? null,
+    currency: figure?.currency.toLowerCase(),
+  }
+}
+const rowOf = (entry: ListEntry) => (entry.kind === 'tx' ? txRow(entry.tx) : purchaseRow(entry.purchase))
 /** A few, as on the frame: the rest are one `Operations` search away. */
-const transactions = computed(() => found.transactions.value.slice(0, 3).map(txRow))
+const transactions = computed(() => found.transactions.value.slice(0, 3).map(rowOf))
+const purchaseCard = useCryptoOpOpen()
+function openRow(row: ReturnType<typeof rowOf>) {
+  if (row.purchase) props.run(() => void purchaseCard.open(row.id))
+  else openTarget({ kind: 'tx', id: row.id })
+}
 
 const category = computed(() => found.category.value)
 function recordInto(id: string) {
@@ -185,14 +208,15 @@ useEventListener(window, 'contextmenu', (event: MouseEvent) => {
         v-for="row in transactions"
         :key="`${search}|${row.id}`"
         :value="`tx-${row.id}`"
-        :icon="row.payment ? ShoppingCart : ArrowRightLeft"
+        :icon="row.purchase ? CreditCard : row.payment ? ShoppingCart : ArrowRightLeft"
         :title="row.label"
         :subtitle="row.line"
-        :data-entity="entityKey({ kind: 'tx', id: row.id })"
+        :data-entity="row.purchase ? undefined : entityKey({ kind: 'tx', id: row.id })"
         :data-title="row.label"
-        @select="openTarget({ kind: 'tx', id: row.id })"
+        :data-palette-purchase="row.purchase ? row.id : undefined"
+        @select="openRow(row)"
       >
-        <TxOriginBadge :tx="row.tx" />
+        <TxOriginBadge v-if="row.tx" :tx="row.tx" />
         <Money v-if="row.amount" class="shrink-0 text-sm font-medium" :amount="row.amount" :currency="row.currency" :convert="false" />
         <span class="sr-only">{{ search }}</span>
       </PaletteRow>

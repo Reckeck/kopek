@@ -9,6 +9,7 @@ export const WHATS_NEW_CARD_PURCHASES: WhatsNewEntry[] = [
       { key: 'budget', route: 'money' },
       { key: 'loss', route: 'transactions-conversion' },
       { key: 'attach', route: 'money-operations' },
+      { key: 'journal', route: 'money-operations' },
     ],
   },
 ]

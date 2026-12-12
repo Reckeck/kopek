@@ -3,6 +3,7 @@
 import { emptyTxFilter } from '@/shared/lib/tx-filter'
 import { txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockListTxs, mockTxGraph } from './explore'
+import { mockJournalPage } from './journal-purchases'
 import { mockEnvelopeView, mockEnvelopes, mockWalletCatalog, recordEnvelopeMove } from './catalog'
 import { resolve } from './core'
 import type { MockCommands } from './core'
@@ -171,10 +172,11 @@ export const overviewCommands: MockCommands = {
     return resolve(mockListTxs((args?.filter as TxFilter | null) ?? emptyTxFilter(), mockExploreCtx()))
   },
   list_transactions_page: ({ args }) => {
-    const all = mockListTxs((args?.filter as TxFilter | null) ?? emptyTxFilter(), mockExploreCtx())
+    const filter = (args?.filter as TxFilter | null) ?? emptyTxFilter()
+    const all = mockListTxs(filter, mockExploreCtx())
     const offset = Number(args?.offset ?? 0)
-    const limit = Number(args?.limit ?? all.length)
-    return resolve({ items: all.slice(offset, offset + limit), total: all.length } satisfies TxPage)
+    const limit = args?.limit === null || args?.limit === undefined ? null : Number(args.limit)
+    return resolve(mockJournalPage(all, filter, offset, limit, args?.purchases === true))
   },
   get_tx_graph: ({ args }) => {
     return resolve(

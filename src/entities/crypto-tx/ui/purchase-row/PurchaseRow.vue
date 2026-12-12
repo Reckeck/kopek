@@ -12,20 +12,21 @@ import { useTxContext } from '@/shared/lib/tx-context'
 import { Badge } from '@/shared/ui/badge'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { Interactive } from '@/shared/ui/interactive'
-import { RowMenu, useCopyAmountAction, useOpenAction } from '@/shared/ui/row-menu'
+import { RowMenu } from '@/shared/ui/row-menu'
 import { StoreDot } from '@/shared/ui/store-dot'
 
 import { purchaseFigure } from '../../lib/purchase-figure'
+import { usePurchaseActions } from '../../lib/use-purchase-actions'
 import type { PurchaseRowProps } from './purchase-row.types'
 
 /**
  * A card purchase of the crypto module in any list outside its own view (card-fx D20), among the journal's rows and of
  * their height: the shop, under it the category, the city and the wallet, and the shop's price over what the budget
- * counts (D7). A tap opens the operation's card. A held payment or a refund carries a word: beside the shop on a
+ * counts (D7), marked «Карта» (purchases-journal J3). A tap opens the operation's card. A held payment or a refund carries a word: beside the shop on a
  * computer, first in the line on a phone, so a long name never makes the row taller.
  */
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<PurchaseRowProps>(), { density: 'default', dated: true })
+const props = withDefaults(defineProps<PurchaseRowProps>(), { density: 'default', dated: true, menu: true })
 const emit = defineEmits<{ open: [id: string] }>()
 const { t } = useI18n()
 const context = useTxContext()
@@ -56,17 +57,13 @@ const day = computed(() => {
 })
 const line = computed(() => [...before.value, props.purchase.store_name, day.value].filter(Boolean).join(' · '))
 
-const openAction = useOpenAction()
-const copyAmount = useCopyAmountAction()
+const purchaseActions = usePurchaseActions()
 const open = () => emit('open', props.purchase.event_id)
-const actions = () => [
-  openAction(open),
-  { ...copyAmount(figure.value.main?.amount ?? 0, { currency: figure.value.main?.currency }), hidden: !figure.value.main },
-]
+const actions = () => purchaseActions(props.purchase, open)
 </script>
 
 <template>
-  <RowMenu :actions="actions" :sheet="{ title, description: line }">
+  <RowMenu :actions="actions" :sheet="{ title, description: line }" :disabled="!props.menu">
     <div
       v-bind="$attrs"
       class="relative flex items-center gap-3 py-2"
@@ -81,6 +78,8 @@ const actions = () => [
       <div class="pointer-events-none relative min-w-0 flex-1">
         <div class="flex min-w-0 items-center gap-2">
           <span class="min-w-0 truncate font-medium" :title="title" data-purchase-title>{{ title }}</span>
+          <!-- «Карта» (purchases-journal J3): the same mark in every list; it sits beside the name, which gives way. -->
+          <Badge variant="secondary" :class="TX_TAG_CLASS" :title="t('cryptoPurchase.markHint')" data-purchase-mark>{{ t('cryptoPurchase.mark') }}</Badge>
           <Badge v-if="state && !phone" variant="secondary" :class="TX_TAG_CLASS" data-purchase-state>{{ state }}</Badge>
         </div>
         <p class="truncate text-muted-foreground" :class="tall ? 'text-sm' : 'text-xs'" data-purchase-line>

@@ -11,6 +11,8 @@ use kopek_base::Amount;
 use kopek_base::error::{Error, Result};
 use kopek_model::BudgetTarget;
 use kopek_model::Transaction;
+
+use crate::books::Books;
 use kopek_model::VaultDoc;
 use kopek_model::{EntityKind, EntityRef, Pinned};
 
@@ -182,52 +184,13 @@ pub fn search_transactions(
     categories: &[String],
     limit: usize,
 ) -> Vec<Transaction> {
-    let needle = query.trim().to_lowercase();
-    if needle.is_empty() && categories.is_empty() {
+    let Some(matcher) = SearchMatcher::new(doc, query, categories) else {
         return Vec::new();
-    }
-    let number = numeric_query(&needle);
-    let named = |name: &str| !needle.is_empty() && name.to_lowercase().contains(&needle);
-    let contact_ids: Vec<&str> = doc
-        .contacts
-        .iter()
-        .filter(|contact| named(&contact.name))
-        .map(|contact| contact.id.as_str())
-        .collect();
-    let store_ids: Vec<&str> = doc
-        .stores
-        .iter()
-        .filter(|store| named(&store.name))
-        .map(|store| store.id.as_str())
-        .collect();
-    let custom_categories: Vec<&str> = doc
-        .categories
-        .iter()
-        .filter(|category| category.name.as_deref().is_some_and(named))
-        .map(|category| category.key.as_str())
-        .collect();
+    };
     let mut found: Vec<&Transaction> = doc
         .transactions
         .iter()
-        .filter(|tx| {
-            let meta = tx.meta();
-            named(&meta.comment)
-                || meta.categories.iter().any(|key| {
-                    categories.contains(key) || custom_categories.contains(&key.as_str())
-                })
-                || meta
-                    .contact_id
-                    .as_deref()
-                    .is_some_and(|id| contact_ids.contains(&id))
-                || tx
-                    .store_ids()
-                    .iter()
-                    .any(|id| store_ids.contains(&id.as_str()))
-                || number.as_ref().is_some_and(|number| {
-                    main_amount(tx)
-                        .is_some_and(|amount| amount.abs().to_string().starts_with(number.as_str()))
-                })
-        })
+        .filter(|tx| matcher.matches(tx, &[], &[]))
         .collect();
     crate::ledger::sort_newest_first(&mut found);
     found
@@ -235,6 +198,132 @@ pub fn search_transactions(
         .take(limit.clamp(1, SEARCH_TX_CAP))
         .cloned()
         .collect()
+}
+
+/// The search over the vault's operations and the card purchases of the crypto module (purchases-journal J4): a
+/// purchase is found by what an operation is found by, and by its shop, its city, its price and what the card
+/// charged. Newest first, both kinds by one rule, at most `limit` (the operations' cap) in all; `true` marks a
+/// purchase. A vault without purchases projects nothing.
+pub fn search_with_purchases<'books>(
+    books: &'books Books<'_>,
+    query: &str,
+    categories: &[String],
+    limit: usize,
+) -> Vec<(bool, &'books Transaction)> {
+    let doc = books.doc();
+    let Some(matcher) = SearchMatcher::new(doc, query, categories) else {
+        return Vec::new();
+    };
+    let mut found: Vec<(bool, &Transaction)> = doc
+        .transactions
+        .iter()
+        .filter(|tx| matcher.matches(tx, &[], &[]))
+        .map(|tx| (false, tx))
+        .collect();
+    if crate::crypto_purchases::holds_purchases(doc) {
+        let spending = books.crypto_purchases();
+        for payment in &spending.payments {
+            let Some(fact) = spending.facts.get(&payment.meta().id) else {
+                continue;
+            };
+            let purchase = &fact.purchase;
+            let words: Vec<&str> = [&purchase.shop, &purchase.city]
+                .into_iter()
+                .flatten()
+                .map(String::as_str)
+                .collect();
+            let amounts: Vec<Amount> = [purchase.price, purchase.charged]
+                .into_iter()
+                .flatten()
+                .collect();
+            if matcher.matches(payment, &words, &amounts) {
+                found.push((true, payment));
+            }
+        }
+    }
+    // Newest first; the same moment keeps the operations' order (the one added later first) and puts them first.
+    found.reverse();
+    found.sort_by_key(|(bought, tx)| {
+        (
+            std::cmp::Reverse(kopek_model::iso_to_millis(&tx.meta().timestamp)),
+            *bought,
+        )
+    });
+    found.truncate(limit.clamp(1, SEARCH_TX_CAP));
+    found
+}
+
+/// What a search typed: the words, the number they read as and the names that match them.
+struct SearchMatcher<'doc> {
+    needle: String,
+    number: Option<String>,
+    categories: &'doc [String],
+    contact_ids: Vec<&'doc str>,
+    store_ids: Vec<&'doc str>,
+    custom_categories: Vec<&'doc str>,
+}
+
+impl<'doc> SearchMatcher<'doc> {
+    fn new(doc: &'doc VaultDoc, query: &str, categories: &'doc [String]) -> Option<Self> {
+        let needle = query.trim().to_lowercase();
+        if needle.is_empty() && categories.is_empty() {
+            return None;
+        }
+        let named = |name: &str| !needle.is_empty() && name.to_lowercase().contains(&needle);
+        Some(Self {
+            number: numeric_query(&needle),
+            contact_ids: doc
+                .contacts
+                .iter()
+                .filter(|contact| named(&contact.name))
+                .map(|contact| contact.id.as_str())
+                .collect(),
+            store_ids: doc
+                .stores
+                .iter()
+                .filter(|store| named(&store.name))
+                .map(|store| store.id.as_str())
+                .collect(),
+            custom_categories: doc
+                .categories
+                .iter()
+                .filter(|category| category.name.as_deref().is_some_and(named))
+                .map(|category| category.key.as_str())
+                .collect(),
+            categories,
+            needle,
+        })
+    }
+
+    fn named(&self, name: &str) -> bool {
+        !self.needle.is_empty() && name.to_lowercase().contains(&self.needle)
+    }
+
+    fn amount_matches(&self, amount: Amount) -> bool {
+        self.number
+            .as_ref()
+            .is_some_and(|number| amount.abs().to_string().starts_with(number.as_str()))
+    }
+
+    /// `words` and `amounts`: what else names the row (a purchase's shop and city, its price and charge).
+    fn matches(&self, tx: &Transaction, words: &[&str], amounts: &[Amount]) -> bool {
+        let meta = tx.meta();
+        self.named(&meta.comment)
+            || words.iter().any(|word| self.named(word))
+            || meta.categories.iter().any(|key| {
+                self.categories.contains(key) || self.custom_categories.contains(&key.as_str())
+            })
+            || meta
+                .contact_id
+                .as_deref()
+                .is_some_and(|id| self.contact_ids.contains(&id))
+            || tx
+                .store_ids()
+                .iter()
+                .any(|id| self.store_ids.contains(&id.as_str()))
+            || main_amount(tx).is_some_and(|amount| self.amount_matches(amount))
+            || amounts.iter().any(|amount| self.amount_matches(*amount))
+    }
 }
 
 /// The pins to keep for `pins`: blanks and repeats are dropped, a filter

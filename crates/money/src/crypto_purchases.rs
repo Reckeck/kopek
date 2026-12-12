@@ -86,6 +86,18 @@ impl PurchaseSpending {
     }
 }
 
+/// Whether the vault can hold a purchase at all: a source described one, or the user attached one. A vault without
+/// them never builds the projection for a list of operations.
+pub fn holds_purchases(doc: &VaultDoc) -> bool {
+    doc.crypto_events
+        .iter()
+        .any(|event| event.purchase.is_some())
+        || doc
+            .crypto_overrides
+            .iter()
+            .any(|correction| correction.attached.is_some())
+}
+
 /// Builds the purchases of `doc`, valued with `book`.
 pub fn project(doc: &VaultDoc, book: &RateBook) -> PurchaseSpending {
     let mut out = PurchaseSpending::default();

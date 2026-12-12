@@ -27,6 +27,7 @@ import { planningContext } from './planning-context'
 import { mockCandles } from './market-assets'
 import { mockPutAside } from './planning/plan-preview'
 import { mockPotPlan } from './planning/savings'
+import { mockSearchPage } from './journal-purchases'
 import { mockEntityCard } from './relations'
 import { mockPinned, mockSearchIndex, mockSearchTransactions, mockSetPinned } from './search'
 import { mockSettings, mockVaultDoc } from './vault-data'
@@ -124,7 +125,9 @@ export const devReportCommands: MockCommands = {
   },
   search_transactions: ({ args }) => {
     const categories = (args?.categories as string[] | undefined) ?? []
-    return resolve(mockSearchTransactions(String(args?.query ?? ''), categories, Number(args?.limit ?? 20)))
+    const query = String(args?.query ?? '')
+    const limit = Math.min(Math.max(Number(args?.limit ?? 20), 1), 50)
+    return resolve(mockSearchPage(mockSearchTransactions(query, categories, limit), query, limit))
   },
   get_pinned: (_call) => {
     return resolve(mockPinned())

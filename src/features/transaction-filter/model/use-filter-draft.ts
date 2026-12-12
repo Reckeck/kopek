@@ -37,9 +37,11 @@ export function useFilterDraft(
     },
   )
 
+  // «Показать N» counts what the journal will list: its card purchases too (purchases-journal J1).
   const count = useQuery({
     queryKey: computed(() => ['transactions', 'page', 'count', draft.value]),
-    queryFn: () => call<TxPage>('list_transactions_page', { filter: draft.value, offset: 0, limit: 1 }),
+    queryFn: () =>
+      call<TxPage>('list_transactions_page', { filter: draft.value, offset: 0, limit: 1, purchases: true }),
     enabled: open,
     placeholderData: (previous) => previous,
   })

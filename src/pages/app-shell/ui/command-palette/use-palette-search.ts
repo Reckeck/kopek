@@ -4,6 +4,7 @@ import { refDebounced } from '@vueuse/core'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { useReport } from '@/entities/report'
+import { pageEntries } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
 import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { currentMonth } from '@/shared/lib/period'
@@ -41,7 +42,7 @@ export interface PaletteRecentHit extends PaletteHit {
 /**
  * The palette's search over the vault: every entity by name (the index loads
  * once the palette opens), operations by text or amount once two letters are
- * typed, and the cards opened lately.
+ * typed (the card purchases of the crypto module among them, purchases-journal J4), and the cards opened lately.
  */
 export function usePaletteSearch(open: Ref<boolean>, search: Ref<string>) {
   const { t } = useI18n()
@@ -110,11 +111,13 @@ export function usePaletteSearch(open: Ref<boolean>, search: Ref<string>) {
   const transactions = useQuery({
     queryKey: computed(() => ['search-transactions', typed.value]),
     queryFn: () =>
-      call<Transaction[]>('search_transactions', { query: typed.value, categories: categories.value, limit: TX_LIMIT }),
+      call<TxPage>('search_transactions', { query: typed.value, categories: categories.value, limit: TX_LIMIT }),
     enabled: computed(() => open.value && typed.value.length >= TX_MIN_CHARS),
     placeholderData: keepPreviousData,
   })
-  const found = computed(() => (search.value.trim().length >= TX_MIN_CHARS ? (transactions.data.value ?? []) : []))
+  const found = computed(() =>
+    search.value.trim().length >= TX_MIN_CHARS && transactions.data.value ? pageEntries(transactions.data.value) : [],
+  )
 
   /** The month's spending per category: `Groceries · 36 $ in Oct` (Paths 2 · 8). */
   const month = currentMonth()

@@ -8,4 +8,5 @@ export { cryptoOperationQuery, useCryptoOperation } from './model/use-crypto-ope
 export { isCardOperation } from './lib/card-operation'
 export { useCardPurchases } from './model/use-card-purchases'
 export { type PurchaseFigure, purchaseFigure } from './lib/purchase-figure'
+export { usePurchaseActions } from './lib/use-purchase-actions'
 export * from './ui/purchase-row'

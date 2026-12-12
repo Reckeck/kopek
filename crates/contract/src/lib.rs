@@ -4258,6 +4258,22 @@ pub struct RequisitesFound {
     pub closed: bool,
 }
 
+/// One page of the operations list, newest first, and how many match in all. `items` are the vault's own operations
+/// only; a reader that asks for the card purchases of the crypto module (`purchases`) gets them apart, each with its
+/// place among the page's rows, and `total` counts them too (purchases-journal J1, J2).
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct TxPage {
+    pub items: Vec<kopek_model::Transaction>,
+    pub total: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(
+        feature = "ts",
+        ts(as = "Option<Vec<cryptotrack::purchases::PagePurchase>>", optional)
+    )]
+    pub purchases: Vec<cryptotrack::purchases::PagePurchase>,
+}
+
 /// «Отчёт для печати» of the operations list (board 374518 «Экспорт»): what the filter keeps as a PDF. The labels
 /// come from the screen: the language, the conditions line the sheet shows and the names of the built-in categories
 /// (their translations live in the locales).

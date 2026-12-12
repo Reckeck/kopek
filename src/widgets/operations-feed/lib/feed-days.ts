@@ -1,4 +1,4 @@
-import { txNetBase } from '@/entities/transaction'
+import { purchaseNetBase, txNetBase } from '@/entities/transaction'
 import { localDay } from '@/shared/lib/drill'
 
 import type { FeedEntry } from './feed-entries'
@@ -23,20 +23,16 @@ export interface FeedDay {
 /** One entry's net money in the base currency; `null` — it has no price. */
 export type EntryNet = (entry: FeedEntry) => number | null
 
-/** How a feed counts an entry: an operation at its recorded price, a purchase by what the budget counts for it. */
+/** How a feed counts an entry: an operation at its recorded price, a purchase by what the core values it at in the base currency. */
 export function entryNet(options: {
   fxPerUsd: number
   rootOf: (storeId: string) => string
   storeId?: string | null
-  /** `amount` of a currency in the base one; `null` without a rate. */
-  toBase: (amount: number, currency: string) => number | null
 }): EntryNet {
-  return (entry) => {
-    if (entry.kind === 'tx') return txNetBase(entry.tx, options.fxPerUsd, options.rootOf, options.storeId ?? null)
-    const { value, currency } = entry.purchase
-    const spent = value === undefined ? null : options.toBase(Number(value), currency)
-    return spent === null ? null : -spent
-  }
+  return (entry) =>
+    entry.kind === 'tx'
+      ? txNetBase(entry.tx, options.fxPerUsd, options.rootOf, options.storeId ?? null)
+      : purchaseNetBase(entry.purchase)
 }
 
 interface Span {

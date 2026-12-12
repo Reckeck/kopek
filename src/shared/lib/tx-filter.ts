@@ -60,6 +60,7 @@ export function activeFilterCount(filter: TxFilter): number {
     filter.debt_only,
     filter.with_attachments,
     filter.unpriced,
+    Boolean(filter.card_purchases),
   ].filter(Boolean).length
 }
 
@@ -97,6 +98,8 @@ export function txFilterToQuery(filter: TxFilter): Record<string, string | undef
     debt: filter.debt_only ? '1' : undefined,
     files: filter.with_attachments ? '1' : undefined,
     norate: filter.unpriced ? '1' : undefined,
+    // «Покупки по карте»: only the card purchases of the crypto module (purchases-journal J3).
+    card: filter.card_purchases ? '1' : undefined,
   }
 }
 
@@ -126,6 +129,7 @@ export const TX_FILTER_QUERY_KEYS = [
   'debt',
   'files',
   'norate',
+  'card',
 ]
 
 /** Back from the query; `null` when the address carries no filter at all. */
@@ -162,5 +166,6 @@ export function txFilterFromQuery(query: Query): TxFilter | null {
     debt_only: one('debt') === '1',
     with_attachments: one('files') === '1',
     unpriced: one('norate') === '1',
+    ...(one('card') === '1' ? { card_purchases: true } : {}),
   })
 }

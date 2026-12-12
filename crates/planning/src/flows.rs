@@ -252,6 +252,25 @@ pub fn card_purchase_flows(
         .collect()
 }
 
+/// What a card purchase of the crypto module is worth in `currency`, a refund negative, `None` without a rate: the
+/// budget's own flow when the budget counts it (the same rates, net of cashback), else what the payment moved and its
+/// fee (a business wallet's purchase, outside the household budget). What a list of operations shows and sums for it.
+pub fn card_purchase_value(
+    books: &Books<'_>,
+    cal: &Calendar,
+    currency: &str,
+    tx: &Transaction,
+) -> Option<Amount> {
+    if let Some(flow) = payment_flow(books, cal, currency, tx) {
+        return flow.priced().then_some(flow.value);
+    }
+    let (value, missing) = flow_value(books.rate_book(), tx, FlowClass::Daily, currency);
+    let refund = books.crypto_purchases().refunds.contains(&tx.meta().id);
+    missing
+        .is_empty()
+        .then_some(if refund { -value } else { value })
+}
+
 /// One spending flow of mine in the event currency, valued in `currency`.
 fn event_flow(
     doc: &VaultDoc,

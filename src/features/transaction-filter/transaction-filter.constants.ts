@@ -30,6 +30,7 @@ type SwitchField =
   | 'unpriced'
   | 'with_fee'
   | 'no_category'
+  | 'card_purchases'
 
 /**
  * The on/off lines of the filter: the board's four first, then the ones the board has no line for.
@@ -44,4 +45,6 @@ export const FILTER_SWITCHES: { field: SwitchField; label: string }[] = [
   { field: 'debt_only', label: 'filter.debtOnly' },
   { field: 'unpriced', label: 'filter.unpriced' },
   { field: 'with_fee', label: 'filter.withFee' },
+  // Shown with the crypto module only: only it brings card purchases (purchases-journal J3).
+  { field: 'card_purchases', label: 'filter.cardPurchases' },
 ]
