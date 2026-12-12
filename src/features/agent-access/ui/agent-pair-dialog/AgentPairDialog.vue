@@ -13,14 +13,22 @@ import { PairCommand } from '../pair-command'
 
 /**
  * «Подключить агента» (spec vault-cli E4): opens the two-minute window, then shows the name and the six digits the
- * agent sent. «Подтвердить» only when the owner sees the same digits in the agent's terminal; the new agent starts
- * with no rights, so `paired` hands it to the rights editor.
+ * agent sent, with the process that sent it (its executable and pid, as the system names them). «Подтвердить» only
+ * when the owner sees the same digits in the agent's terminal; «Отклонить запрос» drops just this request and keeps
+ * the window open. The new agent starts with no rights, so `paired` hands it to the rights editor.
  */
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ paired: [agent: AgentView] }>()
 const { t } = useI18n()
 const pairing = useAgentPairing(open, (agent) => emit('paired', agent))
 const code = computed(() => groupCode(pairing.request.value?.code ?? ''))
+const process = computed(() => {
+  const request = pairing.request.value
+  if (!request) return ''
+  return request.pid === null
+    ? t('agents.pair.processUnknownPid', { exe: request.exe })
+    : t('agents.pair.process', { exe: request.exe, pid: request.pid })
+})
 </script>
 
 <template>
@@ -38,10 +46,20 @@ const code = computed(() => groupCode(pairing.request.value?.code ?? ''))
       <div class="grid min-h-40 place-items-center rounded-md border border-border p-4 text-center" aria-live="polite">
         <div v-if="pairing.request.value" class="grid justify-items-center gap-2" data-agent-pair-request>
           <span class="flex items-center gap-2 text-sm font-medium"><Bot class="size-4" aria-hidden="true" />{{ pairing.request.value.name }}</span>
+          <span class="text-xs text-muted-foreground tabular-nums" data-agent-pair-process>{{ process }}</span>
           <span class="text-4xl font-semibold tracking-[0.2em] tabular-nums" data-agent-pair-code>{{ code }}</span>
           <span class="flex items-start gap-2 text-left text-xs text-muted-foreground">
             <ShieldCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ t('agents.pair.compare') }}
           </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            :disabled="pairing.reject.isPending.value"
+            data-agent-pair-reject
+            @click="pairing.request.value && pairing.reject.mutate(pairing.request.value.code)"
+          >
+            {{ t('agents.pair.reject') }}
+          </Button>
         </div>
         <div v-else-if="pairing.expired.value" class="grid justify-items-center gap-2" data-agent-pair-expired>
           <span class="text-sm">{{ t('agents.pair.expired') }}</span>

@@ -231,10 +231,10 @@ fn find_returns_the_row() {
 }
 
 #[test]
-fn a_release_build_registers_exactly_551_commands() {
+fn a_release_build_registers_exactly_552_commands() {
     let release = all_rows().filter(|command| !command.dev_only).count();
     assert_eq!(
-        release, 551,
+        release, 552,
         "the release list changed: decide the new rows, then update this number"
     );
 }
@@ -250,6 +250,30 @@ fn dev_only_rows_are_closed() {
         open.is_empty(),
         "debug-only commands must be closed: {open:?}"
     );
+}
+
+/// Rows whose answer is a run's report or would-be operations: the agent
+/// needs read rights where the names in it come from.
+#[test]
+fn run_reports_need_contacts_and_documents() {
+    for name in [
+        "run_workflow_now",
+        "run_workflow_as_of",
+        "catch_up_workflow",
+    ] {
+        let row = find(name).expect(name);
+        assert!(
+            row.also_reads.contains(&Area::Contacts) && row.also_reads.contains(&Area::Documents),
+            "{name}"
+        );
+    }
+    for name in ["simulate_automations", "list_workflow_queue"] {
+        let row = find(name).expect(name);
+        assert!(
+            row.also_reads.contains(&Area::Contacts) && row.also_reads.contains(&Area::Operations),
+            "{name}"
+        );
+    }
 }
 
 #[test]
@@ -268,6 +292,16 @@ fn the_pinned_commands_stay_closed() {
         "set_workflow_var",
         "delete_workflow_var",
         "dry_run_workflow",
+        "save_workflow",
+        "save_workflow_draft",
+        "import_workflow",
+        "workflow_from_template",
+        "restore_workflow_version",
+        "create_automation",
+        "update_automation",
+        "run_workflow_tests",
+        "list_workflow_runs",
+        "list_workflow_waits",
         "re_enrich",
         "answer_workflow_wait",
         "confirm_workflow_queued",

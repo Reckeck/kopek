@@ -27,16 +27,6 @@ pub(crate) enum UndoStep {
     ChangedSince,
 }
 
-/// A saved copy of one collection, taken by [`Collection::save`].
-pub(crate) trait Part: Send {
-    fn collection(&self) -> Collection;
-    /// Append the per-record difference between the copy and `doc`.
-    fn diff(&self, doc: &VaultDoc, out: &mut Vec<RecordChange>, counts: &mut Counter)
-    -> Result<()>;
-    /// Put the copy back into `doc`.
-    fn restore(self: Box<Self>, doc: &mut VaultDoc);
-}
-
 fn text<T: Serialize>(value: &T) -> Result<String> {
     serde_json::to_string(value).map_err(|error| Error::Serialize(format!("agent change: {error}")))
 }
@@ -53,36 +43,31 @@ struct Records<T> {
     key: fn(&T) -> String,
 }
 
-struct SavedRecords<T> {
-    access: Records<T>,
-    saved: Vec<T>,
-}
-
-impl<T> Part for SavedRecords<T>
+impl<T> Records<T>
 where
-    T: Clone + PartialEq + Serialize + Send + 'static,
+    T: Clone + PartialEq + Serialize + DeserializeOwned + Send + 'static,
 {
-    fn collection(&self) -> Collection {
-        self.access.collection
+    fn same(&self, before: &VaultDoc, now: &VaultDoc) -> bool {
+        (self.view)(before) == (self.view)(now)
     }
 
+    /// Append the per-record difference between `before` and `now`.
     fn diff(
         &self,
-        doc: &VaultDoc,
+        before: &VaultDoc,
+        now: &VaultDoc,
         out: &mut Vec<RecordChange>,
         counts: &mut Counter,
     ) -> Result<()> {
-        let now = (self.access.view)(doc);
-        if *now == self.saved {
+        let saved = (self.view)(before);
+        let now = (self.view)(now);
+        if now == saved {
             return Ok(());
         }
-        let field = self.access.collection.field();
-        let key = self.access.key;
-        let before: std::collections::HashMap<String, &T> = self
-            .saved
-            .iter()
-            .map(|record| (key(record), record))
-            .collect();
+        let field = self.collection.field();
+        let key = self.key;
+        let before: std::collections::HashMap<String, &T> =
+            saved.iter().map(|record| (key(record), record)).collect();
         let mut seen = std::collections::HashSet::with_capacity(now.len());
         for record in now {
             let id = key(record);
@@ -109,7 +94,7 @@ where
             }
             seen.insert(id);
         }
-        for record in &self.saved {
+        for record in saved {
             let id = key(record);
             if !seen.contains(&id) {
                 counts.removed += 1;
@@ -122,23 +107,6 @@ where
             }
         }
         Ok(())
-    }
-
-    fn restore(self: Box<Self>, doc: &mut VaultDoc) {
-        *(self.access.slot)(doc) = self.saved;
-    }
-}
-
-impl<T> Records<T>
-where
-    T: Clone + PartialEq + Serialize + DeserializeOwned + Send + 'static,
-{
-    fn save(self, doc: &VaultDoc) -> Box<dyn Part> {
-        let saved = (self.view)(doc).clone();
-        Box::new(SavedRecords {
-            access: self,
-            saved,
-        })
     }
 
     fn holds_after(&self, doc: &VaultDoc, change: &RecordChange) -> Result<bool> {
@@ -179,54 +147,35 @@ struct Single<T> {
     slot: fn(&mut VaultDoc) -> &mut T,
 }
 
-struct SavedSingle<T> {
-    access: Single<T>,
-    saved: T,
-}
-
-impl<T> Part for SavedSingle<T>
-where
-    T: Clone + PartialEq + Serialize + Send + 'static,
-{
-    fn collection(&self) -> Collection {
-        self.access.collection
-    }
-
-    fn diff(
-        &self,
-        doc: &VaultDoc,
-        out: &mut Vec<RecordChange>,
-        counts: &mut Counter,
-    ) -> Result<()> {
-        let now = (self.access.view)(doc);
-        if *now != self.saved {
-            counts.changed += 1;
-            let field = self.access.collection.field();
-            out.push(RecordChange {
-                collection: field.into(),
-                id: field.into(),
-                before: Some(text(&self.saved)?),
-                after: Some(text(now)?),
-            });
-        }
-        Ok(())
-    }
-
-    fn restore(self: Box<Self>, doc: &mut VaultDoc) {
-        *(self.access.slot)(doc) = self.saved;
-    }
-}
-
 impl<T> Single<T>
 where
     T: Clone + PartialEq + Serialize + DeserializeOwned + Send + 'static,
 {
-    fn save(self, doc: &VaultDoc) -> Box<dyn Part> {
-        let saved = (self.view)(doc).clone();
-        Box::new(SavedSingle {
-            access: self,
-            saved,
-        })
+    fn same(&self, before: &VaultDoc, now: &VaultDoc) -> bool {
+        (self.view)(before) == (self.view)(now)
+    }
+
+    /// The whole object as one changed record, when it changed.
+    fn diff(
+        &self,
+        before: &VaultDoc,
+        now: &VaultDoc,
+        out: &mut Vec<RecordChange>,
+        counts: &mut Counter,
+    ) -> Result<()> {
+        let saved = (self.view)(before);
+        let now = (self.view)(now);
+        if now != saved {
+            counts.changed += 1;
+            let field = self.collection.field();
+            out.push(RecordChange {
+                collection: field.into(),
+                id: field.into(),
+                before: Some(text(saved)?),
+                after: Some(text(now)?),
+            });
+        }
+        Ok(())
     }
 
     fn holds_after(&self, doc: &VaultDoc, change: &RecordChange) -> Result<bool> {
@@ -289,16 +238,8 @@ macro_rules! collections {
                 }
             }
 
-            /// Records in the collection (a single object counts as one).
-            pub(crate) fn len(self, doc: &VaultDoc) -> usize {
-                match self {
-                    $(Collection::$record => doc.$rfield.len(),)*
-                    $(Collection::$single => 1,)*
-                }
-            }
-
-            /// A copy of the collection as it is in `doc`.
-            pub(crate) fn save(self, doc: &VaultDoc) -> Box<dyn Part> {
+            /// Whether the field is equal in `before` and `now`.
+            pub(crate) fn same(self, before: &VaultDoc, now: &VaultDoc) -> bool {
                 match self {
                     $(Collection::$record => Records {
                         collection: self,
@@ -306,13 +247,38 @@ macro_rules! collections {
                         slot: |doc| &mut doc.$rfield,
                         key: |$item| $key,
                     }
-                    .save(doc),)*
+                    .same(before, now),)*
                     $(Collection::$single => Single {
                         collection: self,
                         view: |doc| &doc.$sfield,
                         slot: |doc| &mut doc.$sfield,
                     }
-                    .save(doc),)*
+                    .same(before, now),)*
+                }
+            }
+
+            /// Append the per-record difference of the field between `before` and `now`.
+            pub(crate) fn diff(
+                self,
+                before: &VaultDoc,
+                now: &VaultDoc,
+                out: &mut Vec<RecordChange>,
+                counts: &mut Counter,
+            ) -> Result<()> {
+                match self {
+                    $(Collection::$record => Records {
+                        collection: self,
+                        view: |doc| &doc.$rfield,
+                        slot: |doc| &mut doc.$rfield,
+                        key: |$item| $key,
+                    }
+                    .diff(before, now, out, counts),)*
+                    $(Collection::$single => Single {
+                        collection: self,
+                        view: |doc| &doc.$sfield,
+                        slot: |doc| &mut doc.$sfield,
+                    }
+                    .diff(before, now, out, counts),)*
                 }
             }
 

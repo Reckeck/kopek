@@ -46,7 +46,7 @@ fn state_with_change(dir: &tempfile::TempDir, revoked: bool) -> (AppState, Strin
         area: "Contacts",
         touches: CONTACTS,
     };
-    let snapshot = agent::begin_call(&vault, &call);
+    let snapshot = agent::begin_call(&mut vault, &call);
     vault.doc.contacts[0].name = "Anna by agent".into();
     vault.doc.contacts.remove(1);
     let summary = agent::finish_call(&mut vault, &call, snapshot, false, now()).expect("finish");

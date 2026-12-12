@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use kopek_model::{AGENT_CHANGE_DAYS, CallKind, MAX_AGENT_CALLS};
 
-use super::calls::{CallNote, note_call};
+use super::calls::{CallNote, MAX_AGENT_CALLS_PER_AGENT, note_call};
 use super::pairing::{JournalKind, owner_journal};
 use crate::service::{SaveHook, Session};
 
@@ -127,9 +127,18 @@ fn the_lines_keep_the_newest_and_the_last_thirty_days() {
     let mut vault = vault(&dir);
     let old = now() - Duration::days(AGENT_CHANGE_DAYS + 1);
     note_call(&mut vault, &read("OLD"), old);
+    let agents = ["agent-1", "agent-2", "agent-3"];
     for index in 0..MAX_AGENT_CALLS + 5 {
         let code: &'static str = Box::leak(format!("C{index}").into_boxed_str());
-        note_call(&mut vault, &read(code), now());
+        let agent = agents[index % agents.len()];
+        note_call(
+            &mut vault,
+            &CallNote {
+                agent,
+                ..read(code)
+            },
+            now(),
+        );
     }
     let lines = &vault.doc.agent_calls;
     assert_eq!(lines.len(), MAX_AGENT_CALLS);
@@ -236,4 +245,100 @@ fn the_owner_journal_mixes_changes_and_calls_newest_first() {
     assert_eq!(journal[1].result, "applied");
     assert_eq!(journal[1].count, 1);
     assert_eq!(journal[1].last_at, journal[1].at);
+}
+
+fn leaked(text: String) -> &'static str {
+    Box::leak(text.into_boxed_str())
+}
+
+#[test]
+fn one_agent_spraying_refusals_never_pushes_out_others_or_its_own_reads() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut vault = vault(&dir);
+    for index in 0..10 {
+        let command = leaked(format!("read_{index}"));
+        note_call(
+            &mut vault,
+            &CallNote {
+                command,
+                ..read("ok")
+            },
+            now(),
+        );
+        note_call(
+            &mut vault,
+            &CallNote {
+                agent: "agent-2",
+                command,
+                ..read("ok")
+            },
+            now(),
+        );
+    }
+    for index in 0..600 {
+        note_call(
+            &mut vault,
+            &CallNote {
+                kind: CallKind::Refused,
+                command: leaked(format!("closed_{index}")),
+                ..read("AGENT_CLOSED")
+            },
+            now() + Duration::seconds(1),
+        );
+    }
+    let lines = &vault.doc.agent_calls;
+    let of = |agent: &str, kind: CallKind| {
+        lines
+            .iter()
+            .filter(|line| line.agent == agent && line.kind == kind)
+            .count()
+    };
+    assert_eq!(
+        of("agent-2", CallKind::Read),
+        10,
+        "another agent's lines stay"
+    );
+    assert_eq!(of("agent-1", CallKind::Read), 10, "its own reads stay");
+    assert_eq!(
+        of("agent-1", CallKind::Read) + of("agent-1", CallKind::Refused),
+        MAX_AGENT_CALLS_PER_AGENT,
+        "one agent holds at most its share"
+    );
+    const { assert!(MAX_AGENT_CALLS_PER_AGENT < MAX_AGENT_CALLS) };
+    assert!(
+        lines.iter().any(|line| line.command == "closed_599"),
+        "the newest refusal is kept"
+    );
+}
+
+#[test]
+fn over_the_total_refused_lines_go_before_reads() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut vault = vault(&dir);
+    note_call(
+        &mut vault,
+        &CallNote {
+            command: "first_read",
+            ..read("ok")
+        },
+        now(),
+    );
+    let agents: Vec<&'static str> = (0..4)
+        .map(|index| leaked(format!("spray-{index}")))
+        .collect();
+    for index in 0..MAX_AGENT_CALLS {
+        note_call(
+            &mut vault,
+            &CallNote {
+                kind: CallKind::Refused,
+                agent: agents[index % agents.len()],
+                command: leaked(format!("closed_{index}")),
+                ..read("AGENT_CLOSED")
+            },
+            now() + Duration::seconds(1),
+        );
+    }
+    let lines = &vault.doc.agent_calls;
+    assert_eq!(lines.len(), MAX_AGENT_CALLS);
+    assert!(lines.iter().any(|line| line.command == "first_read"));
 }

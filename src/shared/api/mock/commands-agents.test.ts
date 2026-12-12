@@ -21,12 +21,20 @@ describe('agents mock', () => {
     expect(list.pairing).toBeNull()
   })
 
-  it('a wrong code spends attempts, the last drops the request', async () => {
+  it('the request names its process; a stale code confirms nothing; a refused request keeps the window open', async () => {
     await run('set_agent_access', undefined, { enabled: true })
-    await run('start_agent_pairing')
-    for (const left of [2, 1, 0]) {
-      await expect(run('confirm_agent_pairing', undefined, { code: '000000' })).rejects.toContain(`${left} attempts`)
+    const opened = (await run('start_agent_pairing')) as AgentPairingView
+    expect(opened.request?.pid).toBeGreaterThan(0)
+    expect(opened.request?.exe).toBe('kopek-cli')
+    for (let tries = 0; tries < 5; tries += 1) {
+      await expect(run('confirm_agent_pairing', undefined, { code: '000000' })).rejects.toMatch(
+        /^AGENT_PAIRING_CHANGED/,
+      )
     }
+    await run('reject_agent_pairing', undefined, { code: '314159' })
+    const list = (await run('list_agents')) as AgentsView
+    expect(list.pairing?.request).toBeNull()
+    expect(list.pairing?.expires_in_secs).toBeGreaterThan(0)
     await expect(run('confirm_agent_pairing', undefined, { code: '314159' })).rejects.toMatch(/^AGENT_PAIRING_NONE/)
   })
 

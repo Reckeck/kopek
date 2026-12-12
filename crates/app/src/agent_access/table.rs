@@ -23,6 +23,14 @@ use kopek_usecases::usecases::agent::Collection::{
     WorkflowQueue, WorkflowRuns, WorkflowState, WorkflowVars, WorkflowWaits, Workflows,
 };
 
+/// Rows that save a graph, or an automation's action or schedule, that the
+/// scheduler later runs as the owner, beyond the agent's rights.
+const GRAPH_RUNS_AS_OWNER: &str = "saves what an automation runs later as the owner, beyond the agent's rights; graph-wide rights come in a later version";
+/// Rows whose answer is a run's report: wire values and step values reach
+/// every area and the workflow variables.
+const RUN_VALUES: &str =
+    "returns run reports; their wire and step values reach every area and the workflow variables";
+
 /// The collections a write of an area may change, when its row names no
 /// narrower set: what the area's commands reach (operations they book,
 /// planned items they settle). Narrower rows are listed inline.
@@ -208,7 +216,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     read("calc_scenarios_list", Planning),
     write("cancel_document", Documents).touches(DOCUMENTS_WRITE),
     read("capital_health", Reports),
-    write("catch_up_workflow", Automations).bulk().touches(WORKFLOW_ASK),
+    write("catch_up_workflow", Automations).bulk().also_reads(&[Contacts, Documents]).touches(WORKFLOW_ASK),
     write("change_password", Security).secret().closed("changes protection"),
     read("check_contact", Contacts),
     read("check_document", Documents),
@@ -223,7 +231,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     write("confirm_pending_imports", Crypto).bulk().closed("books operations on an exchange the crypto module reads; those are only annotated"),
     write("confirm_workflow_queued", Automations).closed("answers a question addressed to the owner"),
     read("convert_amount", Investments),
-    write("create_automation", Automations).runs_later().touches(AUTOMATIONS_WRITE),
+    write("create_automation", Automations).closed(GRAPH_RUNS_AS_OWNER),
     write("create_budget", Planning).touches(&[Budgets]),
     write("create_bybit_accounts", Crypto).network().releases_lock().closed("creates accounts after a network read (E8)"),
     write("create_categorization_rule", Operations).runs_later().touches(OPERATIONS_WRITE),
@@ -421,7 +429,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     read("goal_from_scenario", Planning),
     write("health_settings_set", Planning).touches(&[SettingsObject, HealthLast]),
     write("import_bybit_history", Crypto).network().bulk().releases_lock().closed("needs the network or a live exchange; not run by agents in this version"),
-    write("import_workflow", Automations).runs_later().touches(AUTOMATIONS_WRITE),
+    write("import_workflow", Automations).closed(GRAPH_RUNS_AS_OWNER),
     read("inspect_tx", Crypto).network(),
     read("is_sandbox", VaultLifecycle).closed("vault lifecycle belongs to the owner"),
     write("issue_document", Documents).touches(DOCUMENTS_WRITE),
@@ -465,10 +473,10 @@ pub(crate) const COMMANDS: &[Command] = &[
     read("list_transactions_page", Operations),
     read("list_utility_items", Property),
     read("list_vault_backups", VaultLifecycle).closed("vault files"),
-    read("list_workflow_queue", Automations),
-    read("list_workflow_runs", Automations),
+    read("list_workflow_queue", Automations).also_reads(&[Operations, Contacts]),
+    read("list_workflow_runs", Automations).closed(RUN_VALUES),
     read("list_workflow_vars", Automations).closed("run state of automations; read only through the owner's screens"),
-    read("list_workflow_waits", Automations),
+    read("list_workflow_waits", Automations).closed(RUN_VALUES),
     read("list_workflows", Automations),
     write("lock_vault_cmd", VaultLifecycle).closed("locking is the owner's (C6)"),
     read("lookup_requisites", Documents).network(),
@@ -543,14 +551,14 @@ pub(crate) const COMMANDS: &[Command] = &[
     write("restore_recent_vault", VaultLifecycle).closed("vault files"),
     write("restore_transactions", Operations).bulk().closed("takes a record built by the caller; an agent's undo goes through its own batch"),
     write("restore_vault_backup", VaultLifecycle).bulk().closed("replaces the vault"),
-    write("restore_workflow_version", Automations).runs_later().touches(AUTOMATIONS_WRITE),
+    write("restore_workflow_version", Automations).closed(GRAPH_RUNS_AS_OWNER),
     write("retry_automation_run", Automations).bulk().touches(WORKFLOW_RUN),
     write("return_to_deposit", Accounts).touches(ACCOUNTS_WRITE),
     read("reveal_vault_folder", VaultLifecycle).dialog().closed("opens the file manager"),
     write("run_automation", Automations).bulk().touches(WORKFLOW_RUN),
-    write("run_workflow_as_of", Automations).bulk().touches(WORKFLOW_ASK),
-    write("run_workflow_now", Automations).bulk().touches(WORKFLOW_RUN),
-    read("run_workflow_tests", Automations),
+    write("run_workflow_as_of", Automations).bulk().also_reads(&[Contacts, Documents]).touches(WORKFLOW_ASK),
+    write("run_workflow_now", Automations).bulk().also_reads(&[Contacts, Documents]).touches(WORKFLOW_RUN),
+    read("run_workflow_tests", Automations).closed(RUN_VALUES),
     read("save_attachment_as", Documents).dialog().closed("opens a native save dialog"),
     read("save_document_pdf", Documents).dialog().closed("opens a native save dialog"),
     read("save_personal_tax_file", Taxes).dialog().closed("opens a native save dialog"),
@@ -558,8 +566,8 @@ pub(crate) const COMMANDS: &[Command] = &[
     write("save_tax_file", Taxes).dialog().closed("opens a native save dialog"),
     write("save_template_version", Documents).touches(DOCUMENTS_WRITE),
     write("save_terminal_drawings", Crypto).touches(&[Stores]),
-    write("save_workflow", Automations).runs_later().touches(AUTOMATIONS_WRITE),
-    write("save_workflow_draft", Automations).touches(AUTOMATIONS_WRITE),
+    write("save_workflow", Automations).closed(GRAPH_RUNS_AS_OWNER),
+    write("save_workflow_draft", Automations).closed(GRAPH_RUNS_AS_OWNER),
     write("save_workflow_test", Automations).touches(AUTOMATIONS_WRITE),
     read("search_assets", Investments).network(),
     read("search_transactions", Operations).also_reads(&[Contacts]),
@@ -605,7 +613,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     write("set_workflow_var", Automations).closed("run state of automations; read only through the owner's screens"),
     write("settle_expected", Operations).touches(OPERATIONS_WRITE),
     write("settle_shared", Contacts).touches(CONTACTS_WRITE),
-    read("simulate_automations", Automations),
+    read("simulate_automations", Automations).also_reads(&[Operations, Contacts]),
     write("skip_automation_run", Automations).touches(AUTOMATIONS_WRITE),
     write("snooze_reminder", Automations).touches(&[Reminders]),
     read("store_move_targets", Accounts),
@@ -656,7 +664,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     write("unlock_vault", VaultLifecycle).secret().closed("takes the vault password"),
     write("unsettle_expected", Operations).touches(OPERATIONS_WRITE),
     write("update_app_settings", Settings).network().closed("also changes sync, the device name and the online lookup consent"),
-    write("update_automation", Automations).runs_later().touches(AUTOMATIONS_WRITE),
+    write("update_automation", Automations).closed(GRAPH_RUNS_AS_OWNER),
     write("update_budget", Planning).touches(&[Budgets]),
     write("update_categorization_rule", Operations).runs_later().touches(OPERATIONS_WRITE),
     write("update_category", Operations).touches(&[Categories]),
@@ -697,7 +705,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     write("vehicle_set_osago", Property).touches(PROPERTY_WRITE),
     write("vehicle_update_mileage", Property).touches(PROPERTY_WRITE),
     write("withdraw_goal", Planning).touches(PLANNING_WRITE),
-    write("workflow_from_template", Automations).runs_later().touches(AUTOMATIONS_WRITE),
+    write("workflow_from_template", Automations).closed(GRAPH_RUNS_AS_OWNER),
     read("workflow_node_catalog", Automations),
     read("workflow_templates", Automations),
     write("write_off_shared", Contacts).touches(CONTACTS_WRITE),

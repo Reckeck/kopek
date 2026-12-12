@@ -31,4 +31,16 @@ export const NOTICED_OUTCOMES: ReadonlySet<AgentApprovalOutcome> = new Set<Agent
   'timeout',
   'disconnected',
   'changed_since',
+  'failed',
 ])
+
+/**
+ * After the dialog shows a request (the next one takes the place of the one just answered), input is ignored this
+ * long: a double click or a held Enter meant for the previous request never answers this one.
+ */
+export const ANSWER_GUARD_MS = 500
+
+/** Whether an answer given at `now` counts for the request shown at `shownAt`. */
+export function acceptsAnswer(shownAt: number, now: number): boolean {
+  return now - shownAt >= ANSWER_GUARD_MS
+}

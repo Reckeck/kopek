@@ -230,7 +230,7 @@ fn system_language(_app: &AppHandle) -> String {
 /// and a toast) and, when the user wants them, to the system as well.
 /// `force` shows a system notice even when those are off (the test button).
 pub fn deliver(app: &AppHandle, records: Vec<NoticeRecord>, force: bool) {
-    if records.is_empty() {
+    if !to_window(app, &records) {
         return;
     }
     // In a sync group the device whose window has focus shows it (all of
@@ -246,9 +246,8 @@ pub fn deliver(app: &AppHandle, records: Vec<NoticeRecord>, force: bool) {
                         .is_none_or(|vault| vault.doc.settings.notifications.system)
                 })
             });
-    for record in records {
-        let _ = Notification::emit(app, &record);
-        if system {
+    if system {
+        for record in records {
             let _ = app
                 .notification()
                 .builder()
@@ -257,6 +256,31 @@ pub fn deliver(app: &AppHandle, records: Vec<NoticeRecord>, force: bool) {
                 .show();
         }
     }
+}
+
+/// Whether the open session is an emulation copy (`Session::sandbox`): an
+/// agent's preview (E7) runs the command on it. Nothing such a run does may
+/// reach the owner, the OS or the network.
+pub fn emulating<R: tauri::Runtime>(app: &AppHandle<R>) -> bool {
+    app.try_state::<AppState>().is_some_and(|state| {
+        state
+            .vault
+            .lock()
+            .ok()
+            .is_some_and(|guard| guard.as_ref().is_some_and(|vault| vault.is_sandbox()))
+    })
+}
+
+/// Send `records` to the window as `notification` events; nothing during
+/// an emulation. Whether anything was sent.
+fn to_window<R: tauri::Runtime>(app: &AppHandle<R>, records: &[NoticeRecord]) -> bool {
+    if records.is_empty() || emulating(app) {
+        return false;
+    }
+    for record in records {
+        let _ = Notification::emit(app, record);
+    }
+    true
 }
 
 /// Log notices shown by a job (so they are never repeated) and show the new ones.
@@ -1006,6 +1030,72 @@ fn reminders_tick(app: &AppHandle, _memory: &mut Memory) {
 #[cfg(test)]
 mod tests {
     use super::pick;
+
+    /// An agent's preview runs the command on the vault's emulation copy
+    /// (E7): a notice it makes must reach neither the window nor the OS.
+    #[test]
+    fn a_preview_of_run_workflow_now_delivers_nothing() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        use kopek_model::{NoticeCategory, NoticeRecord};
+        use tauri::test::{mock_builder, mock_context, noop_assets};
+
+        use tauri::{Listener, Manager};
+
+        use crate::commands::AppState;
+
+        let dir = tempfile::tempdir().unwrap();
+        let state = AppState::new();
+        let vault =
+            kopek_usecases::service::Session::create_with(dir.path().join("preview.wallet"), None)
+                .unwrap();
+        *state.vault.lock().unwrap() = Some(vault);
+        let app = mock_builder()
+            .manage(state)
+            .build(mock_context(noop_assets()))
+            .unwrap();
+        let shown = Arc::new(AtomicUsize::new(0));
+        let seen = Arc::clone(&shown);
+        app.listen("notification", move |_| {
+            seen.fetch_add(1, Ordering::SeqCst);
+        });
+        let notice = || {
+            vec![NoticeRecord {
+                key: "workflow:invented:1".into(),
+                category: NoticeCategory::Reminder,
+                title: "Invented".into(),
+                body: "Invented notice".into(),
+                link: None,
+                at: "2026-12-13T10:00:00Z".into(),
+                delivered_at: "2026-12-13T10:00:00Z".into(),
+                read: false,
+            }]
+        };
+        let handle = app.handle().clone();
+        let row = crate::agent_access::find("run_workflow_now").unwrap();
+        let state = app.state::<AppState>();
+        crate::agent_access::preview_as_agent(
+            state.inner(),
+            &crate::agent_access::AgentWrites::default(),
+            "agent-1",
+            row,
+            |batch| {
+                let _claim = state.vault.claim(batch.unwrap());
+                assert!(super::emulating(&handle), "the open session is the copy");
+                assert!(
+                    !super::to_window(&handle, &notice()),
+                    "nothing to the window"
+                );
+                Ok(serde_json::Value::Null)
+            },
+        )
+        .unwrap();
+        assert_eq!(shown.load(Ordering::SeqCst), 0);
+        assert!(!super::emulating(&handle));
+        assert!(super::to_window(&handle, &notice()));
+        assert_eq!(shown.load(Ordering::SeqCst), 1, "the real vault shows it");
+    }
 
     #[test]
     fn refused_keys_skip_the_pass_and_other_errors_abort_it() {

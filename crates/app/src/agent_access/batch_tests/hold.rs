@@ -304,14 +304,25 @@ fn saves_at_once(
     functions: &std::collections::BTreeMap<String, Vec<String>>,
     text: &str,
 ) -> Option<String> {
+    reaches(functions, text, SAVES_AT_ONCE)
+}
+
+/// The first call path from `text` down to one of `words`, at most
+/// [`CALL_DEPTH`] calls deep, past [`NOT_FOLLOWED`].
+fn reaches(
+    functions: &std::collections::BTreeMap<String, Vec<String>>,
+    text: &str,
+    words: &[&str],
+) -> Option<String> {
     fn walk(
         functions: &std::collections::BTreeMap<String, Vec<String>>,
+        words: &[&str],
         text: &str,
         path: &str,
         depth: usize,
         seen: &mut std::collections::BTreeSet<String>,
     ) -> Option<String> {
-        if let Some(word) = SAVES_AT_ONCE.iter().find(|word| text.contains(*word)) {
+        if let Some(word) = words.iter().find(|word| text.contains(*word)) {
             return Some(format!("{path} has `{word}`"));
         }
         if depth == CALL_DEPTH {
@@ -323,7 +334,7 @@ fn saves_at_once(
             }
             for body in functions.get(&name).into_iter().flatten() {
                 let deeper = format!("{path} -> {name}");
-                if let Some(found) = walk(functions, body, &deeper, depth + 1, seen) {
+                if let Some(found) = walk(functions, words, body, &deeper, depth + 1, seen) {
                     return Some(found);
                 }
             }
@@ -332,6 +343,7 @@ fn saves_at_once(
     }
     walk(
         functions,
+        words,
         text,
         "the handler",
         0,
@@ -363,6 +375,50 @@ fn no_open_write_row_saves_at_once() {
         "open write rows that save at once (close them with \
          \"saves at once; a put-back would leave a trace for sync\"): {at_once:#?}"
     );
+}
+
+/// Words that stamp sync or tell a live sync session. The commit plumbing
+/// (`run`, which hands a deleted capped-log record to
+/// `sync_forget_log_record`) is not followed: the batch covers that path
+/// (`agent::begin_call` takes the tracker and the keys to announce out,
+/// the put-back restores them with `doc.sync`; tested by
+/// `a_put_back_leaves_no_sync_stamp_or_tombstone`). Any other way in is
+/// untested against a put-back, and a key told to a live peer cannot be
+/// taken back at all.
+const STAMPS_SYNC: &[&str] = &[
+    "sync_forget_log_record",
+    "track_changes",
+    "announce_to_tap",
+    "announce_changes",
+];
+
+/// The sibling of `no_open_write_row_saves_at_once` for sync: no open write
+/// row reaches [`STAMPS_SYNC`] except through `transact`/`run`, which the
+/// batch protects.
+#[test]
+fn no_open_write_row_stamps_sync_past_the_batch() {
+    let handlers = handlers();
+    let functions = functions();
+    let mut stamping = Vec::new();
+    for row in COMMANDS {
+        if row.access == Access::Write
+            && row.closed.is_none()
+            && let Some((_, text)) = handlers.get(row.name)
+            && let Some(path) = reaches(&functions, text, STAMPS_SYNC)
+        {
+            stamping.push(format!("{}: {path}", row.name));
+        }
+    }
+    assert!(
+        stamping.is_empty(),
+        "open write rows that stamp sync past the batch's protection: {stamping:#?}"
+    );
+    let direct = reaches(
+        &functions,
+        "fn x() {\n    peer_sync::track_changes(vault)?;\n}\n",
+        STAMPS_SYNC,
+    );
+    assert!(direct.is_some(), "the guard sees a direct stamp");
 }
 
 #[test]

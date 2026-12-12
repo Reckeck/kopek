@@ -189,6 +189,10 @@ pub async fn ensure_fx(
     };
     let wanted = {
         with_vault::<_, IpcError>(&state, |vault| {
+            // An agent's preview (E7) runs on the emulation copy: no network.
+            if vault.is_sandbox() {
+                return Ok(Vec::new());
+            }
             Ok(rate_reads::fx_missing_on(
                 &vault.doc,
                 &input.currencies,

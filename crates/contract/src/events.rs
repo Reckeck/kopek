@@ -111,6 +111,9 @@ pub enum AgentApprovalOutcome {
     Disconnected,
     /// Allowed, but the change came out different and was put back.
     ChangedSince,
+    /// Allowed, but its run failed (time-out, locked, bad input, any
+    /// error): nothing stays.
+    Failed,
 }
 
 /// Payload of `vault-locked`: why the vault was locked and whether it

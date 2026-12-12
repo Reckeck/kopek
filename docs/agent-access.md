@@ -29,6 +29,29 @@ the client's config directory: on the host `~/.config/kopek-cli/`, under `flatpa
 
 Windows and macOS packages do not carry the client yet.
 
+## What pairing does and does not do
+
+Any program of the same OS user can reach the socket, read the key files in `~/.config/kopek-cli/` and act as a paired
+agent: the socket and the keys are guarded by the OS user, nothing finer. Pairing tells agents apart (rights, «Спрашивать
+каждое изменение», the journal) and lets the owner revoke one; it does not isolate one program of the user from another.
+
+- **Pairing dialog.** Under the agent's name the owner sees the process that sent the request: its pid from
+  `SO_PEERCRED` and the basename of `/proc/<pid>/exe` (`unknown` where it cannot be read, such as under Flatpak or on
+  macOS). «Отклонить запрос» drops just that request (`reject_agent_pairing(code)`) and the window stays open for the
+  next one, so a program that squats on the window cannot block pairing. The code in `confirm_agent_pairing` and
+  `reject_agent_pairing` only names the request the owner saw (`AGENT_PAIRING_CHANGED` when another one waits now);
+  there is no attempt counter, since the app answers with the code it shows. A name with a control character or a
+  Unicode format character (category Cf: bidi overrides and isolates U+202A–U+202E and U+2066–U+2069, zero-width
+  marks, the soft hyphen, tags) is refused, so a name cannot read as another.
+- **The server.** Only our own OS user is answered. The hello must arrive whole within 5 s of the connection
+  (`HELLO_TIMEOUT`), every later frame within 30 s of the moment the server starts waiting for it (`READ_TIMEOUT`), one
+  deadline per frame however slowly its bytes come. At most 2 connections wait for their hello (`MAX_PENDING`), apart
+  from the 4 agents (`MAX_CONNECTIONS`), so silent connections never take an agent's place; a connection over either
+  bound gets `AGENT_BUSY`. A stopped server leaves no listener on the gate behind.
+- **The client.** `kopek-cli` skips a socket directory that is not owned by the user or that group or others may
+  write to, treats a pid that answers `EPERM` as not ours, and refuses (`APP_NOT_TRUSTED`) a server that runs as
+  another user (`SO_PEERCRED`) or whose challenge names another socket than the one dialed; no key is used on it.
+
 ## Areas
 
 Rights are given per area, separately for reading and writing (E5). Contacts and Documents start closed to reading
@@ -79,13 +102,13 @@ until the owner switches them on for an agent. Four areas are closed whatever th
 
 ## Counts
 
-Rows per area (the release build registers 550 commands; the 6 debug-only rows are in Development; Security counts the
-12 rows of the owner's own agent settings in `owner_rows.rs`):
+Rows per area (the release build registers 552 commands; the 6 debug-only rows are in Development; Security counts the
+14 rows of the owner's own agent settings in `owner_rows.rs`):
 
 | Area | Commands | Closed | Open |
 |---|---|---|---|
-| Accounts | 31 | 5 | 26 |
-| Automations | 63 | 9 | 54 |
+| Accounts | 31 | 4 | 27 |
+| Automations | 63 | 19 | 44 |
 | Contacts | 45 | 0 | 45 |
 | Crypto | 50 | 14 | 36 |
 | Development | 6 | 6 | 0 |
@@ -96,11 +119,23 @@ Rows per area (the release build registers 550 commands; the 6 debug-only rows a
 | Planning | 46 | 2 | 44 |
 | Property | 32 | 2 | 30 |
 | Reports | 15 | 1 | 14 |
-| Security | 31 | 31 | 0 |
+| Security | 33 | 33 | 0 |
 | Settings | 24 | 14 | 10 |
 | Taxes | 14 | 3 | 11 |
 | VaultLifecycle | 32 | 32 | 0 |
-| **Total** | 556 | 171 | 385 |
+| **Total** | 558 | 182 | 376 |
+
+**Automations an agent may not write (owner 2026-12-13).** An automation runs later as the owner, beyond the agent's
+rights, so in this version no agent saves a graph or an automation's action or schedule: `save_workflow`,
+`save_workflow_draft`, `import_workflow`, `workflow_from_template`, `restore_workflow_version`, `create_automation` and
+`update_automation` are closed; graph-wide rights come in a later version. Running, switching on or off and deleting
+existing automations stay as they were. Run reports are closed too where they are the whole answer
+(`run_workflow_tests`, `list_workflow_runs`, `list_workflow_waits`: wire values, step values and the node outputs a wait
+keeps reach every area and the workflow variables, the leak of the closed `dry_run_workflow`). The runs an agent may
+start (`run_workflow_now`, `run_workflow_as_of`, `catch_up_workflow`) answer with their report, so they need read
+rights in Contacts and Documents; `simulate_automations` and `list_workflow_queue` answer with would-be or queued
+operations, so they need read rights in Operations and Contacts. Limit: a run report still carries the values of the
+workflow variables its steps used.
 
 ## Closed commands
 
@@ -130,6 +165,7 @@ Rows per area (the release build registers 550 commands; the 6 debug-only rows a
 | `confirm_estimated_amount` | Automations | answers a question addressed to the owner |
 | `confirm_pending_imports` | Crypto | books operations on an exchange the crypto module reads; those are only annotated |
 | `confirm_workflow_queued` | Automations | answers a question addressed to the owner |
+| `create_automation` | Automations | saves what an automation runs later as the owner, beyond the agent's rights; graph-wide rights come in a later version |
 | `create_bybit_accounts` | Crypto | creates accounts after a network read (E8) |
 | `create_vault` | VaultLifecycle | creates a vault file and takes its password |
 | `create_vault_backup` | VaultLifecycle | vault files |
@@ -168,10 +204,13 @@ Rows per area (the release build registers 550 commands; the 6 debug-only rows a
 | `get_app_settings` | Settings | returns autolock, sync and device settings |
 | `get_autostart` | VaultLifecycle | app lifecycle |
 | `import_bybit_history` | Crypto | needs the network or a live exchange; not run by agents in this version |
+| `import_workflow` | Automations | saves what an automation runs later as the owner, beyond the agent's rights; graph-wide rights come in a later version |
 | `is_sandbox` | VaultLifecycle | vault lifecycle belongs to the owner |
 | `link_vault_external` | VaultLifecycle | writes a vault copy outside |
 | `list_vault_backups` | VaultLifecycle | vault files |
+| `list_workflow_runs` | Automations | returns run reports; their wire and step values reach every area and the workflow variables |
 | `list_workflow_vars` | Automations | run state of automations; read only through the owner's screens |
+| `list_workflow_waits` | Automations | returns run reports; their wire and step values reach every area and the workflow variables |
 | `lock_vault_cmd` | VaultLifecycle | locking is the owner's (C6) |
 | `mark_notifications_read` | Settings | hides notices of what happened |
 | `move_to_back` | VaultLifecycle | app lifecycle |
@@ -202,12 +241,16 @@ Rows per area (the release build registers 550 commands; the 6 debug-only rows a
 | `restore_recent_vault` | VaultLifecycle | vault files |
 | `restore_transactions` | Operations | takes a record built by the caller; an agent's undo goes through its own batch |
 | `restore_vault_backup` | VaultLifecycle | replaces the vault |
+| `restore_workflow_version` | Automations | saves what an automation runs later as the owner, beyond the agent's rights; graph-wide rights come in a later version |
 | `reveal_vault_folder` | VaultLifecycle | opens the file manager |
+| `run_workflow_tests` | Automations | returns run reports; their wire and step values reach every area and the workflow variables |
 | `save_attachment_as` | Documents | opens a native save dialog |
 | `save_document_pdf` | Documents | opens a native save dialog |
 | `save_personal_tax_file` | Taxes | opens a native save dialog |
 | `save_tax_bank_statement` | Taxes | opens a native save dialog |
 | `save_tax_file` | Taxes | opens a native save dialog |
+| `save_workflow` | Automations | saves what an automation runs later as the owner, beyond the agent's rights; graph-wide rights come in a later version |
+| `save_workflow_draft` | Automations | saves what an automation runs later as the owner, beyond the agent's rights; graph-wide rights come in a later version |
 | `secure_screen` | Security | changes screen protection |
 | `security_state` | Security | protection |
 | `send_test_notification` | Settings | shows a system notification |
@@ -255,6 +298,7 @@ Rows per area (the release build registers 550 commands; the 6 debug-only rows a
 | `unlink_vault_external` | VaultLifecycle | vault files |
 | `unlock_vault` | VaultLifecycle | takes the vault password |
 | `update_app_settings` | Settings | also changes sync, the device name and the online lookup consent |
+| `update_automation` | Automations | saves what an automation runs later as the owner, beyond the agent's rights; graph-wide rights come in a later version |
 | `update_check_now` | VaultLifecycle | app lifecycle |
 | `update_restart_now` | VaultLifecycle | restarts the app |
 | `update_settings` | Settings | also switches notifications, modules and the level the owner sees; a narrower command later |
@@ -265,13 +309,15 @@ Rows per area (the release build registers 550 commands; the 6 debug-only rows a
 | `vault_schema` | Development | development only |
 | `vault_status` | VaultLifecycle | vault lifecycle belongs to the owner |
 | `vehicle_restore_car` | Property | takes a record built by the caller; an agent's undo goes through its own batch |
+| `workflow_from_template` | Automations | saves what an automation runs later as the owner, beyond the agent's rights; graph-wide rights come in a later version |
 
 ## Reads that need more than their own area
 
-`also_reads`: the answer carries contact names or document titles from another area, so the agent needs read rights there too (E5), or the call is refused.
+`also_reads`: the answer carries contact names, document titles or records from another area, so the agent needs read rights there too (E5), or the call is refused.
 
 | Command | Area | Also needs read rights in |
 |---|---|---|
+| `catch_up_workflow` | Automations | Contacts, Documents |
 | `crypto_list_operations` | Crypto | Contacts |
 | `crypto_operation_detail` | Crypto | Contacts |
 | `crypto_relations` | Crypto | Contacts |
@@ -285,7 +331,11 @@ Rows per area (the release build registers 550 commands; the 6 debug-only rows a
 | `get_upcoming` | Planning | Contacts |
 | `list_notifications` | Settings | Contacts |
 | `list_reminders` | Automations | Contacts |
+| `list_workflow_queue` | Automations | Operations, Contacts |
+| `run_workflow_as_of` | Automations | Contacts, Documents |
+| `run_workflow_now` | Automations | Contacts, Documents |
 | `search_transactions` | Operations | Contacts |
+| `simulate_automations` | Automations | Operations, Contacts |
 
 ## The agent batch
 
@@ -295,11 +345,16 @@ Every agent write runs as one batch (E6, `crates/app/src/agent_access/batch.rs`,
 1. One agent write at a time, whichever agent asks.
 2. The batch takes the **agent hold** on the vault (`crates/app/src/vault_mutex.rs`). From then on only the command the
    batch runs reaches the vault; the owner's commands, the scheduler, sync and the writer wait until the hold ends.
-3. Under the hold: a copy of the collections the row declares (`touches`), then the command runs through the window's
-   own entry with the batch id in the invoke header `x-kopek-agent-batch`, then the diff, all under that one hold.
-4. The diff becomes one history entry: the counts (added, changed, removed), each record marked «changed by agent X».
-   A change outside the row's `touches` is put back and the call fails (`INVALID_INPUT`, journaled as `refused`); a
-   failed command's partial change is put back (journaled as `rolled_back`).
+3. Under the hold: a copy of the whole document, then the command runs through the window's own entry with the batch id
+   in the invoke header `x-kopek-agent-batch`, then the diff, all under that one hold.
+4. The diff of the collections the row declares (`touches`) becomes one history entry: the counts (added, changed,
+   removed), each record marked «changed by agent X». Every other collection is compared with the copy by plain
+   equality, so an edit in place outside the row is seen as well as an added or removed record; a change to the paired
+   agents or the agent switch (`agents`, `agent_access`) counts the same. Such a change is put back and the call fails
+   (`INVALID_INPUT`, journaled as `refused`); a failed command's partial change is put back (journaled as
+   `rolled_back`). A put-back restores the whole document from the copy, wherever the command wrote, sync bookkeeping
+   included; only the history and the call journal (`agent_changes`, `agent_calls`) stay as they are. Measured on
+   50 000 operations (release build, `timing_on_50_000_operations`): see the cost line below.
 5. The window is told with `agent-changed` (`command`, `area`, `changed` = all records touched, and `added`,
    `updated`, `removed`).
 
@@ -313,15 +368,27 @@ The guard test `every_open_write_row_runs_inside_the_agent_hold` reads every ope
 takes no `State<'_, AppState>` (and is not `#[ipc]`) or its body has `spawn`, `.state::<`, `try_state`,
 `run_on_main_thread`, `block_on` or `flush_now`; such a row is closed with "writes outside the agent batch path"
 (none today: all open write rows pass). Limits: the scan reads the handler's own body, not the helpers it calls; a
-helper that waits on another task or thread that needs the vault would stall until the call's time-out (60 s), after
-which the batch ends and that late write is not the agent's. The owner waits for the length of one agent command
+helper that waits on another task or thread that needs the vault would stall until the call's time-out (60 s). When a
+call times out the batch ends (a write is rolled back, a preview puts the real session back) while its command may
+still run: from then on that command is **stale** (`vault_mutex`): every vault lock it takes, on its task or a
+`spawn_blocking` step it carried the claim to, gets an empty slot (no vault open) until it returns, so a late write
+fails instead of landing in the real vault outside any batch. A command that claims a batch that already ended is
+stale from the start. The preview puts the real session back even when a panicking command poisoned the lock. The owner waits for the length of one agent command
 (network included for `ensure_fx`).
 
 **Saves wait for the writer.** A put-back (the rollback of a failed command, a change over 20 records, an allowed change
 that came out different) is clean only because the command's save only marks the vault dirty and the write-behind writer
 waits for the agent hold. A command that saves at once (`transact_now`, `persist_now`, `flush_pending`, `write_now`,
 `Commit::WriteNow`, `prepare_flush`, a direct `VaultFile::`, `fs::write` or `File::create`) would already have put the
-change and its sync stamps or tombstones in the file. The guard test `no_open_write_row_saves_at_once` reads every open
+change and its sync stamps or tombstones in the file. Sync bookkeeping that a command changes *without* saving is put
+back with the change: deleting a record of a capped log (`delete_budget`'s notices, `workflow_runs`) stamps sync inside
+the command (`Session::run` → `sync_forget_log_record`: a tombstone in `doc.sync`, the change tracker, the keys to
+announce). `agent::begin_call` takes the session's tracker and keys to announce out for the batch, so the command
+stamps against a fresh tracker; a put-back drops that and restores the old tracker, keys and `doc.sync` (in the copy),
+and a kept change keeps its tombstone, gives the old tracker back (the next save stamps the change against it) and
+announces the keys. The guard test `no_open_write_row_stamps_sync_past_the_batch` fails when an open write row reaches
+`sync_forget_log_record`, `track_changes`, `announce_to_tap` or `announce_changes` other than through that commit
+plumbing (same scan and limits as below). The guard test `no_open_write_row_saves_at_once` reads every open
 write row's handler and follows the functions it calls (in `crates/app` and `crates/usecases`, by name) up to three calls
 deep, without following the commit plumbing (`transact`, `persist`, `apply_commit`, `run`: write-behind in the app) or
 `drop`; a row that reaches one of those words is closed with "saves at once; a put-back would leave a trace for sync"
@@ -369,18 +436,25 @@ runtime: its test runs the handler's vault step inside the batch, claiming the h
 which live outside every collection a batch copies.
 
 **Undo.** The owner undoes an agent's applied change as a whole: each record goes back to its value before unless it
-changed since (then it is left and named, the rule of `sync_undo`). The undo is the owner's change and is journaled.
+changed since (then it is left and named, the rule of `sync_undo`). A record the agent added is also left when a record
+outside the change names it now (a category the owner filed an operation under, a contact a debt points at): removing
+it would leave a dangling link. The search is textual: the document as JSON (local fields aside) is searched for the
+id as a JSON string, less what the change's own records hold now and plus what they will hold once undone; ids are
+UUIDs or keys the vault makes, and a short key that happens to equal other text keeps the record (the safe way).
+Such records are in `left` and, by key, in `UndoReport::still_used`. The undo is the owner's change and is journaled.
 The owner's command is `undo_agent_change(change_id)` («Отменить» on a journal line; a closed `Security` row). The
-journal gives a line its `change_id` only while it can be undone: an agent's applied change not undone yet; a revoked
-agent's change stays undoable. The command answers `{ restored, left }` or refuses with `AGENT_UNDO_GONE` (not in the
-history: unknown or older than the history keeps), `AGENT_UNDO_NOT_UNDOABLE` (rolled back, refused, or the owner's own
-undo), `AGENT_UNDO_ALREADY`, or `AGENT_UNDO_CHANGED_SINCE` (every record changed since: nothing is put back and the
+journal gives a line its `change_id` only while it can be undone: an agent's applied change not undone yet that kept
+its records (below); a revoked agent's change stays undoable. The command answers `{ restored, left }` or refuses with `AGENT_UNDO_GONE` (not in the
+history: unknown or older than the history keeps), `AGENT_UNDO_NOT_UNDOABLE` (rolled back, refused, the owner's own
+undo, or too big to keep its records), `AGENT_UNDO_ALREADY`, or `AGENT_UNDO_CHANGED_SINCE` (every record changed since: nothing is put back and the
 change is not marked undone). Afterwards it emits `agent-changed` so the screens re-read. The window confirms first
 (`ConfirmDialog`) only for a change that removed records or touched more than one; a one-record change is undone at
 once with a toast. The line then reads «отменено».
 
 **History and journal.** `VaultDoc::agent_changes` is this device's own (not synced). It keeps the newest 200 entries
-of the last 30 days, whichever keeps fewer (`MAX_AGENT_CHANGES`, `AGENT_CHANGE_DAYS`). The journal (E11) lists, newest
+of the last 30 days, whichever keeps fewer (`MAX_AGENT_CHANGES`, `AGENT_CHANGE_DAYS`). One entry keeps at most 2000
+records (`MAX_CHANGE_RECORDS`); a bigger change keeps its counts only, cannot be undone (its journal line has no
+`change_id`, so no «Отменить») and marks no record «changed by agent». The journal (E11) lists, newest
 first: the change id, the agent, the command, its area, the counts, the result (`applied`, `rolled_back`, `refused`) and
 whether it was undone; no names, amounts or record values.
 
@@ -391,8 +465,15 @@ its area and the row's `also_reads` areas (debug names, from the table), the res
 first and last time and a `count`. Never the arguments, a value or a count of what was returned; not undoable, no «made
 by agent» mark. Calls of one agent to one command with the same kind and code within 60 s of a line's first call fold
 into it (`AGENT_CALL_FOLD_SECS`): the count goes up and `last_at` moves. The lines are bounded **apart from the
-changes**: the newest 500 (`MAX_AGENT_CALLS`) whose last call is within 30 days. A separate bound, because one polling
-agent would otherwise push the undoable changes out of their 200 within minutes. Not journaled: an unknown name or
+changes**: at most 500 (`MAX_AGENT_CALLS`) whose last call is within 30 days, and at most 200 of them per agent
+(`MAX_AGENT_CALLS_PER_AGENT`). A separate bound, because one polling agent would otherwise push the undoable changes out
+of their 200 within minutes; the per-agent share, because one agent spraying refused calls over many commands would
+otherwise push out the other agents' lines. Over a bound the oldest **refused** line goes first and the oldest read
+only when no refused line is left, so refusals never push out reads, the agent's own included. A hello refused with
+`AGENT_UNKNOWN` (a bad signature, a revoked agent, an unknown key) is a `refused` line too: command `hello`, area
+`Security`, keyed by the claimed id when it names an agent of this device, else `key:` and the first 16 hex digits of
+a well-formed claimed key, else `unknown`; never the caller's own text. Repeats fold like any call and the per-agent
+share caps them. Not journaled: an unknown name or
 `plugin:*` (no row, so nothing of the agent's own text is stored), `AGENT_BUSY`, and any call while the vault is locked
 (`REQUIRES_UNLOCK`) or another vault is open (`AGENT_VAULT_CHANGED`): there is no vault to write the line into, and the
 gate refuses those calls anyway. A line is added after the call answered, under a short plain hold of the vault;
@@ -401,7 +482,8 @@ own: the lines go to disk with the next save, a flush (lock, close, the window h
 loses them. The owner's journal (`get_agent_journal`) merges both lists, newest first by a line's last call.
 
 **Lock, close and swap.** The gate's `shut()` refuses new calls and waits for the call in flight, so a batch never
-finds another vault at its diff (`through_the_gate_a_batch_never_sees_another_vault`). When the flush of a lock fails
+finds another vault at its diff (`through_the_gate_a_batch_never_sees_another_vault`). It never stops waiting (a call cut short could meet
+another vault at its diff); when the wait outlives the call time-out (60 s) it logs a warning once. When the flush of a lock fails
 the vault stays open but agents stay out: the gate opens again only on the next successful open or unlock.
 
 **Asking the owner (E7).** A write whose row is `delete`, `bulk` or `runs_later`, or by an agent with «Спрашивать
@@ -419,9 +501,13 @@ kind, added records counted per collection, since a new record gets a new id) it
 `AGENT_CHANGED_SINCE`. Refused, two minutes without an answer, a lock, close or swap (the gate's `shut` drops every
 waiting request), or the agent's connection closing while it waits (looked at every 250 ms; a later «Разрешить» finds
 nothing) answer `AGENT_REFUSED` and nothing stays. Whenever a request ends the window gets `agent-approval-closed`
-(`id`, `outcome`: `allowed`, `refused`, `timeout`, `locked`, `disconnected` or `changed_since`; an allowed one after its
-run), so the dialog closes itself. A preview that changes nothing runs again without a
-question, held to the same check. **The agent's call stays open while it waits** (no polling frame): a client waits
+(`id`, `outcome`: `allowed`, `refused`, `timeout`, `locked`, `disconnected`, `changed_since` or `failed`; an allowed
+one after its run: `allowed` only when the change ran, `failed` when the run after «Разрешить» ended with any other
+error such as `INVALID_INPUT`, `AGENT_TIMEOUT` or `REQUIRES_UNLOCK`, and the window says so in a toast), so the dialog closes itself. A preview that changes nothing runs again without a
+question, held to the same check. **A preview reaches nobody.** While the open session is the emulation copy
+(`Session::sandbox`), `scheduler::deliver` shows no notice (no `notification` event, no OS notification), the workflow
+commands an agent may run (`run_workflow_now`, `run_workflow_as_of`, `catch_up_workflow`) emit nothing to the window,
+and `ensure_fx` fetches nothing (the real run after «Разрешить» does). **The agent's call stays open while it waits** (no polling frame): a client waits
 at least 130 s for a write's answer; the 60 s call time-out covers each run of the command, not the wait.
 
 **Codes an agent gets.** `UNKNOWN_COMMAND`, `AGENT_CLOSED` (closed row or `plugin:*`), `AGENT_FORBIDDEN` (no right),
@@ -442,6 +528,6 @@ connect again), `AGENT_BUSY` (the connection's previous call still runs, or the 
 4. Run the test again. It checks: one row per registered command (release and debug lists), rows sorted, closed rows
    with a reason, no open `secret`, `dialog` or caller-chosen address, no open command in a closed area, open
    `delete`/`bulk`/`runs_later` rows are `write`, `releases_lock` only in the allow list, `enriches` equal to the handlers that call `enrich_in_background`,
-   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 550 commands, `dev_only` rows closed, and a pinned
+   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 552 commands, `dev_only` rows closed, and a pinned
    list of commands that must stay closed (exchange keys and targets, workflow variables, themes, data sources,
    questions to the owner, restores from a caller's payload).

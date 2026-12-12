@@ -19,8 +19,8 @@
 //! So nothing but the agent's command can change the vault between the copy
 //! and the diff: the batch holds exactly the agent's change.
 
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use kopek_base::Error;
 use kopek_usecases::usecases::agent::{self, AgentCall, Change, ChangeSummary};
@@ -122,8 +122,8 @@ pub(crate) fn run_checked(
     let id = NEXT_BATCH.fetch_add(1, Ordering::Relaxed);
     let hold = state.vault.hold_for_agent(id);
     let (vault_id, mark, snapshot) = {
-        let guard = hold.vault().map_err(poisoned)?;
-        let vault = guard.vault()?;
+        let mut guard = hold.vault().map_err(poisoned)?;
+        let vault = guard.vault_mut()?;
         (
             vault.doc.id.clone(),
             vault.save_mark(),
@@ -224,14 +224,16 @@ pub(crate) fn preview_as_agent(
     let (real, snapshot) = {
         let mut guard = hold.vault().map_err(poisoned)?;
         let real = guard.take().ok_or(Error::RequiresUnlock)?;
-        let copy = real.sandbox();
-        let snapshot = agent::begin_call(&copy, &batch);
+        let mut copy = real.sandbox();
+        let snapshot = agent::begin_call(&mut copy, &batch);
         *guard = Some(copy);
         (real, snapshot)
     };
     let outcome = call(Some(id));
+    // The real session goes back whatever happened: a poisoned lock (a
+    // command that panicked holding it) must not leave the sandbox open.
     let copy = {
-        let mut guard = hold.vault().map_err(poisoned)?;
+        let mut guard = hold.vault().unwrap_or_else(PoisonError::into_inner);
         guard.replace(real)
     };
     drop(hold);

@@ -27,6 +27,14 @@ fn request(key: &str) -> PairingRequest {
         name: "helper".into(),
         public_key: key.into(),
         code: "000000".into(),
+        process: process(),
+    }
+}
+
+fn process() -> Requester {
+    Requester {
+        pid: Some(4242),
+        exe: "helper-bin".into(),
     }
 }
 
@@ -36,7 +44,7 @@ fn a_pair_request_outside_the_window_is_refused() {
     let mut window = PairingWindow::open(start);
     let late = start + PAIRING_WINDOW + Duration::from_secs(1);
     assert_eq!(
-        window.offer("helper", KEY, late),
+        window.offer("helper", KEY, process(), late),
         Err(PairingRefusal::Closed)
     );
     assert!(window.pending(late).is_none());
@@ -46,7 +54,7 @@ fn a_pair_request_outside_the_window_is_refused() {
 fn a_request_in_the_window_gets_six_digits_and_waits_for_the_owner() {
     let start = Instant::now();
     let mut window = PairingWindow::open(start);
-    let code = window.offer("  helper ", KEY, start).unwrap();
+    let code = window.offer("  helper ", KEY, process(), start).unwrap();
     assert!(code.len() == 6 && code.bytes().all(|byte| byte.is_ascii_digit()));
     let pending = window.pending(start).unwrap();
     assert_eq!(pending.name, "helper");
@@ -60,43 +68,66 @@ fn a_request_in_the_window_gets_six_digits_and_waits_for_the_owner() {
 fn a_second_pending_request_is_refused() {
     let start = Instant::now();
     let mut window = PairingWindow::open(start);
-    window.offer("helper", KEY, start).unwrap();
+    window.offer("helper", KEY, process(), start).unwrap();
     assert_eq!(
-        window.offer("intruder", OTHER_KEY, start),
+        window.offer("intruder", OTHER_KEY, process(), start),
         Err(PairingRefusal::Busy)
     );
     assert_eq!(window.pending(start).unwrap().public_key, KEY);
 }
 
 #[test]
-fn a_wrong_code_spends_an_attempt_and_the_last_drops_the_request() {
+fn a_code_of_another_request_confirms_nothing_and_the_request_stays() {
     let start = Instant::now();
     let mut window = PairingWindow::open(start);
-    let code = window.offer("helper", KEY, start).unwrap();
-    let wrong = if code == "111111" { "222222" } else { "111111" };
+    let code = window.offer("helper", KEY, process(), start).unwrap();
+    let stale = if code == "111111" { "222222" } else { "111111" };
+    for _ in 0..5 {
+        assert_eq!(window.confirm(stale, start), Err(PairingRefusal::Changed));
+    }
+    assert_eq!(window.confirm(&code, start).unwrap().public_key, KEY);
+}
+
+#[test]
+fn the_owner_refuses_one_request_and_the_window_stays_open_for_the_next() {
+    let start = Instant::now();
+    let mut window = PairingWindow::open(start);
+    let squatter = window.offer("helper", OTHER_KEY, process(), start).unwrap();
     assert_eq!(
-        window.confirm(wrong, start),
-        Err(PairingRefusal::WrongCode { attempts_left: 2 })
+        window.offer("helper", KEY, process(), start),
+        Err(PairingRefusal::Busy)
     );
+    window.reject(&squatter, start).unwrap();
+    assert!(window.pending(start).is_none());
+    assert!(window.is_open(start), "the window stays open");
+    let code = window.offer("helper", KEY, process(), start).unwrap();
     assert_eq!(
-        window.confirm(wrong, start),
-        Err(PairingRefusal::WrongCode { attempts_left: 1 })
+        window.reject(&squatter, start),
+        Err(PairingRefusal::Changed),
+        "a stale refusal never drops the next request"
     );
+    assert_eq!(window.confirm(&code, start).unwrap().public_key, KEY);
     assert_eq!(
-        window.confirm(wrong, start),
-        Err(PairingRefusal::WrongCode { attempts_left: 0 })
-    );
-    assert_eq!(
-        window.confirm(&code, start),
+        window.reject(&code, start),
         Err(PairingRefusal::NothingPending)
     );
+}
+
+#[test]
+fn the_request_carries_the_requesters_process() {
+    let start = Instant::now();
+    let mut window = PairingWindow::open(start);
+    window.offer("helper", KEY, process(), start).unwrap();
+    let pending = window.pending(start).unwrap();
+    assert_eq!(pending.process.pid, Some(4242));
+    assert_eq!(pending.process.exe, "helper-bin");
 }
 
 #[test]
 fn a_confirmation_after_the_window_closed_is_refused() {
     let start = Instant::now();
     let mut window = PairingWindow::open(start);
-    let code = window.offer("helper", KEY, start).unwrap();
+    let code = window.offer("helper", KEY, process(), start).unwrap();
     let late = start + PAIRING_WINDOW;
     assert_eq!(window.confirm(&code, late), Err(PairingRefusal::Closed));
 }
@@ -106,12 +137,37 @@ fn bad_names_and_keys_are_refused() {
     let start = Instant::now();
     let mut window = PairingWindow::open(start);
     let refused = Err(PairingRefusal::Invalid);
-    assert_eq!(window.offer("", KEY, start), refused);
-    assert_eq!(window.offer("a\u{7}b", KEY, start), refused);
-    assert_eq!(window.offer(&"n".repeat(65), KEY, start), refused);
-    assert_eq!(window.offer("helper", "abcd", start), refused);
-    assert_eq!(window.offer("helper", &"zz".repeat(32), start), refused);
-    assert!(window.pending(start).is_none());
+    assert_eq!(window.offer("", KEY, process(), start), refused);
+    assert_eq!(window.offer("a\u{7}b", KEY, process(), start), refused);
+    assert_eq!(
+        window.offer(&"n".repeat(65), KEY, process(), start),
+        refused
+    );
+    assert_eq!(window.offer("helper", "abcd", process(), start), refused);
+    assert_eq!(
+        window.offer("helper", &"zz".repeat(32), process(), start),
+        refused
+    );
+    for format in [
+        "a\u{202E}b",
+        "a\u{202A}b",
+        "a\u{2066}b",
+        "a\u{2069}b",
+        "a\u{200B}b",
+        "a\u{200E}b",
+        "a\u{FEFF}b",
+        "a\u{00AD}b",
+        "a\u{2060}b",
+        "a\u{E0041}b",
+        "a\u{061C}b",
+    ] {
+        assert_eq!(
+            window.offer(format, KEY, process(), start),
+            refused,
+            "{format:?}"
+        );
+    }
+    assert!(window.offer("Помощник 2", KEY, process(), start).is_ok());
 }
 
 #[test]

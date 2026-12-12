@@ -21,7 +21,7 @@ pub use batch::{Change, Outside, Snapshot, begin, changed_fields, compare, finis
 pub use calls::{CallNote, note_call, prune_calls};
 pub use collection::{Collection, NOT_COLLECTIONS};
 pub use history::{
-    AgentCall, AgentMark, ChangeSummary, JournalEntry, UndoRefusal, UndoReport, begin_call,
-    changed_by_agent, finish_call, journal, prune, take_back, undo, undo_refusal,
+    AgentCall, AgentMark, ChangeSummary, JournalEntry, MAX_CHANGE_RECORDS, UndoRefusal, UndoReport,
+    begin_call, changed_by_agent, finish_call, journal, prune, take_back, undo, undo_refusal,
 };
 pub use preview::{PreviewRecord, RecordKind, describe, same_change};

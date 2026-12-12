@@ -15,6 +15,7 @@ pub(crate) const OWNER_COMMANDS: &[Command] = &[
     read("get_agent_journal", Security).closed(OWN),
     read("list_agent_approvals", Security).closed(OWN),
     read("list_agents", Security).closed(OWN),
+    write("reject_agent_pairing", Security).closed(OWN),
     write("rename_agent", Security).closed(OWN),
     write("revoke_agent", Security).closed(OWN),
     write("set_agent_access", Security).closed(OWN),

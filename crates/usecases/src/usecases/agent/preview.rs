@@ -53,10 +53,9 @@ pub struct PreviewRecord {
     pub title: String,
 }
 
-/// The name of a record from its stored value (after the change, or before
-/// it for a removed one).
-fn title(record: &RecordChange) -> String {
-    let Some(text) = record.after.as_deref().or(record.before.as_deref()) else {
+/// The name in one stored value; empty when it has none.
+fn name_in(text: Option<&str>) -> String {
+    let Some(text) = text else {
         return String::new();
     };
     let Ok(serde_json::Value::Object(fields)) = serde_json::from_str::<serde_json::Value>(text)
@@ -76,11 +75,27 @@ fn title(record: &RecordChange) -> String {
         .unwrap_or_default()
 }
 
-/// The first `limit` records of `change` as the owner sees them.
+/// The name of a record as the owner knows it: the name it had (a changed
+/// or removed record), with the new one after an arrow when a change renamed
+/// it ("Old → New"); an added record's own name.
+fn title(record: &RecordChange) -> String {
+    let before = name_in(record.before.as_deref());
+    let after = name_in(record.after.as_deref());
+    match (before.is_empty(), after.is_empty()) {
+        (true, _) => after,
+        (false, true) => before,
+        (false, false) if before == after || record.after.is_none() => before,
+        (false, false) => format!("{before} → {after}"),
+    }
+}
+
+/// The first `limit` records of `change` as the owner sees them: removed
+/// first, then changed, then added, so a removal never hides in «и ещё N».
 pub fn describe(change: &Change, limit: usize) -> Vec<PreviewRecord> {
-    change
-        .records
-        .iter()
+    let mut records: Vec<&RecordChange> = change.records.iter().collect();
+    records.sort_by_key(|record| std::cmp::Reverse(RecordKind::of(record)));
+    records
+        .into_iter()
         .take(limit)
         .map(|record| PreviewRecord {
             collection: record.collection.clone(),
@@ -176,6 +191,43 @@ mod tests {
         assert_eq!(described[1].kind, RecordKind::Changed);
         let text = format!("{described:?}");
         assert!(!text.contains("125") && !text.contains("12\""), "{text}");
+    }
+
+    #[test]
+    fn agent_preview_lists_removed_then_changed_then_added() {
+        let mut records: Vec<RecordChange> = (0..30)
+            .map(|index| record("contacts", &format!("new{index}"), None, Some("{}")))
+            .collect();
+        records.push(record("contacts", "c1", Some("{}"), Some(r#"{"x":1}"#)));
+        records.push(record("contacts", "gone", Some(r#"{"name":"Gone"}"#), None));
+        let described = describe(&change(records), 25);
+        assert_eq!(described[0].kind, RecordKind::Removed);
+        assert_eq!(described[0].title, "Gone");
+        assert_eq!(described[1].kind, RecordKind::Changed);
+        assert!(
+            described[2..]
+                .iter()
+                .all(|item| item.kind == RecordKind::Added)
+        );
+    }
+
+    #[test]
+    fn agent_preview_names_a_renamed_record_by_both_names() {
+        let renamed = record(
+            "contacts",
+            "c1",
+            Some(r#"{"name":"Old Shop"}"#),
+            Some(r#"{"name":"New Shop"}"#),
+        );
+        let edited = record(
+            "contacts",
+            "c2",
+            Some(r#"{"name":"Same Shop","note":"a"}"#),
+            Some(r#"{"name":"Same Shop","note":"b"}"#),
+        );
+        let described = describe(&change(vec![renamed, edited]), 10);
+        assert_eq!(described[0].title, "Old Shop → New Shop");
+        assert_eq!(described[1].title, "Same Shop");
     }
 
     #[test]

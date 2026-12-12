@@ -23,6 +23,9 @@ pub struct Challenge {
     pub nonce: [u8; 32],
     pub vault_id: String,
     pub socket_path: String,
+    /// The process that connected (pid and executable), as the kernel names
+    /// it; not signed, shown to the owner with a pair request.
+    pub peer: kopek_usecases::usecases::agent::pairing::Requester,
 }
 
 /// What the hello frame turned out to be.

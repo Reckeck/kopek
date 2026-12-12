@@ -268,14 +268,26 @@ fn an_agent_pairs_reads_writes_and_unpairs() {
     assert_eq!(report["vault_open"], true);
     assert_eq!(report["areas"]["write"], json!(["contacts"]));
 
-    // A second live instance (pid 1 always runs): choose one.
+    // A second live instance of our own user (a child that sleeps): choose one.
+    // Pid 1 runs too, but as another user: never ours.
+    let mut other = std::process::Command::new("sleep")
+        .arg("30")
+        .spawn()
+        .unwrap();
+    let other_socket = stand.socket_dir.join(format!("agent-{}.sock", other.id()));
+    std::fs::write(&other_socket, b"").unwrap();
     std::fs::write(stand.socket_dir.join("agent-1.sock"), b"").unwrap();
     let several = stand.run(&["call", "list_contacts"]);
     assert_eq!(several.status.code(), Some(5));
     let own = std::process::id().to_string();
     let chosen = stand.run(&["call", "list_contacts", "--instance", &own]);
     assert_eq!(chosen.status.code(), Some(0));
+    let not_ours = stand.run(&["call", "list_contacts", "--instance", "1"]);
+    assert_eq!(not_ours.status.code(), Some(1), "pid 1 is not our app");
     std::fs::remove_file(stand.socket_dir.join("agent-1.sock")).unwrap();
+    std::fs::remove_file(&other_socket).unwrap();
+    other.kill().unwrap();
+    other.wait().unwrap();
 
     stand.state.locked.store(true, Ordering::SeqCst);
     let locked = stand.run(&["call", "list_contacts"]);

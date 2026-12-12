@@ -21,13 +21,18 @@ pub struct AgentView {
     pub revoked_at: Option<String>,
 }
 
-/// A pair request waiting for the owner: the name the agent gave and the
-/// six digits its CLI printed.
+/// A pair request waiting for the owner: the name the agent gave, the six
+/// digits its CLI printed and the process that sent it, as the kernel names
+/// it (so the owner tells a squatter apart).
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AgentPairingRequestView {
     pub name: String,
     pub code: String,
+    /// From `SO_PEERCRED`; `None` where the kernel does not say.
+    pub pid: Option<u32>,
+    /// The basename of the requester's executable, or `unknown`.
+    pub exe: String,
 }
 
 /// «Подключить агента» while it is open.

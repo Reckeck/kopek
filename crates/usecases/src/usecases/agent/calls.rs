@@ -76,12 +76,48 @@ fn add(doc: &mut VaultDoc, call: &CallNote<'_>, now: DateTime<Utc>) {
     prune_calls(doc, now);
 }
 
-/// Keep the newest [`MAX_AGENT_CALLS`] lines whose last call is within the
-/// last [`AGENT_CHANGE_DAYS`] days. A line with an unreadable time is kept.
+/// Lines one agent may hold of the [`MAX_AGENT_CALLS`], so an agent that
+/// sprays refused calls never pushes out another agent's lines.
+pub const MAX_AGENT_CALLS_PER_AGENT: usize = 200;
+
+/// Keep the lines whose last call is within the last [`AGENT_CHANGE_DAYS`]
+/// days, at most [`MAX_AGENT_CALLS_PER_AGENT`] per agent and
+/// [`MAX_AGENT_CALLS`] in all. Over a bound the oldest refused line goes
+/// first, then the oldest read, so refusals never push out reads. A line
+/// with an unreadable time is kept by age.
 pub fn prune_calls(doc: &mut VaultDoc, now: DateTime<Utc>) {
     let oldest = now - Duration::days(AGENT_CHANGE_DAYS);
     doc.agent_calls
         .retain(|line| parsed(&line.last_at).is_none_or(|at| at >= oldest));
-    let extra = doc.agent_calls.len().saturating_sub(MAX_AGENT_CALLS);
-    doc.agent_calls.drain(..extra);
+    let mut agents: Vec<String> = doc
+        .agent_calls
+        .iter()
+        .map(|line| line.agent.clone())
+        .collect();
+    agents.sort();
+    agents.dedup();
+    for agent in agents {
+        trim(&mut doc.agent_calls, MAX_AGENT_CALLS_PER_AGENT, |line| {
+            line.agent == agent
+        });
+    }
+    trim(&mut doc.agent_calls, MAX_AGENT_CALLS, |_| true);
+}
+
+fn trim(lines: &mut Vec<AgentCallLine>, cap: usize, counted: impl Fn(&AgentCallLine) -> bool) {
+    let mut over = lines
+        .iter()
+        .filter(|line| counted(line))
+        .count()
+        .saturating_sub(cap);
+    while over > 0 {
+        let refused = lines
+            .iter()
+            .position(|line| counted(line) && line.kind == CallKind::Refused);
+        let Some(index) = refused.or_else(|| lines.iter().position(&counted)) else {
+            return;
+        };
+        lines.remove(index);
+        over -= 1;
+    }
 }

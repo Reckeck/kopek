@@ -518,6 +518,7 @@ mod pairing_through_the_socket {
             nonce,
             vault_id: frame["ok"]["vault"].as_str().unwrap().into(),
             socket_path: frame["ok"]["socket"].as_str().unwrap().into(),
+            peer: pairing::Requester::default(),
         }
     }
 
@@ -565,6 +566,18 @@ mod pairing_through_the_socket {
             .expect("code")
             .to_owned();
         assert!(answer["ok"]["pairing"]["expires_in"].as_u64().unwrap() > 0);
+        let waiting = crate::commands::agents::pending_request(fixture.app.handle()).unwrap();
+        assert_eq!(
+            waiting.process.pid,
+            Some(std::process::id()),
+            "the requester's pid from SO_PEERCRED"
+        );
+        let own_exe = std::env::current_exe().unwrap();
+        assert_eq!(
+            waiting.process.exe,
+            own_exe.file_name().unwrap().to_string_lossy(),
+            "the requester's executable"
+        );
         // A second request while one waits is refused.
         let other = Ed25519KeyPair::from_seed_unchecked(&[4; 32]).unwrap();
         assert_eq!(
@@ -614,5 +627,206 @@ mod pairing_through_the_socket {
         }
         let (_, revoked) = signed_hello(&fixture.socket, &key, &agent.id);
         assert_eq!(revoked["error"]["code"], "AGENT_UNKNOWN");
+    }
+
+    fn refusals_of_hello(fixture: &Fixture) -> Vec<kopek_model::AgentCallLine> {
+        let state = fixture.app.state::<AppState>();
+        let guard = state.vault.lock().unwrap();
+        guard
+            .as_ref()
+            .unwrap()
+            .doc
+            .agent_calls
+            .iter()
+            .filter(|line| line.command == "hello")
+            .cloned()
+            .collect()
+    }
+
+    #[test]
+    fn failed_hellos_are_journaled_as_an_unknown_agent_folded_and_keyed_safely() {
+        let fixture = fixture();
+        let auth = Arc::new(VaultAuth {
+            app: fixture.app.handle().clone(),
+            device_id: DEVICE.into(),
+        });
+        let _server = fixture.serve(auth, config());
+        let key = Ed25519KeyPair::from_seed_unchecked(&[3; 32]).unwrap();
+        let thief = Ed25519KeyPair::from_seed_unchecked(&[5; 32]).unwrap();
+        let agent = {
+            let state = fixture.app.state::<AppState>();
+            let mut guard = state.vault.lock().unwrap();
+            let request = pairing::PairingRequest {
+                name: "helper".into(),
+                public_key: hex(key.public_key().as_ref()),
+                code: "000000".into(),
+                process: pairing::Requester::default(),
+            };
+            pairing::add_agent(
+                guard.as_mut().unwrap(),
+                DEVICE,
+                &request,
+                chrono::Utc::now(),
+            )
+            .unwrap()
+        };
+        // A wrong key under a paired agent's id, three times: one folded line.
+        for _ in 0..3 {
+            let (_, refused) = signed_hello(&fixture.socket, &thief, &agent.id);
+            assert_eq!(refused["error"]["code"], "AGENT_UNKNOWN");
+        }
+        // An id nobody has: never stored as given.
+        let (_, refused) = signed_hello(&fixture.socket, &thief, "agent-\u{202E}evil");
+        assert_eq!(refused["error"]["code"], "AGENT_UNKNOWN");
+        // An unknown key: a short fingerprint of it.
+        let mut client = Client::connect(&fixture.socket);
+        let frame = first_frame(&mut client);
+        let signature = thief.sign(&signed_message(&challenge_of(&frame)));
+        client.send(&json!({
+            "op": "hello",
+            "public_key": hex(thief.public_key().as_ref()),
+            "signature": hex(signature.as_ref()),
+        }));
+        assert_eq!(client.receive().unwrap()["error"]["code"], "AGENT_UNKNOWN");
+
+        let lines = refusals_of_hello(&fixture);
+        assert!(
+            lines
+                .iter()
+                .all(|line| line.kind == kopek_model::CallKind::Refused
+                    && line.code == "AGENT_UNKNOWN"
+                    && line.area == "Security")
+        );
+        let of_agent = lines
+            .iter()
+            .find(|line| line.agent == agent.id)
+            .expect("by id");
+        assert_eq!(of_agent.count, 3, "folded");
+        assert!(
+            lines.iter().any(|line| line.agent == "unknown"),
+            "{lines:?}"
+        );
+        let fingerprint = format!("key:{}", &hex(thief.public_key().as_ref())[..16]);
+        assert!(
+            lines.iter().any(|line| line.agent == fingerprint),
+            "{lines:?}"
+        );
+        assert!(lines.iter().all(|line| !line.agent.contains("evil")));
+        assert_eq!(lines.len(), 3);
+    }
+}
+
+mod limits {
+    use std::time::Instant;
+
+    use super::*;
+    use crate::agent_socket::server::HELLO_TIMEOUT;
+
+    fn quick() -> ServerConfig {
+        ServerConfig {
+            read_timeout: Duration::from_secs(1),
+            hello_timeout: Duration::from_millis(700),
+            ..config()
+        }
+    }
+
+    /// Sends `header` then one byte every 200 ms from another thread, for 4 s.
+    fn trickle(stream: &UnixStream, header: u32) -> std::thread::JoinHandle<()> {
+        let mut writer = stream.try_clone().unwrap();
+        writer.write_all(&header.to_be_bytes()).unwrap();
+        std::thread::spawn(move || {
+            for _ in 0..20 {
+                std::thread::sleep(Duration::from_millis(200));
+                if writer.write_all(b" ").is_err() {
+                    return;
+                }
+            }
+        })
+    }
+
+    fn closed_within(client: &mut Client, limit: Duration) {
+        let started = Instant::now();
+        let mut byte = [0u8; 1];
+        loop {
+            match client.0.read(&mut byte) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+        }
+        assert!(
+            started.elapsed() < limit,
+            "closed after {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn the_hello_has_one_deadline_however_slowly_it_trickles() {
+        assert!(HELLO_TIMEOUT <= Duration::from_secs(5));
+        let fixture = fixture();
+        let _server = fixture.serve(Arc::new(AcceptAll), quick());
+        let mut client = Client::connect(&fixture.socket);
+        client.receive().expect("challenge");
+        let writer = trickle(&client.0, 400);
+        closed_within(&mut client, Duration::from_millis(2500));
+        writer.join().unwrap();
+    }
+
+    #[test]
+    fn a_frame_after_the_hello_has_one_deadline_not_one_per_read() {
+        let fixture = fixture();
+        let _server = fixture.serve(Arc::new(AcceptAll), quick());
+        let (mut client, welcome) = Client::hello(&fixture.socket);
+        assert!(welcome["ok"].is_object());
+        let writer = trickle(&client.0, 400);
+        closed_within(&mut client, Duration::from_millis(2500));
+        writer.join().unwrap();
+    }
+
+    #[test]
+    fn connections_that_never_say_hello_cannot_take_the_agents_slots() {
+        let fixture = fixture();
+        let _server = fixture.serve(Arc::new(AcceptAll), quick());
+        let hello = || {
+            let (client, welcome) = Client::hello(&fixture.socket);
+            assert!(welcome["ok"].is_object(), "{welcome}");
+            client
+        };
+        let mut agents = vec![hello(), hello()];
+        let mut silent: Vec<Client> = Vec::new();
+        for _ in 0..2 {
+            let mut client = Client::connect(&fixture.socket);
+            client.receive().expect("challenge");
+            silent.push(client);
+        }
+        let mut third = Client::connect(&fixture.socket);
+        assert_eq!(
+            third.receive().unwrap()["error"]["code"],
+            "AGENT_BUSY",
+            "no more than two wait for their hello"
+        );
+        for client in &mut silent {
+            closed_within(client, Duration::from_millis(2000));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        agents.push(hello());
+        agents.push(hello());
+        let (_fifth, busy) = Client::hello(&fixture.socket);
+        assert_eq!(busy["error"]["code"], "AGENT_BUSY", "four agents at most");
+        drop(agents);
+    }
+
+    #[test]
+    fn restarting_the_server_leaves_no_shut_listener_behind() {
+        let fixture = fixture();
+        let gate = Arc::clone(&fixture.dispatcher.gate);
+        let before = gate.shut_listeners();
+        for _ in 0..3 {
+            let server = fixture.serve(Arc::new(AcceptAll), config());
+            assert_eq!(gate.shut_listeners(), before + 1);
+            server.stop();
+        }
+        drop(fixture.serve(Arc::new(AcceptAll), config()));
+        assert_eq!(gate.shut_listeners(), before);
     }
 }

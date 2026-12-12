@@ -432,6 +432,13 @@ impl Session {
         &self.base_currency
     }
 
+    /// Whether this is a sandbox copy ([`Self::sandbox`]): an agent's
+    /// preview runs on one, and nothing it does may reach the owner, the OS
+    /// or the network.
+    pub fn is_sandbox(&self) -> bool {
+        self.sandbox
+    }
+
     /// A copy of the vault in memory for emulation: every operation and rule
     /// works on it as on the real one, but nothing is ever written, so trying
     /// things out cannot break the user's data.

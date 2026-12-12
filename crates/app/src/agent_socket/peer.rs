@@ -14,6 +14,38 @@ pub fn own_uid() -> u32 {
 /// The uid of the process at the other end of `stream`.
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn peer_uid(stream: &UnixStream) -> io::Result<u32> {
+    peer_credentials(stream).map(|credentials| credentials.uid)
+}
+
+/// The pid of the process at the other end of `stream`, as it was when it
+/// connected; `None` where the kernel does not say.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+pub fn peer_pid(stream: &UnixStream) -> Option<u32> {
+    peer_credentials(stream)
+        .ok()
+        .and_then(|credentials| u32::try_from(credentials.pid).ok())
+        .filter(|pid| *pid > 0)
+}
+
+/// The pid of the process at the other end of `stream`: not told here.
+#[cfg(not(any(target_os = "linux", target_os = "android")))]
+pub fn peer_pid(_stream: &UnixStream) -> Option<u32> {
+    None
+}
+
+/// The basename of `/proc/<pid>/exe`, or `unknown` when it cannot be read
+/// (another OS, a sandbox such as Flatpak, the process gone).
+pub fn exe_name(pid: Option<u32>) -> String {
+    pid.and_then(|pid| std::fs::read_link(format!("/proc/{pid}/exe")).ok())
+        .and_then(|path| {
+            path.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        })
+        .unwrap_or_else(|| "unknown".into())
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn peer_credentials(stream: &UnixStream) -> io::Result<libc::ucred> {
     let mut credentials = libc::ucred {
         pid: 0,
         uid: u32::MAX,
@@ -34,7 +66,7 @@ pub fn peer_uid(stream: &UnixStream) -> io::Result<u32> {
     if result != 0 {
         return Err(io::Error::last_os_error());
     }
-    Ok(credentials.uid)
+    Ok(credentials)
 }
 
 /// The uid of the process at the other end of `stream`.
@@ -101,6 +133,17 @@ mod tests {
         (&left).read_exact(&mut byte).unwrap();
         drop(right);
         assert!(hung_up(&left));
+    }
+
+    #[test]
+    fn a_peer_names_its_pid_and_executable_and_an_unreadable_one_is_unknown() {
+        let (left, _right) = UnixStream::pair().unwrap();
+        let pid = peer_pid(&left);
+        assert_eq!(pid, Some(std::process::id()));
+        let own = std::env::current_exe().unwrap();
+        assert_eq!(exe_name(pid), own.file_name().unwrap().to_string_lossy());
+        assert_eq!(exe_name(None), "unknown");
+        assert_eq!(exe_name(Some(u32::MAX - 1)), "unknown", "no such process");
     }
 
     #[test]

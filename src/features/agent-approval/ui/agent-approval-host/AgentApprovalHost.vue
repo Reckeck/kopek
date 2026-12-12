@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Bot } from 'lucide-vue-next'
 
@@ -7,13 +7,16 @@ import { areaLabel, commandLabel } from '@/entities/agent'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 
+import { acceptsAnswer } from '../../lib/queue'
 import { useApprovalQueue } from '../../model/use-approval-queue'
 import ApprovalRecords from './ApprovalRecords.vue'
 
 /**
  * «Разрешить» (spec vault-cli E7), mounted once in the shell so it shows over any page while the vault is open: which
  * agent, what it wants in plain words, why it asks, the records and the time left. Closing it refuses: a change
- * nobody allowed does not happen. Requests from other agents wait their turn.
+ * nobody allowed does not happen. Requests from other agents wait their turn. When the next request takes the place of
+ * the one just answered, the panel takes the focus and input is ignored for a moment (`acceptsAnswer`), so a double
+ * click or a held Enter never answers a request the owner has not read.
  */
 const { t, te } = useI18n()
 const approvals = useApprovalQueue()
@@ -40,15 +43,35 @@ const reason = computed(() => {
 })
 const time = computed(() => `${Math.floor(approvals.left.value / 60)}:${String(approvals.left.value % 60).padStart(2, '0')}`)
 
+const panel = ref<HTMLElement | null>(null)
+const shownAt = ref(0)
+watch(
+  () => request.value?.id,
+  async (id) => {
+    if (!id) return
+    shownAt.value = Date.now()
+    await nextTick()
+    panel.value?.focus()
+  },
+  { immediate: true },
+)
+
 function answer(allow: boolean) {
   const shown = request.value
-  if (shown) approvals.answer.mutate({ id: shown.id, allow })
+  if (shown && acceptsAnswer(shownAt.value, Date.now())) approvals.answer.mutate({ id: shown.id, allow })
 }
 </script>
 
 <template>
   <Dialog v-model:open="open" :title="t('agents.approval.title')" size="sheet" plain overlay="agent-approval">
-    <div v-if="request" class="grid gap-4" data-agent-approval :data-agent-approval-id="request.id">
+    <div
+      v-if="request"
+      ref="panel"
+      tabindex="-1"
+      class="grid gap-4 focus:outline-none"
+      data-agent-approval
+      :data-agent-approval-id="request.id"
+    >
       <div class="flex items-start gap-3">
         <Bot class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div class="grid min-w-0 gap-1">

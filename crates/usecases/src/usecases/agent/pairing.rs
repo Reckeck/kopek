@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use chrono::{DateTime, SecondsFormat, Utc};
 use kopek_model::{AgentRights, CallKind, ChangeCounts, ChangeResult, PairedAgent};
-use kopek_sync::transfer::{CODE_ATTEMPTS, new_code};
+use kopek_sync::transfer::new_code;
 
 use crate::error::{Error, Result};
 use crate::model::vault::VaultDoc;
@@ -34,8 +34,9 @@ pub enum PairingRefusal {
     Invalid,
     /// `AGENT_PAIRING_NONE`: nothing waits for a confirmation.
     NothingPending,
-    /// `AGENT_PAIRING_CODE`: the code does not match; the request is dropped at zero.
-    WrongCode { attempts_left: u32 },
+    /// `AGENT_PAIRING_CHANGED`: the owner answered a request that is no
+    /// longer the one waiting (the code names the request the owner saw).
+    Changed,
 }
 
 impl PairingRefusal {
@@ -45,7 +46,7 @@ impl PairingRefusal {
             Self::Busy => "AGENT_PAIRING_BUSY",
             Self::Invalid => "INVALID_INPUT",
             Self::NothingPending => "AGENT_PAIRING_NONE",
-            Self::WrongCode { .. } => "AGENT_PAIRING_CODE",
+            Self::Changed => "AGENT_PAIRING_CHANGED",
         }
     }
 
@@ -55,11 +56,19 @@ impl PairingRefusal {
             Self::Busy => "another agent is waiting for the owner".into(),
             Self::Invalid => "the name or the public key is not acceptable".into(),
             Self::NothingPending => "no agent is waiting to be paired".into(),
-            Self::WrongCode { attempts_left } => {
-                format!("the code does not match; {attempts_left} attempts left")
-            }
+            Self::Changed => "the waiting request changed; look again".into(),
         }
     }
+}
+
+/// The process that sent a pair request, as the kernel names it: shown to
+/// the owner under the agent's name so a squatter is told apart.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Requester {
+    /// From `SO_PEERCRED`; `None` where the kernel does not say.
+    pub pid: Option<u32>,
+    /// The basename of `/proc/<pid>/exe`, or `unknown` (a sandbox, another OS).
+    pub exe: String,
 }
 
 /// A pair request waiting for the owner.
@@ -70,6 +79,7 @@ pub struct PairingRequest {
     pub public_key: String,
     /// The six digits the agent prints and the app shows.
     pub code: String,
+    pub process: Requester,
 }
 
 /// «Подключить агента» while it is open: at most one request at a time.
@@ -77,7 +87,6 @@ pub struct PairingRequest {
 pub struct PairingWindow {
     opened_at: Instant,
     pending: Option<PairingRequest>,
-    attempts_left: u32,
 }
 
 impl PairingWindow {
@@ -86,7 +95,6 @@ impl PairingWindow {
         Self {
             opened_at: now,
             pending: None,
-            attempts_left: CODE_ATTEMPTS,
         }
     }
 
@@ -104,6 +112,7 @@ impl PairingWindow {
         &mut self,
         name: &str,
         public_key: &str,
+        process: Requester,
         now: Instant,
     ) -> std::result::Result<String, PairingRefusal> {
         if !self.is_open(now) {
@@ -119,6 +128,7 @@ impl PairingWindow {
             name,
             public_key,
             code: code.clone(),
+            process,
         });
         Ok(code)
     }
@@ -128,9 +138,23 @@ impl PairingWindow {
         self.pending.as_ref().filter(|_| self.is_open(now))
     }
 
-    /// The owner confirms with the code: the request, ready to be stored.
-    /// A wrong code spends an attempt; the last one drops the request.
+    /// The owner confirms the request the window shows; `code` names it, so
+    /// a confirmation never lands on a request that replaced it.
     pub fn confirm(
+        &mut self,
+        code: &str,
+        now: Instant,
+    ) -> std::result::Result<PairingRequest, PairingRefusal> {
+        self.take(code, now)
+    }
+
+    /// «Отклонить запрос»: the owner drops the request the window shows and
+    /// the window stays open for the next one, so a squatter never blocks it.
+    pub fn reject(&mut self, code: &str, now: Instant) -> std::result::Result<(), PairingRefusal> {
+        self.take(code, now).map(drop)
+    }
+
+    fn take(
         &mut self,
         code: &str,
         now: Instant,
@@ -139,36 +163,54 @@ impl PairingWindow {
             self.pending = None;
             return Err(PairingRefusal::Closed);
         }
-        let Some(pending) = self.pending.as_ref() else {
-            return Err(PairingRefusal::NothingPending);
-        };
-        if !constant_time_eq(pending.code.as_bytes(), code.trim().as_bytes()) {
-            let attempts_left = self.attempts_left.saturating_sub(1);
-            self.attempts_left = attempts_left;
-            if attempts_left == 0 {
-                self.pending = None;
-                self.attempts_left = CODE_ATTEMPTS;
+        match self.pending.take() {
+            None => Err(PairingRefusal::NothingPending),
+            Some(pending) if pending.code == code.trim() => Ok(pending),
+            Some(pending) => {
+                self.pending = Some(pending);
+                Err(PairingRefusal::Changed)
             }
-            return Err(PairingRefusal::WrongCode { attempts_left });
         }
-        self.pending.take().ok_or(PairingRefusal::NothingPending)
     }
 }
 
-fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
-    left.len() == right.len()
-        && left
-            .iter()
-            .zip(right)
-            .fold(0u8, |acc, (one, other)| acc | (one ^ other))
-            == 0
+/// Unicode format characters (category Cf): bidi overrides and isolates,
+/// zero-width marks, the soft hyphen, tags. They make a name read as another.
+fn is_format(character: char) -> bool {
+    matches!(
+        u32::from(character),
+        0x00AD
+            | 0x0600..=0x0605
+            | 0x061C
+            | 0x06DD
+            | 0x070F
+            | 0x0890..=0x0891
+            | 0x08E2
+            | 0x180E
+            | 0x200B..=0x200F
+            | 0x202A..=0x202E
+            | 0x2060..=0x2064
+            | 0x2066..=0x206F
+            | 0xFEFF
+            | 0xFFF9..=0xFFFB
+            | 0x110BD
+            | 0x110CD
+            | 0x13430..=0x1343F
+            | 0x1BCA0..=0x1BCA3
+            | 0x1D173..=0x1D17A
+            | 0xE0001
+            | 0xE0020..=0xE007F
+    )
 }
 
 fn valid_name(name: &str) -> Option<String> {
     let name = name.trim();
     let length = name.chars().count();
-    ((1..=MAX_AGENT_NAME).contains(&length) && !name.chars().any(char::is_control))
-        .then(|| name.to_string())
+    ((1..=MAX_AGENT_NAME).contains(&length)
+        && !name
+            .chars()
+            .any(|character| character.is_control() || is_format(character)))
+    .then(|| name.to_string())
 }
 
 /// The key as stored: 64 lowercase hex digits, or `None`.
@@ -408,7 +450,8 @@ pub fn owner_journal(doc: &VaultDoc) -> Vec<OwnerJournalEntry> {
     };
     let changes = journal(doc).into_iter().map(|entry| OwnerJournalEntry {
         kind: JournalKind::Change,
-        change_id: Some(entry.change_id),
+        // A change too big to keep its records has no undo: no id to offer.
+        change_id: entry.records_kept.then_some(entry.change_id),
         last_at: entry.at.clone(),
         at: entry.at,
         agent_name: entry.agent.as_ref().map(name),

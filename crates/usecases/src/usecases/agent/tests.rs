@@ -22,6 +22,14 @@ fn contact(id: &str, name: &str) -> Contact {
     }
 }
 
+fn category(key: &str, name: &str) -> kopek_model::Category {
+    kopek_model::Category {
+        key: key.into(),
+        name: Some(name.into()),
+        ..kopek_model::Category::default()
+    }
+}
+
 fn now() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 12, 12, 10, 0, 0).unwrap()
 }
@@ -117,6 +125,84 @@ fn an_added_record_outside_the_row_is_refused() {
     doc.discarded_imports.push("x".into());
     let refused = finish(&mut doc, snapshot).expect_err("outside");
     assert_eq!(refused.collections, [Collection::DiscardedImports]);
+    assert!(
+        doc.discarded_imports.is_empty(),
+        "the record outside the row is put back too"
+    );
+}
+
+#[test]
+fn an_edit_in_place_outside_the_row_is_refused_and_put_back() {
+    let mut doc = with_contacts(vec![contact("a", "A")]);
+    doc.categories.push(category("food", "Food"));
+    let before = doc.clone();
+    let snapshot = begin(&doc, CONTACTS);
+    doc.contacts[0].name = "A2".into();
+    doc.categories[0].name = Some("Renamed in place".into());
+    let refused = finish(&mut doc, snapshot).expect_err("categories are outside");
+    assert_eq!(refused.collections, [Collection::Categories]);
+    assert!(doc == before, "the whole document is as before");
+}
+
+#[test]
+fn a_change_to_the_paired_agents_or_the_switch_is_refused() {
+    let mut doc = with_contacts(vec![contact("a", "A")]);
+    let before = doc.clone();
+    let snapshot = begin(&doc, CONTACTS);
+    doc.agent_access.enabled = !doc.agent_access.enabled;
+    doc.agents.push(kopek_model::PairedAgent {
+        id: "agent-2".into(),
+        name: "Invented".into(),
+        public_key: "00".repeat(32),
+        device_id: "device-1".into(),
+        created_at: now().to_rfc3339(),
+        last_seen: None,
+        rights: kopek_model::AgentRights::default(),
+        ask_every_change: false,
+        revoked_at: None,
+    });
+    let refused = finish(&mut doc, snapshot).expect_err("never an agent's to change");
+    assert_eq!(refused.local, ["agents", "agent_access"]);
+    assert!(doc == before, "put back");
+}
+
+#[test]
+fn a_failed_command_that_wrote_outside_its_row_leaves_nothing_behind() {
+    let dir = tempfile::tempdir().expect("dir");
+    let mut vault = vault(&dir);
+    vault.doc.contacts = vec![contact("a", "A")];
+    vault.doc.categories.push(category("food", "Food"));
+    vault.persist_now().expect("saved");
+    let before = vault.doc.clone();
+    let summary = as_agent(&mut vault, |vault| {
+        vault.doc.contacts[0].name = "half done".into();
+        vault.doc.categories[0].archived = true;
+        vault.doc.categories.push(category("fun", "Fun"));
+        vault
+            .doc
+            .settings
+            .onboarding_skipped
+            .push("invented".into());
+        Err(crate::error::Error::InvalidInput("invented failure".into()))
+    })
+    .expect("finish");
+    assert_eq!(summary.result, ChangeResult::RolledBack);
+    let mut now = vault.doc.clone();
+    now.agent_changes.clear();
+    let left = serde_json::to_value(&now).expect("now");
+    let right = serde_json::to_value(&before).expect("before");
+    let differ: Vec<&String> = left
+        .as_object()
+        .expect("object")
+        .iter()
+        .filter(|(name, value)| right.get(name.as_str()) != Some(*value))
+        .map(|(name, _)| name)
+        .collect();
+    assert!(
+        differ.is_empty(),
+        "every write of the failed command is put back: {differ:?}"
+    );
+    assert_eq!(journal(&vault.doc).len(), 1, "the history entry stays");
 }
 
 #[test]
@@ -371,10 +457,28 @@ fn timing_on_50_000_operations() {
     let change = finish(&mut doc, snapshot).expect("inside");
     let diffed = started.elapsed();
     println!(
-        "copy {copied:?}, diff {diffed:?}, {} records",
+        "operations in the row: copy {copied:?}, diff {diffed:?}, {} records",
         change.size()
     );
     assert_eq!(change.counts.changed, 1);
+
+    // A contacts command on the same vault: the operations are outside the
+    // row, copied whole and compared by equality (the in-place check).
+    let started = std::time::Instant::now();
+    let snapshot = begin(&doc, CONTACTS);
+    let copied = started.elapsed();
+    doc.contacts.push(contact("a", "A"));
+    let started = std::time::Instant::now();
+    let change = compare(&doc, &snapshot).expect("inside");
+    let compared = started.elapsed();
+    assert_eq!(change.counts.added, 1);
+    let started = std::time::Instant::now();
+    restore(&mut doc, snapshot);
+    let put_back = started.elapsed();
+    println!(
+        "operations outside the row: copy {copied:?}, compare {compared:?}, put back {put_back:?}"
+    );
+    assert!(doc.contacts.is_empty());
 }
 
 #[test]
@@ -384,7 +488,7 @@ fn agent_compare_sees_the_change_and_take_back_leaves_no_trace() {
     vault.doc.contacts.push(contact("a", "A"));
     vault.persist().expect("saved");
     let before = vault.doc.clone();
-    let snapshot = begin_call(&vault, &call());
+    let snapshot = begin_call(&mut vault, &call());
     vault.doc.contacts[0].name = "A2".into();
     vault.doc.contacts.push(contact("b", "B"));
     let change = compare(&vault.doc, &snapshot).expect("inside the row");
@@ -484,4 +588,227 @@ fn the_owner_journal_offers_undo_only_for_an_agents_applied_change_not_undone() 
     assert_eq!(undoable(&vault.doc), std::slice::from_ref(&applied));
     undo(&mut vault, &applied, now()).expect("undo");
     assert!(undoable(&vault.doc).is_empty());
+}
+
+struct Quiet;
+impl crate::service::SaveHook for Quiet {
+    fn dirty(&self) {}
+}
+
+fn notice(key: &str) -> kopek_model::NoticeRecord {
+    kopek_model::notice_at(
+        kopek_model::NoticeCategory::Reminder,
+        key.into(),
+        "Invented",
+        String::new(),
+        None,
+        "2026-12-01T07:00:00Z".into(),
+        "2026-12-01T07:00:00Z".into(),
+    )
+}
+
+/// A vault as the app has it: batched saves and a change tracker.
+fn tracked_vault(dir: &tempfile::TempDir) -> Session {
+    let mut vault = vault(dir);
+    crate::usecases::sync::peer_sync::set_device(&mut vault, "device-1");
+    vault.doc.contacts = vec![contact("a", "A")];
+    vault.doc.notification_log = vec![notice("reminder:r1:1"), notice("reminder:r1:2")];
+    vault.persist_now().expect("saved");
+    vault.set_write_behind(Some(std::sync::Arc::new(Quiet)));
+    assert!(vault.tracker.is_some(), "the save captured the tracker");
+    vault
+}
+
+/// The keys the next save would stamp for sync (stamps them: call last).
+fn pending_stamps(vault: &mut Session) -> Vec<String> {
+    crate::usecases::sync::peer_sync::track_changes(vault).expect("track")
+}
+
+fn forget_a_notice(vault: &mut Session) -> crate::error::Result<()> {
+    vault.transact(|tx| {
+        tx.doc_mut()
+            .notification_log
+            .retain(|record| record.key != "reminder:r1:1");
+        tx.forget_log_record("notification_log:reminder:r1:1".into());
+        tx.doc_mut().contacts[0].name = "A2".into();
+        Ok(())
+    })
+}
+
+#[test]
+fn a_put_back_leaves_no_sync_stamp_or_tombstone() {
+    let dir = tempfile::tempdir().expect("dir");
+    let mut vault = tracked_vault(&dir);
+    let sync_before = vault.doc.sync.clone();
+    let announce_before = vault.announce.clone();
+    let rolled_back = as_agent(&mut vault, |vault| {
+        forget_a_notice(vault)?;
+        Err(crate::error::Error::InvalidInput("invented failure".into()))
+    })
+    .expect("finish");
+    assert_eq!(rolled_back.result, ChangeResult::RolledBack);
+    assert_eq!(vault.doc.sync, sync_before, "no stamp, no tombstone");
+    assert_eq!(vault.announce, announce_before, "nothing to announce");
+    let pending = pending_stamps(&mut vault);
+    assert!(
+        pending.is_empty(),
+        "the tracker sees the document as saved: {pending:?}"
+    );
+}
+
+#[test]
+fn a_kept_change_still_carries_its_tombstone_and_stamps() {
+    let dir = tempfile::tempdir().expect("dir");
+    let mut vault = tracked_vault(&dir);
+    let summary = as_agent_on(&mut vault, NOTICES_AND_CONTACTS, forget_a_notice).expect("finish");
+    assert_eq!(summary.result, ChangeResult::Applied);
+    assert!(
+        vault
+            .doc
+            .sync
+            .tombstones
+            .contains_key("notification_log:reminder:r1:1"),
+        "the deletion reaches the peers"
+    );
+    assert!(vault.announce.contains("notification_log:reminder:r1:1"));
+    let pending = pending_stamps(&mut vault);
+    assert!(
+        pending.iter().any(|key| key.starts_with("contacts")),
+        "the next save stamps the agent's edit against the kept tracker: {pending:?}"
+    );
+    assert!(
+        vault
+            .doc
+            .sync
+            .tombstones
+            .contains_key("notification_log:reminder:r1:1"),
+        "the next save keeps the tombstone"
+    );
+}
+
+const NOTICES_AND_CONTACTS: &[Collection] = &[Collection::Contacts, Collection::NotificationLog];
+
+fn as_agent_on(
+    vault: &mut Session,
+    touches: &'static [Collection],
+    body: impl FnOnce(&mut Session) -> crate::error::Result<()>,
+) -> crate::error::Result<ChangeSummary> {
+    let call = AgentCall { touches, ..call() };
+    let snapshot = begin_call(vault, &call);
+    let failed = body(vault).is_err();
+    finish_call(vault, &call, snapshot, failed, now())
+}
+
+fn filed_under(category: &str) -> kopek_model::Transaction {
+    use kopek_model::{AssetRef, KindDetails, PriceStamp, TopupTx, Transaction, TxMeta};
+    let mut meta = TxMeta::new("invented purchase");
+    meta.categories = vec![category.into()];
+    Transaction::Topup(TopupTx {
+        parts: Vec::new(),
+        distribution: None,
+        meta,
+        store_id: "store-1".into(),
+        asset: AssetRef::fiat("USD", "US Dollar"),
+        amount: kopek_base::Amount::parse("1").expect("amount"),
+        fee: None,
+        from: None,
+        details: KindDetails::default(),
+        price: PriceStamp::default(),
+    })
+}
+
+const CATEGORIES_AND_CONTACTS: &[Collection] = &[Collection::Categories, Collection::Contacts];
+
+#[test]
+fn undo_keeps_an_added_record_the_owner_uses_since() {
+    let dir = tempfile::tempdir().expect("dir");
+    let mut vault = vault(&dir);
+    let category_key = "0b5e6f1c-invented-category";
+    let summary = as_agent_on(&mut vault, CATEGORIES_AND_CONTACTS, |vault| {
+        vault.doc.categories.push(category(category_key, "Hobby"));
+        vault.doc.contacts.push(contact("c-unused", "Nobody"));
+        Ok(())
+    })
+    .expect("finish");
+    // The owner files an operation under the agent's category afterwards.
+    vault.doc.transactions.push(filed_under(category_key));
+
+    let report = undo(&mut vault, &summary.change_id.expect("id"), now()).expect("undo");
+    let kept = ("categories".to_string(), category_key.to_string());
+    assert_eq!(report.still_used, std::slice::from_ref(&kept));
+    assert_eq!(report.left, [kept]);
+    assert_eq!(report.restored, 1, "the unused contact goes");
+    assert!(
+        vault
+            .doc
+            .categories
+            .iter()
+            .any(|item| item.key == category_key)
+    );
+    assert!(vault.doc.contacts.is_empty());
+}
+
+#[test]
+fn undo_removes_an_added_record_named_only_by_the_change_itself() {
+    let dir = tempfile::tempdir().expect("dir");
+    let mut vault = vault(&dir);
+    let category_key = "7c1d-invented-category";
+    let touches: &'static [Collection] = &[Collection::Categories, Collection::Transactions];
+    let summary = as_agent_on(&mut vault, touches, |vault| {
+        vault.doc.categories.push(category(category_key, "Hobby"));
+        vault.doc.transactions.push(filed_under(category_key));
+        Ok(())
+    })
+    .expect("finish");
+    let report = undo(&mut vault, &summary.change_id.expect("id"), now()).expect("undo");
+    assert!(report.still_used.is_empty(), "{report:?}");
+    assert_eq!(report.restored, 2);
+    assert!(
+        vault
+            .doc
+            .categories
+            .iter()
+            .all(|item| item.key != category_key)
+    );
+    assert!(vault.doc.transactions.is_empty());
+}
+
+#[test]
+fn a_change_over_the_record_bound_keeps_counts_and_has_no_undo() {
+    let dir = tempfile::tempdir().expect("dir");
+    let mut vault = vault(&dir);
+    let summary = as_agent(&mut vault, |vault| {
+        vault.doc.contacts = (0..=MAX_CHANGE_RECORDS)
+            .map(|index| contact(&format!("c{index}"), "Invented"))
+            .collect();
+        Ok(())
+    })
+    .expect("finish");
+    let change_id = summary.change_id.expect("an entry");
+    let entry = &vault.doc.agent_changes[0];
+    assert!(entry.records.is_empty(), "no records past the bound");
+    assert_eq!(entry.counts.added as usize, MAX_CHANGE_RECORDS + 1);
+    assert_eq!(
+        undo_refusal(&vault.doc, &change_id),
+        Some(UndoRefusal::NotUndoable)
+    );
+    let line = &pairing::owner_journal(&vault.doc)[0];
+    assert_eq!(line.change_id, None, "the window offers no «Отменить»");
+    assert_eq!(line.undoable_change(), None);
+
+    let within = as_agent(&mut vault, |vault| {
+        vault
+            .doc
+            .contacts
+            .truncate(MAX_CHANGE_RECORDS + 1 - MAX_CHANGE_RECORDS);
+        Ok(())
+    })
+    .expect("finish")
+    .change_id
+    .expect("an entry");
+    assert_eq!(
+        undo_refusal(&vault.doc, &within),
+        None,
+        "at the bound it is kept"
+    );
 }

@@ -77,16 +77,26 @@ pub(crate) fn take_confirmed<R: Runtime>(
     })
 }
 
+/// The request waiting in «Подключить агента», if any.
+#[cfg(test)]
+pub(crate) fn pending_request<R: Runtime>(app: &AppHandle<R>) -> Option<pairing::PairingRequest> {
+    with_window(app, |slot| {
+        slot.as_ref()
+            .and_then(|window| window.pending(Instant::now()).cloned())
+    })
+}
+
 /// An agent's `pair` hello: the code to print and the seconds left.
 pub fn offer_pairing<R: Runtime>(
     app: &AppHandle<R>,
     name: &str,
     public_key: &str,
+    process: pairing::Requester,
 ) -> Result<(String, u32), PairingRefusal> {
     with_window(app, |slot| {
         let now = Instant::now();
         let window = slot.as_mut().ok_or(PairingRefusal::Closed)?;
-        let code = window.offer(name, public_key, now)?;
+        let code = window.offer(name, public_key, process, now)?;
         Ok((code, secs(window.remaining(now))))
     })
 }
@@ -101,6 +111,8 @@ fn pairing_view(window: &PairingWindow, now: Instant) -> Option<AgentPairingView
         request: window.pending(now).map(|request| AgentPairingRequestView {
             name: request.name.clone(),
             code: request.code.clone(),
+            pid: request.process.pid,
+            exe: request.process.exe.clone(),
         }),
     })
 }
@@ -210,6 +222,17 @@ pub async fn confirm_agent_pairing(app: AppHandle, code: String) -> Result<Agent
     })?;
     crate::agent_socket::sync_listener(&app);
     Ok(view(&agent))
+}
+
+/// «Отклонить запрос»: drop the waiting request named by its code; the
+/// window stays open for the next one, so a squatter never blocks pairing.
+#[tauri::command]
+pub async fn reject_agent_pairing(app: AppHandle, code: String) -> Result<(), IpcError> {
+    with_window(&app, |slot| {
+        let window = slot.as_mut().ok_or(PairingRefusal::NothingPending)?;
+        window.reject(&code, Instant::now())
+    })
+    .map_err(|refusal| IpcError::from(format!("{}: {}", refusal.code(), refusal.message())))
 }
 
 /// Set the agent's rights per area.
@@ -383,7 +406,7 @@ pub async fn answer_agent_approval(
     }
 }
 
-ipc_commands!(agents_commands, AGENTS_NAMES, commands::agents: [list_agent_approvals, answer_agent_approval, list_agents, set_agent_access, start_agent_pairing, cancel_agent_pairing, confirm_agent_pairing, set_agent_rights, set_agent_ask_every_change, rename_agent, revoke_agent, get_agent_journal, undo_agent_change]);
+ipc_commands!(agents_commands, AGENTS_NAMES, commands::agents: [list_agent_approvals, answer_agent_approval, list_agents, set_agent_access, start_agent_pairing, cancel_agent_pairing, confirm_agent_pairing, reject_agent_pairing, set_agent_rights, set_agent_ask_every_change, rename_agent, revoke_agent, get_agent_journal, undo_agent_change]);
 
 #[cfg(test)]
 #[path = "agents_tests.rs"]

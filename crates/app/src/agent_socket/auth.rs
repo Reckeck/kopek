@@ -34,6 +34,7 @@ pub fn new_challenge(vault_id: &str, socket_path: &str) -> Challenge {
         nonce,
         vault_id: vault_id.into(),
         socket_path: socket_path.into(),
+        peer: pairing::Requester::default(),
     }
 }
 
@@ -125,6 +126,52 @@ pub fn check_hello(
     Ok(AgentId(agent.id.clone()))
 }
 
+/// Who a failed hello is journaled as: the claimed id when it names an
+/// agent of this device (revoked ones too), else `key:` and the first 16
+/// hex digits of a well-formed claimed key, else `unknown`. Never the
+/// agent's own text.
+fn unknown_hello_key(doc: &VaultDoc, device_id: &str, hello: &Value) -> String {
+    let known = hello["agent"].as_str().and_then(|id| {
+        pairing::agents_on(doc, device_id)
+            .into_iter()
+            .find(|agent| agent.id == id)
+            .map(|agent| agent.id.clone())
+    });
+    let fingerprint = || {
+        hello["public_key"]
+            .as_str()
+            .and_then(pairing::valid_public_key)
+            .map(|key| format!("key:{}", &key[..16]))
+    };
+    known
+        .or_else(fingerprint)
+        .unwrap_or_else(|| "unknown".into())
+}
+
+/// A hello refused with `AGENT_UNKNOWN` (bad signature, revoked, unknown
+/// key) is a `refused` line of the journal: command `hello`, area
+/// `Security`. Repeats fold like any call, and the per-agent bound caps
+/// them.
+fn journal_unknown_hello(
+    vault: &mut kopek_usecases::service::Session,
+    device_id: &str,
+    hello: &Value,
+) {
+    let agent = unknown_hello_key(&vault.doc, device_id, hello);
+    kopek_usecases::usecases::agent::note_call(
+        vault,
+        &kopek_usecases::usecases::agent::CallNote {
+            kind: kopek_model::CallKind::Refused,
+            agent: &agent,
+            command: "hello",
+            area: "Security",
+            also_reads: &[],
+            code: "AGENT_UNKNOWN",
+        },
+        Utc::now(),
+    );
+}
+
 /// The real check: the vault open now, this device's id, the pairing window.
 pub struct VaultAuth<R: Runtime> {
     pub app: AppHandle<R>,
@@ -137,9 +184,13 @@ impl<R: Runtime> AgentAuth for VaultAuth<R> {
             Some("pair") => {
                 let name = hello["name"].as_str().unwrap_or_default();
                 let public_key = hello["public_key"].as_str().unwrap_or_default();
-                let (code, expires_in) =
-                    crate::commands::agents::offer_pairing(&self.app, name, public_key)
-                        .map_err(|refusal| CallError::new(refusal.code(), refusal.message()))?;
+                let (code, expires_in) = crate::commands::agents::offer_pairing(
+                    &self.app,
+                    name,
+                    public_key,
+                    challenge.peer.clone(),
+                )
+                .map_err(|refusal| CallError::new(refusal.code(), refusal.message()))?;
                 Ok(Admission::Reply(json!({
                     "pairing": { "code": code, "expires_in": expires_in }
                 })))
@@ -159,7 +210,12 @@ impl<R: Runtime> AgentAuth for VaultAuth<R> {
                         "another vault is open now",
                     ));
                 }
-                let agent = check_hello(&vault.doc, &self.device_id, hello, challenge)?;
+                let agent = check_hello(&vault.doc, &self.device_id, hello, challenge)
+                    .inspect_err(|refused| {
+                        if refused.code == "AGENT_UNKNOWN" {
+                            journal_unknown_hello(vault, &self.device_id, hello);
+                        }
+                    })?;
                 pairing::note_seen(vault, &self.device_id, &agent.0, Utc::now());
                 Ok(Admission::Agent(agent))
             }
@@ -317,6 +373,7 @@ mod tests {
             nonce: [1; 32],
             vault_id: "vault-1".into(),
             socket_path: "/run/user/1000/kopek-dev/agent-42.sock".into(),
+            peer: pairing::Requester::default(),
         };
         assert_eq!(hex(&signed_message(&challenge)), SIGNED_MESSAGE_VECTOR);
         let public_key = hex(key_pair(7).public_key().as_ref());

@@ -63,7 +63,7 @@ A deletion, a bulk change, anything that runs later, a change of more than 20 re
 | Code | Meaning | Error codes |
 |---|---|---|
 | 0 | done | |
-| 1 | other: app not found, connection broken, time-out, busy | `APP_NOT_FOUND`, `AGENT_TIMEOUT`, `AGENT_BUSY`, `CLIENT_TIMEOUT`, `KEY_MODE`, `UNKNOWN`, … |
+| 1 | other: app not found, connection broken, time-out, busy | `APP_NOT_FOUND`, `APP_NOT_TRUSTED` (the socket is served by another user or names another path), `AGENT_TIMEOUT`, `AGENT_BUSY`, `CLIENT_TIMEOUT`, `KEY_MODE`, `UNKNOWN`, … |
 | 2 | refused: not paired, no right, closed command, pairing closed | `AGENT_UNKNOWN`, `NOT_PAIRED`, `AGENT_FORBIDDEN`, `AGENT_CLOSED`, `AGENT_PAIRING_CLOSED`, `AGENT_PAIRING_BUSY` |
 | 3 | the owner refused, did not answer in time, or the allowed change came out different | `AGENT_REFUSED`, `AGENT_CHANGED_SINCE`, `AGENT_PAIRING_TIMEOUT` |
 | 4 | the vault is locked or another vault is open | `REQUIRES_UNLOCK`, `AGENT_VAULT_CHANGED` |

@@ -129,10 +129,23 @@ fn pid_of(name: &str) -> Option<u32> {
         .ok()
 }
 
-/// The sockets in `dirs` whose instance runs ([`live`]), by pid.
+/// Whether `dir` is ours to trust: owned by our OS user and writable by
+/// nobody else (no group or other write bit), so no one else can plant a
+/// socket in it.
+pub fn dir_is_ours(dir: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    // SAFETY: `getuid` cannot fail and touches no memory.
+    let own = unsafe { libc::getuid() };
+    fs::metadata(dir)
+        .is_ok_and(|meta| meta.is_dir() && meta.uid() == own && meta.mode() & 0o022 == 0)
+}
+
+/// The sockets in `dirs` whose instance runs ([`live`]), by pid. A
+/// directory that is not ours ([`dir_is_ours`]) is skipped.
 pub fn instances(dirs: &[PathBuf], alive: impl Fn(&Instance) -> bool) -> Vec<Instance> {
     let mut found: Vec<Instance> = dirs
         .iter()
+        .filter(|dir| dir_is_ours(dir))
         .filter_map(|dir| fs::read_dir(dir).ok())
         .flat_map(|entries| entries.flatten())
         .filter_map(|entry| {
@@ -221,7 +234,8 @@ fn list(found: &[Instance]) -> String {
         .join(", ")
 }
 
-/// Whether a process with `pid` runs (signal 0 checks without sending).
+/// Whether a process with `pid` runs as us (signal 0 checks without
+/// sending). `EPERM`: it runs, but as another user, so it is not our app.
 pub fn pid_alive(pid: u32) -> bool {
     let Ok(pid) = libc::pid_t::try_from(pid) else {
         return false;
@@ -231,7 +245,7 @@ pub fn pid_alive(pid: u32) -> bool {
     }
     // SAFETY: `kill` with signal 0 only checks that the process exists.
     let result = unsafe { libc::kill(pid, 0) };
-    result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+    result == 0
 }
 
 /// The socket path as text.
@@ -380,5 +394,32 @@ mod tests {
     fn our_own_pid_is_alive() {
         assert!(pid_alive(std::process::id()));
         assert!(!pid_alive(0));
+    }
+
+    #[test]
+    fn a_process_of_another_user_is_not_ours() {
+        // SAFETY: `getuid` cannot fail and touches no memory.
+        if unsafe { libc::getuid() } != 0 {
+            assert!(!pid_alive(1), "init answers EPERM: it runs, but not as us");
+        }
+    }
+
+    #[test]
+    fn a_dir_others_may_write_to_is_skipped() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let root = tempfile::tempdir().unwrap();
+        let native = root.path().join("kopek-dev");
+        fs::create_dir_all(&native).unwrap();
+        fs::write(native.join("agent-42.sock"), b"").unwrap();
+        let dirs = candidate_dirs(Channel::Dev, &env(Some(root.path())));
+        for mode in [0o777, 0o770, 0o722] {
+            fs::set_permissions(&native, fs::Permissions::from_mode(mode)).unwrap();
+            assert!(instances(&dirs, |_| true).is_empty(), "{mode:o}");
+        }
+        fs::set_permissions(&native, fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(instances(&dirs, |_| true).len(), 1);
+        assert!(dir_is_ours(&native));
+        assert!(!dir_is_ours(Path::new("/")), "root's");
     }
 }

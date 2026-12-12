@@ -1,11 +1,16 @@
 // Settings › Security › «Агенты» (spec vault-cli) on the mock: switch access on, pair the scripted agent by its code,
-// give it rights, answer two «Разрешить» requests (allow, refuse), read the journal, undo two changes, revoke the agent.
+// give it rights, answer two «Разрешить» requests (allow, refuse), ignore a second click meant for the previous
+// request, read the journal, undo two changes, revoke the agent; refuse a squatting pair request and keep the window.
 import { expect, test } from '../harness/app'
 import type { App } from '../harness/app'
 import { URL_OF } from '../harness/in-page'
 
 const AGENTS = `${URL_OF} const agents = await import(urlOf('shared/api/mock/commands-agents.ts'));`
 const CALL = `${URL_OF} const { call } = await import(urlOf('shared/api/ipc.ts'));`
+
+/** The approval dialog ignores input this long after a request shows (`ANSWER_GUARD_MS`). */
+const GUARD_MS = 600
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 const agentsView = (app: App) => app.page.eval<AgentsView>(`${CALL} return await call('list_agents')`)
 
@@ -29,6 +34,7 @@ async function requestApproval(app: App) {
     `return document.querySelector('[data-agent-approval]')?.dataset.agentApprovalId === ${JSON.stringify(id)}`,
     'the «Разрешить» dialog',
   )
+  await pause(GUARD_MS)
   return id
 }
 
@@ -48,6 +54,7 @@ test('pair an agent, give it rights, answer its requests, read the journal, revo
     'the code',
   )
   expect(await app.text('[data-agent-pair-request]')).toContain('Помощник')
+  expect(await app.text('[data-agent-pair-process]')).toBe('kopek-cli · process 48213')
   await app.click('[data-agent-pair-confirm]')
   await app.waitFor(`return document.querySelector('[data-agent-rights]') !== null`, 'the rights editor')
   const [paired] = (await agentsView(app)).agents
@@ -77,6 +84,27 @@ test('pair an agent, give it rights, answer its requests, read the journal, revo
   expect(refused).not.toBe(allowed)
   await app.click('[data-agent-approval-refuse]')
   await app.waitFor(`return document.querySelector('[data-agent-approval]') === null`, 'the dialog closed after Refuse')
+
+  // Two requests: a second click right after the first is answered never answers the next one.
+  const first = await requestApproval(app)
+  const next = await app.page.eval<string>(
+    `${AGENTS} return agents.requestMockAgentApproval({ agent_id: 'agent-mock-other', agent_name: 'Другой' }).id`,
+  )
+  await app.click('[data-agent-approval-allow]')
+  await app.waitFor(
+    `return document.querySelector('[data-agent-approval]')?.dataset.agentApprovalId === ${JSON.stringify(next)}`,
+    'the next request in the dialog',
+  )
+  await app.click('[data-agent-approval-allow]')
+  await pause(300)
+  const waiting = await app.page.eval<string[]>(
+    `${CALL} return (await call('list_agent_approvals')).map((one) => one.id)`,
+  )
+  expect(waiting).toEqual([next])
+  expect(first).not.toBe(next)
+  await pause(GUARD_MS)
+  await app.click('[data-agent-approval-refuse]')
+  await app.waitFor(`return document.querySelector('[data-agent-approval]') === null`, 'the next one refused')
 
   await app.click('[data-agents-journal]')
   await app.waitFor(`return document.querySelectorAll('[data-agent-journal-line]').length >= 5`, 'journal lines')
@@ -115,4 +143,20 @@ test('pair an agent, give it rights, answer its requests, read the journal, revo
   await app.waitFor(`${CALL} return (await call('list_agents')).agents[0].revoked_at !== null`, 'revoked')
   await app.waitFor(`return document.querySelector('[data-agents-revoked]') !== null`, 'the revoked list')
   expect(await app.exists('[data-agents-empty]')).toBe(true)
+})
+
+test('refuse a squatting pair request: the window stays open for the next one', async ({ app }) => {
+  await app.unlock()
+  await app.page.eval(`${AGENTS} agents.resetMockAgents(); return true`)
+  await app.page.eval(`${CALL} await call('set_agent_access', { enabled: true }); return true`)
+  await app.at('/settings?section=agents')
+  await app.waitFor(`return document.querySelector('[data-agents-pair]')?.disabled === false`, 'the pair button')
+  await app.click('[data-agents-pair]')
+  await app.waitFor(`return document.querySelector('[data-agent-pair-request]') !== null`, 'the request')
+  await app.click('[data-agent-pair-reject]')
+  await app.waitFor(`return document.querySelector('[data-agent-pair-waiting]') !== null`, 'waiting for the next one')
+  const view = await agentsView(app)
+  expect(view.pairing?.request).toBeNull()
+  expect(view.pairing?.expires_in_secs).toBeGreaterThan(0)
+  expect(view.agents).toHaveLength(0)
 })

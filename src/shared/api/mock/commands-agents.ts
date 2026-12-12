@@ -10,7 +10,9 @@ import { agentJournal, answerLine } from './agents-journal-lines'
 
 const WINDOW_MS = 120_000
 const AGENT_CODE = '314159'
-const CODE_ATTEMPTS = 3
+/** The scripted agent's process, as `SO_PEERCRED` and `/proc/<pid>/exe` would name it. */
+const AGENT_PID = 48213
+const AGENT_EXE = 'kopek-cli'
 
 const NO_RIGHTS: AgentRights = {
   operations: 'none',
@@ -30,7 +32,6 @@ const NO_RIGHTS: AgentRights = {
 let enabled = false
 let agents: AgentView[] = []
 let windowUntil: number | null = null
-let attemptsLeft = CODE_ATTEMPTS
 let requestWaiting = false
 let approvals: AgentApprovalRequest[] = []
 /** Lines the mock adds as the owner answers (an allowed change, a refused one). */
@@ -50,7 +51,7 @@ function pairingView(): AgentPairingView | null {
   if (!windowOpen() || windowUntil === null) return null
   return {
     expires_in_secs: Math.max(0, Math.round((windowUntil - Date.now()) / 1000)),
-    request: requestWaiting ? { name: 'Помощник', code: AGENT_CODE } : null,
+    request: requestWaiting ? { name: 'Помощник', code: AGENT_CODE, pid: AGENT_PID, exe: AGENT_EXE } : null,
   }
 }
 
@@ -67,7 +68,6 @@ export function resetMockAgents() {
   enabled = false
   agents = []
   windowUntil = null
-  attemptsLeft = CODE_ATTEMPTS
   requestWaiting = false
   approvals = []
   answeredLines = []
@@ -202,7 +202,6 @@ export const agentsCommands: MockCommands = {
   start_agent_pairing: () => {
     if (!enabled) return Promise.reject('AGENT_ACCESS_OFF: turn agent access on first')
     windowUntil = Date.now() + WINDOW_MS
-    attemptsLeft = CODE_ATTEMPTS
     requestWaiting = true
     return resolve(pairingView())
   },
@@ -215,13 +214,7 @@ export const agentsCommands: MockCommands = {
     if (!windowOpen()) return Promise.reject('AGENT_PAIRING_CLOSED: pairing is not open in the app')
     if (!requestWaiting) return Promise.reject('AGENT_PAIRING_NONE: no agent is waiting to be paired')
     if (String(args?.code ?? '').trim() !== AGENT_CODE) {
-      attemptsLeft -= 1
-      const left = attemptsLeft
-      if (left === 0) {
-        requestWaiting = false
-        attemptsLeft = CODE_ATTEMPTS
-      }
-      return Promise.reject(`AGENT_PAIRING_CODE: the code does not match; ${left} attempts left`)
+      return Promise.reject('AGENT_PAIRING_CHANGED: the waiting request changed; look again')
     }
     const agent: AgentView = {
       id: `agent-mock-${agents.length + 1}`,
@@ -236,6 +229,15 @@ export const agentsCommands: MockCommands = {
     windowUntil = null
     requestWaiting = false
     return resolve(agent)
+  },
+  reject_agent_pairing: ({ args }) => {
+    if (!windowOpen()) return Promise.reject('AGENT_PAIRING_CLOSED: pairing is not open in the app')
+    if (!requestWaiting) return Promise.reject('AGENT_PAIRING_NONE: no agent is waiting to be paired')
+    if (String(args?.code ?? '').trim() !== AGENT_CODE) {
+      return Promise.reject('AGENT_PAIRING_CHANGED: the waiting request changed; look again')
+    }
+    requestWaiting = false
+    return resolve(null)
   },
   set_agent_rights: ({ body }) => {
     const input = body as SetAgentRightsInput

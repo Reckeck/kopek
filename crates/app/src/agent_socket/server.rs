@@ -2,9 +2,13 @@
 //! OS user, reads the hello frame (pairing decides who it is), binds the
 //! connection to the vault open now and answers one call at a time.
 //!
-//! A connection ends on a frame error, on 30 s without a frame, when its
-//! vault is locked or swapped (the gate's shut drops every connection at
-//! once) and when the server stops.
+//! A connection ends on a frame error, when its hello does not arrive
+//! whole within [`HELLO_TIMEOUT`], when a frame does not arrive whole
+//! within [`READ_TIMEOUT`] (one deadline per frame, however it trickles),
+//! when its vault is locked or swapped (the gate's shut drops every
+//! connection at once) and when the server stops. At most [`MAX_PENDING`]
+//! connections wait for their hello, apart from the [`MAX_CONNECTIONS`]
+//! agents, so silent connections never take an agent's place.
 
 use std::collections::HashMap;
 use std::io;
@@ -14,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tauri::Runtime;
@@ -28,14 +32,20 @@ use super::seams::{Admission, AgentAuth, AgentId, AgentRights};
 
 /// Connections open at once.
 pub const MAX_CONNECTIONS: usize = 4;
-/// The longest wait for the next frame.
+/// Connections at once that have not said their hello yet.
+pub const MAX_PENDING: usize = 2;
+/// The longest wait for the next frame, whole.
 pub const READ_TIMEOUT: Duration = Duration::from_secs(30);
+/// From the accept to the whole hello frame.
+pub const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// How the server checks a peer and times reads (tests swap them).
 #[derive(Clone, Copy)]
 pub struct ServerConfig {
     pub max_connections: usize,
+    pub max_pending: usize,
     pub read_timeout: Duration,
+    pub hello_timeout: Duration,
     pub peer_uid: fn(&UnixStream) -> io::Result<u32>,
     pub own_uid: u32,
 }
@@ -44,32 +54,89 @@ impl Default for ServerConfig {
     fn default() -> Self {
         Self {
             max_connections: MAX_CONNECTIONS,
+            max_pending: MAX_PENDING,
             read_timeout: READ_TIMEOUT,
+            hello_timeout: HELLO_TIMEOUT,
             peer_uid: super::peer::peer_uid,
             own_uid: super::peer::own_uid(),
         }
     }
 }
 
+/// A live connection: its stream (to drop it) and whether its hello let an
+/// agent in.
+struct Live {
+    stream: UnixStream,
+    agent: bool,
+}
+
 /// The live connections, to count them and to drop them all at once.
 #[derive(Default)]
 struct Connections {
     next: AtomicU64,
-    open: Mutex<HashMap<u64, UnixStream>>,
+    open: Mutex<HashMap<u64, Live>>,
 }
 
 impl Connections {
-    fn open(&self) -> std::sync::MutexGuard<'_, HashMap<u64, UnixStream>> {
+    fn open(&self) -> std::sync::MutexGuard<'_, HashMap<u64, Live>> {
         self.open
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     fn drop_all(&self) {
-        for stream in self.open().values() {
-            let _ = stream.shutdown(Shutdown::Both);
+        for live in self.open().values() {
+            let _ = live.stream.shutdown(Shutdown::Both);
         }
     }
+
+    /// Agents and connections still waiting for their hello.
+    fn counts(open: &HashMap<u64, Live>) -> (usize, usize) {
+        let agents = open.values().filter(|live| live.agent).count();
+        (agents, open.len() - agents)
+    }
+
+    /// The hello let an agent in: it takes an agent's place, if one is free.
+    fn admit(&self, id: u64, max_agents: usize) -> bool {
+        let mut open = self.open();
+        let (agents, _) = Self::counts(&open);
+        match open.get_mut(&id) {
+            Some(live) if agents < max_agents => {
+                live.agent = true;
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
+/// Reads from `stream` until `until`, however the bytes trickle: each read
+/// waits only for the time left.
+struct ByDeadline<'stream> {
+    stream: &'stream UnixStream,
+    until: Instant,
+}
+
+impl io::Read for ByDeadline<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let left = self.until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        self.stream.set_read_timeout(Some(left))?;
+        (&mut &*self.stream).read(buffer)
+    }
+}
+
+/// One frame, whole within `within` from now.
+fn read_frame_within(stream: &UnixStream, within: Duration) -> Result<Vec<u8>, FrameError> {
+    read_frame(
+        &mut ByDeadline {
+            stream,
+            until: Instant::now() + within,
+        },
+        MAX_REQUEST,
+    )
 }
 
 /// A running listener. Stopped (and its socket removed) on [`Self::stop`] or drop.
@@ -78,6 +145,8 @@ pub struct AgentServer {
     stopping: Arc<AtomicBool>,
     connections: Arc<Connections>,
     accept: Option<JoinHandle<()>>,
+    /// Removed with the server, so restarts leave no listener behind.
+    _on_shut: super::gate::ShutListening,
 }
 
 impl AgentServer {
@@ -94,7 +163,7 @@ impl AgentServer {
         let stopping = Arc::new(AtomicBool::new(false));
         let connections = Arc::new(Connections::default());
         let weak: Weak<Connections> = Arc::downgrade(&connections);
-        dispatcher.gate.on_shut(move || {
+        let on_shut = dispatcher.gate.on_shut_while(move || {
             if let Some(connections) = weak.upgrade() {
                 connections.drop_all();
             }
@@ -122,6 +191,7 @@ impl AgentServer {
             stopping,
             connections,
             accept: Some(accept),
+            _on_shut: on_shut,
         })
     }
 
@@ -173,16 +243,22 @@ fn accept_loop<R: Runtime>(
         let id = connections.next.fetch_add(1, Ordering::Relaxed);
         {
             let mut open = connections.open();
-            if open.len() >= config.max_connections {
+            let (agents, pending) = Connections::counts(&open);
+            if agents >= config.max_connections || pending >= config.max_pending {
                 drop(open);
-                let busy = CallError::new("AGENT_BUSY", "too many agent connections");
-                let _ = write_frame(&mut stream, &encode_response(&Value::Null, &Err(busy)));
+                busy(&mut stream);
                 continue;
             }
             let Ok(clone) = stream.try_clone() else {
                 continue;
             };
-            open.insert(id, clone);
+            open.insert(
+                id,
+                Live {
+                    stream: clone,
+                    agent: false,
+                },
+            );
         }
         let own = Arc::clone(connections);
         let dispatcher = Arc::clone(dispatcher);
@@ -191,15 +267,21 @@ fn accept_loop<R: Runtime>(
         let spawned = std::thread::Builder::new()
             .name("agent-connection".into())
             .spawn(move || {
-                serve(stream, &dispatcher, auth.as_ref(), &socket, config);
+                let admit = || own.admit(id, config.max_connections);
+                serve(stream, &dispatcher, auth.as_ref(), &socket, config, admit);
                 own.open().remove(&id);
             });
         if spawned.is_err()
-            && let Some(stream) = connections.open().remove(&id)
+            && let Some(live) = connections.open().remove(&id)
         {
-            let _ = stream.shutdown(Shutdown::Both);
+            let _ = live.stream.shutdown(Shutdown::Both);
         }
     }
+}
+
+fn busy(stream: &mut UnixStream) {
+    let busy = CallError::new("AGENT_BUSY", "too many agent connections");
+    let _ = write_frame(stream, &encode_response(&Value::Null, &Err(busy)));
 }
 
 fn answer(stream: &mut UnixStream, id: &Value, result: &Result<Value, CallError>) -> bool {
@@ -214,9 +296,12 @@ fn serve<R: Runtime>(
     auth: &dyn AgentAuth,
     socket: &str,
     config: ServerConfig,
+    admit: impl FnOnce() -> bool,
 ) {
-    if stream.set_read_timeout(Some(config.read_timeout)).is_err()
-        || stream.set_write_timeout(Some(config.read_timeout)).is_err()
+    let hello_by = Instant::now() + config.hello_timeout;
+    if stream
+        .set_write_timeout(Some(config.hello_timeout))
+        .is_err()
     {
         return;
     }
@@ -228,7 +313,12 @@ fn serve<R: Runtime>(
             return;
         }
     };
-    let challenge = super::auth::new_challenge(&binding.vault.id, socket);
+    let mut challenge = super::auth::new_challenge(&binding.vault.id, socket);
+    let pid = super::peer::peer_pid(&stream);
+    challenge.peer = kopek_usecases::usecases::agent::pairing::Requester {
+        pid,
+        exe: super::peer::exe_name(pid),
+    };
     if !answer(
         &mut stream,
         &Value::Null,
@@ -236,7 +326,13 @@ fn serve<R: Runtime>(
     ) {
         return;
     }
-    let Ok(hello) = read_frame(&mut stream, MAX_REQUEST) else {
+    let Ok(hello) = read_frame(
+        &mut ByDeadline {
+            stream: &stream,
+            until: hello_by,
+        },
+        MAX_REQUEST,
+    ) else {
         return;
     };
     let hello: Value = match serde_json::from_slice(&hello) {
@@ -258,13 +354,20 @@ fn serve<R: Runtime>(
             return;
         }
     };
+    if !admit() {
+        busy(&mut stream);
+        return;
+    }
+    if stream.set_write_timeout(Some(config.read_timeout)).is_err() {
+        return;
+    }
     let welcome = json!({ "agent": agent.0, "vault": binding.vault.id });
     if !answer(&mut stream, &Value::Null, &Ok(welcome)) {
         return;
     }
     let mut slot = CallSlot::watching(stream.try_clone().ok());
     loop {
-        let body = match read_frame(&mut stream, MAX_REQUEST) {
+        let body = match read_frame_within(&stream, config.read_timeout) {
             Ok(body) => body,
             Err(FrameError::TooLarge(length)) => {
                 let refused = CallError::new(

@@ -182,6 +182,17 @@ fn changed_since(name: &str) -> CallError {
 }
 
 /// The question about `preview`: names and kinds of the records, no values.
+/// How an allowed request ends, by its run: `allowed` only when the change
+/// ran; any other error (time-out, locked, bad input) is `failed`.
+fn rerun_outcome(rerun: &Result<Value, CallError>) -> AgentApprovalOutcome {
+    match rerun {
+        Ok(_) => AgentApprovalOutcome::Allowed,
+        Err(error) if error.code == "AGENT_CHANGED_SINCE" => AgentApprovalOutcome::ChangedSince,
+        Err(error) if error.code == "AGENT_FORBIDDEN" => AgentApprovalOutcome::Refused,
+        Err(_) => AgentApprovalOutcome::Failed,
+    }
+}
+
 pub fn approval_request(
     agent: &AgentId,
     agent_name: &str,
@@ -362,14 +373,7 @@ impl<R: Runtime> Dispatcher<R> {
             }
         });
         if let Some(request) = asked {
-            let outcome = match &rerun {
-                Err(error) if error.code == "AGENT_CHANGED_SINCE" => {
-                    AgentApprovalOutcome::ChangedSince
-                }
-                Err(error) if error.code == "AGENT_FORBIDDEN" => AgentApprovalOutcome::Refused,
-                _ => AgentApprovalOutcome::Allowed,
-            };
-            self.tell_closed(request, outcome);
+            self.tell_closed(request, rerun_outcome(&rerun));
         }
         rerun
     }
@@ -617,6 +621,34 @@ mod tests {
         assert_eq!(kind("list_contacts", refused("AGENT_BUSY")), None);
         assert_eq!(kind("plugin:dialog|open", refused("AGENT_CLOSED")), None);
         assert_eq!(kind("no_such_command", refused("UNKNOWN_COMMAND")), None);
+    }
+
+    #[test]
+    fn a_rerun_that_fails_after_allow_ends_failed_not_allowed() {
+        assert_eq!(
+            rerun_outcome(&Ok(Value::Null)),
+            AgentApprovalOutcome::Allowed
+        );
+        for code in [
+            "INVALID_INPUT",
+            "AGENT_TIMEOUT",
+            "REQUIRES_UNLOCK",
+            "UNKNOWN",
+        ] {
+            assert_eq!(
+                rerun_outcome(&Err(CallError::new(code, "invented"))),
+                AgentApprovalOutcome::Failed,
+                "{code}"
+            );
+        }
+        assert_eq!(
+            rerun_outcome(&Err(changed_since("delete_contact"))),
+            AgentApprovalOutcome::ChangedSince
+        );
+        assert_eq!(
+            rerun_outcome(&Err(CallError::new("AGENT_FORBIDDEN", "no right"))),
+            AgentApprovalOutcome::Refused
+        );
     }
 
     #[test]

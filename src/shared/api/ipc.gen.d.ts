@@ -138,7 +138,7 @@ id: string, outcome: AgentApprovalOutcome, };
 /**
  * How a waiting agent change ended.
  */
-type AgentApprovalOutcome = "allowed" | "refused" | "timeout" | "locked" | "disconnected" | "changed_since";
+type AgentApprovalOutcome = "allowed" | "refused" | "timeout" | "locked" | "disconnected" | "changed_since" | "failed";
 
 /**
  * One record an agent's change would touch, as the owner is asked (E7): a
@@ -257,10 +257,19 @@ change_id: string | null, };
 type AgentJournalKind = "change" | "read" | "refused";
 
 /**
- * A pair request waiting for the owner: the name the agent gave and the
- * six digits its CLI printed.
+ * A pair request waiting for the owner: the name the agent gave, the six
+ * digits its CLI printed and the process that sent it, as the kernel names
+ * it (so the owner tells a squatter apart).
  */
-type AgentPairingRequestView = { name: string, code: string, };
+type AgentPairingRequestView = { name: string, code: string, 
+/**
+ * From `SO_PEERCRED`; `None` where the kernel does not say.
+ */
+pid: number | null, 
+/**
+ * The basename of the requester's executable, or `unknown`.
+ */
+exe: string, };
 
 /**
  * «Подключить агента» while it is open.

@@ -10,7 +10,8 @@ const TICK_MS = 1000
 /**
  * «Подключить агента» while its dialog is open: opens the two-minute window, polls the list for the agent's request
  * (the backend has no event for a pair request), counts down from the backend's own seconds, confirms the code the
- * agent sent or cancels. Closing the dialog cancels a window still open.
+ * agent sent, refuses just this request («Отклонить запрос»: the window stays open for the next one, so a squatter
+ * cannot block pairing) or cancels. Closing the dialog cancels a window still open.
  */
 export function useAgentPairing(open: Ref<boolean>, onPaired: (agent: AgentView) => void) {
   const queryClient = useQueryClient()
@@ -58,6 +59,12 @@ export function useAgentPairing(open: Ref<boolean>, onPaired: (agent: AgentView)
     meta: { success: 'agents.pair.done', error: 'agents.pair.failed' },
   })
 
+  const reject = useMutation({
+    mutationFn: (code: string) => call<null>('reject_agent_pairing', { code }),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: AGENT_KEYS.list }),
+    meta: { success: 'agents.pair.rejected', error: 'agents.pair.rejectFailed' },
+  })
+
   const cancel = useMutation({
     mutationFn: () => call<null>('cancel_agent_pairing'),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: AGENT_KEYS.list }),
@@ -78,5 +85,5 @@ export function useAgentPairing(open: Ref<boolean>, onPaired: (agent: AgentView)
     { immediate: true },
   )
 
-  return { pairing, request, expired, countdown, start, confirm }
+  return { pairing, request, expired, countdown, start, confirm, reject }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { dequeue, enqueue, secondsLeft } from './queue'
+import { ANSWER_GUARD_MS, acceptsAnswer, dequeue, enqueue, NOTICED_OUTCOMES, secondsLeft } from './queue'
 
 const request = (id: string, expires = 120): AgentApprovalRequest => ({
   id,
@@ -36,5 +36,16 @@ describe('approval queue', () => {
     expect(secondsLeft(item, 0)).toBe(120)
     expect(secondsLeft(item, 30_500)).toBe(90)
     expect(secondsLeft(item, 500_000)).toBe(0)
+  })
+
+  it('ignores an answer right after another request shows, so a double click or a held Enter never approves it', () => {
+    expect(ANSWER_GUARD_MS).toBeGreaterThanOrEqual(500)
+    expect(acceptsAnswer(10_000, 10_000)).toBe(false)
+    expect(acceptsAnswer(10_000, 10_000 + ANSWER_GUARD_MS - 1)).toBe(false)
+    expect(acceptsAnswer(10_000, 10_000 + ANSWER_GUARD_MS)).toBe(true)
+  })
+
+  it('tells the owner when an allowed change failed to run', () => {
+    expect(NOTICED_OUTCOMES.has('failed')).toBe(true)
   })
 })

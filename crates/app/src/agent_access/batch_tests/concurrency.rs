@@ -150,3 +150,119 @@ fn through_the_gate_a_batch_never_sees_another_vault() {
         "no agent write reached the vault opened after the connection"
     );
 }
+
+/// The command of a batch whose call timed out: it claimed the batch, the
+/// batch ended (the call answered `AGENT_TIMEOUT` meanwhile), and then the
+/// command takes the vault again to write. That write must not land.
+fn late_write_after_timeout(
+    harness: &super::Harness,
+    run: impl FnOnce(
+        &AppState,
+        &mut dyn FnMut(Option<u64>) -> Result<serde_json::Value, crate::ipc::IpcError>,
+    ),
+) -> Result<(), crate::ipc::IpcError> {
+    let state = harness.app.state::<AppState>();
+    let (go, wait) = mpsc::channel::<()>();
+    let (claimed, is_claimed) = mpsc::channel::<()>();
+    std::thread::scope(|scope| {
+        let mut late = None;
+        let mut go = Some(go);
+        let wait = std::sync::Mutex::new(Some(wait));
+        run(state.inner(), &mut |batch| {
+            let wait = wait.lock().expect("wait").take().expect("one call");
+            let claimed = claimed.clone();
+            let inner = state.inner();
+            late = Some(scope.spawn(move || {
+                let _claim = inner.vault.claim(batch.expect("a write batch"));
+                claimed.send(()).expect("claimed");
+                wait.recv().expect("the call timed out");
+                crate::commands::with_vault_mut::<_, crate::ipc::IpcError>(inner, |vault| {
+                    vault.doc.contacts.push(kopek_model::Contact {
+                        id: "late".into(),
+                        name: "Late write".into(),
+                        ..kopek_model::Contact::default()
+                    });
+                    Ok(())
+                })
+            }));
+            is_claimed.recv().expect("the command started");
+            Err(kopek_base::Error::InvalidInput("AGENT_TIMEOUT (invented)".into()).into())
+        });
+        go.take().expect("once").send(()).expect("go");
+        late.expect("the command ran").join().expect("late write")
+    })
+}
+
+#[test]
+fn a_preview_that_timed_out_never_writes_to_the_real_vault() {
+    let harness = Harness::new();
+    let before = harness.doc();
+    let row = find("create_contact").expect("row");
+    let late = late_write_after_timeout(&harness, |state, call| {
+        let preview = super::super::preview_as_agent(state, &harness.writes, "agent-1", row, call);
+        assert!(preview.is_err(), "the call timed out");
+    });
+    assert!(late.is_err(), "the stale command finds no vault");
+    assert!(harness.doc() == before, "the real vault is untouched");
+}
+
+#[test]
+fn a_run_that_timed_out_never_writes_after_its_rollback() {
+    let harness = Harness::new();
+    let before = harness.doc();
+    let row = find("create_contact").expect("row");
+    let late = late_write_after_timeout(&harness, |state, call| {
+        let run = run_as_agent(state, &harness.writes, "agent-1", row, call);
+        assert!(run.is_err(), "the call timed out");
+    });
+    assert!(late.is_err(), "the stale command finds no vault");
+    let mut now = harness.doc();
+    now.agent_changes.clear();
+    assert!(
+        now.contacts == before.contacts,
+        "nothing lands after the rollback"
+    );
+}
+
+/// A command that panics holding the vault poisons its lock; the preview
+/// still puts the real session back instead of leaving the sandbox open.
+#[test]
+fn a_poisoned_preview_still_puts_the_real_vault_back() {
+    let harness = Harness::new();
+    let state = harness.app.state::<AppState>();
+    let row = find("create_contact").expect("row");
+    let preview =
+        super::super::preview_as_agent(state.inner(), &harness.writes, "agent-1", row, |batch| {
+            let inner = state.inner();
+            std::thread::scope(|scope| {
+                let panicked = scope
+                    .spawn(|| {
+                        let _claim = inner.vault.claim(batch.expect("a write batch"));
+                        let mut guard = inner.vault.lock().expect("lock");
+                        if let Some(sandbox) = guard.as_mut() {
+                            sandbox.doc.contacts.push(kopek_model::Contact {
+                                id: "in-sandbox".into(),
+                                ..kopek_model::Contact::default()
+                            });
+                        }
+                        panic!("invented panic holding the vault");
+                    })
+                    .join();
+                assert!(panicked.is_err());
+            });
+            Err(kopek_base::Error::InvalidInput("panicked".into()).into())
+        });
+    assert!(preview.is_err());
+    let guard = state
+        .vault
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let open = guard.as_ref().expect("a vault is open");
+    assert!(
+        open.doc
+            .contacts
+            .iter()
+            .all(|contact| contact.id != "in-sandbox"),
+        "the open vault is the real one, not the sandbox"
+    );
+}

@@ -88,6 +88,7 @@ mod tests {
             ("AGENT_BUSY", 1),
             ("UNKNOWN", 1),
             ("APP_NOT_FOUND", 1),
+            ("APP_NOT_TRUSTED", 1),
             ("NOT_FOUND", 1),
         ] {
             assert_eq!(exit_code(code), exit, "{code}");

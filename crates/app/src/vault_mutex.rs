@@ -15,6 +15,12 @@
 //! job, `spawn_blocking`) waits for the hold like anyone else; the guard test
 //! `every_open_write_row_runs_inside_the_agent_hold` keeps such commands
 //! closed to agents.
+//!
+//! A batch can end before its command does (the agent's call timed out): the
+//! batch has put its copy back and let everyone in. Its command is then
+//! stale: every later lock it takes gets an empty slot (no vault open), never
+//! the real vault, until it returns. A command that claims an ended batch is
+//! stale from the start.
 
 use std::sync::{Condvar, LockResult, Mutex, MutexGuard, PoisonError, TryLockError, TryLockResult};
 use std::thread::ThreadId;
@@ -43,9 +49,23 @@ struct Hold {
     inside: Option<Caller>,
 }
 
+/// How many ended batch ids are remembered, so a late claim of one is
+/// known as stale. Batches run one at a time, so a few are plenty.
+const ENDED_KEPT: usize = 64;
+
 #[derive(Debug, Default)]
 struct Entry {
     hold: Option<Hold>,
+    /// Batches that ended, newest last.
+    ended: std::collections::VecDeque<u64>,
+    /// Commands still running for a batch that ended: `(batch, caller)`.
+    stale: Vec<(u64, Caller)>,
+}
+
+impl Entry {
+    fn is_stale(&self, caller: Caller) -> bool {
+        self.stale.iter().any(|(_, stale)| *stale == caller)
+    }
 }
 
 /// The open vault behind one mutex, with the agent hold on top.
@@ -54,6 +74,8 @@ pub struct VaultMutex {
     data: Mutex<Option<Session>>,
     entry: Mutex<Entry>,
     released: Condvar,
+    /// What a stale command gets instead of the vault: always empty.
+    dead: Mutex<Option<Session>>,
 }
 
 impl VaultMutex {
@@ -69,15 +91,27 @@ impl VaultMutex {
         self.entry.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// The empty slot a stale command gets (see the module).
+    fn dead(&self) -> MutexGuard<'_, Option<Session>> {
+        self.dead.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// The vault, waiting while an agent hold belongs to another caller.
     pub fn lock(&self) -> LockResult<MutexGuard<'_, Option<Session>>> {
         let caller = Caller::current();
         let mut entry = self.entry();
-        while entry
-            .hold
-            .as_ref()
-            .is_some_and(|hold| hold.inside != Some(caller))
-        {
+        loop {
+            if entry.is_stale(caller) {
+                drop(entry);
+                return Ok(self.dead());
+            }
+            if !entry
+                .hold
+                .as_ref()
+                .is_some_and(|hold| hold.inside != Some(caller))
+            {
+                break;
+            }
             entry = self
                 .released
                 .wait(entry)
@@ -98,6 +132,10 @@ impl VaultMutex {
             Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
             Err(TryLockError::WouldBlock) => return Err(TryLockError::WouldBlock),
         };
+        if entry.is_stale(Caller::current()) {
+            drop(entry);
+            return Ok(self.dead());
+        }
         if entry
             .hold
             .as_ref()
@@ -128,6 +166,11 @@ impl VaultMutex {
     /// running or it was claimed already.
     pub(crate) fn claim(&self, id: u64) -> Option<AgentClaim<'_>> {
         let mut entry = self.entry();
+        if entry.ended.contains(&id) {
+            // The batch ended before its command started: stale at once.
+            entry.stale.push((id, Caller::current()));
+            return Some(AgentClaim { mutex: self, id });
+        }
         let hold = entry.hold.as_mut().filter(|hold| hold.id == id)?;
         if hold.inside.is_some() {
             return None;
@@ -144,6 +187,9 @@ impl VaultMutex {
     pub(crate) fn carry(&self) -> Option<Carried> {
         let caller = Caller::current();
         let entry = self.entry();
+        if let Some(&(id, _)) = entry.stale.iter().find(|(_, stale)| *stale == caller) {
+            return Some(Carried { id, from: caller });
+        }
         let hold = entry.hold.as_ref()?;
         (hold.inside == Some(caller)).then_some(Carried {
             id: hold.id,
@@ -157,12 +203,20 @@ impl VaultMutex {
     pub(crate) fn enter_carried(&self, carried: Carried) -> CarriedIn<'_> {
         let here = Caller::current();
         let mut entry = self.entry();
-        let moved = entry
+        let mut moved = entry
             .hold
             .as_mut()
             .filter(|hold| hold.id == carried.id && hold.inside == Some(carried.from))
             .map(|hold| hold.inside = Some(here))
             .is_some();
+        if let Some(stale) = entry
+            .stale
+            .iter_mut()
+            .find(|stale| **stale == (carried.id, carried.from))
+        {
+            stale.1 = here;
+            moved = true;
+        }
         CarriedIn {
             mutex: self,
             carried: moved.then_some((carried, here)),
@@ -196,6 +250,15 @@ impl Drop for CarriedIn<'_> {
         {
             hold.inside = Some(carried.from);
         }
+        // The batch may have ended while the step ran: its claim, stale now,
+        // goes back all the same.
+        if let Some(stale) = entry
+            .stale
+            .iter_mut()
+            .find(|stale| **stale == (carried.id, here))
+        {
+            stale.1 = carried.from;
+        }
     }
 }
 
@@ -213,7 +276,18 @@ impl AgentHold<'_> {
 
 impl Drop for AgentHold<'_> {
     fn drop(&mut self) {
-        self.mutex.entry().hold = None;
+        let mut entry = self.mutex.entry();
+        if let Some(hold) = entry.hold.take() {
+            // The command still runs (its call timed out): stale from now on.
+            if let Some(inside) = hold.inside {
+                entry.stale.push((hold.id, inside));
+            }
+            if entry.ended.len() == ENDED_KEPT {
+                entry.ended.pop_front();
+            }
+            entry.ended.push_back(hold.id);
+        }
+        drop(entry);
         self.mutex.released.notify_all();
     }
 }
@@ -231,6 +305,7 @@ impl Drop for AgentClaim<'_> {
         if let Some(hold) = entry.hold.as_mut().filter(|hold| hold.id == self.id) {
             hold.inside = None;
         }
+        entry.stale.retain(|(batch, _)| *batch != self.id);
     }
 }
 
@@ -373,6 +448,68 @@ mod tests {
         );
         drop(guard);
         holder.join().expect("holder");
+    }
+
+    fn a_vault(dir: &tempfile::TempDir) -> Session {
+        Session::create_with(dir.path().join("stale.wallet"), None).expect("vault")
+    }
+
+    #[test]
+    fn a_command_whose_batch_ended_never_reaches_the_vault_again() {
+        let dir = tempfile::tempdir().expect("dir");
+        let mutex = Arc::new(VaultMutex::new(Some(a_vault(&dir))));
+        let hold = mutex.hold_for_agent(11);
+        let (claimed, ended) = (
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicBool::new(false)),
+        );
+        let command = {
+            let (mutex, claimed, ended) =
+                (Arc::clone(&mutex), Arc::clone(&claimed), Arc::clone(&ended));
+            std::thread::spawn(move || {
+                let _claim = mutex.claim(11).expect("claimed");
+                assert!(
+                    mutex.lock().expect("lock").is_some(),
+                    "inside its batch it gets in"
+                );
+                claimed.store(true, Ordering::SeqCst);
+                while !ended.load(Ordering::SeqCst) {
+                    wait_a_little();
+                }
+                // The call timed out and the batch ended: the next lock is empty.
+                let after = mutex.lock().expect("lock").is_some();
+                let tried = mutex.try_lock().expect("try_lock").is_some();
+                (after, tried)
+            })
+        };
+        while !claimed.load(Ordering::SeqCst) {
+            wait_a_little();
+        }
+        drop(hold);
+        ended.store(true, Ordering::SeqCst);
+        assert_eq!(command.join().expect("command"), (false, false));
+        assert!(
+            mutex.lock().expect("lock").is_some(),
+            "everyone else gets the vault"
+        );
+    }
+
+    #[test]
+    fn a_command_that_claims_an_ended_batch_is_stale_from_the_start() {
+        let dir = tempfile::tempdir().expect("dir");
+        let mutex = VaultMutex::new(Some(a_vault(&dir)));
+        drop(mutex.hold_for_agent(12));
+        let claim = mutex.claim(12).expect("a stale claim");
+        assert!(mutex.lock().expect("lock").is_none(), "no vault for it");
+        drop(claim);
+        assert!(
+            mutex.lock().expect("lock").is_some(),
+            "back to plain once it returned"
+        );
+        assert!(
+            mutex.claim(13).is_none(),
+            "an id that never ran claims nothing"
+        );
     }
 
     #[test]
