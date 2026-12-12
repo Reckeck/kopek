@@ -8,14 +8,17 @@
 use std::sync::Mutex;
 use std::time::Instant;
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use kopek_model::PairedAgent;
+use kopek_usecases::ipc_contract::events::AgentChangedPayload;
 use kopek_usecases::ipc_contract::{
     AgentApprovalRequest, AgentJournalEntryView, AgentJournalKind, AgentPairingRequestView,
-    AgentPairingView, AgentView, AgentsView, AnswerAgentApprovalInput, RenameAgentInput,
-    SetAgentAskInput, SetAgentRightsInput,
+    AgentPairingView, AgentUndoView, AgentView, AgentsView, AnswerAgentApprovalInput,
+    RenameAgentInput, SetAgentAskInput, SetAgentRightsInput,
 };
+use kopek_usecases::model::vault::VaultDoc;
 use kopek_usecases::service::Session;
+use kopek_usecases::usecases::agent;
 use kopek_usecases::usecases::agent::pairing::{
     self, JournalKind, PAIRING_WINDOW, PairingRefusal, PairingWindow,
 };
@@ -24,6 +27,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use crate::commands::{AppState, require_vault};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
+use crate::ipc::events::{AgentChanged, AppEvent};
 
 /// «Подключить агента» of this instance, in memory only.
 #[derive(Default)]
@@ -255,31 +259,104 @@ pub async fn revoke_agent(app: AppHandle, id: String) -> Result<AgentView, IpcEr
 /// (E11): no record values, no arguments.
 #[tauri::command]
 pub async fn get_agent_journal(app: AppHandle) -> Result<Vec<AgentJournalEntryView>, IpcError> {
-    on_vault(&app, |vault, _| {
-        Ok(pairing::owner_journal(&vault.doc)
-            .into_iter()
-            .map(|entry| AgentJournalEntryView {
-                kind: match entry.kind {
-                    JournalKind::Change => AgentJournalKind::Change,
-                    JournalKind::Read => AgentJournalKind::Read,
-                    JournalKind::Refused => AgentJournalKind::Refused,
-                },
-                at: entry.at,
-                last_at: entry.last_at,
-                count: entry.count,
-                agent_id: entry.agent_id,
-                agent_name: entry.agent_name,
-                command: entry.command,
-                area: entry.area,
-                also_reads: entry.also_reads,
-                added: entry.counts.added,
-                changed: entry.counts.changed,
-                removed: entry.counts.removed,
-                result: entry.result,
-                undone: entry.undone,
-            })
-            .collect())
-    })
+    on_vault(&app, |vault, _| Ok(journal_view(&vault.doc)))
+}
+
+/// The owner's journal as the window reads it; an undoable change carries its id.
+pub(crate) fn journal_view(doc: &VaultDoc) -> Vec<AgentJournalEntryView> {
+    pairing::owner_journal(doc)
+        .into_iter()
+        .map(|entry| AgentJournalEntryView {
+            change_id: entry.undoable_change().map(str::to_owned),
+            kind: match entry.kind {
+                JournalKind::Change => AgentJournalKind::Change,
+                JournalKind::Read => AgentJournalKind::Read,
+                JournalKind::Refused => AgentJournalKind::Refused,
+            },
+            at: entry.at,
+            last_at: entry.last_at,
+            count: entry.count,
+            agent_id: entry.agent_id,
+            agent_name: entry.agent_name,
+            command: entry.command,
+            area: entry.area,
+            also_reads: entry.also_reads,
+            added: entry.counts.added,
+            changed: entry.counts.changed,
+            removed: entry.counts.removed,
+            result: entry.result,
+            undone: entry.undone,
+        })
+        .collect()
+}
+
+/// «Отменить» in the journal: the agent's change goes back record by record
+/// (a record changed since is left), even when the agent is revoked since.
+/// The window re-reads through `agent-changed`.
+#[tauri::command]
+pub async fn undo_agent_change(
+    app: AppHandle,
+    change_id: String,
+) -> Result<AgentUndoView, IpcError> {
+    let (undone, area) = undo_change(&app.state::<AppState>(), &change_id, Utc::now())?;
+    let payload = AgentChangedPayload {
+        command: "undo".into(),
+        area,
+        changed: undone.restored,
+        added: 0,
+        updated: undone.restored,
+        removed: 0,
+    };
+    let _ = AgentChanged::emit(&app, &payload);
+    Ok(undone)
+}
+
+/// The body of [`undo_agent_change`] under the vault: what was undone and the
+/// change's area (snake_case), or the refusal's code.
+pub(crate) fn undo_change(
+    state: &AppState,
+    change_id: &str,
+    now: DateTime<Utc>,
+) -> Result<(AgentUndoView, String), IpcError> {
+    let mut guard = require_vault(state).map_err(IpcError::from)?;
+    let vault = guard
+        .as_mut()
+        .ok_or_else(|| IpcError::from(kopek_base::Error::RequiresUnlock))?;
+    if let Some(refusal) = agent::undo_refusal(&vault.doc, change_id) {
+        return Err(IpcError::from(format!(
+            "{}: {}",
+            refusal.code(),
+            refusal.message()
+        )));
+    }
+    let area = vault
+        .doc
+        .agent_changes
+        .iter()
+        .find(|entry| entry.id == change_id)
+        .map(|entry| snake_case(&entry.area))
+        .unwrap_or_default();
+    let report = agent::undo(vault, change_id, now).map_err(IpcError::from)?;
+    let count = |value: usize| u32::try_from(value).unwrap_or(u32::MAX);
+    Ok((
+        AgentUndoView {
+            restored: count(report.restored),
+            left: count(report.left.len()),
+        },
+        area,
+    ))
+}
+
+/// `DevicesSync` → `devices_sync`, the area as `agent-changed` names it.
+fn snake_case(name: &str) -> String {
+    let mut out = String::new();
+    for (index, symbol) in name.chars().enumerate() {
+        if symbol.is_ascii_uppercase() && index > 0 {
+            out.push('_');
+        }
+        out.push(symbol.to_ascii_lowercase());
+    }
+    out
 }
 
 /// The agents' changes waiting for «Разрешить» (E7), oldest first.
@@ -306,4 +383,8 @@ pub async fn answer_agent_approval(
     }
 }
 
-ipc_commands!(agents_commands, AGENTS_NAMES, commands::agents: [list_agent_approvals, answer_agent_approval, list_agents, set_agent_access, start_agent_pairing, cancel_agent_pairing, confirm_agent_pairing, set_agent_rights, set_agent_ask_every_change, rename_agent, revoke_agent, get_agent_journal]);
+ipc_commands!(agents_commands, AGENTS_NAMES, commands::agents: [list_agent_approvals, answer_agent_approval, list_agents, set_agent_access, start_agent_pairing, cancel_agent_pairing, confirm_agent_pairing, set_agent_rights, set_agent_ask_every_change, rename_agent, revoke_agent, get_agent_journal, undo_agent_change]);
+
+#[cfg(test)]
+#[path = "agents_tests.rs"]
+mod tests;

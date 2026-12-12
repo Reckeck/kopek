@@ -370,6 +370,14 @@ which live outside every collection a batch copies.
 
 **Undo.** The owner undoes an agent's applied change as a whole: each record goes back to its value before unless it
 changed since (then it is left and named, the rule of `sync_undo`). The undo is the owner's change and is journaled.
+The owner's command is `undo_agent_change(change_id)` («Отменить» on a journal line; a closed `Security` row). The
+journal gives a line its `change_id` only while it can be undone: an agent's applied change not undone yet; a revoked
+agent's change stays undoable. The command answers `{ restored, left }` or refuses with `AGENT_UNDO_GONE` (not in the
+history: unknown or older than the history keeps), `AGENT_UNDO_NOT_UNDOABLE` (rolled back, refused, or the owner's own
+undo), `AGENT_UNDO_ALREADY`, or `AGENT_UNDO_CHANGED_SINCE` (every record changed since: nothing is put back and the
+change is not marked undone). Afterwards it emits `agent-changed` so the screens re-read. The window confirms first
+(`ConfirmDialog`) only for a change that removed records or touched more than one; a one-record change is undone at
+once with a toast. The line then reads «отменено».
 
 **History and journal.** `VaultDoc::agent_changes` is this device's own (not synced). It keeps the newest 200 entries
 of the last 30 days, whichever keeps fewer (`MAX_AGENT_CHANGES`, `AGENT_CHANGE_DAYS`). The journal (E11) lists, newest

@@ -33,3 +33,8 @@ export function changeCounts(line: AgentJournalEntryView): string {
 export function lineKey(line: AgentJournalEntryView): string {
   return `${line.kind}:${line.agent_id ?? 'owner'}:${line.command}:${line.at}`
 }
+
+/** «Отменить» asks first for a change that removed records or touched more than one; a single change goes at once. */
+export function undoNeedsConfirm(line: AgentJournalEntryView): boolean {
+  return line.removed > 0 || line.added + line.changed + line.removed > 1
+}

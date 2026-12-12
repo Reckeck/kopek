@@ -154,6 +154,7 @@ fn main() {
         kopek_contract::RenameAgentInput,
         kopek_contract::AgentJournalEntryView,
         kopek_contract::AgentJournalKind,
+        kopek_contract::AgentUndoView,
         kopek_contract::AgentApprovalRecord,
         kopek_contract::AgentApprovalRequest,
         kopek_contract::AnswerAgentApprovalInput,

@@ -211,10 +211,72 @@ pub fn changed_by_agent(doc: &VaultDoc, collection: Collection, id: &str) -> Opt
     None
 }
 
+/// Why a change cannot be undone; each has the code the owner's window reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UndoRefusal {
+    /// Not in the history: it never was, or it is older than the history keeps.
+    Gone,
+    /// Not an agent's applied change (rolled back, refused, or the owner's own undo).
+    NotUndoable,
+    AlreadyUndone,
+    /// Every record it touched changed since: nothing of it is left to put back.
+    ChangedSince,
+}
+
+impl UndoRefusal {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Gone => "AGENT_UNDO_GONE",
+            Self::NotUndoable => "AGENT_UNDO_NOT_UNDOABLE",
+            Self::AlreadyUndone => "AGENT_UNDO_ALREADY",
+            Self::ChangedSince => "AGENT_UNDO_CHANGED_SINCE",
+        }
+    }
+
+    pub fn message(self) -> &'static str {
+        match self {
+            Self::Gone => "the change is no longer in the history",
+            Self::NotUndoable => "only an agent's applied change can be undone",
+            Self::AlreadyUndone => "the change is undone already",
+            Self::ChangedSince => "every record of the change was changed since",
+        }
+    }
+
+    fn error(self, change_id: &str) -> Error {
+        let text = format!("{} ({change_id})", self.message());
+        match self {
+            Self::Gone => Error::NotFound(text),
+            _ => Error::InvalidInput(text),
+        }
+    }
+}
+
+/// Whether the owner may undo `change_id` now; `None` when they may.
+pub fn undo_refusal(doc: &VaultDoc, change_id: &str) -> Option<UndoRefusal> {
+    let Some(target) = doc.agent_changes.iter().find(|entry| entry.id == change_id) else {
+        return Some(UndoRefusal::Gone);
+    };
+    if !matches!(target.author, ChangeAuthor::Agent(_)) || target.result != ChangeResult::Applied {
+        return Some(UndoRefusal::NotUndoable);
+    }
+    if target.undone_by.is_some() {
+        return Some(UndoRefusal::AlreadyUndone);
+    }
+    let any_left = target.records.iter().any(|record| {
+        Collection::from_field(&record.collection)
+            .is_some_and(|collection| collection.holds_after(doc, record).unwrap_or(false))
+    });
+    (!any_left).then_some(UndoRefusal::ChangedSince)
+}
+
 /// Undo an agent's change: each record goes back to its value before unless
 /// it changed since (then it is left and named, the rule of `sync_undo`).
 /// The undo is the owner's change and goes into the history and journal.
+/// Refused as [`undo_refusal`] says.
 pub fn undo(vault: &mut Session, change_id: &str, now: DateTime<Utc>) -> Result<UndoReport> {
+    if let Some(refusal) = undo_refusal(&vault.doc, change_id) {
+        return Err(refusal.error(change_id));
+    }
     let Some(target) = vault
         .doc
         .agent_changes
@@ -222,18 +284,8 @@ pub fn undo(vault: &mut Session, change_id: &str, now: DateTime<Utc>) -> Result<
         .find(|entry| entry.id == change_id)
         .cloned()
     else {
-        return Err(Error::NotFound(format!("agent change {change_id}")));
+        return Err(UndoRefusal::Gone.error(change_id));
     };
-    if !matches!(target.author, ChangeAuthor::Agent(_)) || target.result != ChangeResult::Applied {
-        return Err(Error::InvalidInput(format!(
-            "change {change_id} is not an agent's applied change"
-        )));
-    }
-    if target.undone_by.is_some() {
-        return Err(Error::InvalidInput(format!(
-            "change {change_id} is undone already"
-        )));
-    }
     let undo_id = uuid::Uuid::new_v4().to_string();
     let report = vault.transact(|tx| {
         let doc = tx.doc_mut();

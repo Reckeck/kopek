@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useI18n } from 'vue-i18n'
 
 import { AGENT_KEYS } from '@/entities/agent'
 import { call } from '@/shared/api/ipc'
 
 /** The owner's changes to agent access (Settings › Security › «Агенты»); each re-reads the list and the journal. */
 export function useAgentActions() {
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: AGENT_KEYS.list })
@@ -48,5 +50,23 @@ export function useAgentActions() {
     meta: { success: 'agents.revoke.done', error: 'agents.revoke.failed' },
   })
 
-  return { setAccess, setRights, setAsk, rename, revoke }
+  /**
+   * «Отменить» on a journal line: the agent's change goes back. It has no undo of its own (an undo is not undone
+   * again); records changed since stay as they are and the toast counts them.
+   */
+  const undoChange = useMutation({
+    mutationFn: (changeId: string) => call<AgentUndoView>('undo_agent_change', { changeId }),
+    onSettled: refresh,
+    meta: {
+      success: (data: unknown) => {
+        const { left } = data as AgentUndoView
+        return left > 0
+          ? { text: t('agents.undo.done'), description: t('agents.undo.left', { count: left }) }
+          : 'agents.undo.done'
+      },
+      error: 'agents.undo.failed',
+    },
+  })
+
+  return { setAccess, setRights, setAsk, rename, revoke, undoChange }
 }

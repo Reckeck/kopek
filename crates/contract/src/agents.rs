@@ -112,6 +112,19 @@ pub struct AgentJournalEntryView {
     /// `ok` or the error code (`AGENT_FORBIDDEN`, `AGENT_CLOSED`, `NOT_FOUND`...).
     pub result: String,
     pub undone: bool,
+    /// Pass it to `undo_agent_change`: `Some` for an agent's applied change
+    /// not undone yet, `None` for anything else.
+    pub change_id: Option<String>,
+}
+
+/// What «Отменить» did (`undo_agent_change`).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AgentUndoView {
+    /// Records put back as they were before the agent's change.
+    pub restored: u32,
+    /// Records changed since by someone else, left as they are.
+    pub left: u32,
 }
 
 /// One record an agent's change would touch, as the owner is asked (E7): a

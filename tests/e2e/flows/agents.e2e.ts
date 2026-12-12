@@ -1,5 +1,5 @@
 // Settings › Security › «Агенты» (spec vault-cli) on the mock: switch access on, pair the scripted agent by its code,
-// give it rights, answer two «Разрешить» requests (allow, refuse), read the journal, revoke the agent.
+// give it rights, answer two «Разрешить» requests (allow, refuse), read the journal, undo two changes, revoke the agent.
 import { expect, test } from '../harness/app'
 import type { App } from '../harness/app'
 import { URL_OF } from '../harness/in-page'
@@ -62,7 +62,7 @@ test('pair an agent, give it rights, answer its requests, read the journal, revo
   )
   await app.waitFor(`return document.querySelector('[data-agent-rights]') === null`, 'the editor closed')
   await app.waitFor(
-    `return document.querySelector('[data-agent-summary]')?.textContent.includes('Read and write: 1')`,
+    `return document.querySelector('[data-agent-summary]')?.textContent.includes('Write: 1')`,
     'the rights summary',
   )
 
@@ -85,6 +85,27 @@ test('pair an agent, give it rights, answer its requests, read the journal, revo
   )
   expect(kinds).toEqual(expect.arrayContaining(['change', 'read', 'refused']))
   expect(await app.text('[data-agent-journal]')).toContain('×4')
+
+  // «Отменить»: a one-record change goes at once, the allowed deletion of 14 asks first.
+  const line = (command: string) => `[data-agent-journal-line][data-kind="change"][data-command="${command}"]`
+  await app.click(`${line('update_contact')} [data-agent-journal-undo]`)
+  await app.waitFor(
+    `return document.querySelector(${JSON.stringify(line('update_contact'))})?.textContent.includes('undone') && !document.querySelector(${JSON.stringify(`${line('update_contact')} [data-agent-journal-undo]`)})`,
+    'the single change undone without a question',
+  )
+  await app.click(`${line('delete_transactions')} [data-agent-journal-undo]`)
+  await app.waitFor(`return document.querySelector('[data-confirm-action]') !== null`, 'the undo question')
+  await app.click('[data-confirm-action]')
+  await app.waitFor(
+    `return document.querySelector(${JSON.stringify(line('delete_transactions'))})?.textContent.includes('undone')`,
+    'the deletion undone',
+  )
+  await app.waitFor(`return document.querySelector('[data-confirm-action]') === null`, 'the question closed')
+  expect(
+    await app.page.eval(
+      `${CALL} return (await call('get_agent_journal')).filter((one) => one.command === 'undo').length`,
+    ),
+  ).toBe(2)
   await app.press('Escape')
   await app.waitFor(`return document.querySelector('[data-agent-journal]') === null`, 'the journal closed')
 

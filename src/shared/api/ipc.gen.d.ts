@@ -244,7 +244,12 @@ also_reads: Array<string>, added: number, changed: number, removed: number,
  * A change: `applied`, `rolled_back` or `refused`. A read or a refusal:
  * `ok` or the error code (`AGENT_FORBIDDEN`, `AGENT_CLOSED`, `NOT_FOUND`...).
  */
-result: string, undone: boolean, };
+result: string, undone: boolean, 
+/**
+ * Pass it to `undo_agent_change`: `Some` for an agent's applied change
+ * not undone yet, `None` for anything else.
+ */
+change_id: string | null, };
 
 /**
  * What a journal line records (E11).
@@ -273,6 +278,19 @@ expires_in_secs: number, request: AgentPairingRequestView | null, };
  * `None` from an older vault.
  */
 type AgentRights = { operations: AccessLevel, accounts: AccessLevel, planning: AccessLevel, automations: AccessLevel, contacts: AccessLevel, documents: AccessLevel, property: AccessLevel, taxes: AccessLevel, investments: AccessLevel, crypto: AccessLevel, reports: AccessLevel, settings: AccessLevel, };
+
+/**
+ * What «Отменить» did (`undo_agent_change`).
+ */
+type AgentUndoView = { 
+/**
+ * Records put back as they were before the agent's change.
+ */
+restored: number, 
+/**
+ * Records changed since by someone else, left as they are.
+ */
+left: number, };
 
 /**
  * One agent paired on this device.

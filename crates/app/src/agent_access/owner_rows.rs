@@ -21,4 +21,5 @@ pub(crate) const OWNER_COMMANDS: &[Command] = &[
     write("set_agent_ask_every_change", Security).closed(OWN),
     write("set_agent_rights", Security).closed(OWN),
     write("start_agent_pairing", Security).closed(OWN),
+    write("undo_agent_change", Security).closed(OWN),
 ];

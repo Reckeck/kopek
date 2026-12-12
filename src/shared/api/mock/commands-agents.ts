@@ -6,6 +6,7 @@
 import { emitMock } from '../mock-bus'
 import { resolve } from './core'
 import type { MockCommands } from './core'
+import { agentJournal, answerLine } from './agents-journal-lines'
 
 const WINDOW_MS = 120_000
 const AGENT_CODE = '314159'
@@ -34,6 +35,9 @@ let requestWaiting = false
 let approvals: AgentApprovalRequest[] = []
 /** Lines the mock adds as the owner answers (an allowed change, a refused one). */
 let answeredLines: AgentJournalEntryView[] = []
+/** The agents' changes the owner undid, by `change_id`, and the owner's own undo lines, newest first. */
+let undoneChanges = new Set<string>()
+let undoLines: AgentJournalEntryView[] = []
 const approvalTimers = new Map<string, ReturnType<typeof setTimeout>>()
 /** Never reset: a request id stays unique across resets, as the backend's are. */
 let requestCount = 0
@@ -67,6 +71,8 @@ export function resetMockAgents() {
   requestWaiting = false
   approvals = []
   answeredLines = []
+  undoneChanges = new Set()
+  undoLines = []
   for (const timer of approvalTimers.values()) clearTimeout(timer)
   approvalTimers.clear()
 }
@@ -146,73 +152,44 @@ function closeApproval(id: string, outcome: AgentApprovalOutcome) {
 
 /** The journal of every paired agent (E11) and the owner's answers, newest first. Invented data only. */
 function journal(): AgentJournalEntryView[] {
-  return [...answeredLines, ...agents.flatMap((agent, index) => agentJournal(agent, index))].sort((left, right) =>
-    right.last_at.localeCompare(left.last_at),
-  )
+  return [...undoLines, ...answeredLines, ...agents.flatMap((agent, index) => agentJournal(agent, index))]
+    .map((line) =>
+      line.change_id !== null && undoneChanges.has(line.change_id) ? { ...line, undone: true, change_id: null } : line,
+    )
+    .sort((left, right) => right.last_at.localeCompare(left.last_at))
 }
 
-/** One agent's lines: one change, folded reads, one refused write; a later agent's an hour earlier. */
-function agentJournal(agent: AgentView, index: number): AgentJournalEntryView[] {
-  const hour = String(10 - index).padStart(2, '0')
-  const at = (minute: string, second = '00') => `2026-12-13T${hour}:${minute}:${second}+00:00`
-  const line = { agent_id: agent.id, agent_name: agent.name, added: 0, changed: 0, removed: 0, undone: false }
-  return [
-    {
-      ...line,
-      kind: 'refused',
-      at: at('05'),
-      last_at: at('05'),
-      count: 1,
-      command: 'delete_contact',
-      area: 'Contacts',
-      also_reads: [],
-      result: 'AGENT_FORBIDDEN',
-    },
-    {
-      ...line,
-      kind: 'read',
-      at: at('02'),
-      last_at: at('02', '40'),
-      count: 4,
-      command: 'list_transactions',
-      area: 'Operations',
-      also_reads: ['Accounts'],
-      result: 'ok',
-    },
-    {
-      ...line,
-      kind: 'change',
-      at: at('00'),
-      last_at: at('00'),
-      count: 1,
-      command: 'update_contact',
-      area: 'Contacts',
-      also_reads: [],
-      changed: 1,
-      result: 'applied',
-    },
-  ]
-}
-
-/** The journal line an answer leaves: the change applied, or refused by the owner. */
-function answerLine(request: AgentApprovalRequest, allow: boolean): AgentJournalEntryView {
+/** «Отменить» on a change line: once, by its `change_id`; the owner's undo goes into the journal. */
+function undoChange(changeId: string): Promise<AgentUndoView> {
+  if (undoneChanges.has(changeId)) return Promise.reject('AGENT_UNDO_ALREADY: the change is undone already')
+  const target = journal().find((line) => line.change_id === changeId)
+  if (!target) return Promise.reject('AGENT_UNDO_GONE: the change is no longer in the history')
+  const restored = target.added + target.changed + target.removed
+  undoneChanges.add(changeId)
   const now = new Date().toISOString()
-  return {
-    kind: allow ? 'change' : 'refused',
-    at: now,
-    last_at: now,
-    count: 1,
-    agent_id: request.agent_id,
-    agent_name: request.agent_name,
-    command: request.command,
-    area: request.area,
-    also_reads: [],
-    added: allow ? request.added : 0,
-    changed: allow ? request.changed : 0,
-    removed: allow ? request.removed : 0,
-    result: allow ? 'applied' : 'AGENT_REFUSED',
-    undone: false,
-  }
+  undoLines = [
+    {
+      ...target,
+      at: now,
+      last_at: now,
+      agent_id: null,
+      agent_name: null,
+      command: 'undo',
+      added: target.removed,
+      removed: target.added,
+      change_id: null,
+    },
+    ...undoLines,
+  ]
+  emitMock('agent-changed', {
+    command: 'undo',
+    area: target.area.toLowerCase(),
+    changed: restored,
+    added: 0,
+    updated: restored,
+    removed: 0,
+  } satisfies AgentChangedPayload)
+  return resolve<AgentUndoView>({ restored, left: 0 })
 }
 
 export const agentsCommands: MockCommands = {
@@ -277,6 +254,7 @@ export const agentsCommands: MockCommands = {
   revoke_agent: ({ args }) =>
     update(args?.id, (agent) => ({ ...agent, rights: { ...NO_RIGHTS }, revoked_at: new Date().toISOString() })),
   get_agent_journal: () => resolve<AgentJournalEntryView[]>(journal()),
+  undo_agent_change: ({ args }) => undoChange(String(args?.changeId ?? '')),
   list_agent_approvals: () => resolve<AgentApprovalRequest[]>([...approvals]),
   answer_agent_approval: ({ body }) => {
     const input = body as AnswerAgentApprovalInput

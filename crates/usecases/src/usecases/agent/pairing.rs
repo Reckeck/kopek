@@ -376,6 +376,18 @@ pub struct OwnerJournalEntry {
     pub undone: bool,
 }
 
+impl OwnerJournalEntry {
+    /// The change the owner may offer to undo: an agent's applied change not
+    /// undone yet. Whether its records still allow it is told by the undo.
+    pub fn undoable_change(&self) -> Option<&str> {
+        let undoable = self.kind == JournalKind::Change
+            && self.agent_id.is_some()
+            && self.result == result_name(ChangeResult::Applied)
+            && !self.undone;
+        self.change_id.as_deref().filter(|_| undoable)
+    }
+}
+
 /// The name of a change's result in the journal.
 pub fn result_name(result: ChangeResult) -> &'static str {
     match result {

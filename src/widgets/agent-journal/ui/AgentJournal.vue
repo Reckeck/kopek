@@ -1,22 +1,25 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ScrollText } from 'lucide-vue-next'
+import { RotateCcw, ScrollText } from 'lucide-vue-next'
 
 import { areaLabel, commandLabel, useAgentJournal } from '@/entities/agent'
 import { formatDateTime } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import { SectionState } from '@/shared/ui/section-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
 import { changeCounts, JOURNAL_PAGE, KIND_TONE, lineKey, resultLabel } from '../lib/journal-line'
+import { useJournalUndo } from '../model/use-journal-undo'
 
 /**
  * The owner's journal of agents (spec vault-cli E11): changes, reads and refused calls, newest first; repeated calls of
  * one command within a minute fold into one line «×5». A table on a desktop, two-line items on a phone; 50 lines at a
- * time. No undo here yet: the backend has no owner command that undoes an agent's change.
+ * time. An agent's applied change carries «Отменить» (a reserved last column on a desktop, so rows do not move); a
+ * deletion or a change of more records asks first.
  */
 const props = defineProps<{ agentId: string | null }>()
 const { t, te } = useI18n()
@@ -43,6 +46,7 @@ const lines = computed(() =>
 )
 const rest = computed(() => journal.lines.value.length - lines.value.length)
 const all = computed(() => props.agentId === null)
+const undo = useJournalUndo()
 </script>
 
 <template>
@@ -57,7 +61,14 @@ const all = computed(() => props.agentId === null)
     @retry="journal.query.refetch()"
   >
     <ul v-if="phone" class="grid" data-agent-journal>
-      <li v-for="row in lines" :key="row.key" class="grid gap-0.5 border-b border-border py-2.5" data-agent-journal-line :data-kind="row.line.kind">
+      <li
+        v-for="row in lines"
+        :key="row.key"
+        class="grid gap-0.5 border-b border-border py-2.5"
+        data-agent-journal-line
+        :data-kind="row.line.kind"
+        :data-command="row.line.command"
+      >
         <div class="flex items-baseline justify-between gap-3">
           <span class="min-w-0 truncate text-sm font-medium">{{ row.command }}</span>
           <Badge :variant="KIND_TONE[row.line.kind]" class="shrink-0">{{ row.kind }}</Badge>
@@ -70,6 +81,17 @@ const all = computed(() => props.agentId === null)
           <span v-if="row.counts">{{ row.counts }}</span>
           <span v-if="row.line.count > 1">×{{ row.line.count }}</span>
           <span v-if="row.line.undone">{{ t('agents.journal.undone') }}</span>
+          <Button
+            v-if="row.line.change_id"
+            variant="link"
+            size="sm"
+            class="ml-auto h-auto p-0 text-xs"
+            :loading="undo.pending.value === row.line.change_id"
+            data-agent-journal-undo
+            @click="undo.start(row.line)"
+          >
+            {{ t('agents.undo.action') }}
+          </Button>
         </div>
       </li>
     </ul>
@@ -82,10 +104,11 @@ const all = computed(() => props.agentId === null)
           <TableHead>{{ t('agents.journal.area') }}</TableHead>
           <TableHead>{{ t('agents.journal.result') }}</TableHead>
           <TableHead class="text-right">{{ t('agents.journal.count') }}</TableHead>
+          <TableHead class="w-32"><span class="sr-only">{{ t('agents.undo.column') }}</span></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-for="row in lines" :key="row.key" data-agent-journal-line :data-kind="row.line.kind">
+        <TableRow v-for="row in lines" :key="row.key" data-agent-journal-line :data-kind="row.line.kind" :data-command="row.line.command">
           <TableCell class="whitespace-nowrap tabular-nums">{{ row.time }}</TableCell>
           <TableCell v-if="all" class="max-w-32 truncate">{{ row.agent }}</TableCell>
           <TableCell class="min-w-40 whitespace-normal">
@@ -101,11 +124,32 @@ const all = computed(() => props.agentId === null)
           <TableCell class="text-right whitespace-nowrap tabular-nums">
             {{ row.counts }}<template v-if="row.line.count > 1">×{{ row.line.count }}</template>
           </TableCell>
+          <TableCell class="w-32 text-right">
+            <Button
+              v-if="row.line.change_id"
+              variant="ghost"
+              size="sm"
+              :loading="undo.pending.value === row.line.change_id"
+              data-agent-journal-undo
+              @click="undo.start(row.line)"
+            >
+              <RotateCcw />{{ t('agents.undo.action') }}
+            </Button>
+          </TableCell>
         </TableRow>
       </TableBody>
     </Table>
     <Button v-if="rest > 0" variant="outline" class="mt-3 w-full" data-agent-journal-more @click="shown += JOURNAL_PAGE">
       {{ t('agents.journal.more', { count: Math.min(rest, JOURNAL_PAGE) }) }}
     </Button>
+    <ConfirmDialog
+      v-model:open="undo.confirmOpen.value"
+      :title="t('agents.undo.confirmTitle')"
+      :description="t('agents.undo.confirmBody', { counts: undo.asking.value ? changeCounts(undo.asking.value) : '' })"
+      :confirm-label="t('agents.undo.confirm')"
+      :pending="undo.pending.value !== null"
+      overlay="agent-undo"
+      @confirm="undo.confirm"
+    />
   </SectionState>
 </template>

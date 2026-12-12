@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { listenMock } from '../mock-bus'
-import { addMockAgentApproval, agentsCommands, resetMockAgents } from './commands-agents'
+import { addMockAgentApproval, agentsCommands, resetMockAgents, seedMockAgents } from './commands-agents'
 
 const run = (cmd: string, body?: unknown, args?: Record<string, unknown>) =>
   agentsCommands[cmd]?.({ cmd, args, body: body as Record<string, unknown> | undefined })
@@ -87,5 +87,35 @@ describe('agents mock', () => {
     expect(closed).toEqual([{ id: 'request-1', outcome: 'allowed' }])
     stop()
     await expect(run('answer_agent_approval', { id: 'request-1', allow: false })).rejects.toMatch(/^NOT_FOUND/)
+  })
+
+  it('«Отменить» undoes an agent change once, journals the owner and tells the window', async () => {
+    seedMockAgents()
+    const changed: unknown[] = []
+    const stop = listenMock('agent-changed', (payload) => changed.push(payload))
+    const before = (await run('get_agent_journal')) as AgentJournalEntryView[]
+    const undoable = before.filter((line) => line.change_id !== null)
+    expect(undoable.length).toBeGreaterThan(0)
+    expect(before.filter((line) => line.kind !== 'change').every((line) => line.change_id === null)).toBe(true)
+    const target = undoable[0]
+    const changeId = target?.change_id ?? ''
+    const undone = (await run('undo_agent_change', undefined, { changeId })) as AgentUndoView
+    expect(undone).toEqual({
+      restored: (target?.added ?? 0) + (target?.changed ?? 0) + (target?.removed ?? 0),
+      left: 0,
+    })
+    const after = (await run('get_agent_journal')) as AgentJournalEntryView[]
+    const line = after.find(
+      (one) => one.at === target?.at && one.agent_id === target?.agent_id && one.kind === 'change',
+    )
+    expect(line?.undone).toBe(true)
+    expect(line?.change_id).toBeNull()
+    const owner = after.find((one) => one.agent_id === null)
+    expect(owner?.command).toBe('undo')
+    expect(owner?.change_id).toBeNull()
+    expect(changed).toHaveLength(1)
+    stop()
+    await expect(run('undo_agent_change', undefined, { changeId })).rejects.toMatch(/^AGENT_UNDO_ALREADY/)
+    await expect(run('undo_agent_change', undefined, { changeId: 'nope' })).rejects.toMatch(/^AGENT_UNDO_GONE/)
   })
 })

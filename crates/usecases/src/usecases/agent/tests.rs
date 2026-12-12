@@ -401,3 +401,87 @@ fn agent_compare_sees_the_change_and_take_back_leaves_no_trace() {
     );
     assert!(journal(&vault.doc).is_empty());
 }
+
+#[test]
+fn undo_refusals_name_why() {
+    let dir = tempfile::tempdir().expect("dir");
+    let mut vault = vault(&dir);
+    vault.doc.contacts = vec![contact("a", "A")];
+    assert_eq!(
+        undo_refusal(&vault.doc, "no-such-change"),
+        Some(UndoRefusal::Gone)
+    );
+    let rolled_back = as_agent(&mut vault, |vault| {
+        vault.doc.contacts[0].name = "half".into();
+        Err(crate::error::Error::InvalidInput("invented".into()))
+    })
+    .expect("finish")
+    .change_id
+    .expect("an entry");
+    assert_eq!(
+        undo_refusal(&vault.doc, &rolled_back),
+        Some(UndoRefusal::NotUndoable)
+    );
+    let applied = as_agent(&mut vault, |vault| {
+        vault.doc.contacts[0].name = "A2".into();
+        Ok(())
+    })
+    .expect("finish")
+    .change_id
+    .expect("an entry");
+    assert_eq!(undo_refusal(&vault.doc, &applied), None);
+    vault.doc.contacts[0].name = "owner".into();
+    assert_eq!(
+        undo_refusal(&vault.doc, &applied),
+        Some(UndoRefusal::ChangedSince),
+        "nothing of it is left to put back"
+    );
+    assert!(undo(&mut vault, &applied, now()).is_err());
+    vault.doc.contacts[0].name = "A2".into();
+    let report = undo(&mut vault, &applied, now()).expect("undo");
+    assert_eq!(
+        undo_refusal(&vault.doc, &applied),
+        Some(UndoRefusal::AlreadyUndone)
+    );
+    assert_eq!(
+        undo_refusal(&vault.doc, &report.change_id),
+        Some(UndoRefusal::NotUndoable),
+        "the owner's undo is not undone again"
+    );
+    for refusal in [
+        UndoRefusal::Gone,
+        UndoRefusal::NotUndoable,
+        UndoRefusal::AlreadyUndone,
+        UndoRefusal::ChangedSince,
+    ] {
+        assert!(refusal.code().starts_with("AGENT_UNDO_"));
+        assert!(!refusal.message().is_empty());
+    }
+}
+
+#[test]
+fn the_owner_journal_offers_undo_only_for_an_agents_applied_change_not_undone() {
+    let dir = tempfile::tempdir().expect("dir");
+    let mut vault = vault(&dir);
+    vault.doc.contacts = vec![contact("a", "A")];
+    let applied = as_agent(&mut vault, |vault| {
+        vault.doc.contacts[0].name = "A2".into();
+        Ok(())
+    })
+    .expect("finish")
+    .change_id
+    .expect("an entry");
+    as_agent(&mut vault, |_| {
+        Err(crate::error::Error::InvalidInput("invented".into()))
+    })
+    .expect("finish");
+    let undoable = |doc: &kopek_model::VaultDoc| -> Vec<String> {
+        pairing::owner_journal(doc)
+            .into_iter()
+            .filter_map(|entry| entry.undoable_change().map(str::to_owned))
+            .collect()
+    };
+    assert_eq!(undoable(&vault.doc), std::slice::from_ref(&applied));
+    undo(&mut vault, &applied, now()).expect("undo");
+    assert!(undoable(&vault.doc).is_empty());
+}
