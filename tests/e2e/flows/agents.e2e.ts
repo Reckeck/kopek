@@ -1,0 +1,97 @@
+// Settings › Security › «Агенты» (spec vault-cli) on the mock: switch access on, pair the scripted agent by its code,
+// give it rights, answer two «Разрешить» requests (allow, refuse), read the journal, revoke the agent.
+import { expect, test } from '../harness/app'
+import type { App } from '../harness/app'
+import { URL_OF } from '../harness/in-page'
+
+const AGENTS = `${URL_OF} const agents = await import(urlOf('shared/api/mock/commands-agents.ts'));`
+const CALL = `${URL_OF} const { call } = await import(urlOf('shared/api/ipc.ts'));`
+
+const agentsView = (app: App) => app.page.eval<AgentsView>(`${CALL} return await call('list_agents')`)
+
+/** A real mouse press: a Reka menu opens on pointer down, not on `click()`. */
+async function press(app: App, selector: string) {
+  await app.waitFor(`return document.querySelector(${JSON.stringify(selector)}) !== null`, `${selector} to exist`)
+  const [left, top] = await app.page.eval<
+    [number, number]
+  >(`const el = document.querySelector(${JSON.stringify(selector)})
+    el.scrollIntoView({ block: 'center' })
+    const rect = el.getBoundingClientRect()
+    return [Math.round(rect.left + rect.width / 2), Math.round(rect.top + rect.height / 2)]`)
+  await app.page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: left, y: top })
+  for (const type of ['mousePressed', 'mouseReleased'])
+    await app.page.send('Input.dispatchMouseEvent', { type, x: left, y: top, button: 'left', clickCount: 1 })
+}
+
+async function requestApproval(app: App) {
+  const id = await app.page.eval<string>(`${AGENTS} return agents.requestMockAgentApproval().id`)
+  await app.waitFor(
+    `return document.querySelector('[data-agent-approval]')?.dataset.agentApprovalId === ${JSON.stringify(id)}`,
+    'the «Разрешить» dialog',
+  )
+  return id
+}
+
+test('pair an agent, give it rights, answer its requests, read the journal, revoke it', async ({ app }) => {
+  await app.unlock()
+  await app.page.eval(`${AGENTS} agents.resetMockAgents(); return true`)
+  await app.at('/settings?section=agents')
+  await app.waitFor(`return document.querySelector('[data-agents-empty]') !== null`, 'the empty state')
+
+  await app.click('[data-agents-access] [role="switch"]')
+  await app.waitFor(`${CALL} return (await call('list_agents')).enabled`, 'access on')
+
+  await app.waitFor(`return document.querySelector('[data-agents-pair]')?.disabled === false`, 'the pair button')
+  await app.click('[data-agents-pair]')
+  await app.waitFor(
+    `return document.querySelector('[data-agent-pair-code]')?.textContent.trim() === '314 159'`,
+    'the code',
+  )
+  expect(await app.text('[data-agent-pair-request]')).toContain('Помощник')
+  await app.click('[data-agent-pair-confirm]')
+  await app.waitFor(`return document.querySelector('[data-agent-rights]') !== null`, 'the rights editor')
+  const [paired] = (await agentsView(app)).agents
+  expect(paired && Object.values(paired.rights).every((level) => level === 'none')).toBe(true)
+
+  await app.click('[data-agent-area="operations"] [data-agent-level="read_write"]')
+  await app.click('[data-agent-area="reports"] [data-agent-level="read"]')
+  await app.click('[data-form-dialog-submit]')
+  await app.waitFor(
+    `${CALL} const [agent] = (await call('list_agents')).agents; return agent.rights.operations === 'read_write' && agent.rights.reports === 'read'`,
+    'rights saved',
+  )
+  await app.waitFor(`return document.querySelector('[data-agent-rights]') === null`, 'the editor closed')
+  await app.waitFor(
+    `return document.querySelector('[data-agent-summary]')?.textContent.includes('Read and write: 1')`,
+    'the rights summary',
+  )
+
+  const allowed = await requestApproval(app)
+  expect(await app.text('[data-agent-approval-command]')).toBe('Delete operations')
+  expect(await app.text('[data-agent-approval-more]')).toBe('and 2 more')
+  await app.click('[data-agent-approval-allow]')
+  await app.waitFor(`return document.querySelector('[data-agent-approval]') === null`, 'the dialog closed after Allow')
+  expect(await app.page.eval(`${CALL} return (await call('list_agent_approvals')).length`)).toBe(0)
+
+  const refused = await requestApproval(app)
+  expect(refused).not.toBe(allowed)
+  await app.click('[data-agent-approval-refuse]')
+  await app.waitFor(`return document.querySelector('[data-agent-approval]') === null`, 'the dialog closed after Refuse')
+
+  await app.click('[data-agents-journal]')
+  await app.waitFor(`return document.querySelectorAll('[data-agent-journal-line]').length >= 5`, 'journal lines')
+  const kinds = await app.page.eval<string[]>(
+    `return [...document.querySelectorAll('[data-agent-journal-line]')].map((el) => el.dataset.kind)`,
+  )
+  expect(kinds).toEqual(expect.arrayContaining(['change', 'read', 'refused']))
+  expect(await app.text('[data-agent-journal]')).toContain('×4')
+  await app.press('Escape')
+  await app.waitFor(`return document.querySelector('[data-agent-journal]') === null`, 'the journal closed')
+
+  await press(app, '[data-agent-row] button[aria-haspopup="menu"]')
+  await app.clickText('[role="menuitem"]', '^Revoke$')
+  await app.click('[data-confirm-action]')
+  await app.waitFor(`${CALL} return (await call('list_agents')).agents[0].revoked_at !== null`, 'revoked')
+  await app.waitFor(`return document.querySelector('[data-agents-revoked]') !== null`, 'the revoked list')
+  expect(await app.exists('[data-agents-empty]')).toBe(true)
+})

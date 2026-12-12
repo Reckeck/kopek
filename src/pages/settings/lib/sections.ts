@@ -21,6 +21,7 @@ export type SettingsListSection = (typeof SETTINGS_SECTIONS)[number]
  */
 export const SETTINGS_SUBSECTIONS = {
   security: 'vault',
+  agents: 'vault',
   backups: 'vault',
   'sync-history': 'sync',
   notifications: 'accounting',
@@ -42,6 +43,7 @@ export const SECTION_TITLE: Readonly<Record<SettingsSectionId, string>> = {
   device: 'settingsScreen.section.device',
   about: 'settingsScreen.section.about',
   security: 'settingsScreen.protection',
+  agents: 'agents.title',
   backups: 'settingsScreen.backups',
   'sync-history': 'settingsScreen.syncHistory',
   notifications: 'settingsScreen.notifications',

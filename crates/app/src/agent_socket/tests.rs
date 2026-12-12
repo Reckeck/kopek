@@ -22,6 +22,8 @@ use crate::commands::AppState;
 
 #[path = "approval_tests.rs"]
 mod approval;
+#[path = "cli_e2e_tests.rs"]
+mod cli_e2e;
 #[path = "journal_tests.rs"]
 mod journal;
 

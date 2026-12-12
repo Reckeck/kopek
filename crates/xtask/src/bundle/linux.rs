@@ -2,6 +2,12 @@
 //!
 //! `<name>-<v>-linux-x86_64.tar.gz` (`<name>` is `KOPEK_BUNDLE_NAME`) is the deb payload (usr/bin, .desktop, icons):
 //! the "native binary" download, and the source of the AUR package.
+//!
+//! The agent client `kopek-cli` (`kopek-dev-cli` on the dev channel, `KOPEK_APP_CLI`) is built
+//! first, with the same release profile, host target and target directory as the app, and lies
+//! next to the app in `/usr/bin` of the deb, the rpm and the AppImage
+//! (`bundle.linux.{deb,rpm,appimage}.files`); so also in the tarball (the deb's payload), the AUR
+//! package and the Flatpak.
 
 use std::path::{Path, PathBuf};
 
@@ -101,6 +107,33 @@ fn one(dir: &Path, suffix: &str) -> Result<PathBuf> {
     )
 }
 
+/// `cargo build` of the agent client: release profile, host target, the app's target directory.
+fn cli_build(cli: &str) -> Cmd {
+    Cmd::new("cargo").args([
+        "build",
+        "--release",
+        "--locked",
+        "--package",
+        "kopek-cli",
+        "--bin",
+        cli,
+    ])
+}
+
+/// The config overlay that puts the built client into `/usr/bin` of the deb, the rpm and the
+/// AppImage's AppDir.
+fn cli_files_config(cli: &str, built: &Path) -> String {
+    let files = serde_json::json!({ format!("/usr/bin/{cli}"): built.display().to_string() });
+    serde_json::json!({
+        "bundle": { "linux": {
+            "deb": { "files": files },
+            "rpm": { "files": files },
+            "appimage": { "files": files },
+        } },
+    })
+    .to_string()
+}
+
 fn temp_json(label: &str, text: &str) -> Result<PathBuf> {
     let path = std::env::temp_dir().join(format!("xtask-{label}-{}.json", std::process::id()));
     std::fs::write(&path, text).with_context(|| format!("cannot write {}", path.display()))?;
@@ -120,21 +153,44 @@ pub fn run(root: &Path, args: &LinuxArgs) -> Result<()> {
         .ok()
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| ".rust-target".into());
-    let bundle = root.join(target).join("release/bundle");
+    let cli = std::env::var("KOPEK_APP_CLI")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| anyhow::anyhow!("KOPEK_APP_CLI: the channel's agent client binary"))?;
+    let release = root.join(target).join("release");
+    let bundle = release.join("bundle");
     // Bundles of an earlier build (the other channel names them differently) would be
     // collected as well.
     if bundle.exists() {
         std::fs::remove_dir_all(&bundle)?;
     }
-    build(root, &args.version, &config)?;
+    run_inherited(root, &cli_build(&cli))?;
+    let built = std::fs::canonicalize(release.join(&cli))
+        .with_context(|| format!("the agent client {cli} was not built"))?;
+    let files = temp_json("cli", &cli_files_config(&cli, &built))?;
+    let result = build(
+        root,
+        &args.version,
+        &[config.as_str(), &files.display().to_string()],
+    );
+    let _ = std::fs::remove_file(files);
+    result?;
     collect(root, &args.version, &bundle, &root.join(&args.out))
+}
+
+/// `--config <path>` for each overlay, in order (later ones merge over earlier ones).
+fn config_args(configs: &[&str]) -> Vec<String> {
+    configs
+        .iter()
+        .flat_map(|path| ["--config".to_string(), (*path).to_string()])
+        .collect()
 }
 
 fn tauri(args: &[&str]) -> Cmd {
     Cmd::new("pnpm").args(["tauri"]).args(args)
 }
 
-fn build(root: &Path, version: &str, config: &str) -> Result<()> {
+fn build(root: &Path, version: &str, configs: &[&str]) -> Result<()> {
     // Updater artifacts (<bundle>.sig) need TAURI_SIGNING_PRIVATE_KEY: tauri fails the build when
     // createUpdaterArtifacts is on and the key is missing, so a build without the key (local, a
     // fork) simply makes no .sig files, and the release has no updater entry for Linux.
@@ -152,18 +208,13 @@ fn build(root: &Path, version: &str, config: &str) -> Result<()> {
         Some(pre) => {
             // A pre-release X.Y.Z-N: the rpm is packed from the same binary as Version X.Y.Z,
             // Release 0.N (see `rpm_config`). deb and AppImage take the semver as it is.
-            let first = tauri(&[
-                "build",
-                "--ci",
-                "--bundles",
-                "deb,appimage",
-                "--config",
-                config,
-            ])
-            .args(&sign);
+            let first = tauri(&["build", "--ci", "--bundles", "deb,appimage"])
+                .args(config_args(configs))
+                .args(&sign);
             run_inherited(root, &first).and_then(|()| {
                 let rpm = temp_json("rpm", &rpm_config(&split, pre))?;
-                let second = tauri(&["bundle", "--ci", "--bundles", "rpm", "--config", config])
+                let second = tauri(&["bundle", "--ci", "--bundles", "rpm"])
+                    .args(config_args(configs))
                     .args(["--config", &rpm.display().to_string()]);
                 let done = run_inherited(root, &second);
                 let _ = std::fs::remove_file(rpm);
@@ -171,15 +222,9 @@ fn build(root: &Path, version: &str, config: &str) -> Result<()> {
             })
         }
         None => {
-            let all = tauri(&[
-                "build",
-                "--ci",
-                "--bundles",
-                "deb,rpm,appimage",
-                "--config",
-                config,
-            ])
-            .args(&sign);
+            let all = tauri(&["build", "--ci", "--bundles", "deb,rpm,appimage"])
+                .args(config_args(configs))
+                .args(&sign);
             run_inherited(root, &all)
         }
     };

@@ -129,8 +129,8 @@ fn pid_of(name: &str) -> Option<u32> {
         .ok()
 }
 
-/// The sockets in `dirs` whose process runs, by pid.
-pub fn instances(dirs: &[PathBuf], alive: impl Fn(u32) -> bool) -> Vec<Instance> {
+/// The sockets in `dirs` whose instance runs ([`live`]), by pid.
+pub fn instances(dirs: &[PathBuf], alive: impl Fn(&Instance) -> bool) -> Vec<Instance> {
     let mut found: Vec<Instance> = dirs
         .iter()
         .filter_map(|dir| fs::read_dir(dir).ok())
@@ -142,11 +142,42 @@ pub fn instances(dirs: &[PathBuf], alive: impl Fn(u32) -> bool) -> Vec<Instance>
                 path: entry.path(),
             })
         })
-        .filter(|instance| alive(instance.pid))
+        .filter(|instance| alive(instance))
         .collect();
     found.sort_by(|left, right| left.pid.cmp(&right.pid).then(left.path.cmp(&right.path)));
     found.dedup_by(|later, earlier| later.pid == earlier.pid);
     found
+}
+
+/// Whether `path` lies in a Flatpak app's runtime directory (`…/app/<flatpak id>/`).
+fn in_flatpak_dir(path: &Path, channel: Channel) -> bool {
+    let Some(dir) = path.parent() else {
+        return false;
+    };
+    dir.file_name().and_then(|name| name.to_str()) == Some(channel.flatpak_id())
+        && dir
+            .parent()
+            .and_then(Path::file_name)
+            .and_then(|name| name.to_str())
+            == Some("app")
+}
+
+/// Whether the instance behind a socket runs. A Flatpak app numbers its socket inside its own
+/// sandbox (its own PID namespace, or its Flatpak instance id): neither the host nor the
+/// sandbox of `flatpak run --command=kopek-cli` can check that number, so a socket there is
+/// asked directly (a stale one refuses the connection). Elsewhere the pid is checked.
+pub fn live(instance: &Instance, channel: Channel) -> bool {
+    if in_flatpak_dir(&instance.path, channel) {
+        answers(&instance.path)
+    } else {
+        pid_alive(instance.pid)
+    }
+}
+
+/// Whether something listens on the socket. The probe connection is closed at once; the app
+/// drops it as a hello that never came.
+pub fn answers(path: &Path) -> bool {
+    std::os::unix::net::UnixStream::connect(path).is_ok()
 }
 
 /// The one instance to talk to: `wanted` (`--instance <pid>`), or the only one.
@@ -266,7 +297,7 @@ mod tests {
         fs::write(native.join("quick-add.sock"), b"").unwrap();
         fs::write(release.join("agent-44.sock"), b"").unwrap();
         let dirs = candidate_dirs(Channel::Dev, &env(Some(runtime)));
-        let found = instances(&dirs, |pid| pid != 43);
+        let found = instances(&dirs, |instance| instance.pid != 43);
         let pids: Vec<u32> = found.iter().map(|instance| instance.pid).collect();
         assert_eq!(
             pids,
@@ -312,6 +343,37 @@ mod tests {
             env.keys_dir().unwrap(),
             Path::new("/tmp/config/kopek-cli/agents")
         );
+    }
+
+    #[test]
+    fn a_flatpak_socket_is_live_when_it_answers_whatever_its_number() {
+        // Inside the sandbox the app numbers its socket in its own PID namespace (here 2):
+        // that number says nothing on the host or in the client's own sandbox.
+        let root = tempfile::tempdir().unwrap();
+        let flatpak = root.path().join("app/dev.kopek.Kopek");
+        fs::create_dir_all(&flatpak).unwrap();
+        let listening = Instance {
+            pid: 2,
+            path: flatpak.join("agent-2.sock"),
+        };
+        let _listener = std::os::unix::net::UnixListener::bind(&listening.path).unwrap();
+        let stale = Instance {
+            pid: std::process::id(),
+            path: flatpak.join(format!("agent-{}.sock", std::process::id())),
+        };
+        drop(std::os::unix::net::UnixListener::bind(&stale.path).unwrap());
+        assert!(live(&listening, Channel::Dev), "answers");
+        assert!(!live(&stale, Channel::Dev), "a stale socket of a live pid");
+        // A native socket is judged by its pid only.
+        let native = Instance {
+            pid: std::process::id(),
+            path: root.path().join("kopek-dev/agent-1.sock"),
+        };
+        assert!(live(&native, Channel::Dev));
+
+        let dirs = candidate_dirs(Channel::Dev, &env(Some(root.path())));
+        let found = instances(&dirs, |instance| live(instance, Channel::Dev));
+        assert_eq!(found, vec![listening]);
     }
 
     #[test]

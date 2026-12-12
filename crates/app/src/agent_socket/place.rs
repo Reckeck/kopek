@@ -7,6 +7,10 @@
 //! - without `XDG_RUNTIME_DIR` (macOS): `agent-sockets/` in the app's cache.
 //!
 //! The directory is 0700 and the socket 0600; sockets of dead pids are removed.
+//!
+//! Inside Flatpak the app runs in its own PID namespace (it is pid 2 in every
+//! sandbox): the socket is numbered by the Flatpak instance id instead, and a
+//! socket there is stale when it no longer answers, whatever its number.
 
 use std::fs;
 use std::io;
@@ -19,6 +23,8 @@ pub struct SocketEnv {
     pub xdg_runtime_dir: Option<PathBuf>,
     /// `FLATPAK_ID`, or the id read from `/.flatpak-info`.
     pub flatpak_id: Option<String>,
+    /// The `instance-id` of `/.flatpak-info`, inside Flatpak.
+    pub flatpak_instance: Option<u32>,
     /// The app's cache directory, for the fallback.
     pub cache_dir: Option<PathBuf>,
     /// The dev channel (`dev.kopek.*`).
@@ -33,6 +39,9 @@ impl SocketEnv {
                 .map(PathBuf::from)
                 .filter(|dir| dir.is_absolute()),
             flatpak_id: flatpak_id(),
+            flatpak_instance: fs::read_to_string("/.flatpak-info")
+                .ok()
+                .and_then(|info| flatpak_instance_from_info(&info)),
             cache_dir,
             dev: crate::app_id::get().starts_with(crate::app_id::DEV_PREFIX),
         }
@@ -58,6 +67,44 @@ fn flatpak_id_from_info(info: &str) -> Option<String> {
         }
     }
     None
+}
+
+/// The `instance-id=` of the `[Instance]` group of `/.flatpak-info`: a number.
+fn flatpak_instance_from_info(info: &str) -> Option<u32> {
+    let mut in_instance = false;
+    for line in info.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_instance = line == "[Instance]";
+        } else if in_instance && let Some(id) = line.strip_prefix("instance-id=") {
+            return id.trim().parse().ok();
+        }
+    }
+    None
+}
+
+/// The number in this instance's socket name: the Flatpak instance id inside
+/// Flatpak (every sandbox has its own pid 2), the pid elsewhere.
+pub fn socket_number(env: &SocketEnv, pid: u32) -> u32 {
+    match (&env.flatpak_id, env.flatpak_instance) {
+        (Some(_), Some(instance)) => instance,
+        _ => pid,
+    }
+}
+
+/// Whether the instance behind a socket runs: inside Flatpak another
+/// sandbox's number cannot be checked, so the socket is asked (a stale one
+/// refuses the connection); elsewhere the pid is checked.
+pub fn instance_alive(env: &SocketEnv, pid: u32, path: &Path) -> bool {
+    if env.flatpak_id.is_some() {
+        answers(path)
+    } else {
+        pid_alive(pid)
+    }
+}
+
+/// Whether something listens on the socket (the probe is closed at once).
+pub fn answers(path: &Path) -> bool {
+    std::os::unix::net::UnixStream::connect(path).is_ok()
 }
 
 /// An application id never contains a path separator or `..`.
@@ -121,8 +168,8 @@ pub fn restrict_socket(path: &Path) -> io::Result<()> {
 }
 
 /// Remove the sockets in `dir` whose instance is gone. Our own and those of
-/// live pids stay; files that are not agent sockets are not touched.
-pub fn remove_stale(dir: &Path, own_pid: u32, alive: impl Fn(u32) -> bool) -> usize {
+/// live instances stay; files that are not agent sockets are not touched.
+pub fn remove_stale(dir: &Path, own_pid: u32, alive: impl Fn(u32, &Path) -> bool) -> usize {
     let Ok(entries) = fs::read_dir(dir) else {
         return 0;
     };
@@ -132,7 +179,7 @@ pub fn remove_stale(dir: &Path, own_pid: u32, alive: impl Fn(u32) -> bool) -> us
         let Some(pid) = name.to_str().and_then(pid_of) else {
             continue;
         };
-        if pid != own_pid && !alive(pid) && fs::remove_file(entry.path()).is_ok() {
+        if pid != own_pid && !alive(pid, &entry.path()) && fs::remove_file(entry.path()).is_ok() {
             removed += 1;
         }
     }
@@ -162,6 +209,7 @@ mod tests {
         SocketEnv {
             xdg_runtime_dir: runtime.map(PathBuf::from),
             flatpak_id: flatpak.map(str::to_owned),
+            flatpak_instance: None,
             cache_dir: Some(PathBuf::from("/cache/kopek")),
             dev,
         }
@@ -243,12 +291,55 @@ mod tests {
         for name in ["agent-1.sock", "agent-2.sock", "agent-3.sock", "notes.txt"] {
             fs::write(dir.join(name), b"").unwrap();
         }
-        let removed = remove_stale(dir, 3, |pid| pid == 2);
+        let removed = remove_stale(dir, 3, |pid, _| pid == 2);
         assert_eq!(removed, 1);
         assert!(!dir.join("agent-1.sock").exists(), "dead pid");
         assert!(dir.join("agent-2.sock").exists(), "live pid");
         assert!(dir.join("agent-3.sock").exists(), "our own");
         assert!(dir.join("notes.txt").exists());
+    }
+
+    #[test]
+    fn inside_flatpak_the_socket_is_numbered_by_the_instance_id() {
+        let info = "[Application]\nname=io.kopek.Kopek\n\n[Instance]\ninstance-id=3141592653\napp-path=/app\n";
+        assert_eq!(flatpak_instance_from_info(info), Some(3_141_592_653));
+        assert_eq!(
+            flatpak_instance_from_info("[Instance]\ninstance-id=x\n"),
+            None
+        );
+        assert_eq!(
+            flatpak_instance_from_info("[Application]\ninstance-id=7\n"),
+            None
+        );
+        let mut sandboxed = env(Some("/run/user/1000"), Some("io.kopek.Kopek"), false);
+        sandboxed.flatpak_instance = Some(3_141_592_653);
+        assert_eq!(socket_number(&sandboxed, 2), 3_141_592_653);
+        sandboxed.flatpak_instance = None;
+        assert_eq!(socket_number(&sandboxed, 2), 2, "no instance id: the pid");
+        let mut native = env(Some("/run/user/1000"), None, false);
+        native.flatpak_instance = Some(7);
+        assert_eq!(socket_number(&native, 42), 42);
+    }
+
+    #[test]
+    fn inside_flatpak_a_socket_is_stale_when_it_no_longer_answers() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path();
+        let listening = socket_path(dir, 11);
+        let _listener = std::os::unix::net::UnixListener::bind(&listening).unwrap();
+        // A socket left by a crashed instance, numbered like a live pid.
+        let left = socket_path(dir, std::process::id());
+        drop(std::os::unix::net::UnixListener::bind(&left).unwrap());
+        let sandboxed = env(Some("/run/user/1000"), Some("io.kopek.Kopek"), false);
+        let removed = remove_stale(dir, 99, |pid, path| instance_alive(&sandboxed, pid, path));
+        assert_eq!(removed, 1);
+        assert!(listening.exists(), "another sandbox's live socket stays");
+        assert!(!left.exists());
+        let native = env(Some("/run/user/1000"), None, false);
+        assert!(
+            instance_alive(&native, std::process::id(), &left),
+            "native: the pid decides"
+        );
     }
 
     #[test]

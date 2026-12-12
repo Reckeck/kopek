@@ -3,7 +3,7 @@ import { CATEGORIES_TOURS } from './tours.categories.ts'
 import { OPERATIONS_TOURS, OPERATIONS_VIEW_TOURS } from './tours.operations.ts'
 import { DOCUMENT_TOURS } from './tours.documents.ts'
 import { DIALOG_TOURS } from './tours.dialogs.ts'
-import { SETTINGS_TOURS } from './tours.settings.ts'
+import { SETTINGS_TOURS, SETTINGS_VIEW_TOURS } from './tours.settings.ts'
 import { TAX_TOURS } from './tours.taxes.ts'
 import type { TourStep } from './tours.types.ts'
 
@@ -272,16 +272,7 @@ export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, str
   },
   settings: {
     key: 'section',
-    tours: {
-      security: 'settings-security',
-      backups: 'settings-backups',
-      sync: 'settings-sync',
-      'sync-history': 'settings-sync-history',
-      notifications: 'settings-notifications',
-      device: 'settings-device',
-      sources: 'settings-sources',
-      documents: 'settings-documents',
-    },
+    tours: SETTINGS_VIEW_TOURS,
   },
 }
 

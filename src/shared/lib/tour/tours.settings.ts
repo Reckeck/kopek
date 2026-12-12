@@ -13,9 +13,17 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
     { target: 'settings-app-level', key: 'settingsScreen.appLevel', side: 'bottom' },
     { target: 'settings-modules', key: 'settingsScreen.modules', side: 'top' },
   ],
+  // Settings › Security › «Агенты» (spec vault-cli): the switch, the list with «Подключить агента», the journal.
+  'settings-agents': [
+    { target: 'settings-agents-access', key: 'agents.access', side: 'bottom' },
+    { target: 'settings-agents-pair', key: 'agents.pair', side: 'bottom' },
+    { target: 'settings-agents-list', key: 'agents.list', side: 'top' },
+    { target: 'settings-agents-journal', key: 'agents.journal', side: 'top' },
+  ],
   'settings-security': [
     { target: 'settings-levels', key: 'settingsScreen.levels', side: 'bottom' },
     { target: 'settings-security-rows', key: 'settingsScreen.securityRows', side: 'top' },
+    { target: 'settings-security-agents', key: 'agents.securityRow', side: 'top' },
   ],
   'settings-documents': [{ target: 'settings-documents', key: 'settingsDocuments.panel', side: 'top' }],
   'settings-backups': [
@@ -44,4 +52,17 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
     { target: 'crypto-networks', key: 'cryptoSettings.networks', side: 'top' },
     { target: 'crypto-wipe', key: 'cryptoSettings.wipe', side: 'top' },
   ],
+}
+
+/** The tour each section of «Настройки» shows (`?section=`, read by `VIEW_TOURS`). */
+export const SETTINGS_VIEW_TOURS: Record<string, string> = {
+  security: 'settings-security',
+  agents: 'settings-agents',
+  backups: 'settings-backups',
+  sync: 'settings-sync',
+  'sync-history': 'settings-sync-history',
+  notifications: 'settings-notifications',
+  device: 'settings-device',
+  sources: 'settings-sources',
+  documents: 'settings-documents',
 }

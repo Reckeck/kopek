@@ -78,7 +78,10 @@ mod listener {
 
     use super::auth::VaultAuth;
     use super::dispatch::{CALL_TIMEOUT, Dispatcher};
-    use super::place::{SocketEnv, pid_alive, prepare_dir, remove_stale, socket_dir, socket_path};
+    use super::place::{
+        SocketEnv, instance_alive, prepare_dir, remove_stale, socket_dir, socket_number,
+        socket_path,
+    };
     use super::rights::VaultRights;
     use super::seams::{VaultBatch, agent_access_enabled, any_agent_paired};
     use super::server::{AgentServer, ServerConfig};
@@ -129,8 +132,8 @@ mod listener {
         let env = SocketEnv::current(app.path().app_cache_dir().ok());
         let dir = socket_dir(&env).ok_or_else(|| std::io::Error::other("no socket directory"))?;
         prepare_dir(&dir)?;
-        let pid = std::process::id();
-        remove_stale(&dir, pid, pid_alive);
+        let number = socket_number(&env, std::process::id());
+        remove_stale(&dir, number, |pid, path| instance_alive(&env, pid, path));
         let dispatcher = Arc::new(Dispatcher {
             webview,
             invoke_key: app.invoke_key().to_owned(),
@@ -148,7 +151,7 @@ mod listener {
             ask_timeout: crate::agent_access::ASK_TIMEOUT,
         });
         AgentServer::start(
-            &socket_path(&dir, pid),
+            &socket_path(&dir, number),
             dispatcher,
             Arc::new(VaultAuth {
                 app: app.clone(),

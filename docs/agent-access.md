@@ -5,6 +5,30 @@ anything runs, the call is checked against one hand-written table, `crates/app/s
 registered command has exactly one row with its **area**, **access** (`read` or `write`) and **risk flags**, and a closed
 row names why it is closed. A command that is not in the table cannot be called.
 
+## Installing kopek-cli
+
+The client ships with the app; its name follows the channel: `kopek-cli` talks to the release app, `kopek-dev-cli` to
+the dev app (`crates/kopek-cli/README.md`). `cargo xtask build linux` builds it in the release profile, for the same
+target and into the same target directory as the app, and puts it next to the app's binary:
+
+| Package | Where the client is |
+|---|---|
+| deb, rpm | `/usr/bin/kopek-cli` (`/usr/bin/kopek-dev-cli`), in `PATH` |
+| pacman, AUR `kopek-bin` / `kopek-dev-bin` | `/usr/bin/kopek-cli` (`kopek-dev-cli`): the package installs everything in the tarball's `usr/bin` |
+| tarball `kopek-<v>-linux-x86_64.tar.gz` | `kopek-<v>-linux-x86_64/usr/bin/kopek-cli`: copy it anywhere in `PATH` |
+| AppImage | inside the image only, not in `PATH`: take it from the tarball of the same release, or `./kopek-<v>-x86_64.AppImage --appimage-extract usr/bin/kopek-cli` |
+| Flatpak | `/app/bin/kopek-cli` inside the sandbox, on both channels: `flatpak run --command=kopek-cli io.kopek.Kopek status` (`dev.kopek.Kopek` for dev) |
+| from source | `cargo install --path crates/kopek-cli` (both binaries) |
+
+Under Flatpak the app's socket lies in `$XDG_RUNTIME_DIR/app/<flatpak id>/`, which the host sees without extra
+permissions, so a client on the host (from the tarball or `cargo install`) finds a Flatpak app as well. Inside a
+sandbox the app's pid is the sandbox's own, so the socket is numbered by the Flatpak instance id (`flatpak ps`), and the
+client checks such a socket by connecting to it instead of by its number; `--instance` takes that id. The key lives in
+the client's config directory: on the host `~/.config/kopek-cli/`, under `flatpak run` the app's
+`~/.var/app/<flatpak id>/config/kopek-cli/`; a key paired one way is not seen the other way.
+
+Windows and macOS packages do not carry the client yet.
+
 ## Areas
 
 Rights are given per area, separately for reading and writing (E5). Contacts and Documents start closed to reading

@@ -32,6 +32,11 @@ let windowUntil: number | null = null
 let attemptsLeft = CODE_ATTEMPTS
 let requestWaiting = false
 let approvals: AgentApprovalRequest[] = []
+/** Lines the mock adds as the owner answers (an allowed change, a refused one). */
+let answeredLines: AgentJournalEntryView[] = []
+const approvalTimers = new Map<string, ReturnType<typeof setTimeout>>()
+/** Never reset: a request id stays unique across resets, as the backend's are. */
+let requestCount = 0
 
 function windowOpen(): boolean {
   return windowUntil !== null && Date.now() < windowUntil
@@ -61,24 +66,102 @@ export function resetMockAgents() {
   attemptsLeft = CODE_ATTEMPTS
   requestWaiting = false
   approvals = []
+  answeredLines = []
+  for (const timer of approvalTimers.values()) clearTimeout(timer)
+  approvalTimers.clear()
+}
+
+/** Two paired agents with some rights, as if paired earlier (screenshots, e2e). Invented data only. */
+export function seedMockAgents() {
+  enabled = true
+  agents = [
+    {
+      id: 'agent-mock-seed-1',
+      name: 'Помощник',
+      created_at: '2026-12-01T09:00:00+00:00',
+      last_seen: new Date(Date.now() - 5 * 60_000).toISOString(),
+      rights: { ...NO_RIGHTS, operations: 'read_write', planning: 'read', reports: 'read', accounts: 'read' },
+      ask_every_change: false,
+      revoked_at: null,
+    },
+    {
+      id: 'agent-mock-seed-2',
+      name: 'Бухгалтер-бот',
+      created_at: '2026-12-08T14:30:00+00:00',
+      last_seen: null,
+      rights: { ...NO_RIGHTS },
+      ask_every_change: true,
+      revoked_at: null,
+    },
+  ]
+}
+
+/**
+ * A pretend agent asks to delete operations (`delete_transactions`): the request lands in the list and goes out as
+ * `agent-approval-requested`, as the backend would put it up. Two minutes later it closes as `timeout`.
+ */
+export function requestMockAgentApproval(over: Partial<AgentApprovalRequest> = {}): AgentApprovalRequest {
+  const agent = agents.find((one) => one.revoked_at === null)
+  requestCount += 1
+  const request: AgentApprovalRequest = {
+    id: `approval-mock-${requestCount}`,
+    agent_id: agent?.id ?? 'agent-mock-1',
+    agent_name: agent?.name ?? 'Помощник',
+    command: 'delete_transactions',
+    area: 'operations',
+    reason: 'delete',
+    added: 0,
+    changed: 0,
+    removed: 14,
+    records: Array.from({ length: 12 }, (_, index) => ({
+      collection: 'transactions',
+      id: `tx-mock-${index + 1}`,
+      title: ['Кофейня «Утро»', 'Такси до офиса', 'Продукты на неделю', 'Аптека'][index % 4] ?? '',
+      kind: 'removed',
+    })),
+    more: 2,
+    expires_in_secs: 120,
+    ...over,
+  }
+  addMockAgentApproval(request)
+  return request
 }
 
 /** An agent's change waiting for «Разрешить», as the backend would put it up (tests, the dialog in `pnpm dev`). */
 export function addMockAgentApproval(request: AgentApprovalRequest) {
   approvals = [...approvals.filter((waiting) => waiting.agent_id !== request.agent_id), request]
+  emitMock('agent-approval-requested', request)
+  approvalTimers.set(
+    request.id,
+    setTimeout(() => closeApproval(request.id, 'timeout'), request.expires_in_secs * 1000),
+  )
 }
 
-/** The journal of the first paired agent (E11): one change, folded reads, one refused write. Invented data only. */
+function closeApproval(id: string, outcome: AgentApprovalOutcome) {
+  clearTimeout(approvalTimers.get(id))
+  approvalTimers.delete(id)
+  approvals = approvals.filter((waiting) => waiting.id !== id)
+  emitMock('agent-approval-closed', { id, outcome } satisfies AgentApprovalClosedPayload)
+}
+
+/** The journal of every paired agent (E11) and the owner's answers, newest first. Invented data only. */
 function journal(): AgentJournalEntryView[] {
-  const agent = agents[0]
-  if (!agent) return []
+  return [...answeredLines, ...agents.flatMap((agent, index) => agentJournal(agent, index))].sort((left, right) =>
+    right.last_at.localeCompare(left.last_at),
+  )
+}
+
+/** One agent's lines: one change, folded reads, one refused write; a later agent's an hour earlier. */
+function agentJournal(agent: AgentView, index: number): AgentJournalEntryView[] {
+  const hour = String(10 - index).padStart(2, '0')
+  const at = (minute: string, second = '00') => `2026-12-13T${hour}:${minute}:${second}+00:00`
   const line = { agent_id: agent.id, agent_name: agent.name, added: 0, changed: 0, removed: 0, undone: false }
   return [
     {
       ...line,
       kind: 'refused',
-      at: '2026-12-13T10:05:00+00:00',
-      last_at: '2026-12-13T10:05:00+00:00',
+      at: at('05'),
+      last_at: at('05'),
       count: 1,
       command: 'delete_contact',
       area: 'Contacts',
@@ -88,8 +171,8 @@ function journal(): AgentJournalEntryView[] {
     {
       ...line,
       kind: 'read',
-      at: '2026-12-13T10:02:00+00:00',
-      last_at: '2026-12-13T10:02:40+00:00',
+      at: at('02'),
+      last_at: at('02', '40'),
       count: 4,
       command: 'list_transactions',
       area: 'Operations',
@@ -99,8 +182,8 @@ function journal(): AgentJournalEntryView[] {
     {
       ...line,
       kind: 'change',
-      at: '2026-12-13T10:00:00+00:00',
-      last_at: '2026-12-13T10:00:00+00:00',
+      at: at('00'),
+      last_at: at('00'),
       count: 1,
       command: 'update_contact',
       area: 'Contacts',
@@ -109,6 +192,27 @@ function journal(): AgentJournalEntryView[] {
       result: 'applied',
     },
   ]
+}
+
+/** The journal line an answer leaves: the change applied, or refused by the owner. */
+function answerLine(request: AgentApprovalRequest, allow: boolean): AgentJournalEntryView {
+  const now = new Date().toISOString()
+  return {
+    kind: allow ? 'change' : 'refused',
+    at: now,
+    last_at: now,
+    count: 1,
+    agent_id: request.agent_id,
+    agent_name: request.agent_name,
+    command: request.command,
+    area: request.area,
+    also_reads: [],
+    added: allow ? request.added : 0,
+    changed: allow ? request.changed : 0,
+    removed: allow ? request.removed : 0,
+    result: allow ? 'applied' : 'AGENT_REFUSED',
+    undone: false,
+  }
 }
 
 export const agentsCommands: MockCommands = {
@@ -179,11 +283,9 @@ export const agentsCommands: MockCommands = {
     if (!approvals.some((waiting) => waiting.id === input.id)) {
       return Promise.reject('NOT_FOUND: the request is no longer waiting')
     }
-    approvals = approvals.filter((waiting) => waiting.id !== input.id)
-    emitMock('agent-approval-closed', {
-      id: input.id,
-      outcome: input.allow ? 'allowed' : 'refused',
-    } satisfies AgentApprovalClosedPayload)
+    const request = approvals.find((waiting) => waiting.id === input.id)
+    closeApproval(input.id, input.allow ? 'allowed' : 'refused')
+    if (request) answeredLines = [answerLine(request, input.allow), ...answeredLines]
     return resolve(null)
   },
 }

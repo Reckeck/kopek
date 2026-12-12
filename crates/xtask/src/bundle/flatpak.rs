@@ -170,4 +170,19 @@ mod tests {
         .unwrap();
         assert!(manifest.contains("shared-modules/libayatana-appindicator/"));
     }
+
+    #[test]
+    fn the_manifest_installs_the_app_and_the_agent_client() {
+        let manifest = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../packaging/flatpak")
+                .join(format!("{TEMPLATE}.yml")),
+        )
+        .unwrap();
+        assert!(manifest.contains("*-cli) install -Dm755 \"$program\" /app/bin/kopek-cli"));
+        assert!(manifest.contains("*) install -Dm755 \"$program\" /app/bin/kopek ;;"));
+        assert!(manifest.contains("command: kopek\n"));
+        // No new permission: the socket directory is reachable from the host as it is (E3).
+        assert!(!manifest.contains("--filesystem=xdg-run"));
+    }
 }

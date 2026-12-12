@@ -9,6 +9,9 @@ Two binaries: `kopek-cli` talks to the release app (`io.kopek.*`), `kopek-dev-cl
 
 ## Install
 
+The Linux packages ship the client next to the app (`/usr/bin/kopek-cli`, dev `kopek-dev-cli`; Flatpak
+`flatpak run --command=kopek-cli io.kopek.Kopek …`): `docs/agent-access.md`, "Installing kopek-cli". From source:
+
 ```bash
 cargo install --path crates/kopek-cli            # both binaries into ~/.cargo/bin
 ```
@@ -75,7 +78,10 @@ One socket per running instance, `agent-<pid>.sock`, in the first places that ex
 - without `XDG_RUNTIME_DIR`: `<cache>/io.kopek.desktop/agent-sockets/` (`dev.kopek.desktop`), the cache being
   `$XDG_CACHE_HOME` or `~/.cache` (`~/Library/Caches` on macOS).
 
-Sockets of processes that no longer run are skipped.
+Sockets of processes that no longer run are skipped. A Flatpak app numbers its socket inside its sandbox (its Flatpak
+instance id; its pid there means nothing outside), so a socket in the Flatpak place is checked by connecting to it, from
+the host as well as from `flatpak run --command=kopek-cli`, where `$XDG_RUNTIME_DIR/app/<flatpak id>/` is the same
+directory.
 
 ## Security
 
@@ -94,4 +100,9 @@ cargo clippy -p kopek-cli --all-targets -- -D warnings
 ```
 
 Tests never touch a real Kopek instance: the end-to-end test runs the built `kopek-dev-cli` against a stand-in server
-in a temp directory with invented data.
+in a temp directory with invented data. Against the app's real socket server (real pairing, rights and «Разрешить»,
+a temp vault):
+
+```bash
+cargo test -p trade-app --lib cli_e2e -- --ignored   # builds kopek-dev-cli into <target>/kopek-cli-e2e
+```

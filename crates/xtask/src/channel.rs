@@ -77,6 +77,14 @@ impl Channel {
         }
     }
 
+    /// The agent client shipped next to the app (`crates/kopek-cli`, spec vault-cli E10).
+    pub fn cli_bin(self) -> &'static str {
+        match self {
+            Self::Prod => "kopek-cli",
+            Self::Dev => "kopek-dev-cli",
+        }
+    }
+
     pub fn id(self) -> &'static str {
         match self {
             Self::Prod => "io.kopek.desktop",
@@ -144,6 +152,7 @@ impl Channel {
         vec![
             ("KOPEK_APP_NAME", self.name().to_string()),
             ("KOPEK_APP_BIN", self.bin().to_string()),
+            ("KOPEK_APP_CLI", self.cli_bin().to_string()),
             ("KOPEK_APP_ID", self.id().to_string()),
             ("KOPEK_APP_ANDROID_ID", self.android_id().to_string()),
             ("KOPEK_APP_FLATPAK_ID", self.flatpak_id().to_string()),
@@ -231,6 +240,21 @@ mod tests {
             [("CARGO_PROFILE_RELEASE_CODEGEN_UNITS", "16")]
         );
         assert!(Channel::Dev.build_env(|_| true).is_empty());
+    }
+
+    #[test]
+    fn the_cli_of_each_channel_is_a_binary_of_kopek_cli() {
+        let manifest = read("crates/kopek-cli/Cargo.toml");
+        for channel in [Channel::Prod, Channel::Dev] {
+            let line = format!("name = \"{}\"", channel.cli_bin());
+            assert!(manifest.contains(&line), "kopek-cli lacks the bin {line}");
+            assert_eq!(channel.cli_bin(), format!("{}-cli", channel.bin()));
+            assert!(
+                channel
+                    .env()
+                    .contains(&("KOPEK_APP_CLI", channel.cli_bin().to_string()))
+            );
+        }
     }
 
     #[test]

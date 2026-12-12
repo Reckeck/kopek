@@ -134,7 +134,9 @@ fn keys_dir(env: &Env) -> Result<PathBuf, CliError> {
 }
 
 fn find_instance(cli: &Cli, channel: Channel, env: &Env) -> Result<place::Instance, CliError> {
-    let found = place::instances(&place::candidate_dirs(channel, env), place::pid_alive);
+    let found = place::instances(&place::candidate_dirs(channel, env), |instance| {
+        place::live(instance, channel)
+    });
     place::choose(&found, cli.instance)
 }
 
