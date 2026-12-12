@@ -277,6 +277,59 @@ fn errors_keep_codes_and_bad_requests_keep_the_connection() {
     );
 }
 
+/// Reads in Contacts only: what `{"op":"commands"}` lists.
+struct ContactsReader;
+impl AgentRights for ContactsReader {
+    fn allows(&self, _agent: &AgentId, command: &Command) -> bool {
+        command.area == crate::agent_access::Area::Contacts
+            && command.access == crate::agent_access::Access::Read
+    }
+}
+
+#[test]
+fn the_commands_op_lists_what_the_agent_may_call_now() {
+    let fixture = fixture();
+    let dispatcher = Arc::new(Dispatcher {
+        rights: Arc::new(ContactsReader),
+        webview: fixture.dispatcher.webview.clone(),
+        invoke_key: fixture.dispatcher.invoke_key.clone(),
+        gate: Arc::clone(&fixture.dispatcher.gate),
+        batch: Arc::clone(&fixture.dispatcher.batch),
+        call_timeout: fixture.dispatcher.call_timeout,
+        approvals: Arc::clone(&fixture.dispatcher.approvals),
+        ask_timeout: fixture.dispatcher.ask_timeout,
+    });
+    let _server = AgentServer::start(&fixture.socket, dispatcher, Arc::new(AcceptAll), config())
+        .expect("server");
+    let (mut client, _) = Client::hello(&fixture.socket);
+    client.send(&json!({ "id": 1, "op": "commands" }));
+    let answer = client.receive().unwrap();
+    assert_eq!(answer["id"], json!(1));
+    let listed = answer["ok"]["commands"].as_array().expect("commands");
+    let names: Vec<&str> = listed
+        .iter()
+        .filter_map(|row| row["name"].as_str())
+        .collect();
+    assert!(names.contains(&"list_contacts"), "{names:?}");
+    assert!(!names.contains(&"create_contact"), "no write right");
+    assert!(!names.contains(&"change_password"), "closed rows never");
+    let row = listed
+        .iter()
+        .find(|row| row["name"] == "list_contacts")
+        .unwrap();
+    assert_eq!(row["area"], "contacts");
+    assert_eq!(row["access"], "read");
+    assert_eq!(
+        answer["ok"]["areas"],
+        json!({ "read": ["contacts"], "write": [] })
+    );
+    // An unknown op is a bad request and the connection goes on.
+    client.send(&json!({ "id": 2, "op": "dance" }));
+    assert_eq!(client.receive().unwrap()["error"]["code"], "BAD_REQUEST");
+    let listed = client.call(3, "list_contacts", json!({}));
+    assert_eq!(listed["ok"], json!([]));
+}
+
 #[test]
 fn an_unpaired_agent_is_refused_at_the_hello() {
     let fixture = fixture();

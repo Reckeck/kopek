@@ -3,6 +3,7 @@
  * «Помощник» a moment after «Подключить агента» opens; its code is fixed. Invented data only.
  */
 
+import { emitMock } from '../mock-bus'
 import { resolve } from './core'
 import type { MockCommands } from './core'
 
@@ -136,6 +137,10 @@ export const agentsCommands: MockCommands = {
       return Promise.reject('NOT_FOUND: the request is no longer waiting')
     }
     approvals = approvals.filter((waiting) => waiting.id !== input.id)
+    emitMock('agent-approval-closed', {
+      id: input.id,
+      outcome: input.allow ? 'allowed' : 'refused',
+    } satisfies AgentApprovalClosedPayload)
     return resolve(null)
   },
 }

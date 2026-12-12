@@ -21,9 +21,10 @@ use tauri::Runtime;
 
 use super::dispatch::{CallSlot, Dispatcher};
 use super::protocol::{
-    CallError, FrameError, MAX_REQUEST, encode_response, parse_request, read_frame, write_frame,
+    CallError, FrameError, MAX_REQUEST, encode_response, parse_op, parse_request, read_frame,
+    write_frame,
 };
-use super::seams::{Admission, AgentAuth};
+use super::seams::{Admission, AgentAuth, AgentId, AgentRights};
 
 /// Connections open at once.
 pub const MAX_CONNECTIONS: usize = 4;
@@ -261,7 +262,7 @@ fn serve<R: Runtime>(
     if !answer(&mut stream, &Value::Null, &Ok(welcome)) {
         return;
     }
-    let mut slot = CallSlot::default();
+    let mut slot = CallSlot::watching(stream.try_clone().ok());
     loop {
         let body = match read_frame(&mut stream, MAX_REQUEST) {
             Ok(body) => body,
@@ -275,6 +276,12 @@ fn serve<R: Runtime>(
             }
             Err(FrameError::Closed | FrameError::Io) => return,
         };
+        if let Some((id, op)) = parse_op(&body) {
+            if !answer(&mut stream, &id, &run_op(dispatcher, &agent, &op)) {
+                return;
+            }
+            continue;
+        }
         let (id, result) = match parse_request(&body) {
             Ok(request) => {
                 let result = dispatcher.dispatch(
@@ -296,4 +303,70 @@ fn serve<R: Runtime>(
             return;
         }
     }
+}
+
+/// An op after the hello. `commands`: what this agent may call now (`kopek-cli
+/// commands`, `describe`, `status`), with each row's area, access and flags,
+/// and the areas it may read and write. The handlers' doc lines are not kept
+/// at run time, so a row carries its name only.
+fn run_op<R: Runtime>(
+    dispatcher: &Dispatcher<R>,
+    agent: &AgentId,
+    op: &str,
+) -> Result<Value, CallError> {
+    match op {
+        "commands" => Ok(commands_of(dispatcher.rights.as_ref(), agent)),
+        _ => Err(CallError::new(
+            "BAD_REQUEST",
+            format!("no op `{op}`; the ops are: commands"),
+        )),
+    }
+}
+
+fn commands_of(rights: &dyn AgentRights, agent: &AgentId) -> Value {
+    use std::collections::BTreeSet;
+
+    use super::dispatch::{allowed, area_name};
+    use crate::agent_access::Access;
+
+    let mut read = BTreeSet::new();
+    let mut write = BTreeSet::new();
+    let mut commands: Vec<Value> = crate::agent_access::all_rows()
+        .filter(|command| command.closed.is_none())
+        .filter_map(|command| allowed(rights, agent, command.name).ok())
+        .map(|command| {
+            let area = area_name(command.area);
+            let access = match command.access {
+                Access::Read => {
+                    read.insert(area.clone());
+                    "read"
+                }
+                Access::Write => {
+                    write.insert(area.clone());
+                    "write"
+                }
+            };
+            let flags = command.flags;
+            let named = [
+                (flags.delete, "delete"),
+                (flags.bulk, "bulk"),
+                (flags.runs_later, "runs_later"),
+                (flags.network, "network"),
+                (flags.releases_lock, "releases_lock"),
+            ];
+            json!({
+                "name": command.name,
+                "area": area,
+                "access": access,
+                "flags": named.iter().filter(|(on, _)| *on).map(|(_, name)| *name).collect::<Vec<_>>(),
+                "asks_owner": rights.asks(agent, command).map(super::seams::AskReason::name),
+                "also_reads": command.also_reads.iter().copied().map(area_name).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    commands.sort_by(|left, right| left["name"].as_str().cmp(&right["name"].as_str()));
+    json!({
+        "commands": commands,
+        "areas": { "read": read, "write": write },
+    })
 }

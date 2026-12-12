@@ -18,6 +18,7 @@ use super::super::dispatch::{CallSlot, Dispatcher};
 use super::super::protocol::CallError;
 use super::super::rights::ask_reason;
 use super::super::seams::{AgentId, AgentRights, AskReason, BatchCheck, BatchRun};
+use super::super::server::AgentServer;
 use super::{Fixture, contact_input, fixture};
 use crate::agent_access::Command;
 use crate::commands::AppState;
@@ -121,6 +122,23 @@ fn asking(
 ) -> std::thread::JoinHandle<Result<Value, CallError>> {
     let dispatcher = Arc::clone(dispatcher);
     std::thread::spawn(move || call(&dispatcher, command, args))
+}
+
+/// The `agent-approval-closed` payloads, as they come.
+fn closings(fixture: &Fixture) -> mpsc::Receiver<Value> {
+    let (sender, receiver) = mpsc::channel();
+    let sender = Mutex::new(sender);
+    fixture.app.listen("agent-approval-closed", move |event| {
+        let payload = serde_json::from_str(event.payload()).expect("json");
+        let _ = sender.lock().expect("sender").send(payload);
+    });
+    receiver
+}
+
+fn closed(receiver: &mpsc::Receiver<Value>) -> Value {
+    receiver
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the request is closed")
 }
 
 fn question(receiver: &mpsc::Receiver<Value>) -> Value {
@@ -336,10 +354,15 @@ fn agent_lock_drops_the_pending_request() {
     let fixture = fixture();
     let id = seeded(&fixture, "Invented Shop");
     let asked = questions(&fixture);
+    let ended = closings(&fixture);
     let careful = dispatcher(&fixture, false, Duration::from_secs(30));
     let waiting = asking(&careful, "delete_contact", json!({ "id": id }));
-    question(&asked);
+    let request = question(&asked);
     fixture.app.state::<AppState>().agent_gate.shut();
+    assert_eq!(
+        closed(&ended),
+        json!({ "id": request["id"], "outcome": "locked" })
+    );
     let dropped = waiting.join().expect("thread").unwrap_err();
     assert_eq!(dropped.code, "AGENT_REFUSED");
     assert!(dropped.message.contains("locked"), "{dropped:?}");
@@ -445,4 +468,121 @@ fn agent_question_carries_no_amounts() {
         let keys: Vec<&String> = record.as_object().expect("record").keys().collect();
         assert_eq!(keys, ["collection", "id", "kind", "title"]);
     }
+}
+
+#[test]
+fn agent_approval_closed_tells_how_each_request_ended() {
+    let fixture = fixture();
+    let first = seeded(&fixture, "Invented One");
+    let second = seeded(&fixture, "Invented Two");
+    let asked = questions(&fixture);
+    let ended = closings(&fixture);
+    let careful = dispatcher(&fixture, false, Duration::from_secs(10));
+
+    let waiting = asking(&careful, "delete_contact", json!({ "id": first }));
+    let request = question(&asked);
+    answer(&fixture, &request["id"], false);
+    let _ = waiting.join();
+    assert_eq!(
+        closed(&ended),
+        json!({ "id": request["id"], "outcome": "refused" })
+    );
+
+    let waiting = asking(&careful, "delete_contact", json!({ "id": first }));
+    let request = question(&asked);
+    answer(&fixture, &request["id"], true);
+    waiting.join().expect("thread").expect("applied");
+    assert_eq!(
+        closed(&ended),
+        json!({ "id": request["id"], "outcome": "allowed" })
+    );
+
+    let impatient = dispatcher(&fixture, false, Duration::from_millis(200));
+    let _ = call(&impatient, "delete_contact", json!({ "id": second }));
+    let request = question(&asked);
+    assert_eq!(
+        closed(&ended),
+        json!({ "id": request["id"], "outcome": "timeout" })
+    );
+    assert!(ended.try_recv().is_err(), "one closing per request");
+}
+
+/// The agent hangs up while its change waits: the request is dropped as
+/// refused, the window is told, and a later «Разрешить» applies nothing.
+#[test]
+fn agent_gone_while_asking_drops_the_request() {
+    let fixture = fixture();
+    let id = seeded(&fixture, "Invented Shop");
+    let asked = questions(&fixture);
+    let ended = closings(&fixture);
+    let careful = dispatcher(&fixture, false, Duration::from_secs(30));
+    let _server = AgentServer::start(
+        &fixture.socket,
+        careful,
+        Arc::new(super::AcceptAll),
+        super::config(),
+    )
+    .expect("server");
+    let (mut client, welcome) = super::Client::hello(&fixture.socket);
+    assert!(welcome.get("ok").is_some(), "{welcome}");
+    client.send(&json!({ "id": 1, "command": "delete_contact", "args": { "id": id } }));
+    let request = question(&asked);
+    drop(client);
+    assert_eq!(
+        closed(&ended),
+        json!({ "id": request["id"], "outcome": "disconnected" })
+    );
+    let approvals = &fixture.app.state::<AppState>().agent_approvals;
+    assert!(approvals.list().is_empty(), "nothing waits any more");
+    assert!(
+        !approvals.answer(request["id"].as_str().expect("id"), true),
+        "a late «Разрешить» finds nothing"
+    );
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(doc(&fixture).contacts.len(), 1, "nothing was applied");
+}
+
+/// A command that saved at once inside the hold: putting its change back
+/// would leave a second change for sync, so the batch keeps it as applied
+/// (in the history, for the owner to undo) and the call fails.
+#[test]
+fn agent_change_saved_at_once_is_kept_not_put_back() {
+    let fixture = fixture();
+    write_behind(&fixture);
+    let state = fixture.app.state::<AppState>();
+    let writes = crate::agent_access::AgentWrites::default();
+    let ran = crate::agent_access::run_checked(
+        state.inner(),
+        &writes,
+        "helper",
+        row("create_contact"),
+        crate::agent_access::Check::Size(0),
+        |batch| {
+            let created = invoke(
+                &fixture,
+                "create_contact",
+                contact_input("Invented Saved"),
+                batch,
+            );
+            let _claim = state
+                .vault
+                .claim(batch.expect("a write batch"))
+                .expect("the batch's hold");
+            let mut guard = state.vault.lock().expect("lock");
+            guard.as_mut().expect("open").persist_now().expect("saved");
+            created.map_err(|error| {
+                crate::ipc::IpcError::from(format!("{}: {}", error.code, error.message).as_str())
+            })
+        },
+    );
+    let error = ran.expect_err("the call fails");
+    let text = format!("{error:?}");
+    assert!(text.contains("saved at once"), "{text}");
+    let after = doc(&fixture);
+    assert_eq!(after.contacts.len(), 1, "kept, not put back");
+    assert_eq!(after.agent_changes.len(), 1, "in the history, to undo");
+    assert_eq!(
+        after.agent_changes[0].result,
+        kopek_model::ChangeResult::Applied
+    );
 }

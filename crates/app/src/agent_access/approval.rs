@@ -26,7 +26,12 @@ pub(crate) enum Answer {
     TimedOut,
     /// The vault was locked, closed or swapped while it waited.
     Dropped,
+    /// The agent's connection closed while it waited.
+    Disconnected,
 }
+
+/// How often a waiting request looks whether its agent is still connected.
+pub(crate) const PEER_CHECK: Duration = Duration::from_millis(250);
 
 /// The agent already has a request waiting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,7 +78,22 @@ impl AgentApprovals {
 
     /// Wait for the answer to request `id` of `agent` for at most `timeout`;
     /// the request is gone afterwards, whatever the answer.
+    #[cfg(test)]
     pub(crate) fn wait(&self, agent: &str, id: &str, timeout: Duration) -> Answer {
+        self.wait_connected(agent, id, timeout, &|| false)
+    }
+
+    /// [`Self::wait`] that also ends as [`Answer::Disconnected`] once
+    /// `disconnected` says the agent is gone (looked at every [`PEER_CHECK`]),
+    /// so a later «Разрешить» finds nothing to apply. An answer already given
+    /// (a lock's drop included) wins over a closed connection.
+    pub(crate) fn wait_connected(
+        &self,
+        agent: &str,
+        id: &str,
+        timeout: Duration,
+        disconnected: &dyn Fn() -> bool,
+    ) -> Answer {
         let deadline = Instant::now() + timeout;
         let mut pending = self.pending();
         loop {
@@ -84,6 +104,10 @@ impl AgentApprovals {
                 pending.remove(agent);
                 return answer;
             }
+            if disconnected() {
+                pending.remove(agent);
+                return Answer::Disconnected;
+            }
             let now = Instant::now();
             if now >= deadline {
                 pending.remove(agent);
@@ -91,7 +115,7 @@ impl AgentApprovals {
             }
             pending = self
                 .changed
-                .wait_timeout(pending, deadline - now)
+                .wait_timeout(pending, (deadline - now).min(PEER_CHECK))
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .0;
         }
@@ -223,6 +247,26 @@ mod tests {
         approvals.drop_all();
         assert_eq!(dropped.join().expect("thread"), Answer::Dropped);
         assert!(approvals.list().is_empty());
+    }
+
+    #[test]
+    fn agent_approval_agent_gone_drops_the_request() {
+        let approvals = AgentApprovals::default();
+        approvals.open(request("agent-1", "r1")).expect("open");
+        let gone = std::sync::atomic::AtomicBool::new(false);
+        let answer = std::thread::scope(|scope| {
+            let waiting = scope.spawn(|| {
+                approvals.wait_connected("agent-1", "r1", Duration::from_secs(10), &|| {
+                    gone.load(std::sync::atomic::Ordering::SeqCst)
+                })
+            });
+            std::thread::sleep(Duration::from_millis(20));
+            gone.store(true, std::sync::atomic::Ordering::SeqCst);
+            waiting.join().expect("thread")
+        });
+        assert_eq!(answer, Answer::Disconnected);
+        assert!(approvals.list().is_empty());
+        assert!(!approvals.answer("r1", true), "nothing left to allow");
     }
 
     #[test]

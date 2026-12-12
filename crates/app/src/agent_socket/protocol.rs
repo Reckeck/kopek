@@ -115,6 +115,18 @@ pub fn parse_request(body: &[u8]) -> Result<Request, (Value, CallError)> {
     Ok(Request { id, command, args })
 }
 
+/// A frame `{"id", "op"}` instead of a call: the op's name and the id, or
+/// `None` when the frame has no `op` (then it is a call).
+pub fn parse_op(body: &[u8]) -> Option<(Value, String)> {
+    let value: Value = serde_json::from_slice(body).ok()?;
+    let op = value.get("op")?.as_str()?.to_owned();
+    let id = match value.get("id") {
+        Some(id @ (Value::Number(_) | Value::String(_))) => id.clone(),
+        _ => Value::Null,
+    };
+    Some((id, op))
+}
+
 /// The answer frame's body. An answer over [`MAX_RESPONSE`] becomes an error.
 pub fn encode_response(id: &Value, result: &Result<Value, CallError>) -> Vec<u8> {
     let body = match result {
@@ -221,6 +233,16 @@ mod tests {
         let body = encode_response(&json!(1), &Ok(big));
         let answer: Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(answer["error"]["code"], "RESPONSE_TOO_LARGE");
+    }
+
+    #[test]
+    fn an_op_frame_is_told_from_a_call() {
+        assert_eq!(
+            parse_op(br#"{"id":3,"op":"commands"}"#),
+            Some((json!(3), "commands".to_owned()))
+        );
+        assert_eq!(parse_op(br#"{"id":3,"command":"list_contacts"}"#), None);
+        assert_eq!(parse_op(b"not json"), None);
     }
 
     proptest! {

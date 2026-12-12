@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { listenMock } from '../mock-bus'
 import { addMockAgentApproval, agentsCommands, resetMockAgents } from './commands-agents'
 
 const run = (cmd: string, body?: unknown, args?: Record<string, unknown>) =>
@@ -58,10 +59,14 @@ describe('agents mock', () => {
       more: 0,
       expires_in_secs: 120,
     }
+    const closed: unknown[] = []
+    const stop = listenMock('agent-approval-closed', (payload) => closed.push(payload))
     addMockAgentApproval(request)
     expect((await run('list_agent_approvals')) as AgentApprovalRequest[]).toEqual([request])
     await run('answer_agent_approval', { id: 'request-1', allow: true })
     expect(await run('list_agent_approvals')).toEqual([])
+    expect(closed).toEqual([{ id: 'request-1', outcome: 'allowed' }])
+    stop()
     await expect(run('answer_agent_approval', { id: 'request-1', allow: false })).rejects.toMatch(/^NOT_FOUND/)
   })
 })

@@ -14,14 +14,16 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use kopek_usecases::ipc_contract::events::AgentChangedPayload;
+use kopek_usecases::ipc_contract::events::{
+    AgentApprovalClosedPayload, AgentApprovalOutcome, AgentChangedPayload,
+};
 use serde_json::Value;
 use tauri::ipc::{CallbackFn, InvokeBody, InvokeResponse};
 use tauri::webview::InvokeRequest;
 use tauri::{Manager, Runtime, Webview};
 
 use crate::agent_access::{Access, Area, Command};
-use crate::ipc::events::{AgentApprovalRequested, AgentChanged, AppEvent};
+use crate::ipc::events::{AgentApprovalClosed, AgentApprovalRequested, AgentChanged, AppEvent};
 
 use super::enrichment::EnrichmentPause;
 use super::gate::{AgentGate, Binding, CallTicket};
@@ -54,11 +56,29 @@ pub struct Dispatcher<R: Runtime> {
 }
 
 /// The call of one connection that may still run (after a time-out the
-/// command goes on): a connection has at most one call in flight.
+/// command goes on): a connection has at most one call in flight. With the
+/// connection's stream, a change waiting for the owner ends when the agent
+/// hangs up.
 #[derive(Default)]
-pub struct CallSlot(std::sync::Weak<InFlight>);
+pub struct CallSlot {
+    call: std::sync::Weak<InFlight>,
+    peer: Option<std::os::unix::net::UnixStream>,
+}
 
 impl CallSlot {
+    /// The slot of the connection on `peer` (a clone of its stream).
+    pub fn watching(peer: Option<std::os::unix::net::UnixStream>) -> Self {
+        Self {
+            call: std::sync::Weak::new(),
+            peer,
+        }
+    }
+
+    /// Whether the connection is known to be closed.
+    fn hung_up(&self) -> bool {
+        self.peer.as_ref().is_some_and(super::peer::hung_up)
+    }
+
     /// A slot whose call still runs while the returned value lives (tests).
     #[cfg(test)]
     pub fn running(ticket: CallTicket) -> (Self, Arc<dyn std::any::Any>) {
@@ -66,7 +86,11 @@ impl CallSlot {
             _ticket: ticket,
             _pause: None,
         });
-        (Self(Arc::downgrade(&in_flight)), in_flight)
+        let slot = Self {
+            call: Arc::downgrade(&in_flight),
+            peer: None,
+        };
+        (slot, in_flight)
     }
 }
 
@@ -203,7 +227,7 @@ impl<R: Runtime> Dispatcher<R> {
         name: &str,
         args: Value,
     ) -> Result<Value, CallError> {
-        if slot.0.strong_count() > 0 {
+        if slot.call.strong_count() > 0 {
             return Err(CallError::new(
                 "AGENT_BUSY",
                 "the previous call of this connection is still running",
@@ -234,7 +258,7 @@ impl<R: Runtime> Dispatcher<R> {
             _ticket: ticket,
             _pause: command.flags.enriches.then(EnrichmentPause::start),
         });
-        slot.0 = Arc::downgrade(&in_flight);
+        slot.call = Arc::downgrade(&in_flight);
         Ok(in_flight)
     }
 
@@ -264,21 +288,44 @@ impl<R: Runtime> Dispatcher<R> {
                 Err(preview) => (preview, AskReason::Size),
             },
         };
-        if !preview.is_empty() {
-            self.ask_owner(agent, command, reason, &preview)?;
-            allowed(self.rights.as_ref(), agent, command.name)?;
+        let asked = if preview.is_empty() {
+            None
+        } else {
+            Some(self.ask_owner(agent, slot, command, reason, &preview)?)
+        };
+        let rerun = allowed(self.rights.as_ref(), agent, command.name).and_then(|_| {
+            match self.run_write(
+                agent,
+                binding,
+                slot,
+                command,
+                args,
+                &BatchCheck::Same(preview),
+            )? {
+                Ok(value) => Ok(value),
+                Err(_) => Err(changed_since(command.name)),
+            }
+        });
+        if let Some(request) = asked {
+            let outcome = match &rerun {
+                Err(error) if error.code == "AGENT_CHANGED_SINCE" => {
+                    AgentApprovalOutcome::ChangedSince
+                }
+                Err(error) if error.code == "AGENT_FORBIDDEN" => AgentApprovalOutcome::Refused,
+                _ => AgentApprovalOutcome::Allowed,
+            };
+            self.tell_closed(request, outcome);
         }
-        match self.run_write(
-            agent,
-            binding,
-            slot,
-            command,
-            args,
-            &BatchCheck::Same(preview),
-        )? {
-            Ok(value) => Ok(value),
-            Err(_) => Err(changed_since(command.name)),
-        }
+        rerun
+    }
+
+    /// `agent-approval-closed`: the owner's dialog for `request` closes.
+    fn tell_closed(&self, request: String, outcome: AgentApprovalOutcome) {
+        let payload = AgentApprovalClosedPayload {
+            id: request,
+            outcome,
+        };
+        let _ = AgentApprovalClosed::emit(self.webview.app_handle(), &payload);
     }
 
     /// One run of a write through the batch. `Err` inside: the batch put the
@@ -320,14 +367,17 @@ impl<R: Runtime> Dispatcher<R> {
         let _ = AgentChanged::emit(self.webview.app_handle(), &payload);
     }
 
-    /// Put the change up for the owner and wait for the answer.
+    /// Put the change up for the owner and wait for the answer: the
+    /// request's id when allowed. Any other end is told to the window here
+    /// (`agent-approval-closed`); an allowed one after its run.
     fn ask_owner(
         &self,
         agent: &AgentId,
+        slot: &CallSlot,
         command: &Command,
         reason: AskReason,
         preview: &Change,
-    ) -> Result<(), CallError> {
+    ) -> Result<String, CallError> {
         let request = approval_request(
             agent,
             &self.rights.name(agent),
@@ -350,12 +400,21 @@ impl<R: Runtime> Dispatcher<R> {
                 format!("the owner did not allow `{}`: {why}", command.name),
             )
         };
-        match self.approvals.wait(&agent.0, &id, self.ask_timeout) {
-            Answer::Allow => Ok(()),
-            Answer::Refuse => Err(refused("refused")),
-            Answer::TimedOut => Err(refused("no answer in time")),
-            Answer::Dropped => Err(refused("the vault was locked or closed")),
-        }
+        let answer = self
+            .approvals
+            .wait_connected(&agent.0, &id, self.ask_timeout, &|| slot.hung_up());
+        let (outcome, why) = match answer {
+            Answer::Allow => return Ok(id),
+            Answer::Refuse => (AgentApprovalOutcome::Refused, "refused"),
+            Answer::TimedOut => (AgentApprovalOutcome::Timeout, "no answer in time"),
+            Answer::Dropped => (
+                AgentApprovalOutcome::Locked,
+                "the vault was locked or closed",
+            ),
+            Answer::Disconnected => (AgentApprovalOutcome::Disconnected, "the agent disconnected"),
+        };
+        self.tell_closed(id, outcome);
+        Err(refused(why))
     }
 
     /// The command through the window's entry; the answer over a channel.

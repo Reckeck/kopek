@@ -121,10 +121,14 @@ pub(crate) fn run_checked(
         .map_err(|_| Error::Crypto("agent gate poisoned".into()))?;
     let id = NEXT_BATCH.fetch_add(1, Ordering::Relaxed);
     let hold = state.vault.hold_for_agent(id);
-    let (vault_id, snapshot) = {
+    let (vault_id, mark, snapshot) = {
         let guard = hold.vault().map_err(poisoned)?;
         let vault = guard.vault()?;
-        (vault.doc.id.clone(), agent::begin_call(vault, &batch))
+        (
+            vault.doc.id.clone(),
+            vault.save_mark(),
+            agent::begin_call(vault, &batch),
+        )
     };
     let outcome = call(Some(id));
     let mut guard = hold.vault().map_err(poisoned)?;
@@ -132,20 +136,40 @@ pub(crate) fn run_checked(
     if vault.doc.id != vault_id {
         return Err(Error::RequiresUnlock.into());
     }
+    // A put-back is clean only while the command's change waits for the
+    // writer. Saved at once (no open row does: `no_open_write_row_saves_at_once`),
+    // the file and its sync stamps already carry it; putting it back would
+    // add a second, visible change. It is kept as applied instead, in the
+    // history for the owner to undo, and the call fails.
+    let saved_at_once = vault.saved_since(mark);
+    let mut put_back = outcome.is_err().then_some(None);
     if outcome.is_ok()
         && let Ok(change) = agent::compare(&vault.doc, &snapshot)
     {
-        let failed = match check {
+        put_back = match check {
             Check::None => None,
-            Check::Size(limit) => (change.size() > limit).then_some(Ran::Ask(change)),
+            Check::Size(limit) => (change.size() > limit).then_some(Some(Ran::Ask(change))),
             Check::Same(preview) => {
-                (!agent::same_change(preview, &change)).then_some(Ran::ChangedSince)
+                (!agent::same_change(preview, &change)).then_some(Some(Ran::ChangedSince))
             }
         };
-        if let Some(ran) = failed {
-            agent::take_back(vault, &batch, snapshot)?;
-            return Ok(ran);
-        }
+    }
+    if saved_at_once && put_back.is_some() {
+        let summary = agent::finish_call(vault, &batch, snapshot, false, chrono::Utc::now())?;
+        drop(guard);
+        drop(hold);
+        let kept = if summary.result == kopek_model::ChangeResult::Refused {
+            "changed what its row does not declare; put back".to_owned()
+        } else {
+            "saved at once, so it was kept as an applied change the owner can undo \
+             instead of being put back"
+                .to_owned()
+        };
+        return Err(Error::InvalidInput(format!("{} {kept}", row.name)).into());
+    }
+    if let Some(Some(ran)) = put_back {
+        agent::take_back(vault, &batch, snapshot)?;
+        return Ok(ran);
     }
     let summary = agent::finish_call(
         vault,

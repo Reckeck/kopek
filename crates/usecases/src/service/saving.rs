@@ -154,6 +154,23 @@ impl Session {
         }
     }
 
+    /// The revision of the newest change, to ask [`Self::saved_since`] later.
+    pub fn save_mark(&self) -> u64 {
+        self.session.revision()
+    }
+
+    /// Whether a change made after `mark` (a [`Self::save_mark`]) is on disk:
+    /// something saved at once since. A batched write prepared before the
+    /// mark carries the mark's revision at most, so it does not count.
+    pub fn saved_since(&self, mark: u64) -> bool {
+        *self
+            .session
+            .gate()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            > mark
+    }
+
     /// Whether changes are waiting for the writer.
     pub fn has_unsaved_changes(&self) -> bool {
         self.session.is_dirty()

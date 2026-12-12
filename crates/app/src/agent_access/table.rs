@@ -182,7 +182,8 @@ pub(crate) const COMMANDS: &[Command] = &[
     read("asset_classes_get", Investments),
     write("asset_classes_set", Investments).touches(&[AssetClasses, AssetClassOf]),
     write("attach_payment_to_shared_event", Contacts).touches(CONTACTS_WRITE),
-    write("attach_store_to_bank", Accounts).touches(ACCOUNTS_WRITE),
+    write("attach_store_to_bank", Accounts)
+        .closed("saves at once; a put-back would leave a trace for sync"),
     write("autolock_activity", Security).closed("agent calls never count as activity (C6)"),
     write("autolock_hold_for_picker", Security).closed("holds autolock off"),
     write("backdate_utility", Property).bulk().closed("touches not verified yet"),

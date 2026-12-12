@@ -57,7 +57,7 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 
 | Area | Commands | Closed | Open |
 |---|---|---|---|
-| Accounts | 31 | 4 | 27 |
+| Accounts | 31 | 5 | 26 |
 | Automations | 63 | 11 | 52 |
 | Contacts | 45 | 0 | 45 |
 | Crypto | 50 | 18 | 32 |
@@ -73,7 +73,7 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | Settings | 24 | 14 | 10 |
 | Taxes | 14 | 3 | 11 |
 | VaultLifecycle | 32 | 32 | 0 |
-| **Total** | 544 | 169 | 375 |
+| **Total** | 544 | 170 | 374 |
 
 ## Closed commands
 
@@ -82,6 +82,7 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `allow_merging` | DevicesSync | devices and sync |
 | `answer_workflow_wait` | Automations | answers a question addressed to the owner |
 | `apply_store_change` | Accounts | touches not verified yet |
+| `attach_store_to_bank` | Accounts | saves at once; a put-back would leave a trace for sync |
 | `autolock_activity` | Security | agent calls never count as activity (C6) |
 | `autolock_hold_for_picker` | Security | holds autolock off |
 | `backdate_utility` | Property | touches not verified yet |
@@ -300,6 +301,22 @@ helper that waits on another task or thread that needs the vault would stall unt
 which the batch ends and that late write is not the agent's. The owner waits for the length of one agent command
 (network included for `ensure_fx`).
 
+**Saves wait for the writer.** A put-back (the rollback of a failed command, a change over 20 records, an allowed change
+that came out different) is clean only because the command's save only marks the vault dirty and the write-behind writer
+waits for the agent hold. A command that saves at once (`transact_now`, `persist_now`, `flush_pending`, `write_now`,
+`Commit::WriteNow`, `prepare_flush`, a direct `VaultFile::`, `fs::write` or `File::create`) would already have put the
+change and its sync stamps or tombstones in the file. The guard test `no_open_write_row_saves_at_once` reads every open
+write row's handler and follows the functions it calls (in `crates/app` and `crates/usecases`, by name) up to three calls
+deep, without following the commit plumbing (`transact`, `persist`, `apply_commit`, `run`: write-behind in the app) or
+`drop`; a row that reaches one of those words is closed with "saves at once; a put-back would leave a trace for sync"
+(`attach_store_to_bank`: its `replace_doc` flushes and writes a `.bak` first). Limits: calls are matched by name, so a name
+defined many times is followed into every body; deeper than three calls common names (`new`, `default`) lead to unrelated
+cache files, so the scan stops there; macros, closures passed elsewhere and trait objects are not followed. Behind it the
+batch checks at run time too: it takes `Session::save_mark` when the hold starts, and when `Session::saved_since` says a
+newer revision reached the disk during the hold, it does not put the change back; it keeps it as applied (a history entry
+the owner can undo) and the call fails with `INVALID_INPUT` ("saved at once"). A change outside the row is still put
+back.
+
 **Touches are proven, not promised.** An open write row flagged `delete` or `bulk` keeps its `touches` only when a test
 runs it through the batch with invented data and `assert_touches` checks the diff against the row; the others are
 closed with "touches not verified yet" (15 rows today, among them the crypto overrides and imports, the utility
@@ -348,17 +365,20 @@ or `label`; never a value or an amount), kept in memory in `AgentApprovals`, one
 `answer_agent_approval` (`list_agent_approvals` lists what waits). Allowed: the rights are checked again and the
 command runs again through the batch; when its change differs from the preview (changed and removed records by key and
 kind, added records counted per collection, since a new record gets a new id) it is put back and the agent gets
-`AGENT_CHANGED_SINCE`. Refused, two minutes without an answer, or a lock, close or swap (the gate's `shut` drops every
-waiting request) answer `AGENT_REFUSED` and nothing stays. A preview that changes nothing runs again without a
+`AGENT_CHANGED_SINCE`. Refused, two minutes without an answer, a lock, close or swap (the gate's `shut` drops every
+waiting request), or the agent's connection closing while it waits (looked at every 250 ms; a later «Разрешить» finds
+nothing) answer `AGENT_REFUSED` and nothing stays. Whenever a request ends the window gets `agent-approval-closed`
+(`id`, `outcome`: `allowed`, `refused`, `timeout`, `locked`, `disconnected` or `changed_since`; an allowed one after its
+run), so the dialog closes itself. A preview that changes nothing runs again without a
 question, held to the same check. **The agent's call stays open while it waits** (no polling frame): a client waits
 at least 130 s for a write's answer; the 60 s call time-out covers each run of the command, not the wait.
 
 **Codes an agent gets.** `UNKNOWN_COMMAND`, `AGENT_CLOSED` (closed row or `plugin:*`), `AGENT_FORBIDDEN` (no right),
 `AGENT_UNKNOWN` (not paired), `REQUIRES_UNLOCK` (locked), `AGENT_VAULT_CHANGED` (the connection's vault was closed;
 connect again), `AGENT_BUSY` (the connection's previous call still runs, or the agent already has a change waiting for the owner),
-`AGENT_REFUSED` (the owner refused, did not answer in two minutes, or the vault was locked), `AGENT_CHANGED_SINCE`
+`AGENT_REFUSED` (the owner refused, did not answer in two minutes, the vault was locked, or the agent disconnected), `AGENT_CHANGED_SINCE`
 (the allowed change came out different; put back), `AGENT_TIMEOUT`, `BAD_ARGS`,
-`INVALID_INPUT` (among others: a change outside the row, put back), the command's own codes, and `UNKNOWN`.
+`INVALID_INPUT` (among others: a change outside the row, put back; a change saved at once, kept for the owner's undo), the command's own codes, and `UNKNOWN`.
 
 ## Adding or changing a command
 
@@ -371,6 +391,6 @@ connect again), `AGENT_BUSY` (the connection's previous call still runs, or the 
 4. Run the test again. It checks: one row per registered command (release and debug lists), rows sorted, closed rows
    with a reason, no open `secret`, `dialog` or caller-chosen address, no open command in a closed area, open
    `delete`/`bulk`/`runs_later` rows are `write`, `releases_lock` only in the allow list, `enriches` equal to the handlers that call `enrich_in_background`,
-   `also_reads` never the own or a closed area, every open write row inside the agent hold (above), the release list at 538 commands, `dev_only` rows closed, and a pinned
+   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 538 commands, `dev_only` rows closed, and a pinned
    list of commands that must stay closed (exchange keys and targets, workflow variables, themes, data sources,
    questions to the owner, restores from a caller's payload).

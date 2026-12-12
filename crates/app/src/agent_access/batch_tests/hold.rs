@@ -117,3 +117,263 @@ fn the_hold_guard_reads_handlers_right() {
         "at least one handler spawns: the scan sees bodies"
     );
 }
+
+/// Words that put the vault on disk at once, past the write-behind writer,
+/// or write a file directly: the file then carries the change (with its sync
+/// stamps and tombstones), and a put-back (a rollback, a change over the
+/// size limit, an allowed change that came out different) could only add
+/// another save on top.
+const SAVES_AT_ONCE: &[&str] = &[
+    "transact_now",
+    "persist_now",
+    "flush_pending",
+    "write_now",
+    "WriteNow",
+    "prepare_flush",
+    "VaultFile::",
+    "fs::write",
+    "File::create",
+];
+
+/// Calls not followed: the commit plumbing every write goes through (in the
+/// app a write-behind hook is installed, so it only marks the vault dirty;
+/// its `WriteNow` branch is for a vault with no hook: tests and tools), and
+/// `drop` (the vault's `Drop` saves what is left when it closes, never
+/// inside a command; every `drop(guard)` would reach it).
+const NOT_FOLLOWED: &[&str] = &["transact", "persist", "apply_commit", "run", "drop"];
+
+/// How many calls deep the scan follows a handler into the functions it
+/// calls. Deeper, a name shared by many functions (`new`, `default`) leads
+/// to unrelated file writes (price caches), so the scan stops here.
+const CALL_DEPTH: usize = 3;
+
+/// Every function of the non-test sources of `crates/usecases` and
+/// `crates/app`: its name and its text (a name defined more than once keeps
+/// every body: the scan cannot tell which one a call reaches).
+fn functions() -> std::collections::BTreeMap<String, Vec<String>> {
+    fn collect(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).expect("read a directory") {
+            let path = entry.expect("an entry").path();
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default()
+                .to_owned();
+            if name.contains("test") || name == "testkit" || name == "bin" {
+                continue;
+            }
+            if path.is_dir() {
+                collect(&path, files);
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                files.push(path);
+            }
+        }
+    }
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = Vec::new();
+    collect(&manifest.join("src"), &mut files);
+    collect(&manifest.join("../usecases/src"), &mut files);
+    let mut functions: std::collections::BTreeMap<String, Vec<String>> =
+        std::collections::BTreeMap::new();
+    for file in files {
+        let source = std::fs::read_to_string(&file).expect("read a source file");
+        let lines: Vec<&str> = source.lines().collect();
+        let mut index = 0;
+        while index < lines.len() {
+            let line = lines[index];
+            if line.trim() == "#[cfg(test)]"
+                && lines
+                    .get(index + 1)
+                    .is_some_and(|next| next.trim_start().starts_with("mod "))
+            {
+                break;
+            }
+            let Some((indent, name)) = declared_fn(line) else {
+                index += 1;
+                continue;
+            };
+            let mut text = String::new();
+            let closing = format!("{indent}}}");
+            let mut end = index;
+            while end < lines.len() {
+                text.push_str(lines[end]);
+                text.push('\n');
+                let current = lines[end];
+                let one_line = end == index
+                    && current.trim_end().ends_with('}')
+                    && current.matches('{').count() == current.matches('}').count();
+                if one_line || current.trim_end().ends_with(';') && end == index {
+                    break;
+                }
+                if end > index && current.trim_end() == closing {
+                    break;
+                }
+                end += 1;
+            }
+            functions.entry(name).or_default().push(text);
+            index = end + 1;
+        }
+    }
+    functions
+}
+
+/// `(indent, name)` when `line` declares a function.
+fn declared_fn(line: &str) -> Option<(String, String)> {
+    let trimmed = line.trim_start();
+    let indent = line[..line.len() - trimmed.len()].to_owned();
+    let mut rest = trimmed;
+    for prefix in [
+        "pub(crate) ",
+        "pub(super) ",
+        "pub ",
+        "const ",
+        "async ",
+        "unsafe ",
+    ] {
+        rest = rest.strip_prefix(prefix).unwrap_or(rest);
+    }
+    let rest = rest.strip_prefix("fn ")?;
+    let name: String = rest
+        .chars()
+        .take_while(|symbol| symbol.is_ascii_alphanumeric() || *symbol == '_')
+        .collect();
+    (!name.is_empty()).then_some((indent, name))
+}
+
+/// The names `text` calls: an identifier followed by `(` (or by a turbofish
+/// and `(`), other than the function's own name in its signature.
+fn calls(text: &str) -> std::collections::BTreeSet<String> {
+    let own = text
+        .lines()
+        .next()
+        .and_then(declared_fn)
+        .map(|(_, name)| name);
+    let symbols: Vec<char> = text.chars().collect();
+    let mut found = std::collections::BTreeSet::new();
+    let mut index = 0;
+    while index < symbols.len() {
+        let starts = (symbols[index].is_ascii_lowercase() || symbols[index] == '_')
+            && (index == 0
+                || !(symbols[index - 1].is_ascii_alphanumeric() || symbols[index - 1] == '_'));
+        if !starts {
+            index += 1;
+            continue;
+        }
+        let begin = index;
+        while index < symbols.len()
+            && (symbols[index].is_ascii_alphanumeric() || symbols[index] == '_')
+        {
+            index += 1;
+        }
+        let name: String = symbols[begin..index].iter().collect();
+        let mut next = index;
+        if symbols.get(next) == Some(&':') && symbols.get(next + 2) == Some(&'<') {
+            let mut depth = 0;
+            next += 2;
+            while next < symbols.len() {
+                match symbols[next] {
+                    '<' => depth += 1,
+                    '>' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            next += 1;
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                next += 1;
+            }
+        }
+        if symbols.get(next) == Some(&'(') && own.as_deref() != Some(name.as_str()) {
+            found.insert(name);
+        }
+    }
+    found
+}
+
+/// The first call path from `text` (a handler's body) down to a word of
+/// [`SAVES_AT_ONCE`], at most [`CALL_DEPTH`] calls deep.
+fn saves_at_once(
+    functions: &std::collections::BTreeMap<String, Vec<String>>,
+    text: &str,
+) -> Option<String> {
+    fn walk(
+        functions: &std::collections::BTreeMap<String, Vec<String>>,
+        text: &str,
+        path: &str,
+        depth: usize,
+        seen: &mut std::collections::BTreeSet<String>,
+    ) -> Option<String> {
+        if let Some(word) = SAVES_AT_ONCE.iter().find(|word| text.contains(*word)) {
+            return Some(format!("{path} has `{word}`"));
+        }
+        if depth == CALL_DEPTH {
+            return None;
+        }
+        for name in calls(text) {
+            if NOT_FOLLOWED.contains(&name.as_str()) || !seen.insert(name.clone()) {
+                continue;
+            }
+            for body in functions.get(&name).into_iter().flatten() {
+                let deeper = format!("{path} -> {name}");
+                if let Some(found) = walk(functions, body, &deeper, depth + 1, seen) {
+                    return Some(found);
+                }
+            }
+        }
+        None
+    }
+    walk(
+        functions,
+        text,
+        "the handler",
+        0,
+        &mut std::collections::BTreeSet::new(),
+    )
+}
+
+/// A put-back is clean only while the command's save waits for the writer
+/// (which waits for the agent hold). An open write row whose handler, or a
+/// function it calls up to [`CALL_DEPTH`] deep, saves at once would leave
+/// sync stamps or tombstones before the put-back: such rows are closed with
+/// "saves at once; a put-back would leave a trace for sync".
+#[test]
+fn no_open_write_row_saves_at_once() {
+    let handlers = handlers();
+    let functions = functions();
+    let mut at_once = Vec::new();
+    for row in COMMANDS {
+        if row.access == Access::Write
+            && row.closed.is_none()
+            && let Some((_, text)) = handlers.get(row.name)
+            && let Some(path) = saves_at_once(&functions, text)
+        {
+            at_once.push(format!("{}: {path}", row.name));
+        }
+    }
+    assert!(
+        at_once.is_empty(),
+        "open write rows that save at once (close them with \
+         \"saves at once; a put-back would leave a trace for sync\"): {at_once:#?}"
+    );
+}
+
+#[test]
+fn the_save_guard_follows_calls() {
+    let functions = functions();
+    assert!(functions.contains_key("create_backup"), "usecases are read");
+    let direct = saves_at_once(&functions, "fn x() {\n    vault.persist_now()?;\n}\n");
+    assert!(direct.is_some_and(|path| path.contains("persist_now")));
+    let through = saves_at_once(&functions, "fn x() {\n    vault.create_backup()?;\n}\n")
+        .expect("create_backup flushes");
+    assert!(through.contains("create_backup"), "{through}");
+    assert_eq!(
+        saves_at_once(&functions, "fn x() {\n    vault.persist()?;\n}\n"),
+        None,
+        "the write-behind save is not an immediate one"
+    );
+    let (_, attach) = &handlers()["attach_store_to_bank"];
+    let closed = saves_at_once(&functions, attach).expect("closed for its flush");
+    assert!(closed.contains("flush_pending"), "{closed}");
+}

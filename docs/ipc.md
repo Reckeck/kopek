@@ -139,6 +139,7 @@ call `app.emit("..")` with a literal: add the event to `app_events!`.
 | `vault-locked` | the vault was locked, sent from the lock bus next to `vault-changed` (additive; the window still reacts to `vault-changed`) |
 | `agent-changed` | an agent's write through the agent socket (spec vault-cli, `crates/app/src/agent_socket/`) went through: `command`, its table `area` (snake_case) `changed` (all records its batch counted, 0 when unknown) and of them `added`, `updated`, `removed`; the window re-reads the queries of that area. Agent calls never count as autolock activity |
 | `agent-approval-requested` | an agent's change waits for the owner (spec vault-cli E7): `AgentApprovalRequest` as `list_agent_approvals` returns it; two minutes to answer with `answer_agent_approval`, then it counts as refused |
+| `agent-approval-closed` | an agent's waiting change ended (spec vault-cli E7): `AgentApprovalClosedPayload { id, outcome }`, `outcome` one of `allowed`, `refused`, `timeout`, `locked`, `disconnected`, `changed_since`; the dialog for that request closes itself |
 | `vault-save-failed` | the batched vault write failed (it retries by itself); `exiting` — on exit, the window offers "Retry" / "Quit without saving" |
 | `vault-saved` | a write succeeded again after an error |
 | `update-state` | the update check changed phase: checking, downloading (`percent`), ready, available (hand-updated installs), up to date, error |

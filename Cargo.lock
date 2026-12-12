@@ -2924,6 +2924,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kopek-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "libc",
+ "ring",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "kopek-contract"
 version = "0.1.0"
 dependencies = [

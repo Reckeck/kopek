@@ -126,6 +126,21 @@ currency: string, net_worth_before: Amount, net_worth_after: Amount,
 stores: Array<StoreBalanceChange>, };
 
 /**
+ * Payload of `agent-approval-closed`: an agent's change that waited for the
+ * owner's «Разрешить» ended; the dialog showing request `id` closes itself.
+ */
+type AgentApprovalClosedPayload = { 
+/**
+ * The request's id, as `agent-approval-requested` gave it.
+ */
+id: string, outcome: AgentApprovalOutcome, };
+
+/**
+ * How a waiting agent change ended.
+ */
+type AgentApprovalOutcome = "allowed" | "refused" | "timeout" | "locked" | "disconnected" | "changed_since";
+
+/**
  * One record an agent's change would touch, as the owner is asked (E7): a
  * name the owner can read, never an amount; the dialog opens the record by
  * its id for the rest.

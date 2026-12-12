@@ -91,6 +91,10 @@ export function onAgentApprovalRequested(handler: (payload: AgentApprovalRequest
   return onEvent<AgentApprovalRequest>('agent-approval-requested', handler)
 }
 
+export function onAgentApprovalClosed(handler: (payload: AgentApprovalClosedPayload) => void): Promise<UnlistenFn> {
+  return onEvent<AgentApprovalClosedPayload>('agent-approval-closed', handler)
+}
+
 export function onVaultSaveFailed(handler: (payload: VaultSaveFailedPayload) => void): Promise<UnlistenFn> {
   return onEvent<VaultSaveFailedPayload>('vault-save-failed', handler)
 }

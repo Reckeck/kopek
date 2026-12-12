@@ -97,7 +97,8 @@ fn unknown() -> CallError {
     CallError::new("AGENT_UNKNOWN", "this agent is not paired")
 }
 
-/// The `hello` of a paired agent against the vault: the agent, or
+/// The `hello` of a paired agent against the vault: the agent (named by
+/// `agent`, its id, or by `public_key` right after pairing), or
 /// `AGENT_UNKNOWN` for an unknown, revoked or other-device agent and for a
 /// signature that does not match (one code: the reason is not told).
 pub fn check_hello(
@@ -106,9 +107,18 @@ pub fn check_hello(
     hello: &Value,
     challenge: &Challenge,
 ) -> Result<AgentId, CallError> {
-    let id = hello["agent"].as_str().ok_or_else(unknown)?;
     let signature = hello["signature"].as_str().ok_or_else(unknown)?;
-    let agent = pairing::active_agent(doc, device_id, id).ok_or_else(unknown)?;
+    let agent = match (hello["agent"].as_str(), hello["public_key"].as_str()) {
+        (Some(id), _) => pairing::active_agent(doc, device_id, id),
+        // Just paired: the agent knows its key, not the id the app gave it.
+        (None, Some(key)) => pairing::valid_public_key(key).and_then(|key| {
+            pairing::agents_on(doc, device_id)
+                .into_iter()
+                .find(|agent| agent.active_on(device_id) && agent.public_key == key)
+        }),
+        (None, None) => None,
+    }
+    .ok_or_else(unknown)?;
     if !verify(&agent.public_key, &signed_message(challenge), signature) {
         return Err(unknown());
     }
@@ -269,6 +279,53 @@ mod tests {
                 .code,
             "AGENT_UNKNOWN"
         );
+    }
+
+    #[test]
+    fn agent_found_by_its_public_key_when_it_does_not_know_its_id() {
+        let pair = key_pair(7);
+        let challenge = challenge();
+        let doc = doc_with(&pair, DEVICE, false);
+        let signature = hex(pair.sign(&signed_message(&challenge)).as_ref());
+        let by_key = json!({
+            "op": "hello",
+            "public_key": hex(pair.public_key().as_ref()).to_uppercase(),
+            "signature": signature,
+        });
+        let agent = check_hello(&doc, DEVICE, &by_key, &challenge).unwrap();
+        assert_eq!(agent.0, "agent-1");
+        let thief = key_pair(8);
+        let other = json!({
+            "op": "hello",
+            "public_key": hex(pair.public_key().as_ref()),
+            "signature": hex(thief.sign(&signed_message(&challenge)).as_ref()),
+        });
+        assert!(check_hello(&doc, DEVICE, &other, &challenge).is_err());
+        let revoked = doc_with(&pair, DEVICE, true);
+        assert!(check_hello(&revoked, DEVICE, &by_key, &challenge).is_err());
+    }
+
+    const SIGNED_MESSAGE_VECTOR: &str = "6b6f70656b2d6167656e742d617574682d7631000101010101010101010101010101010101010101010101010101010101010101000000077661756c742d31000000262f72756e2f757365722f313030302f6b6f70656b2d6465762f6167656e742d34322e736f636b";
+    const PUBLIC_KEY_VECTOR: &str =
+        "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c";
+    const SIGNATURE_VECTOR: &str = "0974f6945f2e33217e888fb29e3c4b661e197ba66f025468d135282596eecdccedd0e48a4d3db26290518ea12bf50cf93a6a7c4457c31c5bfb6a54678ae62202";
+
+    /// The same vector is in `crates/kopek-cli/src/auth.rs`: the client signs what the server checks.
+    #[test]
+    fn agent_signature_test_vector_shared_with_kopek_cli() {
+        let challenge = Challenge {
+            nonce: [1; 32],
+            vault_id: "vault-1".into(),
+            socket_path: "/run/user/1000/kopek-dev/agent-42.sock".into(),
+        };
+        assert_eq!(hex(&signed_message(&challenge)), SIGNED_MESSAGE_VECTOR);
+        let public_key = hex(key_pair(7).public_key().as_ref());
+        assert_eq!(public_key, PUBLIC_KEY_VECTOR);
+        assert!(verify(
+            &public_key,
+            &signed_message(&challenge),
+            SIGNATURE_VECTOR
+        ));
     }
 
     #[test]

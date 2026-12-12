@@ -55,8 +55,33 @@ pub fn same_user(peer: io::Result<u32>, own: u32) -> bool {
     matches!(peer, Ok(uid) if uid == own)
 }
 
+/// Whether the other end of `stream` closed: a peek that does not wait
+/// reads the end of the stream. Unread bytes or nothing yet: still there.
+pub fn hung_up(stream: &UnixStream) -> bool {
+    let mut byte = 0_u8;
+    // SAFETY: the buffer is one valid byte; MSG_PEEK leaves it in the socket.
+    let read = unsafe {
+        libc::recv(
+            stream.as_raw_fd(),
+            (&raw mut byte).cast(),
+            1,
+            libc::MSG_PEEK | libc::MSG_DONTWAIT,
+        )
+    };
+    if read == 0 {
+        return true;
+    }
+    read < 0
+        && !matches!(
+            io::Error::last_os_error().kind(),
+            io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+        )
+}
+
 #[cfg(test)]
 mod tests {
+    use std::io::{Read, Write};
+
     use super::*;
 
     #[test]
@@ -64,6 +89,18 @@ mod tests {
         let (left, _right) = UnixStream::pair().unwrap();
         assert_eq!(peer_uid(&left).unwrap(), own_uid());
         assert!(same_user(peer_uid(&left), own_uid()));
+    }
+
+    #[test]
+    fn a_closed_peer_is_hung_up_and_unread_bytes_are_not() {
+        let (left, right) = UnixStream::pair().unwrap();
+        assert!(!hung_up(&left), "open, nothing sent");
+        (&right).write_all(b"x").unwrap();
+        assert!(!hung_up(&left), "a byte waits");
+        let mut byte = [0_u8];
+        (&left).read_exact(&mut byte).unwrap();
+        drop(right);
+        assert!(hung_up(&left));
     }
 
     #[test]
