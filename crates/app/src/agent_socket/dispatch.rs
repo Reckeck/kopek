@@ -21,12 +21,17 @@ use tauri::webview::InvokeRequest;
 use tauri::{Manager, Runtime, Webview};
 
 use crate::agent_access::{Access, Area, Command};
-use crate::ipc::events::{AgentChanged, AppEvent};
+use crate::ipc::events::{AgentApprovalRequested, AgentChanged, AppEvent};
 
 use super::enrichment::EnrichmentPause;
 use super::gate::{AgentGate, Binding, CallTicket};
 use super::protocol::CallError;
-use super::seams::{AgentBatch, AgentId, AgentRights, ChangePreview, Decision, ask_owner};
+use super::seams::{
+    AgentBatch, AgentId, AgentRights, AskReason, BatchCheck, BatchReport, BatchRun,
+};
+use crate::agent_access::{AgentApprovals, Answer};
+use kopek_usecases::ipc_contract::{AgentApprovalRecord, AgentApprovalRequest};
+use kopek_usecases::usecases::agent::{Change, describe};
 
 /// The URL the window's own calls carry on Linux and macOS.
 const LOCAL_URL: &str = "tauri://localhost";
@@ -42,6 +47,10 @@ pub struct Dispatcher<R: Runtime> {
     pub rights: Arc<dyn AgentRights>,
     pub batch: Arc<dyn AgentBatch>,
     pub call_timeout: Duration,
+    /// The owner's «Разрешить» (E7): the app's waiting requests.
+    pub approvals: Arc<AgentApprovals>,
+    /// How long a change waits for the owner (two minutes in the app).
+    pub ask_timeout: Duration,
 }
 
 /// The call of one connection that may still run (after a time-out the
@@ -140,6 +149,48 @@ pub fn batch_headers(batch: Option<u64>) -> tauri::http::HeaderMap {
     headers
 }
 
+fn changed_since(name: &str) -> CallError {
+    CallError::new(
+        "AGENT_CHANGED_SINCE",
+        format!("`{name}` would now change something else than the owner allowed; put back"),
+    )
+}
+
+/// The question about `preview`: names and kinds of the records, no values.
+pub fn approval_request(
+    agent: &AgentId,
+    agent_name: &str,
+    command: &Command,
+    reason: AskReason,
+    preview: &Change,
+    timeout: Duration,
+) -> AgentApprovalRequest {
+    let records: Vec<AgentApprovalRecord> = describe(preview, crate::agent_access::LISTED_RECORDS)
+        .into_iter()
+        .map(|record| AgentApprovalRecord {
+            collection: record.collection,
+            id: record.id,
+            title: record.title,
+            kind: record.kind.name().into(),
+        })
+        .collect();
+    let more = preview.records.len().saturating_sub(records.len());
+    AgentApprovalRequest {
+        id: uuid::Uuid::new_v4().to_string(),
+        agent_id: agent.0.clone(),
+        agent_name: agent_name.into(),
+        command: command.name.into(),
+        area: area_name(command.area),
+        reason: reason.name().into(),
+        added: preview.counts.added,
+        changed: preview.counts.changed,
+        removed: preview.counts.removed,
+        records,
+        more: u32::try_from(more).unwrap_or(u32::MAX),
+        expires_in_secs: u32::try_from(timeout.as_secs()).unwrap_or(u32::MAX),
+    }
+}
+
 static NEXT_CALLBACK: AtomicU32 = AtomicU32::new(1);
 
 impl<R: Runtime> Dispatcher<R> {
@@ -159,22 +210,22 @@ impl<R: Runtime> Dispatcher<R> {
             ));
         }
         let command = allowed(self.rights.as_ref(), agent, name)?;
-        if command.access == Access::Write
-            && let Some(reason) = self.rights.asks(agent, command)
-        {
-            let preview = ChangePreview {
-                agent: agent.clone(),
-                command: command.name,
-                reason,
-                size: None,
-            };
-            if ask_owner(&preview) == Decision::Refuse {
-                return Err(CallError::new(
-                    "AGENT_REFUSED",
-                    format!("the owner did not allow `{name}`"),
-                ));
+        match command.access {
+            Access::Read => {
+                let in_flight = self.enter(binding, slot, command)?;
+                self.invoke(command.name, args, None, in_flight)
             }
+            Access::Write => self.write(agent, binding, slot, command, &args),
         }
+    }
+
+    /// The gate ticket (and the enrichment pause) of one run of `command`.
+    fn enter(
+        &self,
+        binding: &Binding,
+        slot: &mut CallSlot,
+        command: &Command,
+    ) -> Result<Arc<InFlight>, CallError> {
         let ticket = self
             .gate
             .enter(binding)
@@ -184,29 +235,126 @@ impl<R: Runtime> Dispatcher<R> {
             _pause: command.flags.enriches.then(EnrichmentPause::start),
         });
         slot.0 = Arc::downgrade(&in_flight);
-        match command.access {
-            Access::Read => self.invoke(command.name, args, None, in_flight),
-            Access::Write => {
-                let mut args = Some(args);
-                let (result, report) = self.batch.run(agent, command, &mut |batch| {
-                    let args = args.take().ok_or_else(|| {
-                        CallError::new("UNKNOWN", "a batch ran the command twice")
-                    })?;
-                    self.invoke(command.name, args, batch, Arc::clone(&in_flight))
-                });
-                if result.is_ok() {
-                    let payload = AgentChangedPayload {
-                        command: command.name.into(),
-                        area: area_name(command.area),
-                        changed: report.total(),
-                        added: report.added,
-                        updated: report.updated,
-                        removed: report.removed,
-                    };
-                    let _ = AgentChanged::emit(self.webview.app_handle(), &payload);
-                }
-                result
+        Ok(in_flight)
+    }
+
+    /// A write (E6, E7): a row or an agent that asks runs first as a preview
+    /// on a copy; any other runs at once, and is put back to ask when it
+    /// changed more than `ASK_ABOVE_RECORDS` records. The question waits with
+    /// no gate ticket and no vault hold; on «Разрешить» the command runs
+    /// again and is kept only when it changes what the owner saw.
+    fn write(
+        &self,
+        agent: &AgentId,
+        binding: &Binding,
+        slot: &mut CallSlot,
+        command: &'static Command,
+        args: &Value,
+    ) -> Result<Value, CallError> {
+        let (preview, reason) = match self.rights.asks(agent, command) {
+            Some(reason) => {
+                let in_flight = self.enter(binding, slot, command)?;
+                let preview = self.batch.preview(agent, command, &mut |batch| {
+                    self.invoke(command.name, args.clone(), batch, Arc::clone(&in_flight))
+                })?;
+                (preview, reason)
             }
+            None => match self.run_write(agent, binding, slot, command, args, &BatchCheck::Size)? {
+                Ok(value) => return Ok(value),
+                Err(preview) => (preview, AskReason::Size),
+            },
+        };
+        if !preview.is_empty() {
+            self.ask_owner(agent, command, reason, &preview)?;
+            allowed(self.rights.as_ref(), agent, command.name)?;
+        }
+        match self.run_write(
+            agent,
+            binding,
+            slot,
+            command,
+            args,
+            &BatchCheck::Same(preview),
+        )? {
+            Ok(value) => Ok(value),
+            Err(_) => Err(changed_since(command.name)),
+        }
+    }
+
+    /// One run of a write through the batch. `Err` inside: the batch put the
+    /// change back (too big to keep unasked, or unlike the preview).
+    fn run_write(
+        &self,
+        agent: &AgentId,
+        binding: &Binding,
+        slot: &mut CallSlot,
+        command: &Command,
+        args: &Value,
+        check: &BatchCheck,
+    ) -> Result<Result<Value, Change>, CallError> {
+        let in_flight = self.enter(binding, slot, command)?;
+        let ran = self.batch.run(agent, command, check, &mut |batch| {
+            self.invoke(command.name, args.clone(), batch, Arc::clone(&in_flight))
+        });
+        match ran {
+            BatchRun::Done(result, report) => {
+                if result.is_ok() {
+                    self.tell_changed(command, &report);
+                }
+                result.map(Ok)
+            }
+            BatchRun::Ask(change) => Ok(Err(change)),
+            BatchRun::ChangedSince => Err(changed_since(command.name)),
+        }
+    }
+
+    fn tell_changed(&self, command: &Command, report: &BatchReport) {
+        let payload = AgentChangedPayload {
+            command: command.name.into(),
+            area: area_name(command.area),
+            changed: report.total(),
+            added: report.added,
+            updated: report.updated,
+            removed: report.removed,
+        };
+        let _ = AgentChanged::emit(self.webview.app_handle(), &payload);
+    }
+
+    /// Put the change up for the owner and wait for the answer.
+    fn ask_owner(
+        &self,
+        agent: &AgentId,
+        command: &Command,
+        reason: AskReason,
+        preview: &Change,
+    ) -> Result<(), CallError> {
+        let request = approval_request(
+            agent,
+            &self.rights.name(agent),
+            command,
+            reason,
+            preview,
+            self.ask_timeout,
+        );
+        let id = request.id.clone();
+        self.approvals.open(request.clone()).map_err(|_| {
+            CallError::new(
+                "AGENT_BUSY",
+                "this agent already has a change waiting for the owner",
+            )
+        })?;
+        let _ = AgentApprovalRequested::emit(self.webview.app_handle(), &request);
+        let refused = |why: &str| {
+            CallError::new(
+                "AGENT_REFUSED",
+                format!("the owner did not allow `{}`: {why}", command.name),
+            )
+        };
+        match self.approvals.wait(&agent.0, &id, self.ask_timeout) {
+            Answer::Allow => Ok(()),
+            Answer::Refuse => Err(refused("refused")),
+            Answer::TimedOut => Err(refused("no answer in time")),
+            Answer::Dropped => Err(refused("the vault was locked or closed")),
         }
     }
 

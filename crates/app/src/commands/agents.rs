@@ -11,8 +11,9 @@ use std::time::Instant;
 use chrono::Utc;
 use kopek_model::{ChangeResult, PairedAgent};
 use kopek_usecases::ipc_contract::{
-    AgentJournalEntryView, AgentPairingRequestView, AgentPairingView, AgentView, AgentsView,
-    RenameAgentInput, SetAgentAskInput, SetAgentRightsInput,
+    AgentApprovalRequest, AgentJournalEntryView, AgentPairingRequestView, AgentPairingView,
+    AgentView, AgentsView, AnswerAgentApprovalInput, RenameAgentInput, SetAgentAskInput,
+    SetAgentRightsInput,
 };
 use kopek_usecases::service::Session;
 use kopek_usecases::usecases::agent::pairing::{
@@ -280,4 +281,28 @@ pub async fn get_agent_journal(app: AppHandle) -> Result<Vec<AgentJournalEntryVi
     })
 }
 
-ipc_commands!(agents_commands, AGENTS_NAMES, commands::agents: [list_agents, set_agent_access, start_agent_pairing, cancel_agent_pairing, confirm_agent_pairing, set_agent_rights, set_agent_ask_every_change, rename_agent, revoke_agent, get_agent_journal]);
+/// The agents' changes waiting for «Разрешить» (E7), oldest first.
+#[tauri::command]
+pub async fn list_agent_approvals(
+    state: tauri::State<'_, AppState>,
+) -> Result<Vec<AgentApprovalRequest>, IpcError> {
+    Ok(state.agent_approvals.list())
+}
+
+/// The owner's answer to a waiting change: allowed, the change runs again and
+/// is kept only when it matches what was shown; refused, nothing changes.
+#[tauri::command]
+pub async fn answer_agent_approval(
+    state: tauri::State<'_, AppState>,
+    input: AnswerAgentApprovalInput,
+) -> Result<(), IpcError> {
+    if state.agent_approvals.answer(&input.id, input.allow) {
+        Ok(())
+    } else {
+        Err(IpcError::from(
+            "NOT_FOUND: the request is no longer waiting",
+        ))
+    }
+}
+
+ipc_commands!(agents_commands, AGENTS_NAMES, commands::agents: [list_agent_approvals, answer_agent_approval, list_agents, set_agent_access, start_agent_pairing, cancel_agent_pairing, confirm_agent_pairing, set_agent_rights, set_agent_ask_every_change, rename_agent, revoke_agent, get_agent_journal]);

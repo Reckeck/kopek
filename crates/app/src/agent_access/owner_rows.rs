@@ -9,9 +9,11 @@ use super::{Command, read, write};
 const OWN: &str = "the owner's own agent settings";
 
 pub(crate) const OWNER_COMMANDS: &[Command] = &[
+    write("answer_agent_approval", Security).closed(OWN),
     write("cancel_agent_pairing", Security).closed(OWN),
     write("confirm_agent_pairing", Security).closed(OWN),
     read("get_agent_journal", Security).closed(OWN),
+    read("list_agent_approvals", Security).closed(OWN),
     read("list_agents", Security).closed(OWN),
     write("rename_agent", Security).closed(OWN),
     write("revoke_agent", Security).closed(OWN),

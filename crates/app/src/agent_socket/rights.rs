@@ -51,7 +51,7 @@ pub fn permits(agent: &PairedAgent, command: &Command) -> bool {
 }
 
 /// Why a write of `command` by `agent` waits for the owner before it runs,
-/// as far as the row and the agent tell (the size comes with T6's dry run).
+/// as far as the row and the agent tell (the size is known after the run).
 pub fn ask_reason(agent: &PairedAgent, command: &Command) -> Option<AskReason> {
     if command.access != Access::Write {
         return None;
@@ -94,6 +94,11 @@ impl<R: Runtime> AgentRights for VaultRights<R> {
     fn asks(&self, agent: &AgentId, command: &Command) -> Option<AskReason> {
         self.with_agent(agent, |stored| ask_reason(stored, command))
             .flatten()
+    }
+
+    fn name(&self, agent: &AgentId) -> String {
+        self.with_agent(agent, |stored| stored.name.clone())
+            .unwrap_or_else(|| agent.0.clone())
     }
 }
 
@@ -266,17 +271,5 @@ mod tests {
         careful.ask_every_change = true;
         assert_eq!(ask_reason(&careful, plain), Some(AskReason::EveryChange));
         assert_eq!(ask_reason(&careful, plain_read(Area::Operations)), None);
-    }
-
-    #[test]
-    fn agent_ask_owner_refuses_until_t6() {
-        use super::super::seams::{ChangePreview, Decision, ask_owner};
-        let preview = ChangePreview {
-            agent: AgentId("agent-1".into()),
-            command: "delete_contact",
-            reason: AskReason::Delete,
-            size: None,
-        };
-        assert_eq!(ask_owner(&preview), Decision::Refuse);
     }
 }

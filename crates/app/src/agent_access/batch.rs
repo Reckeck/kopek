@@ -23,7 +23,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use kopek_base::Error;
-use kopek_usecases::usecases::agent::{self, AgentCall, ChangeSummary};
+use kopek_usecases::usecases::agent::{self, AgentCall, Change, ChangeSummary};
 use serde_json::Value;
 
 use super::{Access, Command};
@@ -42,6 +42,34 @@ fn poisoned<T>(_: T) -> IpcError {
     Error::Crypto("lock poisoned".into()).into()
 }
 
+/// What a write is held to before its batch is kept (E7).
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Check<'preview> {
+    /// Kept as it is (the batch alone: rollback on error, refusal outside the row).
+    None,
+    /// A change of more records than this is put back: the owner is asked first.
+    Size(u32),
+    /// The owner allowed this preview: a change unlike it is put back.
+    Same(&'preview Change),
+}
+
+/// How a checked write ended.
+#[derive(Debug)]
+pub(crate) enum Ran {
+    /// Kept (or rolled back on the command's error, which `run_as_agent` returns).
+    Done(Value, Option<ChangeSummary>),
+    /// Over [`Check::Size`]: put back with no history entry; ask with this.
+    Ask(Change),
+    /// Unlike [`Check::Same`]: put back with no history entry.
+    ChangedSince,
+}
+
+fn closed_refusal(row: &Command) -> Option<IpcError> {
+    row.closed.map(|reason| {
+        Error::InvalidInput(format!("{} is closed to agents: {reason}", row.name)).into()
+    })
+}
+
 /// Run `call` (the command, through the window's entry) for `agent` as one
 /// batch. `call` gets the batch id to put in the invoke's
 /// `crate::vault_mutex::AGENT_BATCH_HEADER` (`None` for a read, which runs as
@@ -54,13 +82,31 @@ pub(crate) fn run_as_agent(
     row: &Command,
     call: impl FnOnce(Option<u64>) -> Result<Value, IpcError>,
 ) -> Result<(Value, Option<ChangeSummary>), IpcError> {
-    if row.access == Access::Read {
-        return call(None).map(|value| (value, None));
+    match run_checked(state, writes, agent, row, Check::None, call)? {
+        Ran::Done(value, summary) => Ok((value, summary)),
+        Ran::Ask(_) | Ran::ChangedSince => Err(Error::InvalidInput(format!(
+            "{} was put back by a check it was not given",
+            row.name
+        ))
+        .into()),
     }
-    if let Some(reason) = row.closed {
-        return Err(
-            Error::InvalidInput(format!("{} is closed to agents: {reason}", row.name)).into(),
-        );
+}
+
+/// [`run_as_agent`] with a [`Check`] made under the same hold, before the
+/// history entry: a change that fails it is put back and leaves no entry.
+pub(crate) fn run_checked(
+    state: &AppState,
+    writes: &AgentWrites,
+    agent: &str,
+    row: &Command,
+    check: Check<'_>,
+    call: impl FnOnce(Option<u64>) -> Result<Value, IpcError>,
+) -> Result<Ran, IpcError> {
+    if row.access == Access::Read {
+        return call(None).map(|value| Ran::Done(value, None));
+    }
+    if let Some(refused) = closed_refusal(row) {
+        return Err(refused);
     }
     let area = format!("{:?}", row.area);
     let batch = AgentCall {
@@ -86,6 +132,21 @@ pub(crate) fn run_as_agent(
     if vault.doc.id != vault_id {
         return Err(Error::RequiresUnlock.into());
     }
+    if outcome.is_ok()
+        && let Ok(change) = agent::compare(&vault.doc, &snapshot)
+    {
+        let failed = match check {
+            Check::None => None,
+            Check::Size(limit) => (change.size() > limit).then_some(Ran::Ask(change)),
+            Check::Same(preview) => {
+                (!agent::same_change(preview, &change)).then_some(Ran::ChangedSince)
+            }
+        };
+        if let Some(ran) = failed {
+            agent::take_back(vault, &batch, snapshot)?;
+            return Ok(ran);
+        }
+    }
     let summary = agent::finish_call(
         vault,
         &batch,
@@ -102,5 +163,55 @@ pub(crate) fn run_as_agent(
         ))
         .into());
     }
-    outcome.map(|value| (value, Some(summary)))
+    outcome.map(|value| Ran::Done(value, Some(summary)))
+}
+
+/// Run `call` for `agent` on a copy of the vault and return what it would
+/// change (E7). Under the agent hold the open session is swapped for its
+/// sandbox (`Session::sandbox`: it never writes the file, stamps nothing for
+/// sync and has no save hook), the command runs on it, the change is read off
+/// it, and the real session goes back untouched. No history entry.
+pub(crate) fn preview_as_agent(
+    state: &AppState,
+    writes: &AgentWrites,
+    agent: &str,
+    row: &Command,
+    call: impl FnOnce(Option<u64>) -> Result<Value, IpcError>,
+) -> Result<Change, IpcError> {
+    if row.access == Access::Read {
+        return Ok(Change::default());
+    }
+    if let Some(refused) = closed_refusal(row) {
+        return Err(refused);
+    }
+    let area = format!("{:?}", row.area);
+    let batch = AgentCall {
+        agent,
+        command: row.name,
+        area: &area,
+        touches: row.touches,
+    };
+    let _one_at_a_time = writes
+        .gate
+        .lock()
+        .map_err(|_| Error::Crypto("agent gate poisoned".into()))?;
+    let id = NEXT_BATCH.fetch_add(1, Ordering::Relaxed);
+    let hold = state.vault.hold_for_agent(id);
+    let (real, snapshot) = {
+        let mut guard = hold.vault().map_err(poisoned)?;
+        let real = guard.take().ok_or(Error::RequiresUnlock)?;
+        let copy = real.sandbox();
+        let snapshot = agent::begin_call(&copy, &batch);
+        *guard = Some(copy);
+        (real, snapshot)
+    };
+    let outcome = call(Some(id));
+    let copy = {
+        let mut guard = hold.vault().map_err(poisoned)?;
+        guard.replace(real)
+    };
+    drop(hold);
+    outcome?;
+    let copy = copy.ok_or(Error::RequiresUnlock)?;
+    agent::compare(&copy.doc, &snapshot).map_err(|outside| Error::from(outside).into())
 }

@@ -42,7 +42,7 @@ until the owner switches them on for an agent. Four areas are closed whatever th
   always `write`.
 - `releases_lock`: the command writes after a network request and releases the vault lock midway, so its change would
   mix with the owner's work (E8). Closed, except the app's own refresh of rates in `RELEASES_LOCK_ALLOWED`: `ensure_fx`
-  (`refresh_all` and `import_bybit_history` are closed until their touches are verified). Under the agent hold the
+  (`refresh_all` and `import_bybit_history` are closed: they need the network or a live exchange). Under the agent hold the
   owner waits for such a call's network request too.
 - `enriches`: the handler starts the background enrichment (`enrich_in_background`). The agent call path must not start
   the background enrichment; its write would land outside the agent's batch. A guard test reads the command sources and
@@ -58,22 +58,22 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | Area | Commands | Closed | Open |
 |---|---|---|---|
 | Accounts | 31 | 4 | 27 |
-| Automations | 63 | 20 | 43 |
-| Contacts | 45 | 5 | 40 |
+| Automations | 63 | 11 | 52 |
+| Contacts | 45 | 0 | 45 |
 | Crypto | 50 | 18 | 32 |
 | Development | 6 | 6 | 0 |
 | DevicesSync | 29 | 29 | 0 |
-| Documents | 31 | 6 | 25 |
+| Documents | 31 | 4 | 27 |
 | Investments | 31 | 10 | 21 |
 | Operations | 76 | 10 | 66 |
-| Planning | 46 | 4 | 42 |
-| Property | 32 | 9 | 23 |
+| Planning | 46 | 2 | 44 |
+| Property | 32 | 6 | 26 |
 | Reports | 15 | 1 | 14 |
 | Security | 19 | 19 | 0 |
 | Settings | 24 | 14 | 10 |
 | Taxes | 14 | 3 | 11 |
 | VaultLifecycle | 32 | 32 | 0 |
-| **Total** | 544 | 190 | 354 |
+| **Total** | 544 | 169 | 375 |
 
 ## Closed commands
 
@@ -93,9 +93,7 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `book_skipped_run` | Automations | answers a question addressed to the owner |
 | `bybit_balances` | Crypto | reconciles balances after a network read (E8) |
 | `bybit_executions` | Crypto | sends the device's exchange key and writes its state after the request |
-| `calc_scenario_delete` | Planning | touches not verified yet |
 | `calc_scenario_restore` | Planning | takes a record built by the caller; an agent's undo goes through its own batch |
-| `catch_up_workflow` | Automations | touches not verified yet |
 | `change_password` | Security | changes protection |
 | `check_interest` | Accounts | answers a question addressed to the owner |
 | `clear_exchange_key` | Security | removes an exchange key |
@@ -123,19 +121,8 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `datasource_save` | Investments | saves and fetches an address the caller chooses |
 | `datasource_test` | Investments | fetches an address the caller chooses |
 | `datasources_list` | Investments | source addresses may carry tokens |
-| `delete_automation` | Automations | touches not verified yet |
-| `delete_document` | Documents | touches not verified yet |
-| `delete_goal` | Planning | touches not verified yet |
-| `delete_meter_reading` | Property | touches not verified yet |
-| `delete_shared_event` | Contacts | touches not verified yet |
-| `delete_shared_item` | Contacts | touches not verified yet |
-| `delete_shared_purchase` | Contacts | touches not verified yet |
-| `delete_shared_settlement` | Contacts | touches not verified yet |
 | `delete_store` | Accounts | also removes the account's exchange keys, which no batch holds or undoes |
-| `delete_utility_item` | Property | touches not verified yet |
 | `delete_vault_file` | VaultLifecycle | deletes a vault file |
-| `delete_workflow` | Automations | touches not verified yet |
-| `delete_workflow_test` | Automations | touches not verified yet |
 | `delete_workflow_var` | Automations | run state of automations; read only through the owner's screens |
 | `dev_apply_vault_json` | Development | development only |
 | `dev_dump_vault` | Development | development only |
@@ -143,7 +130,6 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `dev_open_vault_json_in_editor` | Development | development only |
 | `dev_reload_vault_json_from_editor` | Development | development only |
 | `discard_pending_imports` | Crypto | touches not verified yet |
-| `discard_workflow_draft` | Automations | touches not verified yet |
 | `discard_workflow_queued` | Automations | touches not verified yet |
 | `drop_distribution_part` | Operations | touches not verified yet |
 | `dry_run_workflow` | Automations | runs a graph the caller sends; its wire values reach every area and the workflow variables |
@@ -159,7 +145,7 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `forget_recent_vault` | VaultLifecycle | vault files |
 | `get_app_settings` | Settings | returns autolock, sync and device settings |
 | `get_autostart` | VaultLifecycle | app lifecycle |
-| `import_bybit_history` | Crypto | touches not verified yet |
+| `import_bybit_history` | Crypto | needs the network or a live exchange; not run by agents in this version |
 | `is_sandbox` | VaultLifecycle | vault lifecycle belongs to the owner |
 | `link_vault_external` | VaultLifecycle | writes a vault copy outside |
 | `list_vault_backups` | VaultLifecycle | vault files |
@@ -179,17 +165,14 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `pair_qr_start` | DevicesSync | pairing a device |
 | `pick_vault_file` | VaultLifecycle | opens a native file dialog |
 | `preview_bybit_import` | Crypto | sends the device's exchange key and writes its state after the request |
-| `property_valuation_delete` | Property | touches not verified yet |
 | `raise_to_crypto_level` | Security | changes protection |
 | `re_enrich` | Operations | writes after a network lookup (E8) |
 | `read_exchange_key_state` | Security | exchange keys are never the agent's (C5), their state included |
 | `recent_vaults` | VaultLifecycle | vault files |
-| `refresh_all` | Investments | touches not verified yet |
+| `refresh_all` | Investments | needs the network or a live exchange; not run by agents in this version |
 | `refresh_rates` | Investments | writes after a network request (E8) |
 | `relink_rent_payments` | Property | touches not verified yet |
 | `relocate_recent_vault` | VaultLifecycle | vault files |
-| `remove_attachment` | Documents | touches not verified yet |
-| `remove_shared_participant` | Contacts | touches not verified yet |
 | `remove_vault_password` | Security | changes protection |
 | `reset_sandbox` | VaultLifecycle | swaps the open vault |
 | `resolve_vault_conflict` | VaultLifecycle | takes the vault password |
@@ -201,9 +184,6 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `restore_vault_backup` | VaultLifecycle | replaces the vault |
 | `retry_automation_run` | Automations | touches not verified yet |
 | `reveal_vault_folder` | VaultLifecycle | opens the file manager |
-| `run_automation` | Automations | touches not verified yet |
-| `run_workflow_as_of` | Automations | touches not verified yet |
-| `run_workflow_now` | Automations | touches not verified yet |
 | `save_attachment_as` | Documents | opens a native save dialog |
 | `save_document_pdf` | Documents | opens a native save dialog |
 | `save_personal_tax_file` | Taxes | opens a native save dialog |
@@ -250,7 +230,6 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `transfer_send` | DevicesSync | hands the vault over to a device |
 | `transfer_send_cancel` | DevicesSync | hands the vault over to a device |
 | `transfer_send_code` | DevicesSync | hands the vault over to a device |
-| `undo_backdated_runs` | Automations | touches not verified yet |
 | `undo_cashback_booking` | Operations | takes a record built by the caller; an agent's undo goes through its own batch |
 | `undo_distribution` | Operations | touches not verified yet |
 | `undo_rent_move` | Property | takes a record built by the caller; an agent's undo goes through its own batch |
@@ -323,14 +302,24 @@ which the batch ends and that late write is not the agent's. The owner waits for
 
 **Touches are proven, not promised.** An open write row flagged `delete` or `bulk` keeps its `touches` only when a test
 runs it through the batch with invented data and `assert_touches` checks the diff against the row; the others are
-closed with "touches not verified yet" (38 rows today, among them the crypto overrides, the utility backdating,
-the store changes and the workflow runs). Verified: `archive_category`, `archive_store`, `delete_contact`,
-`create_contact`, `create_store`, and in `crates/app/src/agent_access/batch_tests/` (a file per area, records invented
-in `fixtures.rs`): `add_transaction`, `update_transaction`, `delete_transaction`, `delete_transactions`,
-`set_transaction_categories`, `set_transaction_dates`, `move_transactions`, `delete_category` (it re-keys rules, limits
-and utility items too, so its row names `Budgets` and `UtilityItems` beyond the operations), `delete_categorization_rule`,
-`delete_operation_template`, `delete_budget` (its notices go with it: `NotificationLog`), `delete_envelope`,
-`delete_reminder`, `delete_price_alert`. A command whose handler takes the Wry `AppHandle` cannot run on the mock
+closed with "touches not verified yet" (15 rows today, among them the crypto overrides and imports, the utility
+backdating, rent moves, the store changes, distributions and automation retries). Verified: `archive_category`,
+`archive_store`, `delete_contact`, `create_contact`, `create_store`, and in `crates/app/src/agent_access/batch_tests/` (a
+file per area, records invented in `fixtures.rs`): `add_transaction`, `update_transaction`, `delete_transaction`,
+`delete_transactions`, `set_transaction_categories`, `set_transaction_dates`, `move_transactions`, `delete_category` (it
+re-keys rules, limits and utility items too, so its row names `Budgets` and `UtilityItems` beyond the operations),
+`delete_categorization_rule`, `delete_operation_template`, `delete_budget` (its notices go with it: `NotificationLog`),
+`delete_envelope`, `delete_reminder`, `delete_price_alert`, `delete_goal` (its envelopes; its goal-paused reaction
+switches off the workflows that only save into it, so the row names `Workflows`), `calc_scenario_delete` (the goals
+built from it forget it), `delete_automation` and `delete_workflow` (the workflow with its runs, queue, questions,
+variables and state), `discard_workflow_draft`, `delete_workflow_test`, `run_automation` and `run_workflow_now` (what a
+run reaches: operations with their distribution and property link, planned items, reminders, the workflow records and
+the notices), `run_workflow_as_of` and `catch_up_workflow` (the same, plus the schedule's time zone they fix in
+`settings` the first time), `undo_backdated_runs`, the shared events (`delete_shared_purchase` and
+`delete_shared_settlement` take their payment with its property link; `delete_shared_event`, `delete_shared_item`,
+`remove_shared_participant` change only the event), `delete_document`, `remove_attachment` (marks it removed),
+`property_valuation_delete`, `delete_meter_reading`, `delete_utility_item` (its readings go with it). `refresh_all`
+and `import_bybit_history` stay closed: they need the network or a live exchange. A command whose handler takes the Wry `AppHandle` cannot run on the mock
 runtime: its test runs the handler's vault step inside the batch, claiming the hold as the handler's `State` would
 (`add_transaction`, `update_transaction`). `delete_store` stays closed: it also drops the account's exchange keys,
 which live outside every collection a batch copies.
@@ -347,9 +336,28 @@ whether it was undone; no names, amounts or record values.
 finds another vault at its diff (`through_the_gate_a_batch_never_sees_another_vault`). When the flush of a lock fails
 the vault stays open but agents stay out: the gate opens again only on the next successful open or unlock.
 
+**Asking the owner (E7).** A write whose row is `delete`, `bulk` or `runs_later`, or by an agent with «Спрашивать
+каждое изменение», first runs as a **preview**: under the agent hold the open session is swapped for its sandbox copy
+(`Session::sandbox`: never writes the file, stamps nothing for sync, no save hook), the command runs on it, the change is
+read off it and the real session goes back untouched; no history entry. Any other write runs at once; when its change
+is over `ASK_ABOVE_RECORDS` (20) records it is put back under the same hold with no history entry (`take_back`) and
+that change becomes the question. The question is `agent-approval-requested` (`AgentApprovalRequest`: request id,
+agent, command, area, reason, counts, up to 100 records as collection, id, kind and a name taken from `name`, `title`
+or `label`; never a value or an amount), kept in memory in `AgentApprovals`, one per agent (a second gets
+`AGENT_BUSY`). The vault is neither held nor gated while it waits, so the app stays usable. The owner answers with
+`answer_agent_approval` (`list_agent_approvals` lists what waits). Allowed: the rights are checked again and the
+command runs again through the batch; when its change differs from the preview (changed and removed records by key and
+kind, added records counted per collection, since a new record gets a new id) it is put back and the agent gets
+`AGENT_CHANGED_SINCE`. Refused, two minutes without an answer, or a lock, close or swap (the gate's `shut` drops every
+waiting request) answer `AGENT_REFUSED` and nothing stays. A preview that changes nothing runs again without a
+question, held to the same check. **The agent's call stays open while it waits** (no polling frame): a client waits
+at least 130 s for a write's answer; the 60 s call time-out covers each run of the command, not the wait.
+
 **Codes an agent gets.** `UNKNOWN_COMMAND`, `AGENT_CLOSED` (closed row or `plugin:*`), `AGENT_FORBIDDEN` (no right),
 `AGENT_UNKNOWN` (not paired), `REQUIRES_UNLOCK` (locked), `AGENT_VAULT_CHANGED` (the connection's vault was closed;
-connect again), `AGENT_BUSY` (the connection's previous call still runs), `AGENT_TIMEOUT`, `BAD_ARGS`,
+connect again), `AGENT_BUSY` (the connection's previous call still runs, or the agent already has a change waiting for the owner),
+`AGENT_REFUSED` (the owner refused, did not answer in two minutes, or the vault was locked), `AGENT_CHANGED_SINCE`
+(the allowed change came out different; put back), `AGENT_TIMEOUT`, `BAD_ARGS`,
 `INVALID_INPUT` (among others: a change outside the row, put back), the command's own codes, and `UNKNOWN`.
 
 ## Adding or changing a command

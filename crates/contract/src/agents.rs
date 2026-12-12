@@ -89,3 +89,50 @@ pub struct AgentJournalEntryView {
     pub result: String,
     pub undone: bool,
 }
+
+/// One record an agent's change would touch, as the owner is asked (E7): a
+/// name the owner can read, never an amount; the dialog opens the record by
+/// its id for the rest.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AgentApprovalRecord {
+    /// The vault collection (`contacts`, `transactions`, ...).
+    pub collection: String,
+    pub id: String,
+    /// The record's name; empty when it has none.
+    pub title: String,
+    /// `added`, `changed` or `removed`.
+    pub kind: String,
+}
+
+/// An agent's change waiting for «Разрешить» (E7); also the payload of
+/// `agent-approval-requested`. Made by running the change on a copy.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AgentApprovalRequest {
+    /// Pass it to `answer_agent_approval`.
+    pub id: String,
+    pub agent_id: String,
+    pub agent_name: String,
+    pub command: String,
+    /// The row's area, snake_case.
+    pub area: String,
+    /// `delete`, `bulk`, `runs_later`, `size` or `every_change`.
+    pub reason: String,
+    pub added: u32,
+    pub changed: u32,
+    pub removed: u32,
+    /// The first records of the change; `more` counts the rest.
+    pub records: Vec<AgentApprovalRecord>,
+    pub more: u32,
+    /// Seconds the owner has to answer, counted from the request.
+    pub expires_in_secs: u32,
+}
+
+/// The owner's answer to an agent's waiting change.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AnswerAgentApprovalInput {
+    pub id: String,
+    pub allow: bool,
+}

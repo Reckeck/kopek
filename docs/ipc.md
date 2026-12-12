@@ -138,6 +138,7 @@ call `app.emit("..")` with a literal: add the event to `app_events!`.
 | `vault-changed` | the vault was locked without a window request (Android: background lock, the button on the sync notification); the window goes to the unlock screen |
 | `vault-locked` | the vault was locked, sent from the lock bus next to `vault-changed` (additive; the window still reacts to `vault-changed`) |
 | `agent-changed` | an agent's write through the agent socket (spec vault-cli, `crates/app/src/agent_socket/`) went through: `command`, its table `area` (snake_case) `changed` (all records its batch counted, 0 when unknown) and of them `added`, `updated`, `removed`; the window re-reads the queries of that area. Agent calls never count as autolock activity |
+| `agent-approval-requested` | an agent's change waits for the owner (spec vault-cli E7): `AgentApprovalRequest` as `list_agent_approvals` returns it; two minutes to answer with `answer_agent_approval`, then it counts as refused |
 | `vault-save-failed` | the batched vault write failed (it retries by itself); `exiting` — on exit, the window offers "Retry" / "Quit without saving" |
 | `vault-saved` | a write succeeded again after an error |
 | `update-state` | the update check changed phase: checking, downloading (`percent`), ready, available (hand-updated installs), up to date, error |
@@ -837,6 +838,8 @@ the switch, the agents or the pairing window re-syncs the agent socket's listene
 | `rename_agent` | `input: RenameAgentInput { id, name }` | `AgentView`; 1–64 characters, no control characters |
 | `revoke_agent` | `id` | `AgentView` with `revoked_at`; rights dropped, never connects again |
 | `get_agent_journal` | — | `AgentJournalEntryView[]`, newest first: `at`, `agent_id?`, `agent_name?`, `command`, `area`, `added`, `changed`, `removed`, `result`, `undone`; no record values |
+| `list_agent_approvals` | — | `AgentApprovalRequest[]`, oldest first: agents' changes waiting for «Разрешить» (`id`, `agent_id`, `agent_name`, `command`, `area`, `reason`, counts, `records { collection, id, title, kind }`, `more`, `expires_in_secs`); no record values |
+| `answer_agent_approval` | `AnswerAgentApprovalInput { id, allow }` | `()`; `NOT_FOUND` when the request no longer waits. Allowed: the agent's change runs again and is kept only when it matches the preview |
 
 ### crypto module (`crates/app/src/commands/cryptotrack/`, DTOs in `crates/contract/src/cryptotrack/`)
 

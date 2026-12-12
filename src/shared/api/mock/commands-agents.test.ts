@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { agentsCommands, resetMockAgents } from './commands-agents'
+import { addMockAgentApproval, agentsCommands, resetMockAgents } from './commands-agents'
 
 const run = (cmd: string, body?: unknown, args?: Record<string, unknown>) =>
   agentsCommands[cmd]?.({ cmd, args, body: body as Record<string, unknown> | undefined })
@@ -41,5 +41,27 @@ describe('agents mock', () => {
     expect(revoked.revoked_at).not.toBeNull()
     expect(revoked.rights.reports).toBe('none')
     await expect(run('set_agent_rights', { id: agent.id, rights })).rejects.toMatch(/^NOT_FOUND/)
+  })
+
+  it('a waiting change is listed until the owner answers it once', async () => {
+    const request: AgentApprovalRequest = {
+      id: 'request-1',
+      agent_id: 'agent-mock-1',
+      agent_name: 'Помощник',
+      command: 'delete_contact',
+      area: 'contacts',
+      reason: 'delete',
+      added: 0,
+      changed: 0,
+      removed: 1,
+      records: [{ collection: 'contacts', id: 'contact-1', title: 'Invented Shop', kind: 'removed' }],
+      more: 0,
+      expires_in_secs: 120,
+    }
+    addMockAgentApproval(request)
+    expect((await run('list_agent_approvals')) as AgentApprovalRequest[]).toEqual([request])
+    await run('answer_agent_approval', { id: 'request-1', allow: true })
+    expect(await run('list_agent_approvals')).toEqual([])
+    await expect(run('answer_agent_approval', { id: 'request-1', allow: false })).rejects.toMatch(/^NOT_FOUND/)
   })
 })

@@ -113,3 +113,38 @@ impl Harness {
         (bank, vec![first, second])
     }
 }
+
+/// The operation an automation books, from a booking input.
+fn draft_of(input: &TransactionInput) -> kopek_model::TransactionDraft {
+    match input.to_transaction() {
+        Transaction::Topup(inner) => kopek_model::TransactionDraft::Topup(inner),
+        Transaction::Payment(inner) => kopek_model::TransactionDraft::Payment(inner),
+        other => panic!("no draft for {other:?}"),
+    }
+}
+
+impl Harness {
+    /// A monthly automation paying `raw` USD from `store`, starting `starts_at`.
+    pub(super) fn automation(&self, store: &str, raw: &str, starts_at: &str) -> String {
+        let draft = kopek_usecases::planning::automations::AutomationDraft {
+            name: "Invented rent".into(),
+            active: true,
+            preset: None,
+            schedule: kopek_model::Schedule::Monthly { day: 1 },
+            starts_at: starts_at.into(),
+            template: draft_of(&payment(store, raw, &["groceries"])),
+            amount_mode: kopek_model::AmountMode::Fixed,
+            workday_shift: kopek_model::WorkdayShift::Back,
+            property_id: None,
+            time: None,
+            asks: false,
+            for_month_offset: None,
+            operation_template_id: None,
+            mandatory: None,
+        };
+        self.seed(|vault| {
+            kopek_usecases::usecases::planning::automations::create_automation(vault, draft)
+        })
+        .id
+    }
+}

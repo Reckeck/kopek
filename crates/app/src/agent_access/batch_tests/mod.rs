@@ -4,11 +4,15 @@
 //! of this folder prove the `touches` of the open write rows, area by area,
 //! with invented data.
 
+mod automations;
 mod concurrency;
+mod documents;
 mod fixtures;
 mod hold;
 mod operations;
 mod planning;
+mod property;
+mod shared;
 
 use std::sync::mpsc;
 use std::time::Duration;
@@ -73,6 +77,30 @@ fn app_with_vault(dir: &std::path::Path) -> (App<MockRuntime>, WebviewWindow<Moc
             crate::commands::transactions_bulk::set_transaction_categories,
             crate::commands::transactions_bulk::set_transaction_dates,
             crate::commands::transactions_bulk::move_transactions,
+            crate::commands::planning::delete_automation,
+            crate::commands::planning::run_automation,
+            crate::commands::planning::create_goal,
+            crate::commands::planning::delete_goal,
+            crate::commands::calc::calc_scenario_save,
+            crate::commands::calc::calc_scenario_delete,
+            crate::commands::shared_events::create_shared_event,
+            crate::commands::shared_events::add_shared_item,
+            crate::commands::shared_events::add_shared_purchase,
+            crate::commands::shared_events::settle_shared,
+            crate::commands::shared_events::delete_shared_event,
+            crate::commands::shared_events::delete_shared_item,
+            crate::commands::shared_events::delete_shared_purchase,
+            crate::commands::shared_events::delete_shared_settlement,
+            crate::commands::shared_events::remove_shared_participant,
+            crate::commands::documents::create_document,
+            crate::commands::documents::delete_document,
+            crate::commands::attachments::add_attachment_link,
+            crate::commands::attachments::remove_attachment,
+            crate::commands::portfolio::property_valuation_delete,
+            crate::commands::planning::create_utility_item,
+            crate::commands::planning::add_meter_reading,
+            crate::commands::planning::delete_meter_reading,
+            crate::commands::planning::delete_utility_item,
         ])
         .build(mock_context(noop_assets()))
         .expect("mock app");

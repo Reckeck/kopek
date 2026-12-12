@@ -91,10 +91,7 @@ pub fn finish_call(
         }
     };
     if result != ChangeResult::Applied {
-        if call.touches.contains(&Collection::Transactions) {
-            crate::usecases::money::portfolio::recompute_holdings(vault);
-        }
-        vault.persist()?;
+        settle(vault, call)?;
     }
     if result == ChangeResult::Applied && change.is_empty() {
         return Ok(ChangeSummary {
@@ -125,6 +122,23 @@ pub fn finish_call(
         Ok(())
     })?;
     Ok(summary)
+}
+
+/// Put the copies back without a history entry (under the vault lock): a
+/// change the owner must be asked about first (E7), or one that came out
+/// unlike what the owner allowed. Nothing of it stays.
+pub fn take_back(vault: &mut Session, call: &AgentCall<'_>, snapshot: Snapshot) -> Result<()> {
+    batch::restore(&mut vault.doc, snapshot);
+    settle(vault, call)
+}
+
+/// After the copies went back: holdings follow the operations, and the file
+/// follows the document.
+fn settle(vault: &mut Session, call: &AgentCall<'_>) -> Result<()> {
+    if call.touches.contains(&Collection::Transactions) {
+        crate::usecases::money::portfolio::recompute_holdings(vault);
+    }
+    vault.persist()
 }
 
 /// Add an entry and cut the history to its bound.

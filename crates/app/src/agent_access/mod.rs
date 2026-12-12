@@ -11,6 +11,7 @@
 // Nothing outside the tests reads the table until the socket (T3) lands.
 #![cfg_attr(not(test), allow(dead_code, unused_imports))]
 
+mod approval;
 mod batch;
 #[cfg(test)]
 mod batch_tests;
@@ -18,7 +19,9 @@ mod owner_rows;
 mod table;
 #[cfg(test)]
 mod tests;
-pub(crate) use batch::{AgentWrites, run_as_agent};
+pub use approval::AgentApprovals;
+pub(crate) use approval::{ASK_TIMEOUT, Answer, LISTED_RECORDS};
+pub(crate) use batch::{AgentWrites, Check, Ran, preview_as_agent, run_as_agent, run_checked};
 pub(crate) use owner_rows::OWNER_COMMANDS;
 pub(crate) use table::COMMANDS;
 

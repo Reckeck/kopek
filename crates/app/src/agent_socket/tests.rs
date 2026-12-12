@@ -20,6 +20,9 @@ use super::server::{AgentServer, ServerConfig};
 use crate::agent_access::Command;
 use crate::commands::AppState;
 
+#[path = "approval_tests.rs"]
+mod approval;
+
 /// Stands in for `create_transaction_from_template`, an enriching write (it takes the Wry `AppHandle` and so
 /// cannot run on the mock runtime): answers whether the background
 /// enrichment could start at the moment the command runs.
@@ -77,6 +80,7 @@ fn fixture() -> Fixture {
         .invoke_handler(with_stand_in(tauri::generate_handler![
             crate::commands::contacts::list_contacts,
             crate::commands::contacts::create_contact,
+            crate::commands::contacts::delete_contact,
         ]))
         .build(mock_context(noop_assets()))
         .expect("mock app");
@@ -94,6 +98,8 @@ fn fixture() -> Fixture {
             writes: Default::default(),
         }),
         call_timeout: Duration::from_secs(10),
+        approvals: Arc::clone(&app.state::<AppState>().agent_approvals),
+        ask_timeout: Duration::from_secs(10),
     });
     let socket_dir = dir.path().join("kopek-dev");
     super::place::prepare_dir(&socket_dir).expect("socket dir");
@@ -380,6 +386,8 @@ fn an_unanswered_call_times_out_and_releases_the_gate() {
         rights: Arc::new(AllRights),
         batch: Arc::new(NoBatch),
         call_timeout: Duration::from_secs(2),
+        approvals: Arc::clone(&fixture.dispatcher.approvals),
+        ask_timeout: Duration::from_secs(2),
     };
     let binding = dispatcher.gate.bind().unwrap();
     let agent = AgentId("helper".into());

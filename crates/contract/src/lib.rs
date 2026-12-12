@@ -53,8 +53,9 @@ pub mod pair_qr;
 pub mod security;
 pub mod taxes;
 pub use agents::{
-    AccessLevel, AgentArea, AgentJournalEntryView, AgentPairingRequestView, AgentPairingView,
-    AgentRights, AgentView, AgentsView, RenameAgentInput, SetAgentAskInput, SetAgentRightsInput,
+    AccessLevel, AgentApprovalRecord, AgentApprovalRequest, AgentArea, AgentJournalEntryView,
+    AgentPairingRequestView, AgentPairingView, AgentRights, AgentView, AgentsView,
+    AnswerAgentApprovalInput, RenameAgentInput, SetAgentAskInput, SetAgentRightsInput,
 };
 pub use cashback::{
     AddPurchaseWithCashbackInput, BookCashbackInput, CashbackBooked, CashbackBooking,

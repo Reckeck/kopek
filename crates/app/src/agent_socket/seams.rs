@@ -1,9 +1,10 @@
 //! What the socket needs from the parts built elsewhere: pairing (T5), the
 //! agent's rights (T5), the batch around a write (T3) and the owner's switch.
 //! Pairing is `auth::VaultAuth`, rights `rights::VaultRights`, the switch
-//! and the paired agents are read from the open vault; the batch is
-//! [`VaultBatch`]. The owner's question (E7) refuses until T6.
+//! and the paired agents are read from the open vault; the batch and
+//! the preview the owner is asked about (E7) are [`VaultBatch`].
 
+use kopek_usecases::usecases::agent::Change;
 use serde_json::Value;
 
 use crate::agent_access::Command;
@@ -55,39 +56,27 @@ pub enum AskReason {
     Delete,
     Bulk,
     RunsLater,
-    /// More than [`ASK_ABOVE_RECORDS`] records, known after the dry run (T6).
-    #[allow(dead_code, reason = "raised by T6's dry run")]
+    /// More than [`ASK_ABOVE_RECORDS`] records, known after the run.
     Size,
     /// The agent's «Спрашивать каждое изменение».
     EveryChange,
 }
 
+impl AskReason {
+    /// As the request names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Delete => "delete",
+            Self::Bulk => "bulk",
+            Self::RunsLater => "runs_later",
+            Self::Size => "size",
+            Self::EveryChange => "every_change",
+        }
+    }
+}
+
 /// A change of more records than this asks the owner.
-#[allow(dead_code, reason = "compared by T6's dry run")]
 pub const ASK_ABOVE_RECORDS: u32 = 20;
-
-/// What the owner is asked about. `size` is `None` until the dry run (T6) exists.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ChangePreview {
-    pub agent: AgentId,
-    pub command: &'static str,
-    pub reason: AskReason,
-    pub size: Option<u32>,
-}
-
-/// The owner's answer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Decision {
-    #[allow(dead_code, reason = "given by T6's dialog")]
-    Allow,
-    Refuse,
-}
-
-/// Ask the owner in the app (E7). T6 builds the dialog, the dry run and the
-/// two-minute time-out; until then every such change is refused.
-pub fn ask_owner(_preview: &ChangePreview) -> Decision {
-    Decision::Refuse
-}
 
 /// The agent's rights per area (T5). Asked after the table, before the call.
 pub trait AgentRights: Send + Sync {
@@ -96,6 +85,11 @@ pub trait AgentRights: Send + Sync {
     /// Whether a write of `command` must wait for the owner, and why.
     fn asks(&self, _agent: &AgentId, _command: &Command) -> Option<AskReason> {
         None
+    }
+
+    /// The name the owner gave the agent, for the question.
+    fn name(&self, agent: &AgentId) -> String {
+        agent.0.clone()
     }
 }
 
@@ -125,17 +119,47 @@ impl BatchReport {
     }
 }
 
+/// What a write is held to before its batch is kept (E7).
+#[derive(Debug, Clone)]
+pub enum BatchCheck {
+    /// More than [`ASK_ABOVE_RECORDS`] records are put back: ask first.
+    Size,
+    /// What the owner allowed: a change unlike it is put back.
+    Same(Change),
+}
+
+/// How a write through the batch ended.
+#[derive(Debug)]
+pub enum BatchRun {
+    /// The command's answer and the counts of what it kept.
+    Done(Result<Value, CallError>, BatchReport),
+    /// Too big to keep unasked; put back. The owner is asked with this.
+    Ask(Change),
+    /// Not what the owner allowed; put back.
+    ChangedSince,
+}
+
 /// The batch around one write (T3): the diff before and after, the undo, the
-/// mark «made by agent X», the journal. `perform` runs the command once; it
-/// gets the batch id to put in the invoke's `x-kopek-agent-batch` header
-/// (`None`: the command runs outside any batch).
+/// mark «made by agent X», the journal; and the preview the owner is asked
+/// about (E7). `perform` runs the command once; it gets the batch id to put
+/// in the invoke's `x-kopek-agent-batch` header (`None`: the command runs
+/// outside any batch).
 pub trait AgentBatch: Send + Sync {
     fn run(
         &self,
         agent: &AgentId,
         command: &Command,
+        check: &BatchCheck,
         perform: &mut dyn FnMut(Option<u64>) -> Result<Value, CallError>,
-    ) -> (Result<Value, CallError>, BatchReport);
+    ) -> BatchRun;
+
+    /// Run the command on a copy of the vault: what it would change. Nothing stays.
+    fn preview(
+        &self,
+        agent: &AgentId,
+        command: &Command,
+        perform: &mut dyn FnMut(Option<u64>) -> Result<Value, CallError>,
+    ) -> Result<Change, CallError>;
 }
 
 /// Runs the write as it is, with nothing counted (tests of the socket alone).
@@ -148,9 +172,19 @@ impl AgentBatch for NoBatch {
         &self,
         _agent: &AgentId,
         _command: &Command,
+        _check: &BatchCheck,
         perform: &mut dyn FnMut(Option<u64>) -> Result<Value, CallError>,
-    ) -> (Result<Value, CallError>, BatchReport) {
-        (perform(None), BatchReport::default())
+    ) -> BatchRun {
+        BatchRun::Done(perform(None), BatchReport::default())
+    }
+
+    fn preview(
+        &self,
+        _agent: &AgentId,
+        _command: &Command,
+        _perform: &mut dyn FnMut(Option<u64>) -> Result<Value, CallError>,
+    ) -> Result<Change, CallError> {
+        Ok(Change::default())
     }
 }
 
@@ -190,42 +224,69 @@ pub struct VaultBatch<R: tauri::Runtime> {
     pub writes: crate::agent_access::AgentWrites,
 }
 
+fn to_ipc(error: CallError) -> crate::ipc::IpcError {
+    crate::ipc::IpcError::from(format!("{}: {}", error.code, error.message).as_str())
+}
+
+fn from_ipc(error: &crate::ipc::IpcError) -> CallError {
+    super::dispatch::map_error(Value::String(error.to_string()))
+}
+
 impl<R: tauri::Runtime> AgentBatch for VaultBatch<R> {
     fn run(
         &self,
         agent: &AgentId,
         command: &Command,
+        check: &BatchCheck,
         perform: &mut dyn FnMut(Option<u64>) -> Result<Value, CallError>,
-    ) -> (Result<Value, CallError>, BatchReport) {
+    ) -> BatchRun {
+        use crate::agent_access::{Check, Ran};
         use tauri::Manager;
 
         let state = self.app.state::<crate::commands::AppState>();
-        let outcome = crate::agent_access::run_as_agent(
+        let check = match check {
+            BatchCheck::Size => Check::Size(ASK_ABOVE_RECORDS),
+            BatchCheck::Same(preview) => Check::Same(preview),
+        };
+        let outcome = crate::agent_access::run_checked(
             state.inner(),
             &self.writes,
             &agent.0,
             command,
-            |batch| {
-                perform(batch).map_err(|error| {
-                    crate::ipc::IpcError::from(
-                        format!("{}: {}", error.code, error.message).as_str(),
-                    )
-                })
-            },
+            check,
+            |batch| perform(batch).map_err(to_ipc),
         );
         match outcome {
-            Ok((value, summary)) => {
+            Ok(Ran::Done(value, summary)) => {
                 let report = summary.map_or_else(BatchReport::default, |summary| BatchReport {
                     added: summary.counts.added,
                     updated: summary.counts.changed,
                     removed: summary.counts.removed,
                 });
-                (Ok(value), report)
+                BatchRun::Done(Ok(value), report)
             }
-            Err(error) => (
-                Err(super::dispatch::map_error(Value::String(error.to_string()))),
-                BatchReport::default(),
-            ),
+            Ok(Ran::Ask(change)) => BatchRun::Ask(change),
+            Ok(Ran::ChangedSince) => BatchRun::ChangedSince,
+            Err(error) => BatchRun::Done(Err(from_ipc(&error)), BatchReport::default()),
         }
+    }
+
+    fn preview(
+        &self,
+        agent: &AgentId,
+        command: &Command,
+        perform: &mut dyn FnMut(Option<u64>) -> Result<Value, CallError>,
+    ) -> Result<Change, CallError> {
+        use tauri::Manager;
+
+        let state = self.app.state::<crate::commands::AppState>();
+        crate::agent_access::preview_as_agent(
+            state.inner(),
+            &self.writes,
+            &agent.0,
+            command,
+            |batch| perform(batch).map_err(to_ipc),
+        )
+        .map_err(|error| from_ipc(&error))
     }
 }

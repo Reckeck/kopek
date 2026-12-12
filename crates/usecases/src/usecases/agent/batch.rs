@@ -100,9 +100,9 @@ pub fn begin(doc: &VaultDoc, touches: &[Collection]) -> Snapshot {
     snapshot
 }
 
-/// The change since [`begin`]. When something outside `touches` changed,
-/// everything the snapshot holds is put back and the change is refused.
-pub fn finish(doc: &mut VaultDoc, snapshot: Snapshot) -> std::result::Result<Change, Outside> {
+/// The change since [`begin`], leaving the document and the snapshot as they
+/// are: what a preview (E7) and the check before a batch is kept compare.
+pub fn compare(doc: &VaultDoc, snapshot: &Snapshot) -> std::result::Result<Change, Outside> {
     let mut outside = Vec::new();
     for (collection, count) in &snapshot.other_counts {
         if collection.len(doc) != *count {
@@ -118,7 +118,6 @@ pub fn finish(doc: &mut VaultDoc, snapshot: Snapshot) -> std::result::Result<Cha
         }
     }
     if !outside.is_empty() {
-        restore(doc, snapshot);
         return Err(Outside {
             collections: outside,
         });
@@ -134,12 +133,23 @@ pub fn finish(doc: &mut VaultDoc, snapshot: Snapshot) -> std::result::Result<Cha
         }
     }
     if !failed.is_empty() {
-        restore(doc, snapshot);
         return Err(Outside {
             collections: failed,
         });
     }
     Ok(change)
+}
+
+/// The change since [`begin`]. When something outside `touches` changed,
+/// everything the snapshot holds is put back and the change is refused.
+pub fn finish(doc: &mut VaultDoc, snapshot: Snapshot) -> std::result::Result<Change, Outside> {
+    match compare(doc, &snapshot) {
+        Ok(change) => Ok(change),
+        Err(outside) => {
+            restore(doc, snapshot);
+            Err(outside)
+        }
+    }
 }
 
 /// Put every copy of the snapshot back (the command failed or was refused).

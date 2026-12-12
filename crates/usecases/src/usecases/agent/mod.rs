@@ -10,12 +10,14 @@ mod history;
 pub mod pairing;
 #[cfg(test)]
 mod pairing_tests;
+mod preview;
 #[cfg(test)]
 mod tests;
 
-pub use batch::{Change, Outside, Snapshot, begin, changed_fields, finish, restore};
+pub use batch::{Change, Outside, Snapshot, begin, changed_fields, compare, finish, restore};
 pub use collection::{Collection, NOT_COLLECTIONS};
 pub use history::{
     AgentCall, AgentMark, ChangeSummary, JournalEntry, UndoReport, begin_call, changed_by_agent,
-    finish_call, journal, prune, undo,
+    finish_call, journal, prune, take_back, undo,
 };
+pub use preview::{PreviewRecord, RecordKind, describe, same_change};

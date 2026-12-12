@@ -126,6 +126,51 @@ currency: string, net_worth_before: Amount, net_worth_after: Amount,
 stores: Array<StoreBalanceChange>, };
 
 /**
+ * One record an agent's change would touch, as the owner is asked (E7): a
+ * name the owner can read, never an amount; the dialog opens the record by
+ * its id for the rest.
+ */
+type AgentApprovalRecord = { 
+/**
+ * The vault collection (`contacts`, `transactions`, ...).
+ */
+collection: string, id: string, 
+/**
+ * The record's name; empty when it has none.
+ */
+title: string, 
+/**
+ * `added`, `changed` or `removed`.
+ */
+kind: string, };
+
+/**
+ * An agent's change waiting for «Разрешить» (E7); also the payload of
+ * `agent-approval-requested`. Made by running the change on a copy.
+ */
+type AgentApprovalRequest = { 
+/**
+ * Pass it to `answer_agent_approval`.
+ */
+id: string, agent_id: string, agent_name: string, command: string, 
+/**
+ * The row's area, snake_case.
+ */
+area: string, 
+/**
+ * `delete`, `bulk`, `runs_later`, `size` or `every_change`.
+ */
+reason: string, added: number, changed: number, removed: number, 
+/**
+ * The first records of the change; `more` counts the rest.
+ */
+records: Array<AgentApprovalRecord>, more: number, 
+/**
+ * Seconds the owner has to answer, counted from the request.
+ */
+expires_in_secs: number, };
+
+/**
  * The areas an owner opens to an agent. The closed areas of the command
  * table (security, devices and sync, vault files, development) are not here:
  * no right reaches them.
@@ -233,6 +278,11 @@ type AllowMergingInput = { target: MergeTarget, id: string, };
 type AmountMode = "fixed" | "varies";
 
 type AnalyticsReport = { "cashflow": CashflowReport } | { "year": YearReport } | { "categories": CategoriesReport } | { "networth": NetworthReport } | { "stores": StoresReport } | { "pnl": PnlReport } | { "portfolio": PortfolioReport } | { "inflation": InflationReport } | { "losses": LossReport } | { "where": WhereReport };
+
+/**
+ * The owner's answer to an agent's waiting change.
+ */
+type AnswerAgentApprovalInput = { id: string, allow: boolean, };
 
 type AnswerWorkflowWaitInput = { id: string, 
 /**

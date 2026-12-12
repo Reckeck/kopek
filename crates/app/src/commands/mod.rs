@@ -76,10 +76,16 @@ pub struct AppState {
     pub confirmations: Mutex<crate::biometric::Confirmations>,
     /// Agent calls pass it; lock, close and swap shut it first (spec vault-cli E9′).
     pub agent_gate: std::sync::Arc<crate::agent_socket::AgentGate>,
+    /// Agents' changes waiting for the owner (E7); dropped when the gate shuts.
+    pub agent_approvals: std::sync::Arc<crate::agent_access::AgentApprovals>,
 }
 
 impl AppState {
     pub fn new() -> Self {
+        let agent_gate = std::sync::Arc::<crate::agent_socket::AgentGate>::default();
+        let agent_approvals = std::sync::Arc::<crate::agent_access::AgentApprovals>::default();
+        let dropped = std::sync::Arc::clone(&agent_approvals);
+        agent_gate.on_shut(move || dropped.drop_all());
         Self {
             vault: crate::vault_mutex::VaultMutex::new(None),
             pricing: PricingService::default().with_known_tokens(known::is_known),
@@ -88,7 +94,8 @@ impl AppState {
             sandbox: AtomicBool::new(false),
             opener: Opener::system(),
             confirmations: Mutex::new(crate::biometric::Confirmations::default()),
-            agent_gate: std::sync::Arc::default(),
+            agent_gate,
+            agent_approvals,
         }
     }
 }

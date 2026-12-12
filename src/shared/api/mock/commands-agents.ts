@@ -30,6 +30,7 @@ let agents: AgentView[] = []
 let windowUntil: number | null = null
 let attemptsLeft = CODE_ATTEMPTS
 let requestWaiting = false
+let approvals: AgentApprovalRequest[] = []
 
 function windowOpen(): boolean {
   return windowUntil !== null && Date.now() < windowUntil
@@ -58,6 +59,12 @@ export function resetMockAgents() {
   windowUntil = null
   attemptsLeft = CODE_ATTEMPTS
   requestWaiting = false
+  approvals = []
+}
+
+/** An agent's change waiting for «Разрешить», as the backend would put it up (tests, the dialog in `pnpm dev`). */
+export function addMockAgentApproval(request: AgentApprovalRequest) {
+  approvals = [...approvals.filter((waiting) => waiting.agent_id !== request.agent_id), request]
 }
 
 export const agentsCommands: MockCommands = {
@@ -122,4 +129,13 @@ export const agentsCommands: MockCommands = {
   revoke_agent: ({ args }) =>
     update(args?.id, (agent) => ({ ...agent, rights: { ...NO_RIGHTS }, revoked_at: new Date().toISOString() })),
   get_agent_journal: () => resolve<AgentJournalEntryView[]>([]),
+  list_agent_approvals: () => resolve<AgentApprovalRequest[]>([...approvals]),
+  answer_agent_approval: ({ body }) => {
+    const input = body as AnswerAgentApprovalInput
+    if (!approvals.some((waiting) => waiting.id === input.id)) {
+      return Promise.reject('NOT_FOUND: the request is no longer waiting')
+    }
+    approvals = approvals.filter((waiting) => waiting.id !== input.id)
+    return resolve(null)
+  },
 }

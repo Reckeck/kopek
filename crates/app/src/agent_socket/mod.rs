@@ -9,8 +9,9 @@
 //! - `server`: the listener and its connections.
 //! - `auth`: the challenge, a pair request, an agent's Ed25519 proof (T5).
 //! - `rights`: the agent's rights per area against a row, what asks the owner.
-//! - `seams`: the traits, the owner's question (refusing until T6) and the
-//!   batch (`VaultBatch`, the agent hold of `crate::vault_mutex`).
+//! - `seams`: the traits, the batch and the preview (`VaultBatch`, the agent
+//!   hold of `crate::vault_mutex`); the owner's question waits in
+//!   `crate::agent_access::AgentApprovals`.
 //!
 //! Unix desktop only for now; the gate and the enrichment switch exist on
 //! every platform because the lock path and the commands use them.
@@ -143,6 +144,8 @@ mod listener {
                 writes: crate::agent_access::AgentWrites::default(),
             }),
             call_timeout: CALL_TIMEOUT,
+            approvals: Arc::clone(&app.state::<AppState>().agent_approvals),
+            ask_timeout: crate::agent_access::ASK_TIMEOUT,
         });
         AgentServer::start(
             &socket_path(&dir, pid),

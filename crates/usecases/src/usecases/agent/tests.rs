@@ -376,3 +376,28 @@ fn timing_on_50_000_operations() {
     );
     assert_eq!(change.counts.changed, 1);
 }
+
+#[test]
+fn agent_compare_sees_the_change_and_take_back_leaves_no_trace() {
+    let dir = tempfile::tempdir().expect("dir");
+    let mut vault = vault(&dir);
+    vault.doc.contacts.push(contact("a", "A"));
+    vault.persist().expect("saved");
+    let before = vault.doc.clone();
+    let snapshot = begin_call(&vault, &call());
+    vault.doc.contacts[0].name = "A2".into();
+    vault.doc.contacts.push(contact("b", "B"));
+    let change = compare(&vault.doc, &snapshot).expect("inside the row");
+    assert_eq!(change.size(), 2);
+    assert_eq!(
+        compare(&vault.doc, &snapshot).expect("again"),
+        change,
+        "compare leaves the snapshot as it is"
+    );
+    take_back(&mut vault, &call(), snapshot).expect("taken back");
+    assert!(
+        vault.doc == before,
+        "the document is as before, history included"
+    );
+    assert!(journal(&vault.doc).is_empty());
+}
