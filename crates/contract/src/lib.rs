@@ -44,6 +44,7 @@ pub use kopek_household::shared_events::inputs::{
     SharedPurchaseDraft, SharedRemainderInput,
 };
 
+pub mod agents;
 pub mod cashback;
 pub mod conversion;
 pub mod cryptotrack;
@@ -51,6 +52,10 @@ pub mod events;
 pub mod pair_qr;
 pub mod security;
 pub mod taxes;
+pub use agents::{
+    AccessLevel, AgentArea, AgentJournalEntryView, AgentPairingRequestView, AgentPairingView,
+    AgentRights, AgentView, AgentsView, RenameAgentInput, SetAgentAskInput, SetAgentRightsInput,
+};
 pub use cashback::{
     AddPurchaseWithCashbackInput, BookCashbackInput, CashbackBooked, CashbackBooking,
     CashbackIncome, ProposeCashbackInput, PurchaseCashbackView, PurchaseWithCashback,

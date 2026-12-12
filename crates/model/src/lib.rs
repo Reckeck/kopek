@@ -4,6 +4,7 @@
 //! and the typed ids. It depends on `kopek-base` only. Modules are private; this root
 //! re-lists every public item, and nothing else is public.
 
+mod agent;
 mod agent_change;
 mod app_level;
 mod attachment;
@@ -56,6 +57,7 @@ mod vault;
 mod withheld;
 mod workflow;
 
+pub use agent::{AccessLevel, AgentAccessSettings, AgentArea, AgentRights, PairedAgent};
 pub use agent_change::{
     AGENT_CHANGE_DAYS, AgentChange, ChangeAuthor, ChangeCounts, ChangeResult, MAX_AGENT_CHANGES,
     RecordChange,

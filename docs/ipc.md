@@ -818,6 +818,26 @@ with crypto data below level 3, or the external copy is protected more cheaply),
 | `biometric_confirm` | `purpose: BiometricPurpose` (`vault_transfer`) | `BiometricConfirmation { token, expires_in_secs }`; for an open level-3 vault whose quick entry is `enabled` (backend, binding, 7-day window open): the OS gesture releases the password, it is compared with the open vault's in Rust in constant time and wiped; the 7-day window is **not** extended (only a typed password does that). The token is one-shot, valid 60 s, bound to the purpose and the vault, and replaces the typed password in `transfer_send` / `pair_qr_connect`; the password never reaches the frontend. Errors `BIOMETRIC_UNAVAILABLE` (also below level 3), `BIOMETRIC_NOT_ENABLED`, `BIOMETRIC_PASSWORD_REQUIRED`, `BIOMETRIC_INVALIDATED` (the released password no longer fits: the binding is dropped), `BIOMETRIC_CANCELLED`, `BIOMETRIC_FAILED` |
 | `read_exchange_key_state` | `ExchangeKeyStatusInput { store_id }` | `ExchangeKeyState`: `missing` (no key on this device; a key stored on another device does not travel), `not_verified` (stored while Bybit was unreachable, rechecked at the next import), `read_only`, `level_required` (the vault is below level 3: keys are not stored or used). Implemented (H2); the browser mock answers it too |
 
+### agents (`crates/app/src/commands/agents.rs`, DTOs in `crates/contract/src/agents.rs`, logic `crates/usecases/src/usecases/agent/pairing.rs`)
+
+The owner's agent settings (spec `vault-cli`, E4, E5, E11; `docs/agent-access.md`). All are closed rows of area
+`Security` in the agent table: no agent ever calls them. Agents and the switch live in the vault as this device's own
+data (`VaultDoc::agents`, `agent_access`, never synced); an agent of another device is ignored. Each command that changes
+the switch, the agents or the pairing window re-syncs the agent socket's listener.
+
+| Command | Input | Output |
+|---|---|---|
+| `list_agents` | — | `AgentsView { enabled, agents: AgentView[], pairing? }`: this device's agents, revoked ones included; `pairing` while «Подключить агента» is open (`expires_in_secs`, the waiting `request { name, code }`) |
+| `set_agent_access` | `enabled` | `()`; off also closes the pairing window; refused in the sandbox |
+| `start_agent_pairing` | — | `AgentPairingView`; opens the 2-minute window (a new one replaces the old); `AGENT_ACCESS_OFF` when access is off; refused in the sandbox |
+| `cancel_agent_pairing` | — | `()` |
+| `confirm_agent_pairing` | `code` | `AgentView`; stores the waiting agent with no rights. `AGENT_PAIRING_NONE`, `AGENT_PAIRING_CLOSED`, `AGENT_PAIRING_CODE` (3 attempts, then the request is dropped) |
+| `set_agent_rights` | `input: SetAgentRightsInput { id, rights }` | `AgentView`; `rights` is a level per area (`none`, `read`, `read_write`) |
+| `set_agent_ask_every_change` | `input: SetAgentAskInput { id, ask_every_change }` | `AgentView` |
+| `rename_agent` | `input: RenameAgentInput { id, name }` | `AgentView`; 1–64 characters, no control characters |
+| `revoke_agent` | `id` | `AgentView` with `revoked_at`; rights dropped, never connects again |
+| `get_agent_journal` | — | `AgentJournalEntryView[]`, newest first: `at`, `agent_id?`, `agent_name?`, `command`, `area`, `added`, `changed`, `removed`, `result`, `undone`; no record values |
+
 ### crypto module (`crates/app/src/commands/cryptotrack/`, DTOs in `crates/contract/src/cryptotrack/`)
 
 Stage 2 (engine and EVM, specs E0-E17) and stage 3 (DeFi positions, D0-D6) are implemented: every command

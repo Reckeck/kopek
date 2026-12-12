@@ -26,7 +26,7 @@ use crate::ipc::events::{AgentChanged, AppEvent};
 use super::enrichment::EnrichmentPause;
 use super::gate::{AgentGate, Binding, CallTicket};
 use super::protocol::CallError;
-use super::seams::{AgentBatch, AgentId, AgentRights};
+use super::seams::{AgentBatch, AgentId, AgentRights, ChangePreview, Decision, ask_owner};
 
 /// The URL the window's own calls carry on Linux and macOS.
 const LOCAL_URL: &str = "tauri://localhost";
@@ -159,6 +159,22 @@ impl<R: Runtime> Dispatcher<R> {
             ));
         }
         let command = allowed(self.rights.as_ref(), agent, name)?;
+        if command.access == Access::Write
+            && let Some(reason) = self.rights.asks(agent, command)
+        {
+            let preview = ChangePreview {
+                agent: agent.clone(),
+                command: command.name,
+                reason,
+                size: None,
+            };
+            if ask_owner(&preview) == Decision::Refuse {
+                return Err(CallError::new(
+                    "AGENT_REFUSED",
+                    format!("the owner did not allow `{name}`"),
+                ));
+            }
+        }
         let ticket = self
             .gate
             .enter(binding)

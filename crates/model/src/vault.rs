@@ -812,6 +812,17 @@ pub struct VaultDoc {
     #[cfg_attr(feature = "ts", ts(skip))]
     #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub agent_changes: Vec<crate::agent_change::AgentChange>,
+    /// Agents paired on this device, with their keys and rights: this
+    /// device's own, never synced (`registry::LOCAL`, spec `vault-cli` E4).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
+    pub agents: Vec<crate::agent::PairedAgent>,
+    /// The owner's switch for agent access (Settings › Security); local too.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
+    pub agent_access: crate::agent::AgentAccessSettings,
 }
 
 /// Version of the plaintext *payload* schema (`VaultDoc`), stored in the
@@ -911,6 +922,8 @@ impl Default for VaultDoc {
             crypto_prices: Vec::new(),
             crypto_wiped_at: Vec::new(),
             agent_changes: Vec::new(),
+            agents: Vec::new(),
+            agent_access: crate::agent::AgentAccessSettings::default(),
         }
     }
 }

@@ -1,0 +1,45 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { agentsCommands, resetMockAgents } from './commands-agents'
+
+const run = (cmd: string, body?: unknown, args?: Record<string, unknown>) =>
+  agentsCommands[cmd]?.({ cmd, args, body: body as Record<string, unknown> | undefined })
+
+describe('agents mock', () => {
+  beforeEach(resetMockAgents)
+
+  it('pairing needs access on, shows the request and stores the agent with no rights', async () => {
+    await expect(run('start_agent_pairing')).rejects.toMatch(/^AGENT_ACCESS_OFF/)
+    await run('set_agent_access', undefined, { enabled: true })
+    const opened = (await run('start_agent_pairing')) as AgentPairingView
+    expect(opened.request?.code).toMatch(/^\d{6}$/)
+    const agent = (await run('confirm_agent_pairing', undefined, { code: opened.request?.code })) as AgentView
+    expect(Object.values(agent.rights).every((level) => level === 'none')).toBe(true)
+    const list = (await run('list_agents')) as AgentsView
+    expect(list.agents).toHaveLength(1)
+    expect(list.pairing).toBeNull()
+  })
+
+  it('a wrong code spends attempts, the last drops the request', async () => {
+    await run('set_agent_access', undefined, { enabled: true })
+    await run('start_agent_pairing')
+    for (const left of [2, 1, 0]) {
+      await expect(run('confirm_agent_pairing', undefined, { code: '000000' })).rejects.toContain(`${left} attempts`)
+    }
+    await expect(run('confirm_agent_pairing', undefined, { code: '314159' })).rejects.toMatch(/^AGENT_PAIRING_NONE/)
+  })
+
+  it('rights, rename and revoke change the agent', async () => {
+    await run('set_agent_access', undefined, { enabled: true })
+    await run('start_agent_pairing')
+    const agent = (await run('confirm_agent_pairing', undefined, { code: '314159' })) as AgentView
+    const rights = { ...agent.rights, reports: 'read' as AccessLevel }
+    const updated = (await run('set_agent_rights', { id: agent.id, rights })) as AgentView
+    expect(updated.rights.reports).toBe('read')
+    expect(((await run('rename_agent', { id: agent.id, name: ' Аналитик ' })) as AgentView).name).toBe('Аналитик')
+    const revoked = (await run('revoke_agent', undefined, { id: agent.id })) as AgentView
+    expect(revoked.revoked_at).not.toBeNull()
+    expect(revoked.rights.reports).toBe('none')
+    await expect(run('set_agent_rights', { id: agent.id, rights })).rejects.toMatch(/^NOT_FOUND/)
+  })
+})

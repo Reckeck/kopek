@@ -23,7 +23,7 @@ use super::dispatch::{CallSlot, Dispatcher};
 use super::protocol::{
     CallError, FrameError, MAX_REQUEST, encode_response, parse_request, read_frame, write_frame,
 };
-use super::seams::AgentAuth;
+use super::seams::{Admission, AgentAuth};
 
 /// Connections open at once.
 pub const MAX_CONNECTIONS: usize = 4;
@@ -98,6 +98,7 @@ impl AgentServer {
                 connections.drop_all();
             }
         });
+        let socket: Arc<str> = path.to_string_lossy().into();
         let accept = {
             let stopping = Arc::clone(&stopping);
             let connections = Arc::clone(&connections);
@@ -110,6 +111,7 @@ impl AgentServer {
                         &connections,
                         &dispatcher,
                         &auth,
+                        &socket,
                         config,
                     );
                 })?
@@ -153,6 +155,7 @@ fn accept_loop<R: Runtime>(
     connections: &Arc<Connections>,
     dispatcher: &Arc<Dispatcher<R>>,
     auth: &Arc<dyn AgentAuth>,
+    socket: &Arc<str>,
     config: ServerConfig,
 ) {
     for stream in listener.incoming() {
@@ -183,10 +186,11 @@ fn accept_loop<R: Runtime>(
         let own = Arc::clone(connections);
         let dispatcher = Arc::clone(dispatcher);
         let auth = Arc::clone(auth);
+        let socket = Arc::clone(socket);
         let spawned = std::thread::Builder::new()
             .name("agent-connection".into())
             .spawn(move || {
-                serve(stream, &dispatcher, auth.as_ref(), config);
+                serve(stream, &dispatcher, auth.as_ref(), &socket, config);
                 own.open().remove(&id);
             });
         if spawned.is_err()
@@ -201,16 +205,34 @@ fn answer(stream: &mut UnixStream, id: &Value, result: &Result<Value, CallError>
     write_frame(stream, &encode_response(id, result)).is_ok()
 }
 
-/// One connection from the hello to its end.
+/// One connection from the hello to its end: the challenge (bound to the
+/// vault open now and to this socket), the hello, then calls.
 fn serve<R: Runtime>(
     mut stream: UnixStream,
     dispatcher: &Dispatcher<R>,
     auth: &dyn AgentAuth,
+    socket: &str,
     config: ServerConfig,
 ) {
     if stream.set_read_timeout(Some(config.read_timeout)).is_err()
         || stream.set_write_timeout(Some(config.read_timeout)).is_err()
     {
+        return;
+    }
+    let binding = match dispatcher.gate.bind() {
+        Ok(binding) => binding,
+        Err(refusal) => {
+            let refused = CallError::new(refusal.code(), refusal.message());
+            answer(&mut stream, &Value::Null, &Err(refused));
+            return;
+        }
+    };
+    let challenge = super::auth::new_challenge(&binding.vault.id, socket);
+    if !answer(
+        &mut stream,
+        &Value::Null,
+        &Ok(super::auth::challenge_frame(&challenge)),
+    ) {
         return;
     }
     let Ok(hello) = read_frame(&mut stream, MAX_REQUEST) else {
@@ -224,17 +246,13 @@ fn serve<R: Runtime>(
             return;
         }
     };
-    let agent = match auth.authenticate(&hello) {
-        Ok(agent) => agent,
-        Err(refused) => {
-            answer(&mut stream, &Value::Null, &Err(refused));
+    let agent = match auth.authenticate(&hello, &challenge) {
+        Ok(Admission::Agent(agent)) => agent,
+        Ok(Admission::Reply(reply)) => {
+            answer(&mut stream, &Value::Null, &Ok(reply));
             return;
         }
-    };
-    let binding = match dispatcher.gate.bind() {
-        Ok(binding) => binding,
-        Err(refusal) => {
-            let refused = CallError::new(refusal.code(), refusal.message());
+        Err(refused) => {
             answer(&mut stream, &Value::Null, &Err(refused));
             return;
         }

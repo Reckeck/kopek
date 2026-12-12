@@ -15,7 +15,7 @@ use tauri::{App, Listener, Manager, Webview, WebviewWindow};
 use super::dispatch::{CallSlot, Dispatcher};
 use super::gate::VaultIdentity;
 use super::protocol::{CallError, read_frame, write_frame};
-use super::seams::{AgentAuth, AgentId, AgentRights, NoBatch, RefuseAll};
+use super::seams::{Admission, AgentAuth, AgentId, AgentRights, Challenge, NoBatch, RefuseAll};
 use super::server::{AgentServer, ServerConfig};
 use crate::agent_access::Command;
 use crate::commands::AppState;
@@ -37,8 +37,10 @@ fn with_stand_in(
 
 struct AcceptAll;
 impl AgentAuth for AcceptAll {
-    fn authenticate(&self, hello: &Value) -> Result<AgentId, CallError> {
-        Ok(AgentId(hello["agent"].as_str().unwrap_or("agent").into()))
+    fn authenticate(&self, hello: &Value, _challenge: &Challenge) -> Result<Admission, CallError> {
+        Ok(Admission::Agent(AgentId(
+            hello["agent"].as_str().unwrap_or("agent").into(),
+        )))
     }
 }
 
@@ -141,9 +143,14 @@ impl Client {
         }
     }
 
+    /// The challenge, then the hello; a refusal of the challenge is the answer.
     fn hello(path: &Path) -> (Self, Value) {
         let mut client = Self::connect(path);
-        client.send(&json!({ "agent": "helper" }));
+        let challenge = client.receive().expect("challenge");
+        if challenge.get("error").is_some() {
+            return (client, challenge);
+        }
+        client.send(&json!({ "op": "hello", "agent": "helper" }));
         let welcome = client.receive().expect("welcome");
         (client, welcome)
     }
@@ -419,4 +426,128 @@ fn a_connection_has_one_call_in_flight() {
         .dispatch(&agent, &binding, &mut slot, "list_contacts", json!({}))
         .unwrap();
     assert_eq!(listed, json!([]));
+}
+
+mod pairing_through_the_socket {
+    use std::time::Instant;
+
+    use kopek_usecases::usecases::agent::pairing;
+    use ring::signature::{Ed25519KeyPair, KeyPair};
+
+    use super::*;
+    use crate::agent_socket::auth::{VaultAuth, hex, signed_message};
+
+    const DEVICE: &str = "device-a";
+
+    fn first_frame(client: &mut Client) -> Value {
+        client.receive().expect("challenge")
+    }
+
+    fn challenge_of(frame: &Value) -> Challenge {
+        let text = frame["ok"]["challenge"].as_str().expect("challenge hex");
+        let mut nonce = [0u8; 32];
+        for (index, byte) in nonce.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&text[index * 2..index * 2 + 2], 16).unwrap();
+        }
+        Challenge {
+            nonce,
+            vault_id: frame["ok"]["vault"].as_str().unwrap().into(),
+            socket_path: frame["ok"]["socket"].as_str().unwrap().into(),
+        }
+    }
+
+    fn pair_request(path: &Path, key: &Ed25519KeyPair) -> Value {
+        let mut client = Client::connect(path);
+        first_frame(&mut client);
+        client.send(&json!({
+            "op": "pair",
+            "name": "helper",
+            "public_key": hex(key.public_key().as_ref()),
+        }));
+        client.receive().expect("pair answer")
+    }
+
+    fn signed_hello(path: &Path, key: &Ed25519KeyPair, agent: &str) -> (Value, Value) {
+        let mut client = Client::connect(path);
+        let frame = first_frame(&mut client);
+        let signature = key.sign(&signed_message(&challenge_of(&frame)));
+        let hello = json!({ "op": "hello", "agent": agent, "signature": hex(signature.as_ref()) });
+        client.send(&hello);
+        (hello, client.receive().expect("welcome"))
+    }
+
+    #[test]
+    fn agent_pairs_in_the_window_then_proves_its_key_and_a_replay_fails() {
+        let fixture = fixture();
+        let auth = Arc::new(VaultAuth {
+            app: fixture.app.handle().clone(),
+            device_id: DEVICE.into(),
+        });
+        let _server = fixture.serve(auth, config());
+        let key = Ed25519KeyPair::from_seed_unchecked(&[3; 32]).unwrap();
+
+        // Outside «Подключить агента» a pair hello is refused.
+        let refused = pair_request(&fixture.socket, &key);
+        assert_eq!(
+            refused["error"]["code"], "AGENT_PAIRING_CLOSED",
+            "{refused}"
+        );
+
+        crate::commands::agents::open_window(fixture.app.handle(), Instant::now());
+        let answer = pair_request(&fixture.socket, &key);
+        let code = answer["ok"]["pairing"]["code"]
+            .as_str()
+            .expect("code")
+            .to_owned();
+        assert!(answer["ok"]["pairing"]["expires_in"].as_u64().unwrap() > 0);
+        // A second request while one waits is refused.
+        let other = Ed25519KeyPair::from_seed_unchecked(&[4; 32]).unwrap();
+        assert_eq!(
+            pair_request(&fixture.socket, &other)["error"]["code"],
+            "AGENT_PAIRING_BUSY"
+        );
+        // Not paired yet: the hello is refused.
+        let (_, early) = signed_hello(&fixture.socket, &key, "agent-x");
+        assert_eq!(early["error"]["code"], "AGENT_UNKNOWN");
+
+        let request =
+            crate::commands::agents::take_confirmed(fixture.app.handle(), &code).expect("confirm");
+        let agent = {
+            let state = fixture.app.state::<AppState>();
+            let mut guard = state.vault.lock().unwrap();
+            pairing::add_agent(
+                guard.as_mut().unwrap(),
+                DEVICE,
+                &request,
+                chrono::Utc::now(),
+            )
+            .unwrap()
+        };
+
+        let (hello, welcome) = signed_hello(&fixture.socket, &key, &agent.id);
+        assert_eq!(welcome["ok"]["agent"], json!(agent.id), "{welcome}");
+        // The same signed hello on a new connection (a new challenge) fails.
+        let mut replay = Client::connect(&fixture.socket);
+        first_frame(&mut replay);
+        replay.send(&hello);
+        assert_eq!(replay.receive().unwrap()["error"]["code"], "AGENT_UNKNOWN");
+        // Another key under the agent's id fails.
+        let (_, stolen) = signed_hello(&fixture.socket, &other, &agent.id);
+        assert_eq!(stolen["error"]["code"], "AGENT_UNKNOWN");
+
+        // Revoked: refused.
+        {
+            let state = fixture.app.state::<AppState>();
+            let mut guard = state.vault.lock().unwrap();
+            pairing::revoke_agent(
+                guard.as_mut().unwrap(),
+                DEVICE,
+                &agent.id,
+                chrono::Utc::now(),
+            )
+            .unwrap();
+        }
+        let (_, revoked) = signed_hello(&fixture.socket, &key, &agent.id);
+        assert_eq!(revoked["error"]["code"], "AGENT_UNKNOWN");
+    }
 }

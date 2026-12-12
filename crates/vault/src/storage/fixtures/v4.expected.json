@@ -2699,5 +2699,9 @@
       "device_id": "devaaaaa"
     }
   ],
-  "agent_changes": []
+  "agent_changes": [],
+  "agents": [],
+  "agent_access": {
+    "enabled": false
+  }
 }

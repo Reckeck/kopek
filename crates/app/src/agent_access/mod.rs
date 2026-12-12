@@ -14,10 +14,12 @@
 mod batch;
 #[cfg(test)]
 mod batch_tests;
+mod owner_rows;
 mod table;
 #[cfg(test)]
 mod tests;
 pub(crate) use batch::{AgentWrites, run_as_agent};
+pub(crate) use owner_rows::OWNER_COMMANDS;
 pub(crate) use table::COMMANDS;
 
 /// What a command touches. An agent's rights are given per area, separately
@@ -224,10 +226,16 @@ impl Command {
     }
 }
 
-/// The row of `name`, if the table has one.
+/// The row of `name`, if the table (or the owner's rows) has one.
 pub(crate) fn find(name: &str) -> Option<&'static Command> {
-    COMMANDS
-        .binary_search_by(|command| command.name.cmp(name))
-        .ok()
-        .map(|index| &COMMANDS[index])
+    [COMMANDS, OWNER_COMMANDS].into_iter().find_map(|rows| {
+        rows.binary_search_by(|command| command.name.cmp(name))
+            .ok()
+            .map(|index| &rows[index])
+    })
+}
+
+/// Every row: the table and the owner's rows.
+pub(crate) fn all_rows() -> impl Iterator<Item = &'static Command> {
+    COMMANDS.iter().chain(OWNER_COMMANDS)
 }

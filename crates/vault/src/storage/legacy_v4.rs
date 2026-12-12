@@ -601,6 +601,8 @@ impl From<VaultDocV4> for VaultDoc {
             crypto_prices,
             crypto_wiped_at,
             agent_changes: Vec::new(),
+            agents: Vec::new(),
+            agent_access: Default::default(),
         }
     }
 }

@@ -7,8 +7,10 @@
 //! - `protocol`: length-prefixed JSON frames and their limits.
 //! - `dispatch`: the table check, the call through `Webview::on_message`.
 //! - `server`: the listener and its connections.
-//! - `seams`: pairing and rights (stubbed closed until T5) and the batch
-//!   (`VaultBatch`, the agent hold of `crate::vault_mutex`).
+//! - `auth`: the challenge, a pair request, an agent's Ed25519 proof (T5).
+//! - `rights`: the agent's rights per area against a row, what asks the owner.
+//! - `seams`: the traits, the owner's question (refusing until T6) and the
+//!   batch (`VaultBatch`, the agent hold of `crate::vault_mutex`).
 //!
 //! Unix desktop only for now; the gate and the enrichment switch exist on
 //! every platform because the lock path and the commands use them.
@@ -17,6 +19,8 @@ mod enrichment;
 pub mod gate;
 
 #[cfg(all(unix, desktop))]
+mod auth;
+#[cfg(all(unix, desktop))]
 mod dispatch;
 #[cfg(all(unix, desktop))]
 mod peer;
@@ -24,6 +28,8 @@ mod peer;
 mod place;
 #[cfg(all(unix, desktop))]
 mod protocol;
+#[cfg(all(unix, desktop))]
+mod rights;
 #[cfg(all(unix, desktop))]
 mod seams;
 #[cfg(all(unix, desktop))]
@@ -41,15 +47,39 @@ pub use listener::sync_listener;
 #[cfg(not(all(unix, desktop)))]
 pub fn sync_listener(_app: &tauri::AppHandle) {}
 
+/// Whether the listener runs: the owner turned access on and either an agent
+/// is paired on this device or «Подключить агента» is open.
+pub fn listener_wanted(enabled: bool, paired: bool, pairing_open: bool) -> bool {
+    enabled && (paired || pairing_open)
+}
+
+#[cfg(test)]
+mod wanted_tests {
+    use super::listener_wanted;
+
+    #[test]
+    fn agent_listener_runs_only_when_switched_on_with_an_agent_or_a_pairing() {
+        assert!(!listener_wanted(false, true, true), "off stops it");
+        assert!(!listener_wanted(true, false, false), "nothing to serve");
+        assert!(listener_wanted(true, true, false));
+        assert!(
+            listener_wanted(true, false, true),
+            "the first pairing needs the socket"
+        );
+    }
+}
+
 #[cfg(all(unix, desktop))]
 mod listener {
     use std::sync::{Arc, Mutex};
 
     use tauri::{AppHandle, Manager};
 
+    use super::auth::VaultAuth;
     use super::dispatch::{CALL_TIMEOUT, Dispatcher};
     use super::place::{SocketEnv, pid_alive, prepare_dir, remove_stale, socket_dir, socket_path};
-    use super::seams::{NoRights, RefuseAll, VaultBatch, agent_access_enabled, any_agent_paired};
+    use super::rights::VaultRights;
+    use super::seams::{VaultBatch, agent_access_enabled, any_agent_paired};
     use super::server::{AgentServer, ServerConfig};
     use crate::commands::AppState;
 
@@ -58,7 +88,8 @@ mod listener {
     struct Running(Mutex<Option<AgentServer>>);
 
     /// Start the listener when the owner turned agent access on and an agent
-    /// is paired; stop it otherwise. Called at startup and after either changes.
+    /// is paired; stop it otherwise. Called at startup, after unlock and lock,
+    /// and after every owner command that changes the switch, the agents or the pairing window.
     pub fn sync_listener(app: &AppHandle) {
         if app.try_state::<Running>().is_none() {
             app.manage(Running::default());
@@ -68,7 +99,12 @@ mod listener {
             .0
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let wanted = agent_access_enabled() && any_agent_paired();
+        let device_id = crate::commands::app_settings::device_id(app);
+        let wanted = super::listener_wanted(
+            agent_access_enabled(app),
+            any_agent_paired(app, &device_id),
+            crate::commands::agents::pairing_open(app),
+        );
         if !wanted {
             if let Some(server) = slot.take() {
                 server.stop();
@@ -78,13 +114,13 @@ mod listener {
         if slot.is_some() {
             return;
         }
-        match start(app) {
+        match start(app, &device_id) {
             Ok(server) => *slot = Some(server),
             Err(error) => eprintln!("agent socket: not started: {error}"),
         }
     }
 
-    fn start(app: &AppHandle) -> std::io::Result<AgentServer> {
+    fn start(app: &AppHandle, device_id: &str) -> std::io::Result<AgentServer> {
         let window = app
             .get_webview_window("main")
             .ok_or_else(|| std::io::Error::other("no main webview"))?;
@@ -98,7 +134,10 @@ mod listener {
             webview,
             invoke_key: app.invoke_key().to_owned(),
             gate: Arc::clone(&app.state::<AppState>().agent_gate),
-            rights: Arc::new(NoRights),
+            rights: Arc::new(VaultRights {
+                app: app.clone(),
+                device_id: device_id.to_owned(),
+            }),
             batch: Arc::new(VaultBatch {
                 app: app.clone(),
                 writes: crate::agent_access::AgentWrites::default(),
@@ -108,7 +147,10 @@ mod listener {
         AgentServer::start(
             &socket_path(&dir, pid),
             dispatcher,
-            Arc::new(RefuseAll),
+            Arc::new(VaultAuth {
+                app: app.clone(),
+                device_id: device_id.to_owned(),
+            }),
             ServerConfig::default(),
         )
     }

@@ -196,6 +196,7 @@ pub(crate) async fn unlock_with(
     // vault before reading the info back out.
     app_settings::sync_base_currency(state, app);
     crate::sync::on_unlock(app);
+    crate::agent_socket::sync_listener(app);
     let info = info_of(
         state
             .vault
@@ -266,7 +267,9 @@ fn close_session_for(app: &AppHandle, reason: LockReason) -> kopek_base::Result<
     if leave_sandbox(app, &app.state::<AppState>()) {
         return Ok(());
     }
-    close_in_order(&mut AppLockSteps { app }, reason)
+    let closed = close_in_order(&mut AppLockSteps { app }, reason);
+    crate::agent_socket::sync_listener(app);
+    closed
 }
 
 /// Leave the sandbox if it is open, announcing it. Whether it was open.

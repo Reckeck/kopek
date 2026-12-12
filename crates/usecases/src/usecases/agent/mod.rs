@@ -7,6 +7,9 @@
 mod batch;
 mod collection;
 mod history;
+pub mod pairing;
+#[cfg(test)]
+mod pairing_tests;
 #[cfg(test)]
 mod tests;
 

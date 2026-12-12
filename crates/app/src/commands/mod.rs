@@ -1,6 +1,7 @@
 //! IPC command layer — thin translation between the `kopek-usecases` services and
 //! the frontend. See `docs/ipc.md` for the full contract.
 
+pub mod agents;
 pub mod analytics;
 pub mod app_settings;
 pub mod attachments;

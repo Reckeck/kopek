@@ -58,28 +58,27 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | Area | Commands | Closed | Open |
 |---|---|---|---|
 | Accounts | 31 | 4 | 27 |
-| Automations | 63 | 22 | 41 |
+| Automations | 63 | 20 | 43 |
 | Contacts | 45 | 5 | 40 |
 | Crypto | 50 | 18 | 32 |
 | Development | 6 | 6 | 0 |
 | DevicesSync | 29 | 29 | 0 |
 | Documents | 31 | 6 | 25 |
 | Investments | 31 | 10 | 21 |
-| Operations | 76 | 20 | 56 |
-| Planning | 46 | 6 | 40 |
+| Operations | 76 | 10 | 66 |
+| Planning | 46 | 4 | 42 |
 | Property | 32 | 9 | 23 |
 | Reports | 15 | 1 | 14 |
 | Security | 19 | 19 | 0 |
 | Settings | 24 | 14 | 10 |
 | Taxes | 14 | 3 | 11 |
 | VaultLifecycle | 32 | 32 | 0 |
-| **Total** | 544 | 204 | 340 |
+| **Total** | 544 | 190 | 354 |
 
 ## Closed commands
 
 | Command | Area | Reason |
 |---|---|---|
-| `add_transaction` | Operations | touches not verified yet |
 | `allow_merging` | DevicesSync | devices and sync |
 | `answer_workflow_wait` | Automations | answers a question addressed to the owner |
 | `apply_store_change` | Accounts | touches not verified yet |
@@ -125,23 +124,14 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `datasource_test` | Investments | fetches an address the caller chooses |
 | `datasources_list` | Investments | source addresses may carry tokens |
 | `delete_automation` | Automations | touches not verified yet |
-| `delete_budget` | Planning | touches not verified yet |
-| `delete_categorization_rule` | Operations | touches not verified yet |
-| `delete_category` | Operations | touches not verified yet |
 | `delete_document` | Documents | touches not verified yet |
-| `delete_envelope` | Planning | touches not verified yet |
 | `delete_goal` | Planning | touches not verified yet |
 | `delete_meter_reading` | Property | touches not verified yet |
-| `delete_operation_template` | Operations | touches not verified yet |
-| `delete_price_alert` | Automations | touches not verified yet |
-| `delete_reminder` | Automations | touches not verified yet |
 | `delete_shared_event` | Contacts | touches not verified yet |
 | `delete_shared_item` | Contacts | touches not verified yet |
 | `delete_shared_purchase` | Contacts | touches not verified yet |
 | `delete_shared_settlement` | Contacts | touches not verified yet |
-| `delete_store` | Accounts | touches not verified yet |
-| `delete_transaction` | Operations | touches not verified yet |
-| `delete_transactions` | Operations | touches not verified yet |
+| `delete_store` | Accounts | also removes the account's exchange keys, which no batch holds or undoes |
 | `delete_utility_item` | Property | touches not verified yet |
 | `delete_vault_file` | VaultLifecycle | deletes a vault file |
 | `delete_workflow` | Automations | touches not verified yet |
@@ -178,7 +168,6 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `mark_notifications_read` | Settings | hides notices of what happened |
 | `move_rent` | Property | touches not verified yet |
 | `move_to_back` | VaultLifecycle | app lifecycle |
-| `move_transactions` | Operations | touches not verified yet |
 | `notification_permission` | Settings | may open the OS permission prompt |
 | `open_attachment` | Documents | opens a link or a file in an outside program |
 | `open_explorer` | Crypto | opens a link in the browser |
@@ -230,8 +219,6 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `set_inflation_source` | Investments | data sources are closed (E1) |
 | `set_quick_add_shortcut` | Settings | registers a global shortcut in the OS |
 | `set_system_bars` | Settings | changes the device window |
-| `set_transaction_categories` | Operations | touches not verified yet |
-| `set_transaction_dates` | Operations | touches not verified yet |
 | `set_vault_password` | Security | changes protection |
 | `set_window_background` | Settings | changes the window |
 | `set_workflow_var` | Automations | run state of automations; read only through the owner's screens |
@@ -276,7 +263,6 @@ Rows per area (the release build registers 538 commands; the 6 debug-only rows a
 | `update_restart_now` | VaultLifecycle | restarts the app |
 | `update_settings` | Settings | also switches notifications, modules and the level the owner sees; a narrower command later |
 | `update_status` | VaultLifecycle | app lifecycle |
-| `update_transaction` | Operations | touches not verified yet |
 | `validate_password_strength` | Security | takes a password |
 | `vault_file_encrypted` | VaultLifecycle | vault files |
 | `vault_link_status` | VaultLifecycle | vault files |
@@ -337,9 +323,17 @@ which the batch ends and that late write is not the agent's. The owner waits for
 
 **Touches are proven, not promised.** An open write row flagged `delete` or `bulk` keeps its `touches` only when a test
 runs it through the batch with invented data and `assert_touches` checks the diff against the row; the others are
-closed with "touches not verified yet" (53 rows today, among them `add_transaction`, `update_transaction`,
-`delete_transactions`, `move_transactions`, the crypto overrides, the utility backdating and the workflow runs).
-Verified: `archive_category`, `archive_store`, `delete_contact`, `create_contact`, `create_store`.
+closed with "touches not verified yet" (38 rows today, among them the crypto overrides, the utility backdating,
+the store changes and the workflow runs). Verified: `archive_category`, `archive_store`, `delete_contact`,
+`create_contact`, `create_store`, and in `crates/app/src/agent_access/batch_tests/` (a file per area, records invented
+in `fixtures.rs`): `add_transaction`, `update_transaction`, `delete_transaction`, `delete_transactions`,
+`set_transaction_categories`, `set_transaction_dates`, `move_transactions`, `delete_category` (it re-keys rules, limits
+and utility items too, so its row names `Budgets` and `UtilityItems` beyond the operations), `delete_categorization_rule`,
+`delete_operation_template`, `delete_budget` (its notices go with it: `NotificationLog`), `delete_envelope`,
+`delete_reminder`, `delete_price_alert`. A command whose handler takes the Wry `AppHandle` cannot run on the mock
+runtime: its test runs the handler's vault step inside the batch, claiming the hold as the handler's `State` would
+(`add_transaction`, `update_transaction`). `delete_store` stays closed: it also drops the account's exchange keys,
+which live outside every collection a batch copies.
 
 **Undo.** The owner undoes an agent's applied change as a whole: each record goes back to its value before unless it
 changed since (then it is left and named, the rule of `sync_undo`). The undo is the owner's change and is journaled.

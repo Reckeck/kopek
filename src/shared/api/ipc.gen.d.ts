@@ -3,6 +3,11 @@ type Amount = string; // rust_decimal money — always a decimal string
 type LocalDate = string; // calendar date — always `YYYY-MM-DD`
 
 /**
+ * What an agent may do in one area.
+ */
+type AccessLevel = "none" | "read" | "read_write";
+
+/**
  * One side of a movement: one of the user's own stores, a saved contact (and
  * optionally one of its accounts), or free text.
  */
@@ -121,6 +126,13 @@ currency: string, net_worth_before: Amount, net_worth_after: Amount,
 stores: Array<StoreBalanceChange>, };
 
 /**
+ * The areas an owner opens to an agent. The closed areas of the command
+ * table (security, devices and sync, vault files, development) are not here:
+ * no right reaches them.
+ */
+type AgentArea = "operations" | "accounts" | "planning" | "automations" | "contacts" | "documents" | "property" | "taxes" | "investments" | "crypto" | "reports" | "settings";
+
+/**
  * Payload of `agent-changed`: an agent's write went through; the window
  * re-reads the queries of `area`.
  */
@@ -141,6 +153,72 @@ changed: number,
  * Of them: records added, changed and removed.
  */
 added: number, updated: number, removed: number, };
+
+/**
+ * One line of the journal (E11): time, agent, command, area, counts, result.
+ */
+type AgentJournalEntryView = { 
+/**
+ * RFC 3339.
+ */
+at: string, 
+/**
+ * `None`: the owner's own undo.
+ */
+agent_id: string | null, agent_name: string | null, command: string, area: string, added: number, changed: number, removed: number, 
+/**
+ * `applied`, `rolled_back` or `refused`.
+ */
+result: string, undone: boolean, };
+
+/**
+ * A pair request waiting for the owner: the name the agent gave and the
+ * six digits its CLI printed.
+ */
+type AgentPairingRequestView = { name: string, code: string, };
+
+/**
+ * «Подключить агента» while it is open.
+ */
+type AgentPairingView = { 
+/**
+ * Seconds until the window closes.
+ */
+expires_in_secs: number, request: AgentPairingRequestView | null, };
+
+/**
+ * An agent's level per area. Every area starts at `None`; contacts and
+ * documents in particular stay closed to reading until the owner opens them
+ * (E5, C8). A field per area, each defaulted: an area added later reads as
+ * `None` from an older vault.
+ */
+type AgentRights = { operations: AccessLevel, accounts: AccessLevel, planning: AccessLevel, automations: AccessLevel, contacts: AccessLevel, documents: AccessLevel, property: AccessLevel, taxes: AccessLevel, investments: AccessLevel, crypto: AccessLevel, reports: AccessLevel, settings: AccessLevel, };
+
+/**
+ * One agent paired on this device.
+ */
+type AgentView = { id: string, name: string, 
+/**
+ * RFC 3339.
+ */
+created_at: string, last_seen: string | null, rights: AgentRights, ask_every_change: boolean, 
+/**
+ * RFC 3339 of the revoke; a revoked agent never connects again.
+ */
+revoked_at: string | null, };
+
+/**
+ * Settings › Security › «Агенты».
+ */
+type AgentsView = { 
+/**
+ * The owner's switch for agent access.
+ */
+enabled: boolean, agents: Array<AgentView>, 
+/**
+ * `Some` while «Подключить агента» is open.
+ */
+pairing: AgentPairingView | null, };
 
 type AlertCondition = "above" | "below";
 
@@ -9135,6 +9213,8 @@ type RemoveVaultPasswordInput = { current_password: string,
  */
 external_copy_too: boolean, };
 
+type RenameAgentInput = { id: string, name: string, };
+
 type RenameAttachmentInput = { id: string, title: string, };
 
 /**
@@ -9748,6 +9828,10 @@ work: string,
  * The payment of the service, linked to the car, when it was paid here.
  */
 transaction_id?: string, };
+
+type SetAgentAskInput = { id: string, ask_every_change: boolean, };
+
+type SetAgentRightsInput = { id: string, rights: AgentRights, };
 
 /**
  * Set (`Some`) or remove (`None`) the cashback rule of an account.

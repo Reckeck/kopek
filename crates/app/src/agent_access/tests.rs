@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{Access, Area, COMMANDS, RELEASES_LOCK_ALLOWED, find};
+use super::{Access, Area, COMMANDS, OWNER_COMMANDS, RELEASES_LOCK_ALLOWED, all_rows, find};
 use crate::ipc::commands::tests::registered_names;
 
 /// Areas no agent ever reaches, whatever its rights.
@@ -88,7 +88,7 @@ fn collect_sources(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
 #[test]
 fn every_registered_command_has_exactly_one_row() {
     let registered: BTreeSet<&str> = registered_names().into_iter().collect();
-    let rows: Vec<&str> = COMMANDS.iter().map(|command| command.name).collect();
+    let rows: Vec<&str> = all_rows().map(|command| command.name).collect();
     let in_table: BTreeSet<&str> = rows.iter().copied().collect();
     assert_eq!(rows.len(), in_table.len(), "a command has two rows");
     let missing: Vec<_> = registered.difference(&in_table).collect();
@@ -125,7 +125,7 @@ fn dev_only_rows_are_the_debug_only_commands() {
 
 #[test]
 fn rows_are_sorted_by_name() {
-    for pair in COMMANDS.windows(2) {
+    for pair in COMMANDS.windows(2).chain(OWNER_COMMANDS.windows(2)) {
         assert!(
             pair[0].name < pair[1].name,
             "`{}` must come after `{}`",
@@ -231,10 +231,10 @@ fn find_returns_the_row() {
 }
 
 #[test]
-fn a_release_build_registers_exactly_538_commands() {
-    let release = COMMANDS.iter().filter(|command| !command.dev_only).count();
+fn a_release_build_registers_exactly_548_commands() {
+    let release = all_rows().filter(|command| !command.dev_only).count();
     assert_eq!(
-        release, 538,
+        release, 548,
         "the release list changed: decide the new rows, then update this number"
     );
 }
@@ -336,4 +336,18 @@ fn also_reads_names_neither_the_own_area_nor_a_closed_area() {
             );
         }
     }
+}
+
+#[test]
+fn the_owner_agent_settings_are_closed_security_rows() {
+    for command in OWNER_COMMANDS {
+        assert_eq!(command.area, Area::Security, "{}", command.name);
+        assert_eq!(command.closed, Some("the owner's own agent settings"));
+        assert_eq!(find(command.name).map(|row| row.name), Some(command.name));
+    }
+    assert!(
+        COMMANDS
+            .iter()
+            .all(|command| !OWNER_COMMANDS.iter().any(|own| own.name == command.name))
+    );
 }

@@ -68,6 +68,8 @@ qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
 # The agent socket (src/agent_socket/): peer credentials, pid checks.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+# Ed25519 signatures of paired agents (src/agent_socket/auth.rs); already in the tree through rustls.
+ring = "0.17"
 
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-saf = { path = "../plugin-saf" }

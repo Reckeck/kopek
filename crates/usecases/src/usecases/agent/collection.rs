@@ -429,6 +429,9 @@ pub const NOT_COLLECTIONS: &[&str] = &[
     "exchanges",
     "crypto_cursors",
     "agent_changes",
+    // Paired agents and the switch: never an agent's to change (C5, its own rights).
+    "agents",
+    "agent_access",
     "price_cache",
     "fx_cache",
     "crypto_prices",
