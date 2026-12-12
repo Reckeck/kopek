@@ -75,6 +75,8 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     // An income's or an expense's period in its card (spec redesign-b, Operation detail).
     { target: 'tx-card-period', key: 'txCard.period', side: 'left' },
     // A payment with a receipt amount: the card's rate against the market (receipt-tax-cashback M1).
+    // What was bought, above the cost block (purchase-items W1.6).
+    { target: 'tx-card-items', key: 'txCard.items', side: 'left' },
     { target: 'tx-card-receipt', key: 'txCard.receipt', side: 'left' },
     // Shown only while «Ещё» of an expense is open: the receipt's taxes (receipt-tax-cashback M3), then their card lines.
     { target: 'purchase-tax', key: 'quickAdd.purchaseTax', side: 'left' },

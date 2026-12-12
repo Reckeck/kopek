@@ -59,8 +59,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'home-tasks', key: 'dashboard.tasks', side: 'top' },
     { target: 'home-expected', key: 'home.expected', side: 'top' },
     { target: 'home-changes', key: 'dashboard.changes', side: 'top' },
-    // Only on a phone.
-    { target: 'bottom-nav', key: 'dashboard.bottomNav', side: 'top' },
+    { target: 'bottom-nav', key: 'dashboard.bottomNav', side: 'top' }, // only on a phone
     { target: 'quick-add', key: 'dashboard.quickAdd', side: 'bottom' },
     // Shown while an exchange is open in quick add (Q125).
     { target: 'exchange-parts', key: 'quickAdd.exchangeParts', side: 'top' },
@@ -74,6 +73,7 @@ export const TOURS: Record<string, TourStep[]> = {
     // v3.4: the date's «Деньги в пути» and the other states of money not here yet.
     { target: 'quick-in-transit', key: 'quickAdd.inTransit', side: 'top' },
     { target: 'receipt-amount', key: 'quickAdd.receipt', side: 'top' },
+    { target: 'quick-items', key: 'quickAdd.items', side: 'top' },
     { target: 'cashback-chip', key: 'quickAdd.cashbackChip', side: 'top' },
     { target: 'command-palette', key: 'dashboard.palette', side: 'bottom' },
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },

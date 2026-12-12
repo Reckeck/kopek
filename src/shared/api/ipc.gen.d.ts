@@ -8778,6 +8778,23 @@ back: Amount,
 net: Amount, confirmed: Array<CashbackIncome>, expected: Array<ExpectedView>, };
 
 /**
+ * One line of a purchase: an optional name and what the line cost in all. A later `product_id` is additive.
+ */
+type PurchaseItem = { 
+/**
+ * What it is («Рис 5 кг»); empty for a bare price tag.
+ */
+title: string, 
+/**
+ * The sum of the line in the price currency.
+ */
+price: Amount, 
+/**
+ * How many of it, when the user said so.
+ */
+quantity?: Amount, };
+
+/**
  * Where a fact of the purchase comes from.
  */
 type PurchaseSource = "source" | "user";
@@ -11950,7 +11967,12 @@ receipt?: ReceiptAmount,
 /**
  * The purchase this income is the cashback of (an income only); an id that no longer exists reads as unlinked.
  */
-cashback_for?: string, };
+cashback_for?: string, 
+/**
+ * What was bought (purchase-items W1.1): the price tags of an expense in the price currency; names are trimmed,
+ * an empty list clears them on `update_transaction`.
+ */
+items?: Array<PurchaseItem>, };
 
 /**
  * The moment of one operation (RFC3339 UTC): the new one on the way in, the old one back.
@@ -12174,7 +12196,12 @@ receipt?: ReceiptAmount,
  * The purchase this income is the cashback of (receipt-tax-cashback D8): the single source of truth of the link.
  * A purchase carries no field; its cashback is looked up. An id that no longer exists reads as unlinked.
  */
-cashback_for?: string, };
+cashback_for?: string, 
+/**
+ * What was bought (purchase-items W1.1): the price tags of a payment in the price currency (the receipt's, else
+ * the paid asset). An annotation: never money; their sum is at most the price (`kopek-money::purchase_items`).
+ */
+items?: Array<PurchaseItem>, };
 
 /**
  * How a transaction came to exist.

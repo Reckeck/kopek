@@ -24,6 +24,7 @@ import TxCardPeriod from './TxCardPeriod.vue'
 import TxCardSplit from './TxCardSplit.vue'
 import TxCardRate from './TxCardRate.vue'
 import TxCardCost from './TxCardCost.vue'
+import TxCardItems from './TxCardItems.vue'
 import TxCardTaxes from './TxCardTaxes.vue'
 import TxCardWithheld from './TxCardWithheld.vue'
 
@@ -108,6 +109,7 @@ function openSimilar() {
       </div>
     </dl>
 
+    <TxCardItems :tx="props.tx" />
     <TxCardCost v-if="priced" :tx="props.tx" @close="emit('close')" />
     <TxCardTaxes :tx="props.tx" />
     <TxCardWithheld :tx="props.tx" />

@@ -48,6 +48,7 @@ mod payment_cost_tests;
 pub mod portfolio;
 pub mod preview;
 pub mod price_info;
+pub mod purchase_items;
 pub mod purchase_tax;
 pub mod rates;
 pub mod rebase;

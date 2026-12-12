@@ -15,6 +15,8 @@ import { hasPeriod, quickAssetStoreId, type QuickField, type QuickFormState } fr
 import { useQuickAsset } from '../../model/use-quick-asset'
 import { useAmountCurrency } from '../../model/use-amount-currency'
 import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
+import { useQuickHero } from '../../model/use-quick-hero'
+import { QuickItems, QuickItemsChip } from '../quick-items'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ForeignCharge } from '../foreign-charge'
 import { TransferSideField } from '../transfer-side'
@@ -89,6 +91,7 @@ const amountCode = computed({
     else if (picksCurrency.value) chips.picked.value = code
   },
 })
+const hero = useQuickHero(form, foreign, amountCode)
 const moment = computed({
   get: () => form.value.timestamp,
   set: (value: string | null) => {
@@ -99,19 +102,21 @@ const moment = computed({
 
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-2" data-quick-edit>
-    <FormField :error="props.errors.amount ?? undefined">
+    <FormField :error="(hero.paidFirst.value ? props.errors.charged : props.errors.amount) ?? undefined">
       <p v-if="props.linked" id="quick-linked" class="text-sm text-muted-foreground" data-quick-linked>{{ t('distribution.error.linkedToIncome') }}</p>
       <fieldset :disabled="props.linked" class="contents" aria-describedby="quick-linked">
       <MoneyInput
         id="quick-amount"
-        v-model:amount="form.amount"
-        v-model:currency="amountCode"
+        v-model:amount="hero.amount.value"
+        v-model:currency="hero.code.value"
         :size="phone ? 'hero' : 'box'"
         :calculator="false"
         :fixed="!picksCurrency"
+        :currencies="hero.currencies.value"
+        :placeholder="hero.placeholder.value"
         :preferred="abroad && foreign ? foreign.amountPreferred.value : chips.codes.value"
-        :kinds="abroad ? ['fiat', 'crypto'] : undefined"
-        :invalid="Boolean(props.errors.amount)"
+        :kinds="abroad && !hero.paidFirst.value ? ['fiat', 'crypto'] : undefined"
+        :invalid="Boolean(hero.paidFirst.value ? props.errors.charged : props.errors.amount)"
         :aria-label="t('form.sum')"
         data-quick-amount
       />
@@ -140,8 +145,12 @@ const moment = computed({
           :topup-on="kind === 'topup' ? form.timestamp : undefined"
         />
       </FormField>
-      <div v-if="foreign?.foreign.value && !transfer" class="py-3">
+      <div v-if="foreign?.foreign.value && !transfer && !hero.paidFirst.value" class="py-3">
         <ForeignCharge v-model:form="form" :keypad="false" :error="props.errors.charged ?? undefined" />
+      </div>
+      <div v-if="kind === 'payment' && foreign" class="py-3" data-quick-edit-items>
+        <QuickItems v-if="foreign.items.shown.value" v-model:form="form" :keypad="false" :error="props.errors.items ?? undefined" />
+        <QuickItemsChip v-else v-model:form="form" />
       </div>
       <FormField v-if="!transfer" :error="props.errors.category ?? undefined" class="gap-0">
         <slot name="category" :options="options" :invalid="Boolean(props.errors.category)" />

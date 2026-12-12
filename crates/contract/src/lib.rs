@@ -481,6 +481,14 @@ pub struct TxCommonInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cashback_for: Option<String>,
+    /// What was bought (purchase-items W1.1): the price tags of an expense in the price currency; names are trimmed,
+    /// an empty list clears them on `update_transaction`.
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "ts",
+        ts(as = "Option<Vec<kopek_model::PurchaseItem>>", optional)
+    )]
+    pub items: Vec<kopek_model::PurchaseItem>,
 }
 
 impl TxCommonInput {
@@ -506,6 +514,14 @@ impl TxCommonInput {
             .cashback_for
             .clone()
             .filter(|purchase| !purchase.is_empty());
+        meta.items = self
+            .items
+            .iter()
+            .map(|line| kopek_model::PurchaseItem {
+                title: line.title.trim().to_string(),
+                ..line.clone()
+            })
+            .collect();
         meta
     }
 

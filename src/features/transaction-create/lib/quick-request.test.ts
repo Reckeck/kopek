@@ -121,6 +121,13 @@ describe('edit and repeat', () => {
     expect(request).toMatchObject({ repeat: true, asset: RUB, categories: ['taxi'], note: 'Домой из аэропорта' })
   })
 
+  it('an edit and a repeat carry what was bought (purchase-items W1.6)', () => {
+    const items = [{ title: 'Рис', price: '800' }]
+    expect(txEditRequest(payment({}, { items }))?.items).toEqual(items)
+    expect(txRepeatRequest(payment({}, { items }))?.items).toEqual(items)
+    expect(txQuickRequest(payment())?.items).toEqual([])
+  })
+
   it('a repeat starts in the operation’s own currency (Q72) and keeps a coin too', () => {
     const baht = { ...RUB, symbol: 'THB', chain: 'fiat' } as AssetRef
     expect(txRepeatRequest(payment({ asset: baht }))).toMatchObject({ assetCode: 'THB', toAssetCode: '' })

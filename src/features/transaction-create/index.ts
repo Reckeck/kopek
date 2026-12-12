@@ -48,4 +48,5 @@ export {
   proposeCharge,
 } from './lib/foreign-charge'
 export { QUICK_FOREIGN, type QuickForeign, useQuickForeign } from './model/use-quick-foreign'
+export { type QuickItem, itemsOfStored, itemsSum } from './lib/purchase-items'
 export { ForeignCharge } from './ui/foreign-charge'

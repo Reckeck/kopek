@@ -3,7 +3,7 @@
   "receipt.cheaper": "card is {percent} better than the market",
   "receipt.atMarket": "at the market rate",
   "tour.quickAdd.receipt.title": "Price in another currency",
-  "tour.quickAdd.receipt.body": "An expense lets you pick another currency next to the amount: type the price as on the receipt (1,200 THB) and «Charged» appears below — what left the account. It starts as an estimate at the day's rate; correct it from the statement. Under it you see the card's rate and its gap to the market.",
+  "tour.quickAdd.receipt.body": "An expense can take another currency right of the amount: type the price as on the receipt (1 200 THB) and «Charged» appears below: what left the account. Or the other way round: the amount is what was charged, and the prices in the shop's currency go into «What was bought». Under the field: the card's rate and its gap to the market.",
   "whatsNew.receiptAmount.title": "Expense: the receipt amount",
   "whatsNew.receiptAmount.field": "An expense has «Receipt amount» under «More»: 36 USDT charged, 1,200 THB on the receipt. Budgets and reports in the receipt currency count the receipt amount, every other currency keeps converting what was charged.",
   "whatsNew.receiptAmount.card": "The operation card shows the card's rate and its gap to the market rate of the day; balances, wallets and trade results do not change.",

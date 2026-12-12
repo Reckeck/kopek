@@ -29,7 +29,8 @@ export function templateSaveOf(form: QuickFormState, input: TransactionInput): T
   if (!pick || (input.type !== 'payment' && input.type !== 'topup')) return null
   const far = input.type === 'payment' ? input.to : input.from
   if (!sameList(form.categories, pick.categories) || form.contactId !== pick.contactId || form.assetCode) return null
-  if (input.fee || far || form.spread) return null
+  // A template stores no price tags (purchase-items): an expense with them is written plainly.
+  if (input.fee || far || form.spread || input.common.items?.length) return null
   const removed = !form.period && Boolean(pick.period)
   if (!removed && !samePeriod(form.period, pick.period)) return null
   return {

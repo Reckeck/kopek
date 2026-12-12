@@ -8,6 +8,7 @@ import { isForeignPayment } from '../lib/foreign-charge'
 import type { QuickFormState } from '../lib/quick-form'
 import { currencyChips } from '../lib/quick-currency'
 import { useAmountCurrency } from './use-amount-currency'
+import { useQuickItems } from './use-quick-items'
 import { useWalletCurrencies } from './use-wallet-currencies'
 
 /**
@@ -139,7 +140,14 @@ export function useQuickForeign(form: Ref<QuickFormState>, baseAsset: () => Asse
     foreign.value ? { currencies: [form.value.priceCode, chargeSymbol.value], moment: form.value.timestamp } : null,
   )
 
+  const items = useQuickItems(form, {
+    offered,
+    ownCodes,
+    ownCode: computed(() => (own.shown.value ? own.picked.value : ownSymbol.value)),
+  })
+
   return {
+    items,
     offered,
     foreign,
     amountCode,

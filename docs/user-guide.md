@@ -208,7 +208,9 @@ November counts in October or in November (the choice is kept in the vault).
 ### Receipt amount
 
 When a purchase is paid in one currency and the receipt is in another (36 USDT left the card, the receipt says
-1,200 THB), open **More** on an expense and fill **По чеку**: the amount and the currency of the receipt.
+1,200 THB), pick the receipt's currency right of the amount of an expense and type the price; **Списано** below is
+what left the account. Or the other way round: type what left the account and put the prices into **Что купили**
+(below).
 
 - Under the field you see the card's rate and how it differs from the **rate of the day** of the purchase ("card is
   more expensive than the market by …", "at the market rate"), and roughly how much the difference cost you in the
@@ -216,7 +218,23 @@ When a purchase is paid in one currency and the receipt is in another (36 USDT l
 - The receipt amount is a separate field: the balance, the wallets and the result of trades do not change, because
   what left the account is still the money fact. If the receipt is in the paid currency, leave the field empty.
 - Budgets and reports **in the receipt's currency** count the receipt amount; every other currency still counts what
-  left the account. The operation card shows the rate and the difference, and **Edit** opens **More** again.
+  left the account. The operation card shows the rate and the difference, and **Edit** opens the same fields.
+
+### What was bought
+
+An expense has the chip **Что купили**: the price tags of what you bought, each with a price and, if you like, a
+name. Enter adds the next line.
+
+- Paid in one currency, priced in another (36.80 USDT left the card, the tags are 800 and 400 THB): type the amount
+  that left the account on top, open **Что купили**, pick the shop's currency on the first tag and type the prices.
+  The price of the purchase is their sum, and the line under the tags shows the **loss on the conversion** against
+  the rate of the day (or a gain, or "no rate" when there is none).
+- Only the tags, no amount: the amount that will leave the account is estimated by the rate of the day and the card's
+  fee; type the exact one on top when the statement comes.
+- Tags in the paid currency are only a list: their sum may be lower than the purchase, the rest shows as
+  **Остальное**; higher is refused.
+- The operation card lists what was bought above **Во сколько обошлось**; **Edit** changes the list. Templates do not
+  keep the tags.
 
 ### Cashback
 

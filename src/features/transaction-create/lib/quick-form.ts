@@ -7,6 +7,7 @@ import { positiveAmount, required, type FieldError } from '@/shared/lib/form'
 
 import { type QuickPart, partErrors, partsInput, partsValid } from './exchange-parts'
 import { foreignReceipt, isForeignPayment, paidAmount } from './foreign-charge'
+import { type QuickItem, itemsError, itemsInput, leavePaidFirst } from './purchase-items'
 import type { QuickExpected } from './quick-expected'
 import type { QuickTemplatePick } from './quick-template'
 
@@ -56,6 +57,9 @@ export interface QuickFormState {
   chargedOwn: boolean
   /** The asset the charge is in when the account holds several; blank = its main one. */
   chargedCode: string
+  /** «Что купили» (purchase-items W1.3); `paidFirst`: the charge is on top, the tags in `priceCode` make `amount`. */
+  items: QuickItem[]
+  paidFirst: boolean
   /** An exchange's own rate, given for one got (Q81); blank = the market's, which is not stored. */
   rate: string
   /** Q125: an exchange's other receiving wallets; `toStoreId` gets what they leave of `toAmount`. Empty: one wallet. */
@@ -88,6 +92,7 @@ export type QuickField =
   | 'timestamp'
   | 'period'
   | 'spread'
+  | 'items'
 
 /** Only an income and an expense have a period (B4). */
 export const hasPeriod = (kind: QuickKind) => kind === 'payment' || kind === 'topup'
@@ -111,6 +116,8 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     charged: '',
     chargedOwn: false,
     chargedCode: '',
+    items: [],
+    paidFirst: false,
     rate: '',
     toParts: [],
     period: null,
@@ -156,7 +163,7 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
   }
   return {
     // The board's own words under the hero (531451): «Введите сумму», then the number's rules.
-    amount: required(form.amount, 'enterAmount') ?? positiveAmount(form.amount),
+    amount: form.paidFirst ? null : (required(form.amount, 'enterAmount') ?? positiveAmount(form.amount)),
     charged: isForeignPayment(form) ? (required(form.charged, 'enterCharged') ?? positiveAmount(form.charged)) : null,
     storeId: transfer && form.fromContactId ? null : required(form.storeId, 'pickStore'),
     toStoreId,
@@ -168,6 +175,7 @@ export function quickErrors(form: QuickFormState, assets: QuickAssets | null = n
     timestamp: dateBoundsError(form.timestamp),
     period: periodError(form),
     spread: spreadError(form, assets?.asset?.symbol ?? ''),
+    items: itemsError(form),
   }
 }
 
@@ -193,13 +201,14 @@ function periodInput(form: QuickFormState): Pick<TxCommonInput, 'period' | 'spre
   return form.periodOwn ? { no_period_rule: true } : {}
 }
 
-/** A series keeps the kind, the wallets, the category, the counterparty and the date; the amount starts blank. */
+/** A series keeps the kind, the wallets, the category, the counterparty and the date; the amount and tags start blank. */
 export function nextInSeries(form: QuickFormState): QuickFormState {
   return {
-    ...form,
+    ...leavePaidFirst(form),
     amount: '',
     charged: '',
     chargedOwn: false,
+    items: [],
     toAmount: '',
     toParts: form.toParts.map((part) => ({ ...part, amount: '' })),
   }
@@ -237,6 +246,7 @@ export function quickFormToInput(
     ...periodInput(form),
     ...(form.tax && hasPeriod(form.kind) ? { tax: form.tax } : {}),
     ...(receipt ? { receipt } : {}),
+    ...(itemsInput(form).length ? { items: itemsInput(form) } : {}),
   }
   const ident: AssetIdent = {
     symbol: asset.symbol,

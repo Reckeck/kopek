@@ -90,8 +90,14 @@ fn topup() -> TopupTx {
 }
 
 fn payment() -> PaymentTx {
+    let mut meta = meta("rent");
+    meta.items = vec![kopek_model::PurchaseItem {
+        title: "Keys".into(),
+        price: amount("20"),
+        quantity: Some(amount("2")),
+    }];
     PaymentTx {
-        meta: meta("rent"),
+        meta,
         store_id: "bank".into(),
         asset: usd(),
         amount: amount("500"),

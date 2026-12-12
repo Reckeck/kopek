@@ -18,6 +18,23 @@ const details = { cash_breakdown: null, unit_price: null, network: null, tx_hash
 const price = { price_usd: '0.011', price_base: '1', price_base_currency: 'rub', fx_override: null } as PriceStamp
 
 describe('revertInput', () => {
+  it('carries what was bought back, or an update would clear it (purchase-items)', () => {
+    const items = [{ title: 'Рис', price: '800' }]
+    const tx = {
+      payment: {
+        meta: { ...meta, items },
+        store_id: 'card',
+        asset: RUB,
+        amount: '900',
+        fee: null,
+        to: null,
+        details,
+        price,
+      },
+    } as unknown as Transaction
+    expect(revertInput(tx, null)?.common.items).toEqual(items)
+  })
+
   it('writes an expense back with its moment, price stamp, fee and property', () => {
     const tx = {
       payment: {
