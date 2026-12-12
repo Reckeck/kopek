@@ -1,6 +1,9 @@
 //! Tauri entrypoint for the Kopek shell. All business logic and
 //! data lives in the `kopek-*` crates; this crate only wires IPC + windows.
 
+mod agent_access;
+#[cfg(test)]
+mod agent_spike;
 mod app_id;
 mod autolock;
 #[cfg(desktop)]

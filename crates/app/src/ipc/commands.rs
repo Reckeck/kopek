@@ -112,7 +112,7 @@ pub(crate) mod tests {
 
     /// Every context's name list: the one place the guard tests need to
     /// know the contexts, next to the chain in `lib.rs`.
-    fn registered_names() -> Vec<&'static str> {
+    pub(crate) fn registered_names() -> Vec<&'static str> {
         let contexts: &[&[&str]] = &[
             crate::commands::analytics::ANALYTICS_NAMES,
             crate::commands::app_settings::APP_SETTINGS_NAMES,

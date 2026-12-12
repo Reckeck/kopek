@@ -96,6 +96,8 @@ ts = ["dep:ts-rs", "kopek-usecases/ts"]
 schema = ["kopek-usecases/schema"]
 
 [dev-dependencies]
+# Spike T1 (vault-cli): the mock runtime of tauri::test for agent_spike.
+tauri = { version = "2", features = ["tray-icon", "test"] }
 # The feature-gated tests (client_gen, events, vault_schema) keep running in
 # workspace test and clippy runs.
 trade-app = { path = ".", features = ["ts", "schema"] }
