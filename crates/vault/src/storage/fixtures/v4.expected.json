@@ -2700,6 +2700,7 @@
     }
   ],
   "agent_changes": [],
+  "agent_calls": [],
   "agents": [],
   "agent_access": {
     "enabled": false

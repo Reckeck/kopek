@@ -108,6 +108,8 @@ pub(crate) struct Command {
     pub dev_only: bool,
     /// The agent needs read rights in these areas too: the answer carries names or titles from them.
     pub also_reads: &'static [Area],
+    /// The agent needs write rights in these areas too: the write changes records there.
+    pub also_writes: &'static [Area],
     /// The vault collections a write may change (E6 scoped): only these are
     /// copied and diffed; a change elsewhere is refused. Empty for a read.
     pub touches: &'static [kopek_usecases::usecases::agent::Collection],
@@ -139,6 +141,7 @@ const fn row(name: &'static str, area: Area, access: Access) -> Command {
         closed: None,
         dev_only: false,
         also_reads: &[],
+        also_writes: &[],
         touches: &[],
     }
 }
@@ -202,6 +205,11 @@ impl Command {
 
     const fn also_reads(mut self, areas: &'static [Area]) -> Self {
         self.also_reads = areas;
+        self
+    }
+
+    const fn also_writes(mut self, areas: &'static [Area]) -> Self {
+        self.also_writes = areas;
         self
     }
 

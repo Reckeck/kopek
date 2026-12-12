@@ -6,7 +6,8 @@
 //! `plugin:*`, closed rows and rows the agent has no right to, before
 //! anything runs. The server sets the invoke key and the local URL itself.
 //! A write goes through [`AgentBatch`]; after it the window is told
-//! (`agent-changed`). The gate ticket (and the enrichment pause) live until
+//! (`agent-changed`). A read and a call refused by the table or the rights
+//! go to the journal (E11) with their result code, never their arguments. The gate ticket (and the enrichment pause) live until
 //! the command has answered, also when the agent stopped waiting.
 
 use std::sync::Arc;
@@ -29,7 +30,7 @@ use super::enrichment::EnrichmentPause;
 use super::gate::{AgentGate, Binding, CallTicket};
 use super::protocol::CallError;
 use super::seams::{
-    AgentBatch, AgentId, AgentRights, AskReason, BatchCheck, BatchReport, BatchRun,
+    AgentBatch, AgentId, AgentRights, AskReason, BatchCheck, BatchReport, BatchRun, CallJournal,
 };
 use crate::agent_access::{AgentApprovals, Answer};
 use kopek_usecases::ipc_contract::{AgentApprovalRecord, AgentApprovalRequest};
@@ -215,11 +216,65 @@ pub fn approval_request(
     }
 }
 
+/// Codes of a call refused by the table, the rights or the owner (no
+/// answer counts as a refusal; a change unlike the one allowed is put
+/// back): journaled as refused, so the owner sees every attempt.
+const REFUSED_CODES: &[&str] = &[
+    "AGENT_FORBIDDEN",
+    "AGENT_CLOSED",
+    "AGENT_REFUSED",
+    "AGENT_CHANGED_SINCE",
+];
+/// Codes of a call that never reached this vault, or did not run: not
+/// journaled (the vault is locked or another one, or the connection's
+/// previous call still runs).
+const UNJOURNALED_CODES: &[&str] = &["REQUIRES_UNLOCK", "AGENT_VAULT_CHANGED", "AGENT_BUSY"];
+
+/// The journal line of a finished call of `name`, if it gets one: a read
+/// that ran, or any call of a known row refused by the table or the
+/// rights. A write that ran is journaled by its batch; an unknown name or
+/// a `plugin:*` has no row and is not journaled (nothing of the agent's
+/// own text is stored).
+pub fn journal_line<'call>(
+    name: &str,
+    result: &'call Result<Value, CallError>,
+) -> Option<CallJournal<'call>> {
+    let row = crate::agent_access::find(name)?;
+    let code = match result {
+        Ok(_) => "ok",
+        Err(error) => error.code.as_str(),
+    };
+    let kind = if REFUSED_CODES.contains(&code) {
+        kopek_model::CallKind::Refused
+    } else if UNJOURNALED_CODES.contains(&code) || row.access != Access::Read {
+        return None;
+    } else {
+        kopek_model::CallKind::Read
+    };
+    Some(CallJournal { kind, row, code })
+}
+
 static NEXT_CALLBACK: AtomicU32 = AtomicU32::new(1);
 
 impl<R: Runtime> Dispatcher<R> {
-    /// Run one call of `agent` on the vault of `binding`.
+    /// Run one call of `agent` on the vault of `binding`, then journal it
+    /// when it was a read or was refused (see [`journal_line`]).
     pub fn dispatch(
+        &self,
+        agent: &AgentId,
+        binding: &Binding,
+        slot: &mut CallSlot,
+        name: &str,
+        args: Value,
+    ) -> Result<Value, CallError> {
+        let result = self.run(agent, binding, slot, name, args);
+        if let Some(line) = journal_line(name, &result) {
+            self.batch.journal(agent, &binding.vault.id, &line);
+        }
+        result
+    }
+
+    fn run(
         &self,
         agent: &AgentId,
         binding: &Binding,
@@ -518,6 +573,50 @@ mod tests {
         assert_eq!(map_error(json!("Command x not found")).code, "UNKNOWN");
         assert_eq!(map_error(json!("Lower: case")).code, "UNKNOWN");
         assert_eq!(map_error(json!({ "a": 1 })).code, "UNKNOWN");
+    }
+
+    #[test]
+    fn reads_and_refusals_get_a_journal_line_and_writes_and_unknowns_do_not() {
+        let kind = |name: &str, result: Result<Value, CallError>| {
+            journal_line(name, &result).map(|line| (line.kind, line.code.to_owned()))
+        };
+        let refused = |code: &str| Err(CallError::new(code, "no"));
+        use kopek_model::CallKind::{Read, Refused};
+        assert_eq!(
+            kind("list_contacts", Ok(json!([]))),
+            Some((Read, "ok".into()))
+        );
+        assert_eq!(
+            kind("list_contacts", refused("NOT_FOUND")),
+            Some((Read, "NOT_FOUND".into()))
+        );
+        assert_eq!(
+            kind("create_contact", refused("AGENT_FORBIDDEN")),
+            Some((Refused, "AGENT_FORBIDDEN".into()))
+        );
+        assert_eq!(
+            kind("change_password", refused("AGENT_CLOSED")),
+            Some((Refused, "AGENT_CLOSED".into()))
+        );
+        assert_eq!(
+            kind("create_contact", Ok(json!({}))),
+            None,
+            "its batch journals it"
+        );
+        assert_eq!(
+            kind("delete_contact", refused("AGENT_REFUSED")),
+            Some((Refused, "AGENT_REFUSED".into())),
+            "the owner said no or did not answer"
+        );
+        assert_eq!(
+            kind("delete_contact", refused("AGENT_CHANGED_SINCE")),
+            Some((Refused, "AGENT_CHANGED_SINCE".into()))
+        );
+        assert_eq!(kind("list_contacts", refused("REQUIRES_UNLOCK")), None);
+        assert_eq!(kind("list_contacts", refused("AGENT_VAULT_CHANGED")), None);
+        assert_eq!(kind("list_contacts", refused("AGENT_BUSY")), None);
+        assert_eq!(kind("plugin:dialog|open", refused("AGENT_CLOSED")), None);
+        assert_eq!(kind("no_such_command", refused("UNKNOWN_COMMAND")), None);
     }
 
     #[test]

@@ -1060,6 +1060,8 @@ mod tests {
             "tax_exports",
             // vault-cli E6: agents' changes, this device's own.
             "agent_changes",
+            // vault-cli E11: agents' reads and refused calls, this device's own.
+            "agent_calls",
             // vault-cli E4: agents paired on this device and the switch.
             "agents",
             "agent_access",

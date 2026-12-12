@@ -7,7 +7,7 @@
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, SecondsFormat, Utc};
-use kopek_model::{AgentRights, ChangeCounts, ChangeResult, PairedAgent};
+use kopek_model::{AgentRights, CallKind, ChangeCounts, ChangeResult, PairedAgent};
 use kopek_sync::transfer::{CODE_ATTEMPTS, new_code};
 
 use crate::error::{Error, Result};
@@ -338,38 +338,99 @@ pub fn note_seen(vault: &mut Session, device_id: &str, id: &str, now: DateTime<U
     }
 }
 
-/// One line of the owner's journal (E11): no names of records, no values.
+/// What a line of the owner's journal records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JournalKind {
+    /// A change (an agent's write, or the owner's undo of one).
+    Change,
+    /// A read that ran.
+    Read,
+    /// A read or a write refused before it ran.
+    Refused,
+}
+
+/// One line of the owner's journal (E11): no names of records, no values,
+/// no arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OwnerJournalEntry {
+    pub kind: JournalKind,
+    /// The change to undo; `None` for a read or a refusal.
+    pub change_id: Option<String>,
     pub at: String,
+    /// The last call folded into the line; `at` for a change.
+    pub last_at: String,
     /// The agent's name; `None` for the owner's own undo.
     pub agent_name: Option<String>,
     pub agent_id: Option<String>,
     pub command: String,
     pub area: String,
+    /// The row's other areas a read sees; empty for a change.
+    pub also_reads: Vec<String>,
+    /// What a change touched; zero for a call.
     pub counts: ChangeCounts,
-    pub result: ChangeResult,
+    /// `applied`, `rolled_back` or `refused` for a change; `ok` or the error
+    /// code for a call.
+    pub result: String,
+    /// Calls folded into the line; 1 for a change.
+    pub count: u32,
     pub undone: bool,
 }
 
-/// The journal of agents' changes, newest first, with the agents' names.
+/// The name of a change's result in the journal.
+pub fn result_name(result: ChangeResult) -> &'static str {
+    match result {
+        ChangeResult::Applied => "applied",
+        ChangeResult::RolledBack => "rolled_back",
+        ChangeResult::Refused => "refused",
+    }
+}
+
+/// The journal of agents' changes, reads and refused calls, newest first
+/// (by a line's last call), with the agents' names.
 pub fn owner_journal(doc: &VaultDoc) -> Vec<OwnerJournalEntry> {
-    journal(doc)
-        .into_iter()
-        .map(|entry| OwnerJournalEntry {
-            at: entry.at,
-            agent_name: entry.agent.as_ref().map(|id| {
-                doc.agents
-                    .iter()
-                    .find(|agent| &agent.id == id)
-                    .map_or_else(|| id.clone(), |agent| agent.name.clone())
-            }),
-            agent_id: entry.agent,
-            command: entry.command,
-            area: entry.area,
-            counts: entry.counts,
-            result: entry.result,
-            undone: entry.undone,
-        })
-        .collect()
+    let name = |id: &String| {
+        doc.agents
+            .iter()
+            .find(|agent| &agent.id == id)
+            .map_or_else(|| id.clone(), |agent| agent.name.clone())
+    };
+    let changes = journal(doc).into_iter().map(|entry| OwnerJournalEntry {
+        kind: JournalKind::Change,
+        change_id: Some(entry.change_id),
+        last_at: entry.at.clone(),
+        at: entry.at,
+        agent_name: entry.agent.as_ref().map(name),
+        agent_id: entry.agent,
+        command: entry.command,
+        area: entry.area,
+        also_reads: Vec::new(),
+        counts: entry.counts,
+        result: result_name(entry.result).into(),
+        count: 1,
+        undone: entry.undone,
+    });
+    let calls = doc.agent_calls.iter().map(|line| OwnerJournalEntry {
+        kind: match line.kind {
+            CallKind::Read => JournalKind::Read,
+            CallKind::Refused => JournalKind::Refused,
+        },
+        change_id: None,
+        at: line.at.clone(),
+        last_at: line.last_at.clone(),
+        agent_name: Some(name(&line.agent)),
+        agent_id: Some(line.agent.clone()),
+        command: line.command.clone(),
+        area: line.area.clone(),
+        also_reads: line.also_reads.clone(),
+        counts: ChangeCounts::default(),
+        result: line.code.clone(),
+        count: line.count,
+        undone: false,
+    });
+    let mut entries: Vec<OwnerJournalEntry> = changes.chain(calls).collect();
+    // Stable: entries of one moment keep changes before calls, newest change first.
+    entries.sort_by_cached_key(|entry| {
+        std::cmp::Reverse(DateTime::parse_from_rfc3339(&entry.last_at).ok())
+    });
+    entries
 }

@@ -838,7 +838,7 @@ the switch, the agents or the pairing window re-syncs the agent socket's listene
 | `set_agent_ask_every_change` | `input: SetAgentAskInput { id, ask_every_change }` | `AgentView` |
 | `rename_agent` | `input: RenameAgentInput { id, name }` | `AgentView`; 1–64 characters, no control characters |
 | `revoke_agent` | `id` | `AgentView` with `revoked_at`; rights dropped, never connects again |
-| `get_agent_journal` | — | `AgentJournalEntryView[]`, newest first: `at`, `agent_id?`, `agent_name?`, `command`, `area`, `added`, `changed`, `removed`, `result`, `undone`; no record values |
+| `get_agent_journal` | — | `AgentJournalEntryView[]`, newest first by `last_at`: `kind` (`change` \| `read` \| `refused`), `at`, `last_at`, `count` (calls of one agent to one command folded within a minute; 1 for a change), `agent_id?`, `agent_name?`, `command`, `area`, `also_reads`, `added`, `changed`, `removed`, `result` (a change: `applied`/`rolled_back`/`refused`; a read or a refusal: `ok` or the error code), `undone`; no record values, no arguments |
 | `list_agent_approvals` | — | `AgentApprovalRequest[]`, oldest first: agents' changes waiting for «Разрешить» (`id`, `agent_id`, `agent_name`, `command`, `area`, `reason`, counts, `records { collection, id, title, kind }`, `more`, `expires_in_secs`); no record values |
 | `answer_agent_approval` | `AnswerAgentApprovalInput { id, allow }` | `()`; `NOT_FOUND` when the request no longer waits. Allowed: the agent's change runs again and is kept only when it matches the preview |
 

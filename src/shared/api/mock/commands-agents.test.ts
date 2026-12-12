@@ -44,6 +44,25 @@ describe('agents mock', () => {
     await expect(run('set_agent_rights', { id: agent.id, rights })).rejects.toMatch(/^NOT_FOUND/)
   })
 
+  it('the journal mixes changes, folded reads and refused calls, newest first', async () => {
+    expect(await run('get_agent_journal')).toEqual([])
+    await run('set_agent_access', undefined, { enabled: true })
+    await run('start_agent_pairing')
+    const agent = (await run('confirm_agent_pairing', undefined, { code: '314159' })) as AgentView
+    const lines = (await run('get_agent_journal')) as AgentJournalEntryView[]
+    expect(lines.map((line) => line.kind)).toEqual(['refused', 'read', 'change'])
+    expect(lines.every((line) => line.agent_id === agent.id)).toBe(true)
+    const [refused, read, change] = lines
+    expect(refused?.result).toBe('AGENT_FORBIDDEN')
+    expect(read?.result).toBe('ok')
+    expect(read?.count).toBeGreaterThan(1)
+    expect(read?.last_at > read?.at).toBe(true)
+    expect(change?.count).toBe(1)
+    expect(change?.last_at).toBe(change?.at)
+    const times = lines.map((line) => line.last_at)
+    expect([...times].sort().reverse()).toEqual(times)
+  })
+
   it('a waiting change is listed until the owner answers it once', async () => {
     const request: AgentApprovalRequest = {
       id: 'request-1',

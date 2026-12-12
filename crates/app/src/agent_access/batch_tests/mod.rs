@@ -6,6 +6,7 @@
 
 mod automations;
 mod concurrency;
+mod crypto;
 mod documents;
 mod fixtures;
 mod hold;
@@ -101,6 +102,12 @@ fn app_with_vault(dir: &std::path::Path) -> (App<MockRuntime>, WebviewWindow<Moc
             crate::commands::planning::add_meter_reading,
             crate::commands::planning::delete_meter_reading,
             crate::commands::planning::delete_utility_item,
+            crate::commands::expected::drop_distribution_part,
+            crate::commands::planning::relink_rent_payments,
+            crate::commands::planning::undo_utility_backdate,
+            crate::commands::exchange::discard_pending_imports,
+            crate::commands::cryptotrack::accounts::crypto_forget_account,
+            crate::commands::cryptotrack::transition::crypto_archive_manual_wallets,
         ])
         .build(mock_context(noop_assets()))
         .expect("mock app");

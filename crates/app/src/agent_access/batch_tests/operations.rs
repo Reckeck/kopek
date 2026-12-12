@@ -125,3 +125,65 @@ fn deleting_an_operation_template_removes_it() {
     let (_, counts) = harness.applied("delete_operation_template", json!({ "id": template["id"] }));
     assert_eq!(counts.removed, 1);
 }
+
+/// A salary of 1000 USD on a card with 200 sent to a deposit and the rest
+/// left on the card; the salary's id.
+fn distributed_salary(harness: &Harness) -> String {
+    use kopek_model::{DistKind, DistTarget, DistributionRow};
+    let card = harness.bank("Invented Card");
+    let deposit = harness.bank("Invented Deposit");
+    let salary = harness.booked(&income(&card, "1000"));
+    let rows = [
+        DistributionRow {
+            kind: DistKind::Sum {
+                amount: super::fixtures::amount("200"),
+            },
+            target: DistTarget::Store { id: deposit },
+        },
+        DistributionRow {
+            kind: DistKind::Remainder,
+            target: DistTarget::None,
+        },
+    ];
+    harness.seed(|vault| {
+        kopek_usecases::usecases::planning::distribution::apply_distribution(vault, &salary, &rows)
+    });
+    salary
+}
+
+#[test]
+fn undoing_a_distribution_takes_its_transfer_back() {
+    let harness = Harness::new();
+    let salary = distributed_salary(&harness);
+    let (_, counts) = harness.applied_body("undo_distribution", |vault| {
+        kopek_usecases::usecases::planning::distribution::remove_distribution(vault, &salary)
+            .map(|()| json!(null))
+    });
+    assert_eq!(
+        (counts.added, counts.changed, counts.removed),
+        (0, 1, 1),
+        "the transfer goes, the salary forgets its distribution"
+    );
+}
+
+#[test]
+fn dropping_a_planned_part_cancels_it_and_keeps_the_money_on_the_card() {
+    let harness = Harness::new();
+    let salary = distributed_salary(&harness);
+    let planned = harness.seed(|vault| {
+        kopek_usecases::usecases::planning::distribution_plan::plan_distribution_part(
+            vault,
+            kopek_usecases::ipc_contract::PlanDistributionPartInput {
+                income_id: salary.clone(),
+                part: 0,
+                date: "2026-12-20".into(),
+            },
+        )
+    });
+    let (_, counts) = harness.applied("drop_distribution_part", json!({ "id": planned.id }));
+    assert_eq!(
+        (counts.added, counts.changed, counts.removed),
+        (0, 2, 0),
+        "the salary's parts and the planned item"
+    );
+}

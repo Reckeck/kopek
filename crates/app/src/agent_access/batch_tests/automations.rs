@@ -137,3 +137,61 @@ fn catching_up_asks_for_each_missed_occurrence() {
     });
     assert!(counts.added >= 2, "a run and a question: {counts:?}");
 }
+
+/// An empty bank whose monthly automation of 10 USD started 40 days ago: the
+/// due runs are refused for want of money. The bank and a refused run.
+fn refused_run(harness: &Harness) -> (String, kopek_model::WorkflowRun) {
+    let bank = harness.bank("Invented Bank");
+    let id = harness.automation(
+        &bank,
+        "10",
+        &kopek_base::calendar::iso(now_secs() - 40 * DAY),
+    );
+    harness.seed(|vault| runs::run_due_workflows(vault, now_secs(), ZONE).map(drop));
+    let run = harness
+        .doc()
+        .workflow_runs
+        .into_iter()
+        .find(|run| {
+            run.workflow_id == id && matches!(run.outcome, kopek_model::RunOutcome::Rejected { .. })
+        })
+        .expect("a refused run");
+    (bank, run)
+}
+
+#[test]
+fn retrying_a_refused_run_books_its_operation() {
+    let harness = Harness::new();
+    let (bank, run) = refused_run(&harness);
+    harness.booked(&income(&bank, "1000"));
+    let (_, counts) = harness.applied_body("retry_automation_run", |vault| {
+        automations::retry_automation_run(vault, &run.id, now_secs() + 60, ZONE)
+            .map(|made| json!(made.meta().id))
+    });
+    assert!(counts.added >= 1, "the operation: {counts:?}");
+}
+
+#[test]
+fn discarding_a_queued_batch_skips_its_refused_run() {
+    let harness = Harness::new();
+    let (_, run) = refused_run(&harness);
+    harness.seed(|vault| {
+        vault.doc.workflow_queue.push(kopek_model::QueuedActions {
+            id: "invented-queue".into(),
+            workflow_id: run.workflow_id.clone(),
+            run_id: run.id.clone(),
+            created_at: now_iso(),
+            summary: "Invented payment".into(),
+            transactions: Vec::new(),
+        });
+        Ok(())
+    });
+    let (_, counts) = harness.applied_body("discard_workflow_queued", |vault| {
+        records::discard_queued(vault, "invented-queue").map(|()| json!(null))
+    });
+    assert_eq!(
+        (counts.added, counts.changed, counts.removed),
+        (0, 1, 1),
+        "the batch goes, its run is skipped"
+    );
+}

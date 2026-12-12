@@ -213,6 +213,8 @@ pub const LOCAL: &[&str] = &[
     "crypto_cursors",
     // What agents changed on this device, kept for undo and the journal (vault-cli E6).
     "agent_changes",
+    // Agents' reads and refused calls, for the journal (vault-cli E11).
+    "agent_calls",
     // Agents paired on this device and the owner's switch (vault-cli E4): bound to this device.
     "agents",
     "agent_access",

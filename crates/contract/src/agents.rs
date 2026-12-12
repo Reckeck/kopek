@@ -71,21 +71,45 @@ pub struct RenameAgentInput {
     pub name: String,
 }
 
-/// One line of the journal (E11): time, agent, command, area, counts, result.
+/// What a journal line records (E11).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum AgentJournalKind {
+    /// An agent's write, or the owner's undo of one.
+    #[default]
+    Change,
+    /// A read that ran.
+    Read,
+    /// A read or a write refused before it ran (no right, a closed row).
+    Refused,
+}
+
+/// One line of the journal (E11): time, agent, command, area, counts,
+/// result. A read or a refusal carries no argument, no value and no count
+/// of what was returned.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AgentJournalEntryView {
-    /// RFC 3339.
+    pub kind: AgentJournalKind,
+    /// RFC 3339 of the change, or of the first call of the line.
     pub at: String,
+    /// RFC 3339 of the last call folded into the line; `at` for a change.
+    pub last_at: String,
+    /// Calls folded into the line (same agent and command within a minute); 1 for a change.
+    pub count: u32,
     /// `None`: the owner's own undo.
     pub agent_id: Option<String>,
     pub agent_name: Option<String>,
     pub command: String,
     pub area: String,
+    /// The row's other areas a read sees; empty for a change.
+    pub also_reads: Vec<String>,
     pub added: u32,
     pub changed: u32,
     pub removed: u32,
-    /// `applied`, `rolled_back` or `refused`.
+    /// A change: `applied`, `rolled_back` or `refused`. A read or a refusal:
+    /// `ok` or the error code (`AGENT_FORBIDDEN`, `AGENT_CLOSED`, `NOT_FOUND`...).
     pub result: String,
     pub undone: bool,
 }

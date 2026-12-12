@@ -215,21 +215,41 @@ changed: number,
 added: number, updated: number, removed: number, };
 
 /**
- * One line of the journal (E11): time, agent, command, area, counts, result.
+ * One line of the journal (E11): time, agent, command, area, counts,
+ * result. A read or a refusal carries no argument, no value and no count
+ * of what was returned.
  */
-type AgentJournalEntryView = { 
+type AgentJournalEntryView = { kind: AgentJournalKind, 
 /**
- * RFC 3339.
+ * RFC 3339 of the change, or of the first call of the line.
  */
 at: string, 
 /**
+ * RFC 3339 of the last call folded into the line; `at` for a change.
+ */
+last_at: string, 
+/**
+ * Calls folded into the line (same agent and command within a minute); 1 for a change.
+ */
+count: number, 
+/**
  * `None`: the owner's own undo.
  */
-agent_id: string | null, agent_name: string | null, command: string, area: string, added: number, changed: number, removed: number, 
+agent_id: string | null, agent_name: string | null, command: string, area: string, 
 /**
- * `applied`, `rolled_back` or `refused`.
+ * The row's other areas a read sees; empty for a change.
+ */
+also_reads: Array<string>, added: number, changed: number, removed: number, 
+/**
+ * A change: `applied`, `rolled_back` or `refused`. A read or a refusal:
+ * `ok` or the error code (`AGENT_FORBIDDEN`, `AGENT_CLOSED`, `NOT_FOUND`...).
  */
 result: string, undone: boolean, };
+
+/**
+ * What a journal line records (E11).
+ */
+type AgentJournalKind = "change" | "read" | "refused";
 
 /**
  * A pair request waiting for the owner: the name the agent gave and the

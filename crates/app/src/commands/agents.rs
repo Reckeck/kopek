@@ -9,15 +9,15 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use chrono::Utc;
-use kopek_model::{ChangeResult, PairedAgent};
+use kopek_model::PairedAgent;
 use kopek_usecases::ipc_contract::{
-    AgentApprovalRequest, AgentJournalEntryView, AgentPairingRequestView, AgentPairingView,
-    AgentView, AgentsView, AnswerAgentApprovalInput, RenameAgentInput, SetAgentAskInput,
-    SetAgentRightsInput,
+    AgentApprovalRequest, AgentJournalEntryView, AgentJournalKind, AgentPairingRequestView,
+    AgentPairingView, AgentView, AgentsView, AnswerAgentApprovalInput, RenameAgentInput,
+    SetAgentAskInput, SetAgentRightsInput,
 };
 use kopek_usecases::service::Session;
 use kopek_usecases::usecases::agent::pairing::{
-    self, PAIRING_WINDOW, PairingRefusal, PairingWindow,
+    self, JournalKind, PAIRING_WINDOW, PairingRefusal, PairingWindow,
 };
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -110,14 +110,6 @@ fn view(agent: &PairedAgent) -> AgentView {
         rights: agent.rights,
         ask_every_change: agent.ask_every_change,
         revoked_at: agent.revoked_at.clone(),
-    }
-}
-
-fn result_name(result: ChangeResult) -> &'static str {
-    match result {
-        ChangeResult::Applied => "applied",
-        ChangeResult::RolledBack => "rolled_back",
-        ChangeResult::Refused => "refused",
     }
 }
 
@@ -259,22 +251,31 @@ pub async fn revoke_agent(app: AppHandle, id: String) -> Result<AgentView, IpcEr
     Ok(view(&agent))
 }
 
-/// The journal of agents' changes, newest first (E11): no record values.
+/// The journal of agents' changes, reads and refused calls, newest first
+/// (E11): no record values, no arguments.
 #[tauri::command]
 pub async fn get_agent_journal(app: AppHandle) -> Result<Vec<AgentJournalEntryView>, IpcError> {
     on_vault(&app, |vault, _| {
         Ok(pairing::owner_journal(&vault.doc)
             .into_iter()
             .map(|entry| AgentJournalEntryView {
+                kind: match entry.kind {
+                    JournalKind::Change => AgentJournalKind::Change,
+                    JournalKind::Read => AgentJournalKind::Read,
+                    JournalKind::Refused => AgentJournalKind::Refused,
+                },
                 at: entry.at,
+                last_at: entry.last_at,
+                count: entry.count,
                 agent_id: entry.agent_id,
                 agent_name: entry.agent_name,
                 command: entry.command,
                 area: entry.area,
+                also_reads: entry.also_reads,
                 added: entry.counts.added,
                 changed: entry.counts.changed,
                 removed: entry.counts.removed,
-                result: result_name(entry.result).into(),
+                result: entry.result,
                 undone: entry.undone,
             })
             .collect())

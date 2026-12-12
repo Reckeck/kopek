@@ -5,6 +5,9 @@
 //! [`finish_call`] under its vault lock around the command.
 
 mod batch;
+mod calls;
+#[cfg(test)]
+mod calls_tests;
 mod collection;
 mod history;
 pub mod pairing;
@@ -15,6 +18,7 @@ mod preview;
 mod tests;
 
 pub use batch::{Change, Outside, Snapshot, begin, changed_fields, compare, finish, restore};
+pub use calls::{CallNote, note_call, prune_calls};
 pub use collection::{Collection, NOT_COLLECTIONS};
 pub use history::{
     AgentCall, AgentMark, ChangeSummary, JournalEntry, UndoReport, begin_call, changed_by_agent,

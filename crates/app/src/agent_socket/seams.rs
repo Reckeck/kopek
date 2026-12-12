@@ -139,6 +139,17 @@ pub enum BatchRun {
     ChangedSince,
 }
 
+/// A call that changed nothing, for the journal (E11): a read that ran, or
+/// a read or write refused before it ran. Only the table's row and the
+/// result code: never the arguments or the answer.
+#[derive(Debug, Clone, Copy)]
+pub struct CallJournal<'call> {
+    pub kind: kopek_model::CallKind,
+    pub row: &'static Command,
+    /// `ok` or the error code.
+    pub code: &'call str,
+}
+
 /// The batch around one write (T3): the diff before and after, the undo, the
 /// mark «made by agent X», the journal; and the preview the owner is asked
 /// about (E7). `perform` runs the command once; it gets the batch id to put
@@ -160,6 +171,10 @@ pub trait AgentBatch: Send + Sync {
         command: &Command,
         perform: &mut dyn FnMut(Option<u64>) -> Result<Value, CallError>,
     ) -> Result<Change, CallError>;
+
+    /// Add `call` of `agent` to the journal of the open vault `vault_id`.
+    /// Nothing when no vault or another one is open (locked: skipped).
+    fn journal(&self, _agent: &AgentId, _vault_id: &str, _call: &CallJournal<'_>) {}
 }
 
 /// Runs the write as it is, with nothing counted (tests of the socket alone).
@@ -288,5 +303,37 @@ impl<R: tauri::Runtime> AgentBatch for VaultBatch<R> {
             |batch| perform(batch).map_err(to_ipc),
         )
         .map_err(|error| from_ipc(&error))
+    }
+
+    fn journal(&self, agent: &AgentId, vault_id: &str, call: &CallJournal<'_>) {
+        use tauri::Manager;
+
+        let state = self.app.state::<crate::commands::AppState>();
+        let Ok(mut guard) = state.vault.lock() else {
+            return;
+        };
+        let Some(vault) = guard.as_mut().filter(|vault| vault.doc.id == vault_id) else {
+            return;
+        };
+        let area = format!("{:?}", call.row.area);
+        let also: Vec<String> = call
+            .row
+            .also_reads
+            .iter()
+            .map(|area| format!("{area:?}"))
+            .collect();
+        let also: Vec<&str> = also.iter().map(String::as_str).collect();
+        kopek_usecases::usecases::agent::note_call(
+            vault,
+            &kopek_usecases::usecases::agent::CallNote {
+                kind: call.kind,
+                agent: &agent.0,
+                command: call.row.name,
+                area: &area,
+                also_reads: &also,
+                code: call.code,
+            },
+            chrono::Utc::now(),
+        );
     }
 }

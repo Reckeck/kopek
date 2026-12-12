@@ -70,7 +70,7 @@ pub async fn update_shared_event(
     })
 }
 
-/// Deletes the event and the payments it made; adopted payments stay.
+/// Deletes the event only; every real operation it made stays as an ordinary one.
 #[tauri::command]
 pub async fn delete_shared_event(id: String, state: State<'_, AppState>) -> Result<(), IpcError> {
     with_vault_mut(&state, |vault| {

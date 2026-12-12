@@ -114,3 +114,40 @@ fn deleting_a_calculator_scenario_unlinks_its_goal() {
         "the scenario goes, the goal forgets it"
     );
 }
+
+#[test]
+fn deleting_a_goal_switches_off_the_workflow_that_saves_into_it() {
+    let harness = Harness::new();
+    let bank = harness.bank("Invented Savings");
+    let goal = goal(&harness, &bank, None);
+    let params: std::collections::BTreeMap<String, String> = [
+        ("category", "salary"),
+        ("pct", "10"),
+        ("target", bank.as_str()),
+    ]
+    .iter()
+    .map(|(key, value)| (key.to_string(), value.to_string()))
+    .collect();
+    let saver = harness.seed(|vault| {
+        kopek_usecases::usecases::workflow::records::workflow_from_template(
+            vault,
+            "pay_yourself_first",
+            &params,
+            "en",
+            kopek_base::calendar::now_secs(),
+        )
+    });
+    let (_, counts) = harness.applied("delete_goal", json!({ "id": goal }));
+    assert_eq!(
+        (counts.added, counts.changed, counts.removed),
+        (0, 1, 1),
+        "the goal goes, its saver stops"
+    );
+    let doc = harness.doc();
+    let workflow = doc
+        .workflows
+        .iter()
+        .find(|workflow| workflow.id == saver.workflow.id)
+        .expect("the saver stays");
+    assert!(!workflow.active);
+}

@@ -68,6 +68,49 @@ export function addMockAgentApproval(request: AgentApprovalRequest) {
   approvals = [...approvals.filter((waiting) => waiting.agent_id !== request.agent_id), request]
 }
 
+/** The journal of the first paired agent (E11): one change, folded reads, one refused write. Invented data only. */
+function journal(): AgentJournalEntryView[] {
+  const agent = agents[0]
+  if (!agent) return []
+  const line = { agent_id: agent.id, agent_name: agent.name, added: 0, changed: 0, removed: 0, undone: false }
+  return [
+    {
+      ...line,
+      kind: 'refused',
+      at: '2026-12-13T10:05:00+00:00',
+      last_at: '2026-12-13T10:05:00+00:00',
+      count: 1,
+      command: 'delete_contact',
+      area: 'Contacts',
+      also_reads: [],
+      result: 'AGENT_FORBIDDEN',
+    },
+    {
+      ...line,
+      kind: 'read',
+      at: '2026-12-13T10:02:00+00:00',
+      last_at: '2026-12-13T10:02:40+00:00',
+      count: 4,
+      command: 'list_transactions',
+      area: 'Operations',
+      also_reads: ['Accounts'],
+      result: 'ok',
+    },
+    {
+      ...line,
+      kind: 'change',
+      at: '2026-12-13T10:00:00+00:00',
+      last_at: '2026-12-13T10:00:00+00:00',
+      count: 1,
+      command: 'update_contact',
+      area: 'Contacts',
+      also_reads: [],
+      changed: 1,
+      result: 'applied',
+    },
+  ]
+}
+
 export const agentsCommands: MockCommands = {
   list_agents: () => resolve<AgentsView>({ enabled, agents, pairing: pairingView() }),
   set_agent_access: ({ args }) => {
@@ -129,7 +172,7 @@ export const agentsCommands: MockCommands = {
   },
   revoke_agent: ({ args }) =>
     update(args?.id, (agent) => ({ ...agent, rights: { ...NO_RIGHTS }, revoked_at: new Date().toISOString() })),
-  get_agent_journal: () => resolve<AgentJournalEntryView[]>([]),
+  get_agent_journal: () => resolve<AgentJournalEntryView[]>(journal()),
   list_agent_approvals: () => resolve<AgentApprovalRequest[]>([...approvals]),
   answer_agent_approval: ({ body }) => {
     const input = body as AnswerAgentApprovalInput

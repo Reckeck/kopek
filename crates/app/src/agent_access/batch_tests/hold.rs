@@ -241,9 +241,11 @@ fn declared_fn(line: &str) -> Option<(String, String)> {
 }
 
 /// The names `text` calls: an identifier followed by `(` (or by a turbofish
-/// and `(`), other than the function's own name in its signature.
+/// and `(`), other than the function's own name in its signature. A call to
+/// the same name in the body counts: a handler usually calls the usecase it
+/// is named after.
 fn calls(text: &str) -> std::collections::BTreeSet<String> {
-    let own = text
+    let mut own = text
         .lines()
         .next()
         .and_then(declared_fn)
@@ -285,8 +287,12 @@ fn calls(text: &str) -> std::collections::BTreeSet<String> {
                 next += 1;
             }
         }
-        if symbols.get(next) == Some(&'(') && own.as_deref() != Some(name.as_str()) {
-            found.insert(name);
+        if symbols.get(next) == Some(&'(') {
+            if own.as_deref() == Some(name.as_str()) {
+                own = None;
+            } else {
+                found.insert(name);
+            }
         }
     }
     found
@@ -376,4 +382,10 @@ fn the_save_guard_follows_calls() {
     let (_, attach) = &handlers()["attach_store_to_bank"];
     let closed = saves_at_once(&functions, attach).expect("closed for its flush");
     assert!(closed.contains("flush_pending"), "{closed}");
+    let (_, apply) = &handlers()["apply_store_change"];
+    let same_name = saves_at_once(&functions, apply).expect("its usecase flushes");
+    assert!(
+        same_name.contains("-> apply_store_change"),
+        "the usecase of the handler's own name is followed: {same_name}"
+    );
 }

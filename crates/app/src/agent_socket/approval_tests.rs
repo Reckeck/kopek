@@ -298,13 +298,32 @@ fn agent_refused_or_unanswered_change_leaves_nothing() {
     answer(&fixture, &question(&asked)["id"], false);
     let refused = waiting.join().expect("thread").unwrap_err();
     assert_eq!(refused.code, "AGENT_REFUSED");
-    assert!(doc(&fixture) == before, "refused: nothing changed");
+    assert!(
+        without_calls(doc(&fixture)) == before,
+        "refused: nothing changed but the journal"
+    );
+    let journal = doc(&fixture).agent_calls;
+    assert_eq!(journal.len(), 1, "the refusal is journaled");
+    assert_eq!(journal[0].code, "AGENT_REFUSED");
 
     let impatient = dispatcher(&fixture, false, Duration::from_millis(200));
     let timed_out = call(&impatient, "delete_contact", json!({ "id": id })).unwrap_err();
     assert_eq!(timed_out.code, "AGENT_REFUSED");
     assert!(timed_out.message.contains("no answer"), "{timed_out:?}");
-    assert!(doc(&fixture) == before, "timed out: nothing changed");
+    assert!(
+        without_calls(doc(&fixture)) == before,
+        "timed out: nothing changed but the journal"
+    );
+    assert_eq!(
+        doc(&fixture).agent_calls[0].count,
+        2,
+        "the second refusal folds into the first line"
+    );
+}
+
+fn without_calls(mut doc: VaultDoc) -> VaultDoc {
+    doc.agent_calls.clear();
+    doc
 }
 
 #[test]

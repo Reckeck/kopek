@@ -48,6 +48,10 @@ pub fn permits(agent: &PairedAgent, command: &Command) -> bool {
             .also_reads
             .iter()
             .all(|area| level(agent, *area).reads())
+        && command
+            .also_writes
+            .iter()
+            .all(|area| level(agent, *area).writes())
 }
 
 /// Why a write of `command` by `agent` waits for the owner before it runs,
@@ -202,6 +206,28 @@ mod tests {
             grant.push((stored_area(*area).expect("open area"), AccessLevel::Read));
         }
         assert!(permits(&agent(&grant), command), "{}", command.name);
+    }
+
+    #[test]
+    fn agent_needs_write_in_every_also_writes_area() {
+        let command = crate::agent_access::COMMANDS
+            .iter()
+            .find(|command| command.name == "crypto_set_override")
+            .expect("crypto_set_override");
+        assert_eq!(command.also_writes, &[Area::Contacts]);
+        let own = stored_area(command.area).expect("open area");
+        let crypto_only = agent(&[(own, AccessLevel::ReadWrite)]);
+        assert!(!permits(&crypto_only, command));
+        let contacts_read = agent(&[
+            (own, AccessLevel::ReadWrite),
+            (AgentArea::Contacts, AccessLevel::Read),
+        ]);
+        assert!(!permits(&contacts_read, command));
+        let both = agent(&[
+            (own, AccessLevel::ReadWrite),
+            (AgentArea::Contacts, AccessLevel::ReadWrite),
+        ]);
+        assert!(permits(&both, command));
     }
 
     #[test]

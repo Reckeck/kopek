@@ -118,6 +118,16 @@ impl Session {
         })
     }
 
+    /// Mark the document changed without waking the writer or writing: the
+    /// change goes to disk with the next save, a flush or the close. For
+    /// this device's own bookkeeping that may be lost in a crash (the
+    /// agents' read journal); a sandbox never writes.
+    pub fn persist_later(&mut self) {
+        if !self.sandbox {
+            self.session.touch();
+        }
+    }
+
     /// Write the document now, whatever is batched: the file must be current
     /// before it is copied, re-keyed or closed.
     pub fn persist_now(&mut self) -> Result<()> {

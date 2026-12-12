@@ -59,8 +59,8 @@ mod workflow;
 
 pub use agent::{AccessLevel, AgentAccessSettings, AgentArea, AgentRights, PairedAgent};
 pub use agent_change::{
-    AGENT_CHANGE_DAYS, AgentChange, ChangeAuthor, ChangeCounts, ChangeResult, MAX_AGENT_CHANGES,
-    RecordChange,
+    AGENT_CALL_FOLD_SECS, AGENT_CHANGE_DAYS, AgentCallLine, AgentChange, CallKind, ChangeAuthor,
+    ChangeCounts, ChangeResult, MAX_AGENT_CALLS, MAX_AGENT_CHANGES, RecordChange,
 };
 pub use app_level::{ModuleData, module_data, settle_app_level};
 pub use attachment::{Attachment, AttachmentKey, AttachmentKind, MAX_ATTACHMENT_BYTES};

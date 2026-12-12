@@ -22,6 +22,8 @@ use crate::commands::AppState;
 
 #[path = "approval_tests.rs"]
 mod approval;
+#[path = "journal_tests.rs"]
+mod journal;
 
 /// Stands in for `create_transaction_from_template`, an enriching write (it takes the Wry `AppHandle` and so
 /// cannot run on the mock runtime): answers whether the background
