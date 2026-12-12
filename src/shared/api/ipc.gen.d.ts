@@ -120,6 +120,28 @@ currency: string, net_worth_before: Amount, net_worth_after: Amount,
  */
 stores: Array<StoreBalanceChange>, };
 
+/**
+ * Payload of `agent-changed`: an agent's write went through; the window
+ * re-reads the queries of `area`.
+ */
+type AgentChangedPayload = { 
+/**
+ * The command the agent ran.
+ */
+command: string, 
+/**
+ * Its area in the agent table, snake_case (`operations`, `accounts`, ...).
+ */
+area: string, 
+/**
+ * Records the write touched in all, as its batch counted them (0 when unknown).
+ */
+changed: number, 
+/**
+ * Of them: records added, changed and removed.
+ */
+added: number, updated: number, removed: number, };
+
 type AlertCondition = "above" | "below";
 
 /**

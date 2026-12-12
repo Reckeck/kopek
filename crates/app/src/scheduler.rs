@@ -164,7 +164,7 @@ fn prices_tick(app: &AppHandle, memory: &mut Memory) {
     // Offline is fine: the cached prices stay, labelled with their date.
     let _ = tauri::async_runtime::block_on(crate::commands::pricing::refresh_all(
         app.clone(),
-        app.state::<AppState>(),
+        crate::commands::State::plain(app.state::<AppState>()),
     ));
 }
 

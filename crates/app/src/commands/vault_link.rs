@@ -4,9 +4,10 @@
 
 use std::path::PathBuf;
 
+use crate::commands::State;
 use kopek_base::error::Error;
 use kopek_usecases::ipc_contract::{LinkVaultInput, ResolveVaultConflictInput, VaultLinkStatus};
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 
 use crate::commands::{AppState, require_vault};
 use crate::ipc::IpcError;

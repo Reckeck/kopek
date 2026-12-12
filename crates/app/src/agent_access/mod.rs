@@ -11,9 +11,13 @@
 // Nothing outside the tests reads the table until the socket (T3) lands.
 #![cfg_attr(not(test), allow(dead_code, unused_imports))]
 
+mod batch;
+#[cfg(test)]
+mod batch_tests;
 mod table;
 #[cfg(test)]
 mod tests;
+pub(crate) use batch::{AgentWrites, run_as_agent};
 pub(crate) use table::COMMANDS;
 
 /// What a command touches. An agent's rights are given per area, separately
@@ -99,12 +103,15 @@ pub(crate) struct Command {
     pub dev_only: bool,
     /// The agent needs read rights in these areas too: the answer carries names or titles from them.
     pub also_reads: &'static [Area],
+    /// The vault collections a write may change (E6 scoped): only these are
+    /// copied and diffed; a change elsewhere is refused. Empty for a read.
+    pub touches: &'static [kopek_usecases::usecases::agent::Collection],
 }
 
-/// The commands that write after a network request and stay open: they are
-/// the app's own refreshes (E8: prices and the exchange import).
-pub(crate) const RELEASES_LOCK_ALLOWED: &[&str] =
-    &["ensure_fx", "import_bybit_history", "refresh_all"];
+/// The commands that write after a network request and stay open: the
+/// app's own refresh of rates (E8). `refresh_all` and `import_bybit_history`
+/// were here too; they are closed until their touches are verified.
+pub(crate) const RELEASES_LOCK_ALLOWED: &[&str] = &["ensure_fx"];
 
 const NO_FLAGS: Flags = Flags {
     secret: false,
@@ -127,6 +134,7 @@ const fn row(name: &'static str, area: Area, access: Access) -> Command {
         closed: None,
         dev_only: false,
         also_reads: &[],
+        touches: &[],
     }
 }
 
@@ -189,6 +197,14 @@ impl Command {
 
     const fn also_reads(mut self, areas: &'static [Area]) -> Self {
         self.also_reads = areas;
+        self
+    }
+
+    const fn touches(
+        mut self,
+        collections: &'static [kopek_usecases::usecases::agent::Collection],
+    ) -> Self {
+        self.touches = collections;
         self
     }
 

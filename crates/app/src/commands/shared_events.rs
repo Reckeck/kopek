@@ -2,7 +2,7 @@
 //! Every mutation answers with the refreshed event (`SharedEventView`) so the
 //! screen can redraw from the reply alone.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_household::shared_events::view::{self as event_views};
 use kopek_household::shared_events::view::{

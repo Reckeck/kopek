@@ -856,6 +856,7 @@ fn main() {
         kopek_contract::events::EmptyPayload,
         kopek_contract::events::EnrichmentReadyPayload,
         kopek_contract::events::VaultLockedPayload,
+        kopek_contract::events::AgentChangedPayload,
         kopek_contract::events::VaultSaveFailedPayload,
         kopek_contract::security::RaiseStage,
         kopek_contract::security::ValidatePasswordStrengthInput,

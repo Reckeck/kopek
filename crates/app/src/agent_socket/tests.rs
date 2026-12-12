@@ -1,0 +1,422 @@
+//! The whole path on the mock runtime: a client on the socket, the fake
+//! pairing, the table, the gate and real commands through `on_message`.
+
+use std::io::{self, Read, Write};
+use std::os::unix::net::UnixStream;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use kopek_usecases::service::Session;
+use serde_json::{Value, json};
+use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use tauri::{App, Listener, Manager, Webview, WebviewWindow};
+
+use super::dispatch::{CallSlot, Dispatcher};
+use super::gate::VaultIdentity;
+use super::protocol::{CallError, read_frame, write_frame};
+use super::seams::{AgentAuth, AgentId, AgentRights, NoBatch, RefuseAll};
+use super::server::{AgentServer, ServerConfig};
+use crate::agent_access::Command;
+use crate::commands::AppState;
+
+/// Stands in for `create_transaction_from_template`, an enriching write (it takes the Wry `AppHandle` and so
+/// cannot run on the mock runtime): answers whether the background
+/// enrichment could start at the moment the command runs.
+fn with_stand_in(
+    generated: impl Fn(tauri::ipc::Invoke<MockRuntime>) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke<MockRuntime>) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        if invoke.message.command() == "create_transaction_from_template" {
+            invoke.resolver.resolve(crate::agent_socket::may_enrich());
+            return true;
+        }
+        generated(invoke)
+    }
+}
+
+struct AcceptAll;
+impl AgentAuth for AcceptAll {
+    fn authenticate(&self, hello: &Value) -> Result<AgentId, CallError> {
+        Ok(AgentId(hello["agent"].as_str().unwrap_or("agent").into()))
+    }
+}
+
+struct AllRights;
+impl AgentRights for AllRights {
+    fn allows(&self, _agent: &AgentId, _command: &Command) -> bool {
+        true
+    }
+}
+
+struct Fixture {
+    dir: tempfile::TempDir,
+    app: App<MockRuntime>,
+    _window: WebviewWindow<MockRuntime>,
+    dispatcher: Arc<Dispatcher<MockRuntime>>,
+    socket: std::path::PathBuf,
+}
+
+fn identity(vault: &Session) -> VaultIdentity {
+    VaultIdentity {
+        id: vault.doc.id.clone(),
+        path: vault.path.clone(),
+    }
+}
+
+fn fixture() -> Fixture {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let state = AppState::new();
+    let vault = Session::create_with(dir.path().join("agent.wallet"), None).expect("vault");
+    state.agent_gate.open(identity(&vault));
+    *state.vault.lock().expect("lock") = Some(vault);
+    let app = mock_builder()
+        .manage(state)
+        .invoke_handler(with_stand_in(tauri::generate_handler![
+            crate::commands::contacts::list_contacts,
+            crate::commands::contacts::create_contact,
+        ]))
+        .build(mock_context(noop_assets()))
+        .expect("mock app");
+    let window = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
+        .build()
+        .expect("window");
+    let webview: Webview<MockRuntime> = window.as_ref().clone();
+    let dispatcher = Arc::new(Dispatcher {
+        webview,
+        invoke_key: app.invoke_key().to_owned(),
+        gate: Arc::clone(&app.state::<AppState>().agent_gate),
+        rights: Arc::new(AllRights),
+        batch: Arc::new(super::seams::VaultBatch {
+            app: app.handle().clone(),
+            writes: Default::default(),
+        }),
+        call_timeout: Duration::from_secs(10),
+    });
+    let socket_dir = dir.path().join("kopek-dev");
+    super::place::prepare_dir(&socket_dir).expect("socket dir");
+    let socket = super::place::socket_path(&socket_dir, std::process::id());
+    Fixture {
+        dir,
+        app,
+        _window: window,
+        dispatcher,
+        socket,
+    }
+}
+
+fn config() -> ServerConfig {
+    ServerConfig {
+        read_timeout: Duration::from_secs(5),
+        ..ServerConfig::default()
+    }
+}
+
+impl Fixture {
+    fn serve(&self, auth: Arc<dyn AgentAuth>, config: ServerConfig) -> AgentServer {
+        AgentServer::start(&self.socket, Arc::clone(&self.dispatcher), auth, config)
+            .expect("server")
+    }
+}
+
+struct Client(UnixStream);
+
+impl Client {
+    fn connect(path: &Path) -> Self {
+        let stream = UnixStream::connect(path).expect("connect");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(15)))
+            .unwrap();
+        Self(stream)
+    }
+
+    fn send(&mut self, value: &Value) {
+        write_frame(&mut self.0, &serde_json::to_vec(value).unwrap()).unwrap();
+    }
+
+    fn receive(&mut self) -> io::Result<Value> {
+        match read_frame(&mut self.0, u32::MAX) {
+            Ok(body) => Ok(serde_json::from_slice(&body).unwrap()),
+            Err(_) => Err(io::ErrorKind::UnexpectedEof.into()),
+        }
+    }
+
+    fn hello(path: &Path) -> (Self, Value) {
+        let mut client = Self::connect(path);
+        client.send(&json!({ "agent": "helper" }));
+        let welcome = client.receive().expect("welcome");
+        (client, welcome)
+    }
+
+    fn call(&mut self, id: u64, command: &str, args: Value) -> Value {
+        self.send(&json!({ "id": id, "command": command, "args": args }));
+        let answer = self.receive().expect("answer");
+        assert_eq!(answer["id"], json!(id));
+        answer
+    }
+}
+
+fn contact_input(name: &str) -> Value {
+    json!({ "input": { "name": name, "kind": "company", "note": "", "accounts": [] } })
+}
+
+#[test]
+fn a_read_and_a_write_round_trip_through_the_socket() {
+    let fixture = fixture();
+    let changed = Arc::new(Mutex::new(vec![]));
+    let seen = Arc::clone(&changed);
+    fixture.app.listen("agent-changed", move |event| {
+        seen.lock().unwrap().push(event.payload().to_owned());
+    });
+    let _server = fixture.serve(Arc::new(AcceptAll), config());
+
+    let (mut client, welcome) = Client::hello(&fixture.socket);
+    let vault_id = fixture
+        .app
+        .state::<AppState>()
+        .agent_gate
+        .open_vault()
+        .unwrap()
+        .id;
+    assert_eq!(
+        welcome["ok"],
+        json!({ "agent": "helper", "vault": vault_id })
+    );
+
+    let created = client.call(1, "create_contact", contact_input("Shop"));
+    assert_eq!(created["ok"]["name"], "Shop", "{created}");
+    let listed = client.call(2, "list_contacts", json!({}));
+    assert_eq!(listed["ok"][0]["id"], created["ok"]["id"]);
+
+    // The write landed in the window's state and the window was told.
+    let state = fixture.app.state::<AppState>();
+    assert_eq!(
+        state
+            .vault
+            .lock()
+            .unwrap()
+            .as_ref()
+            .unwrap()
+            .doc
+            .contacts
+            .len(),
+        1
+    );
+    let events = changed.lock().unwrap();
+    assert_eq!(events.len(), 1, "one write, one event: {events:?}");
+    let payload: Value = serde_json::from_str(&events[0]).unwrap();
+    assert_eq!(
+        payload,
+        json!({
+            "command": "create_contact",
+            "area": "contacts",
+            "changed": 1,
+            "added": 1,
+            "updated": 0,
+            "removed": 0
+        }),
+        "the event carries the batch's counts"
+    );
+}
+
+#[test]
+fn errors_keep_codes_and_bad_requests_keep_the_connection() {
+    let fixture = fixture();
+    let _server = fixture.serve(Arc::new(AcceptAll), config());
+    let (mut client, _) = Client::hello(&fixture.socket);
+    let code = |answer: &Value| answer["error"]["code"].as_str().unwrap().to_owned();
+
+    assert_eq!(
+        code(&client.call(1, "no_such_command", json!({}))),
+        "UNKNOWN_COMMAND"
+    );
+    assert_eq!(
+        code(&client.call(2, "plugin:fs|read_file", json!({}))),
+        "AGENT_CLOSED"
+    );
+    assert_eq!(
+        code(&client.call(3, "change_password", json!({}))),
+        "AGENT_CLOSED"
+    );
+    assert_eq!(
+        code(&client.call(4, "create_contact", json!({ "inputs": {} }))),
+        "BAD_ARGS"
+    );
+    // In the table but not registered in this app: Tauri's "not found".
+    assert_eq!(code(&client.call(5, "list_stores", json!({}))), "UNKNOWN");
+    // A broken request answers and the connection goes on.
+    client.send(&json!({ "id": 6, "command": 7 }));
+    assert_eq!(code(&client.receive().unwrap()), "BAD_REQUEST");
+    let listed = client.call(7, "list_contacts", json!({}));
+    assert_eq!(listed["ok"], json!([]));
+    // Nothing above wrote anything.
+    let state = fixture.app.state::<AppState>();
+    assert!(
+        state
+            .vault
+            .lock()
+            .unwrap()
+            .as_ref()
+            .unwrap()
+            .doc
+            .contacts
+            .is_empty()
+    );
+}
+
+#[test]
+fn an_unpaired_agent_is_refused_at_the_hello() {
+    let fixture = fixture();
+    let _server = fixture.serve(Arc::new(RefuseAll), config());
+    let (mut client, welcome) = Client::hello(&fixture.socket);
+    assert_eq!(welcome["error"]["code"], "AGENT_UNKNOWN");
+    assert!(client.receive().is_err(), "the connection is closed");
+}
+
+#[test]
+fn another_os_user_is_dropped_without_an_answer() {
+    let fixture = fixture();
+    let _server = fixture.serve(
+        Arc::new(AcceptAll),
+        ServerConfig {
+            peer_uid: |_stream| Ok(super::peer::own_uid().wrapping_add(1)),
+            ..config()
+        },
+    );
+    let mut client = Client::connect(&fixture.socket);
+    assert!(client.receive().is_err());
+}
+
+#[test]
+fn a_frame_over_the_limit_closes_the_connection() {
+    let fixture = fixture();
+    let _server = fixture.serve(Arc::new(AcceptAll), config());
+    let (mut client, _) = Client::hello(&fixture.socket);
+    client.0.write_all(&u32::MAX.to_be_bytes()).unwrap();
+    let answer = client.receive().unwrap();
+    assert_eq!(answer["error"]["code"], "BAD_REQUEST");
+    assert!(client.receive().is_err());
+}
+
+#[test]
+fn a_fifth_connection_is_turned_away() {
+    let fixture = fixture();
+    let _server = fixture.serve(Arc::new(AcceptAll), config());
+    let clients: Vec<_> = (0..4).map(|_| Client::hello(&fixture.socket).0).collect();
+    let mut fifth = Client::connect(&fixture.socket);
+    let busy = fifth.receive().unwrap();
+    assert_eq!(busy["error"]["code"], "AGENT_BUSY");
+    assert!(fifth.receive().is_err());
+    drop(clients);
+}
+
+#[test]
+fn a_lock_drops_the_connections_and_a_swap_refuses_the_old_binding() {
+    let fixture = fixture();
+    let _server = fixture.serve(Arc::new(AcceptAll), config());
+    let (mut client, _) = Client::hello(&fixture.socket);
+    let gate = Arc::clone(&fixture.dispatcher.gate);
+    let old = gate.bind().unwrap();
+
+    gate.shut();
+    fixture.app.state::<AppState>().drop_session();
+    // Dropped at once: the read ends instead of waiting for a frame.
+    let mut byte = [0u8; 1];
+    assert!(matches!(client.0.read(&mut byte), Ok(0) | Err(_)));
+    // A new connection while locked is told so.
+    let (_locked, welcome) = Client::hello(&fixture.socket);
+    assert_eq!(welcome["error"]["code"], "REQUIRES_UNLOCK");
+
+    // Another vault opens: the old binding never reaches it.
+    let other = Session::create_with(fixture.dir.path().join("other.wallet"), None).unwrap();
+    gate.open(identity(&other));
+    *fixture.app.state::<AppState>().vault.lock().unwrap() = Some(other);
+    let agent = AgentId("helper".into());
+    let refused = fixture
+        .dispatcher
+        .dispatch(
+            &agent,
+            &old,
+            &mut CallSlot::default(),
+            "list_contacts",
+            json!({}),
+        )
+        .unwrap_err();
+    assert_eq!(refused.code, "AGENT_VAULT_CHANGED");
+    let (mut fresh, welcome) = Client::hello(&fixture.socket);
+    assert!(welcome["ok"].is_object());
+    assert_eq!(fresh.call(1, "list_contacts", json!({}))["ok"], json!([]));
+}
+
+#[test]
+fn an_agent_enriching_write_starts_no_enrichment() {
+    let fixture = fixture();
+    let _server = fixture.serve(Arc::new(AcceptAll), config());
+    let (mut client, _) = Client::hello(&fixture.socket);
+    let before = super::enrichment::skipped();
+    let answer = client.call(1, "create_transaction_from_template", json!({}));
+    assert_eq!(
+        answer["ok"],
+        json!(false),
+        "enrichment was off during the call"
+    );
+    assert!(super::enrichment::skipped() > before);
+}
+
+#[test]
+fn an_unanswered_call_times_out_and_releases_the_gate() {
+    let fixture = fixture();
+    let dispatcher = Dispatcher {
+        webview: fixture.dispatcher.webview.clone(),
+        invoke_key: "wrong".into(),
+        gate: Arc::clone(&fixture.dispatcher.gate),
+        rights: Arc::new(AllRights),
+        batch: Arc::new(NoBatch),
+        call_timeout: Duration::from_secs(2),
+    };
+    let binding = dispatcher.gate.bind().unwrap();
+    let agent = AgentId("helper".into());
+    let mut slot = CallSlot::default();
+    let refused = dispatcher
+        .dispatch(&agent, &binding, &mut slot, "list_contacts", json!({}))
+        .unwrap_err();
+    assert!(
+        ["AGENT_TIMEOUT", "UNKNOWN"].contains(&refused.code.as_str()),
+        "{refused:?}"
+    );
+    // The ticket went with the dropped responder: the lock does not hang.
+    let gate = Arc::clone(&dispatcher.gate);
+    let shut = std::thread::spawn(move || gate.shut());
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(shut.is_finished());
+}
+
+#[test]
+fn stopping_the_server_removes_its_socket() {
+    let fixture = fixture();
+    let server = fixture.serve(Arc::new(AcceptAll), config());
+    assert!(fixture.socket.exists());
+    server.stop();
+    assert!(!fixture.socket.exists());
+    assert!(UnixStream::connect(&fixture.socket).is_err());
+}
+
+#[test]
+fn a_connection_has_one_call_in_flight() {
+    let fixture = fixture();
+    let gate = Arc::clone(&fixture.dispatcher.gate);
+    let binding = gate.bind().unwrap();
+    let (mut slot, still_running) = CallSlot::running(gate.enter(&binding).unwrap());
+    let agent = AgentId("helper".into());
+    let busy = fixture
+        .dispatcher
+        .dispatch(&agent, &binding, &mut slot, "list_contacts", json!({}))
+        .unwrap_err();
+    assert_eq!(busy.code, "AGENT_BUSY");
+    drop(still_running);
+    let listed = fixture
+        .dispatcher
+        .dispatch(&agent, &binding, &mut slot, "list_contacts", json!({}))
+        .unwrap();
+    assert_eq!(listed, json!([]));
+}

@@ -1,0 +1,18 @@
+//! An agent's write as one batch (spec `vault-cli`, E6, E7, E11): the
+//! collections a command may change, the per-record diff, putting things back
+//! on an error, the history kept for undo, the journal and the mark of who
+//! changed a record. No Tauri here: the app calls [`begin_call`] and
+//! [`finish_call`] under its vault lock around the command.
+
+mod batch;
+mod collection;
+mod history;
+#[cfg(test)]
+mod tests;
+
+pub use batch::{Change, Outside, Snapshot, begin, changed_fields, finish, restore};
+pub use collection::{Collection, NOT_COLLECTIONS};
+pub use history::{
+    AgentCall, AgentMark, ChangeSummary, JournalEntry, UndoReport, begin_call, changed_by_agent,
+    finish_call, journal, prune, undo,
+};

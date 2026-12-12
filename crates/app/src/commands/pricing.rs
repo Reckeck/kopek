@@ -1,5 +1,6 @@
+use crate::commands::State;
 use crate::ipc::events::{AppEvent, PricesUpdated};
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 
 use kopek_model::AssetRef;
 use kopek_model::{CryptoToken, TokenId};

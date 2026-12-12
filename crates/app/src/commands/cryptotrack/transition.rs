@@ -4,7 +4,7 @@
 //! idempotent: a failure between the re-encryption and the archiving is
 //! repaired at the next open, and no record is ever deleted.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_usecases::ipc_contract::cryptotrack::transition::{
     CryptoArchiveReport, CryptoTransitionPlan,

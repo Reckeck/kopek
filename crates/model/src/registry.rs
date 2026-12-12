@@ -211,6 +211,8 @@ pub const LOCAL: &[&str] = &[
     // How far each source has read each crypto account: the page of a
     // provider this device talked to, meaningless on another one.
     "crypto_cursors",
+    // What agents changed on this device, kept for undo and the journal (vault-cli E6).
+    "agent_changes",
 ];
 
 /// Collections that synced credentials before they became local: entries of

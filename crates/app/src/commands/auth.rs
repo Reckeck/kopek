@@ -1,6 +1,7 @@
+use crate::commands::State;
 use crate::ipc::events::{AppEvent, VaultChanged, VaultSaveFailed};
 use kopek_usecases::ipc_contract::events::VaultSaveFailedPayload;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 use kopek_usecases::ipc_contract::security::SecurityLevel;
 use kopek_usecases::ipc_contract::{
@@ -283,6 +284,9 @@ fn announce_sandbox_leave(left: bool, steps: &mut impl LockSteps) -> bool {
 
 /// The steps of locking, so the order can be tested without Tauri.
 trait LockSteps {
+    /// Refuse new agent calls and wait for those in flight (spec vault-cli
+    /// E9′): no agent write lands after the flush.
+    fn shut_agents(&mut self);
     /// Write the batched changes to disk.
     fn flush(&mut self) -> kopek_base::Result<()>;
     /// The last word before the vault closes: what to remind of while locked.
@@ -296,10 +300,13 @@ trait LockSteps {
     fn publish(&mut self, reason: LockReason, closed: bool);
 }
 
-/// Flush first: if the changes cannot be written, nothing is stopped and the
-/// vault stays open with sync and the scheduler running. The lock is published
-/// last either way: files decrypted for other programs must not linger.
+/// Shut the agent gate, then flush: if the changes cannot be written, nothing
+/// is stopped and the vault stays open with sync and the scheduler running
+/// (agents stay out until the next successful open or unlock: the gate opens
+/// only there). The lock is published last either way: files
+/// decrypted for other programs must not linger.
 fn close_in_order(steps: &mut impl LockSteps, reason: LockReason) -> kopek_base::Result<()> {
+    steps.shut_agents();
     let flushed = steps.flush();
     let closed = flushed.is_ok();
     if closed {
@@ -353,6 +360,10 @@ struct AppLockSteps<'a> {
 }
 
 impl LockSteps for AppLockSteps<'_> {
+    fn shut_agents(&mut self) {
+        self.app.state::<AppState>().agent_gate.shut();
+    }
+
     fn flush(&mut self) -> kopek_base::Result<()> {
         // The guard is released inside `flush_now`, before the next steps.
         crate::vault_writer::flush_now(self.app).inspect_err(|err| {
@@ -402,6 +413,9 @@ mod lock_order_tests {
     }
 
     impl LockSteps for Recorder {
+        fn shut_agents(&mut self) {
+            self.calls.push("shut_agents".into());
+        }
         fn flush(&mut self) -> kopek_base::Result<()> {
             self.calls.push("flush".into());
             if self.flush_fails {
@@ -424,7 +438,7 @@ mod lock_order_tests {
         }
     }
 
-    const CLOSED_IN_ORDER: [&str; 4] = ["flush", "snapshot", "stop_sync", "close"];
+    const CLOSED_IN_ORDER: [&str; 5] = ["shut_agents", "flush", "snapshot", "stop_sync", "close"];
 
     fn order_with(publish: &str) -> Vec<String> {
         CLOSED_IN_ORDER
@@ -458,10 +472,14 @@ mod lock_order_tests {
     }
 
     #[test]
-    fn a_failed_flush_leaves_sync_and_the_vault_running() {
+    fn a_failed_flush_leaves_sync_and_the_vault_running_but_agents_out() {
         let mut steps = Recorder::new(true);
         assert!(close_in_order(&mut steps, LockReason::Manual).is_err());
-        assert_eq!(steps.calls, ["flush", "publish:Manual:false"]);
+        assert_eq!(
+            steps.calls,
+            ["shut_agents", "flush", "publish:Manual:false"],
+            "the gate opens again only on the next successful open or unlock"
+        );
     }
 
     #[test]
@@ -469,6 +487,75 @@ mod lock_order_tests {
         let mut steps = Recorder::new(true);
         assert!(close_in_order(&mut steps, LockReason::Autolock).is_err());
         assert_eq!(steps.calls.last().unwrap(), "publish:Autolock:false");
+    }
+
+    /// The lock steps of the app with a real agent gate, writing each step
+    /// to a log shared with the agent's calls.
+    struct GatedSteps {
+        gate: std::sync::Arc<crate::agent_socket::AgentGate>,
+        log: std::sync::Arc<std::sync::Mutex<Vec<&'static str>>>,
+    }
+
+    impl LockSteps for GatedSteps {
+        fn shut_agents(&mut self) {
+            self.gate.shut();
+        }
+        fn flush(&mut self) -> kopek_base::Result<()> {
+            self.log.lock().unwrap().push("flush");
+            Ok(())
+        }
+        fn snapshot(&mut self) {}
+        fn stop_sync(&mut self) {}
+        fn close(&mut self) {}
+        fn publish(&mut self, _reason: LockReason, _closed: bool) {}
+    }
+
+    #[test]
+    fn an_agent_call_racing_a_lock_ends_before_the_flush_or_gets_requires_unlock() {
+        use crate::agent_socket::{AgentGate, VaultIdentity};
+        use std::sync::{Arc, Mutex};
+
+        for round in 0..50u64 {
+            let gate = Arc::new(AgentGate::default());
+            gate.open(VaultIdentity {
+                id: "vault".into(),
+                path: "/vaults/a.wallet".into(),
+            });
+            let binding = gate.bind().unwrap();
+            let log = Arc::new(Mutex::new(vec![]));
+            let agent = {
+                let (gate, log) = (Arc::clone(&gate), Arc::clone(&log));
+                std::thread::spawn(move || {
+                    let mut refused = 0;
+                    for _ in 0..20 {
+                        match gate.enter(&binding) {
+                            Ok(_ticket) => {
+                                std::thread::sleep(std::time::Duration::from_micros(round * 7));
+                                log.lock().unwrap().push("agent write");
+                            }
+                            Err(refusal) => {
+                                assert_eq!(refusal.code(), "REQUIRES_UNLOCK");
+                                refused += 1;
+                            }
+                        }
+                    }
+                    refused
+                })
+            };
+            std::thread::sleep(std::time::Duration::from_micros(round * 13));
+            let mut steps = GatedSteps {
+                gate: Arc::clone(&gate),
+                log: Arc::clone(&log),
+            };
+            close_in_order(&mut steps, LockReason::Manual).unwrap();
+            agent.join().unwrap();
+            let log = log.lock().unwrap();
+            let flush = log.iter().position(|step| *step == "flush").unwrap();
+            assert!(
+                log[flush + 1..].is_empty(),
+                "round {round}: an agent wrote after the flush: {log:?}"
+            );
+        }
     }
 
     #[test]
@@ -503,9 +590,20 @@ mod lock_order_tests {
     }
 }
 
+fn identity_of(vault: &Session) -> crate::agent_socket::VaultIdentity {
+    crate::agent_socket::VaultIdentity {
+        id: vault.doc.id.clone(),
+        path: vault.path.clone(),
+    }
+}
+
 /// Put a freshly opened vault in place, writing the previous one's batched
-/// changes first (switching vaults must not lose them).
+/// changes first (switching vaults must not lose them). The agent gate is
+/// shut before the vault mutex is taken and opens on the new vault: no
+/// connection of the previous one reaches it.
 fn store_vault(state: &AppState, vault: Session) -> Result<(), IpcError> {
+    state.agent_gate.shut();
+    let identity = identity_of(&vault);
     let mut guard = state
         .vault
         .lock()
@@ -514,6 +612,7 @@ fn store_vault(state: &AppState, vault: Session) -> Result<(), IpcError> {
         previous.flush_pending()?;
     }
     *guard = Some(vault);
+    state.agent_gate.open(identity);
     state.clear_confirmations();
     // Another vault: the readings of the previous one are not its own.
     crate::cryptotrack::jobs::forget_live_positions();

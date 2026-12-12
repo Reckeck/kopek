@@ -2,7 +2,7 @@
 //! needs: deleted operations go back through `restore_transactions`, old
 //! categories and wallets through the same command again.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_money::bulk::{DeletedTransaction, TxCategories, TxDate, TxStore};
 use kopek_usecases::usecases::money::bulk;

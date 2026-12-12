@@ -806,6 +806,12 @@ pub struct VaultDoc {
     /// ordinary sync instead of sending the data back.
     #[serde(default)]
     pub crypto_wiped_at: Vec<crate::cryptotrack::CryptoWipe>,
+    /// Changes agents made, with what undo puts back: this device's own,
+    /// never synced (`registry::LOCAL`, spec `vault-cli` E6).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
+    pub agent_changes: Vec<crate::agent_change::AgentChange>,
 }
 
 /// Version of the plaintext *payload* schema (`VaultDoc`), stored in the
@@ -904,6 +910,7 @@ impl Default for VaultDoc {
             crypto_cursors: Vec::new(),
             crypto_prices: Vec::new(),
             crypto_wiped_at: Vec::new(),
+            agent_changes: Vec::new(),
         }
     }
 }

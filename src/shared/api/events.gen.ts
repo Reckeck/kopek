@@ -83,6 +83,10 @@ export function onVaultLocked(handler: (payload: VaultLockedPayload) => void): P
   return onEvent<VaultLockedPayload>('vault-locked', handler)
 }
 
+export function onAgentChanged(handler: (payload: AgentChangedPayload) => void): Promise<UnlistenFn> {
+  return onEvent<AgentChangedPayload>('agent-changed', handler)
+}
+
 export function onVaultSaveFailed(handler: (payload: VaultSaveFailedPayload) => void): Promise<UnlistenFn> {
   return onEvent<VaultSaveFailedPayload>('vault-save-failed', handler)
 }

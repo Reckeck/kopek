@@ -6606,6 +6606,7 @@ dependencies = [
  "kopek-usecases",
  "kopek-vault",
  "kopek-workflow",
+ "libc",
  "mdns-sd",
  "pretty_assertions",
  "proptest",

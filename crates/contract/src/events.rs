@@ -67,6 +67,23 @@ pub struct EnrichmentReadyPayload {
     pub tx_id: String,
 }
 
+/// Payload of `agent-changed`: an agent's write went through; the window
+/// re-reads the queries of `area`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AgentChangedPayload {
+    /// The command the agent ran.
+    pub command: String,
+    /// Its area in the agent table, snake_case (`operations`, `accounts`, ...).
+    pub area: String,
+    /// Records the write touched in all, as its batch counted them (0 when unknown).
+    pub changed: u32,
+    /// Of them: records added, changed and removed.
+    pub added: u32,
+    pub updated: u32,
+    pub removed: u32,
+}
+
 /// Payload of `vault-locked`: why the vault was locked and whether it
 /// closed (`false` when the flush failed and the vault stayed open).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

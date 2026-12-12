@@ -2,6 +2,7 @@
 //! data lives in the `kopek-*` crates; this crate only wires IPC + windows.
 
 mod agent_access;
+mod agent_socket;
 #[cfg(test)]
 mod agent_spike;
 mod app_id;
@@ -27,6 +28,7 @@ mod tax_files;
 #[cfg(desktop)]
 mod tray;
 mod updates;
+mod vault_mutex;
 mod vault_writer;
 
 use commands::{AppState, app_settings, sandbox};
@@ -201,6 +203,7 @@ pub fn run() {
                 let _ = window.hide();
             }
             quick_add_socket::listen(app.handle().clone());
+            agent_socket::sync_listener(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {

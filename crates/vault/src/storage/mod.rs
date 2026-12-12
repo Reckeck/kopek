@@ -1058,6 +1058,8 @@ mod tests {
             "document_templates",
             "document_settings",
             "tax_exports",
+            // vault-cli E6: agents' changes, this device's own.
+            "agent_changes",
         ];
         for (field, value) in fields {
             if added_later.contains(&field.as_str()) {

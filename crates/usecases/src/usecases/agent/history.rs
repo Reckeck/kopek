@@ -1,0 +1,290 @@
+//! The history of agents' changes in the vault (`VaultDoc::agent_changes`,
+//! this device's own): recording a batch, the bound, the journal (E11), the
+//! mark of who changed a record, and the owner's undo.
+
+use chrono::{DateTime, Duration, Utc};
+use kopek_model::{
+    AGENT_CHANGE_DAYS, AgentChange, ChangeAuthor, ChangeCounts, ChangeResult, MAX_AGENT_CHANGES,
+    RecordChange,
+};
+
+use crate::error::{Error, Result};
+use crate::model::vault::VaultDoc;
+use crate::service::Session;
+
+use super::batch::{self, Change, Snapshot};
+use super::collection::{Collection, UndoStep};
+
+/// Who asks and what for: the row of the table the call matched.
+#[derive(Debug, Clone, Copy)]
+pub struct AgentCall<'call> {
+    pub agent: &'call str,
+    pub command: &'call str,
+    /// The row's area, as the journal names it.
+    pub area: &'call str,
+    pub touches: &'call [Collection],
+}
+
+/// What an agent's write did, as the caller (the socket) answers it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangeSummary {
+    /// The history entry; `None` when nothing changed.
+    pub change_id: Option<String>,
+    pub counts: ChangeCounts,
+    pub result: ChangeResult,
+}
+
+/// One line of the journal: no names, no amounts, no record values.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JournalEntry {
+    pub change_id: String,
+    pub at: String,
+    /// The agent's id; `None` for the owner's undo.
+    pub agent: Option<String>,
+    pub command: String,
+    pub area: String,
+    pub counts: ChangeCounts,
+    pub result: ChangeResult,
+    pub undone: bool,
+}
+
+/// Who last changed a record, when that was an agent (C4 «сделал агент X»).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentMark {
+    pub agent: String,
+    pub change_id: String,
+    pub at: String,
+}
+
+/// What undoing a change did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UndoReport {
+    /// The owner's change recording the undo.
+    pub change_id: String,
+    pub restored: usize,
+    /// Records changed since, left as they are: `(collection, key)`.
+    pub left: Vec<(String, String)>,
+}
+
+/// Take the copies before an agent's command runs (under the vault lock).
+pub fn begin_call(vault: &Session, call: &AgentCall<'_>) -> Snapshot {
+    batch::begin(&vault.doc, call.touches)
+}
+
+/// After the command ran (under the vault lock again): on `failed` put the
+/// copies back; otherwise diff, refuse a change outside the row, and record
+/// what changed. The history entry is saved with the change.
+pub fn finish_call(
+    vault: &mut Session,
+    call: &AgentCall<'_>,
+    snapshot: Snapshot,
+    failed: bool,
+    now: DateTime<Utc>,
+) -> Result<ChangeSummary> {
+    let (change, result) = if failed {
+        batch::restore(&mut vault.doc, snapshot);
+        (Change::default(), ChangeResult::RolledBack)
+    } else {
+        match batch::finish(&mut vault.doc, snapshot) {
+            Ok(change) => (change, ChangeResult::Applied),
+            Err(_outside) => (Change::default(), ChangeResult::Refused),
+        }
+    };
+    if result != ChangeResult::Applied {
+        if call.touches.contains(&Collection::Transactions) {
+            crate::usecases::money::portfolio::recompute_holdings(vault);
+        }
+        vault.persist()?;
+    }
+    if result == ChangeResult::Applied && change.is_empty() {
+        return Ok(ChangeSummary {
+            change_id: None,
+            counts: ChangeCounts::default(),
+            result,
+        });
+    }
+    let entry = AgentChange {
+        id: uuid::Uuid::new_v4().to_string(),
+        author: ChangeAuthor::Agent(call.agent.into()),
+        command: call.command.into(),
+        area: call.area.into(),
+        at: now.to_rfc3339(),
+        result,
+        counts: change.counts,
+        records: change.records,
+        undoes: None,
+        undone_by: None,
+    };
+    let summary = ChangeSummary {
+        change_id: Some(entry.id.clone()),
+        counts: entry.counts,
+        result,
+    };
+    vault.transact(|tx| {
+        push(tx.doc_mut(), entry, now);
+        Ok(())
+    })?;
+    Ok(summary)
+}
+
+/// Add an entry and cut the history to its bound.
+pub(crate) fn push(doc: &mut VaultDoc, entry: AgentChange, now: DateTime<Utc>) {
+    doc.agent_changes.push(entry);
+    prune(doc, now);
+}
+
+/// Keep the newest [`MAX_AGENT_CHANGES`] entries of the last
+/// [`AGENT_CHANGE_DAYS`] days. An entry with an unreadable time is kept.
+pub fn prune(doc: &mut VaultDoc, now: DateTime<Utc>) {
+    let oldest = now - Duration::days(AGENT_CHANGE_DAYS);
+    doc.agent_changes.retain(|entry| {
+        DateTime::parse_from_rfc3339(&entry.at).map_or(true, |at| at.with_timezone(&Utc) >= oldest)
+    });
+    let extra = doc.agent_changes.len().saturating_sub(MAX_AGENT_CHANGES);
+    doc.agent_changes.drain(..extra);
+}
+
+/// The journal, newest first.
+pub fn journal(doc: &VaultDoc) -> Vec<JournalEntry> {
+    doc.agent_changes
+        .iter()
+        .rev()
+        .map(|entry| JournalEntry {
+            change_id: entry.id.clone(),
+            at: entry.at.clone(),
+            agent: match &entry.author {
+                ChangeAuthor::Agent(agent) => Some(agent.clone()),
+                ChangeAuthor::Owner => None,
+            },
+            command: entry.command.clone(),
+            area: entry.area.clone(),
+            counts: entry.counts,
+            result: entry.result,
+            undone: entry.undone_by.is_some(),
+        })
+        .collect()
+}
+
+/// The agent whose applied, not undone change last wrote `id` of `collection`,
+/// unless someone changed the record since (its value is no longer that
+/// change's after-value).
+pub fn changed_by_agent(doc: &VaultDoc, collection: Collection, id: &str) -> Option<AgentMark> {
+    let field = collection.field();
+    for entry in doc.agent_changes.iter().rev() {
+        let Some(record) = entry
+            .records
+            .iter()
+            .find(|record| record.collection == field && record.id == id)
+        else {
+            continue;
+        };
+        let ChangeAuthor::Agent(agent) = &entry.author else {
+            return None;
+        };
+        if entry.result != ChangeResult::Applied || entry.undone_by.is_some() {
+            return None;
+        }
+        return collection
+            .holds_after(doc, record)
+            .ok()
+            .filter(|holds| *holds)
+            .map(|_| AgentMark {
+                agent: agent.clone(),
+                change_id: entry.id.clone(),
+                at: entry.at.clone(),
+            });
+    }
+    None
+}
+
+/// Undo an agent's change: each record goes back to its value before unless
+/// it changed since (then it is left and named, the rule of `sync_undo`).
+/// The undo is the owner's change and goes into the history and journal.
+pub fn undo(vault: &mut Session, change_id: &str, now: DateTime<Utc>) -> Result<UndoReport> {
+    let Some(target) = vault
+        .doc
+        .agent_changes
+        .iter()
+        .find(|entry| entry.id == change_id)
+        .cloned()
+    else {
+        return Err(Error::NotFound(format!("agent change {change_id}")));
+    };
+    if !matches!(target.author, ChangeAuthor::Agent(_)) || target.result != ChangeResult::Applied {
+        return Err(Error::InvalidInput(format!(
+            "change {change_id} is not an agent's applied change"
+        )));
+    }
+    if target.undone_by.is_some() {
+        return Err(Error::InvalidInput(format!(
+            "change {change_id} is undone already"
+        )));
+    }
+    let undo_id = uuid::Uuid::new_v4().to_string();
+    let report = vault.transact(|tx| {
+        let doc = tx.doc_mut();
+        let mut restored = Vec::new();
+        let mut left = Vec::new();
+        let mut counts = ChangeCounts::default();
+        for record in target.records.iter().rev() {
+            let Some(collection) = Collection::from_field(&record.collection) else {
+                left.push((record.collection.clone(), record.id.clone()));
+                continue;
+            };
+            match collection.undo(doc, record)? {
+                UndoStep::Restored => {
+                    match (&record.before, &record.after) {
+                        (None, _) => counts.removed += 1,
+                        (_, None) => counts.added += 1,
+                        _ => counts.changed += 1,
+                    }
+                    restored.push(RecordChange {
+                        collection: record.collection.clone(),
+                        id: record.id.clone(),
+                        before: record.after.clone(),
+                        after: record.before.clone(),
+                    });
+                }
+                UndoStep::ChangedSince => left.push((record.collection.clone(), record.id.clone())),
+            }
+        }
+        let report = UndoReport {
+            change_id: undo_id.clone(),
+            restored: restored.len(),
+            left,
+        };
+        if let Some(entry) = doc
+            .agent_changes
+            .iter_mut()
+            .find(|entry| entry.id == target.id)
+        {
+            entry.undone_by = Some(undo_id.clone());
+        }
+        push(
+            doc,
+            AgentChange {
+                id: undo_id.clone(),
+                author: ChangeAuthor::Owner,
+                command: "undo".into(),
+                area: target.area.clone(),
+                at: now.to_rfc3339(),
+                result: ChangeResult::Applied,
+                counts,
+                records: restored,
+                undoes: Some(target.id.clone()),
+                undone_by: None,
+            },
+            now,
+        );
+        Ok(report)
+    })?;
+    if target
+        .records
+        .iter()
+        .any(|record| record.collection == Collection::Transactions.field())
+    {
+        crate::usecases::money::portfolio::recompute_holdings(vault);
+        vault.persist()?;
+    }
+    Ok(report)
+}

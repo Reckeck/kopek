@@ -137,6 +137,7 @@ call `app.emit("..")` with a literal: add the event to `app_events!`.
 | `pair-qr-state` | the show screen of a sync pairing: `{purpose, state: peer-connected \| done \| failed, error_code?}`; no code, secret or key |
 | `vault-changed` | the vault was locked without a window request (Android: background lock, the button on the sync notification); the window goes to the unlock screen |
 | `vault-locked` | the vault was locked, sent from the lock bus next to `vault-changed` (additive; the window still reacts to `vault-changed`) |
+| `agent-changed` | an agent's write through the agent socket (spec vault-cli, `crates/app/src/agent_socket/`) went through: `command`, its table `area` (snake_case) `changed` (all records its batch counted, 0 when unknown) and of them `added`, `updated`, `removed`; the window re-reads the queries of that area. Agent calls never count as autolock activity |
 | `vault-save-failed` | the batched vault write failed (it retries by itself); `exiting` — on exit, the window offers "Retry" / "Quit without saving" |
 | `vault-saved` | a write succeeded again after an error |
 | `update-state` | the update check changed phase: checking, downloading (`percent`), ready, available (hand-updated installs), up to date, error |

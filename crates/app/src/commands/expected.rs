@@ -1,6 +1,6 @@
 //! Planned and in-transit money (redesign v3.4, ADR 06): the list «Запланировано и в пути» and its writes.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_model::{ExpectedItem, ExpectedState};
 use kopek_usecases::ipc_contract::{
