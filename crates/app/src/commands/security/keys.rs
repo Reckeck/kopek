@@ -1,8 +1,8 @@
 //! Where an exchange key stands on this device (H2).
 
+use crate::commands::State;
 use kopek_usecases::ipc_contract::ExchangeKeyStatusInput;
 use kopek_usecases::ipc_contract::security::ExchangeKeyState;
-use tauri::State;
 
 use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::ipc::IpcError;

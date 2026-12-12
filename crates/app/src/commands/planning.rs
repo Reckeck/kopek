@@ -2,7 +2,8 @@
 //! goals, reminders, price alerts and what is coming up. Every computation
 //! lives in core; days are cut in the zone from [`current_zone`].
 
-use tauri::{AppHandle, State};
+use crate::commands::State;
+use tauri::AppHandle;
 
 use kopek_base::Amount;
 use kopek_base::calendar::now_secs;

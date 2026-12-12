@@ -1,6 +1,7 @@
 //! Inflation and the key rate from the statistics offices: the background
 //! refresh, the "Refresh" button and the per-currency mode.
 
+use crate::commands::State;
 use crate::ipc::events::{AppEvent, RatesUpdated};
 use chrono::{Datelike, Months, NaiveDate};
 use kopek_model::{InflationMode, InflationSource};
@@ -9,7 +10,7 @@ use kopek_money::inflation::{FetchedRates, InflationCurrency};
 use kopek_net::PricingService;
 use kopek_usecases::usecases::money::inflation;
 use kopek_usecases::usecases::planning::notifications;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::commands::{with_vault, with_vault_mut};

@@ -1,6 +1,7 @@
+use crate::commands::State;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 use kopek_household::attachments as attachment_reads;
 use kopek_household::attachments::NewFile;

@@ -92,6 +92,12 @@ app_events! {
     "tray-navigate" => TrayNavigate(String),
     "vault-changed" => VaultChanged(kopek_usecases::ipc_contract::VaultStatus),
     "vault-locked" => VaultLocked(VaultLockedPayload),
+    // Fires after an agent's write through the agent socket went through.
+    "agent-changed" => AgentChanged(kopek_usecases::ipc_contract::events::AgentChangedPayload),
+    // Fires when an agent's change waits for the owner's «Разрешить» (two minutes).
+    "agent-approval-requested" => AgentApprovalRequested(kopek_usecases::ipc_contract::AgentApprovalRequest),
+    // Fires when an agent's waiting change ends (allowed, refused, timeout, locked, disconnected, changed_since).
+    "agent-approval-closed" => AgentApprovalClosed(kopek_usecases::ipc_contract::events::AgentApprovalClosedPayload),
     // Fires when persisting the vault fails; `exiting` is set when the app is closing.
     "vault-save-failed" => VaultSaveFailed(kopek_usecases::ipc_contract::events::VaultSaveFailedPayload),
     // Fires after the vault is written to disk.

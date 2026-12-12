@@ -10,10 +10,11 @@
 
 use std::sync::atomic::Ordering;
 
+use crate::commands::State;
 use kopek_base::Error;
 use kopek_usecases::ipc_contract::VaultInfo;
 use kopek_usecases::sandbox::SandboxDir;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 use crate::commands::auth::info_of;
 use crate::commands::{AppState, app_settings, lock_vault};

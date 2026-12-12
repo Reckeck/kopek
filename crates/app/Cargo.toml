@@ -65,6 +65,12 @@ qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
 
 # Android-only: document pickers with a grant that survives a restart
 # (the external copy of a vault, `platform_fs`).
+# The agent socket (src/agent_socket/): peer credentials, pid checks.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+# Ed25519 signatures of paired agents (src/agent_socket/auth.rs); already in the tree through rustls.
+ring = "0.17"
+
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-saf = { path = "../plugin-saf" }
 # LAN sync: multicast lock and the Keystore-wrapped device key (src/platform_net.rs).
@@ -96,6 +102,8 @@ ts = ["dep:ts-rs", "kopek-usecases/ts"]
 schema = ["kopek-usecases/schema"]
 
 [dev-dependencies]
+# Spike T1 (vault-cli): the mock runtime of tauri::test for agent_spike.
+tauri = { version = "2", features = ["tray-icon", "test"] }
 # The feature-gated tests (client_gen, events, vault_schema) keep running in
 # workspace test and clippy runs.
 trade-app = { path = ".", features = ["ts", "schema"] }

@@ -3,7 +3,8 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tauri::{AppHandle, State};
+use crate::commands::State;
+use tauri::AppHandle;
 
 use crate::commands::{AppState, lock_vault};
 use crate::ipc::IpcError;

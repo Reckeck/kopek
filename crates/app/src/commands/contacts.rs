@@ -1,4 +1,4 @@
-use tauri::State;
+use crate::commands::State;
 
 use kopek_household::contacts::{
     ContactBalance, ContactDraft, ContactSummary, ContactTurnover, DebtTermsDraft, debt_terms,

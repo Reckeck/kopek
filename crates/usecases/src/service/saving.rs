@@ -118,6 +118,16 @@ impl Session {
         })
     }
 
+    /// Mark the document changed without waking the writer or writing: the
+    /// change goes to disk with the next save, a flush or the close. For
+    /// this device's own bookkeeping that may be lost in a crash (the
+    /// agents' read journal); a sandbox never writes.
+    pub fn persist_later(&mut self) {
+        if !self.sandbox {
+            self.session.touch();
+        }
+    }
+
     /// Write the document now, whatever is batched: the file must be current
     /// before it is copied, re-keyed or closed.
     pub fn persist_now(&mut self) -> Result<()> {
@@ -152,6 +162,23 @@ impl Session {
         if !self.sandbox {
             self.session.set_hook(hook);
         }
+    }
+
+    /// The revision of the newest change, to ask [`Self::saved_since`] later.
+    pub fn save_mark(&self) -> u64 {
+        self.session.revision()
+    }
+
+    /// Whether a change made after `mark` (a [`Self::save_mark`]) is on disk:
+    /// something saved at once since. A batched write prepared before the
+    /// mark carries the mark's revision at most, so it does not count.
+    pub fn saved_since(&self, mark: u64) -> bool {
+        *self
+            .session
+            .gate()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            > mark
     }
 
     /// Whether changes are waiting for the writer.

@@ -9,7 +9,8 @@
 
 use std::path::PathBuf;
 
-use tauri::{AppHandle, Manager, State};
+use crate::commands::State;
+use tauri::{AppHandle, Manager};
 
 use kopek_usecases::appconfig::{
     AppSettings, UpdateAppSettingsInput, build_currency_catalog, load_or_init_settings,

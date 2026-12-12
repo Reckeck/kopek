@@ -4,13 +4,14 @@
 
 use std::path::Path;
 
+use crate::commands::State;
 use kopek_usecases::ipc_contract::security::{
     BiometricConfirmation, BiometricEnableInput, BiometricPurpose, BiometricState,
     BiometricUnlockInput, SecurityLevel,
 };
 use kopek_usecases::ipc_contract::{UnlockInput, VaultInfo};
 use kopek_usecases::service::security_level::level_of_vault_file;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 use crate::biometric::{
     BioError, Clock, SecretCheck, Spent, SystemClock, judge_open, release_and_check, system_gate,

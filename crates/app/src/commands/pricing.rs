@@ -1,5 +1,6 @@
+use crate::commands::State;
 use crate::ipc::events::{AppEvent, PricesUpdated};
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 
 use kopek_model::AssetRef;
 use kopek_model::{CryptoToken, TokenId};
@@ -188,6 +189,10 @@ pub async fn ensure_fx(
     };
     let wanted = {
         with_vault::<_, IpcError>(&state, |vault| {
+            // An agent's preview (E7) runs on the emulation copy: no network.
+            if vault.is_sandbox() {
+                return Ok(Vec::new());
+            }
             Ok(rate_reads::fx_missing_on(
                 &vault.doc,
                 &input.currencies,

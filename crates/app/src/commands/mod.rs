@@ -1,6 +1,7 @@
 //! IPC command layer — thin translation between the `kopek-usecases` services and
 //! the frontend. See `docs/ipc.md` for the full contract.
 
+pub mod agents;
 pub mod analytics;
 pub mod app_settings;
 pub mod attachments;
@@ -44,6 +45,9 @@ pub mod vault_recents;
 pub mod window;
 pub mod workflows;
 
+mod call_state;
+pub use call_state::State;
+
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
@@ -52,14 +56,14 @@ use kopek_base::error::Error;
 use kopek_cryptotrack::tokens::known;
 use kopek_net::PricingService;
 use kopek_usecases::service::Session;
-use tauri::State;
 
 use crate::ipc::IpcError;
 use crate::ipc::opener::Opener;
 
 /// Global application state managed by Tauri.
 pub struct AppState {
-    pub vault: Mutex<Option<Session>>,
+    /// The open vault; an agent batch holds it for its whole call (`vault_mutex`).
+    pub vault: crate::vault_mutex::VaultMutex,
     pub pricing: PricingService,
     pub vault_path: Mutex<PathBuf>,
     /// Notices told while the vault is locked (see `notify_store`).
@@ -70,18 +74,28 @@ pub struct AppState {
     pub opener: Opener,
     /// The pending fingerprint confirmation (`biometric_confirm`), spent by one send.
     pub confirmations: Mutex<crate::biometric::Confirmations>,
+    /// Agent calls pass it; lock, close and swap shut it first (spec vault-cli E9′).
+    pub agent_gate: std::sync::Arc<crate::agent_socket::AgentGate>,
+    /// Agents' changes waiting for the owner (E7); dropped when the gate shuts.
+    pub agent_approvals: std::sync::Arc<crate::agent_access::AgentApprovals>,
 }
 
 impl AppState {
     pub fn new() -> Self {
+        let agent_gate = std::sync::Arc::<crate::agent_socket::AgentGate>::default();
+        let agent_approvals = std::sync::Arc::<crate::agent_access::AgentApprovals>::default();
+        let dropped = std::sync::Arc::clone(&agent_approvals);
+        agent_gate.on_shut(move || dropped.drop_all());
         Self {
-            vault: Mutex::new(None),
+            vault: crate::vault_mutex::VaultMutex::new(None),
             pricing: PricingService::default().with_known_tokens(known::is_known),
             vault_path: Mutex::new(PathBuf::new()),
             notify: Mutex::new(crate::notify_store::NotifyMemory::default()),
             sandbox: AtomicBool::new(false),
             opener: Opener::system(),
             confirmations: Mutex::new(crate::biometric::Confirmations::default()),
+            agent_gate,
+            agent_approvals,
         }
     }
 }
@@ -147,7 +161,7 @@ impl VaultSlot for Option<Session> {
 /// Run `read` against the open vault. `E` is `IpcError`, or `String` for a
 /// command not yet converted (the shim goes with T24).
 pub(crate) fn with_vault<T, E: From<IpcError>>(
-    state: &State<'_, AppState>,
+    state: &AppState,
     read: impl FnOnce(&Session) -> kopek_base::Result<T>,
 ) -> Result<T, E> {
     let guard = require_vault(state).map_err(IpcError::from)?;
@@ -156,7 +170,7 @@ pub(crate) fn with_vault<T, E: From<IpcError>>(
 
 /// Run `write` against the open vault; `E` as in `with_vault`.
 pub(crate) fn with_vault_mut<T, E: From<IpcError>>(
-    state: &State<'_, AppState>,
+    state: &AppState,
     write: impl FnOnce(&mut Session) -> kopek_base::Result<T>,
 ) -> Result<T, E> {
     let mut guard = require_vault(state).map_err(IpcError::from)?;

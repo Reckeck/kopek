@@ -2698,5 +2698,11 @@
       "at": "2026-10-01T00:00:00Z",
       "device_id": "devaaaaa"
     }
-  ]
+  ],
+  "agent_changes": [],
+  "agent_calls": [],
+  "agents": [],
+  "agent_access": {
+    "enabled": false
+  }
 }

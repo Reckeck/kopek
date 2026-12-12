@@ -2924,6 +2924,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kopek-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "libc",
+ "ring",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "kopek-contract"
 version = "0.1.0"
 dependencies = [
@@ -6606,12 +6617,14 @@ dependencies = [
  "kopek-usecases",
  "kopek-vault",
  "kopek-workflow",
+ "libc",
  "mdns-sd",
  "pretty_assertions",
  "proptest",
  "qrcode",
  "rand 0.10.4",
  "reqwest 0.12.28",
+ "ring",
  "rmp-serde",
  "rust_xlsxwriter",
  "security-framework 3.7.0",

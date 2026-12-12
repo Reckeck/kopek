@@ -1,3 +1,4 @@
+import { AGENT_KEYS } from '@/entities/agent'
 import { CRYPTO_OPERATIONS_KEY } from '@/entities/crypto-tx'
 import { useQueryClient } from '@tanstack/vue-query'
 
@@ -45,6 +46,11 @@ export function useCacheEvents() {
   // Without this the screen keeps 30-second-stale data until the user navigates away.
   useBackendEvent('crypto-updated', () => void invalidateVaultData(queryClient))
   useBackendEvent('automation-created', () => void invalidateVaultData(queryClient))
+  // An agent's write went through (spec vault-cli): its area's screens and the owner's journal read again.
+  useBackendEvent('agent-changed', () => {
+    void invalidateVaultData(queryClient)
+    invalidate([AGENT_KEYS.list, AGENT_KEYS.journal])
+  })
   // Runs in the background may leave questions, queued operations or sleeping runs.
   useBackendEvent('workflows-ran', () => invalidate([WORKFLOW_KEYS.runs, WORKFLOW_KEYS.queue, WORKFLOW_KEYS.waits]))
   useBackendEvent('price-alert', () => invalidate([['price-alerts']]))

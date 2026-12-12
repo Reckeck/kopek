@@ -5,7 +5,7 @@
 //! cannot be completed returns `fetched: false` (or an empty list) instead of an
 //! error the user has to dismiss.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_base::calendar::now_secs;
 use kopek_base::error::Error;

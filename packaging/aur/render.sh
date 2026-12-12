@@ -14,7 +14,8 @@ tarball="$2"
 url="${3:-}"
 sha="$(sha256sum "$tarball" | cut -d' ' -f1)"
 name="$(basename "$tarball")"
-bin="$(tar -tzf "$tarball" | sed -n 's|^[^/]*/usr/bin/\([^/]\{1,\}\)$|\1|p' | head -n 1)"
+# The app's program; the agent client (<program>-cli) lies next to it and is installed with it.
+bin="$(tar -tzf "$tarball" | sed -n 's|^[^/]*/usr/bin/\([^/]\{1,\}\)$|\1|p' | grep -v -- '-cli$' | head -n 1 || true)"
 [[ -n "$bin" ]] || { echo "no usr/bin/<program> in $tarball" >&2; exit 1; }
 bundle="${name%-"$version"-linux-x86_64.tar.gz}"
 [[ "$bundle" != "$name" && -n "$bundle" ]] || { echo "$name is not <name>-$version-linux-x86_64.tar.gz" >&2; exit 1; }

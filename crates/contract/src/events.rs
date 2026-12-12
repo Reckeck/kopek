@@ -67,6 +67,55 @@ pub struct EnrichmentReadyPayload {
     pub tx_id: String,
 }
 
+/// Payload of `agent-changed`: an agent's write went through; the window
+/// re-reads the queries of `area`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AgentChangedPayload {
+    /// The command the agent ran.
+    pub command: String,
+    /// Its area in the agent table, snake_case (`operations`, `accounts`, ...).
+    pub area: String,
+    /// Records the write touched in all, as its batch counted them (0 when unknown).
+    pub changed: u32,
+    /// Of them: records added, changed and removed.
+    pub added: u32,
+    pub updated: u32,
+    pub removed: u32,
+}
+
+/// Payload of `agent-approval-closed`: an agent's change that waited for the
+/// owner's «Разрешить» ended; the dialog showing request `id` closes itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AgentApprovalClosedPayload {
+    /// The request's id, as `agent-approval-requested` gave it.
+    pub id: String,
+    pub outcome: AgentApprovalOutcome,
+}
+
+/// How a waiting agent change ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum AgentApprovalOutcome {
+    /// Allowed, and the change ran as the owner saw it.
+    Allowed,
+    /// The owner refused, or the agent lost its rights meanwhile.
+    Refused,
+    /// No answer in two minutes.
+    Timeout,
+    /// The vault was locked, closed or swapped.
+    Locked,
+    /// The agent's connection closed while it waited.
+    Disconnected,
+    /// Allowed, but the change came out different and was put back.
+    ChangedSince,
+    /// Allowed, but its run failed (time-out, locked, bad input, any
+    /// error): nothing stays.
+    Failed,
+}
+
 /// Payload of `vault-locked`: why the vault was locked and whether it
 /// closed (`false` when the flush failed and the vault stayed open).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
