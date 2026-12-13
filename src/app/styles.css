@@ -882,15 +882,14 @@ body {
    The helper puts `data-vt` on the root for the length of one transition, and only then an area has a name: a
    named element is a stacking context, which an idle page must not get. The root itself is never pictured, so the
    sidebar and the header stay live; clicks pass through the pictures. Two areas of one name make the browser skip
-   the transition, which is the plain behaviour. */
+   the transition, which is the plain behaviour. Tabs never get a name of their own: a named open tab flew from the
+   old tab to the new one over the strip, its label with it (owner, 13.12), and a named strip would leave the
+   scroller's clip. A tab row inside the page fades in place with it; nothing in it moves. */
 :root {
   view-transition-name: none;
 }
 :root[data-vt='page'] [data-page-scroller] {
   view-transition-name: page;
-}
-:root[data-vt='page'] [data-route-tabs] [data-state='active'] {
-  view-transition-name: tab-active;
 }
 :root[data-vt='panel'] [data-detail-panel] {
   view-transition-name: panel;
@@ -903,10 +902,6 @@ body {
 ::view-transition-new(*) {
   animation-duration: var(--motion-fast);
   animation-timing-function: var(--ease-out);
-}
-/* The marker of the open tab slides to its new place a touch longer than the page fades. */
-::view-transition-group(tab-active) {
-  animation-duration: var(--motion-base);
 }
 /* A panel that opens or closes (no counterpart on the other side) also grows from / shrinks to 98 %. */
 ::view-transition-new(panel):only-child {
