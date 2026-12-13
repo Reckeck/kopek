@@ -39,6 +39,7 @@ mod json_value;
 mod llama_coin;
 mod notify;
 mod planning;
+mod product;
 mod purchase_item;
 mod purchase_tax;
 mod rate_index;
@@ -133,6 +134,7 @@ pub use planning::{
     ReminderSourceKind, RepeatUnit, ScenarioSource, Schedule, TransactionDraft, UtilityItem,
     UtilityKind, UtilityRate, WorkdayShift, describe_reject, draft_to_transaction,
 };
+pub use product::Product;
 pub use purchase_item::PurchaseItem;
 pub use purchase_tax::{PurchaseTax, PurchaseTaxKind, TaxBasis};
 pub use rate_index::RateIndex;

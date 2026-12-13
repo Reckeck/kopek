@@ -5083,7 +5083,7 @@ transaction?: Transaction, };
 /**
  * A kind of thing the app can open a card of.
  */
-type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario" | "defi_position" | "document" | "utility_item";
+type EntityKind = "store" | "tx" | "category" | "contact" | "goal" | "budget" | "automation" | "workflow" | "reminder" | "alert" | "asset" | "scenario" | "defi_position" | "document" | "utility_item" | "product";
 
 /**
  * The address of one entity: what the `?open=kind:id` link carries.
@@ -6775,6 +6775,32 @@ type LastInterest = {
 timestamp: string, amount: Amount, booked: Amount, confirmed: boolean, };
 
 /**
+ * «Как в прошлый раз» (W2.3): the lines of one past purchase.
+ */
+type LastPurchaseList = { tx_id: string, 
+/**
+ * RFC3339.
+ */
+date: string, 
+/**
+ * The currency of the prices, lower case.
+ */
+price_currency: string, 
+/**
+ * Where it was bought, when the payment names it.
+ */
+place: string | null, 
+/**
+ * Whether it was found by the place (else by the category).
+ */
+by_place: boolean, items: Array<PurchaseItem>, };
+
+/**
+ * «Как в прошлый раз» (W2.3): the place is the payee of the payment being typed, a contact or a typed name.
+ */
+type LastPurchaseListInput = { contact_id?: string, payee?: string, category_id?: string, };
+
+/**
  * What a leg represents inside its transaction.
  */
 type LegRole = "principal" | "fee" | "pnl" | "adjustment";
@@ -6995,6 +7021,11 @@ type MatchExpectedInput = { store_id: string, asset_symbol: string, amount: Amou
  * `YYYY-MM-DD`.
  */
 date: string, };
+
+/**
+ * Move every line of `from` to `into` and remove `from`.
+ */
+type MergeProductsInput = { from: string, into: string, };
 
 /**
  * Which kind of record carries the «keep» mark.
@@ -8764,6 +8795,168 @@ price_base_currency: string | null,
 fx_override: Amount | null, };
 
 /**
+ * One product of the directory. Names are unique case- and space-insensitively (`kopek-money::products`).
+ */
+type Product = { id: string, name: string, 
+/**
+ * What one of it is counted in («кг», «шт»); optional and remembered per product (W2.6).
+ */
+unit?: string, 
+/**
+ * The category it is usually bought under (`Category::key`).
+ */
+category_id?: string, archived: boolean, 
+/**
+ * RFC3339; empty on a product made before the field existed.
+ */
+created_at: string, };
+
+/**
+ * The product page (W2.5).
+ */
+type ProductDetail = { product: Product, purchase_count: number, 
+/**
+ * One per currency it was bought in, the most used first.
+ */
+history: Array<ProductPriceHistory>, 
+/**
+ * The most visited first.
+ */
+places: Array<ProductPlace>, };
+
+/**
+ * A new product, or an old free title adopted as one.
+ */
+type ProductDraft = { name: string, unit?: string, category_id?: string, };
+
+/**
+ * A place a product was bought at.
+ */
+type ProductPlace = { label: string, count: number, last_price: Amount, last_currency: string, 
+/**
+ * RFC3339.
+ */
+last_date: string, };
+
+/**
+ * The price history of a product in one currency, oldest first.
+ */
+type ProductPriceHistory = { 
+/**
+ * Lower case.
+ */
+currency: string, points: Array<ProductPricePoint>, };
+
+/**
+ * One purchase of a product in its price history.
+ */
+type ProductPricePoint = { 
+/**
+ * RFC3339.
+ */
+date: string, 
+/**
+ * The sum of the line.
+ */
+price: Amount, quantity: Amount | null, 
+/**
+ * `price / quantity` when a quantity was given.
+ */
+unit_price: Amount | null, tx_id: string, place: string | null, };
+
+/**
+ * One product's row of the block.
+ */
+type ProductSpending = { 
+/**
+ * `None` for lines named by a free title (or not named: `name` is then empty).
+ */
+product_id: string | null, name: string, unit: string | null, 
+/**
+ * In the budget currency.
+ */
+total: Amount, 
+/**
+ * Lines bought.
+ */
+count: number, 
+/**
+ * `total / count`, in the budget currency.
+ */
+average_price: Amount, };
+
+/**
+ * One row of the combobox (W2.2): a product of the directory or an old free title not in it yet.
+ */
+type ProductSuggestion = { 
+/**
+ * `None` for an old title.
+ */
+product_id: string | null, name: string, unit: string | null, category_id: string | null, 
+/**
+ * An old free title: picking it adopts it (`adopt_title`).
+ */
+is_title_only: boolean, 
+/**
+ * The last price in the requested currency; `None` when never bought in it.
+ */
+last_price: Amount | null, 
+/**
+ * The quantity of that last purchase.
+ */
+last_quantity: Amount | null, 
+/**
+ * How many lines name it, in any currency.
+ */
+purchase_count: number, 
+/**
+ * RFC3339 of the last purchase in any currency.
+ */
+last_date: string | null, };
+
+/**
+ * The «Товары» block of one category and month.
+ */
+type ProductsSpending = { 
+/**
+ * The budget currency, upper case as the Budget page has it.
+ */
+currency: string, 
+/**
+ * `YYYY-MM`.
+ */
+month: string, category_id: string, 
+/**
+ * The category's spending in the month: the Budget page's `spent`.
+ */
+category_total: Amount, 
+/**
+ * What the lines add up to.
+ */
+items_total: Amount, 
+/**
+ * `category_total - items_total`: what no line names.
+ */
+without_items: Amount, 
+/**
+ * The biggest first.
+ */
+products: Array<ProductSpending>, };
+
+/**
+ * «Товары» in a budget category's detail (W2.4); `basis` as the Budget page reads.
+ */
+type ProductsSpendingInput = { category_id: string, 
+/**
+ * `YYYY-MM`.
+ */
+month: string, 
+/**
+ * How the month is read; the Budget page's default (`period`) when left out.
+ */
+basis?: ReportBasis, };
+
+/**
  * The balance at the end of one day of the month.
  */
 type ProjectionDay = { 
@@ -8990,7 +9183,7 @@ back: Amount,
 net: Amount, confirmed: Array<CashbackIncome>, expected: Array<ExpectedView>, };
 
 /**
- * One line of a purchase: an optional name and what the line cost in all. A later `product_id` is additive.
+ * One line of a purchase: an optional name, what the line cost in all and, when picked, its product.
  */
 type PurchaseItem = { 
 /**
@@ -9004,7 +9197,11 @@ price: Amount,
 /**
  * How many of it, when the user said so.
  */
-quantity?: Amount, };
+quantity?: Amount, 
+/**
+ * The product of the directory this line is (purchase-items W2.1); the title stays as typed.
+ */
+product_id?: string, };
 
 /**
  * Where a fact of the purchase comes from.
@@ -11101,6 +11298,15 @@ type SubTypeInfo = { sub_type: SubType, shape: BindingShapeName, default_purpose
 credit: boolean, };
 
 /**
+ * The combobox of «Что купили» (W2.2).
+ */
+type SuggestProductsInput = { query: string, 
+/**
+ * The price currency of the lines being typed (lower case); the last price is in it.
+ */
+price_currency: string, category_id?: string, limit?: number, };
+
+/**
  * Currencies the pickers may offer.
  *
  * Built from the public providers at runtime and cached on disk; see
@@ -11852,6 +12058,11 @@ decided_at?: string, };
  * Why a token's text deserves a second look.
  */
 type TokenWarning = "look_alike" | "imitates_known";
+
+/**
+ * The one-tap chips under the field (W2.3).
+ */
+type TopProductsInput = { category_id: string, price_currency: string, limit?: number, };
 
 /**
  * Where the free money of the month should go (plan F).
@@ -12769,6 +12980,11 @@ type UpdatePriceAlertInput = { id: string, alert: PriceAlertInput,
  */
 base?: PriceAlertInput, };
 
+/**
+ * A change of a product: a field left out is kept; an empty unit or category clears it.
+ */
+type UpdateProductInput = { id: string, name?: string, unit?: string, category_id?: string, archived?: boolean, };
+
 type UpdateReminderInput = { id: string, reminder: ReminderInput, 
 /**
  * The version the form loaded. When set, only the fields the user changed against it are
@@ -13508,6 +13724,10 @@ attachments: Array<Attachment>,
  * Shared events: things bought together and split between people.
  */
 shared_events: Array<SharedEvent>, 
+/**
+ * The product directory (purchase-items W2.1): names the lines of a purchase point at.
+ */
+products: Array<Product>, 
 /**
  * Addresses the crypto module follows.
  */

@@ -172,6 +172,14 @@ pub fn search_index(doc: &VaultDoc) -> Vec<SearchEntry> {
             .iter()
             .map(|scenario| entry(EntityKind::Scenario, &scenario.id, &scenario.name, false)),
     );
+    out.extend(doc.products.iter().map(|product| {
+        entry(
+            EntityKind::Product,
+            &product.id,
+            &product.name,
+            product.archived,
+        )
+    }));
     out
 }
 

@@ -9,6 +9,7 @@ import {
   Gauge,
   House,
   Layers,
+  ShoppingBasket,
   Tag,
   Target,
   User,
@@ -37,6 +38,7 @@ export const ENTITY_ICONS: Record<EntityKind, Component> = {
   defi_position: Layers,
   document: FileText,
   utility_item: House,
+  product: ShoppingBasket,
 }
 
 /** The link itself: inline, truncating, underlined on hover; the caller may add a colour. */

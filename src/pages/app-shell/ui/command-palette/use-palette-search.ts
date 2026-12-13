@@ -24,6 +24,7 @@ const KIND_ORDER: EntityKind[] = [
   'reminder',
   'alert',
   'scenario',
+  'product',
 ]
 const TX_LIMIT = 20
 const TX_MIN_CHARS = 2

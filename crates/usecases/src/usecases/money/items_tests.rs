@@ -11,6 +11,7 @@ fn tag(title: &str, price: &str) -> PurchaseItem {
         title: title.into(),
         price: amount(price),
         quantity: None,
+        product_id: None,
     }
 }
 

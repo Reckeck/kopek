@@ -50,6 +50,7 @@ pub mod conversion;
 pub mod cryptotrack;
 pub mod events;
 pub mod pair_qr;
+pub mod products;
 pub mod security;
 pub mod taxes;
 pub use agents::{
@@ -66,6 +67,10 @@ pub use cashback::{
 pub use conversion::{ConversionReportInput, SetForeignSpendInput};
 pub use pair_qr::{
     PairQrConnectInput, PairQrPurpose, PairQrState, PairQrStateEvent, PairQrView, PairTarget,
+};
+pub use products::{
+    LastPurchaseListInput, MergeProductsInput, ProductDraft, ProductsSpendingInput,
+    SuggestProductsInput, TopProductsInput, UpdateProductInput,
 };
 pub use taxes::{
     PersonalTaxView, TaxBoardView, TaxExportView, TaxFileFormat, TaxSettingsView, TaxYearInput,

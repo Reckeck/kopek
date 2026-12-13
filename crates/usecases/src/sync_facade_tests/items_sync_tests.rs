@@ -32,6 +32,7 @@ fn items_sync_merge_keeps_the_lines_and_the_other_edit() {
         title: "Rice".into(),
         price: amount("20"),
         quantity: None,
+        product_id: None,
     }];
     let mut listed = purchase.clone();
     listed.meta_mut().items = lines.clone();

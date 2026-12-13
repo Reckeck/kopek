@@ -84,6 +84,7 @@ records! {
     super::attachment::Attachment => attachments, false;
     super::attachment::AttachmentKey => attachment_keys, false;
     super::shared_event::SharedEvent => shared_events, false;
+    super::product::Product => products, false;
     super::vault::ImportRun => import_runs, false;
     super::cryptotrack::CryptoAccount => crypto_accounts, true;
     super::cryptotrack::CryptoTx => crypto_events, true;

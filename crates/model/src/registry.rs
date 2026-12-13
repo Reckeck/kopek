@@ -467,6 +467,8 @@ pub static COLLECTIONS: &[Collection] = &[
         flatten_inner: &[("items", "purchases", "id")],
         ..records("shared_events", ID)
     },
+    // The product directory (purchase-items W2.1): one record each.
+    records("products", ID),
     records("key_rates", &["date"]),
     log(
         "notification_log",

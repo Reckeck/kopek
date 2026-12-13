@@ -30,6 +30,8 @@ pub enum EntityKind {
     Document,
     /// A utility or rent item: a rent contract's pages are its attachments.
     UtilityItem,
+    /// A product of the directory (purchase-items W2.5).
+    Product,
 }
 
 /// The address of one entity: what the `?open=kind:id` link carries.
