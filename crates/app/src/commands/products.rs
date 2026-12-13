@@ -1,7 +1,7 @@
 //! The product directory (purchase-items W2): thin wrappers over `usecases::money::products` and the pure reads of
 //! `kopek_money::products`.
 
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 
 use kopek_base::calendar::now_secs;
 use kopek_model::Product;
@@ -15,8 +15,8 @@ use kopek_usecases::ipc_contract::{
 };
 use kopek_usecases::usecases::money::products;
 
-use crate::commands::AppState;
 use crate::commands::app_settings::current_zone;
+use crate::commands::{AppState, State};
 use crate::commands::{with_vault, with_vault_mut};
 use crate::ipc::IpcError;
 use crate::ipc::commands::ipc_commands;
