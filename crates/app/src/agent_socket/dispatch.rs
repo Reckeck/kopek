@@ -39,8 +39,7 @@ use kopek_usecases::usecases::agent::{Change, describe};
 /// The URL the window's own calls carry on Linux and macOS.
 const LOCAL_URL: &str = "tauri://localhost";
 
-/// How long a call may take before the agent gets `AGENT_TIMEOUT`.
-pub const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+pub use super::gate::CALL_TIMEOUT;
 
 /// Everything a call needs, shared by the connections of one server.
 pub struct Dispatcher<R: Runtime> {

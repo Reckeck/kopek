@@ -420,6 +420,9 @@ mod tests {
         fs::set_permissions(&native, fs::Permissions::from_mode(0o700)).unwrap();
         assert_eq!(instances(&dirs, |_| true).len(), 1);
         assert!(dir_is_ours(&native));
-        assert!(!dir_is_ours(Path::new("/")), "root's");
+        // SAFETY: `getuid` cannot fail and touches no memory.
+        if unsafe { libc::getuid() } != 0 {
+            assert!(!dir_is_ours(Path::new("/")), "root's");
+        }
     }
 }

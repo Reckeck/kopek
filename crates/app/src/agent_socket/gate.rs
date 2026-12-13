@@ -13,6 +13,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant};
 
+/// How long a call may take before the agent gets `AGENT_TIMEOUT`.
+pub const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+
 /// Which vault a connection works on: its id (`doc.id`) and file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VaultIdentity {
@@ -37,6 +40,7 @@ pub enum GateRefusal {
     VaultChanged,
 }
 
+#[cfg_attr(not(all(unix, desktop)), allow(dead_code))]
 impl GateRefusal {
     pub fn code(self) -> &'static str {
         match self {
@@ -111,7 +115,7 @@ impl AgentGate {
     /// Never call it while holding the vault mutex (a call in flight may be
     /// waiting for it) or from inside an agent call.
     pub fn shut(&self) {
-        self.shut_warning_after(super::dispatch::CALL_TIMEOUT);
+        self.shut_warning_after(CALL_TIMEOUT);
     }
 
     fn listeners(&self) -> MutexGuard<'_, Vec<(u64, ShutListener)>> {

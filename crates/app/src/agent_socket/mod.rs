@@ -50,6 +50,7 @@ pub fn sync_listener(_app: &tauri::AppHandle) {}
 
 /// Whether the listener runs: the owner turned access on and either an agent
 /// is paired on this device or «Подключить агента» is open.
+#[cfg_attr(not(all(unix, desktop)), allow(dead_code))]
 pub fn listener_wanted(enabled: bool, paired: bool, pairing_open: bool) -> bool {
     enabled && (paired || pairing_open)
 }

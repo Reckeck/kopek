@@ -49,6 +49,7 @@ fn with_window<R: Runtime, T>(
 }
 
 /// Whether «Подключить агента» is open now (the listener runs for it).
+#[cfg_attr(not(all(unix, desktop)), allow(dead_code))]
 pub fn pairing_open<R: Runtime>(app: &AppHandle<R>) -> bool {
     with_window(app, |slot| {
         slot.as_ref()
@@ -87,6 +88,7 @@ pub(crate) fn pending_request<R: Runtime>(app: &AppHandle<R>) -> Option<pairing:
 }
 
 /// An agent's `pair` hello: the code to print and the seconds left.
+#[cfg_attr(not(all(unix, desktop)), allow(dead_code))]
 pub fn offer_pairing<R: Runtime>(
     app: &AppHandle<R>,
     name: &str,
