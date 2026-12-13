@@ -30,7 +30,7 @@ function line(row: ContactSection['rows'][number]) {
       <ContactsGroupHeader :section="props.section" :currency="props.currency" :collapsed="props.collapsed" :actions="props.actions" @toggle="emit('toggle')" />
     </div>
     <div v-if="!props.collapsed" class="divide-y divide-border border-t border-border">
-      <DebtRow v-for="row in props.section.rows" :key="row.id" :row="row" :line="line(row)" :currency="props.currency" />
+      <DebtRow v-for="row in props.section.rows" :key="row.id" :row="row" :line="line(row)" :currency="props.currency" no-chevron />
     </div>
   </Card>
 </template>

@@ -104,7 +104,6 @@ function open(run: JournalEntry) {
               <Money :amount="row.run.money.amount" :currency="row.run.money.currency" :at="row.run.at" />
             </template>
           </ListRow>
-          <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
         </Button>
         </ContextMenu>
         <BookSkippedButton :entry="row.run" :run-actions="runActions" />

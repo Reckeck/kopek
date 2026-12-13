@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Check, ChevronRight, Clock, Minus } from 'lucide-vue-next'
+import { AlertTriangle, Check, Clock, Minus } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { BookSkippedButton, type RunActions, canBook } from '@/features/automation-book-skipped'
@@ -83,7 +83,6 @@ const label = computed(() =>
         >
           <Money :amount="props.entry.money.amount" :currency="props.entry.money.currency" :decimals="0" />
         </span>
-        <ChevronRight class="size-4 shrink-0 text-muted-foreground max-md:hidden" />
       </Button>
       <BookSkippedButton
         class="max-md:col-span-2 max-md:row-start-2 max-md:mb-2 max-md:ml-[4.25rem] max-md:justify-self-start"
