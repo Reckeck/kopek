@@ -33,6 +33,7 @@ function line(row: ContactListRow) {
         :line="line(row)"
         :currency="props.currency"
         :select="props.select"
+        no-chevron
         @select="emit('select', $event)"
       />
     </div>

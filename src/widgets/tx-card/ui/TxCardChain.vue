@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import { ChevronRight } from 'lucide-vue-next'
 
 import { useChainActions } from '@/features/chain-attach'
 import { chainTitle, chainView } from '@/entities/transaction'
@@ -17,7 +16,7 @@ import { Button } from '@/shared/ui/button'
 
 /**
  * The operation's chain in its card (Q79). Outside one: «Добавить в цепочку…», which picks an existing chain or starts a
- * new one. Inside one: «Цепочка · Обмен ₽ → USDT ›» opens it, and «⋯» holds «Перенести в другую цепочку…» and
+ * new one. Inside one: «Цепочка · Обмен ₽ → USDT» opens it, and «⋯» holds «Перенести в другую цепочку…» and
  * «Убрать из цепочки» (the row's right click has the same items).
  */
 const props = defineProps<{ tx: Transaction }>()
@@ -55,7 +54,6 @@ const ROW = '-mx-2 h-auto min-h-5 min-w-0 flex-1 justify-between gap-3 px-2 py-0
   <div v-if="drawn" class="flex min-h-10 items-center gap-2" data-tx-card-chain data-tour="tx-card-chain">
     <Button variant="ghost" size="block" :class="ROW" :data-tx-card-chain-open="flowId ? '' : undefined" :data-tx-card-chain-add="flowId ? undefined : ''" @click="go">
       <span class="truncate">{{ label }}</span>
-      <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
     </Button>
     <ActionMenu v-if="flowId" :actions="actions" :label="t('chainAttach.more')" :sheet="{ title: title ?? t('chainAttach.inChain') }" />
   </div>

@@ -23,9 +23,9 @@ import { useWeekReminder } from '../model/use-week-reminder'
  * chevron 18). The line says which way the debt goes and what it is for; the board's «должен вам» needs the person's
  * gender, so it reads «вам должны»; the contacts list passes its own `line`. A link to the person, or with `select` a button that picks them for the panel.
  * `compact` (owner 27.11, Q34 «Люди»): a 56 px row, avatar 36, Body 14 / Caption 12, no chevron beside the coloured sum;
- * `picked` marks the person open in the panel.
+ * `picked` marks the person open in the panel; `noChevron` drops the `›` (the contacts list, owner 13.12: the row opens the contact, «⋯» stays).
  */
-const props = defineProps<{ row: DebtRow; currency: string; select?: boolean; line?: string; compact?: boolean; picked?: boolean }>()
+const props = defineProps<{ row: DebtRow; currency: string; select?: boolean; line?: string; compact?: boolean; picked?: boolean; noChevron?: boolean }>()
 const emit = defineEmits<{ select: [id: string] }>()
 const { t } = useI18n()
 
@@ -57,6 +57,7 @@ const actions = computed((): UiAction[] => [
 ])
 const menuOf = useEntityMenu()
 const more = () => menuOf({ kind: 'contact', id: props.row.id }, props.row.name, { actions: actions.value, open: openRow })
+const showChevron = computed(() => !props.compact && !props.noChevron)
 const size = computed(() => (props.compact ? 'default' : 'large'))
 const avatar = computed(() => (props.compact ? 'md' : 'row'))
 const ROW_CLASS = `flex w-full items-center gap-3 px-4 ${interactiveVariants({ kind: 'row' })}`
@@ -78,14 +79,14 @@ const ROW_CLASS = `flex w-full items-center gap-3 px-4 ${interactiveVariants({ k
       <template #leading><InitialsAvatar :name="props.row.name" :size="avatar" /></template>
       <template v-if="hasDebt" #value><Money :amount="Math.abs(props.row.net)" :currency="props.currency" :decimals="0" /></template>
     </ListRow>
-    <ChevronRight v-if="!props.compact" class="size-4.5 shrink-0 text-muted-foreground" />
+    <ChevronRight v-if="showChevron" class="size-4.5 shrink-0 text-muted-foreground" />
   </Button>
   <RouterLink v-else :to="{ name: 'people-contact', params: { id: props.row.id } }" :class="[ROW_CLASS, 'min-w-0 flex-1']" :data-debt-row="props.row.id">
     <ListRow class="min-w-0 flex-1" :size="size" :title="props.row.name" :subtitle="subtitle" :tone="debtTone(props.row.net)">
       <template #leading><InitialsAvatar :name="props.row.name" :size="avatar" /></template>
       <template v-if="hasDebt" #value><Money :amount="Math.abs(props.row.net)" :currency="props.currency" :decimals="0" /></template>
     </ListRow>
-    <ChevronRight v-if="!props.compact" class="size-4.5 shrink-0 text-muted-foreground" />
+    <ChevronRight v-if="showChevron" class="size-4.5 shrink-0 text-muted-foreground" />
   </RouterLink>
   <span class="mr-2 shrink-0" data-debt-row-more data-tour="debt-row-more">
     <ActionMenu :actions="more()" :label="t('peopleScreen.rowMenu')" :sheet="{ title: props.row.name, description: subtitle }" />
