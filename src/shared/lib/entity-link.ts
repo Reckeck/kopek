@@ -21,6 +21,7 @@ export const ENTITY_KINDS: readonly EntityKind[] = [
   'scenario',
   'defi_position',
   'document',
+  'product',
 ]
 
 /** The query key of the card stack. */

@@ -14,6 +14,10 @@ export interface QuickItem {
   title: string
   /** Plain decimal as typed; blank on a fresh line. */
   price: string
+  /** How many of it, plain decimal; blank or absent — not said (W2.2 fills it from the last purchase). */
+  quantity?: string
+  /** The product of the directory the name was picked from (W2.2); absent — a plain title. */
+  productId?: string
 }
 
 /** The core's limits (`kopek-money::purchase_items`). */
@@ -41,15 +45,25 @@ export function itemsSum(items: readonly QuickItem[]): string | null {
 /** The lines the backend takes (`TxCommonInput.items`): the filled ones, names trimmed, prices as numbers. */
 export function itemsInput(form: Pick<QuickFormState, 'kind' | 'items'>): PurchaseItem[] {
   if (form.kind !== 'payment') return []
-  return filledItems(form.items).map((item) => ({
-    title: item.title.trim(),
-    price: parseDecimal(item.price) ?? item.price.trim(),
-  }))
+  return filledItems(form.items).map((item) => {
+    const quantity = item.quantity ? parseDecimal(item.quantity) : null
+    return {
+      title: item.title.trim(),
+      price: parseDecimal(item.price) ?? item.price.trim(),
+      ...(quantity && decimalCmp(quantity, '0') === 1 ? { quantity } : {}),
+      ...(item.productId ? { product_id: item.productId } : {}),
+    }
+  })
 }
 
 /** The stored lines as the form edits them. */
 export const itemsOfStored = (items: readonly PurchaseItem[] | undefined): QuickItem[] =>
-  (items ?? []).map((item) => ({ title: item.title, price: item.price }))
+  (items ?? []).map((item) => ({
+    title: item.title,
+    price: item.price,
+    ...(item.quantity ? { quantity: item.quantity } : {}),
+    ...(item.product_id ? { productId: item.product_id } : {}),
+  }))
 
 /** What the tags are measured against: the price of a foreign payment, else the amount. */
 const priceOf = (form: QuickFormState) => form.amount.trim()

@@ -4,10 +4,12 @@ import { useI18n } from 'vue-i18n'
 
 import { Money } from '@/entities/currency'
 import { decimalCmp, decimalSub } from '@/shared/lib/decimal'
+import { EntityLink } from '@/shared/ui/entity-link'
 
 /**
  * «Что купили» of an expense in its card (purchase-items W1.6): a line per item with its price in the price currency
  * (the receipt's, else the paid asset) and «Остальное» when the items cost less than the purchase. Nothing without items.
+ * A line of a product of the directory names it as a link to its page (W2.5).
  */
 const props = defineProps<{ tx: Transaction }>()
 const { t } = useI18n()
@@ -34,7 +36,14 @@ const rest = computed(() => {
         data-tx-card-item
       >
         <dt class="min-w-0 break-words" :class="!item.title && 'text-muted-foreground'">
-          {{ item.title || t('opCard.items.unnamed', { number: index + 1 }) }}
+          <EntityLink
+            v-if="item.product_id"
+            :target="{ kind: 'product', id: item.product_id }"
+            :label="item.title"
+            :menu="false"
+            data-tx-card-item-product
+          />
+          <template v-else>{{ item.title || t('opCard.items.unnamed', { number: index + 1 }) }}</template>
         </dt>
         <dd class="shrink-0 text-right font-medium"><Money :amount="item.price" :currency="currency" /></dd>
       </div>

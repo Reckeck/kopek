@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Plus, X } from 'lucide-vue-next'
 
 import { Money, MoneyInput } from '@/entities/currency'
+import { type ProductPick, ProductNameInput } from '@/entities/product'
 import { formatPct } from '@/shared/lib/format'
 import type { PadKey } from '@/shared/lib/keypad-text'
 import { useIsPhone } from '@/shared/lib/phone'
@@ -13,14 +14,18 @@ import { Scroller } from '@/shared/ui/scroller'
 
 import { isForeignPayment } from '../../lib/foreign-charge'
 import { MAX_ITEM_TITLE, conversionLoss, itemsRest, itemsSum } from '../../lib/purchase-items'
+import { lineOfPick, lineOfTyping } from '../../lib/purchase-items-fill'
 import type { QuickFormState } from '../../lib/quick-form'
 import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
+import QuickItemsTypical from './QuickItemsTypical.vue'
 
 /**
  * «Что купили» of an expense (purchase-items W1.3–W1.5): a price per line and an optional name, one currency for all
  * (the first line's segment). Enter adds a line, the phone's keypad types into the active price. Under the lines the
  * total and one line of the same height (rule 17): the loss on the conversion, a gain, the estimate of the charge or
- * that the day has no rate. More than two lines scroll on a phone, so the keypad and the save stay in view.
+ * that the day has no rate. More than two lines scroll on a phone, so the keypad and the save stay in view. The name
+ * comes first and picks from the product directory (W2.2): a pick fills the price and, for a product bought by a count,
+ * the quantity; Tab goes on to the price. Typical purchases sit under the lines (W2.3).
  */
 const props = withDefaults(defineProps<{ error?: string; keypad?: boolean }>(), { error: undefined, keypad: true })
 const emit = defineEmits<{ activate: [] }>()
@@ -66,10 +71,23 @@ async function focus(index: number) {
   await nextTick()
   document.getElementById(`quick-item-${index}`)?.focus()
 }
-async function addLine() {
+/** Enter adds a line and goes on in the same column: from a price to the next price, from a name to the next name. */
+async function addLine(from: 'price' | 'name' = 'price') {
   items?.add()
-  await focus(form.value.items.length - 1)
+  if (from === 'price') return focus(form.value.items.length - 1)
+  active.value = form.value.items.length - 1
+  await nextTick()
+  document.getElementById(`quick-item-name-${active.value}`)?.focus()
 }
+function picked(index: number, pick: ProductPick) {
+  const line = form.value.items[index]
+  if (line) form.value.items[index] = lineOfPick(line, pick)
+}
+function typed(index: number) {
+  const line = form.value.items[index]
+  if (line?.productId) form.value.items[index] = lineOfTyping(line, line.title)
+}
+const category = computed(() => form.value.categories[0] || undefined)
 function remove(index: number) {
   items?.remove(index)
   active.value = Math.max(0, Math.min(active.value, form.value.items.length - 1))
@@ -87,12 +105,37 @@ defineExpose({ press: (key: PadKey) => fields.value[active.value]?.press(key), f
           class="flex min-w-0 items-center gap-2"
           data-quick-item
         >
+          <div class="min-w-0 flex-1" data-tour="quick-items-name" @focusin="active = index">
+            <ProductNameInput
+              :id="`quick-item-name-${index}`"
+              v-model:title="item.title"
+              :currency="code"
+              :category-id="category"
+              :maxlength="MAX_ITEM_TITLE"
+              :placeholder="t('quickItems.name')"
+              :aria-label="t('quickItems.name')"
+              data-quick-item-title
+              @pick="picked(index, $event)"
+              @typed="typed(index)"
+              @enter="addLine('name')"
+            />
+          </div>
+          <Input
+            v-if="item.quantity !== undefined"
+            v-model="item.quantity"
+            class="w-12 shrink-0 text-right tabular-nums md:w-16"
+            inputmode="decimal"
+            autocomplete="off"
+            :placeholder="t('quickItems.quantity')"
+            :aria-label="t('quickItems.quantity')"
+            data-quick-item-quantity
+          />
           <MoneyInput
             :id="`quick-item-${index}`"
             :ref="(el) => (fields[index] = el as never)"
             v-model:amount="item.price"
             v-model:currency="code"
-            class="w-40 shrink-0"
+            class="w-36 shrink-0 md:w-40"
             :keypad="props.keypad"
             :calculator="false"
             :fixed="index > 0 || items?.fixed.value"
@@ -104,18 +147,7 @@ defineExpose({ press: (key: PadKey) => fields.value[active.value]?.press(key), f
             data-quick-item-price
             @focusin="active = index"
             @pointerdown="active = index"
-            @keydown.enter.exact.prevent.stop="addLine"
-          />
-          <Input
-            v-model="item.title"
-            class="min-w-0 flex-1"
-            autocomplete="off"
-            :maxlength="MAX_ITEM_TITLE"
-            :placeholder="t('quickItems.name')"
-            :aria-label="t('quickItems.name')"
-            data-quick-item-title
-            @focusin="active = index"
-            @keydown.enter.exact.prevent.stop="addLine"
+            @keydown.enter.exact.prevent.stop="addLine()"
           />
           <Button type="button" variant="ghost" size="icon" class="shrink-0" :aria-label="t('quickItems.remove')" data-quick-item-remove @click="remove(index)">
             <X class="size-4" aria-hidden="true" />
@@ -123,8 +155,9 @@ defineExpose({ press: (key: PadKey) => fields.value[active.value]?.press(key), f
         </div>
       </div>
     </Scroller>
+    <QuickItemsTypical v-model:form="form" v-model:code="code" />
     <div class="flex min-h-10 items-center justify-between gap-3">
-      <Button type="button" variant="ghost" size="sm" class="gap-1.5 px-2" data-quick-item-add @click="addLine">
+      <Button type="button" variant="ghost" size="sm" class="gap-1.5 px-2" data-quick-item-add @click="addLine()">
         <Plus class="size-4" aria-hidden="true" />{{ t('quickItems.add') }}
       </Button>
       <p class="min-w-0 truncate text-right text-sm tabular-nums" data-quick-items-total>

@@ -19,13 +19,14 @@ import CategoryLimit from './ui/category/CategoryLimit.vue'
 import CategoryMonths from './ui/category/CategoryMonths.vue'
 import CategoryOperations from './ui/category/CategoryOperations.vue'
 import CategoryPlaces from './ui/category/CategoryPlaces.vue'
+import CategoryProducts from './ui/category/CategoryProducts.vue'
 import CategorySubcategories from './ui/category/CategorySubcategories.vue'
 import { LimitsSheet } from '@/widgets/budget-sheets'
 
 /**
  * A category's month (phone 475463, desktop 476072), from a category row of the Budget: the burn-up against the
  * limit, the actions, the last six months, where it was spent and its operations. The desktop reads one column (owner,
- * 27.11): hero → limit → operations → subcategories → months → actions. «Изменить лимит» opens the limits
+ * 27.11): hero → limit → operations → «Товары» (purchase-items W2.4) → subcategories → months → actions. «Изменить лимит» opens the limits
  * sheet on this category, «Перенести из другой» the overspend sheet (board 475736), which lands on the Budget with its toast.
  * A row of a closed month carries `?month=`: the screen shows that month, and an overspend there is history, not moved.
  */
@@ -50,6 +51,7 @@ const moved = () => void router.push({ name: 'money' })
     <CategorySubcategories v-if="hasChildren" :view="view" />
     <CategoryMonths :view="view" />
     <CategoryPlaces :view="view" />
+    <CategoryProducts :view="view" />
     <CategoryOperations :view="view" />
   </div>
   <PageColumn v-else data-money-category>
@@ -57,6 +59,7 @@ const moved = () => void router.push({ name: 'money' })
     <CategoryHero :view="view" />
     <CategoryLimit :view="view" @edit="editOpen = true" />
     <CategoryOperations :view="view" />
+    <CategoryProducts :view="view" />
     <CategorySubcategories v-if="hasChildren" :view="view" />
     <CategoryMonths :view="view" />
     <CategoryActions :over="over" @edit="editOpen = true" @move="moveOpen = true" />

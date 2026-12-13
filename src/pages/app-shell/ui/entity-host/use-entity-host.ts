@@ -47,7 +47,7 @@ export function useEntityHost() {
   const card = useQuery({
     queryKey: computed(() => ['entity-card', top.value?.kind, top.value?.id]),
     queryFn: () => call<EntityCard>('get_entity_card', { target: top.value }),
-    enabled: computed(() => top.value !== null),
+    enabled: computed(() => top.value !== null && top.value.kind !== 'product'),
     placeholderData: keepPreviousData,
   })
   /** A placeholder from the previous card is not this card. */
@@ -65,15 +65,16 @@ export function useEntityHost() {
     },
   )
   /**
-   * An operation has its own sheet (the Operations list draws it beside its rows instead), a goal its screen; until
+   * An operation has its own sheet (the Operations list draws it beside its rows instead), a product its own (W2.5), a
+   * goal its screen; until
    * the other screens return in W4 the rest share the generic card.
    */
-  const sheetOpen = (kind: 'tx' | null) =>
+  const sheetOpen = (kind: 'tx' | 'product' | null) =>
     computed({
       get: () => {
         const shown = top.value?.kind
         if (!shown) return false
-        if (kind === null) return !PAGE_KINDS.has(shown) && shown !== 'tx'
+        if (kind === null) return !PAGE_KINDS.has(shown) && shown !== 'tx' && shown !== 'product'
         return shown === kind && !(kind === 'tx' && txCardInline.value)
       },
       set: (value: boolean) => {
@@ -107,6 +108,7 @@ export function useEntityHost() {
     card,
     current,
     txCardOpen: sheetOpen('tx'),
+    productOpen: sheetOpen('product'),
     cardOpen: sheetOpen(null),
     back: nav.back,
     request,
