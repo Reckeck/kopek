@@ -18,11 +18,18 @@ const { t } = useI18n()
 
 const income = computed(() => groupOf(props.flow, 'income'))
 const parts = computed(() => splitParts(props.flow))
+/** A part's colour: the legend dot and the done share are the full colour, the rest of the part a faint wash of it. */
 const FILL: Record<string, string> = {
   fixed: 'bg-warning',
   put_aside: 'bg-success',
   flexible: 'bg-primary',
   other: 'bg-muted-foreground',
+}
+const TRACK: Record<string, string> = {
+  fixed: 'bg-warning/25',
+  put_aside: 'bg-success/25',
+  flexible: 'bg-primary/20',
+  other: 'bg-muted-foreground/25',
 }
 </script>
 
@@ -35,11 +42,14 @@ const FILL: Record<string, string> = {
         <template #actual><Money :amount="income.actual" :currency="props.flow.currency" :decimals="0" /></template>
       </i18n-t>
     </div>
-    <div class="flex h-3 min-w-0 gap-0.5" aria-hidden="true" data-split-bar>
+    <!-- One bar of coloured parts: equal gaps, one height, the outer ends round and the joins barely; a tiny part keeps
+         a visible width and the others give it up. -->
+    <div class="flex h-3 min-w-0 gap-1" aria-hidden="true" data-split-bar>
       <span
         v-for="part in parts"
         :key="part.kind"
-        class="relative block min-w-1 overflow-hidden rounded-xs bg-muted"
+        class="relative block h-full min-w-3 overflow-hidden rounded-xs first:rounded-l-full last:rounded-r-full"
+        :class="TRACK[part.kind]"
         :style="{ flex: `${part.share} 1 0` }"
       >
         <span
