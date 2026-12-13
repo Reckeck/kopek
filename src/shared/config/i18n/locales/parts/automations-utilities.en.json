@@ -55,5 +55,9 @@
   "utilitiesScreen.empty.add": "Add an item",
   "utilitiesScreen.empty.property": "Add a property first",
   "utilitiesScreen.item.zones": "Zones",
-  "utilitiesScreen.item.sum": "Sum"
+  "utilitiesScreen.item.sum": "Sum",
+  "utilitiesScreen.archived.title": "Archived",
+  "utilitiesScreen.archived.text": "Items of these properties bill nothing while the property is archived. Restore it and they come back here.",
+  "utilitiesScreen.archived.items": "items: {count}",
+  "errors.PROPERTY_ARCHIVED": "The property is archived. Restore it first, then the item can be switched on."
 }

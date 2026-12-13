@@ -3,6 +3,7 @@
 import { money } from './budget-calc'
 import { mockStore } from '../tree'
 import { mockPropertyYear } from '../property-links'
+import { mockRefuseOnInArchive } from '../property-cascade'
 import { fail, iso, now, readings, remove, replace, utilities, uuid } from './state'
 import type { PlanningMockContext } from './state'
 import { backdateUtility, undoUtilityBackdate } from './utility-backdate'
@@ -44,6 +45,7 @@ export function planUtilities(
     case 'list_utility_items':
       return utilities.map(withPaidDeposit)
     case 'create_utility_item': {
+      mockRefuseOnInArchive(body as UtilityInput)
       const item: UtilityItem = { id: uuid(), ...(body as UtilityInput) }
       utilities.push(item)
       return item
@@ -51,8 +53,14 @@ export function planUtilities(
     case 'update_utility_item': {
       const input = body as UpdateUtilityInput
       const stored = utilities.find((entry) => entry.id === input.id) ?? fail('not found', 'MISSING')
+      mockRefuseOnInArchive(input.item)
       const rates = nextRates(stored, input.item.kind, input.rates_from ?? null)
-      return replace(utilities, input.id, { ...input.item, rates: rates.length ? rates : undefined })
+      const mark = input.item.active ? undefined : stored.archived_with_property
+      return replace(utilities, input.id, {
+        ...input.item,
+        rates: rates.length ? rates : undefined,
+        ...(mark ? { archived_with_property: mark } : {}),
+      })
     }
     case 'get_rent_unlinked_payments':
       return unlinkedRentPayments(String(args?.id)).length

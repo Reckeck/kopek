@@ -53,17 +53,19 @@ export function useStoreArchive() {
 }
 
 /**
- * «Удалить»: only an account nothing names (`get_store_links` is empty); the dialog lists what still does
- * (`DeleteAccountDialog`), so a refusal here is a race and becomes a toast.
+ * «Удалить»: only an account nothing else names (`get_store_links` has no blocking link); the dialog lists what
+ * still does (`DeleteAccountDialog`), so a refusal here is a race and becomes a toast. A property takes its rent and
+ * utility items along; «Отменить» brings all of it back (`undo_store_change` with the returned token).
  */
 export function useStoreDelete() {
   const refresh = useRefresh()
   return useMutation({
-    mutationFn: (id: string) => call<null>('delete_store', { id }),
+    mutationFn: (id: string) => call<string>('delete_store', { id }),
     onSuccess: refresh,
     meta: {
       success: 'accountSettings.deleted',
       silent: 'the delete dialog lists what holds the account; a refusal after that is shown as a toast by DangerCard',
+      undo: (token) => call<null>('undo_store_change', { input: { token: token as string } }),
     },
   })
 }

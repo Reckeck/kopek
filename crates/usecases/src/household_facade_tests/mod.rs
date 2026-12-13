@@ -11,6 +11,7 @@ mod debts_tests;
 mod ledger_tests;
 mod losses_tests;
 mod loyalty_tests;
+mod property_cascade_tests;
 mod property_links_tests;
 mod purchases_tests;
 mod relations_tests;

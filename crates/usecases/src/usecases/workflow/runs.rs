@@ -952,6 +952,11 @@ fn fire_due_automations(
         let Some(spec) = workflow.automation.clone() else {
             continue;
         };
+        // An older vault left the rent automation of archived homes running: it books nothing while only
+        // archived homes use it, and their restore arms it from then (`archive_store`).
+        if crate::household::utilities::held_only_by_archived(&vault.doc, &workflow.id) {
+            continue;
+        }
         let Ok(graph) = run_graph(&vault.doc, &workflow) else {
             continue;
         };

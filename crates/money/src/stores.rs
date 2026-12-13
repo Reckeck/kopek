@@ -343,7 +343,8 @@ pub fn check_deletable(doc: &VaultDoc, id: &str) -> Result<()> {
     if store.is_none() {
         return Err(Error::Missing("store".into()));
     }
-    let links = crate::store_links::store_links(doc, id)?;
+    let mut links = crate::store_links::store_links(doc, id)?;
+    links.retain(crate::store_links::StoreLink::blocks);
     if links.is_empty() {
         return Ok(());
     }

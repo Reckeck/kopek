@@ -1,5 +1,6 @@
 // Owner 11.12: «при удалении [архивного имущества] отображать какие ссылки остались». An archived home with a rent item,
-// two tied operations and a mortgage lists exactly these; a tap opens each; once they are gone the delete passes.
+// two tied operations and a mortgage lists exactly these (the rent apart, as going with it); a tap opens each; once
+// the operations and the mortgage are gone the delete passes.
 import { expect, test, type App } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
@@ -66,9 +67,10 @@ for (const width of [1280, 390] as const) {
       `return !document.querySelector('[data-links-kind="operation"]')?.textContent.includes('Операция')`,
       'the operation titles',
     )
-    expect(await groups(app)).toEqual({ account: 1, operation: 2, utility: 1 })
+    // The rent is the home's own: it goes with it and never holds it (owner 13.12).
+    expect(await groups(app)).toEqual({ account: 1, operation: 2 })
     expect(await app.text('[data-store-links]')).toContain(`PDL Ипотека ${width}`)
-    expect(await app.text('[data-store-links]')).toContain(`PDL аренда ${width}`)
+    expect(await app.text('[data-store-links-going]')).toContain(`PDL аренда ${width}`)
     // Already archived: no second «В архив»; the notice says the valuations go with it.
     expect(await app.exists('[data-links-archive]')).toBe(false)
     expect(await app.exists('[data-confirm-action]')).toBe(false)
@@ -168,10 +170,10 @@ test('a rent item of an archived home opens itself from the list', async ({ app 
   const setup = await prepare(app, 'rent')
   await openDelete(app, setup.home, 1280)
   await app.waitFor(
-    `return document.querySelector('[data-links-kind="utility"] [data-store-link]') !== null`,
+    `return document.querySelector('[data-store-links-going] [data-store-link]') !== null`,
     'the rent row',
   )
-  await app.click('[data-links-kind="utility"] [data-store-link]')
+  await app.click('[data-store-links-going] [data-store-link]')
   await app.waitFor(`return location.search.includes('item=${setup.rent}')`, 'the item in the address')
   await app.waitFor(`return document.querySelector('[role="dialog"]') !== null`, 'the item sheet')
 })

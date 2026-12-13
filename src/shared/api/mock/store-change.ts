@@ -2,6 +2,7 @@
 
 import { resolve } from './core'
 import { mockStores, mockTransactions } from './demo'
+import { automations, readings, reminders, utilities } from './planning/state'
 import { mockStore } from './tree'
 
 /** One shifted correction of a merge, the shape of `CorrectionShift` (the real maths lives in `money/store_change.rs`). */
@@ -26,7 +27,30 @@ function isBetween(tx: Transaction, one: string, other: string): boolean {
 }
 
 /** The stores and operations before the last applied change, as the backend keeps the document (one at a time). */
-let undoSlot: { token: string; stores: Store[]; transactions: Transaction[] } | null = null
+let undoSlot: {
+  token: string
+  stores: Store[]
+  transactions: Transaction[]
+  utilities: UtilityItem[]
+  readings: MeterReading[]
+  reminders: Reminder[]
+  automations: Automation[]
+} | null = null
+
+/** Keep the document as it is now for one undo; returns the token `undo_store_change` takes. */
+export function mockRememberUndo(): string {
+  const token = `mock-undo-${Date.now()}`
+  undoSlot = {
+    token,
+    stores: copy(mockStores),
+    transactions: copy(mockTransactions),
+    utilities: copy(utilities),
+    readings: copy(readings),
+    reminders: copy(reminders),
+    automations: copy(automations),
+  }
+  return token
+}
 
 function planOf(input: StoreChangeInput, store: Store): StoreChangePlan {
   const merge =
@@ -83,8 +107,7 @@ export function mockApplyStoreChange(input: StoreChangeInput): Promise<StoreChan
   const store = mockStore(input.store_id)
   if (!store) throw { code: 'MISSING', message: 'store' }
   const plan = planOf(input, store)
-  const token = `mock-undo-${Date.now()}`
-  undoSlot = { token, stores: copy(mockStores), transactions: copy(mockTransactions) }
+  const token = mockRememberUndo()
   applyChange(store, input.change)
   return resolve({ ...plan, undo_token: token })
 }
@@ -108,8 +131,7 @@ export function mockAttachToBank(input: AttachToBankInput): Promise<AttachedToBa
   })
   const code = (held[0] ?? store.currency ?? '').toUpperCase()
   if (!code) return refuse('BINDING_REQUIRED', 'no currency')
-  const token = `mock-undo-${Date.now()}`
-  undoSlot = { token, stores: copy(mockStores), transactions: copy(mockTransactions) }
+  const token = mockRememberUndo()
   store.parent_id = bank.id
   store.sub_type = input.sub_type
   store.binding = {
@@ -124,6 +146,10 @@ export function mockUndoStoreChange(input: UndoStoreChangeInput): Promise<null> 
   if (!undoSlot || undoSlot.token !== input.token) throw { code: 'MISSING', message: 'the change to undo' }
   mockStores.splice(0, mockStores.length, ...undoSlot.stores)
   mockTransactions.splice(0, mockTransactions.length, ...undoSlot.transactions)
+  utilities.splice(0, utilities.length, ...undoSlot.utilities)
+  readings.splice(0, readings.length, ...undoSlot.readings)
+  reminders.splice(0, reminders.length, ...undoSlot.reminders)
+  automations.splice(0, automations.length, ...undoSlot.automations)
   undoSlot = null
   return resolve(null)
 }

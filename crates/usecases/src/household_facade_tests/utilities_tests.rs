@@ -1256,6 +1256,7 @@ fn the_items_are_listed_by_name_on_a_bare_document() {
             rates: Vec::new(),
             credit_formula: None,
             move_credit: None,
+            archived_with_property: None,
         });
     }
     let names: Vec<String> = utility_items(&doc)

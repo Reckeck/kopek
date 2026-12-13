@@ -17,7 +17,7 @@
   "accountSettings.archiveFailed": "Could not archive the account",
   "accountSettings.delete.row": "Delete",
   "accountSettings.delete.title": "Delete «{name}»?",
-  "accountSettings.delete.body": "Nothing refers to the account any more. Deleting cannot be undone.",
+  "accountSettings.delete.body": "Nothing refers to the account any more. Right after the delete it can still be undone.",
   "errors.STORE_IN_USE": "The account is used by other records — it can be sent to the archive",
   "accountSettings.deleted": "Account deleted",
   "accountSettings.deleteFailed": "Could not delete the account",

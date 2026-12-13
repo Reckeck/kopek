@@ -160,7 +160,9 @@ pub fn utility_bill(
     let items: Vec<UtilityItem> = doc
         .utility_items
         .iter()
-        .filter(|item| item.property_id == property_id && item.active && !is_rent(item))
+        .filter(|item| {
+            item.property_id == property_id && super::item_is_live(doc, item) && !is_rent(item)
+        })
         .cloned()
         .collect();
     let mut lines = Vec::with_capacity(items.len());

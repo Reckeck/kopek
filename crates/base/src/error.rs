@@ -246,6 +246,10 @@ pub enum WalletRule {
     /// Switching a wallet's own balance off while money still lies on it.
     #[error("move the money on the account itself to a sub-account first")]
     OwnBalanceNotEmpty,
+    /// A rent or utility item switched on while its property is archived (it would bill for a home
+    /// that is not there).
+    #[error("restore the property from the archive first")]
+    PropertyArchived,
 }
 
 impl WalletRule {
@@ -262,6 +266,7 @@ impl WalletRule {
             WalletRule::GroupOnly => "STORE_GROUP_ONLY",
             WalletRule::EngineWallet => "STORE_READ_BY_CRYPTO",
             WalletRule::OwnBalanceNotEmpty => "OWN_BALANCE_NOT_EMPTY",
+            WalletRule::PropertyArchived => "PROPERTY_ARCHIVED",
         }
     }
 }

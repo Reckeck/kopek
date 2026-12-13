@@ -8590,6 +8590,15 @@ type ProjectionMarker = { date: string, name: string,
  */
 amount: Amount, kind: MarkerKind, };
 
+/**
+ * What a property's archive switched off with an item, so that its restore brings back only that.
+ */
+type PropertyArchive = { 
+/**
+ * The rent's automation was running and was paused with the item.
+ */
+automation_paused: boolean, };
+
 type PropertyCategory = "flat" | "house" | "car" | "land" | "other";
 
 /**
@@ -10681,7 +10690,12 @@ count: number,
 /**
  * Where it opens: a card (`open:<kind>:<id>`) or a route of `kopek_base::routes`; `None` where it has none.
  */
-link?: string, };
+link?: string, 
+/**
+ * The wallet's own record, deleted with it rather than holding it: a property's rent and
+ * utility items, their rent automations and the reminders kept for its bills. Never blocks.
+ */
+goes_with?: boolean, };
 
 /**
  * One local calendar month of a wallet, in the base currency.
@@ -12971,7 +12985,12 @@ credit_formula?: string,
 /**
  * Rent: this room replaced another one of the company; set on the new room.
  */
-move_credit?: MoveCredit, };
+move_credit?: MoveCredit, 
+/**
+ * Switched off because its property went to the archive (not by hand): the property's
+ * restore switches back exactly these. Absent on older items and on live ones.
+ */
+archived_with_property?: PropertyArchive, };
 
 type UtilityKind = { "metered": { unit: string, tariff: Amount, 
 /**

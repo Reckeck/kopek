@@ -217,7 +217,12 @@ pub fn month_plan_items(
                 into: None,
             });
         };
-    for item in books.doc().utility_items.iter().filter(|item| item.active) {
+    for item in books
+        .doc()
+        .utility_items
+        .iter()
+        .filter(|item| kopek_household::utilities::item_is_live(books.doc(), item))
+    {
         if let UtilityKind::Housing {
             amount,
             due_day,

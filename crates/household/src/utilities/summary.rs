@@ -71,7 +71,7 @@ pub fn property_summary(
     let items: Vec<&UtilityItem> = doc
         .utility_items
         .iter()
-        .filter(|item| item.active && item.property_id == store_id)
+        .filter(|item| item.property_id == store_id && super::item_is_live(doc, item))
         .collect();
     let utilities_month_base = items.iter().fold(Amount::ZERO, |sum, item| {
         let monthly = meter_trend(books, &item.id, zone)

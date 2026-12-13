@@ -60,14 +60,7 @@ pub fn apply_store_change(
     if let Some(message) = refusal(&plan) {
         return Err(Error::InvalidInput(message));
     }
-    let before = replace_doc(vault, after)?;
-    let token = uuid::Uuid::new_v4().to_string();
-    vault.store_undo = Some(StoreUndo {
-        token: token.clone(),
-        before,
-        after: data_print(&vault.doc)?,
-    });
-    plan.undo_token = Some(token);
+    plan.undo_token = Some(commit_undoable(vault, after)?);
     Ok(plan)
 }
 
@@ -87,13 +80,7 @@ pub struct AttachedToBank {
 pub fn attach_to_bank(vault: &mut Session, input: &AttachToBankInput) -> Result<AttachedToBank> {
     let mut after = vault.doc.clone();
     crate::money::store_change::attach_to_bank(&mut after, input)?;
-    let before = replace_doc(vault, after)?;
-    let token = uuid::Uuid::new_v4().to_string();
-    vault.store_undo = Some(StoreUndo {
-        token: token.clone(),
-        before,
-        after: data_print(&vault.doc)?,
-    });
+    let token = commit_undoable(vault, after)?;
     let store = crate::money::tree::find_store(&vault.doc, &input.store_id)
         .cloned()
         .ok_or_else(|| Error::Missing("store".into()))?;
@@ -101,6 +88,44 @@ pub fn attach_to_bank(vault: &mut Session, input: &AttachToBankInput) -> Result<
         store,
         undo_token: token,
     })
+}
+
+/// Put `after` in place as one change the user can undo; returns the token `undo_store_change` takes.
+pub(crate) fn commit_undoable(vault: &mut Session, after: VaultDoc) -> Result<String> {
+    let before = replace_doc(vault, after)?;
+    remember_undo(vault, before)
+}
+
+/// Run `body` over the document as one change the user can undo: the `.bak` first, then the body through
+/// the session's transaction (so the log records it removes on purpose reach the sync layer), then one
+/// commit. A failing body or commit leaves the document as it was. Returns the undo token.
+pub(crate) fn transact_undoable(
+    vault: &mut Session,
+    body: impl FnOnce(&mut crate::kernel::tx::Tx<'_>) -> Result<()>,
+) -> Result<String> {
+    vault.flush_pending()?;
+    VaultFile::backup(&vault.path)?;
+    let before = vault.doc.clone();
+    let done = vault
+        .run(body)
+        .map(drop)
+        .and_then(|()| rebase_and_commit(vault));
+    if let Err(err) = done {
+        vault.doc = before;
+        crate::usecases::money::portfolio::recompute_holdings(vault);
+        return Err(err);
+    }
+    remember_undo(vault, before)
+}
+
+fn remember_undo(vault: &mut Session, before: VaultDoc) -> Result<String> {
+    let token = uuid::Uuid::new_v4().to_string();
+    vault.store_undo = Some(StoreUndo {
+        token: token.clone(),
+        before,
+        after: data_print(&vault.doc)?,
+    });
+    Ok(token)
 }
 
 /// Put the document back as it was before the change of `token`. Refused for

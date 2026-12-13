@@ -6,10 +6,17 @@ import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockPush, mockStores, priceOf } from './demo'
 import { utilities } from './planning/state'
+import { mockArchivePropertyItems, mockForgetPropertyItems } from './property-cascade'
 import { mockOpeningInput } from './opening-balance'
 import { mockRecordPurchase } from './property-purchase'
 import { mockStoreLinks } from './store-links'
-import { mockApplyStoreChange, mockAttachToBank, mockPlanStoreChange, mockUndoStoreChange } from './store-change'
+import {
+  mockApplyStoreChange,
+  mockAttachToBank,
+  mockPlanStoreChange,
+  mockRememberUndo,
+  mockUndoStoreChange,
+} from './store-change'
 import { mockDefaultPurpose, mockSubAccountBinding } from './store-defaults'
 import { mockAncestors, mockMoveTargets, mockPlacementError, mockStore, mockSubtreeIds, mockTree } from './tree'
 
@@ -156,10 +163,12 @@ export const storeTreeCommands: MockCommands = {
     const archived = Boolean(args?.archived)
     if (!archived && mockAncestors(id).some((parent) => parent.archived))
       throw { code: 'STORE_RESTORE_PARENT_FIRST', message: 'restore the parent first' }
-    for (const target of [id, ...mockSubtreeIds(id)]) {
+    const affected = [id, ...mockSubtreeIds(id)]
+    for (const target of affected) {
       const store = mockStore(target)
       if (store) store.archived = archived
     }
+    mockArchivePropertyItems(affected, archived)
     return resolve({})
   },
   get_store_links: ({ args }) => {
@@ -173,10 +182,12 @@ export const storeTreeCommands: MockCommands = {
   delete_store: ({ args }) => {
     // Like the core: an account that anything still names is archived, not deleted.
     const id = String(args?.id)
-    if (mockStoreLinks(id).length > 0)
+    if (mockStoreLinks(id).some((link) => !link.goes_with))
       throw { code: 'STORE_IN_USE', message: 'store is still used by other records; archive it instead' }
+    const token = mockRememberUndo()
     const idx = mockStores.findIndex((candidate) => candidate.id === id)
     if (idx >= 0) mockStores.splice(idx, 1)
-    return resolve({})
+    mockForgetPropertyItems(id)
+    return resolve(token)
   },
 }

@@ -173,7 +173,11 @@ pub(crate) fn auto_specs(
     }
 
     // Rent and the utilities of each property.
-    for item in doc.utility_items.iter().filter(|item| item.active) {
+    for item in doc
+        .utility_items
+        .iter()
+        .filter(|item| kopek_household::utilities::item_is_live(doc, item))
+    {
         if let UtilityKind::Housing {
             amount, due_day, ..
         } = &item.kind
