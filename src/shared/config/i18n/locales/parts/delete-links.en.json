@@ -27,5 +27,11 @@
   "accountSettings.links.kind.rule": "Category rules",
   "accountSettings.links.kind.scenario": "Calculator scenarios",
   "accountSettings.links.kind.pending_import": "Pending imports",
-  "accountSettings.delete.cash": "not possible: the main wallet"
+  "accountSettings.delete.cash": "not possible: the main wallet",
+  "accountSettings.links.goingWith": "Deleted with it",
+  "accountSettings.links.ownPropertyItems": "Its rent and utility items go with the property — with their meters, readings and rent automation — as do its valuations and attachments. Payments already made stay ordinary operations: amount, category and date do not change.",
+  "whatsNew.propertyItems.title": "Rent and utilities follow the property",
+  "whatsNew.propertyItems.archive": "An archived property takes its rent and utility items along: no bills or reminders come for them and the rent automation is paused. Restore it and exactly those come back; items you switched off yourself stay off.",
+  "whatsNew.propertyItems.delete": "Deleting a property no longer stops at its own items: the dialog lists them under «Deleted with it», and their payments stay ordinary operations. The delete can be undone.",
+  "whatsNew.propertyItems.utilities": "«Utilities» shows archived properties in a separate «Archived» block, so you can see where their items wait."
 }

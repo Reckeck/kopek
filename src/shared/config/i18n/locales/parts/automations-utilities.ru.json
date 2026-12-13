@@ -55,5 +55,9 @@
   "utilitiesScreen.empty.add": "Добавить статью",
   "utilitiesScreen.empty.property": "Сначала добавьте недвижимость",
   "utilitiesScreen.item.zones": "Зоны",
-  "utilitiesScreen.item.sum": "Сумма"
+  "utilitiesScreen.item.sum": "Сумма",
+  "utilitiesScreen.archived.title": "В архиве",
+  "utilitiesScreen.archived.text": "Статьи этих объектов не выставляют счетов, пока объект в архиве. Верните его из архива — они вернутся сюда.",
+  "utilitiesScreen.archived.items": "статей: {count}",
+  "errors.PROPERTY_ARCHIVED": "Имущество в архиве. Верните его из архива — тогда статью можно включить."
 }

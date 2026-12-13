@@ -1,4 +1,4 @@
-//! What still holds a wallet: the list is empty exactly when the delete passes.
+//! What still holds a wallet: the list has no blocking link exactly when the delete passes.
 
 use super::store_links::*;
 use super::stores::{check_deletable, forget_deleted_store};
@@ -30,11 +30,11 @@ fn kinds(doc: &VaultDoc) -> Vec<LinkKind> {
         .collect()
 }
 
-/// The law: for a deletable wallet the list is empty exactly when the delete passes.
+/// The law: for a deletable wallet the list holds no blocking link exactly when the delete passes.
 fn assert_agrees(doc: &VaultDoc) {
     let links = store_links(doc, ID).unwrap();
     assert_eq!(
-        links.is_empty(),
+        !links.iter().any(StoreLink::blocks),
         check_deletable(doc, ID).is_ok(),
         "links {links:?}"
     );
@@ -386,4 +386,105 @@ fn records_the_user_can_open_are_named_and_a_service_collection_stays_other() {
     assert_eq!(by(LinkKind::Alert).link.as_deref(), Some("open:alert:a"));
     assert_eq!(by(LinkKind::PendingImport).count, 2);
     assert_eq!(by(LinkKind::Other).title, "workflow_vars");
+}
+
+fn utility(id: &str, property: &str, paid_from: Option<&str>) -> kopek_model::UtilityItem {
+    kopek_model::UtilityItem {
+        id: id.into(),
+        name: id.into(),
+        active: true,
+        kind: kopek_model::UtilityKind::Static {
+            amount: kopek_base::Amount::ZERO,
+        },
+        currency: "RUB".into(),
+        property_id: property.into(),
+        store_id: paid_from.map(str::to_string),
+        category: "utilities".into(),
+        rates: Vec::new(),
+        credit_formula: None,
+        move_credit: None,
+        archived_with_property: None,
+    }
+}
+
+#[test]
+fn a_propertys_own_items_and_bill_reminders_go_with_it_and_do_not_block() {
+    let mut doc = doc_with_home();
+    doc.utility_items = vec![
+        utility("water", ID, None),
+        utility("rent", ID, Some("card")),
+    ];
+    doc.reminders = vec![kopek_model::Reminder {
+        source: Some(kopek_model::ReminderSource {
+            kind: kopek_model::ReminderSourceKind::Utilities,
+            id: ID.into(),
+        }),
+        muted: true,
+        ..serde_json::from_value(
+            json!({ "id": "pay", "text": "Pay", "due_at": "2026-01-01", "done": false }),
+        )
+        .unwrap()
+    }];
+    let links = store_links(&doc, ID).unwrap();
+    assert_eq!(links.len(), 3, "{links:?}");
+    assert!(links.iter().all(|link| link.goes_with), "{links:?}");
+    assert!(check_deletable(&doc, ID).is_ok());
+    assert_agrees(&doc);
+}
+
+#[test]
+fn another_propertys_item_paid_from_the_wallet_still_blocks() {
+    let mut doc = doc_with_home();
+    doc.stores.push(wallet("flat", None));
+    doc.utility_items = vec![utility("gas", "flat", Some(ID))];
+    let links = store_links(&doc, ID).unwrap();
+    assert_eq!(links.len(), 1);
+    assert!(links[0].blocks());
+    assert!(matches!(check_deletable(&doc, ID), Err(Error::StoreInUse)));
+    assert_agrees(&doc);
+}
+
+#[test]
+fn the_rent_automation_of_the_propertys_item_goes_with_it_another_workflow_blocks() {
+    let mut value = bare_value();
+    value["utility_items"] = json!([
+        { "id": "rent", "property_id": ID, "kind": { "housing": { "automation_id": "w1" } } },
+        { "id": "power", "property_id": ID, "kind": { "housing": { "automation_id": "w3" } } }
+    ]);
+    value["workflows"] = json!([
+        { "id": "w1", "name": "Rent run", "automation": { "property_id": ID } },
+        { "id": "w2", "name": "Other", "automation": { "property_id": ID } },
+        { "id": "w3", "name": "Landlord", "automation": { "property_id": null } }
+    ]);
+    value["workflow_runs"] =
+        json!([{ "id": "r1", "workflow_id": "w1", "outcome": { "waiting": {} }, "note": ID }]);
+    let found = links_in(&value, ID);
+    let goes = |id: &str| {
+        found
+            .iter()
+            .find(|link| link.id == id)
+            .map(|link| link.goes_with)
+    };
+    assert_eq!(goes("rent"), Some(true));
+    assert_eq!(goes("w1"), Some(true));
+    assert_eq!(goes("w2"), Some(false));
+    assert_eq!(
+        goes("w3"),
+        None,
+        "a property-less automation stays and does not name the home"
+    );
+}
+
+#[test]
+fn a_rent_automation_shared_with_another_home_stays_and_holds_the_delete() {
+    let mut value = bare_value();
+    value["utility_items"] = json!([
+        { "id": "rent", "property_id": ID, "kind": { "housing": { "automation_id": "w1" } } },
+        { "id": "rent-b", "property_id": "flat-b", "kind": { "housing": { "automation_id": "w1" } } }
+    ]);
+    value["workflows"] =
+        json!([{ "id": "w1", "name": "Pay landlord", "automation": { "property_id": ID } }]);
+    let found = links_in(&value, ID);
+    let landlord = found.iter().find(|link| link.id == "w1").unwrap();
+    assert!(landlord.blocks(), "{found:?}");
 }

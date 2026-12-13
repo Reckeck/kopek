@@ -31,8 +31,17 @@ export function useUtilityProperty(asked?: MaybeRefOrGetter<string | undefined>)
       flattenStoreTree(tree.data.value ?? []).find((node) => node.store.kind === 'property' && !node.store.archived)
         ?.store ?? null,
   )
+  /** Archived properties that still have items: their bills wait in the archive with them (owner 13.12). */
+  const archivedHomes = computed(() => {
+    const counts = new Map<string, number>()
+    for (const item of items.data.value ?? []) counts.set(item.property_id, (counts.get(item.property_id) ?? 0) + 1)
+    return flattenStoreTree(tree.data.value ?? [])
+      .map((node) => node.store)
+      .filter((store) => store.kind === 'property' && store.archived && counts.has(store.id))
+      .map((store) => ({ store, items: counts.get(store.id) ?? 0 }))
+  })
   const pending = computed(() => tree.isPending.value || items.isPending.value)
-  return { tree, items, properties, property, anyProperty, pending }
+  return { tree, items, properties, property, anyProperty, archivedHomes, pending }
 }
 
 /**

@@ -1612,7 +1612,7 @@ mod tests {
             WalletRule::CashLocked
         );
         assert_eq!(
-            rule(crate::usecases::money::stores::delete_store(&mut vault, &cash).map(|()| "ok")),
+            rule(crate::usecases::money::stores::delete_store(&mut vault, &cash).map(|_| "ok")),
             WalletRule::CashLocked
         );
         assert!(

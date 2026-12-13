@@ -141,46 +141,52 @@ pub fn set_workflow_active(
 
 /// Remove a workflow with its runs, own variables, queue, state and waits.
 pub fn delete_workflow(vault: &mut Session, id: &str) -> Result<()> {
-    vault.transact(|tx| {
-        if tx.collection::<Workflow>().get(id).is_none() {
-            return Err(missing_workflow(id));
-        }
-        tx.collection::<Workflow>().remove(id)?;
-        // A run goes as a deletion that reaches the other devices: the change
-        // tracker reads a missing entry of a capped log as a trim.
-        let runs: Vec<String> = tx
-            .collection::<WorkflowRun>()
-            .iter()
-            .filter(|run| run.workflow_id == id)
-            .map(|run| run.id.clone())
-            .collect();
-        for run_id in &runs {
-            tx.collection::<WorkflowRun>().remove(run_id)?;
-        }
-        let batches: Vec<String> = tx
-            .collection::<QueuedActions>()
-            .iter()
-            .filter(|batch| batch.workflow_id == id)
-            .map(|batch| batch.id.clone())
-            .collect();
-        for batch_id in &batches {
-            tx.collection::<QueuedActions>().remove(batch_id)?;
-        }
-        let waits: Vec<String> = tx
-            .collection::<WorkflowWait>()
-            .iter()
-            .filter(|wait| wait.workflow_id == id)
-            .map(|wait| wait.id.clone())
-            .collect();
-        for wait_id in &waits {
-            tx.collection::<WorkflowWait>().remove(wait_id)?;
-        }
-        let doc = tx.doc_mut();
-        doc.workflow_vars
-            .retain(|var| var.scope != VarScope::Workflow(id.to_string()));
-        doc.workflow_state.retain(|state| state.workflow_id != id);
-        Ok(())
-    })
+    vault.transact(|tx| remove_workflow_records(tx, id))
+}
+
+/// Take a workflow out of `tx` with its runs, own variables, queue, state and waits. A run goes through
+/// the collection API, so its deletion reaches the other devices (the capped run log reads a missing
+/// entry as a trim otherwise). The one place of this rule: a deleted workflow and an automation that
+/// goes with its property both come here.
+pub(crate) fn remove_workflow_records(tx: &mut Tx<'_>, id: &str) -> Result<()> {
+    if tx.collection::<Workflow>().get(id).is_none() {
+        return Err(missing_workflow(id));
+    }
+    tx.collection::<Workflow>().remove(id)?;
+    // A run goes as a deletion that reaches the other devices: the change
+    // tracker reads a missing entry of a capped log as a trim.
+    let runs: Vec<String> = tx
+        .collection::<WorkflowRun>()
+        .iter()
+        .filter(|run| run.workflow_id == id)
+        .map(|run| run.id.clone())
+        .collect();
+    for run_id in &runs {
+        tx.collection::<WorkflowRun>().remove(run_id)?;
+    }
+    let batches: Vec<String> = tx
+        .collection::<QueuedActions>()
+        .iter()
+        .filter(|batch| batch.workflow_id == id)
+        .map(|batch| batch.id.clone())
+        .collect();
+    for batch_id in &batches {
+        tx.collection::<QueuedActions>().remove(batch_id)?;
+    }
+    let waits: Vec<String> = tx
+        .collection::<WorkflowWait>()
+        .iter()
+        .filter(|wait| wait.workflow_id == id)
+        .map(|wait| wait.id.clone())
+        .collect();
+    for wait_id in &waits {
+        tx.collection::<WorkflowWait>().remove(wait_id)?;
+    }
+    let doc = tx.doc_mut();
+    doc.workflow_vars
+        .retain(|var| var.scope != VarScope::Workflow(id.to_string()));
+    doc.workflow_state.retain(|state| state.workflow_id != id);
+    Ok(())
 }
 
 /// Put an earlier graph back; the current one becomes a version itself.

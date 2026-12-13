@@ -16,6 +16,7 @@ mod items;
 mod month;
 mod pay;
 mod payments;
+mod property_cascade;
 mod rates;
 mod readings;
 mod rent_company;
@@ -40,6 +41,10 @@ pub use items::{
 pub use month::{MonthReadings, monthly_readings, out_of_order_ids, readings_of};
 pub use pay::{BillPlan, plan_pay_utility_bill};
 pub use payments::{month_period, payment_month};
+pub use property_cascade::{
+    Resumed, archive_property_items, forget_property_items, held_only_by_archived, item_is_live,
+    own_automations, restore_property_items,
+};
 pub use readings::{
     ReadingInput, ReadingMove, ReadingNamer, plan_add_reading, plan_update_reading, require_reading,
 };

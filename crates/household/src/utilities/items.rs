@@ -101,10 +101,15 @@ pub(super) fn check_utility(
     {
         return Err(Error::Missing(format!("category {}", draft.category)));
     }
-    let is_property = find_store(doc, &draft.property_id)
-        .is_some_and(|store| store.kind == StoreKind::Property && store.parent_id.is_none());
-    if !is_property {
+    let property = find_store(doc, &draft.property_id)
+        .filter(|store| store.kind == StoreKind::Property && store.parent_id.is_none());
+    let Some(property) = property else {
         return Err(Error::Missing(format!("property {}", draft.property_id)));
+    };
+    if draft.active && property.archived {
+        return Err(Error::WalletRule(
+            kopek_base::error::WalletRule::PropertyArchived,
+        ));
     }
     if let Some(id) = &draft.store_id
         && find_store(doc, id).is_none()
@@ -229,6 +234,7 @@ fn item_of(id: String, mut draft: UtilityDraft) -> UtilityItem {
         rates: Vec::new(),
         credit_formula: None,
         move_credit: None,
+        archived_with_property: None,
     }
 }
 
@@ -268,6 +274,12 @@ pub fn plan_update_utility_from(
     item.rates = next_rates(stored, &item.kind, from);
     item.credit_formula.clone_from(&stored.credit_formula);
     item.move_credit.clone_from(&stored.move_credit);
+    // Kept off, it stays in the property's archive; switched on (only for a live home, see
+    // `check_utility`) it no longer is.
+    if !item.active {
+        item.archived_with_property
+            .clone_from(&stored.archived_with_property);
+    }
     Ok(item)
 }
 

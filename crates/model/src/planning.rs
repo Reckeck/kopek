@@ -861,6 +861,21 @@ pub struct UtilityItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub move_credit: Option<MoveCredit>,
+    /// Switched off because its property went to the archive (not by hand): the property's
+    /// restore switches back exactly these. Absent on older items and on live ones.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub archived_with_property: Option<PropertyArchive>,
+}
+
+/// What a property's archive switched off with an item, so that its restore brings back only that.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PropertyArchive {
+    /// The rent's automation was running and was paused with the item.
+    #[serde(default)]
+    pub automation_paused: bool,
 }
 
 /// What the new room's first payment is reduced by after a move: the unused part of the

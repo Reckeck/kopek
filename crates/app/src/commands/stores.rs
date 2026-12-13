@@ -220,8 +220,9 @@ pub async fn get_store_links(
     with_vault(&state, |vault| stores::store_links(vault, &id))
 }
 
+/// Returns the token `undo_store_change` takes to bring the wallet and what went with it back.
 #[tauri::command]
-pub async fn delete_store(id: String, state: State<'_, AppState>) -> Result<(), IpcError> {
+pub async fn delete_store(id: String, state: State<'_, AppState>) -> Result<String, IpcError> {
     with_vault_mut(&state, |vault| stores::delete_store(vault, &id))
 }
 

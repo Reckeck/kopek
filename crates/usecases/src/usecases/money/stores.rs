@@ -6,7 +6,9 @@
 //! belong to the service layer, so the steps that read them live here.
 
 use crate::error::{Error, Result};
-use crate::kernel::tx::Tx;
+use crate::household::utilities::{
+    Resumed, archive_property_items, forget_property_items, own_automations, restore_property_items,
+};
 use crate::model::store::{Binding, ExchangeProfile, PropertyInfo, Store, StoreKind, SubType};
 use crate::model::transaction::{KindDetails, PaymentTx, PriceStamp, TopupTx, Transaction, TxMeta};
 use crate::model::vault::VaultDoc;
@@ -534,17 +536,47 @@ pub fn store_move_targets(vault: &Session, id: &str) -> Result<StoreMoveTargets>
     })
 }
 
-/// Archive (or restore) a store together with its whole subtree.
+/// Archive (or restore) a store together with its whole subtree. A property's rent and utility items
+/// follow it: switched off with the archive's mark (a rent automation no live home elsewhere uses is
+/// paused), and on restore exactly the marked ones come back, the automation armed from now so the
+/// archived months are not booked. An older vault's automation left running for archived homes only is
+/// re-armed from now too.
 pub fn archive_store(vault: &mut Session, id: &str, archived: bool) -> Result<()> {
     let affected = plan_archive(&vault.doc, id, archived)?;
+    let now = crate::calendar::now_secs();
     vault.transact(|tx| {
+        // The restore reads the items while their homes are still archived.
+        let resumed = if archived {
+            archive_property_items(tx.doc_mut(), &affected);
+            Resumed::default()
+        } else {
+            restore_property_items(tx.doc_mut(), &affected)
+        };
         for store_id in &affected {
             tx.collection::<Store>()
                 .update(store_id, |store| store.archived = archived)?;
         }
-        prune_emergency_fund(tx.doc_mut());
+        let doc = tx.doc_mut();
+        for automation in resumed.paused.iter().chain(&resumed.legacy) {
+            resume_automation(doc, automation, now);
+        }
+        prune_emergency_fund(doc);
         Ok(())
     })
+}
+
+/// Switch a paused rent automation back on, watching from `now`; one that no longer validates stays off.
+fn resume_automation(doc: &mut VaultDoc, id: &str, now: i64) {
+    let Some(workflow) = doc.workflows.iter().find(|workflow| workflow.id == id) else {
+        return;
+    };
+    let Ok(graph) = crate::workflow::service::records::activation_graph(workflow, true) else {
+        return;
+    };
+    crate::workflow::service::marks::arm(doc, id, &graph, now);
+    if let Some(workflow) = doc.workflows.iter_mut().find(|workflow| workflow.id == id) {
+        workflow.active = true;
+    }
 }
 
 /// Q61: switch a parent's own balance off (`group_only`: it becomes a group
@@ -580,16 +612,24 @@ pub fn store_links(vault: &Session, id: &str) -> Result<Vec<kopek_money::store_l
     kopek_money::store_links::store_links(&vault.doc, id)
 }
 
-pub fn delete_store(vault: &mut Session, id: &str) -> Result<()> {
+/// Delete a wallet nothing else holds. A property takes its own records along: its rent and utility items
+/// with their readings, contract pages and bill reminders, and the rent automations that are its own
+/// (`own_automations`: a shared or property-less one stays); a payment made for an item stays an ordinary
+/// operation without the link. One change, undone by `undo_store_change` with the returned token.
+pub fn delete_store(vault: &mut Session, id: &str) -> Result<String> {
     check_deletable(&vault.doc, id)?;
-    vault.run(|tx: &mut Tx<'_>| {
+    let automations = own_automations(&vault.doc, id);
+    crate::usecases::money::store_change::transact_undoable(vault, |tx| {
         tx.collection::<Store>().remove(id)?;
+        for automation in &automations {
+            crate::usecases::workflow::records::remove_workflow_records(tx, automation)?;
+        }
         let doc = tx.doc_mut();
         forget_deleted_store(doc, id);
+        forget_property_items(doc, id);
         prune_emergency_fund(doc);
         Ok(())
-    })?;
-    rebase_and_commit(vault)
+    })
 }
 
 /// Merge one account into another: every operation moves to `target_id`, the

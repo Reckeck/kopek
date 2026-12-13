@@ -424,7 +424,11 @@ fn bare_item(
 /// Rent by its due day, unless an automation pays it.
 pub fn housing_items(doc: &VaultDoc, cal: &Calendar, window: &Window) -> Vec<UpcomingItem> {
     let mut out = Vec::new();
-    for item in doc.utility_items.iter().filter(|item| item.active) {
+    for item in doc
+        .utility_items
+        .iter()
+        .filter(|item| kopek_household::utilities::item_is_live(doc, item))
+    {
         if let UtilityKind::Housing {
             amount,
             due_day,

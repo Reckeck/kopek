@@ -3,8 +3,8 @@
 //! The reach is the one merging wallets re-points (`store_change::replace_id`): any string of the document equal
 //! to the id. The document is read by its top-level collections; each known one has a kind, a title and a place
 //! to open, and a collection added later is reported as [`LinkKind::Other`] with its name, so nothing blocks
-//! without being shown. [`check_deletable`](crate::stores::check_deletable) is "no links", so the list and the
-//! refusal cannot disagree.
+//! without being shown. [`check_deletable`](crate::stores::check_deletable) is "no blocking link", so the list and
+//! the refusal cannot disagree; a property's own items are listed as going with it (`goes_with`).
 //!
 //! History does not block: notices, finished automation runs, the sync log and the last health snapshot keep the
 //! id, and their readers (a log of what happened, filtered by run or wallet id) do not look the wallet up. A run
@@ -64,6 +64,18 @@ pub struct StoreLink {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub link: Option<String>,
+    /// The wallet's own record, deleted with it rather than holding it: a property's rent and
+    /// utility items, their rent automations and the reminders kept for its bills. Never blocks.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub goes_with: bool,
+}
+
+impl StoreLink {
+    /// Whether it keeps the wallet from being deleted.
+    pub fn blocks(&self) -> bool {
+        !self.goes_with
+    }
 }
 
 /// Top-level fields that are not the user's data.
@@ -101,7 +113,15 @@ pub(crate) fn links_in(document: &Value, id: &str) -> Vec<StoreLink> {
             }
         }
     }
-    let mut links: Vec<StoreLink> = found.into_values().collect();
+    let rents = rent_automations(fields, id);
+    let mut links: Vec<StoreLink> = found
+        .into_values()
+        .map(|link| StoreLink {
+            goes_with: link.goes_with
+                || (link.kind == LinkKind::Workflow && rents.contains(&link.id.as_str())),
+            ..link
+        })
+        .collect();
     links.sort_by(|left, right| {
         (left.kind, left.title.to_lowercase(), &left.id).cmp(&(
             right.kind,
@@ -123,6 +143,7 @@ fn named(kind: LinkKind, id: &str, title: &str, link: Option<String>) -> StoreLi
         title: title.to_string(),
         count: 1,
         link,
+        goes_with: false,
     }
 }
 
@@ -151,28 +172,34 @@ fn link_of(
             let tx_id = text(record, "tx_id");
             named(LinkKind::Operation, tx_id, "", card("tx", tx_id))
         }
-        "utility_items" => named(
-            LinkKind::Utility,
-            own,
-            name,
-            Some(format!(
-                "{}&item={own}&property={}",
-                routes::REGULAR_UTILITIES,
-                text(record, "property_id")
-            )),
-        ),
+        "utility_items" => StoreLink {
+            goes_with: text(record, "property_id") == id,
+            ..named(
+                LinkKind::Utility,
+                own,
+                name,
+                Some(format!(
+                    "{}&item={own}&property={}",
+                    routes::REGULAR_UTILITIES,
+                    text(record, "property_id")
+                )),
+            )
+        },
         "operation_templates" => named(
             LinkKind::Template,
             own,
             name,
             Some(routes::AUTOMATIONS.into()),
         ),
-        "reminders" => named(
-            LinkKind::Reminder,
-            own,
-            &title_of(record),
-            card("reminder", own),
-        ),
+        "reminders" => StoreLink {
+            goes_with: is_property_bills(record, id),
+            ..named(
+                LinkKind::Reminder,
+                own,
+                &title_of(record),
+                card("reminder", own),
+            )
+        },
         "goals" => named(LinkKind::Goal, own, name, card("goal", own)),
         "budgets" => named(LinkKind::Budget, own, name, card("budget", own)),
         "documents" => named(
@@ -238,6 +265,57 @@ fn link_of(
         }
         _ => named(LinkKind::Other, field, field, None),
     })
+}
+
+/// A reminder the app keeps for a property's bills or tax («Оплатить ЖКХ», meter readings): it goes with
+/// the property.
+fn is_property_bills(record: &Value, id: &str) -> bool {
+    const KINDS: &[&str] = &["utilities", "meter_readings", "property_tax"];
+    record.pointer("/source/id").and_then(Value::as_str) == Some(id)
+        && record
+            .pointer("/source/kind")
+            .and_then(Value::as_str)
+            .is_some_and(|kind| KINDS.contains(&kind))
+}
+
+/// The automations that go with the property, by the rule of `household::utilities::own_automations`:
+/// named by its items, by no item of another property, and made for this property. A shared or
+/// property-less automation stays and is not listed as going.
+fn rent_automations<'doc>(fields: &'doc Map<String, Value>, id: &str) -> Vec<&'doc str> {
+    let records = |field: &str| {
+        fields
+            .get(field)
+            .and_then(Value::as_array)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    };
+    let automation_of = |item: &'doc Value| {
+        item.pointer("/kind/housing/automation_id")
+            .and_then(Value::as_str)
+    };
+    let items = records("utility_items");
+    let workflows = records("workflows");
+    let mut own: Vec<&str> = Vec::new();
+    for automation in items
+        .iter()
+        .filter(|item| text(item, "property_id") == id)
+        .filter_map(automation_of)
+    {
+        let shared = items
+            .iter()
+            .any(|item| text(item, "property_id") != id && automation_of(item) == Some(automation));
+        let made_for_it = workflows.iter().any(|workflow| {
+            text(workflow, "id") == automation
+                && workflow
+                    .pointer("/automation/property_id")
+                    .and_then(Value::as_str)
+                    == Some(id)
+        });
+        if !shared && made_for_it && !own.contains(&automation) {
+            own.push(automation);
+        }
+    }
+    own
 }
 
 /// A run that sleeps at a wait or waits for an answer still has a future.
