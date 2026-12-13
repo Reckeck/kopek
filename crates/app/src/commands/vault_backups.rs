@@ -2,8 +2,8 @@
 //! the folder. Logic lives in `kopek_usecases::vault_io::backups` and
 //! `Session`; these are the IPC wrappers.
 
+use crate::commands::State;
 use kopek_usecases::ipc_contract::{RestoreVaultBackupInput, VaultBackup};
-use tauri::State;
 
 use crate::commands::{AppState, VaultSlot, require_vault};
 use crate::ipc::IpcError;

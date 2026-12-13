@@ -47,3 +47,7 @@ mod ipc {
 }
 pub struct Session;
 pub struct AppState;
+mod commands {
+    pub use crate::AppState;
+    pub struct State<'r, T>(pub &'r T);
+}

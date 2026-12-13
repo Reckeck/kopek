@@ -1,3 +1,4 @@
+use crate::commands::State;
 use crate::ipc::events::{AppEvent, SecurityRaiseProgress};
 use kopek_base::error::Error;
 use kopek_usecases::ipc_contract::security::{
@@ -5,7 +6,7 @@ use kopek_usecases::ipc_contract::security::{
     ValidatePasswordStrengthInput,
 };
 use kopek_usecases::service::security_level::password_strength;
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 
 use crate::commands::{AppState, require_vault};
 use crate::ipc::IpcError;

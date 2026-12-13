@@ -112,7 +112,7 @@ pub(crate) mod tests {
 
     /// Every context's name list: the one place the guard tests need to
     /// know the contexts, next to the chain in `lib.rs`.
-    fn registered_names() -> Vec<&'static str> {
+    pub(crate) fn registered_names() -> Vec<&'static str> {
         let contexts: &[&[&str]] = &[
             crate::commands::analytics::ANALYTICS_NAMES,
             crate::commands::app_settings::APP_SETTINGS_NAMES,
@@ -134,6 +134,7 @@ pub(crate) mod tests {
             crate::commands::cryptotrack::tokens::CRYPTOTRACK_TOKENS_NAMES,
             crate::commands::cryptotrack::transition::CRYPTOTRACK_TRANSITION_NAMES,
             crate::commands::cryptotrack::wipe::CRYPTOTRACK_WIPE_NAMES,
+            crate::commands::agents::AGENTS_NAMES,
             crate::commands::enrichment::ENRICHMENT_NAMES,
             crate::commands::exchange::EXCHANGE_NAMES,
             crate::commands::documents::DOCUMENTS_NAMES,
@@ -283,7 +284,7 @@ pub(crate) mod tests {
     /// The spec's 402 counted `#[tauri::command]` attributes: `get_autostart` and
     /// `set_autostart` each carry one per platform (desktop and mobile twins), so two names
     /// are counted twice.
-    const COMMAND_COUNT: usize = 544;
+    const COMMAND_COUNT: usize = 558;
 
     #[test]
     fn the_command_count_is_unchanged() {

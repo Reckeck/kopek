@@ -481,7 +481,7 @@ The release files (`<v>` is the version, decision 12 of the plan):
 
 | Platform | Files |
 |---|---|
-| Linux | `kopek_<v>_amd64.deb`, `kopek-<v>-1.x86_64.rpm`, `kopek-<v>-x86_64.AppImage`, `kopek-<v>-linux-x86_64.tar.gz` (the AUR source) |
+| Linux | `kopek_<v>_amd64.deb`, `kopek-<v>-1.x86_64.rpm`, `kopek-<v>-x86_64.AppImage`, `kopek-<v>-linux-x86_64.tar.gz` (the AUR source); each carries the agent client `kopek-cli` (`kopek-dev-cli`) next to the app in `usr/bin` |
 | Arch / Flatpak | `*.pkg.tar.zst` (pacman), `kopek-<v>-x86_64.flatpak`; in AUR, `kopek-bin` (prod) |
 | Android | `kopek-<v>-android-universal.apk` and `.aab` |
 | Windows | `kopek-<v>-x64-setup.exe` (NSIS), `kopek-<v>-x64-<language>.msi`, `kopek-<v>-windows-x64-portable.zip` |

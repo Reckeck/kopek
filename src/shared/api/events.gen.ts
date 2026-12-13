@@ -83,6 +83,18 @@ export function onVaultLocked(handler: (payload: VaultLockedPayload) => void): P
   return onEvent<VaultLockedPayload>('vault-locked', handler)
 }
 
+export function onAgentChanged(handler: (payload: AgentChangedPayload) => void): Promise<UnlistenFn> {
+  return onEvent<AgentChangedPayload>('agent-changed', handler)
+}
+
+export function onAgentApprovalRequested(handler: (payload: AgentApprovalRequest) => void): Promise<UnlistenFn> {
+  return onEvent<AgentApprovalRequest>('agent-approval-requested', handler)
+}
+
+export function onAgentApprovalClosed(handler: (payload: AgentApprovalClosedPayload) => void): Promise<UnlistenFn> {
+  return onEvent<AgentApprovalClosedPayload>('agent-approval-closed', handler)
+}
+
 export function onVaultSaveFailed(handler: (payload: VaultSaveFailedPayload) => void): Promise<UnlistenFn> {
   return onEvent<VaultSaveFailedPayload>('vault-save-failed', handler)
 }

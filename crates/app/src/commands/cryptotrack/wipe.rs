@@ -9,7 +9,8 @@
 //! the vault cannot reach: the quick-unlock binding, which the OS keeps and
 //! the document does not.
 
-use tauri::{AppHandle, State};
+use crate::commands::State;
+use tauri::AppHandle;
 
 use kopek_usecases::ipc_contract::cryptotrack::wipe::{
     CryptoWipeInput, CryptoWipePreview, CryptoWipeReport,

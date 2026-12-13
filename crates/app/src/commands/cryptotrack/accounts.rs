@@ -8,7 +8,7 @@
 //! There is no command that takes a seed phrase or a private key, and a
 //! string that looks like one is refused in the service before it is stored.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_usecases::ipc_contract::cryptotrack::accounts::{
     ConnectAddressInput, ConnectAddressResult, CryptoAccountRefInput, CryptoAccountView,

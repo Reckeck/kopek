@@ -137,6 +137,9 @@ call `app.emit("..")` with a literal: add the event to `app_events!`.
 | `pair-qr-state` | the show screen of a sync pairing: `{purpose, state: peer-connected \| done \| failed, error_code?}`; no code, secret or key |
 | `vault-changed` | the vault was locked without a window request (Android: background lock, the button on the sync notification); the window goes to the unlock screen |
 | `vault-locked` | the vault was locked, sent from the lock bus next to `vault-changed` (additive; the window still reacts to `vault-changed`) |
+| `agent-changed` | an agent's write through the agent socket (spec vault-cli, `crates/app/src/agent_socket/`) went through, or the owner undid one (`undo_agent_change`, `command: "undo"`): `command`, its table `area` (snake_case) `changed` (all records its batch counted, 0 when unknown) and of them `added`, `updated`, `removed`; the window re-reads the queries of that area. Agent calls never count as autolock activity |
+| `agent-approval-requested` | an agent's change waits for the owner (spec vault-cli E7): `AgentApprovalRequest` as `list_agent_approvals` returns it; two minutes to answer with `answer_agent_approval`, then it counts as refused |
+| `agent-approval-closed` | an agent's waiting change ended (spec vault-cli E7): `AgentApprovalClosedPayload { id, outcome }`, `outcome` one of `allowed`, `refused`, `timeout`, `locked`, `disconnected`, `changed_since`; the dialog for that request closes itself |
 | `vault-save-failed` | the batched vault write failed (it retries by itself); `exiting` — on exit, the window offers "Retry" / "Quit without saving" |
 | `vault-saved` | a write succeeded again after an error |
 | `update-state` | the update check changed phase: checking, downloading (`percent`), ready, available (hand-updated installs), up to date, error |
@@ -816,6 +819,29 @@ with crypto data below level 3, or the external copy is protected more cheaply),
 | `biometric_unlock` | `BiometricUnlockInput { path }` | `VaultInfo`; the OS releases the password after the gesture, the vault opens with it. Errors `BIOMETRIC_UNAVAILABLE`, `BIOMETRIC_NOT_ENABLED`, `BIOMETRIC_PASSWORD_REQUIRED` (7 days since the last typed password), `BIOMETRIC_INVALIDATED` (binding gone, reset), `BIOMETRIC_CANCELLED`, `BIOMETRIC_FAILED` |
 | `biometric_confirm` | `purpose: BiometricPurpose` (`vault_transfer`) | `BiometricConfirmation { token, expires_in_secs }`; for an open level-3 vault whose quick entry is `enabled` (backend, binding, 7-day window open): the OS gesture releases the password, it is compared with the open vault's in Rust in constant time and wiped; the 7-day window is **not** extended (only a typed password does that). The token is one-shot, valid 60 s, bound to the purpose and the vault, and replaces the typed password in `transfer_send` / `pair_qr_connect`; the password never reaches the frontend. Errors `BIOMETRIC_UNAVAILABLE` (also below level 3), `BIOMETRIC_NOT_ENABLED`, `BIOMETRIC_PASSWORD_REQUIRED`, `BIOMETRIC_INVALIDATED` (the released password no longer fits: the binding is dropped), `BIOMETRIC_CANCELLED`, `BIOMETRIC_FAILED` |
 | `read_exchange_key_state` | `ExchangeKeyStatusInput { store_id }` | `ExchangeKeyState`: `missing` (no key on this device; a key stored on another device does not travel), `not_verified` (stored while Bybit was unreachable, rechecked at the next import), `read_only`, `level_required` (the vault is below level 3: keys are not stored or used). Implemented (H2); the browser mock answers it too |
+
+### agents (`crates/app/src/commands/agents.rs`, DTOs in `crates/contract/src/agents.rs`, logic `crates/usecases/src/usecases/agent/pairing.rs`)
+
+The owner's agent settings (spec `vault-cli`, E4, E5, E11; `docs/agent-access.md`). All are closed rows of area
+`Security` in the agent table: no agent ever calls them. Agents and the switch live in the vault as this device's own
+data (`VaultDoc::agents`, `agent_access`, never synced); an agent of another device is ignored. Each command that changes
+the switch, the agents or the pairing window re-syncs the agent socket's listener.
+
+| Command | Input | Output |
+|---|---|---|
+| `list_agents` | — | `AgentsView { enabled, agents: AgentView[], pairing? }`: this device's agents, revoked ones included; `pairing` while «Подключить агента» is open (`expires_in_secs`, the waiting `request { name, code }`) |
+| `set_agent_access` | `enabled` | `()`; off also closes the pairing window; refused in the sandbox |
+| `start_agent_pairing` | — | `AgentPairingView`; opens the 2-minute window (a new one replaces the old); `AGENT_ACCESS_OFF` when access is off; refused in the sandbox |
+| `cancel_agent_pairing` | — | `()` |
+| `confirm_agent_pairing` | `code` | `AgentView`; stores the waiting agent with no rights. `AGENT_PAIRING_NONE`, `AGENT_PAIRING_CLOSED`, `AGENT_PAIRING_CODE` (3 attempts, then the request is dropped) |
+| `set_agent_rights` | `input: SetAgentRightsInput { id, rights }` | `AgentView`; `rights` is a level per area (`none`, `read`, `read_write`) |
+| `set_agent_ask_every_change` | `input: SetAgentAskInput { id, ask_every_change }` | `AgentView` |
+| `rename_agent` | `input: RenameAgentInput { id, name }` | `AgentView`; 1–64 characters, no control characters |
+| `revoke_agent` | `id` | `AgentView` with `revoked_at`; rights dropped, never connects again |
+| `get_agent_journal` | — | `AgentJournalEntryView[]`, newest first by `last_at`: `kind` (`change` \| `read` \| `refused`), `at`, `last_at`, `count` (calls of one agent to one command folded within a minute; 1 for a change), `agent_id?`, `agent_name?`, `command`, `area`, `also_reads`, `added`, `changed`, `removed`, `result` (a change: `applied`/`rolled_back`/`refused`; a read or a refusal: `ok` or the error code), `undone`, `change_id?` (set only on an agent's applied change not undone yet: pass it to `undo_agent_change`); no record values, no arguments |
+| `undo_agent_change` | `change_id` | `AgentUndoView { restored, left }`: «Отменить» in the journal; each record of the agent's change goes back unless it changed since (`left` counts those), also for a revoked agent's change; the undo is the owner's own journaled change; emits `agent-changed` (`command: "undo"`). Refused with `AGENT_UNDO_GONE` (not in the history: unknown or pruned), `AGENT_UNDO_NOT_UNDOABLE` (rolled back, refused, or the owner's own undo), `AGENT_UNDO_ALREADY`, `AGENT_UNDO_CHANGED_SINCE` (every record changed since: nothing to put back) |
+| `list_agent_approvals` | — | `AgentApprovalRequest[]`, oldest first: agents' changes waiting for «Разрешить» (`id`, `agent_id`, `agent_name`, `command`, `area`, `reason`, counts, `records { collection, id, title, kind }`, `more`, `expires_in_secs`); no record values |
+| `answer_agent_approval` | `AnswerAgentApprovalInput { id, allow }` | `()`; `NOT_FOUND` when the request no longer waits. Allowed: the agent's change runs again and is kept only when it matches the preview |
 
 ### crypto module (`crates/app/src/commands/cryptotrack/`, DTOs in `crates/contract/src/cryptotrack/`)
 

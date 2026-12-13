@@ -3,7 +3,7 @@
 //! Owner: spec E2 (its browser mock comes with E9), with
 //! `service/cryptotrack/tokens.rs` and `cryptotrack/tokens/`.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_cryptotrack::tokens::TokenStatus;
 use kopek_model::TokenId;

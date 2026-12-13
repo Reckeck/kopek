@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AgentApprovalHost } from '@/features/agent-approval'
 import { ConverterDialog } from '@/features/currency-convert'
 import { RatesDialog } from '@/features/rates-follow'
 
@@ -12,4 +13,6 @@ import { ToolsDialog } from './tools'
   <CalculatorDialog />
   <ConverterDialog />
   <RatesDialog />
+  <!-- An agent's change waiting for «Разрешить» (spec vault-cli E7): over any page while the vault is open. -->
+  <AgentApprovalHost />
 </template>

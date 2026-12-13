@@ -6,7 +6,7 @@
 //! `crypto_set_override` (spec E10) and by nothing in this file. The
 //! application never links by itself, so a candidate is only ever suggested.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_usecases::ipc_contract::cryptotrack::links::{
     CryptoLinkCandidatesInput, CryptoLinkInput, CryptoLinkOption, CryptoPair, CryptoPairsInput,

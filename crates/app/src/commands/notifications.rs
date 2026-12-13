@@ -1,7 +1,8 @@
 //! The notification center: the log of what was shown, read marks, a test
 //! notice and whether the system lets the app show any.
 
-use tauri::{AppHandle, State};
+use crate::commands::State;
+use tauri::AppHandle;
 #[cfg(desktop)]
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_notification::{NotificationExt, PermissionState};

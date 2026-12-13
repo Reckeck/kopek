@@ -1,9 +1,10 @@
 //! Enrichment (plan §8.2): look an operation's hash up in a public explorer —
 //! only with the user's consent — and keep the finding for them to apply.
 
+use crate::commands::State;
 use crate::ipc::events::{AppEvent, EnrichmentReady};
 use kopek_usecases::ipc_contract::events::EnrichmentReadyPayload;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 use kopek_model::EnrichmentRecord;
 use kopek_money::enrichment as enrichment_reads;
@@ -51,6 +52,10 @@ pub async fn enrich(app: &AppHandle, tx_id: &str) -> Result<Option<EnrichmentRec
 
 /// After a save: look the hash up in the background, if the user agreed.
 pub fn enrich_in_background(app: &AppHandle, tx_id: String) {
+    // An agent's call starts none: its write would land outside the agent's batch.
+    if !crate::agent_socket::may_enrich() {
+        return;
+    }
     if current_settings(app).enrichment_opt_in != Some(true) {
         return;
     }

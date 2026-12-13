@@ -76,3 +76,48 @@ fn suffix_match_keeps_the_signature_apart() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_agent_client_is_built_like_the_app() {
+    let cmd = cli_build("kopek-dev-cli");
+    assert_eq!(cmd.program, "cargo");
+    assert_eq!(
+        cmd.args,
+        [
+            "build",
+            "--release",
+            "--locked",
+            "--package",
+            "kopek-cli",
+            "--bin",
+            "kopek-dev-cli"
+        ]
+    );
+}
+
+#[test]
+fn the_agent_client_lies_next_to_the_app_in_deb_and_rpm() {
+    let text = cli_files_config(
+        "kopek-cli",
+        Path::new("/src/.rust-target/release/kopek-cli"),
+    );
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    for package in ["deb", "rpm", "appimage"] {
+        let files = json["bundle"]["linux"][package]["files"]
+            .as_object()
+            .unwrap();
+        assert_eq!(files.len(), 1, "{package}");
+        assert_eq!(
+            files["/usr/bin/kopek-cli"], "/src/.rust-target/release/kopek-cli",
+            "{package}"
+        );
+    }
+}
+
+#[test]
+fn every_overlay_is_passed_in_order() {
+    assert_eq!(
+        config_args(&["/a.json", "/b.json"]),
+        ["--config", "/a.json", "--config", "/b.json"]
+    );
+}

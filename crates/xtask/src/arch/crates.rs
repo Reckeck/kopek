@@ -202,6 +202,11 @@ pub const TABLE: &[Row] = &[
         name: "xtask",
         uses: &[],
     },
+    // The agent's client (spec vault-cli, E10): thin, no Kopek crates.
+    Row {
+        name: "kopek-cli",
+        uses: &[],
+    },
     Row {
         name: "tauri-plugin-biometric",
         uses: &[],

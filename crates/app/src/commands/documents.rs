@@ -1,7 +1,8 @@
 //! Documents of an entrepreneur (redesign v3.6, ADR 08): drafts, issuing, payments and acts, packs, own templates,
 //! numbering and signing, the printable sheet.
 
-use tauri::{AppHandle, State};
+use crate::commands::State;
+use tauri::AppHandle;
 
 use kopek_model::{
     BlockKind, Document, DocumentKind, DocumentSettings, DocumentTemplate, TemplateBlock,

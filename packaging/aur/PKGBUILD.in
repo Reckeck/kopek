@@ -24,7 +24,8 @@ sha256sums=('@SHA256@')
 
 package() {
   cd "@BUNDLE@-${_upstream}-linux-x86_64"
-  install -Dm755 usr/bin/@BIN@ "$pkgdir/usr/bin/@BIN@"
+  # The app and its agent client (@BIN@-cli), next to each other.
+  install -Dm755 -t "$pkgdir/usr/bin/" usr/bin/*
   install -Dm644 usr/share/applications/*.desktop -t "$pkgdir/usr/share/applications/"
   cp -a usr/share/icons "$pkgdir/usr/share/"
 }

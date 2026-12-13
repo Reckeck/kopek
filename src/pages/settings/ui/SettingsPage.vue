@@ -8,6 +8,7 @@ import { useScreenTitle } from '@/shared/lib/page-title'
 import { useIsPhone } from '@/shared/lib/phone'
 
 import { listSectionOf, namesSection, SECTION_TITLE, sectionOf } from '../lib/sections'
+import AgentsPage from './AgentsPage.vue'
 import BackupsPage from './BackupsPage.vue'
 import NotificationsPage from './NotificationsPage.vue'
 import SecurityPage from './SecurityPage.vue'
@@ -50,6 +51,7 @@ const PANELS = {
   device: DevicePanel,
   about: AboutPanel,
   security: SecurityPage,
+  agents: AgentsPage,
   backups: BackupsPage,
   'sync-history': SyncHistoryPage,
   notifications: NotificationsPage,

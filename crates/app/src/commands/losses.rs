@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use tauri::{AppHandle, State};
+use crate::commands::State;
+use tauri::AppHandle;
 
 use kopek_household::losses::{FlowSummary, FxTable, TxLoss};
 use kopek_usecases::ipc_contract::LinkTransactionsInput;

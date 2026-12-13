@@ -406,6 +406,8 @@ impl Command<'_> {
 }
 
 /// The `#[tauri::command]` entry: forwards to the runner with the app handle.
+/// It takes the app's `State` too: an agent's invoke claims its batch's hold
+/// on the vault there, for as long as the command runs (`crate::vault_mutex`).
 fn command_item(command: &Command, attrs: &[Attribute]) -> TokenStream {
     let (name, ok) = (command.name, &command.ok);
     let (names, types) = (command.names(), command.types());
@@ -415,6 +417,7 @@ fn command_item(command: &Command, attrs: &[Attribute]) -> TokenStream {
         #[tauri::command]
         pub async fn #name(
             app: tauri::AppHandle,
+            _agent_batch: crate::commands::State<'_, crate::commands::AppState>,
             #( #names: #types ),*
         ) -> Result<#ok, crate::ipc::IpcError> {
             #runner_name(app, #( #names ),*).await
@@ -572,7 +575,7 @@ mod tests {
         let out = expanded("read", READ_ITEM);
         assert!(out.contains("# [tauri :: command]"));
         assert!(out.contains(
-            "pub async fn list (app : tauri :: AppHandle , id : String) -> Result < Vec < Store > , crate :: ipc :: IpcError >"
+            "pub async fn list (app : tauri :: AppHandle , _agent_batch : crate :: commands :: State < '_ , crate :: commands :: AppState > , id : String) -> Result < Vec < Store > , crate :: ipc :: IpcError >"
         ));
         assert!(out.contains("crate :: ipc :: run :: read (__ipc_host"));
         assert!(out.contains("pub (crate) async fn __ipc_run_list < Host : crate :: ipc :: run :: VaultHost > (__ipc_host : Host , id : String)"));
@@ -612,7 +615,7 @@ mod tests {
         assert!(out.contains("crate :: ipc :: run :: locked_ok (__ipc_host"));
         assert!(out.contains("let __ipc_handle = __ipc_host . clone ()"));
         assert!(out.contains("move | state | __ipc_body (state , & __ipc_handle , key)"));
-        assert!(out.contains("pub async fn status (app : tauri :: AppHandle , key : Key)"));
+        assert!(out.contains("pub async fn status (app : tauri :: AppHandle , _agent_batch : crate :: commands :: State < '_ , crate :: commands :: AppState > , key : Key)"));
     }
 
     #[test]

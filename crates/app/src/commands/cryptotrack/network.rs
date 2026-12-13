@@ -7,7 +7,8 @@
 //! The settings, and the optional Blockscout key (decision R8), live in the
 //! device secrets file; the key is never returned, logged or put in an error.
 
-use tauri::{AppHandle, State};
+use crate::commands::State;
+use tauri::AppHandle;
 
 use kopek_base::error::Error;
 use kopek_usecases::ipc_contract::cryptotrack::network::{

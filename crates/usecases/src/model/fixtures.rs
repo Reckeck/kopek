@@ -764,6 +764,50 @@ pub fn full_doc() -> VaultDoc {
         at: "2026-10-01T00:00:00Z".into(),
         device_id: "devaaaaa".into(),
     }];
+    // An agent's change kept for undo: values are JSON text in every format.
+    doc.agent_changes = vec![kopek_model::AgentChange {
+        id: "achange-1".into(),
+        author: kopek_model::ChangeAuthor::Agent("agent-1".into()),
+        command: "update_contact".into(),
+        area: "Contacts".into(),
+        at: "2026-12-01T00:00:00Z".into(),
+        result: kopek_model::ChangeResult::Applied,
+        counts: kopek_model::ChangeCounts {
+            added: 0,
+            changed: 1,
+            removed: 0,
+        },
+        records: vec![kopek_model::RecordChange {
+            collection: "contacts".into(),
+            id: "contact-1".into(),
+            before: Some(r#"{"name":"before"}"#.into()),
+            after: Some(r#"{"name":"after"}"#.into()),
+        }],
+        undoes: None,
+        undone_by: None,
+    }];
+    // A paired agent with rights and the switch (vault-cli E4), this device's own.
+    let mut agent_rights = kopek_model::AgentRights::default();
+    agent_rights.set(
+        kopek_model::AgentArea::Operations,
+        kopek_model::AccessLevel::ReadWrite,
+    );
+    agent_rights.set(
+        kopek_model::AgentArea::Reports,
+        kopek_model::AccessLevel::Read,
+    );
+    doc.agents = vec![kopek_model::PairedAgent {
+        id: "agent-1".into(),
+        name: "helper".into(),
+        public_key: "ab".repeat(32),
+        device_id: "devaaaaa".into(),
+        created_at: "2026-12-01T00:00:00Z".into(),
+        last_seen: Some("2026-12-02T00:00:00Z".into()),
+        rights: agent_rights,
+        ask_every_change: true,
+        revoked_at: Some("2026-12-03T00:00:00Z".into()),
+    }];
+    doc.agent_access = kopek_model::AgentAccessSettings { enabled: true };
     // Sync bookkeeping, including a stored record value (MessagePack must
     // carry arbitrary JSON in a batch for undo).
     let stamp = crate::sync::Stamp::new(1_700_000_000_000, 2, "devaaaaa");

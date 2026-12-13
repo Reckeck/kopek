@@ -9,7 +9,7 @@
 //! operation (`https` only); the frontend opens it with `open_explorer` on
 //! the user's click, and not before.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_usecases::ipc_contract::cryptotrack::operations::{
     CryptoListOperationsInput, CryptoOperationDetail, CryptoOperationDetailInput, CryptoOpsPage,

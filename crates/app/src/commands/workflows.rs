@@ -3,9 +3,10 @@
 //! variables. Everything lives in core; days are cut in the zone from
 //! [`current_zone`].
 
+use crate::commands::State;
 use crate::ipc::events::{AppEvent, AutomationCreated, WorkflowsRan};
 use kopek_usecases::ipc_contract::events::{AutomationCreatedPayload, WorkflowsRanPayload};
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 
 use kopek_base::calendar::now_secs;
 use kopek_model::Transaction;
@@ -148,6 +149,10 @@ pub async fn run_workflow_now(
             &zone,
         )
     })?;
+    // An agent's preview (E7) runs on the emulation copy: nothing to the window.
+    if crate::scheduler::emulating(&app) {
+        return Ok(report);
+    }
     crate::scheduler::deliver(&app, report.notices.clone(), false);
     if !report.run.created.is_empty() {
         let _ = AutomationCreated::emit(
@@ -175,6 +180,10 @@ pub async fn run_workflow_as_of(
         let at = backdate::moment(&input.at)?;
         backdate::run_workflow_as_of(vault, &input.id, at, now_secs(), &zone)
     })?;
+    // An agent's preview (E7) runs on the emulation copy: nothing to the window.
+    if crate::scheduler::emulating(&app) {
+        return Ok(report);
+    }
     crate::scheduler::deliver(&app, report.notices.clone(), false);
     let _ = WorkflowsRan::emit(&app, &WorkflowsRanPayload::default());
     Ok(report)
@@ -198,6 +207,10 @@ pub async fn catch_up_workflow(
             .collect::<kopek_base::Result<Vec<_>>>()?;
         backdate::catch_up_workflow(vault, &input.id, ats, now_secs(), &zone)
     })?;
+    // An agent's preview (E7) runs on the emulation copy: nothing to the window.
+    if crate::scheduler::emulating(&app) {
+        return Ok(reports);
+    }
     for report in &reports {
         crate::scheduler::deliver(&app, report.notices.clone(), false);
     }

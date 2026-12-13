@@ -34,8 +34,18 @@ modules:
       - type: file
         path: dev.kopek.Kopek.metainfo.xml
     build-commands:
-      # The release ships kopek, the dev app kopek-dev.
-      - install -Dm755 usr/bin/kopek* /app/bin/kopek
+      # The release ships kopek and the agent client kopek-cli, the dev app kopek-dev and
+      # kopek-dev-cli: here they are kopek and kopek-cli on both channels (the client still
+      # looks for its own channel's app). An agent outside the sandbox runs
+      # `flatpak run --command=kopek-cli <flatpak id> …`.
+      - |
+        for program in usr/bin/kopek*; do
+          case "$program" in
+            *-cli) install -Dm755 "$program" /app/bin/kopek-cli ;;
+            *) install -Dm755 "$program" /app/bin/kopek ;;
+          esac
+        done
+        test -x /app/bin/kopek && test -x /app/bin/kopek-cli
       - install -Dm644 usr/share/applications/*.desktop /app/share/applications/dev.kopek.Kopek.desktop
       - desktop-file-edit --set-icon=dev.kopek.Kopek --set-key=Exec --set-value=kopek
         /app/share/applications/dev.kopek.Kopek.desktop

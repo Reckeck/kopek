@@ -137,9 +137,15 @@ where
     if gate.sandbox_deny {
         refuse(host.app_state(), meta.name)?;
     }
-    tokio::task::spawn_blocking(move || step(host.app_state()))
-        .await
-        .unwrap_or_else(|_| Err(IpcError::from(INTERNAL_ERROR)))
+    // An agent's command carries its claim on the vault hold to the step.
+    let carried = host.app_state().vault.carry();
+    tokio::task::spawn_blocking(move || {
+        let state = host.app_state();
+        let _inside = carried.map(|carried| state.vault.enter_carried(carried));
+        step(state)
+    })
+    .await
+    .unwrap_or_else(|_| Err(IpcError::from(INTERNAL_ERROR)))
 }
 
 #[cfg(test)]

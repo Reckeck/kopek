@@ -1,4 +1,5 @@
-use tauri::{AppHandle, State};
+use crate::commands::State;
+use tauri::AppHandle;
 
 use kopek_model::StoreKind;
 use kopek_model::Transaction;

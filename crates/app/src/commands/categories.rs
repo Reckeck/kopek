@@ -1,4 +1,4 @@
-use tauri::State;
+use crate::commands::State;
 
 use kopek_model::CategorizationRule;
 use kopek_model::Category;

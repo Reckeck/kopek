@@ -2,6 +2,7 @@
 //! run of a method, the list, saving, refreshing and confirming a jump.
 //! Fetching happens without the vault lock (rule 3).
 
+use crate::commands::State;
 use crate::ipc::events::{AppEvent, PricesUpdated, RatesUpdated, SourcesUpdated};
 use kopek_model::DataSource;
 use kopek_model::NoticeRecord;
@@ -10,7 +11,7 @@ use kopek_planning::datasources::{DataSourceDraft, DataSourceView};
 use kopek_usecases::datasource::{self, Extracted, SourcePreview};
 use kopek_usecases::usecases::money::inflation;
 use kopek_usecases::usecases::planning::datasources;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 use crate::commands::{AppState, require_vault};
 use crate::commands::{with_vault, with_vault_mut};

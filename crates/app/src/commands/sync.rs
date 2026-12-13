@@ -2,6 +2,7 @@
 //! confirmations, trusted devices, history and undo. The work is in
 //! `crate::sync` (network) and `kopek_usecases` and `kopek_sync` (merge).
 
+use crate::commands::State;
 use kopek_sync::history::AppliedBatch;
 use kopek_sync::journal::SyncJournalEntry;
 use kopek_usecases::appconfig::{UpdateAppSettingsInput, load_settings};
@@ -10,7 +11,7 @@ use kopek_usecases::ipc_contract::{
 };
 use kopek_usecases::service::UndoReport;
 use kopek_usecases::usecases::sync::peer_sync;
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 
 use crate::commands::{AppState, require_vault};
 use crate::ipc::IpcError;

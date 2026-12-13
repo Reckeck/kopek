@@ -4,7 +4,7 @@
 //! Owner: spec E15, with `service/cryptotrack/relations.rs`. Computed from the
 //! events on every call and never stored.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_usecases::ipc_contract::cryptotrack::relations::{CryptoRelations, CryptoRelationsInput};
 

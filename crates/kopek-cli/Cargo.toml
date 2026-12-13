@@ -1,0 +1,29 @@
+[package]
+name = "kopek-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Command-line client an AI agent runs to call the open Kopek app over its agent socket (spec vault-cli, E10): no Kopek crates"
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "kopek-cli"
+path = "src/main.rs"
+
+# The dev channel's client: looks for the dev app's sockets (kopek-dev, dev.kopek.Kopek).
+[[bin]]
+name = "kopek-dev-cli"
+path = "src/bin/kopek-dev-cli.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+libc = "0.2"
+ring = "0.17"
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

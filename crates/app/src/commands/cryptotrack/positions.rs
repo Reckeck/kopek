@@ -9,7 +9,7 @@
 //! (`cryptotrack::jobs::live_positions`) and the clock. Everything money is
 //! folded here and now — nothing derived is stored.
 
-use tauri::State;
+use crate::commands::State;
 
 use kopek_model::now_iso;
 use kopek_usecases::ipc_contract::cryptotrack::positions::{PositionValuePoint, PositionView};

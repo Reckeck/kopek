@@ -1,4 +1,4 @@
-use tauri::State;
+use crate::commands::State;
 
 use kopek_model::{ModuleData, Settings, module_data};
 use kopek_usecases::ipc_contract::UpdateSettingsInput;
