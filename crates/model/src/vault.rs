@@ -769,6 +769,9 @@ pub struct VaultDoc {
     /// Shared events: things bought together and split between people.
     #[serde(default)]
     pub shared_events: Vec<crate::shared_event::SharedEvent>,
+    /// The product directory (purchase-items W2.1): names the lines of a purchase point at.
+    #[serde(default)]
+    pub products: Vec<crate::product::Product>,
     // -- the crypto module (stage 2, decision P1 of 2026-11-10) ------------
     //
     // Sibling top-level fields instead of one nested object: a sync stamp, a
@@ -917,6 +920,7 @@ impl Default for VaultDoc {
             attachments: Vec::new(),
             attachment_keys: Vec::new(),
             shared_events: Vec::new(),
+            products: Vec::new(),
             sync: super::sync_state::SyncState::default(),
             crypto_accounts: Vec::new(),
             crypto_events: Vec::new(),

@@ -20,6 +20,9 @@ mod items_tests;
 pub mod portfolio;
 pub mod preview;
 pub mod price_info;
+pub mod products;
+#[cfg(test)]
+mod products_tests;
 pub mod property_purchase;
 #[cfg(test)]
 mod purchase_tax_tests;

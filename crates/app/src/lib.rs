@@ -113,6 +113,7 @@ pub fn run() {
                 commands::planning::planning_commands,
                 commands::portfolio::portfolio_commands,
                 commands::pricing::pricing_commands,
+                commands::products::products_commands,
                 commands::rates::rates_commands,
                 commands::sandbox::sandbox_commands,
                 commands::security::autolock::security_autolock_commands,

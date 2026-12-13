@@ -1,6 +1,7 @@
 import { AUTOMATIONS_TOURS } from './tours.automations.ts'
 import { CATEGORIES_TOURS } from './tours.categories.ts'
 import { OPERATIONS_TOURS, OPERATIONS_VIEW_TOURS } from './tours.operations.ts'
+import { MONEY_CATEGORY_TOUR, PRODUCT_QUICK_STEPS } from './tours.products.ts'
 import { DOCUMENT_TOURS } from './tours.documents.ts'
 import { DIALOG_TOURS } from './tours.dialogs.ts'
 import { SETTINGS_TOURS, SETTINGS_VIEW_TOURS } from './tours.settings.ts'
@@ -74,6 +75,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'quick-in-transit', key: 'quickAdd.inTransit', side: 'top' },
     { target: 'receipt-amount', key: 'quickAdd.receipt', side: 'top' },
     { target: 'quick-items', key: 'quickAdd.items', side: 'top' },
+    ...PRODUCT_QUICK_STEPS,
     { target: 'cashback-chip', key: 'quickAdd.cashbackChip', side: 'top' },
     { target: 'command-palette', key: 'dashboard.palette', side: 'bottom' },
     { target: 'open-settings', key: 'dashboard.settings', side: 'right' },
@@ -164,14 +166,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'position-hero', key: 'positionScreen.hero', side: 'bottom' },
     { target: 'position-breakdown', key: 'positionScreen.breakdown', side: 'top' },
   ],
-  // A category's month: the burn-up, the limit's actions, six months, its operations.
-  'money-category': [
-    { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
-    { target: 'category-chart', key: 'budgetCategory.chart', side: 'bottom' },
-    { target: 'category-actions', key: 'budgetCategory.actions', side: 'bottom' },
-    { target: 'category-months', key: 'budgetCategory.months', side: 'top' },
-    { target: 'category-operations', key: 'budgetCategory.operations', side: 'top' },
-  ],
+  'money-category': MONEY_CATEGORY_TOUR,
   // A goal: the projection, the pills, the forecast, the money that came in.
   'money-goal': [
     { target: 'goal-hero', key: 'goalScreen.hero', side: 'bottom' },

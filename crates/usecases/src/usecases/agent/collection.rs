@@ -368,6 +368,7 @@ collections! {
         Attachments => attachments by |record| record.id.clone();
         AttachmentKeys => attachment_keys by |record| record.id.clone();
         SharedEvents => shared_events by |record| record.id.clone();
+        Products => products by |record| record.id.clone();
         CryptoAccounts => crypto_accounts by |record| record.id.clone();
         CryptoEvents => crypto_events by |record| record.id.clone();
         CryptoOverrides => crypto_overrides by |record| record.id.clone();

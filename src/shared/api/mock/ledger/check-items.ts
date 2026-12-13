@@ -1,5 +1,7 @@
 /** The receipt (V16) and what was bought (purchase-items W1.2) in the mock, as `kopek-money` checks them. */
 
+import { checkItemProducts } from '../products'
+
 /** W1.2: lines on a payment only, at most 100, positive prices, names up to 200, the sum not above the price. */
 export function checkItems(kind: TxKind, record: { meta: TxMeta; amount: string }) {
   const items = record.meta.items ?? []
@@ -14,6 +16,7 @@ export function checkItems(kind: TxKind, record: { meta: TxMeta; amount: string 
   const total = Number(record.meta.receipt?.amount ?? record.amount)
   const sum = items.reduce((acc, item) => acc + Number(item.price), 0)
   if (sum - total > 1e-9) refuse('the lines cost more than the purchase')
+  checkItemProducts(items)
 }
 
 /** V16: a receipt amount is for a payment, positive, in another currency than the paid asset. */

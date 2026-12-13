@@ -1065,6 +1065,7 @@ mod tests {
             // vault-cli E4: agents paired on this device and the switch.
             "agents",
             "agent_access",
+            "products",
         ];
         for (field, value) in fields {
             if added_later.contains(&field.as_str()) {

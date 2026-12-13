@@ -590,6 +590,7 @@ impl From<VaultDocV4> for VaultDoc {
             attachments,
             attachment_keys,
             shared_events,
+            products: Vec::new(),
             sync,
             crypto_accounts,
             crypto_events,

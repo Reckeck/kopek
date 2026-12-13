@@ -1,0 +1,32 @@
+/**
+ * The name combobox of «Что купили» (purchase-items W2.2), as pure rules: what a row says and whether «Создать «…»» is
+ * offered. Names compare as the core compares them: case aside, runs of spaces as one.
+ */
+
+/** A name as the directory compares it (`kopek-money::products`). */
+export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
+
+/** «Создать «…»» is the last row while something is typed and no row is that exact name. */
+export function offersCreate(query: string, rows: readonly Pick<ProductSuggestion, 'name'>[]): boolean {
+  const wanted = nameKey(query)
+  return wanted !== '' && !rows.some((row) => nameKey(row.name) === wanted)
+}
+
+/** How a picked row fills its line: the product, its name, and the price and quantity of its last purchase. */
+export interface ProductPick {
+  productId: string
+  name: string
+  /** The last price in the line's currency; `null` when it was never bought in it (the typed price stays). */
+  price: string | null
+  quantity: string | null
+}
+
+export const pickOf = (product: Pick<Product, 'id' | 'name'>, row?: ProductSuggestion | null): ProductPick => ({
+  productId: product.id,
+  name: product.name,
+  price: row?.last_price ?? null,
+  quantity: row?.last_quantity ?? null,
+})
+
+/** «×3» — how many lines name it; nothing for a product never bought. */
+export const timesText = (count: number) => (count > 0 ? `×${count}` : '')

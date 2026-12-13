@@ -59,7 +59,7 @@ until the owner switches them on for an agent. Four areas are closed whatever th
 
 | Area | What it covers |
 |---|---|
-| Operations | operations, categories and categorization rules, operation templates, transfers in transit, distributions, flows and losses, enrichment, cashback bookings |
+| Operations | operations, categories and categorization rules, the product directory, operation templates, transfers in transit, distributions, flows and losses, enrichment, cashback bookings |
 | Accounts | accounts (stores), envelopes' parent accounts, deposits, loyalty programs, account changes |
 | Planning | budgets, the month plan, goals, envelopes, savings, the emergency fund, calculators and scenarios |
 | Automations | everything that acts later: automations, workflows, reminders, price alerts |
@@ -102,7 +102,7 @@ until the owner switches them on for an agent. Four areas are closed whatever th
 
 ## Counts
 
-Rows per area (the release build registers 552 commands; the 6 debug-only rows are in Development; Security counts the
+Rows per area (the release build registers 562 commands; the 6 debug-only rows are in Development; Security counts the
 14 rows of the owner's own agent settings in `owner_rows.rs`):
 
 | Area | Commands | Closed | Open |
@@ -115,15 +115,15 @@ Rows per area (the release build registers 552 commands; the 6 debug-only rows a
 | DevicesSync | 29 | 29 | 0 |
 | Documents | 31 | 5 | 26 |
 | Investments | 31 | 10 | 21 |
-| Operations | 76 | 8 | 68 |
-| Planning | 46 | 2 | 44 |
+| Operations | 85 | 8 | 77 |
+| Planning | 47 | 2 | 45 |
 | Property | 32 | 2 | 30 |
 | Reports | 15 | 1 | 14 |
 | Security | 33 | 33 | 0 |
 | Settings | 24 | 14 | 10 |
 | Taxes | 14 | 3 | 11 |
 | VaultLifecycle | 32 | 32 | 0 |
-| **Total** | 558 | 182 | 376 |
+| **Total** | 568 | 182 | 386 |
 
 **Automations an agent may not write (owner 2026-12-13).** An automation runs later as the owner, beyond the agent's
 rights, so in this version no agent saves a graph or an automation's action or schedule: `save_workflow`,
@@ -324,7 +324,9 @@ workflow variables its steps used.
 | `get_budget_overview` | Planning | Contacts |
 | `get_calendar` | Reports | Contacts |
 | `get_dashboard_today` | Reports | Contacts |
+| `get_last_purchase_list` | Operations | Contacts |
 | `get_month_flow` | Reports | Contacts |
+| `get_product_detail` | Operations | Contacts |
 | `get_report` | Reports | Contacts |
 | `get_store_links` | Accounts | Contacts, Documents |
 | `get_tax_export` | Taxes | Contacts, Documents |
@@ -425,7 +427,9 @@ transfers and envelope moves) and `drop_distribution_part` (the income's parts a
 the crypto area `crypto_forget_account` (the account, its positions, its wallets archived; its operations stay),
 `crypto_set_override` (the correction, the fiat operation it joins to a chain and the contact that learns the address),
 `discard_pending_imports` (staged fills dropped and remembered, nothing booked) and `crypto_archive_manual_wallets` (the
-hand-kept wallets flagged archived at level 3, and the emergency fund that leaves them). `confirm_pending_imports` stays
+hand-kept wallets flagged archived at level 3, and the emergency fund that leaves them), and in the product directory
+`merge_products` (the merged product removed, its lines repointed in their operations) and `adopt_product_title` (the
+new product and the operations whose lines take it). `confirm_pending_imports` stays
 closed: it books operations on an exchange the crypto module reads, and such accounts are only annotated.
 `apply_store_change` and `undo_store_change` stay closed: their `replace_doc` flushes and writes a `.bak`, like
 `attach_store_to_bank`. `add_attachment_file` is closed: it writes the sealed file next to the vault, which no batch
@@ -528,6 +532,6 @@ connect again), `AGENT_BUSY` (the connection's previous call still runs, or the 
 4. Run the test again. It checks: one row per registered command (release and debug lists), rows sorted, closed rows
    with a reason, no open `secret`, `dialog` or caller-chosen address, no open command in a closed area, open
    `delete`/`bulk`/`runs_later` rows are `write`, `releases_lock` only in the allow list, `enriches` equal to the handlers that call `enrich_in_background`,
-   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 552 commands, `dev_only` rows closed, and a pinned
+   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 562 commands, `dev_only` rows closed, and a pinned
    list of commands that must stay closed (exchange keys and targets, workflow variables, themes, data sources,
    questions to the owner, restores from a caller's payload).

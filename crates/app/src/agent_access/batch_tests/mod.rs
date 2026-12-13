@@ -12,6 +12,7 @@ mod fixtures;
 mod hold;
 mod operations;
 mod planning;
+mod products;
 mod property;
 mod shared;
 
@@ -108,6 +109,10 @@ fn app_with_vault(dir: &std::path::Path) -> (App<MockRuntime>, WebviewWindow<Moc
             crate::commands::exchange::discard_pending_imports,
             crate::commands::cryptotrack::accounts::crypto_forget_account,
             crate::commands::cryptotrack::transition::crypto_archive_manual_wallets,
+            crate::commands::products::create_product,
+            crate::commands::products::update_product,
+            crate::commands::products::merge_products,
+            crate::commands::products::adopt_product_title,
         ])
         .build(mock_context(noop_assets()))
         .expect("mock app");

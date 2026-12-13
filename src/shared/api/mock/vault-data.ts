@@ -8,6 +8,7 @@ import { mockTaxExports } from './taxes/export'
 import { mockTaxes } from './taxes/settings'
 import { mockPropertyLinks } from './property-links'
 import { mockSharedEvents } from './shared-events/state'
+import { mockProducts } from './products'
 
 /** Reassigned by commands: a holder, since an imported binding cannot be assigned. */
 export const mockStatus: { value: VaultStatus } = {
@@ -169,6 +170,7 @@ export function mockVaultDoc(): VaultDoc {
     taxes: mockTaxes.settings,
     tax_exports: mockTaxExports,
     shared_events: mockSharedEvents,
+    products: mockProducts,
     key_rates: [],
     notification_log: [],
     workflows: [],

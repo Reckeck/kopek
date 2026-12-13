@@ -95,6 +95,7 @@ fn payment() -> PaymentTx {
         title: "Keys".into(),
         price: amount("20"),
         quantity: Some(amount("2")),
+        product_id: None,
     }];
     PaymentTx {
         meta,

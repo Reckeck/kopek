@@ -48,6 +48,9 @@ mod payment_cost_tests;
 pub mod portfolio;
 pub mod preview;
 pub mod price_info;
+pub mod products;
+#[cfg(test)]
+mod products_tests;
 pub mod purchase_items;
 pub mod purchase_tax;
 pub mod rates;

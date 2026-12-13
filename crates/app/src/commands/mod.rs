@@ -24,6 +24,7 @@ pub mod pair_qr;
 pub mod planning;
 pub mod portfolio;
 pub mod pricing;
+pub mod products;
 pub mod rates;
 pub mod sandbox;
 pub mod security;

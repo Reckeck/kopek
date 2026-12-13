@@ -3,6 +3,8 @@
 import { txLegs, txMeta } from '@/shared/lib/transactions'
 import { mockTransactions } from './demo'
 import { mockCategories, mockContacts } from './ledger/seed'
+import { seedProducts } from './commands-products'
+import { mockProducts } from './products'
 import { alerts, budgets, goals, reminders } from './planning/state'
 import { mockStore } from './tree'
 import { mockEntityCard } from './relations'
@@ -20,6 +22,7 @@ const entry = (kind: EntityKind, id: string, label: string, archived = false): S
 })
 
 export function mockSearchIndex(): SearchEntry[] {
+  seedProducts()
   return [
     ...goals.map((goal) => entry('goal', goal.id, goal.name, !goal.active)),
     ...budgets.map((budget) => {
@@ -37,6 +40,7 @@ export function mockSearchIndex(): SearchEntry[] {
     ...workflows.map((flow) => entry(flow.automation ? 'automation' : 'workflow', flow.id, flow.name, !flow.active)),
     ...reminders.filter((reminder) => !reminder.muted).map((rem) => entry('reminder', rem.id, rem.text, rem.done)),
     ...alerts.map((alert) => entry('alert', alert.id, alert.asset.symbol, !alert.active)),
+    ...mockProducts.map((product) => entry('product', product.id, product.name, product.archived)),
   ]
 }
 

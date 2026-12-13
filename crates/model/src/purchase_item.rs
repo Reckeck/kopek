@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use kopek_base::Amount;
 
-/// One line of a purchase: an optional name and what the line cost in all. A later `product_id` is additive.
+/// One line of a purchase: an optional name, what the line cost in all and, when picked, its product.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -20,6 +20,10 @@ pub struct PurchaseItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub quantity: Option<Amount>,
+    /// The product of the directory this line is (purchase-items W2.1); the title stays as typed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub product_id: Option<String>,
 }
 
 #[cfg(test)]
@@ -33,6 +37,7 @@ mod tests {
             title: title.into(),
             price: Amount::parse(price).unwrap(),
             quantity: None,
+            product_id: None,
         }
     }
 
@@ -51,6 +56,30 @@ mod tests {
         assert_eq!(line, tag("", "800"));
         let written = serde_json::to_value(&line).unwrap();
         assert!(written.get("quantity").is_none());
+        assert!(written.get("product_id").is_none());
+    }
+
+    #[test]
+    fn a_product_link_round_trips_through_json_and_messagepack() {
+        let line = PurchaseItem {
+            product_id: Some("p1".into()),
+            ..tag("Rice", "800")
+        };
+        let json = serde_json::to_value(&line).unwrap();
+        assert_eq!(json["product_id"], "p1");
+        assert_eq!(serde_json::from_value::<PurchaseItem>(json).unwrap(), line);
+        let packed = rmp_serde::to_vec_named(&line).unwrap();
+        assert_eq!(
+            rmp_serde::from_slice::<PurchaseItem>(&packed).unwrap(),
+            line
+        );
+        let old = rmp_serde::to_vec_named(&tag("Rice", "800")).unwrap();
+        assert_eq!(
+            rmp_serde::from_slice::<PurchaseItem>(&old)
+                .unwrap()
+                .product_id,
+            None
+        );
     }
 
     #[test]

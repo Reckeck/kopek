@@ -5,6 +5,7 @@ import { PriceAlertDialog } from '@/features/price-alert-edit'
 import { LimitsSheet } from '@/widgets/budget-sheets'
 import { CryptoOpSheet } from '@/widgets/crypto-operations'
 import { EntitySheet } from '@/widgets/entity-sheet'
+import { ProductSheet } from '@/widgets/product-sheet'
 import { TxCardSheet } from '@/widgets/tx-card'
 
 import { currentMonth } from '@/shared/lib/period'
@@ -17,12 +18,13 @@ import { useEntityHost } from './use-entity-host'
  * pickers the operation and chain cards open (Q79) live here too.
  */
 const host = useEntityHost()
-const { txCardOpen, cardOpen, goalOpen, budgetOpen, alertOpen } = host
+const { txCardOpen, productOpen, cardOpen, goalOpen, budgetOpen, alertOpen } = host
 </script>
 
 <template>
   <TxCardSheet v-model:open="txCardOpen" :tx-id="host.top.value?.kind === 'tx' ? host.top.value.id : null" />
   <CryptoOpSheet />
+  <ProductSheet v-model:open="productOpen" :product-id="host.top.value?.kind === 'product' ? host.top.value.id : null" />
   <EntitySheet
     v-model:open="cardOpen"
     :card="host.current.value"

@@ -26,6 +26,7 @@ import { cryptoWipeCommands } from './commands-crypto-wipe'
 import { contactsCommands, transactionsCommands } from './commands-ledger'
 import { contactsCompanyCommands } from './commands-contacts-company'
 import { loyaltyDepositCommands } from './commands-loyalty'
+import { productCommands } from './commands-products'
 import { depositCommands } from './commands-deposit'
 import { sharedEventCommands } from './commands-shared-events'
 import { sharedMoneyCommands } from './commands-shared-money'
@@ -93,6 +94,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...valuationCommands,
   ...overviewCommands,
   ...loyaltyDepositCommands,
+  ...productCommands,
   ...depositCommands,
   ...sharedEventCommands,
   ...sharedSettleCommands,

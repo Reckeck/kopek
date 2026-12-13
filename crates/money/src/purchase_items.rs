@@ -96,6 +96,7 @@ mod tests {
             title: String::new(),
             price: amount(price),
             quantity: None,
+            product_id: None,
         }
     }
 

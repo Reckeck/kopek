@@ -17,6 +17,7 @@ export const SYNC_COLLECTIONS = [
   'taxes',
   'tax_exports',
   'shared_events',
+  'products',
   'valuations',
   'manual_prices',
   'tx_properties',

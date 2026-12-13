@@ -445,6 +445,24 @@ Event transactions and the journal: deleting a linked payment or transfer in the
 
 Debts: `get_contact_balances` **adds** to transfers with `debt` the balances of events involving me (the same for a moment in the past — for the net worth history: purchases and settlements dated no later than the moment) (if I lead — each contact participant's balance; if they lead — my balance to them with a sign); transfers created by the event are not included in the sum — the event has already counted them. In analytics (budgets, "Where it went", reports) the event's payment is counted at my share, someone else's purchase as my share from the purchase date, a write-off as spending; `Repay`/`Collect` are not counted as spending.
 
+### product directory (`crates/app/src/commands/products.rs`, DTOs in `crates/contract/src/products.rs`; purchase-items W2)
+
+`VaultDoc.products` is a synced collection; a purchase line points at a product by `PurchaseItem.product_id` and keeps
+its own `title`. Names are unique case- and space-insensitively. Lines never change a limit or a budget total.
+
+| Command | Input | Output |
+|---|---|---|
+| `list_products` | — | `Product[] { id, name, unit?, category_id?, archived, created_at }` — archived included |
+| `create_product` | `ProductDraft { name, unit?, category_id? }` | `Product` — a name already in the directory returns that product unchanged |
+| `update_product` | `UpdateProductInput { id, name?, unit?, category_id?, archived? }` | `Product` — a left-out field is kept, an empty unit/category clears it; a name of another product → `ALREADY_EXISTS` |
+| `merge_products` | `MergeProductsInput { from, into }` | `Product` (`into`) — every line of `from` points at `into`, `from` is removed; one step |
+| `adopt_product_title` | `ProductDraft { name, unit?, category_id? }` | `Product` — creates (or finds) the product and links every line with exactly that title (trimmed, case aside) and no product; one step |
+| `suggest_products` | `SuggestProductsInput { query, price_currency, category_id?, limit? }` | `ProductSuggestion[] { product_id?, name, unit?, category_id?, is_title_only, last_price?, last_quantity?, purchase_count, last_date? }` — directory and old free titles (deduped), prefix match first, then the category, count, recency; last price in `price_currency` only |
+| `get_last_purchase_list` | `LastPurchaseListInput { contact_id?, payee?, category_id? }` | `LastPurchaseList \| null { tx_id, date, price_currency, place?, by_place, items }` — the last purchase with lines at that payee, else in the category |
+| `get_top_products` | `TopProductsInput { category_id, price_currency, limit? }` | `ProductSuggestion[]` — the most bought products of the category in the last 90 days |
+| `get_products_spending` | `ProductsSpendingInput { category_id, month, basis? }` | `ProductsSpending { currency, month, category_id, category_total, items_total, without_items, products [{ product_id?, name, unit?, total, count, average_price }] }` — in the budget currency, from the Budget page's flows: a line is its share of the principal's part of its operation's flow |
+| `get_product_detail` | `id` | `ProductDetail { product, purchase_count, history [{ currency, points [{ date, price, quantity?, unit_price?, tx_id, place? }] }], places [{ label, count, last_price, last_currency, last_date }] }` |
+
 ### pricing
 | `search_assets` | `query` | `Vec<AssetSearchHit { symbol, name, coingecko_id?, chain?, contract?, rank }>` |
 | `refresh_all` | — | `RefreshResult { prices, fx, restamped, updated_at }` + the event; `restamped` — how many transaction sides got a price |

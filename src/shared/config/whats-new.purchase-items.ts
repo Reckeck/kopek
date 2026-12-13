@@ -1,7 +1,20 @@
-/** `What's new`, purchase-items W1: «Что купили» of an expense, price tags in the shop's currency. */
+/**
+ * `What's new`, purchase-items W1: «Что купили» of an expense, price tags in the shop's currency; W2: the product
+ * directory — names picked as you type, typical purchases, «Товары» in the budget and a product's page.
+ */
 import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_PURCHASE_ITEMS: WhatsNewEntry[] = [
+  {
+    id: 'products',
+    date: '2026-12-13',
+    points: [
+      { key: 'combobox', route: 'dashboard' },
+      { key: 'typical', route: 'dashboard' },
+      { key: 'budget', route: 'money' },
+      { key: 'page' },
+    ],
+  },
   {
     id: 'purchaseItems',
     date: '2026-12-12',

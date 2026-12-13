@@ -17,6 +17,9 @@ pub mod month_flow;
 pub mod net_worth_now;
 pub mod notify_snapshot;
 pub mod overview;
+pub mod product_spending;
+#[cfg(test)]
+mod product_spending_tests;
 pub mod taxes;
 pub mod where_went;
 
