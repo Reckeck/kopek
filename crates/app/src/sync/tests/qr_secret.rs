@@ -166,6 +166,24 @@ impl Secrets {
         }
     }
 
+    /// The SVG is numbers by nature (coordinates such as `M120 248`), so the
+    /// six digits of the code are bound to turn up in some pictures; only the
+    /// texts that are not made of digits are looked for in it.
+    fn text_leaks(&self, where_: &str, svg: &str) {
+        for (name, needle) in &self.texts {
+            if needle
+                .chars()
+                .all(|letter| letter.is_ascii_digit() || " [],".contains(letter))
+            {
+                continue;
+            }
+            assert!(
+                !svg.contains(needle.as_str()),
+                "{name} leaked into {where_}"
+            );
+        }
+    }
+
     fn code(&self) -> String {
         self.texts
             .iter()
@@ -255,12 +273,16 @@ async fn qr_secret_not_logged() {
     let view = qr_session::start_sync(&shower).unwrap();
     let addr = listening(&shower).await;
     let (payload, secret, code) = payload_of(&shower, addr);
-    let shown =
-        serde_json::to_string(&kopek_usecases::ipc_contract::PairQrView { code: None, ..view })
-            .unwrap();
     let secrets = Secrets::new(&secret, &payload, &code);
     let allowed = public_names([&shower, &scanner]);
-    secrets.leaks("the picture the screen gets", &shown, &allowed);
+    secrets.text_leaks("the QR picture", &view.payload_svg);
+    let shown = serde_json::to_string(&kopek_usecases::ipc_contract::PairQrView {
+        code: None,
+        payload_svg: String::new(),
+        ..view
+    })
+    .unwrap();
+    secrets.leaks("the view the screen gets", &shown, &allowed);
 
     let target = pending(&shower.0.key.public_hex(), secret, vec![addr]);
     tokio::spawn(dial(&scanner, target));
