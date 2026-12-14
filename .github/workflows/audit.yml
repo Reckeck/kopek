@@ -35,10 +35,10 @@ jobs:
         with:
           persist-credentials: false
       # node, pnpm and rust as mise.toml pins them (no versions in this file).
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache: false
-      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-audit@0.22.2
       # pnpm audit reads pnpm-lock.yaml only: no install needed.
