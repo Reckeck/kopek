@@ -19,7 +19,7 @@ const route = useRoute()
 const router = useRouter()
 
 const short = (key: string) => `${monthShort(key)} ${key.slice(0, 4)}`
-const period = computed(() => t('budgetReports.period', { from: short(props.screen.first.value), to: short(props.screen.month.value) }))
+const period = computed(() => t('budgetReports.period', { from: short(props.screen.shownFrom.value), to: short(props.screen.month.value) }))
 const kinds = computed(() => props.screen.kinds.value.map((kind) => ({ value: kind, label: t(`budgetReports.tab.${kind}`) })))
 
 function open(kind: string) {

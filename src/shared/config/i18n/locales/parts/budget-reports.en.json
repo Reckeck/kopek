@@ -5,7 +5,7 @@
   "budgetReports.tab.inflation": "Inflation",
   "budgetReports.heading.flow": "Flow: does a month make ends meet",
   "budgetReports.heading.categories": "Categories: what grows",
-  "budgetReports.heading.inflation": "Inflation: the capital in today's money",
+  "budgetReports.heading.inflation": "Inflation: what gets dearer",
   "budgetReports.period": "{from} — {to}",
   "budgetReports.empty": "No data for this report yet",
   "budgetReports.flow.usual": "Usually {net} a month stays with {spent} spent — the median of the last {count} full months.",
@@ -59,7 +59,7 @@
   "budgetReports.inflation.noRate": "No inflation is set for the currency: amounts are not restated",
   "budgetReports.inflation.summary": "Nominal {nominal}, adjusted for inflation {real}",
   "tour.budgetReports.tabs.title": "Which report",
-  "tour.budgetReports.tabs.body": "«Flow» — does a month make ends meet and how it looks next to the others. «Categories» — what grows. The «Report» list changes the report; the month and the reading stay.",
+  "tour.budgetReports.tabs.body": "“Flow” — does a month make ends meet and how it looks next to the others. “Categories” — what grows. “Inflation” — how prices change. The “Report” list changes the report; the month and the reading stay.",
   "tour.budgetReports.body.title": "The report",
   "tour.budgetReports.body.body": "The answer in one sentence on top, then the chart and the table of the 12 months up to the chosen one. A month's column, a table row or a category row opens on the right the operations the sum is made of (as a sheet on a phone).",
   "tourName.money-reports": "Reports",
@@ -78,5 +78,6 @@
   "budgetReports.panel.openCategory": "Open the category",
   "whatsNew.reportsPanel.title": "Reports: the operations behind a figure",
   "whatsNew.reportsPanel.panel": "A month selected in “Flow” and a category selected in “Categories” open on the right with the list of their operations (as a sheet on a phone); an operation opens in the same place. Under a report you can see how many operations without a rate it left out.",
-  "whatsNew.reportsPanel.plan": "In the month plan the emergency fund and its goal are one row of “What the plan gives”. In “Put aside” an auto-transfer that has not run yet is also taken off a pot's plan."
+  "whatsNew.reportsPanel.plan": "In the month plan the emergency fund and its goal are one row of “What the plan gives”. In “Put aside” an auto-transfer that has not run yet is also taken off a pot's plan.",
+  "budgetReports.inflation.heading": "The capital in today's money"
 }

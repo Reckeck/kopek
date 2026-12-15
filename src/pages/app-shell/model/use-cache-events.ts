@@ -34,10 +34,12 @@ export function useCacheEvents() {
   })
 
   // Inflation or the key rate came in (the daily fetch, `Refresh`, a mode change).
-  useBackendEvent('rates-updated', () => invalidate([['inflation-overview'], ['report'], ['interest-tax']]))
+  useBackendEvent('rates-updated', () =>
+    invalidate([['inflation-overview'], ['report'], ['interest-tax'], ['products', 'inflation']]),
+  )
   // Own data sources (plan I2) feed inflation and asset prices.
   useBackendEvent('sources-updated', () => {
-    invalidate([['data-sources'], ['inflation-overview'], ['report']])
+    invalidate([['data-sources'], ['inflation-overview'], ['report'], ['products', 'inflation']])
     invalidate(PRICED_KEYS)
   })
   // A background pass of the crypto module finished for one address: its positions,

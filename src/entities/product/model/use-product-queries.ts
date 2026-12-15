@@ -15,7 +15,11 @@ export function useProducts(enabled: MaybeRefOrGetter<boolean> = true) {
   })
 }
 
-/** The rows of the name combobox (W2.2): the directory and old free titles that match `input.query`. */
+/**
+ * The rows of the name combobox (W2.2): the directory and old free titles that match `input.query`. While a new answer
+ * loads the previous one stays as a placeholder (the field narrows it to the new text), but never across currencies:
+ * its prices would be read in the wrong one.
+ */
 export function useProductSuggestions(
   input: MaybeRefOrGetter<SuggestProductsInput>,
   enabled: MaybeRefOrGetter<boolean>,
@@ -24,7 +28,10 @@ export function useProductSuggestions(
     queryKey: computed(() => [...PRODUCTS_KEY, 'suggest', toValue(input)]),
     queryFn: () => call<ProductSuggestion[]>('suggest_products', { input: toValue(input) }),
     enabled: computed(() => toValue(enabled) && toValue(input).price_currency !== ''),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) => {
+      const asked = query?.queryKey.at(-1) as SuggestProductsInput | undefined
+      return asked?.price_currency === toValue(input).price_currency ? previous : undefined
+    },
   })
 }
 
@@ -54,6 +61,16 @@ export function useProductsSpending(input: MaybeRefOrGetter<ProductsSpendingInpu
     queryKey: computed(() => [...PRODUCTS_KEY, 'spending', toValue(input)]),
     queryFn: () => call<ProductsSpending>('get_products_spending', { input: toValue(input) }),
     enabled: computed(() => toValue(input) !== null),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** «Моя инфляция» (W3): how the prices of what the user buys moved over the 12 month steps ending in `month`. */
+export function usePersonalInflation(month: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({
+    queryKey: computed(() => [...PRODUCTS_KEY, 'inflation', toValue(month)]),
+    queryFn: () => call<PersonalInflation>('get_personal_inflation', { input: { month: toValue(month) } }),
+    enabled: computed(() => toValue(enabled)),
     placeholderData: keepPreviousData,
   })
 }

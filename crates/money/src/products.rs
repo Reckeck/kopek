@@ -3,7 +3,8 @@
 //! the price history). Pure: the scenarios in `usecases::money::products` write; the budget block lives in
 //! `kopek-reports::product_spending`.
 
-use std::collections::BTreeMap;
+use std::cell::OnceCell;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -61,16 +62,97 @@ pub fn check_name(doc: &VaultDoc, name: &str, except: Option<&str>) -> Result<St
     Ok(cleaned)
 }
 
-/// W2.2: a line that names a product names one of the directory.
-pub fn check_item_products(doc: &VaultDoc, tx: &Transaction) -> Result<()> {
-    for line in &tx.meta().items {
-        if let Some(id) = &line.product_id
-            && find_product(doc, id).is_none()
-        {
-            return Err(Error::Missing(format!("product {id}")));
+/// The directory as a read or a save looks lines up in it: built once for the whole walk, so that a line costs a hash
+/// and not a pass over the directory. The names are normalized once, and only when a line without a product asks.
+pub struct ProductIndex<'doc> {
+    products: &'doc [Product],
+    by_id: HashMap<&'doc str, &'doc Product>,
+    by_name: OnceCell<HashMap<String, &'doc Product>>,
+}
+
+impl<'doc> ProductIndex<'doc> {
+    pub fn new(products: &'doc [Product]) -> Self {
+        ProductIndex {
+            products,
+            by_id: products
+                .iter()
+                .map(|product| (product.id.as_str(), product))
+                .collect(),
+            by_name: OnceCell::new(),
         }
     }
-    Ok(())
+
+    /// The product the line points at; `None` for a free line and for one whose product is gone: deleted or merged
+    /// while the operation was deleted, open in a form or written on another device.
+    pub fn linked(&self, line: &PurchaseItem) -> Option<&'doc Product> {
+        self.by_id.get(line.product_id.as_deref()?).copied()
+    }
+
+    /// The product not archived of that normalized name. Two devices may have made one name twice: the first counts.
+    fn named(&self, normalized: &str) -> Option<&'doc Product> {
+        let names = self.by_name.get_or_init(|| {
+            let mut names = HashMap::with_capacity(self.products.len());
+            for product in self.products.iter().filter(|product| !product.archived) {
+                names
+                    .entry(normalize_name(&product.name))
+                    .or_insert(product);
+            }
+            names
+        });
+        names.get(normalized).copied()
+    }
+
+    /// W3.12a: what a line is of, the one rule of every read and of the save. The product it points at, else the
+    /// product not archived its title names: a line typed without picking the suggestion, an old one or one whose
+    /// product is gone counts too. `None` is a free title.
+    pub fn product_of(&self, line: &PurchaseItem) -> Option<&'doc Product> {
+        self.read(line).ok()
+    }
+
+    /// [`Self::product_of`], or the normalized title of a free line (empty for a bare price tag).
+    fn read(&self, line: &PurchaseItem) -> std::result::Result<&'doc Product, String> {
+        if let Some(product) = self.linked(line) {
+            return Ok(product);
+        }
+        let title = normalize_name(&line.title);
+        self.named(&title).ok_or(title)
+    }
+
+    /// Whether the line points at no product and is titled `normalized`; an empty title names nothing.
+    fn is_free_named(&self, line: &PurchaseItem, normalized: &str) -> bool {
+        !normalized.is_empty()
+            && self.linked(line).is_none()
+            && normalize_name(&line.title) == normalized
+    }
+}
+
+/// What every save of an operation does with its lines: each points at the product it is read as (see
+/// [`ProductIndex::product_of`]); the title and the price stay as they are. A product that is gone is dropped from the
+/// line: the user cannot mend such a link, so it must not refuse the save.
+pub fn link_typed_products(doc: &VaultDoc, tx: &mut Transaction) {
+    if tx.meta().items.is_empty() {
+        return;
+    }
+    let index = ProductIndex::new(&doc.products);
+    for line in &mut tx.meta_mut().items {
+        line.product_id = index.product_of(line).map(|product| product.id.clone());
+    }
+}
+
+/// Point every free line titled `name` at product `id`; how many there were.
+pub fn link_free_lines(doc: &mut VaultDoc, name: &str, id: &str) -> usize {
+    let index = ProductIndex::new(&doc.products);
+    let wanted = normalize_name(name);
+    let mut linked = 0;
+    for tx in &mut doc.transactions {
+        for line in &mut tx.meta_mut().items {
+            if index.is_free_named(line, &wanted) {
+                line.product_id = Some(id.to_owned());
+                linked += 1;
+            }
+        }
+    }
+    linked
 }
 
 /// Where a purchase was made: the counterparty of the payment (a contact or a typed name), else the contact of the
@@ -120,6 +202,10 @@ pub fn contact_place_key(contact_id: &str) -> String {
 pub struct Bought<'doc> {
     pub tx: &'doc Transaction,
     pub line: &'doc PurchaseItem,
+    /// What the line is of (see [`ProductIndex::product_of`]).
+    pub product: Option<&'doc Product>,
+    /// The normalized title of a free line; empty with a product and for a bare price tag.
+    pub free_title: String,
     /// The price currency of the purchase, lower case.
     pub currency: String,
     pub secs: i64,
@@ -145,29 +231,42 @@ pub fn price_currency(tx: &Transaction) -> Option<String> {
 
 /// Every line of every payment, in the order of the operations.
 pub fn purchases(doc: &VaultDoc) -> Vec<Bought<'_>> {
+    let index = ProductIndex::new(&doc.products);
+    let index = &index;
     doc.transactions
         .iter()
         .filter_map(|tx| Some((tx, price_currency(tx)?)))
         .flat_map(|(tx, currency)| {
             let secs = unix_secs(&tx.meta().timestamp).unwrap_or(0);
-            tx.meta().items.iter().map(move |line| Bought {
-                tx,
-                line,
-                currency: currency.clone(),
-                secs,
+            tx.meta().items.iter().map(move |line| {
+                let (product, free_title) = match index.read(line) {
+                    Ok(product) => (Some(product), String::new()),
+                    Err(title) => (None, title),
+                };
+                Bought {
+                    tx,
+                    line,
+                    product,
+                    free_title,
+                    currency: currency.clone(),
+                    secs,
+                }
             })
         })
         .collect()
 }
 
-/// What a line is of: its product, else its normalized title (`None` for a bare price tag).
-fn line_key(line: &PurchaseItem) -> Option<String> {
-    match &line.product_id {
-        Some(id) => Some(format!("product:{id}")),
-        None => {
-            let name = normalize_name(&line.title);
-            (!name.is_empty()).then(|| format!("title:{name}"))
-        }
+/// What a line is counted under: its product, else its free title (`None` for a bare price tag).
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum LineKey<'doc> {
+    Product(&'doc str),
+    Title(&'doc str),
+}
+
+fn line_key<'doc>(item: &'doc Bought<'doc>) -> Option<LineKey<'doc>> {
+    match item.product {
+        Some(product) => Some(LineKey::Product(&product.id)),
+        None => (!item.free_title.is_empty()).then_some(LineKey::Title(&item.free_title)),
     }
 }
 
@@ -203,10 +302,10 @@ fn tally<'doc>(
     bought: &'doc [Bought<'doc>],
     currency: &str,
     in_category: impl Fn(&Transaction) -> bool,
-) -> BTreeMap<String, Tally<'doc>> {
-    let mut out: BTreeMap<String, Tally<'doc>> = BTreeMap::new();
+) -> HashMap<LineKey<'doc>, Tally<'doc>> {
+    let mut out: HashMap<LineKey<'doc>, Tally<'doc>> = HashMap::new();
     for item in bought {
-        let Some(key) = line_key(item.line) else {
+        let Some(key) = line_key(item) else {
             continue;
         };
         let entry = out.entry(key).or_insert(Tally {
@@ -264,7 +363,7 @@ pub fn suggest_products(
     let tallies = tally(&bought, currency, covers);
     let wanted = normalize_name(query);
     let mut rows: Vec<(u8, bool, ProductSuggestion, i64)> = Vec::new();
-    let mut seen: Vec<String> = Vec::new();
+    let mut seen: HashSet<&str> = HashSet::new();
     let mut push = |row: ProductSuggestion, in_category: bool, secs: i64| {
         let name = normalize_name(&row.name);
         let rank = if wanted.is_empty() || name.starts_with(&wanted) {
@@ -277,25 +376,20 @@ pub fn suggest_products(
         rows.push((rank, in_category, row, secs));
     };
     for product in doc.products.iter().filter(|product| !product.archived) {
-        let found = tallies.get(&format!("product:{}", product.id));
+        let found = tallies.get(&LineKey::Product(&product.id));
         let in_category = found.is_some_and(|found| found.in_category)
             || (category_id.is_some() && product.category_id.as_deref() == category_id);
         let secs = found
             .and_then(|found| found.last)
             .map_or(0, |item| item.secs);
-        seen.push(normalize_name(&product.name));
         push(suggestion(Some(product), "", found), in_category, secs);
     }
     for item in &bought {
-        if item.line.product_id.is_some() {
+        let title = item.free_title.as_str();
+        if title.is_empty() || !seen.insert(title) {
             continue;
         }
-        let name = normalize_name(&item.line.title);
-        if name.is_empty() || seen.contains(&name) {
-            continue;
-        }
-        seen.push(name.clone());
-        let found = tallies.get(&format!("title:{name}"));
+        let found = tallies.get(&LineKey::Title(title));
         let in_category = found.is_some_and(|found| found.in_category);
         let secs = found
             .and_then(|found| found.last)
@@ -329,7 +423,7 @@ pub fn top_products(
     let tree = CategoryTree::new(&doc.categories);
     let recent: Vec<Bought<'_>> = purchases(doc)
         .into_iter()
-        .filter(|item| item.secs >= since && item.line.product_id.is_some())
+        .filter(|item| item.secs >= since && item.product.is_some())
         .filter(|item| tree.covers(category_id, &item.tx.meta().categories))
         .collect();
     let tallies = tally(&recent, currency, |_| true);
@@ -338,7 +432,7 @@ pub fn top_products(
         .iter()
         .filter(|product| !product.archived)
         .filter_map(|product| {
-            let found = tallies.get(&format!("product:{}", product.id))?;
+            let found = tallies.get(&LineKey::Product(&product.id))?;
             let secs = found.last.map_or(0, |item| item.secs);
             Some((suggestion(Some(product), "", Some(found)), secs))
         })
@@ -373,7 +467,7 @@ pub struct LastPurchaseList {
 }
 
 /// W2.3: the lines of the most recent purchase at `place_key` (see [`place_of`]); else of the most recent purchase in
-/// `category_id`; `None` when neither has one.
+/// `category_id`; `None` when neither has one. Each line names the product it is read as.
 pub fn last_purchase_list(
     doc: &VaultDoc,
     place_key: Option<&str>,
@@ -400,13 +494,22 @@ pub fn last_purchase_list(
             )
         }
     };
+    let index = ProductIndex::new(&doc.products);
     Some(LastPurchaseList {
         tx_id: tx.meta().id.clone(),
         date: tx.meta().timestamp.clone(),
         price_currency: price_currency(tx)?,
         place: place_of(doc, tx).map(|place| place.label),
         by_place: found_by_place,
-        items: tx.meta().items.clone(),
+        items: tx
+            .meta()
+            .items
+            .iter()
+            .map(|line| PurchaseItem {
+                product_id: index.product_of(line).map(|product| product.id.clone()),
+                ..line.clone()
+            })
+            .collect(),
     })
 }
 
@@ -463,7 +566,7 @@ pub fn product_detail(doc: &VaultDoc, id: &str) -> Result<ProductDetail> {
     let product = find_product(doc, id).ok_or_else(|| Error::Missing(format!("product {id}")))?;
     let mut bought: Vec<Bought<'_>> = purchases(doc)
         .into_iter()
-        .filter(|item| item.line.product_id.as_deref() == Some(id))
+        .filter(|item| item.product.is_some_and(|bought| bought.id == id))
         .collect();
     bought.sort_by_key(|item| item.secs);
     let mut history: Vec<ProductPriceHistory> = Vec::new();
@@ -522,10 +625,11 @@ pub fn product_detail(doc: &VaultDoc, id: &str) -> Result<ProductDetail> {
     })
 }
 
-/// Indexes of the operations with a line whose title is `title` (trimmed, case-insensitive) and no product yet:
-/// what adopting the title links.
+/// Indexes of the operations with a line whose title is `title` (case and spaces aside) and no product yet: what
+/// adopting the title links.
 pub fn title_matches(doc: &VaultDoc, title: &str) -> Vec<usize> {
-    let wanted = title.trim().to_lowercase();
+    let index = ProductIndex::new(&doc.products);
+    let wanted = normalize_name(title);
     doc.transactions
         .iter()
         .enumerate()
@@ -533,13 +637,13 @@ pub fn title_matches(doc: &VaultDoc, title: &str) -> Vec<usize> {
             tx.meta()
                 .items
                 .iter()
-                .any(|line| line.product_id.is_none() && line.title.trim().to_lowercase() == wanted)
+                .any(|line| index.is_free_named(line, &wanted))
         })
         .map(|(index, _)| index)
         .collect()
 }
 
-/// Indexes of the operations with a line of product `id`.
+/// Indexes of the operations with a line that points at product `id`.
 pub fn product_uses(doc: &VaultDoc, id: &str) -> Vec<usize> {
     doc.transactions
         .iter()

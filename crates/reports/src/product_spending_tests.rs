@@ -169,3 +169,18 @@ fn an_empty_month_has_nothing_and_a_bad_month_is_refused() {
     assert_eq!(empty.without_items, Amount::ZERO);
     assert!(products_spending(&books, "groceries", "June", Basis::Period, ZONE).is_err());
 }
+
+#[test]
+fn a_line_whose_product_is_gone_is_a_free_title() {
+    let mut doc = doc(true);
+    doc.products.retain(|product| product.id != "milk");
+    let source = Source(doc);
+    let books = Books::new(&source);
+    let block = products_spending(&books, "groceries", "2026-11", Basis::Period, ZONE).unwrap();
+    let milk = &block.products[1];
+    assert_eq!(
+        (milk.product_id.as_deref(), milk.name.as_str()),
+        (None, "milk")
+    );
+    assert_eq!(milk.total, money("9"));
+}

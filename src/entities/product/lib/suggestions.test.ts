@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { nameKey, offersCreate, pickOf, timesText } from './suggestions'
+import { enterRow, matchingRows, nameKey, offersCreate, pickOf } from './suggestions'
 
 const row = (name: string, extra: Partial<ProductSuggestion> = {}): ProductSuggestion => ({
   product_id: 'p1',
@@ -26,6 +26,22 @@ describe('product suggestions', () => {
     expect(offersCreate('молоко  3,2%', [row('Молоко 3,2%')])).toBe(false)
   })
 
+  it('keeps of the previous rows only those that contain the text typed now', () => {
+    const rows = [row('Молоко 3,2%'), row('Мороженое'), row('Кокосовое молоко')]
+    expect(matchingRows('МОЛ', rows).map((entry) => entry.name)).toEqual(['Молоко 3,2%', 'Кокосовое молоко'])
+    expect(matchingRows(' молоко  3 ', rows).map((entry) => entry.name)).toEqual(['Молоко 3,2%'])
+    expect(matchingRows('рис', rows)).toEqual([])
+    expect(matchingRows('', rows)).toHaveLength(3)
+  })
+
+  it('Enter takes the exact name, else the best match, and nothing while nothing is typed', () => {
+    const rows = [row('Рис басмати'), row('Рис')]
+    expect(enterRow('рис', rows)?.name).toBe('Рис')
+    expect(enterRow('ри', rows)?.name).toBe('Рис басмати')
+    expect(enterRow('  ', rows)).toBeNull()
+    expect(enterRow('сыр', [])).toBeNull()
+  })
+
   it('fills the line with the last price and quantity in its currency, nothing when never bought in it', () => {
     const product = { id: 'p1', name: 'Рис басмати' }
     expect(pickOf(product, row('Рис басмати', { last_price: '240', last_quantity: '1' }))).toEqual({
@@ -35,10 +51,5 @@ describe('product suggestions', () => {
       quantity: '1',
     })
     expect(pickOf(product, null)).toEqual({ productId: 'p1', name: 'Рис басмати', price: null, quantity: null })
-  })
-
-  it('says how often it was bought', () => {
-    expect(timesText(0)).toBe('')
-    expect(timesText(4)).toBe('×4')
   })
 })

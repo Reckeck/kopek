@@ -1,28 +1,24 @@
-import { type Ref, nextTick, ref, watch } from 'vue'
+import { type Ref, ref, watch } from 'vue'
 
 import type { PadKey } from '@/shared/lib/keypad-text'
 
 type PadTarget = { press: (key: PadKey) => void } | null
-export type PadField = 'amount' | 'got' | 'charged' | 'item'
+export type PadField = 'amount' | 'got' | 'charged'
 
 /**
- * The phone's keypad of Quick add types into the field last touched: the amount, an exchange's got amount, «Списано»
- * or the active price tag. A field that went away hands the keypad back to the amount.
+ * The phone's keypad of Quick add types into the field last touched: the amount, an exchange's got amount or
+ * «Списано». A field that went away hands the keypad back to the amount.
  */
-export function useQuickPad(shown: { exchange: Ref<boolean>; charged: Ref<boolean>; items: Ref<boolean> }) {
+export function useQuickPad(shown: { exchange: Ref<boolean>; charged: Ref<boolean> }) {
   const amountField = ref<PadTarget>(null)
   const gotField = ref<PadTarget>(null)
   const chargedField = ref<PadTarget>(null)
-  const itemsField = ref<PadTarget>(null)
   const typing = ref<PadField>('amount')
-  watch([shown.exchange, shown.charged, shown.items], ([exchange, charged, items]) => {
-    const gone =
-      (typing.value === 'got' && !exchange) ||
-      (typing.value === 'charged' && (exchange || !charged)) ||
-      (typing.value === 'item' && (exchange || !items))
+  watch([shown.exchange, shown.charged], ([exchange, charged]) => {
+    const gone = (typing.value === 'got' && !exchange) || (typing.value === 'charged' && (exchange || !charged))
     if (gone) typing.value = 'amount'
   })
-  const targets = { amount: amountField, got: gotField, charged: chargedField, item: itemsField }
+  const targets = { amount: amountField, got: gotField, charged: chargedField }
   function press(key: PadKey) {
     targets[typing.value].value?.press(key)
   }
@@ -30,11 +26,5 @@ export function useQuickPad(shown: { exchange: Ref<boolean>; charged: Ref<boolea
   const bind = (field: PadField) => (element: unknown) => {
     targets[field].value = element as PadTarget
   }
-  /** «Что купили» opened: the keypad and the focus go to the first price. */
-  async function openItems() {
-    typing.value = 'item'
-    await nextTick()
-    ;(itemsField.value as { focus?: (index: number) => void } | null)?.focus?.(0)
-  }
-  return { typing, press, bind, openItems }
+  return { typing, press, bind }
 }

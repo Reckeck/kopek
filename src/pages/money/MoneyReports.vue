@@ -15,8 +15,8 @@ import ReportsHead from './ui/reports/ReportsHead.vue'
 /**
  * «Отчёты» (`/money/reports/:kind?`, the month in `?month=`; budget rework W6, decision D7): three reports, each
  * answering one question over the 12 months ending in the shown one — «Поток» (does a month make ends meet),
- * «Категории» (what grows), «Инфляция» (advanced level: the capital in today's money). One reading column; the report
- * is the address. The month and the reading («По периоду ▾») are chosen in the same quiet bar as on «Месяц». A month
+ * «Категории» (what grows), «Инфляция» (how the prices of the user's products moved; at the advanced level the capital in today's
+ * money too). One reading column; the report is the address. The month and the reading («По периоду ▾») are chosen in the same quiet bar as on «Месяц». A month
  * selected in «Поток» or a category selected in «Категории» opens in the page's panel (a sheet on a phone) with the
  * operations it is made of (W7); an operation's card takes the panel's place.
  */

@@ -3,6 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use kopek_model::Product;
+
 /// A new product, or an old free title adopted as one.
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -41,6 +43,25 @@ pub struct UpdateProductInput {
 pub struct MergeProductsInput {
     pub from: String,
     pub into: String,
+}
+
+/// An edited product.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct UpdatedProduct {
+    #[serde(flatten)]
+    pub product: Product,
+    /// Set when a new name took purchase lines: `undo_store_change` takes it to put the name and those lines back.
+    /// `None` means «undo by the reverse edit»: nothing but the product changed.
+    pub undo_token: Option<String>,
+}
+
+/// What a merge made: the product that stays, and the token `undo_store_change` takes to bring the other one back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct MergedProducts {
+    pub product: Product,
+    pub undo_token: String,
 }
 
 /// The combobox of «Что купили» (W2.2).
@@ -96,4 +117,12 @@ pub struct ProductsSpendingInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub basis: Option<kopek_model::ReportBasis>,
+}
+
+/// «Моя инфляция» (W3): the window is the 12 month steps ending in `month`.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PersonalInflationInput {
+    /// `YYYY-MM`.
+    pub month: String,
 }

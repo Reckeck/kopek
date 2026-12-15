@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, watch } from 'vue'
+import { computed, inject, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useCategories } from '@/shared/api/queries'
@@ -18,7 +18,7 @@ import { useQuickCurrency } from '../../model/use-quick-currency'
 import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
 import { useQuickHero } from '../../model/use-quick-hero'
 import { useQuickPad } from '../../model/use-quick-pad'
-import { QuickItems, QuickItemsChip } from '../quick-items'
+import { QuickItemsChip, QuickItemsRow, QuickItemsWindow } from '../quick-items'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ExchangeParts } from '../exchange-parts'
 import { ExchangeSide } from '../exchange-side'
@@ -30,13 +30,12 @@ import { QuickDateChips, QuickExpectedNote } from '../quick-date'
 import { TransferSideField } from '../transfer-side'
 
 /**
- * The body of the quick add (boards 533527, 533927, 531451; a phone drops the templates row in a foreign payment, for the keypad): three tabs, the amount (a box on a
+ * The body of the quick add (boards 533527, 533927, 531451; a phone drops the templates with «Списано» or lines): three tabs, the amount (a box on a
  * desktop, the hero on a phone), the wallet plate, the category chips, a row of chips for the day,
  * the note and «Ещё», and on a phone the keypad at the bottom. No field labels but the two sides of a
  * transfer. A transfer between wallets of two different assets is an exchange (boards 462813,
  * 460801): two boxes «отдал» and «получил», each a wallet and an amount, and the deal rate under them;
- * the keypad types the box last touched. It validates
- * nothing itself: it shows what the owner passes in `errors` (after a save was tried, rule 13). The
+ * the keypad types the box last touched. It only shows the `errors` the owner passes (rule 13). The
  * pieces of sibling features come in through slots: `#category`, `#contact` (the «Люди и компании» part of a transfer side's picker, Q77),
  * `#exchange` (what was given and the two asset symbols), `#more` (the last chip of the row) and `#notice`. On a business account
  * (ADR 07) the business line, the income kinds and «Деловая» join in (`quick-business`).
@@ -87,7 +86,8 @@ const gotCaption = computed(() => t(form.value.amount && form.value.toAmount ? '
 const hero = useQuickHero(form, foreign, amountCode)
 const charged = computed(() => !exchange.value && Boolean(foreign?.foreign.value) && !hero.paidFirst.value)
 const itemsShown = computed(() => !exchange.value && Boolean(foreign?.items.shown.value))
-const { typing, press, bind, openItems } = useQuickPad({ exchange, charged, items: itemsShown })
+const itemsWindow = useTemplateRef('itemsWindow')
+const { typing, press, bind } = useQuickPad({ exchange, charged })
 // A category of the other kind does not carry over.
 watch(options, (list) => {
   const kept = form.value.categories.filter((key) => list.some((option) => option.value === key))
@@ -209,7 +209,10 @@ function pickTab(value: unknown) {
         <FrequentTransfers v-model:from="form.storeId" v-model:to="form.toStoreId" />
       </template>
       <ForeignCharge v-if="charged" :ref="bind('charged')" v-model:form="form" :error="props.errors.charged ?? undefined" @activate="typing = 'charged'" />
-      <QuickItems v-if="itemsShown" :ref="bind('item')" v-model:form="form" :error="props.errors.items ?? undefined" @activate="typing = 'item'" />
+      <FormField v-if="itemsShown" :error="props.errors.items ?? undefined">
+        <QuickItemsRow v-model:form="form" @open="itemsWindow?.show($event)" />
+      </FormField>
+      <QuickItemsWindow ref="itemsWindow" v-model:form="form" :error="props.errors.items ?? undefined" />
       <QuickIncomeKinds v-model:form="form" />
       <slot v-if="hasPeriod(form.kind) && !(phone && (charged || itemsShown))" name="templates" />
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.category ?? undefined">
@@ -229,10 +232,10 @@ function pickTab(value: unknown) {
         />
         <slot v-if="hasPeriod(form.kind)" name="period" :invalid="Boolean(props.errors.period)" />
         <slot v-if="form.kind === 'topup'" name="split" />
-        <!-- A phone with «Списано» open keeps the keypad in view: the tags of a priced payment are added in its edit. -->
-        <QuickItemsChip v-if="!(phone && charged)" v-model:form="form" @opened="openItems" />
         <QuickBusinessChip v-model:form="form" />
         <slot name="more" />
+        <!-- Last, so the place kept for «Как в прошлый раз» leaves no gap. A phone with «Списано» open has no room for it. -->
+        <QuickItemsChip v-if="!(phone && charged)" v-model:form="form" @open="itemsWindow?.show($event)" />
       </div>
     </FormField>
     <AmountKeypad

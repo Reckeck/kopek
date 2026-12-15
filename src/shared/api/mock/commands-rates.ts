@@ -18,7 +18,7 @@ function monthsBack(count: number): string[] {
   })
 }
 
-function overview(): InflationCurrency[] {
+export function mockInflationOverview(): InflationCurrency[] {
   const manualTable = mockFlatInflation()
   const codes = [...Object.keys(SOURCES), ...Object.keys(manualTable).filter((code) => !(code in SOURCES))]
   return codes.map((currency) => {
@@ -53,13 +53,13 @@ function overview(): InflationCurrency[] {
 }
 
 export const ratesCommands: MockCommands = {
-  get_inflation_overview: () => resolve(overview()),
-  refresh_rates: () => resolve(overview()),
+  get_inflation_overview: () => resolve(mockInflationOverview()),
+  refresh_rates: () => resolve(mockInflationOverview()),
   set_inflation_mode: ({ args }) => {
     const currency = String(args?.currency ?? '')
     const mode = args?.mode as InflationMode | null
     if (mode) modes[currency] = mode
     else delete modes[currency]
-    return resolve(overview())
+    return resolve(mockInflationOverview())
   },
 }

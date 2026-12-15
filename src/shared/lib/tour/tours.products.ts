@@ -1,8 +1,8 @@
 import type { TourStep } from './tours.types.ts'
 
-/** purchase-items W2.2–W2.3, in quick add: the name picks from the product directory; typical purchases under the lines. */
+/** purchase-items W2.2–W2.3, W4, in the window of «Что купили»: choosing from the product directory; typical purchases under the lines. */
 export const PRODUCT_QUICK_STEPS: TourStep[] = [
-  { target: 'quick-items-name', key: 'quickAdd.itemsName', side: 'top' },
+  { target: 'quick-items-choose', key: 'quickAdd.itemsName', side: 'top' },
   { target: 'quick-items-typical', key: 'quickAdd.itemsTypical', side: 'top' },
 ]
 

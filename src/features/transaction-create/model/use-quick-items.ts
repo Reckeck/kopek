@@ -3,6 +3,7 @@ import { type ComputedRef, type Ref, computed, watch } from 'vue'
 import { isForeignPayment } from '../lib/foreign-charge'
 import {
   emptyItem,
+  filledItems,
   itemsForKind,
   leavePaidFirst,
   pickItemsCurrency,
@@ -60,17 +61,20 @@ export function useQuickItems(form: Ref<QuickFormState>, context: ItemsContext) 
   /** The charge is on top: the user started from what was paid and the tags in another currency make the price. */
   const paidFirst = computed(() => form.value.paidFirst && isForeignPayment(form.value))
 
-  /** The chip: opens the tags with one empty line, or adds none when they are open. */
-  function open() {
-    if (!form.value.items.length) form.value.items = [emptyItem()]
-  }
+  /** A line without a name yet, for a bare price (W1.1); its index. */
   function add() {
-    form.value.items = [...form.value.items, emptyItem()]
+    form.value.items = [...filledItems(form.value.items), emptyItem()]
+    return form.value.items.length - 1
+  }
+  /** A line left with neither a name nor a price goes. */
+  function prune() {
+    const empty = form.value.items.findIndex((item) => !filledItems([item]).length)
+    if (empty >= 0) remove(empty)
   }
   function remove(index: number) {
     form.value = removeItem(form.value, index)
   }
-  return { shown, code, fixed: computed(() => !context.offered.value), paidFirst, open, add, remove }
+  return { shown, code, fixed: computed(() => !context.offered.value), paidFirst, add, prune, remove }
 }
 
 export type QuickItems = ReturnType<typeof useQuickItems>

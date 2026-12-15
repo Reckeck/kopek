@@ -102,7 +102,7 @@ until the owner switches them on for an agent. Four areas are closed whatever th
 
 ## Counts
 
-Rows per area (the release build registers 562 commands; the 6 debug-only rows are in Development; Security counts the
+Rows per area (the release build registers 564 commands; the 6 debug-only rows are in Development; Security counts the
 14 rows of the owner's own agent settings in `owner_rows.rs`):
 
 | Area | Commands | Closed | Open |
@@ -115,15 +115,15 @@ Rows per area (the release build registers 562 commands; the 6 debug-only rows a
 | DevicesSync | 29 | 29 | 0 |
 | Documents | 31 | 5 | 26 |
 | Investments | 31 | 10 | 21 |
-| Operations | 85 | 8 | 77 |
-| Planning | 47 | 2 | 45 |
+| Operations | 86 | 8 | 78 |
+| Planning | 48 | 2 | 46 |
 | Property | 32 | 2 | 30 |
 | Reports | 15 | 1 | 14 |
 | Security | 33 | 33 | 0 |
 | Settings | 24 | 14 | 10 |
 | Taxes | 14 | 3 | 11 |
 | VaultLifecycle | 32 | 32 | 0 |
-| **Total** | 568 | 182 | 386 |
+| **Total** | 570 | 182 | 388 |
 
 **Automations an agent may not write (owner 2026-12-13).** An automation runs later as the owner, beyond the agent's
 rights, so in this version no agent saves a graph or an automation's action or schedule: `save_workflow`,
@@ -428,7 +428,9 @@ the crypto area `crypto_forget_account` (the account, its positions, its wallets
 `crypto_set_override` (the correction, the fiat operation it joins to a chain and the contact that learns the address),
 `discard_pending_imports` (staged fills dropped and remembered, nothing booked) and `crypto_archive_manual_wallets` (the
 hand-kept wallets flagged archived at level 3, and the emergency fund that leaves them), and in the product directory
-`merge_products` (the merged product removed, its lines repointed in their operations) and `adopt_product_title` (the
+`merge_products` (the merged product removed, its lines repointed in their operations), `delete_product` (the product
+removed, its lines left with a title in their operations), `create_product` and `update_product` (the product and the
+operations whose free lines carry its name, for a rename also its old one) and `adopt_product_title` (the
 new product and the operations whose lines take it). `confirm_pending_imports` stays
 closed: it books operations on an exchange the crypto module reads, and such accounts are only annotated.
 `apply_store_change` and `undo_store_change` stay closed: their `replace_doc` flushes and writes a `.bak`, like
@@ -532,6 +534,6 @@ connect again), `AGENT_BUSY` (the connection's previous call still runs, or the 
 4. Run the test again. It checks: one row per registered command (release and debug lists), rows sorted, closed rows
    with a reason, no open `secret`, `dialog` or caller-chosen address, no open command in a closed area, open
    `delete`/`bulk`/`runs_later` rows are `write`, `releases_lock` only in the allow list, `enriches` equal to the handlers that call `enrich_in_background`,
-   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 562 commands, `dev_only` rows closed, and a pinned
+   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 564 commands, `dev_only` rows closed, and a pinned
    list of commands that must stay closed (exchange keys and targets, workflow variables, themes, data sources,
    questions to the owner, restores from a caller's payload).

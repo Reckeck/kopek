@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { usePersonalInflation, useProducts } from '@/entities/product'
 import { useReport } from '@/entities/report'
 import { useAreas } from '@/shared/lib/areas'
 import { shiftMonth } from '@/shared/lib/period'
@@ -9,7 +10,7 @@ import { useReportBasisStore } from '@/shared/store'
 import { categoryTrends } from '../lib/category-trend'
 import { flowReport, pickedMonth } from '../lib/report-flow'
 import { type ReportPick, pickShown } from '../lib/report-panel'
-import { inflationView, reportKinds, reportTab } from '../lib/reports-view'
+import { inflationOffered, inflationView, reportKinds, reportTab } from '../lib/reports-view'
 import { useBudgetMonth } from './use-budget-month'
 
 const MONTHS_SHOWN = 12
@@ -18,15 +19,21 @@ const MONTHS_SHOWN = 12
  * «Отчёты» of a Budget month (`/money/reports/:kind?`, the month in `?month=`; budget rework W6): the open report
  * only — the others wait until they are opened. Every report reads the 12 months ending in the shown one, by the
  * reading of the bar («По периоду ▾»): «Поток» answers whether a month makes ends meet, «Категории» what grows,
- * «Инфляция» (advanced level) what the capital is worth in today's money.
+ * «Инфляция» how the prices of the user's own products moved (purchase-items W3) and, at the advanced level, what the
+ * capital is worth in today's money.
  */
 export function useReports() {
   const route = useRoute()
   const budget = useBudgetMonth()
   const reading = useReportBasisStore()
   const areas = useAreas()
-  const kinds = computed(() => reportKinds(areas.on.value.advanced))
-  const tab = computed(() => reportTab(route.params.kind, areas.on.value.advanced))
+  const advanced = computed(() => areas.on.value.advanced)
+  const products = useProducts()
+  const offered = computed(() =>
+    inflationOffered(areas.known.value ? advanced.value : null, products.data.value?.length ?? null),
+  )
+  const tab = computed(() => reportTab(route.params.kind, offered.value))
+  const kinds = computed(() => reportKinds(offered.value, tab.value))
   const month = budget.month
   const first = computed(() => shiftMonth(month.value, 1 - MONTHS_SHOWN))
   const filter = (): ReportFilter => ({
@@ -42,7 +49,10 @@ export function useReports() {
 
   const flow = useReport('cashflow', filter, { enabled: on('flow') })
   const categories = useReport('categories', filter, { enabled: on('categories') })
-  const inflation = useReport('inflation', filter, { enabled: on('inflation') })
+  const inflation = useReport('inflation', filter, {
+    enabled: computed(() => advanced.value && tab.value === 'inflation'),
+  })
+  const personal = usePersonalInflation(month, on('inflation'))
 
   const flowData = computed(() => (flow.data.value && 'cashflow' in flow.data.value ? flow.data.value.cashflow : null))
   const categoriesData = computed(() =>
@@ -64,8 +74,12 @@ export function useReports() {
     tab,
     month,
     first,
+    /** The first month the head names: a change of prices is measured from the month before the twelve. */
+    shownFrom: computed(() => (tab.value === 'inflation' ? shiftMonth(first.value, -1) : first.value)),
+    advanced,
     basis: computed(() => reading.basis),
-    queries: { flow, categories, inflation },
+    queries: { flow, categories, inflation, personal },
+    personal: computed(() => personal.data.value ?? null),
     flow: flowView,
     picked: computed(() => pickedMonth(flowView.value, picked.value)),
     pick: (key: string) => {

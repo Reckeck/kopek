@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Archive, ArchiveRestore, Pencil, ShoppingBasket } from 'lucide-vue-next'
+import { Archive, ArchiveRestore, Pencil, ShoppingBasket, Trash2 } from 'lucide-vue-next'
 
-import { useProductDetail, useProductUpdate } from '@/entities/product'
+import { useProductDelete, useProductDetail, useProductUpdate } from '@/entities/product'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
@@ -11,12 +11,14 @@ import { pluralForm } from '@/shared/lib/format'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
+import { ConfirmButton } from '@/shared/ui/confirm-button'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { EntityBack } from '@/shared/ui/entity-link'
 import { Scroller } from '@/shared/ui/scroller'
 import { SectionState } from '@/shared/ui/section-state'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 
+import { useHistoryView } from './model/use-history-view'
 import ProductEditDialog from './ui/ProductEditDialog.vue'
 import ProductMergePicker from './ui/ProductMergePicker.vue'
 import ProductPlaces from './ui/ProductPlaces.vue'
@@ -25,7 +27,8 @@ import ProductPriceHistory from './ui/ProductPriceHistory.vue'
 /**
  * A product of the directory (purchase-items W2.5), opened at `?open=product:<id>` from the budget's «Товары», an
  * operation's lines and the search: its unit and category, how often it was bought, its prices per currency and where
- * it was bought; «Изменить» (name, unit, category), «Объединить с…» and «В архив» / «Вернуть из архива».
+ * it was bought; «Изменить» (name, unit, category), «Объединить с…», «В архив» / «Вернуть из архива» and «Удалить»
+ * (W3.10: the purchases stay; the toast takes it back).
  */
 const props = defineProps<{ productId: string | null }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -36,7 +39,13 @@ const shown = useHeldWhileClosed(open, () => detail.data.value ?? null)
 const product = computed(() => shown.value?.product ?? null)
 const categories = useCategories(open)
 const update = useProductUpdate()
+const remove = useProductDelete()
 const editOpen = ref(false)
+const scroller = useTemplateRef<InstanceType<typeof Scroller>>('scroller')
+const { view, keepPlace } = useHistoryView(
+  () => props.productId,
+  computed(() => scroller.value?.el ?? null),
+)
 
 const description = computed(() => {
   const value = product.value
@@ -53,6 +62,9 @@ function toggleArchive() {
   const before = product.value
   if (before) update.mutate({ before, change: { archived: !before.archived } })
 }
+function removeProduct() {
+  if (product.value) remove.mutate(product.value, { onSuccess: () => (open.value = false) })
+}
 </script>
 
 <template>
@@ -65,7 +77,7 @@ function toggleArchive() {
       data-tour="product-card"
       :data-product-card="product?.id"
     >
-      <Scroller class="flex min-h-0 flex-1 flex-col gap-4">
+      <Scroller ref="scroller" class="flex min-h-0 flex-1 flex-col gap-4">
         <SheetHeader class="pr-12">
           <SheetTitle class="flex min-w-0 items-center gap-2">
             <ShoppingBasket class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -79,7 +91,7 @@ function toggleArchive() {
           <SectionState :loading="detail.isPending.value && !shown" :error="detail.error.value" skeleton="list" :rows="4" compact @retry="detail.refetch()">
             <template v-if="shown && product">
               <p class="text-muted-foreground" data-product-bought>{{ bought }}</p>
-              <ButtonRow data-tour="product-actions">
+              <ButtonRow class="grid-flow-row grid-cols-2" data-tour="product-actions">
                 <Button type="button" variant="outline" size="sm" data-product-edit @click="editOpen = true">
                   <Pencil class="size-4" aria-hidden="true" />{{ t('product.edit.action') }}
                 </Button>
@@ -88,6 +100,18 @@ function toggleArchive() {
                   <component :is="product.archived ? ArchiveRestore : Archive" class="size-4" aria-hidden="true" />
                   {{ t(product.archived ? 'product.unarchive' : 'product.archive') }}
                 </Button>
+                <ConfirmButton
+                  size="sm"
+                  show-label
+                  :label="t('actions.delete')"
+                  :confirm-label="t('product.delete.title', { name: product.name })"
+                  :description="t('product.delete.hint')"
+                  :disabled="remove.isPending.value"
+                  data-product-delete
+                  @confirm="removeProduct"
+                >
+                  <Trash2 class="size-4" aria-hidden="true" />
+                </ConfirmButton>
               </ButtonRow>
               <EmptyState
                 v-if="!shown.history.length"
@@ -97,7 +121,14 @@ function toggleArchive() {
                 compact
               />
               <template v-else>
-                <ProductPriceHistory :history="shown.history" :unit="product.unit" />
+                <ProductPriceHistory
+                  v-model:currency="view.currency"
+                  v-model:lacking="view.lacking"
+                  v-model:limit="view.rows"
+                  :history="shown.history"
+                  :unit="product.unit"
+                  @leave="keepPlace"
+                />
                 <ProductPlaces :places="shown.places" />
               </template>
             </template>

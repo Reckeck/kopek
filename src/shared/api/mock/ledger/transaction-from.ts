@@ -4,6 +4,7 @@ import { isFiatCode } from '@/shared/lib/format'
 import { txMeta } from '@/shared/lib/transactions'
 import { checkTaxSide, storedTax } from '../taxes/paid'
 import { checkPeriodMeta, periodForNew, settleParts, settleSpread } from '../period'
+import { linkTypedProduct } from '../products'
 import { checkItems, checkReceipt } from './check-items'
 import { mockCategories, mockRules } from './seed'
 
@@ -46,8 +47,10 @@ export function meta(common: TxCommonInput, id?: string, origin?: TxOrigin): TxM
     ...(common.receipt ? { receipt: { ...common.receipt } } : {}),
     // The purchase this income is the cashback of (receipt-tax-cashback D8).
     ...(common.cashback_for ? { cashback_for: common.cashback_for } : {}),
-    // What was bought (purchase-items W1.1): names trimmed, `check` refuses what the core refuses.
-    ...(common.items?.length ? { items: common.items.map((item) => ({ ...item, title: item.title.trim() })) } : {}),
+    // What was bought (purchase-items W1.1): names trimmed and linked, `check` refuses what the core refuses.
+    ...(common.items?.length
+      ? { items: common.items.map((item) => linkTypedProduct({ ...item, title: item.title.trim() })) }
+      : {}),
   }
 }
 

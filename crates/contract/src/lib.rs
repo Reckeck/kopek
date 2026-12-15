@@ -69,8 +69,9 @@ pub use pair_qr::{
     PairQrConnectInput, PairQrPurpose, PairQrState, PairQrStateEvent, PairQrView, PairTarget,
 };
 pub use products::{
-    LastPurchaseListInput, MergeProductsInput, ProductDraft, ProductsSpendingInput,
-    SuggestProductsInput, TopProductsInput, UpdateProductInput,
+    LastPurchaseListInput, MergeProductsInput, MergedProducts, PersonalInflationInput,
+    ProductDraft, ProductsSpendingInput, SuggestProductsInput, TopProductsInput,
+    UpdateProductInput, UpdatedProduct,
 };
 pub use taxes::{
     PersonalTaxView, TaxBoardView, TaxExportView, TaxFileFormat, TaxSettingsView, TaxYearInput,
