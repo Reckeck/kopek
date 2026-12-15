@@ -152,7 +152,7 @@ pub fn create_property_with_purchase(
     if let Some(form) = purchase
         && let Err(err) = record_property_purchase(vault, &store.id, form)
     {
-        crate::usecases::money::stores::delete_store(vault, &store.id).ok();
+        crate::usecases::money::stores::take_back_new_store(vault, &store.id).ok();
         return Err(err);
     }
     Ok(crate::money::tree::find_store(&vault.doc, &store.id)
