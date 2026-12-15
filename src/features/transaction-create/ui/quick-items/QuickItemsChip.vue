@@ -11,12 +11,12 @@ import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
 import { useQuickLastList } from '../../model/use-quick-typical'
 
 /**
- * «Что купили» among the chips of an expense (purchase-items W1.3): opens the price tags; the open tags take its place.
- * Beside it «Как в прошлый раз» (W3.9) opens them already filled with the last list of the place or the category. Its
- * place is kept while there is none, so it appears without moving anything (rule 17).
+ * «Что купили» among the chips of an expense without lines (purchase-items W1.3): opens the window at the choice of a
+ * product. Beside it «Как в прошлый раз» (W3.9) fills the lines with the last list of the place or the category and
+ * opens the window on them. Its place is kept while there is none, so it appears without moving anything (rule 17).
  */
 const form = defineModel<QuickFormState>('form', { required: true })
-const emit = defineEmits<{ opened: [] }>()
+const emit = defineEmits<{ open: [start: 'choose' | 'list'] }>()
 const { t } = useI18n()
 const items = inject(QUICK_FOREIGN)?.items
 const code = computed({
@@ -31,10 +31,9 @@ const source = computed(() =>
 )
 const CHIP = 'gap-1.5 rounded-full bg-card px-3 text-sm font-normal text-foreground [&_svg]:size-4'
 
-function open(filled: boolean) {
-  items?.open()
-  if (filled) last.repeatLast()
-  emit('opened')
+function repeat() {
+  last.repeatLast()
+  emit('open', 'list')
 }
 </script>
 
@@ -44,7 +43,7 @@ function open(filled: boolean) {
     class="flex flex-wrap gap-2"
     data-tour="quick-items"
   >
-    <Button type="button" variant="outline" :class="CHIP" data-quick-items-chip @click="open(false)">
+    <Button type="button" variant="outline" :class="CHIP" data-quick-items-chip @click="emit('open', 'choose')">
       <ShoppingBasket aria-hidden="true" />{{ t('quickItems.chip') }}
     </Button>
     <Button
@@ -54,7 +53,7 @@ function open(filled: boolean) {
       :title="source"
       :disabled="!last.lastList.value || last.blocked.value"
       :data-quick-items-chip-last="last.lastList.value ? '' : undefined"
-      @click="open(true)"
+      @click="repeat"
     >
       <History aria-hidden="true" />{{ t('quickItems.lastList') }}
     </Button>

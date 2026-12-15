@@ -7,7 +7,9 @@ import { makeCard } from '../harness/foreign-card'
 // above the price, editing, cash.
 const DIALOG = '[data-overlay="quick-add"]'
 const AMOUNT = '#quick-amount'
-const TAG = (index: number) => `#quick-item-${index}`
+/** The window of «Что купили» (W4) over the form, and the price of the line open in it. */
+const WINDOW = '[data-overlay="quick-items"]'
+const PRICE = '#quick-item-price'
 type Theme = 'light' | 'dark'
 
 afterEach(async () => {
@@ -48,9 +50,24 @@ async function pickCurrency(app: App, scope: string, code: string) {
   await app.clickText('[role="option"]', code)
 }
 
+/** «Что купили» → «Только цена, без названия»: the first bare price. */
 async function openTags(app: App) {
   await app.click(`${DIALOG} [data-quick-items-chip]`)
-  await app.waitFor(`return document.activeElement?.id === 'quick-item-0'`, 'the first price focused')
+  await app.waitFor(`return document.querySelector('${WINDOW} [data-product-choice]') !== null`, 'the select')
+  await barePrice(app)
+}
+async function barePrice(app: App) {
+  await app.click(`${WINDOW} [data-quick-items-aside]`)
+  await app.waitFor(`return document.activeElement?.id === 'quick-item-price'`, 'the price focused')
+}
+/** «Готово» of the line: back to the list of the lines. */
+async function toLines(app: App) {
+  await app.click(`${WINDOW} [data-quick-items-done]`)
+  await app.waitFor(`return document.querySelector('${WINDOW} [data-quick-items]') !== null`, 'the lines')
+}
+async function closeTags(app: App) {
+  await app.click(`${WINDOW} [data-quick-items-done]`)
+  await app.waitFor(`return document.querySelector('${WINDOW}') === null`, 'the window to close')
 }
 
 async function save(app: App) {
@@ -74,20 +91,24 @@ async function ownersExample(app: App, width: Width, theme: Theme) {
   // 36,80 USDT left the account; the tags are 800 and 400 baht.
   await app.type(AMOUNT, '36,80')
   await openTags(app)
-  await pickCurrency(app, `${DIALOG} [data-quick-item]`, 'thb')
-  await app.type(TAG(0), '800')
+  await pickCurrency(app, WINDOW, 'thb')
+  await app.type(PRICE, '800')
   await shot('one-tag')
+  await app.click(`${WINDOW} [data-quick-items-aside]`)
+  await barePrice(app)
+  await app.type(PRICE, '400')
   await app.press('Enter')
-  await app.waitFor(`return document.activeElement?.id === 'quick-item-1'`, 'Enter adds a line')
-  await app.type(TAG(1), '400')
   await app.waitFor(
-    `return /Потеря на конвертации|Выгода на конвертации|Нет курса/.test(document.querySelector('${DIALOG} [data-quick-items-note]')?.textContent ?? '')`,
+    `return /Потеря на конвертации|Выгода на конвертации|Нет курса/.test(document.querySelector('${WINDOW} [data-quick-items-note]')?.textContent ?? '')`,
     'the loss line',
   )
-  expect(await app.value(AMOUNT)).toMatch(/36[,.]8/)
-  expect(await app.text(`${DIALOG} [data-quick-items-total]`)).toMatch(/1\s?200/)
-  expect(await app.exists('[data-foreign-charge]')).toBe(false)
+  expect(await app.text(`${WINDOW} [data-quick-items-total]`)).toMatch(/1\s?200/)
   await shot('two-tags')
+  await closeTags(app)
+  expect(await app.value(AMOUNT)).toMatch(/36[,.]8/)
+  expect(await app.text(`${DIALOG} [data-quick-items-row]`)).toMatch(/2 товара.*1\s?200/s)
+  expect(await app.exists('[data-foreign-charge]')).toBe(false)
+  await shot('row')
   if (width === 390) {
     const cut = await app.page.eval<number>(
       `const pad = document.querySelector('${DIALOG} [data-amount-pad]').getBoundingClientRect()
@@ -121,10 +142,17 @@ async function ownersExample(app: App, width: Width, theme: Theme) {
 
   // Editing from the card: the charge on top, the tags below; a cheaper tag lowers the price.
   await app.click('[data-tx-card-edit]')
-  await app.waitFor(`return document.querySelector('[data-quick-edit] ${TAG(1)}') !== null`, 'the edit form with tags')
+  await app.waitFor(
+    `return document.querySelector('[data-quick-edit] [data-quick-items-row]') !== null`,
+    'the edit form with the row',
+  )
   expect(await app.value(AMOUNT)).toMatch(/36[,.]8/)
   await shot('edit')
-  await app.type(TAG(1), '300')
+  await app.click('[data-quick-edit] [data-quick-items-row]')
+  await app.click(`${WINDOW} [data-quick-item]:nth-child(2) [data-quick-item-edit]`)
+  await app.type(PRICE, '300')
+  await toLines(app)
+  await closeTags(app)
   await app.click('[data-quick-add-submit]')
   await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the edit to close')
   const edited = await last(app)
@@ -136,13 +164,15 @@ async function ownersExample(app: App, width: Width, theme: Theme) {
 async function tagsOnly(app: App, width: Width, theme: Theme) {
   await openQuickAdd(app, 'Bybit Card')
   await openTags(app)
-  await pickCurrency(app, `${DIALOG} [data-quick-item]`, 'thb')
-  await app.type(TAG(0), '1200')
+  await pickCurrency(app, WINDOW, 'thb')
+  await app.type(PRICE, '1200')
+  await toLines(app)
   await app.waitFor(
-    `return /Спишется ≈/.test(document.querySelector('${DIALOG} [data-quick-items-note]')?.textContent ?? '')`,
+    `return /Спишется ≈/.test(document.querySelector('${WINDOW} [data-quick-items-note]')?.textContent ?? '')`,
     'the estimate',
   )
   await app.screenshot(`items-tags-only-${width}-${theme}`)
+  await closeTags(app)
   await pickFirstCategory(app)
   await save(app)
   const tx = await last(app)
@@ -157,18 +187,21 @@ async function aboveThePrice(app: App, width: Width, theme: Theme) {
   if (width === 1280) await pickCurrency(app, DIALOG, 'thb')
   await app.type(AMOUNT, width === 1280 ? '1200' : '36,80')
   await openTags(app)
-  await app.type(TAG(0), width === 1280 ? '1300' : '40')
+  await app.type(PRICE, width === 1280 ? '1300' : '40')
+  await toLines(app)
+  await closeTags(app)
   await pickFirstCategory(app)
   await app.click('[data-quick-add-submit]')
-  await app.waitFor(
-    `return /дороже покупки/.test(document.querySelector('${DIALOG} [data-quick-items-note]')?.textContent ?? '')`,
-    'the error',
-  )
+  await app.waitFor(`return /дороже покупки/.test(document.querySelector('${DIALOG}')?.textContent ?? '')`, 'the error')
+  await app.waitFor(`return document.activeElement?.hasAttribute('data-quick-items-row')`, 'the row focused')
   expect(await app.exists(DIALOG)).toBe(true)
   await app.screenshot(`items-error-${width}-${theme}`)
+  // The window says it too, beside the total.
+  await app.click(`${DIALOG} [data-quick-items-row]`)
+  await app.waitFor(`return document.querySelector('${WINDOW} [data-quick-items-error]') !== null`, 'the error inside')
 }
 
-async function cash(app: App) {
+async function cash(app: App, width: Width) {
   const cashId = await app.page.eval<string>(
     `const { mockStores } = await import('/src/shared/api/mock/demo.ts')
      const cash = mockStores.find((store) => store.kind === 'cash' && !store.parent_id && !store.archived)
@@ -178,20 +211,26 @@ async function cash(app: App) {
   await app.waitFor(`return document.querySelector('${DIALOG} #quick-store') !== null`, 'the form')
   await app.type(AMOUNT, '500')
   await openTags(app)
-  expect(await app.exists(`${DIALOG} [data-quick-item] button[data-money-currency]:not([disabled])`)).toBe(false)
-  await app.type(TAG(0), '300')
-  await app.type(`${DIALOG} [data-quick-item-title]`, 'Рис')
-  await app.waitFor(
-    `return /остальное/.test(document.querySelector('${DIALOG} [data-quick-items-total]')?.textContent ?? '')`,
-    'the rest',
-  )
+  expect(await app.exists(`${WINDOW} button[data-money-currency]:not([disabled])`)).toBe(false)
+  await app.type(PRICE, '300')
+  // A name given later keeps the price that was typed.
+  await app.click('[data-quick-item-name]')
+  await app.type(`${WINDOW} [data-picker-search] input`, `Рис ${width}`)
+  await app.waitFor(`return document.querySelector('[data-product-create]') !== null`, '«Создать»')
+  await app.click('[data-product-create]')
+  await app.waitFor(`return document.querySelector('${PRICE}') !== null`, 'the line again')
+  expect(await app.value(PRICE)).toBe('300')
+  await toLines(app)
+  await app.waitFor(`return document.querySelector('${WINDOW} [data-quick-items-rest]') !== null`, 'the rest')
+  expect(await app.text(`${WINDOW} [data-quick-items-rest]`)).toMatch(/200/)
+  await closeTags(app)
   await pickFirstCategory(app)
   await save(app)
   const tx = await last(app)
   if (!('payment' in tx)) throw new Error('not a payment')
   expect(tx.payment.store_id).toBe(cashId)
   expect(tx.payment.meta.receipt).toBeUndefined()
-  expect(tx.payment.meta.items).toEqual([{ title: 'Рис', price: '300' }])
+  expect(tx.payment.meta.items).toMatchObject([{ title: `Рис ${width}`, price: '300' }])
 }
 
 for (const width of [1280, 390] as const) {
@@ -212,6 +251,6 @@ for (const width of [1280, 390] as const) {
   test(`${width}: cash pays from a pocket, the tags are only a list`, async ({ app }) => {
     await app.unlock({ locale: 'ru' })
     await app.at('/', { width })
-    await cash(app)
+    await cash(app, width)
   })
 }

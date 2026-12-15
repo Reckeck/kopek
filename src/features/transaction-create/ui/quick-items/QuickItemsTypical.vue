@@ -23,6 +23,8 @@ const typical = useQuickTypical(form, code)
 const source = computed(() =>
   last.lastList.value ? lastListSource(last.lastList.value, t('quickItems.lastListCategory')) : '',
 )
+/** On the chip the category goes without saying, so the products beside it are in sight. */
+const shortSource = computed(() => (last.lastList.value ? lastListSource(last.lastList.value) : ''))
 const CHIP = 'shrink-0 gap-1.5 rounded-full bg-card px-3 text-sm font-normal text-foreground [&_svg]:size-3.5'
 </script>
 
@@ -47,7 +49,7 @@ const CHIP = 'shrink-0 gap-1.5 rounded-full bg-card px-3 text-sm font-normal tex
         @click="last.repeatLast"
       >
         <History aria-hidden="true" />{{ t('quickItems.lastList') }}
-        <span class="text-muted-foreground">{{ source }}</span>
+        <span class="text-muted-foreground">{{ shortSource }}</span>
       </Button>
       <Button
         v-for="row in typical.chips.value"

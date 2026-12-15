@@ -48,5 +48,6 @@
   "personalInflation.reason.waiting.title": "Ждут других товаров",
   "personalInflation.reason.waiting.fix": "Цены уже есть. Нужны ещё товары, купленные в те же месяцы.",
   "personalInflation.reason.suspect_lines.title": "Необычная цена в части покупок",
-  "personalInflation.reason.suspect_lines.fix": "Цена в 5 раз или больше отличается от обычной. Проверьте в покупке количество — или это другая упаковка."
+  "personalInflation.reason.suspect_lines.fix": "Цена в 5 раз или больше отличается от обычной. Проверьте в покупке количество — или это другая упаковка.",
+  "whatsNew.personalInflation.window": "«Что купили» открывается в своём окне: список товаров сразу перед глазами, прошлая цена и количество подставляются сами, а в операции остаётся одна строка."
 }

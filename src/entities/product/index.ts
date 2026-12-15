@@ -1,5 +1,5 @@
-export { ProductNameInput, type ProductNameInputProps } from './ui/product-name-input'
-export { type ProductPick, matchingRows, nameKey, offersCreate, pickOf, timesText } from './lib/suggestions'
+export { ProductChoice, type ProductChoiceProps } from './ui/product-choice'
+export { type ProductPick, nameKey, pickOf } from './lib/suggestions'
 export { lacksQuantity, needsQuantity } from './lib/quantity'
 export {
   PRODUCTS_KEY,
@@ -8,7 +8,6 @@ export {
   useProductDetail,
   useProducts,
   useProductsSpending,
-  useProductSuggestions,
   useTopProducts,
 } from './model/use-product-queries'
 export {

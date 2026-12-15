@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, watch } from 'vue'
+import { computed, inject, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { byUsage, useFrequentCategory } from '@/entities/category'
@@ -16,7 +16,7 @@ import { useQuickAsset } from '../../model/use-quick-asset'
 import { useAmountCurrency } from '../../model/use-amount-currency'
 import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
 import { useQuickHero } from '../../model/use-quick-hero'
-import { QuickItems, QuickItemsChip } from '../quick-items'
+import { QuickItemsChip, QuickItemsRow, QuickItemsWindow } from '../quick-items'
 import { AccountRefPicker } from '../account-ref-picker'
 import { ForeignCharge } from '../foreign-charge'
 import { TransferSideField } from '../transfer-side'
@@ -77,6 +77,7 @@ const amountAsset = computed(() => props.asset ?? walletAsset.value)
 const assetCode = computed({ get: () => form.value.assetCode, set: (code: string) => (form.value.assetCode = code) })
 const chips = useAmountCurrency(() => quickAssetStoreId(form.value), assetCode, () => amountAsset.value?.symbol)
 const foreign = inject(QUICK_FOREIGN, undefined)
+const itemsWindow = useTemplateRef('itemsWindow')
 const abroad = computed(() => !transfer.value && Boolean(foreign?.offered.value))
 // The amount's currency button (Q98): cash or an unbound bank account change it, a payment elsewhere may go foreign
 // (card-fx D2); otherwise it only shows it.
@@ -148,10 +149,11 @@ const moment = computed({
       <div v-if="foreign?.foreign.value && !transfer && !hero.paidFirst.value" class="py-3">
         <ForeignCharge v-model:form="form" :keypad="false" :error="props.errors.charged ?? undefined" />
       </div>
-      <div v-if="kind === 'payment' && foreign" class="py-3" data-quick-edit-items>
-        <QuickItems v-if="foreign.items.shown.value" v-model:form="form" :keypad="false" :error="props.errors.items ?? undefined" />
-        <QuickItemsChip v-else v-model:form="form" />
-      </div>
+      <FormField v-if="kind === 'payment' && foreign" :error="props.errors.items ?? undefined" class="gap-0" data-quick-edit-items>
+        <QuickItemsRow v-if="foreign.items.shown.value" v-model:form="form" variant="row" @open="itemsWindow?.show($event)" />
+        <div v-else class="py-3"><QuickItemsChip v-model:form="form" @open="itemsWindow?.show($event)" /></div>
+        <QuickItemsWindow ref="itemsWindow" v-model:form="form" :error="props.errors.items ?? undefined" />
+      </FormField>
       <FormField v-if="!transfer" :error="props.errors.category ?? undefined" class="gap-0">
         <slot name="category" :options="options" :invalid="Boolean(props.errors.category)" />
       </FormField>

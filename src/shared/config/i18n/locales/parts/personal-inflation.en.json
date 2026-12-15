@@ -48,5 +48,6 @@
   "personalInflation.reason.waiting.title": "Waiting for other products",
   "personalInflation.reason.waiting.fix": "They already have prices. More products bought in the same months are needed.",
   "personalInflation.reason.suspect_lines.title": "Some purchases at an odd price",
-  "personalInflation.reason.suspect_lines.fix": "The price is 5 times or more off the usual. Check the quantity in the purchase, or it is another pack."
+  "personalInflation.reason.suspect_lines.fix": "The price is 5 times or more off the usual. Check the quantity in the purchase, or it is another pack.",
+  "whatsNew.personalInflation.window": "“What was bought” opens in its own window: the list of products is there at once, the last price and quantity fill in by themselves, and the operation keeps one row."
 }

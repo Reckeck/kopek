@@ -3,15 +3,18 @@ import { afterEach } from 'vitest'
 import { connect, expect, test, type App, type Width } from '../harness/app'
 import { URL_OF } from '../harness/in-page'
 
-// purchase-items W2: the product directory — the name combobox of «Что купили», «Как в прошлый раз» and the one-tap
+// purchase-items W2: the product directory — the product select of «Что купили» (W4: in its own window), «Как в прошлый раз» and the one-tap
 // chips, «Товары» of a budget category and the product's card from the search. The mock seeds Молоко 3,2%, Хлеб
 // бородинский, Рис басмати, Кофе в зёрнах on the demo's grocery payments (in roubles) and «Сыр» as an old free title.
 const DIALOG = '[data-overlay="quick-add"]'
 const AMOUNT = '#quick-amount'
 /** A line of the operation card that links to its product. */
 const CARD_PRODUCT = '[data-tx-card-item] a[data-entity^="product:"]'
-const NAME = (index: number) => `${DIALOG} #quick-item-name-${index}`
-const PRICE = (index: number) => `${DIALOG} #quick-item-${index}`
+/** The window of «Что купили» over the form. */
+const WINDOW = '[data-overlay="quick-items"]'
+const SEARCH = `${WINDOW} [data-picker-search] input`
+const QUANTITY = '#quick-item-quantity'
+const PRICE = '#quick-item-price'
 type Theme = 'light' | 'dark'
 
 afterEach(async () => {
@@ -25,12 +28,26 @@ afterEach(async () => {
   }
 })
 
-/** Quick add on a rouble account with «Продукты» chosen: the lines are in roubles and the category has a history. */
+/** Quick add on a rouble account with «Продукты» chosen, the window at the choice: prices in roubles, a history. */
 async function openGroceries(app: App) {
   await openForm(app, 'groceries')
   await app.click(`${DIALOG} [data-quick-items-chip]`)
-  await app.waitFor(`return document.querySelector('${NAME(0)}') !== null`, 'the first line')
+  await app.waitFor(`return document.querySelector('[data-product-suggestion]') !== null`, 'the list before typing')
 }
+
+const atStep = (app: App, name: 'list' | 'choose' | 'line') =>
+  app.waitFor(`return document.querySelector('${WINDOW} [data-quick-items-step="${name}"]') !== null`, `step ${name}`)
+const lineNames = (app: App) =>
+  app.page.eval<string[]>(
+    `return [...document.querySelectorAll('${WINDOW} [data-quick-item-title]')].map((el) => el.textContent.trim())`,
+  )
+const closeForm = async (app: App) => {
+  await app.page.eval(
+    `const { quickAddOpen } = await import('/src/shared/lib/quick-add.ts'); quickAddOpen.value = false; return true`,
+  )
+  await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
+}
+const priceNumber = async (app: App) => Number((await app.value(PRICE)).replace(/\s/g, '').replace(',', '.'))
 
 async function openForm(app: App, category?: string) {
   await app.page.eval(
@@ -55,34 +72,37 @@ const lastItems = (app: App) =>
      return mockTransactions.filter((tx) => 'payment' in tx && tx.payment.meta.items?.length).at(-1).payment.meta.items`,
   )
 
-async function suggestions(app: App, text: string) {
-  await app.type(NAME(0), text)
-  await app.waitFor(`return document.querySelector('[data-product-suggestions]') !== null`, 'the suggestions')
+async function search(app: App, text: string) {
+  await app.type(SEARCH, text)
+  await app.waitFor(
+    `return document.querySelector('[data-product-create], [data-product-suggestion]') !== null && document.querySelector('[data-product-searching]') === null`,
+    'the answer',
+  )
 }
 
 async function pickMilk(app: App, width: Width, theme: Theme) {
   await app.at('/', { width, theme })
   await openGroceries(app)
-  await suggestions(app, 'мол')
+  await app.screenshot(`products-select-${width}-${theme}`)
+  await search(app, 'мол')
   await app.waitFor(
-    `return /Молоко 3,2%/.test(document.querySelector('[data-product-suggestion]')?.textContent ?? '')`,
-    'Молоко first',
+    `const rows = document.querySelectorAll('[data-product-suggestion]')
+     return rows.length === 1 && /Молоко 3,2%/.test(rows[0].textContent)`,
+    'Молоко alone',
   )
-  expect(await app.text('[data-product-suggestion]')).toMatch(/×\d+/)
-  await app.screenshot(`products-combobox-${width}-${theme}`)
-  if (width === 390) {
-    const fits = await app.page.eval<boolean>(
-      `const box = document.querySelector('[data-product-suggestions]').getBoundingClientRect()
-       return box.left >= 0 && box.right <= window.innerWidth`,
-    )
-    expect(fits).toBe(true)
-  }
+  expect(await app.text('[data-product-suggestion]')).toMatch(/Куплен \d+ раз/)
+  await app.screenshot(`products-typing-${width}-${theme}`)
   await app.press('Enter')
-  await app.waitFor(`return document.querySelector('${NAME(0)}').value === 'Молоко 3,2%'`, 'the name picked')
-  await app.waitFor(
-    `return Number(document.querySelector('${PRICE(0)}').value.replace(/\\s/g, '')) > 0`,
-    'the price filled',
-  )
+  await atStep(app, 'line')
+  expect(await app.text('[data-quick-item-name]')).toMatch(/Молоко 3,2%/)
+  expect(await priceNumber(app)).toBeGreaterThan(0)
+  await app.waitFor(`return document.activeElement?.id === 'quick-item-price'`, 'the price focused')
+  await app.press('Enter')
+  await atStep(app, 'list')
+  expect(await lineNames(app)).toEqual(['Молоко 3,2%'])
+  await app.click(`${WINDOW} [data-quick-items-done]`)
+  await app.waitFor(`return document.querySelector('${WINDOW}') === null`, 'the window to close')
+  expect(await app.text(`${DIALOG} [data-quick-items-row]`)).toMatch(/Молоко 3,2%/)
   await app.type(AMOUNT, '500')
   await save(app)
   const items = await lastItems(app)
@@ -90,29 +110,61 @@ async function pickMilk(app: App, width: Width, theme: Theme) {
   expect(items[0]?.product_id).toBeTruthy()
 }
 
-test('«Как в прошлый раз» fills the lines of the last list, a chip adds a product', async ({ app }) => {
-  await app.unlock({ locale: 'ru' })
-  await app.at('/', { width: 390, theme: 'dark' })
-  await openGroceries(app)
-  const list = await app.page.eval<LastPurchaseList>(
+const lastList = (app: App) =>
+  app.page.eval<LastPurchaseList>(
     `const { call } = await import('/src/shared/api/ipc.ts')
      return call('get_last_purchase_list', { input: { category_id: 'groceries' } })`,
   )
-  await app.click(`${DIALOG} [data-quick-items-last]`)
-  await app.waitFor(
-    `return document.querySelectorAll('${DIALOG} [data-quick-item]').length === ${list.items.length}`,
-    'the last list',
-  )
-  expect(await app.value(NAME(0))).toBe(list.items[0]?.title)
-  await app.screenshot('products-last-list-390-dark')
-  const before = await app.page.eval<number>(`return document.querySelectorAll('${DIALOG} [data-quick-item]').length`)
-  if (await app.exists(`${DIALOG} [data-quick-items-top]`)) {
-    await app.click(`${DIALOG} [data-quick-items-top]`)
-    await app.waitFor(
-      `return document.querySelectorAll('${DIALOG} [data-quick-item]').length === ${before + 1}`,
-      'a line from the chip',
+
+test('the select is full before typing: the last price and how often, most bought in the category first', async ({
+  app,
+}) => {
+  await app.unlock({ locale: 'ru' })
+  for (const width of [1280, 390] as const) {
+    await app.at('/', { width, theme: 'light' })
+    await openGroceries(app)
+    const seen = await app.page.eval<{ counts: number[]; priced: boolean; below: boolean; keyboard: boolean }>(
+      `const rows = [...document.querySelectorAll('[data-product-suggestion]')]
+       const search = document.querySelector('${SEARCH}')
+       return {
+         counts: rows.map((row) => Number(/(\\d+) раз/.exec(row.textContent)?.[1] ?? 0)),
+         priced: /\\d.*₽/.test(rows[0].textContent),
+         below: rows[0].getBoundingClientRect().top >= search.getBoundingClientRect().bottom,
+         keyboard: document.activeElement === search,
+       }`,
     )
+    expect(seen.counts.length).toBeGreaterThan(3)
+    expect(seen.counts[0]).toBeGreaterThan(0)
+    expect(seen.priced).toBe(true)
+    expect(seen.below).toBe(true)
+    // A phone shows the whole list, its keyboard waits for a tap on the search.
+    if (width === 390) expect(seen.keyboard).toBe(false)
+    await closeForm(app)
   }
+})
+
+test('«Как в прошлый раз» fills the lines of the last list, a chip adds a product', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/', { width: 390, theme: 'dark' })
+  await openForm(app, 'groceries')
+  const list = await lastList(app)
+  await app.click(`${DIALOG} [data-quick-items-chip-last]`)
+  await atStep(app, 'list')
+  expect(await lineNames(app)).toEqual(list.items.map((item) => item.title))
+  await app.screenshot('products-last-list-390-dark')
+  // Without the last list the same button inside the window fills it.
+  for (let left = list.items.length; left > 0; left -= 1) await app.click(`${WINDOW} [data-quick-item-remove]`)
+  await app.waitFor(`return document.querySelector('${WINDOW} [data-quick-item]') === null`, 'every line removed')
+  await app.click(`${WINDOW} [data-quick-items-last]`)
+  await app.waitFor(
+    `return document.querySelectorAll('${WINDOW} [data-quick-item]').length === ${list.items.length}`,
+    'the last list again',
+  )
+  await app.click(`${WINDOW} [data-quick-items-top]`)
+  await app.waitFor(
+    `return document.querySelectorAll('${WINDOW} [data-quick-item]').length === ${list.items.length + 1}`,
+    'a line from the chip',
+  )
 })
 
 test('«Как в прошлый раз» beside the closed chip opens the lines filled and moves nothing when it appears', async ({
@@ -135,28 +187,21 @@ test('«Как в прошлый раз» beside the closed chip opens the lines
       'the chip of the last list',
     )
     expect(await places()).toBe(before)
-    await app.screenshot(`products-closed-chips-${width}-light`)
     const heights = await app.page.eval<number[]>(
       `return [...document.querySelectorAll('${DIALOG} [data-quick-chips] button')].map((el) => Math.round(el.getBoundingClientRect().height))`,
     )
     expect(new Set(heights)).toEqual(new Set([40]))
     await app.click(`${DIALOG} [data-quick-items-chip-last]`)
-    const list = await app.page.eval<LastPurchaseList>(
-      `const { call } = await import('/src/shared/api/ipc.ts')
-       return call('get_last_purchase_list', { input: { category_id: 'groceries' } })`,
-    )
-    await app.waitFor(
-      `return document.querySelectorAll('${DIALOG} [data-quick-item]').length === ${list.items.length}`,
-      'the lines of the last list',
-    )
-    expect(await app.value(NAME(0))).toBe(list.items[0]?.title)
-    expect(Number((await app.value(PRICE(0))).replace(/\s/g, ''))).toBe(Number(list.items[0]?.price))
-    expect(await app.exists(`${DIALOG} [data-quick-items-last][disabled]`)).toBe(true)
+    const list = await lastList(app)
+    await atStep(app, 'list')
+    expect(await lineNames(app)).toEqual(list.items.map((item) => item.title))
+    expect(await app.exists(`${WINDOW} [data-quick-items-last][disabled]`)).toBe(true)
     await app.screenshot(`products-filled-${width}-light`)
-    await app.page.eval(
-      `const { quickAddOpen } = await import('/src/shared/lib/quick-add.ts'); quickAddOpen.value = false; return true`,
-    )
-    await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
+    await app.click(`${WINDOW} [data-quick-item-edit]`)
+    await atStep(app, 'line')
+    expect(await app.text('[data-quick-item-name]')).toContain(list.items[0]?.title)
+    expect(await priceNumber(app)).toBe(Number(list.items[0]?.price))
+    await closeForm(app)
   }
 })
 
@@ -167,23 +212,59 @@ test('1280 dark: «мол» picks Молоко, its last price fills the line, t
   await pickMilk(app, 1280, 'dark')
 })
 
-test('390 dark: the list fits the phone and picks the same way', async ({ app }) => {
+test('390 dark: the same by touch', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await pickMilk(app, 390, 'dark')
+})
+
+test('«Назад» and Esc close only the top layer and keep what was typed', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/', { width: 1280 })
+  await openGroceries(app)
+  await app.clickText('[data-product-suggestion]', 'Молоко')
+  await atStep(app, 'line')
+  await app.type(QUANTITY, '3')
+  await app.type(PRICE, '321')
+  await app.press('Escape')
+  await atStep(app, 'list')
+  expect(await app.text(`${WINDOW} [data-quick-item]`)).toMatch(/3.*107.*321/s)
+  // A search left half-way is still there; the currency picker over a line closes before the line.
+  await app.click(`${WINDOW} [data-quick-item-add]`)
+  await app.type(SEARCH, 'рис')
+  await app.click(`${WINDOW} [data-quick-items-back]`)
+  await atStep(app, 'list')
+  await app.click(`${WINDOW} [data-quick-item-add]`)
+  expect(await app.value(SEARCH)).toBe('рис')
+  await app.press('Escape')
+  await atStep(app, 'list')
+  await app.press('Escape')
+  await app.waitFor(`return document.querySelector('${WINDOW}') === null`, 'the window to close')
+  expect(await app.text(`${DIALOG} [data-quick-items-row]`)).toMatch(/Молоко 3,2%.*321/s)
+  // Nothing chosen: the way back leaves no empty line.
+  await app.click(`${DIALOG} [data-quick-items-row]`)
+  await app.click(`${WINDOW} [data-quick-item-remove]`)
+  await app.click(`${WINDOW} [data-quick-item-add]`)
+  await app.click(`${WINDOW} [data-quick-items-aside]`)
+  await atStep(app, 'line')
+  await app.press('Escape')
+  await app.waitFor(`return document.querySelector('${WINDOW}') === null`, 'nothing to list')
+  await app.waitFor(`return document.querySelector('${DIALOG} [data-quick-items-chip]') !== null`, 'the chip again')
 })
 
 test('«Создать» makes a new product and links the line', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/', { width: 1280 })
   await openGroceries(app)
-  await suggestions(app, 'Сметана 20%')
+  await search(app, 'Сметана 20%')
+  await app.waitFor(`return document.querySelector('[data-product-create]') !== null`, '«Создать»')
+  await app.screenshot('products-create-1280-light')
   await app.click('[data-product-create]')
-  await app.waitFor(
-    `const { call } = await import('/src/shared/api/ipc.ts')
-     return (await call('list_products')).some((product) => product.name === 'Сметана 20%')`,
-    'the product created',
-  )
-  await app.type(PRICE(0), '120')
+  await atStep(app, 'line')
+  expect(await productNames(app)).toContain('Сметана 20%')
+  await app.type(PRICE, '120')
+  await app.click(`${WINDOW} [data-quick-items-done]`)
+  await atStep(app, 'list')
+  await app.click(`${WINDOW} [data-quick-items-done]`)
   await app.type(AMOUNT, '120')
   await save(app)
   const [line] = await lastItems(app)
@@ -203,103 +284,135 @@ const productNames = (app: App) =>
     `${URL_OF}
      const { mockProducts } = await import(urlOf('shared/api/mock/products.ts')); return mockProducts.map((product) => product.name)`,
   )
-const listHeight = (app: App) =>
-  app.page.eval<number>(
-    `return Math.round(document.querySelector('[data-product-suggestions]')?.getBoundingClientRect().height ?? 0)`,
-  )
+const windowHeight = (app: App) =>
+  app.page.eval<number>(`return Math.round(document.querySelector('${WINDOW}').getBoundingClientRect().height)`)
 
-test('a slow answer: only matching rows stay, no «Создать», the list keeps its height, Enter makes no product', async ({
+test('a slow answer: only matching rows stay, no «Создать», the window keeps its height, Enter makes no product', async ({
   app,
 }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/', { width: 1280 })
   await openGroceries(app)
-  await suggestions(app, 'о')
+  const height = await windowHeight(app)
+  await search(app, 'о')
   await app.waitFor(`return document.querySelector('[data-product-create]') !== null`, 'the answer to «о»')
   expect(await rowNames(app)).toContain('Хлеб бородинский')
   const products = await productNames(app)
-  const height = await listHeight(app)
   await slowAnswers(app, 4000)
   try {
-    await app.type(NAME(0), 'моло')
+    await app.type(SEARCH, 'моло')
     await app.waitFor(`return document.querySelector('[data-product-searching]') !== null`, 'the answer on its way')
     expect(await rowNames(app)).toEqual(['Молоко 3,2%'])
     expect(await app.exists('[data-product-create]')).toBe(false)
-    expect(await app.exists('[data-product-searching]')).toBe(true)
-    expect(await listHeight(app)).toBe(height)
-    await app.screenshot('products-slow-answer-1280')
+    expect(await windowHeight(app)).toBe(height)
 
-    // Nothing of the old rows matches: Enter adds a line, it neither picks an old row nor creates.
-    await app.type(NAME(0), 'Сметана 15%')
+    // Nothing of the old rows matches: Enter neither picks an old row nor creates.
+    await app.type(SEARCH, 'Сметана 15%')
     await app.waitFor(`return document.querySelector('[data-product-suggestion]') === null`, 'the old rows gone')
     expect(await app.exists('[data-product-create]')).toBe(false)
     await app.press('Enter')
-    await app.waitFor(`return document.querySelector('${NAME(1)}') !== null`, 'Enter adds a line')
-    expect(await app.value(NAME(0))).toBe('Сметана 15%')
+    expect(await app.exists(`${WINDOW} [data-quick-items-step="choose"]`)).toBe(true)
+    expect(await app.value(SEARCH)).toBe('Сметана 15%')
     expect(await productNames(app)).toEqual(products)
   } finally {
     await slowAnswers(app, null)
   }
-  await app.type(NAME(0), 'моло')
+  await app.type(SEARCH, 'моло')
   await app.waitFor(`return document.querySelector('[data-product-create]') !== null`, '«Создать» with the answer')
   expect(await app.exists('[data-product-searching]')).toBe(false)
   expect(await rowNames(app)).toEqual(['Молоко 3,2%'])
+  expect(await windowHeight(app)).toBe(height)
 })
 
-test('a phone gives the name its own row; the keypad and the save stay in view with two lines', async ({ app }) => {
+test('every step fits the screen, targets are 40 px, a phone types with the keypad, the form has no line fields', async ({
+  app,
+}) => {
   await app.unlock({ locale: 'ru' })
-  for (const [width, height] of [
-    [390, 844],
-    [360, 740],
+  for (const [width, height, theme] of [
+    [390, 844, 'light'],
+    [360, 740, 'light'],
+    [390, 844, 'dark'],
+    [1280, 800, 'light'],
   ] as const) {
-    await app.at('/', { width: 390, theme: 'light' })
-    await app.page.viewport(width, height, true)
+    const size = `${width}x${height}-${theme}`
+    const phone = width !== 1280
+    await app.at('/', { width: phone ? 390 : 1280, theme })
+    if (phone) await app.page.viewport(width, height, true)
     await openGroceries(app)
-    await suggestions(app, 'рис')
-    await app.clickText('[data-product-suggestion]', 'Рис басмати')
-    await app.waitFor(`return document.querySelector('${DIALOG} [data-quick-item-quantity]') !== null`, 'the quantity')
-    await app.click(`${DIALOG} [data-quick-item-add]`)
-    await app.waitFor(`return document.activeElement?.id === 'quick-item-1'`, 'the second price focused')
-    const seen = await app.page.eval<{
-      line: number
-      name: number[]
-      row: number[][]
-      heights: number[]
-      pad: number[]
-      save: number[]
-      active: number[]
-      sideways: boolean
-    }>(
-      `const box = (el) => { const rect = el.getBoundingClientRect(); return [rect.left, rect.top, rect.right, rect.bottom].map(Math.round) }
-       const line = document.querySelector('${DIALOG} [data-quick-item]')
-       const controls = [...line.querySelectorAll('input[data-quick-item-quantity], [data-money-input], [data-quick-item-remove]')]
-       return {
-         line: Math.round(line.getBoundingClientRect().width),
-         name: box(line.querySelector('[data-product-name]')),
-         row: controls.map(box),
-         heights: [line.querySelector('[data-product-name]'), ...controls].map((el) => Math.round(el.getBoundingClientRect().height)),
-         pad: box(document.querySelector('${DIALOG} [data-amount-pad] button:last-child')),
-         save: box(document.querySelector('[data-quick-add-submit]')),
-         active: box(document.querySelector('${PRICE(1)}')),
-         sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-       }`,
+    const fits = async () => {
+      const bad = await app.page.eval<string[]>(
+        `const panel = document.querySelector('${WINDOW}')
+         const out = [...panel.querySelectorAll('button, input')].filter((el) => el.offsetParent && !el.closest('[data-product-list], [data-quick-items-typical]'))
+           .map((el) => [el.outerHTML.slice(0, 90), el.getBoundingClientRect()])
+           .filter(([, box]) => box.bottom > ${height} || box.left < 0 || box.right > ${width})
+           .map(([html]) => html)
+         if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('sideways')
+         return out`,
+      )
+      expect(bad).toEqual([])
+    }
+    await fits()
+    await app.screenshot(`products-select-${size}`)
+    if (phone) {
+      // The system keyboard takes some 300 px of the page: the search and the first rows stay above it.
+      await app.page.viewport(width, height - 300, true)
+      const visible = () =>
+        app.page.eval<number>(
+          `const list = document.querySelector('[data-product-list]').getBoundingClientRect()
+           const search = document.querySelector('${SEARCH}').getBoundingClientRect()
+           if (search.top < 0 || list.bottom > innerHeight) return 0
+           return [...document.querySelectorAll('[data-product-suggestion]')].filter((row) => row.getBoundingClientRect().bottom <= list.bottom).length`,
+        )
+      await expect.poll(visible).toBeGreaterThanOrEqual(3)
+      await app.screenshot(`products-select-keyboard-${size}`)
+      await app.page.viewport(width, height, true)
+    }
+    // Bought before: the row and «Ещё товар».
+    for (const name of ['Рис басмати', 'Молоко']) {
+      await app.clickText('[data-product-suggestion]', name)
+      await atStep(app, 'line')
+      await fits()
+      if (name === 'Рис басмати') await app.screenshot(`products-line-${size}`)
+      await app.click(`${WINDOW} [data-quick-items-aside]`)
+      await atStep(app, 'choose')
+    }
+    await search(app, 'мо')
+    await app.screenshot(`products-typing-${size}`)
+    const fresh = `Сметана ${width} ${theme}`
+    await search(app, fresh)
+    await app.screenshot(`products-create-${size}`)
+    await app.click('[data-product-create]')
+    await atStep(app, 'line')
+    await app.screenshot(`products-new-line-${size}`)
+    if (phone) for (const key of ['1', '2', '0']) await app.clickText(`${WINDOW} [data-amount-pad] button`, key)
+    else await app.type(PRICE, '120')
+    expect(await app.value(PRICE)).toBe('120')
+    await app.click(`${WINDOW} [data-quick-items-done]`)
+    await atStep(app, 'list')
+    expect(await lineNames(app)).toEqual(['Рис басмати', 'Молоко 3,2%', fresh])
+    await fits()
+    const targets = await app.page.eval<number[]>(
+      `return [...document.querySelectorAll('${WINDOW} [data-quick-item] button')].flatMap((el) => {
+         const box = el.getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height)] })`,
     )
-    expect(seen.name[2] - seen.name[0]).toBe(seen.line)
-    expect(seen.row.length).toBeGreaterThanOrEqual(3)
-    for (const part of seen.row) expect(part[1]).toBeGreaterThanOrEqual(seen.name[3])
-    for (const size of seen.heights) expect(size).toBe(40)
-    expect(seen.pad[3]).toBeLessThanOrEqual(seen.save[1])
-    expect(seen.save[3]).toBeLessThanOrEqual(height)
-    const keypadTop = await app.page.eval<number>(
-      `return document.querySelector('${DIALOG} [data-amount-pad]').getBoundingClientRect().top`,
+    for (const side of targets) expect(side).toBeGreaterThanOrEqual(40)
+    await app.screenshot(`products-lines-${size}`)
+    await app.click(`${WINDOW} [data-quick-items-done]`)
+    await app.waitFor(`return document.querySelector('${WINDOW}') === null`, 'the window to close')
+    expect(await app.exists(`${DIALOG} [id^="quick-item"]`)).toBe(false)
+    await app.type(AMOUNT, '500')
+    await app.screenshot(`products-form-${size}`)
+    if (!phone) {
+      await closeForm(app)
+      continue
+    }
+    const form = await app.page.eval<{ pad: number; save: number; bottom: number }>(
+      `const box = (selector) => document.querySelector(selector).getBoundingClientRect()
+       return { pad: box('${DIALOG} [data-amount-pad]').bottom, save: box('[data-quick-add-submit]').top, bottom: box('[data-quick-add-submit]').bottom }`,
     )
-    expect(seen.active[3]).toBeLessThanOrEqual(keypadTop)
-    expect(seen.sideways).toBe(false)
-    await app.screenshot(`products-two-lines-${width}x${height}`)
-    await app.page.eval(
-      `const { quickAddOpen } = await import('/src/shared/lib/quick-add.ts'); quickAddOpen.value = false; return true`,
-    )
-    await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
+    expect(form.pad).toBeLessThanOrEqual(form.save)
+    expect(form.bottom).toBeLessThanOrEqual(height)
+    await closeForm(app)
   }
 })
 
@@ -523,19 +636,26 @@ test('a quantity entered in the operation clears the mark, and the rest can be s
   await app.click('[data-product-point]')
   await app.click('[data-tx-card-edit]')
   await app.waitFor(
-    `return [...document.querySelectorAll('${DIALOG} [data-quick-item]')].some((line) => line.querySelector('[id^="quick-item-name"]').value === 'Сахар' && line.querySelector('[data-quick-item-quantity]'))`,
-    'the quantity of the sugar',
+    `return document.querySelector('${DIALOG} [data-quick-items-row]') !== null`,
+    'the row of the lines',
   )
   // The product's sheet waits under the form instead of coming back on top of it.
   await app.waitFor(`return document.activeElement?.closest('${DIALOG}') !== null`, 'the focus in the form')
   expect(await app.exists('[data-product-card]')).toBe(false)
-  const at = await app.page.eval<number>(
-    `return [...document.querySelectorAll('${DIALOG} [data-quick-item]')].findIndex((line) => line.querySelector('[id^="quick-item-name"]').value === 'Сахар')`,
+  await app.click(`${DIALOG} [data-quick-items-row]`)
+  await atStep(app, 'list')
+  await app.waitFor(
+    `return [...document.querySelectorAll('${WINDOW} [data-quick-item]')].some((line) => /Сахар.*без количества/s.test(line.textContent))`,
+    '«без количества» on the sugar',
   )
-  await app.page.eval(
-    `document.querySelectorAll('${DIALOG} [data-quick-item]')[${at}].querySelector('[data-quick-item-quantity]').id = 'sugar-quantity'; return true`,
-  )
-  await app.type('#sugar-quantity', '1')
+  await app.screenshot('products-edit-lines-390-light')
+  await app.clickText(`${WINDOW} [data-quick-item-edit]`, 'Сахар')
+  await app.waitFor(`return document.activeElement?.id === 'quick-item-quantity'`, 'the quantity asked first')
+  await app.type(QUANTITY, '1')
+  await app.click(`${WINDOW} [data-quick-items-done]`)
+  await atStep(app, 'list')
+  await app.click(`${WINDOW} [data-quick-items-done]`)
+  await app.waitFor(`return document.querySelector('${WINDOW}') === null`, 'the window to close')
   await save(app)
   await app.waitFor(`return document.querySelector('[data-product-lacking] [role="tab"]') !== null`, 'the two lists')
   expect(await app.text('[data-product-point]')).toMatch(/1 кг/)

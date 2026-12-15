@@ -28,7 +28,7 @@ function useRefresh() {
 /** A merge, a removal and an edit that took lines return a token: the directory and the lines go back to what they were. */
 const takeBack = (undoToken: string) => call<null>('undo_store_change', { input: { token: undoToken } })
 
-/** What the combobox made of a pick: a new product, or an old free title adopted with every line that bears it. */
+/** What the select made of a pick: a new product, or an old free title adopted with every line that bears it. */
 export interface ProductMake {
   name: string
   /** An old free title: its lines are linked too (`adopt_product_title`). */
@@ -37,11 +37,10 @@ export interface ProductMake {
 }
 
 /**
- * «Создать «…»» and an old title picked in the name combobox (W2.2). Nothing to undo in place: the line that picked
+ * «Создать «…»» and an old title picked in the product select (W2.2). Nothing to undo in place: the line that picked
  * it can simply be cleared, and the product's page deletes it.
  */
 export function useProductMake() {
-  const { t } = useI18n()
   const refresh = useRefresh()
   return useMutation({
     mutationFn: (make: ProductMake) =>
@@ -50,10 +49,7 @@ export function useProductMake() {
       }),
     onSuccess: () => refresh(),
     meta: {
-      success: (data, variables) => ({
-        text: t((variables as ProductMake).adopt ? 'product.adopted' : 'product.created'),
-        description: (data as Product).name,
-      }),
+      silent: 'the line shows the product at once, and a toast would cover the keypad its price is typed on',
       error: 'product.createFailed',
     },
   })
