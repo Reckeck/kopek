@@ -20,6 +20,8 @@ name = "kopek-dev-cli"
 path = "src/bin/kopek-dev-cli.rs"
 
 [dependencies]
+chrono.workspace = true
+chrono-tz.workspace = true
 clap = { version = "4", features = ["derive"] }
 libc = "0.2"
 ring = "0.17"

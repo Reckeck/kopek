@@ -361,7 +361,10 @@ fn serve<R: Runtime>(
     if stream.set_write_timeout(Some(config.read_timeout)).is_err() {
         return;
     }
-    let welcome = json!({ "agent": agent.0, "vault": binding.vault.id });
+    let mut welcome = json!({ "agent": agent.0, "vault": binding.vault.id });
+    if let Some(zone) = dispatcher.rights.zone() {
+        welcome["zone"] = json!(zone);
+    }
     if !answer(&mut stream, &Value::Null, &Ok(welcome)) {
         return;
     }

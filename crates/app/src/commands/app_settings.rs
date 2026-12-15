@@ -56,7 +56,7 @@ pub fn save(dir: &std::path::Path, settings: &AppSettings) -> kopek_base::Result
 /// Read on every command that needs the zone or the locale, by the scheduler
 /// and by the phone's sync poll: the parsed file is kept and re-read only when
 /// its size or time changed (any writer, anywhere, invalidates it that way).
-fn load(dir: &std::path::Path) -> AppSettings {
+pub(crate) fn load(dir: &std::path::Path) -> AppSettings {
     let path = kopek_usecases::appconfig::settings_path(dir);
     let stamp = std::fs::metadata(&path)
         .ok()

@@ -30,12 +30,12 @@ use super::super::rights::VaultRights;
 use super::{config, fixture};
 use crate::commands::AppState;
 
-const DEVICE: &str = "device-e2e";
+pub(super) const DEVICE: &str = "device-e2e";
 
 /// `kopek-dev-cli`: `KOPEK_DEV_CLI`, else built from `crates/kopek-cli` into
 /// `<target>/kopek-cli-e2e` (a target directory of its own: the outer cargo
 /// may still hold the main one).
-fn cli_binary() -> PathBuf {
+pub(super) fn cli_binary() -> PathBuf {
     if let Some(path) = std::env::var_os("KOPEK_DEV_CLI") {
         return PathBuf::from(path);
     }
@@ -66,13 +66,13 @@ fn cli_binary() -> PathBuf {
 }
 
 /// The client with a cleared environment: only the temp runtime, config and home.
-struct Cli {
-    binary: PathBuf,
-    root: PathBuf,
+pub(super) struct Cli {
+    pub(super) binary: PathBuf,
+    pub(super) root: PathBuf,
 }
 
 impl Cli {
-    fn command(&self, args: &[&str]) -> Command {
+    pub(super) fn command(&self, args: &[&str]) -> Command {
         let mut command = Command::new(&self.binary);
         command
             .env_clear()
@@ -89,22 +89,22 @@ impl Cli {
         command
     }
 
-    fn spawn(&self, args: &[&str]) -> Child {
+    pub(super) fn spawn(&self, args: &[&str]) -> Child {
         self.command(args).spawn().expect("kopek-dev-cli runs")
     }
 
-    fn run(&self, args: &[&str]) -> Output {
+    pub(super) fn run(&self, args: &[&str]) -> Output {
         finished(self.spawn(args), args)
     }
 
     /// stdout as JSON, the call having succeeded.
-    fn ok(&self, args: &[&str]) -> Value {
+    pub(super) fn ok(&self, args: &[&str]) -> Value {
         json_of(&self.run(args), args)
     }
 }
 
 /// Waits for the client with a deadline: a hung client fails the test instead of hanging it.
-fn finished(mut child: Child, what: &[&str]) -> Output {
+pub(super) fn finished(mut child: Child, what: &[&str]) -> Output {
     let deadline = Instant::now() + Duration::from_secs(40);
     while child.try_wait().expect("wait").is_none() {
         if Instant::now() > deadline {
@@ -117,7 +117,7 @@ fn finished(mut child: Child, what: &[&str]) -> Output {
     child.wait_with_output().expect("output")
 }
 
-fn json_of(output: &Output, what: &[&str]) -> Value {
+pub(super) fn json_of(output: &Output, what: &[&str]) -> Value {
     assert!(
         output.status.success(),
         "kopek-dev-cli {what:?}: {:?}\n{}",
@@ -128,7 +128,7 @@ fn json_of(output: &Output, what: &[&str]) -> Value {
 }
 
 /// The pairing code the client prints on stderr (`Code: 123456`), then the rest of stderr.
-fn pairing_code(child: &mut Child) -> String {
+pub(super) fn pairing_code(child: &mut Child) -> String {
     let stderr = child.stderr.take().expect("stderr");
     let mut lines = BufReader::new(stderr).lines();
     let code = loop {

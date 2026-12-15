@@ -18,6 +18,10 @@ pub struct Connection {
     stream: UnixStream,
     pub challenge: Challenge,
     next_id: u64,
+    /// The app's own zone, from the welcome frame; an older app tells none.
+    pub zone: Option<String>,
+    /// A call ended without its answer: the connection may hold a late one, so no call is made on it.
+    broken: bool,
 }
 
 /// What the app answered a pair request.
@@ -32,6 +36,8 @@ pub struct Offer {
 pub struct Welcome {
     pub agent: String,
     pub vault: String,
+    /// The IANA zone the app cuts days in, when it says.
+    pub zone: Option<String>,
 }
 
 /// Our own uid.
@@ -117,6 +123,8 @@ impl Connection {
                 socket: String::new(),
             },
             next_id: 1,
+            zone: None,
+            broken: false,
         };
         let first = frame::result(&frame::receive(&mut connection.stream)?)?;
         connection.challenge = Challenge::parse(&first)?;
@@ -162,9 +170,11 @@ impl Connection {
             }
         };
         let welcome = self.exchange(&hello)?;
+        self.zone = welcome["zone"].as_str().map(str::to_owned);
         Ok(Welcome {
             agent: welcome["agent"].as_str().unwrap_or_default().to_owned(),
             vault: welcome["vault"].as_str().unwrap_or_default().to_owned(),
+            zone: welcome["zone"].as_str().map(str::to_owned),
         })
     }
 
@@ -174,16 +184,71 @@ impl Connection {
         id
     }
 
+    /// One request of the calling loop: its answer must carry the same id, and a call
+    /// that ends without its answer (time-out, a closed or garbled connection) breaks
+    /// the connection, since a late answer would be read as the next one's.
+    fn request(&mut self, request: &Value) -> Result<Value, CliError> {
+        if self.broken {
+            return Err(CliError::new(
+                "CONNECTION_BROKEN",
+                "an earlier call on this connection ended without an answer; no more calls are made on it",
+            ));
+        }
+        let id = request["id"].clone();
+        let outcome = frame::send(&mut self.stream, request)
+            .and_then(|()| frame::receive(&mut self.stream))
+            .and_then(|answer| {
+                if answer["id"] == id {
+                    Ok(answer)
+                } else {
+                    Err(CliError::new(
+                        "BAD_ANSWER",
+                        format!("the answer is for request {}, not {id}", answer["id"]),
+                    ))
+                }
+            });
+        let answer = match outcome {
+            Ok(answer) => answer,
+            Err(error) => {
+                self.broken = true;
+                return Err(error);
+            }
+        };
+        let result = frame::result(&answer);
+        if let Err(error) = &result
+            && error.code == "AGENT_TIMEOUT"
+        {
+            self.broken = true;
+        }
+        result
+    }
+
     /// Call `command`; the value it answered.
     pub fn call(&mut self, command: &str, args: &Value) -> Result<Value, CliError> {
         let id = self.take_id();
-        self.exchange(&frame::call_request(id, command, args))
+        self.request(&frame::call_request(id, command, args))
     }
 
     /// `{"op":"commands"}`: what this agent may call now and its areas.
     pub fn commands(&mut self) -> Result<Value, CliError> {
         let id = self.take_id();
-        self.exchange(&frame::op_request(id, "commands"))
+        self.request(&frame::op_request(id, "commands"))
+    }
+
+    /// A connection over an open stream, for tests.
+    #[cfg(test)]
+    pub fn over(stream: UnixStream) -> Self {
+        Self {
+            stream,
+            challenge: Challenge {
+                nonce: [0; 32],
+                vault: String::new(),
+                socket: String::new(),
+            },
+            next_id: 1,
+            zone: None,
+            broken: false,
+        }
     }
 }
 
@@ -237,5 +302,50 @@ mod tests {
         ));
         let (left, _right) = UnixStream::pair().unwrap();
         assert_eq!(peer_uid(&left).unwrap(), own);
+    }
+
+    #[test]
+    fn after_a_time_out_no_later_call_reads_the_late_answer() {
+        let (client, server) = UnixStream::pair().unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_millis(150)))
+            .unwrap();
+        let late = std::thread::spawn(move || {
+            let mut server = server;
+            let first = frame::receive(&mut server).unwrap();
+            std::thread::sleep(Duration::from_millis(400));
+            let _ = frame::send(&mut server, &json!({ "id": first["id"], "ok": "late" }));
+            server
+        });
+        let mut connection = Connection::over(client);
+        let first = connection
+            .call("get_month_balance", &json!({}))
+            .unwrap_err();
+        assert_eq!(first.code, "CLIENT_TIMEOUT");
+        let second = connection.call("get_report", &json!({})).unwrap_err();
+        assert_eq!(second.code, "CONNECTION_BROKEN", "no call after a time-out");
+        let _server = late.join().unwrap();
+    }
+
+    #[test]
+    fn an_answer_for_another_request_is_refused() {
+        let (client, server) = UnixStream::pair().unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let wrong = std::thread::spawn(move || {
+            let mut server = server;
+            frame::receive(&mut server).unwrap();
+            frame::send(&mut server, &json!({ "id": 99, "ok": "other" })).unwrap();
+            server
+        });
+        let mut connection = Connection::over(client);
+        let refused = connection.call("get_report", &json!({})).unwrap_err();
+        assert_eq!(refused.code, "BAD_ANSWER");
+        assert_eq!(
+            connection.call("get_report", &json!({})).unwrap_err().code,
+            "CONNECTION_BROKEN"
+        );
+        let _server = wrong.join().unwrap();
     }
 }

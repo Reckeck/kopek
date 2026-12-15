@@ -110,6 +110,9 @@ pub(crate) struct Command {
     pub also_reads: &'static [Area],
     /// The agent needs write rights in these areas too: the write changes records there.
     pub also_writes: &'static [Area],
+    /// Arguments that widen the answer, each with the command that answers the same data by itself:
+    /// when one is set, the agent needs the rights of that command too.
+    pub widened_by: &'static [(&'static str, &'static str)],
     /// The vault collections a write may change (E6 scoped): only these are
     /// copied and diffed; a change elsewhere is refused. Empty for a read.
     pub touches: &'static [kopek_usecases::usecases::agent::Collection],
@@ -142,6 +145,7 @@ const fn row(name: &'static str, area: Area, access: Access) -> Command {
         dev_only: false,
         also_reads: &[],
         also_writes: &[],
+        widened_by: &[],
         touches: &[],
     }
 }
@@ -205,6 +209,11 @@ impl Command {
 
     const fn also_reads(mut self, areas: &'static [Area]) -> Self {
         self.also_reads = areas;
+        self
+    }
+
+    const fn widened_by(mut self, arguments: &'static [(&'static str, &'static str)]) -> Self {
+        self.widened_by = arguments;
         self
     }
 

@@ -129,6 +129,32 @@ pub fn allowed(
     Ok(command)
 }
 
+/// Whether the agent may have the answer `args` widen `command` to (`widened_by`): an
+/// argument that adds another area's data needs the rights of the command that answers it.
+pub fn allowed_with(
+    rights: &dyn AgentRights,
+    agent: &AgentId,
+    command: &Command,
+    args: &Value,
+) -> Result<(), CallError> {
+    for (argument, same_as) in command.widened_by {
+        let set = !matches!(
+            args.get(*argument),
+            None | Some(Value::Null | Value::Bool(false))
+        );
+        if set && allowed(rights, agent, same_as).is_err() {
+            return Err(CallError::new(
+                "AGENT_FORBIDDEN",
+                format!(
+                    "`{}` with `{argument}` also answers what `{same_as}` does, and the agent has no right for it",
+                    command.name
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// `Operations` → `operations`, `DevicesSync` → `devices_sync`.
 pub fn area_name(area: Area) -> String {
     let mut name = String::new();
@@ -299,6 +325,7 @@ impl<R: Runtime> Dispatcher<R> {
             ));
         }
         let command = allowed(self.rights.as_ref(), agent, name)?;
+        allowed_with(self.rights.as_ref(), agent, command, &args)?;
         match command.access {
             Access::Read => {
                 let in_flight = self.enter(binding, slot, command)?;

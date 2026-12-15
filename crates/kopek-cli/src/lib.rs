@@ -7,11 +7,20 @@
 //! with the exit codes of [`error`].
 
 pub mod auth;
+pub mod builtin;
+pub mod calls;
+pub mod catalog;
 pub mod client;
 pub mod error;
 pub mod frame;
 pub mod key;
+pub mod localtime;
+pub mod month;
+pub mod names;
 pub mod place;
+pub mod reading;
+pub mod skill;
+pub mod writing;
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -24,6 +33,13 @@ use client::{Connection, Welcome};
 use error::{CliError, EXIT_OK};
 use key::AgentKey;
 use place::{Channel, Env};
+
+static BINARY: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// The name this process is run as (`kopek-cli` or `kopek-dev-cli`), for messages and the skill.
+pub fn binary_name() -> &'static str {
+    BINARY.get().copied().unwrap_or("kopek-cli")
+}
 
 /// A write may wait for the owner's «Разрешить» for two minutes; wait longer.
 pub const DEFAULT_TIMEOUT_SECS: u64 = 150;
@@ -77,6 +93,159 @@ pub enum Command {
     Describe { command: String },
     /// Delete the local key (the owner revokes the agent in the app).
     Unpair,
+    /// The accounts with their balances (as the app gives them) and the app's net worth.
+    Accounts {
+        /// Archived accounts too.
+        #[arg(long)]
+        archived: bool,
+    },
+    /// The categories, by name (built-in ones in English and Russian).
+    Categories,
+    /// Operations, newest first, with the total and whether more is left.
+    Operations(OperationsFlags),
+    /// The month's limits (the running month) and plan.
+    Budget {
+        /// `YYYY-MM`; default: this month.
+        #[arg(long)]
+        month: Option<String>,
+    },
+    /// Regular payments and what falls due.
+    Regular {
+        /// Days ahead for what falls due (default 30).
+        #[arg(long)]
+        days: Option<u32>,
+    },
+    /// The product directory, or one product (a name or an id) with its price history.
+    Products {
+        /// A product's name or id; left out, the directory is listed. (Not called `name`: that is the global `--name`.)
+        product: Option<String>,
+        /// Rows or history points to show.
+        #[arg(long)]
+        limit: Option<u32>,
+        /// List archived products too.
+        #[arg(long)]
+        archived: bool,
+    },
+    /// One compact answer to analyse a month: figures, categories, limits, plan.
+    Month {
+        /// `YYYY-MM`; default: this month.
+        month: Option<String>,
+        /// Spending categories to show (default 12).
+        #[arg(long, default_value_t = month::DEFAULT_TOP)]
+        top: usize,
+    },
+    /// Add an operation.
+    Add {
+        #[command(subcommand)]
+        kind: AddKind,
+    },
+    /// Put an operation in one category.
+    Categorize {
+        /// The operation's id (see `operations`).
+        operation: String,
+        /// The category: its exact name or its key.
+        category: String,
+        /// Print the call without sending it.
+        #[arg(long)]
+        dry: bool,
+    },
+    /// Print the SKILL.md for an agent.
+    Skill,
+}
+
+#[derive(Debug, clap::Args)]
+pub struct OperationsFlags {
+    /// `YYYY-MM`.
+    #[arg(long)]
+    pub month: Option<String>,
+    /// First day, `YYYY-MM-DD`.
+    #[arg(long)]
+    pub from: Option<String>,
+    /// Last day, `YYYY-MM-DD`.
+    #[arg(long)]
+    pub to: Option<String>,
+    /// An account by name or id.
+    #[arg(long)]
+    pub account: Option<String>,
+    /// A category by name or key (its subcategories count).
+    #[arg(long)]
+    pub category: Option<String>,
+    /// Words in the note, categories, accounts or contacts.
+    #[arg(long)]
+    pub search: Option<String>,
+    /// `expense`, `income`, `transfer` or `convert`.
+    #[arg(long)]
+    pub kind: Option<String>,
+    /// Rows to show (default 20, at most 100).
+    #[arg(long)]
+    pub limit: Option<u32>,
+    /// Rows to skip.
+    #[arg(long, default_value_t = 0)]
+    pub offset: u32,
+    /// Match --month (or --from/--to) by the operation's period, as `month` does, not by its money date.
+    #[arg(long)]
+    pub by_period: bool,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum AddKind {
+    /// Money out of an account.
+    Expense(AddFlags),
+    /// Money into an account.
+    Income(AddFlags),
+    /// Money between two own accounts.
+    Transfer(AddFlags),
+}
+
+#[derive(Debug, clap::Args)]
+pub struct AddFlags {
+    /// A positive amount, for example 12.50.
+    #[arg(long, allow_hyphen_values = true)]
+    pub amount: String,
+    /// The account, by exact name or id (a transfer: the one money leaves).
+    #[arg(long, visible_alias = "from")]
+    pub account: Option<String>,
+    /// A transfer's receiving account, by exact name or id.
+    #[arg(long)]
+    pub to: Option<String>,
+    /// An ISO code such as USD; may be left out for an account bound to one currency.
+    #[arg(long)]
+    pub currency: Option<String>,
+    /// The category, by exact name or key.
+    #[arg(long)]
+    pub category: Option<String>,
+    /// The day, `YYYY-MM-DD`; default: now.
+    #[arg(long)]
+    pub date: Option<String>,
+    /// A note.
+    #[arg(long)]
+    pub note: Option<String>,
+    /// The shop or the payer, as text.
+    #[arg(long)]
+    pub counterparty: Option<String>,
+    /// A purchase line `title=total` or `title=total for quantity` (the TOTAL of the whole line); repeatable (an expense).
+    #[arg(long = "item")]
+    pub items: Vec<String>,
+    /// Print the call without sending it.
+    #[arg(long)]
+    pub dry: bool,
+}
+
+impl AddFlags {
+    fn to_args(&self) -> writing::AddArgs {
+        writing::AddArgs {
+            amount: self.amount.clone(),
+            currency: self.currency.clone(),
+            account: self.account.clone(),
+            to: self.to.clone(),
+            category: self.category.clone(),
+            date: self.date.clone(),
+            note: self.note.clone(),
+            counterparty: self.counterparty.clone(),
+            items: self.items.clone(),
+            dry: self.dry,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -107,6 +276,12 @@ pub fn pairing_prompt(lang: Lang, code: &str) -> String {
     }
 }
 
+/// The arguments of a command line (without the program name), parsed as the binary parses them.
+pub fn parse_args(args: &[&str]) -> Result<Cli, CliError> {
+    Cli::try_parse_from(std::iter::once("kopek-cli").chain(args.iter().copied()))
+        .map_err(|error| CliError::new("USAGE", error.to_string()))
+}
+
 /// Parse the process arguments, run, print; the exit code.
 pub fn run(channel: Channel) -> i32 {
     let cli = Cli::parse();
@@ -114,7 +289,14 @@ pub fn run(channel: Channel) -> i32 {
     match execute(&cli, channel, &env) {
         Ok(value) => {
             let mut stdout = std::io::stdout().lock();
-            let _ = writeln!(stdout, "{}", pretty(&value));
+            match &value {
+                Value::String(text) => {
+                    let _ = write!(stdout, "{text}");
+                }
+                _ => {
+                    let _ = writeln!(stdout, "{}", pretty(&value));
+                }
+            }
             EXIT_OK
         }
         Err(error) => {
@@ -143,6 +325,14 @@ fn find_instance(cli: &Cli, channel: Channel, env: &Env) -> Result<place::Instan
 /// Run one command of the client; the JSON it prints.
 pub fn execute(cli: &Cli, channel: Channel, env: &Env) -> Result<Value, CliError> {
     let timeout = Duration::from_secs(cli.timeout.max(1));
+    let _ = BINARY.set(channel.binary());
+    if let Command::Skill = &cli.command {
+        return Ok(Value::String(skill::rendered(channel)));
+    }
+    if is_everyday(&cli.command) {
+        let (mut connection, _, _) = connect(cli, channel, env, timeout)?;
+        return everyday(&cli.command, &mut connection);
+    }
     match &cli.command {
         Command::Pair => pair(cli, channel, env, timeout),
         Command::Call {
@@ -173,6 +363,65 @@ pub fn execute(cli: &Cli, channel: Channel, env: &Env) -> Result<Value, CliError
                 "note": "the app still lists the agent: revoke it in Kopek, Settings › Security › Agents",
             }))
         }
+        _ => unreachable!("the everyday commands and `skill` are handled above"),
+    }
+}
+
+fn is_everyday(command: &Command) -> bool {
+    !matches!(
+        command,
+        Command::Pair
+            | Command::Call { .. }
+            | Command::Status
+            | Command::Commands
+            | Command::Describe { .. }
+            | Command::Unpair
+            | Command::Skill
+    )
+}
+
+/// The everyday commands run on one connection: every read and write of one command shares it.
+fn everyday(command: &Command, calls: &mut impl calls::Calls) -> Result<Value, CliError> {
+    match command {
+        Command::Accounts { archived } => reading::accounts(calls, *archived),
+        Command::Categories => reading::categories(calls),
+        Command::Operations(flags) => reading::operations(
+            calls,
+            &reading::OperationsArgs {
+                month: flags.month.clone(),
+                from: flags.from.clone(),
+                to: flags.to.clone(),
+                account: flags.account.clone(),
+                category: flags.category.clone(),
+                search: flags.search.clone(),
+                kind: flags.kind.clone(),
+                limit: flags.limit,
+                offset: flags.offset,
+                by_period: flags.by_period,
+            },
+        ),
+        Command::Budget { month } => reading::budget(calls, month.as_deref()),
+        Command::Regular { days } => reading::regular(calls, *days),
+        Command::Products {
+            product,
+            limit,
+            archived,
+        } => reading::products(calls, product.as_deref(), *limit, *archived),
+        Command::Month { month, top } => month::month(calls, month.as_deref(), *top),
+        Command::Add { kind } => {
+            let (direction, flags) = match kind {
+                AddKind::Expense(flags) => (writing::Direction::Expense, flags),
+                AddKind::Income(flags) => (writing::Direction::Income, flags),
+                AddKind::Transfer(flags) => (writing::Direction::Transfer, flags),
+            };
+            writing::add(calls, direction, &flags.to_args())
+        }
+        Command::Categorize {
+            operation,
+            category,
+            dry,
+        } => writing::categorize(calls, operation, category, *dry),
+        _ => unreachable!("only the everyday commands come here"),
     }
 }
 
@@ -408,6 +657,18 @@ mod tests {
             describe(&commands, "change_password").unwrap_err().code,
             "UNKNOWN_COMMAND"
         );
+    }
+
+    #[test]
+    fn a_product_name_is_not_the_agents_name() {
+        let cli = Cli::try_parse_from(["kopek-cli", "products", "Milk 1l"]).unwrap();
+        assert_eq!(cli.name, None);
+        assert!(
+            matches!(&cli.command, Command::Products { product: Some(product), .. } if product == "Milk 1l")
+        );
+        let cli =
+            Cli::try_parse_from(["kopek-cli", "--name", "claude", "month", "2026-12"]).unwrap();
+        assert_eq!(cli.name.as_deref(), Some("claude"));
     }
 
     #[test]

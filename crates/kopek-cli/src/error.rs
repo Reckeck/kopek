@@ -20,6 +20,8 @@ pub const EXIT_BAD_ARGS: i32 = 5;
 pub struct CliError {
     pub code: String,
     pub message: String,
+    /// More the agent can act on (`candidates` of an ambiguous name), printed beside the code.
+    pub details: Option<Value>,
 }
 
 impl CliError {
@@ -27,7 +29,13 @@ impl CliError {
         Self {
             code: code.into(),
             message: message.into(),
+            details: None,
         }
+    }
+
+    pub fn with_details(mut self, details: Value) -> Self {
+        self.details = Some(details);
+        self
     }
 
     /// From the app's `{"code", "message"}`.
@@ -39,7 +47,11 @@ impl CliError {
     }
 
     pub fn to_json(&self) -> Value {
-        json!({ "code": self.code, "message": self.message })
+        let mut value = json!({ "code": self.code, "message": self.message });
+        if let (Some(Value::Object(extra)), Some(map)) = (&self.details, value.as_object_mut()) {
+            map.extend(extra.clone());
+        }
+        value
     }
 
     pub fn exit_code(&self) -> i32 {
@@ -58,7 +70,9 @@ pub fn exit_code(code: &str) -> i32 {
         | "NOT_PAIRED" => EXIT_REFUSED,
         "AGENT_REFUSED" | "AGENT_CHANGED_SINCE" | "AGENT_PAIRING_TIMEOUT" => EXIT_OWNER_REFUSED,
         "REQUIRES_UNLOCK" | "AGENT_VAULT_CHANGED" => EXIT_LOCKED,
-        "BAD_ARGS" | "BAD_REQUEST" | "INVALID_INPUT" | "UNKNOWN_COMMAND" | "USAGE" => EXIT_BAD_ARGS,
+        "BAD_ARGS" | "BAD_REQUEST" | "INVALID_INPUT" | "UNKNOWN_COMMAND" | "USAGE"
+        | "NOT_FOUND" | "AMBIGUOUS" | "CURRENCY_MISMATCH" | "CRYPTO_ACCOUNT"
+        | "UNKNOWN_CURRENCY" | "ACCOUNT_NOT_FIAT" => EXIT_BAD_ARGS,
         _ => EXIT_OTHER,
     }
 }
@@ -89,7 +103,13 @@ mod tests {
             ("UNKNOWN", 1),
             ("APP_NOT_FOUND", 1),
             ("APP_NOT_TRUSTED", 1),
-            ("NOT_FOUND", 1),
+            ("NOT_FOUND", 5),
+            ("AMBIGUOUS", 5),
+            ("CURRENCY_MISMATCH", 5),
+            ("CRYPTO_ACCOUNT", 5),
+            ("UNKNOWN_CURRENCY", 5),
+            ("ACCOUNT_NOT_FIAT", 5),
+            ("CONNECTION_BROKEN", 1),
         ] {
             assert_eq!(exit_code(code), exit, "{code}");
         }
