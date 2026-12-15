@@ -49,7 +49,8 @@ export function mockMonthBalance(
       current: row.month === today,
     })
   }
-  const finished = rows.filter((row) => !row.current)
+  const begun = rows.findIndex((row) => Number(row.income) !== 0 || Number(row.spent) !== 0)
+  const finished = begun < 0 ? [] : rows.slice(begun).filter((row) => !row.current)
   const average = finished.length ? finished.reduce((sum, row) => sum + Number(row.spent), 0) / finished.length : 0
   const sum = (field: 'income' | 'spent' | 'left') => money(rows.reduce((total, row) => total + Number(row[field]), 0))
   const end = rows[rows.length - 1]

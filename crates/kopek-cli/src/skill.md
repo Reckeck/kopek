@@ -49,7 +49,7 @@ kopek-cli operations --account 'Main bank' --category Groceries --from 2026-12-0
 kopek-cli operations --month 2026-12 --by-period           # the month by the operation's period, as `month` counts it
 kopek-cli operations --search coffee --kind expense --offset 20
 kopek-cli budget --month 2026-12                           # limits (running month) and the month plan
-kopek-cli regular --days 30                                # regular payments and what falls due
+kopek-cli regular --days 30                                # regular payments and what falls due (a payment is negative)
 kopek-cli products                                         # the product directory
 kopek-cli products 'Milk 1l' --limit 12                    # one product with its price history
 ```
@@ -57,7 +57,9 @@ kopek-cli products 'Milk 1l' --limit 12                    # one product with it
 `accounts` answers "how much do I have": each account has `balance.own` and `balance.with_sub_accounts` in the
 `base_currency`, `holds_with_sub_accounts` (what it and its sub-accounts hold, per currency), and `net_worth` is the
 app's own total. Quote them; never add them up yourself. Without `base_currency` (see `base_currency_note`) the balances
-are in a currency this answer cannot name: say so.
+are in a currency this answer cannot name: say so. A holding with `has_rate: false` has no exchange rate in the app: its
+`value` is 0 and it is in no balance and not in the net worth (`no_rate_note`); name it when you quote a total. A long tail
+of digits (`280.00000000000000000000000028`) is the app's division by a rate: say it to the cent, never recompute it.
 
 `operations --month` selects by the money date (the day of the operation); `month` and `budget` count by the operation's
 period, so an operation of November paid in December is November's there. Add `--by-period` to list what `month` counted.
@@ -65,7 +67,8 @@ An operation shows every account it touches: both of a transfer, every account a
 (`received_in_parts`), both sides of an exchange. Card purchases of the crypto module stand
 among the rows (`kind: card_purchase`, `counted_in_budget` is negative for a refund); without the right they are in
 `missing`. A purchase line carries its `currency` (the receipt's
-when the payment has one), and `line_total` is the total of the whole line. `budget` limits carry `period`,
+when the payment has one), and `line_total` is the total of the whole line. A payment with a receipt in another currency has `receipt` (the receipt's amount and currency): an annotation, the money
+paid is `money`. `budget` limits carry `period`,
 `used_ratio` (the app's share used) and `not_valued` (true: some spending in another currency has no rate and is not
 counted).
 
@@ -86,7 +89,9 @@ One call gives: `result` (income, spent, left, this month and the one before, an
 months over the last 12), `largest` (the biggest income and spending), `facts` (the app's own findings), `pace` (the
 running month against the same day of the last one), `categories`, `plan` (planned against actual by group, what is still
 ahead, `skipped_no_rate` when payments were left out for want of an exchange rate), `limits_over`,
-`personal_inflation` when the app has a figure.
+`personal_inflation` when the app has a figure. `totals_note` appears when this agent may not read the crypto module:
+the totals may still count card purchases of it (a share under «no category»), which no list shows; say so.
+`categories.unpriced` counts spending in a currency without a rate: it is left out of every total.
 
 `categories` holds: `spending` (only the `fixed` and `daily` groups, each with its `total`, its biggest `rows` and
 `more`, how many are not shown), `biggest` (the app's own top spending categories across all groups), `savings` (its own
@@ -111,7 +116,9 @@ How to analyse:
 6. Go deeper only when the person asks: `operations --month 2026-12 --category <name>`.
 7. `personal_inflation` is over `span_months` months and `official_yearly` over a whole year: the periods differ unless
    `span_months` is 12; never set one against the other as if they were alike. `result.average_spent_per_finished_month`
-   is the app's average over the finished months it had in the last 12, which may be few.
+   is the app's average over the finished months of the last 12, from the first one with records on; in a young vault the
+   first of them may hold only a few days. `regular` lists what falls due from today on; a regular payment
+   of this month whose day has passed unpaid is not there but in `plan.ahead` with `status: overdue`: read it from there.
 8. Quote figures as they are and name their currency. Anything you work out from them (a guess of what the unpaid
    rent will cost, what the month will end at) is an estimate: call it an estimate, give its basis, and never present
    it as an app figure. Do not give advice that the figures do not support.

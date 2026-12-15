@@ -32,6 +32,18 @@ function pageDiagnostic(msg) {
   return text.startsWith('[Vue warn]') ? text : null
 }
 
+/**
+ * `code` as an async call whose promise the page holds until it settles. The protocol keeps only a weak reference to it:
+ * a garbage collection in the middle of an `await` drops it and the answer is «Promise was collected».
+ */
+export const held = (code) => `(() => {
+  const running = (async () => { ${code} })()
+  const all = (globalThis.__pageEvals ??= new Set()).add(running)
+  const done = () => all.delete(running)
+  running.then(done, done)
+  return running
+})()`
+
 /** Remembers the last navigations and requests that got no answer: the reason behind a «Failed to fetch … module». */
 function networkTrail() {
   const KEPT = 20
@@ -178,11 +190,16 @@ export async function attach(port) {
         }, EVAL_TIMEOUT_MS)
       })
       const evaluated = send('Runtime.evaluate', {
-        expression: `(async () => { ${code} })()`,
+        expression: held(code),
         awaitPromise: true,
         returnByValue: true,
       })
       const res = await Promise.race([evaluated, stuck]).finally(() => clearTimeout(timer))
+      // The protocol's own refusal (the page navigated away, its promise was collected) is not an empty answer.
+      if (res.error)
+        throw new Error(
+          `page.eval got no answer: ${res.error.message}: ${code.trim().slice(0, 200)}\n${trail.lines().join('\n')}`,
+        )
       const failure = res.result?.exceptionDetails
       if (failure) throw new Error(describeException(failure))
       return res.result?.result?.value

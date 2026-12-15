@@ -105,7 +105,7 @@ operation's period (`TxFilter.period`), which is how `month` and `budget` count.
 
 | Field | App command |
 |---|---|
-| `result` (income, spent, left: this month and the month before; `average_spent_per_finished_month`, the app's average over the finished months of the last 12 that have data) | `get_month_balance` (asked from 12 months back) |
+| `result` (income, spent, left: this month and the month before; `average_spent_per_finished_month`, the app's average over the finished months of the last 12, from the first one with records on) | `get_month_balance` (asked from 12 months back) |
 | `largest` (the biggest income and the biggest spending, one each) | `get_month_balance` (`income_mark`, `spent_mark`) |
 | `facts` (the app's findings: `top_category`, `overspent`, `lifestyle_creep` (running month only), ...; `spent_up`, `spent_down`, `saved` are left out of a running month) | `get_report_overview` |
 | `pace` (a running month against the same day of the last, forecast, `growth`; not shown when the app's pace is of another month) | `get_month_pace` |

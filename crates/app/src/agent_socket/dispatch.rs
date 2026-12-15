@@ -527,8 +527,9 @@ impl<R: Runtime> Dispatcher<R> {
                 invoke_key: self.invoke_key.clone(),
             },
             Box::new(move |_webview, _command, response, _callback, _error| {
-                let _ = sender.send(response);
+                // Over before it is answered: the agent may ask the next thing at once.
                 drop(in_flight);
+                let _ = sender.send(response);
             }),
         );
         match receiver.recv_timeout(self.call_timeout) {
