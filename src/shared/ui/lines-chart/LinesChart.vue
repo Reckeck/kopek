@@ -3,6 +3,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
 
 import { numberFormat } from '@/shared/lib/format'
+import { unitPriceDecimals } from '@/shared/lib/unit-price'
 
 import { LINE_FILL_CLASS, LINE_STROKE_CLASS } from './lines-chart.constants'
 import { LINES, linesGeometry, positionAt } from './lines-chart.geometry'
@@ -16,7 +17,12 @@ const props = withDefaults(defineProps<LinesChartProps>(), { restIndex: null })
 const box = useTemplateRef<HTMLElement>('box')
 const { width } = useElementSize(box)
 const geometry = computed(() => linesGeometry(props.series, Math.round(width.value) || 320))
-const compact = numberFormat({ notation: 'compact', maximumFractionDigits: 1 })
+/** One decimal is enough for an axis, unless the whole of it is under 1 (a price per gram): then what its step needs. */
+const compact = computed(() => {
+  const highest = Math.max(...geometry.value.ticks.map((tick) => Math.abs(tick.value)))
+  const step = (geometry.value.ticks[1]?.value ?? 1) - (geometry.value.ticks[0]?.value ?? 0)
+  return numberFormat({ notation: 'compact', maximumFractionDigits: highest <= 1 ? unitPriceDecimals(step) : 1 })
+})
 
 const hovered = ref<number | null>(null)
 function track(event: PointerEvent) {

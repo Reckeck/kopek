@@ -1,10 +1,16 @@
 /**
  * `What's new`, purchase-items W1: «Что купили» of an expense, price tags in the shop's currency; W2: the product
- * directory — names picked as you type, typical purchases, «Товары» in the budget and a product's page.
+ * directory — names picked as you type, typical purchases, «Товары» in the budget and a product's page; W3: «Моя
+ * инфляция», a product can be deleted, «Как в прошлый раз» beside «Что купили».
  */
 import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_PURCHASE_ITEMS: WhatsNewEntry[] = [
+  {
+    id: 'personalInflation',
+    date: '2026-12-15',
+    points: [{ key: 'report', route: 'money-reports' }, { key: 'delete' }, { key: 'lastList', route: 'dashboard' }],
+  },
   {
     id: 'products',
     date: '2026-12-13',

@@ -41,6 +41,16 @@ export function itemsWithLastList(items: readonly QuickItem[], list: Pick<LastPu
   return [...filledItems(items), ...itemsOfStored(list.items)]
 }
 
+/**
+ * The lines already hold every product or name of the list: repeating it would only double them. Prices do not count,
+ * so correcting one does not offer the list again.
+ */
+export function holdsLastList(items: readonly QuickItem[], list: Pick<LastPurchaseList, 'items'>): boolean {
+  const keyOf = (item: QuickItem) => item.productId ?? `title:${item.title.trim().toLocaleLowerCase()}`
+  const held = new Set(filledItems(items).map(keyOf))
+  return itemsOfStored(list.items).every((item) => held.has(keyOf(item)))
+}
+
 /** A chip under the field: its product in the first empty line, else a new line. */
 export function itemsWithProduct(items: readonly QuickItem[], pick: LinePick): QuickItem[] {
   const empty = items.findIndex((item) => !item.title.trim() && !item.price.trim())

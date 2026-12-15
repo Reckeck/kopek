@@ -113,6 +113,7 @@ fn app_with_vault(dir: &std::path::Path) -> (App<MockRuntime>, WebviewWindow<Moc
             crate::commands::products::update_product,
             crate::commands::products::merge_products,
             crate::commands::products::adopt_product_title,
+            crate::commands::products::delete_product,
         ])
         .build(mock_context(noop_assets()))
         .expect("mock app");

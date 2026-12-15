@@ -21,7 +21,7 @@
   "opCard.items.unnamed": "Item {number}",
   "opCard.items.rest": "The rest",
   "tour.quickAdd.items.title": "What was bought",
-  "tour.quickAdd.items.body": "The price tags of what you bought, in the shop's currency. The sum above is what left the account; the app counts the conversion loss itself.",
+  "tour.quickAdd.items.body": "The price tags of what you bought, in the shop's currency. The sum above is what left the account; the app counts the conversion loss itself. “Same as last time” beside it fills the lines with the last list.",
   "whatsNew.purchaseItems.title": "What was bought",
   "whatsNew.purchaseItems.chip": "An expense in «+ Operation» has «What was bought»: type the price tags, even bare prices. In another currency the sum above is what left the account, and the conversion loss shows at once.",
   "whatsNew.purchaseItems.card": "The card of an expense lists what was bought and «The rest» when the items cost less than the purchase; «Edit» changes them.",

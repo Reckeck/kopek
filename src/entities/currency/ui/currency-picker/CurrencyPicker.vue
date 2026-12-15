@@ -17,8 +17,9 @@ import {
 import { Label } from '@/shared/ui/label'
 import { useSettingsStore } from '@/shared/store/settings'
 import { currencySymbol } from '@/shared/lib/format'
+import { useCoarsePointer } from '@/shared/lib/phone'
 
-import { CURRENCY_ROW_HEIGHT } from './currency-picker.constants'
+import { CURRENCY_ROW_HEIGHT, CURRENCY_ROW_HEIGHT_TOUCH } from './currency-picker.constants'
 import type { CurrencyKind, CurrencyOption, CurrencyPickerProps } from './currency-picker.types'
 import { useCurrencyOptions } from './useCurrencyOptions'
 
@@ -67,6 +68,7 @@ const picked = computed({
 
 const { t } = useI18n()
 const settingsStore = useSettingsStore()
+const coarse = useCoarsePointer()
 const generatedId = useId()
 const triggerId = computed(() => props.id || generatedId)
 
@@ -193,7 +195,7 @@ function retryCatalog() {
           <ComboboxVirtualizer
             v-slot="{ option }"
             :options="options"
-            :estimate-size="CURRENCY_ROW_HEIGHT"
+            :estimate-size="coarse ? CURRENCY_ROW_HEIGHT_TOUCH : CURRENCY_ROW_HEIGHT"
             :overscan="8"
             :text-content="(row: CurrencyOption) => row.code"
           >

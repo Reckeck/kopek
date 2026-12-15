@@ -3,14 +3,14 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { refDebounced } from '@vueuse/core'
 import { ComboboxInput, ComboboxRoot } from 'reka-ui'
-import { History, Plus } from 'lucide-vue-next'
+import { History, Plus, Search } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency/@x/product'
 import { cn } from '@/shared/lib/utils'
 import { ComboboxAnchor, ComboboxItem, ComboboxList, ComboboxViewport } from '@/shared/ui/combobox'
 import { FIELD_SIZE, FIELD_SURFACE } from '@/shared/ui/control-size'
 
-import { type ProductPick, offersCreate, pickOf, timesText } from '../../lib/suggestions'
+import { type ProductPick, matchingRows, offersCreate, pickOf, timesText } from '../../lib/suggestions'
 import { useProductMake } from '../../model/use-product-mutations'
 import { useProductSuggestions } from '../../model/use-product-queries'
 import type { ProductNameInputProps } from './product-name-input.types'
@@ -20,10 +20,11 @@ const LIMIT = 8
 
 /**
  * The name of a purchase line (purchase-items W2.2): a text field over the product directory. Typing filters it (and old
- * free titles not in it yet); a row shows the last price in the line's currency and how often it was bought; «Создать
- * «…»» closes the list when no row is the typed name. Arrows move, Enter picks, Esc closes, Tab leaves the text as it
- * is: a plain title without a product. Picking emits `pick` with what the line takes; an old title is adopted first
- * (its other lines join the product), «Создать» creates the product first.
+ * free titles not in it yet); while the answer loads, only rows that match the new text stay (W3.9). A row shows the
+ * last price in the line's currency and how often it was bought; «Создать «…»» closes the list when no row is the typed
+ * name. Arrows move, Enter picks, Esc closes, Tab leaves the text as it is: a plain title without a product. Picking
+ * emits `pick` with what the line takes; an old title is adopted first (its other lines join the product), «Создать»
+ * creates the product first.
  */
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<ProductNameInputProps>(), {
@@ -51,10 +52,31 @@ const input = computed<SuggestProductsInput>(() => ({
   limit: LIMIT,
 }))
 const suggestions = useProductSuggestions(input, open)
-/** The rows answer what is typed now: until then the list keeps quiet, so Enter never picks a stale row. */
-const settled = computed(() => query.value === typedQuery.value && !suggestions.isFetching.value)
-const rows = computed(() => suggestions.data.value ?? [])
-const create = computed(() => settled.value && offersCreate(typedQuery.value, rows.value))
+/** The rows are the answer to what is typed now, not the previous query's. */
+const answered = computed(
+  () =>
+    query.value.trim() === typedQuery.value.trim() &&
+    suggestions.isSuccess.value &&
+    !suggestions.isPlaceholderData.value &&
+    !suggestions.isFetching.value,
+)
+/** Until the answer arrives only the previous rows that still match the text stay (W3.9). */
+const rows = computed(() => {
+  const known = suggestions.data.value ?? []
+  return answered.value ? known : matchingRows(typedQuery.value, known)
+})
+/** No row is the typed name: the last place says «Создать «…»» once the answer is here, «Ищем…» before (no duplicate). */
+const unknown = computed(() => offersCreate(typedQuery.value, rows.value))
+const create = computed(() => answered.value && unknown.value)
+const searching = computed(
+  () => !answered.value && unknown.value && input.value.price_currency !== '' && !suggestions.isError.value,
+)
+/** The list keeps its height until the answer, so it changes size once per answer and not on every letter. */
+const list = useTemplateRef<HTMLElement>('list')
+const heldHeight = ref(0)
+watch([answered, typedQuery], ([now]) => {
+  heldHeight.value = now ? 0 : (list.value?.offsetHeight ?? 0)
+})
 /** Fresh rows put the highlight on the first one: Enter picks the best match, not the row the pointer last rested on. */
 const root = useTemplateRef<{ highlightFirstItem?: () => void }>('root')
 watch([rows, create], async () => {
@@ -71,7 +93,7 @@ function onInput(value: string) {
 }
 
 async function onPick(key: unknown) {
-  if (typeof key !== 'string') return
+  if (typeof key !== 'string' || (key === 'create' && !create.value)) return
   open.value = false
   if (key === 'create') {
     const product = await make.mutateAsync({ name: typedQuery.value.trim(), adopt: false, categoryId: props.categoryId })
@@ -132,13 +154,14 @@ function onEnter(event: KeyboardEvent) {
       />
     </ComboboxAnchor>
     <ComboboxList
-      v-if="rows.length || create"
+      v-if="rows.length || create || searching"
       class="z-[60] w-(--reka-combobox-trigger-width) min-w-[min(18rem,calc(100vw-1rem))]"
       align="start"
       data-product-suggestions
       @open-auto-focus.prevent
     >
       <ComboboxViewport class="max-h-[min(18rem,var(--reka-combobox-content-available-height))] p-1">
+        <div ref="list" role="presentation" :style="{ minHeight: `${heldHeight}px` }">
         <ComboboxItem
           v-for="(row, index) in rows"
           :key="row.product_id ?? `title:${row.name}`"
@@ -157,10 +180,20 @@ function onEnter(event: KeyboardEvent) {
             <Money :amount="row.last_price" :currency="props.currency" />
           </span>
         </ComboboxItem>
-        <ComboboxItem v-if="create" value="create" class="min-h-12 md:min-h-10" data-product-create>
-          <Plus class="size-4" aria-hidden="true" />
-          <span class="min-w-0 flex-1 truncate">{{ t('product.create', { name: typedQuery.trim() }) }}</span>
+        <ComboboxItem
+          v-if="create || searching"
+          value="create"
+          class="min-h-12 md:min-h-10"
+          :disabled="!create"
+          :data-product-create="create || undefined"
+          :data-product-searching="!create || undefined"
+        >
+          <component :is="create ? Plus : Search" class="size-4" aria-hidden="true" />
+          <span class="min-w-0 flex-1 truncate">
+            {{ create ? t('product.create', { name: typedQuery.trim() }) : t('product.searching') }}
+          </span>
         </ComboboxItem>
+        </div>
       </ComboboxViewport>
     </ComboboxList>
   </ComboboxRoot>

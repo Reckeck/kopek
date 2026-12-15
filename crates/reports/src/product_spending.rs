@@ -17,7 +17,7 @@ use kopek_base::error::{Error, Result};
 use kopek_base::time::secs_or_now;
 use kopek_model::{CategoryTree, LegRole, Transaction};
 use kopek_money::books::Books;
-use kopek_money::products::{find_product, normalize_name};
+use kopek_money::products::{ProductIndex, normalize_name};
 use kopek_money::purchase_items::items_total;
 use kopek_money::rates::RateBook;
 use kopek_money::receipt::receipt_override;
@@ -118,6 +118,7 @@ pub fn products_spending(
     let currency = budget_currency(books);
     let doc = books.doc();
     let tree = CategoryTree::new(&doc.categories);
+    let index = ProductIndex::new(&doc.products);
     let mut category_total = Amount::ZERO;
     let mut rows: BTreeMap<String, ProductSpending> = BTreeMap::new();
     for flow in flows_for_basis(books, &cal, &currency, from, to, basis) {
@@ -149,10 +150,7 @@ pub fn products_spending(
         }
         for line in &tx.meta().items {
             let value = (part * line.price / price).round(2);
-            let product = line
-                .product_id
-                .as_deref()
-                .and_then(|id| find_product(doc, id));
+            let product = index.product_of(line);
             let key = match product {
                 Some(product) => format!("product:{}", product.id),
                 None => format!("title:{}", normalize_name(&line.title)),

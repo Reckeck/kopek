@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { nameKey, offersCreate, pickOf, timesText } from './suggestions'
+import { matchingRows, nameKey, offersCreate, pickOf, timesText } from './suggestions'
 
 const row = (name: string, extra: Partial<ProductSuggestion> = {}): ProductSuggestion => ({
   product_id: 'p1',
@@ -24,6 +24,14 @@ describe('product suggestions', () => {
     expect(offersCreate('', [])).toBe(false)
     expect(offersCreate('мол', [row('Молоко 3,2%')])).toBe(true)
     expect(offersCreate('молоко  3,2%', [row('Молоко 3,2%')])).toBe(false)
+  })
+
+  it('keeps of the previous rows only those that contain the text typed now', () => {
+    const rows = [row('Молоко 3,2%'), row('Мороженое'), row('Кокосовое молоко')]
+    expect(matchingRows('МОЛ', rows).map((entry) => entry.name)).toEqual(['Молоко 3,2%', 'Кокосовое молоко'])
+    expect(matchingRows(' молоко  3 ', rows).map((entry) => entry.name)).toEqual(['Молоко 3,2%'])
+    expect(matchingRows('рис', rows)).toEqual([])
+    expect(matchingRows('', rows)).toHaveLength(3)
   })
 
   it('fills the line with the last price and quantity in its currency, nothing when never bought in it', () => {

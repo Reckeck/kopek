@@ -51,7 +51,8 @@ export function afterActionToast(): Promise<void> {
 
 function success(keyOrText: string, opts: NotifyOptions = {}): void {
   const text = textOf(keyOrText)
-  if (!fresh('success', text)) return
+  // The second line names what it was: two products deleted in a row are two toasts, each with its own undo.
+  if (!fresh('success', `${text}\n${opts.description ?? ''}`)) return
   if (opts.action) actionToastUntil = Date.now() + ACTION_TOAST_MS
   toast.success(text, {
     description: opts.description,

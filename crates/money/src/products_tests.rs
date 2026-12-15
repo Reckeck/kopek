@@ -141,27 +141,6 @@ fn names_compare_without_case_and_extra_spaces() {
 }
 
 #[test]
-fn a_line_naming_a_missing_product_is_refused() {
-    let doc = doc();
-    let good = buy(Buy {
-        id: "x",
-        at: "2026-12-10T10:00:00Z",
-        paid: "5",
-        receipt: None,
-        to: None,
-        category: "food",
-        items: vec![line("Rice", "5", Some("rice")), line("Anything", "0", None)],
-    });
-    assert!(check_item_products(&doc, &good).is_ok());
-    let mut bad = good.clone();
-    bad.meta_mut().items[0].product_id = Some("gone".into());
-    assert!(matches!(
-        check_item_products(&doc, &bad),
-        Err(kopek_base::error::Error::Missing(_))
-    ));
-}
-
-#[test]
 fn suggestions_rank_prefix_then_count_and_carry_the_last_price_per_currency() {
     let doc = doc();
     let all = suggest_products(&doc, "", "usd", None, 10);
@@ -267,6 +246,52 @@ fn the_detail_has_the_history_per_currency_and_the_places() {
 }
 
 #[test]
+fn a_typed_name_is_linked_to_a_live_product_and_nothing_else_is_touched() {
+    let mut doc = VaultDoc {
+        products: vec![product("rice", "Brown rice"), product("old", "Tea")],
+        ..VaultDoc::default()
+    };
+    doc.products[1].archived = true;
+    let mut tx = buy(Buy {
+        id: "t1",
+        at: "2026-11-01T10:00:00Z",
+        paid: "50",
+        receipt: None,
+        to: None,
+        category: "groceries",
+        items: vec![
+            line(" brown   RICE", "10", None),
+            line("Brown rice", "10", Some("old")),
+            line("Tea", "10", None),
+            line("", "10", None),
+            line("Brown rice cakes", "10", None),
+            line("brown rice", "10", Some("gone")),
+            line("Salt", "10", Some("gone")),
+        ],
+    });
+    link_typed_products(&doc, &mut tx);
+    let links: Vec<_> = tx
+        .meta()
+        .items
+        .iter()
+        .map(|line| line.product_id.as_deref())
+        .collect();
+    assert_eq!(
+        links,
+        [
+            Some("rice"),
+            Some("old"),
+            None,
+            None,
+            None,
+            Some("rice"),
+            None
+        ]
+    );
+    assert_eq!(tx.meta().items[0].title, " brown   RICE");
+}
+
+#[test]
 fn a_title_matches_trimmed_and_without_case_and_only_unlinked_lines() {
     let doc = doc();
     assert_eq!(title_matches(&doc, "BREAD"), [0, 3]);
@@ -285,4 +310,126 @@ fn the_palette_finds_products_and_marks_the_archived() {
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].label, "Rice");
     assert!(found[1].archived);
+}
+
+/// Salt bought three times: twice by a product another device deleted, once by a free title.
+fn doc_with_a_gone_product() -> VaultDoc {
+    let salt = |id: &'static str, at: &'static str, price: &str, product: Option<&str>| {
+        buy(Buy {
+            id,
+            at,
+            paid: "50",
+            receipt: None,
+            to: Some(AccountRef::Raw("Market".into())),
+            category: "food",
+            items: vec![line("Salt", price, product)],
+        })
+    };
+    VaultDoc {
+        products: vec![product("rice", "Rice")],
+        transactions: vec![
+            salt("s1", "2026-12-01T10:00:00Z", "3", Some("gone")),
+            salt("s2", "2026-12-02T10:00:00Z", "4", None),
+            salt("s3", "2026-12-03T10:00:00Z", "5", Some("gone")),
+        ],
+        ..VaultDoc::default()
+    }
+}
+
+#[test]
+fn a_line_whose_product_is_gone_is_suggested_and_adopted_as_a_free_title() {
+    let doc = doc_with_a_gone_product();
+    let rows = suggest_products(&doc, "sa", "usd", None, 10);
+    assert_eq!(rows.len(), 1);
+    let salt = &rows[0];
+    assert!(salt.is_title_only && salt.product_id.is_none());
+    assert_eq!(salt.purchase_count, 3);
+    assert_eq!(salt.last_price, Some(amount("5")));
+    assert_eq!(title_matches(&doc, "salt"), [0, 1, 2]);
+    let now = kopek_base::time::unix_secs("2026-12-10T00:00:00Z").unwrap();
+    assert!(top_products(&doc, "food", "usd", 5, now).is_empty());
+}
+
+#[test]
+fn the_last_list_hands_back_no_product_that_is_gone() {
+    let doc = doc_with_a_gone_product();
+    let list = last_purchase_list(&doc, Some(&raw_place("market").key), None).unwrap();
+    assert_eq!(list.tx_id, "s3");
+    assert_eq!(list.items, [line("Salt", "5", None)]);
+}
+
+/// Rice three times: linked, typed by name and with a link to a product that is gone; then a free title.
+fn read_by_name() -> VaultDoc {
+    let bought = |id: &'static str, at: &'static str, item: PurchaseItem| {
+        buy(Buy {
+            id,
+            at,
+            paid: "5",
+            receipt: None,
+            to: None,
+            category: "food",
+            items: vec![item],
+        })
+    };
+    VaultDoc {
+        products: vec![product("rice", "Brown rice")],
+        transactions: vec![
+            bought(
+                "one",
+                "2026-11-01T10:00:00Z",
+                line("a bag", "3", Some("rice")),
+            ),
+            bought(
+                "two",
+                "2026-11-02T10:00:00Z",
+                line("brown  RICE", "4", None),
+            ),
+            bought(
+                "gone",
+                "2026-11-03T10:00:00Z",
+                line(" Brown rice", "5", Some("gone")),
+            ),
+            bought(
+                "free",
+                "2026-11-04T10:00:00Z",
+                line("Rice", "6", Some("gone")),
+            ),
+        ],
+        ..VaultDoc::default()
+    }
+}
+
+#[test]
+fn every_read_takes_a_line_titled_as_a_product_for_that_product() {
+    let mut doc = read_by_name();
+    let rows = suggest_products(&doc, "", "usd", Some("food"), 8);
+    let told: Vec<_> = rows
+        .iter()
+        .map(|row| (row.name.as_str(), row.purchase_count, row.last_price))
+        .collect();
+    assert_eq!(
+        told,
+        [
+            ("Brown rice", 3, Some(amount("5"))),
+            ("Rice", 1, Some(amount("6")))
+        ]
+    );
+    let detail = product_detail(&doc, "rice").unwrap();
+    assert_eq!(detail.purchase_count, 3);
+    let now = crate::products::purchases(&doc)[3].secs;
+    assert_eq!(
+        top_products(&doc, "food", "usd", 8, now)[0].purchase_count,
+        3
+    );
+    let last = doc.transactions.pop();
+    assert!(last.is_some());
+    let list = last_purchase_list(&doc, None, Some("food")).unwrap();
+    assert_eq!(list.items[0].product_id.as_deref(), Some("rice"));
+}
+
+#[test]
+fn an_archived_product_is_read_by_its_link_only() {
+    let mut doc = read_by_name();
+    doc.products[0].archived = true;
+    assert_eq!(product_detail(&doc, "rice").unwrap().purchase_count, 1);
 }

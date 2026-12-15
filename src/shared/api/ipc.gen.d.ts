@@ -7032,6 +7032,11 @@ type MergeProductsInput = { from: string, into: string, };
  */
 type MergeTarget = "transaction" | "reminder";
 
+/**
+ * What a merge made: the product that stays, and the token `undo_store_change` takes to bring the other one back.
+ */
+type MergedProducts = { product: Product, undo_token: string, };
+
 type MeterReading = { id: string, item_id: string, value: Amount, 
 /**
  * YYYY-MM.
@@ -8412,6 +8417,130 @@ saldo: Amount,
  * The term set for this person's debt, if any (contacts only).
  */
 due_at: string | null, };
+
+/**
+ * The personal index of every currency the user buys products in.
+ */
+type PersonalInflation = { 
+/**
+ * The asked month, `YYYY-MM`: the last of the window.
+ */
+month: string, 
+/**
+ * The first month of the window, 12 steps before.
+ */
+window_start: string, 
+/**
+ * Products two neighbouring months must share for a figure.
+ */
+products_needed: number, 
+/**
+ * The one with the most lines first. Empty when no line of the window names a product.
+ */
+currencies: Array<PersonalInflationCurrency>, };
+
+type PersonalInflationCurrency = { 
+/**
+ * Lower case.
+ */
+currency: string, 
+/**
+ * The most products any two neighbouring months share: below `products_needed` exactly when there is no figure.
+ */
+products_ready: number, 
+/**
+ * `None` when no two neighbouring months share enough products.
+ */
+figure: PersonalInflationFigure | null, 
+/**
+ * Products of the window the figure leaves out, or counts without some of their lines (`counted`). A product with
+ * both suspect lines and lines without a quantity has a row for each.
+ */
+left_out: Array<PersonalInflationLeftOut>, 
+/**
+ * The latest yearly reading of the official series not after the figure's last month (the asked month without a
+ * figure). It always spans a year: the same span as the figure only when `span_months` is 12.
+ */
+official: InflationReading | null, };
+
+/**
+ * The index over the latest unbroken run of months.
+ */
+type PersonalInflationFigure = { 
+/**
+ * `YYYY-MM`: the index is 100 here.
+ */
+first_month: string, last_month: string, 
+/**
+ * Month steps from the first to the last: the span `change_pct` is over. Never annualised.
+ */
+span_months: number, 
+/**
+ * Every month of the run, oldest first.
+ */
+points: Array<PersonalInflationPoint>, 
+/**
+ * The last index less 100.
+ */
+change_pct: Amount, products_counted: number, 
+/**
+ * What the counted products' priced lines are of the spending on all named lines (a product or a free title) in
+ * the window, percent.
+ */
+covered_pct: Amount, 
+/**
+ * One set of products holds through the run: the contributions may be shown as adding up to `change_pct` (up to
+ * the last decimal place). Otherwise they only rank the products.
+ */
+same_products: boolean, 
+/**
+ * What pushed the index up most first, what pulled it down most last.
+ */
+products: Array<PersonalInflationProduct>, };
+
+/**
+ * «Моя инфляция» (W3): the window is the 12 month steps ending in `month`.
+ */
+type PersonalInflationInput = { 
+/**
+ * `YYYY-MM`.
+ */
+month: string, };
+
+type PersonalInflationLeftOut = { product_id: string, name: string, unit: string | null, archived: boolean, reason: PersonalInflationReason, 
+/**
+ * The lines left out.
+ */
+lines: number, 
+/**
+ * The figure still counts the product by its other lines (only with `no_quantity` and `suspect`).
+ */
+counted: boolean, };
+
+type PersonalInflationPoint = { 
+/**
+ * `YYYY-MM`.
+ */
+month: string, index: Amount, };
+
+type PersonalInflationProduct = { product_id: string, name: string, unit: string | null, archived: boolean, 
+/**
+ * The first month of the run the product has a price in, `YYYY-MM`.
+ */
+first_month: string, last_month: string, 
+/**
+ * Per unit, to 4 places, below one to 4 digits; drawn between two purchases when the month itself has none.
+ */
+first_price: Amount, last_price: Amount, change_pct: Amount, 
+/**
+ * Points of the index this product moved.
+ */
+contribution: Amount, };
+
+/**
+ * Why a product is in `left_out`.
+ */
+type PersonalInflationReason = "suspect" | "no_quantity" | "one_month" | "outside_run";
 
 /**
  * «3-НДФЛ · пакет» and «Зарубежные счета» of a year (T125).
@@ -13144,6 +13273,28 @@ base?: UtilityInput,
  * holds from; earlier months keep theirs. `None` corrects the price in force now.
  */
 rates_from?: string, };
+
+/**
+ * An edited product.
+ */
+type UpdatedProduct = { 
+/**
+ * Set when a new name took purchase lines: `undo_store_change` takes it to put the name and those lines back.
+ * `None` means «undo by the reverse edit»: nothing but the product changed.
+ */
+undo_token: string | null, id: string, name: string, 
+/**
+ * What one of it is counted in («кг», «шт»); optional and remembered per product (W2.6).
+ */
+unit?: string, 
+/**
+ * The category it is usually bought under (`Category::key`).
+ */
+category_id?: string, archived: boolean, 
+/**
+ * RFC3339; empty on a product made before the field existed.
+ */
+created_at: string, };
 
 type UsnExpenseBoard = { year: number, rate: Amount, income: Amount, accepted: ExpenseGroup, no_document: ExpenseGroup, not_listed: ExpenseGroup, 
 /**

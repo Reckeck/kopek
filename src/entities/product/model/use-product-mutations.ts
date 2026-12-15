@@ -3,17 +3,30 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { call } from '@/shared/api/ipc'
 
+import { restoreInput } from '../lib/product-restore'
 import { PRODUCTS_KEY } from './use-product-queries'
 
-/** A product's lines live in operations: a change of the directory re-reads the lists, the operations and the search. */
+/**
+ * A product's lines live in operations: a change of the directory re-reads the lists, the operations and the search.
+ * The page of a product that is `gone` is only marked stale: it is still open for a moment and has nothing to read.
+ */
 function useRefresh() {
   const queryClient = useQueryClient()
-  return () => {
-    for (const queryKey of [PRODUCTS_KEY, ['transactions'], ['search-index'], ['entity-card']]) {
-      void queryClient.invalidateQueries({ queryKey: [...queryKey] })
+  return (gone?: string) => {
+    const gonePage = [...PRODUCTS_KEY, 'detail', gone]
+    if (gone) void queryClient.invalidateQueries({ queryKey: gonePage, refetchType: 'none' })
+    void queryClient.invalidateQueries({
+      queryKey: [...PRODUCTS_KEY],
+      predicate: ({ queryKey }) => !gone || !gonePage.every((part, at) => queryKey[at] === part),
+    })
+    for (const queryKey of [['transactions'], ['search-index'], ['entity-card']]) {
+      void queryClient.invalidateQueries({ queryKey })
     }
   }
 }
+
+/** A merge, a removal and an edit that took lines return a token: the directory and the lines go back to what they were. */
+const takeBack = (undoToken: string) => call<null>('undo_store_change', { input: { token: undoToken } })
 
 /** What the combobox made of a pick: a new product, or an old free title adopted with every line that bears it. */
 export interface ProductMake {
@@ -24,8 +37,8 @@ export interface ProductMake {
 }
 
 /**
- * «Создать «…»» and an old title picked in the name combobox (W2.2). Nothing to undo in place: the core has no removal
- * of a product, and the line that picked it can simply be cleared.
+ * «Создать «…»» and an old title picked in the name combobox (W2.2). Nothing to undo in place: the line that picked
+ * it can simply be cleared, and the product's page deletes it.
  */
 export function useProductMake() {
   const { t } = useI18n()
@@ -35,7 +48,7 @@ export function useProductMake() {
       call<Product>(make.adopt ? 'adopt_product_title' : 'create_product', {
         input: { name: make.name, ...(make.categoryId ? { category_id: make.categoryId } : {}) },
       }),
-    onSuccess: refresh,
+    onSuccess: () => refresh(),
     meta: {
       success: (data, variables) => ({
         text: t((variables as ProductMake).adopt ? 'product.adopted' : 'product.created'),
@@ -51,23 +64,17 @@ export interface ProductChange {
   change: Omit<UpdateProductInput, 'id'>
 }
 
-/** What `update_product` needs to put a product back as it was: a left-out field would be kept, so all are given. */
-const restore = (product: Product): UpdateProductInput => ({
-  id: product.id,
-  name: product.name,
-  unit: product.unit ?? '',
-  category_id: product.category_id ?? '',
-  archived: product.archived,
-})
-
-/** Rename, unit, default category, archive (W2.5); «Отменить» puts the product back. */
+/**
+ * Rename, unit, default category, archive (W2.5). «Отменить» of an edit that took free lines goes by its token and frees
+ * them; any other edit is reversed by another edit, so each of several quick ones can be undone.
+ */
 export function useProductUpdate() {
   const { t } = useI18n()
   const refresh = useRefresh()
   return useMutation({
     mutationFn: ({ before, change }: ProductChange) =>
-      call<Product>('update_product', { input: { id: before.id, ...change } }),
-    onSuccess: refresh,
+      call<UpdatedProduct>('update_product', { input: { id: before.id, ...change } }),
+    onSuccess: () => refresh(),
     meta: {
       success: (data, variables) => {
         const { change } = variables as ProductChange
@@ -76,23 +83,40 @@ export function useProductUpdate() {
         return { text: t(key), description: (data as Product).name }
       },
       error: 'product.saveFailed',
-      undo: async (_data, variables) => {
-        await call<Product>('update_product', { input: restore((variables as ProductChange).before) })
-        refresh()
+      undo: (data, variables) => {
+        const token = (data as Partial<UpdatedProduct>).undo_token
+        const { before, change } = variables as ProductChange
+        return token ? takeBack(token) : call<UpdatedProduct>('update_product', { input: restoreInput(before, change) })
       },
     },
   })
 }
 
-/**
- * «Объединить с…» (W2.5): every line of `from` moves to `into` and `from` is gone. No «Отменить»: the core keeps no
- * trace of which lines were `from`'s, so the toast says it cannot be taken back.
- */
+/** «Объединить с…» (W2.5): every line of `from` moves to `into` and `from` is gone; «Отменить» brings it back (W3.10). */
 export function useProductMerge() {
   const refresh = useRefresh()
   return useMutation({
-    mutationFn: (input: MergeProductsInput) => call<Product>('merge_products', { input }),
-    onSuccess: refresh,
-    meta: { success: 'product.merged', error: 'product.mergeFailed' },
+    mutationFn: (input: MergeProductsInput) => call<MergedProducts>('merge_products', { input }),
+    onSuccess: (_data, { from }) => refresh(from),
+    meta: {
+      success: 'product.merged',
+      error: 'product.mergeFailed',
+      undo: (data) => takeBack((data as MergedProducts).undo_token),
+    },
+  })
+}
+
+/** «Удалить» (W3.10): the purchases keep their lines, named by their title; «Отменить» brings the product back. */
+export function useProductDelete() {
+  const { t } = useI18n()
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: (product: Product) => call<string>('delete_product', { id: product.id }),
+    onSuccess: (_data, product) => refresh(product.id),
+    meta: {
+      success: (_data, product) => ({ text: t('product.deleted'), description: (product as Product).name }),
+      error: 'product.deleteFailed',
+      undo: (token) => takeBack(token as string),
+    },
   })
 }

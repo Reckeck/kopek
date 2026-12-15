@@ -6,6 +6,7 @@ import { call } from '@/shared/api/ipc'
 import { type EntityDialogKind, type EntityDialogRequest, entityDialog } from '@/shared/lib/entity-actions'
 import { entityPage, registerEntityOpener, useEntityNav } from '@/shared/lib/entity-link'
 import { openCalculator } from '@/shared/lib/tools'
+import { quickAddOpen } from '@/shared/lib/quick-add'
 import { rememberEntity } from '@/shared/lib/recent-entities'
 import { txCardInline } from '@/shared/lib/tx-details'
 
@@ -65,6 +66,17 @@ export function useEntityHost() {
     },
   )
   /**
+   * «Изменить» of an operation opened from another card drops its card and opens the quick form. The card under it would
+   * come back a moment later on top of the form and take the focus and the taps from it: it waits for the form to close.
+   */
+  const waiting = ref(false)
+  watch(nav.stack, (next, previous) => {
+    if (quickAddOpen.value && next.length > 0 && next.length < previous.length) waiting.value = true
+  })
+  watch(quickAddOpen, (open) => {
+    if (!open) waiting.value = false
+  })
+  /**
    * An operation has its own sheet (the Operations list draws it beside its rows instead), a product its own (W2.5), a
    * goal its screen; until
    * the other screens return in W4 the rest share the generic card.
@@ -73,7 +85,7 @@ export function useEntityHost() {
     computed({
       get: () => {
         const shown = top.value?.kind
-        if (!shown) return false
+        if (!shown || waiting.value) return false
         if (kind === null) return !PAGE_KINDS.has(shown) && shown !== 'tx' && shown !== 'product'
         return shown === kind && !(kind === 'tx' && txCardInline.value)
       },

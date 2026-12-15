@@ -13,12 +13,27 @@ export const cleanName = (name: string) => name.trim().split(/\s+/).join(' ')
 export const productNamed = (name: string) =>
   mockProducts.find((product) => normalizeName(product.name) === normalizeName(name))
 
-/** W2.2: a line that names a product names one of the directory. */
-export function checkItemProducts(items: PurchaseItem[]) {
-  const missing = items.find(
-    (item) => item.product_id && !mockProducts.some((product) => product.id === item.product_id),
-  )
-  if (missing) throw { code: 'MISSING', message: `product ${missing.product_id}` }
+/** The product a line points at; none for a free line and when it is gone (deleted or merged meanwhile). */
+const linkedProduct = (line: PurchaseItem) =>
+  line.product_id ? mockProducts.find((product) => product.id === line.product_id) : undefined
+
+/** W3.12a: what a line is read as: the product it points at, else the one not archived that its title names. */
+export const lineProduct = (line: PurchaseItem) =>
+  linkedProduct(line) ?? mockProducts.find((product) => !product.archived && isFreeLineNamed(line, product.name))
+
+/** A line that points at no product, titled `name`; an empty title names nothing. */
+const isFreeLineNamed = (line: PurchaseItem, name: string) =>
+  !linkedProduct(line) && !!line.title.trim() && normalizeName(line.title) === normalizeName(name)
+
+/** On a save a line points at the product it is read as; one that is gone is dropped (W3.12). */
+export const linkTypedProduct = (line: PurchaseItem): PurchaseItem => ({ ...line, product_id: lineProduct(line)?.id })
+
+export const freeLinesNamed = (name: string) =>
+  mockTransactions.flatMap((tx) => (txMeta(tx).items ?? []).filter((line) => isFreeLineNamed(line, name)))
+
+/** The free lines titled `name` are linked to the product. */
+export function linkFreeLines(name: string, id: string) {
+  for (const line of freeLinesNamed(name)) line.product_id = id
 }
 
 export interface MockBought {
@@ -60,12 +75,12 @@ export function purchases(): MockBought[] {
   })
 }
 
-const lineKey = (line: PurchaseItem) =>
-  line.product_id
-    ? `product:${line.product_id}`
-    : normalizeName(line.title)
-      ? `title:${normalizeName(line.title)}`
-      : null
+function lineKey(line: PurchaseItem) {
+  const product = lineProduct(line)
+  if (product) return `product:${product.id}`
+  const title = normalizeName(line.title)
+  return title ? `title:${title}` : null
+}
 
 interface Tally {
   count: number
@@ -127,7 +142,7 @@ export function suggestProducts(input: SuggestProductsInput): ProductSuggestion[
   }
   for (const item of bought) {
     const name = normalizeName(item.line.title)
-    if (item.line.product_id || !name || seen.has(name)) continue
+    if (lineProduct(item.line) || !name || seen.has(name)) continue
     seen.add(name)
     const found = tallies.get(`title:${name}`)
     push(suggestion(null, item.line.title, found), !!found?.inCategory, found?.last?.secs ?? 0)
@@ -147,7 +162,7 @@ export function suggestProducts(input: SuggestProductsInput): ProductSuggestion[
 export function topProducts(input: TopProductsInput, now = Date.now() / 1000): ProductSuggestion[] {
   const since = now - 90 * 86_400
   const recent = purchases().filter(
-    (item) => item.secs >= since && item.line.product_id && covers(input.category_id, item.tx),
+    (item) => item.secs >= since && lineProduct(item.line) && covers(input.category_id, item.tx),
   )
   const tallies = tally(recent, input.price_currency, () => true)
   return mockProducts
@@ -181,6 +196,6 @@ export function lastPurchaseList(input: LastPurchaseListInput): LastPurchaseList
     price_currency: priceCurrency(tx) ?? '',
     place: placeOf(tx)?.label ?? null,
     by_place: !!byPlace,
-    items: structuredClone(txMeta(tx).items ?? []),
+    items: (txMeta(tx).items ?? []).map((line) => ({ ...line, product_id: lineProduct(line)?.id })),
   }
 }

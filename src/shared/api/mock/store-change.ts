@@ -2,6 +2,7 @@
 
 import { resolve } from './core'
 import { mockStores, mockTransactions } from './demo'
+import { mockProducts } from './products'
 import { automations, readings, reminders, utilities } from './planning/state'
 import { mockStore } from './tree'
 
@@ -26,11 +27,12 @@ function isBetween(tx: Transaction, one: string, other: string): boolean {
   return sides.includes(one) && sides.includes(other) && one !== other
 }
 
-/** The stores and operations before the last applied change, as the backend keeps the document (one at a time). */
+/** The stores, operations and products before the last applied change, as the backend keeps the document (one at a time). */
 let undoSlot: {
   token: string
   stores: Store[]
   transactions: Transaction[]
+  products: Product[]
   utilities: UtilityItem[]
   readings: MeterReading[]
   reminders: Reminder[]
@@ -44,6 +46,7 @@ export function mockRememberUndo(): string {
     token,
     stores: copy(mockStores),
     transactions: copy(mockTransactions),
+    products: copy(mockProducts),
     utilities: copy(utilities),
     readings: copy(readings),
     reminders: copy(reminders),
@@ -146,6 +149,7 @@ export function mockUndoStoreChange(input: UndoStoreChangeInput): Promise<null> 
   if (!undoSlot || undoSlot.token !== input.token) throw { code: 'MISSING', message: 'the change to undo' }
   mockStores.splice(0, mockStores.length, ...undoSlot.stores)
   mockTransactions.splice(0, mockTransactions.length, ...undoSlot.transactions)
+  mockProducts.splice(0, mockProducts.length, ...undoSlot.products)
   utilities.splice(0, utilities.length, ...undoSlot.utilities)
   readings.splice(0, readings.length, ...undoSlot.readings)
   reminders.splice(0, reminders.length, ...undoSlot.reminders)

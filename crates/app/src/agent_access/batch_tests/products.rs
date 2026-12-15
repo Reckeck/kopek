@@ -42,6 +42,27 @@ fn creating_and_editing_a_product_change_only_the_directory() {
 }
 
 #[test]
+fn a_products_name_takes_the_operations_with_free_lines_titled_so() {
+    let harness = Harness::new();
+    let bank = harness.bank("Invented Bank");
+    harness.booked(&income(&bank, "1000"));
+    harness.booked(&purchase(&bank, "Invented Rice", None));
+    harness.booked(&purchase(&bank, "invented  rice", None));
+    harness.booked(&purchase(&bank, "Invented Bread", None));
+    let (rice, counts) = harness.applied(
+        "create_product",
+        json!({ "input": { "name": "Invented Rice" } }),
+    );
+    assert_eq!((counts.added, counts.changed, counts.removed), (1, 2, 0));
+    let (renamed, counts) = harness.applied(
+        "update_product",
+        json!({ "input": { "id": product_id(&rice), "name": "Invented Bread" } }),
+    );
+    assert_eq!((counts.added, counts.changed, counts.removed), (0, 2, 0));
+    assert_eq!(renamed["name"], "Invented Bread");
+}
+
+#[test]
 fn merging_products_repoints_their_lines_and_removes_one() {
     let harness = Harness::new();
     let rice = product_id(&harness.owner(
@@ -60,6 +81,22 @@ fn merging_products_repoints_their_lines_and_removes_one() {
         json!({ "input": { "from": grain, "into": rice } }),
     );
     assert_eq!((counts.added, counts.changed, counts.removed), (0, 1, 1));
+}
+
+#[test]
+fn deleting_a_product_changes_it_and_only_the_operations_with_its_lines() {
+    let harness = Harness::new();
+    let rice = product_id(&harness.owner(
+        "create_product",
+        json!({ "input": { "name": "Invented Rice" } }),
+    ));
+    let bank = harness.bank("Invented Bank");
+    harness.booked(&income(&bank, "1000"));
+    harness.booked(&purchase(&bank, "", Some(&rice)));
+    harness.booked(&purchase(&bank, "Invented Rice, 1 kg", Some(&rice)));
+    harness.booked(&purchase(&bank, "Invented Bread", None));
+    let (_, counts) = harness.applied("delete_product", json!({ "id": rice }));
+    assert_eq!((counts.added, counts.changed, counts.removed), (0, 2, 1));
 }
 
 #[test]

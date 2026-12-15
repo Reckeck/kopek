@@ -12,6 +12,15 @@ export function offersCreate(query: string, rows: readonly Pick<ProductSuggestio
   return wanted !== '' && !rows.some((row) => nameKey(row.name) === wanted)
 }
 
+/**
+ * The previous query's rows that still answer what is typed now (W3.9), by the core's own match: the name contains the
+ * text. They stay on screen while the new answer loads.
+ */
+export function matchingRows<Row extends Pick<ProductSuggestion, 'name'>>(typed: string, rows: readonly Row[]): Row[] {
+  const wanted = nameKey(typed)
+  return rows.filter((row) => nameKey(row.name).includes(wanted))
+}
+
 /** How a picked row fills its line: the product, its name, and the price and quantity of its last purchase. */
 export interface ProductPick {
   productId: string

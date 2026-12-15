@@ -118,6 +118,21 @@ pub(crate) fn transact_undoable(
     remember_undo(vault, before)
 }
 
+/// Run `body` as one ordinary change the user can undo by the returned token. Unlike [`transact_undoable`] it neither
+/// flushes nor writes the `.bak`: for a change that moves no money and that an agent's batch may hold (an open row
+/// must not save at once). A failing body or commit leaves the document as it was.
+pub(crate) fn transact_remembered(
+    vault: &mut Session,
+    body: impl FnOnce(&mut crate::kernel::tx::Tx<'_>) -> Result<()>,
+) -> Result<String> {
+    let before = vault.doc.clone();
+    if let Err(err) = vault.transact(body) {
+        vault.doc = before;
+        return Err(err);
+    }
+    remember_undo(vault, before)
+}
+
 fn remember_undo(vault: &mut Session, before: VaultDoc) -> Result<String> {
     let token = uuid::Uuid::new_v4().to_string();
     vault.store_undo = Some(StoreUndo {
@@ -136,7 +151,7 @@ pub fn undo_store_change(vault: &mut Session, token: &str) -> Result<()> {
     };
     if data_print(&vault.doc)? != undo.after {
         return Err(Error::InvalidInput(
-            "the accounts changed after this change: it cannot be undone".into(),
+            "the data changed after this change: it cannot be undone".into(),
         ));
     }
     let doc = restored(&undo.before, &vault.doc)?;

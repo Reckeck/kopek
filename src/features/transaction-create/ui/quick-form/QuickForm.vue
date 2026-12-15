@@ -229,13 +229,16 @@ function pickTab(value: unknown) {
         />
         <slot v-if="hasPeriod(form.kind)" name="period" :invalid="Boolean(props.errors.period)" />
         <slot v-if="form.kind === 'topup'" name="split" />
-        <!-- A phone with «Списано» open keeps the keypad in view: the tags of a priced payment are added in its edit. -->
-        <QuickItemsChip v-if="!(phone && charged)" v-model:form="form" @opened="openItems" />
         <QuickBusinessChip v-model:form="form" />
         <slot name="more" />
+        <!-- Last, so the place kept for «Как в прошлый раз» leaves no gap. A phone with «Списано» open has no room for it. -->
+        <QuickItemsChip v-if="!(phone && charged)" v-model:form="form" @opened="openItems" />
       </div>
     </FormField>
+    <!-- Open lines are taller than the sheet: the keypad stays at its bottom and the fields scroll under it. A window
+         made short by the system keyboard (a name being typed) lets it go. -->
     <AmountKeypad
+      :class="itemsShown && '-mt-2 -mb-4 bg-card pt-2 pb-4 [@media(min-height:40rem)]:sticky [@media(min-height:40rem)]:-bottom-4'"
       :decimal-mark="decimalMark()"
       @digit="press({ kind: 'digit', value: $event })"
       @decimal="press({ kind: 'decimal' })"

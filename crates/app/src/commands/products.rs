@@ -8,10 +8,12 @@ use kopek_model::Product;
 use kopek_money::products::{
     self as product_reads, LastPurchaseList, ProductDetail, ProductSuggestion,
 };
+use kopek_reports::personal_inflation::PersonalInflation;
 use kopek_reports::product_spending::ProductsSpending;
 use kopek_usecases::ipc_contract::{
-    LastPurchaseListInput, MergeProductsInput, ProductDraft, ProductsSpendingInput,
-    SuggestProductsInput, TopProductsInput, UpdateProductInput,
+    LastPurchaseListInput, MergeProductsInput, MergedProducts, PersonalInflationInput,
+    ProductDraft, ProductsSpendingInput, SuggestProductsInput, TopProductsInput,
+    UpdateProductInput, UpdatedProduct,
 };
 use kopek_usecases::usecases::money::products;
 
@@ -30,7 +32,7 @@ pub async fn list_products(state: State<'_, AppState>) -> Result<Vec<Product>, I
     with_vault(&state, |vault| Ok(vault.doc.products.clone()))
 }
 
-/// A new product; a name already there returns that product.
+/// A new product; a name already there returns that product. Free lines titled so point at it.
 #[tauri::command]
 pub async fn create_product(
     input: ProductDraft,
@@ -39,24 +41,33 @@ pub async fn create_product(
     with_vault_mut(&state, |vault| products::create_product(vault, input))
 }
 
-/// Rename, unit, default category, archive.
+/// Rename, unit, default category, archive; a new name takes the free lines titled so. Answers with the product and the
+/// token `undo_store_change` takes.
 #[tauri::command]
 pub async fn update_product(
     input: UpdateProductInput,
     state: State<'_, AppState>,
-) -> Result<Product, IpcError> {
+) -> Result<UpdatedProduct, IpcError> {
     with_vault_mut(&state, |vault| products::update_product(vault, input))
 }
 
-/// Move every line of `from` to `into` and remove `from`; answers with `into`.
+/// Move every line of `from` to `into` and remove `from`; answers with `into` and the token
+/// `undo_store_change` takes to bring `from` and its lines back.
 #[tauri::command]
 pub async fn merge_products(
     input: MergeProductsInput,
     state: State<'_, AppState>,
-) -> Result<Product, IpcError> {
+) -> Result<MergedProducts, IpcError> {
     with_vault_mut(&state, |vault| {
         products::merge_products(vault, &input.from, &input.into)
     })
+}
+
+/// Remove a product; its lines stay with their titles. Answers with the token `undo_store_change` takes to bring the
+/// product and its lines back.
+#[tauri::command]
+pub async fn delete_product(id: String, state: State<'_, AppState>) -> Result<String, IpcError> {
+    with_vault_mut(&state, |vault| products::delete_product(vault, &id))
 }
 
 /// An old free title becomes a product; every line with that exact title points at it.
@@ -126,6 +137,19 @@ pub async fn get_products_spending(
     })
 }
 
+/// «Моя инфляция»: the index of what the user buys over the 12 month steps ending in the month, per currency.
+#[tauri::command]
+pub async fn get_personal_inflation(
+    input: PersonalInflationInput,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<PersonalInflation, IpcError> {
+    let zone = current_zone(&app);
+    with_vault(&state, |vault| {
+        products::personal_inflation(vault, &input, &zone)
+    })
+}
+
 /// The product page: price history per currency and the places.
 #[tauri::command]
 pub async fn get_product_detail(
@@ -137,4 +161,4 @@ pub async fn get_product_detail(
     })
 }
 
-ipc_commands!(products_commands, PRODUCTS_NAMES, commands::products: [list_products, create_product, update_product, merge_products, adopt_product_title, suggest_products, get_last_purchase_list, get_top_products, get_products_spending, get_product_detail]);
+ipc_commands!(products_commands, PRODUCTS_NAMES, commands::products: [list_products, create_product, update_product, merge_products, delete_product, adopt_product_title, suggest_products, get_last_purchase_list, get_top_products, get_products_spending, get_personal_inflation, get_product_detail]);

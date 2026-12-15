@@ -174,10 +174,11 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'goal-forecast', key: 'goalScreen.forecast', side: 'top' },
     { target: 'goal-history', key: 'goalScreen.history', side: 'top' },
   ],
-  // «Отчёты»: which report (flow, categories, inflation at the advanced level), then the report itself.
+  // «Отчёты»: which report (flow, categories, inflation), then the report itself; «Моя инфляция» while it is open.
   'money-reports': [
     { target: 'reports-tabs', key: 'budgetReports.tabs', side: 'bottom' },
     { target: 'reports-body', key: 'budgetReports.body', side: 'top' },
+    { target: 'personal-inflation', key: 'personalInflation', side: 'bottom' },
   ],
   // «Люди»: the actions in the head, the summary line, the balances (a click opens the person), the events, the debts.
   contacts: [

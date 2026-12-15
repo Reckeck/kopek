@@ -4,13 +4,12 @@ import { useI18n } from 'vue-i18n'
 import { Plus, X } from 'lucide-vue-next'
 
 import { Money, MoneyInput } from '@/entities/currency'
-import { type ProductPick, ProductNameInput } from '@/entities/product'
+import { needsQuantity, type ProductPick, ProductNameInput, useProducts } from '@/entities/product'
 import { formatPct } from '@/shared/lib/format'
 import type { PadKey } from '@/shared/lib/keypad-text'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
-import { Scroller } from '@/shared/ui/scroller'
 
 import { isForeignPayment } from '../../lib/foreign-charge'
 import { MAX_ITEM_TITLE, conversionLoss, itemsRest, itemsSum } from '../../lib/purchase-items'
@@ -23,9 +22,11 @@ import QuickItemsTypical from './QuickItemsTypical.vue'
  * «Что купили» of an expense (purchase-items W1.3–W1.5): a price per line and an optional name, one currency for all
  * (the first line's segment). Enter adds a line, the phone's keypad types into the active price. Under the lines the
  * total and one line of the same height (rule 17): the loss on the conversion, a gain, the estimate of the charge or
- * that the day has no rate. More than two lines scroll on a phone, so the keypad and the save stay in view. The name
- * comes first and picks from the product directory (W2.2): a pick fills the price and, for a product bought by a count,
- * the quantity; Tab goes on to the price. Typical purchases sit under the lines (W2.3).
+ * that the day has no rate. On a phone a line takes two rows (W3.9): the name at full width, under it the quantity, the
+ * price and the remove button; the sheet scrolls under its keypad. The name
+ * comes first and picks from the product directory (W2.2): a pick fills the price and the last quantity, Tab goes on to
+ * the price. The quantity is asked for when there was one and always for a product sold by weight, whose price cannot be
+ * compared without it (W3.8). Typical purchases sit under the lines (W2.3).
  */
 const props = withDefaults(defineProps<{ error?: string; keypad?: boolean }>(), { error: undefined, keypad: true })
 const emit = defineEmits<{ activate: [] }>()
@@ -35,6 +36,8 @@ const phone = useIsPhone()
 const foreign = inject(QUICK_FOREIGN)
 const items = foreign?.items
 
+/** A field that takes the focus scrolls clear of the keypad, which covers the bottom of the sheet (`QuickForm`). */
+const PAD_CLEARANCE = '[&_input]:scroll-mb-64'
 const fields = ref<({ press: (key: PadKey) => void } | null)[]>([])
 const active = ref(0)
 const code = computed({
@@ -83,6 +86,9 @@ function picked(index: number, pick: ProductPick) {
   const line = form.value.items[index]
   if (line) form.value.items[index] = lineOfPick(line, pick)
 }
+/** The products sold by weight or volume: their line has the quantity even when the last purchase did not say it. */
+const products = useProducts()
+const weighed = computed(() => new Set(products.data.value?.filter((product) => needsQuantity(product.unit)).map((product) => product.id)))
 function typed(index: number) {
   const line = form.value.items[index]
   if (line?.productId) form.value.items[index] = lineOfTyping(line, line.title)
@@ -96,65 +102,65 @@ defineExpose({ press: (key: PadKey) => fields.value[active.value]?.press(key), f
 </script>
 
 <template>
-  <section class="grid" :class="phone ? 'gap-1' : 'gap-2'" data-quick-items @focusin="emit('activate')" @pointerdown="emit('activate')">
-    <Scroller :class="phone && form.items.length > 2 ? 'max-h-22' : undefined" class="[scrollbar-gutter:stable]">
-      <div class="grid gap-2">
-        <div
-          v-for="(item, index) in form.items"
-          :key="index"
-          class="flex min-w-0 items-center gap-2"
-          data-quick-item
-        >
-          <div class="min-w-0 flex-1" data-tour="quick-items-name" @focusin="active = index">
-            <ProductNameInput
-              :id="`quick-item-name-${index}`"
-              v-model:title="item.title"
-              :currency="code"
-              :category-id="category"
-              :maxlength="MAX_ITEM_TITLE"
-              :placeholder="t('quickItems.name')"
-              :aria-label="t('quickItems.name')"
-              data-quick-item-title
-              @pick="picked(index, $event)"
-              @typed="typed(index)"
-              @enter="addLine('name')"
-            />
-          </div>
-          <Input
-            v-if="item.quantity !== undefined"
-            v-model="item.quantity"
-            class="w-12 shrink-0 text-right tabular-nums md:w-16"
-            inputmode="decimal"
-            autocomplete="off"
-            :placeholder="t('quickItems.quantity')"
-            :aria-label="t('quickItems.quantity')"
-            data-quick-item-quantity
+  <section class="grid" :class="[phone ? 'gap-1' : 'gap-2', phone && props.keypad && PAD_CLEARANCE]" data-quick-items @focusin="emit('activate')" @pointerdown="emit('activate')">
+    <!-- The right edge keeps the scrollbar gutter of the rows below (a mouse only). -->
+    <div class="grid pointer-fine:pr-2" :class="phone ? 'gap-3' : 'gap-2'">
+      <div
+        v-for="(item, index) in form.items"
+        :key="index"
+        class="flex min-w-0 items-center"
+        :class="phone ? 'flex-wrap gap-x-2 gap-y-1' : 'gap-2'"
+        data-quick-item
+      >
+        <div class="min-w-0" :class="phone ? 'w-full' : 'flex-1'" data-tour="quick-items-name" @focusin="active = index">
+          <ProductNameInput
+            :id="`quick-item-name-${index}`"
+            v-model:title="item.title"
+            :currency="code"
+            :category-id="category"
+            :maxlength="MAX_ITEM_TITLE"
+            :placeholder="t('quickItems.name')"
+            :aria-label="t('quickItems.name')"
+            data-quick-item-title
+            @pick="picked(index, $event)"
+            @typed="typed(index)"
+            @enter="addLine('name')"
           />
-          <MoneyInput
-            :id="`quick-item-${index}`"
-            :ref="(el) => (fields[index] = el as never)"
-            v-model:amount="item.price"
-            v-model:currency="code"
-            class="w-36 shrink-0 md:w-40"
-            :keypad="props.keypad"
-            :calculator="false"
-            :fixed="index > 0 || items?.fixed.value"
-            :preferred="foreign?.amountPreferred.value"
-            :kinds="['fiat', 'crypto']"
-            :placeholder="t('quickItems.price')"
-            :invalid="Boolean(props.error) && !(Number(item.price) > 0)"
-            :aria-label="t('quickItems.price')"
-            data-quick-item-price
-            @focusin="active = index"
-            @pointerdown="active = index"
-            @keydown.enter.exact.prevent.stop="addLine()"
-          />
-          <Button type="button" variant="ghost" size="icon" class="shrink-0" :aria-label="t('quickItems.remove')" data-quick-item-remove @click="remove(index)">
-            <X class="size-4" aria-hidden="true" />
-          </Button>
         </div>
+        <Input
+          v-if="item.quantity !== undefined || weighed.has(item.productId ?? '')"
+          v-model="item.quantity"
+          class="w-16 shrink-0 text-right tabular-nums"
+          inputmode="decimal"
+          autocomplete="off"
+          :placeholder="t('quickItems.quantity')"
+          :aria-label="t('quickItems.quantity')"
+          data-quick-item-quantity
+        />
+        <MoneyInput
+          :id="`quick-item-${index}`"
+          :ref="(el) => (fields[index] = el as never)"
+          v-model:amount="item.price"
+          v-model:currency="code"
+          :class="phone ? 'min-w-0 flex-1' : 'w-40 shrink-0'"
+          :keypad="props.keypad"
+          :calculator="false"
+          :fixed="index > 0 || items?.fixed.value"
+          :preferred="foreign?.amountPreferred.value"
+          :kinds="['fiat', 'crypto']"
+          :placeholder="t('quickItems.price')"
+          :invalid="Boolean(props.error) && !(Number(item.price) > 0)"
+          :aria-label="t('quickItems.price')"
+          data-quick-item-price
+          @focusin="active = index"
+          @pointerdown="active = index"
+          @keydown.enter.exact.prevent.stop="addLine()"
+        />
+        <Button type="button" variant="ghost" size="icon" class="shrink-0" :aria-label="t('quickItems.remove')" data-quick-item-remove @click="remove(index)">
+          <X class="size-4" aria-hidden="true" />
+        </Button>
       </div>
-    </Scroller>
+    </div>
     <QuickItemsTypical v-model:form="form" v-model:code="code" />
     <div class="flex min-h-10 items-center justify-between gap-3">
       <Button type="button" variant="ghost" size="sm" class="gap-1.5 px-2" data-quick-item-add @click="addLine()">
