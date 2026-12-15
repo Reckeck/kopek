@@ -24,7 +24,7 @@ use crate::commands::AppState;
 mod approval;
 #[path = "cli_e2e_tests.rs"]
 mod cli_e2e;
-#[path = "cli_use_tests.rs"]
+#[path = "cli_use/mod.rs"]
 mod cli_use;
 #[path = "journal_tests.rs"]
 mod journal;
@@ -381,6 +381,19 @@ fn a_frame_over_the_limit_closes_the_connection() {
     let answer = client.receive().unwrap();
     assert_eq!(answer["error"]["code"], "BAD_REQUEST");
     assert!(client.receive().is_err());
+}
+
+/// The call is over before its answer is sent: an agent that asks the next thing at once must
+/// not be told that the last one still runs.
+#[test]
+fn the_next_call_right_after_an_answer_is_never_busy() {
+    let fixture = fixture();
+    let _server = fixture.serve(Arc::new(AcceptAll), config());
+    let (mut client, _) = Client::hello(&fixture.socket);
+    for id in 1..=3000 {
+        let answer = client.call(id, "list_contacts", json!({}));
+        assert_eq!(answer["ok"], json!([]), "call {id}: {answer}");
+    }
 }
 
 #[test]

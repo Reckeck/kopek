@@ -100,6 +100,24 @@ fn without_carry_each_month_stands_alone() {
 }
 
 #[test]
+fn the_average_starts_with_the_first_month_of_records() {
+    let (_dir, mut vault) = vault_with_months();
+    // Two empty months before the records: still (700 + 1200 + 900) / 3.
+    let report = balance(&vault, "2026-01", "2026-06");
+    assert_eq!(report.rows.len(), 6);
+    assert_eq!(report.average_spent, amount("933.33"));
+    // A month of nothing after they began is a real one: (50 + 0 + 700 + 1200 + 900) / 5.
+    let second = store(&mut vault, "Second card", StoreKind::Bank, None);
+    crate::usecases::money::transactions::add_transaction(
+        &mut vault,
+        dated(payment(&second, "50", "shop"), "2026-01-10T10:00:00Z"),
+    )
+    .unwrap();
+    let report = balance(&vault, "2026-01", "2026-06");
+    assert_eq!(report.average_spent, amount("570"));
+}
+
+#[test]
 fn the_carry_starts_where_it_was_turned_on_even_before_the_period() {
     let (_dir, mut vault) = vault_with_months();
     crate::usecases::household::month_balance::set_carry_over(&mut vault, Some("2026-04")).unwrap();

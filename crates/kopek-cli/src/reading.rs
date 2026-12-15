@@ -136,6 +136,11 @@ pub fn accounts(calls: &mut impl Calls, with_archived: bool) -> Result<Value, Cl
             "payables": worth["payables"],
         });
     }
+    if shown_without_rate(&answer["accounts"]) {
+        answer["no_rate_note"] = json!(
+            "a holding marked `\"has_rate\": false` has no rate in the app: its `value` is 0 and it is left out of every balance and of the net worth. Say so when you quote a total"
+        );
+    }
     if answer["base_currency"].is_null() {
         answer["base_currency_note"] = json!(
             "the base currency is unknown (the net worth could not be read): `balance` figures are in the app's base currency, whose name this answer cannot give"
@@ -145,6 +150,24 @@ pub fn accounts(calls: &mut impl Calls, with_archived: bool) -> Result<Value, Cl
         answer["missing"] = json!(missing);
     }
     Ok(answer)
+}
+
+/// The app's own text for zero: digits that are all 0, with a point or a sign (no arithmetic).
+fn is_zero_text(figure: &Value) -> bool {
+    figure.as_str().is_some_and(|text| {
+        let text = text.trim_start_matches('-');
+        text.contains('0') && text.chars().all(|sign| sign == '0' || sign == '.')
+    })
+}
+
+fn shown_without_rate(accounts: &Value) -> bool {
+    accounts.as_array().into_iter().flatten().any(|account| {
+        account["holds_with_sub_accounts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|hold| hold["has_rate"] == json!(false))
+    })
 }
 
 fn flatten(nodes: &Value, list: &[Account], with_archived: bool, out: &mut Vec<Value>) {
@@ -168,11 +191,17 @@ fn flatten(nodes: &Value, list: &[Account], with_archived: bool, out: &mut Vec<V
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(|held| json!({
-                    "currency": upper(&held["asset"]["symbol"]),
-                    "quantity": held["quantity"],
-                    "value": held["value_base"],
-                }))
+                .map(|held| {
+                    let mut hold = json!({
+                        "currency": upper(&held["asset"]["symbol"]),
+                        "quantity": held["quantity"],
+                        "value": held["value_base"],
+                    });
+                    if is_zero_text(&held["value_base"]) && !is_zero_text(&held["quantity"]) {
+                        hold["has_rate"] = json!(false);
+                    }
+                    hold
+                })
                 .collect::<Vec<_>>()
         );
         row["last_operation_at"] = node["last_tx_at"].clone();
@@ -481,6 +510,13 @@ pub fn operation_row(
         _ => {
             row["detail"] = json!("a trade, a position or an adjustment: read it in the app");
         }
+    }
+    if let Some(receipt_currency) = meta["receipt"]["currency"].as_str() {
+        row["receipt"] = json!({
+            "amount": meta["receipt"]["amount"],
+            "currency": receipt_currency.to_uppercase(),
+            "note": "what the receipt names, in its own currency: an annotation, the money paid is `money`",
+        });
     }
     if let Some(lines) = meta["items"].as_array().filter(|lines| !lines.is_empty()) {
         let currency = match meta["receipt"]["currency"].as_str() {

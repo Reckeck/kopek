@@ -67,7 +67,8 @@ pub struct MonthBalance {
     pub carry_since: Option<String>,
     /// Oldest first.
     pub rows: Vec<MonthBalanceRow>,
-    /// Average `spent` of the finished months among `rows`.
+    /// Average `spent` of the finished months among `rows`, from the first one with any money in
+    /// it: the empty months before the records began are not months of no spending.
     pub average_spent: Amount,
     /// The whole period: income, spent and left summed over `rows`; `carried_in`
     /// and `total` are those of its last month (what is there now).
@@ -191,6 +192,7 @@ pub fn month_balance(books: &Books, source: &dyn ReportSource) -> Result<MonthBa
     let finished: Vec<Amount> = rows
         .iter()
         .filter(|row| !row.current)
+        .skip_while(|row| row.income == Amount::ZERO && row.spent == Amount::ZERO)
         .map(|row| row.spent)
         .collect();
     let average_spent = if finished.is_empty() {

@@ -109,7 +109,7 @@ impl<T: Calls> Run<'_, T> {
             "previous_month": figures(&last),
             "average_spent_per_finished_month": balance["average_spent"],
             "average_window_months": AVERAGE_WINDOW_MONTHS,
-            "average_note": "the app's average over the finished months of this window that have data",
+            "average_note": "the app's average over the finished months of this window, from the first month with any records on",
             "carried_in": this["carried_in"],
             "running": this["current"],
         });
@@ -488,6 +488,11 @@ pub fn month(calls: &mut impl Calls, asked: Option<&str>, top: usize) -> Result<
     run.limits(&mut answer);
     run.inflation(&mut answer);
     answer["missing"] = json!(run.missing);
+    if !calls.readable_areas().iter().any(|area| area == "crypto") {
+        answer["totals_note"] = json!(
+            "the totals are the app's own and may count card purchases of the crypto module, which this agent has no right to read: they are in the sums, not in the lists (`operations` shows none of them; a purchase without a category sits under «no category»). Say so when you quote a total"
+        );
+    }
     Ok(answer)
 }
 

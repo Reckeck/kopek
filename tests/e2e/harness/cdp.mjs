@@ -183,6 +183,11 @@ export async function attach(port) {
         returnByValue: true,
       })
       const res = await Promise.race([evaluated, stuck]).finally(() => clearTimeout(timer))
+      // The protocol's own refusal (the page navigated away, its promise was collected) is not an empty answer.
+      if (res.error)
+        throw new Error(
+          `page.eval got no answer: ${res.error.message}: ${code.trim().slice(0, 200)}\n${trail.lines().join('\n')}`,
+        )
       const failure = res.result?.exceptionDetails
       if (failure) throw new Error(describeException(failure))
       return res.result?.result?.value
