@@ -29,12 +29,25 @@ pub enum LockMode {
 /// is dropped.
 #[derive(Debug)]
 pub struct VaultLock {
-    _held: Option<Arc<File>>,
+    _held: Option<Arc<LockedFile>>,
     mode: LockMode,
 }
 
+/// The open lock file. Closing it is not enough to release a `flock`: a child process
+/// that is being started holds a copy of the descriptor until its `exec`, and the lock
+/// lives as long as any copy. Unlocking releases it for all of them at once.
+#[derive(Debug)]
+struct LockedFile(File);
+
+impl Drop for LockedFile {
+    fn drop(&mut self) {
+        // Where `flock` is missing this fails, and closing the file drops the record lock.
+        let _ = self.0.unlock();
+    }
+}
+
 struct HeldEntry {
-    file: Weak<File>,
+    file: Weak<LockedFile>,
     mode: LockMode,
 }
 
@@ -189,7 +202,7 @@ impl VaultLock {
         if mode == LockMode::Unguarded {
             return Ok(Self::detached());
         }
-        let file = Arc::new(file);
+        let file = Arc::new(LockedFile(file));
         held.retain(|_, entry| entry.file.strong_count() > 0);
         held.insert(
             key,
