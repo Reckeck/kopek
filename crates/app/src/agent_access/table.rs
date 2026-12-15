@@ -479,7 +479,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     read("list_stores", Accounts),
     read("list_tax_exports", Taxes),
     read("list_transactions", Operations),
-    read("list_transactions_page", Operations),
+    read("list_transactions_page", Operations).widened_by(&[("purchases", "list_card_purchases")]),
     read("list_utility_items", Property),
     read("list_vault_backups", VaultLifecycle).closed("vault files"),
     read("list_workflow_queue", Automations).also_reads(&[Operations, Contacts]),

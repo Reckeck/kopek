@@ -101,6 +101,10 @@ tauri-plugin-updater = "2"
 ts = ["dep:ts-rs", "kopek-usecases/ts"]
 schema = ["kopek-usecases/schema"]
 
+# The client against the real agent server (`cli_use_tests`); Unix sockets only.
+[target.'cfg(unix)'.dev-dependencies]
+kopek-cli = { path = "../kopek-cli" }
+
 [dev-dependencies]
 # Spike T1 (vault-cli): the mock runtime of tauri::test for agent_spike.
 tauri = { version = "2", features = ["tray-icon", "test"] }

@@ -187,6 +187,8 @@ pub const TABLE: &[Row] = &[
             USECASES,
             VAULT,
             WORKFLOW,
+            // The agent's client, a dev-dependency: the app's tests run it in process (`cli_use_tests`).
+            "kopek-cli",
             "kopek-app-macros",
             "tauri-plugin-biometric",
             "tauri-plugin-insets",

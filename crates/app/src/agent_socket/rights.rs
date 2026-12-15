@@ -104,6 +104,18 @@ impl<R: Runtime> AgentRights for VaultRights<R> {
         self.with_agent(agent, |stored| stored.name.clone())
             .unwrap_or_else(|| agent.0.clone())
     }
+
+    fn zone(&self) -> Option<String> {
+        let dir = self
+            .app
+            .path()
+            .app_config_dir()
+            .unwrap_or_else(|_| std::env::temp_dir().join("kopek"));
+        Some(
+            crate::commands::app_settings::load(&dir)
+                .zone_or(iana_time_zone::get_timezone().ok().as_deref()),
+        )
+    }
 }
 
 #[cfg(test)]
@@ -206,6 +218,44 @@ mod tests {
             grant.push((stored_area(*area).expect("open area"), AccessLevel::Read));
         }
         assert!(permits(&agent(&grant), command), "{}", command.name);
+    }
+
+    /// Card purchases are the crypto module's: an agent of operations alone never gets them.
+    #[test]
+    fn agent_needs_the_rights_of_what_an_argument_adds() {
+        use serde_json::json;
+        struct Of(PairedAgent);
+        impl AgentRights for Of {
+            fn allows(&self, _: &AgentId, command: &Command) -> bool {
+                permits(&self.0, command)
+            }
+            fn asks(&self, _: &AgentId, _: &Command) -> Option<AskReason> {
+                None
+            }
+            fn name(&self, _: &AgentId) -> String {
+                String::new()
+            }
+        }
+        let page = row("list_transactions_page");
+        let id = AgentId("agent".into());
+        let check = |grant: &[(AgentArea, AccessLevel)], args: serde_json::Value| {
+            super::super::dispatch::allowed_with(&Of(agent(grant)), &id, page, &args)
+                .map_err(|error| error.code)
+        };
+        let operations = [(AgentArea::Operations, AccessLevel::Read)];
+        let both = [operations[0], (AgentArea::Crypto, AccessLevel::Read)];
+        assert!(check(&operations, json!({ "offset": 0 })).is_ok());
+        assert!(check(&operations, json!({ "offset": 0, "purchases": false })).is_ok());
+        assert_eq!(
+            check(&operations, json!({ "offset": 0, "purchases": true })),
+            Err("AGENT_FORBIDDEN".into())
+        );
+        assert!(check(&both, json!({ "offset": 0, "purchases": true })).is_ok());
+        for command in crate::agent_access::COMMANDS {
+            for (_, same_as) in command.widened_by {
+                assert!(crate::agent_access::find(same_as).is_some(), "{same_as}");
+            }
+        }
     }
 
     #[test]

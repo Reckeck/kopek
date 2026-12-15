@@ -98,6 +98,9 @@ until the owner switches them on for an agent. Four areas are closed whatever th
   address in a contact), so the agent needs write rights there too, or the call is refused.
 - `also_reads(&[Area])`: the answer carries names or titles from other areas (contacts, documents), so the agent needs
   read rights there too; never the row's own area or a closed one (table below).
+- `widened_by(&[(argument, command)])`: the argument adds to the answer what `command` answers by itself, so with it set
+  the agent needs the rights of `command` too (`list_transactions_page` with `purchases` needs those of
+  `list_card_purchases`, Crypto).
 - `closed("reason")`: never callable by an agent, whatever its rights.
 
 ## Counts
@@ -310,6 +313,35 @@ workflow variables its steps used.
 | `vault_status` | VaultLifecycle | vault lifecycle belongs to the owner |
 | `vehicle_restore_car` | Property | takes a record built by the caller; an agent's undo goes through its own batch |
 | `workflow_from_template` | Automations | saves what an automation runs later as the owner, beyond the agent's rights; graph-wide rights come in a later version |
+
+## Everyday commands of the client
+
+`kopek-cli` also has commands that need no command names (spec `vault-cli-use`, `crates/kopek-cli/README.md`): `accounts`,
+`categories`, `operations`, `budget`, `regular`, `products`, `month`, `add expense|income|transfer`, `categorize`, `skill`.
+They call only rows of this table, and the rows they use are named in `crates/kopek-cli/src/calls.rs` (`READ_AREAS`,
+`WRITE_AREAS`); the test `the_clients_area_table_equals_the_access_table` keeps that list equal to the rows (area and
+`also_reads`), so a change of a row here fails it. What each needs, read:
+
+| Client command | App commands | Read rights |
+|---|---|---|
+| `accounts` | `list_stores`, `get_store_tree`, `get_net_worth` | Accounts; Reports for the net worth (a part, listed under `missing` when closed) |
+| `categories` | `list_categories` | Operations |
+| `operations` | `list_transactions_page` (with `purchases`), `list_stores`, `list_categories` | Operations, Accounts (names); Crypto for the card purchases |
+| `budget` | `get_budget_status`, `get_month_summary`, `list_categories` | Planning; Operations (names) |
+| `regular` | `list_automations`, `get_upcoming` | Automations; Planning and Contacts |
+| `products` | `list_products`, `get_product_detail` | Operations; one product also Contacts |
+| `month` | `get_month_balance`, `get_report_overview`, `get_month_pace` | Reports |
+| `month` (categories, plan) | `get_report`, `get_month_flow` | Reports and Contacts |
+| `month` (limits, inflation) | `get_budget_status`, `get_personal_inflation` | Planning |
+| `add`, `categorize` | `add_transaction`, `set_transaction_categories` (a bulk change: the owner is asked) | Operations read and write; Accounts read for the names |
+
+`month` returns what the agent may read and lists the rest under `missing` with the area to switch on, so a missing
+Contacts right costs the categories and the plan, not the whole answer. `kopek-cli skill` prints the SKILL.md for an
+agent; it is part of the binary, so it always fits the version.
+
+The welcome frame of a connection carries `zone`, the IANA zone the app cuts days and months in (the one its settings
+name, else the OS zone, else UTC), so the client cuts days the same way; an older app without it makes the client fall
+back to its own computer's zone and say so.
 
 ## Reads that need more than their own area
 

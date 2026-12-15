@@ -24,6 +24,8 @@ use crate::commands::AppState;
 mod approval;
 #[path = "cli_e2e_tests.rs"]
 mod cli_e2e;
+#[path = "cli_use_tests.rs"]
+mod cli_use;
 #[path = "journal_tests.rs"]
 mod journal;
 
@@ -75,17 +77,30 @@ fn identity(vault: &Session) -> VaultIdentity {
 
 fn fixture() -> Fixture {
     let dir = tempfile::tempdir().expect("temp dir");
-    let state = AppState::new();
     let vault = Session::create_with(dir.path().join("agent.wallet"), None).expect("vault");
+    fixture_for(
+        dir,
+        vault,
+        with_stand_in(tauri::generate_handler![
+            crate::commands::contacts::list_contacts,
+            crate::commands::contacts::create_contact,
+            crate::commands::contacts::delete_contact,
+        ]),
+    )
+}
+
+/// The app on the mock runtime with `vault` open and `handler` as its commands.
+fn fixture_for(
+    dir: tempfile::TempDir,
+    vault: Session,
+    handler: impl Fn(tauri::ipc::Invoke<MockRuntime>) -> bool + Send + Sync + 'static,
+) -> Fixture {
+    let state = AppState::new();
     state.agent_gate.open(identity(&vault));
     *state.vault.lock().expect("lock") = Some(vault);
     let app = mock_builder()
         .manage(state)
-        .invoke_handler(with_stand_in(tauri::generate_handler![
-            crate::commands::contacts::list_contacts,
-            crate::commands::contacts::create_contact,
-            crate::commands::contacts::delete_contact,
-        ]))
+        .invoke_handler(handler)
         .build(mock_context(noop_assets()))
         .expect("mock app");
     let window = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())

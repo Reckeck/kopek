@@ -2927,6 +2927,8 @@ dependencies = [
 name = "kopek-cli"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "chrono-tz",
  "clap",
  "libc",
  "ring",
@@ -6605,6 +6607,7 @@ dependencies = [
  "keyring",
  "kopek-app-macros",
  "kopek-base",
+ "kopek-cli",
  "kopek-crypto",
  "kopek-cryptotrack",
  "kopek-household",

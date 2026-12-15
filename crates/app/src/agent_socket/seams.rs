@@ -94,6 +94,11 @@ pub trait AgentRights: Send + Sync {
     fn name(&self, agent: &AgentId) -> String {
         agent.0.clone()
     }
+
+    /// The IANA zone the app cuts days in, told to the agent in the welcome frame.
+    fn zone(&self) -> Option<String> {
+        None
+    }
 }
 
 /// An agent may do nothing (tests).
