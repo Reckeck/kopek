@@ -339,6 +339,19 @@ fn dropping_the_last_handle_releases_the_lock() {
     assert!(other.try_lock().is_ok());
 }
 
+/// A child process being started holds a copy of the descriptor until its `exec`.
+#[test]
+fn a_copied_descriptor_does_not_keep_the_lock() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = dir.path().join("v.wallet");
+    let lock = VaultLock::acquire(&vault).unwrap();
+    let inherited = lock._held.as_ref().unwrap().0.try_clone().unwrap();
+    drop(lock);
+    let other = File::options().write(true).open(lock_path(&dir)).unwrap();
+    assert!(other.try_lock().is_ok());
+    drop(inherited);
+}
+
 #[test]
 fn a_second_instance_is_refused() {
     let dir = tempfile::tempdir().unwrap();
@@ -349,6 +362,7 @@ fn a_second_instance_is_refused() {
         VaultLock::acquire(&vault),
         Err(Error::VaultBusy(_))
     ));
+    other_instance.unlock().unwrap();
     drop(other_instance);
     assert!(VaultLock::acquire(&vault).is_ok());
 }
