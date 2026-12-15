@@ -7203,7 +7203,8 @@ carry_since: string | null,
  */
 rows: Array<MonthBalanceRow>, 
 /**
- * Average `spent` of the finished months among `rows`.
+ * Average `spent` of the finished months among `rows`, from the first one with any money in
+ * it: the empty months before the records began are not months of no spending.
  */
 average_spent: Amount, 
 /**
