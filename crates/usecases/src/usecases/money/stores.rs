@@ -620,16 +620,32 @@ pub fn delete_store(vault: &mut Session, id: &str) -> Result<String> {
     check_deletable(&vault.doc, id)?;
     let automations = own_automations(&vault.doc, id);
     crate::usecases::money::store_change::transact_undoable(vault, |tx| {
-        tx.collection::<Store>().remove(id)?;
-        for automation in &automations {
-            crate::usecases::workflow::records::remove_workflow_records(tx, automation)?;
-        }
-        let doc = tx.doc_mut();
-        forget_deleted_store(doc, id);
-        forget_property_items(doc, id);
-        prune_emergency_fund(doc);
-        Ok(())
+        remove_store_records(tx, id, &automations)
     })
+}
+
+/// Take back a wallet this very command has just made, when its next step failed. An ordinary change: no `.bak`, no
+/// undo token and no save at once, so a command that may run inside an agent's batch can use it.
+pub(crate) fn take_back_new_store(vault: &mut Session, id: &str) -> Result<()> {
+    check_deletable(&vault.doc, id)?;
+    let automations = own_automations(&vault.doc, id);
+    vault.transact(|tx| remove_store_records(tx, id, &automations))
+}
+
+fn remove_store_records(
+    tx: &mut crate::kernel::tx::Tx<'_>,
+    id: &str,
+    automations: &[String],
+) -> Result<()> {
+    tx.collection::<Store>().remove(id)?;
+    for automation in automations {
+        crate::usecases::workflow::records::remove_workflow_records(tx, automation)?;
+    }
+    let doc = tx.doc_mut();
+    forget_deleted_store(doc, id);
+    forget_property_items(doc, id);
+    prune_emergency_fund(doc);
+    Ok(())
 }
 
 /// Merge one account into another: every operation moves to `target_id`, the

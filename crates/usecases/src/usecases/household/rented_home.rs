@@ -32,7 +32,7 @@ pub fn create_rented_home(
     match super::utilities::create_utility_item(vault, draft) {
         Ok(rent) => Ok(RentedHome { store, rent }),
         Err(err) => {
-            crate::usecases::money::stores::delete_store(vault, &store.id)?;
+            crate::usecases::money::stores::take_back_new_store(vault, &store.id)?;
             Err(err)
         }
     }
