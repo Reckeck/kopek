@@ -365,6 +365,7 @@ collections! {
         DataSources => data_sources by |record| record.id.clone();
         AssetPriceSources => asset_price_sources by |record| record.asset_key.clone();
         DepositRateSources => deposit_rate_sources by |record| record.store_id.clone();
+        BankCards => bank_cards by |record| format!("{}|{}", record.bank, record.mask);
         Attachments => attachments by |record| record.id.clone();
         AttachmentKeys => attachment_keys by |record| record.id.clone();
         SharedEvents => shared_events by |record| record.id.clone();
@@ -400,6 +401,9 @@ pub const NOT_COLLECTIONS: &[&str] = &[
     // Paired agents and the switch: never an agent's to change (C5, its own rights).
     "agents",
     "agent_access",
+    // Notifications of the phone: the owner reviews them, never an agent.
+    "bank_inbox",
+    "bank_push",
     "price_cache",
     "fx_cache",
     "crypto_prices",

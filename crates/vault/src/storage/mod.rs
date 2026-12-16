@@ -1066,6 +1066,10 @@ mod tests {
             "agents",
             "agent_access",
             "products",
+            // bank-push: the inbox of bank notifications, the banks switched on, the cards.
+            "bank_inbox",
+            "bank_push",
+            "bank_cards",
         ];
         for (field, value) in fields {
             if added_later.contains(&field.as_str()) {

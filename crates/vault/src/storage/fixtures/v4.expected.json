@@ -2705,5 +2705,11 @@
   "agents": [],
   "agent_access": {
     "enabled": false
-  }
+  },
+  "bank_inbox": [],
+  "bank_push": {
+    "banks": [],
+    "review_notice": true
+  },
+  "bank_cards": []
 }

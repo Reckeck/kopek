@@ -61,6 +61,7 @@ crates/sync/          # kopek-sync: device-to-device merge, Noise channel, pairi
 crates/money/         # kopek-money: Books, ledger, valuation, cost basis, validation (pure rules)
 crates/household/     # kopek-household: contacts, debts, losses, loyalty, property, relations, utilities, vehicles
 crates/workflow/      # kopek-workflow: node catalog, graph, validation, executor, run rules
+crates/bankpush/      # kopek-bankpush: bank notifications: template language, rules of a bank, parser
 crates/planning/      # kopek-planning: budgets, envelopes, goals, agenda, automations, health, notifications, scenarios
 crates/reports/       # kopek-reports: overview, dashboard, insights, comparison, where-went
 crates/cryptotrack/   # kopek-cryptotrack: the crypto module (chains, protocols, engine, sources, tokens)

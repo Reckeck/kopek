@@ -78,6 +78,8 @@ export const KEYS_OF: Record<string, Keys> = {
   shared_events: [['shared-events'], ['debt-terms'], ['contacts'], ['dashboard-today']],
   // The product directory (purchase-items W2): its lists and the search that finds a product.
   products: [['products'], ['search-index']],
+  // Which account a card of a bank pays from: the inbox of bank notifications shows it.
+  bank_cards: [['bank-inbox']],
   price_alerts: [['price-alerts']],
   categorization_rules: [['categorization-rules']],
   pending_imports: [CRYPTO_OPERATIONS_KEY],

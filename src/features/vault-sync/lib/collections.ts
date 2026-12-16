@@ -55,6 +55,7 @@ export const SYNC_COLLECTIONS = [
   'data_sources',
   'asset_price_sources',
   'deposit_rate_sources',
+  'bank_cards',
   'attachments',
   'attachment_keys',
   'price_cache',

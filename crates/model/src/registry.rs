@@ -218,6 +218,9 @@ pub const LOCAL: &[&str] = &[
     // Agents paired on this device and the owner's switch (vault-cli E4): bound to this device.
     "agents",
     "agent_access",
+    // Notifications this phone saw and the banks switched on here (bank-push A4).
+    "bank_inbox",
+    "bank_push",
 ];
 
 /// Collections that synced credentials before they became local: entries of
@@ -516,6 +519,8 @@ pub static COLLECTIONS: &[Collection] = &[
     },
     records("asset_price_sources", &["asset_key"]),
     records("deposit_rate_sources", &["store_id"]),
+    // A card maps to one account: a new choice replaces the old one.
+    records("bank_cards", &["bank", "mask"]),
     // The records and their keys; the sealed bytes stay on each device.
     records("attachments", ID),
     Collection {

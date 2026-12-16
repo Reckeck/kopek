@@ -64,6 +64,7 @@ const SYNC: &str = "kopek-sync";
 const MONEY: &str = "kopek-money";
 const HOUSEHOLD: &str = "kopek-household";
 const WORKFLOW: &str = "kopek-workflow";
+const BANKPUSH: &str = "kopek-bankpush";
 const PLANNING: &str = "kopek-planning";
 const REPORTS: &str = "kopek-reports";
 const CRYPTOTRACK: &str = "kopek-cryptotrack";
@@ -122,6 +123,10 @@ pub const TABLE: &[Row] = &[
         uses: &[MODEL, BASE],
     },
     Row {
+        name: BANKPUSH,
+        uses: &[MODEL, BASE],
+    },
+    Row {
         name: PLANNING,
         uses: &[HOUSEHOLD, MONEY, MODEL, BASE],
     },
@@ -167,6 +172,7 @@ pub const TABLE: &[Row] = &[
             PLANNING,
             REPORTS,
             CRYPTOTRACK,
+            BANKPUSH,
             CONTRACT,
             MACROS,
         ],

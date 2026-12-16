@@ -1008,9 +1008,70 @@ type BackdateUtilityRow = {
 period: string, reading: Amount | null, zone_readings: Array<ZoneReadingInput>, amount: Amount | null, };
 
 /**
+ * The account a card of a bank pays from. An empty `mask` is the bank's account for notifications that
+ * name no card.
+ */
+type BankCard = { bank: string, mask: string, store_id: string, };
+
+/**
  * The bank details of «Мои реквизиты».
  */
 type BankDetails = { bank: string, bik: string, account: string, corr_account: string, };
+
+type BankInboxItem = { 
+/**
+ * A digest of the package, the notification's key and its time: the same delivery has the same id.
+ */
+id: string, bank: string, 
+/**
+ * When the bank posted it, RFC 3339.
+ */
+posted_at: string, state: BankItemState, 
+/**
+ * `None`: no rule of the bank reads the text.
+ */
+operation: BankOperation | null, text: BankText | null, 
+/**
+ * The operation booked from the item.
+ */
+tx_id: string | null, };
+
+type BankItemState = "pending" | "booked" | "ignored";
+
+/**
+ * Which way the money went, as the bank told it.
+ */
+type BankMove = "expense" | "income" | "refund" | "transfer_out" | "transfer_in";
+
+/**
+ * Money moved, as a notification told it. The account is not known here, only the digits that name it.
+ */
+type BankOperation = { 
+/**
+ * The rule that read it and the version of the bank's rules.
+ */
+rule: string, rules_version: number, kind: BankMove, 
+/**
+ * Always positive; `kind` says the direction.
+ */
+amount: Amount, currency: string, merchant: string | null, mask: string | null, 
+/**
+ * What the bank said was left. A hint: it never changes a balance.
+ */
+balance: Amount | null, };
+
+/**
+ * What the user switched on, on this device.
+ */
+type BankPushSettings = { 
+/**
+ * Banks whose notifications are read. Empty: the feature is off.
+ */
+banks: Array<string>, 
+/**
+ * Kopek's own «N operations to review», without amounts and names.
+ */
+review_notice: boolean, };
 
 /**
  * The bank side of the requisites; each country uses some of the fields.
@@ -1040,6 +1101,11 @@ beneficiary_code: string,
  * The correspondent bank of a USD transfer.
  */
 correspondent_bank: string, };
+
+/**
+ * The notification itself. Kept only while its item waits, then deleted.
+ */
+type BankText = { title: string, text: string, big_text: string, };
 
 /**
  * What a dashboard number is measured against (plan H1, decision 57): the
@@ -13936,7 +14002,20 @@ crypto_prices: Array<CryptoPricePoint>,
  * Wipes of the module, so the other devices learn about one through an
  * ordinary sync instead of sending the data back.
  */
-crypto_wiped_at: Array<CryptoWipe>, };
+crypto_wiped_at: Array<CryptoWipe>, 
+/**
+ * Operations bank notifications proposed: this device's own, never
+ * synced (`registry::LOCAL`, spec `bank-push`).
+ */
+bank_inbox: Array<BankInboxItem>, 
+/**
+ * Banks read on this device; local like the inbox.
+ */
+bank_push: BankPushSettings, 
+/**
+ * Which account a card of a bank pays from; synced.
+ */
+bank_cards: Array<BankCard>, };
 
 type VaultInfo = { path: string, doc_version: number, id: string, created_at: string, format: string, base_currency: string, 
 /**
