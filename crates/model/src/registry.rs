@@ -521,6 +521,7 @@ pub static COLLECTIONS: &[Collection] = &[
     records("deposit_rate_sources", &["store_id"]),
     // A card maps to one account: a new choice replaces the old one.
     records("bank_cards", &["bank", "mask"]),
+    records("bank_sources", &["id"]),
     // The records and their keys; the sealed bytes stay on each device.
     records("attachments", ID),
     Collection {

@@ -231,10 +231,10 @@ fn find_returns_the_row() {
 }
 
 #[test]
-fn a_release_build_registers_exactly_575_commands() {
+fn a_release_build_registers_exactly_582_commands() {
     let release = all_rows().filter(|command| !command.dev_only).count();
     assert_eq!(
-        release, 575,
+        release, 582,
         "the release list changed: decide the new rows, then update this number"
     );
 }

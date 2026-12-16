@@ -1,13 +1,15 @@
 //! A captured notification against the rules of its bank.
 
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
 
 use kopek_model::BankOperation;
+use regex::Regex;
 
 use crate::number;
 use crate::rules::{BankRules, Compiled};
 use crate::secret::has_code;
-use crate::template::Field;
+use kopek_model::BankField as Field;
 
 /// Longest title and text looked at, in bytes; the listener cuts at the same length.
 pub const MAX_TEXT_BYTES: usize = 2048;
@@ -34,7 +36,7 @@ pub enum Outcome {
     Unparsed,
 }
 
-fn cut(text: &str) -> &str {
+pub(crate) fn cut(text: &str) -> &str {
     let mut end = text.len().min(MAX_TEXT_BYTES);
     while !text.is_char_boundary(end) {
         end -= 1;
@@ -82,6 +84,25 @@ fn outcome(rules: &BankRules, rule: &Compiled, found: &BTreeMap<Field, &str>) ->
         mask: read(Field::Mask).map(str::to_string),
         balance: read(Field::Balance).and_then(number::amount),
     }))
+}
+
+/// A sum with its currency, in either order.
+static SUM: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"(?i)\d\s?{0}|(?:^|[^\p{{L}}\p{{N}}]){0}\s?\d",
+        number::CURRENCY
+    ))
+    .ok()
+});
+
+/// Whether a notification tells of a sum at all. One that does not is never an operation.
+pub fn names_sum(capture: &Capture) -> bool {
+    [&capture.title, &capture.text, &capture.big_text]
+        .into_iter()
+        .any(|text| {
+            SUM.as_ref()
+                .is_none_or(|pattern| pattern.is_match(cut(text)))
+        })
 }
 
 /// Reads a notification. The expanded text is tried before the short one, rule by rule.

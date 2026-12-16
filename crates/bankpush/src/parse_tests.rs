@@ -6,7 +6,8 @@ use pretty_assertions::assert_eq;
 use proptest::prelude::*;
 
 use super::*;
-use crate::rules::{Bank, Rule};
+use crate::Rule;
+use crate::rules::Bank;
 
 const BANK: &str = r#"{
   "id": "demo",

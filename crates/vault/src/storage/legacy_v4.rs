@@ -604,6 +604,7 @@ impl From<VaultDocV4> for VaultDoc {
             bank_inbox: Vec::new(),
             bank_push: Default::default(),
             bank_cards: Vec::new(),
+            bank_sources: Vec::new(),
             agent_changes: Vec::new(),
             agent_calls: Vec::new(),
             agents: Vec::new(),

@@ -46,6 +46,7 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
   // «Уведомления банков» (Android only): the banks, the system's access, the reminder, the accounts of the cards.
   'settings-bank-push': [
     { target: 'bank-push-banks', key: 'bankPush.banks', side: 'bottom' },
+    { target: 'bank-push-add', key: 'bankPush.add', side: 'bottom' },
     { target: 'bank-push-access', key: 'bankPush.access', side: 'bottom' },
     { target: 'bank-push-notice', key: 'bankPush.notice', side: 'top' },
     { target: 'bank-push-cards', key: 'bankPush.cards', side: 'top' },

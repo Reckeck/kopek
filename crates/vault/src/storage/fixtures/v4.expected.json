@@ -2711,5 +2711,6 @@
     "banks": [],
     "review_notice": true
   },
-  "bank_cards": []
+  "bank_cards": [],
+  "bank_sources": []
 }

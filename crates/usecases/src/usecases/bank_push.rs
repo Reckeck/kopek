@@ -3,7 +3,7 @@
 //!
 //! Nothing here logs a text. The text of a notification lives no longer than its item waits.
 
-use kopek_bankpush::{BankRules, Capture, Outcome, parse};
+use kopek_bankpush::{BankRules, Capture, Outcome, names_sum, parse};
 use kopek_model::{
     AccountRef, BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankMove,
     BankPushSettings, BankText, MAX_BANK_INBOX, Transaction, VaultDoc, iso_to_millis, unix_to_iso,
@@ -12,6 +12,7 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{Error, Result};
 use crate::service::Session;
+use crate::usecases::bank_rules;
 use crate::usecases::money::transactions::{CreationRules, add_transaction_ruled};
 
 const DAY_MS: i64 = 86_400_000;
@@ -38,7 +39,7 @@ pub struct IngestReport {
     pub added: u32,
     /// Texts no rule reads; they wait too.
     pub unparsed: u32,
-    /// Adverts, one-time codes, banks that are off: nothing was stored.
+    /// Adverts, one-time codes, texts without a sum, apps that are off: nothing was stored.
     pub dropped: u32,
     /// Delivered before.
     pub repeated: u32,
@@ -66,7 +67,7 @@ fn text_of(capture: &Capture) -> BankText {
     }
 }
 
-fn capture_of(text: &BankText) -> Capture {
+pub fn capture_of(text: &BankText) -> Capture {
     Capture {
         title: text.title.clone(),
         text: text.text.clone(),
@@ -74,24 +75,27 @@ fn capture_of(text: &BankText) -> Capture {
     }
 }
 
-/// Reads again what no rule could read: the rules may have grown since.
-fn reread(doc: &mut VaultDoc, rules: &[BankRules]) {
+/// Reads the waiting texts again, as the rules may have changed since: those no rule could read, and with `bank`
+/// every one of that bank.
+pub(super) fn reread(doc: &mut VaultDoc, rules: &[BankRules], bank: Option<&str>) {
     doc.bank_inbox.retain_mut(|item| {
-        if item.state != BankItemState::Pending || item.operation.is_some() {
+        let again = match bank {
+            Some(bank) => item.bank == bank,
+            None => item.operation.is_none(),
+        };
+        if item.state != BankItemState::Pending || !again {
             return true;
         }
         let bank = rules.iter().find(|bank| bank.bank() == item.bank);
         let (Some(bank), Some(text)) = (bank, &item.text) else {
             return true;
         };
-        match parse(bank, &capture_of(text)) {
-            Outcome::Operation(operation) => {
-                item.operation = Some(*operation);
-                true
-            }
-            Outcome::Unparsed => true,
-            Outcome::Ignored | Outcome::Secret => false,
-        }
+        item.operation = match parse(bank, &capture_of(text)) {
+            Outcome::Operation(operation) => Some(*operation),
+            Outcome::Unparsed => None,
+            Outcome::Ignored | Outcome::Secret => return false,
+        };
+        true
     });
 }
 
@@ -116,8 +120,8 @@ fn expire(doc: &mut VaultDoc, now_ms: i64) {
     }
 }
 
-/// Takes a batch from the phone into the inbox. `rules` are the banks this version reads; of them only those
-/// switched on count.
+/// Takes a batch from the phone into the inbox. `rules` are the apps it can read, of them only those switched on
+/// count. A text no rule reads that names no sum is not kept: any app can be added, a chat too.
 pub fn ingest(
     vault: &mut Session,
     captured: &[Captured],
@@ -130,7 +134,7 @@ pub fn ingest(
     }
     vault.transact(|tx| {
         let doc = tx.doc_mut();
-        reread(doc, rules);
+        reread(doc, rules, None);
         for one in captured {
             let bank = rules.iter().find(|bank| {
                 bank.owns(&one.package) && doc.bank_push.banks.iter().any(|on| on == bank.bank())
@@ -147,8 +151,8 @@ pub fn ingest(
             }
             let operation = match parse(bank, &one.capture) {
                 Outcome::Operation(operation) => Some(*operation),
-                Outcome::Unparsed => None,
-                Outcome::Ignored | Outcome::Secret => {
+                Outcome::Unparsed if names_sum(&one.capture) => None,
+                Outcome::Unparsed | Outcome::Ignored | Outcome::Secret => {
                     report.dropped += 1;
                     continue;
                 }
@@ -179,7 +183,8 @@ pub fn settings(vault: &Session) -> &BankPushSettings {
 
 /// Switches banks on and off. An unknown bank is refused: nothing would read it.
 pub fn set_settings(vault: &mut Session, settings: BankPushSettings) -> Result<()> {
-    let known = |id: &String| kopek_bankpush::banks().iter().any(|bank| bank.bank() == id);
+    let apps = bank_rules::rules_of(&vault.doc);
+    let known = |id: &String| apps.iter().any(|app| app.bank() == id);
     if let Some(unknown) = settings.banks.iter().find(|id| !known(id)) {
         return Err(Error::Missing(format!("bank {unknown}")));
     }
@@ -444,7 +449,8 @@ pub fn set_card(vault: &mut Session, bank: &str, mask: &str, store_id: Option<&s
     })
 }
 
-/// Deletes everything notifications brought: the inbox and the cards. The operations booked from them stay.
+/// Deletes everything notifications brought: the inbox and the cards. The operations booked from them stay, and so
+/// do the user's apps and rules.
 pub fn wipe(vault: &mut Session) -> Result<()> {
     vault.transact(|tx| {
         let doc = tx.doc_mut();

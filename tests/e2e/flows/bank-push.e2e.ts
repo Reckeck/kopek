@@ -162,6 +162,57 @@ for (const width of [390, 1280] as const) {
   })
 }
 
+for (const width of [390, 1280] as const) {
+  test(`an own app and a rule made by tapping the words (${width})`, async ({ app }) => {
+    await app.unlock({ locale: 'ru' })
+    await device(app, true)
+    await app.at(SETTINGS, { width })
+    await app.click('[data-bank-add]')
+    await app.waitFor(`return document.querySelector('[data-bank-app="com.example.wallet"]') !== null`, 'the apps')
+    await app.screenshot(`bank-rule-apps-${width}`)
+    await app.click('[data-bank-app="com.example.wallet"]')
+    await app.waitFor(`return document.querySelector('[data-bank-disclosure]') !== null`, 'what will be read')
+    await app.click('[data-bank-agree]')
+    await app.waitFor(`${CALL} return (await call('bank_push_state')).granted`, 'the access')
+    await comeBack(app)
+
+    await app.click('[data-bank-open="com.example.wallet"]')
+    await app.waitFor(`return document.querySelectorAll('[data-bank-sample]').length === 3`, 'three texts')
+    await app.screenshot(`bank-rule-app-${width}`)
+    await app.click('[data-bank-sample="com.example.wallet-1"] [data-bank-sample-mark]')
+    const RULE = '[data-overlay="bank-rule"]'
+    await app.waitFor(`return document.querySelector('${RULE} [data-bank-rule-fits]') !== null`, 'the guess')
+    expect(await app.text(`${RULE} [data-bank-rule-result]`)).toContain('Чайная лавка')
+    await app.screenshot(`bank-rule-editor-${width}`)
+
+    // Without the sum nothing is saved and the window says what is missing; a tap puts the mark back.
+    await app.click(`${RULE} [data-bank-mark="amount"]`)
+    await app.waitFor(
+      `return document.querySelector('${RULE} [data-bank-rule-problem="no_amount"]') !== null`,
+      'no sum',
+    )
+    await app.click(`${RULE} [data-form-dialog-submit]`)
+    await app.waitFor(`return document.querySelector('${RULE} [role="alert"]') !== null`, 'the refusal')
+    await app.click(`${RULE} [data-bank-field="amount"]`)
+    await app.clickText(`${RULE} [data-bank-part="text"] [data-bank-mark]`, '^1.250,50$')
+    await app.waitFor(`return document.querySelector('${RULE} [data-bank-rule-fits]') !== null`, 'the sum again')
+    await app.click(`${RULE} [data-form-dialog-submit]`)
+    await app.waitFor(`return document.querySelector('${RULE}') === null`, 'the rule saved')
+
+    // Both payments are read by the one rule, the advert still waits.
+    await app.waitFor(`return document.querySelectorAll('[data-bank-sample]').length === 1`, 'the advert left')
+    expect(await app.text('[data-bank-rule]')).toContain('Магазин или имя')
+    await app.screenshot(`bank-rule-saved-${width}`)
+
+    await app.at(INBOX, { width })
+    await app.waitFor(rows(3), 'the inbox')
+    expect(await app.text('[data-bank-item="com.example.wallet-2"]')).toContain('Киоск')
+    await app.screenshot(`bank-rule-inbox-${width}`)
+    await app.click('[data-bank-item="com.example.wallet-3"] [data-bank-teach]')
+    await app.waitFor(`return document.querySelector('${RULE} [data-bank-rule-kind]') !== null`, 'the editor')
+  })
+}
+
 test('off Android nothing of it shows', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/settings?section=accounting')

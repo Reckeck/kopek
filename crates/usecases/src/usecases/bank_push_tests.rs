@@ -89,9 +89,10 @@ fn what_is_not_for_the_inbox_leaves_no_trace() {
         old,
         captured("k3", "Your code is 000000"),
         captured("k4", "Sale! -20%"),
+        captured("k6", "See you at 12:30"),
     ];
     let report = ingest(&mut vault, &batch, &known(), NOW).unwrap();
-    assert_eq!(report.dropped, 4);
+    assert_eq!(report.dropped, 5);
     vault.doc.bank_push.banks.clear();
     let off = ingest(&mut vault, &[purchase("k5")], &known(), NOW).unwrap();
     assert_eq!(off.dropped, 1);
@@ -158,7 +159,7 @@ fn after_thirty_days_the_text_goes_and_the_operation_waits() {
     let batch = [
         purchase("k1"),
         purchase("k2"),
-        captured("k3", "Something new"),
+        captured("k3", "Something new 5 RUB"),
     ];
     ingest(&mut vault, &batch, &known(), NOW).unwrap();
     let reviewed = vault.doc.bank_inbox[1].id.clone();
