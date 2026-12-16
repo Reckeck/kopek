@@ -655,6 +655,12 @@ price_base: Amount, value_base: Amount,
  */
 change_24h_pct: Amount | null, };
 
+type AttachBankItemInput = { id: string, 
+/**
+ * The operation already in the vault.
+ */
+tx_id: string, };
+
 /**
  * Take a payment that is already in the vault as a purchase of the event.
  */
@@ -9862,6 +9868,12 @@ type RentMoveResult = { old: UtilityItem, new: UtilityItem, previous: UtilityIte
  * What `create_rented_home` made.
  */
 type RentedHome = { store: Store, rent: UtilityItem, };
+
+type ReopenBankItemInput = { id: string, 
+/**
+ * The text the review deleted, while the window that shows «Undo» still has it.
+ */
+text: BankText | null, };
 
 /**
  * Unit of a reminder's repeat interval.

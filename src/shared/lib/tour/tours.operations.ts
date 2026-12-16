@@ -2,6 +2,7 @@ import type { TourStep } from './tours.types.ts'
 
 /** The tour each `?view=` of «Operations» shows; the ids keep the old route names, so the tours already seen stay seen. */
 export const OPERATIONS_VIEW_TOURS: Record<string, string> = {
+  bank: 'transactions-bank',
   calendar: 'transactions-calendar',
   bonuses: 'transactions-bonuses',
   taxes: 'transactions-taxes',
@@ -101,6 +102,11 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'calendar-balance', key: 'transactionsCalendar.balance', side: 'left' },
     // Shown only when the open day has my part of a shared event someone else paid (Q101).
     { target: 'calendar-shares', key: 'transactionsCalendar.shares', side: 'left' },
+  ]),
+  // «Из банка»: what waits to be booked, the banks and the access (spec bank-push).
+  'transactions-bank': operations([
+    { target: 'bank-inbox-list', key: 'bankPush.list', side: 'top' },
+    { target: 'bank-inbox-settings', key: 'bankPush.settings', side: 'bottom' },
   ]),
   'transactions-bonuses': operations([{ target: 'bonuses-cashback', key: 'bonuses.cashback', side: 'top' }]),
   // «Налоги»: the period and the total with its split (receipt-tax-cashback M3).

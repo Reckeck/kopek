@@ -111,9 +111,9 @@ fn confirming_books_once_and_deletes_the_text() {
     assert!(book(&mut vault, &id, payment(&card, "20", "cafe")).is_err());
     assert_eq!(vault.doc.transactions.len(), 2);
     // Put back only when its operation is gone.
-    assert!(reopen(&mut vault, &id).is_err());
+    assert!(reopen(&mut vault, &id, None).is_err());
     delete_transactions(&mut vault, std::slice::from_ref(&booked.meta().id)).unwrap();
-    reopen(&mut vault, &id).unwrap();
+    reopen(&mut vault, &id, None).unwrap();
     assert_eq!(inbox(&vault)[0].state, BankItemState::Pending);
 }
 
@@ -137,7 +137,7 @@ fn ignoring_deletes_the_text_and_can_be_undone() {
     assert_eq!(inbox(&vault)[0].text, None);
     let again = ingest(&mut vault, &[purchase("k1")], &known(), NOW).unwrap();
     assert_eq!(again.repeated, 1, "an ignored item does not come back");
-    reopen(&mut vault, &id).unwrap();
+    reopen(&mut vault, &id, None).unwrap();
     assert!(inbox(&vault)[0].operation.is_some());
 }
 
@@ -226,4 +226,38 @@ fn only_a_known_bank_can_be_switched_on() {
     assert!(set_settings(&mut vault, with("no-such-bank")).is_err());
     set_settings(&mut vault, with("tbank")).unwrap();
     assert_eq!(settings(&vault), &with("tbank"));
+}
+
+#[test]
+fn the_first_confirmed_item_of_a_card_teaches_its_account() {
+    let (_dir, mut vault, card) = ready();
+    ingest(&mut vault, &[purchase("k1"), purchase("k2")], &known(), NOW).unwrap();
+    let other = store(&mut vault, "Other", StoreKind::Bank, None);
+    let items = inbox(&vault);
+    assert_eq!(account_of(&vault.doc, &items[0]), None);
+    book(&mut vault, &items[0].id, payment(&card, "20", "cafe")).unwrap();
+    assert_eq!(account_of(&vault.doc, &items[1]), Some(card.as_str()));
+    // A later purchase put on another account is the user's exception, not a new rule.
+    add_transaction(&mut vault, income(&other, "500", "top up")).unwrap();
+    book(&mut vault, &items[1].id, payment(&other, "20", "cafe")).unwrap();
+    assert_eq!(account_of(&vault.doc, &items[1]), Some(card.as_str()));
+}
+
+#[test]
+fn an_operation_already_booked_closes_one_item_only() {
+    let (_dir, mut vault, card) = ready();
+    ingest(&mut vault, &[purchase("k1"), purchase("k2")], &known(), NOW).unwrap();
+    let items = inbox(&vault);
+    let typed = add_transaction(&mut vault, payment(&card, "20", "cafe")).unwrap();
+    let tx_id = typed.meta().id.clone();
+    assert!(attach(&mut vault, &items[0].id, "no-such-operation").is_err());
+    attach(&mut vault, &items[0].id, &tx_id).unwrap();
+    let closed = inbox(&vault)
+        .into_iter()
+        .find(|item| item.id == items[0].id)
+        .unwrap();
+    assert_eq!((closed.state, closed.text), (BankItemState::Booked, None));
+    assert_eq!(closed.tx_id.as_deref(), Some(tx_id.as_str()));
+    assert!(attach(&mut vault, &items[1].id, &tx_id).is_err());
+    assert_eq!(vault.doc.transactions.len(), 2, "attaching books nothing");
 }

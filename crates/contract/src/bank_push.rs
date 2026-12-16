@@ -1,6 +1,6 @@
 //! Bank notifications (spec bank-push): the state of the access, the switches and the inbox.
 
-use kopek_model::{BankCard, BankInboxItem};
+use kopek_model::{BankCard, BankInboxItem, BankText};
 use serde::{Deserialize, Serialize};
 
 use crate::TransactionInput;
@@ -78,8 +78,24 @@ pub struct ConfirmBankItemInput {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AttachBankItemInput {
+    pub id: String,
+    /// The operation already in the vault.
+    pub tx_id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct BankItemInput {
     pub id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct ReopenBankItemInput {
+    pub id: String,
+    /// The text the review deleted, while the window that shows «Undo» still has it.
+    pub text: Option<BankText>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

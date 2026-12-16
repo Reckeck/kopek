@@ -190,6 +190,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     write("asset_class_assign", Investments).touches(&[AssetClassOf]),
     read("asset_classes_get", Investments),
     write("asset_classes_set", Investments).touches(&[AssetClasses, AssetClassOf]),
+    write("attach_bank_item", Operations).closed("the owner reviews bank notifications"),
     write("attach_payment_to_shared_event", Contacts).touches(CONTACTS_WRITE),
     write("attach_store_to_bank", Accounts)
         .closed("saves at once; a put-back would leave a trace for sync"),

@@ -15,7 +15,8 @@ export function useQuickWallets() {
   /** On an account's page a new operation starts on that account (or its sub-account), not the remembered one. */
   function requestHere(): QuickAddRequest | null {
     const request = quickAddRequest.value
-    if (request?.storeId || request?.edit || request?.fromContactId || route.name !== 'wallet') return request
+    if (request?.storeId || request?.edit || request?.bank || request?.fromContactId || route.name !== 'wallet')
+      return request
     const here = walletHere(String(route.params.id ?? ''), tree.data.value ?? [], walletIds.value)
     return here ? { ...request, storeId: here } : request
   }

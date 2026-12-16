@@ -52,7 +52,8 @@ export function walletHere(pageStoreId: string, tree: StoreTreeNode[], walletIds
 
 /**
  * The form an opening starts on: what the caller asked for, else the remembered wallet, else the first one.
- * An edit keeps the operation's own wallets even when the list would not offer them.
+ * An edit keeps the operation's own wallets even when the list would not offer them. A bank notification whose card is
+ * not known yet starts with no wallet: a guessed one would be saved unnoticed.
  */
 export function startForm(request: QuickAddRequest | null, walletIds: string[], now: string): QuickFormState {
   const kind = QUICK_KINDS.find((candidate): candidate is QuickKind => candidate === request?.kind) ?? 'payment'
@@ -61,7 +62,8 @@ export function startForm(request: QuickAddRequest | null, walletIds: string[], 
   const pick = (id: string | undefined) => (id && (kept || walletIds.includes(id)) ? id : '')
   const fromContact = request?.fromContactId ?? ''
   const storeId =
-    pick(request?.storeId) || (editing && fromContact ? '' : pick(rememberedStore()) || walletIds[0] || '')
+    pick(request?.storeId) ||
+    ((editing && fromContact) || request?.bank ? '' : pick(rememberedStore()) || walletIds[0] || '')
   // A payment with a receipt opens as price + charge (card-fx D2); the receipt says whether the charge is an estimate.
   const priced = kind === 'payment' ? (request?.receipt ?? null) : null
   const items = kind === 'payment' ? itemsOfStored(request?.items) : []

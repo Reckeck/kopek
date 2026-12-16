@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useBankPushState } from '@/entities/bank-op'
 import { useTaxSummary } from '@/features/tax-settings-edit'
 import { useAreas } from '@/shared/lib/areas'
 
@@ -18,6 +20,9 @@ const summary = useSettingsSummary()
 const sources = useSourcesSummary()
 const taxes = useTaxSummary()
 const areas = useAreas()
+/** Only a phone with Android gives an app the notifications. */
+const bankPush = useBankPushState()
+const bankOn = computed(() => bankPush.data.value?.banks.filter((bank) => bank.on).map((bank) => bank.name).join(', ') ?? '')
 </script>
 
 <template>
@@ -33,6 +38,14 @@ const areas = useAreas()
       :label="t('settingsScreen.notifications')"
       :value="summary.notifications.value"
       :to="{ name: 'settings', query: { section: 'notifications' } }"
+    />
+    <SettingsRow
+      v-if="bankPush.data.value?.supported"
+      :label="t('bankPush.settingsTitle')"
+      :value="bankOn || t('bankPush.off')"
+      :muted="!bankOn"
+      :to="{ name: 'settings', query: { section: 'bank-push' } }"
+      data-settings-bank-push-row
     />
     <SettingsRow
       v-if="areas.on.value.business"

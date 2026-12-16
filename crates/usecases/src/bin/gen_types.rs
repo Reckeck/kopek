@@ -874,6 +874,8 @@ fn main() {
         kopek_contract::ConfirmPendingImportsOutput,
         kopek_contract::DiscardPendingImportsInput,
         kopek_contract::BankPushBank,
+        kopek_contract::ReopenBankItemInput,
+        kopek_contract::AttachBankItemInput,
         kopek_contract::BankPushState,
         kopek_contract::SetBankPushInput,
         kopek_contract::CollectBankPushOutput,
