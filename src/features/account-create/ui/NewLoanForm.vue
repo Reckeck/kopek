@@ -49,7 +49,7 @@ const form = useFormValidation(() => ({
 }))
 const errors = computed(() => ({ rate: form.error('rate'), payment: form.error('payment') }))
 function save() {
-  emit('submit', { input: newLoanInput(draft.value, fallbackName.value, today), rent: null })
+  emit('submit', { input: newLoanInput(draft.value, fallbackName.value, today), rent: null, pages: [] })
 }
 </script>
 

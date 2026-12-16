@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { CalendarClock, Trash2 } from 'lucide-vue-next'
 
+import type { PendingAttachment } from '@/features/attachment-edit/@x/utility-edit'
 import { call } from '@/shared/api/ipc'
 import { useCategories, useContacts, useStoreTree } from '@/shared/api/queries'
 import { categoryLabel } from '@/shared/lib/categories'
@@ -39,6 +40,9 @@ const { t } = useI18n()
 const settings = useSettingsStore()
 
 const draft = ref<RentTermsDraft>(emptyRentTerms(settings.baseCurrency))
+/** The contract pages of a rent that is not saved yet; a saved one has them on its card. */
+const pages = ref<PendingAttachment[]>([])
+const newPages = computed({ get: () => (props.item ? undefined : pages.value), set: (next) => (pages.value = next ?? []) })
 const automationId = ref('')
 const category = ref('rent_mortgage')
 const active = ref(true)
@@ -46,6 +50,7 @@ const items = useQuery({ queryKey: ['utilities'], queryFn: () => call<UtilityIte
 function fill() {
   const fallback = rentCurrencyDefault(items.data.value, settings.vault?.budget_currency, settings.baseCurrency)
   draft.value = rentTermsOf(props.home, props.item, fallback)
+  pages.value = []
   const rent = props.item && 'housing' in props.item.kind ? props.item.kind.housing : null
   automationId.value = rent?.automation_id ?? ''
   category.value = props.item?.category ?? 'rent_mortgage'
@@ -70,7 +75,7 @@ const trend = useQuery({
 const ratesFrom = useRatesFrom(() => props.item, () => input.value.kind, () => trend.data.value?.months, open)
 const save = useSaveRent(() => (open.value = false))
 const remove = useDeleteUtility(() => (open.value = false))
-const send = () => save.mutate({ home: props.home, item: props.item, input: input.value, draft: draft.value, ratesFrom: ratesFrom.ratesFrom.value })
+const send = () => save.mutate({ home: props.home, item: props.item, input: input.value, draft: draft.value, pages: pages.value, ratesFrom: ratesFrom.ratesFrom.value })
 function toggleActive() {
   active.value = !active.value
   form.submit(send)
@@ -106,7 +111,7 @@ const categoryOptions = computed(() =>
     @submit="form.submit(send, $event)"
   >
     <div class="grid gap-3" data-rent-dialog>
-      <RentTermsFields v-model="draft" id-prefix="rent" :error="form.error" />
+      <RentTermsFields v-model="draft" v-model:pages="newPages" id-prefix="rent" :error="form.error" />
       <RatesFromField v-if="props.item && ratesFrom.changed.value" :state="ratesFrom" />
       <AdvancedFields>
         <div class="grid gap-3">

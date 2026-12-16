@@ -7,16 +7,15 @@ import { notify } from '@/shared/lib/notify'
 import { type PendingAttachment, pendingLabel } from '../lib/pending-attachment'
 
 /**
- * Attaches what was picked in a form to the operation that was just saved. A failed one does not
- * undo the operation: the owner is told which were not attached.
+ * Attaches what was picked in a form to the record that was just saved (an operation, a rent). A failed one does not
+ * undo the record: the user is told which were not attached.
  */
 export function useAttachPending() {
   const queryClient = useQueryClient()
   const { t } = useI18n()
 
-  return async function attach(txId: string, items: PendingAttachment[]) {
+  return async function attach(owner: EntityRef, items: PendingAttachment[]) {
     if (!items.length) return
-    const owner: EntityRef = { kind: 'tx', id: txId }
     const missed: string[] = []
     for (const item of items) {
       try {

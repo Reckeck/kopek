@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { PendingAttachments, type PendingAttachment } from '@/features/attachment-edit/@x/utility-edit'
 import { ContactPicker } from '@/features/contact-select/@x/utility-edit'
 import { MoneyInput } from '@/entities/currency'
 import { ComboStoreNodeSelect } from '@/entities/store'
@@ -24,7 +25,8 @@ import { REMIND_DAYS_CHOICES } from '../../utility-edit.constants'
  * The rent of a rented home, asked once (owner 07.12): the rent a month in its own currency — the chip in the sum is
  * the only place the currency is chosen — its day, the deposit (same currency, the fixed chip), the contract term and
  * its reminder (only once the term has an end), who is paid, the wallet it is paid from, and under «Адрес и площадь»
- * the two facts of the home. Under a typed deposit, «Залог уже внесён»: the first payment then goes without it; with
+ * the two facts of the home. A rent that is not saved yet also takes the pages of its contract (`v-model:pages`); a
+ * saved one has them on its card. Under a typed deposit, «Залог уже внесён»: the first payment then goes without it; with
  * `autoSettle` (a new home) it follows «Договор с» — on for a contract that began before today — until switched by
  * hand. The create form and the edit dialog draw this same block, so no fact has a second field.
  */
@@ -33,6 +35,7 @@ const props = withDefaults(defineProps<{ idPrefix?: string; error: (field: RentT
   autoSettle: false,
 })
 const draft = defineModel<RentTermsDraft>({ required: true })
+const pages = defineModel<PendingAttachment[]>('pages')
 const { t } = useI18n()
 
 const id = (name: string) => `${props.idPrefix}-${name}`
@@ -103,6 +106,9 @@ watch(
         />
       </FormField>
     </div>
+    <FormField v-if="pages" :label="t('rentContract.pages')" :hint="t('rentContract.pagesHint')" data-rent-pages>
+      <PendingAttachments v-model="pages" pages />
+    </FormField>
     <!-- A reminder needs an end to count from: without «Договор до» the row would change nothing. -->
     <FormField v-if="draft.contractTo" :for="id('remind')" :label="t('rentContract.remind')" :info="t('rentContract.remindInfo')">
       <OptionPicker :id="id('remind')" v-model="draft.remindDays" :title="t('rentContract.remind')" :options="remindOptions" />
