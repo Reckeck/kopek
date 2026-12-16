@@ -527,7 +527,7 @@ jobs:
     if: ${{ needs.version.outputs.channel == 'prod' && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    container: docker.io/library/archlinux:base-devel
+    container: ghcr.io/archlinux/archlinux:base-devel
     permissions:
       contents: read
     env:
