@@ -1,0 +1,93 @@
+//! Bank notifications (spec bank-push): the state of the access, the switches and the inbox.
+
+use kopek_model::{BankCard, BankInboxItem};
+use serde::{Deserialize, Serialize};
+
+use crate::TransactionInput;
+
+/// A bank whose notifications this version can read.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct BankPushBank {
+    pub id: String,
+    pub name: String,
+    pub on: bool,
+    /// Whether the app has rules for it; without them its notifications come as texts.
+    pub reads: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct BankPushState {
+    /// Only Android gives an app access to notifications.
+    pub supported: bool,
+    /// The user gave the access in the system settings.
+    pub granted: bool,
+    /// The system keeps the listener running.
+    pub connected: bool,
+    /// Notifications waiting outside the vault.
+    pub waiting: u32,
+    /// Notifications lost since the last collection.
+    pub dropped: u32,
+    /// When the last one was captured, RFC 3339; `None` when nothing was yet.
+    pub last_capture: Option<String>,
+    pub banks: Vec<BankPushBank>,
+    pub review_notice: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SetBankPushInput {
+    /// Ids of the banks to read; none switches the feature off.
+    pub banks: Vec<String>,
+    pub review_notice: bool,
+}
+
+/// What a collection brought.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CollectBankPushOutput {
+    /// New items that wait for review, texts without an operation included.
+    pub added: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct BankInboxEntry {
+    pub item: BankInboxItem,
+    pub bank_name: String,
+    /// The account its card pays from; `None`: the user has not said yet.
+    pub store_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct BankInboxOutput {
+    /// Newest first.
+    pub entries: Vec<BankInboxEntry>,
+    pub cards: Vec<BankCard>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct ConfirmBankItemInput {
+    pub id: String,
+    /// The operation as the user left it.
+    pub transaction: TransactionInput,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct BankItemInput {
+    pub id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SetBankCardInput {
+    pub bank: String,
+    /// Empty: the account for notifications that name no card.
+    pub mask: String,
+    /// `None` forgets the card.
+    pub store_id: Option<String>,
+}

@@ -10,6 +10,7 @@ use crate::rules::{Bank, Rule};
 
 const BANK: &str = r#"{
   "id": "demo",
+  "name": "Demo",
   "version": 3,
   "packages": ["com.example.bank"],
   "rules": [

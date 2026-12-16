@@ -7,12 +7,14 @@
 //! built-in rules and for the user's own (`template.rs`).
 #![warn(unreachable_pub)]
 
+mod builtin;
 mod number;
 mod parse;
 mod rules;
 mod secret;
 mod template;
 
+pub use builtin::banks;
 pub use parse::{Capture, MAX_TEXT_BYTES, Outcome, parse};
 pub use rules::{Bank, BankRules, Kind, Rule};
 pub use template::{Field, Template};

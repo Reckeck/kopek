@@ -105,7 +105,7 @@ until the owner switches them on for an agent. Four areas are closed whatever th
 
 ## Counts
 
-Rows per area (the release build registers 564 commands; the 6 debug-only rows are in Development; Security counts the
+Rows per area (the release build registers 574 commands; the 6 debug-only rows are in Development; Security counts the
 14 rows of the owner's own agent settings in `owner_rows.rs`):
 
 | Area | Commands | Closed | Open |
@@ -118,7 +118,7 @@ Rows per area (the release build registers 564 commands; the 6 debug-only rows a
 | DevicesSync | 29 | 29 | 0 |
 | Documents | 31 | 5 | 26 |
 | Investments | 31 | 10 | 21 |
-| Operations | 86 | 8 | 78 |
+| Operations | 96 | 18 | 78 |
 | Planning | 48 | 2 | 46 |
 | Property | 32 | 2 | 30 |
 | Reports | 15 | 1 | 14 |
@@ -126,7 +126,7 @@ Rows per area (the release build registers 564 commands; the 6 debug-only rows a
 | Settings | 24 | 14 | 10 |
 | Taxes | 14 | 3 | 11 |
 | VaultLifecycle | 32 | 32 | 0 |
-| **Total** | 570 | 182 | 388 |
+| **Total** | 580 | 192 | 388 |
 
 **Automations an agent may not write (owner 2026-12-13).** An automation runs later as the owner, beyond the agent's
 rights, so in this version no agent saves a graph or an automation's action or schedule: `save_workflow`,
@@ -566,6 +566,6 @@ connect again), `AGENT_BUSY` (the connection's previous call still runs, or the 
 4. Run the test again. It checks: one row per registered command (release and debug lists), rows sorted, closed rows
    with a reason, no open `secret`, `dialog` or caller-chosen address, no open command in a closed area, open
    `delete`/`bulk`/`runs_later` rows are `write`, `releases_lock` only in the allow list, `enriches` equal to the handlers that call `enrich_in_background`,
-   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 564 commands, `dev_only` rows closed, and a pinned
+   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 574 commands, `dev_only` rows closed, and a pinned
    list of commands that must stay closed (exchange keys and targets, workflow variables, themes, data sources,
    questions to the owner, restores from a caller's payload).

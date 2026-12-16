@@ -5,14 +5,14 @@
 
 use kopek_bankpush::{BankRules, Capture, Outcome, parse};
 use kopek_model::{
-    BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankText, MAX_BANK_INBOX, Transaction,
-    VaultDoc, iso_to_millis, unix_to_iso,
+    BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankPushSettings, BankText,
+    MAX_BANK_INBOX, Transaction, VaultDoc, iso_to_millis, unix_to_iso,
 };
 use sha2::{Digest, Sha256};
 
 use crate::error::{Error, Result};
 use crate::service::Session;
-use crate::usecases::money::transactions::add_transaction;
+use crate::usecases::money::transactions::{CreationRules, add_transaction_ruled};
 
 const DAY_MS: i64 = 86_400_000;
 
@@ -169,6 +169,22 @@ pub fn ingest(
     Ok(report)
 }
 
+pub fn settings(vault: &Session) -> &BankPushSettings {
+    &vault.doc.bank_push
+}
+
+/// Switches banks on and off. An unknown bank is refused: nothing would read it.
+pub fn set_settings(vault: &mut Session, settings: BankPushSettings) -> Result<()> {
+    let known = |id: &String| kopek_bankpush::banks().iter().any(|bank| bank.bank() == id);
+    if let Some(unknown) = settings.banks.iter().find(|id| !known(id)) {
+        return Err(Error::Missing(format!("bank {unknown}")));
+    }
+    vault.transact(|tx| {
+        tx.doc_mut().bank_push = settings;
+        Ok(())
+    })
+}
+
 /// The inbox, newest first.
 pub fn inbox(vault: &Session) -> Vec<BankInboxItem> {
     let mut items = vault.doc.bank_inbox.clone();
@@ -204,9 +220,15 @@ fn waiting<'doc>(doc: &'doc mut VaultDoc, id: &str) -> Result<&'doc mut BankInbo
 }
 
 /// Books the operation the user confirmed and deletes the notification's text.
-pub fn confirm(vault: &mut Session, id: &str, tx: Transaction) -> Result<Transaction> {
+pub fn confirm(
+    vault: &mut Session,
+    id: &str,
+    tx: Transaction,
+    property_id: Option<&str>,
+    rules: &CreationRules,
+) -> Result<Transaction> {
     waiting(&mut vault.doc, id)?;
-    let booked = add_transaction(vault, tx)?;
+    let booked = add_transaction_ruled(vault, tx, property_id, rules)?;
     vault.transact(|tx| {
         let item = waiting(tx.doc_mut(), id)?;
         item.state = BankItemState::Booked;

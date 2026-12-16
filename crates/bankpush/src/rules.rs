@@ -52,6 +52,8 @@ pub struct Rule {
 #[serde(deny_unknown_fields)]
 pub struct Bank {
     pub id: String,
+    /// As the user knows it.
+    pub name: String,
     /// Grows with every change of the rules.
     pub version: u32,
     /// Android packages the notifications come from.
@@ -72,6 +74,7 @@ pub(crate) struct Compiled {
 #[derive(Debug, Clone)]
 pub struct BankRules {
     pub(crate) bank: String,
+    name: String,
     pub(crate) version: u32,
     packages: Vec<String>,
     pub(crate) rules: Vec<Compiled>,
@@ -137,6 +140,7 @@ impl BankRules {
         }
         Ok(Self {
             bank: bank.id.clone(),
+            name: bank.name.clone(),
             version: bank.version,
             packages: bank.packages.clone(),
             rules: bank
@@ -149,6 +153,19 @@ impl BankRules {
 
     pub fn bank(&self) -> &str {
         &self.bank
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Whether the bank has any rule yet.
+    pub fn reads(&self) -> bool {
+        !self.rules.is_empty()
+    }
+
+    pub fn packages(&self) -> &[String] {
+        &self.packages
     }
 
     /// Whether a notification of this Android package belongs to the bank.
