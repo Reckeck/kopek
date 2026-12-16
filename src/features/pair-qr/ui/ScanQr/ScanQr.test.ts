@@ -35,6 +35,9 @@ async function press(wrapper: ReturnType<typeof mount>, label: string) {
   await node.trigger('click')
 }
 
+/** The camera layer is drawn over the page, outside the block. */
+const layer = () => document.querySelector('[data-camera-layer]')
+
 function join(purpose: PairQrPurpose = 'sync') {
   return mount(ScanQr, { props: { purpose }, attachTo: document.body, global: { plugins: [VueQueryPlugin] } })
 }
@@ -153,19 +156,43 @@ describe('ScanQr: scanning', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Это не код Kopek')
     await press(wrapper, 'Сканировать ещё раз')
-    expect(wrapper.text()).toContain('Наведите камеру на QR на другом')
+    expect(layer()?.textContent).toContain('Наведите камеру на QR на другом')
     wrapper.unmount()
   })
 
-  it('«Type the code instead» on the viewfinder opens the code field', async () => {
-    camera = cameraPort()
+  it('the camera layer: the page is see-through while it is open; typing the code and Cancel are on it', async () => {
+    let aborted = false
+    camera = cameraPort({
+      scan: (signal) =>
+        new Promise(() => {
+          signal.onabort = () => (aborted = true)
+        }),
+    })
     const wrapper = join()
     await card(wrapper, 'QR').trigger('click')
     await press(wrapper, 'Разрешить камеру')
     await flushPromises()
-    await press(wrapper, 'Ввести код вместо этого')
+    expect(document.documentElement.hasAttribute('data-camera')).toBe(true)
+    layer()?.querySelector<HTMLElement>('[data-camera-code]')?.click()
+    await flushPromises()
+    expect(aborted).toBe(true)
+    expect(document.documentElement.hasAttribute('data-camera')).toBe(false)
+    expect(layer()).toBeNull()
     expect(wrapper.find('#pair-qr-code').exists()).toBe(true)
-    expect(button(wrapper, 'Ввести код вместо этого')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('Cancel on the camera without the code card returns to the camera question, not to an empty block', async () => {
+    camera = cameraPort()
+    const wrapper = mount(ScanQr, { props: { purpose: 'transfer', codeCard: false }, attachTo: document.body })
+    await flushPromises()
+    await press(wrapper, 'Разрешить камеру')
+    await flushPromises()
+    expect(layer()?.querySelector('[data-camera-code]')).toBeNull()
+    layer()?.querySelector<HTMLElement>('[data-camera-cancel]')?.click()
+    await flushPromises()
+    expect(layer()).toBeNull()
+    expect(button(wrapper, 'Разрешить камеру')).toBeDefined()
     wrapper.unmount()
   })
 })

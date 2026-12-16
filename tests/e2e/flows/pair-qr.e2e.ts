@@ -42,7 +42,16 @@ for (const width of [1280, 390] as const) {
     await app.click('[data-transfer-scan-open]')
     await app.waitFor(there('[data-pair-allow]'), 'the camera question')
     await app.click('[data-pair-allow]')
+    await app.waitFor(there('[data-camera-layer] [data-camera-cancel]'), 'the camera layer with Cancel')
+    // The browser has no camera behind the page: a picture stands in for it, so the shot shows what is see-through.
+    await app.page.eval(
+      `document.documentElement.style.setProperty('background', 'linear-gradient(45deg, teal, orange)', 'important')`,
+    )
+    await app.page.eval(`return new Promise((done) => setTimeout(done, 650))`)
+    await app.screenshot(`pair-qr-${width}-1-camera`)
+    await app.page.eval(`document.documentElement.style.removeProperty('background')`)
     await app.waitFor(there('#pair-qr-password'), 'the confirmation with the password')
+    expect(await app.exists('html[data-camera]')).toBe(false)
     expect(await app.text('[data-tour="pair-qr-join"]')).toContain('ab12 cd34')
     await app.screenshot(`pair-qr-${width}-2-send-confirm`)
 
