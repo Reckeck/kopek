@@ -1,0 +1,18 @@
+[package]
+name = "tauri-plugin-bankpush"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Android bank notifications: a listener for the chosen banks and a sealed queue (Kopek)"
+links = "tauri-plugin-bankpush"
+
+[lints]
+workspace = true
+
+[dependencies]
+tauri = { version = "2" }
+serde.workspace = true
+
+[build-dependencies]
+tauri-plugin = { version = "2.7", features = ["build"] }

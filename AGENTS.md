@@ -73,6 +73,7 @@ crates/testkit/       # kopek-testkit: property strategies, in-memory persistenc
 crates/plugin-saf/    # Android: document picker with a persistent grant (Kotlin), android target only
 crates/plugin-net/    # Android: LAN sync multicast lock + Keystore-wrapped device key
 crates/plugin-biometric/ # Android: biometric quick unlock (Keystore key behind BiometricPrompt)
+crates/plugin-bankpush/ # Android: bank notification listener + sealed queue
 crates/plugin-insets/ # Android: system bars for the webview (inset CSS variables, bar icons)
 crates/app-macros/    # kopek-app-macros: the #[ipc] attribute for crates/app commands
 crates/app/           # Tauri shell: builder, commands/*, tauri.conf.json, capabilities/
