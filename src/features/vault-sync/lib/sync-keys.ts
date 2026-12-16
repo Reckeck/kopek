@@ -80,6 +80,8 @@ export const KEYS_OF: Record<string, Keys> = {
   products: [['products'], ['search-index']],
   // Which account a card of a bank pays from: the inbox of bank notifications shows it.
   bank_cards: [['bank-inbox']],
+  // The apps and the notification rules: the settings list them, the inbox is read by them.
+  bank_sources: [['bank-push'], ['bank-inbox']],
   price_alerts: [['price-alerts']],
   categorization_rules: [['categorization-rules']],
   pending_imports: [CRYPTO_OPERATIONS_KEY],
