@@ -2906,6 +2906,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kopek-bankpush"
+version = "0.1.0"
+dependencies = [
+ "kopek-base",
+ "pretty_assertions",
+ "proptest",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kopek-base"
 version = "0.1.0"
 dependencies = [

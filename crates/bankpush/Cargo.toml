@@ -1,0 +1,20 @@
+[package]
+name = "kopek-bankpush"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Kopek bank notifications: the template language, the rules of a bank and the parser (depends on kopek-base only)"
+
+[lints]
+workspace = true
+
+[dependencies]
+kopek-base = { path = "../base" }
+serde.workspace = true
+regex.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+proptest.workspace = true
+pretty_assertions.workspace = true

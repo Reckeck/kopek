@@ -25,6 +25,7 @@ The workspace is `crates/*`: 23 members. The edges are a table in `crates/xtask/
 | `kopek-money` | pure money rules: the books (`Books`), ledger, valuation, cost basis, validation | base, model |
 | `kopek-household` | attachments, contacts, debts, losses, loyalty, property links, relations, shared events, utilities, vehicles | base, model, money |
 | `kopek-workflow` | the node catalog, graph, validation, executor, record, run, mark and variable rules | base, model |
+| `kopek-bankpush` | bank notifications: the template language, the rules of a bank, the parser | base |
 | `kopek-planning` | budgets, envelopes, goals, allocation, agenda, automations, health, notifications, scenarios | base, model, money, household |
 | `kopek-reports` | overview, dashboard, insights, health, comparison, where-went, notification snapshot | planning, household, money, model, base |
 | `kopek-cryptotrack` | the crypto module: chains, protocols, engine, sources, tokens, the pure service rules | base, model, money |
@@ -182,7 +183,7 @@ reason in the PR (`crates/xtask/arch-allow.toml`, empty today). An entry that no
 | 1 | `kopek-crypto` |
 | 2 | `kopek-model` |
 | 3 | `kopek-vault`, `kopek-sync`, `kopek-net` |
-| 4 | `kopek-money`, `kopek-household`, `kopek-planning`, `kopek-reports`, `kopek-cryptotrack`, `kopek-workflow` |
+| 4 | `kopek-money`, `kopek-household`, `kopek-planning`, `kopek-reports`, `kopek-cryptotrack`, `kopek-workflow`, `kopek-bankpush` |
 | 5 | `kopek-contract`, `kopek-usecases` |
 | 6 | `kopek-testkit` (dev-only) |
 
