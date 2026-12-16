@@ -11,7 +11,6 @@
   "rentContract.addPage": "Add a page",
   "rentContract.pages": "Contract pages",
   "rentContract.pagesHint": "Photos, screenshots, PDF — as many pages as you like.",
-  "rentContract.pagesAfterSave": "Contract pages can be attached once the rent is saved.",
   "rentContract.pagesAdded": "Pages added: {count}",
   "rentContract.viewerTitle": "Contract",
   "rentContract.pageOf": "{title} · page {number} of {count}",
@@ -67,5 +66,7 @@
   "whatsNew.rentDeposit.title": "Rent: a deposit that is already paid",
   "whatsNew.rentDeposit.settled": "Under the deposit there is a switch “Deposit already paid”: when you add a home you have lived in for a while, the first rent payment goes without the deposit.",
   "whatsNew.rentDeposit.header": "The header of a rented home now shows the rent a month, not the word “Rent”.",
-  "whatsNew.rentDeposit.atomic": "A home and its rent are created together: if the rent cannot be saved, no home is left without it."
+  "whatsNew.rentDeposit.atomic": "A home and its rent are created together: if the rent cannot be saved, no home is left without it.",
+  "whatsNew.rentNewPages.title": "The contract goes in with the new rent",
+  "whatsNew.rentNewPages.form": "Pick the photos and the PDF of the contract in the form of a new rent: they are attached once it is saved."
 }

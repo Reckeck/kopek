@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import type { PendingAttachment } from '@/features/attachment-edit/@x/account-create'
 import { MoneyInput } from '@/entities/currency'
 import { type PropertyDraft, type PropertyField, PropertyFields } from '@/entities/store'
 import { FormField } from '@/shared/ui/form-field'
@@ -18,6 +19,7 @@ import { type RentTermsDraft, type RentTermsField, RentTermsFields } from '@/fea
 const props = defineProps<{ error: (field: PropertyField | RentTermsField | 'name') => string | undefined }>()
 const draft = defineModel<PropertyDraft>({ required: true })
 const rent = defineModel<RentTermsDraft>('rent', { required: true })
+const pages = defineModel<PendingAttachment[]>('pages', { required: true })
 const name = defineModel<string>('name', { required: true })
 const { t } = useI18n()
 /** The name the car's model last gave: a name the user typed differs from it and is left alone. */
@@ -47,7 +49,7 @@ const nameError = computed(() => props.error('name'))
       </FormField>
     </template>
     <template #rent>
-      <RentTermsFields v-model="rent" id-prefix="new-property" :error="props.error" auto-settle data-new-property-rent />
+      <RentTermsFields v-model="rent" v-model:pages="pages" id-prefix="new-property" :error="props.error" auto-settle data-new-property-rent />
     </template>
     <template #price="{ id, invalid }">
       <MoneyInput

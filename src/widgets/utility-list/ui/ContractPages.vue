@@ -12,10 +12,9 @@ import ContractViewer from './ContractViewer.vue'
 
 /**
  * The pages of a rent contract (mockup 1 and 3): a strip of thumbnails and «+» (photos, screenshots, PDF — any number).
- * A tap opens the fullscreen viewer on that page. Without a saved item there is nothing to attach to, so only the
- * hint is drawn.
+ * A tap opens the fullscreen viewer on that page. A rent not saved yet picks its pages in its form.
  */
-const props = defineProps<{ itemId?: string; title: string }>()
+const props = defineProps<{ itemId: string; title: string }>()
 const { t } = useI18n()
 const store = useContractPages(() => props.itemId)
 const picker = ref<HTMLInputElement | null>(null)
@@ -36,7 +35,7 @@ function pick(event: Event) {
 
 <template>
   <div class="grid gap-2" data-contract-pages>
-    <Scroller v-if="props.itemId" orientation="horizontal" class="flex gap-2 pb-1">
+    <Scroller orientation="horizontal" class="flex gap-2 pb-1">
       <ContractPageThumb
         v-for="(page, index) in store.pages.value"
         :key="page.id"
@@ -58,8 +57,7 @@ function pick(event: Event) {
       </Button>
       <input ref="picker" type="file" multiple accept="image/*,application/pdf" class="hidden" data-contract-input @change="pick" />
     </Scroller>
-    <p v-else class="text-sm text-muted-foreground">{{ t('rentContract.pagesAfterSave') }}</p>
-    <p v-if="props.itemId" class="text-xs text-muted-foreground">{{ t('rentContract.pagesHint') }}</p>
+    <p class="text-xs text-muted-foreground">{{ t('rentContract.pagesHint') }}</p>
     <ContractViewer v-model:open="viewing" v-model:index="at" :pages="store.pages.value" :title="props.title" :actions="store" />
   </div>
 </template>

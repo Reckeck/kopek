@@ -55,7 +55,7 @@ const atError = computed(() => {
 const form = useFormValidation(() => ({ name: required(draft.value.name.trim(), 'required'), at: atError.value, ...property.errors() }))
 function submit(event: Event) {
   const input = createStoreInput(props.info, draft.value, fiatRef(draft.value.currency), today)
-  form.submit(() => emit('submit', { input: property.withProperty(input), rent: property.rentToCreate() }), event)
+  form.submit(() => emit('submit', { input: property.withProperty(input), rent: property.rentToCreate(), pages: property.pages.value }), event)
 }
 const ROW = 'flex min-h-13 w-full items-center justify-between gap-3 text-body'
 const LINE = 'border-b border-border'
@@ -70,6 +70,7 @@ const LINE = 'border-b border-border'
       v-if="property.on.value"
       v-model="property.draft.value"
       v-model:rent="property.rent.value"
+      v-model:pages="property.pages.value"
       v-model:name="draft.name"
       :error="form.error"
     />

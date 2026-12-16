@@ -10,9 +10,11 @@ import { Input } from '@/shared/ui/input'
 import { MAX_ATTACHMENT_BYTES, type PendingAttachment, looksLikeLink, pendingLabel, readPendingFile } from '../lib/pending-attachment'
 
 /**
- * Files and links of an operation that is not saved yet: they wait in the list and are attached
+ * Files and links of a record that is not saved yet: they wait in the list and are attached
  * right after the save (`useAttachPending`). The size and the address are checked on add.
+ * `pages`: the pages of a paper (photos, screenshots, PDF), so no links and one button that says so.
  */
+const props = defineProps<{ pages?: boolean }>()
 const model = defineModel<PendingAttachment[]>({ default: () => [] })
 const { t } = useI18n()
 const MEGABYTE = 1024 * 1024
@@ -25,6 +27,7 @@ async function addFiles(event: Event) {
   const input = event.target as HTMLInputElement
   const picked = [...(input.files ?? [])]
   input.value = ''
+  const read: PendingAttachment[] = []
   for (const file of picked) {
     if (file.size > MAX_ATTACHMENT_BYTES) {
       const size = `${Math.ceil(file.size / MEGABYTE)} ${t('attachments.mb')}`
@@ -32,8 +35,10 @@ async function addFiles(event: Event) {
       notify.error(null, t('attachments.notAttached', { why: t('attachments.tooLarge', { size, max }) }))
       continue
     }
-    model.value = [...model.value, await readPendingFile(file)]
+    read.push(await readPendingFile(file))
   }
+  // Once, after all are read: the model shows a change only after the parent's render, so adding in the loop lost files.
+  if (read.length) model.value = [...model.value, ...read]
 }
 
 function addLink() {
@@ -67,12 +72,12 @@ const removeAt = (index: number) => (model.value = model.value.filter((_, at) =>
     </ul>
     <div class="flex flex-wrap gap-2">
       <Button type="button" size="sm" variant="outline" class="rounded-full" @click="picker?.click()">
-        <Paperclip class="size-4" />{{ t('attachments.chooseFile') }}
+        <Paperclip class="size-4" />{{ t(props.pages ? 'rentContract.addPage' : 'attachments.chooseFile') }}
       </Button>
-      <Button type="button" size="sm" variant="outline" class="rounded-full" @click="linkOpen = !linkOpen">
+      <Button v-if="!props.pages" type="button" size="sm" variant="outline" class="rounded-full" @click="linkOpen = !linkOpen">
         <Link2 class="size-4" />{{ t('attachments.link') }}
       </Button>
-      <input ref="picker" type="file" multiple class="hidden" @change="addFiles" />
+      <input ref="picker" type="file" multiple :accept="props.pages ? 'image/*,application/pdf' : undefined" class="hidden" data-pending-input @change="addFiles" />
     </div>
     <div v-if="linkOpen" class="grid gap-1">
       <Input

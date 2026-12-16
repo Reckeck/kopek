@@ -132,7 +132,7 @@ const split = useQuickSplit(form, asset, open)
 const save = useQuickSave((tx, ask, booked) => {
   if (ask) split.ask(tx)
   rememberStore(form.value.storeId)
-  void attach(txId(tx), more.value.files)
+  void attach({ kind: 'tx', id: txId(tx) }, more.value.files)
   if (form.value.kind === 'payment') void linkToEvent(txId(tx), more.value.eventId, form.value.note)
   series.saved(tx, booked, bank.saved())
 })

@@ -5728,7 +5728,7 @@
   "attachments.count": "Attachments: {count}",
   "attachments.fileOrLink": "File or link",
   "tx.more.files": "files",
-  "attachments.stagedMissed": "Operation saved, not attached: {names}",
+  "attachments.stagedMissed": "Saved, but not attached: {names}",
   "goal.nameRequired": "What shall we call the goal?",
   "goal.targetPositive": "The goal amount must be greater than zero",
   "goalCard.subtitle": "goal",

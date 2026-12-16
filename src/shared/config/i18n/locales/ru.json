@@ -5728,7 +5728,7 @@
   "attachments.count": "Вложений: {count}",
   "attachments.fileOrLink": "Файл или ссылка",
   "tx.more.files": "файлы",
-  "attachments.stagedMissed": "Операция сохранена, не прикреплено: {names}",
+  "attachments.stagedMissed": "Сохранено, но не прикреплено: {names}",
   "goal.nameRequired": "Как назовём цель?",
   "goal.targetPositive": "Сумма цели должна быть больше нуля",
   "goalCard.subtitle": "цель",

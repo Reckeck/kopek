@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue'
 
+import type { PendingAttachment } from '@/features/attachment-edit/@x/account-create'
 import {
   emptyPropertyDraft,
   type PropertyDraft,
@@ -55,6 +56,7 @@ export function useNewProperty(info: MaybeRefOrGetter<NewAccountKindInfo>) {
   const rentCurrency = () =>
     rentCurrencyDefault(rents.data.value, settings.vault?.budget_currency, settings.baseCurrency)
   const rent = ref<RentTermsDraft>(emptyRentTerms(rentCurrency()))
+  const pages = ref<PendingAttachment[]>([])
   // The list may arrive after the form: an untouched rent takes its currency then.
   watch(
     () => rents.data.value,
@@ -68,6 +70,7 @@ export function useNewProperty(info: MaybeRefOrGetter<NewAccountKindInfo>) {
       draft.value = emptyPropertyDraft(settings.baseCurrency)
       purchase.value = { pay: 'none', fromId: '' }
       rent.value = emptyRentTerms(rentCurrency())
+      pages.value = []
     },
   )
   /** A purchase price above zero: the account comes with its purchase operation; a rented home has none (Q100). */
@@ -110,5 +113,5 @@ export function useNewProperty(info: MaybeRefOrGetter<NewAccountKindInfo>) {
   }
   /** The rent to create with the home; `null` for any other kind. */
   const rentToCreate = () => (rented.value ? rent.value : null)
-  return { on, draft, purchase, rent, priced, buys, errors, withProperty, rentToCreate }
+  return { on, draft, purchase, rent, pages, priced, buys, errors, withProperty, rentToCreate }
 }

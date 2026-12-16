@@ -13,11 +13,11 @@ const MEGABYTE = 1024 * 1024
  * PDFs. Adding goes one by one so a failed page does not lose the others; the list, open, save and delete are the
  * attachments' own.
  */
-export function useContractPages(itemId: MaybeRefOrGetter<string | undefined>) {
+export function useContractPages(itemId: MaybeRefOrGetter<string>) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
-  const owner = computed<EntityRef>(() => ({ kind: 'utility_item', id: toValue(itemId) ?? '' }))
-  const store = useAttachments(owner, () => Boolean(toValue(itemId)))
+  const owner = computed<EntityRef>(() => ({ kind: 'utility_item', id: toValue(itemId) }))
+  const store = useAttachments(owner, () => true)
   const pages = computed(() => (store.list.data.value ?? []).filter((item) => item.kind === 'file'))
 
   const add = useMutation({

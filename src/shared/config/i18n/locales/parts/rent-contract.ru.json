@@ -11,7 +11,6 @@
   "rentContract.addPage": "Добавить страницу",
   "rentContract.pages": "Страницы договора",
   "rentContract.pagesHint": "Фото, скриншоты, PDF — сколько угодно страниц.",
-  "rentContract.pagesAfterSave": "Страницы договора можно прикрепить после сохранения аренды.",
   "rentContract.pagesAdded": "Добавлено страниц: {count}",
   "rentContract.viewerTitle": "Договор",
   "rentContract.pageOf": "{title} · стр. {number} из {count}",
@@ -67,5 +66,7 @@
   "whatsNew.rentDeposit.title": "Аренда: залог, который уже внесён",
   "whatsNew.rentDeposit.settled": "Под залогом появился переключатель «Залог уже внесён»: если вы добавляете жильё, в котором давно живёте, первый платёж аренды будет без залога.",
   "whatsNew.rentDeposit.header": "В шапке съёмного жилья теперь плата за месяц, а не слово «Аренда».",
-  "whatsNew.rentDeposit.atomic": "Жильё и его аренда создаются вместе: если аренду сохранить не удалось, жильё не остаётся без неё."
+  "whatsNew.rentDeposit.atomic": "Жильё и его аренда создаются вместе: если аренду сохранить не удалось, жильё не остаётся без неё.",
+  "whatsNew.rentNewPages.title": "Договор — сразу при добавлении аренды",
+  "whatsNew.rentNewPages.form": "Фото и PDF договора можно выбрать прямо в форме новой аренды: они прикрепятся после сохранения."
 }
