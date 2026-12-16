@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Plus } from 'lucide-vue-next'
 
 import { splitAgents, useAgents } from '@/entities/agent'
-import { AgentPairDialog, AgentRenameDialog, AgentRightsDialog, useAgentActions } from '@/features/agent-access'
+import { AgentPairDialog, AgentRenameDialog, AgentRightsDialog, MCP_COMMAND, PairCommand, useAgentActions } from '@/features/agent-access'
 import { formatDate } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
@@ -102,6 +102,13 @@ function revoke() {
         />
       </SettingsCard>
     </SectionState>
+
+    <SettingsCard v-if="split.active.length > 0" :title="t('agents.mcp.title')" data-agents-mcp>
+      <div class="grid gap-2 pb-3">
+        <p class="text-sm text-muted-foreground">{{ t('agents.mcp.body') }}</p>
+        <PairCommand :command="MCP_COMMAND" />
+      </div>
+    </SettingsCard>
 
     <SettingsCard data-tour="settings-agents-journal">
       <SettingsRow :label="t('agents.journal.titleAll')" data-agents-journal @click="journal(null)" />

@@ -29,6 +29,10 @@ the client's config directory: on the host `~/.config/kopek-cli/`, under `flatpa
 
 Windows and macOS packages do not carry the client yet.
 
+`kopek-cli mcp` serves the same commands as MCP tools over stdio, for an assistant that starts the program itself
+(`crates/kopek-cli/README.md`, "MCP"). It is the same client with the same key: the table, the rights, the owner's
+«Разрешить» and the journal apply to its calls unchanged.
+
 ## What pairing does and does not do
 
 Any program of the same OS user can reach the socket, read the key files in `~/.config/kopek-cli/` and act as a paired

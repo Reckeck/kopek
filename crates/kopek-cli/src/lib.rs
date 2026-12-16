@@ -15,6 +15,8 @@ pub mod error;
 pub mod frame;
 pub mod key;
 pub mod localtime;
+pub mod mcp;
+mod mcp_tools;
 pub mod month;
 pub mod names;
 pub mod place;
@@ -88,7 +90,14 @@ pub enum Command {
     /// Paired? App found? Vault open? Which areas may the agent read and write?
     Status,
     /// The commands this agent may call now.
-    Commands,
+    Commands {
+        /// Only this area, e.g. `contacts`.
+        #[arg(long)]
+        area: Option<String>,
+        /// Only names with this text.
+        #[arg(long)]
+        search: Option<String>,
+    },
     /// One command: its area, access and flags.
     Describe { command: String },
     /// Delete the local key (the owner revokes the agent in the app).
@@ -151,6 +160,8 @@ pub enum Command {
     },
     /// Print the SKILL.md for an agent.
     Skill,
+    /// Serve the same commands as MCP tools over stdio, for an assistant that starts this program itself.
+    Mcp,
 }
 
 #[derive(Debug, clap::Args)]
@@ -286,6 +297,10 @@ pub fn parse_args(args: &[&str]) -> Result<Cli, CliError> {
 pub fn run(channel: Channel) -> i32 {
     let cli = Cli::parse();
     let env = Env::current();
+    if let Command::Mcp = &cli.command {
+        serve_mcp(&cli, channel, env);
+        return EXIT_OK;
+    }
     match execute(&cli, channel, &env) {
         Ok(value) => {
             let mut stdout = std::io::stdout().lock();
@@ -306,6 +321,50 @@ pub fn run(channel: Channel) -> i32 {
     }
 }
 
+/// The client's commands, run for the tools of the MCP server.
+struct ToolRunner {
+    name: Option<String>,
+    instance: Option<u32>,
+    timeout: u64,
+    channel: Channel,
+    env: Env,
+}
+
+impl mcp::Runner for ToolRunner {
+    fn run(&self, command: Command, cancel: &mcp::Cancel) -> Result<Value, CliError> {
+        let cli = Cli {
+            name: self.name.clone(),
+            instance: self.instance,
+            lang: None,
+            timeout: self.timeout,
+            poll_ms: 2000,
+            command,
+        };
+        execute_watched(&cli, self.channel, &self.env, &|connection| {
+            if let Some(stop) = connection.stopper() {
+                cancel.on_cancel(stop);
+            }
+        })
+    }
+}
+
+fn serve_mcp(cli: &Cli, channel: Channel, env: Env) {
+    let _ = BINARY.set(channel.binary());
+    let runner = ToolRunner {
+        name: cli.name.clone(),
+        instance: cli.instance,
+        timeout: cli.timeout,
+        channel,
+        env,
+    };
+    mcp::serve(
+        std::io::stdin().lock(),
+        std::io::stdout(),
+        channel.binary(),
+        std::sync::Arc::new(runner),
+    );
+}
+
 fn pretty(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_default()
 }
@@ -324,13 +383,25 @@ fn find_instance(cli: &Cli, channel: Channel, env: &Env) -> Result<place::Instan
 
 /// Run one command of the client; the JSON it prints.
 pub fn execute(cli: &Cli, channel: Channel, env: &Env) -> Result<Value, CliError> {
+    execute_watched(cli, channel, env, &|_| {})
+}
+
+/// Sees each connection as it opens, so a running call can be stopped.
+type Watch<'watch> = &'watch dyn Fn(&Connection);
+
+fn execute_watched(
+    cli: &Cli,
+    channel: Channel,
+    env: &Env,
+    watch: Watch<'_>,
+) -> Result<Value, CliError> {
     let timeout = Duration::from_secs(cli.timeout.max(1));
     let _ = BINARY.set(channel.binary());
     if let Command::Skill = &cli.command {
         return Ok(Value::String(skill::rendered(channel)));
     }
     if is_everyday(&cli.command) {
-        let (mut connection, _, _) = connect(cli, channel, env, timeout)?;
+        let (mut connection, _, _) = connect(cli, channel, env, timeout, watch)?;
         return everyday(&cli.command, &mut connection);
     }
     match &cli.command {
@@ -341,16 +412,18 @@ pub fn execute(cli: &Cli, channel: Channel, env: &Env) -> Result<Value, CliError
             args_file,
         } => {
             let args = read_args(args.as_deref(), args_file.as_deref())?;
-            let (mut connection, _, _) = connect(cli, channel, env, timeout)?;
+            let (mut connection, _, _) = connect(cli, channel, env, timeout, watch)?;
             connection.call(command, &args)
         }
-        Command::Status => Ok(status(cli, channel, env, timeout)),
-        Command::Commands => {
-            let (mut connection, _, _) = connect(cli, channel, env, timeout)?;
-            connection.commands()
+        Command::Status => Ok(status(cli, channel, env, timeout, watch)),
+        Command::Commands { area, search } => {
+            let (mut connection, _, _) = connect(cli, channel, env, timeout, watch)?;
+            let mut answer = connection.commands()?;
+            filter_commands(&mut answer, area.as_deref(), search.as_deref());
+            Ok(answer)
         }
         Command::Describe { command } => {
-            let (mut connection, _, _) = connect(cli, channel, env, timeout)?;
+            let (mut connection, _, _) = connect(cli, channel, env, timeout, watch)?;
             describe(&connection.commands()?, command)
         }
         Command::Unpair => {
@@ -363,6 +436,7 @@ pub fn execute(cli: &Cli, channel: Channel, env: &Env) -> Result<Value, CliError
                 "note": "the app still lists the agent: revoke it in Kopek, Settings › Security › Agents",
             }))
         }
+        Command::Mcp => Err(CliError::new("USAGE", "`mcp` is run on its own")),
         _ => unreachable!("the everyday commands and `skill` are handled above"),
     }
 }
@@ -373,10 +447,11 @@ fn is_everyday(command: &Command) -> bool {
         Command::Pair
             | Command::Call { .. }
             | Command::Status
-            | Command::Commands
+            | Command::Commands { .. }
             | Command::Describe { .. }
             | Command::Unpair
             | Command::Skill
+            | Command::Mcp
     )
 }
 
@@ -455,12 +530,14 @@ fn connect(
     channel: Channel,
     env: &Env,
     timeout: Duration,
+    watch: Watch<'_>,
 ) -> Result<(Connection, Welcome, AgentKey), CliError> {
     let dir = keys_dir(env)?;
     let name = key::pick(&dir, cli.name.as_deref())?;
     let mut agent_key = key::load(&dir, &name)?;
     let instance = find_instance(cli, channel, env)?;
     let mut connection = Connection::open(&instance.path, timeout)?;
+    watch(&connection);
     let welcome = connection.hello(&agent_key)?;
     remember_id(&dir, &mut agent_key, &welcome)?;
     Ok((connection, welcome, agent_key))
@@ -534,7 +611,7 @@ fn pair(cli: &Cli, channel: Channel, env: &Env, timeout: Duration) -> Result<Val
     ))
 }
 
-fn status(cli: &Cli, channel: Channel, env: &Env, timeout: Duration) -> Value {
+fn status(cli: &Cli, channel: Channel, env: &Env, timeout: Duration, watch: Watch<'_>) -> Value {
     let dir = env.keys_dir();
     let name = dir
         .as_deref()
@@ -565,7 +642,7 @@ fn status(cli: &Cli, channel: Channel, env: &Env, timeout: Duration) -> Value {
         report["paired"] = json!(false);
         return report;
     }
-    match connect(cli, channel, env, timeout) {
+    match connect(cli, channel, env, timeout, watch) {
         Ok((mut connection, welcome, _)) => {
             report["paired"] = json!(true);
             report["vault_open"] = json!(true);
@@ -588,6 +665,23 @@ fn status(cli: &Cli, channel: Channel, env: &Env, timeout: Duration) -> Value {
         }
     }
     report
+}
+
+/// Keep the rows of one area and with `search` in the name.
+fn filter_commands(answer: &mut Value, area: Option<&str>, search: Option<&str>) {
+    if let Some(rows) = answer["commands"].as_array_mut() {
+        rows.retain(|row| {
+            area.is_none_or(|area| {
+                row["area"]
+                    .as_str()
+                    .is_some_and(|own| own.eq_ignore_ascii_case(area))
+            }) && search.is_none_or(|text| {
+                row["name"]
+                    .as_str()
+                    .is_some_and(|name| name.contains(&text.to_ascii_lowercase()))
+            })
+        });
+    }
 }
 
 /// The row of `command` in the `commands` answer.

@@ -68,6 +68,9 @@ test('pair an agent, give it rights, answer its requests, read the journal, revo
     'rights saved',
   )
   await app.waitFor(`return document.querySelector('[data-agent-rights]') === null`, 'the editor closed')
+  expect(await app.text('[data-agents-mcp]')).toContain('kopek-cli mcp')
+  await app.page.eval(`document.querySelector('[data-agents-mcp]').scrollIntoView({ block: 'center' }); return true`)
+  await app.screenshot('agents-mcp-1280')
   await app.waitFor(
     `return document.querySelector('[data-agent-summary]')?.textContent.includes('Write: 1')`,
     'the rights summary',

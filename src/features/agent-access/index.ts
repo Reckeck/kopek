@@ -1,3 +1,4 @@
+export { MCP_COMMAND } from './lib/pair-command'
 export { useAgentActions } from './model/use-agent-actions'
 export { AgentPairDialog } from './ui/agent-pair-dialog'
 export { AgentRenameDialog } from './ui/agent-rename-dialog'

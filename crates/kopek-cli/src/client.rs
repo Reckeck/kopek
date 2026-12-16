@@ -143,6 +143,15 @@ impl Connection {
         frame::result(&frame::receive(&mut self.stream)?)
     }
 
+    /// Closes this connection from another thread: a waiting call ends, and the
+    /// app takes back the question it was asking the owner.
+    pub fn stopper(&self) -> Option<Box<dyn Fn() + Send>> {
+        let stream = self.stream.try_clone().ok()?;
+        Some(Box::new(move || {
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+        }))
+    }
+
     /// Ask to be paired as `name`; the app shows the request and the code.
     pub fn pair(mut self, name: &str, key: &AgentKey) -> Result<Offer, CliError> {
         let answer = self.exchange(&json!({
