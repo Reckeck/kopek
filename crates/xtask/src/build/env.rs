@@ -35,7 +35,8 @@ pub(super) fn gradle_opts(host: Option<&str>) -> String {
     }
 }
 
-pub const ARCH_IMAGE: &str = "docker.io/library/archlinux:base-devel";
+/// The Arch project's own registry: Docker Hub answers 429 to the shared addresses of GitHub runners.
+pub const ARCH_IMAGE: &str = "ghcr.io/archlinux/archlinux:base-devel";
 
 pub struct Env {
     pub root: PathBuf,
